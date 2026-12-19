@@ -582,7 +582,16 @@ jobs:
       run_jovie_typecheck: ${{ steps.detect.outputs.run_jovie_typecheck || 'true' }}
       run_symphony_control: ${{ steps.detect.outputs.run_symphony_control || 'false' }}
       run_summer_ops: ${{ steps.detect.outputs.run_summer_ops || 'false' }}
+      # JOV-17666: marketing-only combined heads report their wall time to
+      # PR Ready against the marketing-lane bar. Metric only; never a gate.
+      marketing_lane: ${{ steps.marketing-lane.outputs.marketing_only || 'false' }}
+      marketing_lane_bar_seconds: ${{ steps.marketing-lane.outputs.bar_seconds || '' }}
+      marketing_lane_started_at: ${{ steps.marketing-lane-start.outputs.started_at || '' }}
     steps:
+      - name: Stamp merge-group run start for the marketing-lane metric
+        id: marketing-lane-start
+        if: github.event_name == 'merge_group'
+        run: echo "started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
       - name: Check out exact merge-group classification inputs
         id: queue-checkout
         if: github.event_name == 'merge_group'
@@ -745,6 +754,22 @@ jobs:
           CHANGED_PATHS="$RUNNER_TEMP/product-lane-classification/changed-paths.txt"
           test -f "$CHANGED_PATHS"
           echo "run_pen_diff=$(node scripts/invariants/pen-diff.mjs --scope-only --changed-files "$CHANGED_PATHS")" >> "$GITHUB_OUTPUT"
+
+      - name: Classify the combined head for the marketing-lane metric
+        id: marketing-lane
+        if: github.event_name == 'merge_group'
+        shell: bash
+        run: |
+          set -uo pipefail
+          CHANGED_PATHS="$RUNNER_TEMP/product-lane-classification/changed-paths.txt"
+          # A metric input: an older head without the classifier, or any
+          # classifier error, reads as not marketing-only and never fails this job.
+          if [[ -f scripts/lib/marketing-lane-wall-time.mjs && -f "$CHANGED_PATHS" ]] &&
+            classification="$(node scripts/lib/marketing-lane-wall-time.mjs classify --files "$CHANGED_PATHS")"; then
+            printf '%s\n' "$classification" >> "$GITHUB_OUTPUT"
+          else
+            echo 'marketing_only=false' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Preserve intake product-lane receipt
         if: ${{ github.event_name != 'workflow_dispatch' }}
@@ -7901,6 +7926,31 @@ jobs:
           done
 
           echo "All required combined-head checks passed."
+
+      # JOV-17666: wall time from the merge-group run start to this verdict for
+      # a marketing-only combined head, against the marketing-lane bar. Runs
+      # only after the verdict passed and never changes it.
+      - name: Record marketing-lane wall time
+        if: ${{ success() && needs.ci-path-changes.outputs.marketing_lane == 'true' }}
+        shell: bash
+        env:
+          STARTED_AT: ${{ needs.ci-path-changes.outputs.marketing_lane_started_at }}
+          BAR_SECONDS: ${{ needs.ci-path-changes.outputs.marketing_lane_bar_seconds }}
+        run: |
+          set -uo pipefail
+          started="$(date -u -d "$STARTED_AT" +%s 2>/dev/null)" && [[ "$BAR_SECONDS" =~ ^[1-9][0-9]*$ ]] || {
+            echo "::notice::Marketing-lane wall-time inputs unavailable; PR Ready is unaffected."
+            exit 0
+          }
+          wall=$(( $(date -u +%s) - started ))
+          within=true
+          (( wall <= BAR_SECONDS )) || within=false
+          printf 'marketing-lane-wall-time: {"schema":"jovie-marketing-lane-wall-time/v1","surface":"merge_group","applicable":true,"wallSeconds":%d,"barSeconds":%d,"withinBar":%s}\n' "$wall" "$BAR_SECONDS" "$within"
+          if [[ "$within" != true ]]; then
+            echo "::warning title=Marketing lane over its ${BAR_SECONDS}s bar::This marketing-only merge group run reached PR Ready in ${wall}s (bar ${BAR_SECONDS}s, JOV-17666)."
+          fi
+          verdict=within; [[ "$within" == true ]] || verdict=over
+          printf '### Marketing-lane wall time\n\nMarketing-only merge group run: **%ds** to PR Ready, %s the %ds bar.\n' "$wall" "$verdict" "$BAR_SECONDS" >> "$GITHUB_STEP_SUMMARY"
   # Storybook a11y evidence lives exclusively in the scheduled visual-a11y.yml
   # storybook-a11y lane; the duplicate manual ci-storybook-a11y job was removed
   # (JOV-4326) so the evidence has a single owner.

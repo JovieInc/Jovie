@@ -331,7 +331,14 @@ test('source metadata workers preserve the declared controller budget including 
   assert.ok(waitSeconds > 0 && pollSeconds > 0);
   const rereads = Math.floor(waitSeconds / pollSeconds);
   assert.equal(rereads, 12);
-  const total = Math.max(cleanup, metadata + attempts) + otherReads + rereads;
+  // JOV-17666: PR Ready's marketing-lane metric reads up to three PR file
+  // pages and the run start, each once (--once, no client retry).
+  const marketingLane = 3 + 1;
+  const total =
+    Math.max(cleanup, metadata + attempts) +
+    otherReads +
+    rereads +
+    marketingLane;
   const declared = declaredBudget(source);
   assert.equal(declared?.calls, total);
   // The reason has to name the wait, or the next reader budgets the old number.

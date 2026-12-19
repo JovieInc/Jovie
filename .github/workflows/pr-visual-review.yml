@@ -426,18 +426,35 @@ jobs:
       # warning annotations plus the step summary. Every finding is recorded to
       # pr-visual-artifacts/marketing-critic/findings.jsonl so calibrate.mjs can
       # measure precision before any detector is promoted to blocking.
-      - name: Marketing visual critic (shadow)
-        id: marketing_critic
+      #
+      # JOV-17666: the critic is another independent reader of the running
+      # app, so it starts here and runs beside the exact-route capture below
+      # instead of before it (#28914: 113 s critic + 163 s capture in series
+      # on this job's critical path). It writes only to pr-visual-artifacts/,
+      # which the capture's clean-tree check excludes. "Marketing visual critic
+      # (shadow)" waits for it after the capture and replays its exit code,
+      # annotations and summary, so its outcome is unchanged.
+      - name: Start marketing visual critic beside route capture
+        id: marketing_critic_start
         if: ${{ !cancelled() && needs.route.outputs.has_routes == 'true' && steps.build.outcome == 'success' && steps.server.outcome == 'success' }}
         env:
           BASE_URL: http://127.0.0.1:3100
           EXPECTED_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          node scripts/invariants/marketing-critic/run.mjs \
-            --changed-files "$RUNNER_TEMP/changed-files.txt" \
-            --out pr-visual-artifacts/marketing-critic \
-            --source pr
+          critic_dir="$RUNNER_TEMP/marketing-critic"
+          mkdir -p "$critic_dir"
+          : > "$critic_dir/summary.md"
+          (
+            status=0
+            GITHUB_STEP_SUMMARY="$critic_dir/summary.md" node scripts/invariants/marketing-critic/run.mjs \
+              --changed-files "$RUNNER_TEMP/changed-files.txt" \
+              --out pr-visual-artifacts/marketing-critic \
+              --source pr > "$critic_dir/output.log" 2>&1 || status=$?
+            echo "$status" > "$critic_dir/exit-code.tmp"
+            mv "$critic_dir/exit-code.tmp" "$critic_dir/exit-code"
+          ) < /dev/null > /dev/null 2>&1 &
+          echo "Marketing visual critic started (pid $!)."
 
       # Marketing DOM invariants (nested surfaces, stranded copy, heading
       # hierarchy, clipped headings, misaligned stacks, placeholder copy)
@@ -541,6 +558,18 @@ jobs:
           else
             capture_marketing_routes
           fi
+
+      - name: Marketing visual critic (shadow)
+        id: marketing_critic
+        if: ${{ !cancelled() && steps.marketing_critic_start.outcome == 'success' }}
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          critic_dir="$RUNNER_TEMP/marketing-critic"
+          until [ -f "$critic_dir/exit-code" ]; do sleep 2; done
+          cat "$critic_dir/output.log"
+          cat "$critic_dir/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$(cat "$critic_dir/exit-code")"
 
       # JOV-7713: per-PR screen audit manifest for the Validating lifecycle
       # (changed inventory screens, their producer, invalidated UI matrix

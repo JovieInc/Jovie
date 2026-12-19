@@ -7,5 +7,9 @@
     "p95GateSeconds": 629,
     "marginFraction": 0.2,
     "description": "p95 wall-clock ceiling for the PR merge-gate fast-gate tier (ci-fast + unit-tests). Measured from workflow run created_at to last fast-gate job completed_at. Ceiling = p95GateSeconds × 1.2 = 755s (~12.6 min)."
+  },
+  "marketingLane": {
+    "barSeconds": 180,
+    "description": "JOV-17666: wall-clock bar for a marketing-only change (every file on scripts/lib/marketing-fast-track.mjs surfaces), measured per run from the workflow run start to its PR Ready gate, on the PR (Source Validation) and the merge group (ci.yml) each. Over the bar is a warning and a marketing-lane-wall-time metric line (scripts/lib/marketing-lane-wall-time.mjs), never a red gate."
   }
 }

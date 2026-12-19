@@ -2,7 +2,7 @@ name: Source Validation
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one read-only run lookup per job reuses the exact-head proof.
-# github-token-budget: 271 calls/run - mutually exclusive cleanup <=211 or 40 metadata workers <=240, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
+# github-token-budget: 275 calls/run - mutually exclusive cleanup <=211 or 40 metadata workers <=240, plus PR Ready/rerun PR/labels <=31 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times; the marketing-lane wall-time metric reads up to 3 PR file pages and the run start); retries and quota probes included, tool downloads budgeted separately.
 # removal-trigger: Remove the lookup when body-dependent decisions leave Source Validation or GitHub stops re-running pull_request workflows on metadata-only edits.
 on:
   pull_request:
@@ -2036,6 +2036,9 @@ jobs:
             .github/workflows/fleet-rules-evidence.yml
             .github/actions/prime-node-toolcache/action.yml
             .github/actions/prime-node-toolcache/prime.sh
+            scripts/lib/marketing-lane-wall-time.mjs
+            scripts/lib/marketing-fast-track.mjs
+            .github/ci-harness/duration-ratchet.json
           sparse-checkout-cone-mode: false
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ (always() && github.event_name == 'pull_request') && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
@@ -2044,6 +2047,37 @@ jobs:
         if: ${{ always() && github.event_name == 'pull_request' }}
         with:
           node-version-file: .nvmrc
+      # JOV-17666: marketing-lane wall time for this PR run, from the run start
+      # to every source proof passing, against the 3-minute bar in
+      # duration-ratchet.json. Code comes from main; the file list from the
+      # PR (at most 3 pages; a larger PR is never marketing-only). A metric,
+      # never a verdict: any failure here leaves PR Ready unchanged.
+      - name: Record marketing-lane wall time
+        if: ${{ success() && github.event_name == 'pull_request' && hashFiles('scripts/lib/marketing-lane-wall-time.mjs') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -uo pipefail
+          trap 'status=$?; if (( status != 0 )); then echo "::notice::Marketing-lane wall-time metric unavailable (exit $status); PR Ready is unaffected."; fi; exit 0' EXIT
+          [[ "$CHANGED_FILES" =~ ^[0-9]+$ && "$PR_NUMBER" =~ ^[1-9][0-9]*$ && "$RUN_ID" =~ ^[1-9][0-9]*$ && "$RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]] || exit 1
+          if (( 10#$CHANGED_FILES == 0 || 10#$CHANGED_FILES > 300 )); then
+            echo "Not a marketing-only change ($CHANGED_FILES files); the marketing-lane bar does not apply."
+            exit 0
+          fi
+          api() { node packages/api-client/cli.ts gh --priority default --once -- api "$@"; }
+          files="$RUNNER_TEMP/marketing-lane-files.txt"
+          : > "$files"
+          pages=$(( (10#$CHANGED_FILES + 99) / 100 ))
+          for page in $(seq 1 "$pages"); do
+            api "repos/$REPOSITORY/pulls/$PR_NUMBER/files?per_page=100&page=$page" --jq '.[] | .filename, (.previous_filename // empty)' >> "$files" || exit 1
+          done
+          started_at="$(api "repos/$REPOSITORY/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT" --jq '.run_started_at')" || exit 1
+          node scripts/lib/marketing-lane-wall-time.mjs record --surface pr --files "$files" --started-at "$started_at"
       - name: Require fleet-rule evidence
         if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' }}
         env:
