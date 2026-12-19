@@ -1,0 +1,70 @@
+{
+  "source": "Sentry organization issues API, project jovie-web",
+  "query": "is:unresolved",
+  "environments": ["vercel-production", "production"],
+  "environmentNote": "vercel-production is the production tag since JOV-16055 (Dec 18, 2026); production is the legacy tag before it and ages out of the window",
+  "window": "issues last seen in the trailing 90d",
+  "attribution": "issue culprit equals a mapped transaction from docs/metrics/golden-path-routes.json (GET <page>, <page>, or <METHOD> <api>)",
+  "measuredAt": "2026-12-19T17:14:46.328Z",
+  "total": 9,
+  "steps": {
+    "outreach": {
+      "open": 1,
+      "issues": ["JOVIE-WEB-XK"]
+    },
+    "claim-landing": {
+      "open": 0,
+      "issues": []
+    },
+    "start": {
+      "open": 1,
+      "issues": ["JOVIE-WEB-X7"]
+    },
+    "qualify-chat": {
+      "open": 5,
+      "issues": [
+        "JOVIE-WEB-10X",
+        "JOVIE-WEB-113",
+        "JOVIE-WEB-119",
+        "JOVIE-WEB-120",
+        "JOVIE-WEB-X7"
+      ]
+    },
+    "profile-reveal": {
+      "open": 5,
+      "issues": [
+        "JOVIE-WEB-10X",
+        "JOVIE-WEB-113",
+        "JOVIE-WEB-119",
+        "JOVIE-WEB-120",
+        "JOVIE-WEB-X7"
+      ]
+    },
+    "claim-decision": {
+      "open": 1,
+      "issues": ["JOVIE-WEB-Q2"]
+    },
+    "upgrade": {
+      "open": 0,
+      "issues": []
+    },
+    "hosted-test-checkout": {
+      "open": 1,
+      "issues": ["JOVIE-WEB-11N"]
+    },
+    "paid-value": {
+      "open": 0,
+      "issues": []
+    },
+    "first-use": {
+      "open": 5,
+      "issues": [
+        "JOVIE-WEB-10G",
+        "JOVIE-WEB-10X",
+        "JOVIE-WEB-113",
+        "JOVIE-WEB-119",
+        "JOVIE-WEB-120"
+      ]
+    }
+  }
+}
