@@ -1,0 +1,67 @@
+name: Vercel OIDC policies
+
+# JOV-17683: create and converge the Vercel CLI OIDC policies declared in
+# .github/vercel-oidc-policies.json, so trusted jobs on main can exchange their
+# GitHub OIDC token (vercel/authenticate-cli-action) for a short-lived Vercel
+# CLI token instead of reading the stored VERCEL_TOKEN.
+#
+# Managing policies needs a team member's credential, so this one-shot job uses
+# the existing VERCEL_TOKEN from Production – jovie. It is read only from the
+# environment, never printed, and the summary carries policy names, ids and
+# outcomes only. mode=plan (default) changes nothing; mode=apply creates
+# missing policies and updates existing ones by name.
+# necessary-trust-boundary: Creating OIDC policies requires a team-member Vercel token; an OIDC-minted token cannot manage policies. Runs only on main by workflow_dispatch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: plan lists changes; apply creates or updates policies
+        type: choice
+        options: [plan, apply]
+        default: plan
+
+permissions: {}
+
+concurrency:
+  group: vercel-oidc-policies
+  cancel-in-progress: false
+
+jobs:
+  converge:
+    name: Converge Vercel OIDC policies (${{ inputs.mode }})
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: Production – jovie
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout policy spec
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            .github/actions/prime-node-toolcache
+            .github/vercel-oidc-policies.json
+            .github/scripts/vercel-oidc-policies.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Converge policies
+        env:
+          MODE: ${{ inputs.mode }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          node .github/scripts/vercel-oidc-policies.mjs "$MODE" | tee -a "$GITHUB_STEP_SUMMARY"

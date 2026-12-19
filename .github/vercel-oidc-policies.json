@@ -1,0 +1,23 @@
+{
+  "$comment": "JOV-17683: Vercel CLI OIDC policies for GitHub Actions. One least-privilege policy per consumer workflow, matched on repository + ref + job_workflow_ref + event_name so exactly one policy matches each trusted job and none matches pull_request, pull_request_target, merge_group, fork or Dependabot runs (JOV-17609). Created and converged by .github/workflows/vercel-oidc-policies.yml; enforced by scripts/lib/__tests__/vercel-oidc-policies.test.mjs. Every policy is scoped to the VERCEL_PROJECT_ID project.",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "audience": "https://github.com/JovieInc",
+  "repository": "JovieInc/Jovie",
+  "trustedRefs": ["refs/heads/main"],
+  "policies": [
+    {
+      "name": "jovie-gha-automation-liveness",
+      "workflow": ".github/workflows/automation-liveness.yml",
+      "events": ["workflow_dispatch", "workflow_run"],
+      "commands": ["list", "inspect"],
+      "purpose": "Read production deployment error streaks for liveness receipts."
+    },
+    {
+      "name": "jovie-gha-canary-health-gate",
+      "workflow": ".github/workflows/canary-health-gate.yml",
+      "events": ["push", "schedule", "workflow_dispatch", "workflow_run"],
+      "commands": ["list", "inspect"],
+      "purpose": "Resolve and verify the exact candidate deployment before promotion."
+    }
+  ]
+}
