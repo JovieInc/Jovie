@@ -8,6 +8,7 @@ import { normalizeFirstAttemptEventBase } from './source-validation-control-lean
 import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
 import { normalizeFleetEvidenceLookupFailure } from './source-validation-fleet-evidence-lookup.test-support.mjs';
 import { withLockfileSourceProof } from './source-validation-lockfile-proof.test-support.mjs';
+import { stripMarketingLaneMetric } from './source-validation-marketing-lane.test-support.mjs';
 import {
   BASE_PROOF,
   CHECKOUT_UNIT,
@@ -179,6 +180,7 @@ function normalizeSourceJob(job, opts = {}) {
  * @param {Workflow} baseline
  */
 export function assertOriginalJobsRetained(current, baseline) {
+  ({ current, baseline } = stripMarketingLaneMetric(current, baseline));
   current = normalizeSecurityMigration(current, baseline);
   current = normalizeParallelMigration(current, {
     requireSourcePrepartition: true,
