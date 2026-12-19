@@ -381,6 +381,7 @@ jobs:
                   label => label.name.toLowerCase() === jumpPolicy.COMPOUNDING_LABEL
                 ),
                 securityJump: jumpPolicy.isSecurityJumpPr(node.pullRequest),
+                marketingJump: jumpPolicy.isMarketingJumpPr(node.pullRequest),
               }));
             };
             // `isInMergeQueue` is a stored flag that can outlive the entry it
@@ -804,13 +805,17 @@ jobs:
               // except the bounded compounding_jump dispatch from main-red-eject
               // and a high/critical security PR moving to the front once
               // (JOV-17523; same head, no hold label, never past another one).
-              const securityRejump = Boolean(
-                pr?.isInMergeQueue && jumpPolicy.isSecurityJumpPr(pr) &&
+              // A marketing-fast-track PR that native auto-merge queued at the
+              // tail moves to the front once too, never past a security or
+              // marketing jump (Tim 2026-12-19).
+              const priorityRejump = Boolean(
+                pr?.isInMergeQueue &&
+                (jumpPolicy.isSecurityJumpPr(pr) || jumpPolicy.isMarketingJumpPr(pr)) &&
                 pr.headRefOid === candidate.head.sha && !pr.labels.pageInfo.hasNextPage &&
                 !pr.labels.nodes.some(l => BLOCKING.has(l.name.toLowerCase())) &&
-                jumpPolicy.securityRejumpWanted(pr, await readQueueEntries())
+                jumpPolicy.priorityRejumpWanted(pr, await readQueueEntries())
               );
-              const compoundingRejump = securityRejump || Boolean(
+              const compoundingRejump = priorityRejump || Boolean(
                 forceCompoundingJump && pr?.isInMergeQueue && jumpPolicy.isCompoundingPr(pr)
               );
               if (pr?.isInMergeQueue) {
