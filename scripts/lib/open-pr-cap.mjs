@@ -110,7 +110,7 @@ export function capAdmission(pr, graphql, { cap = OPEN_PR_CAP } = {}) {
     reason: 'open-pr-cap',
     count,
     cap,
-    message: `open-pr-cap: ${count} non-draft open PRs on ${CAP_REPOSITORY} (cap ${cap}). No new shipping PR and no draft goes ready until the count is below ${cap}: land or close existing PRs first. Exempt: security and Dependabot PRs, the \`${REMEDIATION_LANE_LABEL}\` label, and ${CAP_EXEMPT_ISSUES.join(', ')}.`,
+    message: `open-pr-cap: ${count} non-draft open PRs on ${CAP_REPOSITORY} (cap ${cap}). No new shipping PR and no draft goes ready before the count drops below ${cap}: land or close existing PRs first. Exempt: security and Dependabot PRs, the \`${REMEDIATION_LANE_LABEL}\` label, and ${CAP_EXEMPT_ISSUES.join(', ')}.`,
   };
 }
 
