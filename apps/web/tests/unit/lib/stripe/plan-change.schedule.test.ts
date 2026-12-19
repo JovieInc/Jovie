@@ -4,9 +4,10 @@
  * first, and a scheduled downgrade keeps the phase in force now.
  */
 
+import type Stripe from 'stripe';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  makeSubscription,
+  makeSubscriptionFields,
   mockStripeSubscriptionSchedules,
   mockStripeSubscriptions,
   PRICE_MAX_MONTHLY,
@@ -14,6 +15,9 @@ import {
   PRICE_PRO_YEARLY,
   resetPlanChangeMocks,
 } from './plan-change.test-utils';
+
+const makeSubscription = (overrides: Record<string, unknown> = {}) =>
+  makeSubscriptionFields(overrides) as unknown as Stripe.Subscription;
 
 // Import after the harness above registers its mocks.
 const { executePlanChange } = await import('@/lib/stripe/plan-change');

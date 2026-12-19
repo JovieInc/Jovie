@@ -5,9 +5,10 @@
  * execution, scheduled change cancellation, and available plan discovery.
  */
 
+import type Stripe from 'stripe';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  makeSubscription,
+  makeSubscriptionFields,
   mockCaptureError,
   mockGetActivePriceIds,
   mockGetPriceMappingDetails,
@@ -21,6 +22,9 @@ import {
   priceMappingsData,
   resetPlanChangeMocks,
 } from './plan-change.test-utils';
+
+const makeSubscription = (overrides: Record<string, unknown> = {}) =>
+  makeSubscriptionFields(overrides) as unknown as Stripe.Subscription;
 
 // Import after the harness above registers its mocks.
 const {

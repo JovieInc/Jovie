@@ -4,7 +4,6 @@
  * Stripe client, config, logger and error-tracking mocks.
  */
 
-import type Stripe from 'stripe';
 import { vi } from 'vitest';
 
 // Hoisted mocks - must be defined before vi.mock calls
@@ -125,7 +124,8 @@ const priceMappingsData: Record<
   },
 };
 
-function makeSubscription(overrides: Record<string, unknown> = {}) {
+/** Raw subscription fields; test files cast the result to Stripe.Subscription. */
+function makeSubscriptionFields(overrides: Record<string, unknown> = {}) {
   return {
     id: 'sub_123',
     status: 'active',
@@ -141,7 +141,7 @@ function makeSubscription(overrides: Record<string, unknown> = {}) {
       ],
     },
     ...overrides,
-  } as Stripe.Subscription;
+  };
 }
 
 /** Reset mocks and the price catalogue; call from beforeEach. */
@@ -181,7 +181,7 @@ export function resetPlanChangeMocks() {
 }
 
 export {
-  makeSubscription,
+  makeSubscriptionFields,
   mockCaptureError,
   mockGetActivePriceIds,
   mockGetPriceMappingDetails,
