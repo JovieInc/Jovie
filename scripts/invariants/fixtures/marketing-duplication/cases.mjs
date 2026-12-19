@@ -2,7 +2,7 @@
  * Eval corpus for scripts/invariants/marketing-duplication.mjs (JOV-17659).
  * good/* are shared-section and content-as-data patterns the lint must allow;
  * bad/* are copied sections and copied copy it must catch. The lint runs this
- * corpus before every check, and marketing-duplication.test.mjs runs it in CI.
+ * corpus before every check, and marketing-duplication.contract.test.mjs runs it in CI.
  * Add a case whenever the detector misses a copy or flags a shared section.
  */
 export const cases = [
