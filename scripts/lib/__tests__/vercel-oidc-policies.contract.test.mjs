@@ -60,13 +60,13 @@ describe('vercel OIDC policy spec (JOV-17683)', () => {
     }
   });
 
-  it('gives every authenticate-cli-action consumer exactly one policy', () => {
+  it('gives every Vercel OIDC consumer exactly one policy', () => {
     const covered = new Set(spec.policies.map(p => p.workflow));
     const consumers = readdirSync(workflowsDir)
       .filter(f => /\.ya?ml$/.test(f))
       .filter(f =>
         readFileSync(`${workflowsDir}/${f}`, 'utf8').match(
-          /uses:\s*vercel\/authenticate-cli-action@/
+          /uses:\s*vercel\/authenticate-cli-action@|api\.vercel\.com\/login\/oauth\/token/
         )
       )
       .map(f => `.github/workflows/${f}`);

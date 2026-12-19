@@ -601,6 +601,9 @@ jobs:
     needs: [deploy-staging]
     if: ${{ always() && inputs.release_mode == 'staging' && needs.deploy-staging.result == 'success' }}
     uses: ./.github/workflows/canary-health-gate.yml
+    permissions:
+      contents: read
+      id-token: write
     with:
       # Verify the exact deployment produced by deploy-staging instead of the
       # shared staging alias. Merge-queue traffic can retarget staging.jov.ie
@@ -611,7 +614,6 @@ jobs:
       commit_sha: ${{ inputs.expected_sha }}
     secrets:
       VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
