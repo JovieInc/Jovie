@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DbOrTransaction } from '@/lib/db';
 import { ingestionJobs } from '@/lib/db/schema/ingestion';
@@ -73,9 +73,10 @@ function makeJob(overrides: Partial<IngestionJobRow> = {}): IngestionJobRow {
   } as IngestionJobRow;
 }
 
-/** Mock tx for functions that end the chain with a bare `.where(...)` (no `.returning()`). */
+/** Mock tx for the lease-fenced outcome writes: `.where(...).returning(...)`. */
 function createUpdateTxMock() {
-  const where = vi.fn().mockResolvedValue(undefined);
+  const returning = vi.fn().mockResolvedValue([{ id: 'job' }]);
+  const where = vi.fn().mockReturnValue({ returning });
   const set = vi.fn().mockReturnValue({ where });
   const update = vi.fn().mockReturnValue({ set });
   return { tx: { update } as unknown as DbOrTransaction, update, set, where };
@@ -94,6 +95,15 @@ function createReturningTxMock(returningResult: Array<{ id: string }>) {
     where,
     returning,
   };
+}
+
+/** The lease fence on failJob/succeedJob: still processing, same attempt. */
+function heldByClaim(id: string, attempts: number) {
+  return and(
+    eq(ingestionJobs.id, id),
+    eq(ingestionJobs.status, 'processing'),
+    eq(ingestionJobs.attempts, attempts)
+  );
 }
 
 beforeEach(() => {
@@ -195,7 +205,7 @@ describe('handleIngestionJobFailure', () => {
       runAt: expectedNextRunAt,
       updatedAt: FIXED_NOW,
     });
-    expect(where).toHaveBeenCalledWith(eq(ingestionJobs.id, 'job-1'));
+    expect(where).toHaveBeenCalledWith(heldByClaim('job-1', 1));
   });
 
   it('retries at attempts === maxAttempts - 1 (boundary: one below the limit)', async () => {
@@ -321,7 +331,7 @@ describe('failJob', () => {
       updatedAt: FIXED_NOW,
     });
     expect(update).toHaveBeenCalledWith(ingestionJobs);
-    expect(where).toHaveBeenCalledWith(eq(ingestionJobs.id, 'job-42'));
+    expect(where).toHaveBeenCalledWith(heldByClaim('job-42', 2));
   });
 
   it('uses the rate-limited backoff profile when reason is rate_limited', async () => {
@@ -355,7 +365,7 @@ describe('failJob', () => {
       updatedAt: FIXED_NOW,
     });
     expect(update).toHaveBeenCalledWith(ingestionJobs);
-    expect(where).toHaveBeenCalledWith(eq(ingestionJobs.id, 'job-99'));
+    expect(where).toHaveBeenCalledWith(heldByClaim('job-99', 3));
   });
 
   it('defaults to reason "transient" when no options are provided', async () => {
@@ -390,7 +400,7 @@ describe('succeedJob', () => {
       error: null,
       updatedAt: FIXED_NOW,
     });
-    expect(where).toHaveBeenCalledWith(eq(ingestionJobs.id, 'job-7'));
+    expect(where).toHaveBeenCalledWith(heldByClaim('job-7', 1));
 
     // Note: succeedJob performs no deletion/retention logic of its own. The
     // 7-day ingestion-job retention/deletion rule referenced in the task

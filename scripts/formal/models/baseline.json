@@ -71,6 +71,24 @@
         "apps/web/lib/referrals/service.ts",
         "apps/web/lib/referrals/commission-reversals.ts"
       ]
+    },
+    "fan-notification-send.tla.ts": {
+      "sources": [
+        "apps/web/app/api/cron/send-release-notifications/route.ts",
+        "apps/web/lib/notifications/service.ts",
+        "apps/web/lib/notifications/quota.ts",
+        "apps/web/app/api/cron/send-release-notifications/notification-rows.ts",
+        "apps/web/lib/notifications/email-quota-counters.ts",
+        "apps/web/lib/notifications/sender-eligibility.ts",
+        "apps/web/lib/db/schema/notification-subscription-sql.ts"
+      ]
+    },
+    "job-lease.tla.ts": {
+      "sources": [
+        "apps/web/lib/ingestion/scheduler.ts",
+        "apps/web/app/api/cron/process-workflow-runs/route.ts",
+        "apps/web/lib/connectors/workflows/execute-approved-action.ts"
+      ]
     }
   },
   "cases": [
@@ -534,6 +552,160 @@
       "invariant": "churnedReferralStaysChurned",
       "kind": "probe",
       "note": "Pre-fix: activateReferral selected the pending referral, then updated by id only, resurrecting a referral churned in between."
+    },
+    {
+      "id": "fan-send-email-crash-and-overlap",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "email",
+        "LIVE_BEYOND_LEASE": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fan-send-email-sender-outlives-lease",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "email",
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fan-send-sms-crash-and-overlap",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "sms",
+        "LIVE_BEYOND_LEASE": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fan-send-sms-sender-outlives-lease",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "sms",
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fan-send-quota-two-fans-cap-one",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "email",
+        "ROWS": 2,
+        "QUOTA_CAP": 1,
+        "MAX_CLAIMS": 2
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fan-send-probe-no-idempotency-key",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "email",
+        "IDEMPOTENCY_KEY": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneMessagePerFan",
+      "kind": "probe",
+      "note": "Before: a crash between the provider send and the status write left the row in sending; recovery re-sent the email with no idempotency key."
+    },
+    {
+      "id": "fan-send-probe-sms-requeued",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "sms",
+        "SMS_RECOVERY_FAILS": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneMessagePerFan",
+      "kind": "probe",
+      "note": "Before: a stuck SMS row went back to pending and the fan was texted again (Twilio has no idempotency key)."
+    },
+    {
+      "id": "fan-send-probe-unfenced-status-writes",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "email",
+        "FENCED_WRITES": false
+      },
+      "expect": "violation",
+      "invariant": "staleClaimNeverOverwrites",
+      "kind": "probe",
+      "note": "Before: status writes were WHERE id only, so an overlapping run's pre-claim cancel landed on a row another sender had claimed (or already sent), and the holder's write then overwrote that cancel."
+    },
+    {
+      "id": "fan-send-probe-check-then-increment-quota",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "email",
+        "ROWS": 2,
+        "QUOTA_CAP": 1,
+        "MAX_CLAIMS": 2,
+        "ATOMIC_QUOTA": false
+      },
+      "expect": "violation",
+      "invariant": "quotaCapHolds",
+      "kind": "probe",
+      "note": "Before: checkQuota read the counter and incrementQuota ran after the send, so concurrent sends passed the daily cap."
+    },
+    {
+      "id": "lease-ingestion-fenced-zombie",
+      "model": "job-lease.tla.ts",
+      "constants": {
+        "MODE": "ingestion",
+        "FENCED": true,
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lease-ingestion-fenced-platform-bound",
+      "model": "job-lease.tla.ts",
+      "constants": {
+        "MODE": "ingestion",
+        "FENCED": true,
+        "LIVE_BEYOND_LEASE": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lease-ingestion-probe-unfenced",
+      "model": "job-lease.tla.ts",
+      "constants": {
+        "MODE": "ingestion",
+        "FENCED": false,
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "violation",
+      "invariant": "onlyLeaseHolderFinishes",
+      "kind": "probe",
+      "note": "Pre-fix failJob/succeedJob wrote WHERE id only: a worker whose job was requeued as stuck and re-claimed overwrote the new holder's state."
+    },
+    {
+      "id": "lease-workflow-platform-bound",
+      "model": "job-lease.tla.ts",
+      "constants": {
+        "MODE": "workflow",
+        "FENCED": false,
+        "LIVE_BEYOND_LEASE": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lease-workflow-probe-zombie-past-lease",
+      "model": "job-lease.tla.ts",
+      "constants": {
+        "MODE": "workflow",
+        "FENCED": false,
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "violation",
+      "invariant": "onlyLeaseHolderFinishes",
+      "kind": "probe",
+      "note": "Not reachable today: maxDuration (300 s) is below the 10-minute lease, so only a crashed worker's run is re-claimed. Keeps the model able to find the stale completion if a worker could outlive its lease; the fix is a claimedAt fence in the completion CAS."
     }
   ]
 }

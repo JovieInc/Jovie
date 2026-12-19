@@ -58,8 +58,13 @@ vi.mock('@/lib/notifications/providers/sms/outbound-sms', () => ({
 }));
 
 vi.mock('@/lib/notifications/quota', () => ({
-  checkQuota: vi.fn(),
-  incrementQuota: vi.fn(),
+  // Sends are within the creator's quota unless a test says otherwise.
+  reserveEmailQuota: vi.fn(async () => ({
+    allowed: true,
+    remaining: { daily: 100, monthly: 1000 },
+    limits: { daily: 100, monthly: 1000 },
+  })),
+  releaseEmailQuota: vi.fn(),
   reserveTrialFanEmail: vi.fn(),
 }));
 
@@ -76,7 +81,7 @@ import {
 } from '@/lib/notifications/preferences';
 import { sendOutboundSms } from '@/lib/notifications/providers/sms/outbound-sms';
 import { sendPushNotification } from '@/lib/notifications/push';
-import { checkQuota, reserveTrialFanEmail } from '@/lib/notifications/quota';
+import { reserveTrialFanEmail } from '@/lib/notifications/quota';
 import { checkReputation } from '@/lib/notifications/reputation';
 import { systemSenderName } from '@/lib/notifications/sender-policy';
 import {
@@ -139,12 +144,6 @@ describe('Notification Service', () => {
         complaintRate: 0,
         totalSent: 0,
       },
-    });
-
-    vi.mocked(checkQuota).mockResolvedValue({
-      allowed: true,
-      remaining: { daily: 100, monthly: 1000 },
-      limits: { daily: 100, monthly: 1000 },
     });
 
     // Default mock for delivery logging

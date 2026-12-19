@@ -1144,6 +1144,7 @@ apps/web/lib/notifications/client.ts
 apps/web/lib/notifications/config.ts
 apps/web/lib/notifications/domain.ts
 apps/web/lib/notifications/email-otp.ts
+apps/web/lib/notifications/email-quota-counters.ts
 apps/web/lib/notifications/management-token.ts
 apps/web/lib/notifications/otp-service.ts
 apps/web/lib/notifications/preferences.ts
@@ -1157,6 +1158,7 @@ apps/web/lib/notifications/quota.ts
 apps/web/lib/notifications/release-email-cap.ts
 apps/web/lib/notifications/reputation.ts
 apps/web/lib/notifications/response.ts
+apps/web/lib/notifications/sender-eligibility.ts
 apps/web/lib/notifications/sender-policy.ts
 apps/web/lib/notifications/service.ts
 apps/web/lib/notifications/sms-consent-shared.ts

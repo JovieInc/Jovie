@@ -115,7 +115,9 @@ describe('ingestion scheduler helpers', () => {
   });
 
   it('does not schedule retries for permanent failures', async () => {
-    const where = vi.fn().mockResolvedValue(undefined);
+    const where = vi.fn().mockReturnValue({
+      returning: vi.fn().mockResolvedValue([{ id: 'job' }]),
+    });
     const set = vi.fn().mockReturnValue({ where });
     const update = vi.fn().mockReturnValue({ set });
     const tx = { update } as never;
@@ -144,7 +146,9 @@ describe('ingestion scheduler helpers', () => {
   it.each([1, 3])(
     'owns MusicFetch recovery retries and terminal status at attempt %i',
     async attempts => {
-      const where = vi.fn().mockResolvedValue(undefined);
+      const where = vi.fn().mockReturnValue({
+        returning: vi.fn().mockResolvedValue([{ id: 'job' }]),
+      });
       const set = vi.fn().mockReturnValue({ where });
       const tx = { update: vi.fn().mockReturnValue({ set }) } as never;
       const creatorProfileId = '7e093f2b-a8f9-4559-a9df-8f789b4432f8';
@@ -200,7 +204,9 @@ describe('ingestion scheduler helpers', () => {
   );
 
   it('marks permanent failures as failed immediately in handleIngestionJobFailure', async () => {
-    const where = vi.fn().mockResolvedValue(undefined);
+    const where = vi.fn().mockReturnValue({
+      returning: vi.fn().mockResolvedValue([{ id: 'job' }]),
+    });
     const set = vi.fn().mockReturnValue({ where });
     const update = vi.fn().mockReturnValue({ set });
     const tx = { update } as never;
@@ -245,7 +251,9 @@ describe('ingestion scheduler helpers', () => {
   });
 
   it('does not page when a MusicFetch 401 fails the job permanently', async () => {
-    const where = vi.fn().mockResolvedValue(undefined);
+    const where = vi.fn().mockReturnValue({
+      returning: vi.fn().mockResolvedValue([{ id: 'job' }]),
+    });
     const set = vi.fn().mockReturnValue({ where });
     const update = vi.fn().mockReturnValue({ set });
     const tx = { update } as never;
