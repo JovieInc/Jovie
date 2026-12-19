@@ -191,7 +191,14 @@ clock, so a verdict depends only on the commit: adding an exemption fails on any
 older one that has lapsed. `CALENDAR_DEADLINE_SCAN=1` reads the real clock.
 
 To close a gap, make the PR run the command, move the entry to `parity`, and
-delete the exemption. Seeded 2026-11-11 with 7 combined-head jobs, 21 gaps
+delete the exemption. The `gap` list only shrinks: `GAP_BASELINE` in
+`scripts/lib/queue-parity.mjs` freezes the queue-only families as of
+2026-12-18 (JOV-17595), so a new `gap` exemption fails the topology test and a
+closed gap must leave the baseline in the same change. A new queue-required
+job needs a PR twin (affected-scoped is fine) from day one. PR twins of the
+Ovie typecheck and build and the deterministic Promptfoo and golden eval jobs
+run as parity rows of Source Validation's Affected Unit Tests matrix, selected
+by `scripts/ci/mq-parity-scope.mjs`. Seeded 2026-11-11 with 7 combined-head jobs, 21 gaps
 (including the 14 web unit shards, Lighthouse and the visual snapshot compare)
 and 3 PR-only jobs in the queue. PR Fleet Rules left the queue first: it
 was never required, and its policy returned no verdict on a synthetic head.
