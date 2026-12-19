@@ -8,6 +8,8 @@ import {
   MarketingHero,
   MarketingPageShell,
 } from '@/components/marketing';
+import { MarketingStepStrip } from '@/components/marketing/MarketingStepStrip';
+import { MarketingTextSectionIntro } from '@/components/marketing/MarketingTextSectionIntro';
 import { APP_ROUTES } from '@/constants/routes';
 import { INSTANT_MERCH_COPY as copy } from '@/data/instantMerchCopy';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
@@ -115,30 +117,18 @@ export function InstantMerchLanding() {
         data-marketing-owner='apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx'
       >
         <MarketingContainer width='page'>
-          <div className='mx-auto max-w-3xl text-center'>
-            <p className='homepage-section-eyebrow'>{copy.flow.eyebrow}</p>
-            <h2
-              id='instant-merch-flow-heading'
-              className='mt-3 text-balance text-2xl font-semibold tracking-tight text-primary-token sm:text-3xl line-clamp-2'
-            >
-              {copy.flow.title}
-            </h2>
-            <p className='mt-3 text-pretty leading-7 text-secondary-token'>
-              {copy.flow.body}
-            </p>
-          </div>
-          <div className='mt-12 grid gap-8 md:grid-cols-3'>
-            {copy.flow.steps.map(step => (
-              <article key={step.title} className='border-t border-subtle pt-5'>
-                <h3 className='text-balance text-lg font-medium text-primary-token'>
-                  {step.title}
-                </h3>
-                <p className='mt-2 text-sm leading-6 text-secondary-token'>
-                  {step.description}
-                </p>
-              </article>
-            ))}
-          </div>
+          <MarketingTextSectionIntro
+            align='center'
+            body={copy.flow.body}
+            eyebrow={copy.flow.eyebrow}
+            title={copy.flow.title}
+            titleId='instant-merch-flow-heading'
+            titleTone='primary'
+          />
+          <MarketingStepStrip
+            steps={copy.flow.steps}
+            stepTitleClassName='text-balance text-lg font-medium text-primary-token'
+          />
         </MarketingContainer>
       </section>
 
@@ -150,16 +140,14 @@ export function InstantMerchLanding() {
         data-marketing-owner='apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx'
       >
         <MarketingContainer width='page'>
-          <div className='mx-auto max-w-3xl'>
-            <p className='homepage-section-eyebrow'>{copy.details.eyebrow}</p>
-            <h2
-              id='instant-merch-details-heading'
-              className='mt-3 text-balance text-2xl font-semibold tracking-tight text-primary-token sm:text-3xl line-clamp-2'
-            >
-              {copy.details.title}
-            </h2>
+          <MarketingTextSectionIntro
+            eyebrow={copy.details.eyebrow}
+            title={copy.details.title}
+            titleId='instant-merch-details-heading'
+            titleTone='primary'
+          >
             <MarketingFeatureGrid items={copy.details.items} />
-          </div>
+          </MarketingTextSectionIntro>
         </MarketingContainer>
       </section>
 

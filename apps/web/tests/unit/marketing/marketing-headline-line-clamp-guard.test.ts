@@ -32,6 +32,7 @@ const HEADLINE_CLAMP_BASELINE: Readonly<Record<string, number>> = {
   'components/marketing/MarketingHero.tsx': 1,
   'components/marketing/MarketingPosterHero.tsx': 1,
   'components/marketing/MarketingSectionIntro.tsx': 1,
+  'components/marketing/MarketingTextSectionIntro.tsx': 1,
   'components/marketing/NumberedSection.tsx': 1,
   'components/marketing/artist-profile/ArtistProfileModeSwitcher.tsx': 1,
   'components/marketing/artist-profile/ArtistProfileMonetizationSection.tsx': 1,
@@ -53,7 +54,7 @@ const HEADLINE_CLAMP_BASELINE: Readonly<Record<string, number>> = {
   [join('app', '(marketing)', 'changelog', 'page.tsx')]: 1,
   [join('app', '(marketing)', 'developers', 'page.tsx')]: 5,
   [join('app', '(marketing)', 'download', 'page.tsx')]: 1,
-  [join('app', '(marketing)', 'instant-merch', 'InstantMerchLanding.tsx')]: 3,
+  [join('app', '(marketing)', 'instant-merch', 'InstantMerchLanding.tsx')]: 1,
   [join('app', '(marketing)', 'renders', '[state]', 'page.tsx')]: 1,
   [join('app', '(marketing)', 'renders', 'page.tsx')]: 2,
   [join('app', '(marketing)', 'smart-links', 'SmartLinksLanding.tsx')]: 4,
@@ -63,7 +64,7 @@ const HEADLINE_CLAMP_BASELINE: Readonly<Record<string, number>> = {
     '(marketing)',
     'youtube-thumbnails',
     'YoutubeThumbnailsLanding.tsx'
-  )]: 4,
+  )]: 1,
 };
 
 function collectClampedHeadlineCounts(): Map<string, number> {
