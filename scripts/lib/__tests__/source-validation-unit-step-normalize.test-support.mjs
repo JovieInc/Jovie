@@ -31,15 +31,56 @@ function budgetStep(step) {
   if (step.name !== UNIT_WEB) return step;
   const run = String(step.run)
     .replace(
-      'export NODE_OPTIONS="--max-old-space-size=3072"',
+      /(?:budget=\$\(node scripts\/lib\/ci-vitest-heap\.mjs "\$\(nproc\)"\)\nread -r workers heap <<< "\$budget"\nexport NODE_OPTIONS="--max-old-space-size=\$heap"|export NODE_OPTIONS="--max-old-space-size=3072")/,
       [
-        'budget=$(node scripts/lib/ci-vitest-heap.mjs "$(nproc)")',
+        'heap_tool=scripts/lib/ci-vitest-heap.mjs',
+        'heap_source="$(git ls-tree HEAD -- "$heap_tool")"',
+        'if [[ -n "$heap_source" ]]; then',
+        '  read -r heap_mode heap_type heap_blob _ <<< "$heap_source"',
+        '  [[ "$heap_type" == blob && "$heap_mode" =~ ^100(644|755)$ && -f "$heap_tool" && ! -L "$heap_tool" ]] || exit 1',
+        '  [[ "$(git hash-object --no-filters "$heap_tool")" == "$heap_blob" ]] || exit 1',
+        'else',
+        '  [[ ! -e "$heap_tool" && ! -L "$heap_tool" ]] || exit 1',
+        '  [[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1',
+        '  [[ "$(git rev-parse --is-shallow-repository)" == false ]] || exit 1',
+        '  source_fork="$(git merge-base --all "$SOURCE_BASE_SHA" HEAD)"',
+        '  [[ "$source_fork" =~ ^[0-9a-f]{40}$ ]] || exit 1',
+        '  for rev in "$source_fork" HEAD; do',
+        '    present="$(git ls-tree "$rev" -- "$heap_tool")"',
+        '    [[ -z "$present" ]] || exit 1',
+        '  done',
+        '  touched="$(git log --full-history -m --format=%H "$source_fork..HEAD" -- "$heap_tool")"',
+        '  [[ -z "$touched" ]] || exit 1',
+        '  heap_entry="$(mktemp "$RUNNER_TEMP/ci-vitest-heap-entry.XXXXXX")"',
+        '  git ls-tree "$SOURCE_BASE_SHA" -- "$heap_tool" > "$heap_entry" ||',
+        '    { heap_status=$?; rm -f "$heap_entry"; exit "$heap_status"; }',
+        '  if ! read -r heap_mode heap_type heap_blob _ < "$heap_entry" ||',
+        '    [[ "$heap_type" != blob || ! "$heap_mode" =~ ^100(644|755)$ || ! "$heap_blob" =~ ^[0-9a-f]{40}$ ]] ||',
+        '    ! cmp -s "$heap_entry" <(printf \'%s %s %s\\t%s\\n\' "$heap_mode" "$heap_type" "$heap_blob" "$heap_tool"); then',
+        '    rm -f "$heap_entry"',
+        '    echo "Pinned source base heap helper is not a regular Git blob" >&2',
+        '    exit 1',
+        '  fi',
+        '  rm -f "$heap_entry"',
+        '  [[ "$(git cat-file -t "$heap_blob")" == blob ]] || exit 1',
+        '  heap_dir="$(mktemp -d "$RUNNER_TEMP/ci-vitest-heap.XXXXXX")"',
+        '  heap_tool="$heap_dir/ci-vitest-heap.mjs"',
+        '  git cat-file blob "$heap_blob" > "$heap_tool"',
+        'fi',
+        'budget=$(node "$heap_tool" "$(nproc)")',
         'read -r workers heap <<< "$budget"',
         'export NODE_OPTIONS="--max-old-space-size=$heap"',
       ].join('\n')
     )
     .replace('--maxWorkers="$(nproc)"', '--maxWorkers="$workers"');
-  return { ...step, run };
+  return {
+    ...step,
+    env: {
+      ...step.env,
+      SOURCE_BASE_SHA: '${{ needs.source-base.outputs.sha }}',
+    },
+    run,
+  };
 }
 
 /** @param {import('./source-validation-migration-constants.test-support.mjs').Job} job */
