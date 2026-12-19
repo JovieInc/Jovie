@@ -19,6 +19,7 @@ interleaving up to the bounds set in the model.
 | `models/job-lease.tla.ts` | Only the current lease holder finishes an ingestion job or workflow run. |
 | `models/approval-inbox.tla.ts` | No ghost cards after Summer decides; nobody closes an item under another session's live lease (debt: JOV-17617). |
 | `models/pr-admission.tla.ts` | One open PR per Linear or claim key, no admission fails open, one fixer per PR head within the repair budget (debt: JOV-17620). |
+| `models/fleet-lease.tla.ts` | At most one live external agent per issue; a lapsed holder can't heartbeat, release or overwrite (debt: JOV-17619). |
 
 Each model lists the app code it mirrors under `"models"` in
 `models/baseline.json`. The `formal-models` guard wakes when a model or any of

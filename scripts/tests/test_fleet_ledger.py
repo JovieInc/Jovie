@@ -54,6 +54,66 @@ class FleetLedgerTest(unittest.TestCase):
         self.assertEqual({r["verdict"] for r in fl.ledger(self.state, NOW + 1300)}, {"live"})
         self.assertEqual({r["verdict"] for r in fl.ledger(self.state, NOW + 9000)}, {"expired"})
 
+    def _hold_lock(self, ident):
+        """Hold the claim's stable sidecar lock, as a concurrent claim/heartbeat/release would."""
+        lock = fl.external_dir(self.state) / f"{ident}.json.lock"
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        handle = open(lock, "a+")
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        return handle
+
+    def _blocks_until_released(self, ident, call):
+        import threading
+        handle = self._hold_lock(ident)
+        done = threading.Event()
+        worker = threading.Thread(target=lambda: (call(), done.set()), daemon=True)
+        worker.start()
+        blocked = not done.wait(0.3)
+        fcntl.flock(handle, fcntl.LOCK_UN)
+        handle.close()
+        worker.join(5)
+        return blocked and done.is_set()
+
+    def test_claim_heartbeat_and_release_serialize_on_one_stable_lock(self):
+        """fleet-lease.tla.ts probe no-sidecar-lock: claim locked the data inode while heartbeat
+        renamed a new inode into place and release unlinked it, so two claimers could lock two
+        inodes, a claim could land in an unlinked file, and a release could drop a successor."""
+        token = fl.external_claim(self.state, "JOV-9", "lola", ttl_s=600, now=NOW)
+        self.assertTrue(self._blocks_until_released(
+            "JOV-9", lambda: fl.external_heartbeat(self.state, "JOV-9", "lola", now=NOW + 1, token=token)))
+        self.assertTrue(self._blocks_until_released(
+            "JOV-9", lambda: fl.external_claim(self.state, "JOV-9", "hyperagent", now=NOW + 2)))
+        self.assertTrue(self._blocks_until_released(
+            "JOV-9", lambda: fl.external_release(self.state, "JOV-9", "lola", token=token)))
+        self.assertTrue((fl.external_dir(self.state) / "JOV-9.json.lock").exists(), "the lock inode is never unlinked")
+
+    def test_stale_session_cannot_heartbeat_or_release_its_successors_claim(self):
+        """fleet-lease.tla.ts probe no-epoch-token: the agent name was the only identity, so a
+        paused session whose lease expired renewed or deleted the claim a new session took."""
+        old = fl.external_claim(self.state, "JOV-9", "lola", ttl_s=600, now=NOW)
+        new = fl.external_claim(self.state, "JOV-9", "lola", ttl_s=600, now=NOW + 700)
+        self.assertTrue(old and new and old != new, "a claim after expiry starts a new epoch")
+        self.assertFalse(fl.external_heartbeat(self.state, "JOV-9", "lola", now=NOW + 701, token=old))
+        self.assertFalse(fl.external_release(self.state, "JOV-9", "lola", token=old))
+        self.assertEqual(fl.external_active(self.state, "JOV-9", NOW + 702)["token"], new)
+        self.assertTrue(fl.external_heartbeat(self.state, "JOV-9", "lola", now=NOW + 703, token=new))
+        self.assertTrue(fl.external_release(self.state, "JOV-9", "lola", token=new))
+        self.assertIsNone(fl.external_active(self.state, "JOV-9", NOW + 704))
+
+    def test_an_expired_claim_cannot_be_heartbeated_back_to_life(self):
+        """Lanes take an issue whose external claim expired; a late heartbeat must not revive it."""
+        fl.external_claim(self.state, "JOV-9", "lola", ttl_s=600, now=NOW)
+        self.assertFalse(fl.external_heartbeat(self.state, "JOV-9", "lola", now=NOW + 600))
+        self.assertIsNone(fl.external_active(self.state, "JOV-9", NOW + 601))
+
+    def test_tokenless_callers_keep_the_documented_cli_behaviour(self):
+        token = fl.external_claim(self.state, "JOV-9", "lola", ttl_s=600, now=NOW)
+        self.assertEqual(fl.external_claim(self.state, "JOV-9", "lola", ttl_s=600, now=NOW + 10), token,
+                         "a same-agent re-claim while live refreshes and shares the token (debt: session identity)")
+        self.assertTrue(fl.external_heartbeat(self.state, "JOV-9", "lola", now=NOW + 20))
+        self.assertFalse(fl.external_heartbeat(self.state, "JOV-9", "lola", now=NOW + 30, token="0-other"))
+        self.assertTrue(fl.external_release(self.state, "JOV-9", "lola"))
+
     def test_duplicate_overlap_ignores_handoffs_and_timers(self):
         runs = [run("a", 0, 1000, pr=7), run("b", 400, 2000, pr=7, provider="grok"),
                 run("c", 2000, 2500, pr=7), run("t1", 0, 9000, issue="JOV-1", kind="outcome-verify"),
