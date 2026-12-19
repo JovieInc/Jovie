@@ -1,0 +1,97 @@
+{
+  "source": "lab: Playwright headless Chromium 148.0.7778.96, local production build of main 3b4105398a (standalone server.js, no DATABASE_URL, PUBLIC_NOAUTH_SMOKE=1 fixture profile)",
+  "fieldData": "Vercel Speed Insights field data is the preferred source but is unreadable on the current plan (observability query returned 402 payment_required: Speed Insights Plus required); @vercel/speed-insights is not installed in apps/web. Swap source to field p75 once it is available.",
+  "method": "7 cold runs per step, median and nearest-rank p75; LCP from largest-contentful-paint, INP as the longest event-timing interaction (>=16 ms, 0 when none) after one scripted click (Tab when the target is not clickable) and keypress",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "throttle": {
+    "cpuRate": 4,
+    "latencyMs": 150,
+    "downloadBps": 209715.2,
+    "uploadBps": 96000
+  },
+  "handle": "unfazed",
+  "handleNote": "unfazed is the built-in fixture profile served without storage on a fixture runtime (PUBLIC_NOAUTH_SMOKE=1, never VERCEL_ENV=production), so the lab needs no database and writes nothing",
+  "runs": 7,
+  "measuredAt": "2026-12-19T17:37:29.381Z",
+  "reproducibility": "two further 7-run readings within 30 minutes on the same build: LCP p75 within 40 ms per step; INP p75 spread up to 32 ms (qualify-chat 72-96), hence minMs.inp 32",
+  "noise": {
+    "ratio": 0.1,
+    "minMs": {
+      "lcp": 100,
+      "inp": 32
+    }
+  },
+  "steps": {
+    "outreach": {
+      "lcp": {
+        "median": 6140,
+        "p75": 6148
+      },
+      "inp": {
+        "median": 24,
+        "p75": 24
+      }
+    },
+    "claim-landing": {
+      "lcp": {
+        "median": 6136,
+        "p75": 6164
+      },
+      "inp": {
+        "median": 24,
+        "p75": 32
+      }
+    },
+    "start": {
+      "lcp": {
+        "median": 1492,
+        "p75": 1508
+      },
+      "inp": {
+        "median": 40,
+        "p75": 56
+      }
+    },
+    "qualify-chat": {
+      "lcp": {
+        "median": 1480,
+        "p75": 1508
+      },
+      "inp": {
+        "median": 64,
+        "p75": 72
+      }
+    },
+    "profile-reveal": {
+      "blocked": "reveal follows a chat turn behind Turnstile; needs test-mode capture"
+    },
+    "claim-decision": {
+      "lcp": {
+        "median": 1272,
+        "p75": 1296
+      },
+      "inp": {
+        "median": 24,
+        "p75": 32
+      }
+    },
+    "upgrade": {
+      "blocked": "signed-in test session required"
+    },
+    "hosted-test-checkout": {
+      "blocked": "Stripe-hosted page plus signed-in test session required"
+    },
+    "paid-value": {
+      "blocked": "paid test account required"
+    },
+    "first-use": {
+      "blocked": "paid test account required"
+    }
+  }
+}
