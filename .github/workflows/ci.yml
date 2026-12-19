@@ -3110,6 +3110,9 @@ jobs:
         id: check-backend
         run: echo "needs_db=true" >> "$GITHUB_OUTPUT"
 
+      # Derive the closure from this checkout (JOV-17405). Do not compare
+      # .github/generated/neon-surface.txt: merging that sorted snapshot drops
+      # lines when pull requests combine.
       - name: Require a current integration import surface
         if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'merge_group' && needs.ci-path-changes.outputs.run_neon == 'true') }}
         run: node scripts/ci-neon-surface.mjs --check
