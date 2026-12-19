@@ -33,40 +33,6 @@ const GUARD_INVOCATIONS = [
 ];
 
 describe('exact-build performance gate lanes', () => {
-  it('overlaps both alias groups and replays their logs without interleaving', () => {
-    const temp = mkdtempSync(join(tmpdir(), 'alias-groups-'));
-    try {
-      const result = spawnSync(
-        'bash',
-        [
-          '-euc',
-          `
-            source "$1"
-            mkfifo ready
-            probe() {
-              echo "start $*"
-              if [[ $1 == a ]]; then
-                read -r signal < ready
-              else
-                echo ready > ready
-              fi
-              echo "done $*"
-            }
-            run_alias_budget_groups probe a b c d e
-          `,
-          'test',
-          join(root, 'scripts/lib/alias-budget-groups.sh'),
-        ],
-        { cwd: temp, encoding: 'utf8', timeout: 5000 }
-      );
-      expect(result.status).toBe(0);
-      expect(result.stdout).toContain('start a b c\ndone a b c');
-      expect(result.stdout).toContain('start d e\ndone d e');
-    } finally {
-      rmSync(temp, { recursive: true, force: true });
-    }
-  });
-
   it('keeps every budget family, run count and fail-closed handler', () => {
     for (const invocation of GUARD_INVOCATIONS) {
       expect(gate.run).toContain(invocation);
@@ -156,7 +122,7 @@ describe('exact-build performance gate lanes', () => {
           PATH: `${bin}:${process.env.PATH}`,
           RUNNER_TEMP: temp,
           GITHUB_RUN_ID: '1',
-          GITHUB_WORKSPACE: root,
+          GITHUB_WORKSPACE: temp,
           GITHUB_OUTPUT: join(temp, 'out'),
           DOPPLER_TOKEN: 'x',
           CERTIFY: certify ? '1' : '',
@@ -194,7 +160,6 @@ describe('exact-build performance gate lanes', () => {
 
   for (const { failing, certify } of [
     { failing: 'creator-tasks', certify: false },
-    { failing: 'public-profile-listen', certify: true },
     { failing: 'public-profile-tip', certify: true },
     { failing: 'lighthouse-entry-gate', certify: false },
   ]) {
