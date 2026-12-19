@@ -16,6 +16,8 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { MARKETING_FAST_TRACK_LABEL } from './marketing-fast-track.mjs';
+
 export const OPEN_PR_CAP = 20;
 export const CAP_EXIT = 75;
 export const CAP_REPOSITORY = 'JovieInc/Jovie';
@@ -61,6 +63,9 @@ export function capExemption({
   )
     return 'security';
   if (names.includes(REMEDIATION_LANE_LABEL)) return 'remediation-lane';
+  // Tim 2026-12-19: marketing-only PRs ship on their own lane and are not held
+  // behind everything else (marketing-pr-lane.yml writes the label).
+  if (names.includes(MARKETING_FAST_TRACK_LABEL)) return 'marketing';
   const issue = CAP_EXEMPT_ISSUES.find(id =>
     new RegExp(`\\b${id}\\b`, 'i').test(`${title}\n${branch}`)
   );
