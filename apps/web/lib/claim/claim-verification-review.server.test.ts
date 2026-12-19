@@ -92,8 +92,6 @@ vi.mock('@/lib/ingestion/session', () => ({
 }));
 vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   fileSummerCard: mocks.submitCard,
-}));
-vi.mock('@/lib/ovie/summer-cards.server', () => ({
   decideSummerCard: mocks.decideCard,
 }));
 vi.mock('@/lib/profile/spotify-profile-identity', () => {

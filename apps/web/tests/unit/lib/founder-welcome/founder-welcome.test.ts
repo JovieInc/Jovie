@@ -37,11 +37,9 @@ vi.mock('@/lib/notifications/suppression', () => ({
 vi.mock('@/lib/ovie/mcp/postgres-backend', () => ({
   postgresRecordBackend: () => mocks.backend,
 }));
-vi.mock('@/lib/ovie/summer-cards.server', () => ({
-  getSummerCard: async () => null,
-}));
 vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   fileSummerCard: async () => ({ outcome: 'created' }),
+  getSummerCard: async () => null,
 }));
 vi.mock('@/lib/email/unsubscribe-token', () => ({
   generateUnsubscribeToken: () => 'tok',
