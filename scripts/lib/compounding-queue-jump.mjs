@@ -165,7 +165,7 @@ export function nextJumpBudget(budget, jumped, nowMs = Date.now()) {
 /**
  * @param {{
  *   pr: object;
- *   queueEntries: ReturnType<typeof normalizeQueueEntries>;
+ *   queueEntries: Array<{ number: number; position: number; state?: string; enqueuedAt?: string; compounding?: boolean; securityJump?: boolean }>;
  *   jumpBudget?: { count: number };
  *   nowMs?: number;
  *   forceJump?: boolean;
