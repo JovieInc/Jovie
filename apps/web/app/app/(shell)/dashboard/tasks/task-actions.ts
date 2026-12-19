@@ -47,6 +47,7 @@ import type {
 } from '@/lib/tasks/types';
 import { requireProfileId } from '../requireProfileId';
 import {
+  getScreenCertTaskBoardFixture,
   getScreenCertTaskById,
   getScreenCertTasksFixture,
 } from './_lib/screen-cert-fixture';
@@ -120,8 +121,11 @@ export async function getTasks(filters?: TaskFilters): Promise<TaskListResult> {
 export async function getTaskBoard(
   filters?: Omit<TaskFilters, 'status'>
 ): Promise<TaskBoardResult> {
-  await requireTasksWorkspaceAccess();
   const profileId = await requireProfileId();
+  if (isScreenCertAppShellFixtureProfile(profileId)) {
+    return getScreenCertTaskBoardFixture(filters);
+  }
+  await requireTasksWorkspaceAccess();
   const limit = clampLimit(filters?.limit);
 
   const columns = await Promise.all(

@@ -17,7 +17,18 @@ import {
   SCREEN_CERT_APP_SHELL_PROFILE_ID,
   SCREEN_CERT_APP_SHELL_USER_ID,
 } from '@/lib/screen-cert/app-shell-fixture-gate';
-import type { TaskListResult, TaskView } from '@/lib/tasks/types';
+import {
+  clampLimit,
+  getNextCursor,
+  getPageRows,
+} from '@/lib/tasks/readers.server';
+import { TASK_BOARD_STATUSES } from '@/lib/tasks/task-board';
+import type {
+  TaskBoardResult,
+  TaskFilters,
+  TaskListResult,
+  TaskView,
+} from '@/lib/tasks/types';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -166,6 +177,40 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
 
 export function getScreenCertTasksFixture(): TaskListResult {
   return { tasks: buildScreenCertTasksFixtureTasks(), nextCursor: null };
+}
+
+export function getScreenCertTaskBoardFixture(
+  filters?: Omit<TaskFilters, 'status'>
+): TaskBoardResult {
+  const limit = clampLimit(filters?.limit);
+  const search = filters?.search?.trim().toLowerCase();
+  const cursor = filters?.cursor;
+  const matchingTasks = buildScreenCertTasksFixtureTasks()
+    .filter(
+      task =>
+        (!search || task.title.toLowerCase().includes(search)) &&
+        (!filters?.priority || task.priority === filters.priority) &&
+        (!filters?.assigneeKind ||
+          task.assigneeKind === filters.assigneeKind) &&
+        (filters?.releaseId === undefined ||
+          task.releaseId === filters.releaseId) &&
+        (!cursor ||
+          task.position > cursor.position ||
+          (task.position === cursor.position && task.id > cursor.id))
+    )
+    .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
+  return {
+    totalCount: matchingTasks.length,
+    columns: TASK_BOARD_STATUSES.map(status => {
+      const tasks = matchingTasks.filter(task => task.status === status);
+      return {
+        status,
+        tasks: getPageRows(tasks, limit),
+        totalCount: tasks.length,
+        nextCursor: getNextCursor(tasks, limit),
+      };
+    }),
+  };
 }
 
 export function getScreenCertTaskById(taskId: string): TaskView | null {

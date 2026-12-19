@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { TooltipProvider } from '@jovie/ui';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { TaskWorkspaceHeaderBar } from './TaskWorkspaceHeaderBar';
 
 describe('TaskWorkspaceHeaderBar', () => {
   it('uses the single unified header-height token (founder lock 2026-09-25)', () => {
@@ -54,5 +57,43 @@ describe('TaskWorkspaceHeaderBar control heights (JOV-12567)', () => {
     expect(source).not.toContain("'h-8 px-2.5'");
     expect(source).not.toContain("'h-8 w-8 px-0'");
     expect(source).not.toContain('sm:before:h-8');
+  });
+});
+
+describe('TaskWorkspaceHeaderBar compact options (TIM-180)', () => {
+  it('omits Board-only display options but keeps Filter and New Task', () => {
+    const noop = () => {};
+    render(
+      <TooltipProvider>
+        <TaskWorkspaceHeaderBar
+          mode='default'
+          draftTitle=''
+          taskCount={0}
+          subviews={[]}
+          activeSubview='all'
+          onSubviewChange={noop}
+          onDraftTitleChange={noop}
+          onCancelCreate={noop}
+          onSubmitCreate={noop}
+          createPending={false}
+          filterCategories={[]}
+          onClearFilters={noop}
+          onCreateTask={noop}
+          viewMode='list'
+          onViewModeChange={noop}
+          showBoardOptions={false}
+          showCancelledColumn={false}
+          onShowCancelledColumnChange={noop}
+        />
+      </TooltipProvider>
+    );
+
+    expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'New Task' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Display Options' })
+    ).not.toBeInTheDocument();
   });
 });
