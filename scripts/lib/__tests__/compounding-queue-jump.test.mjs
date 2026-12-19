@@ -319,8 +319,16 @@ describe('marketing fast-track tier', () => {
       head: { ref: 'compounding/ci-pin-819b74e3' },
       labels: [{ name: 'compounding' }],
     };
-    const other = { number: 2, updated_at: '2026-12-01T00:00:00Z', labels: [{ name: 'compounding' }] };
-    const priority = { number: 3, updated_at: '2026-12-01T00:00:00Z', labels: [{ name: 'priority:marketing' }] };
+    const other = {
+      number: 2,
+      updated_at: '2026-12-01T00:00:00Z',
+      labels: [{ name: 'compounding' }],
+    };
+    const priority = {
+      number: 3,
+      updated_at: '2026-12-01T00:00:00Z',
+      labels: [{ name: 'priority:marketing' }],
+    };
     assert.ok(compareIntakeCandidates(security('high'), marketing()) < 0);
     assert.ok(compareIntakeCandidates(pin, marketing()) < 0);
     assert.ok(compareIntakeCandidates(marketing(), other) < 0);
@@ -346,7 +354,11 @@ describe('marketing fast-track tier', () => {
       { eligible: true, reason: 'marketing-priority' }
     );
     assert.deepEqual(
-      compoundingJumpEligible({ pr: marketing(), queueEntries: [], nowMs: now }),
+      compoundingJumpEligible({
+        pr: marketing(),
+        queueEntries: [],
+        nowMs: now,
+      }),
       { eligible: true, reason: 'marketing-empty-queue' }
     );
   });
@@ -355,7 +367,16 @@ describe('marketing fast-track tier', () => {
     assert.deepEqual(
       compoundingJumpEligible({
         pr: marketing(),
-        queueEntries: [{ number: 40, position: 1, securityJump: true }],
+        queueEntries: [
+          {
+            number: 40,
+            position: 1,
+            state: 'AWAITING_CHECKS',
+            enqueuedAt: new Date(now - 60_000).toISOString(),
+            compounding: true,
+            securityJump: true,
+          },
+        ],
         nowMs: now,
       }),
       { eligible: false, reason: 'marketing-behind-security-jump' }
@@ -363,7 +384,16 @@ describe('marketing fast-track tier', () => {
     assert.deepEqual(
       compoundingJumpEligible({
         pr: marketing(30),
-        queueEntries: [{ number: 30, position: 1 }],
+        queueEntries: [
+          {
+            number: 30,
+            position: 1,
+            state: 'AWAITING_CHECKS',
+            enqueuedAt: new Date(now - 60_000).toISOString(),
+            compounding: false,
+            securityJump: false,
+          },
+        ],
         nowMs: now,
       }),
       { eligible: false, reason: 'already-head' }

@@ -61,7 +61,9 @@ describe('classify', () => {
     assert.equal(result.jump, true);
     assert.match(output(), /jump=true/);
     assert.deepEqual(
-      github.calls.filter(item => item.method === 'POST').map(item => item.body),
+      github.calls
+        .filter(item => item.method === 'POST')
+        .map(item => item.body),
       [{ labels: ['marketing-fast-track'] }]
     );
   });

@@ -80,10 +80,13 @@ describe('classifyMarketingFiles', () => {
 
 describe('label plan', () => {
   test('adds when marketing-only, removes when not, otherwise no-op', () => {
-    assert.deepEqual(planMarketingLabelChange(labeled([]), { marketingOnly: true }), {
-      add: [MARKETING_FAST_TRACK_LABEL],
-      remove: [],
-    });
+    assert.deepEqual(
+      planMarketingLabelChange(labeled([]), { marketingOnly: true }),
+      {
+        add: [MARKETING_FAST_TRACK_LABEL],
+        remove: [],
+      }
+    );
     assert.deepEqual(
       planMarketingLabelChange(labeled([MARKETING_FAST_TRACK_LABEL]), {
         marketingOnly: false,

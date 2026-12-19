@@ -94,6 +94,7 @@ export function compareIntakeCandidates(a, b) {
  *   enqueuedAt?: string;
  *   pullRequest?: { number: number; labels?: { nodes?: Array<{ name: string }> } };
  *   compounding?: boolean;
+ *   securityJump?: boolean;
  * }>} entries
  */
 export function normalizeQueueEntries(entries) {
@@ -110,6 +111,8 @@ export function normalizeQueueEntries(entries) {
       compounding:
         entry.compounding ??
         labelNames(entry.pullRequest ?? {}).includes(COMPOUNDING_LABEL),
+      securityJump:
+        entry.securityJump ?? isSecurityJumpPr(entry.pullRequest ?? {}),
     };
   });
 }
