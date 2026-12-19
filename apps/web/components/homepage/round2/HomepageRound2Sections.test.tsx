@@ -8,6 +8,7 @@ import { HomepageRound2CroppedShot } from './HomepageRound2CroppedShot';
 import { HomepageRound2EveryAssetSection } from './HomepageRound2EveryAssetSection';
 import { HomepageRound2EveryReleaseSection } from './HomepageRound2EveryReleaseSection';
 import { HomepageRound2Headline } from './HomepageRound2Headline';
+import { HomepageRound2ProductSection } from './HomepageRound2ProductSection';
 import { HomepageRound2SectionFrame } from './HomepageRound2SectionFrame';
 import { HomepageRound2Sections } from './HomepageRound2Sections';
 import { HomepageRound2YourProfileSection } from './HomepageRound2YourProfileSection';
@@ -68,6 +69,39 @@ describe('HomepageRound2Sections', () => {
       />
     );
     unmountShot();
+  });
+
+  it('binds the shared product section to its copy, alignment and visual slot', () => {
+    const copy = HOMEPAGE_ROUND2_COPY.askJovie;
+    render(
+      <HomepageRound2ProductSection
+        align='center'
+        copy={copy}
+        visualClassName='homepage-r2-ask-shot'
+        visualTestId='product-section-visual'
+      >
+        <p>Visual slot</p>
+      </HomepageRound2ProductSection>
+    );
+    const section = screen.getByTestId(`homepage-round2-section-${copy.id}`);
+    expect(section).toHaveAttribute('data-align', 'center');
+    expect(section).toHaveAttribute(
+      'aria-labelledby',
+      `homepage-round2-${copy.id}-heading`
+    );
+    expect(within(section).getByRole('heading', { level: 2 })).toHaveAttribute(
+      'id',
+      `homepage-round2-${copy.id}-heading`
+    );
+    expect(within(section).getByText(copy.body)).toHaveClass(
+      'homepage-r2-section__body'
+    );
+    expect(
+      section.querySelector('.homepage-r2-section__copy--center')
+    ).not.toBeNull();
+    const visual = screen.getByTestId('product-section-visual');
+    expect(visual).toHaveClass('homepage-r2-ask-shot');
+    expect(visual).toHaveTextContent('Visual slot');
   });
 
   it('renders the five sections with registry-backed visuals', async () => {

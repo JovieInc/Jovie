@@ -9,7 +9,7 @@
     "apps/web/components/marketing"
   ],
   "tighten": "auto",
-  "totalDuplicatedTokens": 1641,
+  "totalDuplicatedTokens": 1304,
   "files": {
     "apps/web/app/(marketing)/alternatives/[slug]/page.tsx": {
       "duplicatedTokens": 175,
@@ -66,34 +66,6 @@
       "partners": [
         "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx"
       ]
-    },
-    "apps/web/components/homepage/round2/HomepageRound2AskJovieSection.tsx": {
-      "duplicatedTokens": 70,
-      "partners": [
-        "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx"
-      ]
-    },
-    "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx": {
-      "duplicatedTokens": 93,
-      "partners": [
-        "apps/web/components/homepage/round2/HomepageRound2AskJovieSection.tsx",
-        "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx",
-        "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx"
-      ]
-    },
-    "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx": {
-      "duplicatedTokens": 87,
-      "partners": [
-        "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
-        "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx"
-      ]
-    },
-    "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx": {
-      "duplicatedTokens": 87,
-      "partners": [
-        "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
-        "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx"
-      ]
     }
   },
   "groups": [
@@ -148,31 +120,6 @@
       ]
     },
     {
-      "tokens": 131,
-      "ranges": [
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx",
-          "startLine": 9,
-          "endLine": 17
-        },
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx",
-          "startLine": 12,
-          "endLine": 23
-        },
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx",
-          "startLine": 9,
-          "endLine": 17
-        },
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx",
-          "startLine": 12,
-          "endLine": 23
-        }
-      ]
-    },
-    {
       "tokens": 108,
       "ranges": [
         {
@@ -184,26 +131,6 @@
           "file": "apps/web/app/(marketing)/developers/page.tsx",
           "startLine": 99,
           "endLine": 132
-        }
-      ]
-    },
-    {
-      "tokens": 74,
-      "ranges": [
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
-          "startLine": 10,
-          "endLine": 22
-        },
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx",
-          "startLine": 9,
-          "endLine": 21
-        },
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx",
-          "startLine": 9,
-          "endLine": 21
         }
       ]
     },
@@ -224,21 +151,6 @@
           "file": "apps/web/app/(marketing)/compare/[slug]/page.tsx",
           "startLine": 36,
           "endLine": 46
-        }
-      ]
-    },
-    {
-      "tokens": 70,
-      "ranges": [
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2AskJovieSection.tsx",
-          "startLine": 15,
-          "endLine": 28
-        },
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
-          "startLine": 15,
-          "endLine": 28
         }
       ]
     },
