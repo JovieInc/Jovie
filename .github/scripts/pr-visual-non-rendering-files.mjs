@@ -56,6 +56,17 @@ export const NON_RENDERING_FILES = new Set([
   // renders nothing; next-config-cache-headers.test.ts covers every value.
   'apps/web/lib/routing/cache-header-policy.js',
   ...MARKETING_ASSEMBLER_FILES,
+  // JOV-17675: retargeting ad creatives render to PNG/SVG files for ad platforms,
+  // never into an app screen. render.test.ts certifies all four sizes by pixel
+  // (lint, safe zones, nothing drawn over the subject); the PR carries renders.
+  'apps/web/lib/retargeting/claim-creatives.ts',
+  'apps/web/lib/retargeting/layouts.ts',
+  'apps/web/lib/retargeting/package/__fixtures__/heroes.ts',
+  'apps/web/lib/retargeting/package/__snapshots__/render.test.ts.snap',
+  'apps/web/lib/retargeting/package/creative.tsx',
+  'apps/web/lib/retargeting/package/index.ts',
+  'apps/web/lib/retargeting/package/plan.ts',
+  'apps/web/lib/retargeting/package/render.tsx',
   // JOV-16822: revision operations only manipulate typed board data.
   'apps/web/lib/artboards/homepage-hero.ts',
   // Release policy, revision events, and rights planning return data without markup.
