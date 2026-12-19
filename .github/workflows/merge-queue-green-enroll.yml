@@ -107,6 +107,7 @@ jobs:
     name: Hold failed source revision
     outputs:
       failure_receipt: ${{ steps.failure-hold.outputs.failure_receipt }}
+      failure_deferral: ${{ steps.failure-hold.outputs.failure_deferral }}
       admission_recovery_receipt: ${{ steps.failure-hold.outputs.admission_recovery_receipt }}
     if: >-
       github.event_name == 'workflow_run' &&
@@ -131,6 +132,7 @@ jobs:
             .nvmrc
             packages/api-client
             scripts/merge-group-failure-hold.mjs
+            scripts/lib/merge-group-hold-receipts.mjs
             scripts/lib/merge-queue-ejection-reenrollment.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
             scripts/lib/merge-group-evidence-read.mjs
@@ -234,6 +236,7 @@ jobs:
             .nvmrc
             packages/api-client
             scripts/merge-group-failure-hold.mjs
+            scripts/lib/merge-group-hold-receipts.mjs
             scripts/lib/merge-queue-ejection-reenrollment.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
             scripts/lib/merge-group-evidence-read.mjs
@@ -302,6 +305,7 @@ jobs:
           ADMISSION_RESOURCES: ${{ steps.quota.outputs.resources }}
           MERGE_STATE_RETRY_MS: '3000'
           FAILURE_HOLD_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_receipt || '' }}
+          FAILURE_DEFERRAL_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_deferral || '' }}
           ADMISSION_RECOVERY_RECEIPT: ${{ needs.hold-failed-revision.outputs.admission_recovery_receipt || '' }}
           COMPOUNDING_JUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.compounding_jump == 'true' && 'true' || 'false' }}
         with:
@@ -313,6 +317,9 @@ jobs:
             ));
             const guardPolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-queue-guard-hold.mjs`
+            ));
+            const holdReceipts = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-group-hold-receipts.mjs`
             ));
             const { checkFailures, time } = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/native-queue-policy-evidence.mjs`
@@ -958,8 +965,14 @@ jobs:
               const automaticRemoval = failurePolicy.isAutomaticQueueRemoval({
                 reason: removalReason, actor: removalActor,
               });
+              // TIM-181: a deferred source failure (structural-source-unproven)
+              // keeps this head out until a new head or a person enqueues it.
+              const deferral = holdReceipts.deferredFailure({
+                receipt: process.env.FAILURE_DEFERRAL_RECEIPT, statuses,
+                repository: `${owner}/${repo}`, prNumber: pr.number, headSha: pr.headRefOid,
+              });
               const ejectionReenroll = failurePolicy.automaticEjectionReenrollment({
-                removedUnchangedHead, automaticRemoval, humanDequeued,
+                removedUnchangedHead, automaticRemoval, humanDequeued, failureDeferred: Boolean(deferral),
                 failureBeforeReenroll, failure, automaticRemovalsOnHead,
                 maxRemovals: REENROLL_MAX_REMOVALS, lastRemoval,
                 dwellMs: REENROLL_DWELL_MS,
@@ -990,6 +1003,7 @@ jobs:
                 core.info(`#${pr.number} guard hold not applied: ${guardHold.reason}`);
               }
               if (ejectionReenroll) failure = { action: 'allow', reason: 'ejection-reenroll' };
+              else if (deferral && failure.action === 'block') failure = { ...failure, reason: `${failure.reason}+failure-deferred` };
               if (failure.action === 'block' ||
                   (humanDequeued && failure.action === 'retry-once' &&
                    failure.reason !== 'human-failure-release') ||
@@ -1470,6 +1484,7 @@ jobs:
             .nvmrc
             scripts/merge-group-victim-rearm.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
+            scripts/lib/merge-group-hold-receipts.mjs
             scripts/lib/admission-hold-labels.json
             scripts/lib/admission-hold-labels.mjs
             .github/actions/prime-node-toolcache/action.yml
@@ -1502,4 +1517,5 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           FAILURE_HOLD_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_receipt || '' }}
+          FAILURE_DEFERRAL_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_deferral || '' }}
         run: node scripts/merge-group-victim-rearm.mjs --event-path "$GITHUB_EVENT_PATH"
