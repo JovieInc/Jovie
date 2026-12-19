@@ -78,7 +78,7 @@ beforeAll(async () => {
   for (const file of [
     '0122_milky_dorian_gray.sql',
     '0192_approval_queue.sql',
-    '0201_approval_item_standards.sql',
+    '0202_approval_item_standards.sql',
   ]) {
     await client.exec(readFileSync(`drizzle/migrations/${file}`, 'utf8'));
   }

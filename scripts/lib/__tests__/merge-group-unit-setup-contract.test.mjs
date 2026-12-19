@@ -1,10 +1,24 @@
-import { resolve } from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const CI_WORKFLOW = readCiWorkflowShellSource(
   resolve(REPO_ROOT, '.github/workflows/ci.yml')
+);
+const SCM_PREPARE = resolve(
+  REPO_ROOT,
+  '.github/scripts/ci/fetch-merge-group-scm-base.sh'
 );
 
 function getJobBlock(workflow, jobKey) {
@@ -77,5 +91,152 @@ describe('merge-group unit shard setup', () => {
     expect(setup).toContain(
       "prefer_prepared_workspace: ${{ github.event_name == 'merge_group' && 'true' || 'false' }}"
     );
+  });
+});
+
+function inScmFixture(exercise) {
+  const root = mkdtempSync(join(tmpdir(), 'unit-scm-'));
+  try {
+    const upstream = join(root, 'upstream');
+    const work = join(root, 'checkout');
+    const bin = join(root, 'bin');
+    const calls = join(root, 'calls');
+    const env = {
+      PATH: process.env.PATH,
+      GIT_CONFIG_GLOBAL: '/dev/null',
+      GIT_CONFIG_NOSYSTEM: '1',
+      GIT_NO_LAZY_FETCH: '1',
+    };
+    const git = (cwd, args, input) =>
+      execFileSync('git', args, { cwd, env, input, encoding: 'utf8' }).trim();
+    const commit = (name, parent) => {
+      writeFileSync(join(upstream, name), `${name}\n`);
+      git(upstream, ['add', name]);
+      const tree = git(upstream, ['write-tree']);
+      const identity = 'Fixture <fixture@example.test> 1700000000 +0000';
+      return git(
+        upstream,
+        ['hash-object', '-w', '-t', 'commit', '--stdin'],
+        `tree ${tree}\n${parent ? `parent ${parent}\n` : ''}author ${identity}\ncommitter ${identity}\n\n${name}\n`
+      );
+    };
+    mkdirSync(upstream);
+    mkdirSync(work);
+    mkdirSync(bin);
+    git(upstream, ['init', '-q', '-b', 'main']);
+    git(upstream, ['config', 'uploadpack.allowFilter', 'true']);
+    const main = commit('main.txt');
+    git(upstream, ['update-ref', 'refs/heads/main', main]);
+    const base = commit('prior-queue-entry.txt', main);
+    const head = commit('candidate.txt', base);
+    const unrelated = commit('unrelated.txt');
+    git(upstream, ['update-ref', 'refs/heads/queue', head]);
+    git(upstream, ['update-ref', 'refs/heads/unrelated', unrelated]);
+    git(work, ['init', '-q']);
+    git(work, ['remote', 'add', 'origin', pathToFileURL(upstream).href]);
+    git(work, ['fetch', '-q', '--depth=1', 'origin', head]);
+    git(work, ['checkout', '-q', '--detach', head]);
+    writeFileSync(calls, '');
+    writeFileSync(
+      join(bin, 'git'),
+      `#!/usr/bin/env bash
+args=("$@")
+while [[ "$#" -gt 0 && "$1" != fetch ]]; do shift; done
+if [[ "\${1:-}" == fetch ]]; then
+  printf '%s\\n' "$*" >> "$FIXTURE_CALLS"
+  if [[ "$FIXTURE_FAILURE" == always ]] ||
+     [[ "$FIXTURE_FAILURE" == once && "$(wc -l < "$FIXTURE_CALLS")" == 1 ]]; then
+    echo "fatal: SSL connection timeout" >&2
+    exit 128
+  fi
+fi
+exec "$FIXTURE_GIT" "\${args[@]}"
+`,
+      { mode: 0o755 }
+    );
+    writeFileSync(join(bin, 'sleep'), '#!/usr/bin/env bash\nexit 0\n', {
+      mode: 0o755,
+    });
+    const prepare = (failure, overrides = {}) =>
+      spawnSync('bash', [SCM_PREPARE], {
+        cwd: work,
+        encoding: 'utf8',
+        env: {
+          ...env,
+          PATH: `${bin}:${env.PATH}`,
+          FIXTURE_GIT: execFileSync('bash', ['-c', 'command -v git'], {
+            env,
+            encoding: 'utf8',
+          }).trim(),
+          FIXTURE_CALLS: calls,
+          FIXTURE_FAILURE: failure,
+          BASE_BRANCH: 'main',
+          EXPECTED_HEAD: head,
+          MERGE_GROUP_BASE: base,
+          GH_TOKEN: 'fixture-only',
+          ...overrides,
+        },
+      });
+    exercise({
+      work,
+      git,
+      main,
+      base,
+      head,
+      unrelated,
+      prepare,
+      fetches: () =>
+        readFileSync(calls, 'utf8').trim().split('\n').filter(Boolean),
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+describe('unit shard SCM transport', () => {
+  it('recovers an exact speculative base after a transient timeout and reuses it without a second successful fetch', () => {
+    inScmFixture(({ work, git, main, base, head, prepare, fetches }) => {
+      expect(git(work, ['rev-parse', '--is-shallow-repository'])).toBe('true');
+      const result = prepare('once');
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stderr).toContain('SSL connection timeout');
+      expect(fetches()).toHaveLength(2);
+      for (const fetch of fetches()) {
+        expect(fetch).toContain('--unshallow');
+        expect(fetch).toContain('--filter=blob:none');
+        expect(fetch).toContain(`${head} ${base}`);
+      }
+      expect(git(work, ['rev-parse', 'HEAD', 'origin/main'])).toBe(
+        `${head}\n${main}`
+      );
+      expect(git(work, ['diff', '--name-only', `${base}...${head}`])).toBe(
+        'candidate.txt'
+      );
+      const reused = prepare('always');
+      expect(reused.status, reused.stderr).toBe(0);
+      expect(fetches()).toHaveLength(2);
+    });
+  });
+
+  it('fails closed on a persistent outage without falling back to a different base', () => {
+    inScmFixture(({ work, git, head, prepare, fetches }) => {
+      const result = prepare('always');
+      expect(result.status, result.stderr).toBe(128);
+      expect(result.stderr).toContain('refusing to run affected unit tests');
+      expect(fetches()).toHaveLength(4);
+      expect(git(work, ['rev-parse', 'HEAD'])).toBe(head);
+      expect(git(work, ['rev-parse', '--is-shallow-repository'])).toBe('true');
+    });
+  });
+
+  it('rejects a mismatched candidate before transport and an unrelated base after transport', () => {
+    inScmFixture(({ base, unrelated, prepare, fetches }) => {
+      expect(prepare('always', { EXPECTED_HEAD: base }).status).not.toBe(0);
+      expect(fetches()).toHaveLength(0);
+      const result = prepare('never', { MERGE_GROUP_BASE: unrelated });
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('not an ancestor');
+      expect(fetches()).toHaveLength(1);
+    });
   });
 });

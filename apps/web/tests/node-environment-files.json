@@ -427,6 +427,7 @@
   "lib/events/confirmation-status.test.ts",
   "lib/finance/royalty-repository.test.ts",
   "lib/flags/",
+  "lib/fleet-ledger/",
   "lib/format-drop-date.test.ts",
   "lib/format-relative-date.test.ts",
   "lib/format-streams.test.ts",
@@ -499,6 +500,7 @@
   "lib/merch/service-publish.test.ts",
   "lib/merch/service.test.ts",
   "lib/merch/source-candidates.test.ts",
+  "lib/metrics/crm-network.server.test.ts",
   "lib/metrics/revenue-lift-dashboard.test.ts",
   "lib/metrics/revenue-lift-weights.test.ts",
   "lib/mobile/",
@@ -1987,6 +1989,11 @@
   "tests/unit/profile/view-models.test.ts",
   "tests/unit/profile/view-registry.test.ts",
   "tests/unit/queries/prefetch-dashboard.test.ts",
+  "tests/unit/reasoning-jobs/activity-route.test.ts",
+  "tests/unit/reasoning-jobs/contract.test.ts",
+  "tests/unit/reasoning-jobs/start.test.ts",
+  "tests/unit/reasoning-jobs/workflow-run.test.ts",
+  "tests/unit/reasoning-jobs/workflow.test.ts",
   "tests/unit/release-tasks/",
   "tests/unit/release/determine-release-phase.test.ts",
   "tests/unit/release/release-type-styles.test.ts",
@@ -2054,5 +2061,6 @@
   "tests/unit/youtube-library/isrc.test.ts",
   "tests/unit/youtube-library/link-inspect.test.ts",
   "tests/unit/youtube-revival/queue.test.ts",
-  "tests/unit/youtube/"
+  "tests/unit/youtube/",
+  "workflows/fleet-run-deadline.test.ts"
 ]

@@ -20,8 +20,9 @@ stale and caused failing PRs):
   slow. Report the wait and keep working; queue throughput belongs to the CI
   owners.
 - **No deploys:** never run `wrangler deploy`, `vercel deploy --prod` or any
-  other production or infra deploy, or anything that spends money, without
-  Tim's explicit yes.
+  other manual production or infra deploy (production ships through the merge
+  queue and the green Golden Path flow), and never spend beyond
+  already-purchased limits without Tim's explicit yes.
 - **Stack:** Next.js 16 + Neon PostgreSQL with Drizzle ORM. The app was
   MIGRATED OFF Supabase — do not write Supabase client code, RLS policies, or
   `auth.jwt()` SQL. See `.claude/rules/db.md`.

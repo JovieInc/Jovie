@@ -24,6 +24,10 @@ import { pathToFileURL } from 'node:url';
 
 import { ApiError } from '../packages/api-client/client.ts';
 import { createGitHubClient } from '../packages/api-client/github.ts';
+// A real import, not a runtime read, so sparse-checkout closures include it.
+import admissionHoldLabels from './lib/admission-hold-labels.json' with {
+  type: 'json',
+};
 import {
   classifySecurityPr,
   JUMP_SEVERITIES,
@@ -202,12 +206,7 @@ export async function sla({
   nowMs = Date.now(),
 } = {}) {
   const repo = env.GITHUB_REPOSITORY;
-  const holdLabels = JSON.parse(
-    readFileSync(
-      new URL('./lib/admission-hold-labels.json', import.meta.url),
-      'utf8'
-    )
-  ).stopHoldLabels;
+  const holdLabels = admissionHoldLabels.stopHoldLabels;
   let nodes;
   try {
     const data = await github.graphql(
