@@ -73,7 +73,16 @@ export async function observeVercelProductionErrorStreak(
         reason: `vercel-deployments-http-${error.status}`,
       };
     }
-    return { ok: false, reason: 'vercel-deployments-transport' };
+    return {
+      ok: false,
+      reason:
+        error instanceof ApiError
+          ? `vercel-deployments-${error.kind}`
+          : 'vercel-deployments-transport',
+    };
+  }
+  if (response.status >= 400) {
+    return { ok: false, reason: `vercel-deployments-http-${response.status}` };
   }
 
   /** @type {{ deployments?: Array<Record<string, unknown>> }} */
