@@ -179,7 +179,7 @@ function ProfilePreviewCard({
             </div>
             <div className='mt-2 flex justify-center'>
               <span className='rounded-full bg-surface-2 px-3 py-1 text-3xs font-medium text-tertiary-token'>
-                Made with Jovie
+                Powered by Jovie
               </span>
             </div>
           </div>
