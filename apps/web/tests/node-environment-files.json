@@ -1722,6 +1722,8 @@
   "tests/unit/lib/rate-limit/utils.test.ts",
   "tests/unit/lib/readiness/",
   "tests/unit/lib/recovery/recovery.test.ts",
+  "tests/unit/lib/referrals/commission-reversals.test.ts",
+  "tests/unit/lib/referrals/refund-ordering.test.ts",
   "tests/unit/lib/referrals/service.critical.test.ts",
   "tests/unit/lib/releases/release-matrix-loader.test.ts",
   "tests/unit/lib/retargeting/claim-creatives.test.ts",

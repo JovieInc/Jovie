@@ -104,6 +104,20 @@ export const referralCommissions = pgTable(
   })
 );
 
+/**
+ * Durable record that an invoice's payment was fully reversed (refund).
+ * Stripe can deliver charge.refunded before invoice.paid, so a reversal that
+ * finds no commission yet is kept here; recordCommission cancels a commission
+ * for a reversed invoice on sight, whatever order the events arrive in.
+ */
+export const referralCommissionReversals = pgTable(
+  'referral_commission_reversals',
+  {
+    stripeInvoiceId: text('stripe_invoice_id').primaryKey(),
+    reversedAt: timestamp('reversed_at').defaultNow().notNull(),
+  }
+);
+
 // Schema validations
 export const insertReferralCodeSchema = createInsertSchema(referralCodes);
 export const selectReferralCodeSchema = createSelectSchema(referralCodes);
