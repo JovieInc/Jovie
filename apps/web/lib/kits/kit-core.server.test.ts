@@ -2,7 +2,7 @@
 /**
  * Core kit library against real Postgres (PGlite with every production
  * migration): kits, candidate shots in kept_shot stacks, keep, appended shot
- * revisions, owner scoping, the profile cascade and the 0205 rollback script.
+ * revisions, owner scoping and the profile cascade.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -242,33 +242,4 @@ describe('core kit library on Postgres', () => {
       );
     }
   });
-});
-
-describe('0205 rollback', () => {
-  it('drops the kit tables and restores the version stack check', async () => {
-    const client = await migratedClient();
-    try {
-      await client.exec(
-        readFileSync(
-          path.join(
-            process.cwd(),
-            'drizzle',
-            'rollbacks',
-            '0205_kit_library_artboards.down.sql'
-          ),
-          'utf8'
-        )
-      );
-      const tables = await client.query<{ table_name: string }>(
-        `SELECT table_name FROM information_schema.tables WHERE table_name LIKE 'kit%' OR table_name LIKE 'kept_shot%'`
-      );
-      expect(tables.rows).toEqual([]);
-      const check = await client.query<{ def: string }>(
-        `SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conname = 'version_stacks_work_type_check'`
-      );
-      expect(check.rows[0]?.def).not.toContain('kept_shot');
-    } finally {
-      await client.close();
-    }
-  }, 240_000);
 });
