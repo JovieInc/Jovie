@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import { getMarketingPageContractForPathname } from '@/data/marketing/pageContracts';
@@ -37,9 +37,7 @@ describe('SmartLinksLanding', () => {
       screen.getByText('One link for your release, wherever listeners stream.')
     ).toBeVisible();
     const demo = screen.getByTestId('smart-links-demo');
-    // Copy and demo share one optical centre line: no top-left text block
-    // over dead space (Tim, 2026-10-29). The demo's height is fixed (square
-    // art + min-h dial), so centring cannot shift on release switches.
+    // Copy and demo share one optical centre line.
     expect(demo.parentElement).toHaveClass('items-center');
     const art = screen.getByRole('img', { name: 'Never Say A Word cover art' });
     expect(art.parentElement).toHaveClass(
@@ -48,9 +46,12 @@ describe('SmartLinksLanding', () => {
       'max-w-62',
       'overflow-hidden'
     );
-    expect(screen.getByTestId('action-dial').querySelector('div')).toHaveClass(
-      'min-h-53'
-    );
+    const picker = within(demo).getByRole('listbox', {
+      name: 'Try the streaming service dial',
+    });
+    expect(
+      within(picker).getByRole('option', { name: 'Spotify', selected: true })
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Open the live example' })
     ).toHaveAttribute('href', '/tim/never-say-a-word?noredirect=1');
@@ -58,12 +59,14 @@ describe('SmartLinksLanding', () => {
       screen.getByRole('heading', { name: 'Choose an app once' })
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('option', { name: 'Apple Music' }));
+    fireEvent.click(
+      within(picker).getByRole('option', { name: 'Apple Music' })
+    );
     expect(
       screen.getByRole('link', {
         name: 'Open live Smart Link with Apple Music',
       })
-    ).toBeInTheDocument();
+    ).toHaveAttribute('href', '/tim/never-say-a-word?noredirect=1');
     fireEvent.click(
       screen.getByRole('button', { name: 'See the next release →' })
     );
@@ -71,8 +74,9 @@ describe('SmartLinksLanding', () => {
       screen.getByRole('img', { name: 'The Deep End cover art' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', {
-        name: 'Open live Smart Link with Apple Music',
+      within(picker).getByRole('option', {
+        name: 'Apple Music',
+        selected: true,
       })
     ).toBeInTheDocument();
     expect(

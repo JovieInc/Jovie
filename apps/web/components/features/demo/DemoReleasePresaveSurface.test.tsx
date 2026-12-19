@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import type { ShareContext } from '@/lib/share/types';
 
 vi.mock('next/image', () => ({
   default: (props: { readonly alt: string; readonly className?: string }) => (
@@ -17,11 +18,26 @@ vi.mock('./DemoClientProviders', () => ({
 }));
 
 vi.mock('@/features/profile/ProfileDrawerShell', () => ({
-  ProfileDrawerShell: () => null,
+  ProfileDrawerShell: ({
+    open,
+    title,
+    children,
+  }: {
+    readonly open: boolean;
+    readonly title: string;
+    readonly children: ReactNode;
+  }) =>
+    open ? (
+      <section role='dialog' aria-label={title}>
+        {children}
+      </section>
+    ) : null,
 }));
 
 vi.mock('@/features/share/PublicShareMenu', () => ({
-  PublicShareActionList: () => null,
+  PublicShareActionList: ({ context }: { readonly context: ShareContext }) => (
+    <p>{context.canonicalUrl}</p>
+  ),
 }));
 
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -71,6 +87,65 @@ describe('DemoReleasePresaveSurface', () => {
       'href',
       'https://cosmicgate.choons.at/thedeepend'
     );
+    expect(listen).toHaveAttribute('target', '_blank');
+    expect(listen).toHaveAttribute('rel', 'noopener noreferrer');
     await expectNoA11yViolations(container);
+  });
+
+  it('offers only real services and changes the destination with keyboard selection', async () => {
+    const user = userEvent.setup();
+    render(<DemoReleasePresaveSurface />);
+
+    const picker = screen.getByRole('listbox', {
+      name: 'Choose a streaming service',
+    });
+    expect(
+      within(picker)
+        .getAllByRole('option')
+        .map(option => option.textContent)
+    ).toEqual(['Apple Music', 'SoundCloud']);
+    expect(
+      screen.getByRole('link', { name: 'Stream Now with Apple Music' })
+    ).toHaveAttribute(
+      'href',
+      'https://music.apple.com/ie/album/the-deep-end-single/1207348536'
+    );
+
+    picker.focus();
+    await user.keyboard('{ArrowDown}');
+
+    const soundCloud = await screen.findByRole('link', {
+      name: 'Stream Now with SoundCloud',
+    });
+    expect(soundCloud).toHaveAttribute(
+      'href',
+      'https://soundcloud.com/blackholerecordings/cosmic-gate-tim-white-the-deep-end-asot799'
+    );
+    expect(soundCloud).toHaveAttribute('target', '_blank');
+    expect(picker).toHaveFocus();
+    expect(
+      within(picker).getByRole('option', { name: 'SoundCloud', selected: true })
+    ).toBeInTheDocument();
+  });
+
+  it('opens the share drawer with the canonical release URL', async () => {
+    const user = userEvent.setup();
+    render(<DemoReleasePresaveSurface />);
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('button', {
+        name: 'Share',
+      })
+    );
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Menu' })
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('dialog', { name: 'Share' })).getByText(
+        'https://jov.ie/timwhite/the-deep-end'
+      )
+    ).toBeInTheDocument();
   });
 });

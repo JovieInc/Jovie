@@ -41,9 +41,7 @@ const meta = {
     jovie: {
       uncoveredProps: [
         'enableDynamicEngagement',
-        'containerClassName',
         'emptyStateClassName',
-        'providerButtonClassName',
         'helpTextClassName',
         'hideHelpText',
       ],
@@ -59,7 +57,18 @@ const meta = {
 
 export default meta;
 
-export const ListenLinks: StoryObj<typeof meta> = {};
+export const ListenLinks: StoryObj<typeof meta> = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const picker = canvas.getByRole('listbox', { name: 'Streaming services' });
+    picker.focus();
+    await userEvent.keyboard('{End}');
+    await expect(picker).toHaveFocus();
+    await expect(
+      canvas.getByRole('button', { name: 'Listen with Apple Music' })
+    ).toBeVisible();
+  },
+};
 
 export const PreviewRows: StoryObj<typeof meta> = {
   args: { renderMode: 'preview' },
@@ -79,7 +88,7 @@ const officialStore = genericLink(
 );
 
 /**
- * Clicking a provider opens its URL in a new tab and remembers the choice.
+ * Activating the CTA opens the selected URL and remembers the choice.
  * The story stubs window.open so nothing is opened or fetched, and puts the
  * listen preference cookie and storage back on unmount.
  */
@@ -109,9 +118,9 @@ function NoNavigation({ children }: { readonly children: ReactNode }) {
 }
 
 /**
- * The row shows "Opening …" and locks every provider for about a second after
- * a press. The pressed link is a generic one with no app deep link, so the
- * click only reaches the stubbed window.open.
+ * The CTA shows "Opening…" and locks for about a second after activation.
+ * The generic destination has no app deep link, so activation reaches only
+ * the stubbed window.open.
  */
 export const LoadingOpeningProvider: Story = {
   args: { dspsOverride: [officialStore, ...storyDsps] },
@@ -124,12 +133,16 @@ export const LoadingOpeningProvider: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    canvas.getByRole('listbox', { name: 'Streaming services' }).focus();
+    await userEvent.keyboard('{End}');
     await userEvent.click(
-      canvas.getByRole('link', { name: 'Listen on Official Store' })
+      canvas.getByRole('button', { name: 'Listen with Official Store' })
     );
     await expect(
-      await canvas.findByText('Opening Official Store...')
-    ).toBeVisible();
+      await canvas.findByRole('button', {
+        name: 'Opening… with Official Store',
+      })
+    ).toBeDisabled();
   },
 };
 
