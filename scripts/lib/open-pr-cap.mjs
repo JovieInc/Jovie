@@ -28,6 +28,8 @@ export const CAP_EXEMPT_ISSUES = Object.freeze([
   'JOV-17604',
   'JOV-17597',
   'JOV-17594',
+  // Tim 2026-12-19: the native typecheck switch speeds every PR behind it.
+  'JOV-8258',
 ]);
 
 /** @typedef {{ allowed: boolean, count: number | null, cap: number, exemption?: string | null, reason?: string, message?: string }} CapVerdict */
