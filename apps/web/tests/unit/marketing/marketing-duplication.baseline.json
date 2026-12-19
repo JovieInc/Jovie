@@ -1,0 +1,715 @@
+{
+  "schema": "jovie.marketing-duplication-baseline/v1",
+  "issue": "JOV-17662",
+  "window": 60,
+  "roots": [
+    "apps/web/app/(home)",
+    "apps/web/app/(marketing)",
+    "apps/web/components/homepage",
+    "apps/web/components/marketing"
+  ],
+  "tighten": "auto",
+  "totalDuplicatedTokens": 3748,
+  "files": {
+    "apps/web/app/(home)/page.tsx": {
+      "duplicatedTokens": 74,
+      "partners": ["apps/web/app/(marketing)/launch/page.tsx"]
+    },
+    "apps/web/app/(marketing)/about/page.tsx": {
+      "duplicatedTokens": 90,
+      "partners": ["apps/web/app/(marketing)/values/page.tsx"]
+    },
+    "apps/web/app/(marketing)/alternatives/[slug]/page.tsx": {
+      "duplicatedTokens": 191,
+      "partners": [
+        "apps/web/app/(marketing)/blog/[slug]/page.tsx",
+        "apps/web/app/(marketing)/compare/[slug]/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/alternatives/page.tsx": {
+      "duplicatedTokens": 137,
+      "partners": ["apps/web/app/(marketing)/developers/page.tsx"]
+    },
+    "apps/web/app/(marketing)/api-versioning/page.tsx": {
+      "duplicatedTokens": 108,
+      "partners": ["apps/web/app/(marketing)/developers/page.tsx"]
+    },
+    "apps/web/app/(marketing)/artist-notifications/page.tsx": {
+      "duplicatedTokens": 86,
+      "partners": ["apps/web/app/(marketing)/artist-profile/page.tsx"]
+    },
+    "apps/web/app/(marketing)/artist-profile/page.tsx": {
+      "duplicatedTokens": 86,
+      "partners": ["apps/web/app/(marketing)/artist-notifications/page.tsx"]
+    },
+    "apps/web/app/(marketing)/blog/[slug]/page.tsx": {
+      "duplicatedTokens": 74,
+      "partners": [
+        "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
+        "apps/web/app/(marketing)/compare/[slug]/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/blog/authors/[username]/page.tsx": {
+      "duplicatedTokens": 62,
+      "partners": ["apps/web/app/(marketing)/blog/category/[slug]/page.tsx"]
+    },
+    "apps/web/app/(marketing)/blog/category/[slug]/page.tsx": {
+      "duplicatedTokens": 62,
+      "partners": ["apps/web/app/(marketing)/blog/authors/[username]/page.tsx"]
+    },
+    "apps/web/app/(marketing)/card/page.tsx": {
+      "duplicatedTokens": 94,
+      "partners": [
+        "apps/web/app/(marketing)/product/command-palette/page.tsx",
+        "apps/web/app/(marketing)/product/dsp-links/page.tsx",
+        "apps/web/app/(marketing)/product/isrc/page.tsx",
+        "apps/web/app/(marketing)/product/link-analytics/page.tsx",
+        "apps/web/app/(marketing)/product/page.tsx",
+        "apps/web/app/(marketing)/product/pre-save/page.tsx",
+        "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
+        "apps/web/app/(marketing)/product/utm-links/page.tsx",
+        "apps/web/app/(marketing)/youtube-thumbnails/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/compare/[slug]/page.tsx": {
+      "duplicatedTokens": 186,
+      "partners": [
+        "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
+        "apps/web/app/(marketing)/blog/[slug]/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/developers/page.tsx": {
+      "duplicatedTokens": 245,
+      "partners": [
+        "apps/web/app/(marketing)/alternatives/page.tsx",
+        "apps/web/app/(marketing)/api-versioning/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx": {
+      "duplicatedTokens": 180,
+      "partners": [
+        "apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/launch/page.tsx": {
+      "duplicatedTokens": 74,
+      "partners": ["apps/web/app/(home)/page.tsx"]
+    },
+    "apps/web/app/(marketing)/product/command-palette/page.tsx": {
+      "duplicatedTokens": 156,
+      "partners": [
+        "apps/web/app/(marketing)/card/page.tsx",
+        "apps/web/app/(marketing)/product/dsp-links/page.tsx",
+        "apps/web/app/(marketing)/product/isrc/page.tsx",
+        "apps/web/app/(marketing)/product/link-analytics/page.tsx",
+        "apps/web/app/(marketing)/product/page.tsx",
+        "apps/web/app/(marketing)/product/pre-save/page.tsx",
+        "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
+        "apps/web/app/(marketing)/product/utm-links/page.tsx",
+        "apps/web/app/(marketing)/youtube-thumbnails/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/product/dsp-links/page.tsx": {
+      "duplicatedTokens": 156,
+      "partners": [
+        "apps/web/app/(marketing)/card/page.tsx",
+        "apps/web/app/(marketing)/product/command-palette/page.tsx",
+        "apps/web/app/(marketing)/product/isrc/page.tsx",
+        "apps/web/app/(marketing)/product/link-analytics/page.tsx",
+        "apps/web/app/(marketing)/product/page.tsx",
+        "apps/web/app/(marketing)/product/pre-save/page.tsx",
+        "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
+        "apps/web/app/(marketing)/product/utm-links/page.tsx",
+        "apps/web/app/(marketing)/youtube-thumbnails/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/product/isrc/page.tsx": {
+      "duplicatedTokens": 156,
+      "partners": [
+        "apps/web/app/(marketing)/card/page.tsx",
+        "apps/web/app/(marketing)/product/command-palette/page.tsx",
+        "apps/web/app/(marketing)/product/dsp-links/page.tsx",
+        "apps/web/app/(marketing)/product/link-analytics/page.tsx",
+        "apps/web/app/(marketing)/product/page.tsx",
+        "apps/web/app/(marketing)/product/pre-save/page.tsx",
+        "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
+        "apps/web/app/(marketing)/product/utm-links/page.tsx",
+        "apps/web/app/(marketing)/youtube-thumbnails/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/product/link-analytics/page.tsx": {
+      "duplicatedTokens": 156,
+      "partners": [
+        "apps/web/app/(marketing)/card/page.tsx",
+        "apps/web/app/(marketing)/product/command-palette/page.tsx",
+        "apps/web/app/(marketing)/product/dsp-links/page.tsx",
+        "apps/web/app/(marketing)/product/isrc/page.tsx",
+        "apps/web/app/(marketing)/product/page.tsx",
+        "apps/web/app/(marketing)/product/pre-save/page.tsx",
+        "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
+        "apps/web/app/(marketing)/product/utm-links/page.tsx",
+        "apps/web/app/(marketing)/youtube-thumbnails/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/product/page.tsx": {
+      "duplicatedTokens": 156,
+      "partners": [
+        "apps/web/app/(marketing)/card/page.tsx",
+        "apps/web/app/(marketing)/product/command-palette/page.tsx",
+        "apps/web/app/(marketing)/product/dsp-links/page.tsx",
+        "apps/web/app/(marketing)/product/isrc/page.tsx",
+        "apps/web/app/(marketing)/product/link-analytics/page.tsx",
+        "apps/web/app/(marketing)/product/pre-save/page.tsx",
+        "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
+        "apps/web/app/(marketing)/product/utm-links/page.tsx",
+        "apps/web/app/(marketing)/youtube-thumbnails/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/product/pre-save/page.tsx": {
+      "duplicatedTokens": 156,
+      "partners": [
+        "apps/web/app/(marketing)/card/page.tsx",
+        "apps/web/app/(marketing)/product/command-palette/page.tsx",
+        "apps/web/app/(marketing)/product/dsp-links/page.tsx",
+        "apps/web/app/(marketing)/product/isrc/page.tsx",
+        "apps/web/app/(marketing)/product/link-analytics/page.tsx",
+        "apps/web/app/(marketing)/product/page.tsx",
+        "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
+        "apps/web/app/(marketing)/product/utm-links/page.tsx",
+        "apps/web/app/(marketing)/youtube-thumbnails/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/product/release-scheduling/page.tsx": {
+      "duplicatedTokens": 156,
+      "partners": [
+        "apps/web/app/(marketing)/card/page.tsx",
+        "apps/web/app/(marketing)/product/command-palette/page.tsx",
+        "apps/web/app/(marketing)/product/dsp-links/page.tsx",
+        "apps/web/app/(marketing)/product/isrc/page.tsx",
+        "apps/web/app/(marketing)/product/link-analytics/page.tsx",
+        "apps/web/app/(marketing)/product/page.tsx",
+        "apps/web/app/(marketing)/product/pre-save/page.tsx",
+        "apps/web/app/(marketing)/product/utm-links/page.tsx",
+        "apps/web/app/(marketing)/youtube-thumbnails/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/product/utm-links/page.tsx": {
+      "duplicatedTokens": 156,
+      "partners": [
+        "apps/web/app/(marketing)/card/page.tsx",
+        "apps/web/app/(marketing)/product/command-palette/page.tsx",
+        "apps/web/app/(marketing)/product/dsp-links/page.tsx",
+        "apps/web/app/(marketing)/product/isrc/page.tsx",
+        "apps/web/app/(marketing)/product/link-analytics/page.tsx",
+        "apps/web/app/(marketing)/product/page.tsx",
+        "apps/web/app/(marketing)/product/pre-save/page.tsx",
+        "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
+        "apps/web/app/(marketing)/youtube-thumbnails/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/values/page.tsx": {
+      "duplicatedTokens": 90,
+      "partners": ["apps/web/app/(marketing)/about/page.tsx"]
+    },
+    "apps/web/app/(marketing)/youtube-thumbnails/page.tsx": {
+      "duplicatedTokens": 95,
+      "partners": [
+        "apps/web/app/(marketing)/card/page.tsx",
+        "apps/web/app/(marketing)/product/command-palette/page.tsx",
+        "apps/web/app/(marketing)/product/dsp-links/page.tsx",
+        "apps/web/app/(marketing)/product/isrc/page.tsx",
+        "apps/web/app/(marketing)/product/link-analytics/page.tsx",
+        "apps/web/app/(marketing)/product/page.tsx",
+        "apps/web/app/(marketing)/product/pre-save/page.tsx",
+        "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
+        "apps/web/app/(marketing)/product/utm-links/page.tsx"
+      ]
+    },
+    "apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx": {
+      "duplicatedTokens": 229,
+      "partners": [
+        "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx"
+      ]
+    },
+    "apps/web/components/homepage/round2/HomepageRound2AskJovieSection.tsx": {
+      "duplicatedTokens": 70,
+      "partners": [
+        "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx"
+      ]
+    },
+    "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx": {
+      "duplicatedTokens": 93,
+      "partners": [
+        "apps/web/components/homepage/round2/HomepageRound2AskJovieSection.tsx",
+        "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx",
+        "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx"
+      ]
+    },
+    "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx": {
+      "duplicatedTokens": 87,
+      "partners": [
+        "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
+        "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx"
+      ]
+    },
+    "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx": {
+      "duplicatedTokens": 87,
+      "partners": [
+        "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
+        "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx"
+      ]
+    }
+  },
+  "groups": [
+    {
+      "tokens": 186,
+      "ranges": [
+        {
+          "file": "apps/web/app/(marketing)/product/command-palette/page.tsx",
+          "startLine": 8,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/command-palette/page.tsx",
+          "startLine": 17,
+          "endLine": 40
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/dsp-links/page.tsx",
+          "startLine": 8,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/dsp-links/page.tsx",
+          "startLine": 17,
+          "endLine": 38
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/isrc/page.tsx",
+          "startLine": 8,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/isrc/page.tsx",
+          "startLine": 17,
+          "endLine": 38
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/link-analytics/page.tsx",
+          "startLine": 8,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/link-analytics/page.tsx",
+          "startLine": 17,
+          "endLine": 40
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/page.tsx",
+          "startLine": 10,
+          "endLine": 24
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/page.tsx",
+          "startLine": 19,
+          "endLine": 40
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/pre-save/page.tsx",
+          "startLine": 8,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/pre-save/page.tsx",
+          "startLine": 17,
+          "endLine": 38
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
+          "startLine": 8,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
+          "startLine": 17,
+          "endLine": 40
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/utm-links/page.tsx",
+          "startLine": 8,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/utm-links/page.tsx",
+          "startLine": 17,
+          "endLine": 38
+        }
+      ]
+    },
+    {
+      "tokens": 180,
+      "ranges": [
+        {
+          "file": "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx",
+          "startLine": 111,
+          "endLine": 131
+        },
+        {
+          "file": "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx",
+          "startLine": 146,
+          "endLine": 166
+        },
+        {
+          "file": "apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx",
+          "startLine": 53,
+          "endLine": 71
+        },
+        {
+          "file": "apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx",
+          "startLine": 94,
+          "endLine": 112
+        },
+        {
+          "file": "apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx",
+          "startLine": 113,
+          "endLine": 132
+        }
+      ]
+    },
+    {
+      "tokens": 177,
+      "ranges": [
+        {
+          "file": "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
+          "startLine": 36,
+          "endLine": 61
+        },
+        {
+          "file": "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
+          "startLine": 63,
+          "endLine": 72
+        },
+        {
+          "file": "apps/web/app/(marketing)/compare/[slug]/page.tsx",
+          "startLine": 29,
+          "endLine": 62
+        }
+      ]
+    },
+    {
+      "tokens": 137,
+      "ranges": [
+        {
+          "file": "apps/web/app/(marketing)/alternatives/page.tsx",
+          "startLine": 26,
+          "endLine": 41
+        },
+        {
+          "file": "apps/web/app/(marketing)/alternatives/page.tsx",
+          "startLine": 76,
+          "endLine": 93
+        },
+        {
+          "file": "apps/web/app/(marketing)/developers/page.tsx",
+          "startLine": 37,
+          "endLine": 52
+        },
+        {
+          "file": "apps/web/app/(marketing)/developers/page.tsx",
+          "startLine": 248,
+          "endLine": 265
+        }
+      ]
+    },
+    {
+      "tokens": 131,
+      "ranges": [
+        {
+          "file": "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx",
+          "startLine": 9,
+          "endLine": 17
+        },
+        {
+          "file": "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx",
+          "startLine": 12,
+          "endLine": 23
+        },
+        {
+          "file": "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx",
+          "startLine": 9,
+          "endLine": 17
+        },
+        {
+          "file": "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx",
+          "startLine": 12,
+          "endLine": 23
+        }
+      ]
+    },
+    {
+      "tokens": 108,
+      "ranges": [
+        {
+          "file": "apps/web/app/(marketing)/api-versioning/page.tsx",
+          "startLine": 50,
+          "endLine": 85
+        },
+        {
+          "file": "apps/web/app/(marketing)/developers/page.tsx",
+          "startLine": 120,
+          "endLine": 153
+        }
+      ]
+    },
+    {
+      "tokens": 90,
+      "ranges": [
+        {
+          "file": "apps/web/app/(marketing)/about/page.tsx",
+          "startLine": 17,
+          "endLine": 39
+        },
+        {
+          "file": "apps/web/app/(marketing)/values/page.tsx",
+          "startLine": 13,
+          "endLine": 35
+        }
+      ]
+    },
+    {
+      "tokens": 87,
+      "ranges": [
+        {
+          "file": "apps/web/app/(marketing)/card/page.tsx",
+          "startLine": 16,
+          "endLine": 32
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/command-palette/page.tsx",
+          "startLine": 12,
+          "endLine": 28
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/dsp-links/page.tsx",
+          "startLine": 12,
+          "endLine": 28
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/isrc/page.tsx",
+          "startLine": 12,
+          "endLine": 28
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/link-analytics/page.tsx",
+          "startLine": 12,
+          "endLine": 28
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/page.tsx",
+          "startLine": 14,
+          "endLine": 30
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/pre-save/page.tsx",
+          "startLine": 12,
+          "endLine": 28
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
+          "startLine": 12,
+          "endLine": 28
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/utm-links/page.tsx",
+          "startLine": 12,
+          "endLine": 28
+        },
+        {
+          "file": "apps/web/app/(marketing)/youtube-thumbnails/page.tsx",
+          "startLine": 16,
+          "endLine": 32
+        }
+      ]
+    },
+    {
+      "tokens": 86,
+      "ranges": [
+        {
+          "file": "apps/web/app/(marketing)/artist-notifications/page.tsx",
+          "startLine": 17,
+          "endLine": 44
+        },
+        {
+          "file": "apps/web/app/(marketing)/artist-profile/page.tsx",
+          "startLine": 18,
+          "endLine": 45
+        }
+      ]
+    },
+    {
+      "tokens": 74,
+      "ranges": [
+        {
+          "file": "apps/web/app/(home)/page.tsx",
+          "startLine": 95,
+          "endLine": 128
+        },
+        {
+          "file": "apps/web/app/(marketing)/launch/page.tsx",
+          "startLine": 109,
+          "endLine": 134
+        }
+      ]
+    },
+    {
+      "tokens": 74,
+      "ranges": [
+        {
+          "file": "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
+          "startLine": 10,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx",
+          "startLine": 9,
+          "endLine": 21
+        },
+        {
+          "file": "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx",
+          "startLine": 9,
+          "endLine": 21
+        }
+      ]
+    },
+    {
+      "tokens": 73,
+      "ranges": [
+        {
+          "file": "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
+          "startLine": 63,
+          "endLine": 73
+        },
+        {
+          "file": "apps/web/app/(marketing)/blog/[slug]/page.tsx",
+          "startLine": 150,
+          "endLine": 162
+        },
+        {
+          "file": "apps/web/app/(marketing)/compare/[slug]/page.tsx",
+          "startLine": 53,
+          "endLine": 63
+        }
+      ]
+    },
+    {
+      "tokens": 70,
+      "ranges": [
+        {
+          "file": "apps/web/components/homepage/round2/HomepageRound2AskJovieSection.tsx",
+          "startLine": 15,
+          "endLine": 28
+        },
+        {
+          "file": "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
+          "startLine": 15,
+          "endLine": 28
+        }
+      ]
+    },
+    {
+      "tokens": 66,
+      "ranges": [
+        {
+          "file": "apps/web/app/(marketing)/card/page.tsx",
+          "startLine": 21,
+          "endLine": 37
+        },
+        {
+          "file": "apps/web/app/(marketing)/youtube-thumbnails/page.tsx",
+          "startLine": 21,
+          "endLine": 37
+        }
+      ]
+    },
+    {
+      "tokens": 62,
+      "ranges": [
+        {
+          "file": "apps/web/app/(marketing)/blog/authors/[username]/page.tsx",
+          "startLine": 31,
+          "endLine": 40
+        },
+        {
+          "file": "apps/web/app/(marketing)/blog/category/[slug]/page.tsx",
+          "startLine": 21,
+          "endLine": 30
+        }
+      ]
+    },
+    {
+      "tokens": 60,
+      "ranges": [
+        {
+          "file": "apps/web/app/(marketing)/blog/[slug]/page.tsx",
+          "startLine": 154,
+          "endLine": 163
+        },
+        {
+          "file": "apps/web/app/(marketing)/compare/[slug]/page.tsx",
+          "startLine": 55,
+          "endLine": 65
+        }
+      ]
+    },
+    {
+      "tokens": 60,
+      "ranges": [
+        {
+          "file": "apps/web/app/(marketing)/product/command-palette/page.tsx",
+          "startLine": 12,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/dsp-links/page.tsx",
+          "startLine": 12,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/isrc/page.tsx",
+          "startLine": 12,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/link-analytics/page.tsx",
+          "startLine": 12,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/page.tsx",
+          "startLine": 14,
+          "endLine": 24
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/pre-save/page.tsx",
+          "startLine": 12,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/release-scheduling/page.tsx",
+          "startLine": 12,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/product/utm-links/page.tsx",
+          "startLine": 12,
+          "endLine": 22
+        },
+        {
+          "file": "apps/web/app/(marketing)/youtube-thumbnails/page.tsx",
+          "startLine": 16,
+          "endLine": 26
+        }
+      ]
+    }
+  ]
+}
