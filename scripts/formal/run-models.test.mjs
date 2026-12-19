@@ -6,16 +6,63 @@ import { describe, test } from 'node:test';
 import { formalModelInputs } from '../lib/product-source-guards.mjs';
 import {
   applyConstants,
+  checkerPackageName,
   compare,
   FORMAL_DIR,
   mapProblems,
   modelFilesOnDisk,
   parseResult,
   readBaseline,
+  resolveChecker,
   selectModels,
 } from './run-models.mjs';
 
 describe('formal-model ratchet', () => {
+  test('installs the pinned checker once into a private prefix', () => {
+    const calls = [];
+    const run = (command, args) => {
+      calls.push([command, ...args]);
+      return { status: 0 };
+    };
+    const checker = resolveChecker('tla@0.0.22', '/fake-prefix/checker', {
+      env: {},
+      run,
+    });
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].slice(0, 2), ['npm', 'install']);
+    assert.ok(calls[0].includes('--prefix'));
+    assert.equal(calls[0].at(-1), 'tla@0.0.22');
+    assert.equal(checker.command, process.execPath);
+    assert.deepEqual(checker.args, [
+      '/fake-prefix/checker/node_modules/tla/dist/cli.js',
+    ]);
+  });
+
+  test('a failed checker install fails loudly instead of crashing each case', () => {
+    assert.throws(
+      () =>
+        resolveChecker('tla@0.0.22', '/fake-prefix/checker', {
+          env: {},
+          run: () => ({ status: 1, stderr: 'E404' }),
+        }),
+      /could not install the formal checker tla@0\.0\.22: E404/u
+    );
+  });
+
+  test('TLA_CLI reuses a local checker without installing', () => {
+    const checker = resolveChecker('tla@0.0.22', '/unused', {
+      env: { TLA_CLI: '/opt/tla/cli.js' },
+      run: () => assert.fail('must not install'),
+    });
+    assert.deepEqual(checker.args, ['/opt/tla/cli.js']);
+  });
+
+  test('reads the package name from a pinned spec', () => {
+    assert.equal(checkerPackageName('tla@0.0.22'), 'tla');
+    assert.equal(checkerPackageName('@scope/tla@1.2.3'), '@scope/tla');
+    assert.equal(checkerPackageName('tla'), 'tla');
+  });
+
   test('rewrites named constants and rejects unknown ones', () => {
     const source = 'const A = 1;\nconst B = false; // note\n';
     assert.equal(
