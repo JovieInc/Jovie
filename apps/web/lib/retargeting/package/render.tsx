@@ -11,7 +11,7 @@ import {
   toDataUrl,
 } from '@/lib/share/image-utils';
 import { RETARGETING_LAYOUTS, type RetargetingLayout } from '../layouts';
-import { RetargetingCreative } from './creative';
+import { RETARGETING_BRAND, RetargetingCreative } from './creative';
 import {
   bandRect,
   type CopyBand,
@@ -164,6 +164,29 @@ async function measureBusyness(
   return result;
 }
 
+const SCRIM_AXIS: Readonly<
+  Record<CopyBand, { x1: number; y1: number; x2: number; y2: number }>
+> = {
+  top: { x1: 0, y1: 0, x2: 0, y2: 1 },
+  bottom: { x1: 0, y1: 1, x2: 0, y2: 0 },
+  left: { x1: 0, y1: 0, x2: 1, y2: 0 },
+  right: { x1: 1, y1: 0, x2: 0, y2: 0 },
+};
+
+/**
+ * Ink scrim behind overlay copy, from the canvas edge to transparent at the
+ * band's inner edge. Baked into the hero raster; it never reaches the subject
+ * because the plan keeps the backdrop clear of it.
+ */
+function scrimSvg(plan: RetargetingLayoutPlan): Buffer {
+  const { x1, y1, x2, y2 } = SCRIM_AXIS[plan.band];
+  const ink = RETARGETING_BRAND.ink;
+  const { x, y, width, height } = plan.backdrop;
+  return Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${plan.width}" height="${plan.height}"><defs><linearGradient id="s" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${ink}" stop-opacity="0.88"/><stop offset="0.55" stop-color="${ink}" stop-opacity="0.72"/><stop offset="1" stop-color="${ink}" stop-opacity="0"/></linearGradient></defs><rect x="${x}" y="${y}" width="${width}" height="${height}" fill="url(#s)"/></svg>`
+  );
+}
+
 async function planFor(
   hero: Buffer,
   source: { width: number; height: number },
@@ -220,6 +243,11 @@ export async function renderRetargetingPackage(
         height: plan.crop.height,
       })
       .resize(plan.hero.width, plan.hero.height, { fit: 'fill' })
+      .composite(
+        plan.mode === 'overlay'
+          ? [{ input: scrimSvg(plan), left: 0, top: 0 }]
+          : []
+      )
       .png()
       .toBuffer();
     const response = new ImageResponse(

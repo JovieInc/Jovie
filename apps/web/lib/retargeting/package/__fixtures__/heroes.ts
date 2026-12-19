@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { DESIGN_TOKENS } from '@/lib/design/generated/design-tokens';
 import type { SubjectBox } from '../plan';
 
 export interface HeroFixture {
@@ -9,16 +10,17 @@ export interface HeroFixture {
   readonly svg: string;
 }
 
-const ION = '#11afff';
-const INK = '#08090a';
+const ION = DESIGN_TOKENS.interactive.accent;
+const INK = DESIGN_TOKENS.brand.ink;
+const { gray } = DESIGN_TOKENS;
 
 /** A head-and-shoulders silhouette filling `box` (pixel units). */
 function figure(box: { x: number; y: number; w: number; h: number }): string {
   const cx = box.x + box.w / 2;
   const headR = box.w * 0.26;
   const headCy = box.y + headR * 1.05;
-  return `<circle cx="${cx}" cy="${headCy}" r="${headR}" fill="#d9d9dc"/>
-  <path d="M ${box.x} ${box.y + box.h} Q ${box.x} ${headCy + headR * 1.4} ${cx} ${headCy + headR * 1.3} Q ${box.x + box.w} ${headCy + headR * 1.4} ${box.x + box.w} ${box.y + box.h} Z" fill="#b8b8bd"/>`;
+  return `<circle cx="${cx}" cy="${headCy}" r="${headR}" fill="${gray['7']}"/>
+  <path d="M ${box.x} ${box.y + box.h} Q ${box.x} ${headCy + headR * 1.4} ${cx} ${headCy + headR * 1.3} Q ${box.x + box.w} ${headCy + headR * 1.4} ${box.x + box.w} ${box.y + box.h} Z" fill="${gray['8']}"/>`;
 }
 
 function withFigure(
@@ -40,7 +42,7 @@ function withFigure(
     subject,
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#2a2c31"/><stop offset="1" stop-color="${INK}"/>
+    <stop offset="0" stop-color="${gray['12']}"/><stop offset="1" stop-color="${INK}"/>
   </linearGradient></defs>
   <rect width="100%" height="100%" fill="url(#g)"/>
   <circle cx="${width * 0.82}" cy="${height * 0.2}" r="${Math.min(width, height) * 0.12}" fill="${ION}" opacity="0.55"/>

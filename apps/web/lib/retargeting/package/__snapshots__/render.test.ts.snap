@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`retargeting package > no-subject hero > matches the layout snapshot 1`] = `
+exports[`retargeting package > no-subject hero > renders all four sizes as lint-clean PNGs 1`] = `
 [
   {
     "backdrop": {
@@ -157,7 +157,7 @@ exports[`retargeting package > no-subject hero > matches the layout snapshot 1`]
 ]
 `;
 
-exports[`retargeting package > portrait-top hero > matches the layout snapshot 1`] = `
+exports[`retargeting package > portrait-top hero > renders all four sizes as lint-clean PNGs 1`] = `
 [
   {
     "backdrop": {
@@ -334,7 +334,7 @@ exports[`retargeting package > portrait-top hero > matches the layout snapshot 1
 ]
 `;
 
-exports[`retargeting package > stage-left hero > matches the layout snapshot 1`] = `
+exports[`retargeting package > stage-left hero > renders all four sizes as lint-clean PNGs 1`] = `
 [
   {
     "backdrop": {

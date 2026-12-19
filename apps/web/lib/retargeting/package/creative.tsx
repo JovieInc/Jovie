@@ -8,22 +8,6 @@ export const RETARGETING_BRAND = {
   accent: DESIGN_TOKENS.interactive.accent,
 } as const;
 
-/** ink as rgba, for the scrim that keeps overlay copy legible. */
-function inkAlpha(alpha: number): string {
-  const hex = RETARGETING_BRAND.ink.slice(1);
-  const [r, g, b] = [0, 2, 4].map(i =>
-    Number.parseInt(hex.slice(i, i + 2), 16)
-  );
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-const SCRIM_DIRECTION = {
-  top: 'to bottom',
-  bottom: 'to top',
-  left: 'to right',
-  right: 'to left',
-} as const;
-
 const COPY_JUSTIFY = {
   top: 'flex-start',
   bottom: 'flex-end',
@@ -33,6 +17,7 @@ const COPY_JUSTIFY = {
 
 export interface RetargetingCreativeProps {
   readonly plan: RetargetingLayoutPlan;
+  /** Hero already cropped to `plan.hero`, with any overlay scrim baked in. */
   readonly heroDataUrl: string;
   readonly headline: string;
   readonly ctaLabel: string;
@@ -80,20 +65,19 @@ export function RetargetingCreative({
           height: plan.hero.height,
         }}
       />
-      <div
-        style={{
-          display: 'flex',
-          position: 'absolute',
-          left: plan.backdrop.x,
-          top: plan.backdrop.y,
-          width: plan.backdrop.width,
-          height: plan.backdrop.height,
-          background:
-            plan.mode === 'panel'
-              ? RETARGETING_BRAND.ink
-              : `linear-gradient(${SCRIM_DIRECTION[plan.band]}, ${inkAlpha(0.88)} 0%, ${inkAlpha(0.72)} 55%, ${inkAlpha(0)} 100%)`,
-        }}
-      />
+      {plan.mode === 'panel' ? (
+        <div
+          style={{
+            display: 'flex',
+            position: 'absolute',
+            left: plan.backdrop.x,
+            top: plan.backdrop.y,
+            width: plan.backdrop.width,
+            height: plan.backdrop.height,
+            background: RETARGETING_BRAND.ink,
+          }}
+        />
+      ) : null}
       <div
         style={{
           display: 'flex',

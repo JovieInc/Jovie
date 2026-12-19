@@ -1,4 +1,3 @@
-// @vitest-environment node
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { RETARGETING_LAYOUTS } from '../layouts';
@@ -89,6 +88,7 @@ describe('retargeting package', () => {
     (name, fixture) => {
       it('renders all four sizes as lint-clean PNGs', async () => {
         const result = results.get(name);
+        expect(result?.creatives.map(c => c.plan)).toMatchSnapshot();
         expect(result?.ok).toBe(true);
         expect(result?.creatives.map(c => c.layout.key)).toEqual(
           RETARGETING_LAYOUTS.map(l => l.key)
@@ -101,10 +101,6 @@ describe('retargeting package', () => {
             height: creative.layout.height,
           });
         }
-      });
-
-      it('matches the layout snapshot', () => {
-        expect(results.get(name)?.creatives.map(c => c.plan)).toMatchSnapshot();
       });
 
       it('keeps copy inside the safe zone and off the subject', async () => {
