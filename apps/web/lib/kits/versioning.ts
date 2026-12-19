@@ -54,20 +54,6 @@ export function reviseElement(
   return finalize({ ...next, version: element.version + 1, lockedAt: null });
 }
 
-function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
-  if (value && typeof value === 'object') {
-    return `{${Object.keys(value)
-      .sort()
-      .map(
-        key =>
-          `${JSON.stringify(key)}:${stableStringify((value as Record<string, unknown>)[key])}`
-      )
-      .join(',')}}`;
-  }
-  return JSON.stringify(value);
-}
-
 export interface KitElementStore {
   put(element: KitElement): KitElement;
   get(id: string, version: number): KitElement | undefined;
@@ -77,6 +63,7 @@ export interface KitElementStore {
 /**
  * In-memory version registry. Rejects any write that would change the content
  * of a locked id@version, which is how storage adapters must behave too.
+ * Content is compared on schema-parsed values, whose key order is fixed.
  */
 export function createElementStore(): KitElementStore {
   const versions = new Map<string, KitElement>();
@@ -88,7 +75,7 @@ export function createElementStore(): KitElementStore {
       if (
         existing !== undefined &&
         existing.lockedAt !== null &&
-        stableStringify(existing) !== stableStringify(parsed)
+        JSON.stringify(existing) !== JSON.stringify(parsed)
       ) {
         throw new Error(
           `${key} is locked; changes must be saved as a new version`

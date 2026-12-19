@@ -456,6 +456,12 @@ describe('ShotSpec', () => {
     expect(() => assertWorldCoherenceParts(reordered)).toThrow(
       /no longer matches/
     );
+    const swapped = board();
+    const parts = swapped.generationPolicy.worldCoherence.requiredParts;
+    [parts[4], parts[5]] = [parts[5]!, parts[4]!];
+    expect(() => assertWorldCoherenceParts(swapped)).toThrow(
+      /no longer matches/
+    );
     const missing = board();
     missing.generationPolicy.worldCoherence.requiredParts.pop();
     expect(() => assertWorldCoherenceParts(missing)).toThrow(
@@ -937,6 +943,34 @@ describe('pre-checks', () => {
         message: 'environment cannot use prop element prop:ribbon-mic',
       },
     ]);
+  });
+
+  it('limits each part to its element types', () => {
+    const allowed = {
+      character: ['model:C02'],
+      wardrobe: ['outfit:cropped-leather'],
+      environment: ['location:live-room'],
+      props: ['prop:ribbon-mic', 'brand:jovie-mark'],
+      activity: ['prop:ribbon-mic', 'location:live-room', 'style:neon-key'],
+      lighting: ['style:neon-key', 'retouch:clean-skin'],
+    } as const;
+    const refs = refsFor(baseSpec());
+    for (const [part, ids] of Object.entries(allowed)) {
+      const ok = baseSpec({
+        [part]: { kind: 'elements', elementIds: [...ids] },
+      });
+      expect(
+        codes({ kit: EVAL_KIT, spec: ok, modelId: 'flux-2', refs })
+      ).toEqual([]);
+      const misfit =
+        part === 'character' ? 'outfit:cropped-leather' : 'model:C03';
+      const bad = baseSpec({
+        [part]: { kind: 'elements', elementIds: [misfit] },
+      });
+      expect(
+        codes({ kit: EVAL_KIT, spec: bad, modelId: 'flux-2', refs })
+      ).toEqual(['element-type-mismatch']);
+    }
   });
 
   it('flags avoid-tagged elements', () => {
