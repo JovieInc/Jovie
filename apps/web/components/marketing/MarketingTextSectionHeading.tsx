@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-export interface MarketingTextSectionIntroProps {
+export interface MarketingTextSectionHeadingProps {
   readonly eyebrow: string;
   readonly title: string;
   readonly titleId: string;
@@ -12,10 +12,10 @@ export interface MarketingTextSectionIntroProps {
 }
 
 /**
- * Text-only section intro used by product landings: eyebrow, heading and an
+ * Text-only section heading used by product landings: eyebrow, heading and an
  * optional body, with the section's own content (grid, steps, CTA) below.
  */
-export function MarketingTextSectionIntro({
+export function MarketingTextSectionHeading({
   eyebrow,
   title,
   titleId,
@@ -23,7 +23,7 @@ export function MarketingTextSectionIntro({
   align = 'start',
   titleTone = 'inherit',
   children,
-}: Readonly<MarketingTextSectionIntroProps>) {
+}: Readonly<MarketingTextSectionHeadingProps>) {
   return (
     <div
       className={cn('mx-auto max-w-3xl', align === 'center' && 'text-center')}

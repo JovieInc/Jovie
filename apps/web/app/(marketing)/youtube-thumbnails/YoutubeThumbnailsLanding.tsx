@@ -7,7 +7,7 @@ import {
   MarketingPageShell,
 } from '@/components/marketing';
 import { MarketingStepStrip } from '@/components/marketing/MarketingStepStrip';
-import { MarketingTextSectionIntro } from '@/components/marketing/MarketingTextSectionIntro';
+import { MarketingTextSectionHeading } from '@/components/marketing/MarketingTextSectionHeading';
 import { MarketingCtaSection } from '@/components/site/MarketingCtaSection';
 import { APP_ROUTES, PUBLIC_ENTRY_HREF } from '@/constants/routes';
 import { YOUTUBE_THUMBNAILS_COPY as copy } from '@/data/youtubeThumbnailsCopy';
@@ -55,7 +55,7 @@ export function YoutubeThumbnailsLanding() {
           data-marketing-variant='3-step-strip'
         >
           <MarketingContainer width='page'>
-            <MarketingTextSectionIntro
+            <MarketingTextSectionHeading
               align='center'
               body={copy.workflow.body}
               eyebrow={copy.workflow.eyebrow}
@@ -78,13 +78,13 @@ export function YoutubeThumbnailsLanding() {
           data-marketing-variant='two-column-text'
         >
           <MarketingContainer width='page'>
-            <MarketingTextSectionIntro
+            <MarketingTextSectionHeading
               eyebrow={copy.safeguards.eyebrow}
               title={copy.safeguards.title}
               titleId='thumbnail-safeguards-heading'
             >
               <MarketingFeatureGrid items={copy.safeguards.items} />
-            </MarketingTextSectionIntro>
+            </MarketingTextSectionHeading>
           </MarketingContainer>
         </section>
 
@@ -96,7 +96,7 @@ export function YoutubeThumbnailsLanding() {
           data-marketing-owner='apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx'
         >
           <MarketingContainer width='page'>
-            <MarketingTextSectionIntro
+            <MarketingTextSectionHeading
               align='center'
               body={copy.included.body}
               eyebrow={copy.included.eyebrow}
@@ -113,7 +113,7 @@ export function YoutubeThumbnailsLanding() {
                   </Link>
                 </Button>
               </div>
-            </MarketingTextSectionIntro>
+            </MarketingTextSectionHeading>
           </MarketingContainer>
         </MarketingCtaSection>
       </div>

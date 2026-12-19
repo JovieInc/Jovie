@@ -9,7 +9,7 @@ import {
   MarketingPageShell,
 } from '@/components/marketing';
 import { MarketingStepStrip } from '@/components/marketing/MarketingStepStrip';
-import { MarketingTextSectionIntro } from '@/components/marketing/MarketingTextSectionIntro';
+import { MarketingTextSectionHeading } from '@/components/marketing/MarketingTextSectionHeading';
 import { APP_ROUTES } from '@/constants/routes';
 import { INSTANT_MERCH_COPY as copy } from '@/data/instantMerchCopy';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
@@ -117,7 +117,7 @@ export function InstantMerchLanding() {
         data-marketing-owner='apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx'
       >
         <MarketingContainer width='page'>
-          <MarketingTextSectionIntro
+          <MarketingTextSectionHeading
             align='center'
             body={copy.flow.body}
             eyebrow={copy.flow.eyebrow}
@@ -140,14 +140,14 @@ export function InstantMerchLanding() {
         data-marketing-owner='apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx'
       >
         <MarketingContainer width='page'>
-          <MarketingTextSectionIntro
+          <MarketingTextSectionHeading
             eyebrow={copy.details.eyebrow}
             title={copy.details.title}
             titleId='instant-merch-details-heading'
             titleTone='primary'
           >
             <MarketingFeatureGrid items={copy.details.items} />
-          </MarketingTextSectionIntro>
+          </MarketingTextSectionHeading>
         </MarketingContainer>
       </section>
 

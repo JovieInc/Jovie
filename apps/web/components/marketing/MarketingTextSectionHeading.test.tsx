@@ -1,13 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { MarketingTextSectionIntro } from './MarketingTextSectionIntro';
+import { MarketingTextSectionHeading } from './MarketingTextSectionHeading';
 
-describe('MarketingTextSectionIntro', () => {
+describe('MarketingTextSectionHeading', () => {
   it('renders eyebrow, labelled heading and body, start-aligned by default', async () => {
     const { container } = render(
       <section aria-labelledby='intro-heading'>
-        <MarketingTextSectionIntro
+        <MarketingTextSectionHeading
           body='You see the difference first.'
           eyebrow='Three steps'
           title='Paste. Look. Apply.'
@@ -34,7 +34,7 @@ describe('MarketingTextSectionIntro', () => {
 
   it('centers, applies the primary tone and renders children without a body', () => {
     const { container } = render(
-      <MarketingTextSectionIntro
+      <MarketingTextSectionHeading
         align='center'
         eyebrow='Details'
         title='What ships'
@@ -42,7 +42,7 @@ describe('MarketingTextSectionIntro', () => {
         titleTone='primary'
       >
         <button type='button'>Get started</button>
-      </MarketingTextSectionIntro>
+      </MarketingTextSectionHeading>
     );
     expect(container.firstElementChild).toHaveClass('text-center');
     expect(screen.getByRole('heading', { level: 2 })).toHaveClass(

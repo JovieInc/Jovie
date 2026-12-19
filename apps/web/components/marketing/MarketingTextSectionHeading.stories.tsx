@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { YOUTUBE_THUMBNAILS_COPY } from '@/data/youtubeThumbnailsCopy';
 import { MarketingFeatureGrid } from './MarketingFeatureGrid';
-import { MarketingTextSectionIntro } from './MarketingTextSectionIntro';
+import { MarketingTextSectionHeading } from './MarketingTextSectionHeading';
 
 const meta = {
-  title: 'Marketing/MarketingTextSectionIntro',
-  component: MarketingTextSectionIntro,
+  title: 'Marketing/MarketingTextSectionHeading',
+  component: MarketingTextSectionHeading,
   args: {
     eyebrow: YOUTUBE_THUMBNAILS_COPY.workflow.eyebrow,
     title: YOUTUBE_THUMBNAILS_COPY.workflow.title,
@@ -13,7 +13,7 @@ const meta = {
     body: YOUTUBE_THUMBNAILS_COPY.workflow.body,
     align: 'center',
   },
-} satisfies Meta<typeof MarketingTextSectionIntro>;
+} satisfies Meta<typeof MarketingTextSectionHeading>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
