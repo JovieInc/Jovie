@@ -116,6 +116,9 @@ apps/docs/scripts/*.test.mjs
 /scripts/lib/*
 !/scripts/lib/github-release-asset.mjs
 !/scripts/lib/github-release-asset.sh
+# Package `typecheck` scripts run the native checker through this launcher.
+!/scripts/tsc-native.mjs
+!/scripts/lib/native-tsc.mjs
 !/scripts/funnel-judge/
 !/scripts/funnel-judge/trend.jsonl
 !apps/eve-pilot/identities/jovie/instructions.md
