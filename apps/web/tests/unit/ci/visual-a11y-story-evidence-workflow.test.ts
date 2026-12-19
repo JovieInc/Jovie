@@ -65,13 +65,13 @@ function runStep(
   roots.push(root);
   const bin = join(root, 'bin');
   mkdirSync(bin);
-  const shardScript = 'scripts/run-component-story-shard.sh';
-  if (run.includes(shardScript)) {
-    mkdirSync(join(root, 'scripts'));
-    writeFileSync(
-      join(root, shardScript),
-      readFileSync(join(repoRoot, shardScript))
-    );
+  for (const script of [
+    'scripts/run-component-story-shard.sh',
+    'scripts/component-story-preview.sh',
+  ]) {
+    if (!run.includes(script)) continue;
+    mkdirSync(join(root, 'scripts'), { recursive: true });
+    writeFileSync(join(root, script), readFileSync(join(repoRoot, script)));
   }
   for (const [tool, body] of Object.entries(stubs))
     writeFileSync(
@@ -198,7 +198,7 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
     expect(restore.step.with?.['restore-keys']).toBe(
       'component-story-evidence-'
     );
-    const start = step(capture, 'Start Storybook dev server');
+    const start = step(capture, 'Start Storybook preview');
     const playwright = step(capture, 'Setup Playwright (Chromium)');
     const shard = step(capture, 'Capture story evidence');
     expect(start.index).toBeLessThan(playwright.index);
@@ -218,6 +218,38 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
     expect(certRestore.with?.['restore-keys']).toBe(
       'component-story-evidence-'
     );
+  });
+
+  it('publishes a preview name only after an eligible build and matching index', () => {
+    const build = step(plan, 'Build shared Storybook preview').step;
+    const run = String(build.run);
+    const stubs = {
+      date: 'echo 100',
+      pnpm: 'mkdir -p "$RUNNER_TEMP/evidence-preview"; echo bundle > "$RUNNER_TEMP/evidence-preview/index.json"',
+      node: 'exit 0',
+    };
+    const env = {
+      PLAN_STARTED: '100',
+      GITHUB_RUN_ID: '200',
+      GITHUB_RUN_ATTEMPT: '2',
+      GITHUB_OUTPUT: 'outputs.txt',
+    };
+    const accepted = runStep(run, stubs, env);
+    expect(accepted.status, accepted.stderr).toBe(0);
+    expect(readFileSync(join(accepted.root, 'outputs.txt'), 'utf8')).toBe(
+      'name=static-evidence-preview-200-2\n'
+    );
+    expect(existsSync(join(accepted.root, 'evidence-preview.tar.gz'))).toBe(
+      true
+    );
+    const mismatch = runStep(run, { ...stubs, node: 'exit 1' }, env);
+    expect(mismatch.status, mismatch.stderr).toBe(0);
+    expect(existsSync(join(mismatch.root, 'outputs.txt'))).toBe(false);
+    expect(mismatch.stdout).toContain('use dev preview');
+    const expired = runStep(run, { ...stubs, date: 'echo 580' }, env);
+    expect(expired.status, expired.stderr).toBe(0);
+    expect(expired.calls).not.toContain('pnpm ');
+    expect(existsSync(join(expired.root, 'outputs.txt'))).toBe(false);
   });
 
   it('writes the plan as job outputs and a summary line', () => {
