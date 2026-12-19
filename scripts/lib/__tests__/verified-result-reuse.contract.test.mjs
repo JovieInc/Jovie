@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { fetchBase } from '../../verified-result-reuse.mjs';
 import {
   classifyTracePath,
   isTracedCommand,
@@ -345,6 +346,46 @@ describe('verified-result reuse decision', () => {
     expect(verifySignature(hash, '{"a":1}', 'secret', tag)).toBe(true);
     expect(verifySignature(hash, '{"a":2}', 'secret', tag)).toBe(false);
     expect(verifySignature(hash, '{"a":1}', '', tag)).toBe(false);
+  });
+
+  it('verifies the base manifest only where the signing key is held (JOV-17604)', async () => {
+    const sha = 'c'.repeat(40);
+    const hash = manifestHash({ target: 't', shard: '1/14', sha });
+    const body = '{"schema":1}';
+    const respond = tag => async () =>
+      new Response(body, { headers: tag ? { 'x-artifact-tag': tag } : {} });
+    const previous = process.env.CF_TURBO_SIGNATURE_KEY;
+    try {
+      delete process.env.CF_TURBO_SIGNATURE_KEY;
+      const candidate = await fetchBase('t', '1/14', sha, respond(null));
+      expect(candidate.base).toEqual({ schema: 1 });
+      expect(candidate.note).toMatch(/not checked/);
+
+      process.env.CF_TURBO_SIGNATURE_KEY = 'secret';
+      const signed = await fetchBase(
+        't',
+        '1/14',
+        sha,
+        respond(signManifest(hash, body, 'secret'))
+      );
+      expect(signed).toEqual({ base: { schema: 1 }, error: null, note: null });
+      const forged = await fetchBase(
+        't',
+        '1/14',
+        sha,
+        respond(signManifest(hash, body, 'other'))
+      );
+      expect(forged.base).toBeNull();
+      expect(forged.error).toBe('base manifest signature invalid');
+      expect(await fetchBase('t', '1/14', sha, async () => null)).toEqual({
+        base: null,
+        error: null,
+        note: null,
+      });
+    } finally {
+      if (previous === undefined) delete process.env.CF_TURBO_SIGNATURE_KEY;
+      else process.env.CF_TURBO_SIGNATURE_KEY = previous;
+    }
   });
 
   it('flags a would-reuse file that failed as a soundness violation', () => {
