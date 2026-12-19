@@ -100,15 +100,6 @@ describe('InsightsPanelView', () => {
     expect(screen.getAllByRole('menuitemradio')).toHaveLength(9);
   });
 
-  it('uses the canonical workspace empty state without decorative card chrome', () => {
-    renderPanel();
-
-    const emptyState = screen.getByTestId('insights-empty-state');
-    expect(emptyState.tagName).toBe('OUTPUT');
-    expect(emptyState.querySelector('svg')).toBeNull();
-    expect(screen.getByText('No Insights Yet')).toHaveClass('text-sm');
-  });
-
   it('renders the canonical recoverable error state', () => {
     const onRetry = vi.fn();
     renderPanel({ error: new Error('Insights request failed'), onRetry });

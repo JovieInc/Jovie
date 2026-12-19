@@ -12,6 +12,7 @@ import {
 } from './pr-visual-story-capture-design-review-inbox.mjs';
 import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
 import { registerHudShipperStoryRoutes } from './pr-visual-story-capture-hud-shipper.mjs';
+import { registerInsightsEmptyStoryRoutes } from './pr-visual-story-capture-insights-empty.mjs';
 
 const featurePath = ([file, id]) => [
   `apps/web/components/features/${file}`,
@@ -135,6 +136,7 @@ for (const file of [
   storyRoutes.set(file, faceApprovalTaskStory);
 }
 registerGrowthStoryRoutes(storyRoutes);
+registerInsightsEmptyStoryRoutes(storyRoutes);
 
 // Costs is operator-only. Capture the actual ledger with synthetic readings.
 const companyBurnRoute =
