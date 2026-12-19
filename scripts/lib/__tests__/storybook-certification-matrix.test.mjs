@@ -102,6 +102,7 @@ describe('combined-head Storybook certification deduplication', () => {
       'tests/e2e/storybook-task-row-geometry.spec.ts',
       'tests/e2e/storybook-desktop-update-modal.spec.ts',
       'tests/e2e/storybook-desktop-update-control.spec.ts',
+      'tests/e2e/storybook-drawer-header-targets.spec.ts',
       'tests/e2e/storybook-dsp-details.spec.ts',
       'tests/e2e/storybook-smart-link-reachability.spec.ts',
     ]);

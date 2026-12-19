@@ -92,7 +92,7 @@ export function DrawerHeaderActions({
   );
 
   return (
-    <div className='flex items-center gap-0.5'>
+    <div className='flex items-center gap-0.5 max-lg:gap-4'>
       {/* Primary actions - always visible. Canonical ghost/sm IconButton:
           28px, transparent at rest, surface on hover, shared focus ring. */}
       {displayActions.map(action => {

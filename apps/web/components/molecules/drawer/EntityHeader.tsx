@@ -3,7 +3,7 @@
 // @coverage-via apps/web/components/molecules/drawer/EntityHeader.test.tsx
 import { getAvatarArtworkRadiusClassName, getInitials } from '@jovie/ui';
 import { Calendar } from 'lucide-react';
-import type { ComponentType, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import {
   STABLE_HEADER_LINE_CLAMP_CLASSNAME,
@@ -16,6 +16,16 @@ import { VerifiedBadge } from '@/components/atoms/VerifiedBadge';
 import { Tooltip } from '@/components/shell/Tooltip';
 import { cn } from '@/lib/utils';
 import { DrawerMediaThumb } from './DrawerMediaThumb';
+import {
+  type EntityHeaderStatusGlyphProps,
+  eventDateStamp,
+  STATUS_GLYPH_TONE_CLASSNAME,
+} from './entity-header-status';
+
+export type {
+  EntityHeaderStatusGlyphProps,
+  EntityHeaderStatusTone,
+} from './entity-header-status';
 
 /**
  * EntityHeader — the ONE right-rail identity header shared by every entity
@@ -60,20 +70,6 @@ export interface EntityHeaderThumbnailProps {
   readonly icon?: ReactNode;
   readonly className?: string;
   readonly 'data-testid'?: string;
-}
-
-function eventDateStamp(value?: string | null) {
-  if (!value) return null;
-  const date = new Date(
-    /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00Z` : value
-  );
-  if (Number.isNaN(date.getTime())) return null;
-  return {
-    month: date
-      .toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })
-      .toUpperCase(),
-    day: date.toLocaleString('en-US', { day: 'numeric', timeZone: 'UTC' }),
-  };
 }
 
 /** One identity/media treatment, independent of the surrounding card anatomy. */
@@ -168,31 +164,6 @@ export function EntityHeaderThumbnail({
   );
 }
 
-export type EntityHeaderStatusTone =
-  | 'neutral'
-  | 'positive'
-  | 'warning'
-  | 'danger';
-
-export interface EntityHeaderStatusGlyphProps {
-  /** Icon component only — the state name is never rendered as visible text. */
-  readonly icon: ComponentType<{
-    readonly className?: string;
-    readonly 'aria-hidden'?: boolean;
-  }>;
-  /** State name — surfaced via tooltip (hover) and aria-label (assistive tech). */
-  readonly label: string;
-  readonly tone?: EntityHeaderStatusTone;
-  readonly className?: string;
-}
-
-const STATUS_GLYPH_TONE_CLASSNAME: Record<EntityHeaderStatusTone, string> = {
-  neutral: 'text-tertiary-token',
-  positive: 'text-success',
-  warning: 'text-warning',
-  danger: 'text-destructive',
-};
-
 /**
  * Icon-only status indicator — the state name lives in tooltip + aria-label,
  * never visible text. Each state needs a distinct icon, not just a tint.
@@ -229,6 +200,14 @@ export type EntityHeaderMetaOverflow = 'wrap' | 'scroll';
  * `chrome` = utility title bar (title left, actions right).
  */
 export type EntityHeaderLayout = 'inline' | 'grid' | 'chrome';
+
+/**
+ * Space the inline body keeps clear of the absolutely positioned actions
+ * overlay. Callers reserve room for one 28px control (36px); below `lg` the
+ * drawer adds a Close button, and the pair is 28 + 16 + 28 = 72px, so the body
+ * keeps an on-scale 80px clear instead of letting the title row underlap it.
+ */
+const INLINE_ACTIONS_RESERVE_CLASSNAME = 'max-lg:pr-20';
 
 export interface EntityHeaderProps {
   /** Identity media slot — EntityHeaderThumbnail, avatar, artwork, etc. */
@@ -491,7 +470,16 @@ export function EntityHeader({
         </div>
       ) : null}
       {thumbnail ?? null}
-      <div className={cn('min-w-0 flex-1 space-y-1', bodyClassName)}>
+      <div
+        className={cn(
+          'min-w-0 flex-1 space-y-1',
+          // Below lg the overlay carries the Close button beside the overflow
+          // trigger (two 28px controls, 16px apart), so the body reserves that
+          // width instead of the single-control assumption callers pass.
+          actions && INLINE_ACTIONS_RESERVE_CLASSNAME,
+          bodyClassName
+        )}
+      >
         {identityContent}
         {metadataContent}
       </div>
