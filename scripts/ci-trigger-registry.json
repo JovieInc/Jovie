@@ -133,7 +133,6 @@
     "rolling-ci-dispatch.yml": {"runsPerMergedPr":0,"triggers":["workflow_run:CI"]},
     "runner-autoscaler-canary.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "runner-health-monitor.yml": {"runsPerMergedPr":1.2,"triggers":["repository_dispatch:clock_runner_health_monitor","workflow_dispatch"]},
-    "runner-benchmark-blacksmith.yml": {"runsPerMergedPr":0,"triggers":["push","workflow_dispatch"]},
     "runner-heartbeat.yml": {"runsPerMergedPr":1.8,"triggers":["push","repository_dispatch:clock_runner_heartbeat","workflow_dispatch"]},
     "safe-pr-remediation.yml": {"runsPerMergedPr":0,"triggers":["workflow_run:Eve Pilot"]},
     "sample-label-copy.yml": {"runsPerMergedPr":1,"triggers":["pull_request"]},
