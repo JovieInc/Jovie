@@ -2,7 +2,7 @@ name: Source Validation
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one read-only run lookup per job reuses the exact-head proof.
-# github-token-budget: 253 calls/run - mutually exclusive cleanup <=211 or 37 metadata workers <=222, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
+# github-token-budget: 271 calls/run - mutually exclusive cleanup <=211 or 40 metadata workers <=240, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
 # removal-trigger: Remove the lookup when body-dependent decisions leave Source Validation or GitHub stops re-running pull_request workflows on metadata-only edits.
 on:
   pull_request:
@@ -21,12 +21,13 @@ concurrency:
   queue: max
 env:
   # Read-only Cloudflare R2 Turbo cache (infra/turbo-cache). The RO token cannot
-  # write, so PR code can read main's artifacts but never poison them. Fork PRs
-  # receive no secrets and stay local-only. setup-node-pnpm probes the Worker.
+  # write, so PR code can read main's artifacts but never poison them. PR code
+  # never receives the signing key either (JOV-17604): an HMAC key that can
+  # verify can also forge. Fork PRs receive no secrets and stay local-only.
+  # setup-node-pnpm probes the Worker.
   CF_TURBO_URL: ${{ secrets.CF_TURBO_CACHE_URL }}
   CF_TURBO_ROLE: ro
   CF_TURBO_TOKEN: ${{ secrets.CF_TURBO_CACHE_RO_TOKEN }}
-  CF_TURBO_SIGNATURE_KEY: ${{ secrets.CF_TURBO_SIGNATURE_KEY }}
 jobs:
   cancel-superseded:
     name: Source Validation / cancel superseded heads

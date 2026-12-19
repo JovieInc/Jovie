@@ -96,6 +96,7 @@
     "node-runtime-freshness.yml": {"runsPerMergedPr":0,"triggers":["schedule","workflow_dispatch"]},
     "npm-publish.yml": {"runsPerMergedPr":0,"triggers":["push","workflow_dispatch"]},
     "observability-issue.yml": {"runsPerMergedPr":0,"triggers":["repository_dispatch:observability-report"]},
+    "open-pr-cap.yml": {"runsPerMergedPr":1.3,"triggers":["pull_request_target:opened","pull_request_target:ready_for_review","pull_request_target:reopened"]},
     "ovie-dispatch.yml": {"runsPerMergedPr":1.7,"triggers":["workflow_dispatch"]},
     "ovie-summer-canary.yml": {"runsPerMergedPr":0.2,"triggers":["repository_dispatch:clock_summer_canary","workflow_dispatch"]},
     "ovie-watch.yml": {"runsPerMergedPr":7,"triggers":["workflow_dispatch","workflow_run:Ovie dispatch","workflow_run:Runner Heartbeat"]},

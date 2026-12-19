@@ -52,24 +52,23 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Source and synthetic combined-head code are PR-controlled. Both stages are
-  # deterministic and local-cache-only; remote Turbo credentials are available
-  # exclusively to trusted main pushes and explicit manual dispatches.
-  TURBO_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && secrets.TURBO_TOKEN || '' }}
-  TURBO_TEAM: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && secrets.TURBO_TEAM || '' }}
-  TURBO_CACHE: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'local:rw,remote:rw' || 'local:rw' }}
-  # Cloudflare R2 Turbo cache (infra/turbo-cache). Push, dispatch and
-  # merge_group (the exact tree main is about to be, after required PR checks)
-  # get the read-write token; pull_request gets a read-only token, so
-  # PR-controlled code can read artifacts but can never write or poison them.
-  # Every artifact is HMAC-signed (CF_TURBO_SIGNATURE_KEY); unsigned or
-  # wrongly-signed artifacts are rejected. No key means read-only everywhere. Fork PRs receive no secrets and stay local-only. The composite
-  # setup-node-pnpm action probes the Worker and falls back to the legacy
-  # Vercel cache above (push only) when it is unreachable.
+  # Trust boundary (JOV-17604): merge-group heads, pull requests and dispatches
+  # of any ref other than main run candidate code. Only trusted main runs (the
+  # post-merge push, or a dispatch of main) receive cache write tokens or the
+  # artifact signing key. Candidates read through the RO token and never sign,
+  # because an HMAC key that can verify can also forge. Read integrity rests on
+  # the Worker refusing writes from the RO token (infra/turbo-cache).
+  TURBO_TOKEN: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && secrets.TURBO_TOKEN || '' }}
+  TURBO_TEAM: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && secrets.TURBO_TEAM || '' }}
+  TURBO_CACHE: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && 'local:rw,remote:rw' || 'local:rw' }}
+  # Cloudflare R2 Turbo cache (infra/turbo-cache). Fork PRs receive no secrets
+  # and stay local-only. The composite setup-node-pnpm action probes the Worker,
+  # falls back to the legacy Vercel cache above (trusted main only) when it is
+  # unreachable, and fails if an untrusted run is handed rw or the key.
   CF_TURBO_URL: ${{ secrets.CF_TURBO_CACHE_URL }}
-  CF_TURBO_ROLE: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group') && 'rw' || 'ro' }}
-  CF_TURBO_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group') && secrets.CF_TURBO_CACHE_RW_TOKEN || secrets.CF_TURBO_CACHE_RO_TOKEN }}
-  CF_TURBO_SIGNATURE_KEY: ${{ secrets.CF_TURBO_SIGNATURE_KEY }}
+  CF_TURBO_ROLE: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && 'rw' || 'ro' }}
+  CF_TURBO_TOKEN: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && secrets.CF_TURBO_CACHE_RW_TOKEN || secrets.CF_TURBO_CACHE_RO_TOKEN }}
+  CF_TURBO_SIGNATURE_KEY: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && secrets.CF_TURBO_SIGNATURE_KEY || '' }}
   # JOV-2497: four-slot cross-PR pool caps Neon branch *creation* (one endpoint per branch).
   # Only jobs that call neon-create-branch-with-retry use the pool — artifact consumers
   # (Lighthouse/A11y/Mobile Overflow) reuse neon-db and must NOT share the pool or
@@ -587,7 +586,7 @@ jobs:
       - name: Check out exact merge-group classification inputs
         id: queue-checkout
         if: github.event_name == 'merge_group'
-        uses: JovieInc/ci/actions/merge-group-checkout@3fc0da55c75a099dd8c423d53633579718d61d95
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           ref: ${{ github.event.merge_group.head_sha }}
           base: ${{ github.event.merge_group.base_sha }}
@@ -5981,6 +5980,7 @@ jobs:
           echo "::notice title=V8 compile cache::cache-hit=${{ steps.node-compile-cache.outputs.cache-hit }}"
 
       - name: Run unit tests
+        id: unit_run
         if: steps.check_changes.outputs.run_full_ci == 'true' && matrix.shard != 'packages/ui'
         env:
           # Isolated forks start a fresh process per test file, so each jsdom
@@ -6009,13 +6009,26 @@ jobs:
 
           if [ "${{ github.ref }}" = "refs/heads/main" ]; then
             echo "main: Running web unit suite through Turbo without coverage; nightly coverage audit uploads Codecov coverage"
-            pnpm turbo test:fast --filter=@jovie/web -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} "$OUTPUT_FLAG"
+            # Trusted main runs trace and publish the verified-result manifest
+            # that the next merge group's shadow compares against (JOV-17604:
+            # candidates never publish). Args match the merge-group web lane.
+            echo "web_args=${VITEST_CI_FLAGS[*]} $RETRY_FLAG --passWithNoTests=false --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} $OUTPUT_FLAG" >> "$GITHUB_OUTPUT"
+            export JOVIE_ROOT_READ_TRACE_DIR="$RUNNER_TEMP/root-read-trace"
+            export JOVIE_ROOT_READ_TRACE_ROOT="$GITHUB_WORKSPACE"
+            export JOVIE_ROOT_READ_TRACE_PACKAGE=apps/web
+            export NODE_OPTIONS="--import=file://$GITHUB_WORKSPACE/scripts/lib/root-read-trace.mjs $NODE_OPTIONS"
+            WEB_CACHE_FLAG=""
+            pnpm turbo test:fast --filter=@jovie/web $WEB_CACHE_FLAG -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --passWithNoTests=false --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} "$OUTPUT_FLAG"
           elif [[ "${{ github.event_name }}" == "merge_group" ]]; then
             echo "🔍 Merge group: Running affected test suite"
             # run_web includes Ovie/CLI and inputs outside Turbo's graph.
             # Keep affected tasks; explicitly run web if it was not selected.
             pnpm turbo test:fast --affected --dry=json > "$RUNNER_TEMP/unit-selection-$SHARD_SLUG.json"
             UNIT_SELECTION_MODE="$(node scripts/ci-unit-selection.mjs < "$RUNNER_TEMP/unit-selection-$SHARD_SLUG.json")"
+            # Trace the root files this shard reads so the next group can key
+            # reuse on them (JOV-17598, scripts/lib/verified-result-reuse.mjs).
+            echo "selection_mode=$UNIT_SELECTION_MODE" >> "$GITHUB_OUTPUT"
+            echo "web_args=${VITEST_CI_FLAGS[*]} $RETRY_FLAG --passWithNoTests=false --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} $OUTPUT_FLAG" >> "$GITHUB_OUTPUT"
             # Preserve sibling packages' existing empty-shard policy.
             pnpm turbo test:fast --affected --filter='!@jovie/web' -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} "$OUTPUT_FLAG"
             WEB_CACHE_FLAG=""
@@ -6026,6 +6039,11 @@ jobs:
               # Unknown dependency edges are also absent from cache inputs.
               WEB_CACHE_FLAG="--force"
             fi
+            # Trace only the web lane; sibling packages would blur attribution.
+            export JOVIE_ROOT_READ_TRACE_DIR="$RUNNER_TEMP/root-read-trace"
+            export JOVIE_ROOT_READ_TRACE_ROOT="$GITHUB_WORKSPACE"
+            export JOVIE_ROOT_READ_TRACE_PACKAGE=apps/web
+            export NODE_OPTIONS="--import=file://$GITHUB_WORKSPACE/scripts/lib/root-read-trace.mjs $NODE_OPTIONS"
             # Override the wrapper's empty-suite success only for web shards.
             pnpm turbo test:fast --filter=@jovie/web $WEB_CACHE_FLAG -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --passWithNoTests=false --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} "$OUTPUT_FLAG"
           else
@@ -6035,6 +6053,48 @@ jobs:
             # --passWithNoTests: some shards may have no files matching the filter
             pnpm turbo test:fast --affected -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --passWithNoTests --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} critical interaction "$OUTPUT_FLAG"
           fi
+      # Shadow verified-result reuse (JOV-17598): trusted main pushes publish
+      # each shard's traced inputs (JOV-17604: merge groups run candidate code
+      # and never write or sign), and merge groups report whether the result of
+      # their base (already-verified main) would have been reusable. Nothing is
+      # skipped, so a failure here warns instead of failing the shard.
+      - name: Publish verified unit result manifest
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          matrix.shard != 'packages/ui' &&
+          steps.unit_run.outcome == 'success'
+        env:
+          UNIT_SHARD: ${{ matrix.shard }}
+          WEB_ARGS: ${{ steps.unit_run.outputs.web_args }}
+          HEAD_SHA: ${{ github.sha }}
+        run: >-
+          node scripts/verified-result-reuse.mjs record
+          --shard "$UNIT_SHARD" --sha "$HEAD_SHA" --args "$WEB_ARGS"
+          --runner-facts "${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}"
+          --trace-dir "$RUNNER_TEMP/root-read-trace"
+          || echo "::warning title=Verified-result reuse::record exited $?; shadow evidence for this shard is missing"
+
+      - name: Shadow verified unit result reuse
+        if: >-
+          always() && !cancelled() &&
+          github.event_name == 'merge_group' &&
+          matrix.shard != 'packages/ui' &&
+          steps.unit_run.outputs.selection_mode != ''
+        env:
+          UNIT_SHARD: ${{ matrix.shard }}
+          WEB_ARGS: ${{ steps.unit_run.outputs.web_args }}
+          SELECTION_MODE: ${{ steps.unit_run.outputs.selection_mode }}
+          UNIT_OUTCOME: ${{ steps.unit_run.outcome }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: >-
+          node scripts/verified-result-reuse.mjs shadow
+          --shard "$UNIT_SHARD" --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA"
+          --args "$WEB_ARGS" --selection-mode "$SELECTION_MODE" --outcome "$UNIT_OUTCOME"
+          --runner-facts "${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}"
+          || echo "::warning title=Verified-result reuse::shadow exited $?; no reuse receipt for this shard"
+
       - name: Run quarantined unit tests (retries)
         # Unsharded: one shard runs it, not every shard (~12s each). Its cost is
         # preloaded on 7/14 by CI_RESERVED_MS in the duration sequencer.
@@ -6162,25 +6222,57 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - name: Checkout exact coverage head
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
-          fetch-depth: 1
-          persist-credentials: false
+          depth: '1'
+          budget-seconds: '240'
 
       - name: Fetch base-branch history
-        # Same blobless base fetch and diff-base resolution as
+        # Same blobless base fetch, diff-base resolution and blob prefetch as
         # ci-exact-head-coverage (see the comment there): the coverage plan
         # reads the same exact diff.
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          stage: fetch-base-history
+          budget-seconds: '240'
+          token: ${{ github.token }}
+          args: |
+            -c
+            maintenance.auto=false
+            -c
+            gc.auto=0
+            fetch
+            --no-tags
+            --depth=2147483647
+            --filter=blob:none
+            origin
+            +refs/heads/${{ github.base_ref || 'main' }}:refs/remotes/origin/${{ github.base_ref || 'main' }}
+
+      - name: Resolve exact coverage diff base
         id: coverage-base
-        shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
           BASE_BRANCH: ${{ github.base_ref || 'main' }}
           EVENT_NAME: ${{ github.event_name }}
           EXPECTED_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
-        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/fetch-exact-coverage-history.sh"
+        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/resolve-exact-coverage-base.sh"
+
+      - name: Prefetch coverage diff blobs
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          stage: prefetch-coverage-blobs
+          budget-seconds: '240'
+          token: ${{ github.token }}
+          args: |
+            diff
+            --unified=0
+            --diff-filter=ACMR
+            --no-renames
+            --output=/dev/null
+            ${{ steps.coverage-base.outputs.sha }}...${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+            --
+            apps/web
 
       - name: Verify exact coverage head and diff base
         env:
@@ -6193,6 +6285,7 @@ jobs:
           [[ "$COVERAGE_BASE" =~ ^[0-9a-f]{40}$ ]]
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git cat-file -e "${COVERAGE_BASE}^{commit}"
+          git diff --unified=0 --diff-filter=ACMR --no-renames "${COVERAGE_BASE}...${EXPECTED_HEAD}" -- apps/web > /dev/null
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
@@ -6307,11 +6400,11 @@ jobs:
 
       - name: Checkout exact coverage head
         if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
-          fetch-depth: 1
-          persist-credentials: false
+          depth: '1'
+          budget-seconds: '240'
 
       - name: Fetch base-branch history
         # Exact-head coverage reads history only through the changed-line
@@ -6323,41 +6416,59 @@ jobs:
         # hosted runner). --filter=blob:none keeps every commit and tree, so
         # merge-base and diff output are identical, and fetches in ~5s.
         # persist-credentials is false, so the ratchet's blobs are prefetched
-        # here with the one-shot auth header, then the same diff is replayed
-        # with lazy fetching disabled to prove later steps need no promisor
-        # fetch. Unit shards already run the suite on a blob:none checkout.
+        # by a one-shot authenticated diff, then the verify step replays the
+        # same diff with lazy fetching disabled to prove later steps need no
+        # promisor fetch. Both network steps go through JovieInc/ci git-retry,
+        # which rides out GitHub transport blips and exits 75 (JOV-17594). Unit shards already run the suite on a blob:none checkout.
         # The event's pull_request base SHA is not refreshed when the PR head
         # is pushed; once the PR merges main, diffing from it charges main's
         # changes to the PR. PRs diff from the merge base of the fetched base
         # tip and the exact head; merge groups keep their exact base_sha. The
         # base is resolved here so the prefetch replays the ratchet's real diff.
+        if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          stage: fetch-base-history
+          budget-seconds: '240'
+          token: ${{ github.token }}
+          args: |
+            -c
+            maintenance.auto=false
+            -c
+            gc.auto=0
+            fetch
+            --no-tags
+            --depth=2147483647
+            --filter=blob:none
+            origin
+            +refs/heads/${{ github.base_ref || 'main' }}:refs/remotes/origin/${{ github.base_ref || 'main' }}
+
+      - name: Resolve exact coverage diff base
         id: coverage-base
         if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
-        shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
           BASE_BRANCH: ${{ github.base_ref || 'main' }}
           EVENT_NAME: ${{ github.event_name }}
           EXPECTED_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
-        run: |
-          set -euo pipefail
-          [[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$BASE_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
-          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
-          git -c maintenance.auto=false -c gc.auto=0 -c "http.https://github.com/.extraheader=$AUTH_HEADER" fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_BRANCH}:refs/remotes/origin/${BASE_BRANCH}"
-          if [[ "$EVENT_NAME" == pull_request ]]; then
-            base_tip="$(git rev-parse --verify "refs/remotes/origin/${BASE_BRANCH}^{commit}")"
-            COVERAGE_BASE="$(GIT_NO_LAZY_FETCH=1 git merge-base "$base_tip" "$EXPECTED_HEAD")"
-          else
-            COVERAGE_BASE="$MERGE_GROUP_BASE"
-          fi
-          [[ "$COVERAGE_BASE" =~ ^[0-9a-f]{40}$ ]]
-          GIT_NO_LAZY_FETCH=1 git cat-file -e "${COVERAGE_BASE}^{commit}"
-          git -c "http.https://github.com/.extraheader=$AUTH_HEADER" diff --unified=0 --diff-filter=ACMR --no-renames "${COVERAGE_BASE}...${EXPECTED_HEAD}" -- apps/web > /dev/null
-          GIT_NO_LAZY_FETCH=1 git diff --unified=0 --diff-filter=ACMR --no-renames "${COVERAGE_BASE}...${EXPECTED_HEAD}" -- apps/web > /dev/null
-          echo "sha=$COVERAGE_BASE" >> "$GITHUB_OUTPUT"
+        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/resolve-exact-coverage-base.sh"
+
+      - name: Prefetch coverage diff blobs
+        if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          stage: prefetch-coverage-blobs
+          budget-seconds: '240'
+          token: ${{ github.token }}
+          args: |
+            diff
+            --unified=0
+            --diff-filter=ACMR
+            --no-renames
+            --output=/dev/null
+            ${{ steps.coverage-base.outputs.sha }}...${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+            --
+            apps/web
 
       - name: Verify exact coverage head and diff base
         if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
@@ -6371,6 +6482,7 @@ jobs:
           [[ "$COVERAGE_BASE" =~ ^[0-9a-f]{40}$ ]]
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git cat-file -e "${COVERAGE_BASE}^{commit}"
+          git diff --unified=0 --diff-filter=ACMR --no-renames "${COVERAGE_BASE}...${EXPECTED_HEAD}" -- apps/web > /dev/null
 
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ (needs.ci-path-changes.outputs.has_web_coverage_changes == 'true') && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}

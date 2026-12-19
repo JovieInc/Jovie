@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  CHAT_FFMPEG_BROTLI_QUALITY,
   compressChatFfmpeg,
   stageRuntimePayload,
 } from './stage-chat-ffmpeg.mjs';
@@ -58,6 +59,11 @@ describe('chat ffmpeg staging', () => {
     expect(brotliDecompressSync(readFileSync(payload)).toString()).toBe(
       'encoder-changed'
     );
+  });
+
+  it('keeps encoder compression inside the per-build time budget', () => {
+    // Quality 9 spent ~20 s of every Next build on this step (JOV-17605).
+    expect(CHAT_FFMPEG_BROTLI_QUALITY).toBeLessThanOrEqual(5);
   });
 
   it('stages only the payload next to the license, never the raw binary', async () => {

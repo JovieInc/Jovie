@@ -203,14 +203,6 @@
     "checkout": 1,
     "fetch": 0
   },
-  "ci.yml#ci-exact-head-coverage-shard": {
-    "checkout": 1,
-    "fetch": 1
-  },
-  "ci.yml#ci-exact-head-coverage": {
-    "checkout": 1,
-    "fetch": 1
-  },
   "ci.yml#ci-a11y": {
     "checkout": 1,
     "fetch": 0
