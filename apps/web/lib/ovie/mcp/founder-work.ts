@@ -179,15 +179,16 @@ export function createFounderWorkReader(deps: FounderWorkDeps) {
   }
 
   return {
-    async listLinearIssues(limit: number, activeOnly = false) {
+    async listLinearIssues(limit: number, activeOnly = false, label?: string) {
       const data = await linearGraphql<{
         issues?: { nodes?: unknown[] };
       }>(
-        `query OvieJovieIssues($first: Int!) {
+        `query OvieJovieIssues($first: Int!${label ? ', $label: String!' : ''}) {
           issues(
             filter: {
               team: { key: { eq: "JOV" } }
               ${activeOnly ? 'state: { type: { in: ["triage", "backlog", "unstarted", "started"] } }' : ''}
+              ${label ? 'labels: { name: { eq: $label } }' : ''}
             }
             first: $first
             orderBy: updatedAt
@@ -199,7 +200,7 @@ export function createFounderWorkReader(deps: FounderWorkDeps) {
             }
           }
         }`,
-        { first: limit }
+        label ? { first: limit, label } : { first: limit }
       );
       return (data.issues?.nodes ?? [])
         .map(linearIssue)
