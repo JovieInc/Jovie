@@ -52,15 +52,15 @@ type Pc = 'idle' | 'locked' | 'checked' | 'written' | 'done' | 'crashed';
 type Owner = 'none' | 'U' | 'V';
 type Status = 'onboarding_incomplete' | 'active' | 'banned';
 
-const SCENARIO = 'spotify';
-const UNLOCKED_WRITER = false;
-const USER_LOCK = true;
-const STALE_OWNER_ROW = true;
-const OWNER_UPSERT = true;
-const SPOTIFY_LOCK = true;
-const LIVE_BEYOND_LEASE = true;
-const PRESERVE = true;
-const INITIAL_STATUS = 'banned';
+const SCENARIO = 'spotify' as string;
+const UNLOCKED_WRITER = false as boolean;
+const USER_LOCK = true as boolean;
+const STALE_OWNER_ROW = true as boolean;
+const OWNER_UPSERT = true as boolean;
+const SPOTIFY_LOCK = true as boolean;
+const LIVE_BEYOND_LEASE = true as boolean;
+const PRESERVE = true as boolean;
+const INITIAL_STATUS = 'banned' as string;
 
 // Two transactions (writers, claims or claimants), one advisory lock key.
 let pc0: Pc = 'idle';
