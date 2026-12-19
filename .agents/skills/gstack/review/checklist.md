@@ -38,6 +38,14 @@ Pre-Landing Review: N issues (X critical, Y informational)
 
 If no issues found: `Pre-Landing Review: No issues found.`
 
+**Before reporting `No issues found.` / `status: clean` on a non-trivial diff**, explicitly verify four high-signal regression classes against the actual diff and surrounding callers:
+1. **Sentinel & edge types:** language sentinels and empty/special values (`Ellipsis`/`...`, `Symbol`, `None`/`null`/`undefined` vs falsy).
+2. **Side-effect & monkeypatch contracts:** mutated globals/env (`process.env`), module-attribute lookups vs bound imports, and preserved default kwargs/options.
+3. **Call-ordering invariants:** required side effects, callbacks, or hooks firing in the right order relative to early returns or thrown errors.
+4. **Unintended guard-clause broadening:** existing branch/guard conditions widened or narrowed beyond the task's scope.
+
+Report only concrete defects demonstrated by the diff and callers — never pad with speculative nits; `status: clean` is right once these checks pass.
+
 Be terse. For each issue: one line describing the problem, one line with the fix. No preamble, no summaries, no "looks good overall."
 
 ---
@@ -151,7 +159,7 @@ A finding here must name its concrete consequence (a script the CI runners canno
 A finding is a defect class, not a line. Before rating any finding from either pass or a specialist:
 
 - **Siblings.** Grep the same pattern at every other ingress, command and call site (routes, CLI subcommands, workers, webhooks, cron, hooks); Read each match. Rate severity on the worst sibling and list the siblings under the finding as one decision.
-- **Forced-CRITICAL.** Data loss, a trust-boundary violation (auth, tenancy, sandbox, signature, redaction or consent skipped) and uncapped spend (a paid call, retry or loop with no cap) are CRITICAL on sight. No lane, specialist, dedup step or saved decision downgrades them; a prior Skip does not apply.
+- **Forced-CRITICAL.** Data loss, a trust-boundary violation (auth, tenancy, sandbox, signature, redaction or consent skipped) and uncapped spend (a paid call, retry or loop with no cap) are CRITICAL on sight. No lane, specialist, dedup step or saved decision downgrades them or clears them as resolved; in `/gstack-ship` (Step 9.3 / Step 11), a revalidated explicit Skip in this invocation on unchanged code skips only repeat questions and requeueing while keeping the defect CRITICAL and unresolved in counts, status, `findings` and the report, and outside that rule a prior Skip does not apply.
 - **A new cache in front of a guarded or metered call.** Name every policy check a hit skips (auth, quota, consent, rate limit, freshness); a hit that skips one is a trust-boundary violation.
 - **Imports moved from static to dynamic.** List the top-level side effects no longer loaded (registrations, schema setup, env validation, route tables) and who reads each registry; a reader that now sees an empty registry is the finding.
 - **A changed function with parity claims.** Find modules that claim parity with it (docstrings, parity tests, mirrored helpers, a bash twin of a TS module) and flag each one left unchanged.
