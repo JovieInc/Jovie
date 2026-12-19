@@ -111,6 +111,12 @@
         "scripts/lanes/post_create_recheck.py",
         "scripts/lib/pr-open-create.mjs"
       ]
+    },
+    "fleet-lease.tla.ts": {
+      "sources": [
+        "scripts/lanes/fleet_ledger.py",
+        "scripts/lanes/fleet_claims.py"
+      ]
     }
   },
   "cases": [
@@ -965,6 +971,68 @@
       "kind": "debt",
       "issue": "JOV-17620",
       "note": "CLAIM_TTL_S is 3600 s and nothing renews a claim, but an agent run may take 5400 s (LANES_AGENT_TIMEOUT_S)."
+    },
+    {
+      "id": "fleet-lease-distinct-agents",
+      "model": "fleet-lease.tla.ts",
+      "constants": {},
+      "expect": "pass"
+    },
+    {
+      "id": "fleet-lease-same-name-restart",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "SAME_NAME": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fleet-lease-probe-no-sidecar-lock",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "SIDECAR_LOCK": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveHolder",
+      "kind": "probe",
+      "note": "Pre-fix: claim locked the data inode, heartbeat renamed a new inode in and release unlinked without a lock."
+    },
+    {
+      "id": "fleet-lease-probe-no-epoch-token",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "SAME_NAME": true,
+        "EPOCH_TOKEN": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveHolder",
+      "kind": "probe",
+      "note": "Pre-fix: the agent name was the only identity, so a lapsed session renewed its successor's lease."
+    },
+    {
+      "id": "fleet-lease-same-name-live-claim-shares",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "SAME_NAME": true,
+        "RECLAIM_ONLY_AFTER_EXPIRY": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveHolder",
+      "kind": "debt",
+      "issue": "JOV-17619",
+      "note": "A tokenless same-agent claim while live refreshes and shares the lease (kept for CLI compatibility); sessions sharing one --agent name both hold it."
+    },
+    {
+      "id": "fleet-lease-lane-ignores-external-lease",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "LANE_ACTOR": true
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveHolder",
+      "kind": "debt",
+      "issue": "JOV-17619",
+      "note": "Lanes skip issues under a live external claim but write none themselves, and external_claim never checks the lanes' run leases."
     }
   ]
 }
