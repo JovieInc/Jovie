@@ -829,7 +829,7 @@ jobs:
             # Each attempt writes its own outputs; only the deciding attempt's
             # are published, so a failed app-token attempt leaves no trace.
             attempt_output="$RUNNER_TEMP/admission-output"
-            ADMISSION_STARTED_MS="$(date +%s%3N)"
+            ADMISSION_STARTED_MS="$(node -p 'Date.now()')"
             export ADMISSION_STARTED_MS
             : > "$attempt_output"
             if [[ -n "${ADMISSION_APP_TOKEN:-}" ]] &&
