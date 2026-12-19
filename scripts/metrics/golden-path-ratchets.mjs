@@ -216,11 +216,30 @@ export function wilsonUpper(successes, trials, z = Z_95) {
   );
 }
 
-/** Compare a new reading with the baseline reading; never with the target. */
+/**
+ * @typedef {object} RatchetResult
+ * @property {string} key
+ * @property {string} status pass | unbaselined | regression
+ * @property {string} [reason] structural regression: lost producer, remap, pattern
+ * @property {string} [detail] rate regression detail, e.g. population vanished
+ * @property {string} [from] previous stage of a remapped step
+ * @property {string} [to] new stage of a remapped step
+ * @property {number | null} [baseline]
+ * @property {number | null} [rate]
+ * @property {number} [successes]
+ * @property {number} [trials]
+ * @property {number | null} [upper95]
+ */
+
+/**
+ * Compare a new reading with the baseline reading; never with the target.
+ * @returns {RatchetResult[]}
+ */
 export function evaluate(baseline, reading) {
   if (baseline.schema !== reading.schema)
     fail('Reading and baseline schemas differ');
   const current = rates(reading);
+  /** @type {RatchetResult[]} */
   const results = Object.entries(rates(baseline)).map(([key, floor]) => {
     const now = current[key];
     if (!now)
