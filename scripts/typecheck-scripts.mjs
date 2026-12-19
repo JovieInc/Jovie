@@ -38,12 +38,13 @@
  *   SCRIPTS_TYPECHECK_TSCONFIG_PATH  Override tsconfig path (tests).
  */
 
-import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolveNativeTsc } from './lib/native-tsc.mjs';
+import { runTscProject } from './lib/native-tsc.mjs';
 import { optionalDestructuredDependencyRepair } from './lib/optional-destructured-dependency-repair.mjs';
+
+export { runTscProject };
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..');
@@ -315,49 +316,6 @@ function tsconfigPath() {
   return process.env.SCRIPTS_TYPECHECK_TSCONFIG_PATH
     ? resolve(process.env.SCRIPTS_TYPECHECK_TSCONFIG_PATH)
     : DEFAULT_TSCONFIG_PATH;
-}
-
-export function runTscProject({
-  tsconfig,
-  extraArgs = [],
-  env = process.env,
-  prefix = 'scripts-typecheck',
-  tscEntrypoint = undefined,
-}) {
-  /** @type {[string, string[]]} */
-  let command;
-  if (tscEntrypoint) {
-    if (!existsSync(tscEntrypoint)) {
-      return {
-        status: 1,
-        output:
-          `[${prefix}] Cannot find ${tscEntrypoint}.\n` +
-          'Remediation: run `pnpm install` at the repo root (typescript is a root devDependency).\n',
-      };
-    }
-    command = [process.execPath, [tscEntrypoint]];
-  } else {
-    const native = resolveNativeTsc();
-    if (native.error)
-      return { status: 1, output: `[${prefix}] ${native.error}\n` };
-    command = [native.executable, []];
-  }
-  const [file, prefixArgs] = command;
-  const result = spawnSync(
-    file,
-    [...prefixArgs, '-p', tsconfig, '--pretty', 'false', ...extraArgs],
-    {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-      env,
-      maxBuffer: 50 * 1024 * 1024,
-    }
-  );
-  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
-  if (result.error) {
-    return { status: 1, output: `${output}${result.error.message}\n` };
-  }
-  return { status: result.status ?? 1, signal: result.signal, output };
 }
 
 function loadBaselineFile(path, prefix, updateCommand) {

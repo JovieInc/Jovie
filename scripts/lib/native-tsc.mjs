@@ -11,6 +11,7 @@
  * node_modules/.bin. scripts/native-tsc-parity.test.mjs proves
  * both compilers report identical diagnostics on deliberate type errors.
  */
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
@@ -70,4 +71,51 @@ export function resolveNativeTsc({
     };
   }
   return { executable, error: null };
+}
+
+/**
+ * Runs one tsc project with plain diagnostics: the native checker by default,
+ * or the JS compiler at `tscEntrypoint`.
+ */
+export function runTscProject({
+  tsconfig,
+  extraArgs = [],
+  env = process.env,
+  prefix = 'scripts-typecheck',
+  tscEntrypoint = undefined,
+}) {
+  /** @type {[string, string[]]} */
+  let command;
+  if (tscEntrypoint) {
+    if (!existsSync(tscEntrypoint)) {
+      return {
+        status: 1,
+        output:
+          `[${prefix}] Cannot find ${tscEntrypoint}.\n` +
+          'Remediation: run `pnpm install` at the repo root (typescript is a root devDependency).\n',
+      };
+    }
+    command = [process.execPath, [tscEntrypoint]];
+  } else {
+    const native = resolveNativeTsc();
+    if (native.error)
+      return { status: 1, output: `[${prefix}] ${native.error}\n` };
+    command = [native.executable, []];
+  }
+  const [file, prefixArgs] = command;
+  const result = spawnSync(
+    file,
+    [...prefixArgs, '-p', tsconfig, '--pretty', 'false', ...extraArgs],
+    {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      env,
+      maxBuffer: 50 * 1024 * 1024,
+    }
+  );
+  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+  if (result.error) {
+    return { status: 1, output: `${output}${result.error.message}\n` };
+  }
+  return { status: result.status ?? 1, signal: result.signal, output };
 }
