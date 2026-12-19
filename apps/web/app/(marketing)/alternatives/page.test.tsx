@@ -37,4 +37,18 @@ describe('AlternativesIndexPage', () => {
       images: [marketingOgImage('alternatives').url],
     });
   });
+
+  it('labels the starting-point list with its section heading', () => {
+    render(<AlternativesIndexPage />);
+
+    const section = screen.getByRole('region', {
+      name: 'Choose A Starting Point',
+    });
+    expect(section).toContainElement(
+      screen.getByRole('link', { name: 'Linktree' })
+    );
+    expect(section).toContainElement(
+      screen.getByRole('link', { name: 'Link in Bio' })
+    );
+  });
 });

@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { API_VERSIONING_POLICY_TITLE } from '@/data/marketing/developerDocsCopy';
 import { marketingOgImage } from '@/data/marketingOgCards';
 import {
   PUBLIC_ARTIST_API_OPENAPI_URL,
@@ -75,5 +76,20 @@ describe('ApiVersioningPage', () => {
       card: 'summary_large_image',
       images: [marketingOgImage('api-versioning').url],
     });
+  });
+
+  it('titles the hero, document and share card from one policy title', () => {
+    render(<ApiVersioningPage />);
+
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: API_VERSIONING_POLICY_TITLE,
+      })
+    ).toHaveAttribute('id', 'api-versioning-hero-heading');
+    expect(metadata.title).toBe(API_VERSIONING_POLICY_TITLE);
+    expect(metadata.openGraph?.title).toBe(
+      `${API_VERSIONING_POLICY_TITLE} | Jovie`
+    );
   });
 });
