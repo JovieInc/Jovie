@@ -1,6 +1,10 @@
 import type { CanonicalRef, Kit, KitElement } from './schema';
 import { MODEL_IDENTITY_VIEWS } from './seed';
-import { resolveShotElements, type ShotSpec } from './shot-spec';
+import {
+  resolveShotElements,
+  SHOT_SPEC_PARTS,
+  type ShotSpec,
+} from './shot-spec';
 
 export interface ImageModelRefLimit {
   readonly label: string;
@@ -54,57 +58,62 @@ function toPicked(element: KitElement, ref: CanonicalRef): PickedRef {
   return { ...ref, elementId: element.id, elementVersion: element.version };
 }
 
+type RankKey = readonly [tier: number, major: number, minor: number];
+
+interface RankedRef {
+  readonly key: RankKey;
+  readonly ref: PickedRef;
+}
+
+function compareKeys(a: RankKey, b: RankKey): number {
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+}
+
 /**
  * Orders every candidate ref for the shot:
- * 1. the two primary identity angles (portrait, three-quarter) of each
+ * 0. the two primary identity angles (portrait, three-quarter) of each
  *    character, interleaved so every character gets a portrait first;
- * 2. the first ref of every other resolved element, in ShotSpec order;
- * 3. the remaining identity angles of each character;
- * 4. every other remaining ref, in ShotSpec and element order.
+ * 1. the first ref of every other resolved element, in ShotSpec order;
+ * 2. the remaining identity angles of each character;
+ * 3. every other remaining ref, in ShotSpec and element order.
+ * Duplicate URLs keep their highest-priority slot.
  */
 export function rankShotRefs(kit: Kit, spec: ShotSpec): readonly PickedRef[] {
   const resolved = resolveShotElements(kit, spec);
-  const characters = resolved.find(p => p.part === 'character')?.elements ?? [];
-  const others = resolved
-    .filter(p => p.part !== 'character')
-    .flatMap(p => p.elements);
+  const ranked: RankedRef[] = [];
 
-  const characterRefs = characters.map(element =>
+  resolved.character.forEach((element, characterIndex) => {
     element.canonicalRefs
-      .map((ref, index) => ({ ref, index }))
-      .sort(
-        (a, b) => identityRank(a.ref) - identityRank(b.ref) || a.index - b.index
-      )
-      .map(({ ref }) => toPicked(element, ref))
-  );
-
-  const primaryIdentity: PickedRef[] = [];
-  for (let angle = 0; angle < 2; angle += 1) {
-    for (const refs of characterRefs) {
-      const ref = refs[angle];
-      if (ref) primaryIdentity.push(ref);
-    }
-  }
-  const firstOfOthers = others.flatMap(element => {
-    const first = element.canonicalRefs[0];
-    return first ? [toPicked(element, first)] : [];
+      .toSorted((a, b) => identityRank(a) - identityRank(b))
+      .forEach((ref, angle) => {
+        ranked.push({
+          key:
+            angle < 2 ? [0, angle, characterIndex] : [2, characterIndex, angle],
+          ref: toPicked(element, ref),
+        });
+      });
   });
-  const restIdentity = characterRefs.flatMap(refs => refs.slice(2));
-  const restOthers = others.flatMap(element =>
-    element.canonicalRefs.slice(1).map(ref => toPicked(element, ref))
-  );
+
+  SHOT_SPEC_PARTS.filter(part => part !== 'character')
+    .flatMap(part => resolved[part])
+    .forEach((element, elementIndex) => {
+      element.canonicalRefs.forEach((ref, refIndex) => {
+        ranked.push({
+          key: [refIndex === 0 ? 1 : 3, elementIndex, refIndex],
+          ref: toPicked(element, ref),
+        });
+      });
+    });
 
   const seen = new Set<string>();
-  return [
-    ...primaryIdentity,
-    ...firstOfOthers,
-    ...restIdentity,
-    ...restOthers,
-  ].filter(ref => {
-    if (seen.has(ref.url)) return false;
-    seen.add(ref.url);
-    return true;
-  });
+  return ranked
+    .toSorted((a, b) => compareKeys(a.key, b.key))
+    .map(entry => entry.ref)
+    .filter(ref => {
+      if (seen.has(ref.url)) return false;
+      seen.add(ref.url);
+      return true;
+    });
 }
 
 /**

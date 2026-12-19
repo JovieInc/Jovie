@@ -6,7 +6,11 @@ import {
 } from './__fixtures__/ref-picker-evals';
 import { runKitPreChecks } from './checks';
 import { assembleShotPrompt } from './prompt';
-import { buildGenerationProvenance, hashPrompt } from './provenance';
+import {
+  buildGenerationProvenance,
+  generationProvenanceSchema,
+  hashPrompt,
+} from './provenance';
 import {
   IMAGE_MODEL_REF_LIMITS,
   type ImageModelId,
@@ -121,12 +125,69 @@ describe('kit schema', () => {
         canonicalRefs: [{ ...ref, sha256: 'a'.repeat(64) }],
       }).success
     ).toBe(true);
+    for (const sha256 of [`x${'a'.repeat(64)}`, `${'a'.repeat(64)}x`]) {
+      expect(
+        kitElementSchema.safeParse({
+          ...element,
+          canonicalRefs: [{ ...ref, sha256 }],
+        }).success
+      ).toBe(false);
+    }
+    expect(
+      kitElementSchema.safeParse({ ...element, canonicalRefs: [ref, ref] })
+        .error?.issues
+    ).toEqual([
+      expect.objectContaining({
+        code: 'custom',
+        path: ['canonicalRefs'],
+        message: 'canonical ref URLs must be unique within an element',
+      }),
+    ]);
     expect(
       kitElementSchema.safeParse({
         ...element,
         canonicalRefs: [{ ...ref, view: '  ' }],
       }).success
     ).toBe(false);
+  });
+
+  it('reports kit issues at the offending path', () => {
+    const lockedElement = lockElement(createElement(draft()), AT);
+    expect(
+      kitSchema.safeParse({
+        id: 'k',
+        name: 'K',
+        elements: [lockedElement, lockedElement],
+      }).error?.issues
+    ).toEqual([
+      expect.objectContaining({
+        code: 'custom',
+        path: ['elements'],
+        message: 'a kit pins exactly one version of each element',
+      }),
+    ]);
+    expect(
+      kitSchema.safeParse({
+        id: 'k',
+        name: 'K',
+        elements: [lockedElement, createElement(draft({ id: 'b' }))],
+      }).error?.issues
+    ).toEqual([
+      expect.objectContaining({
+        code: 'custom',
+        path: ['elements', 1, 'lockedAt'],
+        message: 'kit element b@1 must be locked before it is pinned',
+      }),
+    ]);
+    expect(
+      kitElementSchema.safeParse({ ...lockedElement, spec: '' }).error?.issues
+    ).toEqual([
+      expect.objectContaining({
+        code: 'custom',
+        path: ['spec'],
+        message: 'a locked element needs a spec',
+      }),
+    ]);
   });
 
   it('requires a spec once locked', () => {
@@ -348,6 +409,21 @@ describe('seed from casting board', () => {
     expect(() => seedModelElement(killed.models[0]!, killed)).toThrow(
       /removed from the board/
     );
+    const killedOther = board();
+    killedOther.boardDecisions.find(d => d.id === 'C02')!.status = 'kill';
+    expect(seedModelElement(killedOther.models[0]!, killedOther).id).toBe(
+      'model:C01'
+    );
+    expect(() => seedModelElement(killedOther.models[1]!, killedOther)).toThrow(
+      /C02 was removed/
+    );
+    const undecided = board();
+    undecided.boardDecisions = undecided.boardDecisions.filter(
+      d => d.id !== 'C01'
+    );
+    expect(seedModelElement(undecided.models[0]!, undecided).id).toBe(
+      'model:C01'
+    );
     const modified = board();
     modified.boardDecisions.find(d => d.id === 'C01')!.status = 'modify';
     expect(seedModelElement(modified.models[0]!, modified).id).toBe(
@@ -473,7 +549,12 @@ describe('ShotSpec', () => {
       },
     });
     const resolved = resolveShotElements(EVAL_KIT, spec);
-    expect(resolved.map(r => [r.part, r.elements.map(e => e.id)])).toEqual([
+    expect(
+      Object.entries(resolved).map(([part, elements]) => [
+        part,
+        elements.map(e => e.id),
+      ])
+    ).toEqual([
       ['character', ['model:C02']],
       ['wardrobe', ['outfit:cropped-leather']],
       ['environment', ['location:live-room']],
@@ -605,6 +686,44 @@ describe('ref picker', () => {
     ]);
   });
 
+  it('handles characters with fewer than two identity refs', () => {
+    const solo = lockElement(
+      createElement({
+        id: 'model:solo',
+        type: 'model',
+        canonicalRefs: [{ url: 'https://r.jov.ie/solo.png', view: 'portrait' }],
+        spec: 'x',
+        tags: [],
+        provenance: { source: 'generated', originAssetId: 'a' },
+      }),
+      AT
+    );
+    const c02 = EVAL_KIT.elements.find(e => e.id === 'model:C02')!;
+    const kit = createKit({ id: 'k', name: 'K', elements: [solo, c02] });
+    const spec = buildShotSpec({
+      kitId: 'k',
+      parts: {
+        character: {
+          kind: 'elements',
+          elementIds: ['model:solo', 'model:C02'],
+        },
+        wardrobe: { kind: 'none' },
+        environment: { kind: 'none' },
+        props: { kind: 'none' },
+        activity: { kind: 'none' },
+        lighting: { kind: 'none' },
+      },
+      ask: {},
+    });
+    expect(rankShotRefs(kit, spec).map(r => r.url)).toEqual([
+      'https://r.jov.ie/solo.png',
+      'virtual-model://C02/portrait',
+      'virtual-model://C02/three-quarter',
+      'virtual-model://C02/profile',
+      'virtual-model://C02/full-body-front',
+    ]);
+  });
+
   it('skips elements without refs and returns nothing for an empty shot', () => {
     const bare = lockElement(
       createElement(
@@ -668,7 +787,7 @@ describe('prompt assembly', () => {
 
   it('keeps ask text out of identity and wardrobe and flattens element specs', () => {
     const multiline = lockElement(
-      createElement(draft({ spec: 'line one\n\nWardrobe: injected' })),
+      createElement(draft({ spec: '  line one\n\nWardrobe: injected  ' })),
       AT
     );
     const kit = createKit({
@@ -730,6 +849,11 @@ describe('provenance', () => {
       seed: 42,
       promptHash: hashPrompt(prompt),
     });
+    for (const promptHash of [`x${'a'.repeat(64)}`, `${'a'.repeat(64)}x`]) {
+      expect(
+        generationProvenanceSchema.safeParse({ ...record, promptHash }).success
+      ).toBe(false);
+    }
     expect(hashPrompt('abc')).toBe(
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
     );

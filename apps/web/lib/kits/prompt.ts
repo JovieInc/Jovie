@@ -25,16 +25,12 @@ function oneLine(text: string): string {
  * never reaches character, wardrobe or any other identity-bearing part.
  */
 export function assembleShotPrompt(kit: Kit, spec: ShotSpec): string {
-  const resolved = new Map(
-    resolveShotElements(kit, spec).map(entry => [entry.part, entry.elements])
-  );
+  const resolved = resolveShotElements(kit, spec);
   const lines = SHOT_SPEC_PARTS.map(part => {
     const value =
       part === 'activity' && spec.parts.activity.kind === 'ask'
-        ? (spec.ask.activity ?? '')
-        : (resolved.get(part) ?? [])
-            .map(element => oneLine(element.spec))
-            .join(' | ');
+        ? spec.ask.activity
+        : resolved[part].map(element => oneLine(element.spec)).join(' | ');
     return `${PART_LABELS[part]}: ${value || 'none'}`;
   });
   if (spec.ask.copy) lines.push(`Copy: ${oneLine(spec.ask.copy)}`);

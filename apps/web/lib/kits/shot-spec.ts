@@ -122,22 +122,23 @@ export function partElementIds(part: ShotSpecPart): readonly string[] {
   return part.kind === 'elements' ? part.elementIds : [];
 }
 
-export interface ResolvedShotPart {
-  readonly part: ShotSpecPartName;
-  readonly elements: Kit['elements'];
-}
+export type ResolvedShotElements = Readonly<
+  Record<ShotSpecPartName, Kit['elements']>
+>;
 
-/** Resolves each part's element ids against the kit, in ShotSpec order. */
+/** Resolves each part's element ids against the kit, skipping unknown ids. */
 export function resolveShotElements(
   kit: Kit,
   spec: ShotSpec
-): readonly ResolvedShotPart[] {
+): ResolvedShotElements {
   const byId = new Map(kit.elements.map(element => [element.id, element]));
-  return SHOT_SPEC_PARTS.map(part => ({
-    part,
-    elements: partElementIds(spec.parts[part]).flatMap(id => {
-      const element = byId.get(id);
-      return element ? [element] : [];
-    }),
-  }));
+  return Object.fromEntries(
+    SHOT_SPEC_PARTS.map(part => [
+      part,
+      partElementIds(spec.parts[part]).flatMap(id => {
+        const element = byId.get(id);
+        return element ? [element] : [];
+      }),
+    ])
+  ) as ResolvedShotElements;
 }

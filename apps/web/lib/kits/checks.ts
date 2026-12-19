@@ -35,8 +35,8 @@ export interface KitPreCheckFinding {
 }
 
 function refFileName(url: string): string {
-  const path = url.split(/[?#]/u)[0] ?? '';
-  const name = path.slice(path.lastIndexOf('/') + 1);
+  const { pathname } = new URL(url);
+  const name = pathname.slice(pathname.lastIndexOf('/') + 1);
   try {
     return decodeURIComponent(name);
   } catch {

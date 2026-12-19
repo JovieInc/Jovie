@@ -32,7 +32,7 @@ export const generationProvenanceSchema = z
 export type GenerationProvenance = z.infer<typeof generationProvenanceSchema>;
 
 export function hashPrompt(prompt: string): string {
-  return createHash('sha256').update(prompt, 'utf8').digest('hex');
+  return createHash('sha256').update(prompt).digest('hex');
 }
 
 /** Records exactly which pinned kit versions, refs and prompt made a shot. */
