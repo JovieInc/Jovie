@@ -1,7 +1,7 @@
 // biome-ignore-all format: keep the gate detector within the diff budget
 /** JOV-INV-045 — node scripts/invariants/gate-weakening-detector.mjs --check */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { inspectSourceValidationStepRemovals } from './gate-weakening-source-validation.mjs';
 
@@ -48,6 +48,30 @@ export function evaluateGateWeakening(files, config = loadConfig()) {
   }
   return dedupe(findings);
 }
+/**
+ * Machine approval for findings a co-running guard proves safe (config
+ * autoApprove, Tim 2026-12-19). Every finding must match an entry by kind,
+ * detail and path, so the detector's own files, removed guards and watch
+ * changes always stay human-approved. Returns the audit reason, or null.
+ */
+export function autoApproval(findings, config) {
+  const entries = config.autoApprove?.entries ?? [];
+  if (!findings.length || !entries.length) return null;
+  const selfPaths = new Set(config.selfPaths ?? []);
+  const matched = new Set();
+  for (const item of findings) {
+    if (selfPaths.has(item.path)) return null;
+    const entry = entries.find(
+      candidate =>
+        candidate.kind === item.kind &&
+        candidate.detail === item.detail &&
+        (candidate.paths ?? []).includes(item.path)
+    );
+    if (!entry) return null;
+    matched.add(entry.verifiedBy);
+  }
+  return `${config.autoApprove.receipt ?? 'auto-approval'}: verified by ${[...matched].sort().join(', ')}`;
+}
 export function decide(findings, override = {}, config = loadConfig()) {
   const label = config.override.label;
   const reason = markerReason(override.body ?? '', config);
@@ -56,6 +80,12 @@ export function decide(findings, override = {}, config = loadConfig()) {
     return { ok: true, mode: 'pass', findings, reason: '', hasLabel, label };
   }
   const ok = Boolean(reason && hasLabel);
+  if (!ok) {
+    const auto = autoApproval(findings, config);
+    if (auto) {
+      return { ok: true, mode: 'auto-approved', findings, reason: auto, hasLabel, label };
+    }
+  }
   return {
     ok,
     mode: ok ? 'override' : 'fail',
@@ -75,6 +105,9 @@ export function formatReport(decision) {
   const lines = [decision.mode === 'override' ? 'gate-weakening-detector: OVERRIDE' : 'gate-weakening-detector: FAIL'];
   if (decision.mode === 'override') {
     lines.push(`gate-change: ${decision.reason}`, `label: ${decision.label}`);
+  } else if (decision.mode === 'auto-approved') {
+    lines[0] = 'gate-weakening-detector: AUTO-APPROVED';
+    lines.push(`auto-approval: ${decision.reason}`);
   } else if (decision.mode === 'unreadable') {
     lines.push(`diff-unreadable: ${decision.detail}`);
   }
@@ -107,6 +140,10 @@ export function main(argv = [], env = process.env, io = defaultIo()) {
     const files = loadDiffFiles(io.cwd, resolveBaseRef(io.cwd, env));
     const decision = decide(evaluateGateWeakening(files, config), overrideFrom(argv, env), config);
     io.stdout.write(formatReport({ ...decision, files: files.length }));
+    if (decision.mode === 'auto-approved' && env.GITHUB_STEP_SUMMARY) {
+      // Audit trail for every machine approval: reason plus each finding.
+      appendFileSync(env.GITHUB_STEP_SUMMARY, `### Gate auto-approval\n\n${formatReport(decision).replace(/^/gm, '    ')}\n`);
+    }
     return decision.ok ? 0 : 1;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
