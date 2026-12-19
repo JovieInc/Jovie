@@ -6,18 +6,18 @@ import {
   buildBaseline,
   compareToBaseline,
   DUPLICATION_BASELINE_SCHEMA,
+  DUPLICATION_MIN_TOKENS,
   DUPLICATION_ROOTS,
-  DUPLICATION_WINDOW,
   type DuplicationBaseline,
   findDuplication,
   listDuplicationFiles,
   scanMarketingDuplication,
-} from './marketing-duplication';
+} from '@/tests/unit/marketing/marketing-duplication';
 
-const repoRoot = path.resolve(__dirname, '../../../../..');
-const baselinePath = path.join(
+const repoRoot = path.resolve(__dirname, '../../../..');
+const baselinePath = path.resolve(
   __dirname,
-  'marketing-duplication.baseline.json'
+  '../../tests/unit/marketing/marketing-duplication.baseline.json'
 );
 
 function readBaseline(): DuplicationBaseline {
@@ -71,11 +71,11 @@ export const metadata = {
     description: ${copy}.openGraphDescription,
     url: \`\${BASE_URL}/${route}\`,
     type: 'website',
-    images: [marketingOgImage('${route}')],
+    images: [ogCardFor('${route}')],
   },
   twitter: {
     card: 'summary_large_image',
-    images: [marketingOgImage('${route}').url],
+    images: [ogCardFor('${route}').url],
   },
 };
 `;
@@ -129,7 +129,7 @@ describe('marketing duplication eval: known-bad cases are flagged', () => {
     ]);
     expect(
       report.files['b/LabelBenefits.tsx']?.duplicatedTokens
-    ).toBeGreaterThan(DUPLICATION_WINDOW);
+    ).toBeGreaterThan(DUPLICATION_MIN_TOKENS);
   });
 
   it('flags a per-route metadata block hand-copied between pages', () => {
@@ -174,8 +174,8 @@ describe('marketing duplication eval: known-bad cases are flagged', () => {
 describe('marketing duplication eval: known-good cases pass', () => {
   it('passes two pages that reuse one shared section with different props', () => {
     const page = (name: string, copy: string) => `
-import { MarketingHero } from '@/components/marketing';
-import { MarketingFeatureGrid } from '@/components/marketing';
+import { MarketingHero } from '~/sections';
+import { MarketingFeatureGrid } from '~/sections';
 import { ${copy} } from '@/data/marketing/copy';
 
 export default function ${name}() {
@@ -200,7 +200,7 @@ export default function ${name}() {
       {
         file: 'features/page.tsx',
         source: `
-import { FeatureSection } from '@/components/marketing/FeatureSection';
+import { FeatureSection } from '~/sections/FeatureSection';
 import { FEATURE_PAGES } from '@/data/marketing/featurePages';
 
 export default function FeaturesPage() {
@@ -300,7 +300,7 @@ describe('marketing duplication ratchet on the live tree', () => {
   it('blocks new or grown duplication against the shrink-only inventory', () => {
     const baseline = readBaseline();
     expect(baseline.schema).toBe(DUPLICATION_BASELINE_SCHEMA);
-    expect(baseline.window).toBe(DUPLICATION_WINDOW);
+    expect(baseline.minTokens).toBe(DUPLICATION_MIN_TOKENS);
     expect(baseline.tighten).toBe('auto');
     expect(baseline.roots).toEqual([...DUPLICATION_ROOTS]);
     expect(baseline.totalDuplicatedTokens).toBe(

@@ -10,7 +10,7 @@ import ts from 'typescript';
  * pick the shared section and pass its copy as data. Each file is reduced to a
  * normalized syntax stream (node kinds, with JSX tag and attribute names kept
  * and every other identifier, string, number and JSX text erased), and any
- * run of at least DUPLICATION_WINDOW tokens that also appears in another file
+ * run of at least DUPLICATION_MIN_TOKENS tokens that also appears in another file
  * counts as duplicated. Imports and type declarations are skipped.
  */
 
@@ -21,7 +21,7 @@ export const DUPLICATION_ROOTS = [
   'apps/web/components/marketing',
 ] as const;
 
-export const DUPLICATION_WINDOW = 60;
+export const DUPLICATION_MIN_TOKENS = 60;
 
 export const DUPLICATION_BASELINE_SCHEMA =
   'jovie.marketing-duplication-baseline/v1';
@@ -55,7 +55,7 @@ export interface DuplicationReport {
 export interface DuplicationBaseline {
   readonly schema: typeof DUPLICATION_BASELINE_SCHEMA;
   readonly issue: string;
-  readonly window: number;
+  readonly minTokens: number;
   readonly roots: readonly string[];
   readonly tighten: 'auto';
   readonly totalDuplicatedTokens: number;
@@ -167,7 +167,7 @@ interface Occurrence {
  */
 export function findDuplication(
   sources: readonly DuplicationSource[],
-  window: number = DUPLICATION_WINDOW
+  window: number = DUPLICATION_MIN_TOKENS
 ): DuplicationReport {
   const tokensByFile = new Map<string, Token[]>();
   const occurrences = new Map<string, Occurrence[]>();
@@ -360,7 +360,7 @@ export function buildBaseline(
   return {
     schema: DUPLICATION_BASELINE_SCHEMA,
     issue,
-    window: DUPLICATION_WINDOW,
+    minTokens: DUPLICATION_MIN_TOKENS,
     roots: [...DUPLICATION_ROOTS],
     tighten: 'auto',
     totalDuplicatedTokens: Object.values(report.files).reduce(

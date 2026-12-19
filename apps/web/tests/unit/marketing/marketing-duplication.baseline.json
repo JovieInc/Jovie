@@ -1,7 +1,7 @@
 {
   "schema": "jovie.marketing-duplication-baseline/v1",
   "issue": "JOV-17662",
-  "window": 60,
+  "minTokens": 60,
   "roots": [
     "apps/web/app/(home)",
     "apps/web/app/(marketing)",
