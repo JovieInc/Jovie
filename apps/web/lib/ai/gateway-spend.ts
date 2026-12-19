@@ -6,6 +6,7 @@ import {
   type GatewaySpendReportResponse,
   type GatewaySpendReportRow,
 } from '@ai-sdk/gateway';
+import { callableSpec } from '@jovie/api-client';
 import { eq } from 'drizzle-orm';
 import { markCostsRefreshed } from '@/lib/admin/costs';
 import { formatUsd } from '@/lib/admin/format';
@@ -14,9 +15,143 @@ import { db } from '@/lib/db';
 import { adminCosts } from '@/lib/db/schema/admin';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
+import { getRedis } from '@/lib/redis';
 
 /** Alert when one UTC day of Gateway spend exceeds this (summer-config#107). */
 export const AI_GATEWAY_DAILY_SPEND_ALERT_USD = 5;
+
+const DEFAULT_AI_GATEWAY_DAILY_HARD_CAP_USD =
+  callableSpec('ai-gateway').pricing?.dailyCapUsd ?? 25;
+
+const DEFAULT_AI_GATEWAY_INFERENCE_RESERVE_USD =
+  callableSpec('ai-gateway').pricing?.perCallUsd ?? 0.01;
+
+const RESERVE_GATEWAY_SPEND_LUA = `
+local current = tonumber(redis.call('GET', KEYS[1]) or '0')
+local cap = tonumber(ARGV[1])
+local price = tonumber(ARGV[2])
+if current + price > cap then
+  return {0, current}
+end
+local nextSpend = redis.call('INCRBYFLOAT', KEYS[1], price)
+if tonumber(redis.call('TTL', KEYS[1])) < 0 then
+  redis.call('EXPIRE', KEYS[1], tonumber(ARGV[3]))
+end
+return {1, nextSpend}
+`;
+
+export class GatewayDailyCapExceededError extends Error {
+  readonly code = 'GATEWAY_DAILY_CAP_EXCEEDED';
+  readonly status = 429;
+  readonly spentUsd: number;
+  readonly capUsd: number;
+  readonly retryAfterSeconds: number;
+
+  constructor(spentUsd: number, capUsd: number, retryAfterSeconds: number) {
+    super(
+      `AI Gateway daily hard cap ${formatUsd(capUsd)} reached (${formatUsd(spentUsd)} reserved)`
+    );
+    this.name = 'GatewayDailyCapExceededError';
+    this.spentUsd = spentUsd;
+    this.capUsd = capUsd;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+export function isGatewayDailyCapExceededError(
+  error: unknown
+): error is GatewayDailyCapExceededError {
+  return error instanceof GatewayDailyCapExceededError;
+}
+
+function parseGatewayDailyHardCapUsd(): number {
+  const fromEnv = Number.parseFloat(env.AI_GATEWAY_DAILY_HARD_CAP_USD ?? '');
+  if (Number.isFinite(fromEnv) && fromEnv > 0) return fromEnv;
+  return DEFAULT_AI_GATEWAY_DAILY_HARD_CAP_USD;
+}
+
+function isProductionRuntime(): boolean {
+  return env.NODE_ENV === 'production' || env.VERCEL_ENV === 'production';
+}
+
+function formatUtcDay(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function secondsUntilNextUtcDay(now: Date): number {
+  const nextDay = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate() + 1
+  );
+  return Math.max(1, Math.ceil((nextDay - now.getTime()) / 1000));
+}
+
+function gatewaySpendRedisKey(day: string): string {
+  return `ai-gateway:daily-spend-usd:${day}`;
+}
+
+/**
+ * Pre-call reservation against the shared UTC-day Gateway USD cap. Fails closed
+ * in production when Redis is unavailable; dev/test skips when Redis is absent.
+ */
+export async function reserveGatewayInferenceSpend(
+  priceUsd: number = DEFAULT_AI_GATEWAY_INFERENCE_RESERVE_USD,
+  now = new Date()
+): Promise<void> {
+  const capUsd = parseGatewayDailyHardCapUsd();
+  if (!(capUsd > 0) || !(priceUsd > 0)) return;
+
+  const redis = getRedis();
+  if (!redis) {
+    if (isProductionRuntime()) {
+      throw new GatewayDailyCapExceededError(
+        0,
+        capUsd,
+        secondsUntilNextUtcDay(now)
+      );
+    }
+    return;
+  }
+
+  const day = formatUtcDay(now);
+  const key = gatewaySpendRedisKey(day);
+  const result = await redis.eval<[number, number, number], [number, number]>(
+    RESERVE_GATEWAY_SPEND_LUA,
+    [key],
+    [capUsd, priceUsd, secondsUntilNextUtcDay(now)]
+  );
+
+  const [allowed, spentRaw] = result;
+  const spentUsd = typeof spentRaw === 'number' ? spentRaw : Number(spentRaw);
+  if (allowed === 1) return;
+
+  throw new GatewayDailyCapExceededError(
+    Number.isFinite(spentUsd) ? spentUsd : capUsd,
+    capUsd,
+    secondsUntilNextUtcDay(now)
+  );
+}
+
+interface GatewayCapableModel {
+  doGenerate: (options: never) => PromiseLike<unknown>;
+  doStream: (options: never) => PromiseLike<unknown>;
+}
+
+/** Runs a priced UTC-day reservation immediately before Gateway inference. */
+export function withGatewaySpendGuard<MODEL extends GatewayCapableModel>(
+  model: MODEL
+): MODEL {
+  const wrap = async <T>(call: () => PromiseLike<T>): Promise<T> => {
+    await reserveGatewayInferenceSpend();
+    return call();
+  };
+  return {
+    ...model,
+    doGenerate: options => wrap(() => model.doGenerate(options)),
+    doStream: options => wrap(() => model.doStream(options)),
+  } as MODEL;
+}
 /**
  * Alert when a model averages more prompt tokens per request than this.
  * The report's `inputTokens` excludes cached tokens, so prompt tokens are
@@ -138,6 +273,12 @@ export async function getDailyGatewaySpend(
   const totalUsd = sumCost(modelReport.results);
 
   const alerts: string[] = [];
+  const hardCapUsd = parseGatewayDailyHardCapUsd();
+  if (totalUsd > hardCapUsd) {
+    alerts.push(
+      `AI Gateway spend ${formatUsd(totalUsd)} on ${day} exceeds hard cap ${formatUsd(hardCapUsd)}/day`
+    );
+  }
   if (totalUsd > AI_GATEWAY_DAILY_SPEND_ALERT_USD) {
     alerts.push(
       `AI Gateway spend ${formatUsd(totalUsd)} on ${day} exceeds ${formatUsd(AI_GATEWAY_DAILY_SPEND_ALERT_USD)}/day`

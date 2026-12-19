@@ -148,7 +148,22 @@
       "defaultResource": "requests",
       "budgetHeaders": [],
       "primaryText": [],
-      "secondaryText": []
+      "secondaryText": [],
+      "pricing": {
+        "perCallUsd": 0.01,
+        "dailyCapUsd": 25
+      }
+    },
+    "elevenlabs": {
+      "hosts": ["api.elevenlabs.io"],
+      "defaultResource": "requests",
+      "budgetHeaders": [],
+      "primaryText": [],
+      "secondaryText": [],
+      "pricing": {
+        "perCallUsd": 0.05,
+        "dailyCapUsd": 10
+      }
     },
     "apple-asc": {
       "hosts": ["api.appstoreconnect.apple.com"],
