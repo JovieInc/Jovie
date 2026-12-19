@@ -41,11 +41,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # sparse-closure: .nvmrc .github/vercel-oidc-policies.json
           sparse-checkout: |
-            .nvmrc
             .github/actions/prime-node-toolcache
-            .github/vercel-oidc-policies.json
             .github/scripts/vercel-oidc-policies.mjs
+            .github/vercel-oidc-policies.json
+            .nvmrc
           sparse-checkout-cone-mode: false
 
       - name: Prime Node toolcache (no GitHub API manifest call)

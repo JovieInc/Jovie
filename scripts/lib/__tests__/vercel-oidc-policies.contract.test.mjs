@@ -14,9 +14,12 @@ import {
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const spec = loadSpec();
 const workflowsDir = `${root}.github/workflows`;
+/** @param {string} file @returns {Record<string, any>} */
+const readYaml = file =>
+  /** @type {Record<string, any>} */ (load(readFileSync(file, 'utf8')));
+/** @param {string} file */
 const triggers = file => {
-  const doc = load(readFileSync(`${root}${file}`, 'utf8'));
-  const on = doc.on ?? doc[true];
+  const on = readYaml(`${root}${file}`).on;
   return typeof on === 'string'
     ? [on]
     : Array.isArray(on)
@@ -110,10 +113,8 @@ describe('vercel OIDC policy spec (JOV-17683)', () => {
   });
 
   it('runs the bootstrap only on main by dispatch with plan as default', () => {
-    const wf = load(
-      readFileSync(`${workflowsDir}/vercel-oidc-policies.yml`, 'utf8')
-    );
-    const on = wf.on ?? wf[true];
+    const wf = readYaml(`${workflowsDir}/vercel-oidc-policies.yml`);
+    const on = wf.on;
     expect(Object.keys(on)).toEqual(['workflow_dispatch']);
     expect(on.workflow_dispatch.inputs.mode.default).toBe('plan');
     expect(wf.jobs.converge.if).toContain("github.ref == 'refs/heads/main'");
