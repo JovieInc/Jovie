@@ -85,7 +85,7 @@ import ownership  # noqa: E402  (started-state live-owner invariant)
 from process_ownership import process_group_alive, process_snapshot, process_stop_signal_grace  # noqa: E402
 import fleet_ledger  # noqa: E402  (external agent claims, stranded-claim view)
 import cloud_lane_dispatch, cloud_lane  # noqa: E402  (JOV-10357 dormant adapter; every effect gated by LANES_CLOUD_ENABLED)
-import empty_review, pr_events  # noqa: E402
+import empty_review, lane_claim_post, pr_events, repair_budget  # noqa: E401,E402  (lane_claim_post: claim body + race)
 import repair_order  # noqa: E402  (one fair claim order for event and polling repair)
 import remediation  # noqa: E402  (classifier, router, escalation ladder)
 import model_pools  # noqa: E402  (Anthropic models: subscription or Hyperagent only; refusal before spawn)
@@ -158,7 +158,7 @@ MAX_GATE_TIMEOUTS = 3
 CLAIM_TTL_S = pr_events.CLAIM_TTL_S
 HOST = socket.gethostname().split(".")[0]
 # Every file a release must pass before `current` moves to it.
-LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_factory_intake.py", "scripts/tests/test_factory_visibility.py", "scripts/tests/test_update_drain.py", "scripts/tests/test_machine_gap.py", "scripts/tests/test_slot_yield.py", "scripts/tests/test_machine_metrics.py", "scripts/tests/test_lanes_atomic_state.py", "scripts/tests/test_lifecycle.py", "scripts/tests/test_execution_attempt.py", "scripts/tests/test_backlog_admission.py", "scripts/tests/test_backlog_writer_guard.py", "scripts/tests/test_lane_runner.py", "scripts/tests/test_execution_budget.py", "scripts/tests/test_dispatch_budget.py", "scripts/tests/test_binding_turns.py", "scripts/tests/test_issue_turns.py", "scripts/tests/test_throughput_ghost_runs.py", "scripts/tests/test_queue_unmergeable.py", "scripts/tests/test_ledger_read.py", "scripts/tests/test_hyperagent_lane.py", "scripts/tests/test_hyperagent_network.py", "scripts/tests/test_cloud_lane.py", "scripts/tests/test_hyperagent_repair.py", "scripts/tests/test_fix_red_classes.py", "scripts/tests/test_fix_red_ui_feel.py", "scripts/tests/test_fix_red_mixed_repairs.py", "scripts/tests/test_fix_red_compose.py", "scripts/tests/test_sourced_shell_conflict.py", "scripts/tests/test_fix_red_source_edits.py", "scripts/tests/test_split_helper_import.py", "scripts/tests/test_screen_debt_merge.py", "scripts/tests/test_heading_balance.py", "scripts/tests/test_commit_open_merge.py", "scripts/tests/test_fix_red_failure_evidence.py", "scripts/tests/test_fix_red_failure_routing.py", "scripts/tests/test_migration_renumber.py", "scripts/tests/test_host_git.py", "scripts/tests/test_reviewable_split.py", "scripts/tests/test_quoted_path_list_merge.py", "scripts/tests/test_detached_native_sync.py", "scripts/tests/test_fix_red_screen_cert.py", "scripts/tests/test_duplicate_clock_pin.py", "scripts/tests/test_fix_red_render_modes.py", "scripts/tests/test_fix_red_size_500.py", "scripts/tests/test_cert_stub_sync.py", "scripts/tests/test_node_import_conflict.py",
+LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_factory_intake.py", "scripts/tests/test_factory_visibility.py", "scripts/tests/test_update_drain.py", "scripts/tests/test_machine_gap.py", "scripts/tests/test_slot_yield.py", "scripts/tests/test_machine_metrics.py", "scripts/tests/test_lanes_atomic_state.py", "scripts/tests/test_lifecycle.py", "scripts/tests/test_execution_attempt.py", "scripts/tests/test_backlog_admission.py", "scripts/tests/test_backlog_writer_guard.py", "scripts/tests/test_lane_runner.py", "scripts/tests/test_post_claim_stamps.py", "scripts/tests/test_execution_budget.py", "scripts/tests/test_dispatch_budget.py", "scripts/tests/test_binding_turns.py", "scripts/tests/test_issue_turns.py", "scripts/tests/test_throughput_ghost_runs.py", "scripts/tests/test_queue_unmergeable.py", "scripts/tests/test_ledger_read.py", "scripts/tests/test_hyperagent_lane.py", "scripts/tests/test_hyperagent_network.py", "scripts/tests/test_cloud_lane.py", "scripts/tests/test_hyperagent_repair.py", "scripts/tests/test_fix_red_classes.py", "scripts/tests/test_fix_red_ui_feel.py", "scripts/tests/test_fix_red_mixed_repairs.py", "scripts/tests/test_fix_red_compose.py", "scripts/tests/test_sourced_shell_conflict.py", "scripts/tests/test_fix_red_source_edits.py", "scripts/tests/test_split_helper_import.py", "scripts/tests/test_screen_debt_merge.py", "scripts/tests/test_heading_balance.py", "scripts/tests/test_commit_open_merge.py", "scripts/tests/test_fix_red_failure_evidence.py", "scripts/tests/test_fix_red_failure_routing.py", "scripts/tests/test_migration_renumber.py", "scripts/tests/test_host_git.py", "scripts/tests/test_reviewable_split.py", "scripts/tests/test_quoted_path_list_merge.py", "scripts/tests/test_detached_native_sync.py", "scripts/tests/test_fix_red_screen_cert.py", "scripts/tests/test_duplicate_clock_pin.py", "scripts/tests/test_fix_red_render_modes.py", "scripts/tests/test_fix_red_size_500.py", "scripts/tests/test_cert_stub_sync.py", "scripts/tests/test_node_import_conflict.py",
               "scripts/tests/test_repair_status_terminal.py",
               "scripts/tests/test_codex_lane.py", "scripts/tests/test_hud.py", "scripts/tests/test_devin_free_policy.py",
               "scripts/tests/test_doctor.py", "scripts/tests/test_quota_drain.py", "scripts/tests/test_public_feed.py", "scripts/tests/test_pr_events.py", "scripts/tests/test_pr_events_repair_evidence.py", "scripts/tests/test_pr_events_locking_evidence.py", "scripts/tests/test_pr_events_blast_radius.py", "scripts/tests/test_pr_body_markup.py", "scripts/tests/test_repair_win.py", "scripts/tests/test_fix_red_win_envelope.py",
@@ -224,7 +224,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/product-lane-classifier.mjs",
                   "scripts/lib/pr-size-guard-policy.mjs", "scripts/lib/repo-hygiene-limits.mjs",
                   "scripts/lib/pre-land-changelog.mjs", "scripts/version-fanout-guard.mjs", "scripts/drain-pr-queue.sh", "scripts/ci-merge-queue-check.mjs",
-                  "scripts/merge-queue-backend.mjs", "scripts/lib/merge-queue-guard.mjs",
+                  "scripts/merge-queue-backend.mjs", "scripts/lib/merge-queue-guard.mjs", "scripts/lib/ruleset-drift-report.mjs",
                   ".nvmrc", "pnpm-lock.yaml", "packages/agent-transport-contracts/work-order.ts",
                   "scripts/backlog-orchestrator/summer-triage-assessment-client.mjs",
                   "scripts/backlog-orchestrator/admission-disposition.mjs",
@@ -4497,12 +4497,7 @@ def fix_now(host: Host) -> int:
 def red_dispatch_stamps(number: int, sha: str) -> dict | None:
     """The dispatched row this claim belongs to, for the claim comment + claim row."""
     state = lane_state_dir()
-    if state is None:
-        return None
-    row = next((row for row in reversed(read_red_dispatch_rows(state))
-                if row.get("status") == "dispatched"
-                and row.get("pr") == number and row.get("sha") == sha), None)
-    return row
+    return None if state is None else lane_claim_post.dispatched_row(read_red_dispatch_rows(state), number, sha)
 
 
 # ---------------------------------------------------------------- cross-host claims
@@ -4518,31 +4513,29 @@ def claimed_elsewhere(number: int, sha: str, kind: str, now: float | None = None
     return active
 
 
-def post_claim(number: int, sha: str, kind: str) -> None:
-    claim_at = now_iso()
-    body = f"🤖 lane claim kind={kind} sha={sha} host={HOST} at={claim_at}"
-    # JOV-8931: a claim for a relayed red check carries the dispatch stamps so
-    # red_at -> claim_at latency is readable straight off the PR.
-    claimed_row = None
+def post_claim(number: int, sha: str, kind: str) -> bool:
+    """True only when this host holds the claim: the comment posted and lane_claim_post.settle read
+    it back as the earliest live claim on the head. A spent or unreadable budget is False too."""
+    if kind == "fix" and repair_budget.refuse_claim(number, sha, sh, lane_state_dir(), lambda n: pr_events.add_label(n, pr_events.EXHAUSTED, sh)):
+        return False  # JOV-INV-052: the head holds its claim budget (or it is unreadable)
+    claim_at, nonce = now_iso(), uuid.uuid4().hex[:12]
+    row = None
     if kind == "fix":
         try:
             row = red_dispatch_stamps(number, sha)
         except Exception:
             row = None
-        if row:
-            body += f" red_at={row.get('redAt')} dispatched_at={row.get('dispatchedAt')} claim_at={claim_at}"
-            claimed_row = {"schema": RED_DISPATCH_SCHEMA, "status": "claimed",
-                           "pr": number, "sha": sha, "runId": row.get("runId"),
-                           "runAttempt": row.get("runAttempt"), "redAt": row.get("redAt"),
-                           "redAtEpoch": row.get("redAtEpoch"), "dispatchedAt": row.get("dispatchedAt"),
-                           "dispatchedEpoch": row.get("dispatchedEpoch"), "claimAt": claim_at,
-                           "provider": row.get("provider"), "reason": None}
-    sh(["gh", "pr", "comment", str(number), "--repo", REPO_SLUG, "--body", body])
+    body, claimed_row = lane_claim_post.claim_comment(kind, number, sha, HOST, claim_at, nonce, row, RED_DISPATCH_SCHEMA)
+    posted = sh(["gh", "pr", "comment", str(number), "--repo", REPO_SLUG, "--body", body])
+    if getattr(posted, "returncode", 1) != 0 or not lane_claim_post.settle(
+            pr_events.claim_standing, number, sha, nonce, kind, host=HOST, repo=REPO_SLUG, gate_kinds=GATE_OWNER_KINDS, sh=sh):
+        return False  # nobody can see a claim that never posted; a lost or unread claim is not held
     if claimed_row is not None:
         try:
             append_red_dispatch_row(lane_state_dir(), claimed_row)
         except OSError:
             pass  # the claim comment already posted; the ledger row is best-effort
+    return True
 
 
 def held_path(host: Host) -> Path:
@@ -6228,9 +6221,9 @@ def claim_escalation_pr(host: Host, name: str, prs: list[dict], *,
             if charged:
                 raise  # Durable charge plus failed summary: stop this scan; never refund/reset.
             continue
-        post_claim(live["number"], live["headRefOid"], "fix")
-        return {**live, "dossier": pending["dossier"],
-                "liftHold": pending.get("subtype") == "human-hold"}
+        if post_claim(live["number"], live["headRefOid"], "fix") is not False:
+            return {**live, "dossier": pending["dossier"],
+                    "liftHold": pending.get("subtype") == "human-hold"}
     return None
 
 
@@ -9076,8 +9069,8 @@ def claim_adoptable_pr(host: Host, name: str, prs: list[dict], repair_candidates
                 # another gate claim on the PR (2026-10-11, #20979/#20820).
                 if not terminal_gate(pr, latest, sensitive) and not gate_deferral(host, pr) \
                         and not claimed_elsewhere(pr["number"], pr["headRefOid"], GATE_OWNER_KINDS):
-                    post_claim(pr["number"], pr["headRefOid"], "gate")
-                    return reservation
+                    if post_claim(pr["number"], pr["headRefOid"], "gate") is not False:
+                        return reservation
             except BaseException:
                 reservation.lock.release()
                 raise
@@ -9164,7 +9157,8 @@ def claim_red_pr(host: Host, name: str, prs: list[dict] | None = None) -> dict |
             return None
         if pr_events.PREFIX + pr_events.EXHAUSTED in {label.lower() for label in pr_events.label_names(pr)}:
             pr_events.consume(THIS, pr, [pr_events.EXHAUSTED])
-        post_claim(pr["number"], pr["headRefOid"], "fix")
+        if post_claim(pr["number"], pr["headRefOid"], "fix") is False:
+            return None
     return pr
 
 

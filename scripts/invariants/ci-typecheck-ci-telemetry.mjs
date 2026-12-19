@@ -29,6 +29,7 @@ function main() {
   if (
     !ciFast.includes('captureTypecheck(lane.id') ||
     !ciFast.includes('--extendedDiagnostics') ||
+    !ciFast.includes('--log-prefix=task') ||
     !ciFast.includes('ci-peak-kb=%M')
   ) {
     errors.push('ci-fast-lanes must capture extended diagnostics and peak RSS');

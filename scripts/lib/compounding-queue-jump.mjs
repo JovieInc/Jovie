@@ -7,9 +7,26 @@
  *
  * Company-guards pin bumps (`compounding/ci-pin-*`) sort ahead of other
  * compounding work and may jump even when the hourly compounding cap is full.
+ *
+ * High and critical security PRs (security-fast-track.mjs, JOV-17523) sort
+ * ahead of everything, jump regardless of the hourly cap and the young-head
+ * anti-starvation window, and an already-queued one re-jumps to the front
+ * unless another security jump is ahead of it.
+ *
+ * Marketing-only PRs (marketing-fast-track.mjs, Tim 2026-12-19) sort after
+ * security and CI pin bumps and jump regardless of the hourly cap, but never
+ * over a queued security jump. Every required check still gates the merge.
  */
 
 import { isCiPinBumpPr } from './ci-pin-bump.mjs';
+import { isMarketingJumpPr } from './marketing-fast-track.mjs';
+import {
+  isSecurityJumpPr,
+  securityJumpRank,
+  securitySeverity,
+} from './security-fast-track.mjs';
+
+export { isMarketingJumpPr, isSecurityJumpPr };
 
 export const MARKETING_LABEL = 'priority:marketing';
 export const COMPOUNDING_LABEL = 'compounding';
@@ -45,13 +62,17 @@ export function isCompoundingPr(pr) {
   return (
     hasLabel(pr, COMPOUNDING_LABEL) ||
     isCiPinBumpPr(pr) ||
-    hasLabel(pr, PROD_BLOCKING_LABEL)
+    hasLabel(pr, PROD_BLOCKING_LABEL) ||
+    isSecurityJumpPr(pr) ||
+    isMarketingJumpPr(pr)
   );
 }
 
 /** Lower sorts earlier on roster sweeps. */
 export function intakePriorityRank(pr) {
+  if (isSecurityJumpPr(pr)) return -3 + securityJumpRank(pr);
   if (isCiPinBumpPr(pr)) return -1;
+  if (isMarketingJumpPr(pr)) return -0.5;
   if (isCompoundingPr(pr)) return 0;
   if (hasLabel(pr, MARKETING_LABEL)) return 1;
   return 2;
@@ -73,6 +94,7 @@ export function compareIntakeCandidates(a, b) {
  *   enqueuedAt?: string;
  *   pullRequest?: { number: number; labels?: { nodes?: Array<{ name: string }> } };
  *   compounding?: boolean;
+ *   securityJump?: boolean;
  * }>} entries
  */
 export function normalizeQueueEntries(entries) {
@@ -89,6 +111,8 @@ export function normalizeQueueEntries(entries) {
       compounding:
         entry.compounding ??
         labelNames(entry.pullRequest ?? {}).includes(COMPOUNDING_LABEL),
+      securityJump:
+        entry.securityJump ?? isSecurityJumpPr(entry.pullRequest ?? {}),
     };
   });
 }
@@ -141,7 +165,7 @@ export function nextJumpBudget(budget, jumped, nowMs = Date.now()) {
 /**
  * @param {{
  *   pr: object;
- *   queueEntries: ReturnType<typeof normalizeQueueEntries>;
+ *   queueEntries: Array<{ number: number; position: number; state?: string; enqueuedAt?: string; compounding?: boolean; securityJump?: boolean }>;
  *   jumpBudget?: { count: number };
  *   nowMs?: number;
  *   forceJump?: boolean;
@@ -158,6 +182,19 @@ export function compoundingJumpEligible({
     return { eligible: false, reason: 'not-compounding' };
   }
   const entries = queueEntries ?? [];
+  if (isSecurityJumpPr(pr)) {
+    const self = entries.find(entry => entry.number === pr.number);
+    if (self?.position === 1) {
+      return { eligible: false, reason: 'already-head' };
+    }
+    if (entries.length === 0) {
+      return { eligible: true, reason: 'security-empty-queue' };
+    }
+    return {
+      eligible: true,
+      reason: `security-${securitySeverity(pr)}-priority`,
+    };
+  }
   if (isCiPinBumpPr(pr)) {
     if (entries.length === 0) {
       return { eligible: true, reason: 'ci-pin-empty-queue' };
@@ -167,6 +204,21 @@ export function compoundingJumpEligible({
       return { eligible: false, reason: 'already-head' };
     }
     return { eligible: true, reason: 'ci-pin-priority' };
+  }
+  if (isMarketingJumpPr(pr)) {
+    const marketingSelf = entries.find(entry => entry.number === pr.number);
+    if (marketingSelf?.position === 1) {
+      return { eligible: false, reason: 'already-head' };
+    }
+    if (
+      entries.some(entry => entry.number !== pr.number && entry.securityJump)
+    ) {
+      return { eligible: false, reason: 'marketing-behind-security-jump' };
+    }
+    if (entries.length === 0) {
+      return { eligible: true, reason: 'marketing-empty-queue' };
+    }
+    return { eligible: true, reason: 'marketing-priority' };
   }
   if (
     !forceJump &&
@@ -223,4 +275,24 @@ export function planCompoundingReenqueue(entries, prNumber) {
   if (!entry) return { step: 'enqueue-with-jump' };
   if (entry.position === 1) return { step: 'already-head', position: 1 };
   return { step: 'dequeue-then-enqueue-with-jump', staleAt: entry.position };
+}
+
+/**
+ * An already-queued high or critical security PR moves to the front once: not
+ * when it is the head, and not past another security jump (no ping-pong
+ * between two security PRs).
+ *
+ * @param {object} pr
+ * @param {Array<{ number: number; position: number; securityJump?: boolean }>} entries
+ */
+export function securityRejumpWanted(pr, entries) {
+  if (!isSecurityJumpPr(pr)) return false;
+  const self = (entries ?? []).find(entry => entry.number === pr.number);
+  if (!self || self.position === 1) return false;
+  return !(entries ?? []).some(
+    entry =>
+      entry.number !== pr.number &&
+      entry.position < self.position &&
+      entry.securityJump
+  );
 }

@@ -84,6 +84,38 @@ test('scans 113 PRs without a multiplied GraphQL query and pins each enqueue hea
   );
 });
 
+test('holds before enqueue, deduplicates the exact head status and resumes on a fresh sweep', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 15, 12) });
+  const reset = Date.now() / 1000 + 1200;
+  const env = {
+    ADMISSION_RESOURCES: JSON.stringify({
+      core: { remaining: 31, reset },
+      graphql: { remaining: 0, reset: reset + 60 },
+    }),
+  };
+  const held = await fixture({ env });
+  assert.deepEqual(held.mutations, []);
+  assert.deepEqual(held.statusWrites, [
+    {
+      owner: 'JovieInc',
+      repo: 'Jovie',
+      sha,
+      context: 'jovie-queue-budget/v1',
+      state: 'pending',
+      description: 'waiting for quota until 12:21 UTC',
+    },
+  ]);
+  const statuses = held.statusWrites;
+  assert.deepEqual((await fixture({ statuses, env })).statusWrites, []);
+  const resumed = await fixture({ statuses });
+  assert.equal(resumed.statusWrites[0].state, 'success');
+  assert.deepEqual(resumed.mutations, [{ id: 'PR_1', oid: sha }]);
+  assert.deepEqual(
+    (await fixture({ env: { ADMISSION_RESOURCES: '' } })).mutations,
+    []
+  );
+});
+
 test('a proven admission-quota ejection authorizes one unchanged-head retry without a source hold', async () => {
   const statuses = [];
   const runId = 789;

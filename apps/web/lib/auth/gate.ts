@@ -20,12 +20,12 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
 import { captureCriticalError, captureError } from '@/lib/error-tracking';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
-import { normalizeEmail } from '@/lib/utils/email';
 import { isWaitlistGateEnabled } from '@/lib/waitlist/settings';
 import {
   isWaitlistApprovedStatus,
   isWaitlistPendingStatus,
 } from '@/lib/waitlist/state-machine';
+import { tryAdoptExistingUser } from './adopt-existing-user';
 import {
   CanonicalUserState,
   getRedirectForState,
@@ -199,42 +199,6 @@ function isPermanentError(error: Error): boolean {
   return msg.includes('duplicate key') || msg.includes('constraint');
 }
 
-/**
- * Check if an insert error is an email uniqueness conflict and attempt
- * to adopt the existing row by updating its better_auth_user_id.
- * Returns the adopted user ID, or null if not an email conflict.
- *
- * Post-cutover: the existing row may be a Clerk-era row with clerk_id set
- * and better_auth_user_id null. We adopt it by setting better_auth_user_id
- * to the BA identity, preserving clerk_id as the rollback breadcrumb.
- */
-async function tryAdoptExistingUser(
-  insertError: unknown,
-  email: string | null,
-  betterAuthUserId: string,
-  userStatus: UserLifecycleStatus
-): Promise<string | null> {
-  if (!email) return null;
-  if (!isUniqueViolation(insertError, 'users_email_unique')) return null;
-
-  const conflictDetail = unwrapPgError(insertError).detail ?? '';
-  const conflictingEmail =
-    /Key \(email\)=\((.+)\) already exists\./.exec(conflictDetail)?.[1] ??
-    normalizeEmail(email);
-
-  const [adopted] = await db
-    .update(users)
-    .set({
-      betterAuthUserId,
-      userStatus,
-      updatedAt: new Date(),
-    })
-    .where(eq(users.email, conflictingEmail))
-    .returning({ id: users.id });
-
-  return adopted?.id ?? null;
-}
-
 /** Build an error summary string from a database error for logging. */
 function buildErrorSummary(error: unknown): {
   summary: string;
@@ -263,6 +227,7 @@ function buildErrorSummary(error: unknown): {
 async function upsertUser(
   betterAuthUserId: string,
   email: string | null,
+  emailVerified: boolean,
   userStatus: UserLifecycleStatus,
   waitlistEntryId: string | undefined
 ): Promise<string> {
@@ -298,6 +263,7 @@ async function upsertUser(
     const adoptedId = await tryAdoptExistingUser(
       insertError,
       email,
+      emailVerified,
       betterAuthUserId,
       userStatus
     );
@@ -317,6 +283,7 @@ async function upsertUser(
 async function createUserWithRetry(
   betterAuthUserId: string,
   email: string | null,
+  emailVerified: boolean,
   waitlistEntryId: string | undefined,
   waitlistGateEnabled: boolean,
   maxRetries = 3
@@ -353,6 +320,7 @@ async function createUserWithRetry(
       return await upsertUser(
         betterAuthUserId,
         email,
+        emailVerified,
         userStatus,
         waitlistEntryId
       );
@@ -402,6 +370,8 @@ interface MissingDbUserContext {
   createDbUserIfMissing: boolean;
   betterAuthUserId: string;
   email: string | null;
+  /** Better Auth verified this email (OTP, Google); gates row adoption. */
+  emailVerified: boolean;
   baseContext: { isAdmin: boolean; isPro: boolean; email: string | null };
 }
 
@@ -414,7 +384,13 @@ async function handleMissingDbUser(
   ctx: MissingDbUserContext,
   waitlistGateEnabled: boolean
 ): Promise<AuthGateResult | { dbUserId: string }> {
-  const { createDbUserIfMissing, betterAuthUserId, email, baseContext } = ctx;
+  const {
+    createDbUserIfMissing,
+    betterAuthUserId,
+    email,
+    emailVerified,
+    baseContext,
+  } = ctx;
 
   // Don't create user - return NEEDS_DB_USER state
   if (!createDbUserIfMissing) {
@@ -501,6 +477,7 @@ async function handleMissingDbUser(
   const newUserId = await createUserWithRetry(
     betterAuthUserId,
     email,
+    emailVerified,
     waitlistEntryId,
     waitlistGateEnabled
   );
@@ -535,6 +512,8 @@ async function handleMissingDbUser(
 async function resolveAuthIdentity(knownAppUserId?: string): Promise<{
   clerkUserId: string | null;
   email: string | null;
+  /** Only a verified email may adopt an existing users row (JOV-17551). */
+  emailVerified: boolean;
 }> {
   // The secretless visual-capture runtime carries a Better Auth identity in
   // test cookies, but has no persisted app `users.id`. In that deliberately
@@ -546,6 +525,7 @@ async function resolveAuthIdentity(knownAppUserId?: string): Promise<{
       return {
         clerkUserId: bypassSession.clerkUserId,
         email: bypassSession.email,
+        emailVerified: true,
       };
     }
   }
@@ -560,11 +540,16 @@ async function resolveAuthIdentity(knownAppUserId?: string): Promise<{
       .where(eq(users.id, knownAppUserId))
       .limit(1);
     if (!appUser?.betterAuthUserId) {
-      return { clerkUserId: null, email: appUser?.email ?? null };
+      return {
+        clerkUserId: null,
+        email: appUser?.email ?? null,
+        emailVerified: false,
+      };
     }
     return {
       clerkUserId: appUser.betterAuthUserId,
       email: appUser.email,
+      emailVerified: false,
     };
   }
 
@@ -573,22 +558,24 @@ async function resolveAuthIdentity(knownAppUserId?: string): Promise<{
     return {
       clerkUserId: bypassSession.clerkUserId,
       email: bypassSession.email,
+      emailVerified: true,
     };
   }
 
   try {
     const session = await getRequestSession();
     if (!session) {
-      return { clerkUserId: null, email: null };
+      return { clerkUserId: null, email: null, emailVerified: false };
     }
     return {
       clerkUserId: session.user.id,
       email: session.user.email,
+      emailVerified: session.user.emailVerified === true,
     };
   } catch {
     // Outside a request scope (unstable_cache, scripts): unauthenticated.
     // Callers needing the user inside cache boundaries pass `knownAppUserId`.
-    return { clerkUserId: null, email: null };
+    return { clerkUserId: null, email: null, emailVerified: false };
   }
 }
 
@@ -731,7 +718,8 @@ async function resolveUserStateInternal(
 
   // Resolve identity before starting optional DB work. Anonymous returns and
   // identity failures must not leave a rejecting waitlist lookup unobserved.
-  const { clerkUserId, email } = await resolveAuthIdentity(knownClerkUserId);
+  const { clerkUserId, email, emailVerified } =
+    await resolveAuthIdentity(knownClerkUserId);
 
   if (!clerkUserId) {
     return createUnauthenticatedAuthGateResult();
@@ -804,6 +792,7 @@ async function resolveUserStateInternal(
         createDbUserIfMissing,
         betterAuthUserId: clerkUserId,
         email: resolvedEmail,
+        emailVerified,
         baseContext,
       },
       waitlistGateEnabled

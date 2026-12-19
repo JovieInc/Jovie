@@ -57,6 +57,8 @@ test('signup entry changes require the actual /start surface', () => {
 const NON_RENDERING_REGRESSION = [
   'apps/web/lib/agent-os/design-taste-jury/rubric.ts',
   'apps/web/lib/agent-os/design-taste-jury/types.ts',
+  ...['apps/web/lib/sentry/build-config.cjs', 'apps/web/lib/sentry/config.ts'], // JOV-16055
+  'apps/web/lib/sentry/build-config.mjs',
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
@@ -90,7 +92,6 @@ test('non-rendering server and iOS readback changes do not request screenshots',
     review_status: 'skipped',
   });
 });
-
 test('lead qualification is non-rendering and neighboring UI still fails closed', () => {
   const files = [
     'apps/web/lib/leads/buyer-signals.ts',

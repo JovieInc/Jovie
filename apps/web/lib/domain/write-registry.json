@@ -21,9 +21,38 @@
     "waitlistEntries": "waitlist_entries",
     "userProfileClaims": "user_profile_claims",
     "creatorClaimInvites": "creator_claim_invites",
-    "users": "users"
+    "users": "users",
+    "contacts": "contacts"
   },
   "domains": [
+    {
+      "id": "contacts.sourcing",
+      "entity": "sourced person (purpose and source tags)",
+      "module": "apps/web/lib/contacts/sourcing.server.ts",
+      "exports": ["upsertSourcedPeople"],
+      "tables": ["contacts"]
+    },
+    {
+      "id": "contacts.stage",
+      "entity": "canonical contact lifecycle stage",
+      "module": "apps/web/lib/admin/contacts.ts",
+      "exports": ["setCanonicalContactStage"],
+      "tables": ["contacts"]
+    },
+    {
+      "id": "contacts.certification",
+      "entity": "canonical contact certification",
+      "module": "apps/web/lib/admin/contact-certification.ts",
+      "exports": ["reviewContactEvidence", "certifyContactEvidence"],
+      "tables": ["contacts"]
+    },
+    {
+      "id": "contacts.outbound-lead",
+      "entity": "outbound lead contact link",
+      "module": "apps/web/lib/outbound/ledger.server.ts",
+      "exports": ["recordOutboundDecision"],
+      "tables": ["contacts"]
+    },
     {
       "id": "synthetic.private-launch-fixture",
       "entity": "operator-only private launch fixture",
@@ -215,6 +244,13 @@
       ]
     },
     {
+      "id": "auth.adopt-existing-user",
+      "entity": "verified-email adoption of an unlinked users row at sign-in",
+      "module": "apps/web/lib/auth/adopt-existing-user.ts",
+      "exports": ["tryAdoptExistingUser"],
+      "tables": ["users"]
+    },
+    {
       "id": "synthetic.canary-reset",
       "entity": "claim-walk canary reset (JOV-9826)",
       "module": "apps/web/lib/synthetic/canary-reset.server.ts",
@@ -253,6 +289,13 @@
       "entity": "subscription/payment",
       "module": "apps/web/lib/stripe/customer-sync/update-status.ts",
       "exports": ["updateUserBillingStatus"],
+      "tables": ["users"]
+    },
+    {
+      "id": "billing.deleted-account-unlink",
+      "entity": "subscription/payment",
+      "module": "apps/web/lib/billing/deleted-account-billing.server.ts",
+      "exports": ["unlinkDeletedAccountBilling"],
       "tables": ["users"]
     },
     {

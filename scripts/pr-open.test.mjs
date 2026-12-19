@@ -12,6 +12,12 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import {
+  fakeDiffRunner,
+  localRepo,
+  ok,
+  okText,
+} from './lib/__tests__/helpers/pr-open-fixture.mjs';
 import { execFileSync, spawnSync } from './lib/child-process.mjs';
 import { evaluateFleetRules } from './pr-fleet-rules.mjs';
 import {
@@ -374,12 +380,6 @@ test('update refuses moving heads, incomplete diffs and failed target lookups', 
   }
 });
 
-function ok(data) {
-  return okText(JSON.stringify(data));
-}
-function okText(stdout) {
-  return { status: 0, stdout, stderr: '' };
-}
 function targetPr(number, overrides = {}) {
   return {
     number,
@@ -406,40 +406,6 @@ function freshRuns(pr, id) {
     html_url: `https://github.com/JovieInc/Jovie/actions/runs/${id + i}`,
   }));
 }
-function fakeDiffRunner(command, args) {
-  if (command === 'git' && args[0] === 'rev-parse')
-    return okText(args[1] === 'HEAD' ? 'c'.repeat(40) : args[1]);
-  if (command === 'git' && args[0] === 'show') {
-    assert.equal(
-      args[1],
-      'origin/main:scripts/lib/product-lane-classifier.mjs'
-    );
-    return okText('// trusted');
-  }
-  if (command === 'git' && args[0] === 'merge-base') return okText('base');
-  if (command === 'git' && args[0] === 'log')
-    throw new Error('must never read unrelated checkout subjects');
-  return args.includes('--plan') ? ok({ applicable: false }) : okText('');
-}
-function localRepo() {
-  const repo = mkdtempSync(path.join(tmpdir(), 'pr-open-repo-'));
-  const git = args => execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
-  git(['init']);
-  git(['config', 'user.email', 'test@example.com']);
-  git(['config', 'user.name', 'Test']);
-  writeFileSync(path.join(repo, 'base.txt'), 'base');
-  git(['add', '.']);
-  git(['-c', 'core.hooksPath=/dev/null', 'commit', '-m', 'base']);
-  git(['update-ref', 'refs/remotes/origin/main', 'HEAD']);
-  writeFileSync(path.join(repo, 'new.txt'), 'new');
-  git(['add', '.']);
-  git(['-c', 'core.hooksPath=/dev/null', 'commit', '-m', 'chore: change']);
-  return {
-    repo,
-    cleanup: () => rmSync(repo, { recursive: true, force: true }),
-  };
-}
-
 test('new PR checks use remote main when local main is stale', async () => {
   const { repo, cleanup } = localRepo();
   const bodyDir = mkdtempSync(path.join(tmpdir(), 'pr-open-remote-base-'));
@@ -545,6 +511,7 @@ test('open fills its new self URL after ordinary publication', async () => {
       await main(['open', '--repo', repo, '--body-file', filename], () => {}, {
         github,
         execute,
+        cap: () => ({ allowed: true, count: 0, cap: 20 }),
       }),
       0
     );
@@ -699,6 +666,12 @@ function publicationFixture(mode = 'normal') {
       path.join(repo, 'scripts/lib/product-lane-classifier.mjs'),
       "import fs from 'node:fs'; if (fs.readFileSync(process.argv[3], 'utf8').includes('scratch.txt')) process.exit(1); fs.appendFileSync(process.env.FIXTURE_GUARDS, 'classifier\\n');\n"
     );
+    // Admission answers for real: a claim never fails open on a crashed gate.
+    mkdirSync(path.join(repo, 'scripts/lanes'), { recursive: true });
+    writeFileSync(
+      path.join(repo, 'scripts/lanes/pr_wip.py'),
+      'import json\nprint(json.dumps({"allowed": True, "known": True, "reason": "within-capacity"}))\n'
+    );
     writeFileSync(
       path.join(repo, 'scripts/check-changed-test-coverage.mjs'),
       "import fs from 'node:fs'; fs.appendFileSync(process.env.FIXTURE_GUARDS, 'coverage\\n'); console.log(JSON.stringify({applicable:false}));\n"
@@ -753,6 +726,9 @@ const fs = require('node:fs');
 const args = process.argv.slice(2);
 fs.appendFileSync(process.env.FIXTURE_GH_CALLS, JSON.stringify(args) + '\\n');
 if (args[0] === 'pr' && ['ready', 'merge'].includes(args[1])) process.exit(0);
+if (args[0] === 'api' && args.includes('graphql')) {
+  console.log(JSON.stringify({ data: { repository: { pullRequests: { pageInfo: { hasNextPage: false }, nodes: [] } } } })); process.exit(0);
+}
 if (args[0] !== 'pr' || args[1] !== 'create') process.exit(2);
 if (!args.includes('--head')) {
   console.error('aborted: you must first push the current branch to a remote, or use the --head flag'); process.exit(1);
@@ -863,8 +839,8 @@ function assertPublishedHead(mode) {
     assert.match(f.guards, /coverage/);
     assert.equal(f.result.status, 0, f.result.stdout + f.result.stderr);
     assert.deepEqual(
-      f.calls.map(args => args[1]),
-      ['create', 'ready', 'merge']
+      f.calls.map(args => (args[0] === 'api' ? 'open-pr-cap' : args[1])),
+      ['open-pr-cap', 'create', 'ready', 'merge']
     );
   } finally {
     f.cleanup();

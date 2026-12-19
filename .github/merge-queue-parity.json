@@ -45,6 +45,22 @@
     "check-vercel-function-size.yml#merge-group-size": {
       "pr": "check-vercel-function-size.yml#source-size",
       "command": "node ../../.github/scripts/check-vercel-function-size.mjs --require"
+    },
+    "ci.yml#ci-typecheck-ovie": {
+      "pr": "source-validation.yml#unit",
+      "command": "pnpm --filter @jovie/ovie typecheck"
+    },
+    "ci.yml#ci-build-ovie": {
+      "pr": "source-validation.yml#unit",
+      "command": "NEXT_IGNORE_TYPECHECK=1 pnpm --filter @jovie/ovie build"
+    },
+    "ci.yml#ci-promptfoo-evals": {
+      "pr": "source-validation.yml#unit",
+      "command": "pnpm run evals"
+    },
+    "ci.yml#ci-golden-eval-set": {
+      "pr": "source-validation.yml#unit",
+      "command": "pnpm run evals:golden"
     }
   },
   "exemptions": [
@@ -61,6 +77,13 @@
       "reason": "Decides whether this exact merge_group entry is still current in the queue; queue membership does not exist before admission.",
       "createdOn": "2026-11-11",
       "expiresOn": "2027-02-09"
+    },
+    {
+      "job": "ci.yml#ci-unit-runner-route",
+      "kind": "combined-head",
+      "reason": "Selects hosted versus fixed unit capacity for this exact combined-head CI run from heartbeat and warm-canary evidence; PR paths route unit work inside Source Validation instead.",
+      "createdOn": "2026-12-08",
+      "expiresOn": "2027-03-08"
     },
     {
       "job": "ci.yml#ci-path-changes",
@@ -154,20 +177,6 @@
       "expiresOn": "2027-02-09"
     },
     {
-      "job": "ci.yml#ci-build-ovie",
-      "kind": "gap",
-      "reason": "The Ovie production build runs only in the queue; the PR runs Ovie tests but not its build.",
-      "createdOn": "2026-11-11",
-      "expiresOn": "2027-02-09"
-    },
-    {
-      "job": "ci.yml#ci-typecheck-ovie",
-      "kind": "gap",
-      "reason": "The Ovie typecheck runs only in the queue; no PR job runs the same command.",
-      "createdOn": "2026-11-11",
-      "expiresOn": "2027-02-09"
-    },
-    {
       "job": "ci.yml#ci-storybook-surfaces",
       "kind": "gap",
       "reason": "The Storybook surface matrix and the extension, ingest, canary and mesh package checks run only in the queue.",
@@ -192,20 +201,6 @@
       "job": "ci.yml#ci-cross-product-integration",
       "kind": "gap",
       "reason": "Cross-product contract package tests run only in the queue; no PR job runs them.",
-      "createdOn": "2026-11-11",
-      "expiresOn": "2027-02-09"
-    },
-    {
-      "job": "ci.yml#ci-promptfoo-evals",
-      "kind": "gap",
-      "reason": "Deterministic promptfoo evals run only in the queue; no PR job runs them.",
-      "createdOn": "2026-11-11",
-      "expiresOn": "2027-02-09"
-    },
-    {
-      "job": "ci.yml#ci-golden-eval-set",
-      "kind": "gap",
-      "reason": "The golden eval set runs only in the queue; no PR job runs it.",
       "createdOn": "2026-11-11",
       "expiresOn": "2027-02-09"
     },

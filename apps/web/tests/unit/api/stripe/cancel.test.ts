@@ -6,6 +6,11 @@ const mockGetUserBillingInfo = vi.hoisted(() => vi.fn());
 const mockCaptureCriticalError = vi.hoisted(() => vi.fn());
 const mockLoggerError = vi.hoisted(() => vi.fn());
 const mockLoggerInfo = vi.hoisted(() => vi.fn());
+const mockScheduleOthers = vi.hoisted(() => vi.fn());
+
+vi.mock('@/lib/stripe/subscription-cancel', () => ({
+  scheduleOtherSubscriptionsCancel: mockScheduleOthers,
+}));
 
 vi.mock('@/lib/auth/cached', () => ({
   getCachedAuth: mockAuth,
@@ -38,6 +43,7 @@ describe('POST /api/stripe/cancel', { timeout: 15000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
+    mockScheduleOthers.mockResolvedValue([]);
   });
 
   it('exports nodejs runtime and rejects GET with 405 no-store', async () => {
@@ -337,5 +343,51 @@ describe('POST /api/stripe/cancel', { timeout: 15000 }, () => {
         subscriptionId: 'sub_123',
       }
     );
+  });
+  describe('a customer with a second live subscription (billing-lifecycle TLA-ts model)', () => {
+    function billingWithCustomer() {
+      mockAuth.mockResolvedValueOnce({ userId: 'user_123' });
+      mockGetUserBillingInfo.mockResolvedValueOnce({
+        success: true,
+        data: {
+          stripeSubscriptionId: 'sub_123',
+          stripeCustomerId: 'cus_123',
+          isPro: true,
+        },
+      });
+      mockCancelSubscription.mockResolvedValue({
+        id: 'sub_123',
+        status: 'active',
+        cancel_at_period_end: true,
+        cancel_at: 1781481600,
+      });
+    }
+
+    it('schedules every other live subscription of the customer to end too', async () => {
+      billingWithCustomer();
+      mockScheduleOthers.mockResolvedValueOnce(['sub_racer']);
+      const { POST } = await import('@/app/api/stripe/cancel/route');
+
+      const response = await POST();
+
+      expect(response.status).toBe(200);
+      expect(mockCancelSubscription).toHaveBeenCalledWith('sub_123');
+      expect(mockScheduleOthers).toHaveBeenCalledWith('cus_123', 'sub_123');
+    });
+
+    it('fails loudly so the user can retry when another subscription cannot be ended', async () => {
+      billingWithCustomer();
+      mockScheduleOthers.mockRejectedValueOnce(new Error('stripe timeout'));
+      const { POST } = await import('@/app/api/stripe/cancel/route');
+
+      const response = await POST();
+
+      expect(response.status).toBe(500);
+      expect(mockCaptureCriticalError).toHaveBeenCalledWith(
+        'Stripe subscription cancellation failed',
+        expect.any(Error),
+        expect.objectContaining({ subscriptionId: 'sub_123' })
+      );
+    });
   });
 });

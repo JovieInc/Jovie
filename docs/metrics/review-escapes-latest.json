@@ -1,19 +1,27 @@
 {
   "schema": "jovie-review-escapes/v1",
   "windowDays": 30,
-  "mergedPrs": 838,
-  "escapedPrs": 12,
-  "escapeRate": 0.0143,
+  "mergedPrs": 886,
+  "escapedPrs": 13,
+  "escapeRate": 0.0147,
   "byLayer": {
     "preflight": 0,
     "unit_test": 2,
-    "ci_guard": 7,
+    "ci_guard": 8,
     "risk_tier_review": 4,
     "production_cert": 1
   },
   "guardRate": 1,
   "unguarded": [],
   "escapes": [
+    {
+      "originPr": 29315,
+      "fixPr": 29333,
+      "kind": "revert",
+      "hours": 8.1,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
     {
       "originPr": 29179,
       "fixPr": 29182,
@@ -127,5 +135,5 @@
       "guardAdded": true
     }
   ],
-  "generatedAt": "2026-12-17T14:22:18.358Z"
+  "generatedAt": "2026-12-19T13:13:03.203Z"
 }

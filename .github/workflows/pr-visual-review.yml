@@ -233,7 +233,7 @@ jobs:
     # The optional reuse job can be skipped even when routing succeeds.
     # PR-controlled app code runs on a disposable host. Keep its build and
     # artifact transport in the caller run without dispatch credentials.
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 35
     permissions:
       contents: read
