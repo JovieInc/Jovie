@@ -16,6 +16,15 @@
         "apps/web/lib/auth/adopt-existing-user.ts"
       ]
     },
+    "entitlement-cache.tla.ts": {
+      "sources": [
+        "apps/web/app/api/billing/status/route.ts",
+        "apps/web/lib/entitlements/billing-status-cache-generation.ts",
+        "apps/web/lib/entitlements/tasks-gate.ts",
+        "apps/web/lib/stripe/webhooks/utils.ts",
+        "apps/web/lib/billing/status-cache.ts"
+      ]
+    },
     "profile-claim.tla.ts": {
       "sources": [
         "apps/web/lib/profile/spotify-profile-identity.ts",
@@ -126,6 +135,37 @@
       "invariant": "noAccountTakeover",
       "kind": "probe",
       "note": "Pre-JOV-17551 gate: adopts by email alone."
+    },
+    {
+      "id": "entitlement-cache-fenced",
+      "model": "entitlement-cache.tla.ts",
+      "constants": {
+        "FENCED": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "entitlement-cache-probe-unfenced",
+      "model": "entitlement-cache.tla.ts",
+      "constants": {
+        "FENCED": false
+      },
+      "expect": "violation",
+      "invariant": "cachedEntitlementNotOlderThanInvalidatedWrite",
+      "kind": "probe",
+      "note": "Before the generation fence: a GET that read the billing row before a webhook write SET its old snapshot after the webhook's DEL, and the outage fallback (status route, Tasks gate) served it for up to an hour."
+    },
+    {
+      "id": "entitlement-cache-probe-generation-read-first",
+      "model": "entitlement-cache.tla.ts",
+      "constants": {
+        "FENCED": true,
+        "GEN_BEFORE_ENTRY": true
+      },
+      "expect": "violation",
+      "invariant": "cachedEntitlementNotOlderThanInvalidatedWrite",
+      "kind": "probe",
+      "note": "Reading the generation before (or in parallel with) the snapshot lets a bump land between the two reads; readCurrentCachedBillingStatus reads the snapshot first."
     },
     {
       "id": "profile-claim-spotify-locked-writers",

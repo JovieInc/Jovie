@@ -318,6 +318,29 @@ describe('Stripe webhook utils', () => {
 
       expect(mockRedis.del).toHaveBeenCalledWith('billing:status:v1:user_123');
     });
+
+    it('bumps the cache generation before deleting, so a late stale SET is never served', async () => {
+      const calls: string[] = [];
+      const mockRedis = {
+        incr: vi.fn(async (key: string) => {
+          calls.push(`incr ${key}`);
+          return 1;
+        }),
+        expire: vi.fn().mockResolvedValue(1),
+        del: vi.fn(async (key: string) => {
+          calls.push(`del ${key}`);
+          return 1;
+        }),
+      };
+      mockGetRedis.mockReturnValue(mockRedis);
+
+      await invalidateBillingCache('user_123');
+
+      expect(calls).toEqual([
+        'incr billing:status:generation:v1:user_123',
+        'del billing:status:v1:user_123',
+      ]);
+    });
   });
 
   describe('extractStripeObjectId', () => {
