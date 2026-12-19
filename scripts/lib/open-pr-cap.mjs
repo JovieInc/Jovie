@@ -49,7 +49,7 @@ export function capExemption({
 } = {}) {
   const names = labelNames(labels);
   if (
-    /^dependabot(?:\[bot\])?$/i.test(author) ||
+    /^(?:app\/)?dependabot(?:\[bot\])?$/i.test(author) ||
     branch.startsWith('dependabot/')
   )
     return 'dependabot';
@@ -161,47 +161,66 @@ export function capGate(cap, subject, repo, { record, log }) {
   return !verdict.allowed;
 }
 
-export function capComment({ count, cap }) {
-  return [
-    CAP_MARKER,
-    `Moved back to draft by the open-PR cap: ${count} non-draft PRs are already open on ${CAP_REPOSITORY} (cap ${cap}, JOV-17524).`,
-    '',
-    `This PR is not closed and nothing on it changed except its draft state. Mark it ready again once the non-draft count is below ${cap}. Security and Dependabot PRs, PRs labelled \`${REMEDIATION_LANE_LABEL}\` and the CI teardown P0s (${CAP_EXEMPT_ISSUES.join(', ')}) are exempt.`,
-  ].join('\n');
+export function capComment({ count, cap }, redrafted = true) {
+  const exempt = `Security and Dependabot PRs, PRs labelled \`${REMEDIATION_LANE_LABEL}\` and the CI teardown P0s (${CAP_EXEMPT_ISSUES.join(', ')}) are exempt.`;
+  return redrafted
+    ? [
+        CAP_MARKER,
+        `Moved back to draft by the open-PR cap: ${count} non-draft PRs are already open on ${CAP_REPOSITORY} (cap ${cap}, JOV-17524).`,
+        '',
+        `This PR is not closed and nothing on it changed except its draft state. Mark it ready again once the non-draft count is below ${cap}. ${exempt}`,
+      ].join('\n')
+    : [
+        CAP_MARKER,
+        `Opened over the open-PR cap: ${count} non-draft PRs are already open on ${CAP_REPOSITORY} (cap ${cap}, JOV-17524). It should be a draft until the count is below ${cap}.`,
+        '',
+        `The backstop could not return it to draft (its workflow token may not convert PRs to draft), so it is labelled \`${CAP_LABEL}\` instead. Nothing else on it changed and it is not closed. ${exempt}`,
+      ].join('\n');
 }
 
+const NO_DRAFT_CAPABILITY = /Resource not accessible by integration/i;
+
 /**
- * Backstop for a pull_request_target opened/ready_for_review event: a non-exempt,
- * non-draft PR over the cap goes back to draft with one marker comment, never closed.
+ * Backstop for a pull_request_target opened/ready_for_review event. The event payload
+ * is a snapshot from before late labels (gh pr create adds them in a second call), so
+ * the verdict uses a live read of the PR; an unreadable PR is left unchanged. A
+ * non-exempt, non-draft PR over the cap goes back to draft with one marker comment,
+ * never closed. When the token cannot convert to draft, it is labelled and commented.
  * @param {any} event @param {RunGh} runGh
  */
 export function backstop(event, runGh, log = console.log) {
-  const pr = event?.pull_request;
-  if (!pr || pr.state !== 'open' || pr.draft) {
-    log('open-pr-cap: PR is not an open non-draft PR; nothing to do');
+  const number = event?.pull_request?.number;
+  if (!number) {
+    log('open-pr-cap: no pull request in the event; nothing to do');
     return { action: 'none' };
   }
-  const subject = {
-    number: pr.number,
-    title: pr.title ?? '',
-    body: pr.body ?? '',
-    labels: pr.labels ?? [],
-    branch: pr.head?.ref ?? '',
-    author: pr.user?.login ?? '',
-  };
-  const verdict = capAdmission(subject, graphqlVia(runGh));
+  let live;
+  try {
+    live = readPr(number, runGh);
+  } catch (error) {
+    log(`open-pr-cap: ${error.message}; leaving #${number} unchanged`);
+    return { action: 'none' };
+  }
+  if (live.state !== 'OPEN' || live.isDraft) {
+    log(
+      `open-pr-cap: #${number} is not an open non-draft PR now; nothing to do`
+    );
+    return { action: 'none' };
+  }
+  const verdict = capAdmission(live, graphqlVia(runGh));
   if (verdict.allowed || verdict.reason !== 'open-pr-cap') {
     log(
       verdict.allowed
-        ? `open-pr-cap: #${pr.number} admitted (${verdict.exemption ?? `${verdict.count}/${verdict.cap}`})`
-        : `open-pr-cap: ${verdict.message} Leaving #${pr.number} unchanged.`
+        ? `open-pr-cap: #${number} admitted (${verdict.exemption ?? `${verdict.count}/${verdict.cap}`})`
+        : `open-pr-cap: ${verdict.message} Leaving #${number} unchanged.`
     );
     return { action: 'none', verdict };
   }
-  const n = String(pr.number);
+  const n = String(number);
   const repo = ['--repo', CAP_REPOSITORY];
   const undo = runGh(['pr', 'ready', n, '--undo', ...repo]);
-  if (undo.status !== 0)
+  const redrafted = undo.status === 0;
+  if (!redrafted && !NO_DRAFT_CAPABILITY.test(undo.stderr || ''))
     throw new Error(
       `open-pr-cap: could not redraft #${n}: ${(undo.stderr || '').trim()}`
     );
@@ -213,9 +232,20 @@ export function backstop(event, runGh, log = console.log) {
     `[.[] | select(.body | contains("${CAP_MARKER}"))] | length`,
   ]);
   if (comments.status !== 0 || Number(comments.stdout.trim()) === 0)
-    runGh(['pr', 'comment', n, '--body', capComment(verdict), ...repo]);
-  log(`open-pr-cap: #${n} returned to draft (${verdict.count}/${verdict.cap})`);
-  return { action: 'redraft', verdict };
+    runGh([
+      'pr',
+      'comment',
+      n,
+      '--body',
+      capComment(verdict, redrafted),
+      ...repo,
+    ]);
+  log(
+    redrafted
+      ? `open-pr-cap: #${n} returned to draft (${verdict.count}/${verdict.cap})`
+      : `::warning::open-pr-cap: #${n} is over the cap (${verdict.count}/${verdict.cap}) but convertPullRequestToDraft is not accessible to this token; labelled ${CAP_LABEL} instead`
+  );
+  return { action: redrafted ? 'redraft' : 'flag', verdict };
 }
 
 const API_CLI = fileURLToPath(
@@ -239,7 +269,7 @@ function readPr(number, runGh) {
     '--repo',
     CAP_REPOSITORY,
     '--json',
-    'number,title,body,labels,headRefName,author',
+    'number,title,body,labels,headRefName,author,isDraft,state',
   ]);
   if (r.status !== 0) throw new Error(`open-pr-cap: cannot read PR #${number}`);
   const pr = JSON.parse(r.stdout);

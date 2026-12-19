@@ -3,7 +3,7 @@
 # necessary-trust-boundary: pull_request_target runs trusted main policy with pull-requests write to return an over-cap PR to draft; no PR code is checked out.
 # removal-trigger: Remove when every PR publisher (pr:open, the undraft controllers, humans) is gated by a server-side open-PR cap, or the cap is retired by JOV-17524's shipping scale gate.
 name: Open PR Cap
-# github-token-budget: 5 calls/run - one open-PR page read, plus redraft, label, marker read and one comment when capped
+# github-token-budget: 6 calls/run - one live PR read and one open-PR page read, plus redraft, label, marker read and one comment when capped
 
 # JOV-17524 (Tim 2026-12-18): while JovieInc/Jovie has 20 or more open
 # non-draft PRs, no new shipping PR opens and no draft goes ready. pr:open and
@@ -62,6 +62,11 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+
+      # PR creation adds labels in a second call after the opened event, so the
+      # payload can miss an exempt label (#29333). The backstop reads the PR live.
+      - name: Let late labels land before the live read
+        run: sleep 30
 
       - name: Return an over-cap PR to draft
         env:
