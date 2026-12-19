@@ -110,7 +110,7 @@ function CatalogPreviewCard({
                 ) : (
                   <div className='h-10 w-10 shrink-0 rounded-md bg-surface-2' />
                 )}
-                <div className='min-w-0'>
+                <div className='min-w-0' title={release.title}>
                   <p className='truncate text-app font-medium text-primary-token'>
                     {release.title}
                   </p>
