@@ -185,8 +185,16 @@ describe('selected web unit lane', () => {
       };
       git('init', '-q');
       let base = commit();
+      // The fixture runs its own turbo.json. CI setup exports the host repo's
+      // signed config (TURBO_ROOT_TURBO_JSON) and remote cache; inherited,
+      // they replace the fixture's tasks and env pass-through (JOV-17598).
+      const hostEnv = Object.fromEntries(
+        Object.entries(process.env).filter(
+          ([name]) => !name.startsWith('TURBO_')
+        )
+      );
       const env = {
-        ...process.env,
+        ...hostEnv,
         TURBO_SCM_BASE: base,
         TURBO_SCM_HEAD: base,
         TURBO_TELEMETRY_DISABLED: '1',

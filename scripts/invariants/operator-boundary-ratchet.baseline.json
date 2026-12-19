@@ -1,7 +1,7 @@
 {
   "schema": "jovie-operator-boundary-ratchet-baseline/v1",
   "rule": "Shrink-only count of import edges from customer code in apps/web into the operator trees (lib/ovie, components/features/admin, admin/ovie/hud routes). Never raise it: move the shared piece out of the operator tree or lazy-load it behind an operator-only branch. When a count drops, run --write to lock the floor lower.",
-  "total": 167,
+  "total": 165,
   "files": {
     "apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx": 1,
     "apps/web/app/.well-known/oauth-authorization-server/api/ovie/oauth/route.ts": 2,
@@ -54,7 +54,7 @@
     "apps/web/lib/api/ovie-founder-access.ts": 3,
     "apps/web/lib/api/route-access.ts": 1,
     "apps/web/lib/api/summer-oidc-access.ts": 1,
-    "apps/web/lib/approvals/queue.server.ts": 3,
+    "apps/web/lib/approvals/queue.server.ts": 1,
     "apps/web/lib/auth/hud.ts": 2,
     "apps/web/lib/chat/capability-request.ts": 3,
     "apps/web/lib/chat/composer-draft-store.ts": 1,
