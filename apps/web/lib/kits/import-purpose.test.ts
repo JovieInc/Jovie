@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   elementTypeForPurpose,
+  isKitImportPurpose,
+  purposeForElementType,
   suggestKitImportPurpose,
 } from './import-purpose';
 
@@ -42,5 +44,13 @@ describe('kit import purpose', () => {
     expect(elementTypeForPurpose('avoid', 'outfit')).toBe('outfit');
     expect(elementTypeForPurpose('avoid')).toBe('style');
     expect(elementTypeForPurpose('prop', 'outfit')).toBe('prop');
+  });
+
+  it('maps element types to purposes and guards unknown values', () => {
+    expect(purposeForElementType('outfit')).toBe('outfit');
+    expect(purposeForElementType('brand')).toBeNull();
+    expect(isKitImportPurpose('avoid')).toBe(true);
+    expect(isKitImportPurpose('layout')).toBe(false);
+    expect(isKitImportPurpose(3)).toBe(false);
   });
 });
