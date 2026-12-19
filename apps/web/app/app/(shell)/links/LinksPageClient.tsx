@@ -2,10 +2,8 @@
 
 import { Button } from '@jovie/ui';
 import { ExternalLink, Link2, Share2 } from 'lucide-react';
-import Link from 'next/link';
 import {
   type MutableRefObject,
-  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -14,18 +12,26 @@ import {
 } from 'react';
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
 import { toast } from '@/components/feedback';
-import { DrawerTabs, EntitySidebarShell } from '@/components/molecules/drawer';
+import {
+  DrawerActionRow,
+  DrawerPropertyRow,
+  EntityHeaderThumbnail,
+} from '@/components/molecules/drawer';
+import { EntityRail } from '@/components/molecules/drawer/EntityRail';
+import {
+  ENTITY_RAIL_OVERVIEW_TAB_ID,
+  getEntityRailConfig,
+} from '@/components/molecules/drawer/entityRailConfig';
 import { commonDropdownItemsToTableActionMenuItems } from '@/components/molecules/drawer/menu-items';
-import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
 import { TableEmptyState } from '@/components/organisms/table/atoms/TableEmptyState';
 import { convertToCommonDropdownItems } from '@/components/organisms/table/molecules/TableContextMenu';
 import { UnifiedTable } from '@/components/organisms/table/organisms/UnifiedTable';
-import { typography } from '@/components/organisms/table/table.styles';
 import { APP_ROUTES } from '@/constants/routes';
 import { copyToClipboard } from '@/hooks/useClipboard';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
 import { captureError } from '@/lib/error-tracking';
+import { formatShortDateUTC } from '@/lib/utils/date-formatting';
 import {
   LINKS_COLUMNS,
   LINKS_ROW_MODE,
@@ -45,17 +51,7 @@ import {
 } from './links-tracked';
 
 const COPY_FEEDBACK_MS = 1200;
-
-type LinkInspectorTab = 'page' | 'destinations' | 'share';
-
-const LINK_INSPECTOR_TAB_OPTIONS = [
-  { value: 'page', label: 'Page' },
-  { value: 'destinations', label: 'Destinations' },
-  { value: 'share', label: 'Where To Share' },
-] as const satisfies ReadonlyArray<{
-  readonly value: LinkInspectorTab;
-  readonly label: string;
-}>;
+const [clicks, lastClick, topSource] = getEntityRailConfig('link').stats;
 
 async function copyOneTapTrackedLink(row: LinkRow): Promise<boolean> {
   const { url, presetLabel } = buildOneTapTrackedUrl(row);
@@ -117,83 +113,37 @@ function useLinksStewardshipCallbacks() {
   );
 }
 
-function InspectorField({
-  label,
-  children,
-}: {
-  readonly label: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className='flex flex-col gap-0.5'>
-      <dt className={typography.cellTertiary}>{label}</dt>
-      <dd className='text-secondary-token'>{children}</dd>
-    </div>
-  );
-}
-
-function LinkInspectorPageTab({ row }: { readonly row: LinkRow }) {
-  return (
-    <dl className='flex flex-col gap-3'>
-      <InspectorField label='Title'>
-        <span className='text-primary-token'>{row.title}</span>
-      </InspectorField>
-      <InspectorField label='Type'>{row.type}</InspectorField>
-      <InspectorField label='Status'>
-        <LinkStatusBadge status={row.status} />
-      </InspectorField>
-      <InspectorField label='Jovie Link'>
-        <a
-          href={row.jovieUrl}
-          target='_blank'
-          rel='noopener noreferrer'
-          className='truncate text-primary-token underline-offset-2 hover:underline'
-        >
-          {stripProtocol(row.jovieUrl)}
-        </a>
-      </InspectorField>
-      {row.campaign ? (
-        <InspectorField label='Campaign'>{row.campaign}</InspectorField>
-      ) : null}
-      {row.entityHref ? (
-        <div className='pt-1'>
-          <Link
-            href={row.entityHref}
-            className='inline-flex items-center gap-1.5 text-primary-token underline-offset-2 hover:underline'
-          >
-            <ExternalLink className='size-3.5' aria-hidden='true' />
-            Open entity
-          </Link>
-        </div>
-      ) : null}
-    </dl>
-  );
-}
-
 function LinkInspectorDestinationsTab({ row }: { readonly row: LinkRow }) {
   return (
-    <dl className='flex flex-col gap-3'>
-      <InspectorField label='Destination'>
-        <span className='truncate' title={row.destination}>
-          {row.destination}
-        </span>
-      </InspectorField>
-      {row.utmSummary ? (
-        <InspectorField label='Tracking'>utm: {row.utmSummary}</InspectorField>
+    <dl className='space-y-1'>
+      <DrawerPropertyRow
+        definitionList
+        label='Destination'
+        value={
+          <span className='block min-w-0 truncate' title={row.destination}>
+            {row.destination}
+          </span>
+        }
+      />
+      {row.utmSummary?.trim() ? (
+        <DrawerPropertyRow
+          definitionList
+          label='Tracking'
+          value={`utm: ${row.utmSummary}`}
+          valueClassName='truncate'
+        />
       ) : null}
     </dl>
   );
 }
 
 function LinkInspectorShareTab({
-  row,
   trackedCopied,
   copyTrackedEnabled,
   utmMenuItems,
   onCopyTracked,
   onCopyLink,
 }: {
-  readonly row: LinkRow;
   readonly trackedCopied: boolean;
   readonly copyTrackedEnabled: boolean;
   readonly utmMenuItems: ReturnType<
@@ -249,12 +199,6 @@ function LinkInspectorShareTab({
           </Button>
         </TableActionMenu>
       ) : null}
-
-      {row.clicks !== null ? (
-        <p className={typography.cellTertiary}>
-          {row.clicks} {row.clicksLabel}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -269,7 +213,9 @@ function LinkInspector({
   readonly onUnmount: () => void;
 }) {
   const [trackedCopied, setTrackedCopied] = useState(false);
-  const [activeTab, setActiveTab] = useState<LinkInspectorTab>('page');
+  const [activeTab, setActiveTab] = useState<string>(
+    ENTITY_RAIL_OVERVIEW_TAB_ID
+  );
   const trackedResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stewardshipCallbacks = useLinksStewardshipCallbacks();
 
@@ -322,58 +268,112 @@ function LinkInspector({
       markTrackedCopied(trackedResetRef);
     }
   };
+  const isScanCount = row.clicksLabel === 'scans';
 
   return (
-    <EntitySidebarShell
+    <EntityRail
+      entityType='link'
       isOpen
-      ariaLabel='Link Details'
       title={row.title}
+      subtitle={row.type}
+      thumbnail={
+        <EntityHeaderThumbnail
+          variant='connection'
+          icon={<Link2 className='size-5' aria-hidden='true' />}
+        />
+      }
       onClose={onClose}
-      scrollStrategy='shell'
       contextMenuItems={overflowMenuItems}
-      headerActions={
-        <DrawerHeaderActions
-          primaryActions={[]}
-          menuItems={overflowMenuItems}
-          onClose={onClose}
-        />
+      stats={[
+        {
+          label: isScanCount ? 'Scans' : clicks.label,
+          value: row.clicks === null ? undefined : String(row.clicks),
+          hint:
+            row.clicks !== null && row.clicksLabel === '7d clicks'
+              ? 'Last 7 days'
+              : undefined,
+          notMeasuredSource: clicks.measuredBy,
+        },
+        {
+          label: isScanCount ? 'Last scan' : lastClick.label,
+          value:
+            isScanCount &&
+            row.lastScannedAt &&
+            Number.isFinite(Date.parse(row.lastScannedAt))
+              ? formatShortDateUTC(row.lastScannedAt)
+              : undefined,
+          notMeasuredSource: isScanCount
+            ? 'source-link scan timestamp'
+            : lastClick.measuredBy,
+        },
+        { label: topSource.label, notMeasuredSource: topSource.measuredBy },
+      ]}
+      overviewProperties={[
+        { label: 'Status', value: <LinkStatusBadge status={row.status} /> },
+        {
+          label: 'Jovie Link',
+          value: (
+            <a
+              href={row.jovieUrl}
+              target='_blank'
+              rel='noopener noreferrer'
+              title={row.jovieUrl}
+              className='block min-w-0 truncate text-primary-token underline-offset-2 hover:underline'
+            >
+              {stripProtocol(row.jovieUrl)}
+            </a>
+          ),
+        },
+        ...(row.campaign?.trim()
+          ? [{ label: 'Campaign', value: row.campaign }]
+          : []),
+      ]}
+      overviewContent={
+        row.entityHref ? (
+          <div className='px-3'>
+            <DrawerActionRow
+              href={row.entityHref}
+              icon={<ExternalLink className='size-3.5' aria-hidden='true' />}
+              label={
+                row.entityHref === APP_ROUTES.TOUR_DATES
+                  ? 'Open tour dates'
+                  : `Open ${row.type.toLowerCase()}`
+              }
+            />
+          </div>
+        ) : null
       }
-      tabs={
-        <DrawerTabs
-          value={activeTab}
-          onValueChange={setActiveTab}
-          options={LINK_INSPECTOR_TAB_OPTIONS}
-          ariaLabel='Link inspector tabs'
-          distribution='fill'
-          overflowMode='scroll'
-        />
-      }
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
       data-testid='links-inspector'
     >
-      <div
-        className='flex flex-col gap-4 px-3 pb-3 text-sm'
-        data-testid={`links-inspector-tab-${activeTab}`}
-      >
-        {activeTab === 'page' ? <LinkInspectorPageTab row={row} /> : null}
-        {activeTab === 'destinations' ? (
-          <LinkInspectorDestinationsTab row={row} />
-        ) : null}
-        {activeTab === 'share' ? (
-          <LinkInspectorShareTab
-            row={row}
-            trackedCopied={trackedCopied}
-            copyTrackedEnabled={Boolean(copyTrackedAction)}
-            utmMenuItems={utmMenuItems}
-            onCopyTracked={() => {
-              void handleCopyTracked();
-            }}
-            onCopyLink={() => {
-              void copyCleanLink(row);
-            }}
-          />
-        ) : null}
-      </div>
-    </EntitySidebarShell>
+      {activeTab === 'destinations' || activeTab === 'share' ? (
+        <div
+          className='px-3 pb-3'
+          data-testid={
+            activeTab === 'destinations'
+              ? 'links-inspector-tab-destinations'
+              : 'links-inspector-tab-share'
+          }
+        >
+          {activeTab === 'destinations' ? (
+            <LinkInspectorDestinationsTab row={row} />
+          ) : (
+            <LinkInspectorShareTab
+              trackedCopied={trackedCopied}
+              copyTrackedEnabled={Boolean(copyTrackedAction)}
+              utmMenuItems={utmMenuItems}
+              onCopyTracked={() => {
+                void handleCopyTracked();
+              }}
+              onCopyLink={() => {
+                void copyCleanLink(row);
+              }}
+            />
+          )}
+        </div>
+      ) : null}
+    </EntityRail>
   );
 }
 

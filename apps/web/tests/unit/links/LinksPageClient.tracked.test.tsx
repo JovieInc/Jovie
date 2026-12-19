@@ -40,7 +40,7 @@ describe('LinksPageClient tracked copy', () => {
   });
 
   async function openWhereToShare(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
+    await user.click(screen.getByRole('tab', { name: /^Share$/ }));
     return screen.getByTestId('links-copy-tracked-link');
   }
 

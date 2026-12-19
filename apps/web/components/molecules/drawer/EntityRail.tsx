@@ -237,6 +237,7 @@ export function EntityRail({
           ariaLabel={`${config.label} tabs`}
           overflowMode='scroll'
           distribution='fill'
+          className='gap-1'
         />
       }
       entityHeader={

@@ -24,7 +24,7 @@ const sourceLink: AudienceSourceLink = {
   utmParams: { source: 'qr_code', medium: 'print', campaign: 'fall-tour' },
   metadata: {},
   scanCount: 42,
-  lastScannedAt: null,
+  lastScannedAt: new Date('2026-09-05T07:00:00Z'),
   archivedAt: null,
   createdAt: new Date('2026-09-01T00:00:00Z'),
   updatedAt: new Date('2026-09-01T00:00:00Z'),
@@ -109,6 +109,7 @@ describe('buildSourceLinkRow', () => {
     expect(row.destination).toBe('https://jov.ie/tim/album');
     expect(row.status).toBe('active');
     expect(row.clicks).toBe(42);
+    expect(row.lastScannedAt).toBe('2026-09-05T07:00:00.000Z');
     expect(row.campaign).toBe('Fall Tour');
     expect(row.utmSummary).toBe('qr_code / print / fall-tour');
     expect(row.entityHref).toBe('/app/releases/release-9/tasks');

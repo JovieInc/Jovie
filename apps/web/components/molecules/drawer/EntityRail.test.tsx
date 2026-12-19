@@ -8,6 +8,7 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ACTIVITY_ITEMS as ACTIVITY } from './drawer.fixtures';
 import { EntityRail } from './EntityRail';
 import {
+  ENTITY_RAIL_COMPACT_TAB_LABEL_LIMIT,
   ENTITY_RAIL_ENTITY_TABLE,
   type EntityRailEntityConfig,
   RAIL_WIDTH,
@@ -84,6 +85,12 @@ describe('EntityRail entity table', () => {
         expect(tab.id, `${entityType} tab ids equal labels lowercased`).toBe(
           tab.label.toLowerCase()
         );
+        if (config.tabs.length === 4) {
+          expect(
+            tab.label.length,
+            `${entityType} compact tab label`
+          ).toBeLessThanOrEqual(ENTITY_RAIL_COMPACT_TAB_LABEL_LIMIT);
+        }
       }
     }
   });
@@ -126,6 +133,7 @@ describe('EntityRail', () => {
     );
 
     const tablist = screen.getByRole('tablist', { name: 'Release tabs' });
+    expect(tablist).toHaveClass('gap-1');
     const tabs = tablist.querySelectorAll('[role="tab"]');
     expect(Array.from(tabs).map(tab => tab.textContent)).toEqual([
       'Overview',
