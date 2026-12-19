@@ -463,6 +463,7 @@ apps/web/lib/audience/fingerprint.ts
 apps/web/lib/audience/public-profile-block.ts
 apps/web/lib/audience/source-links.ts
 apps/web/lib/auth/admin-passkey-step-up.ts
+apps/web/lib/auth/adopt-existing-user.ts
 apps/web/lib/auth/app-user-id.ts
 apps/web/lib/auth/app-user.ts
 apps/web/lib/auth/apple-client-secret.ts
