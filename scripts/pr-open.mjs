@@ -26,7 +26,7 @@ import {
 } from './lib/pr-publication.mjs';
 import { wipGateWithClaim, withSessionMarker } from './lib/pr-wip-gate.mjs';
 import { CUSTOMER_MARKER, isRepairPr } from './lib/preflight-changed.mjs';
-import { requiresWin } from './lib/wins-ledger.mjs';
+import { requiresWin, winEvidenceLines } from './lib/wins-ledger.mjs';
 import { gate, PR_URL_PLACEHOLDER } from './pr-body-lint.mjs';
 import { isLockedArea, section } from './pr-fleet-rules.mjs';
 
@@ -217,7 +217,7 @@ export function draftBody({
             .toLowerCase()
         }`,
         line,
-        `- Verify: ${verifyLink || prUrl}`,
+        ...winEvidenceLines({ verify: verifyLink || prUrl, metric }),
         ...(perMerge ? ['- Per-merge: yes'] : []),
         ...(metricAfter === undefined ? ['- Pending: yes'] : []),
       ].join('\n')
