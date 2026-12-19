@@ -21,6 +21,7 @@ function toAbsoluteUrl(url: string | null | undefined): string | undefined {
 }
 
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
+import { blogAuthorUsernames } from '../../blog-entries';
 import { BlogAuthorCard } from '../../components/BlogAuthorCard';
 import { BlogCard } from '../../components/BlogCard';
 
@@ -32,12 +33,7 @@ export const revalidate = false;
 
 export async function generateStaticParams() {
   const posts = await getBlogPosts();
-  const usernames = [
-    ...new Set(
-      posts.map(p => p.authorUsername).filter((u): u is string => u != null)
-    ),
-  ];
-  return usernames.map(username => ({ username }));
+  return blogAuthorUsernames(posts).map(username => ({ username }));
 }
 
 export async function generateMetadata({ params }: AuthorPageProps) {

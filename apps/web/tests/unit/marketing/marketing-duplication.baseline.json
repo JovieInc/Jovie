@@ -9,7 +9,7 @@
     "apps/web/components/marketing"
   ],
   "tighten": "auto",
-  "totalDuplicatedTokens": 1641,
+  "totalDuplicatedTokens": 1517,
   "files": {
     "apps/web/app/(marketing)/alternatives/[slug]/page.tsx": {
       "duplicatedTokens": 175,
@@ -32,14 +32,6 @@
         "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
         "apps/web/app/(marketing)/compare/[slug]/page.tsx"
       ]
-    },
-    "apps/web/app/(marketing)/blog/authors/[username]/page.tsx": {
-      "duplicatedTokens": 62,
-      "partners": ["apps/web/app/(marketing)/blog/category/[slug]/page.tsx"]
-    },
-    "apps/web/app/(marketing)/blog/category/[slug]/page.tsx": {
-      "duplicatedTokens": 62,
-      "partners": ["apps/web/app/(marketing)/blog/authors/[username]/page.tsx"]
     },
     "apps/web/app/(marketing)/compare/[slug]/page.tsx": {
       "duplicatedTokens": 170,
@@ -254,21 +246,6 @@
           "file": "apps/web/app/(marketing)/developers/page.tsx",
           "startLine": 227,
           "endLine": 244
-        }
-      ]
-    },
-    {
-      "tokens": 62,
-      "ranges": [
-        {
-          "file": "apps/web/app/(marketing)/blog/authors/[username]/page.tsx",
-          "startLine": 31,
-          "endLine": 40
-        },
-        {
-          "file": "apps/web/app/(marketing)/blog/category/[slug]/page.tsx",
-          "startLine": 21,
-          "endLine": 30
         }
       ]
     },
