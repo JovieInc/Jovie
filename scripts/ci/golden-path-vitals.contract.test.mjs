@@ -6,6 +6,10 @@ import {
   BASELINE_FILE,
   evaluate,
   failing,
+  labSetup,
+  SETTLE,
+  settleVerdict,
+  simulateSettle,
   summarize,
   summarizeStep,
   validate,
@@ -89,4 +93,88 @@ test('baselines can tighten but cannot rise, widen noise, drop or unmeasure a st
   const unmeasured = clone();
   unmeasured.steps[step] = { blocked: 'gone' };
   assert.throws(() => validate(unmeasured, baseline));
+});
+
+test('input waits for a hero that paints 1700 or 2600 ms late and reports it as LCP', () => {
+  for (const delay of [1_700, 2_600]) {
+    const run = simulateSettle(
+      [
+        { atMs: 600, lcp: 600 },
+        { atMs: 600 + delay, lcp: 600 + delay },
+      ],
+      [{ startMs: 0, endMs: 900 }]
+    );
+    assert.equal(run.lcp, 600 + delay, `delay ${delay}`);
+    assert.ok(run.inputAtMs >= 600 + delay + SETTLE.quietMs);
+  }
+});
+
+test('a delayed hero fails the check against a baseline measured without the delay', () => {
+  const fast = simulateSettle([{ atMs: 600, lcp: 600 }]);
+  const late = simulateSettle([
+    { atMs: 600, lcp: 600 },
+    { atMs: 3_200, lcp: 3_200 },
+  ]);
+  const runs = n => Array.from({ length: 7 }, () => n);
+  const base = clone();
+  base.steps[step] = summarizeStep(runs({ lcp: fast.lcp, inp: 24 }));
+  const reading = clone();
+  reading.steps[step] = summarizeStep(runs({ lcp: late.lcp, inp: 24 }));
+  const rows = evaluate(reading, base);
+  assert.ok(failing(rows));
+  assert.deepEqual(
+    rows.filter(r => r.status === 'regression').map(r => [r.key, r.metric]),
+    [[step, 'lcp']]
+  );
+});
+
+test('a run whose LCP never settles or never appears fails instead of measuring early', () => {
+  const restless = Array.from({ length: 30 }, (_, i) => ({
+    atMs: 500 + i * 3_000,
+    lcp: 500 + i * 3_000,
+  }));
+  assert.equal(simulateSettle(restless), null);
+  assert.equal(
+    simulateSettle([{ atMs: 600, lcp: 600 }], [{ startMs: 0, endMs: 60_000 }]),
+    null
+  );
+  assert.equal(simulateSettle([]), null);
+  assert.equal(
+    settleVerdict({
+      elapsedMs: 10_000,
+      lastCandidateMs: 1_000,
+      inflight: 1,
+      lastNetworkMs: 9_000,
+    }),
+    'wait'
+  );
+  const reading = clone();
+  reading.steps[step] = summarizeStep([
+    ...Array(6).fill({ lcp: 1, inp: 0 }),
+    null,
+  ]);
+  assert.ok(failing(evaluate(reading, baseline)));
+});
+
+test('a reading taken with a different lab setup fails the check', () => {
+  const { setup } = baseline;
+  for (const change of [
+    { runs: 3 },
+    { chromium: '1.0.0.0' },
+    { handle: 'someone-else' },
+    { throttle: { ...setup.throttle, cpuRate: 1 } },
+    { viewport: { ...setup.viewport, width: 1280 } },
+    { requests: 'everything' },
+  ]) {
+    const reading = { ...clone(), setup: { ...setup, ...change } };
+    const rows = evaluate(reading, baseline);
+    assert.ok(failing(rows), JSON.stringify(change));
+    assert.ok(rows.some(r => r.status === 'setup-mismatch'));
+  }
+  assert.deepEqual(
+    labSetup(setup.chromium, setup.runs, setup.handle),
+    setup,
+    'committed setup matches what the harness records'
+  );
+  assert.throws(() => validate({ ...clone(), setup: undefined }));
 });

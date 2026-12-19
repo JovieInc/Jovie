@@ -1,23 +1,112 @@
 import { readFileSync } from 'node:fs';
 import { MOBILE_THROTTLE, VIEWPORTS } from '../funnel-judge/steps.mjs';
 import {
+  argValue,
+  baseVersion,
+  guardRoutes,
   loadRoutes,
-  previousVersion,
+  ROUTES_FILE,
   type RouteMap,
 } from './golden-path-routes.mts';
 
 export const BASELINE_FILE = 'docs/metrics/golden-path-vitals.json';
 const METRICS = ['lcp', 'inp'] as const;
-const SETTLE_MS = 2_000;
+/** Input waits until LCP has had no new candidate for QUIET_MS and the network is idle. */
+export const SETTLE = {
+  quietMs: 5_000,
+  networkQuietMs: 1_000,
+  maxWaitMs: 45_000,
+  pollMs: 250,
+};
 const INTERACTION_SETTLE_MS = 1_000;
+export const REQUESTS =
+  'same-origin GET and HEAD only; everything else aborted';
 
 type Metric = (typeof METRICS)[number];
 type Summary = { median: number; p75: number };
 export type StepReading = Record<Metric, Summary> | { blocked: string };
-export type Reading = { steps: Record<string, StepReading> };
+export type Setup = {
+  chromium: string;
+  runs: number;
+  handle: string;
+  viewport: typeof VIEWPORTS.mobile;
+  throttle: typeof MOBILE_THROTTLE;
+  settle: Omit<typeof SETTLE, 'pollMs'>;
+  requests: string;
+};
+export type Reading = { setup?: Setup; steps: Record<string, StepReading> };
 export type Noise = { ratio: number; minMs: Record<Metric, number> };
 export type Baseline = Reading & { noise: Noise } & Record<string, unknown>;
 export type Sample = Record<Metric, number> | null;
+
+export function labSetup(
+  chromium: string,
+  runs: number,
+  handle: string
+): Setup {
+  const { pollMs: _poll, ...settle } = SETTLE;
+  return {
+    chromium,
+    runs,
+    handle,
+    viewport: VIEWPORTS.mobile,
+    throttle: MOBILE_THROTTLE,
+    settle,
+    requests: REQUESTS,
+  };
+}
+
+/**
+ * When input may start. LCP is final only once no candidate has appeared for
+ * quietMs and the network has been idle for networkQuietMs; a run that never
+ * gets there fails instead of measuring an unfinished page.
+ */
+export function settleVerdict(
+  state: {
+    elapsedMs: number;
+    lastCandidateMs: number | null;
+    inflight: number;
+    lastNetworkMs: number;
+  },
+  settle = SETTLE
+): 'ready' | 'wait' | 'timeout' {
+  const quiet =
+    state.lastCandidateMs !== null &&
+    state.elapsedMs - state.lastCandidateMs >= settle.quietMs &&
+    state.inflight === 0 &&
+    state.elapsedMs - state.lastNetworkMs >= settle.networkQuietMs;
+  if (quiet) return 'ready';
+  return state.elapsedMs >= settle.maxWaitMs ? 'timeout' : 'wait';
+}
+
+/** Replays a page timeline (candidate times, ms after navigation) through settleVerdict. */
+export function simulateSettle(
+  candidates: { atMs: number; lcp: number }[],
+  network: { startMs: number; endMs: number }[] = [],
+  settle = SETTLE
+) {
+  for (let now = 0; ; now += settle.pollMs) {
+    const seen = candidates.filter(candidate => candidate.atMs <= now);
+    const verdict = settleVerdict(
+      {
+        elapsedMs: now,
+        lastCandidateMs: seen.length ? seen[seen.length - 1].atMs : null,
+        inflight: network.filter(r => r.startMs <= now && r.endMs > now).length,
+        lastNetworkMs: Math.max(
+          0,
+          ...network
+            .filter(r => r.startMs <= now)
+            .map(r => Math.min(r.endMs, now))
+        ),
+      },
+      settle
+    );
+    if (verdict === 'ready') {
+      return { inputAtMs: now, lcp: seen[seen.length - 1].lcp };
+    }
+    if (verdict === 'timeout') return null;
+  }
+}
 
 export function summarize(values: number[]): Summary {
   if (!values.length) throw new Error('No lab samples');
@@ -50,6 +139,19 @@ export function allowance(base: number, metric: Metric, noise: Noise) {
 }
 
 export function validate(next: Baseline, previous?: Baseline) {
+  const setup = next.setup;
+  if (
+    !setup?.chromium ||
+    !Number.isInteger(setup.runs) ||
+    setup.runs < 1 ||
+    !setup.handle ||
+    !setup.viewport ||
+    !setup.throttle ||
+    !setup.settle ||
+    !setup.requests
+  ) {
+    throw new Error('Vitals baseline needs its full lab setup');
+  }
   const { ratio, minMs } = next.noise ?? ({} as Noise);
   const numbers = [ratio, minMs?.lcp, minMs?.inp];
   if (!numbers.every(value => Number.isFinite(value) && value >= 0)) {
@@ -94,9 +196,34 @@ export function validate(next: Baseline, previous?: Baseline) {
   }
 }
 
+export function setupMismatch(reading: Reading, baseline: Baseline) {
+  const keys = new Set([
+    ...Object.keys(reading.setup ?? {}),
+    ...Object.keys(baseline.setup ?? {}),
+  ]);
+  return [...keys]
+    .filter(
+      key =>
+        JSON.stringify(reading.setup?.[key as keyof Setup]) !==
+        JSON.stringify(baseline.setup?.[key as keyof Setup])
+    )
+    .sort();
+}
+
 export function evaluate(reading: Reading, baseline: Baseline) {
   validate(baseline);
-  return Object.entries(baseline.steps).flatMap(([step, base]) => {
+  const mismatch = setupMismatch(reading, baseline);
+  const setupRows = mismatch.length
+    ? [
+        {
+          key: 'setup',
+          metric: null,
+          differs: mismatch,
+          status: 'setup-mismatch',
+        },
+      ]
+    : [];
+  const rows = Object.entries(baseline.steps).flatMap(([step, base]) => {
     if (!measured(base)) {
       return [
         {
@@ -121,18 +248,24 @@ export function evaluate(reading: Reading, baseline: Baseline) {
       };
     });
   });
+  return [...rows, ...setupRows];
 }
 
 export const failing = (rows: ReturnType<typeof evaluate>) =>
-  rows.some(row => row.status === 'regression' || row.status === 'incomplete');
+  rows.some(row =>
+    ['regression', 'incomplete', 'setup-mismatch'].includes(row.status)
+  );
 
 const OBSERVE = () => {
-  const state = { lcp: 0, inp: 0 };
+  const state = { lcp: 0, inp: 0, candidates: 0 };
   (
     globalThis as unknown as { __goldenPathVitals: typeof state }
   ).__goldenPathVitals = state;
   new PerformanceObserver(list => {
-    for (const entry of list.getEntries()) state.lcp = entry.startTime;
+    for (const entry of list.getEntries()) {
+      state.lcp = entry.startTime;
+      state.candidates += 1;
+    }
   }).observe({ type: 'largest-contentful-paint', buffered: true });
   new PerformanceObserver(list => {
     for (const entry of list.getEntries() as (PerformanceEntry & {
@@ -147,6 +280,14 @@ const OBSERVE = () => {
   } as PerformanceObserverInit);
 };
 
+type VitalsState = { lcp: number; inp: number; candidates: number };
+const readState = (page: import('playwright').Page) =>
+  page.evaluate(
+    () =>
+      (globalThis as unknown as { __goldenPathVitals: VitalsState })
+        .__goldenPathVitals
+  );
+
 export async function measure(options: {
   origin: string;
   runs: number;
@@ -155,6 +296,7 @@ export async function measure(options: {
 }) {
   const { chromium } = await import('playwright');
   const browser = await chromium.launch();
+  const origin = new URL(options.origin).origin;
   const steps: Reading['steps'] = {};
   try {
     for (const [step, routes] of Object.entries(options.map.steps)) {
@@ -167,7 +309,7 @@ export async function measure(options: {
           '{handle}',
           encodeURIComponent(options.handle)
         ),
-        options.origin
+        origin
       );
       const samples: Sample[] = [];
       for (let run = 0; run < options.runs; run++) {
@@ -176,7 +318,26 @@ export async function measure(options: {
           colorScheme: 'dark',
         });
         try {
+          await context.route('**/*', route => {
+            const request = route.request();
+            const local =
+              new URL(request.url()).origin === origin &&
+              ['GET', 'HEAD'].includes(request.method());
+            return local ? route.continue() : route.abort('blockedbyclient');
+          });
           const page = await context.newPage();
+          let inflight = 0;
+          let lastNetwork = Date.now();
+          const settled = () => {
+            inflight = Math.max(0, inflight - 1);
+            lastNetwork = Date.now();
+          };
+          page.on('request', () => {
+            inflight += 1;
+            lastNetwork = Date.now();
+          });
+          page.on('requestfinished', settled);
+          page.on('requestfailed', settled);
           const cdp = await context.newCDPSession(page);
           await cdp.send('Network.enable');
           await cdp.send('Network.emulateNetworkConditions', {
@@ -189,8 +350,30 @@ export async function measure(options: {
             rate: MOBILE_THROTTLE.cpuRate,
           });
           await page.addInitScript(OBSERVE);
+          const started = Date.now();
           await page.goto(url.href, { waitUntil: 'load', timeout: 90_000 });
-          await page.waitForTimeout(SETTLE_MS);
+          let candidates = 0;
+          let lastCandidate: number | null = null;
+          let verdict: ReturnType<typeof settleVerdict> = 'wait';
+          while (verdict === 'wait') {
+            const state = await readState(page);
+            if (state.candidates !== candidates) {
+              candidates = state.candidates;
+              lastCandidate = Date.now() - started;
+            }
+            verdict = settleVerdict({
+              elapsedMs: Date.now() - started,
+              lastCandidateMs: lastCandidate,
+              inflight,
+              lastNetworkMs: lastNetwork - started,
+            });
+            if (verdict === 'wait') await page.waitForTimeout(SETTLE.pollMs);
+          }
+          if (verdict === 'timeout') {
+            samples.push(null);
+            continue;
+          }
+          const final = await readState(page);
           const clicked = await page
             .locator(routes.lab.type ?? 'h1')
             .first()
@@ -200,16 +383,11 @@ export async function measure(options: {
           if (clicked && routes.lab.type) await page.keyboard.type('a');
           if (!clicked) await page.keyboard.press('Tab');
           await page.waitForTimeout(INTERACTION_SETTLE_MS);
-          const value = await page.evaluate(
-            () =>
-              (
-                globalThis as unknown as {
-                  __goldenPathVitals: { lcp: number; inp: number };
-                }
-              ).__goldenPathVitals
-          );
+          const value = await readState(page);
           samples.push(
-            value.lcp > 0 ? { lcp: value.lcp, inp: value.inp } : null
+            final.lcp > 0 && value.candidates === final.candidates
+              ? { lcp: final.lcp, inp: value.inp }
+              : null
           );
         } catch {
           samples.push(null);
@@ -225,42 +403,41 @@ export async function measure(options: {
   }
 }
 
-function arg(name: string, fallback?: string) {
-  const index = process.argv.indexOf(name);
-  return index > 0 ? process.argv[index + 1] : fallback;
-}
-
 if (import.meta.main) {
+  const argv = process.argv.slice(2);
   const baseline = (): Baseline =>
     JSON.parse(readFileSync(BASELINE_FILE, 'utf8'));
-  if (process.argv.includes('--guard')) {
-    validate(baseline(), previousVersion(BASELINE_FILE));
+  if (argv.includes('--guard')) {
+    const base = argValue(argv, '--base');
+    guardRoutes(loadRoutes(), baseVersion(ROUTES_FILE, base));
+    validate(baseline(), baseVersion(BASELINE_FILE, base));
   } else {
-    const origin = arg('--origin');
+    const origin = argValue(argv, '--origin');
     if (!origin) {
       console.error(
         '--origin <local production build or isolated preview> is required'
       );
       process.exit(2);
     }
-    const runs = Number(arg('--runs', '5'));
-    const handle = arg('--handle', 'unfazed') as string;
+    const reading = argv.includes('--reading');
+    const runs = Number(
+      argValue(argv, '--runs') ?? (reading ? 7 : baseline().setup?.runs)
+    );
+    const handle = argValue(argv, '--handle') ?? 'unfazed';
     const { steps, chromium } = await measure({
       origin,
       runs,
       handle,
       map: loadRoutes(),
     });
-    if (process.argv.includes('--reading')) {
+    const setup = labSetup(chromium, runs, handle);
+    if (reading) {
       console.log(
         JSON.stringify(
           {
-            source: `lab: Playwright headless Chromium ${chromium}, ${arg('--source', origin)}`,
-            method: `${runs} cold runs per step, median and nearest-rank p75; LCP from largest-contentful-paint, INP as the longest event-timing interaction (>=16 ms, 0 when none) after one scripted click (Tab when the target is not clickable) and keypress`,
-            viewport: VIEWPORTS.mobile,
-            throttle: MOBILE_THROTTLE,
-            handle,
-            runs,
+            source: `lab: Playwright headless Chromium ${chromium}, ${argValue(argv, '--source') ?? origin}`,
+            method: `${runs} cold runs per step, median and nearest-rank p75; LCP is the last largest-contentful-paint candidate once none has appeared for ${SETTLE.quietMs} ms and the network has been idle ${SETTLE.networkQuietMs} ms (a run that has not settled by ${SETTLE.maxWaitMs} ms, or that gains a candidate after input, fails); INP is the longest event-timing interaction (>=16 ms, 0 when none) after one scripted click (Tab when the target is not clickable) and keypress; requests: ${REQUESTS}`,
+            setup,
             measuredAt: new Date().toISOString(),
             noise: { ratio: 0.1, minMs: { lcp: 100, inp: 32 } },
             steps,
@@ -270,7 +447,7 @@ if (import.meta.main) {
         )
       );
     } else {
-      const rows = evaluate({ steps }, baseline());
+      const rows = evaluate({ setup, steps }, baseline());
       console.log(JSON.stringify(rows));
       if (failing(rows)) process.exitCode = 1;
     }
