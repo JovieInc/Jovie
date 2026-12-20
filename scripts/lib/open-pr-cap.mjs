@@ -46,6 +46,32 @@ export const CAP_EXEMPT_ISSUES = Object.freeze([
   'JOV-17672',
   'JOV-17680',
 ]);
+// Tim 2026-12-20: Golden Path, compounding fixes, and CI skip the cap.
+// Same match as the teardown keys: the issue id in the title or branch, not
+// the body, and not a label, a bypass flag, or a pull-request number.
+export const GOLDEN_PATH_EXEMPT_ISSUES = Object.freeze([
+  'JOV-17307',
+  'JOV-17656',
+  'JOV-11623',
+]);
+export const CI_COMPOUNDING_EXEMPT_ISSUES = Object.freeze([
+  'JOV-17524',
+  'JOV-17682',
+  'JOV-17679',
+  'JOV-17653',
+  'JOV-17306',
+  'TIM-181',
+  'JOV-8258',
+  'JOV-17405',
+]);
+// No-key heads that are still this class. One slot stays empty for the later
+// OIDC packaging PR. Exact branch equality, not a prefix and not a number.
+export const CI_COMPOUNDING_ALLOWLIST = Object.freeze([
+  'tim/jov-asr036-pr-open-parity',
+  'fix/story-evidence-shard-cap',
+  'fix/staging-result-honest-outcomes',
+  null,
+]);
 
 /** @typedef {{ allowed: boolean, count: number | null, cap: number, exemption?: string | null, reason?: string, message?: string, lane?: string, mode?: 'lane' | 'flat-fallback' }} CapVerdict */
 /** @typedef {{ status: number | null, stdout: string, stderr: string }} GhResult */
@@ -55,6 +81,9 @@ const QUERY = `query($owner:String!,$name:String!){repository(owner:$owner,name:
 
 const labelNames = labels =>
   (labels ?? []).map(l => (typeof l === 'string' ? l : (l?.name ?? '')));
+
+const issueInTitleOrBranch = (ids, title, branch) =>
+  ids.find(id => new RegExp(`\\b${id}\\b`, 'i').test(`${title}\n${branch}`));
 
 /** Why a PR may skip the cap, or null. Mirrors security-pr-lane.yml's security match. */
 export function capExemption({
@@ -83,11 +112,25 @@ export function capExemption({
   // Tim 2026-12-19: marketing-only PRs ship on their own lane and are not held
   // behind everything else (marketing-pr-lane.yml writes the label).
   if (names.includes(MARKETING_FAST_TRACK_LABEL)) return 'marketing';
-  const issue = CAP_EXEMPT_ISSUES.find(id =>
-    new RegExp(`\\b${id}\\b`, 'i').test(`${title}\n${branch}`)
-  );
+  const issue = issueInTitleOrBranch(CAP_EXEMPT_ISSUES, title, branch);
   if (issue) return `ci-teardown-p0:${issue}`;
+  const golden = issueInTitleOrBranch(GOLDEN_PATH_EXEMPT_ISSUES, title, branch);
+  if (golden) return `golden-path:${golden}`;
+  if (/\bgolden[- ]path\b/i.test(`${title}\n${branch}`)) return 'golden-path';
+  const compounding = issueInTitleOrBranch(
+    CI_COMPOUNDING_EXEMPT_ISSUES,
+    title,
+    branch
+  );
+  if (compounding) return `ci-compounding:${compounding}`;
+  if (branch.startsWith('compounding/')) return 'ci-compounding:compounding';
+  if (CI_COMPOUNDING_ALLOWLIST.some(listed => listed && listed === branch))
+    return 'ci-compounding:allowlist';
   return null;
+}
+
+function exemptionNotice() {
+  return `Security and Dependabot PRs, PRs labelled \`${REMEDIATION_LANE_LABEL}\`, marketing fast-track PRs, the CI teardown P0s (${CAP_EXEMPT_ISSUES.join(', ')}), Golden Path (${GOLDEN_PATH_EXEMPT_ISSUES.join(', ')}, or golden-path in the title or branch), and CI compounding (${CI_COMPOUNDING_EXEMPT_ISSUES.join(', ')}, a compounding/ branch, or the no-key allowlist) are exempt.`;
 }
 
 function nonDraftNumbers(prs) {
@@ -148,7 +191,7 @@ function flatAdmission(pr, open, cap) {
     count,
     cap,
     mode: 'flat-fallback',
-    message: `open-pr-cap: ${count} non-draft open PRs on ${CAP_REPOSITORY} (cap ${cap}). Lane data was unreadable, so the flat fallback applies (a cross-lane hold, JOV-17672). No new shipping PR and no draft goes ready before the count drops below ${cap}: land or close existing PRs first. Exempt: security and Dependabot PRs, the \`${REMEDIATION_LANE_LABEL}\` label, and ${CAP_EXEMPT_ISSUES.join(', ')}.`,
+    message: `open-pr-cap: ${count} non-draft open PRs on ${CAP_REPOSITORY} (cap ${cap}). Lane data was unreadable, so the flat fallback applies (a cross-lane hold, JOV-17672). No new shipping PR and no draft goes ready before the count drops below ${cap}: land or close existing PRs first. ${exemptionNotice()}`,
   };
 }
 
@@ -237,7 +280,7 @@ export function capComment({ count, cap, lane, reason }, redrafted = true) {
   const below = byLane
     ? `the ${lane} lane lands or repairs PRs and its count is below budget`
     : `the non-draft count is below ${cap}`;
-  const exempt = `Security and Dependabot PRs, PRs labelled \`${REMEDIATION_LANE_LABEL}\`, marketing fast-track PRs and the CI teardown P0s (${CAP_EXEMPT_ISSUES.join(', ')}) are exempt.`;
+  const exempt = exemptionNotice();
   return redrafted
     ? [
         CAP_MARKER,
