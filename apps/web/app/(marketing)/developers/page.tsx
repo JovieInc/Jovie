@@ -18,6 +18,7 @@ import {
 import { getDeveloperChangelogEntries } from '@/lib/changelog-source';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
 import { formatCustomerChangelogDate } from '@/lib/customer-changelog';
+import { MarketingLinkList } from '../_components/MarketingLinkList';
 
 export const revalidate = false;
 
@@ -226,21 +227,7 @@ export default async function DevelopersPage() {
               {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
               Machine-readable resources
             </h2>
-            <ul className='mt-6 grid gap-6 sm:grid-cols-2'>
-              {RESOURCE_LINKS.map(resource => (
-                <li key={resource.href}>
-                  <Link
-                    href={resource.href}
-                    className='text-base font-medium text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-                  >
-                    {resource.label}
-                  </Link>
-                  <p className='mt-2 text-sm leading-relaxed text-secondary-token'>
-                    {resource.description}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            <MarketingLinkList links={RESOURCE_LINKS} />
           </section>
 
           {developerUpdates.length > 0 ? (

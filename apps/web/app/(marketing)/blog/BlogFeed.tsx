@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { MarketingContainer, MarketingHero } from '@/components/marketing';
 import { COPY_FALLBACKS } from '@/data/copyFallbacks';
+import { BLOG_COPY } from '@/data/marketing/blogCopy';
 import type {
   BlogPostSummary,
   ResolvedAuthor,
@@ -40,9 +41,11 @@ export function BlogFeed({ entries }: Readonly<BlogFeedProps>) {
     return (
       <div className='min-h-screen'>
         <BlogHeroFrame>
-          <p className='mb-0 text-sm font-medium text-tertiary-token'>Blog</p>
+          <p className='mb-0 text-sm font-medium text-tertiary-token'>
+            {BLOG_COPY.feed.eyebrow}
+          </p>
           <h1 className='system-b-marketing-route-title mb-6 mt-6 max-w-2xl text-primary-token line-clamp-2'>
-            Blog
+            {BLOG_COPY.feed.title}
           </h1>
           <p className='max-w-xl text-lg leading-relaxed text-secondary-token'>
             {COPY_FALLBACKS.posts}
@@ -55,18 +58,19 @@ export function BlogFeed({ entries }: Readonly<BlogFeedProps>) {
   return (
     <div className='min-h-screen'>
       <BlogHeroFrame>
-        <p className='mb-0 text-sm font-medium text-tertiary-token'>Blog</p>
+        <p className='mb-0 text-sm font-medium text-tertiary-token'>
+          {BLOG_COPY.feed.eyebrow}
+        </p>
         <h1 className='system-b-marketing-route-title mb-6 mt-6 max-w-2xl text-primary-token line-clamp-2'>
-          Blog
+          {BLOG_COPY.feed.title}
         </h1>
         <p className='max-w-xl text-lg leading-relaxed text-secondary-token'>
-          Thoughts on product, strategy, and the craft of building your Jovie
-          profile.
+          {BLOG_COPY.feed.lede}
         </p>
       </BlogHeroFrame>
 
       <section
-        aria-label='Blog Posts'
+        aria-label={BLOG_COPY.feed.postsLabel}
         data-testid='marketing-section-blog-feed'
         data-marketing-variant='featured-grid'
         data-marketing-owner='apps/web/app/(marketing)/blog/BlogFeed.tsx'

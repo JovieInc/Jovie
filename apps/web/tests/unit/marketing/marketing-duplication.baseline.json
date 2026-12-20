@@ -9,43 +9,15 @@
     "apps/web/components/marketing"
   ],
   "tighten": "auto",
-  "totalDuplicatedTokens": 1517,
+  "totalDuplicatedTokens": 625,
   "files": {
-    "apps/web/app/(marketing)/alternatives/[slug]/page.tsx": {
-      "duplicatedTokens": 175,
-      "partners": [
-        "apps/web/app/(marketing)/blog/[slug]/page.tsx",
-        "apps/web/app/(marketing)/compare/[slug]/page.tsx"
-      ]
-    },
-    "apps/web/app/(marketing)/alternatives/page.tsx": {
-      "duplicatedTokens": 68,
-      "partners": ["apps/web/app/(marketing)/developers/page.tsx"]
-    },
     "apps/web/app/(marketing)/api-versioning/page.tsx": {
       "duplicatedTokens": 108,
       "partners": ["apps/web/app/(marketing)/developers/page.tsx"]
     },
-    "apps/web/app/(marketing)/blog/[slug]/page.tsx": {
-      "duplicatedTokens": 74,
-      "partners": [
-        "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
-        "apps/web/app/(marketing)/compare/[slug]/page.tsx"
-      ]
-    },
-    "apps/web/app/(marketing)/compare/[slug]/page.tsx": {
-      "duplicatedTokens": 170,
-      "partners": [
-        "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
-        "apps/web/app/(marketing)/blog/[slug]/page.tsx"
-      ]
-    },
     "apps/web/app/(marketing)/developers/page.tsx": {
-      "duplicatedTokens": 176,
-      "partners": [
-        "apps/web/app/(marketing)/alternatives/page.tsx",
-        "apps/web/app/(marketing)/api-versioning/page.tsx"
-      ]
+      "duplicatedTokens": 108,
+      "partners": ["apps/web/app/(marketing)/api-versioning/page.tsx"]
     },
     "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx": {
       "duplicatedTokens": 180,
@@ -57,34 +29,6 @@
       "duplicatedTokens": 229,
       "partners": [
         "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx"
-      ]
-    },
-    "apps/web/components/homepage/round2/HomepageRound2AskJovieSection.tsx": {
-      "duplicatedTokens": 70,
-      "partners": [
-        "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx"
-      ]
-    },
-    "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx": {
-      "duplicatedTokens": 93,
-      "partners": [
-        "apps/web/components/homepage/round2/HomepageRound2AskJovieSection.tsx",
-        "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx",
-        "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx"
-      ]
-    },
-    "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx": {
-      "duplicatedTokens": 87,
-      "partners": [
-        "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
-        "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx"
-      ]
-    },
-    "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx": {
-      "duplicatedTokens": 87,
-      "partners": [
-        "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
-        "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx"
       ]
     }
   },
@@ -120,51 +64,6 @@
       ]
     },
     {
-      "tokens": 161,
-      "ranges": [
-        {
-          "file": "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
-          "startLine": 23,
-          "endLine": 45
-        },
-        {
-          "file": "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
-          "startLine": 47,
-          "endLine": 56
-        },
-        {
-          "file": "apps/web/app/(marketing)/compare/[slug]/page.tsx",
-          "startLine": 15,
-          "endLine": 45
-        }
-      ]
-    },
-    {
-      "tokens": 131,
-      "ranges": [
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx",
-          "startLine": 9,
-          "endLine": 17
-        },
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx",
-          "startLine": 12,
-          "endLine": 23
-        },
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx",
-          "startLine": 9,
-          "endLine": 17
-        },
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx",
-          "startLine": 12,
-          "endLine": 23
-        }
-      ]
-    },
-    {
       "tokens": 108,
       "ranges": [
         {
@@ -174,93 +73,8 @@
         },
         {
           "file": "apps/web/app/(marketing)/developers/page.tsx",
-          "startLine": 99,
-          "endLine": 132
-        }
-      ]
-    },
-    {
-      "tokens": 74,
-      "ranges": [
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
-          "startLine": 10,
-          "endLine": 22
-        },
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx",
-          "startLine": 9,
-          "endLine": 21
-        },
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx",
-          "startLine": 9,
-          "endLine": 21
-        }
-      ]
-    },
-    {
-      "tokens": 73,
-      "ranges": [
-        {
-          "file": "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
-          "startLine": 47,
-          "endLine": 57
-        },
-        {
-          "file": "apps/web/app/(marketing)/blog/[slug]/page.tsx",
-          "startLine": 150,
-          "endLine": 162
-        },
-        {
-          "file": "apps/web/app/(marketing)/compare/[slug]/page.tsx",
-          "startLine": 36,
-          "endLine": 46
-        }
-      ]
-    },
-    {
-      "tokens": 70,
-      "ranges": [
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2AskJovieSection.tsx",
-          "startLine": 15,
-          "endLine": 28
-        },
-        {
-          "file": "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
-          "startLine": 15,
-          "endLine": 28
-        }
-      ]
-    },
-    {
-      "tokens": 68,
-      "ranges": [
-        {
-          "file": "apps/web/app/(marketing)/alternatives/page.tsx",
-          "startLine": 60,
-          "endLine": 77
-        },
-        {
-          "file": "apps/web/app/(marketing)/developers/page.tsx",
-          "startLine": 227,
-          "endLine": 244
-        }
-      ]
-    },
-    {
-      "tokens": 60,
-      "ranges": [
-        {
-          "file": "apps/web/app/(marketing)/blog/[slug]/page.tsx",
-          "startLine": 154,
-          "endLine": 163
-        },
-        {
-          "file": "apps/web/app/(marketing)/compare/[slug]/page.tsx",
-          "startLine": 38,
-          "endLine": 48
+          "startLine": 100,
+          "endLine": 133
         }
       ]
     }

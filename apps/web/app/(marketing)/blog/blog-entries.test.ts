@@ -1,11 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { BlogPostSummary } from '@/lib/blog/presentation-contracts';
 import type { ProfileData } from '@/lib/services/profile';
-import {
-  blogAuthorUsernames,
-  blogCategoryNames,
-  resolveBlogEntries,
-} from './blog-entries';
+import { resolveBlogEntries } from './blog-entries';
 
 function post(overrides: Partial<BlogPostSummary>): BlogPostSummary {
   return {
@@ -26,14 +22,6 @@ const posts = [
 ];
 
 describe('blog entries', () => {
-  it('lists distinct author usernames and categories in first-seen order', () => {
-    expect(blogAuthorUsernames(posts)).toEqual(['Tim', 'tim']);
-    expect(blogCategoryNames(posts)).toEqual([
-      'Release Strategy',
-      'Music Business',
-    ]);
-  });
-
   it('pairs each post with its profile, matched case-insensitively', async () => {
     const profile = {
       displayName: 'Tim White',

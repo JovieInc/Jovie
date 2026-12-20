@@ -10,8 +10,9 @@ import {
 } from '@/lib/seo/default-og-image';
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 import { getProfilesByUsernames } from '@/lib/services/profile';
-import { blogCategoryNames, resolveBlogEntries } from '../../blog-entries';
+import { resolveBlogEntries } from '../../blog-entries';
 import { BlogCard } from '../../components/BlogCard';
+import { distinctPostValues } from '../../distinct-post-values';
 
 interface CategoryPageProps {
   readonly params: Promise<{ slug: string }>;
@@ -21,7 +22,8 @@ export const revalidate = false;
 
 export async function generateStaticParams() {
   const posts = await getBlogPosts();
-  return blogCategoryNames(posts).map(category => ({
+  const categories = distinctPostValues(posts, p => p.category);
+  return categories.map(category => ({
     slug: slugifyCategory(category),
   }));
 }
@@ -29,7 +31,8 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: CategoryPageProps) {
   const { slug } = await params;
   const posts = await getBlogPosts();
-  const category = getCategoryBySlug(slug, blogCategoryNames(posts));
+  const allCategories = distinctPostValues(posts, p => p.category);
+  const category = getCategoryBySlug(slug, allCategories);
 
   if (!category) {
     return NOT_FOUND_METADATA;
@@ -59,7 +62,8 @@ export default async function CategoryPage({
 }: Readonly<CategoryPageProps>) {
   const { slug } = await params;
   const posts = await getBlogPosts();
-  const category = getCategoryBySlug(slug, blogCategoryNames(posts));
+  const allCategories = distinctPostValues(posts, p => p.category);
+  const category = getCategoryBySlug(slug, allCategories);
 
   if (!category) {
     notFound();
