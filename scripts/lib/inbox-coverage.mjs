@@ -49,13 +49,18 @@ export const INBOX_REQUEST_SOURCES = {
   },
 };
 
-/** Linear labels that mean "this issue waits on Tim's decision". */
-export const LINEAR_NEEDS_TIM_LABELS = [
+/**
+ * Linear labels that mean "this issue waits on Tim's decision". Mirrors
+ * NEEDS_TIM_LABELS in apps/web/lib/ovie/needs-tim-labels.mjs (jovie#29321);
+ * import it from there once that module is on main.
+ */
+export const LINEAR_NEEDS_TIM_LABELS = Object.freeze([
+  'needs-tim',
   'needs-human-decision',
   'tim-action-required',
   'human-review-required',
   'quality-gap:needs-tim',
-];
+]);
 
 const ISO =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;

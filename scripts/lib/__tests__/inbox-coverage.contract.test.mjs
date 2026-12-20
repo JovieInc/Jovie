@@ -13,6 +13,7 @@ import {
   coverageWindow,
   fromDatabaseExport,
   inboxCoverageExportSql,
+  LINEAR_NEEDS_TIM_LABELS,
   linearNeedsTimRequest,
 } from '../inbox-coverage.mjs';
 
@@ -170,6 +171,39 @@ describe('collectors', () => {
     expect(
       linearNeedsTimRequest({ labels: { nodes: [{ name: 'bug' }] } })
     ).toBeNull();
+  });
+
+  it('counts the needs-tim label the founder inbox producer watches', () => {
+    expect(LINEAR_NEEDS_TIM_LABELS).toEqual([
+      'needs-tim',
+      'needs-human-decision',
+      'tim-action-required',
+      'human-review-required',
+      'quality-gap:needs-tim',
+    ]);
+    expect(
+      linearNeedsTimRequest({
+        id: 'uuid-2',
+        identifier: 'JOV-10',
+        createdAt: '2026-12-01T00:00:00.000Z',
+        completedAt: null,
+        canceledAt: null,
+        labels: { nodes: [{ name: 'needs-tim' }] },
+        history: {
+          nodes: [
+            {
+              createdAt: '2026-12-04T00:00:00.000Z',
+              addedLabels: [{ name: 'needs-tim' }],
+            },
+          ],
+        },
+      })
+    ).toEqual({
+      sourceRef: 'uuid-2',
+      aliases: ['JOV-10'],
+      createdAt: '2026-12-04T00:00:00.000Z',
+      resolvedAt: null,
+    });
   });
 
   it('reads CI gates from reviewer-protected deployments and runs awaiting approval', async () => {
