@@ -52,7 +52,8 @@ class OpenPrCapMetricTest(unittest.TestCase):
     def test_gate_refresh_publishes_the_row_and_sentinel_routes_its_alert(self):
         with tempfile.TemporaryDirectory() as tmp:
             obs = {"openNonDraft": 38, "capBlocks": 22, "queueHead": {}, "mergeGroupRuns": [], "prs": []}
-            state = G.refresh(tmp, NOW, observe=lambda now: obs, pr_open_blocks=lambda now: 3)
+            state = G.refresh(tmp, NOW, observe=lambda now: obs, pr_open_blocks=lambda now: 3,
+                              cross_lane_holds=lambda now: 0)
             self.assertEqual(state["openPrCap"]["blocks24h"], 25)
             self.assertEqual(G.public_block(tmp, NOW)["openPrCap"]["nonDraft"], 38)
             self.assertIn("Open-PR cap: BINDING, 38 non-draft open PRs (cap 20)", G.readout(state))
@@ -60,6 +61,35 @@ class OpenPrCapMetricTest(unittest.TestCase):
             self.assertEqual(row["backstopBlocks24h"], 22)
             alerts = S.judge({"now": NOW, "sentinel": {"openPrCap": row}})
             self.assertIn("open-pr-cap-blocks", alerts)
+
+    def test_lane_rows_lift_the_flat_binding_and_any_cross_lane_hold_alerts(self):
+        lanes = [{"lane": "marketing", "open": 3, "budget": 5, "passRate": 1.0, "repairBacklog": 0, "churning": False},
+                 {"lane": "macos", "open": 25, "budget": 2, "passRate": 0.3, "repairBacklog": 6, "churning": True}]
+        row = M.metric({"binding": True, "bindingSince": NOW - 13 * 3600}, 30, 0, 0, NOW, lanes, 0)
+        self.assertEqual((row["binding"], row["bindingSince"]), (False, None))
+        self.assertEqual(M.alerts(row, NOW), {})
+        self.assertIn("marketing 3/5 pass 100% repair 0; macos 25/2 pass 30% repair 6 CHURNING", M.readout_line(row))
+        held = M.metric(None, 30, 0, 0, NOW, lanes, 2)
+        self.assertEqual(set(M.alerts(held, NOW)), {"lane-cross-lane-hold"})
+        self.assertIn("Lane readout unreadable", M.readout_line(M.metric(None, 30, 0, 0, NOW)))
+
+    def test_cross_lane_holds_count_only_flat_fallback_refusals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "pr-open.jsonl"
+            rows = [{"at": iso(60), "cmd": "open-pr-cap", "allowed": False, "reason": "open-pr-cap"},
+                    {"at": iso(60), "cmd": "open-pr-cap", "allowed": False, "reason": "lane-budget"},
+                    {"at": iso(60), "cmd": "open-pr-cap", "allowed": False, "reason": "open-pr-cap-unknown"}]
+            log.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+            self.assertEqual(M.cross_lane_holds(NOW, log), 1)
+            self.assertEqual(M.pr_open_blocks(NOW, log), 3)
+
+    def test_lane_rows_read_the_readout_json_and_fail_soft(self):
+        class Out:
+            def __init__(self, code, stdout):
+                self.returncode, self.stdout = code, stdout
+        self.assertEqual(M.lane_rows(lambda *a, **k: Out(0, json.dumps({"rows": [{"lane": "web"}]}))), [{"lane": "web"}])
+        self.assertIsNone(M.lane_rows(lambda *a, **k: Out(1, "")))
+        self.assertIsNone(M.lane_rows(lambda *a, **k: Out(0, "not json")))
 
 
 if __name__ == "__main__":
