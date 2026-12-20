@@ -16,16 +16,22 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { MARKETING_FAST_TRACK_LABEL } from './marketing-fast-track.mjs';
+
 export const OPEN_PR_CAP = 20;
 export const CAP_EXIT = 75;
 export const CAP_REPOSITORY = 'JovieInc/Jovie';
 export const CAP_MARKER = '<!-- jovie-open-pr-cap/v1 -->';
 export const CAP_LABEL = 'open-pr-cap';
 export const REMEDIATION_LANE_LABEL = 'remediation-lane';
+// JOV-17672/JOV-17680 (Tim 2026-12-20): the per-lane admission stack that
+// replaces this flat count is exempt from it, so the fix is not held by the cap.
 export const CAP_EXEMPT_ISSUES = Object.freeze([
   'JOV-17604',
   'JOV-17597',
   'JOV-17594',
+  'JOV-17672',
+  'JOV-17680',
 ]);
 
 /** @typedef {{ allowed: boolean, count: number | null, cap: number, exemption?: string | null, reason?: string, message?: string }} CapVerdict */
@@ -61,6 +67,9 @@ export function capExemption({
   )
     return 'security';
   if (names.includes(REMEDIATION_LANE_LABEL)) return 'remediation-lane';
+  // Tim 2026-12-19: marketing-only PRs ship on their own lane and are not held
+  // behind everything else (marketing-pr-lane.yml writes the label).
+  if (names.includes(MARKETING_FAST_TRACK_LABEL)) return 'marketing';
   const issue = CAP_EXEMPT_ISSUES.find(id =>
     new RegExp(`\\b${id}\\b`, 'i').test(`${title}\n${branch}`)
   );

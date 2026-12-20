@@ -97,6 +97,38 @@
         "apps/web/lib/approvals/decide.server.ts",
         "apps/web/lib/ovie/inbox.server.ts"
       ]
+    },
+    "pr-admission.tla.ts": {
+      "sources": [
+        "scripts/lanes/pr_wip.py",
+        "scripts/lanes/linear_claim.py",
+        "scripts/lib/pr-wip-gate.mjs",
+        "scripts/lanes/repair_budget.py",
+        "scripts/lanes/pr_events.py",
+        "scripts/lanes/lane_runner.py",
+        "scripts/lanes/claim_order.py",
+        "scripts/lanes/lane_claim_post.py",
+        "scripts/lanes/post_create_recheck.py",
+        "scripts/lib/pr-open-create.mjs"
+      ]
+    },
+    "fleet-lease.tla.ts": {
+      "sources": [
+        "scripts/lanes/fleet_ledger.py",
+        "scripts/lanes/fleet_claims.py"
+      ]
+    },
+    "queue-jump-budget.tla.ts": {
+      "sources": [
+        ".github/workflows/merge-queue-green-enroll.yml",
+        "scripts/lib/compounding-queue-jump.mjs"
+      ]
+    },
+    "circuit-breaker.tla.ts": {
+      "sources": [
+        "scripts/ovie-factory/circuit-breaker.mts",
+        "scripts/ovie-factory/linear-incident.mts"
+      ]
     }
   },
   "cases": [
@@ -777,6 +809,417 @@
       "kind": "debt",
       "issue": "JOV-17617",
       "note": "A refill (or a crash between the two stores) closes the item as expired before the mirror; the queue audit loses the decision and decideApproval answers approval_changed for a decision that landed."
+    },
+    {
+      "id": "pr-open-key-in-body-only",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "KEY_IN_BODY_ONLY": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "pr-open-key-in-branch",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "KEY_IN_BODY_ONLY": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "pr-open-empty-repo",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "EMPTY_REPO": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "pr-open-probe-unreadable-admits",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "FAIL_CLOSED_PY": false
+      },
+      "expect": "violation",
+      "invariant": "noAdmitOnUnknown",
+      "kind": "probe",
+      "note": "Pre-fix pr_wip.admit: prs=None (exempt producer or timed-out read) admitted a marketing claim key."
+    },
+    {
+      "id": "pr-open-probe-crash-admits",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "FAIL_CLOSED_GATE": false
+      },
+      "expect": "violation",
+      "invariant": "noAdmitOnUnknown",
+      "kind": "probe",
+      "note": "Pre-fix pr-wip-gate.mjs: any exit but 3 or 75 admitted, skipping the Linear-key claim."
+    },
+    {
+      "id": "pr-open-probe-empty-repo-unverified",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "EMPTY_REPO": true,
+        "EMPTY_IS_UNKNOWN": true
+      },
+      "expect": "violation",
+      "invariant": "readableInventoryNeverUnverified",
+      "kind": "probe",
+      "note": "Pre-fix safe_inventory turned a readable [] into None; with claims failing closed that wedges an empty repo."
+    },
+    {
+      "id": "pr-open-probe-no-recheck",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "KEY_IN_BODY_ONLY": false,
+        "POST_CREATE_RECHECK": false
+      },
+      "expect": "violation",
+      "invariant": "oneOpenPrPerKey",
+      "kind": "probe",
+      "note": "Admission reads, then gh pr create acts: two publications that both read no holder both create."
+    },
+    {
+      "id": "pr-open-probe-search-lag",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "KEY_IN_BODY_ONLY": true,
+        "RECENT_BODIES": false
+      },
+      "expect": "violation",
+      "invariant": "oneOpenPrPerKey",
+      "kind": "probe",
+      "note": "Without the newest-30 body read, a PR whose key is only in its body marker is invisible until search indexes it."
+    },
+    {
+      "id": "pr-open-recheck-gives-up",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "RECHECK_GIVES_UP": true
+      },
+      "expect": "violation",
+      "invariant": "oneOpenPrPerKey",
+      "kind": "debt",
+      "issue": "JOV-17620",
+      "note": "postCreateRecheck retries 3 times, then leaves the PR open and reports it; a duplicate created in the same moment can stay open."
+    },
+    {
+      "id": "fix-claim-reread",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "fix-claim"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fix-claim-probe-no-reread",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "fix-claim",
+        "REREAD_WINNER": false
+      },
+      "expect": "violation",
+      "invariant": "oneFixerPerHead",
+      "kind": "probe",
+      "note": "Pre-fix post_claim: two hosts that both read no claim both post and both fix."
+    },
+    {
+      "id": "fix-claim-probe-failed-post-claims",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "fix-claim",
+        "REREAD_WINNER": false,
+        "POST_CHECKED": false
+      },
+      "expect": "violation",
+      "invariant": "unknownNeverClaims",
+      "kind": "probe",
+      "note": "Pre-fix post_claim ignored a failed gh pr comment and the host fixed with no visible claim (the re-read alone also catches it)."
+    },
+    {
+      "id": "fix-claim-probe-cap-race",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "fix-claim",
+        "CAP_IN_REREAD": false
+      },
+      "expect": "violation",
+      "invariant": "fixAttemptsWithinBudget",
+      "kind": "probe",
+      "note": "Counting before posting: a host whose count went stale overruns the per-head budget."
+    },
+    {
+      "id": "fix-claim-probe-unreadable-count-admits",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "fix-claim",
+        "CAP_IN_REREAD": false,
+        "UNREADABLE_COUNT_REFUSES": false
+      },
+      "expect": "violation",
+      "invariant": "fixAttemptsWithinBudget",
+      "kind": "probe",
+      "note": "Pre-fix refuse_claim read an unreadable count as 0 (the re-read budget check also catches it)."
+    },
+    {
+      "id": "fix-claim-ttl-without-heartbeat",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "fix-claim",
+        "LIVE_BEYOND_TTL": true
+      },
+      "expect": "violation",
+      "invariant": "oneFixerPerHead",
+      "kind": "debt",
+      "issue": "JOV-17620",
+      "note": "CLAIM_TTL_S is 3600 s and nothing renews a claim, but an agent run may take 5400 s (LANES_AGENT_TIMEOUT_S)."
+    },
+    {
+      "id": "fleet-lease-distinct-agents",
+      "model": "fleet-lease.tla.ts",
+      "constants": {},
+      "expect": "pass"
+    },
+    {
+      "id": "fleet-lease-same-name-restart",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "SAME_NAME": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fleet-lease-probe-no-sidecar-lock",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "SIDECAR_LOCK": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveHolder",
+      "kind": "probe",
+      "note": "Pre-fix: claim locked the data inode, heartbeat renamed a new inode in and release unlinked without a lock."
+    },
+    {
+      "id": "fleet-lease-probe-no-epoch-token",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "SAME_NAME": true,
+        "EPOCH_TOKEN": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveHolder",
+      "kind": "probe",
+      "note": "Pre-fix: the agent name was the only identity, so a lapsed session renewed its successor's lease."
+    },
+    {
+      "id": "fleet-lease-same-name-live-claim-shares",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "SAME_NAME": true,
+        "RECLAIM_ONLY_AFTER_EXPIRY": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveHolder",
+      "kind": "debt",
+      "issue": "JOV-17619",
+      "note": "A tokenless same-agent claim while live refreshes and shares the lease (kept for CLI compatibility); sessions sharing one --agent name both hold it."
+    },
+    {
+      "id": "fleet-lease-lane-ignores-external-lease",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "LANE_ACTOR": true
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveHolder",
+      "kind": "debt",
+      "issue": "JOV-17619",
+      "note": "Lanes skip issues under a live external claim but write none themselves, and external_claim never checks the lanes' run leases."
+    },
+    {
+      "id": "jump-events-two-runs-crash-exempt",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {},
+      "expect": "pass"
+    },
+    {
+      "id": "jump-events-one-run-four-attempts",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "ATTEMPTS_A": 4,
+        "TWO_RUNS": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "jump-probe-counter-on-main-sha",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LEDGER": "counter-on-main",
+        "CHARGE": "before",
+        "TWO_RUNS": false,
+        "CRASH": false,
+        "EXEMPT": false,
+        "ATTEMPTS_A": 3,
+        "T_MAX": 2,
+        "WINDOW": 3
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "probe",
+      "note": "Pre-fix ledger: the count/max@start status lived on main's current SHA, so every merge moved main to a SHA with no status and the count restarted (cap was MAX_JUMPED per main commit, not per hour)."
+    },
+    {
+      "id": "jump-probe-counter-lost-update",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LEDGER": "counter-durable",
+        "CHARGE": "before",
+        "TWO_RUNS": true,
+        "CRASH": false,
+        "EXEMPT": false,
+        "MERGES": false,
+        "T_MAX": 0,
+        "WINDOW": 3
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "probe",
+      "note": "Pre-fix: two enroll runs (per-PR concurrency groups) read-modify-wrote the same counter status; both read the same count and one charge was lost."
+    },
+    {
+      "id": "jump-probe-charge-after-enqueue",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LEDGER": "counter-durable",
+        "CHARGE": "after",
+        "TWO_RUNS": false,
+        "CRASH": true,
+        "EXEMPT": false,
+        "MERGES": false,
+        "ATTEMPTS_A": 3,
+        "T_MAX": 0,
+        "WINDOW": 3
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "probe",
+      "note": "Pre-fix: the budget status was written after enqueuePullRequest; a runner lost between them left the jump uncharged."
+    },
+    {
+      "id": "jump-probe-fixed-window",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LEDGER": "counter-durable",
+        "CHARGE": "before",
+        "TWO_RUNS": false,
+        "CRASH": false,
+        "EXEMPT": false,
+        "MERGES": false,
+        "ATTEMPTS_A": 4,
+        "T_MAX": 3,
+        "WINDOW": 2
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "probe",
+      "note": "Pre-fix: readJumpBudgetFromStatus reset the count once the fixed window aged out, so MAX_JUMPED jumps just before the reset and MAX_JUMPED just after fell inside one rolling hour."
+    },
+    {
+      "id": "jump-debt-lagged-status-read",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LAGGED_READ": true
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "debt",
+      "issue": "JOV-17621",
+      "note": "The ticket read-back assumes GitHub's status list shows every earlier charge; a read that trails a concurrent run's accepted write lets both take the last jump. Needs a compare-and-set store or a settle-delay re-read."
+    },
+    {
+      "id": "breaker-fixed",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {},
+      "expect": "pass"
+    },
+    {
+      "id": "breaker-probe-exact-sha-deploy",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "EXACT_SHA": true
+      },
+      "expect": "violation",
+      "invariant": "mergedDeployedRepairResumes",
+      "kind": "probe",
+      "note": "Pre-fix apply(): deployed needed e.sha === the repair's merge SHA, but a deploy ships a later main HEAD, so the flow never resumed."
+    },
+    {
+      "id": "breaker-probe-sort-by-clock",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "ORDER_AT": true
+      },
+      "expect": "violation",
+      "invariant": "mergedDeployedRepairResumes",
+      "kind": "probe",
+      "note": "Pre-fix reduce() re-sorted by each recorder's `at`; a deploy stamped by a clock behind the merge's sorted before repair_merged and was ignored."
+    },
+    {
+      "id": "breaker-probe-glued-torn-row",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "NEWLINE_GUARD": false
+      },
+      "expect": "violation",
+      "invariant": "failureNeverDropped",
+      "kind": "probe",
+      "note": "Pre-fix record() appended after a torn row with no newline; the next event (a failure) was glued onto it and silently skipped by readLedger."
+    },
+    {
+      "id": "breaker-probe-racing-act-runs",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "IDEMPOTENT": false
+      },
+      "expect": "violation",
+      "invariant": "oneRepairPerTrip",
+      "kind": "probe",
+      "note": "Pre-fix fileOrComment searched by title then created; two act runs both missed and both filed a repair issue."
+    },
+    {
+      "id": "breaker-debt-unwired",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "WIRED": false
+      },
+      "expect": "violation",
+      "invariant": "failureNeverDropped",
+      "kind": "debt",
+      "issue": "JOV-17618",
+      "note": "No runner, CI job or trip source in jovie, ci or summer-config records failures/merges/deploys/probes or calls gate; only canon/RELEASE_LOOP.md, the CLI and its tests mention it."
+    },
+    {
+      "id": "breaker-debt-per-host-ledger",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "SHARED_LEDGER": false
+      },
+      "expect": "violation",
+      "invariant": "noRunAgainstKnownFailure",
+      "kind": "debt",
+      "issue": "JOV-17618",
+      "note": "ledgerPath() defaults to <LANES_STATE>/runs/circuit-breaker.jsonl on each host; a failure recorded on one host never gates runs on another."
     }
   ]
 }

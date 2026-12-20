@@ -5,7 +5,8 @@ import '@/components/marketing/MarketingRouteHero.css';
 import { MarketingContainer, MarketingHero } from '@/components/marketing';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
-import { marketingOgImage } from '@/data/marketingOgCards';
+import { buildMarketingMetadata } from '@/data/marketing/marketingMetadata';
+import { DEVELOPERS_SEO } from '@/data/marketing/routeSeo';
 import { MARKETPLACE_LISTINGS_PATH } from '@/lib/agent-distribution/offers';
 import {
   PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL,
@@ -17,32 +18,11 @@ import {
 import { getDeveloperChangelogEntries } from '@/lib/changelog-source';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
 import { formatCustomerChangelogDate } from '@/lib/customer-changelog';
-import { documentTitle } from '@/lib/seo/document-title';
+import { MarketingLinkList } from '../_components/MarketingLinkList';
 
 export const revalidate = false;
 
-const PAGE_TITLE = 'Jovie API for public profiles';
-const DESCRIPTION =
-  'Build with the Jovie public profile API. Find the OpenAPI spec, authentication and rate limit guidance, MCP connectors, CLI, and JavaScript SDK.';
-
-export const metadata: Metadata = {
-  title: documentTitle(PAGE_TITLE),
-  description: DESCRIPTION,
-  alternates: {
-    canonical: `${BASE_URL}${APP_ROUTES.DEVELOPERS}`,
-  },
-  openGraph: {
-    title: PAGE_TITLE,
-    description: DESCRIPTION,
-    url: `${BASE_URL}${APP_ROUTES.DEVELOPERS}`,
-    type: 'website',
-    images: [marketingOgImage('developers')],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    images: [marketingOgImage('developers').url],
-  },
-};
+export const metadata: Metadata = buildMarketingMetadata(DEVELOPERS_SEO);
 
 const BREADCRUMB_SCHEMA = buildBreadcrumbSchema([
   { name: APP_NAME, url: BASE_URL },
@@ -151,7 +131,7 @@ export default async function DevelopersPage() {
             className='system-b-marketing-route-title mt-6 max-w-3xl text-primary-token line-clamp-2'
           >
             {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
-            {PAGE_TITLE}
+            {DEVELOPERS_SEO.title}
           </h1>
           <p className='mt-6 max-w-2xl text-lg leading-relaxed text-secondary-token'>
             Read public profiles, releases, events, and merch with Jovie&apos;s
@@ -247,21 +227,7 @@ export default async function DevelopersPage() {
               {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
               Machine-readable resources
             </h2>
-            <ul className='mt-6 grid gap-6 sm:grid-cols-2'>
-              {RESOURCE_LINKS.map(resource => (
-                <li key={resource.href}>
-                  <Link
-                    href={resource.href}
-                    className='text-base font-medium text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-                  >
-                    {resource.label}
-                  </Link>
-                  <p className='mt-2 text-sm leading-relaxed text-secondary-token'>
-                    {resource.description}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            <MarketingLinkList links={RESOURCE_LINKS} />
           </section>
 
           {developerUpdates.length > 0 ? (

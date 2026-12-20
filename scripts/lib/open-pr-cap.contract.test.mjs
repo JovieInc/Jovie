@@ -41,7 +41,12 @@ const graphqlOf = (...pages) => {
 };
 const ok = stdout => ({ status: 0, stdout, stderr: '' });
 
-test('exempts Dependabot, security, remediation-lane and the CI teardown P0s only', () => {
+test('exempts Dependabot, security, remediation-lane, marketing and the CI teardown P0s only', () => {
+  assert.equal(
+    capExemption({ labels: [{ name: 'marketing-fast-track' }] }),
+    'marketing'
+  );
+  assert.equal(capExemption({ labels: ['priority:marketing'] }), null);
   assert.equal(capExemption({ author: 'dependabot[bot]' }), 'dependabot');
   assert.equal(
     capExemption({ branch: 'dependabot/npm_and_yarn/x' }),
@@ -64,6 +69,14 @@ test('exempts Dependabot, security, remediation-lane and the CI teardown P0s onl
   assert.equal(
     capExemption({ title: 'chore(ci): drop lane (JOV-17594)' }),
     'ci-teardown-p0:JOV-17594'
+  );
+  assert.equal(
+    capExemption({ branch: 'feat/lane-admission-policy-jov-17672' }),
+    'ci-teardown-p0:JOV-17672'
+  );
+  assert.equal(
+    capExemption({ title: 'feat(ci): enforce lanes (JOV-17680)' }),
+    'ci-teardown-p0:JOV-17680'
   );
   assert.equal(capExemption({ title: 'feat(web): x JOV-176040' }), null);
   assert.equal(

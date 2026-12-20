@@ -18,6 +18,10 @@ interleaving up to the bounds set in the model.
 | `models/fan-notification-send.tla.ts` | Each fan gets at most one release message, stale senders can't overwrite status, quota caps hold under concurrency. |
 | `models/job-lease.tla.ts` | Only the current lease holder finishes an ingestion job or workflow run. |
 | `models/approval-inbox.tla.ts` | No ghost cards after Summer decides; nobody closes an item under another session's live lease (debt: JOV-17617). |
+| `models/pr-admission.tla.ts` | One open PR per Linear or claim key, no admission fails open, one fixer per PR head within the repair budget (debt: JOV-17620). |
+| `models/fleet-lease.tla.ts` | At most one live external agent per issue; a lapsed holder can't heartbeat, release or overwrite (debt: JOV-17619). |
+| `models/queue-jump-budget.tla.ts` | At most two capped merge-queue jumps per rolling hour; security jumps always go (debt: JOV-17621). |
+| `models/circuit-breaker.tla.ts` | One repair per tripped flow, a merged and deployed repair resumes it, no failure is dropped (debt: JOV-17618, not wired). |
 
 Each model lists the app code it mirrors under `"models"` in
 `models/baseline.json`. The `formal-models` guard wakes when a model or any of

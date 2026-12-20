@@ -209,6 +209,12 @@ function diffRunner(command, args) {
   if (command === 'git' && args[0] === 'ls-remote')
     return okText(`${'c'.repeat(40)}\trefs/heads/fixture/source\n`);
   if (command === 'git' && args[0] === 'log') return okText('chore: fixture');
+  // Admission and the post-create recheck fail closed on an unreadable claim
+  // inventory, so the fake answers with a real decision.
+  if (command === 'python3' && args[0] === 'scripts/lanes/pr_wip.py')
+    return args[1] === 'recheck'
+      ? ok({ known: true, duplicate: false })
+      : ok({ allowed: true, known: true, reason: 'within-capacity' });
   return args.includes('--plan') ? ok({ applicable: false }) : okText('');
 }
 

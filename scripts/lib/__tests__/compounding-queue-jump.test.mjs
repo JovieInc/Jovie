@@ -5,13 +5,10 @@ import {
   COMPOUNDING_LABEL,
   compareIntakeCandidates,
   compoundingJumpEligible,
-  JUMP_BATCH_S,
-  jumpBudgetDescription,
   MAX_JUMPED,
-  nextJumpBudget,
   planCompoundingReenqueue,
+  priorityRejumpWanted,
   REVERT_LABEL,
-  readJumpBudgetFromStatus,
   securityRejumpWanted,
 } from '../compounding-queue-jump.mjs';
 
@@ -142,27 +139,6 @@ describe('jump eligibility', () => {
         nowMs: now,
       }).eligible,
       true
-    );
-  });
-});
-
-describe('jump budget status', () => {
-  test('parses and rolls the window', () => {
-    const start = now - 30_000;
-    const parsed = readJumpBudgetFromStatus(
-      { description: jumpBudgetDescription(1, start) },
-      now
-    );
-    assert.equal(parsed.count, 1);
-    assert.equal(parsed.windowStartMs, start);
-    const rolled = readJumpBudgetFromStatus(
-      { description: jumpBudgetDescription(2, start - JUMP_BATCH_S * 1000) },
-      now
-    );
-    assert.equal(rolled.count, 0);
-    assert.equal(
-      nextJumpBudget({ count: 1, windowStartMs: start }, true, now).count,
-      2
     );
   });
 });
@@ -301,6 +277,170 @@ describe('security fast-track tier (JOV-17523)', () => {
         { number: 20, position: 2 },
       ]),
       false
+    );
+  });
+});
+
+describe('marketing fast-track tier', () => {
+  const marketing = (number = 30) => ({
+    number,
+    updated_at: '2026-12-01T00:00:00Z',
+    labels: [{ name: 'marketing-fast-track' }],
+  });
+
+  test('sorts after security and ci-pin, ahead of other compounding and priority:marketing', () => {
+    const pin = {
+      number: 1,
+      updated_at: '2026-12-01T00:00:00Z',
+      head: { ref: 'compounding/ci-pin-819b74e3' },
+      labels: [{ name: 'compounding' }],
+    };
+    const other = {
+      number: 2,
+      updated_at: '2026-12-01T00:00:00Z',
+      labels: [{ name: 'compounding' }],
+    };
+    const priority = {
+      number: 3,
+      updated_at: '2026-12-01T00:00:00Z',
+      labels: [{ name: 'priority:marketing' }],
+    };
+    assert.ok(compareIntakeCandidates(security('high'), marketing()) < 0);
+    assert.ok(compareIntakeCandidates(pin, marketing()) < 0);
+    assert.ok(compareIntakeCandidates(marketing(), other) < 0);
+    assert.ok(compareIntakeCandidates(marketing(), priority) < 0);
+  });
+
+  test('jumps past a full cap and a young product head', () => {
+    assert.deepEqual(
+      compoundingJumpEligible({
+        pr: marketing(),
+        queueEntries: [
+          {
+            number: 11,
+            position: 1,
+            compounding: false,
+            state: 'AWAITING_CHECKS',
+            enqueuedAt: new Date(now - 60_000).toISOString(),
+          },
+        ],
+        jumpBudget: { count: MAX_JUMPED },
+        nowMs: now,
+      }),
+      { eligible: true, reason: 'marketing-priority' }
+    );
+    assert.deepEqual(
+      compoundingJumpEligible({
+        pr: marketing(),
+        queueEntries: [],
+        nowMs: now,
+      }),
+      { eligible: true, reason: 'marketing-empty-queue' }
+    );
+  });
+
+  test('never jumps over a queued security jump, and the head never re-jumps', () => {
+    assert.deepEqual(
+      compoundingJumpEligible({
+        pr: marketing(),
+        queueEntries: [
+          {
+            number: 40,
+            position: 1,
+            state: 'AWAITING_CHECKS',
+            enqueuedAt: new Date(now - 60_000).toISOString(),
+            compounding: true,
+            securityJump: true,
+          },
+        ],
+        nowMs: now,
+      }),
+      { eligible: false, reason: 'marketing-behind-security-jump' }
+    );
+    assert.deepEqual(
+      compoundingJumpEligible({
+        pr: marketing(30),
+        queueEntries: [
+          {
+            number: 30,
+            position: 1,
+            state: 'AWAITING_CHECKS',
+            enqueuedAt: new Date(now - 60_000).toISOString(),
+            compounding: false,
+            securityJump: false,
+          },
+        ],
+        nowMs: now,
+      }),
+      { eligible: false, reason: 'already-head' }
+    );
+  });
+
+  test('priority:marketing alone is still not a jump candidate', () => {
+    assert.equal(
+      compoundingJumpEligible({
+        pr: { number: 5, labels: [{ name: 'priority:marketing' }] },
+        queueEntries: [],
+        nowMs: now,
+      }).reason,
+      'not-compounding'
+    );
+  });
+});
+
+describe('marketing re-jump of a tail-queued PR', () => {
+  const marketingPr = {
+    number: 30,
+    labels: [{ name: 'marketing-fast-track' }],
+  };
+  const plain = { number: 31, labels: [] };
+
+  test('a queued marketing PR moves to the front once', () => {
+    const entries = [
+      { number: 11, position: 1 },
+      { number: 12, position: 2 },
+      { number: 30, position: 3 },
+    ];
+    assert.equal(priorityRejumpWanted(marketingPr, entries), true);
+  });
+
+  test('never at the head, never past a security or marketing jump, never for plain PRs', () => {
+    assert.equal(
+      priorityRejumpWanted(marketingPr, [{ number: 30, position: 1 }]),
+      false
+    );
+    assert.equal(
+      priorityRejumpWanted(marketingPr, [
+        { number: 40, position: 1, securityJump: true },
+        { number: 30, position: 2 },
+      ]),
+      false
+    );
+    assert.equal(
+      priorityRejumpWanted(marketingPr, [
+        { number: 41, position: 1, marketingJump: true },
+        { number: 30, position: 2 },
+      ]),
+      false
+    );
+    assert.equal(priorityRejumpWanted(marketingPr, []), false);
+    assert.equal(
+      priorityRejumpWanted(plain, [
+        { number: 11, position: 1 },
+        { number: 31, position: 2 },
+      ]),
+      false
+    );
+  });
+
+  test('security keeps its own rule', () => {
+    const entries = [
+      { number: 11, position: 1 },
+      { number: 20, position: 2 },
+    ];
+    assert.equal(
+      priorityRejumpWanted(security('high'), entries),
+      securityRejumpWanted(security('high'), entries)
     );
   });
 });
