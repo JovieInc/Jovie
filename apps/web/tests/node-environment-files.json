@@ -1750,6 +1750,7 @@
   "tests/unit/lib/sentry/sentry-init.module.test.ts",
   "tests/unit/lib/sentry/sentry-init.routes.test.ts",
   "tests/unit/lib/sentry/sentry-runtime-config.test.ts",
+  "tests/unit/lib/sentry/server-client-reports.test.ts",
   "tests/unit/lib/sentry/set-user-context.test.ts",
   "tests/unit/lib/seo/",
   "tests/unit/lib/services/album-art/ab-test.test.ts",
