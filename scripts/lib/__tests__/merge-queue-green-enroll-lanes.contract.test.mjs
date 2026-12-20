@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fixture, sha } from './lib/__tests__/helpers/green-enroll-fixture.mjs';
+import { fixture, sha } from './helpers/green-enroll-fixture.mjs';
 
 // JOV-17672 queue isolation: lane nodes are timed against the real clock
 // because the enroll script reads lane health at Date.now().
