@@ -384,7 +384,7 @@
     "unist-util-visit": "^5.2.0",
     "vaul": "^1.1.2",
     "web-vitals": "^6.2.3",
-    "workflow": "4.8.16",
+    "workflow": "5.13.0",
     "ws": "^8.23.0",
     "zod": "^4.6.7"
   },

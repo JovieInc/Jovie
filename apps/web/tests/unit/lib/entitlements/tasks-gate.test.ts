@@ -16,8 +16,9 @@ vi.mock('@/lib/entitlements/server', () => ({
   getCurrentUserEntitlements: mockGetCurrentUserEntitlements,
 }));
 
-vi.mock('@/lib/billing/status-cache', () => ({
-  readCachedBillingStatus: mockReadCachedBillingStatus,
+// Generation-fenced read (only snapshots no billing write invalidated).
+vi.mock('@/lib/entitlements/billing-status-cache-generation', () => ({
+  readCurrentCachedBillingStatus: mockReadCachedBillingStatus,
 }));
 
 vi.mock('@/lib/entitlements/demand-signal', () => ({

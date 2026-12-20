@@ -115,12 +115,17 @@ def escalate(state: Path | None, number: int, head: str, gh, label) -> None:
 
 
 def refuse_claim(number: int, sha: str, sh, state: Path | None, label) -> bool:
-    """For post_claim: True (and escalated) when this head already holds its budget. An
-    unreadable count does not refuse here: claim_active has just refused unreadable claims."""
+    """For post_claim: True when this head may not take another fix claim. A spent budget
+    escalates; an unreadable count refuses without escalating (an earlier successful
+    claim_active read proves nothing about this one: counting it as 0 admitted past the cap)."""
     gh = budgeted(sh)
     record = (_read(Path(state) / "fix-attempts.json") if state else {}).get(str(number)) or {}
-    if not spent_budget(record, sha) and (head_repair_claims(number, sha, gh) or 0) < REPAIR_CLAIMS_PER_HEAD:
-        return False
+    if not spent_budget(record, sha):
+        claims = head_repair_claims(number, sha, gh)
+        if claims is None:
+            return True
+        if claims < REPAIR_CLAIMS_PER_HEAD:
+            return False
     escalate(state, number, sha, gh, label)
     return True
 

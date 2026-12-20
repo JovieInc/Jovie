@@ -13,7 +13,12 @@ import {
   APPROVAL_CONTRACT,
   APPROVAL_RISKS,
   APPROVAL_SOURCES,
+  type ApprovalActor,
   type ApprovalDecisionDefault,
+  type ApprovalEvidencePart,
+  type ApprovalOrigin,
+  type ApprovalRequestedSchema,
+  type ApprovalSpend,
 } from '@/lib/approvals/contract';
 
 /**
@@ -29,6 +34,12 @@ import {
  *
  * `recipientUserId` is text, not a foreign key: `ov` items go to the founder
  * seat (`ov:founder`), `customer` items to the creator's user id.
+ *
+ * The standards columns (JOV-17585) map the item to MCP elicitation and Tasks
+ * and A2A at the edge: `itemType` (per-product registry; null on rows written
+ * before it, read as the source's default type), `actor`, `origin`,
+ * `requestedSchema`, typed `evidence`, AP2-shaped `spend`, `expiresAt` and
+ * W3C `traceparent`.
  */
 export const APPROVAL_QUEUE_WORKSPACES = ['ov', 'customer'] as const;
 export const APPROVAL_QUEUE_STATES = [
@@ -56,7 +67,10 @@ export const approvalQueueItems = pgTable(
     workspace: text('workspace', {
       enum: APPROVAL_QUEUE_WORKSPACES,
     }).notNull(),
+    itemType: text('item_type'),
     source: text('source', { enum: APPROVAL_SOURCES }).notNull(),
+    actor: jsonb('actor').$type<ApprovalActor | null>(),
+    origin: jsonb('origin').$type<ApprovalOrigin | null>(),
     sourceRef: text('source_ref').notNull(),
     revision: text('revision').notNull(),
     dedupeKey: text('dedupe_key').notNull(),
@@ -70,6 +84,16 @@ export const approvalQueueItems = pgTable(
     screenshotUrl: text('screenshot_url'),
     deepLink: text('deep_link').notNull(),
     decisionDefault: jsonb('decision_default').$type<DecisionDefaultColumn>(),
+    requestedSchema: jsonb(
+      'requested_schema'
+    ).$type<ApprovalRequestedSchema | null>(),
+    evidence: jsonb('evidence')
+      .$type<readonly ApprovalEvidencePart[]>()
+      .default(drizzleSql`'[]'::jsonb`)
+      .notNull(),
+    spend: jsonb('spend').$type<ApprovalSpend | null>(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    traceparent: text('traceparent'),
     state: text('state', { enum: APPROVAL_QUEUE_STATES })
       .default('open')
       .notNull(),

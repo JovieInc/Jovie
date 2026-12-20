@@ -17,6 +17,7 @@ on:
       - '.github/workflows/merge-queue-ruleset-verify.yml'
       - 'scripts/ci-merge-queue-check.mjs'
       - 'scripts/lib/merge-queue-guard.mjs'
+      - 'scripts/lib/ruleset-drift-report.mjs'
   workflow_dispatch:
 
 permissions:

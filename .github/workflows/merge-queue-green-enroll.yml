@@ -247,6 +247,7 @@ jobs:
             scripts/lib/manual-queue-jumps.mjs
             scripts/lib/compounding-queue-jump.mjs
             scripts/lib/security-fast-track.mjs
+            scripts/lib/marketing-fast-track.mjs
             scripts/lib/ci-pin-bump.mjs
             scripts/lib/merge-group-budget.mjs
             scripts/lib/pr-preparation-safety.mjs
@@ -380,6 +381,7 @@ jobs:
                   label => label.name.toLowerCase() === jumpPolicy.COMPOUNDING_LABEL
                 ),
                 securityJump: jumpPolicy.isSecurityJumpPr(node.pullRequest),
+                marketingJump: jumpPolicy.isMarketingJumpPr(node.pullRequest),
               }));
             };
             // `isInMergeQueue` is a stored flag that can outlive the entry it
@@ -393,16 +395,46 @@ jobs:
               liveQueueNumbers ??= new Set(
                 (await readQueueEntries()).map(entry => entry.number)
               );
-            const readJumpBudget = async () => {
-              const mainSha = await readMainSha();
-              const statuses = await github.paginate(
-                github.rest.repos.listCommitStatusesForRef,
-                { owner, repo, ref: mainSha, per_page: 100 }
-              );
-              const status = statuses.find(
-                item => item.context === jumpPolicy.JUMP_BUDGET_CONTEXT
-              );
-              return { mainSha, budget: jumpPolicy.readJumpBudgetFromStatus(status ?? {}) };
+            // Jump ledger (scripts/formal/models/queue-jump-budget.tla.ts): each
+            // charge is an append-only status on main's commit of its moment, so a
+            // merge never hides one. Read main's fresh head, its commits inside the
+            // hour and the few before it (the head when the window opened); charges
+            // count by their own created_at, so an extra commit never over-counts.
+            // More than 100 commits in the hour reads as incomplete: no capped jump.
+            const readJumpLedger = async () => {
+              const since = new Date(Date.now() - jumpPolicy.JUMP_BATCH_S * 1000).toISOString();
+              const { repository } = await github.graphql(`
+                query JumpLedgerCommits($owner:String!,$repo:String!){
+                  repository(owner:$owner,name:$repo){
+                    ref(qualifiedName:"refs/heads/main"){
+                      target{
+                        ... on Commit{
+                          oid
+                          recent: history(first:111){ nodes{ oid committedDate } }
+                        }
+                      }
+                    }
+                  }
+                }`, { owner, repo });
+              const main = repository?.ref?.target;
+              if (!main?.oid) throw new Error('main has no readable head for the jump ledger');
+              const recent = main.recent?.nodes ?? [];
+              const inWindow = recent.filter(node => node.committedDate >= since);
+              const beforeWindow = recent.filter(node => node.committedDate < since).slice(0, 10);
+              const refs = new Set([
+                main.oid,
+                ...inWindow.map(node => node.oid),
+                ...beforeWindow.map(node => node.oid),
+              ]);
+              const statuses = [];
+              for (const ref of refs) {
+                const page = await github.paginate(
+                  github.rest.repos.listCommitStatusesForRef,
+                  { owner, repo, ref, per_page: 100 }
+                );
+                statuses.push(...page.filter(item => item.context === jumpPolicy.JUMP_EVENT_CONTEXT));
+              }
+              return { head: main.oid, statuses, complete: inWindow.length <= 100 };
             };
             // Required checks green and no conflicts. UNSTABLE only adds a
             // non-required pending/red context (e.g. lane execution receipts).
@@ -803,13 +835,17 @@ jobs:
               // except the bounded compounding_jump dispatch from main-red-eject
               // and a high/critical security PR moving to the front once
               // (JOV-17523; same head, no hold label, never past another one).
-              const securityRejump = Boolean(
-                pr?.isInMergeQueue && jumpPolicy.isSecurityJumpPr(pr) &&
+              // A marketing-fast-track PR that native auto-merge queued at the
+              // tail moves to the front once too, never past a security or
+              // marketing jump (Tim 2026-12-19).
+              const priorityRejump = Boolean(
+                pr?.isInMergeQueue &&
+                (jumpPolicy.isSecurityJumpPr(pr) || jumpPolicy.isMarketingJumpPr(pr)) &&
                 pr.headRefOid === candidate.head.sha && !pr.labels.pageInfo.hasNextPage &&
                 !pr.labels.nodes.some(l => BLOCKING.has(l.name.toLowerCase())) &&
-                jumpPolicy.securityRejumpWanted(pr, await readQueueEntries())
+                jumpPolicy.priorityRejumpWanted(pr, await readQueueEntries())
               );
-              const compoundingRejump = securityRejump || Boolean(
+              const compoundingRejump = priorityRejump || Boolean(
                 forceCompoundingJump && pr?.isInMergeQueue && jumpPolicy.isCompoundingPr(pr)
               );
               if (pr?.isInMergeQueue) {
@@ -1125,23 +1161,45 @@ jobs:
                 }
                 const compoundingAdmission = jumpPolicy.isCompoundingPr(pr) || forceCompoundingJump;
                 const queueEntries = compoundingAdmission ? await readQueueEntries() : [];
-                const jumpBudget = compoundingAdmission
-                  ? await readJumpBudget()
-                  : { mainSha: null, budget: { count: 0, windowStartMs: Date.now() } };
+                const jumpLedger = compoundingAdmission ? await readJumpLedger() : null;
                 const jumpDecision = compoundingAdmission
                   ? jumpPolicy.compoundingJumpEligible({
                       pr,
                       queueEntries,
-                      jumpBudget: jumpBudget.budget,
+                      jumpBudget: jumpLedger.complete
+                        ? jumpPolicy.jumpBudgetFromEvents(jumpLedger.statuses)
+                        : { count: jumpPolicy.MAX_JUMPED },
                       forceJump: forceCompoundingJump,
                     })
                   : { eligible: false, reason: 'not-compounding' };
                 const reenqueue = pr?.isInMergeQueue
                   ? jumpPolicy.planCompoundingReenqueue(queueEntries, pr.number)
                   : null;
-                const withJump = jumpDecision.eligible &&
+                let withJump = jumpDecision.eligible &&
                   !(reenqueue && reenqueue.step === 'already-head');
-                if (reenqueue?.step === 'dequeue-then-enqueue-with-jump') {
+                if (withJump) {
+                  // Charge BEFORE the enqueue (a crash after it can't leave the jump
+                  // free), append-only (no read-modify-write to lose), then read the
+                  // ledger back: a capped jump goes ahead only if fewer than
+                  // MAX_JUMPED charges came before ours in the hour. A failed charge
+                  // or a lost race admits at the tail.
+                  const kind = jumpPolicy.jumpKind(pr, forceCompoundingJump);
+                  try {
+                    const { data: charge } = await github.rest.repos.createCommitStatus({
+                      owner, repo, sha: jumpLedger.head, state: 'success',
+                      context: jumpPolicy.JUMP_EVENT_CONTEXT,
+                      description: jumpPolicy.jumpEventDescription(pr.number, kind),
+                    });
+                    const ledger = await readJumpLedger();
+                    withJump = jumpPolicy.jumpTicketGranted([charge, ...ledger.statuses], charge.id) &&
+                      (kind === 'exempt' || ledger.complete);
+                  } catch (error) {
+                    core.warning(`#${pr.number} jump not charged: ${error.message}`);
+                    withJump = false;
+                  }
+                  if (!withJump) core.info(`#${pr.number} compounding tail-admit: jump-ticket-not-granted`);
+                }
+                if (withJump && reenqueue?.step === 'dequeue-then-enqueue-with-jump') {
                   const entry = queueEntries.find(item => item.number === pr.number);
                   if (!entry?.mergeQueueEntryId) throw new Error(`#${pr.number} missing merge queue entry id`);
                   await github.graphql(
@@ -1159,15 +1217,7 @@ jobs:
                     }
                   }`, { id: pr.id, oid: pr.headRefOid });
                 if (withJump) {
-                  const nextBudget = jumpPolicy.nextJumpBudget(jumpBudget.budget, true);
-                  await github.rest.repos.createCommitStatus({
-                    owner, repo, sha: jumpBudget.mainSha, state: 'success',
-                    context: jumpPolicy.JUMP_BUDGET_CONTEXT,
-                    description: jumpPolicy.jumpBudgetDescription(
-                      nextBudget.count, nextBudget.windowStartMs
-                    ),
-                  });
-                  core.notice(`COMPOUNDING_JUMP #${pr.number} (${jumpDecision.reason}; budget=${nextBudget.count}/${jumpPolicy.MAX_JUMPED})`);
+                  core.notice(`COMPOUNDING_JUMP #${pr.number} (${jumpDecision.reason}; cap=${jumpPolicy.MAX_JUMPED}/h)`);
                 } else if (jumpPolicy.isCompoundingPr(pr)) {
                   core.info(`#${pr.number} compounding tail-admit: ${jumpDecision.reason}`);
                 }

@@ -28,6 +28,11 @@ import {
   getPriceMappingDetails,
   type PlanType,
 } from './config';
+import {
+  currentSchedulePhase,
+  ensureSubscriptionSchedule,
+  releasePendingSchedule,
+} from './plan-change-schedule';
 import { assertCheckoutPriceContract, getPlanDetails } from './price-contract';
 
 const retrievePrice = (id: string) => stripe.prices.retrieve(id);
@@ -443,25 +448,17 @@ export async function executePlanChange(
       // Create a schedule from the existing subscription if one doesn't
       // already exist. Stripe's `from_subscription` seeds phase[0] from the
       // current subscription; we append a new phase with the target price.
-      let scheduleId: string;
-      if (subscription.schedule) {
-        scheduleId =
-          typeof subscription.schedule === 'string'
-            ? subscription.schedule
-            : subscription.schedule.id;
-      } else {
-        const created = await stripe.subscriptionSchedules.create({
-          from_subscription: subscriptionId,
-        });
-        scheduleId = created.id;
-      }
+      const scheduleId = await ensureSubscriptionSchedule(
+        subscriptionId,
+        subscription.schedule
+      );
 
       // Re-read the schedule to get the seeded current phase, then append
       // the downgrade phase. We copy the current phase's items verbatim so
       // the user finishes their paid period on the current plan, and only
       // flip to the new price in the next phase.
       const schedule = await stripe.subscriptionSchedules.retrieve(scheduleId);
-      const currentPhase = schedule.phases[0];
+      const currentPhase = currentSchedulePhase(schedule);
       if (!currentPhase) {
         return {
           success: false,
@@ -499,6 +496,9 @@ export async function executePlanChange(
       // Return the underlying subscription (still on the current plan).
       updatedSubscription = await stripe.subscriptions.retrieve(subscriptionId);
     } else {
+      // Release a pending scheduled downgrade first so it can't undo this.
+      await releasePendingSchedule(subscription.schedule);
+
       // Immediate change (upgrade). Stripe handles proration automatically.
       updatedSubscription = await stripe.subscriptions.update(subscriptionId, {
         items: [

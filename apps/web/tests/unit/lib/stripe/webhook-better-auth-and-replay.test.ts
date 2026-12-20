@@ -23,8 +23,15 @@ vi.mock('@/lib/db', () => ({
     }),
   },
 }));
+// The duplicate-subscription guard has its own suite
+// (checkout-handler.duplicate-subscription.test.ts).
 vi.mock('@/lib/stripe/client', () => ({
-  stripe: { subscriptions: { retrieve: mocks.retrieveSub } },
+  stripe: {
+    subscriptions: {
+      retrieve: mocks.retrieveSub,
+      list: vi.fn().mockResolvedValue({ data: [] }),
+    },
+  },
 }));
 vi.mock('@/lib/stripe/subscription-plan', () => ({
   subscriptionPriceIds: () => ['price_pro_monthly'],

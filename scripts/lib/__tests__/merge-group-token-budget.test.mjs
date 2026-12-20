@@ -194,6 +194,14 @@ const LEDGER = {
     kind: 'git-auth',
     greenGroupCalls: 0,
   },
+  'ci-exact-head-coverage-shard/Prefetch coverage diff blobs': {
+    kind: 'git-auth',
+    greenGroupCalls: 0,
+  },
+  'ci-exact-head-coverage/Prefetch coverage diff blobs': {
+    kind: 'git-auth',
+    greenGroupCalls: 0,
+  },
   'security-gate/Report-only security gate': {
     kind: 'skipped-in-merge-group',
     greenGroupCalls: 0,
@@ -290,6 +298,20 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
   it('uses the token only for git in git-auth shell steps', () => {
     for (const { key, step } of tokenSteps()) {
       if (LEDGER[key]?.kind !== 'git-auth') continue;
+      if (
+        String(step.uses ?? '').startsWith('JovieInc/ci/actions/git-retry@')
+      ) {
+        expect(Object.keys(step.with ?? {}).sort(), key).toEqual([
+          'args',
+          'budget-seconds',
+          'stage',
+          'token',
+        ]);
+        expect(String(step.with.args).split('\n')[0], key).toMatch(
+          /^(?:-c|fetch|diff)$/
+        );
+        continue;
+      }
       const run = String(step.run ?? '').trim();
       if (run === 'node scripts/ci-fast-lanes.mjs') continue;
       const script = /^bash (\.github\/scripts\/[\w-]+\.sh)$/.exec(run);

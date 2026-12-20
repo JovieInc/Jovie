@@ -36,12 +36,12 @@ jobs:
     steps:
       - name: Check out exact combined tree and protected size base
         if: github.event_name == 'merge_group'
-        uses: JovieInc/ci/actions/merge-group-checkout@429e9bb87e921b35c2ae91eba53343e0827bebf8
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           ref: ${{ github.event.merge_group.head_sha }}
           fetch-main: 'true'
           depth: '64'
-          budget-seconds: '85'
+          budget-seconds: '300'
           hydrate-merge-base: 'true'
           hydrate-diff: 'true'
           hydrate: |-
