@@ -37,6 +37,11 @@ const builds = {
 // Ship a 49.5 MB Brotli payload the confirm route materializes into /tmp on
 // first use.
 const PAYLOAD = 'ffmpeg.br';
+// Every CI and Vercel build recompresses the encoder, so quality is a build
+// time budget. Measured on the 136 MB encoder (4 vCPU): quality 9 took 21.6 s
+// for 51.9 MB; quality 5 takes 3.6 s for 53.4 MB and decompresses faster
+// (JOV-17605).
+export const CHAT_FFMPEG_BROTLI_QUALITY = 5;
 const DIGEST = 'ffmpeg.sha256';
 
 export async function stageChatFfmpeg(argv = process.argv) {
@@ -100,7 +105,7 @@ export async function compressChatFfmpeg(target, digest) {
     createReadStream(raw),
     createBrotliCompress({
       params: {
-        [constants.BROTLI_PARAM_QUALITY]: 9,
+        [constants.BROTLI_PARAM_QUALITY]: CHAT_FFMPEG_BROTLI_QUALITY,
         [constants.BROTLI_PARAM_SIZE_HINT]: statSync(raw).size,
       },
     }),

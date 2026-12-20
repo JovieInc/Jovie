@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { AccessPolicy } from '@/lib/api/route-pipeline';
 import {
   APPROVAL_CONTRACT,
+  type ApprovalAction,
   type ApprovalDecision,
   type ApprovalItem,
 } from '@/lib/approvals/contract';
@@ -189,13 +190,19 @@ function mobileApproval(item: QueuedApproval): ApprovalItem & {
   readonly protectedScreenshotPath: string | null;
   readonly hasProtectedDesignFrame: boolean;
   readonly availableDecisions: readonly ApprovalDecision[];
+  readonly availableActions: readonly ApprovalAction[];
 } {
+  const supported = isNativeDecisionSupported(item);
   return {
     contract: item.contract,
     id: item.id,
     recipientUserId: item.recipientUserId,
     workspace: item.workspace,
+    itemType: item.itemType,
     source: item.source,
+    actor: item.actor,
+    // The asker's opaque resume state never leaves the server.
+    origin: item.origin && { ...item.origin, requestState: null },
     sourceRef: item.sourceRef,
     revision: item.revision,
     dedupeKey: item.dedupeKey,
@@ -206,11 +213,15 @@ function mobileApproval(item: QueuedApproval): ApprovalItem & {
     screenshotUrl: item.screenshotUrl,
     protectedScreenshotPath: protectedScreenshotPath(item),
     hasProtectedDesignFrame: mobileDesignFrame(item) !== null,
-    availableDecisions: isNativeDecisionSupported(item)
-      ? ['approve', 'reject']
-      : [],
+    availableDecisions: supported ? ['approve', 'reject'] : [],
+    availableActions: supported ? ['accept', 'decline'] : [],
     deepLink: item.deepLink,
     decisionDefault: item.decisionDefault,
+    requestedSchema: item.requestedSchema,
+    evidence: item.evidence,
+    spend: item.spend,
+    expiresAt: item.expiresAt,
+    traceparent: item.traceparent,
     state: item.state,
     createdAt: item.createdAt,
     decidedAt: item.decidedAt,

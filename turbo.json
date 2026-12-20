@@ -44,16 +44,16 @@
       "env": [
         "NODE_ENV",
         "NEXT_PUBLIC_*",
+        "VERCEL_ENV",
         "SENTRY_*",
         "STATSIG_*",
         "FLAGS_*",
         "FEATURE_*",
         "EXPERIMENTATION_*"
       ],
-      // Runtime-only secrets and deployment-specific vars are passed through
-      // without affecting the cache key. This allows ci-build and vercel build
-      // to share Turbo remote cache hits (VERCEL_* would otherwise bust the
-      // cache since ci-build runs outside Vercel's environment).
+      // Hash VERCEL_ENV above because Next inlines the Sentry environment from
+      // it. A preview cache hit must not restore a production-tagged bundle.
+      // Other Vercel metadata and runtime-only secrets pass through.
       "passThroughEnv": [
         "VERCEL_*",
         "BETTER_AUTH_*",
@@ -131,7 +131,10 @@
       "dependsOn": [],
       "inputs": ["$TURBO_DEFAULT$", "vitest.config.*", "tests/**"],
       "outputs": [],
-      "env": ["NODE_ENV", "CI", "VITEST_ISOLATE"]
+      "env": ["NODE_ENV", "CI", "VITEST_ISOLATE"],
+      // Merge-group shards trace the root files they read (JOV-17598,
+      // scripts/lib/root-read-trace.mjs); the trace must reach Vitest.
+      "passThroughEnv": ["JOVIE_ROOT_READ_TRACE_*"]
     },
     "test:ci": {
       "description": "CI-matching web unit selector (same graph as test:fast; used by pnpm test:ci and node-runtime compatibility)",

@@ -18,6 +18,7 @@ const {
   mockGetCachedDevTestAuthSession,
   mockDbSelect,
   mockDbInsert,
+  mockDbUpdate,
   mockIsWaitlistGateEnabled,
   mockCheckUserStatus,
   mockCaptureError,
@@ -27,6 +28,7 @@ const {
   mockGetCachedDevTestAuthSession: vi.fn(),
   mockDbSelect: vi.fn(),
   mockDbInsert: vi.fn(),
+  mockDbUpdate: vi.fn(),
   mockIsWaitlistGateEnabled: vi.fn().mockResolvedValue(false),
   mockCheckUserStatus: vi.fn(),
   mockCaptureError: vi.fn().mockResolvedValue(undefined),
@@ -60,7 +62,7 @@ vi.mock('@/lib/db', () => ({
   db: {
     select: mockDbSelect,
     insert: mockDbInsert,
-    update: vi.fn(),
+    update: mockDbUpdate,
   },
 }));
 
@@ -121,6 +123,7 @@ vi.mock('@/lib/waitlist/settings', () => ({
 vi.mock('drizzle-orm', () => ({
   eq: vi.fn((_col, val) => ({ eq: val })),
   and: vi.fn((...args: unknown[]) => ({ and: args })),
+  isNull: vi.fn(col => ({ isNull: col })),
   sql: Object.assign(
     (strings: TemplateStringsArray, ...values: unknown[]) => ({
       sql: strings,
@@ -366,5 +369,102 @@ describe('gate.ts user-creation resilience (createUserWithRetry / handleMissingD
     // Fails closed via captureError (not captureCriticalError) — this is a
     // caller-input problem, not a DB/infra failure.
     expect(mockCaptureCriticalError).not.toHaveBeenCalled();
+  });
+
+  describe('email-conflict adoption (JOV-17551)', () => {
+    const emailConflict = Object.assign(
+      new Error('duplicate key value violates unique constraint'),
+      {
+        code: '23505',
+        constraint: 'users_email_unique',
+        detail: 'Key (email)=(taken@example.com) already exists.',
+      }
+    );
+
+    function adoptionChain(rows: unknown[]) {
+      const where = vi.fn().mockReturnValue({
+        returning: vi.fn().mockResolvedValue(rows),
+      });
+      mockDbUpdate.mockReturnValue({
+        set: vi.fn().mockReturnValue({ where }),
+      });
+      return where;
+    }
+
+    function noExistingUser(attempts: number) {
+      mockDbSelect.mockReturnValueOnce(chainLimit([]));
+      for (let i = 0; i < attempts; i += 1)
+        mockDbSelect.mockReturnValueOnce(chainLimit([]));
+    }
+
+    it('a verified email adopts only a row no Better Auth user holds', async () => {
+      mockGetSession.mockResolvedValue({
+        user: {
+          id: 'ba_verified',
+          email: 'taken@example.com',
+          emailVerified: true,
+        },
+        session: { id: 'sess_verified' },
+      });
+      noExistingUser(1);
+      // Post-creation read of the adopted row.
+      mockDbSelect.mockReturnValue(
+        chainLimit([
+          { userStatus: 'active', waitlistEntryId: null, deletedAt: null },
+        ])
+      );
+      mockDbInsert.mockReturnValueOnce(insertChain({ reject: emailConflict }));
+      const where = adoptionChain([{ id: 'user_adopted' }]);
+
+      const result = await resolveUserState();
+
+      expect(result.dbUserId).toBe('user_adopted');
+      expect(where).toHaveBeenCalledWith({
+        and: [
+          { eq: 'taken@example.com' },
+          { isNull: 'users.betterAuthUserId' },
+        ],
+      });
+    });
+
+    it('an unverified email never adopts an existing row', async () => {
+      mockGetSession.mockResolvedValue({
+        user: {
+          id: 'ba_unverified',
+          email: 'taken@example.com',
+          emailVerified: false,
+        },
+        session: { id: 'sess_unverified' },
+      });
+      noExistingUser(3);
+      mockDbInsert.mockReturnValue(insertChain({ reject: emailConflict }));
+      adoptionChain([{ id: 'user_victim' }]);
+
+      const result = await resolveUserState();
+
+      expect(mockDbUpdate).not.toHaveBeenCalled();
+      expect(result.dbUserId).toBeNull();
+      expect(result.state).toBe(CanonicalUserState.USER_CREATION_FAILED);
+    });
+
+    it('a row linked to another Better Auth user is not taken over', async () => {
+      mockGetSession.mockResolvedValue({
+        user: {
+          id: 'ba_newcomer',
+          email: 'taken@example.com',
+          emailVerified: true,
+        },
+        session: { id: 'sess_newcomer' },
+      });
+      noExistingUser(3);
+      mockDbInsert.mockReturnValue(insertChain({ reject: emailConflict }));
+      // The IS NULL guard matches no row: the stale row stays with its owner.
+      adoptionChain([]);
+
+      const result = await resolveUserState();
+
+      expect(result.dbUserId).toBeNull();
+      expect(result.state).toBe(CanonicalUserState.USER_CREATION_FAILED);
+    });
   });
 });

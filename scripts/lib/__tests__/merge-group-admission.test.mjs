@@ -13,7 +13,6 @@ import {
   clearAdmissionConditionalGetCache,
   isTransientAdmissionFailureMessage,
   isTransientApiError,
-  MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS,
   MERGE_GROUP_ADMISSION_WAIT_MS,
   MergeGroupAdmissionError,
   normalizeLiveQueueEntriesPage,
@@ -1256,7 +1255,7 @@ describe('merge-group admission evidence', () => {
 
   it('defaults to a multi-minute admission budget', () => {
     expect(MERGE_GROUP_ADMISSION_WAIT_MS).toBe(600_000);
-    expect(MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS).toBe(66 * 60 * 1000);
+    expect(MERGE_GROUP_ADMISSION_WAIT_MS).toBeLessThan(15 * 60 * 1000);
   });
 });
 
@@ -1709,11 +1708,11 @@ describe('HTTP quota scheduling and structured GraphQL errors', () => {
     }
   );
 
-  it('keeps quota retries inside the recovery budget', async () => {
+  it('never extends the original check deadline after a quota retry', async () => {
     await withQuotaResponses(
       (_, state) =>
         graphqlQuotaResponse({
-          'retry-after': state.requests.length === 1 ? '339' : '3700',
+          'retry-after': state.requests.length === 1 ? '339' : '300',
         }),
       async state => {
         await expect(state.run()).rejects.toThrow(
@@ -1727,7 +1726,7 @@ describe('HTTP quota scheduling and structured GraphQL errors', () => {
     );
   });
 
-  it('holds a quota reset outside the check-poll window and inside the recovery budget', async () => {
+  it('recovers a short reset within the original check deadline', async () => {
     await withQuotaResponses(
       (_, state) => {
         if (state.requests.length === 1) {

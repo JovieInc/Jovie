@@ -27,10 +27,7 @@ import {
   EXACT_HEAD_COVERAGE_STEP_TIMEOUT,
 } from '../changed-test-coverage.mjs';
 import { spawnSync } from '../child-process.mjs';
-import {
-  MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS,
-  MERGE_GROUP_ADMISSION_WAIT_MS,
-} from '../merge-group-admission.mjs';
+import { MERGE_GROUP_ADMISSION_WAIT_MS } from '../merge-group-admission.mjs';
 import {
   MERGE_GROUP_JOB_BUDGET_MS,
   MERGE_GROUP_POLICY_DEADLINE_MS,
@@ -186,6 +183,60 @@ function getStepRunScript(jobBlock, stepName) {
     .join('\n');
 }
 
+describe('staging canary stabilization', () => {
+  const workflow = CANARY_HEALTH_GATE_WORKFLOW;
+  const start = 'Start deployment stabilization before setup';
+  const check = getStepRunScript(workflow, 'Canary health check');
+
+  it('starts before checkout and waits before resolving the deployment', () => {
+    expect(workflow.indexOf(start)).toBeLessThan(
+      workflow.indexOf('actions/checkout')
+    );
+    expect(workflow).toContain(
+      'STABILIZATION_START: ${{ steps.stabilization.outputs.start }}'
+    );
+    expect(check.indexOf('sleep "$remaining"')).toBeLessThan(
+      check.indexOf('resolve-deployment')
+    );
+  });
+
+  it.each([
+    ['101.00', 30, 30],
+    ['120.00', 30, 11],
+    ['131.00', 30, 0],
+    ['155.00', 30, 0],
+    ['155.00', 300, 246],
+    ['155.00', 0, 0],
+    ['90.00', 30, 30],
+  ])(
+    'credits only complete setup seconds from 100.99 to %s for a %is wait',
+    (end, wait, expected) => {
+      const begin = getStepRunScript(workflow, start)
+        .replace('< /proc/uptime', '<<< "100.99"')
+        .replace('>> "$GITHUB_OUTPUT"', '');
+      const beforeLookup = check
+        .split('if ! resolved_deployment=')[0]
+        .replace('< /proc/uptime', '<<< "$1"');
+      const script = `
+      set -eu
+      output=$(${begin})
+      STABILIZATION_START=\${output#start=}
+      sleep() { echo "wait=$1"; }
+      ${beforeLookup}
+    `;
+      const result = spawnSync('bash', ['-c', script, '_', String(end)], {
+        encoding: 'utf8',
+        env: {
+          WAIT_SECONDS: String(wait),
+          DEPLOYMENT_URL: 'https://example.invalid',
+        },
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout.trim().split('\n').at(-1)).toBe(`wait=${expected}`);
+    }
+  );
+});
+
 function _materializeWorkflowDispatchScript(script) {
   return script
     .replaceAll('${{ github.event_name }}', 'workflow_dispatch')
@@ -236,8 +287,6 @@ function parseExactCiFastFailureOperands(script) {
 }
 
 const BLOBLESS_BASE_FETCH_JOBS = new Set([
-  'ci-exact-head-coverage-shard',
-  'ci-exact-head-coverage',
   'ci-profile-admission-browser',
   'ci-profile-viewport-sweep',
   'ci-fast-remaining-shards',
@@ -495,6 +544,8 @@ describe('merge_group workflow contract', () => {
       .filter(file => file !== 'merge-queue-green-enroll.yml')
       // Lightweight JOV-INV-020 policy only; must catch ready on draft stack children.
       .filter(file => file !== 'draft-stack-policy.yml')
+      // JOV-17524 open-PR cap backstop: redrafts over-cap PRs, never runs CI.
+      .filter(file => file !== 'open-pr-cap.yml')
       .filter(file => {
         const source = readFileSync(resolve(workflowDir, file), 'utf8');
         return workflowDeclaresReadyForReviewType(source);
@@ -535,29 +586,16 @@ describe('merge_group workflow contract', () => {
     ).toBe(false);
   });
 
-  it('quarantines fixed unit capacity until all named warm receipts exist', () => {
+  it('routes merge-group unit shards through heartbeat and warm-canary gate', () => {
     const route = getJobBlock(CI_WORKFLOW, 'ci-unit-runner-route');
     const units = getJobBlock(CI_WORKFLOW, 'ci-unit-tests');
-
-    expect(route).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
-    expect(route).toContain("if: github.event_name == 'workflow_dispatch'");
-    expect(route).not.toContain("github.event_name == 'merge_group'");
-    expect(route).toContain('ref: main');
-    expect(route).toContain('continue-on-error: true');
-    expect(route).toContain('GH_TOKEN: ${{ github.token }}');
-    expect(route).not.toContain('secrets.');
-    expect(route).toContain('.github/scripts/query-runner-heartbeat.sh');
-    expect(route).toContain('[ "$HEARTBEAT_HEALTH" = \'up\' ]');
-    expect(route).toContain("runner_class='hosted'");
-    expect(route).toContain('fixed|hosted');
-    expect(route).not.toContain('runner: ${{ steps.route.outputs.runner }}');
-    expect(units).not.toContain('ci-unit-runner-route');
-    expect(units).toContain('ci-merge-group-admission');
-    expect(units).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
-    expect(units).not.toContain('runs-on: jovie-runner');
-    expect(units).not.toContain('vars.CI_UNIT_RUNNER');
-    expect(units).toContain('max-parallel: 120');
-    expect(units).toContain('all five named');
+    expect(route).toContain("github.event_name == 'merge_group'");
+    expect(route).toContain('unit-runner-warm-canary-gate.mjs');
+    expect(route).toContain('[ "$WARM_GATE" = \'open\' ]');
+    expect(units).toContain('ci-unit-runner-route');
+    expect(units).toContain("runner_class == 'fixed' && 'jovie-runner'");
+    expect(units).toContain('unit_max_parallel');
+    expect(units).toContain('unit-runner-route-policy.json');
   });
 
   it('admits expensive queue lanes only while exact external gates are green', () => {
@@ -568,7 +606,7 @@ describe('merge_group workflow contract', () => {
     expect(admission).toContain(
       'runs-on: ${{ vars.MERGE_GATE_POOL == \'fixed\' && fromJSON(\'["self-hosted","Linux","X64","jovie-fixed"]\') || \'ubuntu-latest\' }}'
     );
-    expect(admission).toContain('timeout-minutes: 78');
+    expect(admission).toContain('timeout-minutes: 12');
     expect(admission).not.toContain('sleep "$wait_s"');
     expect(admission).toContain('actions: read');
     expect(admission).toContain(
@@ -684,10 +722,14 @@ describe('merge_group workflow contract', () => {
     expect(
       admissionTimeoutMinutes * 60_000 - MERGE_GROUP_ADMISSION_WAIT_MS
     ).toBeGreaterThanOrEqual(90_000);
-    expect(MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS).toBe(66 * 60 * 1000);
-    expect(
-      admissionTimeoutMinutes * 60_000 - MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS
-    ).toBeGreaterThanOrEqual(MERGE_GROUP_ADMISSION_WAIT_MS + 90_000);
+    expect(admissionTimeoutMinutes).toBeLessThan(15);
+    expect(admission).toContain('scripts/lib/merge-group-budget.mjs');
+    expect(admission).toMatch(
+      /ADMISSION_STARTED_MS="\$\(node -p 'Date\.now\(\)'\)"\s+export ADMISSION_STARTED_MS\n/
+    );
+    // The policy compares this stamp with Node's Date.now(); a coreutils
+    // `date` format differs by image (uutils drops %3N's zero padding).
+    expect(admission).not.toMatch(/ADMISSION_STARTED_MS="\$\(date\b/);
 
     for (const jobId of ['ci-fast-typecheck', 'ci-fast-remaining-shards']) {
       const job = getJobBlock(CI_WORKFLOW, jobId);
@@ -792,7 +834,7 @@ describe('merge_group workflow contract', () => {
     expect(parseExactCiFastFailureOperands(ciFast)).toHaveLength(7);
     expect(ciFast).toContain('exit 1');
     const units = getJobBlock(CI_WORKFLOW, 'ci-unit-tests');
-    expect(units).not.toContain('ci-unit-runner-route');
+    expect(units).toContain('ci-unit-runner-route');
     expect(units).toMatch(
       /github\.event_name == 'push' &&\s+github\.ref == 'refs\/heads\/main'/
     );
@@ -1211,10 +1253,11 @@ describe('merge_group workflow contract', () => {
     expect(buildLayout).toContain('Run deterministic layout behavior guard');
     expect(buildLayout).not.toContain('actions/upload-artifact');
     expect(buildLayout).not.toContain('actions/download-artifact');
-    // Build tail: no discarded turbo cache write; web-free checks run in the
+    // Build tail: no discarded turbo cache write (merge groups read the remote
+    // cache read-only); web-free checks run in the
     // parallel Storybook job, which shares this job's gating and aggregates.
     expect(buildLayout).toContain(
-      "TURBO_CACHE: ${{ github.event_name == 'merge_group' && 'local:r' || env.TURBO_CACHE }}"
+      "TURBO_CACHE: ${{ github.event_name == 'merge_group' && (env.TURBO_CACHE_READ || 'local:r') || env.TURBO_CACHE }}"
     );
     expect(buildLayout).not.toContain('@jovie/extension');
     const surfaces = getJobBlock(CI_WORKFLOW, 'ci-storybook-surfaces');
@@ -1304,7 +1347,9 @@ describe('merge_group workflow contract', () => {
       unitTests.match(/pnpm turbo test --filter=@jovie\/ui/g)
     ).toHaveLength(1);
     expect(unitTests).not.toContain("matrix.shard == '1/5'");
-    expect(unitTests).toContain('max-parallel: 120');
+    expect(unitTests).toContain(
+      'needs.ci-unit-runner-route.outputs.unit_max_parallel'
+    );
     expect(getJobBlock(CI_WORKFLOW, 'ci-a11y')).not.toContain(
       "github.event_name == 'merge_group'"
     );
@@ -1417,8 +1462,6 @@ describe('merge_group workflow contract', () => {
       'ci-fast-remaining-shards',
       'ci-profile-admission-browser',
       'ci-profile-viewport-sweep',
-      'ci-exact-head-coverage-shard',
-      'ci-exact-head-coverage',
     ]) {
       const job = getJobBlock(CI_WORKFLOW, jobId);
       // fetch-depth: 0 fetches every branch and tag; diff bases only need
@@ -1531,16 +1574,86 @@ describe('merge_group workflow contract', () => {
   });
 
   it.each(['ci-exact-head-coverage-shard', 'ci-exact-head-coverage'])(
-    'prefetches exactly the ratchet diff blobs for blobless %s',
+    'prefetches exactly the ratchet diff blobs for blobless %s through retried Git transport',
     jobId => {
-      const job = getJobBlock(CI_WORKFLOW, jobId);
-      const fetchScript = getStepRunScript(job, 'Fetch base-branch history');
+      const EXACT_HEAD =
+        "${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}";
+      const BASE_BRANCH = "${{ github.base_ref || 'main' }}";
+      const GIT_RETRY = /^JovieInc\/ci\/actions\/git-retry@[a-f0-9]{40}$/;
+      const steps = /** @type {any} */ (load(CI_WORKFLOW)).jobs[jobId].steps;
+      const at = name => {
+        const index = steps.findIndex(step => step.name === name);
+        expect(index, `${jobId}: ${name}`).toBeGreaterThanOrEqual(0);
+        return index;
+      };
+      const args = step => String(step.with.args).trim().split('\n');
+      const checkoutAt = at('Checkout exact coverage head');
+      const fetchAt = at('Fetch base-branch history');
+      const baseAt = at('Resolve exact coverage diff base');
+      const prefetchAt = at('Prefetch coverage diff blobs');
+      const verifyAt = at('Verify exact coverage head and diff base');
+      expect([checkoutAt, fetchAt, baseAt, prefetchAt, verifyAt]).toEqual(
+        [...[checkoutAt, fetchAt, baseAt, prefetchAt, verifyAt]].sort(
+          (a, b) => a - b
+        )
+      );
+      // Exact head, depth 1, retried transport and no persisted credentials
+      // (merge-group-checkout never writes an extraheader to .git/config).
+      const checkout = steps[checkoutAt];
+      expect(checkout.uses).toMatch(
+        /^JovieInc\/ci\/actions\/merge-group-checkout@[a-f0-9]{40}$/
+      );
+      expect(checkout.with).toMatchObject({ ref: EXACT_HEAD, depth: '1' });
+      expect(checkout.with).not.toHaveProperty('fetch-main');
+      // HEAD's full commit and tree ancestry plus origin/<base>, never blobs,
+      // tags or other branches; git-retry rides out transport blips (JOV-17594).
+      const fetch = steps[fetchAt];
+      expect(fetch.uses).toMatch(GIT_RETRY);
+      expect(args(fetch)).toEqual([
+        '-c',
+        'maintenance.auto=false',
+        '-c',
+        'gc.auto=0',
+        'fetch',
+        '--no-tags',
+        '--depth=2147483647',
+        '--filter=blob:none',
+        'origin',
+        `+refs/heads/${BASE_BRANCH}:refs/remotes/origin/${BASE_BRANCH}`,
+      ]);
+      // The diff base is resolved offline: the PR merge base with the fetched
+      // base tip, or the exact merge-group base, never the stale event base.
+      const base = steps[baseAt];
+      expect(base.id).toBe('coverage-base');
+      expect(base.env).toEqual({
+        BASE_BRANCH,
+        EVENT_NAME: '${{ github.event_name }}',
+        EXPECTED_HEAD: EXACT_HEAD,
+        MERGE_GROUP_BASE: '${{ github.event.merge_group.base_sha }}',
+      });
+      const resolver = readFileSync(
+        join(REPO_ROOT, '.github/scripts/ci/resolve-exact-coverage-base.sh'),
+        'utf8'
+      );
+      expect(
+        /** @type {any} */ (load(RAW_CI_WORKFLOW)).jobs[jobId].steps[baseAt].run
+      ).toContain('.github/scripts/ci/resolve-exact-coverage-base.sh');
+      expect(resolver).toContain('set -euo pipefail');
+      expect(resolver).toContain('export GIT_NO_LAZY_FETCH=1');
+      expect(resolver).toContain(
+        'test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"'
+      );
+      expect(resolver).toContain('git cat-file -e "${COVERAGE_BASE}^{commit}"');
+      expect(resolver).toContain(
+        'echo "sha=$COVERAGE_BASE" >> "$GITHUB_OUTPUT"'
+      );
+      expect(resolver).not.toMatch(/\bfetch\b|extraheader|GH_TOKEN/);
+      // The prefetch replays the ratchet's own diff so every blob it reads is
+      // local before later steps, which hold no credentials.
       const ratchetSource = readFileSync(
         join(REPO_ROOT, 'scripts/lib/changed-test-coverage.mjs'),
         'utf8'
       );
-      // The ratchet's diff arguments; the prefetch must replay the same diff so
-      // every blob it reads is local before persist-credentials: false steps.
       for (const arg of [
         "'diff'",
         "'--unified=0'",
@@ -1551,64 +1664,32 @@ describe('merge_group workflow contract', () => {
       ]) {
         expect(ratchetSource).toContain(arg);
       }
-      const ratchetDiff =
-        'diff --unified=0 --diff-filter=ACMR --no-renames "${COVERAGE_BASE}...${EXPECTED_HEAD}" -- apps/web > /dev/null';
-      const lines = fetchScript.split('\n');
-      const fetchLine = lines.findIndex(line =>
-        line.includes('fetch --no-tags --unshallow --filter=blob:none')
-      );
-      const baseLine = lines.findIndex(
-        line =>
-          line ===
-          'GIT_NO_LAZY_FETCH=1 git cat-file -e "${COVERAGE_BASE}^{commit}"'
-      );
-      const prefetchLine = lines.findIndex(
-        line =>
-          line.startsWith(
-            'git -c "http.https://github.com/.extraheader=$AUTH_HEADER" '
-          ) && line.endsWith(ratchetDiff)
-      );
-      const offlineLine = lines.findIndex(
-        line => line === `GIT_NO_LAZY_FETCH=1 git ${ratchetDiff}`
-      );
-      expect(fetchLine).toBeGreaterThanOrEqual(0);
-      expect(baseLine).toBeGreaterThan(fetchLine);
-      expect(prefetchLine).toBeGreaterThan(baseLine);
-      expect(offlineLine).toBeGreaterThan(prefetchLine);
-      expect(fetchScript).toContain('set -euo pipefail');
-      const fetchStep = job.slice(
-        job.indexOf('      - name: Fetch base-branch history'),
-        job.indexOf('      - name: Verify exact coverage head and diff base')
-      );
-      expect(fetchStep).toContain(
-        "EXPECTED_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}"
-      );
-      // The prefetch diffs from the resolved base (PR merge base with the base
-      // tip, or the exact merge-group base), which later steps then consume.
-      expect(fetchStep).toContain('id: coverage-base');
-      expect(fetchStep).toContain(
-        'MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}'
-      );
-      expect(fetchStep).not.toContain('github.event.pull_request.base.sha');
-      expect(fetchScript).toContain(
-        'echo "sha=$COVERAGE_BASE" >> "$GITHUB_OUTPUT"'
-      );
-      // The base-commit check must not be satisfiable by a promisor fetch.
-      const verifyStart = job.indexOf(
-        '      - name: Verify exact coverage head and diff base'
-      );
-      expect(verifyStart).toBeGreaterThanOrEqual(0);
-      const verifyEnd = job.indexOf('\n      - ', verifyStart + 1);
-      expect(verifyEnd).toBeGreaterThan(verifyStart);
-      const verifyStep = job.slice(verifyStart, verifyEnd);
-      expect(verifyStep).toContain("GIT_NO_LAZY_FETCH: '1'");
-      expect(verifyStep).toContain(
+      const prefetch = steps[prefetchAt];
+      expect(prefetch.uses).toMatch(GIT_RETRY);
+      expect(args(prefetch)).toEqual([
+        'diff',
+        '--unified=0',
+        '--diff-filter=ACMR',
+        '--no-renames',
+        '--output=/dev/null',
+        `\${{ steps.coverage-base.outputs.sha }}...${EXACT_HEAD}`,
+        '--',
+        'apps/web',
+      ]);
+      // The same diff and the base commit must not be satisfiable by a
+      // promisor fetch.
+      const verify = steps[verifyAt];
+      expect(verify.env.GIT_NO_LAZY_FETCH).toBe('1');
+      expect(verify.run).toContain(
         'git cat-file -e "${COVERAGE_BASE}^{commit}"'
       );
-      // Credentials stay step-scoped: no checkout-level blob filter or persisted
-      // token that later test code could reuse.
+      expect(verify.run).toContain(
+        'git diff --unified=0 --diff-filter=ACMR --no-renames "${COVERAGE_BASE}...${EXPECTED_HEAD}" -- apps/web > /dev/null'
+      );
+      const job = getJobBlock(CI_WORKFLOW, jobId);
       expect(job).not.toContain('filter: blob:none');
-      expect(job).toContain('persist-credentials: false');
+      expect(job).not.toContain('actions/checkout@');
+      expect(job).not.toContain('github.event.pull_request.base.sha');
     }
   );
 
@@ -1708,6 +1789,61 @@ describe('merge_group workflow contract', () => {
     expect(beforeAssignIdx).toBeGreaterThan(pushIdx);
   });
 
+  it('prepares the bounded queue inputs before running the same checks', () => {
+    const cases = [
+      ['ci', 'ci-path-changes', '0'],
+      ['company-guards', 'company-guards', '64'],
+      ['pr-size-guard', 'merge-group-workflow-load', undefined],
+      ['check-vercel-function-size', 'merge-group-size', '1'],
+    ];
+    const pins = new Set();
+    for (const [workflow, job, depth] of cases) {
+      const config =
+        /** @type {{ jobs: Record<string, { steps: Array<{ name?: string, uses?: string, 'continue-on-error'?: boolean, with: Record<string, string> }> }> }} */ (
+          load(
+            readFileSync(
+              resolve(REPO_ROOT, `.github/workflows/${workflow}.yml`),
+              'utf8'
+            )
+          )
+        );
+      const { steps } = config.jobs[job];
+      const checkout = steps[0];
+      expect(checkout.uses).toMatch(
+        /^JovieInc\/ci\/actions\/merge-group-checkout@[a-f0-9]{40}$/
+      );
+      pins.add(checkout.uses);
+      expect(checkout['continue-on-error']).toBeUndefined();
+      expect(checkout.with.depth).toBe(depth);
+      expect(checkout.with.hydrate.split('\n')).not.toContain('');
+      const head = '${{ github.event.merge_group.head_sha }}';
+      if (job === 'merge-group-workflow-load') {
+        expect(checkout.with).toMatchObject({
+          ref: 'main',
+          head,
+          location: 'temp',
+        });
+        expect(checkout.with.hydrate.split('\n')).toContain('.gitattributes');
+        const guard = steps.findIndex(
+          step => step.name === 'Require combined-head workflows to load'
+        );
+        const swap = steps.findIndex(step =>
+          step.name?.startsWith('Switch to the synthetic')
+        );
+        expect(guard).toBeGreaterThan(0);
+        expect(swap).toBeGreaterThan(guard);
+      } else {
+        expect(checkout.with.ref).toBe(head);
+      }
+      if (job !== 'company-guards') {
+        expect(checkout.with.base).toBe(
+          '${{ github.event.merge_group.base_sha }}'
+        );
+      }
+    }
+    expect(pins.size).toBe(1);
+  });
+
   it('keeps the path-detect run script free of expressions (JOV-8706)', () => {
     // An interpolated run script is evaluated as one format() expression with
     // a ~21,000-char cap; crossing it fails ci.yml with zero jobs. Event
@@ -1729,6 +1865,9 @@ describe('merge_group workflow contract', () => {
         "${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}",
       EVENT_MERGE_GROUP_BASE_SHA: '${{ github.event.merge_group.base_sha }}',
       EVENT_MERGE_GROUP_HEAD_SHA: '${{ github.event.merge_group.head_sha }}',
+      PREPARED_MERGE_GROUP_HEAD: '${{ steps.queue-checkout.outputs.sha }}',
+      GIT_NO_LAZY_FETCH:
+        "${{ github.event_name == 'merge_group' && '1' || '0' }}",
       EVENT_PULL_REQUEST_HEAD_SHA: '${{ github.event.pull_request.head.sha }}',
       EVENT_PUSH_BEFORE_SHA: '${{ github.event.before }}',
     });
@@ -3433,13 +3572,13 @@ ${selectedGateScript}`,
   it('keeps source and combined-head lanes deterministic and free of privileged secrets', () => {
     const workflowHeader = CI_WORKFLOW.slice(0, CI_WORKFLOW.indexOf('\njobs:'));
     expect(workflowHeader).toContain(
-      "TURBO_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && secrets.TURBO_TOKEN || '' }}"
+      "TURBO_TOKEN: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && secrets.TURBO_TOKEN || '' }}"
     );
     expect(workflowHeader).toContain(
-      "TURBO_TEAM: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && secrets.TURBO_TEAM || '' }}"
+      "TURBO_TEAM: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && secrets.TURBO_TEAM || '' }}"
     );
     expect(workflowHeader).toContain(
-      "TURBO_CACHE: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'local:rw,remote:rw' || 'local:rw' }}"
+      "TURBO_CACHE: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && 'local:rw,remote:rw' || 'local:rw' }}"
     );
     expect(workflowHeader).not.toContain("github.event_name != 'merge_group'");
 
@@ -3520,6 +3659,7 @@ ${selectedGateScript}`,
           job
         ).toEqual([
           'scripts/lib/merge-group-admission.mjs',
+          'scripts/lib/merge-group-budget.mjs',
           'scripts/lib/github-rate-limit.mjs',
         ]);
         expect(block, job).toContain('ref: main');
@@ -3569,7 +3709,17 @@ ${selectedGateScript}`,
       'pr-size-guard.yml',
       'pr-targets-main.yml',
       'private-data-guard.yml',
+      'runner-heartbeat.yml',
     ]);
+    // JOV-17653: the per-candidate heartbeat is a secretless no-op probe.
+    const heartbeatSource = readFileSync(
+      resolve(REPO_ROOT, '.github/workflows/runner-heartbeat.yml'),
+      'utf8'
+    );
+    expect(heartbeatSource).not.toMatch(
+      /secrets\.[A-Z0-9_]+|secrets:\s*inherit|actions\/checkout/
+    );
+    expect(heartbeatSource).toContain('permissions:\n  contents: read\n');
     const shadowSource = readFileSync(
       resolve(REPO_ROOT, '.github/workflows/merge-group-proof-shadow.yml'),
       'utf8'

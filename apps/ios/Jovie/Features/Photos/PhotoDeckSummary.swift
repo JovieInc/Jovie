@@ -22,12 +22,56 @@ struct PhotoScore: Equatable, Sendable {
   }
 }
 
+/// Which photos to score, walking the whole library newest first. Pure so
+/// it can be tested against a library the size of a real iPhone's.
+enum PhotoDeckSelection {
+  struct Result: Equatable {
+    /// Library positions to score, newest first.
+    var indices: [Int] = []
+    var screenshots = 0
+    var alreadySwiped = 0
+    /// How far into the library the walk went before it had enough.
+    var walked = 0
+  }
+
+  static func select(
+    count: Int,
+    maxScored: Int,
+    isScreenshot: (Int) -> Bool,
+    isDecided: (Int) -> Bool
+  ) -> Result {
+    var result = Result()
+    guard maxScored > 0 else { return result }
+    for index in 0..<count {
+      result.walked = index + 1
+      if isScreenshot(index) {
+        result.screenshots += 1
+      } else if isDecided(index) {
+        result.alreadySwiped += 1
+      } else {
+        result.indices.append(index)
+        if result.indices.count >= maxScored { break }
+      }
+    }
+    return result
+  }
+}
+
 /// Where today's deck came from and what the cull dropped on the way.
 struct PhotoDeckSummary: Equatable, Sendable {
+  /// Start of the window the header calls recent.
   var since: Date
   var until: Date
-  /// Photos in Apple Photos inside the lookback window.
+  /// Photos in Apple Photos that Jovie can see, the whole library.
   var found = 0
+  /// Of those, photos taken since `since`.
+  var recent = 0
+  /// How far into the library, newest first, this deck looked.
+  var walked = 0
+  /// Today's deck was already swiped, so nothing was scored.
+  var dailyLimitReached = false
+  /// Photos access is limited to the photos the person picked.
+  var limitedAccess = false
   var screenshots = 0
   var alreadySwiped = 0
   /// Photos Vision actually scored.
@@ -38,20 +82,43 @@ struct PhotoDeckSummary: Equatable, Sendable {
   var duplicates = 0
   var picked = 0
 
-  /// "From Apple Photos on this iPhone, Nov 17 to Dec 17"
+  /// "From Apple Photos on this iPhone: 61,204 photos, 212 in the last 30 days"
   var sourceLine: String {
-    let range = "\(since.formatted(.dateTime.month(.abbreviated).day())) to \(until.formatted(.dateTime.month(.abbreviated).day()))"
-    return "From Apple Photos on this iPhone, \(range)"
+    let total = "\(found.formatted()) \(found == 1 ? "photo" : "photos")"
+    let recentPart = "\(recent.formatted()) in the last \(PhotoDeckRenderer.lookbackDays) days"
+    if limitedAccess {
+      return "From the \(total) you've shared with Jovie, \(recentPart). Allow full access to use your whole library"
+    }
+    return "From Apple Photos on this iPhone: \(total), \(recentPart)"
   }
 
-  /// "Scored 87 photos, picked 15" or, past the cap,
-  /// "Scored the newest 120 of 340 photos, picked 15".
+  /// Every stage's count, for crash and error reporting. Counts only.
+  var stageCounts: [String: Int] {
+    [
+      "found": found, "recent": recent, "walked": walked,
+      "screenshots": screenshots, "already_swiped": alreadySwiped,
+      "checked": checked, "unreadable": unreadable, "documents": documents,
+      "weak": weak, "duplicates": duplicates, "picked": picked,
+    ]
+  }
+
+  /// An empty deck nothing explains: photos are visible, today's deck is
+  /// still open and the library wasn't walked to its end.
+  var isUnexplainedEmpty: Bool {
+    picked == 0 && found > 0 && !dailyLimitReached && walked < found
+  }
+
+  /// "Scored the newest 120 photos you haven't swiped, picked 15".
   var countLine: String {
-    let eligible = found - screenshots - alreadySwiped
-    let scored = eligible > checked + unreadable
-      ? "Scored the newest \(checked) of \(eligible) photos"
-      : "Scored \(checked) \(checked == 1 ? "photo" : "photos")"
-    return "\(scored), picked \(picked)"
+    if dailyLimitReached {
+      return "You've swiped today's \(PhotoDeckRenderer.deckSize). The next deck is ready tomorrow"
+    }
+    if found == 0 { return "Jovie can't see any photos yet" }
+    if checked + unreadable == 0, walked >= found {
+      return "You've swiped every photo Jovie can see"
+    }
+    let photos = checked == 1 ? "photo" : "photos"
+    return "Scored the newest \(checked.formatted()) \(photos) you haven't swiped, picked \(picked)"
   }
 
   /// "Skipped 12 screenshots, 6 documents, 9 near-duplicates and 4 weak shots."

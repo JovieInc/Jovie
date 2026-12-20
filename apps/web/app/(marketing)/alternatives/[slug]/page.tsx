@@ -1,77 +1,44 @@
 import { Button } from '@jovie/ui';
-import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import {
   FaqSection,
   MarketingContainer,
   MarketingHero,
 } from '@/components/marketing';
 import { APP_NAME, BASE_URL } from '@/constants/app';
-import { getAlternative, getAlternativeSlugs } from '@/content/alternatives';
-import { alternativeOgImage } from '@/data/marketingOgCards';
+import {
+  type AlternativeData,
+  getAlternative,
+  getAlternativeSlugs,
+} from '@/content/alternatives';
+import {
+  alternativeSeo,
+  editorialEntrySchemas,
+} from '@/data/marketing/routeSeo';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
-import { buildBreadcrumbSchema, buildFaqSchema } from '@/lib/constants/schemas';
-import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
-
-interface AlternativesPageProps {
-  readonly params: Promise<{ slug: string }>;
-}
+import { editorialEntryRoute } from '../../editorial-entry-route';
 
 export const revalidate = false;
 
-export async function generateStaticParams() {
-  return getAlternativeSlugs().map(slug => ({ slug }));
-}
+const route = editorialEntryRoute({
+  slugs: getAlternativeSlugs,
+  find: getAlternative,
+  seo: alternativeSeo,
+  schemas: data =>
+    editorialEntrySchemas(data, `${BASE_URL}/alternatives/${data.slug}`),
+});
 
-export async function generateMetadata({
-  params,
-}: AlternativesPageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const data = getAlternative(slug);
-  if (!data) return NOT_FOUND_METADATA;
+export const generateStaticParams = route.generateStaticParams;
+export const generateMetadata = route.generateMetadata;
 
-  return {
-    title: data.title,
-    description: data.metaDescription,
-    alternates: {
-      canonical: `${BASE_URL}/alternatives/${data.slug}`,
-    },
-    openGraph: {
-      title: data.title,
-      description: data.metaDescription,
-      url: `${BASE_URL}/alternatives/${data.slug}`,
-      type: 'website',
-      images: [alternativeOgImage(data.slug)],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      images: [alternativeOgImage(data.slug).url],
-    },
-  };
-}
+export default route.page(data => <AlternativeEntryBody data={data} />);
 
-export default async function AlternativesPage({
-  params,
-}: AlternativesPageProps) {
-  const { slug } = await params;
-  const data = getAlternative(slug);
-  if (!data) notFound();
+function AlternativeEntryBody({ data }: Readonly<{ data: AlternativeData }>) {
   const freeOffer = getPublicPriceClaim('free');
-
-  const faqSchema = buildFaqSchema(data.faq);
-  const breadcrumbSchema = buildBreadcrumbSchema([
-    { name: APP_NAME, url: BASE_URL },
-    { name: 'Blog', url: `${BASE_URL}/blog` },
-    { name: data.title, url: `${BASE_URL}/alternatives/${data.slug}` },
-  ]);
 
   return (
     <>
-      <script type='application/ld+json'>{faqSchema}</script>
-      <script type='application/ld+json'>{breadcrumbSchema}</script>
-
       <MarketingHero
         variant='left'
         className='marketing-hero-dock relative overflow-hidden'

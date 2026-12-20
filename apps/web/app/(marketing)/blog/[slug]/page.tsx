@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation';
 import { EditorialRetargeting } from '@/components/features/tracking/EditorialRetargeting';
 import { BlogPostPage } from '@/components/organisms/BlogPostPage';
-import { APP_NAME, BASE_URL } from '@/constants/app';
+import { BASE_URL } from '@/constants/app';
 import { INVESTOR_ANSWER_REUSE_PACK } from '@/data/investorAnswerReuseCopy';
+import { blogTrail } from '@/data/marketing/routeSeo';
 import {
   getBlogPost,
   getBlogPostSlugs,
@@ -23,6 +24,7 @@ import {
   getProfileByUsername,
   getProfilesByUsernames,
 } from '@/lib/services/profile';
+import { distinctPostValues } from '../distinct-post-values';
 
 /** Normalize a relative URL to absolute, or return undefined if empty. */
 function toAbsoluteUrl(url: string | null | undefined): string | undefined {
@@ -108,13 +110,10 @@ export default async function BlogPostRoute({
 
     // Get related posts with author data
     const relatedPosts = await getRelatedPosts(slug, post.category);
-    const relatedUsernames = [
-      ...new Set(
-        relatedPosts
-          .map(p => p.authorUsername)
-          .filter((u): u is string => u != null)
-      ),
-    ];
+    const relatedUsernames = distinctPostValues(
+      relatedPosts,
+      p => p.authorUsername
+    );
     let relatedProfileMap: Map<string, ProfileData> = new Map();
     try {
       relatedProfileMap = await getProfilesByUsernames(relatedUsernames);
@@ -150,11 +149,9 @@ export default async function BlogPostRoute({
       wordCount: post.wordCount,
     });
 
-    const breadcrumbSchema = buildBreadcrumbSchema([
-      { name: APP_NAME, url: BASE_URL },
-      { name: 'Blog', url: `${BASE_URL}/blog` },
-      { name: post.title, url: `${BASE_URL}/blog/${post.slug}` },
-    ]);
+    const breadcrumbSchema = buildBreadcrumbSchema(
+      blogTrail(post.title, `${BASE_URL}/blog/${post.slug}`)
+    );
 
     return (
       <>

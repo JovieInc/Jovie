@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { getComparison, getComparisonSlugs } from '@/content/comparisons';
+import { comparisonOgImage } from '@/data/marketingOgCards';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { applyRootTitleTemplate } from '@/lib/seo/document-title';
 
@@ -61,5 +62,26 @@ describe('ComparePage', () => {
 
     expect(metadata).toEqual({ title: { absolute: 'Jovie' } });
     expect(metadata.robots).toBeUndefined();
+  });
+
+  it('shares each comparison with its own social card', async () => {
+    for (const slug of getComparisonSlugs()) {
+      const data = getComparison(slug);
+      if (!data) throw new Error(`Missing comparison fixture ${slug}`);
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ slug }),
+      });
+      expect(metadata.openGraph).toMatchObject({
+        title: data.title,
+        description: data.metaDescription,
+        url: `https://jov.ie/compare/${slug}`,
+        type: 'website',
+        images: [comparisonOgImage(slug)],
+      });
+      expect(metadata.twitter).toEqual({
+        card: 'summary_large_image',
+        images: [comparisonOgImage(slug).url],
+      });
+    }
   });
 });

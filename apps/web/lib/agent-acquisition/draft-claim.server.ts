@@ -6,7 +6,10 @@ import { withDbSessionTx } from '@/lib/auth/session';
 import { invalidateProfileCache } from '@/lib/cache/profile';
 import { requiresClaimVerification } from '@/lib/claim/claim-verification';
 import { lookupArtistReach } from '@/lib/claim/claim-verification.server';
-import { claimPrebuiltProfileForUser } from '@/lib/claim/finalize';
+import {
+  claimPrebuiltProfileForUser,
+  lockUserProfileClaims,
+} from '@/lib/claim/finalize';
 import { prepareSelfServeClaimProof } from '@/lib/claim/self-serve-claim-proof.server';
 import { type DbOrTransaction, db } from '@/lib/db';
 import { isUniqueViolation } from '@/lib/db/errors';
@@ -18,6 +21,7 @@ import { captureError } from '@/lib/error-tracking';
 import { findAvailableHandle } from '@/lib/ingestion/flows/profile-operations';
 import {
   assertSpotifyProfileIdentityAvailable,
+  lockSpotifyProfileIdentity,
   SpotifyProfileIdentityConflictError,
 } from '@/lib/profile/spotify-profile-identity';
 import { trackServerEventTx } from '@/lib/server-analytics';
@@ -180,6 +184,11 @@ async function claimInTransaction(
   profileId: string;
   scheduleReview: () => void;
 }> {
+  // Serialize per user before the ownership read: without it two drafts
+  // claimed at once by one user both saw "no claimed profile" (READ
+  // COMMITTED) and both committed. Spotify identity first, the shared order.
+  await lockSpotifyProfileIdentity(tx, spotifyId);
+  await lockUserProfileClaims(tx, userId);
   const [owned] = await tx
     .select({ handle: creatorProfiles.usernameNormalized })
     .from(creatorProfiles)

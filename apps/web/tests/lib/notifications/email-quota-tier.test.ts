@@ -20,7 +20,9 @@ vi.mock('@/lib/db', () => ({
     insert: () => ({
       values: (values: Record<string, unknown>) => {
         mocks.insertValues(values);
-        return { returning: async () => [{ id: 'quota-1', ...values }] };
+        const returning = async () => [{ id: 'quota-1', ...values }];
+        // The create tolerates a concurrent first send (ON CONFLICT DO NOTHING).
+        return { returning, onConflictDoNothing: () => ({ returning }) };
       },
     }),
     update: () => ({

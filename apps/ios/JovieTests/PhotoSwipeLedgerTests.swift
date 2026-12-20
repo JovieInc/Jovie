@@ -119,7 +119,9 @@ struct PhotoSwipeLedgerTests {
     let until = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 17, hour: 12)))
     let since = try #require(calendar.date(byAdding: .day, value: -30, to: until))
     var summary = PhotoDeckSummary(since: since, until: until)
-    summary.found = 40
+    summary.found = 61_204
+    summary.recent = 212
+    summary.walked = 160
     summary.screenshots = 5
     summary.alreadySwiped = 3
     summary.checked = 32
@@ -127,17 +129,92 @@ struct PhotoSwipeLedgerTests {
     summary.duplicates = 2
     summary.weak = 4
     summary.picked = 15
-    #expect(summary.sourceLine.hasPrefix("From Apple Photos on this iPhone, "))
-    #expect(summary.countLine == "Scored 32 photos, picked 15")
+    #expect(summary.sourceLine
+      == "From Apple Photos on this iPhone: \(61_204.formatted()) photos, 212 in the last 30 days")
+    #expect(summary.countLine == "Scored the newest 32 photos you haven't swiped, picked 15")
     #expect(summary.skippedLine
       == "Skipped 5 screenshots, 3 already swiped, 1 document or receipt, 2 near-duplicates and 4 weak shots.")
-
-    summary.found = 300
-    summary.checked = PhotoDeckRenderer.maxScored
-    #expect(summary.countLine == "Scored the newest 120 of 292 photos, picked 15")
+    #expect(summary.stageCounts["found"] == 61_204)
+    #expect(summary.stageCounts["picked"] == 15)
 
     let clean = PhotoDeckSummary(since: since, until: until)
     #expect(clean.skippedLine == nil)
+  }
+
+  /// Build 8763 showed "0 photos" once today's deck was swiped, and only
+  /// ever looked at the last 30 days of a 60k-photo library.
+  @Test func selectionReachesPastRecentPhotosInALargeLibrary() {
+    let libraryCount = 61_204
+    // Every 10th photo is a screenshot; the newest 30,000 are already swiped.
+    let swiped = 30_000
+    let result = PhotoDeckSelection.select(
+      count: libraryCount,
+      maxScored: PhotoDeckRenderer.maxScored,
+      isScreenshot: { $0 % 10 == 9 },
+      isDecided: { $0 < swiped }
+    )
+    #expect(result.indices.count == PhotoDeckRenderer.maxScored)
+    #expect(result.indices.allSatisfy { $0 >= swiped && $0 % 10 != 9 })
+    #expect(result.indices == result.indices.sorted())
+    #expect(result.screenshots + result.alreadySwiped + result.indices.count == result.walked)
+    #expect(result.walked < libraryCount)
+  }
+
+  @Test func selectionStartsWithTheNewestPhotos() {
+    let result = PhotoDeckSelection.select(
+      count: 61_204,
+      maxScored: PhotoDeckRenderer.maxScored,
+      isScreenshot: { _ in false },
+      isDecided: { _ in false }
+    )
+    #expect(result.indices == Array(0..<PhotoDeckRenderer.maxScored))
+    #expect(result.walked == PhotoDeckRenderer.maxScored)
+  }
+
+  @Test func selectionEndsWhenEveryPhotoIsSwiped() {
+    let result = PhotoDeckSelection.select(
+      count: 500,
+      maxScored: PhotoDeckRenderer.maxScored,
+      isScreenshot: { _ in false },
+      isDecided: { _ in true }
+    )
+    #expect(result.indices.isEmpty)
+    #expect(result.walked == 500)
+    #expect(result.alreadySwiped == 500)
+  }
+
+  @Test func emptyDeckSaysWhy() throws {
+    let until = Date(timeIntervalSince1970: 1_800_000_000)
+    var summary = PhotoDeckSummary(since: until.addingTimeInterval(-30 * 86_400), until: until)
+    summary.found = 61_204
+
+    summary.dailyLimitReached = true
+    #expect(summary.countLine == "You've swiped today's \(PhotoDeckRenderer.deckSize). The next deck is ready tomorrow")
+    #expect(!summary.isUnexplainedEmpty)
+
+    summary.dailyLimitReached = false
+    summary.walked = 61_204
+    #expect(summary.countLine == "You've swiped every photo Jovie can see")
+    #expect(!summary.isUnexplainedEmpty)
+
+    summary.walked = 120
+    summary.checked = 0
+    summary.unreadable = 120
+    #expect(summary.isUnexplainedEmpty)
+
+    var none = PhotoDeckSummary(since: summary.since, until: until)
+    none.found = 0
+    #expect(none.countLine == "Jovie can't see any photos yet")
+  }
+
+  @Test func limitedAccessSaysTheLibraryIsPartial() {
+    let until = Date(timeIntervalSince1970: 1_800_000_000)
+    var summary = PhotoDeckSummary(since: until.addingTimeInterval(-30 * 86_400), until: until)
+    summary.found = 24
+    summary.recent = 3
+    summary.limitedAccess = true
+    #expect(summary.sourceLine
+      == "From the 24 photos you've shared with Jovie, 3 in the last 30 days. Allow full access to use your whole library")
   }
 
   @Test func duplicateDetectionUsesBurstOrFeatureDistance() {
