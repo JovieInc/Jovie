@@ -147,7 +147,6 @@ function fixture() {
     producerJobs,
   };
 }
-
 test('completed staging authorizes the original exact CI attempt after the measured FIFO race', () => {
   const f = fixture();
   // Actual Sept30 receipt arrived 19:57:40, after production failed19:56:48.
@@ -163,7 +162,6 @@ test('completed staging authorizes the original exact CI attempt after the measu
     )
   );
 });
-
 test('failed-only completion rerun authenticates the retained successful deployment producer attempt', () => {
   const f = fixture();
   f.trigger.run_attempt = 2;
@@ -402,7 +400,6 @@ function transportFixture() {
     output,
   };
 }
-
 test('gh evidence reads recover from transient transport failures but reject permanent failures', () => {
   let transientCalls = 0;
   const sleeps = [];
@@ -488,7 +485,6 @@ test('gh evidence reads recover from transient transport failures but reject per
   );
   assert.equal(permanentCalls, 1);
 });
-
 test('gh retry budget is exponential with ±25% jitter and a hard per-wait cap', () => {
   // Upper jitter edge (random() => 1) rides the full +25% curve until the cap.
   const upper = [];
@@ -573,7 +569,6 @@ test('real workflow command reads only authenticated data ZIP entries and writes
   assert.equal(failed.status, 1);
   assert.match(failed.stderr, /evidence transport failed: gh/);
 });
-
 test('actual production workflow transitions after staging completion, preserving exact source and FIFO contracts', () => {
   const workflow = readFileSync(
     new URL('../workflows/production-controller.yml', import.meta.url),
@@ -589,7 +584,6 @@ test('actual production workflow transitions after staging completion, preservin
   assert.match(workflow, /group: production-mutation/);
   assert.match(workflow, /cancel-in-progress: false/);
 });
-
 test('actual terminal staging publisher handles non-Web, both supersession boundaries and failed mutation', () => {
   const workflow = readFileSync(
     new URL('../workflows/staging-controller.yml', import.meta.url),
