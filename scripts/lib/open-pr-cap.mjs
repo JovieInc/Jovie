@@ -24,10 +24,14 @@ export const CAP_REPOSITORY = 'JovieInc/Jovie';
 export const CAP_MARKER = '<!-- jovie-open-pr-cap/v1 -->';
 export const CAP_LABEL = 'open-pr-cap';
 export const REMEDIATION_LANE_LABEL = 'remediation-lane';
+// JOV-17672/JOV-17680 (Tim 2026-12-20): the per-lane admission stack that
+// replaces this flat count is exempt from it, so the fix is not held by the cap.
 export const CAP_EXEMPT_ISSUES = Object.freeze([
   'JOV-17604',
   'JOV-17597',
   'JOV-17594',
+  'JOV-17672',
+  'JOV-17680',
 ]);
 
 /** @typedef {{ allowed: boolean, count: number | null, cap: number, exemption?: string | null, reason?: string, message?: string }} CapVerdict */
