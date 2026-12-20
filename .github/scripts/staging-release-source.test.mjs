@@ -630,6 +630,12 @@ test('actual terminal staging publisher handles non-Web, both supersession bound
       env: {
         ...process.env,
         RUNNER_TEMP: root,
+        GITHUB_OUTPUT: join(root, 'github-output'),
+        REPOSITORY: repository,
+        SOURCE_CI_RUN_ID: String(ciId),
+        SOURCE_CI_RUN_ATTEMPT: '2',
+        GITHUB_RUN_ID: String(stageId),
+        GITHUB_RUN_ATTEMPT: '1',
         AUTHORIZATION_RESULT: 'success',
         AUTHORIZATION_OUTCOME: outcome,
         EXACT_SHA: sha,
