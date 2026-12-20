@@ -16,6 +16,29 @@ vi.mock('next/navigation', () => ({
   notFound: mocks.notFound,
 }));
 
+const editorial = vi.hoisted(() => ({ withdrawn: new Set<string>() }));
+
+vi.mock('@/lib/customer-changelog', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('@/lib/customer-changelog')>();
+  return {
+    ...actual,
+    applyCustomerChangelogEditorialToRelease: (release: ChangelogRelease) =>
+      editorial.withdrawn.has(release.version)
+        ? {
+            ...release,
+            sections: {
+              featured: [],
+              added: [],
+              changed: [],
+              fixed: [],
+              removed: [],
+            },
+          }
+        : actual.applyCustomerChangelogEditorialToRelease(release),
+  };
+});
+
 const RELEASES: readonly ChangelogRelease[] = [
   {
     version: '26.9.0',
@@ -228,7 +251,6 @@ describe('ChangelogReleasePage', () => {
       breadcrumbLabel: 'Breadcrumb',
       currentBadge: 'Current',
       noBreakingChangesBadge: 'No breaking changes',
-      unpublished: 'This update is no longer published.',
       navigationLabel: 'Release navigation',
       earliestRelease: 'This is the earliest public release.',
     });
@@ -248,6 +270,21 @@ describe('ChangelogReleasePage', () => {
     expect(
       screen.getByText(CHANGELOG_COPY.release.noBreakingChangesBadge)
     ).toBeVisible();
+  });
+
+  it('replaces a fully withdrawn release with the unpublished notice', async () => {
+    editorial.withdrawn.add('26.8.0');
+    try {
+      await renderVersion('26.8.0');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'This update is no longer published.'
+      );
+      expect(
+        screen.queryByText('Composer keeps drafts per thread.')
+      ).not.toBeInTheDocument();
+    } finally {
+      editorial.withdrawn.clear();
+    }
   });
 
   it('calls notFound for unknown versions', async () => {

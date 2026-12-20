@@ -7,7 +7,6 @@ export const CHANGELOG_COPY = {
     breadcrumbLabel: 'Breadcrumb',
     currentBadge: 'Current',
     noBreakingChangesBadge: 'No breaking changes',
-    unpublished: 'This update is no longer published.',
     navigationLabel: 'Release navigation',
     earliestRelease: 'This is the earliest public release.',
   },

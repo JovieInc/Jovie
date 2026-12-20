@@ -13,6 +13,7 @@ import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 import type { ProfileData } from '@/lib/services/profile';
 import { getProfilesByUsernames } from '@/lib/services/profile';
 import { BlogCard } from '../../components/BlogCard';
+import { distinctPostValues } from '../../distinct-post-values';
 
 interface CategoryPageProps {
   readonly params: Promise<{ slug: string }>;
@@ -22,11 +23,7 @@ export const revalidate = false;
 
 export async function generateStaticParams() {
   const posts = await getBlogPosts();
-  const categories = [
-    ...new Set(
-      posts.map(p => p.category).filter((c): c is string => c != null)
-    ),
-  ];
+  const categories = distinctPostValues(posts, p => p.category);
   return categories.map(category => ({
     slug: slugifyCategory(category),
   }));
@@ -35,11 +32,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: CategoryPageProps) {
   const { slug } = await params;
   const posts = await getBlogPosts();
-  const allCategories = [
-    ...new Set(
-      posts.map(p => p.category).filter((c): c is string => c != null)
-    ),
-  ];
+  const allCategories = distinctPostValues(posts, p => p.category);
   const category = getCategoryBySlug(slug, allCategories);
 
   if (!category) {
@@ -70,11 +63,7 @@ export default async function CategoryPage({
 }: Readonly<CategoryPageProps>) {
   const { slug } = await params;
   const posts = await getBlogPosts();
-  const allCategories = [
-    ...new Set(
-      posts.map(p => p.category).filter((c): c is string => c != null)
-    ),
-  ];
+  const allCategories = distinctPostValues(posts, p => p.category);
   const category = getCategoryBySlug(slug, allCategories);
 
   if (!category) {
@@ -86,13 +75,7 @@ export default async function CategoryPage({
   );
 
   // Resolve author profiles
-  const usernames = [
-    ...new Set(
-      categoryPosts
-        .map(p => p.authorUsername)
-        .filter((u): u is string => u != null)
-    ),
-  ];
+  const usernames = distinctPostValues(categoryPosts, p => p.authorUsername);
   let profileMap: Map<string, ProfileData> = new Map();
   try {
     profileMap = await getProfilesByUsernames(usernames);
