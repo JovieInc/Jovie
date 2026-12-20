@@ -1,6 +1,6 @@
 ---
 name: vercel-ecosystem
-description: Use when writing, reviewing, optimizing or updating Jovie's Next.js, React, Vercel, AI SDK or Eve engineering stack. Route to current official guidance with Jovie's architecture and installed-version contracts.
+description: Use when writing, reviewing, optimizing or updating Jovie's Next.js, React, Vercel, AI SDK or Eve engineering stack, or when a probe, canary or agent gets an unexpected 429, 403 or 401 from jov.ie or staging (Vercel firewall, bot protection challenge, Security Checkpoint, Deployment Protection). Route to current official guidance with Jovie's architecture and installed-version contracts.
 ---
 
 # Vercel ecosystem
@@ -9,6 +9,9 @@ Read `docs/agent-context/vercel-ecosystem.md` before selecting an upstream
 reference. Resolve paths from the repository root. Load only the entry for the
 current task and the references it needs; never preload the catalog.
 
+0. For an unexpected 429, 403 or 401 from a Jovie host, read
+   `docs/agents/vercel-platform.md` first and check live firewall and
+   protection config before code.
 1. Identify the affected application and its installed dependency versions.
    Read `docs/agent-context/LIBRARY_DOCS.md` and the matching bundled docs.
 2. Reuse the canonical `vercel-react-best-practices`,

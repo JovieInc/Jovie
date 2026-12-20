@@ -1,0 +1,7 @@
+{
+  "id": "web.billing-youtube-thumbnails",
+  "platform": "web",
+  "owner": "billing-youtube-thumbnails",
+  "sources": ["apps/web/app/billing/youtube-thumbnails/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

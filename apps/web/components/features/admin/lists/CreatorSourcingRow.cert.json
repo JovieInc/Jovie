@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The component is a single row for one list member and owns no collection; an absent creator is the MissingProfile story. The detector matched the items-center class and the word list in its doc comment and aria-labels."
+  }
+}

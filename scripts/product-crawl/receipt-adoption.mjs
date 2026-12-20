@@ -1,9 +1,10 @@
 // Existing resolve-target authority downloads original reviewed crawl evidence.
 // Only a bounded public projection crosses to contents-read crawler jobs.
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { buildManifest } from '../artist-launch-contract.mjs';
 import { createGitHubTransport } from '../postdeploy-probe-admission.mjs';
 import { producerScope, REPOSITORY, WORKFLOW } from './receipt-producer.mjs';
 import { publicPacket } from './receipt-reuse.mjs';
@@ -122,12 +123,7 @@ export function main(argv = process.argv.slice(2), env = process.env) {
     { origin: args.origin, sha: args.sha, deploymentId: args['deployment-id'] },
     env
   );
-  const inventory = JSON.parse(
-    readFileSync(
-      resolve(root, 'docs/product/generated/artist-launch-inventory.json'),
-      'utf8'
-    )
-  ).inventory;
+  const inventory = buildManifest(root).inventory;
   const packet = lookupPublicReceipt({
     scope,
     inventory,

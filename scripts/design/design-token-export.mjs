@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"docs/design/figma/figma-sync-baseline.json","semantic":"exact-match","reason":"Not migrated: pnpm design:tokens-export:check uses figma-snapshot-check.mjs to allow named missing modes/variables and fails on stale entries when a gap closes. Can fail a combined head."}
 /**
  * Export code tokens as Figma variables (W3C DTCG JSON), one file per mode.
  * One direction only: apps/web/styles/design-system.css -> Figma.

@@ -113,8 +113,8 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['scripts/ci-workflow-topology.test.mjs'],
   },
   {
-    // Also enforces runner pins (workflow-runner-pin-check) and a fresh
-    // .github/workflow-topology.gen.yml.
+    // Also enforces runner pins (workflow-runner-pin-check). The DAG itself is
+    // derived, never committed (`pnpm ci:topology:print`).
     id: 'wf:topology',
     name: 'workflow topology + runner pins',
     command: 'node scripts/ci-workflow-topology.mjs',
@@ -138,10 +138,10 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
   },
   {
     id: 'duplicate-literals',
-    name: 'no copied owner values (prices, names, retention, limits)',
+    name: 'no copied owner values or marketing sections (prices, names, retention, limits, copy)',
     command:
       'node scripts/invariants/duplicate-literals.mjs && node scripts/invariants/offer-claims/check.mjs && node scripts/invariants/validate.mjs',
-    when: /^apps\/(?:web|docs)\/(?:app|components|data|content|lib)\/|^scripts\/invariants\/offer-claims\//,
+    when: /^apps\/(?:web|docs)\/(?:app|components|data|content|lib)\/|^scripts\/invariants\/(?:offer-claims\/|duplicate-literals|marketing-duplication|fixtures\/marketing-duplication\/)/,
     covers: ['scripts/invariants/duplicate-literals.mjs'],
   },
   {
@@ -183,7 +183,7 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     id: 'screen-registration',
     name: 'screen registration gate',
     command: 'pnpm screen-registration-gate',
-    when: /^(?:apps\/web\/(?:app|components)\/|scripts\/invariants\/screen-)/,
+    when: /^(?:apps\/web\/(?:app|components)\/|scripts\/invariants\/screen-)|^apps\/.*\.screen\.json$/,
     covers: ['pnpm screen-registration-gate'],
   },
   {
@@ -241,6 +241,11 @@ export const NOT_LOCAL = Object.freeze([
     match: 'source-guard-action-snapshot',
     reason: 'CI merged-source transaction',
   },
+  {
+    match: 'source-generation-preserve',
+    reason:
+      'same-shard $RUNNER_TEMP generation cache with a reinstall fallback; its regression suite covers capture/restore and every fallback path locally',
+  },
   { match: 'node --input-type=module', reason: 'CI merged-source transaction' },
   {
     match: 'agent-context/merge-budget',
@@ -269,7 +274,7 @@ export const NOT_LOCAL = Object.freeze([
   {
     match: '$scan_dir/brand-scrub.py',
     reason:
-      'The workflow scans the committed PR diff with the base scrubber. Git fixtures exercise the real step locally.',
+      'CI scans the committed PR diff with the base scrubber; preflight:changed scans changed docs with the working-tree scrubber (scripts/lib/preflight-brand-scrub.mjs).',
   },
   { match: 'run-actionlint', reason: 'actionlint binary is CI-installed' },
   {

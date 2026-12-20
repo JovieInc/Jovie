@@ -131,3 +131,54 @@ describe('billing synchronization failure reporting', () => {
     expect(mocks.capture).not.toHaveBeenCalled();
   });
 });
+
+describe('soft-deleted users (billing-lifecycle TLA-ts model)', () => {
+  const deletedUser = {
+    ...user,
+    isPro: false,
+    stripeSubscriptionId: null,
+    deletedAt: new Date('2026-12-01'),
+  };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.fetch.mockResolvedValue({ success: true, data: deletedUser });
+    mocks.apply.mockResolvedValue({ appUserId: USER_ID });
+  });
+
+  it('never grants a plan to a deleted account, even from a later webhook', async () => {
+    const result = await updateUserBillingStatus({
+      ...options,
+      stripeSubscriptionId: 'sub_after_delete',
+      stripeEventId: 'evt_renewal',
+    });
+    expect(result).toMatchObject({
+      success: true,
+      skipped: true,
+      skipReason: 'user_deleted',
+      appUserId: USER_ID,
+    });
+    expect(mocks.apply).not.toHaveBeenCalled();
+  });
+
+  it('skips once a deletion committed between the read and the guarded write', async () => {
+    mocks.fetch
+      .mockResolvedValueOnce({ success: true, data: user })
+      .mockResolvedValueOnce({ success: true, data: deletedUser });
+    mocks.apply.mockResolvedValueOnce(null);
+    const result = await updateUserBillingStatus(options);
+    expect(result).toMatchObject({ skipped: true, skipReason: 'user_deleted' });
+    expect(mocks.apply).toHaveBeenCalledOnce();
+  });
+
+  it('still records a downgrade on a deleted account', async () => {
+    const result = await updateUserBillingStatus({
+      ...options,
+      isPro: false,
+      plan: 'free',
+    });
+    expect(result).toMatchObject({ success: true });
+    expect(result.skipped).toBeFalsy();
+    expect(mocks.apply).toHaveBeenCalledOnce();
+  });
+});

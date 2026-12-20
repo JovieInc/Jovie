@@ -1,90 +1,164 @@
 {
   "schema": "jovie-merge-queue-speed/v1",
-  "generatedAt": "2026-11-28T16:13:25.589Z",
+  "generatedAt": "2026-12-19T13:13:39.418Z",
   "windowHours": 24,
   "collection": {
     "status": "collected",
-    "collectionId": "46163426265/1",
+    "collectionId": "50491103530/1",
     "prRunsComplete": true,
     "groupRunsComplete": true,
     "mergedPrsComplete": true,
     "jobsComplete": false,
+    "jobSampleError": "request-failed",
     "queueEventsComplete": false
   },
   "criticalPathBasis": "bounded deterministic sample of latest-attempt jobs",
   "timingBasis": "latest-attempt-start-to-workflow-update",
   "runnerMinutesBasis": "latest-attempt-jobs; null unless all completed runs and job pages covered",
   "prCiSeconds": {
-    "n": 21,
-    "p50": 318,
-    "p95": 933
+    "n": 173,
+    "p50": 402,
+    "p95": 973
   },
   "mergeGroupCiSeconds": {
-    "n": 9,
-    "p50": 441,
-    "p95": 717
+    "n": 53,
+    "p50": 571,
+    "p95": 882,
+    "p90": 817
   },
+  "untimedSuccessfulGroupRuns": 0,
   "groupOutcomes": {
     "2h": {
-      "success": 0,
+      "success": 4,
       "failure": 0,
       "cancelled": 0,
       "other": 0,
-      "successRate": null,
-      "successRateInclCancelled": null
+      "successRate": 1,
+      "successRateInclCancelled": 1
     },
     "6h": {
-      "success": 0,
-      "failure": 0,
+      "success": 7,
+      "failure": 1,
       "cancelled": 0,
       "other": 0,
-      "successRate": null,
-      "successRateInclCancelled": null
+      "successRate": 0.875,
+      "successRateInclCancelled": 0.875
     },
     "24h": {
-      "success": 9,
-      "failure": 3,
-      "cancelled": 1,
+      "success": 53,
+      "failure": 166,
+      "cancelled": 110,
       "other": 0,
-      "successRate": 0.75,
-      "successRateInclCancelled": 0.692
+      "successRate": 0.242,
+      "successRateInclCancelled": 0.161
     }
   },
   "unfinishedGroupRuns": 0,
-  "groupSuccessRate": 0.75,
-  "mergesPerHour": 0.42,
-  "merges": 10,
+  "groupSuccessRate": 0.242,
+  "mergesPerHour": 2.71,
+  "merges": 65,
+  "mainMergeThroughput": {
+    "complete": true,
+    "window": {
+      "from": "2026-12-18T13:13:39.418Z",
+      "to": "2026-12-19T13:13:39.418Z"
+    },
+    "floorPerHour": 8,
+    "merged1h": 1,
+    "merged24h": 65,
+    "hourly": {
+      "n": 24,
+      "p50": 1,
+      "p90": 8
+    },
+    "signal": "below-floor"
+  },
   "mainFirstAdmission": {
     "basis": "First native ADD through GitHub mergedAt for PRs merged to main during the window. Excludes still-open and closed-unmerged PRs.",
     "firstEntryToMergeSeconds": {
-      "n": 10,
-      "p50": 516,
-      "p95": 1811
+      "n": 65,
+      "p50": 2229,
+      "p95": 56178
     },
-    "mergedPrs": 10,
+    "mergedPrs": 65,
     "withoutNativeEntry": 0,
-    "reenteredPrs": 10,
+    "reenteredPrs": 65,
     "unknownPrs": 0,
     "duplicateRows": 0,
     "complete": true
   },
   "queueWaitSeconds": {
-    "n": 10,
+    "n": 65,
     "p50": null,
     "p95": null
   },
   "criticalPath": [],
   "mergeGroupRunnerMinutesPerMerge": null,
   "sampled": {
-    "prRuns": 36,
-    "groupRuns": 13,
-    "groupRunsWithJobs": 13,
-    "mergedPrs": 10
+    "prRuns": 310,
+    "groupRuns": 329,
+    "groupRunsWithJobs": 86,
+    "mergedPrs": 65
   },
   "batchSizeGate": {
     "target": 0.85,
-    "success2h": null,
-    "eligible": false
+    "success2h": 1,
+    "eligible": true
   },
-  "repo": "JovieInc/Jovie"
+  "repo": "JovieInc/Jovie",
+  "sourcePushEvidence": {
+    "basis": "github-repository-activity",
+    "completeInventory": true,
+    "sampled": 10,
+    "matched": 5,
+    "excludedCrossRepo": 0,
+    "unknown": 60,
+    "receipts": [
+      {
+        "pr": 29333,
+        "activityId": 55489791306,
+        "before": "e3f653c3fcd7e1a2862d59b2425cff0d7af76b01",
+        "sourceSha": "72b22dd2c7121f7d264890dbbf25722bb164d795",
+        "pushedAt": "2026-12-19T11:48:38Z",
+        "sourceValidationRunId": 50483653572,
+        "firstAllRequiredGreenAt": null
+      },
+      {
+        "pr": 29332,
+        "activityId": 55486841426,
+        "before": "d1202bfecc37588af6a228d22ec4ccfb535dea47",
+        "sourceSha": "3ec6ea10b4c9921e100dc643e4c01c977a9f90b7",
+        "pushedAt": "2026-12-19T11:14:21Z",
+        "sourceValidationRunId": 50480535908,
+        "firstAllRequiredGreenAt": null
+      },
+      {
+        "pr": 29329,
+        "activityId": 55472172338,
+        "before": "f6dea1769ae8a98b71ea9420660f869fbf0ca991",
+        "sourceSha": "49b3e9774b1d711329a952bc30552ca2be680a92",
+        "pushedAt": "2026-12-19T08:18:35Z",
+        "sourceValidationRunId": 50464477038,
+        "firstAllRequiredGreenAt": null
+      },
+      {
+        "pr": 29327,
+        "activityId": 55462425882,
+        "before": "c9cbc4bf530f21c4ade060df17d5c7a0fec40e28",
+        "sourceSha": "0033901fbfc02d1cf3e891e1533ae7a137ea6b8b",
+        "pushedAt": "2026-12-19T06:14:39Z",
+        "sourceValidationRunId": 50453194214,
+        "firstAllRequiredGreenAt": null
+      },
+      {
+        "pr": 29315,
+        "activityId": 55450741891,
+        "before": "61f791037cfa2c6f67dc985e8df4bbb4ba2826c7",
+        "sourceSha": "4b30d7f6f6c12ebd0105f5064468cc0d43043323",
+        "pushedAt": "2026-12-19T03:42:48Z",
+        "sourceValidationRunId": 50439179004,
+        "firstAllRequiredGreenAt": null
+      }
+    ]
+  }
 }

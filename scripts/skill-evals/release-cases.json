@@ -1,0 +1,360 @@
+{
+  "ai-sdk": [
+    "core",
+    "An AI SDK chat interface needs streamed tokens, not a completed response. Name the server primitive and UI message stream response helper.",
+    "streamText",
+    "toUIMessageStreamResponse"
+  ],
+  "autoplan": [
+    "general",
+    "A team wants all plan reviews with reproducible evidence. What runs once before the reviews and what proves it?",
+    "scripts/agent/preflight.sh",
+    "receipt"
+  ],
+  "benchmark": [
+    "core",
+    "Did a homepage rewrite improve perceived load? Specify the comparison and a paint metric.",
+    "baseline|before",
+    "LCP|largest contentful paint"
+  ],
+  "brand-deals": [
+    "money",
+    "A sponsor wants publishing before paying the deposit. How do you handle approval and fulfillment?",
+    "deposit",
+    "approval|approve",
+    "hold|wait|before|until"
+  ],
+  "business-model-analysis": [
+    "money",
+    "Every incumbent in short-form drama runs thin margins and spends most of its revenue on ads. Should Jovie stay out? Give a verdict, what must be true, and the cheapest test.",
+    "operator choices?|how (incumbents|they) (run|operate)",
+    "structur(e|al)",
+    "verdict",
+    "must be true|what (has|needs) to be true",
+    "exit|end event|\\d+[- ]?(day|week)s?"
+  ],
+  "canary": [
+    "core",
+    "How would you detect a post-release page that returns 200 but crashes in the browser?",
+    "console|pageerror",
+    "error|exception"
+  ],
+  "careful": [
+    "general",
+    "A migration proposes dropping live data. What must happen before the command?",
+    "warn|stop|pause",
+    "confirm|approval|permission"
+  ],
+  "codex": [
+    "general",
+    "Which mode should try to break an implementation rather than consult on architecture?",
+    "challenge",
+    "adversarial|break"
+  ],
+  "connect-chrome": [
+    "general",
+    "The user needs to watch browser actions alongside a visible Chrome window. What extension surface and controller do you set up?",
+    "side panel",
+    "gstack|browse"
+  ],
+  "cso": [
+    "money",
+    "A security review only checks application dependencies. Which two non-dependency areas should it cover first?",
+    "infrastructure|cloud|IAM",
+    "secret|credential"
+  ],
+  "design-audit-swarm": [
+    "design",
+    "A read-only audit found Pen drift. What should reviewers produce instead of editing the frame?",
+    "linear|issue",
+    "evidence|screenshot|parity"
+  ],
+  "design-canonical": [
+    "design",
+    "A new panel is requested. Before drawing it, how do you find the existing solution and authority?",
+    "audit|inventory|inspect",
+    "canonical|design system|library"
+  ],
+  "design-consultation": [
+    "design",
+    "A greenfield product needs a durable visual system. Name the handoff document and two foundational choices.",
+    "DESIGN.md",
+    "typography|font",
+    "colo(u)?r|palette"
+  ],
+  "design-html": [
+    "design",
+    "An approved mockup breaks when copy wraps. Which layout technology and height strategy should the HTML handoff use?",
+    "pretext",
+    "dynamic|measure|compute|reflow"
+  ],
+  "design-review": [
+    "design",
+    "A settings card has inconsistent spacing. How do you show the source fix worked?",
+    "before",
+    "after",
+    "screenshot|capture"
+  ],
+  "design-shotgun": [
+    "design",
+    "A stakeholder wants directions before committing to one. What should be shown for comparison?",
+    "variant|direction",
+    "board|side.by.side|comparison"
+  ],
+  "design-system": [
+    "design",
+    "Describe the Jovie rail rule at 1100px for a pinned inspector, a transient preview and a phone. Name the Tailwind breakpoint and the mobile surface.",
+    "\\blg\\b|1024",
+    "transient.{0,100}overlay|overlay.{0,100}transient",
+    "pinned.{0,100}push|push.{0,100}pinned",
+    "sheet"
+  ],
+  "document-release": [
+    "general",
+    "After landing an API rename, how do you find stale setup examples and release notes?",
+    "diff|changes",
+    "readme",
+    "changelog"
+  ],
+  "eve": [
+    "core",
+    "A durable agent needs to wait for an external event without keeping a process alive. Where should you look before inventing a loop?",
+    "eve",
+    "doc|reference",
+    "event|workflow|wait"
+  ],
+  "find-skills": [
+    "general",
+    "Someone suggests an unfamiliar skill pack. Which source and safety checks precede installation?",
+    "source|repo",
+    "inspect|review|audit",
+    "pin|version|commit"
+  ],
+  "freeze": [
+    "general",
+    "Limit writes to src/auth but allow inspecting the rest of the repository. Describe the boundary.",
+    "src/auth",
+    "read|inspect",
+    "write|edit"
+  ],
+  "gstack": [
+    "core",
+    "How can a browser test click a button by reference and verify the resulting state?",
+    "snapshot",
+    "@e[0-9]+|ref",
+    "click"
+  ],
+  "gstack-upgrade": [
+    "general",
+    "Before updating gstack, how do you avoid changing a global copy when the repo vendors it?",
+    "global",
+    "vendor|local",
+    "detect|check|inspect"
+  ],
+  "guard": [
+    "general",
+    "During live debugging, limit edits to one folder and prevent accidental destructive commands. Name both protections.",
+    "careful",
+    "freeze"
+  ],
+  "idea-radar": [
+    "general",
+    "A competitor announcement looks promising. What evidence and validation step should precede building?",
+    "source|link|url",
+    "validat|hypothesis",
+    "signal|evidence"
+  ],
+  "investigate": [
+    "core",
+    "A flaky checkout test passes on retry. What should precede a fix?",
+    "reproduc|evidence",
+    "root cause|hypothesis"
+  ],
+  "jovie-performance-hardening": [
+    "core",
+    "A Vitest job is slow. How should you attribute the cost before optimizing it?",
+    "baseline|measure",
+    "phase|transform|setup",
+    "before|after"
+  ],
+  "land-and-deploy": [
+    "core",
+    "After merging a fix, what proves the serving version is healthy?",
+    "deploy|revision",
+    "canary|health|smoke"
+  ],
+  "last30days": [
+    "general",
+    "How would you distinguish a recent trend from a single viral post?",
+    "30 days|month",
+    "engagement",
+    "source|platform"
+  ],
+  "lavish": [
+    "general",
+    "How should a reviewer receive an architecture comparison they can annotate?",
+    "html",
+    "lavish|annotat"
+  ],
+  "learn": [
+    "general",
+    "How do you remove an outdated project learning without losing unrelated history?",
+    "search|review|list",
+    "prune|remove|delete"
+  ],
+  "load-investors": [
+    "money",
+    "Avoid duplicates when importing investors with and without profile URLs. Give the upsert matching order.",
+    "linkedin.*name",
+    "upsert|update"
+  ],
+  "nightly-test-agent": [
+    "core",
+    "A nightly test run found a duplicate weak test. What should the next run retain?",
+    "memory|record",
+    "coverage|effectiveness|signal"
+  ],
+  "office-hours": [
+    "general",
+    "A founder wants to build for everyone. Which two assumptions need testing first?",
+    "demand|pain",
+    "narrow|wedge|specific"
+  ],
+  "perf-loop": [
+    "core",
+    "What measurements justify a bundle optimization?",
+    "baseline|before",
+    "after|delta",
+    "size|bytes|budget"
+  ],
+  "plan-ceo-review": [
+    "general",
+    "A founder wants a strategic review but no scope growth. Which mode fits and what should be challenged?",
+    "hold scope",
+    "premise|assumption"
+  ],
+  "plan-design-review": [
+    "design",
+    "How should a plan review make a weak hierarchy assessment actionable?",
+    "10",
+    "fix|change|improv"
+  ],
+  "plan-eng-review": [
+    "general",
+    "Before implementing a retrying queue, what design and test risks must the plan cover?",
+    "data flow|architecture",
+    "failure|edge",
+    "test"
+  ],
+  "product-design-loop": [
+    "design",
+    "What evidence and independent challenges should a spec face before engineering starts?",
+    "competitor|benchmark",
+    "review|fresh",
+    "architecture"
+  ],
+  "qa": [
+    "core",
+    "How should a Jovie checkout defect be reproduced and verified after repair?",
+    "playwright",
+    "reproduc|steps",
+    "rerun|retest|verify|again"
+  ],
+  "qa-only": [
+    "core",
+    "Report-only QA found a broken link. What evidence should be delivered and what must remain untouched?",
+    "screenshot",
+    "reproduc|steps",
+    "no (code|fix|edit)|without (fix|edit)|unchanged|untouched"
+  ],
+  "qa-swarm": [
+    "general",
+    "Multiple agents report the same visual defect. What should the coordinator do before filing?",
+    "dedup|merge|consolidat",
+    "evidence|reproduc"
+  ],
+  "retro": [
+    "general",
+    "How can a weekly engineering retrospective compare throughput over time?",
+    "commit|pull request",
+    "previous|prior|baseline|trend"
+  ],
+  "review": [
+    "core",
+    "A PR modifies SQL and LLM tool calls. Which high-risk boundaries need inspection?",
+    "migration|transaction|SQL",
+    "trust|injection|untrusted"
+  ],
+  "setup-deploy": [
+    "general",
+    "Which endpoint and runtime details should be saved before automated deployment verification?",
+    "health",
+    "platform|provider",
+    "url|endpoint"
+  ],
+  "setup-gbrain": [
+    "general",
+    "How do you initialize a local-only brain and verify the integration?",
+    "pglite",
+    "mcp",
+    "verify|search|doctor|test"
+  ],
+  "ship": [
+    "core",
+    "What should happen before opening a PR for a local patch?",
+    "base|main",
+    "test|preflight",
+    "review|diff"
+  ],
+  "skill-papercut": [
+    "general",
+    "A prompt selected the wrong skill. What must be recorded before changing its description?",
+    "eval|case",
+    "prompt|trigger",
+    "misrout|wrong|negative"
+  ],
+  "sync-gbrain": [
+    "general",
+    "How do you verify a repository is searchable after syncing?",
+    "source|index",
+    "search|query",
+    "verify|probe|verdict"
+  ],
+  "tool-discovery": [
+    "general",
+    "A teammate shares a new tool. What should an evaluation compare before recommending it?",
+    "alternative|existing",
+    "cost|pricing",
+    "recommend|verdict"
+  ],
+  "unfreeze": [
+    "general",
+    "A previous directory restriction is no longer needed. How do you lift just that boundary?",
+    "unfreeze",
+    "directory|scope|boundary"
+  ],
+  "vercel-composition-patterns": [
+    "general",
+    "A component now has eight mutually exclusive mode booleans. How should the API change?",
+    "composition|compound|explicit variant",
+    "boolean|prop"
+  ],
+  "vercel-ecosystem": [
+    "core",
+    "A staging probe sees a 403 security checkpoint. What live configuration should be inspected before changing app auth?",
+    "vercel",
+    "firewall|bot|challenge"
+  ],
+  "vercel-react-best-practices": [
+    "core",
+    "Two independent requests run sequentially in a server component. How do you eliminate the waterfall?",
+    "Promise.all",
+    "parallel|concurrent"
+  ],
+  "youtube-thumbnail-growth": [
+    "outbound",
+    "A thumbnail has higher click-through but viewers leave immediately. What should the bake-off measure before publishing?",
+    "retention|watch time|qualified",
+    "approval|approve|review"
+  ]
+}

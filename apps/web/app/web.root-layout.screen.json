@@ -1,0 +1,8 @@
+{
+  "id": "web.root-layout",
+  "platform": "web",
+  "owner": "screen.root",
+  "sources": ["apps/web/app/layout.tsx"],
+  "viewports": ["desktop", "mobile"],
+  "yieldsTo": "web.root-document"
+}

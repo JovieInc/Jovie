@@ -27,6 +27,11 @@ const {
   mockLogFallback: vi.fn(),
 }));
 
+// The duplicate-subscription guard has its own suite
+// (checkout-handler.duplicate-subscription.test.ts).
+vi.mock('@/lib/stripe/duplicate-subscription', () => ({
+  cancelIfDuplicateSubscription: vi.fn().mockResolvedValue(null),
+}));
 vi.mock('@/lib/stripe/client', () => ({
   stripe: {
     subscriptions: {

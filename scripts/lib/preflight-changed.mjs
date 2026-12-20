@@ -5,11 +5,13 @@
  * filesystem or git access here; the CLI passes in file lists and a reader.
  */
 import { createHash } from 'node:crypto';
+import { dirname } from 'node:path';
 import { customerNoteCopyProblems } from './changelog-filter-rules.mjs';
 import {
   evaluateCustomerNoteContract,
   readCustomerNote,
 } from './daily-changelog-publication.mjs';
+import { contractRunner } from './test-file-dependencies.mjs';
 
 const CUSTOMER_MARKER =
   '<!-- customer-changelog/v1 {"releaseWorthy":false} -->';
@@ -272,12 +274,6 @@ export function companionChecklist(files, read) {
         read('canon/ownership.json').includes(base),
       `add an entry naming ${base} with an agent owner, then run \`pnpm ownership:check\``
     );
-    push(
-      wf.filename,
-      'workflow topology regenerated',
-      has('.github/workflow-topology.gen.yml'),
-      'run `pnpm ci:topology:write` and commit .github/workflow-topology.gen.yml (preflight:changed does this for you)'
-    );
     if (/^\s*-?\s*cron:|schedule:/m.test(text))
       push(
         wf.filename,
@@ -307,15 +303,28 @@ export function companionChecklist(files, read) {
   )) {
     // ci-fast-lanes.mjs also spreads in the planner contract list.
     const wired =
+      Boolean(
+        contractRunner(
+          file.filename,
+          read(file.filename),
+          JSON.parse(
+            read(`${dirname(file.filename)}/script-contracts.json`) || '[]'
+          )
+        )
+      ) ||
       ['scripts/ci-fast-lanes.mjs', 'package.json'].some(p => has(p)) ||
       read('scripts/lib/test-planner-contract-tests.mjs').includes(
         `'${file.filename}'`
+      ) ||
+      // Product source guards run their own tests, often from scripts/.
+      read('scripts/lib/product-source-guards.mjs').includes(
+        file.filename.slice('scripts/'.length)
       );
     push(
       file.filename,
       'new scripts test wired into a CI lane',
       wired,
-      'add it to SCRIPT_CONTRACT_NODE_TESTS / SCRIPT_CONTRACT_VITEST_TESTS in scripts/ci-fast-lanes.mjs'
+      'name it *.contract.test.mjs with a node:test or scripts Vitest import, or wire its dedicated CI lane'
     );
   }
 

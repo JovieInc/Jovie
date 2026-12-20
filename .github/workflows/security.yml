@@ -189,7 +189,7 @@ jobs:
         # success() stays explicit: a custom if replaces the default status
         # check, and a failed scan must not upload.
         if: steps.osv_upload_gate.outputs.defer != 'true' && success()
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: osv.sarif
           category: osv
@@ -220,7 +220,7 @@ jobs:
             exit "$code"
           fi
       - name: Upload Semgrep SARIF
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: semgrep.sarif
           category: semgrep
@@ -379,7 +379,7 @@ jobs:
           printf '%s' "$quota" | node scripts/security/sarif-upload-gate.mjs --label trivy
       - name: Upload Trivy scan results to GitHub Security tab
         if: steps.trivy_upload_gate.outputs.defer != 'true' && success()
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: 'trivy-results.sarif'
           category: 'trivy-filesystem'
@@ -396,7 +396,25 @@ jobs:
     # retried inside the guard (three attempts, short backoff, same token
     # margin). Any other Scorecard error fails the job. The scan is not skipped.
     timeout-minutes: 50
-    if: github.event_name != 'pull_request'
+    # Scorecard spends about 95 calls of the repo's shared GITHUB_TOKEN bucket
+    # (5,000/h) per run. On every main push (24/h) that was ~45% of the bucket,
+    # which ran dry hourly and turned required merge-group checks red
+    # (2026-12-05 23:59Z). Its in-repo inputs are workflows, actions,
+    # Dockerfiles and the security policy; history and settings checks move
+    # slowly. So a push scans only when a pushed commit touches .github/, a
+    # Dockerfile or SECURITY.md (4 of 24 pushes that hour); the weekly
+    # schedule and dispatch scan everything.
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' &&
+       (contains(toJSON(github.event.commits.*.added), '".github/') ||
+        contains(toJSON(github.event.commits.*.modified), '".github/') ||
+        contains(toJSON(github.event.commits.*.removed), '".github/') ||
+        contains(toJSON(github.event.commits.*.added), 'Dockerfile') ||
+        contains(toJSON(github.event.commits.*.modified), 'Dockerfile') ||
+        contains(toJSON(github.event.commits.*.added), 'SECURITY.md') ||
+        contains(toJSON(github.event.commits.*.modified), 'SECURITY.md')))
     permissions:
       contents: read
       security-events: write
@@ -417,7 +435,7 @@ jobs:
         run: node scripts/lib/scorecard-credential-guard.mjs
 
       - name: Upload Scorecard results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: 'scorecard-results.sarif'
           category: 'ossf-scorecard'

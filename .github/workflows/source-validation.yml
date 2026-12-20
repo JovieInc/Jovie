@@ -2,7 +2,7 @@ name: Source Validation
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one read-only run lookup per job reuses the exact-head proof.
-# github-token-budget: 253 calls/run - mutually exclusive cleanup <=211 or 37 metadata workers <=222, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
+# github-token-budget: 271 calls/run - mutually exclusive cleanup <=211 or 40 metadata workers <=240, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
 # removal-trigger: Remove the lookup when body-dependent decisions leave Source Validation or GitHub stops re-running pull_request workflows on metadata-only edits.
 on:
   pull_request:
@@ -21,12 +21,13 @@ concurrency:
   queue: max
 env:
   # Read-only Cloudflare R2 Turbo cache (infra/turbo-cache). The RO token cannot
-  # write, so PR code can read main's artifacts but never poison them. Fork PRs
-  # receive no secrets and stay local-only. setup-node-pnpm probes the Worker.
+  # write, so PR code can read main's artifacts but never poison them. PR code
+  # never receives the signing key either (JOV-17604): an HMAC key that can
+  # verify can also forge. Fork PRs receive no secrets and stay local-only.
+  # setup-node-pnpm probes the Worker.
   CF_TURBO_URL: ${{ secrets.CF_TURBO_CACHE_URL }}
   CF_TURBO_ROLE: ro
   CF_TURBO_TOKEN: ${{ secrets.CF_TURBO_CACHE_RO_TOKEN }}
-  CF_TURBO_SIGNATURE_KEY: ${{ secrets.CF_TURBO_SIGNATURE_KEY }}
 jobs:
   cancel-superseded:
     name: Source Validation / cancel superseded heads
@@ -989,10 +990,12 @@ jobs:
       # private thoughts and chat conversations out of this public repo). The
       # offensive-word and private-term lists live in JovieInc/Ops
       # jovie-private/privacy/, read with a contents:read Jovie Bot token.
-      # Fork PRs get no secrets, so they run the public rules only.
+      # Fork PRs and Dependabot-triggered runs get no Actions secrets, so they
+      # run the public rules only (an empty key failed the mint and kept every
+      # pure Dependabot PR's PR Ready red, JOV-17523).
       - name: Mint private privacy-list read token
         id: privacy-lists-token
-        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork
+        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]'
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
@@ -1001,7 +1004,7 @@ jobs:
           repositories: Ops
           permission-contents: read
       - name: Checkout private privacy lists
-        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork
+        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: JovieInc/Ops
@@ -1013,8 +1016,8 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true'
         env:
           TARGET_BASE_REF: ${{ github.base_ref }}
-          JOVIE_PRIVATE_DIR: ${{ !github.event.pull_request.head.repo.fork && format('{0}/ops-private/jovie-private', github.workspace) || '' }}
-          PRIVACY_LINT_REQUIRE_PRIVATE: ${{ !github.event.pull_request.head.repo.fork }}
+          JOVIE_PRIVATE_DIR: ${{ !github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]' && format('{0}/ops-private/jovie-private', github.workspace) || '' }}
+          PRIVACY_LINT_REQUIRE_PRIVATE: ${{ !github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]' }}
         run: |
           set -euo pipefail
           base_sha="$(git merge-base "origin/$TARGET_BASE_REF" HEAD)"
@@ -1340,6 +1343,11 @@ jobs:
           - {shard: 'remaining-2/3', role: parity, parity_group: remaining, parity_shard: '2/3'}
           - {shard: 'remaining-3/3', role: parity, parity_group: remaining, parity_shard: '3/3'}
           - {shard: contracts, role: parity}
+          # JOV-17595: PR twins of ci-typecheck-ovie, ci-build-ovie,
+          # ci-promptfoo-evals and ci-golden-eval-set, selected by mq-parity-scope.
+          - {shard: ovie-typecheck, role: parity, parity_group: ovie-typecheck}
+          - {shard: ovie-build, role: parity, parity_group: ovie-build}
+          - {shard: evals, role: parity, parity_group: evals}
     steps:
       - *quota-client
       - *quota-prime
@@ -1431,6 +1439,8 @@ jobs:
               printf '%s\n' \
                 "console.log('typecheck=false')" \
                 "console.log('remaining=false')" \
+                "console.log('ovie=false')" \
+                "console.log('evals=false')" \
                 >"$tool_root/scripts/ci/mq-parity-scope.mjs"
             fi
           fi
@@ -1544,10 +1554,59 @@ jobs:
           CI_FAST_LANE_BASE: ${{ needs.source-base.outputs.sha }}
           TURBO_SCM_BASE: ${{ steps.scope.outputs.base }}
         run: node scripts/ci-fast-lanes.mjs
+      # JOV-17595: the queue's Ovie typecheck/build and deterministic eval
+      # jobs (ci.yml) run the same commands here first, so these families can
+      # no longer fail for the first time in the merge queue.
+      - name: Setup Node.js and pnpm for Ovie and eval parity
+        if: steps.reuse.outputs.reuse != 'true' && (((matrix.parity_group == 'ovie-typecheck' || matrix.parity_group == 'ovie-build') && steps.mq-parity.outputs.ovie == 'true') || (matrix.parity_group == 'evals' && steps.mq-parity.outputs.evals == 'true'))
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          save_package_cache: 'false'
+          skip_browser_download: 'true'
+      - name: Typecheck independent Ovie app (ci-typecheck-ovie twin)
+        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.ovie == 'true' && matrix.parity_group == 'ovie-typecheck' && hashFiles('apps/ovie/package.json') != ''
+        run: pnpm --filter @jovie/ovie typecheck
+      - name: Build independent Ovie app (ci-build-ovie twin)
+        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.ovie == 'true' && matrix.parity_group == 'ovie-build' && hashFiles('apps/ovie/package.json') != ''
+        run: |
+          set -euo pipefail
+          export TURBO_ENGINE_READ_ONLY=1
+          NEXT_IGNORE_TYPECHECK=1 pnpm --filter @jovie/ovie build
+          test -f apps/ovie/.next/BUILD_ID
+          test -f apps/ovie/.next/standalone/apps/ovie/server.js
+          test ! -d apps/ovie/.next/standalone/apps/docs/app
+        env:
+          NEXT_PUBLIC_APP_URL: http://localhost:3105
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3105
+      - name: Run deterministic evals (ci-promptfoo-evals and ci-golden-eval-set twin)
+        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.evals == 'true' && matrix.parity_group == 'evals'
+        env:
+          JOVIE_RUN_LIVE_EVALS: '0'
+          JOVIE_RUN_LIVE_HTTP_EVALS: '0'
+          JOVIE_RUN_LIVE_HTTP_RATE_LIMIT_EVALS: '0'
+          JOVIE_RUN_LIVE_HTTP_MODEL_ERROR_EVALS: '0'
+          PROMPTFOO_DISABLE_TELEMETRY: '1'
+          PROMPTFOO_DISABLE_UPDATE: '1'
+          PROMPTFOO_NO_TESTCASE_ASSERT_WARNING: '1'
+        run: |
+          set -euo pipefail
+          pnpm --filter @jovie/web run evals:validate
+          pnpm run evals
+          pnpm run evals:golden
       - name: Load quarantined unit tests
         id: quarantine
         if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
         run: node .github/scripts/quarantine-ledger.mjs emit-github-output
+      - name: Restore V8 node compile cache
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
+        id: node-compile-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/node-compile-cache
+          key: jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-run-${{ github.run_id }}-job-${{ strategy.job-index }}
+          restore-keys: |
+            jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-
+            jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: Run web unit tests related to the exact PR diff
         if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
         env:
@@ -1557,15 +1616,23 @@ jobs:
           VITEST_SOURCE_PREPARTITION: 'true'
         run: |
           set -euo pipefail
-          export NODE_OPTIONS="--max-old-space-size=3072"
+          budget=$(node scripts/lib/ci-vitest-heap.mjs "$(nproc)")
+          read -r workers heap <<< "$budget"
+          export NODE_OPTIONS="--max-old-space-size=$heap"
           # Same fast config, pool and quarantine as the merge-group shards;
           # Partition native candidates before --changed walks their graph.
           # Older exact-head wrappers keep their original native shard mapping.
           pnpm --filter @jovie/web test:fast -- \
-            --pool=forks --maxWorkers="$(nproc)" --fileParallelism \
+            --pool=forks --maxWorkers="$workers" --fileParallelism \
             --retry=${{ steps.quarantine.outputs.unit_default_retries }} \
             --changed "$BASE_SHA" --passWithNoTests \
             --shard="$UNIT_RUNNER" ${{ steps.quarantine.outputs.unit_excludes }}
+      - name: Save V8 node compile cache
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true' && !cancelled() && steps.node-compile-cache.outcome == 'success' && steps.node-compile-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/node-compile-cache
+          key: ${{ steps.node-compile-cache.outputs.cache-primary-key }}
       # Retried-then-passed tests (scripts/lib/vitest-retry-reporter.mjs) for
       # the Test Flakiness Report, which reads recent Source Validation runs.
       # vitest.config.fast.mts derives test-report.<shard>.flaky.json from --shard.
@@ -1657,6 +1724,30 @@ jobs:
           [ "$changed" != true ] || echo 'PLAYWRIGHT_BROWSERS_PATH=' >> "$GITHUB_ENV"
       # Local post actions reload their metadata after source restoration.
       # Retain only this generation's action closure until job cleanup.
+      # TIM-210: the merged install below overwrites the head generation that
+      # this shard installed at job start, and the reset further down then
+      # reinstalls it. Keep the head generation aside instead, outside the
+      # workspace so no install or build can reach it. Any failed verification
+      # leaves the reinstall steps in charge.
+      - name: Preserve source dependency generation
+        id: source_generation_preserve
+        if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
+        shell: bash
+        env:
+          SOURCE_PRESERVE_MODE: capture
+          SOURCE_GUARD_TRUSTED_REF: ${{ steps.source_guard_merge.outputs.trusted_ref }}
+          SOURCE_PRESERVE_DIR: ${{ runner.temp }}/source-generation-preserved
+          SOURCE_EXPECTED_DIGEST: ${{ steps.source_guard_merge.outputs.head_digest }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_GUARD_TRUSTED_REF" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          root="$(mktemp -d "$RUNNER_TEMP/source-generation-helper.XXXXXX")"
+          trap 'rm -rf "$root"' EXIT
+          if ! git --no-replace-objects cat-file blob "$SOURCE_GUARD_TRUSTED_REF:scripts/lib/source-generation-preserve.mjs" > "$root/source-generation-preserve.mjs"; then
+            printf 'captured=false\nrestored=false\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$root/source-generation-preserve.mjs"
       - name: Preserve merged action generation
         if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
         id: source_guard_actions
@@ -1775,12 +1866,32 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           echo 'restored=true' >> "$GITHUB_OUTPUT"
           [ "$SOURCE_DEPENDENCY_CHANGED" != true ] || echo 'PLAYWRIGHT_BROWSERS_PATH=' >> "$GITHUB_ENV"
+      - name: Restore preserved source dependency generation
+        id: source_generation_restore
+        if: matrix.role == 'source-contracts' && (always() && steps.source_generation_preserve.outputs.captured == 'true' && steps.source_guard_restore.outputs.restored == 'true')
+        shell: bash
+        env:
+          SOURCE_PRESERVE_MODE: restore
+          SOURCE_GUARD_TRUSTED_REF: ${{ steps.source_guard_merge.outputs.trusted_ref }}
+          SOURCE_PRESERVE_DIR: ${{ runner.temp }}/source-generation-preserved
+          SOURCE_EXPECTED_DIGEST: ${{ steps.source_guard_merge.outputs.head_digest }}
+          SOURCE_DEPENDENCY_HELPER: ${{ steps.source_guard_merge.outputs.helper_root }}/scripts/lib/ci-dependency-workspace.mjs
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_GUARD_TRUSTED_REF" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          root="$(mktemp -d "$RUNNER_TEMP/source-generation-helper.XXXXXX")"
+          trap 'rm -rf "$root"' EXIT
+          if ! git --no-replace-objects cat-file blob "$SOURCE_GUARD_TRUSTED_REF:scripts/lib/source-generation-preserve.mjs" > "$root/source-generation-preserve.mjs"; then
+            printf 'captured=false\nrestored=false\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$root/source-generation-preserve.mjs"
       - name: Restore source head dependencies
-        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_merge_dependencies.outcome != 'skipped' && steps.source_guard_restore.outputs.restored == 'true')
+        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_merge_dependencies.outcome != 'skipped' && steps.source_guard_restore.outputs.restored == 'true' && steps.source_generation_restore.outputs.restored != 'true')
         id: source_head_dependencies
         uses: ./.github/actions/setup-node-pnpm
       - name: Restore source head browsers
-        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_head_dependencies.outcome == 'success')
+        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && (steps.source_head_dependencies.outcome == 'success' || steps.source_generation_restore.outputs.restored == 'true'))
         id: source_head_browsers
         uses: ./.github/actions/setup-playwright
       - name: Restore exact source dependency proof

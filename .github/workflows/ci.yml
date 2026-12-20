@@ -52,24 +52,23 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Source and synthetic combined-head code are PR-controlled. Both stages are
-  # deterministic and local-cache-only; remote Turbo credentials are available
-  # exclusively to trusted main pushes and explicit manual dispatches.
-  TURBO_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && secrets.TURBO_TOKEN || '' }}
-  TURBO_TEAM: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && secrets.TURBO_TEAM || '' }}
-  TURBO_CACHE: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'local:rw,remote:rw' || 'local:rw' }}
-  # Cloudflare R2 Turbo cache (infra/turbo-cache). Push, dispatch and
-  # merge_group (the exact tree main is about to be, after required PR checks)
-  # get the read-write token; pull_request gets a read-only token, so
-  # PR-controlled code can read artifacts but can never write or poison them.
-  # Every artifact is HMAC-signed (CF_TURBO_SIGNATURE_KEY); unsigned or
-  # wrongly-signed artifacts are rejected. No key means read-only everywhere. Fork PRs receive no secrets and stay local-only. The composite
-  # setup-node-pnpm action probes the Worker and falls back to the legacy
-  # Vercel cache above (push only) when it is unreachable.
+  # Trust boundary (JOV-17604): merge-group heads, pull requests and dispatches
+  # of any ref other than main run candidate code. Only trusted main runs (the
+  # post-merge push, or a dispatch of main) receive cache write tokens or the
+  # artifact signing key. Candidates read through the RO token and never sign,
+  # because an HMAC key that can verify can also forge. Read integrity rests on
+  # the Worker refusing writes from the RO token (infra/turbo-cache).
+  TURBO_TOKEN: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && secrets.TURBO_TOKEN || '' }}
+  TURBO_TEAM: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && secrets.TURBO_TEAM || '' }}
+  TURBO_CACHE: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && 'local:rw,remote:rw' || 'local:rw' }}
+  # Cloudflare R2 Turbo cache (infra/turbo-cache). Fork PRs receive no secrets
+  # and stay local-only. The composite setup-node-pnpm action probes the Worker,
+  # falls back to the legacy Vercel cache above (trusted main only) when it is
+  # unreachable, and fails if an untrusted run is handed rw or the key.
   CF_TURBO_URL: ${{ secrets.CF_TURBO_CACHE_URL }}
-  CF_TURBO_ROLE: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group') && 'rw' || 'ro' }}
-  CF_TURBO_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group') && secrets.CF_TURBO_CACHE_RW_TOKEN || secrets.CF_TURBO_CACHE_RO_TOKEN }}
-  CF_TURBO_SIGNATURE_KEY: ${{ secrets.CF_TURBO_SIGNATURE_KEY }}
+  CF_TURBO_ROLE: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && 'rw' || 'ro' }}
+  CF_TURBO_TOKEN: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && secrets.CF_TURBO_CACHE_RW_TOKEN || secrets.CF_TURBO_CACHE_RO_TOKEN }}
+  CF_TURBO_SIGNATURE_KEY: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && secrets.CF_TURBO_SIGNATURE_KEY || '' }}
   # JOV-2497: four-slot cross-PR pool caps Neon branch *creation* (one endpoint per branch).
   # Only jobs that call neon-create-branch-with-retry use the pool — artifact consumers
   # (Lighthouse/A11y/Mobile Overflow) reuse neon-db and must NOT share the pool or
@@ -313,22 +312,32 @@ jobs:
         with:
           conclusion: ${{ contains(steps.verified.outputs.advisory_failures, 'Storybook Surface Matrix') && 'failure' || 'success' }}
           fingerprint: merge-queue-advisory-storybook
-          detail: "Storybook Surface Matrix failed in the merge queue for ${{ github.sha }}; staging shipped, production holds until a clean run."
+          detail: "Storybook Surface Matrix failed in the merge queue for ${{ github.sha }}; the queue proof still holds, so staging and production both shipped. Advisory lane only — repair the red lane, no release is held."
           linear-api-key: ${{ secrets.LINEAR_API_KEY }}
           intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
-  # Manual diagnostics retain the secretless routing observer, but no automated
-  # CI event consumes its output while fixed unit capacity is quarantined.
+  # Select unit capacity per CI run. Repository-variable failover cannot rescue
+  # a job already queued on an offline label, so this hosted, secretless observer
+  # defaults every stale, malformed, API-uncertain heartbeat, or closed warm-canary
+  # gate to hosted capacity and uses the fixed pool only with fresh evidence.
   ci-unit-runner-route:
     name: Unit Runner Route
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'merge_group' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
+    permissions:
+      contents: read
+      actions: read
     outputs:
       # Actions suppresses job outputs that resemble configured masked values.
       # Keep runner labels local to the trusted workflow and export only this enum.
       runner_class: ${{ steps.route.outputs.runner_class }}
+      unit_max_parallel: ${{ steps.route.outputs.unit_max_parallel }}
     steps:
       - name: Checkout trusted runner routing policy
+        id: policy_checkout
         continue-on-error: true
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -337,8 +346,20 @@ jobs:
           sparse-checkout: |
             .github/scripts/await-runner-heartbeat.sh
             .github/scripts/query-runner-heartbeat.sh
+            .nvmrc
+            scripts/lib/unit-runner-route-policy.json
+            scripts/lib/unit-runner-warm-canary-gate.mjs
           sparse-checkout-cone-mode: false
           persist-credentials: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ steps.policy_checkout.outcome == 'success' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Prime Node for warm-canary gate
+        if: ${{ steps.policy_checkout.outcome == 'success' }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
 
       - name: Query exact runner heartbeat
         id: heartbeat
@@ -350,8 +371,8 @@ jobs:
           HEARTBEAT_API_TIMEOUT_SECONDS: '5'
           HEARTBEAT_JOB_POLL_ATTEMPTS: '3'
           HEARTBEAT_JOB_POLL_INTERVAL_SECONDS: '2'
-          HEARTBEAT_EXPECTED_EVENT: ''
-          HEARTBEAT_EXPECTED_SHA: ''
+          HEARTBEAT_EXPECTED_EVENT: ${{ (github.event_name == 'push' || github.event_name == 'merge_group') && github.event_name || '' }}
+          HEARTBEAT_EXPECTED_SHA: ${{ (github.event_name == 'push' || github.event_name == 'merge_group') && github.sha || '' }}
           HEARTBEAT_POLL_ATTEMPTS: '10'
           HEARTBEAT_POLL_INTERVAL_SECONDS: '5'
         run: |
@@ -375,31 +396,73 @@ jobs:
           fi
           exit 0
 
+      - name: Verify immutable warm-canary receipts
+        id: warm_canary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          {
+            echo "warm_gate=closed"
+            echo "evidence=warm-canary gate unavailable; using hosted capacity"
+          } >> "$GITHUB_OUTPUT"
+          gate='scripts/lib/unit-runner-warm-canary-gate.mjs'
+          if [ ! -f "$gate" ]; then
+            echo "::notice::Warm-canary gate helper is absent before landing; using hosted capacity."
+            exit 0
+          fi
+          gate_output="$RUNNER_TEMP/unit-runner-warm-canary-output"
+          : > "$gate_output"
+          if GITHUB_OUTPUT="$gate_output" node "$gate"; then
+            cat "$gate_output" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Warm-canary gate evaluation failed; using hosted capacity."
+          fi
+          exit 0
+
       - name: Select conservative unit runner route
         id: route
         env:
           HEARTBEAT_HEALTH: ${{ steps.heartbeat.outputs.health }}
           HEARTBEAT_EVIDENCE: ${{ steps.heartbeat.outputs.evidence }}
+          WARM_GATE: ${{ steps.warm_canary.outputs.warm_gate || 'closed' }}
+          WARM_EVIDENCE: ${{ steps.warm_canary.outputs.evidence || 'warm-canary gate unavailable; using hosted capacity' }}
         shell: bash
         run: |
           set -euo pipefail
+          policy='scripts/lib/unit-runner-route-policy.json'
+          hosted_label='ubuntu-24.04'
+          fixed_label='jovie-runner'
+          hosted_parallel='120'
+          fixed_parallel='10'
+          if [ -f "$policy" ]; then
+            hosted_label="$(jq -r '.hostedRunnerLabel // "ubuntu-24.04"' "$policy")"
+            fixed_label="$(jq -r '.fixedRunnerLabel // "jovie-runner"' "$policy")"
+            hosted_parallel="$(jq -r '.hostedMaxParallel // 120' "$policy")"
+            fixed_parallel="$(jq -r '.fixedMaxParallel // 10' "$policy")"
+          fi
           runner_class='hosted'
-          runner_label='ubuntu-latest'
-          if [ "$HEARTBEAT_HEALTH" = 'up' ]; then
+          runner_label="$hosted_label"
+          unit_max_parallel="$hosted_parallel"
+          if [ "$HEARTBEAT_HEALTH" = 'up' ] && [ "$WARM_GATE" = 'open' ]; then
             runner_class='fixed'
-            runner_label='jovie-runner'
+            runner_label="$fixed_label"
+            unit_max_parallel="$fixed_parallel"
           fi
 
           case "$runner_class" in
             fixed|hosted) ;;
             *)
-              echo "::warning::Invalid runner class '$runner_class'; using ubuntu-latest."
+              echo "::warning::Invalid runner class '$runner_class'; using $hosted_label."
               runner_class='hosted'
-              runner_label='ubuntu-latest'
+              runner_label="$hosted_label"
+              unit_max_parallel="$hosted_parallel"
               ;;
           esac
           echo "runner_class=$runner_class" >> "$GITHUB_OUTPUT"
-          echo "::notice::Unit runner route: $runner_label — $HEARTBEAT_EVIDENCE"
+          echo "unit_max_parallel=$unit_max_parallel" >> "$GITHUB_OUTPUT"
+          echo "::notice::Unit runner route: $runner_label (max-parallel=$unit_max_parallel) — $HEARTBEAT_EVIDENCE; warm-canary: $WARM_EVIDENCE"
 
   ci-lockfile-preflight:
     name: Lockfile Specifier Preflight
@@ -520,7 +583,28 @@ jobs:
       run_symphony_control: ${{ steps.detect.outputs.run_symphony_control || 'false' }}
       run_summer_ops: ${{ steps.detect.outputs.run_summer_ops || 'false' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out exact merge-group classification inputs
+        id: queue-checkout
+        if: github.event_name == 'merge_group'
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          ref: ${{ github.event.merge_group.head_sha }}
+          base: ${{ github.event.merge_group.base_sha }}
+          fetch-main: 'true'
+          depth: '0'
+          budget-seconds: '180'
+          hydrate-merge-base: 'true'
+          hydrate-diff: 'true'
+          hydrate: |-
+            apps/web/scripts/marketing-factory/blog-adapter.test.ts
+            apps/web/tests/unit/lib/blog/publication.test.ts
+            scripts/brand-scrub.py
+            scripts/lib/blog-content-ci.mjs
+            scripts/lib/ci-repo-lanes.mjs
+            scripts/lib/product-lane-classifier.mjs
+            scripts/lib/resolve-merge-group-path-diff.mjs
+      - if: github.event_name != 'merge_group'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Blobless partial clone: full commit graph for merge-base/diff
           # (names only), no historical file contents. Cuts the clone from
@@ -548,6 +632,8 @@ jobs:
       - name: Run deterministic brand safety scan
         if: ${{ github.event_name != 'workflow_dispatch' }}
         shell: bash
+        env:
+          GIT_NO_LAZY_FETCH: ${{ github.event_name == 'merge_group' && '1' || '0' }}
         run: |
           set -euo pipefail
           case "${{ github.event_name }}" in
@@ -605,6 +691,8 @@ jobs:
           IS_FORK_PULL_REQUEST: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
           EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
           EVENT_MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          PREPARED_MERGE_GROUP_HEAD: ${{ steps.queue-checkout.outputs.sha }}
+          GIT_NO_LAZY_FETCH: ${{ github.event_name == 'merge_group' && '1' || '0' }}
           EVENT_PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           EVENT_PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: bash .github/scripts/detect-ci-path-changes.sh
@@ -625,6 +713,7 @@ jobs:
         env:
           BASE_SHA: ${{ steps.detect.outputs.path_diff_base_sha }}
           HEAD_SHA: ${{ steps.detect.outputs.path_diff_head_sha }}
+          GIT_NO_LAZY_FETCH: ${{ github.event_name == 'merge_group' && '1' || '0' }}
         run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/classify-blog-qualification.sh"
 
       # The trusted classifier can still select mac or ios. The queue must
@@ -677,12 +766,7 @@ jobs:
     # Merge-gate pool (docs/ci/merge-queue-alternatives.md): hosted by default;
     # repo variable MERGE_GATE_POOL=fixed routes back to the gem pool.
     runs-on: ${{ vars.MERGE_GATE_POOL == 'fixed' && fromJSON('["self-hosted","Linux","X64","jovie-fixed"]') || 'ubuntu-latest' }}
-    # Must exceed MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS (66 min) plus the
-    # 10-minute check poll plus setup/checkout. The helper sleeps until
-    # x-ratelimit-reset inside that window. A hard cancel would eject the
-    # group. The wait stays in the helper: a workflow sleep before a GitHub
-    # read is polling debt (JOV-INV-042).
-    timeout-minutes: 78
+    timeout-minutes: 12
     outputs:
       admitted: ${{ steps.admission.outputs.admitted || 'false' }}
       obsolete: ${{ steps.admission.outputs.obsolete || 'false' }}
@@ -708,6 +792,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             scripts/lib/merge-group-admission.mjs
+            scripts/lib/merge-group-budget.mjs
             scripts/lib/github-rate-limit.mjs
           sparse-checkout-cone-mode: false
       # JOV-8754: admission is the queue's highest-priority REST caller. The
@@ -743,6 +828,8 @@ jobs:
             # Each attempt writes its own outputs; only the deciding attempt's
             # are published, so a failed app-token attempt leaves no trace.
             attempt_output="$RUNNER_TEMP/admission-output"
+            ADMISSION_STARTED_MS="$(node -p 'Date.now()')"
+            export ADMISSION_STARTED_MS
             : > "$attempt_output"
             if [[ -n "${ADMISSION_APP_TOKEN:-}" ]] &&
               GH_TOKEN="$ADMISSION_APP_TOKEN" GITHUB_OUTPUT="$attempt_output" node "$policy"; then
@@ -1889,6 +1976,38 @@ jobs:
           path: ${{ runner.temp }}/ci-fast-lanes.json
           retention-days: 7
           if-no-files-found: warn
+      - name: Restore typecheck telemetry trend
+        if: ${{ !cancelled() }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .context/ci-typecheck-telemetry/trend.jsonl
+          key: ci-typecheck-telemetry-trend-${{ runner.os }}-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ci-typecheck-telemetry-trend-${{ runner.os }}-v1
+      - name: Record typecheck CI telemetry
+        if: ${{ !cancelled() }}
+        env:
+          CI: true
+          CI_FAST_LANES_OUT: ${{ runner.temp }}/ci-fast-lanes.json
+          CI_TYPECHECK_TELEMETRY_OUT: .context/ci-typecheck-telemetry/latest.json
+          CI_TYPECHECK_TELEMETRY_TREND: .context/ci-typecheck-telemetry/trend.jsonl
+        run: node scripts/ci-typecheck-ci-telemetry.mjs record --enforce --lanes "$CI_FAST_LANES_OUT"
+      - name: Save typecheck telemetry trend
+        if: ${{ !cancelled() && hashFiles('.context/ci-typecheck-telemetry/latest.json') != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .context/ci-typecheck-telemetry/trend.jsonl
+          key: ci-typecheck-telemetry-trend-${{ runner.os }}-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Upload typecheck CI telemetry
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-typecheck-telemetry-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .context/ci-typecheck-telemetry/latest.json
+            .context/ci-typecheck-telemetry/trend.jsonl
+          retention-days: 30
+          if-no-files-found: error
 
   ci-fast-remaining:
     name: ci-fast (remaining)
@@ -2318,7 +2437,10 @@ jobs:
     name: ci-fast (profile browser)
     # Secret-free browser proof for public-profile visual, accessibility, and
     # runtime behavior. The aggregate makes this required on PR and merge-group
-    # heads whenever the bounded profile surface selector matches.
+    # heads whenever the bounded profile surface selector matches. Main pushes
+    # run it too, even when the queue already proved the commit and Path
+    # Changes is skipped (JOV-17262), so a profile break shows red on the main
+    # commit it landed on.
     needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
     runs-on: ubuntu-24.04
     permissions:
@@ -2328,7 +2450,10 @@ jobs:
     if: >-
       !cancelled() &&
       needs.ci-lockfile-preflight.result == 'success' &&
-      needs.ci-path-changes.result == 'success' &&
+      (
+        needs.ci-path-changes.result == 'success' ||
+        (github.event_name == 'push' && needs.ci-path-changes.result == 'skipped')
+      ) &&
       (
         github.event_name != 'merge_group' ||
         (
@@ -2367,7 +2492,10 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "${{ github.event_name }}" == "merge_group" ]]; then
-            BASE="${{ github.event.merge_group.base_sha }}"
+            # Under HEADGREEN a green successor lands every entry beneath it,
+            # and merge_group.base_sha is only the predecessor entry. Diff the
+            # whole combined tree against protected main (JOV-17262).
+            BASE="$(git merge-base origin/main HEAD)"
           elif [[ "${{ github.event_name }}" == "pull_request" ]]; then
             git fetch origin "${{ github.base_ref }}" --no-tags
             BASE="origin/${{ github.base_ref }}"
@@ -2485,7 +2613,6 @@ jobs:
         env:
           GIT_NO_LAZY_FETCH: '1'
           EVENT: ${{ github.event_name }}
-          MG_BASE: ${{ github.event.merge_group.base_sha }}
           BASE_REF: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
         run: bash .github/scripts/viewport-sweep-admission.sh
@@ -2983,6 +3110,10 @@ jobs:
         id: check-backend
         run: echo "needs_db=true" >> "$GITHUB_OUTPUT"
 
+      - name: Require a current integration import surface
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'merge_group' && needs.ci-path-changes.outputs.run_neon == 'true') }}
+        run: node scripts/ci-neon-surface.mjs --check
+
       - name: Cleanup old Neon branches (prevent limit errors)
         if: ${{ github.event_name != 'pull_request' || needs.ci-path-changes.outputs.run_neon == 'true' || needs.ci-path-changes.outputs.run_public_lighthouse == 'true' || steps.check-backend.outputs.needs_db == 'true' }}
         uses: ./.github/actions/neon-branch-cleanup
@@ -3392,9 +3523,13 @@ jobs:
           [ "$GITHUB_EVENT_NAME" = push ] || export TURBO_ENGINE_READ_ONLY=1
           pnpm turbo build --filter=@jovie/web
         env:
-          # Nothing reads this job's turbo cache; writing .next outputs to it
-          # held turbo's exit ~8s after the build finished.
-          TURBO_CACHE: ${{ github.event_name == 'merge_group' && 'local:r' || env.TURBO_CACHE }}
+          # Merge groups read the remote cache read-only (RO token; candidates
+          # never write or sign, JOV-17604). A hard-coded 'local:r' switched
+          # remote reads off ("Remote caching disabled (by flags)"), so 70 of
+          # 127 merge-group web builds on Dec 18-19 rebuilt inputs an earlier
+          # group had already built. Writing .next outputs locally held turbo's
+          # exit ~8s, so the local store stays read-only.
+          TURBO_CACHE: ${{ github.event_name == 'merge_group' && (env.TURBO_CACHE_READ || 'local:r') || env.TURBO_CACHE }}
           # Merge-group code is PR-controlled. This deterministic mock key is
           # intentionally public and keeps the combined lane secret-free.
           NEXT_PUBLIC_APP_URL: http://localhost:3230
@@ -3781,6 +3916,7 @@ jobs:
                 pnpm exec playwright test \
                   tests/e2e/storybook-agent-status.spec.ts \
                   tests/e2e/storybook-chat-composer-streaming.spec.ts \
+                  tests/e2e/storybook-chat-composer-typing.spec.ts \
                   tests/e2e/storybook-destructive-button.spec.ts \
                   tests/e2e/storybook-download-visual.spec.ts \
                   tests/e2e/storybook-elevation.spec.ts \
@@ -3865,7 +4001,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
       # Classifier + selection are dependency-free Node scripts; provision the
       # pinned toolchain in-job (hermetic-ci runner-tools) without a full pnpm install.
@@ -4030,6 +4166,7 @@ jobs:
           pnpm --filter @jovie/action-contracts test
           pnpm --filter @jovie/audio-contracts test
           pnpm --filter @jovie/release-channel-contracts test
+          pnpm --filter @jovie/preflight test
 
   ci-product-lane-receipt:
     name: Product Lane Receipt
@@ -5671,11 +5808,22 @@ jobs:
 
   ci-unit-tests:
     name: Unit Tests (${{ matrix.shard }})
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-risk-classifier]
+    needs:
+      [
+        ci-path-changes,
+        ci-unit-runner-route,
+        ci-merge-group-admission,
+        ci-merge-group-workspace,
+        ci-risk-classifier,
+      ]
     if: >-
       always() &&
       !cancelled() &&
       needs.ci-path-changes.result == 'success' &&
+      (
+        needs.ci-unit-runner-route.result == 'success' ||
+        needs.ci-unit-runner-route.result == 'skipped'
+      ) &&
       (
         github.event_name != 'merge_group' ||
         (
@@ -5698,10 +5846,10 @@ jobs:
         ) ||
         github.event_name == 'workflow_dispatch'
       )
-    # Phase 0: quarantine generic fixed-runner routing until all five named
-    # services have immutable warm-canary receipts. Combined heads use explicit
-    # hosted capacity, so this change's own merge group gets the safe fast path.
-    runs-on: ubuntu-24.04
+    # Phase 1: heartbeat plus five named warm-canary service receipts gate
+    # fixed routing; stale or uncertain evidence and closed gates use explicit
+    # hosted capacity (scripts/lib/unit-runner-route-policy.json).
+    runs-on: ${{ needs.ci-unit-runner-route.outputs.runner_class == 'fixed' && 'jovie-runner' || 'ubuntu-24.04' }}
     permissions:
       actions: read
       contents: read
@@ -5719,7 +5867,7 @@ jobs:
       # 'packages/ui' is its own entry (same setup, same gate result) that runs
       # only the @jovie/ui suite: chained after 4/14's Vitest it made that shard
       # the critical path (192s vs <=180s elsewhere); alone it ends in ~80s.
-      max-parallel: 120
+      max-parallel: ${{ fromJSON(needs.ci-unit-runner-route.outputs.unit_max_parallel || '120') }}
       matrix:
         shard: ['1/14', '2/14', '3/14', '4/14', '5/14', '6/14', '7/14', '8/14', '9/14', '10/14', '11/14', '12/14', '13/14', '14/14', 'packages/ui']
     outputs:
@@ -5747,11 +5895,22 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Full history for vitest --changed (names via commit graph); the
-          # packages/ui entry runs no --changed/--affected selection.
-          fetch-depth: ${{ matrix.shard == 'packages/ui' && 1 || 0 }}
+          # merge_group runs turbo --affected from merge_group.base_sha (not
+          # vitest --changed); depth-1 avoids fetching every branch/tag. push
+          # main and workflow_dispatch keep full history for their paths.
+          fetch-depth: ${{ (github.event_name == 'merge_group' || matrix.shard == 'packages/ui') && 1 || 0 }}
           filter: blob:none # historical blobs lazy-fetch; saves ~30s × 5 shards/run
           clean: true
+
+      - name: Fetch merge-group turbo SCM base
+        if: github.event_name == 'merge_group'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_BRANCH: ${{ github.base_ref || 'main' }}
+          EXPECTED_HEAD: ${{ github.event.merge_group.head_sha }}
+          MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/fetch-merge-group-scm-base.sh"
 
       - name: Materialize full tree (self-hosted)
         if: runner.environment != 'github-hosted'
@@ -5790,9 +5949,14 @@ jobs:
         uses: ./.github/actions/setup-node-pnpm
         with:
           reuse_merge_group_workspace: 'true'
+          skip_browser_download: ${{ github.event_name == 'merge_group' && 'true' || 'false' }}
+          prefer_prepared_workspace: ${{ github.event_name == 'merge_group' && 'true' || 'false' }}
 
       - name: Setup Playwright warm path
-        if: steps.check_changes.outputs.run_full_ci == 'true' && matrix.shard != 'packages/ui'
+        if: >-
+          steps.check_changes.outputs.run_full_ci == 'true' &&
+          matrix.shard != 'packages/ui' &&
+          github.event_name != 'merge_group'
         uses: ./.github/actions/setup-playwright
 
       - name: Load quarantined unit tests
@@ -5800,7 +5964,27 @@ jobs:
         id: quarantine
         run: node .github/scripts/quarantine-ledger.mjs emit-github-output
 
+      # Runner temp was wiping NODE_COMPILE_CACHE every job; restore/save keeps
+      # V8 bytecode warm across runs. Keys pin Node + lockfile; V8 still
+      # recompiles when source bytes change. Per-job save keys avoid parallel
+      # shard races; restore-keys reuse any recent shard entry (JOV-17126).
+      - name: Restore V8 node compile cache
+        if: steps.check_changes.outputs.run_full_ci == 'true'
+        id: node-compile-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/node-compile-cache
+          key: jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-run-${{ github.run_id }}-job-${{ strategy.job-index }}
+          restore-keys: |
+            jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-
+            jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Record V8 node compile cache restore
+        if: steps.check_changes.outputs.run_full_ci == 'true' && steps.node-compile-cache.outcome == 'success'
+        run: |
+          echo "::notice title=V8 compile cache::cache-hit=${{ steps.node-compile-cache.outputs.cache-hit }}"
+
       - name: Run unit tests
+        id: unit_run
         if: steps.check_changes.outputs.run_full_ci == 'true' && matrix.shard != 'packages/ui'
         env:
           # Isolated forks start a fresh process per test file, so each jsdom
@@ -5814,16 +5998,10 @@ jobs:
           TURBO_SCM_HEAD: ${{ github.sha }}
           TURBO_SCM_BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || (github.event_name == 'push' && github.event.before || ((github.base_ref && format('origin/{0}', github.base_ref)) || '')) }}
         run: |
-          # Match Vitest forks to nproc: hosted ubuntu-latest (public repo) has
-          # 4 vCPUs, a pinned self-hosted runner 2. A fixed 2 idled half of each
-          # hosted shard (local shard 3/10: 169s -> 101s at 4, same results).
-          # --fileParallelism is required for those forks to exist: the
-          # fast config keeps CI files serial (fileParallelism: !isCI), which
-          # silently clamps maxWorkers to 1 and left one of the two CPUs idle.
-          # Shard 1/10 on 2 pinned CPUs: 557s serial -> 336s parallel, same
-          # 318 files / 2277 tests. In-file tests stay serial (maxConcurrency 1).
-          export NODE_OPTIONS="--max-old-space-size=3072"
-          VITEST_CI_FLAGS=(--pool=forks "--maxWorkers=$(nproc)" --fileParallelism)
+          budget=$(node scripts/lib/ci-vitest-heap.mjs "$(nproc)")
+          read -r workers heap <<< "$budget"
+          export NODE_OPTIONS="--max-old-space-size=$heap"
+          VITEST_CI_FLAGS=(--pool=forks "--maxWorkers=$workers" --fileParallelism)
           # Retry budget comes from apps/web/tests/quarantine.json
           RETRY_FLAG="--retry=${{ steps.quarantine.outputs.unit_default_retries }}"
           # Use shard-specific output file so Codecov Test Analytics receives every shard
@@ -5835,13 +6013,26 @@ jobs:
 
           if [ "${{ github.ref }}" = "refs/heads/main" ]; then
             echo "main: Running web unit suite through Turbo without coverage; nightly coverage audit uploads Codecov coverage"
-            pnpm turbo test:fast --filter=@jovie/web -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} "$OUTPUT_FLAG"
+            # Trusted main runs trace and publish the verified-result manifest
+            # that the next merge group's shadow compares against (JOV-17604:
+            # candidates never publish). Args match the merge-group web lane.
+            echo "web_args=${VITEST_CI_FLAGS[*]} $RETRY_FLAG --passWithNoTests=false --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} $OUTPUT_FLAG" >> "$GITHUB_OUTPUT"
+            export JOVIE_ROOT_READ_TRACE_DIR="$RUNNER_TEMP/root-read-trace"
+            export JOVIE_ROOT_READ_TRACE_ROOT="$GITHUB_WORKSPACE"
+            export JOVIE_ROOT_READ_TRACE_PACKAGE=apps/web
+            export NODE_OPTIONS="--import=file://$GITHUB_WORKSPACE/scripts/lib/root-read-trace.mjs $NODE_OPTIONS"
+            WEB_CACHE_FLAG=""
+            pnpm turbo test:fast --filter=@jovie/web $WEB_CACHE_FLAG -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --passWithNoTests=false --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} "$OUTPUT_FLAG"
           elif [[ "${{ github.event_name }}" == "merge_group" ]]; then
             echo "🔍 Merge group: Running affected test suite"
             # run_web includes Ovie/CLI and inputs outside Turbo's graph.
             # Keep affected tasks; explicitly run web if it was not selected.
             pnpm turbo test:fast --affected --dry=json > "$RUNNER_TEMP/unit-selection-$SHARD_SLUG.json"
             UNIT_SELECTION_MODE="$(node scripts/ci-unit-selection.mjs < "$RUNNER_TEMP/unit-selection-$SHARD_SLUG.json")"
+            # Trace the root files this shard reads so the next group can key
+            # reuse on them (JOV-17598, scripts/lib/verified-result-reuse.mjs).
+            echo "selection_mode=$UNIT_SELECTION_MODE" >> "$GITHUB_OUTPUT"
+            echo "web_args=${VITEST_CI_FLAGS[*]} $RETRY_FLAG --passWithNoTests=false --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} $OUTPUT_FLAG" >> "$GITHUB_OUTPUT"
             # Preserve sibling packages' existing empty-shard policy.
             pnpm turbo test:fast --affected --filter='!@jovie/web' -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} "$OUTPUT_FLAG"
             WEB_CACHE_FLAG=""
@@ -5852,6 +6043,11 @@ jobs:
               # Unknown dependency edges are also absent from cache inputs.
               WEB_CACHE_FLAG="--force"
             fi
+            # Trace only the web lane; sibling packages would blur attribution.
+            export JOVIE_ROOT_READ_TRACE_DIR="$RUNNER_TEMP/root-read-trace"
+            export JOVIE_ROOT_READ_TRACE_ROOT="$GITHUB_WORKSPACE"
+            export JOVIE_ROOT_READ_TRACE_PACKAGE=apps/web
+            export NODE_OPTIONS="--import=file://$GITHUB_WORKSPACE/scripts/lib/root-read-trace.mjs $NODE_OPTIONS"
             # Override the wrapper's empty-suite success only for web shards.
             pnpm turbo test:fast --filter=@jovie/web $WEB_CACHE_FLAG -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --passWithNoTests=false --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} "$OUTPUT_FLAG"
           else
@@ -5861,6 +6057,48 @@ jobs:
             # --passWithNoTests: some shards may have no files matching the filter
             pnpm turbo test:fast --affected -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --passWithNoTests --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} critical interaction "$OUTPUT_FLAG"
           fi
+      # Shadow verified-result reuse (JOV-17598): trusted main pushes publish
+      # each shard's traced inputs (JOV-17604: merge groups run candidate code
+      # and never write or sign), and merge groups report whether the result of
+      # their base (already-verified main) would have been reusable. Nothing is
+      # skipped, so a failure here warns instead of failing the shard.
+      - name: Publish verified unit result manifest
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          matrix.shard != 'packages/ui' &&
+          steps.unit_run.outcome == 'success'
+        env:
+          UNIT_SHARD: ${{ matrix.shard }}
+          WEB_ARGS: ${{ steps.unit_run.outputs.web_args }}
+          HEAD_SHA: ${{ github.sha }}
+        run: >-
+          node scripts/verified-result-reuse.mjs record
+          --shard "$UNIT_SHARD" --sha "$HEAD_SHA" --args "$WEB_ARGS"
+          --runner-facts "${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}"
+          --trace-dir "$RUNNER_TEMP/root-read-trace"
+          || echo "::warning title=Verified-result reuse::record exited $?; shadow evidence for this shard is missing"
+
+      - name: Shadow verified unit result reuse
+        if: >-
+          always() && !cancelled() &&
+          github.event_name == 'merge_group' &&
+          matrix.shard != 'packages/ui' &&
+          steps.unit_run.outputs.selection_mode != ''
+        env:
+          UNIT_SHARD: ${{ matrix.shard }}
+          WEB_ARGS: ${{ steps.unit_run.outputs.web_args }}
+          SELECTION_MODE: ${{ steps.unit_run.outputs.selection_mode }}
+          UNIT_OUTCOME: ${{ steps.unit_run.outcome }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: >-
+          node scripts/verified-result-reuse.mjs shadow
+          --shard "$UNIT_SHARD" --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA"
+          --args "$WEB_ARGS" --selection-mode "$SELECTION_MODE" --outcome "$UNIT_OUTCOME"
+          --runner-facts "${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}"
+          || echo "::warning title=Verified-result reuse::shadow exited $?; no reuse receipt for this shard"
+
       - name: Run quarantined unit tests (retries)
         # Unsharded: one shard runs it, not every shard (~12s each). Its cost is
         # preloaded on 7/14 by CI_RESERVED_MS in the duration sequencer.
@@ -5911,6 +6149,13 @@ jobs:
           NODE_COMPILE_CACHE: ${{ runner.temp }}/node-compile-cache
         if: steps.check_changes.outputs.run_full_ci == 'true' && matrix.shard == 'packages/ui'
         run: pnpm turbo test --filter=@jovie/ui
+
+      - name: Save V8 node compile cache
+        if: steps.check_changes.outputs.run_full_ci == 'true' && !cancelled() && steps.node-compile-cache.outcome == 'success' && steps.node-compile-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/node-compile-cache
+          key: ${{ steps.node-compile-cache.outputs.cache-primary-key }}
 
       - name: Preserve completed unit-shard diagnosis
         # Successful retries are evidence too; cancellation cannot certify a
@@ -5981,25 +6226,57 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - name: Checkout exact coverage head
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
-          fetch-depth: 1
-          persist-credentials: false
+          depth: '1'
+          budget-seconds: '240'
 
       - name: Fetch base-branch history
-        # Same blobless base fetch and diff-base resolution as
+        # Same blobless base fetch, diff-base resolution and blob prefetch as
         # ci-exact-head-coverage (see the comment there): the coverage plan
         # reads the same exact diff.
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          stage: fetch-base-history
+          budget-seconds: '240'
+          token: ${{ github.token }}
+          args: |
+            -c
+            maintenance.auto=false
+            -c
+            gc.auto=0
+            fetch
+            --no-tags
+            --depth=2147483647
+            --filter=blob:none
+            origin
+            +refs/heads/${{ github.base_ref || 'main' }}:refs/remotes/origin/${{ github.base_ref || 'main' }}
+
+      - name: Resolve exact coverage diff base
         id: coverage-base
-        shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
           BASE_BRANCH: ${{ github.base_ref || 'main' }}
           EVENT_NAME: ${{ github.event_name }}
           EXPECTED_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
-        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/fetch-exact-coverage-history.sh"
+        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/resolve-exact-coverage-base.sh"
+
+      - name: Prefetch coverage diff blobs
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          stage: prefetch-coverage-blobs
+          budget-seconds: '240'
+          token: ${{ github.token }}
+          args: |
+            diff
+            --unified=0
+            --diff-filter=ACMR
+            --no-renames
+            --output=/dev/null
+            ${{ steps.coverage-base.outputs.sha }}...${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+            --
+            apps/web
 
       - name: Verify exact coverage head and diff base
         env:
@@ -6012,6 +6289,7 @@ jobs:
           [[ "$COVERAGE_BASE" =~ ^[0-9a-f]{40}$ ]]
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git cat-file -e "${COVERAGE_BASE}^{commit}"
+          git diff --unified=0 --diff-filter=ACMR --no-renames "${COVERAGE_BASE}...${EXPECTED_HEAD}" -- apps/web > /dev/null
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
@@ -6126,11 +6404,11 @@ jobs:
 
       - name: Checkout exact coverage head
         if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
-          fetch-depth: 1
-          persist-credentials: false
+          depth: '1'
+          budget-seconds: '240'
 
       - name: Fetch base-branch history
         # Exact-head coverage reads history only through the changed-line
@@ -6142,41 +6420,59 @@ jobs:
         # hosted runner). --filter=blob:none keeps every commit and tree, so
         # merge-base and diff output are identical, and fetches in ~5s.
         # persist-credentials is false, so the ratchet's blobs are prefetched
-        # here with the one-shot auth header, then the same diff is replayed
-        # with lazy fetching disabled to prove later steps need no promisor
-        # fetch. Unit shards already run the suite on a blob:none checkout.
+        # by a one-shot authenticated diff, then the verify step replays the
+        # same diff with lazy fetching disabled to prove later steps need no
+        # promisor fetch. Both network steps go through JovieInc/ci git-retry,
+        # which rides out GitHub transport blips and exits 75 (JOV-17594). Unit shards already run the suite on a blob:none checkout.
         # The event's pull_request base SHA is not refreshed when the PR head
         # is pushed; once the PR merges main, diffing from it charges main's
         # changes to the PR. PRs diff from the merge base of the fetched base
         # tip and the exact head; merge groups keep their exact base_sha. The
         # base is resolved here so the prefetch replays the ratchet's real diff.
+        if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          stage: fetch-base-history
+          budget-seconds: '240'
+          token: ${{ github.token }}
+          args: |
+            -c
+            maintenance.auto=false
+            -c
+            gc.auto=0
+            fetch
+            --no-tags
+            --depth=2147483647
+            --filter=blob:none
+            origin
+            +refs/heads/${{ github.base_ref || 'main' }}:refs/remotes/origin/${{ github.base_ref || 'main' }}
+
+      - name: Resolve exact coverage diff base
         id: coverage-base
         if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
-        shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
           BASE_BRANCH: ${{ github.base_ref || 'main' }}
           EVENT_NAME: ${{ github.event_name }}
           EXPECTED_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
-        run: |
-          set -euo pipefail
-          [[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$BASE_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
-          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
-          git -c maintenance.auto=false -c gc.auto=0 -c "http.https://github.com/.extraheader=$AUTH_HEADER" fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_BRANCH}:refs/remotes/origin/${BASE_BRANCH}"
-          if [[ "$EVENT_NAME" == pull_request ]]; then
-            base_tip="$(git rev-parse --verify "refs/remotes/origin/${BASE_BRANCH}^{commit}")"
-            COVERAGE_BASE="$(GIT_NO_LAZY_FETCH=1 git merge-base "$base_tip" "$EXPECTED_HEAD")"
-          else
-            COVERAGE_BASE="$MERGE_GROUP_BASE"
-          fi
-          [[ "$COVERAGE_BASE" =~ ^[0-9a-f]{40}$ ]]
-          GIT_NO_LAZY_FETCH=1 git cat-file -e "${COVERAGE_BASE}^{commit}"
-          git -c "http.https://github.com/.extraheader=$AUTH_HEADER" diff --unified=0 --diff-filter=ACMR --no-renames "${COVERAGE_BASE}...${EXPECTED_HEAD}" -- apps/web > /dev/null
-          GIT_NO_LAZY_FETCH=1 git diff --unified=0 --diff-filter=ACMR --no-renames "${COVERAGE_BASE}...${EXPECTED_HEAD}" -- apps/web > /dev/null
-          echo "sha=$COVERAGE_BASE" >> "$GITHUB_OUTPUT"
+        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/resolve-exact-coverage-base.sh"
+
+      - name: Prefetch coverage diff blobs
+        if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          stage: prefetch-coverage-blobs
+          budget-seconds: '240'
+          token: ${{ github.token }}
+          args: |
+            diff
+            --unified=0
+            --diff-filter=ACMR
+            --no-renames
+            --output=/dev/null
+            ${{ steps.coverage-base.outputs.sha }}...${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+            --
+            apps/web
 
       - name: Verify exact coverage head and diff base
         if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
@@ -6190,6 +6486,7 @@ jobs:
           [[ "$COVERAGE_BASE" =~ ^[0-9a-f]{40}$ ]]
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git cat-file -e "${COVERAGE_BASE}^{commit}"
+          git diff --unified=0 --diff-filter=ACMR --no-renames "${COVERAGE_BASE}...${EXPECTED_HEAD}" -- apps/web > /dev/null
 
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ (needs.ci-path-changes.outputs.has_web_coverage_changes == 'true') && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
@@ -7232,7 +7529,7 @@ jobs:
             scope_args=(--scope "$VERCEL_ORG_ID")
           fi
           for i in {1..3}; do
-            if env -u TURBO_REMOTE_ONLY ./node_modules/.bin/vercel build "${scope_args[@]}"; then
+            if env -u TURBO_REMOTE_ONLY NEXT_PUBLIC_SENTRY_ENVIRONMENT=preview ./node_modules/.bin/vercel build "${scope_args[@]}"; then
               break
             fi
             echo "Vercel build attempt $i failed, retrying in 10s..."
@@ -7247,6 +7544,7 @@ jobs:
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
           COREPACK_ENABLE_STRICT: 0
+          NEXT_PUBLIC_SENTRY_ENVIRONMENT: preview
           SKIP_SKILLS_CATALOG_SYNC: '1'
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
@@ -7508,7 +7806,7 @@ jobs:
             echo "| Migration Guard | $MIGRATION_RESULT |"
             echo "| Database Certification (isolated Neon) | $DATABASE_CERTIFICATION_RESULT |"
             echo
-            echo "Storybook Surface Matrix and MG Lighthouse run off this fan-in (Wave 1). They do not block staging; a red Storybook still holds production (production-controller) and production-controller lighthouse-ci owns Lighthouse."
+            echo "Storybook Surface Matrix and MG Lighthouse run off this fan-in (Wave 1). They are advisory: they do not block staging and they do not hold production (production-controller admits the sealed aggregate without an advisory hold). A red Storybook keeps the lane red and files a repair issue; production-controller lighthouse-ci owns Lighthouse."
             echo "Only risk-selected database changes provision expiring Neon; preview/A11y evidence remains explicit opt-in or post-merge."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -7612,6 +7910,7 @@ jobs:
   # (JOV-4326) so the evidence has a single owner.
   ci-slop-guard:
     name: Slop Guard
+    # @queue-drift-baseline {"baseline":"config/slop-guard/baseline.json","semantic":"unreviewed"}
     # Company anti-slop ratchets (JOV-9975). Policy, tool versions and tool configs live in
     # JovieInc/ci (policy/JovieInc__Jovie/); this repo owns only config/slop-guard/baseline.json,
     # which may only shrink. Feeds PR Ready, so a red guard blocks the merge.
@@ -8529,7 +8828,8 @@ jobs:
             .provenance.sha == $sha and .provenance.runId == $run and .aggregatePassed == true
           ' "$root/source/final.json" >/dev/null
           # queueAdvisoryFailures: advisory merge-group jobs that failed on a
-          # queue-proven head. Staging ships; production-controller holds on Storybook.
+          # queue-proven head. They are diagnostic: staging ships and
+          # production-controller admits this receipt without reading them.
           jq --arg admission_run "$source_run_id" --arg main_run "$GITHUB_RUN_ID" --arg source_artifact "$artifact_id" \
             --argjson advisory "$ADVISORY_FAILURES" \
             '. + {queueAdvisoryFailures: $advisory, releaseRouting: {admissionRunId: $admission_run, sourceMainRunId: $main_run, sourceArtifactId: $source_artifact}}' \

@@ -17,6 +17,7 @@ import {
   buildChangelogCollisionInventory,
   changelogCollisionDrainDecision,
 } from './lib/pre-land-changelog.mjs';
+import { reportRulesetDrift } from './lib/ruleset-drift-report.mjs';
 import { DEFAULT_MERGE_QUEUE_BACKEND } from './merge-queue-backend.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..');
@@ -125,6 +126,9 @@ function runValidate({
   const live = loadLiveRuleset();
   if (live.error) {
     console.error(`Live GitHub ruleset verification failed: ${live.error}`);
+    reportRulesetDrift([`live ruleset unreadable: ${live.error}`], {
+      rulesetId: MERGE_QUEUE_POLICY.rulesetId,
+    });
     process.exitCode = 1;
     return;
   }
@@ -138,6 +142,9 @@ function runValidate({
     for (const error of liveValidation.errors) {
       console.error(`- ${error}`);
     }
+    reportRulesetDrift(liveValidation.errors, {
+      rulesetId: MERGE_QUEUE_POLICY.rulesetId,
+    });
     process.exitCode = 1;
     return;
   }

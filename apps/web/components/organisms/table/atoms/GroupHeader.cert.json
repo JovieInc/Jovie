@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "GroupHeader renders one group's label and count, not a collection; groups come from useTableGrouping, which only creates a group for a row it has seen, so the count is never zero. The detector matched the items-center class.",
+    "partial": "label, count and colSpan are required; isSticky, stickyOffset and the three className props are geometry and styling with defaults, so nothing can be partially present."
+  }
+}

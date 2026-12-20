@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The tile renders one fixed tip amount and owns no collection that could be empty. The detector matched the items-center class in 'group relative flex h-12 w-full items-center justify-center rounded-full'."
+  }
+}

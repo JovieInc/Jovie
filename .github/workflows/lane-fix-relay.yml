@@ -1,5 +1,5 @@
 name: Lane Fix Relay
-# github-token-budget: 1 calls/run - one same-repository repair dispatch per failed workflow completion, through the shared client.
+# github-token-budget: 2 calls/run - one same-repository repair dispatch per failed workflow completion, plus one independent remediation verdict comment or proof-run rerun (JOV-17524), through the shared client.
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # capability-gap: The shipping lanes on Gem have no inbound webhook, so this hop records a PR's failed CI, merge-queue removal, conflict, review feedback or green lane draft as a lane-fix-<kind> label that the lane runner reads each pass; it never pushes, readies, merges or enqueues.
@@ -62,6 +62,41 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
 
 jobs:
+  merge-queue-yield:
+    name: Merge queue runner yield
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: read
+    outputs:
+      defer: ${{ steps.yield.outputs.defer }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          # sparse-closure: .nvmrc package.json packages/api-client
+          sparse-checkout: |
+            .github/actions/merge-queue-runner-yield
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            package.json
+            packages/api-client
+          sparse-checkout-cone-mode: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Merge queue runner yield
+        id: yield
+        uses: ./.github/actions/merge-queue-runner-yield
+        with:
+          github-token: ${{ github.token }}
+          yield-disabled: ${{ vars.FLEET_YIELD_TO_MERGE_QUEUE == 'false' }}
+
   # A pull_request job GitHub never handed to a hosted runner is cancelled after
   # ~15 minutes and pins its required context CANCELLED/FAILED at an unchanged
   # head (#20767, #20786 stuck six days after the 2026-10-05 acquisition
@@ -153,9 +188,10 @@ jobs:
   # red on main, and none for a check failing on more than 5 PRs in 30 min (one intake).
   relay:
     name: Queue lane repair
-    needs: rerun-unacquired
+    needs: [rerun-unacquired, merge-queue-yield]
     if: >-
-      always() && needs.rerun-unacquired.outputs.requested != 'true' && (
+      always() && needs.rerun-unacquired.outputs.requested != 'true' &&
+      needs.merge-queue-yield.outputs.defer != 'true' && (
       (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'failure') ||
       (github.event_name == 'repository_dispatch' && github.event.action == 'sentry-issue') ||
       (github.event_name == 'pull_request_target' &&
@@ -292,6 +328,9 @@ jobs:
   # ci.yml has no pull_request trigger, so a name == 'CI' wake never runs.
   # This job does not sleep and does not run for the fast producers.
   # A head with no lane-fix-red returns after one read.
+  # Supply-critical like Merge Queue Green Enroll: a green head behind a stale
+  # lane-fix-red is refused by enroll, so this clear never yields to merge_group
+  # runs (JOV-17561: #28754 sat green and labeled while the queue stayed busy).
   clear-settled-red:
     name: Clear lane-fix-red when CI succeeded
     if: >-
@@ -340,12 +379,71 @@ jobs:
           MODE: relay
         run: python3 scripts/lanes/pr_events.py relay
 
+  # JOV-17524: the independent verification lane. A PR repaired under a
+  # `lane claim kind=fix` gets its verdict here, from the workflow identity,
+  # once the new head's Source Validation run finishes. Fixers never write it.
+  # A head with no repair claim returns after one GraphQL read.
+  verify-remediation:
+    name: Verify a repaired head independently
+    needs: merge-queue-yield
+    if: >-
+      needs.merge-queue-yield.outputs.defer != 'true' &&
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.workflow_id == 369845917 &&
+      github.event.workflow_run.pull_requests[0].number != null &&
+      contains(fromJSON('["success","failure","timed_out","cancelled"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: write
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Checkout the verifier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          # sparse-closure: scripts/lanes/remediation_verify.py scripts/apiclient packages/api-client/providers.json scripts/lib/github-rate-limit.mjs
+          sparse-checkout: |
+            packages/api-client/providers.json
+            scripts/apiclient
+            scripts/lanes/remediation_verify.py
+            scripts/lib/github-rate-limit.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Generate Jovie Bot read token
+        id: read-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.SYMPHONY_APP_ID }}
+          private-key: ${{ secrets.SYMPHONY_APP_PRIVATE_KEY }}
+          permission-checks: read
+          permission-contents: read
+          permission-issues: read
+          permission-pull-requests: read
+          permission-statuses: read
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Record the verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_READ_TOKEN: ${{ steps.read-token.outputs.token }}
+        run: python3 scripts/lanes/remediation_verify.py --apply
+
   # Hosted here, not on their own triggers: this relay already wakes on the
   # same events, so these calls start no extra run. Their own triggers started
   # ~3,100 always-skipped runs a week (2026-11-11 audit, JOV finding 4).
   cheap-fix:
     name: Cheap Fixer
+    needs: merge-queue-yield
     if: >-
+      needs.merge-queue-yield.outputs.defer != 'true' &&
       vars.CHEAP_FIXER_MODE == 'shadow' &&
       github.event_name == 'workflow_run' &&
       contains(fromJSON('["Source Validation","CI","Changed-Evidence Test Suites"]'), github.event.workflow_run.name) &&
@@ -358,8 +456,10 @@ jobs:
 
   security-suppression-audit:
     name: Security Suppression Audit
+    needs: merge-queue-yield
     # The bot-reviewer filter stays in the called workflow (one copy).
     if: >-
+      needs.merge-queue-yield.outputs.defer != 'true' &&
       github.event_name == 'pull_request_review' &&
       github.event.action == 'submitted' &&
       github.event.pull_request.base.ref == 'main'
@@ -372,9 +472,10 @@ jobs:
   # job above already applied lane-fix-* labels; lanes also wake on their timer.
   wake-red:
     name: Wake the lane host for the failed head
-    needs: rerun-unacquired
+    needs: [rerun-unacquired, merge-queue-yield]
     if: >-
       always() && needs.rerun-unacquired.outputs.requested != 'true' &&
+      needs.merge-queue-yield.outputs.defer != 'true' &&
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.event == 'pull_request' &&
       contains(fromJSON('["failure","timed_out","startup_failure"]'), github.event.workflow_run.conclusion)

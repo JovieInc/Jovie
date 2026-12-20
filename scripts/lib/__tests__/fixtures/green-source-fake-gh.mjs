@@ -79,6 +79,23 @@ if (head === 'pr checks') {
 }
 
 if (head === 'api graphql') {
+  if (query.includes('pullRequests(states:OPEN')) {
+    const nonDraft = Number(process.env.FAKE_NON_DRAFT_OPEN || '0');
+    emitJson({
+      data: {
+        repository: {
+          pullRequests: {
+            nodes: Array.from({ length: nonDraft }, (_, i) => ({
+              number: 900000 + i,
+              isDraft: false,
+            })),
+            pageInfo: { hasNextPage: false, endCursor: null },
+          },
+        },
+      },
+    });
+    process.exit(0);
+  }
   if (query.includes('pullRequests(')) {
     const pageSizeMatch = /pullRequests\(first:(\d+)/.exec(query);
     const pageSize = pageSizeMatch ? Number(pageSizeMatch[1]) : NaN;

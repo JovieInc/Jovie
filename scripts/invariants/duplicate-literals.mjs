@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/invariants/duplicate-literals.baseline.json","semantic":"combine-safe"}
 /**
  * Duplicate-literal guard (canon/SOURCES_OF_TRUTH.md). Loads each owner's
  * values straight from the owner file (so a price change in the owner moves
@@ -10,6 +11,11 @@
  *   node scripts/invariants/duplicate-literals.mjs --write    shrink the ledger (never grows it)
  *   node scripts/invariants/duplicate-literals.mjs --init     (re)create the ledger from today's tree
  *   node scripts/invariants/duplicate-literals.mjs --issues   print one agent-ready issue body per domain
+ *   node scripts/invariants/duplicate-literals.mjs --marketing-report   list marketing clone pairs and copied copy
+ *
+ * Each run also checks the marketing duplication ledger
+ * (scripts/invariants/marketing-duplication.mjs, JOV-17659): copied
+ * marketing sections and copy, with the same shrink-only rules.
  *
  * Model ids are guarded separately by scripts/model-id-guard.mjs.
  */
@@ -17,6 +23,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runMarketingDuplication } from './marketing-duplication.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const BASELINE_PATH =
@@ -148,7 +155,7 @@ function trackedFiles() {
     .filter(Boolean);
 }
 
-function main() {
+async function main() {
   const args = new Set(process.argv.slice(2));
   const read = p => {
     try {
@@ -157,8 +164,19 @@ function main() {
       return '';
     }
   };
+  const files = trackedFiles();
+  if (!args.has('--issues')) {
+    const code = await runMarketingDuplication({
+      args,
+      files,
+      read,
+      write: (p, text) => writeFileSync(resolve(ROOT, p), text),
+    });
+    if (code !== 0) process.exit(code);
+    if (args.has('--marketing-report')) return;
+  }
   const map = JSON.parse(read(MAP_PATH));
-  const found = scan(map, trackedFiles(), read);
+  const found = scan(map, files, read);
   if (args.has('--init')) {
     writeFileSync(
       resolve(ROOT, BASELINE_PATH),
@@ -208,4 +226,4 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 )
-  main();
+  await main();

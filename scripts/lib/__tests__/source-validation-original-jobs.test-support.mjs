@@ -18,6 +18,7 @@ import {
   PREPARE_MERGED,
   PRESERVE_MERGED,
   PRODUCT_SCREENSHOTS,
+  QUEUE_TWIN_STEPS,
   REMAINING_TWIN,
   SCRIPTS_TYPECHECK_TWIN,
   SETUP_MERGED_BROWSERS,
@@ -51,10 +52,18 @@ import {
 } from './source-validation-scripts-web-scope.test-support.mjs';
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
 import {
+  assertSourceGenerationPreserve,
+  normalizeSourceGenerationStep,
+  PRESERVE_SOURCE_GENERATION,
+  RESTORE_SOURCE_GENERATION,
+} from './source-validation-source-generation.test-support.mjs';
+import {
   ensureMergedReuseGate,
   isPlaywrightWarmMovedToContracts,
   normalizeDiskReadStep,
   normalizeReuseStep,
+  normalizeWebPartition,
+  withVitestBudget,
 } from './source-validation-unit-step-normalize.test-support.mjs';
 
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
@@ -91,7 +100,6 @@ function normalizeSetupNodeStep(step, opts = {}) {
   }
   return next;
 }
-
 /**
  * CI-28: drop the unit 4/4 exception that kept checkout/fetch/guards live on
  * metadata reuse. Transform baseline forms to the gated shape for deepEqual.
@@ -130,21 +138,6 @@ function normalizeUnit4x4ReuseGate(step, opts = {}) {
   return step;
 }
 
-/** @param {Step} step */
-function normalizeWebPartition(step) {
-  if (![UNIT_WEB, UNIT_FLAKY_UPLOAD, UNIT_QUARANTINE].includes(step.name))
-    return step;
-  const ifExpr = String(step.if ?? '').replace(WEB_RUNNER_GATE, '');
-  if (step.name !== UNIT_WEB) return { ...step, if: ifExpr };
-  const env = { ...step.env };
-  delete env.UNIT_RUNNER;
-  const run = String(step.run).replace(
-    '--shard="${UNIT_RUNNER%/*}/3"',
-    '--shard=${{ matrix.shard }}'
-  );
-  return { ...step, if: ifExpr, env, run };
-}
-
 /** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean, requireScriptsWebCut?: boolean }} [opts] */
 function normalizeUnitJob(job, opts = {}) {
   return {
@@ -166,7 +159,7 @@ function normalizeUnitJob(job, opts = {}) {
         if (next.name === SETUP_NODE || next.name === SETUP_PLAYWRIGHT) {
           return normalizeSetupNodeStep(next, opts);
         }
-        return next;
+        return normalizeSourceGenerationStep(next);
       }),
   };
 }
@@ -232,6 +225,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     MQ_PARITY_SCOPE,
     TYPECHECK_TWIN,
     REMAINING_TWIN,
+    ...QUEUE_TWIN_STEPS,
     SCRIPTS_TYPECHECK_TWIN,
     TWIN_TSC_HOUR,
     TWIN_TSC_RESTORE,
@@ -239,6 +233,8 @@ export function assertOriginalJobsRetained(current, baseline) {
     PRODUCT_SCREENSHOTS,
     SETUP_PLAYWRIGHT_AFTER_UNITS,
     SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
+    PRESERVE_SOURCE_GENERATION,
+    RESTORE_SOURCE_GENERATION,
   ]);
   const strip = job => ({
     ...job,
@@ -271,7 +267,9 @@ export function assertOriginalJobsRetained(current, baseline) {
           })
         : normalizeSourceJob(actual, { requireCi28: true });
     const right =
-      id === 'unit' ? normalizeUnitJob(job) : normalizeSourceJob(job);
+      id === 'unit'
+        ? normalizeUnitJob(withVitestBudget(job))
+        : normalizeSourceJob(job);
     assert.deepEqual(strip(left), strip(right), id);
     for (const name of owned) {
       const added = (actual.steps ?? []).filter(step => step.name === name);
@@ -283,11 +281,14 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === MQ_PARITY_SCOPE ||
               name === TYPECHECK_TWIN ||
               name === REMAINING_TWIN ||
+              QUEUE_TWIN_STEPS.includes(name) ||
               name === TWIN_TSC_HOUR ||
               name === TWIN_TSC_RESTORE ||
               name === UNIT_FLAKY_UPLOAD ||
               name === SETUP_PLAYWRIGHT_AFTER_UNITS ||
-              name === SETUP_PLAYWRIGHT_BEFORE_CONTRACTS)) ||
+              name === SETUP_PLAYWRIGHT_BEFORE_CONTRACTS ||
+              name === PRESERVE_SOURCE_GENERATION ||
+              name === RESTORE_SOURCE_GENERATION)) ||
           (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
         !kept.length &&
         added.length === 1;
@@ -348,14 +349,18 @@ export function assertOriginalJobsRetained(current, baseline) {
         continue;
       }
       assert.deepEqual(
-        added.map(normalizeWebPartition),
-        kept.map(normalizeFirstAttemptEventBase).map(normalizeWebPartition),
+        added.map(normalizeSourceGenerationStep).map(normalizeWebPartition),
+        kept
+          .map(normalizeFirstAttemptEventBase)
+          .map(normalizeSourceGenerationStep)
+          .map(normalizeWebPartition),
         `${id}: ${name}`
       );
     }
   }
 
   const unitSteps = current.jobs.unit.steps;
+  assertSourceGenerationPreserve(unitSteps);
   const web = unitSteps.find(step => step.name === UNIT_WEB);
   assert.ok(web?.if?.includes(WEB_RUNNER_GATE));
   assert.equal(

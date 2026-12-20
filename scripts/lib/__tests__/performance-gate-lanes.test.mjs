@@ -79,6 +79,40 @@ describe('exact-build performance gate lanes', () => {
     expect(passed).toBeGreaterThan(decide);
   });
 
+  // JOV-17681: overlapping the alias route groups (#29253) put three timed
+  // Chromium sessions on one hosted runner. Full-runtime promotions then
+  // failed the timing budgets on 20 of 33 runs, against 8 of 35 before, and
+  // the step got slower. Timed alias routes are measured one at a time.
+  const backgrounded = script => {
+    const sourced = [
+      ...script.matchAll(/source "\$GITHUB_WORKSPACE\/([^"]+)"/g),
+    ].map(([, path]) => readFileSync(join(root, path), 'utf8'));
+    return [script, ...sourced].flatMap(
+      text => text.match(/(?<!&)&[ \t]*$/gm) ?? []
+    );
+  };
+
+  it('measures public-profile alias routes one browser at a time', () => {
+    expect(backgrounded(gate.run)).toHaveLength(2);
+    const controller = /** @type {any} */ (
+      load(
+        readFileSync(
+          join(root, '.github/workflows/production-controller.yml'),
+          'utf8'
+        )
+      )
+    );
+    const aliasStep = Object.values(controller.jobs)
+      .flatMap(job => job.steps ?? [])
+      .find(
+        step =>
+          step.name ===
+          'Gate canonical public-profile aliases on usable results'
+      );
+    expect(aliasStep?.run).toContain('scripts/performance-budgets-guard.ts');
+    expect(backgrounded(aliasStep.run)).toHaveLength(0);
+  });
+
   const run = (failingMatch, { certify = false } = {}) => {
     const temp = mkdtempSync(join(tmpdir(), 'perf-lanes-'));
     try {

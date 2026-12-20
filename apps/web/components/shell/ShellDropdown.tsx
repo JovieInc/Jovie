@@ -18,7 +18,7 @@
 // Entity hover: rows rendered via .EntityItem reveal an EntityPopover next
 // to the row after a 200ms hover delay (or instantly on keyboard focus).
 // One popover at a time; pointer-bridge between row and popover.
-import { HostDrawnInput, PlainButton } from '@jovie/ui';
+import { CompositeField, HostDrawnInput, PlainButton } from '@jovie/ui';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronRight, Link2, Search, X } from 'lucide-react';
 import {
@@ -368,7 +368,7 @@ function FilterInput({
 }: FilterInputProps) {
   return (
     <div className='system-b-shell-dropdown-filter'>
-      <label className='system-b-shell-dropdown-filter-shell'>
+      <CompositeField shape='md' size='sm' surface='shell'>
         <Search className='h-3 w-3 text-tertiary-token' strokeWidth={2.25} />
         <HostDrawnInput
           ref={inputRef}
@@ -398,7 +398,7 @@ function FilterInput({
             <X className='h-3 w-3' strokeWidth={2.25} />
           </PlainButton>
         ) : null}
-      </label>
+      </CompositeField>
     </div>
   );
 }

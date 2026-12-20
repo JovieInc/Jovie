@@ -28,6 +28,16 @@
     "grok": 4
   },
   "exemptProducers": ["tim", "dependabot", "revert", "gh-readonly-queue"],
+  "linearKeyAbout": "JOV-17473: every new PR opened through pr-open claims one Linear key (branch, title or --linear-key) and is refused while another open PR holds it; a stack shares its parent's key. Producers below open machine work with no issue and are exempt from naming one, never from the conflict check.",
+  "linearKeyExemptProducers": [
+    "tim",
+    "dependabot",
+    "revert",
+    "gh-readonly-queue",
+    "automation",
+    "compounding",
+    "renovate"
+  ],
   "liveWindowHours": 48,
   "ageRule": {
     "enabled": true,

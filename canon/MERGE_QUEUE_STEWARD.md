@@ -3,7 +3,7 @@
 Status: Canon
 Inherits: [`ENGINEERING.md`](./ENGINEERING.md)
 Owner: Summer
-Last updated: 2026-11-11
+Last updated: 2026-12-18
 Source: merge-queue steward session 2026-10-31 (gbrain `ops/merge-queue-steward-2026-10-31`)
 
 The merge queue is Jovie's shipping bottleneck when merge groups fail, not when CI is slow.
@@ -22,6 +22,7 @@ This file owns the steward's decisions.
 | Merge-group CI success | >= 80% of the last 16 completed `CI` merge_group runs, cancelled excluded | `gh run list --event merge_group --workflow CI --limit 40` |
 | Merges | >= 8 per hour | `gh pr list --state merged --search "merged:<from>..<to> base:main"` (plain `--state merged` undercounts) |
 | Queue head | never stuck > 45 min | GraphQL `mergeQueue.entries` position 1 |
+| Ruleset parity | Merge Queue Ruleset Verify green on its latest `main` run; a red run is a steward page, not backlog | `gh run list --workflow merge-queue-ruleset-verify.yml --limit 1` |
 
 `max_entries_to_build` stays at 4. The binding limit is hosted runner concurrency (about 60 jobs;
 a group runs about 47). Raising it starves groups. It is not a tuning knob (#24003).
@@ -90,7 +91,7 @@ Every culprit or flake is a class until a guard makes it impossible to reach the
 
 | Class | Guard home | Example (2026-10-31) |
 |---|---|---|
-| Main-dependent drift (baseline, census, ratchet, registry) | `scripts/lib/queue-drift-guards.json` lists every baseline with its semantic. Use `scripts/lib/shrink-only-baseline.mjs` (growth fails, a shrink passes, `node scripts/baselines-tighten.mjs` lowers it later) or one entry per file | 2026-11: design-noise, marketing invariants, offer and stat claims (baseline class: 94 of 322 failed groups in 7 days) |
+| Main-dependent drift (baseline, census, ratchet, registry) | Every baseline declares its semantic in one `@queue-drift-baseline` comment line in the code that reads it; `scripts/lib/queue-drift-guards.mjs` derives the registry (no central list). Use `scripts/lib/shrink-only-baseline.mjs` (growth fails, a shrink passes, `node scripts/baselines-tighten.mjs` lowers it later) or one entry per file | 2026-11: design-noise, marketing invariants, offer and stat claims (baseline class: 94 of 322 failed groups in 7 days) |
 | PR-level check that only ran in the queue | Move the check onto the PR (path-scoped) | #24057 runs the staged-release proof on PRs that change a release test |
 | Pre-push parity gap | `scripts/lib/source-validation-manifest.mjs`, run by pre-push | #24046 |
 | Failing test identity lost in a structural annotation | `scripts/lib/ci-failure-excerpts.mjs` prioritizes the failing test and its location over assertion and passing-test lines | JOV-17179: Node spec output obscured the failing test in repeated merge-group attempts |
@@ -100,9 +101,11 @@ Every culprit or flake is a class until a guard makes it impossible to reach the
 | Structural Node assertion inherited from an earlier tree | First-failure hold requires one Node test frame whose failing line is added by the identical test-file patch in the exact source PR and its synthetic group; an unproven base, ambiguous frame, or missing diff does not authorize mutation | TIM-183: inherited `pre-push-gate.test.mjs` failure on Jovie#28560 |
 
 A new class needs, in one PR: the guard, a test that fails without it, and a row in this table.
-Check first whether `queue-drift-guards.json` already covers the signal;
-`scripts/lib/__tests__/queue-drift-guards.test.mjs` fails when a tracked baseline file is not
-listed there. Entries under `exactMatch` or `unreviewed` can still fail a combined head:
+Check first whether a `@queue-drift-baseline` declaration already covers the signal
+(`node scripts/lib/queue-drift-guards.mjs --list`). `node scripts/lib/queue-drift-guards.mjs --check`
+fails when a tracked baseline file has no declaration; Affected Unit Tests runs it on every PR that
+touches a baseline or a declaration, so the gap fails the PR, not the merge group. Baselines declared
+`exact-match` or `unreviewed` can still fail a combined head:
 migrate one when it shows up in a failed group. There is no pre-enroll drift precheck; combine
 safety comes from the baseline semantic, not from re-running guards before enrollment.
 
@@ -144,3 +147,4 @@ Green Enroll cannot clear the label.
 
 - 2026-10-31: created from the merge-queue steward session (Summer owns).
 - 2026-11-11: revert first, diagnose second (audit finding 3); invariant 1 excepts culprit reverts.
+- 2026-12-18: ruleset parity is a steward target; live drifted for a week with the verify red and unowned (JOV-17597).

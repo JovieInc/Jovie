@@ -290,7 +290,7 @@ const UPPER_JOVIE = /(?<![\w@/.:-])JOVIE(?![\w/.:-])/gu;
 // Lowercase "jovie" is prose only when it stands alone: not a path, package,
 // domain, CLI/identifier token, or adjacent to punctuation that makes it code.
 const CLI_SUBCOMMAND =
-  'artist|profile|api|docs|mcp|init|skills?|login|logout|auth|releases?|links?|whoami|help|version|doctor|config|agent|-';
+  'artist|profile|api|docs|mcp|init|skills?|login|logout|auth|releases?|links?|link|music|whoami|help|version|doctor|config|agent|-';
 const LOWER_JOVIE = new RegExp(
   `(?<![\\w@/.:$_\`-])jovie(?![\\w/.:_\`-])(?!\\s+(?:${CLI_SUBCOMMAND}))`,
   'gu'

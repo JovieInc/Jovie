@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The only in-flight state is the empty aria-hidden h-64 placeholder next/dynamic paints while the CalendarInner chunk loads. A static story cannot hold that chunk, so Calendar.certificate.test.tsx asserts the placeholder before the grid paints.",
+    "offline": "The wrapper fetches no data; its only network step is the code-split CalendarInner chunk, whose load failure belongs to the app error boundary. The detector matched the next/dynamic loading option."
+  }
+}

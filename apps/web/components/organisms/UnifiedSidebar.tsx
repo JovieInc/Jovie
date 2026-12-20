@@ -62,6 +62,7 @@ export interface UnifiedSidebarProps {
 /** Logo (clean header) or back button for settings/library */
 function SidebarHeaderNav({
   headerOwnsCollapsedToggle,
+  headerOwnsInbox,
   penRail,
   isRouteSidebar,
   isDemoRoute,
@@ -70,6 +71,8 @@ function SidebarHeaderNav({
   hidePenSidebarHeader = false,
 }: Readonly<{
   headerOwnsCollapsedToggle: boolean;
+  /** Same derivation the nav uses to suppress its search-slot Home bell. */
+  headerOwnsInbox: boolean;
   penRail: boolean;
   isRouteSidebar: boolean;
   isDemoRoute: boolean;
@@ -133,7 +136,7 @@ function SidebarHeaderNav({
       </div>
       <SidebarHeaderActions
         penRail={penRail}
-        showActions={!isRouteSidebar && !isDemoRoute}
+        showActions={headerOwnsInbox && !isRouteSidebar}
         headerOwnsCollapsedToggle={headerOwnsCollapsedToggle}
         inboxNavigation={inboxNavigation}
         titlebarOwnsBell={hidePenSidebarHeader}
@@ -163,9 +166,18 @@ export function UnifiedSidebar({
   const pathname = usePathname();
   const isDemoRoute = isDemoRoutePath(pathname);
   const isInSettings = section === 'settings';
-  const isOperatorSection = section === 'admin' || section === 'ov';
+  // /app/admin is the legacy operator surface. It keeps the pre-unification
+  // rail: the nav's search slot owns the Home bell and the brand row renders
+  // no inbox link, so the unified pen rail does not apply to it
+  // (storybook-elevation.spec.ts: "legacy admin keeps its ... Home bell").
+  const isLegacyAdminSection = section === 'admin';
+  const isOperatorSection = isLegacyAdminSection || section === 'ov';
   const isRouteSidebar = isInSettings || sidebarOverride !== null;
-  const penRail = !isMobile && !isDemoRoute && !sidebarOverride;
+  const penRail =
+    !isMobile && !isLegacyAdminSection && !isDemoRoute && !sidebarOverride;
+  // One owner per surface: the nav suppresses its bell only where the brand
+  // row actually renders the inbox link (see `showActions` below).
+  const headerOwnsInbox = !isDemoRoute && !isLegacyAdminSection;
   const isDesktop = useIsElectronRuntime();
   const hidePenSidebarHeader = usesElectronPenTitlebarHeader({
     isDesktop,
@@ -217,6 +229,7 @@ export function UnifiedSidebar({
         >
           <SidebarHeaderNav
             headerOwnsCollapsedToggle={headerOwnsCollapsedToggle}
+            headerOwnsInbox={headerOwnsInbox}
             penRail={penRail}
             isRouteSidebar={isRouteSidebar}
             isDemoRoute={isDemoRoute}
@@ -258,7 +271,7 @@ export function UnifiedSidebar({
               {section === 'ov' ? (
                 <DashboardNav
                   penRail={penRail}
-                  headerOwnsInbox={!isDemoRoute}
+                  headerOwnsInbox={headerOwnsInbox}
                   workspace='ov'
                   operatorLists={
                     <div data-testid='ov-operator-lists-slot'>
@@ -278,7 +291,10 @@ export function UnifiedSidebar({
               ) : sidebarOverride ? (
                 sidebarOverride.content
               ) : (
-                <DashboardNav penRail={penRail} headerOwnsInbox={!isDemoRoute}>
+                <DashboardNav
+                  penRail={penRail}
+                  headerOwnsInbox={headerOwnsInbox}
+                >
                   {isDemoRoute ? (
                     <HeaderSearchSurfaceFromContext className='w-full max-w-none sm:w-full lg:w-full' />
                   ) : null}

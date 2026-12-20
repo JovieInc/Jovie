@@ -13,4 +13,4 @@ Read [`.claude/rules/release.md`](../../.claude/rules/release.md) and `docs/PR_F
 
 - Open a small, single-concern draft targeting `main`; run `pnpm preflight:changed` before every push.
 - Never push directly to `main` or interfere with the native merge queue. Do not edit `CHANGELOG.md` in implementation PRs.
-- Never deploy to production or spend money without Tim's explicit approval.
+- Production ships only through the merge queue and the green Golden Path release flow. Never run a manual production deploy, and never spend beyond already-purchased limits without Tim's explicit yes.

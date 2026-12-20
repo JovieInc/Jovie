@@ -1,175 +1,25 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-// ---- hoisted mocks ----
-const mockGetCachedAuth = vi.hoisted(() => vi.fn());
-const mockClerkClient = vi.hoisted(() => vi.fn());
-const mockWithDbSession = vi.hoisted(() => vi.fn());
-const mockWithDbSessionTx = vi.hoisted(() => vi.fn());
-const mockCaptureError = vi.hoisted(() => vi.fn());
-const mockCheckAccountDeleteRateLimit = vi.hoisted(() => vi.fn());
-const mockInvalidateHandleCache = vi.hoisted(() => vi.fn());
-const mockInvalidateProfileCache = vi.hoisted(() => vi.fn());
-const mockDeleteBlobs = vi.hoisted(() => vi.fn());
-
-const mockDeleteAgentDrafts = vi.hoisted(() => vi.fn());
-
-vi.mock('@/lib/agent-acquisition/draft-purge.server', () => ({
-  deleteAgentDraftsByIds: mockDeleteAgentDrafts,
-}));
-
-vi.mock('@vercel/blob', () => ({ del: mockDeleteBlobs }));
-
-vi.mock('@/lib/auth/cached', () => ({
-  getCachedAuth: mockGetCachedAuth,
-}));
-
-vi.mock('@clerk/nextjs/server', () => ({
-  clerkClient: mockClerkClient,
-}));
-
-vi.mock('@/lib/auth/session', () => ({
-  withDbSession: mockWithDbSession,
-  withDbSessionTx: mockWithDbSessionTx,
-}));
-
-vi.mock('@/lib/error-tracking', () => ({
-  captureError: mockCaptureError,
-}));
-
-vi.mock('@/lib/rate-limit', () => ({
-  checkAccountDeleteRateLimit: mockCheckAccountDeleteRateLimit,
-  createRateLimitHeaders: vi.fn(() => ({})),
-}));
-
-vi.mock('@/lib/onboarding/handle-availability-cache', () => ({
-  invalidateHandleCache: mockInvalidateHandleCache,
-}));
-
-vi.mock('@/lib/cache/profile', () => ({
-  invalidateProfileCache: mockInvalidateProfileCache,
-}));
-
-vi.mock('@/lib/http/headers', () => ({
-  NO_STORE_HEADERS: {},
-}));
-
-vi.mock('@/lib/http/parse-json', () => ({
-  parseJsonBody: vi.fn(async (request: Request) => {
-    const body = await request.json();
-    return { ok: true, data: body };
-  }),
-}));
-
-// ---- Drizzle chain mock ----
-// Each db method returns a chainable proxy that resolves to a configured value.
-const selectResults = vi.hoisted(() => ({ queue: [] as unknown[] }));
-
-function makeChain(resolveValue: unknown = undefined) {
-  const chain: Record<string, unknown> = {};
-  const proxy = new Proxy(chain, {
-    get(_, prop) {
-      if (prop === 'then') {
-        return (resolve: (v: unknown) => void) =>
-          Promise.resolve(resolveValue).then(resolve);
-      }
-      return vi.fn().mockReturnValue(proxy);
-    },
-  });
-  return proxy;
-}
-
-const mockDbUpdate = vi.hoisted(() => vi.fn());
-const mockDbDelete = vi.hoisted(() => vi.fn());
-
-function makeTx() {
-  return {
-    select: vi.fn().mockImplementation(() => {
-      const result =
-        selectResults.queue.length > 0 ? selectResults.queue.shift() : [];
-      return makeChain(result);
-    }),
-    update: mockDbUpdate.mockImplementation(() => makeChain()),
-    delete: mockDbDelete.mockImplementation(() => makeChain()),
-  };
-}
-
-vi.mock('@/lib/db', () => ({
-  db: {
-    select: vi.fn().mockImplementation(() => {
-      const result =
-        selectResults.queue.length > 0 ? selectResults.queue.shift() : [];
-      return makeChain(result);
-    }),
-    delete: mockDbDelete.mockImplementation(() => makeChain()),
-  },
-}));
-
-vi.mock('@/lib/db/schema/auth', () => ({
-  users: { id: 'users.id', clerkId: 'users.clerkId' },
-}));
-
-vi.mock('@/lib/db/schema/profiles', () => ({
-  creatorProfiles: {
-    userId: 'creatorProfiles.userId',
-    usernameNormalized: 'creatorProfiles.usernameNormalized',
-    settings: 'creatorProfiles.settings',
-  },
-}));
-
-vi.mock('@/lib/db/schema/ios-push-devices', () => ({
-  iosPushDevices: { userId: 'iosPushDevices.userId' },
-}));
-
-vi.mock('@/lib/db/schema/pre-save', () => ({
-  preSaveTokens: { userId: 'preSaveTokens.userId' },
-}));
-
-vi.mock('@/lib/db/schema/feedback', () => ({
-  feedbackItems: {
-    userId: 'feedbackItems.userId',
-    source: 'feedbackItems.source',
-    context: 'feedbackItems.context',
-  },
-}));
-
-vi.mock('@/lib/db/schema/suppression', () => ({
-  emailSuppressions: { createdBy: 'emailSuppressions.createdBy' },
-}));
-
-vi.mock('drizzle-orm', () => ({
-  and: vi.fn((...values) => values),
-  eq: vi.fn((a, b) => ({ field: a, value: b })),
-  inArray: vi.fn((field, values) => ({ field, values })),
-  sql: vi.fn(() => ({})),
-}));
-
-// ---- helpers ----
-function makeRequest(body: unknown) {
-  return new Request('http://localhost/api/account/delete', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-}
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  deletedBy,
+  deletedOn,
+  makeRequest,
+  mockCheckAccountDeleteRateLimit,
+  mockDbDelete,
+  mockDbUpdate,
+  mockDeleteAgentDrafts,
+  mockDeleteBlobs,
+  mockGetCachedAuth,
+  mockInvalidateHandleCache,
+  mockInvalidateProfileCache,
+  mockWithDbSession,
+  mockWithDbSessionTx,
+  resetDeleteRouteMocks,
+  selectResults,
+} from './delete-route.test-utils';
 
 describe('POST /api/account/delete', () => {
   beforeEach(() => {
-    vi.resetModules();
-    vi.clearAllMocks();
-    selectResults.queue = [];
-
-    mockGetCachedAuth.mockResolvedValue({ userId: 'clerk_user_1' });
-    mockCheckAccountDeleteRateLimit.mockResolvedValue({ success: true });
-    mockDeleteBlobs.mockResolvedValue(undefined);
-    mockWithDbSession.mockImplementation(async (operation, options) =>
-      operation(options?.clerkUserId ?? 'clerk_user_1')
-    );
-    mockWithDbSessionTx.mockImplementation(async (operation, options) =>
-      operation(makeTx(), options?.clerkUserId ?? 'clerk_user_1')
-    );
-    mockClerkClient.mockResolvedValue({
-      users: { deleteUser: vi.fn().mockResolvedValue(undefined) },
-    });
+    resetDeleteRouteMocks();
   });
 
   it('returns 401 when unauthenticated', async () => {
@@ -251,7 +101,8 @@ describe('POST /api/account/delete', () => {
     expect(response.status).toBe(200);
     const json = await response.json();
     expect(json.success).toBe(true);
-    expect(mockDbDelete).toHaveBeenCalledTimes(5);
+    // profiles/pre-save/push/feedback/suppressions + chat audit + conversations
+    expect(mockDbDelete).toHaveBeenCalledTimes(7);
     expect(mockDbUpdate).not.toHaveBeenCalled();
   });
 
@@ -272,7 +123,7 @@ describe('POST /api/account/delete', () => {
     expect(json.success).toBe(true);
 
     // Verify the erasure fence is committed before dependent-row cleanup.
-    expect(mockDbDelete).toHaveBeenCalledTimes(5);
+    expect(mockDbDelete).toHaveBeenCalledTimes(7);
     expect(mockDbUpdate).toHaveBeenCalled();
     expect(mockDbUpdate.mock.invocationCallOrder[0]).toBeLessThan(
       mockDbDelete.mock.invocationCallOrder[0]
@@ -283,6 +134,76 @@ describe('POST /api/account/delete', () => {
 
     // Verify profile ISR cache was invalidated
     expect(mockInvalidateProfileCache).toHaveBeenCalledWith('testartist');
+  });
+
+  it('erases the linked Better Auth identity, pending verifications, and chat history', async () => {
+    selectResults.queue.push([
+      { id: 'user_1', deletedAt: null, betterAuthUserId: 'ba_user_1' },
+    ]);
+    selectResults.queue.push([]); // founder review rows
+    selectResults.queue.push([]); // agent draft ids
+    selectResults.queue.push([{ usernameNormalized: 'testartist' }]);
+    selectResults.queue.push([
+      { email: 'owner@example.com', phoneNumber: '+15550100' },
+    ]); // pre-delete ba user identifiers
+
+    const { POST } = await import('@/app/api/account/delete/route');
+    const response = await POST(makeRequest({ confirmation: 'DELETE' }));
+
+    expect(response.status).toBe(200);
+
+    // 5 app deletes + chat audit + conversations + verifications + ba user
+    expect(mockDbDelete).toHaveBeenCalledTimes(9);
+    expect(deletedBy('chat_audit_log', 'user_1')).toBe(true);
+    expect(deletedBy('chat_conversations', 'user_1')).toBe(true);
+    expect(
+      deletedOn('ba_verifications').some(
+        call =>
+          JSON.stringify((call.where as { values?: unknown }).values) ===
+          JSON.stringify(['owner@example.com', '+15550100'])
+      )
+    ).toBe(true);
+    expect(deletedBy('ba_users', 'ba_user_1')).toBe(true);
+  });
+
+  it('skips Better Auth erasure when no identity row is linked', async () => {
+    selectResults.queue.push([
+      { id: 'user_1', deletedAt: null, betterAuthUserId: null },
+    ]);
+    selectResults.queue.push([]);
+    selectResults.queue.push([]);
+    selectResults.queue.push([{ usernameNormalized: 'testartist' }]);
+
+    const { POST } = await import('@/app/api/account/delete/route');
+    const response = await POST(makeRequest({ confirmation: 'DELETE' }));
+
+    expect(response.status).toBe(200);
+    expect(mockDbDelete).toHaveBeenCalledTimes(7);
+    expect(deletedOn('ba_users')).toHaveLength(0);
+    expect(deletedOn('ba_verifications')).toHaveLength(0);
+  });
+
+  it('retries safely after a committed erasure without orphan verifications', async () => {
+    // Fence already committed: link column survives, ba user row is gone.
+    selectResults.queue.push([
+      { id: 'user_1', deletedAt: new Date(0), betterAuthUserId: 'ba_user_1' },
+    ]);
+    selectResults.queue.push([]);
+    selectResults.queue.push([]);
+    selectResults.queue.push([]);
+    selectResults.queue.push([]); // pre-delete ba user lookup: already deleted
+
+    const { POST } = await import('@/app/api/account/delete/route');
+    const response = await POST(makeRequest({ confirmation: 'DELETE' }));
+
+    expect(response.status).toBe(200);
+    const json = await response.json();
+    expect(json.success).toBe(true);
+    // Fence is not re-applied; identity delete still targets the linked id.
+    expect(mockDbUpdate).not.toHaveBeenCalled();
+    expect(deletedBy('ba_users', 'ba_user_1')).toBe(true);
+    // No identifiers resolved, so no verification delete fires on retry.
+    expect(deletedOn('ba_verifications')).toHaveLength(0);
   });
 
   it('deletes retained founder audio before removing its database lookup', async () => {

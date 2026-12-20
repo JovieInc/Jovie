@@ -8,7 +8,7 @@ name: Automation Liveness
 # Dead-man check for canon/automation-registry.jsonl (Tim 2026-10-20: every
 # automation registered, measured and auditable; silence is an alert). No new
 # clock (JOV-INV-042): it follows Production Continuity Guard, which the Gem
-# lanes tick fires every 5 minutes and GitHub's cron backstops when Gem is down.
+# lanes tick backstops every 30 minutes.
 # Runner Health Monitor is a telemetry node, and the workflow topology contract
 # forbids workflow_run edges out of telemetry (observer recursion). The job runs
 # when no check ran in the current 20-minute bucket (a time gate, see the gate job) to keep its ~40 GitHub API reads
@@ -45,7 +45,7 @@ jobs:
   # over its workflow-token-budget, which turned PR Fleet Rules red for every PR.
   gate:
     # Release-event drift observations carry no scheduler heartbeat.
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event != 'push' && github.event.workflow_run.event != 'workflow_run') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event != 'push' && github.event.workflow_run.event != 'workflow_run' && github.event.workflow_run.event != 'deployment_status') }}
     name: Liveness check due
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -132,6 +132,12 @@ jobs:
     if: needs.gate.outputs.due == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # id-token: write lets the job exchange its GitHub OIDC token for a
+    # short-lived Vercel CLI token (JOV-17683, .github/vercel-oidc-policies.json).
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
     outputs:
       missed_slot: ${{ steps.synthetic-heartbeat.outputs.missed_slot }}
       receipt_coverage_complete: ${{ steps.compare-receipts.outputs.receipt_coverage_complete }}
@@ -213,6 +219,15 @@ jobs:
           key: automation-liveness-run-lists-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: automation-liveness-run-lists-v1-
 
+      # Short-lived Vercel CLI token from GitHub OIDC; only the main-ref policy
+      # jovie-gha-automation-liveness matches. It exports VERCEL_TOKEN and
+      # VERCEL_ORG_ID to later steps.
+      - name: Exchange GitHub OIDC for a Vercel CLI token
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: ${{ secrets.VERCEL_ORG_ID }}
+
       - name: Compare receipts to max staleness
         id: compare-receipts
         if: ${{ always() }}
@@ -220,6 +235,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           JOVIE_API_STATE_DIR: ${{ steps.restore-run-lists.outcome == 'success' && format('{0}/automation-liveness-api', runner.temp) || '' }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
           FILE_ISSUES: ${{ (github.event_name != 'workflow_dispatch' || inputs.file) && 'true' || 'false' }}
         run: |

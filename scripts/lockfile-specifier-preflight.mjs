@@ -7,6 +7,19 @@ const DEPENDENCY_SECTIONS = [
   'devDependencies',
   'optionalDependencies',
 ];
+const EXACT_VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
+const DECLARED_VERSION = /^[~^]?(\d+)\.(\d+)\.(\d+)$/;
+
+function shadowsUpgrade(override, declared) {
+  const pin = EXACT_VERSION.exec(String(override));
+  const wanted = DECLARED_VERSION.exec(String(declared));
+  if (!pin || !wanted) return false;
+  for (let index = 1; index <= 3; index++) {
+    const delta = Number(wanted[index]) - Number(pin[index]);
+    if (delta !== 0) return delta > 0;
+  }
+  return false;
+}
 
 function yamlScalar(value) {
   const trimmed = value.trim();
@@ -185,6 +198,14 @@ export function compareWorkspaceSpecifiers({
             expected: effectiveExpected,
             actual,
           });
+        } else if (shadowsUpgrade(overrides[name], expected)) {
+          mismatches.push({
+            packagePath,
+            key,
+            expected,
+            actual: overrides[name],
+            shadowedBy: 'pnpm.overrides',
+          });
         }
       }
     }
@@ -195,9 +216,10 @@ export function compareWorkspaceSpecifiers({
 export function formatMismatches(mismatches) {
   return [
     'Lockfile importer specifier preflight failed:',
-    ...mismatches.map(
-      ({ packagePath, key, expected, actual }) =>
-        `- ${packagePath}: ${key} (manifest=${JSON.stringify(expected)}, lockfile=${JSON.stringify(actual)})`
+    ...mismatches.map(({ packagePath, key, expected, actual, shadowedBy }) =>
+      shadowedBy
+        ? `- ${packagePath}: ${key} (manifest=${JSON.stringify(expected)} is held back by root ${shadowedBy}=${JSON.stringify(actual)}; raise the override)`
+        : `- ${packagePath}: ${key} (manifest=${JSON.stringify(expected)}, lockfile=${JSON.stringify(actual)})`
     ),
   ].join('\n');
 }

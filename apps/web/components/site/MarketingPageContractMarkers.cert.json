@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The marker is a hidden, aria-hidden metadata node read only by route-contract tests; it is never painted, so no label length can lay out or overflow.",
+    "rtl-overflow": "The marker is hidden and aria-hidden and never painted, so text direction cannot affect any layout; the detector matched the CTA label attribute."
+  }
+}

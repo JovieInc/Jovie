@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "A presentational logo frame: its optional props are className and fit, both styling with defaults, so there is no optional content to omit. Natural and Contained stories cover both fits.",
+    "long-content": "children is one SVG logo scaled into a normalized frame, not text, so there is no content to lengthen. The detector matched 'children'."
+  }
+}

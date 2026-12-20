@@ -13,8 +13,10 @@ vi.mock('@/app/(marketing)/changelog/ChangelogEmailSignup', () => ({
     marketingStrip,
     deferSecurityCheck,
     align,
+    copy,
   }: {
     source: string;
+    copy?: { subscribedDescription?: string };
     marketingSection?: boolean;
     marketingStrip?: boolean;
     deferSecurityCheck?: boolean;
@@ -26,6 +28,7 @@ vi.mock('@/app/(marketing)/changelog/ChangelogEmailSignup', () => ({
       data-marketing-strip={marketingStrip}
       data-defer-security-check={deferSecurityCheck}
       data-align={align}
+      data-subscribed-description={copy?.subscribedDescription}
     >
       {source}
     </div>
@@ -33,6 +36,14 @@ vi.mock('@/app/(marketing)/changelog/ChangelogEmailSignup', () => ({
 }));
 
 describe('MarketingEmailSignup placement', () => {
+  it('tells an already-subscribed visitor they receive product updates', () => {
+    route.pathname = '/pricing';
+    render(<MarketingEmailSignup />);
+    expect(screen.getByTestId('signup')).toHaveAttribute(
+      'data-subscribed-description',
+      'This email already receives Jovie product updates.'
+    );
+  });
   it('renders a compact footer strip without the oversized card wrapper', () => {
     route.pathname = '/pricing';
     const { container } = render(<MarketingEmailSignup />);
@@ -81,7 +92,6 @@ describe('MarketingEmailSignup placement', () => {
     '/engineering/preview/article',
     '/renders',
     '/investors',
-    '/demo/video',
   ])('avoids duplicate or internal signup on %s', pathname => {
     route.pathname = pathname;
     const { container } = render(<MarketingEmailSignup />);

@@ -10,6 +10,9 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { setTestAuthBypassSession } from '../helpers/auth';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
 
 test.use({ storageState: { cookies: [], origins: [] } });
 test.skip(
@@ -53,7 +56,8 @@ async function installStableShell(page: Page) {
       for (const entry of list.getEntries()) {
         const shift = entry as LayoutShift;
         if (!shift.hadRecentInput) {
-          window.__JOVIE_CANONICAL_NAV_CLS__ += shift.value;
+          window.__JOVIE_CANONICAL_NAV_CLS__ =
+            (window.__JOVIE_CANONICAL_NAV_CLS__ ?? 0) + shift.value;
         }
       }
     }).observe({ type: 'layout-shift', buffered: true });
@@ -235,6 +239,8 @@ test('mobile navigation and canonical sidebar are stable at 375, 768, and 1440',
   const navBeforeFilter = await desktopNav.boundingBox();
   await desktopNav.getByRole('link', { name: 'Chat', exact: true }).focus();
   const navAfterFilter = await desktopNav.boundingBox();
+  if (!navBeforeFilter || !navAfterFilter)
+    throw new Error('Desktop navigation disappeared during focus');
   // Receipt for the focus-stability contract: both snapshots travel with the
   // run so a shift names its axis and magnitude (the focus-induced sub-pixel
   // movement was previously only visible as an opaque toEqual mismatch).

@@ -27,9 +27,13 @@ const {
   mockRunActiveSubscriptionPostEffects: vi.fn(),
 }));
 
+// The duplicate-subscription guard has its own suite
+// (checkout-handler.duplicate-subscription.test.ts).
 vi.mock('@/lib/stripe/client', () => ({
   stripe: {
     subscriptions: {
+      // The duplicate-subscription guard lists the customer's subscriptions.
+      list: vi.fn().mockResolvedValue({ data: [] }),
       retrieve: mockStripeSubscriptionsRetrieve,
     },
   },

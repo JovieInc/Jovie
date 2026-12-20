@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { deleteAgentDraftsByIds } from '@/lib/agent-acquisition/draft-purge.server';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { withDbSession, withDbSessionTx } from '@/lib/auth/session';
+import { unlinkDeletedAccountBilling } from '@/lib/billing/deleted-account-billing.server';
 import { invalidateProfileCache } from '@/lib/cache/profile';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
@@ -26,6 +27,12 @@ import {
   checkAccountDeleteRateLimit,
   createRateLimitHeaders,
 } from '@/lib/rate-limit';
+import {
+  cancelCustomerSubscriptionsNow,
+  cancelSubscriptionNow,
+} from '@/lib/stripe/subscription-cancel';
+
+import { eraseBetterAuthIdentity, eraseChatHistory } from './erasure';
 
 export const runtime = 'nodejs';
 
@@ -50,6 +57,41 @@ function founderReviewBlobUrls(rows: ReadonlyArray<{ context: unknown }>) {
   );
 }
 
+/**
+ * End Stripe billing for a deleting account. Returns true once nothing bills
+ * (or nothing was linked). When Stripe is down the deletion still goes ahead
+ * ("degrade, not die"): the caller keeps the Stripe ids on the fenced row, so
+ * the daily stale-customer sweep (lib/billing/reconciliation/stale-customers)
+ * retries the cancel and alerts, and billing writes never re-grant a deleted
+ * row (updateUserBillingStatus). Nulling the ids before Stripe confirmed left
+ * a deleted user billed with nothing able to find it (billing-lifecycle
+ * TLA-ts model).
+ */
+async function endBillingForDeletedAccount(user: {
+  readonly id: string;
+  readonly stripeCustomerId?: string | null;
+  readonly stripeSubscriptionId?: string | null;
+}): Promise<boolean> {
+  try {
+    if (user.stripeCustomerId) {
+      await cancelCustomerSubscriptionsNow(
+        user.stripeCustomerId,
+        'account-deleted'
+      );
+    } else if (user.stripeSubscriptionId) {
+      await cancelSubscriptionNow(user.stripeSubscriptionId, 'account-deleted');
+    }
+    return true;
+  } catch (error) {
+    await captureError(
+      'Account deletion could not cancel Stripe billing; the stale-customer sweep retries',
+      error,
+      { route: '/api/account/delete', userId: user.id }
+    );
+    return false;
+  }
+}
+
 async function deleteFounderReviewBlobs(
   rows: ReadonlyArray<{ context: unknown }>
 ) {
@@ -69,11 +111,25 @@ async function deleteFounderReviewBlobs(
  * `users.deletedAt` is written first as an erasure fence so a pre-issued
  * private-upload callback cannot create new retained data during deletion.
  * The remaining steps are retry-safe when a partial failure follows the fence.
+ * `users.better_auth_user_id` survives the fence (only `users.email` and
+ * display fields are nulled), so it is captured at lookup and drives the
+ * Better Auth identity erasure on every attempt.
  *
  * RLS contract: existence checks run in `withDbSession` (read-only). The
  * destructive delete chain runs inside `withDbSessionTx` so `app.clerk_user_id`
  * is set on the same connection as every DELETE/UPDATE. All cross-table deletes
  * must filter by the resolved `user.id` — never rely on RLS alone.
+ *
+ * Billing: after the fence, every live Stripe subscription of the customer is
+ * cancelled (keyed, immediate, no refund) and only then are the Stripe ids
+ * unlinked; see endBillingForDeletedAccount.
+ *
+ * Erasure chain: public user fields + ban fence, creator profiles (cascading
+ * photos/attributes/claims), pre-save tokens, iOS push devices, feedback,
+ * email suppressions, chat history (conversations cascade turns/messages/
+ * insights; audit rows deleted by user id), and the connected Better Auth
+ * identity (sessions/accounts/passkeys/OAuth grants cascade; pending
+ * verifications removed by identifier).
  */
 export async function POST(request: Request) {
   const { userId: clerkUserId } = await getCachedAuth({ session: 'fresh' });
@@ -119,7 +175,13 @@ export async function POST(request: Request) {
     const lookup = await withDbSession(
       async sessionClerkUserId => {
         const [row] = await db
-          .select({ id: users.id, deletedAt: users.deletedAt })
+          .select({
+            id: users.id,
+            deletedAt: users.deletedAt,
+            betterAuthUserId: users.betterAuthUserId,
+            stripeCustomerId: users.stripeCustomerId,
+            stripeSubscriptionId: users.stripeSubscriptionId,
+          })
           .from(users)
           .where(eq(users.id, sessionClerkUserId))
           .limit(1);
@@ -146,8 +208,6 @@ export async function POST(request: Request) {
             .set({
               name: null,
               email: null,
-              stripeCustomerId: null,
-              stripeSubscriptionId: null,
               waitlistEntryId: null,
               deletedAt: now,
               userStatus: 'banned',
@@ -157,6 +217,17 @@ export async function POST(request: Request) {
         },
         { clerkUserId }
       );
+    }
+
+    // Also runs on a retried deletion, so a cancel that failed earlier is
+    // retried here as well as by the sweep.
+    const hasBilling = Boolean(
+      user.stripeCustomerId || user.stripeSubscriptionId
+    );
+    if (hasBilling && (await endBillingForDeletedAccount(user))) {
+      await withDbSessionTx(tx => unlinkDeletedAccountBilling(user.id, tx), {
+        clerkUserId,
+      });
     }
 
     const founderReviewRows = await db
@@ -213,6 +284,18 @@ export async function POST(request: Request) {
         await tx
           .delete(emailSuppressions)
           .where(eq(emailSuppressions.createdBy, user.id));
+
+        // Chat erasure: conversations cascade turns/messages/insights; the
+        // audit log keeps profile-edit values behind a set-null conversation
+        // reference, so it is deleted by user id in the same chain.
+        await eraseChatHistory(tx, user.id);
+
+        // Better Auth identity erasure. `betterAuthUserId` comes from the
+        // pre-fence lookup (the fence nulls users.email but keeps the link),
+        // so retries re-resolve the same identity row.
+        if (user.betterAuthUserId) {
+          await eraseBetterAuthIdentity(tx, user.betterAuthUserId);
+        }
 
         return profileRows;
       },

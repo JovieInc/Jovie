@@ -1,0 +1,7 @@
+{
+  "id": "ios.chat",
+  "platform": "ios",
+  "owner": "ios-chat",
+  "sources": ["apps/ios/Jovie/Features/Chat/MobileChatView.swift"],
+  "viewports": ["compact"]
+}

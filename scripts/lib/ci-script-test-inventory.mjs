@@ -23,7 +23,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { plannerContractGroupIsWired } from './trusted-test-planner-snapshot.mjs';
 
 // Lane modules that ci-fast-lanes imports its guard commands from.
@@ -33,8 +33,10 @@ export const SCRIPT_TEST_PATTERN = /\.test\.(?:mjs|ts)$/;
 const SKIPPED_DIRS = new Set(['node_modules', 'fixtures', '.cache']);
 const TEST_TOKEN =
   /(?:^|[\s'"`=(])((?:\.\/)?[\w@.*+/-]+\.test\.(?:mjs|ts))(?=$|[\s'"`;)&|,\\])/gu;
+// Commands whose test paths resolve under scripts/: the scripts vitest
+// project, or a command that changes into scripts/ first.
 const SCRIPTS_VITEST_CONTEXT =
-  /--root[= ]scripts\b|scripts\/vitest\.config\.mts|--config[= ]scripts\//u;
+  /--root[= ]scripts\b|scripts\/vitest\.config\.mts|--config[= ]scripts\/|(?:^|[\s'"`&;(])cd scripts(?=\s|$)/u;
 const PNPM_SCRIPT_REF =
   /\bpnpm\s+(?:(?:-w|--workspace-root)\s+)?(?:run\s+)?([A-Za-z][\w:.-]*)/gu;
 const CONTROL_RUNNER = /run-affected-tests\.mjs\s+--control\b/u;
@@ -184,6 +186,16 @@ export async function collectCiCommands(repoRoot, options = {}) {
   const laneSource = 'scripts/ci-fast-lanes.mjs';
   const laneText = readFileSync(join(repoRoot, laneSource), 'utf8');
   const sources = [{ source: laneSource, text: laneText }];
+  if (resolve(repoRoot) === resolve(import.meta.dirname, '../..')) {
+    const lanes = await import('../ci-fast-lanes.mjs');
+    sources.push({
+      source: laneSource,
+      text: [
+        lanes.SCRIPT_CONTRACT_NODE_COMMAND,
+        lanes.SCRIPT_CONTRACT_VITEST_COMMAND,
+      ].join('\n'),
+    });
+  }
   for (const source of LANE_MODULES) {
     const specifier = `./${source.slice('scripts/'.length)}`;
     if (!laneText.includes(`from '${specifier}'`)) continue;
@@ -274,6 +286,7 @@ export function mapTestReferences(commands, files) {
   const add = (file, source) => {
     if (known.has(file)) refs.get(file)?.add(source);
   };
+  let filesByDirectory;
   for (const command of commands) {
     const scriptsRoot = SCRIPTS_VITEST_CONTEXT.test(command.text);
     for (const match of command.text.matchAll(TEST_TOKEN)) {
@@ -284,7 +297,26 @@ export function mapTestReferences(commands, files) {
       for (const candidate of candidates) {
         if (candidate.includes('*')) {
           const pattern = globToRegExp(candidate);
-          for (const file of files)
+          const firstWildcard = candidate.indexOf('*');
+          const lastSlash = candidate.lastIndexOf('/');
+          const fixedDirectory =
+            !candidate.includes('**') && firstWildcard > lastSlash;
+          let matchingFiles = files;
+          if (fixedDirectory) {
+            if (!filesByDirectory) {
+              filesByDirectory = new Map();
+              for (const file of files) {
+                const slash = file.lastIndexOf('/');
+                const directory = slash === -1 ? '' : file.slice(0, slash + 1);
+                const directoryFiles = filesByDirectory.get(directory);
+                if (directoryFiles) directoryFiles.push(file);
+                else filesByDirectory.set(directory, [file]);
+              }
+            }
+            matchingFiles =
+              filesByDirectory.get(candidate.slice(0, lastSlash + 1)) ?? [];
+          }
+          for (const file of matchingFiles)
             if (pattern.test(file)) add(file, command.source);
         } else add(candidate, command.source);
       }
