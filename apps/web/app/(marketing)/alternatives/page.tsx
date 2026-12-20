@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { MarketingContainer, MarketingHero } from '@/components/marketing';
+import { MarketingDocHeading } from '@/components/marketing/MarketingDocHeading';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
 import { getAlternative, getAlternativeSlugs } from '@/content/alternatives';
@@ -53,12 +54,9 @@ export default function AlternativesIndexPage() {
 
       <MarketingContainer width='prose' className='pb-20 sm:pb-28'>
         <section aria-labelledby='alternatives-heading'>
-          <h2
-            id='alternatives-heading'
-            className='text-2xl font-semibold tracking-tight text-primary-token line-clamp-2'
-          >
+          <MarketingDocHeading id='alternatives-heading'>
             Choose A Starting Point
-          </h2>
+          </MarketingDocHeading>
           <MarketingLinkList links={ALTERNATIVE_LINKS} />
         </section>
       </MarketingContainer>

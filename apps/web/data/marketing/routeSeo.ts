@@ -24,6 +24,7 @@ import {
   NOINDEX_FOLLOW_ROBOTS,
   NOINDEX_ROBOTS,
 } from '@/lib/seo/noindex-metadata';
+import { API_VERSIONING_POLICY_TITLE } from './developerDocsCopy';
 import {
   brandedSocialTitle,
   describedOgImage,
@@ -172,11 +173,11 @@ export const DEVELOPERS_SEO: MarketingSeoRecord = {
 /** The API policy page; its description stays with the route's copy. */
 export function apiVersioningSeo(description: string): MarketingSeoRecord {
   return {
-    title: 'API versioning and deprecation policy',
+    title: API_VERSIONING_POLICY_TITLE,
     documentTitle: true,
     description,
     canonical: PUBLIC_ARTIST_API_POLICY_URL,
-    socialTitle: brandedSocialTitle('API versioning and deprecation policy'),
+    socialTitle: brandedSocialTitle(API_VERSIONING_POLICY_TITLE),
     ogType: 'article',
     image: marketingOgImage('api-versioning'),
     twitterCopy: false,

@@ -9,32 +9,7 @@
     "apps/web/components/marketing"
   ],
   "tighten": "auto",
-  "totalDuplicatedTokens": 216,
-  "files": {
-    "apps/web/app/(marketing)/api-versioning/page.tsx": {
-      "duplicatedTokens": 108,
-      "partners": ["apps/web/app/(marketing)/developers/page.tsx"]
-    },
-    "apps/web/app/(marketing)/developers/page.tsx": {
-      "duplicatedTokens": 108,
-      "partners": ["apps/web/app/(marketing)/api-versioning/page.tsx"]
-    }
-  },
-  "groups": [
-    {
-      "tokens": 108,
-      "ranges": [
-        {
-          "file": "apps/web/app/(marketing)/api-versioning/page.tsx",
-          "startLine": 35,
-          "endLine": 70
-        },
-        {
-          "file": "apps/web/app/(marketing)/developers/page.tsx",
-          "startLine": 100,
-          "endLine": 133
-        }
-      ]
-    }
-  ]
+  "totalDuplicatedTokens": 0,
+  "files": {},
+  "groups": []
 }
