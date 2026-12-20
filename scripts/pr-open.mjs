@@ -774,6 +774,7 @@ export async function main(
         title,
         body,
         labels,
+        branch: pr.headRefName,
         files: files.map(f => f.filename),
       };
       if (a.ready && current.isDraft !== false && capped(subject)) return 75;

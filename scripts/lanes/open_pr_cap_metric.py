@@ -3,10 +3,21 @@
 While JovieInc/Jovie has CAP or more open non-draft PRs, pr:open refuses new shipping PRs (exit 75)
 and the Open PR Cap workflow returns over-cap PRs to draft (scripts/lib/open-pr-cap.mjs). This
 module turns that into a live readout: the non-draft count, whether the cap binds and since when,
-and cap blocks per day, counted from both sides:
+and cap blocks per day. Confirmed enforcement counts receipts only; current draft state is not proof
+(an author can draft a flagged PR by hand), so label state is reported as current-state counts:
 
-  backstopBlocks24h  PRs carrying the open-pr-cap label updated in the last 24 h (one GraphQL count)
-  prOpenBlocks24h    refused open-pr-cap rows in this host's pr-open.jsonl in the last 24 h
+  redraftReceipts24h  backstop redraft receipts: a ConvertToDraftEvent by github-actions in the last 24 h
+                      joined to the backstop's own success comment (CAP_MARKER + REDRAFT_TEXT, also by
+                      github-actions) posted within RECEIPT_JOIN_S after it. github-actions is shared by
+                      every workflow, so the event alone is not attributed. The backstop comments once
+                      per PR, so a later second redraft has no receipt (undercounts, never overcounts).
+  actionsConversions24h  GitHub Actions draft conversions on cap-labelled PRs in the last 24 h, any
+                      workflow: unattributed, never counted as backstop enforcement
+  prOpenBlocks24h     refused open-pr-cap rows in this host's pr-open.jsonl in the last 24 h (receipt)
+  blocks24h           confirmed enforcement only: redraftReceipts24h + prOpenBlocks24h
+  labelledDraftNow    current state: labelled PRs updated in 24 h that are drafts now (any actor)
+  labelledReadyNow    current state: labelled open PRs updated in 24 h that are non-draft now
+                      (flagged without enforcement, or re-readied)
 
 shipping_scale_gate.py refreshes it with the gate (same GraphQL read, no new loop), publishes it in
 the gate readout and autoscale's public status, and the throughput sentinel alerts through the
@@ -30,6 +41,10 @@ PUBLICATION_LOG = Path.home() / ".local/state/jovie-lanes/pr-open.jsonl"  # scri
 DAY_S = 24 * 3600
 BINDING_ALERT_S = 12 * 3600
 BLOCKS_ALERT = 20
+ACTIONS_LOGIN = "github-actions"  # GITHUB_TOKEN identity, shared by every workflow
+CAP_MARKER = "<!-- jovie-open-pr-cap/v1 -->"  # scripts/lib/open-pr-cap.mjs
+REDRAFT_TEXT = "Moved back to draft by "  # its success comments (lane or flat), never the fallback one
+RECEIPT_JOIN_S = 300
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LANE_READOUT_TIMEOUT_S = 90
 
@@ -65,6 +80,42 @@ def pr_open_blocks(now: float, path: Path = PUBLICATION_LOG, cross_lane_only: bo
     return count
 
 
+def _count(value) -> int | None:
+    return value if isinstance(value, int) else None
+
+
+def _epoch(value) -> float | None:
+    try:
+        return datetime.strptime(str(value)[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
+    except ValueError:
+        return None
+
+
+def labelled_counts(search, now: float) -> dict:
+    """Receipts and current-state counts from the labelled-PR search (issueCount + nodes with timelines)."""
+    if not isinstance(search, dict) or not isinstance(search.get("nodes"), list):
+        return {}
+    prs = [node for node in search["nodes"] if isinstance(node, dict) and node.get("number")]
+
+    def by_actions(rows, who: str) -> list:
+        return [row for row in rows if isinstance(row, dict) and (row.get(who) or {}).get("login") == ACTIONS_LOGIN]
+
+    def conversions(pr: dict) -> list[float]:
+        stamps = [_epoch(e.get("createdAt")) for e in by_actions(((pr.get("timelineItems") or {}).get("nodes")) or [], "actor")]
+        return [at for at in stamps if at is not None and 0 <= now - at <= DAY_S]
+
+    def receipt(pr: dict) -> bool:
+        notes = [_epoch(c.get("createdAt")) for c in by_actions(((pr.get("comments") or {}).get("nodes")) or [], "author")
+                 if str(c.get("body") or "").startswith(CAP_MARKER) and REDRAFT_TEXT in str(c.get("body") or "")]
+        return any(note is not None and 0 <= note - at <= RECEIPT_JOIN_S for at in conversions(pr) for note in notes)
+
+    return {"receipts": sum(receipt(pr) for pr in prs),
+            "actionsConversions": sum(bool(conversions(pr)) for pr in prs),
+            "draftNow": sum(pr.get("isDraft") is True for pr in prs),
+            "readyNow": sum(pr.get("isDraft") is False and pr.get("state") == "OPEN" for pr in prs),
+            "complete": search.get("issueCount") == len(prs)}
+
+
 def cross_lane_holds(now: float, path: Path = PUBLICATION_LOG) -> int | None:
     return pr_open_blocks(now, path, cross_lane_only=True)
 
@@ -80,19 +131,23 @@ def lane_rows(run=subprocess.run) -> list | None:
     return rows if isinstance(rows, list) else None
 
 
-def metric(previous: dict | None, non_draft, backstop_blocks, pr_open, now: float, lanes=None, cross_lane=None) -> dict:
+def metric(previous: dict | None, non_draft, labelled: dict | None, pr_open, now: float, lanes=None, cross_lane=None) -> dict:
     """Pure: the readout row, carrying bindingSince across refreshes. The flat cap binds only without lane rows."""
     previous = previous if isinstance(previous, dict) else {}
+    labelled = labelled if isinstance(labelled, dict) else {}
     known = isinstance(non_draft, int)
     lanes = lanes if isinstance(lanes, list) else None
     binding = known and non_draft >= CAP and lanes is None
     since = previous.get("bindingSince") if previous.get("binding") is True else None
-    blocks = [n for n in (backstop_blocks, pr_open) if isinstance(n, int)]
+    receipts = _count(labelled.get("receipts"))
+    confirmed = [n for n in (receipts, pr_open) if isinstance(n, int)]
     return {"nonDraft": non_draft if known else None, "cap": CAP, "binding": binding,
             "bindingSince": (since if isinstance(since, (int, float)) else now) if binding else None,
-            "backstopBlocks24h": backstop_blocks if isinstance(backstop_blocks, int) else None,
-            "prOpenBlocks24h": pr_open if isinstance(pr_open, int) else None,
-            "blocks24h": sum(blocks) if blocks else None, "observedAt": now, "lanes": lanes,
+            "redraftReceipts24h": receipts, "actionsConversions24h": _count(labelled.get("actionsConversions")),
+            "prOpenBlocks24h": _count(pr_open),
+            "blocks24h": sum(confirmed) if confirmed else None,
+            "labelledDraftNow": _count(labelled.get("draftNow")), "labelledReadyNow": _count(labelled.get("readyNow")),
+            "labelledComplete": labelled.get("complete"), "observedAt": now, "lanes": lanes,
             "crossLaneHolds24h": cross_lane if isinstance(cross_lane, int) else None}
 
 
@@ -100,8 +155,13 @@ def readout_line(row: dict | None) -> str:
     if not isinstance(row, dict) or row.get("nonDraft") is None:
         return "Open-PR cap: non-draft count unreadable."
     state = "BINDING" if row.get("binding") else "open"
-    line = (f"Open-PR cap: {state}, {row['nonDraft']} non-draft open PRs (cap {row['cap']}); cap blocks 24 h: "
-            f"{row.get('blocks24h')} (backstop {row.get('backstopBlocks24h')}, pr:open {row.get('prOpenBlocks24h')}).")
+    partial = "" if row.get("labelledComplete") is not False else " (first 50 labelled PRs only)"
+    line = (f"Open-PR cap: {state}, {row['nonDraft']} non-draft open PRs (cap {row['cap']}); confirmed enforcement "
+            f"24 h (receipts): {row.get('blocks24h')} (backstop redraft receipts {row.get('redraftReceipts24h')}, "
+            f"pr:open refusals {row.get('prOpenBlocks24h')}); GitHub Actions draft conversions on cap-labelled PRs "
+            f"(any workflow, unattributed): {row.get('actionsConversions24h')}; current state of labelled PRs{partial}: "
+            f"{row.get('labelledDraftNow')} draft now, {row.get('labelledReadyNow')} still non-draft "
+            "(current-state counts, not enforcement).")
     lanes = row.get("lanes")
     if not isinstance(lanes, list):
         return line + " Lane readout unreadable; the flat cap is the fallback."
@@ -142,6 +202,10 @@ def alerts(row: dict | None, now: float, stale_s: float = 3600) -> dict[str, str
             f"because lane data was unreadable, so a PR waited on other lanes' open PRs (JOV-17672)")
     if isinstance(row.get("blocks24h"), int) and row["blocks24h"] >= BLOCKS_ALERT:
         out["open-pr-cap-blocks"] = (
-            f"stage open: {row['blocks24h']} open-PR cap blocks in 24 h (backstop {row.get('backstopBlocks24h')}, "
-            f"pr:open {row.get('prOpenBlocks24h')}); agents keep opening into a full backlog")
+            f"stage open: {row['blocks24h']} confirmed open-PR cap blocks in 24 h (backstop redraft receipts "
+            f"{row.get('redraftReceipts24h')}, pr:open {row.get('prOpenBlocks24h')}); agents keep opening into a full backlog")
+    if isinstance(row.get("labelledReadyNow"), int) and row["labelledReadyNow"] > 0:
+        out["open-pr-cap-not-enforced"] = (
+            f"stage open: {row['labelledReadyNow']} open-pr-cap-labelled PR(s) updated in 24 h are non-draft now; the "
+            "backstop flags over-cap PRs but cannot redraft them (convertPullRequestToDraft not accessible to its token)")
     return out

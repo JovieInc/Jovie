@@ -46,6 +46,32 @@ export const CAP_EXEMPT_ISSUES = Object.freeze([
   'JOV-17672',
   'JOV-17680',
 ]);
+// Tim 2026-12-20: Golden Path, compounding fixes, and CI skip the cap.
+// Same match as the teardown keys: the issue id in the title or branch, not
+// the body, and not a label, a bypass flag, or a pull-request number.
+export const GOLDEN_PATH_EXEMPT_ISSUES = Object.freeze([
+  'JOV-17307',
+  'JOV-17656',
+  'JOV-11623',
+]);
+export const CI_COMPOUNDING_EXEMPT_ISSUES = Object.freeze([
+  'JOV-17524',
+  'JOV-17682',
+  'JOV-17679',
+  'JOV-17653',
+  'JOV-17306',
+  'TIM-181',
+  'JOV-8258',
+  'JOV-17405',
+]);
+// No-key heads that are still this class. One slot stays empty for the later
+// OIDC packaging PR. Exact branch equality, not a prefix and not a number.
+export const CI_COMPOUNDING_ALLOWLIST = Object.freeze([
+  'tim/jov-asr036-pr-open-parity',
+  'fix/story-evidence-shard-cap',
+  'fix/staging-result-honest-outcomes',
+  null,
+]);
 
 /** @typedef {{ allowed: boolean, count: number | null, cap: number, exemption?: string | null, reason?: string, message?: string, lane?: string, mode?: 'lane' | 'flat-fallback' }} CapVerdict */
 /** @typedef {{ status: number | null, stdout: string, stderr: string }} GhResult */
@@ -55,6 +81,9 @@ const QUERY = `query($owner:String!,$name:String!){repository(owner:$owner,name:
 
 const labelNames = labels =>
   (labels ?? []).map(l => (typeof l === 'string' ? l : (l?.name ?? '')));
+
+const issueInTitleOrBranch = (ids, title, branch) =>
+  ids.find(id => new RegExp(`\\b${id}\\b`, 'i').test(`${title}\n${branch}`));
 
 /** Why a PR may skip the cap, or null. Mirrors security-pr-lane.yml's security match. */
 export function capExemption({
@@ -66,7 +95,7 @@ export function capExemption({
 } = {}) {
   const names = labelNames(labels);
   if (
-    /^dependabot(?:\[bot\])?$/i.test(author) ||
+    /^(?:app\/)?dependabot(?:\[bot\])?$/i.test(author) ||
     branch.startsWith('dependabot/')
   )
     return 'dependabot';
@@ -83,11 +112,25 @@ export function capExemption({
   // Tim 2026-12-19: marketing-only PRs ship on their own lane and are not held
   // behind everything else (marketing-pr-lane.yml writes the label).
   if (names.includes(MARKETING_FAST_TRACK_LABEL)) return 'marketing';
-  const issue = CAP_EXEMPT_ISSUES.find(id =>
-    new RegExp(`\\b${id}\\b`, 'i').test(`${title}\n${branch}`)
-  );
+  const issue = issueInTitleOrBranch(CAP_EXEMPT_ISSUES, title, branch);
   if (issue) return `ci-teardown-p0:${issue}`;
+  const golden = issueInTitleOrBranch(GOLDEN_PATH_EXEMPT_ISSUES, title, branch);
+  if (golden) return `golden-path:${golden}`;
+  if (/\bgolden[- ]path\b/i.test(`${title}\n${branch}`)) return 'golden-path';
+  const compounding = issueInTitleOrBranch(
+    CI_COMPOUNDING_EXEMPT_ISSUES,
+    title,
+    branch
+  );
+  if (compounding) return `ci-compounding:${compounding}`;
+  if (branch.startsWith('compounding/')) return 'ci-compounding:compounding';
+  if (CI_COMPOUNDING_ALLOWLIST.some(listed => listed && listed === branch))
+    return 'ci-compounding:allowlist';
   return null;
+}
+
+function exemptionNotice() {
+  return `Security and Dependabot PRs, PRs labelled \`${REMEDIATION_LANE_LABEL}\`, marketing fast-track PRs, the CI teardown P0s (${CAP_EXEMPT_ISSUES.join(', ')}), Golden Path (${GOLDEN_PATH_EXEMPT_ISSUES.join(', ')}, or golden-path in the title or branch), and CI compounding (${CI_COMPOUNDING_EXEMPT_ISSUES.join(', ')}, a compounding/ branch, or the no-key allowlist) are exempt.`;
 }
 
 function nonDraftNumbers(prs) {
@@ -148,7 +191,7 @@ function flatAdmission(pr, open, cap) {
     count,
     cap,
     mode: 'flat-fallback',
-    message: `open-pr-cap: ${count} non-draft open PRs on ${CAP_REPOSITORY} (cap ${cap}). Lane data was unreadable, so the flat fallback applies (a cross-lane hold, JOV-17672). No new shipping PR and no draft goes ready before the count drops below ${cap}: land or close existing PRs first. Exempt: security and Dependabot PRs, the \`${REMEDIATION_LANE_LABEL}\` label, and ${CAP_EXEMPT_ISSUES.join(', ')}.`,
+    message: `open-pr-cap: ${count} non-draft open PRs on ${CAP_REPOSITORY} (cap ${cap}). Lane data was unreadable, so the flat fallback applies (a cross-lane hold, JOV-17672). No new shipping PR and no draft goes ready before the count drops below ${cap}: land or close existing PRs first. ${exemptionNotice()}`,
   };
 }
 
@@ -229,56 +272,74 @@ export function capGate(cap, subject, repo, { record, log }) {
 export const REDRAFT_REASONS = Object.freeze(['open-pr-cap', 'lane-budget']);
 
 /** @param {{ count: number | null, cap: number, lane?: string, reason?: string }} verdict */
-export function capComment({ count, cap, lane, reason }) {
-  const held =
-    reason === 'lane-budget'
-      ? `Moved back to draft by lane admission: ${count} non-draft PRs are already open in the \`${lane}\` lane (budget ${cap} from that lane's last 24h of merge-group results, JOV-17672). Other lanes are not counted.`
-      : `Moved back to draft by the open-PR cap: ${count} non-draft PRs are already open on ${CAP_REPOSITORY} (cap ${cap}, JOV-17524). Lane data was unreadable, so the flat fallback applied.`;
-  const again =
-    reason === 'lane-budget'
-      ? `Mark it ready again once the ${lane} lane lands or repairs PRs and its count is below budget.`
-      : `Mark it ready again once the non-draft count is below ${cap}.`;
-  return [
-    CAP_MARKER,
-    held,
-    '',
-    `This PR is not closed and nothing on it changed except its draft state. ${again} Security and Dependabot PRs, PRs labelled \`${REMEDIATION_LANE_LABEL}\`, marketing fast-track PRs and the CI teardown P0s (${CAP_EXEMPT_ISSUES.join(', ')}) are exempt.`,
-  ].join('\n');
+export function capComment({ count, cap, lane, reason }, redrafted = true) {
+  const byLane = reason === 'lane-budget';
+  const over = byLane
+    ? `${count} non-draft PRs are already open in the \`${lane}\` lane (budget ${cap} from that lane's last 24h of merge-group results, JOV-17672). Other lanes are not counted.`
+    : `${count} non-draft PRs are already open on ${CAP_REPOSITORY} (cap ${cap}, JOV-17524). Lane data was unreadable, so the flat fallback applied.`;
+  const below = byLane
+    ? `the ${lane} lane lands or repairs PRs and its count is below budget`
+    : `the non-draft count is below ${cap}`;
+  const exempt = exemptionNotice();
+  return redrafted
+    ? [
+        CAP_MARKER,
+        `Moved back to draft by ${byLane ? 'lane admission' : 'the open-PR cap'}: ${over}`,
+        '',
+        `This PR is not closed and nothing on it changed except its draft state. Mark it ready again once ${below}. ${exempt}`,
+      ].join('\n')
+    : [
+        CAP_MARKER,
+        `Opened over ${byLane ? 'its lane budget' : 'the open-PR cap'}: ${over} It should be a draft until ${below}.`,
+        '',
+        `The backstop could not return it to draft (its workflow token may not convert PRs to draft), so it is labelled \`${CAP_LABEL}\` instead. Nothing else on it changed and it is not closed. ${exempt}`,
+      ].join('\n');
 }
 
+const NO_DRAFT_CAPABILITY = /Resource not accessible by integration/i;
+
 /**
- * Backstop for a pull_request_target opened/ready_for_review event: a non-exempt,
- * non-draft PR over its lane budget (or the flat fallback) goes back to draft
- * with one marker comment, never closed.
+ * Backstop for a pull_request_target opened/ready_for_review event. The event payload
+ * is a snapshot from before late labels (gh pr create adds them in a second call), so
+ * the verdict uses a live read of the PR; an unreadable PR is left unchanged. A
+ * non-exempt, non-draft PR over its lane budget (or the flat fallback) goes back to
+ * draft with one marker comment, never closed. When the token cannot convert to
+ * draft, it is labelled and commented.
  * @param {any} event @param {RunGh} runGh
  */
 export function backstop(event, runGh, log = console.log) {
-  const pr = event?.pull_request;
-  if (!pr || pr.state !== 'open' || pr.draft) {
-    log('open-pr-cap: PR is not an open non-draft PR; nothing to do');
+  const number = event?.pull_request?.number;
+  if (!number) {
+    log('open-pr-cap: no pull request in the event; nothing to do');
     return { action: 'none' };
   }
-  const subject = {
-    number: pr.number,
-    title: pr.title ?? '',
-    body: pr.body ?? '',
-    labels: pr.labels ?? [],
-    branch: pr.head?.ref ?? '',
-    author: pr.user?.login ?? '',
-  };
-  const verdict = capAdmission(subject, graphqlVia(runGh));
+  let live;
+  try {
+    live = readPr(number, runGh);
+  } catch (error) {
+    log(`open-pr-cap: ${error.message}; leaving #${number} unchanged`);
+    return { action: 'none' };
+  }
+  if (live.state !== 'OPEN' || live.isDraft) {
+    log(
+      `open-pr-cap: #${number} is not an open non-draft PR now; nothing to do`
+    );
+    return { action: 'none' };
+  }
+  const verdict = capAdmission(live, graphqlVia(runGh));
   if (verdict.allowed || !REDRAFT_REASONS.includes(verdict.reason)) {
     log(
       verdict.allowed
-        ? `open-pr-cap: #${pr.number} admitted (${verdict.exemption ?? `${verdict.lane ? `${verdict.lane} ` : ''}${verdict.count}/${verdict.cap}`})`
-        : `open-pr-cap: ${verdict.message} Leaving #${pr.number} unchanged.`
+        ? `open-pr-cap: #${number} admitted (${verdict.exemption ?? `${verdict.lane ? `${verdict.lane} ` : ''}${verdict.count}/${verdict.cap}`})`
+        : `open-pr-cap: ${verdict.message} Leaving #${number} unchanged.`
     );
     return { action: 'none', verdict };
   }
-  const n = String(pr.number);
+  const n = String(number);
   const repo = ['--repo', CAP_REPOSITORY];
   const undo = runGh(['pr', 'ready', n, '--undo', ...repo]);
-  if (undo.status !== 0)
+  const redrafted = undo.status === 0;
+  if (!redrafted && !NO_DRAFT_CAPABILITY.test(undo.stderr || ''))
     throw new Error(
       `open-pr-cap: could not redraft #${n}: ${(undo.stderr || '').trim()}`
     );
@@ -290,11 +351,21 @@ export function backstop(event, runGh, log = console.log) {
     `[.[] | select(.body | contains("${CAP_MARKER}"))] | length`,
   ]);
   if (comments.status !== 0 || Number(comments.stdout.trim()) === 0)
-    runGh(['pr', 'comment', n, '--body', capComment(verdict), ...repo]);
+    runGh([
+      'pr',
+      'comment',
+      n,
+      '--body',
+      capComment(verdict, redrafted),
+      ...repo,
+    ]);
+  const tally = `${verdict.lane ? `${verdict.lane} ` : ''}${verdict.count}/${verdict.cap}`;
   log(
-    `open-pr-cap: #${n} returned to draft (${verdict.lane ? `${verdict.lane} ` : ''}${verdict.count}/${verdict.cap})`
+    redrafted
+      ? `open-pr-cap: #${n} returned to draft (${tally})`
+      : `::warning::open-pr-cap: #${n} is over the cap (${tally}) but convertPullRequestToDraft is not accessible to this token; labelled ${CAP_LABEL} instead`
   );
-  return { action: 'redraft', verdict };
+  return { action: redrafted ? 'redraft' : 'flag', verdict };
 }
 
 const API_CLI = fileURLToPath(
@@ -318,7 +389,7 @@ function readPr(number, runGh) {
     '--repo',
     CAP_REPOSITORY,
     '--json',
-    'number,title,body,labels,headRefName,author',
+    'number,title,body,labels,headRefName,author,isDraft,state',
   ]);
   if (r.status !== 0) throw new Error(`open-pr-cap: cannot read PR #${number}`);
   const pr = JSON.parse(r.stdout);

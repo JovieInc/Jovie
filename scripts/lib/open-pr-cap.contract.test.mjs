@@ -144,10 +144,31 @@ test('an unreadable count fails closed', () => {
   assert.equal(verdict.reason, 'open-pr-cap-unknown');
 });
 
-function fakeGh({ nonDraft, marked = 0 }) {
+const livePr = (pr = {}) => ({
+  number: 77,
+  state: 'OPEN',
+  isDraft: false,
+  title: 'feat(web): new',
+  body: '',
+  labels: [],
+  headRefName: 'feature/new',
+  author: { login: 'itstimwhite' },
+  ...pr,
+});
+/** @param {{ nonDraft: number, marked?: number, live?: object, view?: object, ready?: object }} options */
+function fakeGh({
+  nonDraft,
+  marked = 0,
+  live = livePr(),
+  view = undefined,
+  ready = undefined,
+}) {
   const calls = [];
   const run = args => {
     calls.push(args);
+    if (args[0] === 'pr' && args[1] === 'view')
+      return view ?? ok(JSON.stringify(live));
+    if (args[0] === 'pr' && args[1] === 'ready') return ready ?? ok('');
     if (args[1] === 'graphql') return ok(JSON.stringify(page(nonDraft)));
     if (args[0] === 'api') return ok(String(marked));
     return ok('');
@@ -167,6 +188,8 @@ const event = (pr = {}) => ({
     ...pr,
   },
 });
+const mutations = calls =>
+  calls.filter(a => a[0] === 'pr' && a[1] !== 'view').map(a => a[1]);
 
 test('backstop redrafts an over-cap PR with a label and one marker comment, never closing it', () => {
   const gh = fakeGh({ nonDraft: 21 });
@@ -175,6 +198,7 @@ test('backstop redrafts an over-cap PR with a label and one marker comment, neve
   const verbs = gh.calls.map(a => (a[0] === 'api' ? a[1] : `${a[0]} ${a[1]}`));
   // Two reads: the open-PR page and the closed-PR page of the lane snapshot.
   assert.deepEqual(verbs, [
+    'pr view',
     'graphql',
     'graphql',
     'pr ready',
@@ -182,11 +206,11 @@ test('backstop redrafts an over-cap PR with a label and one marker comment, neve
     'repos/JovieInc/Jovie/issues/77/comments?per_page=100',
     'pr comment',
   ]);
-  assert.ok(gh.calls[2].includes('--undo'));
-  assert.ok(gh.calls[3].includes(CAP_LABEL));
-  assert.ok(
-    gh.calls[5][gh.calls[5].indexOf('--body') + 1].startsWith(CAP_MARKER)
-  );
+  assert.ok(gh.calls[3].includes('--undo'));
+  assert.ok(gh.calls[4].includes(CAP_LABEL));
+  const body = gh.calls[6][gh.calls[6].indexOf('--body') + 1];
+  assert.ok(body.startsWith(CAP_MARKER));
+  assert.match(body, /Moved back to draft/);
   assert.ok(!gh.calls.some(a => a.includes('close')));
 });
 
@@ -196,23 +220,94 @@ test('backstop comments once per PR', () => {
   assert.ok(!gh.calls.some(a => a[1] === 'comment'));
 });
 
-test('backstop leaves under-cap, exempt, draft and unreadable-count PRs unchanged', () => {
-  for (const [ev, nonDraft] of [
-    [event(), 19],
-    [event({ user: { login: 'dependabot[bot]' } }), 50],
-    [event({ draft: true }), 50],
+test('a late exempt label on the live PR wins over the stale opened payload (#29333)', () => {
+  for (const labels of [
+    [{ name: 'remediation-lane' }],
+    [{ name: 'security-fast-track' }],
   ]) {
-    const gh = fakeGh({ nonDraft });
-    assert.equal(backstop(ev, gh.run, () => {}).action, 'none');
-    assert.ok(!gh.calls.some(a => a[0] === 'pr'));
+    const gh = fakeGh({ nonDraft: 40, live: livePr({ labels }) });
+    const result = backstop(event({ labels: [] }), gh.run, () => {});
+    assert.equal(result.action, 'none');
+    assert.deepEqual(mutations(gh.calls), []);
   }
+});
+
+test('the live read decides: a stale exempt payload does not exempt a PR whose label is gone', () => {
+  const gh = fakeGh({ nonDraft: 40 });
+  const result = backstop(
+    event({ labels: [{ name: 'remediation-lane' }] }),
+    gh.run,
+    () => {}
+  );
+  assert.equal(result.action, 'redraft');
+});
+
+test('gh reports app authors as app/<name>; a live Dependabot read stays exempt', () => {
+  const gh = fakeGh({
+    nonDraft: 40,
+    live: livePr({ author: { login: 'app/dependabot' } }),
+  });
+  assert.equal(backstop(event(), gh.run, () => {}).action, 'none');
+  assert.deepEqual(mutations(gh.calls), []);
+});
+
+test('backstop leaves under-cap, exempt, already-draft, closed and unreadable PRs unchanged', () => {
+  for (const { live, nonDraft } of [
+    { live: livePr(), nonDraft: 19 },
+    { live: livePr({ author: { login: 'dependabot[bot]' } }), nonDraft: 50 },
+    { live: livePr({ isDraft: true }), nonDraft: 50 },
+    { live: livePr({ state: 'MERGED' }), nonDraft: 50 },
+  ]) {
+    const gh = fakeGh({ nonDraft, live });
+    assert.equal(backstop(event(), gh.run, () => {}).action, 'none');
+    assert.deepEqual(mutations(gh.calls), []);
+  }
+  const unreadable = fakeGh({
+    nonDraft: 50,
+    view: { status: 1, stdout: '', stderr: 'HTTP 502' },
+  });
+  assert.equal(backstop(event(), unreadable.run, () => {}).action, 'none');
+  assert.deepEqual(mutations(unreadable.calls), []);
   const calls = [];
   const failing = args => {
     calls.push(args);
     return { status: 1, stdout: '', stderr: 'rate limited' };
   };
   assert.equal(backstop(event(), failing, () => {}).action, 'none');
-  assert.ok(!calls.some(a => a[0] === 'pr'));
+  assert.ok(!calls.some(a => a[0] === 'pr' && a[1] !== 'view'));
+});
+
+test('without convert-to-draft capability the PR is labelled and commented, not failed or closed', () => {
+  const out = [];
+  const gh = fakeGh({
+    nonDraft: 30,
+    ready: {
+      status: 1,
+      stdout: '',
+      stderr:
+        'API call failed: GraphQL: Resource not accessible by integration (convertPullRequestToDraft)',
+    },
+  });
+  const result = backstop(event(), gh.run, line => out.push(line));
+  assert.equal(result.action, 'flag');
+  assert.deepEqual(mutations(gh.calls), ['ready', 'edit', 'comment']);
+  const comment = gh.calls.find(a => a[1] === 'comment');
+  const body = comment[comment.indexOf('--body') + 1];
+  assert.match(body, /could not return it to draft/);
+  assert.doesNotMatch(body, /Moved back to draft/);
+  assert.match(out.join('\n'), /::warning::open-pr-cap: #77 is over the cap/);
+  assert.ok(!gh.calls.some(a => a.includes('close')));
+});
+
+test('any other redraft failure still fails the run', () => {
+  const gh = fakeGh({
+    nonDraft: 30,
+    ready: { status: 1, stdout: '', stderr: 'HTTP 500' },
+  });
+  assert.throws(
+    () => backstop(event(), gh.run, () => {}),
+    /could not redraft #77/
+  );
 });
 
 test('admit CLI exits 75 with the typed message over the cap', () => {
@@ -305,6 +400,10 @@ test('backstop redrafts an over-budget lane PR with a lane comment', () => {
       return ok(JSON.stringify(graphql(query, {})));
     }
     if (args[0] === 'api') return ok('0');
+    if (args[1] === 'view')
+      return ok(
+        JSON.stringify(livePr({ number: 300, title: 'feat(macos): y' }))
+      );
     return ok('');
   };
   const result = backstop(
