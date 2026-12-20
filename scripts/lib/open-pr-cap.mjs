@@ -1,22 +1,35 @@
 #!/usr/bin/env node
-// Open-PR cap (JOV-17524, Tim 2026-12-18): while JovieInc/Jovie has OPEN_PR_CAP or
-// more open non-draft PRs, no agent opens a new shipping PR or marks a draft ready;
-// land or close existing ones first. One policy, three callers: pr:open (before
-// pr create and before ready/auto-merge), the green-source undraft controller,
-// and the Open PR Cap workflow backstop that redrafts over-cap PRs.
+// Open-PR admission. JOV-17524 (Tim 2026-12-18) started as one flat cap: at
+// OPEN_PR_CAP or more open non-draft PRs nothing new opened or went ready.
+// JOV-17672 (Tim 2026-12-19: "should that then stop the marketing PRs from
+// landing because there's 25 open macOS PRs?") replaces the flat count with
+// per-lane admission (scripts/lib/lane-admission.mjs): each PR is classified
+// by its paths (scripts/lib/pr-lanes.mjs) and counted only against its own
+// lane's budget, computed from that lane's last 24h. The flat count survives
+// only as the fail-closed fallback when GitHub returns no lane data; a hold
+// from that fallback is a cross-lane hold, recorded as reason open-pr-cap.
+// One policy, three callers: pr:open (before pr create and before
+// ready/auto-merge), the green-source undraft controller, and the Open PR Cap
+// workflow backstop that redrafts over-budget PRs.
 //
 //   node scripts/lib/open-pr-cap.mjs admit --pr N [--subject-stdin]
 //                                                   exit 0 admitted, 75 capped;
-//                                                   stdin JSON {title,body,labels,branch,author}
+//                                                   stdin JSON {title,body,labels,branch,author,files?}
 //   node scripts/lib/open-pr-cap.mjs backstop       pull_request_target event:
 //                                                   redraft + one comment
 //
-// api-budget: github-actions-token 30/hr - backstop reads one PR page per opened/ready event (66 open PRs fit one page), plus one redraft and one comment when capped
+// api-budget: github-actions-token 30/hr - backstop reads one lane snapshot (one or two GraphQL pages, cost 8 each) per opened/ready event, plus one redraft and one comment when capped
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import {
+  laneHealth,
+  openLaneAdmission,
+  readLaneSnapshot,
+} from './lane-admission.mjs';
 import { MARKETING_FAST_TRACK_LABEL } from './marketing-fast-track.mjs';
+import { classifyPrLane, LANES } from './pr-lanes.mjs';
 
 export const OPEN_PR_CAP = 20;
 export const CAP_EXIT = 75;
@@ -24,13 +37,17 @@ export const CAP_REPOSITORY = 'JovieInc/Jovie';
 export const CAP_MARKER = '<!-- jovie-open-pr-cap/v1 -->';
 export const CAP_LABEL = 'open-pr-cap';
 export const REMEDIATION_LANE_LABEL = 'remediation-lane';
+// JOV-17672/JOV-17680 (Tim 2026-12-20): the per-lane admission stack that
+// replaces this flat count is exempt from it, so the fix is not held by the cap.
 export const CAP_EXEMPT_ISSUES = Object.freeze([
   'JOV-17604',
   'JOV-17597',
   'JOV-17594',
+  'JOV-17672',
+  'JOV-17680',
 ]);
 
-/** @typedef {{ allowed: boolean, count: number | null, cap: number, exemption?: string | null, reason?: string, message?: string }} CapVerdict */
+/** @typedef {{ allowed: boolean, count: number | null, cap: number, exemption?: string | null, reason?: string, message?: string, lane?: string, mode?: 'lane' | 'flat-fallback' }} CapVerdict */
 /** @typedef {{ status: number | null, stdout: string, stderr: string }} GhResult */
 /** @typedef {(args: string[]) => GhResult} RunGh */
 
@@ -73,13 +90,7 @@ export function capExemption({
   return null;
 }
 
-/**
- * Open non-draft PR numbers from one 100-PR page, or throws when GitHub cannot say.
- * Past 100 open PRs the page is a lower bound: enough only when it already exceeds the cap.
- */
-export function nonDraftOpenPrs(graphql, repository = CAP_REPOSITORY) {
-  const [owner, name] = repository.split('/');
-  const prs = graphql(QUERY, { owner, name })?.data?.repository?.pullRequests;
+function nonDraftNumbers(prs) {
   if (!prs || !Array.isArray(prs.nodes))
     throw new Error('open-pr-cap: open PR list unreadable');
   const numbers = prs.nodes.filter(pr => !pr.isDraft).map(pr => pr.number);
@@ -89,34 +100,85 @@ export function nonDraftOpenPrs(graphql, repository = CAP_REPOSITORY) {
 }
 
 /**
- * Admission for one publication: a new PR (number unset) or readying PR #number.
- * The subject PR never counts against itself. Unreadable counts fail closed.
- * @returns {CapVerdict}
+ * Open non-draft PR numbers from one 100-PR page, or throws when GitHub cannot say.
+ * Past 100 open PRs the page is a lower bound: enough only when it already exceeds the cap.
  */
-export function capAdmission(pr, graphql, { cap = OPEN_PR_CAP } = {}) {
-  const exemption = capExemption(pr);
-  if (exemption) return { allowed: true, exemption, count: null, cap };
+export function nonDraftOpenPrs(graphql, repository = CAP_REPOSITORY) {
+  const [owner, name] = repository.split('/');
+  return nonDraftNumbers(
+    graphql(QUERY, { owner, name })?.data?.repository?.pullRequests
+  );
+}
+
+/** The subject's lane: its own file list, else its open-PR record, else shared. */
+export function subjectLane(pr, prs) {
+  if (Array.isArray(pr.files) && pr.files.length > 0)
+    return classifyPrLane(pr.files).lane;
+  const known = (prs ?? []).find(o => o.number === Number(pr.number));
+  return known?.lane ?? LANES.SHARED;
+}
+
+/** @returns {CapVerdict} */
+function flatAdmission(pr, open, cap) {
   let others;
   try {
-    others = nonDraftOpenPrs(graphql).filter(n => n !== Number(pr.number));
+    others = nonDraftNumbers(open).filter(n => n !== Number(pr.number));
   } catch (error) {
     return {
       allowed: false,
       reason: 'open-pr-cap-unknown',
       count: null,
       cap,
+      mode: 'flat-fallback',
       message: `open-pr-cap-unknown: ${error.message}; the cap fails closed. Retry once GitHub answers.`,
     };
   }
   const count = others.length;
-  if (count < cap) return { allowed: true, exemption: null, count, cap };
+  if (count < cap)
+    return {
+      allowed: true,
+      exemption: null,
+      count,
+      cap,
+      mode: 'flat-fallback',
+    };
   return {
     allowed: false,
     reason: 'open-pr-cap',
     count,
     cap,
-    message: `open-pr-cap: ${count} non-draft open PRs on ${CAP_REPOSITORY} (cap ${cap}). No new shipping PR and no draft goes ready before the count drops below ${cap}: land or close existing PRs first. Exempt: security and Dependabot PRs, the \`${REMEDIATION_LANE_LABEL}\` label, and ${CAP_EXEMPT_ISSUES.join(', ')}.`,
+    mode: 'flat-fallback',
+    message: `open-pr-cap: ${count} non-draft open PRs on ${CAP_REPOSITORY} (cap ${cap}). Lane data was unreadable, so the flat fallback applies (a cross-lane hold, JOV-17672). No new shipping PR and no draft goes ready before the count drops below ${cap}: land or close existing PRs first. Exempt: security and Dependabot PRs, the \`${REMEDIATION_LANE_LABEL}\` label, and ${CAP_EXEMPT_ISSUES.join(', ')}.`,
   };
+}
+
+/**
+ * Admission for one publication: a new PR (number unset) or readying PR #number.
+ * Exempt PRs skip it. Otherwise the PR counts only against its own lane's
+ * budget; without lane data the flat cap decides, and an unreadable count
+ * fails closed. The subject PR never counts against itself.
+ * @returns {CapVerdict}
+ */
+export function capAdmission(
+  pr,
+  graphql,
+  { cap = OPEN_PR_CAP, now = Date.now() } = {}
+) {
+  const exemption = capExemption(pr);
+  if (exemption) return { allowed: true, exemption, count: null, cap };
+  let snapshot;
+  try {
+    snapshot = readLaneSnapshot(graphql, { repository: CAP_REPOSITORY, now });
+  } catch {
+    return flatAdmission(pr, null, cap);
+  }
+  if (!snapshot.prs) return flatAdmission(pr, snapshot.open, cap);
+  const lane = subjectLane(pr, snapshot.prs);
+  const verdict = openLaneAdmission(
+    { number: pr.number, lane },
+    laneHealth(snapshot.prs, { now })
+  );
+  return { ...verdict, exemption: null, mode: 'lane' };
 }
 
 /** GraphQL through any gh-compatible runner. @param {RunGh} runGh */
@@ -155,24 +217,39 @@ export function capGate(cap, subject, repo, { record, log }) {
     cap: verdict.cap,
     ...(verdict.exemption ? { exemption: verdict.exemption } : {}),
     ...(verdict.reason ? { reason: verdict.reason } : {}),
+    ...(verdict.lane ? { lane: verdict.lane } : {}),
+    ...(verdict.mode ? { mode: verdict.mode } : {}),
     ...(subject.number ? { pr: subject.number } : {}),
   });
   if (!verdict.allowed) log(`DEFER  ${verdict.message}`);
   return !verdict.allowed;
 }
 
-export function capComment({ count, cap }) {
+/** Verdict reasons the backstop answers by redrafting. */
+export const REDRAFT_REASONS = Object.freeze(['open-pr-cap', 'lane-budget']);
+
+/** @param {{ count: number | null, cap: number, lane?: string, reason?: string }} verdict */
+export function capComment({ count, cap, lane, reason }) {
+  const held =
+    reason === 'lane-budget'
+      ? `Moved back to draft by lane admission: ${count} non-draft PRs are already open in the \`${lane}\` lane (budget ${cap} from that lane's last 24h of merge-group results, JOV-17672). Other lanes are not counted.`
+      : `Moved back to draft by the open-PR cap: ${count} non-draft PRs are already open on ${CAP_REPOSITORY} (cap ${cap}, JOV-17524). Lane data was unreadable, so the flat fallback applied.`;
+  const again =
+    reason === 'lane-budget'
+      ? `Mark it ready again once the ${lane} lane lands or repairs PRs and its count is below budget.`
+      : `Mark it ready again once the non-draft count is below ${cap}.`;
   return [
     CAP_MARKER,
-    `Moved back to draft by the open-PR cap: ${count} non-draft PRs are already open on ${CAP_REPOSITORY} (cap ${cap}, JOV-17524).`,
+    held,
     '',
-    `This PR is not closed and nothing on it changed except its draft state. Mark it ready again once the non-draft count is below ${cap}. Security and Dependabot PRs, PRs labelled \`${REMEDIATION_LANE_LABEL}\` and the CI teardown P0s (${CAP_EXEMPT_ISSUES.join(', ')}) are exempt.`,
+    `This PR is not closed and nothing on it changed except its draft state. ${again} Security and Dependabot PRs, PRs labelled \`${REMEDIATION_LANE_LABEL}\`, marketing fast-track PRs and the CI teardown P0s (${CAP_EXEMPT_ISSUES.join(', ')}) are exempt.`,
   ].join('\n');
 }
 
 /**
  * Backstop for a pull_request_target opened/ready_for_review event: a non-exempt,
- * non-draft PR over the cap goes back to draft with one marker comment, never closed.
+ * non-draft PR over its lane budget (or the flat fallback) goes back to draft
+ * with one marker comment, never closed.
  * @param {any} event @param {RunGh} runGh
  */
 export function backstop(event, runGh, log = console.log) {
@@ -190,10 +267,10 @@ export function backstop(event, runGh, log = console.log) {
     author: pr.user?.login ?? '',
   };
   const verdict = capAdmission(subject, graphqlVia(runGh));
-  if (verdict.allowed || verdict.reason !== 'open-pr-cap') {
+  if (verdict.allowed || !REDRAFT_REASONS.includes(verdict.reason)) {
     log(
       verdict.allowed
-        ? `open-pr-cap: #${pr.number} admitted (${verdict.exemption ?? `${verdict.count}/${verdict.cap}`})`
+        ? `open-pr-cap: #${pr.number} admitted (${verdict.exemption ?? `${verdict.lane ? `${verdict.lane} ` : ''}${verdict.count}/${verdict.cap}`})`
         : `open-pr-cap: ${verdict.message} Leaving #${pr.number} unchanged.`
     );
     return { action: 'none', verdict };
@@ -214,7 +291,9 @@ export function backstop(event, runGh, log = console.log) {
   ]);
   if (comments.status !== 0 || Number(comments.stdout.trim()) === 0)
     runGh(['pr', 'comment', n, '--body', capComment(verdict), ...repo]);
-  log(`open-pr-cap: #${n} returned to draft (${verdict.count}/${verdict.cap})`);
+  log(
+    `open-pr-cap: #${n} returned to draft (${verdict.lane ? `${verdict.lane} ` : ''}${verdict.count}/${verdict.cap})`
+  );
   return { action: 'redraft', verdict };
 }
 
