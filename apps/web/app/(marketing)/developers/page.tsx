@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import '@/components/marketing/MarketingRouteHero.css';
-import { MarketingContainer, MarketingHero } from '@/components/marketing';
+import { MarketingContainer } from '@/components/marketing';
+import { MarketingDocHeading } from '@/components/marketing/MarketingDocHeading';
+import { MarketingInlineLink } from '@/components/marketing/MarketingInlineLink';
+import { MarketingRouteImageHero } from '@/components/marketing/MarketingRouteImageHero';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
+import { API_VERSIONING_POLICY_TITLE } from '@/data/marketing/developerDocsCopy';
 import { buildMarketingMetadata } from '@/data/marketing/marketingMetadata';
 import { DEVELOPERS_SEO } from '@/data/marketing/routeSeo';
 import { MARKETPLACE_LISTINGS_PATH } from '@/lib/agent-distribution/offers';
@@ -18,6 +21,7 @@ import {
 import { getDeveloperChangelogEntries } from '@/lib/changelog-source';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
 import { formatCustomerChangelogDate } from '@/lib/customer-changelog';
+import { MarketingLinkList } from '../_components/MarketingLinkList';
 
 export const revalidate = false;
 
@@ -63,8 +67,7 @@ const RESOURCE_LINKS = [
   },
   {
     href: '/api-versioning',
-    // ui-casing-allow: sentence-case labels per marketing plan phase 1
-    label: 'API versioning and deprecation policy',
+    label: API_VERSIONING_POLICY_TITLE,
     description:
       // "Deprecation" and "Sunset" are the literal RFC 9745/8594 HTTP header
       // names (ui-casing-allow: literal HTTP header names)
@@ -100,13 +103,21 @@ export default async function DevelopersPage() {
     <>
       <script type='application/ld+json'>{BREADCRUMB_SCHEMA}</script>
 
-      <MarketingHero
-        variant='unstyled'
-        headingId='developers-hero-heading'
-        testId='developers-hero'
-        className='marketing-hero-dock marketing-hero-dock--inset relative w-full overflow-hidden pt-20 pb-16 sm:pt-24 sm:pb-24 lg:pt-28 lg:pb-32'
-      >
-        <div className='marketing-route-hero__media' aria-hidden='true'>
+      <MarketingRouteImageHero
+        id='developers'
+        accent='purple'
+        eyebrow={
+          <p className='text-sm font-medium text-tertiary-token'>Developers</p>
+        }
+        title={DEVELOPERS_SEO.title}
+        lede={
+          <>
+            Read public profiles, releases, events, and merch with Jovie&apos;s
+            anonymous, read-only API. Start with the contract, then follow the
+            links returned for each profile.
+          </>
+        }
+        media={
           <Image
             src='/images/hero/developers-hero.webp'
             alt=''
@@ -114,64 +125,36 @@ export default async function DevelopersPage() {
             sizes='100vw'
             priority
           />
-        </div>
-        <div className='marketing-route-hero__scrim' aria-hidden='true' />
-        <div
-          className='marketing-route-hero__accent marketing-route-hero__accent--purple'
-          aria-hidden='true'
-        />
-        <MarketingContainer
-          width='page'
-          className='marketing-route-hero__content'
-        >
-          <p className='text-sm font-medium text-tertiary-token'>Developers</p>
-          <h1
-            id='developers-hero-heading'
-            className='system-b-marketing-route-title mt-6 max-w-3xl text-primary-token line-clamp-2'
+        }
+      >
+        <div className='mt-8 flex flex-wrap gap-3'>
+          <Link
+            href='/openapi.json'
+            className='rounded-full bg-btn-primary px-5 py-3 text-sm font-medium text-btn-primary-foreground transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
           >
-            {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
-            {DEVELOPERS_SEO.title}
-          </h1>
-          <p className='mt-6 max-w-2xl text-lg leading-relaxed text-secondary-token'>
-            Read public profiles, releases, events, and merch with Jovie&apos;s
-            anonymous, read-only API. Start with the contract, then follow the
-            links returned for each profile.
-          </p>
-          <div className='mt-8 flex flex-wrap gap-3'>
-            <Link
-              href='/openapi.json'
-              className='rounded-full bg-btn-primary px-5 py-3 text-sm font-medium text-btn-primary-foreground transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-            >
-              Read the OpenAPI contract
-            </Link>
-            <Link
-              href='/llms.txt'
-              className='rounded-full border border-subtle px-5 py-3 text-sm font-medium text-primary-token transition-colors hover:border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-            >
-              Read llms.txt
-            </Link>
-          </div>
-        </MarketingContainer>
-      </MarketingHero>
+            Read the OpenAPI contract
+          </Link>
+          <Link
+            href='/llms.txt'
+            className='rounded-full border border-subtle px-5 py-3 text-sm font-medium text-primary-token transition-colors hover:border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+          >
+            Read llms.txt
+          </Link>
+        </div>
+      </MarketingRouteImageHero>
 
       <MarketingContainer width='prose' className='pb-20 sm:pb-28'>
         <div className='space-y-16'>
           <section aria-labelledby='quickstart-heading'>
-            <h2
-              id='quickstart-heading'
-              className='text-2xl font-semibold tracking-tight text-primary-token line-clamp-2'
-            >
+            <MarketingDocHeading id='quickstart-heading'>
               Quickstart
-            </h2>
+            </MarketingDocHeading>
             <p className='mt-4 text-base leading-relaxed text-secondary-token'>
               Fetch one public creator&apos;s structured profile with a normal
               HTTP GET request.{' '}
-              <Link
-                href={PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL}
-                className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-              >
+              <MarketingInlineLink href={PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL}>
                 Open the example profile JSON
-              </Link>{' '}
+              </MarketingInlineLink>{' '}
               or substitute another public Jovie handle.
             </p>
             <pre className='mt-6 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
@@ -185,13 +168,10 @@ export default async function DevelopersPage() {
           </section>
 
           <section aria-labelledby='agent-quickstart-heading'>
-            <h2
-              id='agent-quickstart-heading'
-              className='text-2xl font-semibold tracking-tight text-primary-token line-clamp-2'
-            >
+            <MarketingDocHeading id='agent-quickstart-heading'>
               {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
               Agent quickstart
-            </h2>
+            </MarketingDocHeading>
             <p className='mt-4 text-base leading-relaxed text-secondary-token'>
               Start from the same profile endpoint as the quickstart above, then
               follow the resource links in the response. This API is anonymous
@@ -208,39 +188,19 @@ export default async function DevelopersPage() {
               </Link>{' '}
               or a specific profile&apos;s <code>{'{username}/llms.txt'}</code>,
               and run the same jobs from a terminal with the{' '}
-              <Link
-                href={APP_ROUTES.CLI}
-                className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-              >
+              <MarketingInlineLink href={APP_ROUTES.CLI}>
                 /cli
-              </Link>
+              </MarketingInlineLink>
               .
             </p>
           </section>
 
           <section aria-labelledby='resources-heading'>
-            <h2
-              id='resources-heading'
-              className='text-2xl font-semibold tracking-tight text-primary-token line-clamp-2'
-            >
+            <MarketingDocHeading id='resources-heading'>
               {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
               Machine-readable resources
-            </h2>
-            <ul className='mt-6 grid gap-6 sm:grid-cols-2'>
-              {RESOURCE_LINKS.map(resource => (
-                <li key={resource.href}>
-                  <Link
-                    href={resource.href}
-                    className='text-base font-medium text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-                  >
-                    {resource.label}
-                  </Link>
-                  <p className='mt-2 text-sm leading-relaxed text-secondary-token'>
-                    {resource.description}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            </MarketingDocHeading>
+            <MarketingLinkList links={RESOURCE_LINKS} />
           </section>
 
           {developerUpdates.length > 0 ? (
@@ -258,12 +218,9 @@ export default async function DevelopersPage() {
               <p className='mt-4 text-pretty text-base leading-relaxed text-secondary-token'>
                 Recent changes to the public profile API, agent discovery tools,
                 and machine-readable contracts. Product updates live on the{' '}
-                <Link
-                  href={APP_ROUTES.CHANGELOG}
-                  className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-                >
+                <MarketingInlineLink href={APP_ROUTES.CHANGELOG}>
                   product changelog
-                </Link>
+                </MarketingInlineLink>
                 .
               </p>
               <ul className='mt-6 divide-y divide-subtle border-t border-b border-subtle'>
@@ -294,13 +251,10 @@ export default async function DevelopersPage() {
           ) : null}
 
           <section aria-labelledby='scope-heading'>
-            <h2
-              id='scope-heading'
-              className='text-2xl font-semibold tracking-tight text-primary-token line-clamp-2'
-            >
+            <MarketingDocHeading id='scope-heading'>
               {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
               Public by design
-            </h2>
+            </MarketingDocHeading>
             <h3
               id='api-authentication'
               className='text-balance mt-6 text-base font-semibold text-primary-token'
@@ -343,12 +297,9 @@ export default async function DevelopersPage() {
             </p>
             <p className='mt-4 text-base leading-relaxed text-secondary-token'>
               For a human-oriented overview, visit{' '}
-              <Link
-                href={APP_ROUTES.SUPPORT}
-                className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-              >
+              <MarketingInlineLink href={APP_ROUTES.SUPPORT}>
                 Support
-              </Link>
+              </MarketingInlineLink>
               .
             </p>
           </section>

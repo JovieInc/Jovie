@@ -248,6 +248,8 @@ jobs:
             scripts/lib/compounding-queue-jump.mjs
             scripts/lib/security-fast-track.mjs
             scripts/lib/marketing-fast-track.mjs
+            scripts/lib/pr-lanes.mjs
+            scripts/lib/lane-admission.mjs
             scripts/lib/ci-pin-bump.mjs
             scripts/lib/merge-group-budget.mjs
             scripts/lib/pr-preparation-safety.mjs
@@ -320,6 +322,9 @@ jobs:
             ));
             const jumpPolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/compounding-queue-jump.mjs`
+            ));
+            const lanePolicy = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/lane-admission.mjs`
             ));
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
@@ -400,7 +405,8 @@ jobs:
             // merge never hides one. Read main's fresh head, its commits inside the
             // hour and the few before it (the head when the window opened); charges
             // count by their own created_at, so an extra commit never over-counts.
-            // More than 100 commits in the hour reads as incomplete: no capped jump.
+            // GitHub caps a connection page at 100. When every returned commit is
+            // inside the hour the window may hold more: incomplete, no capped jump.
             const readJumpLedger = async () => {
               const since = new Date(Date.now() - jumpPolicy.JUMP_BATCH_S * 1000).toISOString();
               const { repository } = await github.graphql(`
@@ -410,7 +416,7 @@ jobs:
                       target{
                         ... on Commit{
                           oid
-                          recent: history(first:111){ nodes{ oid committedDate } }
+                          recent: history(first:100){ nodes{ oid committedDate } }
                         }
                       }
                     }
@@ -434,7 +440,11 @@ jobs:
                 );
                 statuses.push(...page.filter(item => item.context === jumpPolicy.JUMP_EVENT_CONTEXT));
               }
-              return { head: main.oid, statuses, complete: inWindow.length <= 100 };
+              return {
+                head: main.oid,
+                statuses,
+                complete: recent.length < 100 || inWindow.length < recent.length,
+              };
             };
             // Required checks green and no conflicts. UNSTABLE only adds a
             // non-required pending/red context (e.g. lane execution receipts).
@@ -1053,6 +1063,34 @@ jobs:
                 core.notice(`#${pr.number} ${wait}`);
                 receipt(pr, 'held', wait);
                 continue;
+              }
+              // JOV-17672 queue isolation: one queue serves every lane, so a lane
+              // whose last merge groups failed keeps one probe in the queue and a
+              // repeat offender goes to its repair lane. Security jumps skip it.
+              // Unreadable lane data admits on the policy above; every required
+              // check still gates the merge group.
+              if (!jumpPolicy.isSecurityJumpPr(pr)) {
+                let laneVerdict = null;
+                try {
+                  const snapshot = await lanePolicy.readLaneSnapshotAsync(
+                    (query, variables) => github.graphql(query, variables).then(data => ({ data })),
+                    { repository: `${owner}/${repo}` }
+                  );
+                  if (snapshot.prs) {
+                    const self = snapshot.prs.find(item => item.number === pr.number) ?? null;
+                    laneVerdict = lanePolicy.queueLaneAdmission(
+                      { number: pr.number, lane: self?.lane ?? 'shared' },
+                      lanePolicy.laneHealth(snapshot.prs), self
+                    );
+                  }
+                } catch (error) {
+                  core.warning(`#${pr.number} lane snapshot unreadable (${error.message}); admitting on the existing policy`);
+                }
+                if (laneVerdict && !laneVerdict.allowed) {
+                  core.notice(`#${pr.number} ${laneVerdict.message}`);
+                  receipt(pr, 'held', `${laneVerdict.reason}:${laneVerdict.lane}`);
+                  continue;
+                }
               }
               const admissionRecovery = failure.reason === 'bounded-admission-recovery';
               const ownerReleaseStillCurrent = async () => {

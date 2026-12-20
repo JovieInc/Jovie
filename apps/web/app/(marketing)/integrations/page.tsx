@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { MarketingContainer } from '@/components/marketing';
 import { BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
+import { INTEGRATIONS_PAGE_COPY } from '@/data/marketing/integrationsPageCopy';
 import { getConnectorAvailability } from '@/lib/connectors/availability.server';
 import { getAdvertisedConnectorIntegrations } from '@/lib/connectors/capabilities';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
@@ -37,18 +38,14 @@ export default function IntegrationsDirectoryPage() {
       <script type='application/ld+json'>{SCHEMA}</script>
       <div className='mb-8 max-w-prose-canonical space-y-3'>
         <h1 className='truncate text-3xl font-semibold tracking-tight text-primary'>
-          Integrations
+          {INTEGRATIONS_PAGE_COPY.title}
         </h1>
-        <p className='text-secondary'>
-          Connect your accounts in Settings. Each integration supports the
-          specific capabilities listed below. You choose permissions when
-          connecting; writes still require approval.
-        </p>
+        <p className='text-secondary'>{INTEGRATIONS_PAGE_COPY.intro}</p>
         <Link
           href={APP_ROUTES.SETTINGS_CONNECTORS}
           className='text-sm text-primary underline underline-offset-4'
         >
-          Manage integrations
+          {INTEGRATIONS_PAGE_COPY.manageLink}
         </Link>
       </div>
       <div className='divide-y divide-subtle'>
@@ -68,21 +65,20 @@ export default function IntegrationsDirectoryPage() {
               {integration.capabilities.map(capability => (
                 <li key={capability.id}>
                   {capability.label}
-                  {capability.requiresApproval ? ' · Requires approval' : ''}
+                  {capability.requiresApproval
+                    ? INTEGRATIONS_PAGE_COPY.requiresApprovalSuffix
+                    : ''}
                 </li>
               ))}
             </ul>
           </section>
         ))}
         {integrations.length === 0 && (
-          <p className='py-6 text-secondary'>
-            Account connections are currently unavailable. Check Settings for
-            connection status and recovery options.
-          </p>
+          <p className='py-6 text-secondary'>{INTEGRATIONS_PAGE_COPY.empty}</p>
         )}
       </div>
       <p className='pt-6 text-sm text-secondary'>
-        Related pages:{' '}
+        {INTEGRATIONS_PAGE_COPY.relatedLabel}{' '}
         {RELATED.map(({ href, label }) => (
           <Link key={href} href={href} className='mr-3 underline'>
             {label}

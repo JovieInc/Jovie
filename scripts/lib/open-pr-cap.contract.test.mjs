@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  failed,
+  landed,
+  NOW,
+  prNode,
+  snapshotGraphql,
+} from './__tests__/fixtures/lane-admission-nodes.mjs';
+import {
   backstop,
   CAP_EXIT,
   CAP_LABEL,
@@ -9,6 +16,7 @@ import {
   capExemption,
   cli,
   nonDraftOpenPrs,
+  subjectLane,
 } from './open-pr-cap.mjs';
 
 const page = (nonDraft, drafts = 0, next = null) => ({
@@ -69,6 +77,14 @@ test('exempts Dependabot, security, remediation-lane, marketing and the CI teard
   assert.equal(
     capExemption({ title: 'chore(ci): drop lane (JOV-17594)' }),
     'ci-teardown-p0:JOV-17594'
+  );
+  assert.equal(
+    capExemption({ branch: 'feat/lane-admission-policy-jov-17672' }),
+    'ci-teardown-p0:JOV-17672'
+  );
+  assert.equal(
+    capExemption({ title: 'feat(ci): enforce lanes (JOV-17680)' }),
+    'ci-teardown-p0:JOV-17680'
   );
   assert.equal(capExemption({ title: 'feat(web): x JOV-176040' }), null);
   assert.equal(
@@ -180,17 +196,19 @@ test('backstop redrafts an over-cap PR with a label and one marker comment, neve
   const result = backstop(event(), gh.run, () => {});
   assert.equal(result.action, 'redraft');
   const verbs = gh.calls.map(a => (a[0] === 'api' ? a[1] : `${a[0]} ${a[1]}`));
+  // Two reads: the open-PR page and the closed-PR page of the lane snapshot.
   assert.deepEqual(verbs, [
     'pr view',
+    'graphql',
     'graphql',
     'pr ready',
     'pr edit',
     'repos/JovieInc/Jovie/issues/77/comments?per_page=100',
     'pr comment',
   ]);
-  assert.ok(gh.calls[2].includes('--undo'));
-  assert.ok(gh.calls[3].includes(CAP_LABEL));
-  const body = gh.calls[5][gh.calls[5].indexOf('--body') + 1];
+  assert.ok(gh.calls[3].includes('--undo'));
+  assert.ok(gh.calls[4].includes(CAP_LABEL));
+  const body = gh.calls[6][gh.calls[6].indexOf('--body') + 1];
   assert.ok(body.startsWith(CAP_MARKER));
   assert.match(body, /Moved back to draft/);
   assert.ok(!gh.calls.some(a => a.includes('close')));
@@ -312,4 +330,89 @@ test('admit CLI exits 75 with the typed message over the cap', () => {
     ),
     0
   );
+});
+
+// JOV-17672: per-lane admission replaces the flat count when lane data reads.
+const churningMacos = () => [
+  ...Array.from({ length: 25 }, (_, i) => prNode(300 + i, { lane: 'macos' })),
+  ...Array.from({ length: 4 }, (_, i) => failed(400 + i, 'macos', 4 - i)),
+];
+
+test('a marketing or web PR is admitted beside 25 open PRs in a churning macOS lane', () => {
+  const graphql = snapshotGraphql({
+    open: churningMacos(),
+    closed: [landed(9, 'web', 2)],
+  });
+  const verdict = capAdmission(
+    { title: 'feat(web): x', files: ['apps/web/lib/a.ts'] },
+    graphql,
+    { now: NOW }
+  );
+  assert.deepEqual(
+    [verdict.allowed, verdict.mode, verdict.lane, verdict.count],
+    [true, 'lane', 'web', 0]
+  );
+});
+
+test('the churning lane itself is held, with a lane-budget reason and message', () => {
+  const verdict = capAdmission(
+    { title: 'feat(macos): x', files: ['apps/macos/Main.swift'] },
+    snapshotGraphql({ open: churningMacos() }),
+    { now: NOW }
+  );
+  assert.equal(verdict.allowed, false);
+  assert.equal(verdict.reason, 'lane-budget');
+  assert.match(verdict.message, /in the macos lane/);
+});
+
+test('without files the subject lane comes from its open PR, else shared', () => {
+  const prs = [{ number: 5, lane: 'ios' }];
+  assert.equal(subjectLane({ number: 5 }, prs), 'ios');
+  assert.equal(subjectLane({ number: 6 }, prs), 'shared');
+  assert.equal(subjectLane({ files: ['fastlane/Fastfile'] }, []), 'ios');
+});
+
+test('blind timelines fall back to the flat cap, recorded as a cross-lane hold', () => {
+  const open = Array.from({ length: 21 }, (_, i) => prNode(500 + i));
+  const verdict = capAdmission(
+    { title: 'feat(web): x', files: ['apps/web/lib/a.ts'] },
+    snapshotGraphql({
+      open,
+      closed: [landed(9, 'web', 2)],
+      blindTimelines: true,
+    }),
+    { now: NOW }
+  );
+  assert.deepEqual(
+    [verdict.allowed, verdict.reason, verdict.mode],
+    [false, 'open-pr-cap', 'flat-fallback']
+  );
+  assert.match(verdict.message, /cross-lane hold/);
+});
+
+test('backstop redrafts an over-budget lane PR with a lane comment', () => {
+  const calls = [];
+  const graphql = snapshotGraphql({ open: churningMacos() });
+  const run = args => {
+    calls.push(args);
+    if (args[1] === 'graphql') {
+      const query = args.find(a => a.startsWith('query=')).slice(6);
+      return ok(JSON.stringify(graphql(query, {})));
+    }
+    if (args[0] === 'api') return ok('0');
+    if (args[1] === 'view')
+      return ok(
+        JSON.stringify(livePr({ number: 300, title: 'feat(macos): y' }))
+      );
+    return ok('');
+  };
+  const result = backstop(
+    event({ number: 300, title: 'feat(macos): y' }),
+    run,
+    () => {}
+  );
+  assert.equal(result.action, 'redraft');
+  assert.equal(result.verdict.reason, 'lane-budget');
+  const comment = calls.find(a => a[1] === 'comment');
+  assert.match(comment[comment.indexOf('--body') + 1], /in the `macos` lane/);
 });

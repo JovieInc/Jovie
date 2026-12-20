@@ -232,7 +232,7 @@ def _gh(args: list[str]):
     return rv.gh(args)
 
 
-def collect(now: float, read=rv.graphql, rest=_gh) -> dict:
+def collect(now: float, read=rv.graphql, rest=_gh, lane_rows=cap.lane_rows) -> dict:
     owner, name = rv.REPO.split("/", 1)
     obs: dict = {}
     since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - PROOF_WINDOW_S))
@@ -269,15 +269,17 @@ def collect(now: float, read=rv.graphql, rest=_gh) -> dict:
         if prs is None:
             break
     obs["prs"] = prs
+    obs["laneRows"] = lane_rows()  # JOV-17672 per-lane readout
     return obs
 
 
-def refresh(state_dir, now: float | None = None, observe=collect, pr_open_blocks=cap.pr_open_blocks) -> dict:
+def refresh(state_dir, now: float | None = None, observe=collect, pr_open_blocks=cap.pr_open_blocks,
+            cross_lane_holds=cap.cross_lane_holds) -> dict:
     now = time.time() if now is None else now
     obs, previous = observe(now), read_state(state_dir)
     state = advance(previous, evaluate(obs, now), now)
     state["openPrCap"] = cap.metric(previous.get("openPrCap"), obs.get("openNonDraft"), obs.get("capLabelled"),
-                                    pr_open_blocks(now), now)
+                                    pr_open_blocks(now), now, obs.get("laneRows"), cross_lane_holds(now))
     atomic_write_text(Path(state_dir) / STATE_FILE, json.dumps(state, sort_keys=True))
     return state
 
