@@ -20,6 +20,7 @@ import { MarketingContainer, MarketingHero } from '@/components/marketing';
 import { ChangelogTimeline } from '@/components/marketing/changelog/ChangelogTimeline';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
+import { PRODUCT_UPDATES_STATUS_COPY } from '@/data/marketing/productUpdatesCopy';
 import {
   changelogInlineText,
   changelogVersionLabel,
@@ -303,7 +304,7 @@ export default async function ChangelogReleasePage({
         <div className='border-t border-subtle pt-14'>
           {updateCount === 0 && release !== source ? (
             <p role='status' className='text-secondary-token'>
-              This update is no longer published.
+              {PRODUCT_UPDATES_STATUS_COPY.updateUnpublished}
             </p>
           ) : (
             <ChangelogTimeline releases={[release]} showEntryHeader={false} />

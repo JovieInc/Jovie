@@ -3523,9 +3523,13 @@ jobs:
           [ "$GITHUB_EVENT_NAME" = push ] || export TURBO_ENGINE_READ_ONLY=1
           pnpm turbo build --filter=@jovie/web
         env:
-          # Nothing reads this job's turbo cache; writing .next outputs to it
-          # held turbo's exit ~8s after the build finished.
-          TURBO_CACHE: ${{ github.event_name == 'merge_group' && 'local:r' || env.TURBO_CACHE }}
+          # Merge groups read the remote cache read-only (RO token; candidates
+          # never write or sign, JOV-17604). A hard-coded 'local:r' switched
+          # remote reads off ("Remote caching disabled (by flags)"), so 70 of
+          # 127 merge-group web builds on Dec 18-19 rebuilt inputs an earlier
+          # group had already built. Writing .next outputs locally held turbo's
+          # exit ~8s, so the local store stays read-only.
+          TURBO_CACHE: ${{ github.event_name == 'merge_group' && (env.TURBO_CACHE_READ || 'local:r') || env.TURBO_CACHE }}
           # Merge-group code is PR-controlled. This deterministic mock key is
           # intentionally public and keeps the combined lane secret-free.
           NEXT_PUBLIC_APP_URL: http://localhost:3230
