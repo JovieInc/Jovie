@@ -2,39 +2,13 @@
   "schema": "jovie-marketing-duplication-ledger/v1",
   "rule": "Shrink-only. Never add a row; move the copied section into one shared component fed by data instead (JOV-17658).",
   "totals": {
-    "sectionFiles": 17,
-    "sectionLines": 229,
-    "copyFiles": 7,
-    "copySentences": 8
+    "sectionFiles": 0,
+    "sectionLines": 0,
+    "copyFiles": 0,
+    "copySentences": 0
   },
   "ledger": {
-    "marketing-sections": {
-      "apps/web/app/(marketing)/alternatives/[slug]/page.tsx": 12,
-      "apps/web/app/(marketing)/alternatives/page.tsx": 12,
-      "apps/web/app/(marketing)/api-versioning/page.tsx": 32,
-      "apps/web/app/(marketing)/blog/[slug]/loading.tsx": 7,
-      "apps/web/app/(marketing)/blog/authors/[username]/page.tsx": 7,
-      "apps/web/app/(marketing)/blog/category/[slug]/page.tsx": 10,
-      "apps/web/app/(marketing)/blog/loading.tsx": 8,
-      "apps/web/app/(marketing)/blog/page.tsx": 13,
-      "apps/web/app/(marketing)/compare/[slug]/page.tsx": 12,
-      "apps/web/app/(marketing)/developers/agents/page.tsx": 13,
-      "apps/web/app/(marketing)/developers/page.tsx": 31,
-      "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx": 15,
-      "apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx": 13,
-      "apps/web/components/homepage/round2/HomepageRound2AskJovieSection.tsx": 12,
-      "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx": 16,
-      "apps/web/components/homepage/round2/HomepageRound2EveryReleaseSection.tsx": 8,
-      "apps/web/components/homepage/round2/HomepageRound2YourProfileSection.tsx": 8
-    },
-    "marketing-copy": {
-      "apps/web/app/(marketing)/api-versioning/page.tsx": 1,
-      "apps/web/app/(marketing)/card/JovieCardInterestCapture.tsx": 1,
-      "apps/web/app/(marketing)/changelog/[version]/page.tsx": 1,
-      "apps/web/app/(marketing)/developers/page.tsx": 1,
-      "apps/web/components/marketing/MarketingEmailSignup.tsx": 1,
-      "apps/web/components/marketing/changelog/ChangelogTimeline.tsx": 1,
-      "apps/web/components/marketing/changelog/CustomerChangelogArchive.tsx": 2
-    }
+    "marketing-sections": {},
+    "marketing-copy": {}
   }
 }
