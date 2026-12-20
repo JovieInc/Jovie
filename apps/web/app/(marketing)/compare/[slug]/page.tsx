@@ -1,51 +1,25 @@
-import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { ComparisonPageContent } from '@/components/organisms/ComparisonPageContent';
-import { APP_NAME, BASE_URL } from '@/constants/app';
+import { BASE_URL } from '@/constants/app';
 import { getComparison, getComparisonSlugs } from '@/content/comparisons';
-import { buildMarketingMetadata } from '@/data/marketing/marketingMetadata';
-import { comparisonSeo } from '@/data/marketing/routeSeo';
+import { blogTrail, comparisonSeo } from '@/data/marketing/routeSeo';
 import { buildBreadcrumbSchema, buildFaqSchema } from '@/lib/constants/schemas';
-import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
-
-interface ComparePageProps {
-  readonly params: Promise<{ slug: string }>;
-}
+import { editorialEntryRoute } from '../../editorial-entry-route';
 
 export const revalidate = false;
 
-export async function generateStaticParams() {
-  return getComparisonSlugs().map(slug => ({ slug }));
-}
+const route = editorialEntryRoute({
+  slugs: getComparisonSlugs,
+  find: getComparison,
+  seo: comparisonSeo,
+  schemas: data => [
+    buildFaqSchema(data.faq),
+    buildBreadcrumbSchema(
+      blogTrail(data.title, `${BASE_URL}/compare/${data.slug}`)
+    ),
+  ],
+});
 
-export async function generateMetadata({
-  params,
-}: ComparePageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const data = getComparison(slug);
-  if (!data) return NOT_FOUND_METADATA;
+export const generateStaticParams = route.generateStaticParams;
+export const generateMetadata = route.generateMetadata;
 
-  return buildMarketingMetadata(comparisonSeo(data));
-}
-
-export default async function ComparePage({ params }: ComparePageProps) {
-  const { slug } = await params;
-  const data = getComparison(slug);
-  if (!data) notFound();
-
-  const faqSchema = buildFaqSchema(data.faq);
-  const breadcrumbSchema = buildBreadcrumbSchema([
-    { name: APP_NAME, url: BASE_URL },
-    { name: 'Blog', url: `${BASE_URL}/blog` },
-    { name: data.title, url: `${BASE_URL}/compare/${data.slug}` },
-  ]);
-
-  return (
-    <>
-      <script type='application/ld+json'>{faqSchema}</script>
-      <script type='application/ld+json'>{breadcrumbSchema}</script>
-
-      <ComparisonPageContent data={data} />
-    </>
-  );
-}
+export default route.page(data => <ComparisonPageContent data={data} />);
