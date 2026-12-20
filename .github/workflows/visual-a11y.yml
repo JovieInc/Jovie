@@ -219,6 +219,7 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
       capture: ${{ steps.plan.outputs.capture }}
       started: ${{ steps.clock.outputs.started }}
+      budget: ${{ steps.plan.outputs.budget }}
     env:
       CI: true
       JOVIE_STORYBOOK_MANUAL_AXE: '1'
