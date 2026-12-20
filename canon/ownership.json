@@ -68,6 +68,7 @@
     {"id": "workflow:fork-pr-gate", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/fork-pr-gate.yml"},
     {"id": "workflow:golden-path", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/golden-path.yml", "note": "Real-auth + Stripe test-mode Golden Path lane on every main push; moved out of ci.yml so main CI does not wait on it (JOV-16161)."},
     {"id": "workflow:golden-path-nightly", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/golden-path-nightly.yml"},
+    {"id": "workflow:golden-path-pr-proof", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/golden-path-pr-proof.yml", "note": "Dispatches golden-path.yml once per head SHA on same-repo PRs that change standalone packaging or the journey (JOV-17307)."},
     {"id": "workflow:golden-path-prod-autofix", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/golden-path-prod-autofix.yml"},
     {"id": "workflow:help-center-recertification", "kind": "workflow", "owner": "summer", "status": "active", "ref": ".github/workflows/help-center-recertification.yml"},
     {"id": "workflow:main-health", "kind": "workflow", "owner": "summer", "status": "active", "ref": ".github/workflows/main-health.yml"},

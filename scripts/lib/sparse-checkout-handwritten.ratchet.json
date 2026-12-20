@@ -46,7 +46,7 @@
     ".github/workflows/postdeploy-probes.yml": 1,
     ".github/workflows/pr-conflict-handler.yml": 1,
     ".github/workflows/pr-remediation-swarm.yml": 1,
-    ".github/workflows/pr-size-guard.yml": 2,
+    ".github/workflows/pr-size-guard.yml": 1,
     ".github/workflows/pr-visual-review.yml": 1,
     ".github/workflows/privacy-audit.yml": 2,
     ".github/workflows/production-controller.yml": 3,
