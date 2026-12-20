@@ -9,7 +9,7 @@
     "apps/web/components/marketing"
   ],
   "tighten": "auto",
-  "totalDuplicatedTokens": 625,
+  "totalDuplicatedTokens": 216,
   "files": {
     "apps/web/app/(marketing)/api-versioning/page.tsx": {
       "duplicatedTokens": 108,
@@ -18,51 +18,9 @@
     "apps/web/app/(marketing)/developers/page.tsx": {
       "duplicatedTokens": 108,
       "partners": ["apps/web/app/(marketing)/api-versioning/page.tsx"]
-    },
-    "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx": {
-      "duplicatedTokens": 180,
-      "partners": [
-        "apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx"
-      ]
-    },
-    "apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx": {
-      "duplicatedTokens": 229,
-      "partners": [
-        "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx"
-      ]
     }
   },
   "groups": [
-    {
-      "tokens": 180,
-      "ranges": [
-        {
-          "file": "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx",
-          "startLine": 111,
-          "endLine": 131
-        },
-        {
-          "file": "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx",
-          "startLine": 146,
-          "endLine": 166
-        },
-        {
-          "file": "apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx",
-          "startLine": 53,
-          "endLine": 71
-        },
-        {
-          "file": "apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx",
-          "startLine": 94,
-          "endLine": 112
-        },
-        {
-          "file": "apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx",
-          "startLine": 113,
-          "endLine": 132
-        }
-      ]
-    },
     {
       "tokens": 108,
       "ranges": [
