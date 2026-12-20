@@ -25,7 +25,6 @@ const elementFromPoint = Object.getOwnPropertyDescriptor(
   document,
   'elementFromPoint'
 );
-
 type EventHandler = (event: unknown) => void;
 interface MainFrameFixture {
   url: () => string;
@@ -93,6 +92,7 @@ function navigationFixture(
       handlers.get(event)?.delete(handler);
     }),
     reload: vi.fn(async () => {}),
+    waitForTimeout: vi.fn(async () => {}),
     locator: vi.fn(() => locator),
     url: () => {
       urlReads += 1;

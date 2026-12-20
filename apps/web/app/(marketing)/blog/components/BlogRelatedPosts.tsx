@@ -1,3 +1,4 @@
+import { BLOG_COPY } from '@/data/marketing/blogCopy';
 import type { BlogPostSummary } from '@/lib/blog/getBlogPosts';
 import type { ResolvedAuthor } from '@/lib/blog/resolveAuthor';
 import { BlogCard } from './BlogCard';
@@ -11,7 +12,7 @@ export function BlogRelatedPosts({ posts, authors }: BlogRelatedPostsProps) {
   if (posts.length === 0) return null;
 
   return (
-    <section aria-label='Related Posts'>
+    <section aria-label={BLOG_COPY.relatedPosts.label}>
       {/* ui-casing-allow: founder-locked k8VOLy editorial heading */}
       <h2 className='line-clamp-2 text-xl font-semibold tracking-tight text-primary-token mb-6'>
         Keep reading

@@ -1,13 +1,12 @@
 import type { Metadata } from 'next';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
+import { SMART_LINKS_PAGE_COPY } from '@/data/marketing/smartLinksPageCopy';
 import { SmartLinksLanding } from './SmartLinksLanding';
 
 export const revalidate = false;
 
-const title = 'Smart Links';
-const description =
-  'One release link that opens in the listener’s chosen app, with services sorted by country. Explore the haptic streaming dial and create a Smart Link on your Jovie profile.';
+const { title, description } = SMART_LINKS_PAGE_COPY.metadata;
 const url = `${BASE_URL}${APP_ROUTES.SMART_LINKS}`;
 
 export const metadata: Metadata = {

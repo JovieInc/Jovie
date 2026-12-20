@@ -4,6 +4,7 @@ import { ChangelogSubscribeColumn } from '@/components/marketing/changelog/Chang
 import { CustomerChangelogArchive } from '@/components/marketing/changelog/CustomerChangelogArchive';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
+import { CHANGELOG_COPY } from '@/data/marketing/changelogCopy';
 import { getChangelogSnapshot } from '@/lib/changelog-source';
 import { jsonLd } from '@/lib/constants/schemas';
 import {
@@ -60,7 +61,7 @@ export default async function ChangelogPage() {
         <header className='changelog-header'>
           <div className='changelog-header__copy'>
             <h1 className='marketing-type-display line-clamp-2 text-primary-token'>
-              Changelog
+              {CHANGELOG_COPY.archive.title}
             </h1>
             <p className='marketing-type-lede changelog-header__lede'>
               {`New features, improvements and fixes in ${APP_NAME}.`}
