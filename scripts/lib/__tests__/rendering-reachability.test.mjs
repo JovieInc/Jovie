@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
@@ -141,5 +141,23 @@ describe('classifier corpus', () => {
     assert.equal(exempt.length, 2);
     for (const entry of kept)
       assert.equal(entry.reason, 'reachable-from-a-rendering-root');
+  });
+});
+
+describe('workflow wiring', () => {
+  it('passes the repo root to every workflow routeChangedFiles call', () => {
+    const workflows = readdirSync(join(ROOT, '.github/workflows')).filter(
+      name => /\.ya?ml$/u.test(name)
+    );
+    const calls = workflows.flatMap(name =>
+      [
+        ...readFileSync(join(ROOT, '.github/workflows', name), 'utf8').matchAll(
+          /routeChangedFiles\(([^)]*)\)/gu
+        ),
+      ].map(match => ({ name, args: match[1] }))
+    );
+    assert.ok(calls.length > 0, 'expected the visual router workflow call');
+    for (const { name, args } of calls)
+      assert.match(args, /\broot:/u, `${name}: routeChangedFiles(${args})`);
   });
 });

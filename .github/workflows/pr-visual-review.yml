@@ -190,7 +190,7 @@ jobs:
           import { readFile, writeFile } from 'node:fs/promises';
           import { routeChangedFiles } from './.github/scripts/pr-visual-capture-surfaces.mjs';
           const files = (await readFile(process.env.RUNNER_TEMP + '/changed-files.txt', 'utf8')).split('\n').filter(Boolean);
-          const route = routeChangedFiles(files);
+          const route = routeChangedFiles(files, { root: process.cwd() });
           const output = {
             ...route,
             review_status: route.shouldReview
