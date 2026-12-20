@@ -70,6 +70,14 @@ test('exempts Dependabot, security, remediation-lane, marketing and the CI teard
     capExemption({ title: 'chore(ci): drop lane (JOV-17594)' }),
     'ci-teardown-p0:JOV-17594'
   );
+  assert.equal(
+    capExemption({ branch: 'feat/lane-admission-policy-jov-17672' }),
+    'ci-teardown-p0:JOV-17672'
+  );
+  assert.equal(
+    capExemption({ title: 'feat(ci): enforce lanes (JOV-17680)' }),
+    'ci-teardown-p0:JOV-17680'
+  );
   assert.equal(capExemption({ title: 'feat(web): x JOV-176040' }), null);
   assert.equal(
     capExemption({ title: 'feat(web): x', body: 'see JOV-17604' }),
