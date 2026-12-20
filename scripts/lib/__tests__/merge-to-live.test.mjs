@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { digestBlock, promotionRows, summarize } from '../merge-to-live.mjs';
+import {
+  digestBlock,
+  mainMergeTime,
+  promotionRows,
+  summarize,
+} from '../merge-to-live.mjs';
 
 const SHA = 'a'.repeat(40);
 const t = m => new Date(Date.UTC(2026, 10, 1, 0, m)).toISOString();
@@ -36,6 +41,30 @@ const entry = (
 });
 
 describe('merge-to-live', () => {
+  it('starts at the exact main merge, excluding the synthetic queue commit', () => {
+    const merged = {
+      base: { ref: 'main' },
+      merge_commit_sha: SHA,
+      merged_at: '2026-12-16T07:38:13Z',
+    };
+    const unrelated = [
+      { ...merged, merge_commit_sha: 'b'.repeat(40) },
+      { ...merged, base: { ref: 'release' } },
+      { ...merged, merged_at: null },
+    ];
+    expect(mainMergeTime(SHA, unrelated)).toBeNull();
+    const mergedAt = mainMergeTime(SHA, [...unrelated, merged]);
+    const row = entry(SHA, 49748273945, 0, 60, 62, 70, 85);
+    row.run.created_at = '2026-12-16T07:56:00Z';
+    row.jobs[0].started_at = '2026-12-16T07:56:02Z';
+    row.jobs[1].started_at = '2026-12-16T08:00:00Z';
+    row.jobs[1].completed_at = '2026-12-16T08:25:08Z';
+    expect(promotionRows([{ ...row, mergedAt }])[0]).toMatchObject({
+      leadSeconds: 2815,
+      stages: { ci_staging: 1067 },
+    });
+  });
+
   it('splits lead time into stages and names the slowest', () => {
     const rows = promotionRows([entry(SHA, 1, 0, 60, 62, 70, 85)]);
     expect(rows[0].leadSeconds).toBe(85 * 60);

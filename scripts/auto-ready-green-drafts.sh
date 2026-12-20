@@ -241,6 +241,16 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
     return 0
   fi
 
+  # JOV-17524/JOV-17672 open-PR admission: a draft whose lane is at its budget
+  # stays a draft (scripts/lib/open-pr-cap.mjs reads its lane from its files);
+  # an unreadable count also leaves it parked.
+  local cap_out
+  if ! cap_out="$(jq -c --argjson n "$n" '{number: $n, title, body, labels, branch, author: .authorLogin}' <<<"$before_mutation" \
+    | node "$SCRIPT_DIR/lib/open-pr-cap.mjs" admit --pr "$n" --subject-stdin 2>&1)"; then
+    echo "    #$n skip: ${cap_out##*$'\n'}; leaving PR draft"
+    return 0
+  fi
+
   # Ready has no expected-head CAS. Never replay an uncertain mutation against
   # a head that may have advanced while a transport retry was sleeping.
   if ! gh pr ready "$n" -R "$REPO" >/dev/null 2>&1; then

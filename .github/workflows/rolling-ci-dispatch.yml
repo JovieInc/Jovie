@@ -114,6 +114,7 @@ jobs:
             scripts/invariants/ios-web-no-scroll-jank.mjs
             scripts/invariants/latency-sensitive-execution-paths.mjs
             scripts/invariants/latency-sensitive-execution-allowlist.json
+            scripts/formal/models/baseline.json
             scripts/invariants/overlay-layer-contract.mjs
             scripts/lib/upsert-pr-comment.sh
           sparse-checkout-cone-mode: false
@@ -644,6 +645,7 @@ jobs:
             scripts/invariants/ios-web-no-scroll-jank.mjs
             scripts/invariants/latency-sensitive-execution-paths.mjs
             scripts/invariants/latency-sensitive-execution-allowlist.json
+            scripts/formal/models/baseline.json
             scripts/invariants/overlay-layer-contract.mjs
           sparse-checkout-cone-mode: false
       - name: Download immutable patch artifact
@@ -957,6 +959,7 @@ jobs:
             scripts/invariants/ios-web-no-scroll-jank.mjs
             scripts/invariants/latency-sensitive-execution-paths.mjs
             scripts/invariants/latency-sensitive-execution-allowlist.json
+            scripts/formal/models/baseline.json
             scripts/invariants/registry.mjs
             scripts/design-conformance-paths.mjs
             scripts/lib/blog-content-ci.mjs
@@ -1132,6 +1135,7 @@ jobs:
             scripts/invariants/ios-web-no-scroll-jank.mjs
             scripts/invariants/latency-sensitive-execution-paths.mjs
             scripts/invariants/latency-sensitive-execution-allowlist.json
+            scripts/formal/models/baseline.json
             scripts/invariants/overlay-layer-contract.mjs
             scripts/lib/upsert-pr-comment.sh
           sparse-checkout-cone-mode: false

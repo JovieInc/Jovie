@@ -38,6 +38,8 @@ export type AtomicBillingUpdateResult = {
  * a lost optimistic lock produces no audit row and returns `null`. When a
  * Stripe event receipt already exists, the statement returns that receipt
  * without repeating the entitlement mutation or incrementing its version.
+ * A grant (`isPro`) never lands on a soft-deleted row: it returns `null` like
+ * a lost lock, and the caller's fresh read skips it as `user_deleted`.
  */
 export async function applyBillingUpdateWithAudit(
   input: AtomicBillingUpdateInput
@@ -92,6 +94,7 @@ export async function applyBillingUpdateWithAudit(
         ${drizzleSql.identifier(users.billingVersion.name)} = ${users.billingVersion} + 1
       where ${users.id} = ${input.userId}
         and ${users.billingVersion} = ${input.expectedBillingVersion}
+        and (${users.deletedAt} is null or not ${input.isPro})
         and not exists (select 1 from existing_audit)
       returning ${users.id}, ${users.billingVersion}
     ), inserted_audit as (

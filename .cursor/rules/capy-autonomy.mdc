@@ -21,14 +21,17 @@ Never stop to ask Tim, or end a turn on "should I…?", for any of these:
 - Mark a PR ready once its exact head is green and request squash auto-merge
   (`pnpm pr:open` does both). Never ask Tim to review or approve a PR.
 - Write Linear issues, sub-issues, comments, status, labels, and assignment.
-- Use the paired Macs (Capy Settings → Devices) for builds, tests, and
-  simulators. Keep keep-awake on and work local to the Mac.
+- Run work on Capy cloud machines by default. Use Gem, then the paired Macs
+  (Capy Settings → Devices), only for work that needs that machine, such as
+  native builds and simulators.
 - Install the repo's locked packages and Playwright's pinned Chromium in the
   workspace.
 - Make correctness calls yourself: pick what a frontier lab would do, and note
   the choice in the PR. When a detail is unspecified, take the reasonable
   default and keep going.
 - Unblock anything an agent can fix. Report only what truly needs Tim.
+- Set env vars and config with CLIs you already have access to (Vercel,
+  Doppler, gh). Never ask Tim to do a step an agent can do.
 
 ## Stops
 
@@ -36,7 +39,9 @@ Ask Tim first, or don't do it:
 
 - **Outbound:** anything sent to customers or anyone outside the company,
   including from Tim's mailbox.
-- **Secrets:** never read, print, create, rotate, or commit credentials or keys.
+- **Secrets:** never print, commit, create, or rotate credentials or keys.
+  Wiring an existing secret into Vercel or Doppler config with the CLI is
+  routine, not a stop.
 - **Production data:** no edits or deletes. Use test accounts.
 - **Money:** no spend beyond already-purchased limits. Keep "Ask before Capy
   credits" on, and never move work to paid cloud machines when included usage
@@ -46,6 +51,8 @@ Ask Tim first, or don't do it:
 - **Private designs:** Pen files, private design exports, private notes, and
   chat transcripts never enter this public repo.
 - **Rae's Pen frames:** don't edit, move, or overwrite them.
-- **Taste:** design direction goes to Tim as a review, never a guess.
+- **Taste:** taste never blocks shipping. Ship the most defensible call that
+  follows the approved design system, and send new design direction to Tim
+  async, with renders.
 
 Required checks gate every merge. Nothing in this file bypasses them.

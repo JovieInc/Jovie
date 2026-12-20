@@ -14,6 +14,7 @@ A CI verdict depends on the commit and nothing else: not the date, not another h
 | 4 | No shared mutable state between tests: own temp dir per test, per-file isolation on | `shared-state` | `scripts/hermetic-ci-guard.mjs` |
 | 5 | Deterministic seeds: randomness is seeded or replaced | `seeds` | `scripts/hermetic-ci-guard.mjs` |
 | 6 | No reliance on runner-installed tools: a job provisions every toolchain it runs | `runner-tools` | `scripts/hermetic-ci-guard.mjs` |
+| 6a | No output that differs by coreutils build: sub-second timestamps come from the toolchain (`node -p 'Date.now()'`), never `date +%3N` | `image-shell` | `scripts/hermetic-ci-guard.mjs` |
 | 7 | No dependency skew: a workflow_run job takes actions and scripts from trusted main, and a sparse checkout is the generated import closure of what its job runs | `head-checkout`, `generated`, `hand-written` | `scripts/workflow-dependency-skew-guard.mjs` |
 
 All three gates run in the `external-api-guard` fast lane (`scripts/ci-fast-lanes.mjs`), which Source Validation runs on every PR and merge group, and in `pnpm preflight:changed`.

@@ -143,12 +143,23 @@ final class PhotoSwipeModel {
   }
 
   private func finishLoading(_ built: PhotoDeckBuild) {
+    report(built.summary)
     deck = built.deck
     summary = built.summary
     index = 0
     keptThisSession = 0
     canUndo = false
     phase = built.deck.isEmpty ? .done : .deck
+  }
+
+  private func report(_ summary: PhotoDeckSummary) {
+    var context: ObservabilityContext = summary.stageCounts
+    context["daily_limit_reached"] = summary.dailyLimitReached
+    context["limited_access"] = summary.limitedAccess
+    Observability.addBreadcrumb(.photoDeckBuilt, context: context)
+    if summary.isUnexplainedEmpty {
+      Observability.captureMessage(.photoDeckEmpty, level: .warning, context: context)
+    }
   }
 
   func decide(keep: Bool) async {

@@ -25,6 +25,9 @@ export const PIPELINE_BACKEND_FILES = [
   'apps/web/lib/claim/reach-hold.ts',
   'apps/web/lib/claim/reach-recheck-queue.server.ts',
   'apps/web/lib/claim/reach-recheck.server.ts',
+  // Claim locking and the verified-draft claim write: server data, no markup.
+  // AgentClaimScreen renders what the page passes it; its tests cover states.
+  'apps/web/lib/agent-acquisition/draft-claim.server.ts',
   'apps/web/lib/ingestion/jobs/open-retry-job.ts',
   'apps/web/lib/ingestion/jobs/spotify-import-retry.ts',
   'apps/web/lib/ingestion/processor.ts',

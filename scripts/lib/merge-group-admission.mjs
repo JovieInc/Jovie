@@ -33,22 +33,8 @@ const TERMINAL_CHECK_CONCLUSIONS = new Set([
   'success',
   'timed_out',
 ]);
-// Required external checks can sit queued/in_progress on a busy runner pool for
-// well over a minute (PR Size Guard observed in_progress at attempt 20 of a
-// 90s budget). Poll for most of the check budget instead of failing a healthy
-// queue entry; concluded failures still fail immediately. This poll window is
-// not the quota-recovery window: an installation 403 whose reset is hours
-// away used to exit 1 inside six minutes and eject an in-cap group
-// (2026-10-15 19:53Z, run 38797397320).
 export const MERGE_GROUP_ADMISSION_WAIT_MS = 600_000;
-// Hourly installation reset is at most 60 minutes out. Wait that out, plus
-// a minute of clock skew, when the reset header says so. A later reset still
-// fails closed. The ci.yml job timeout must cover this plus the poll window.
-export const MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS = 66 * 60 * 1000;
 const MAX_WAIT_MS = MERGE_GROUP_ADMISSION_WAIT_MS;
-// Every iteration spends one GraphQL and three REST calls from the
-// repository's shared GITHUB_TOKEN quota. A 3 s cadence across ten queue
-// groups drained it within minutes on 2026-10-03 (JOV-7744).
 const POLL_INTERVAL_MS = 15_000;
 // Pending polls back off exponentially with ±20% jitter, so a dozen concurrent
 // groups stop polling in lockstep (2026-10-04 quota storms, JOV-7743).
@@ -575,9 +561,6 @@ export function isTransientApiError(error) {
 const TRANSIENT_ADMISSION_MESSAGES = [
   /^live merge queue GraphQL returned errors: API rate limit already exceeded for (?:site ID installation|installation ID [0-9]+)\.?$/i,
   /^GitHub API request failed for \S+: The operation was aborted due to timeout$/,
-  // Thrown below when the quota reset lands past the deadline. Live
-  // 2026-10-11 20:10Z (run 38171069689): unmatched, it was classed
-  // "unclassified" and spent #21264's one source retry on a quota outage.
   /^GitHub rate-limit recovery does not fit within the admission budget$/,
   // A producer whose only errors were GitHub quota/5xx (2026-10-11 20:21Z:
   // 34 PR Size Guard and Fork PR Gate groups failed on the repo's exhausted
@@ -662,6 +645,8 @@ export async function waitForMergeGroupAdmission({
   loadCheckRuns,
   loadLiveQueueEntries,
   loadQueueRef,
+  startedMs = undefined,
+  fallbackAvailable = false,
   maxWaitMs = MAX_WAIT_MS,
   now = Date.now,
   onStatus = message => console.log(message),
@@ -681,10 +666,7 @@ export async function waitForMergeGroupAdmission({
   requireTimingBound(maxWaitMs, 'maxWaitMs', MAX_WAIT_MS);
   requireTimingBound(pollIntervalMs, 'pollIntervalMs', maxWaitMs);
 
-  const startedMs = now();
-  let deadlineMs = startedMs + maxWaitMs;
-  const recoveryDeadlineMs =
-    startedMs + MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS;
+  const deadlineMs = (startedMs ?? now()) + maxWaitMs;
   let attempt = 0;
   let lastGateStatus = null;
   let observedSourceHeadSha = null;
@@ -884,23 +866,22 @@ export async function waitForMergeGroupAdmission({
     } catch (error) {
       delayMs = pollIntervalMs;
       if (!isTransientApiError(error)) throw error;
+      if (
+        fallbackAvailable &&
+        (error.rateLimit || [403, 429].includes(error.status))
+      ) {
+        throw error;
+      }
       // Every proof repeats after an API recovery.
       provenQueue = null;
       settledChecks.fill(null);
       recoverySourceHeadSha ??= observedSourceHeadSha;
       if (error.retryAtMs !== undefined && error.retryAtMs !== null) {
         delayMs = Math.max(pollIntervalMs, error.retryAtMs - now());
-        // Quota sleep uses the recovery budget, not the 10-minute check poll.
-        // After it, the poll window starts over so a long reset does not eat
-        // the time required checks still need.
-        if (now() + delayMs + MAX_API_REQUEST_MS > recoveryDeadlineMs) {
+        if (now() + delayMs + MAX_API_REQUEST_MS > deadlineMs) {
           fail(
             'GitHub rate-limit recovery does not fit within the admission budget'
           );
-        }
-        const resumeAtMs = now() + delayMs;
-        if (deadlineMs < resumeAtMs + maxWaitMs) {
-          deadlineMs = resumeAtMs + maxWaitMs;
         }
       }
       outcome = `GitHub API unavailable (${
@@ -1231,16 +1212,27 @@ export async function runAdmissionFromEnv(
     expectedHeadSha,
     expectedRepository,
   });
-  const api = createGitHubAdmissionApi({
-    ...evidence,
-    env,
-    fetchImpl,
-    now,
-    token,
-  });
+  const options = { ...evidence, env, fetchImpl, now, token };
+  const fallbackAvailable = token === env.ADMISSION_APP_TOKEN;
+  const startedMs = Number(env.ADMISSION_STARTED_MS || now());
+  if (!Number.isSafeInteger(startedMs) || startedMs > now())
+    fail(
+      `invalid admission start: ADMISSION_STARTED_MS=${env.ADMISSION_STARTED_MS} is not a past epoch-ms value (now ${now()})`
+    );
+  if (env.ADMISSION_STARTED_MS) {
+    const { hasProofBudget } = await import('./merge-group-budget.mjs');
+    const latestStart = startedMs + MAX_WAIT_MS - MAX_API_REQUEST_MS;
+    if (!(await hasProofBudget(githubRequest, options, latestStart, sleep))) {
+      fail(
+        'GitHub rate-limit recovery does not fit within the admission budget'
+      );
+    }
+  }
   const result = await waitForMergeGroupAdmission({
     event,
-    ...api,
+    ...createGitHubAdmissionApi(options),
+    startedMs,
+    fallbackAvailable,
     classifyFailureText: await loadSharedFailureClassifier(),
     now,
     sleep,
@@ -1260,6 +1252,14 @@ if (
     console.log(ADMISSION_CONTRACT_VERSION);
   } else {
     runAdmissionFromEnv().catch(error => {
+      if (
+        process.env.ADMISSION_APP_TOKEN &&
+        process.env.GH_TOKEN === process.env.ADMISSION_APP_TOKEN &&
+        isTransientApiError(error)
+      ) {
+        process.exitCode = 75;
+        return;
+      }
       console.error(
         `::error::${error instanceof Error ? error.message : String(error)}`
       );

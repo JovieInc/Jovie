@@ -46,7 +46,7 @@ jobs:
   # the merge queue waits on it (HOSTED_MACOS_ALLOWED).
   graphics:
     name: Render App Store Graphics
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
