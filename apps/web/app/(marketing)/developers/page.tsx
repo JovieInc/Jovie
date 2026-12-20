@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { MarketingContainer } from '@/components/marketing';
 import { MarketingDocHeading } from '@/components/marketing/MarketingDocHeading';
 import { MarketingInlineLink } from '@/components/marketing/MarketingInlineLink';
-import { MarketingLinkList } from '@/components/marketing/MarketingLinkList';
 import { MarketingRouteImageHero } from '@/components/marketing/MarketingRouteImageHero';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
@@ -22,6 +21,7 @@ import {
 import { getDeveloperChangelogEntries } from '@/lib/changelog-source';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
 import { formatCustomerChangelogDate } from '@/lib/customer-changelog';
+import { MarketingLinkList } from '../_components/MarketingLinkList';
 
 export const revalidate = false;
 
@@ -200,7 +200,7 @@ export default async function DevelopersPage() {
               {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
               Machine-readable resources
             </MarketingDocHeading>
-            <MarketingLinkList items={RESOURCE_LINKS} />
+            <MarketingLinkList links={RESOURCE_LINKS} />
           </section>
 
           {developerUpdates.length > 0 ? (

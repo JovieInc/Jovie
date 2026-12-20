@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import { MarketingContainer, MarketingHero } from '@/components/marketing';
 import { MarketingDocHeading } from '@/components/marketing/MarketingDocHeading';
-import { MarketingLinkList } from '@/components/marketing/MarketingLinkList';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
 import { getAlternative, getAlternativeSlugs } from '@/content/alternatives';
 import { buildMarketingMetadata } from '@/data/marketing/marketingMetadata';
 import { alternativesIndexSeo } from '@/data/marketing/routeSeo';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
+import { MarketingLinkList } from '../_components/MarketingLinkList';
 
 export const revalidate = false;
 
@@ -57,7 +57,7 @@ export default function AlternativesIndexPage() {
           <MarketingDocHeading id='alternatives-heading'>
             Choose A Starting Point
           </MarketingDocHeading>
-          <MarketingLinkList items={ALTERNATIVE_LINKS} />
+          <MarketingLinkList links={ALTERNATIVE_LINKS} />
         </section>
       </MarketingContainer>
     </>

@@ -9,14 +9,14 @@
       "name": "jovie-gha-automation-liveness",
       "workflow": ".github/workflows/automation-liveness.yml",
       "events": ["workflow_dispatch", "workflow_run"],
-      "commands": ["list", "inspect"],
+      "commands": ["ls", "inspect"],
       "purpose": "Read production deployment error streaks for liveness receipts."
     },
     {
       "name": "jovie-gha-canary-health-gate",
       "workflow": ".github/workflows/canary-health-gate.yml",
       "events": ["push", "schedule", "workflow_dispatch", "workflow_run"],
-      "commands": ["list", "inspect"],
+      "commands": ["ls", "inspect"],
       "purpose": "Resolve and verify the exact candidate deployment before promotion."
     }
   ]

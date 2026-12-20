@@ -3,7 +3,7 @@
   "mode": "warn",
   "issue": "JOV-17664",
   "tighten": "auto",
-  "count": 91,
+  "count": 90,
   "violations": [
     "apps/web/app/(marketing)/ai/page.tsx :: raw-jsx :: Profile personalization",
     "apps/web/app/(marketing)/ai/page.tsx :: raw-jsx :: Help visitors find your latest release or upcoming show. Jovie uses AI to decide what to feature and which action to show each visitor.",
@@ -51,7 +51,6 @@
     "apps/web/app/(marketing)/changelog/ChangelogEmailSignup.tsx :: raw-jsx :: Retry Security Check",
     "apps/web/app/(marketing)/changelog/[version]/page.tsx :: raw-jsx :: Current",
     "apps/web/app/(marketing)/changelog/[version]/page.tsx :: raw-jsx :: No breaking changes",
-    "apps/web/app/(marketing)/changelog/[version]/page.tsx :: raw-jsx :: This update is no longer published.",
     "apps/web/app/(marketing)/changelog/[version]/page.tsx :: raw-jsx :: This is the earliest public release.",
     "apps/web/app/(marketing)/changelog/[version]/page.tsx :: raw-jsx-attr :: Breadcrumb",
     "apps/web/app/(marketing)/changelog/[version]/page.tsx :: raw-jsx-attr :: Release navigation",

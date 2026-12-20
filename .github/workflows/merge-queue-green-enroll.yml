@@ -400,7 +400,8 @@ jobs:
             // merge never hides one. Read main's fresh head, its commits inside the
             // hour and the few before it (the head when the window opened); charges
             // count by their own created_at, so an extra commit never over-counts.
-            // More than 100 commits in the hour reads as incomplete: no capped jump.
+            // GitHub caps a connection page at 100. When every returned commit is
+            // inside the hour the window may hold more: incomplete, no capped jump.
             const readJumpLedger = async () => {
               const since = new Date(Date.now() - jumpPolicy.JUMP_BATCH_S * 1000).toISOString();
               const { repository } = await github.graphql(`
@@ -410,7 +411,7 @@ jobs:
                       target{
                         ... on Commit{
                           oid
-                          recent: history(first:111){ nodes{ oid committedDate } }
+                          recent: history(first:100){ nodes{ oid committedDate } }
                         }
                       }
                     }
@@ -434,7 +435,11 @@ jobs:
                 );
                 statuses.push(...page.filter(item => item.context === jumpPolicy.JUMP_EVENT_CONTEXT));
               }
-              return { head: main.oid, statuses, complete: inWindow.length <= 100 };
+              return {
+                head: main.oid,
+                statuses,
+                complete: recent.length < 100 || inWindow.length < recent.length,
+              };
             };
             // Required checks green and no conflicts. UNSTABLE only adds a
             // non-required pending/red context (e.g. lane execution receipts).

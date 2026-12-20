@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { PRODUCT_UPDATES_STATUS_COPY } from '@/data/marketing/productUpdatesCopy';
 import { parseChangelog } from '@/lib/changelog-parser';
 import {
   type CustomerChangelogMonthGroup,
@@ -425,6 +426,9 @@ describe('CustomerChangelogArchive', () => {
     expect(
       container.querySelector('#published-june-withdrawn')
     ).toHaveTextContent('This update is no longer published.');
+    expect(PRODUCT_UPDATES_STATUS_COPY.updateUnpublished).toBe(
+      'This update is no longer published.'
+    );
     expect(container.querySelector('#published-june-withdrawn')).toHaveClass(
       'target:block'
     );
@@ -520,6 +524,9 @@ describe('CustomerChangelogArchive', () => {
     render(<CustomerChangelogArchive months={[]} />);
 
     expect(screen.getByText('No updates yet. Check back soon!')).toBeVisible();
+    expect(PRODUCT_UPDATES_STATUS_COPY.noUpdatesYet).toBe(
+      'No updates yet. Check back soon!'
+    );
     expect(
       screen.queryByRole('button', { name: 'Load earlier updates' })
     ).not.toBeInTheDocument();

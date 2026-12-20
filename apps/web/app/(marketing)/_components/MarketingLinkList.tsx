@@ -6,24 +6,22 @@ export interface MarketingLinkListItem {
   readonly description: string;
 }
 
-export interface MarketingLinkListProps {
-  readonly items: readonly MarketingLinkListItem[];
-}
-
-/** Two-column list of titled links with a one-line description each. */
-export function MarketingLinkList({ items }: MarketingLinkListProps) {
+/** Two-column list of underlined links with a one-line description each. */
+export function MarketingLinkList({
+  links,
+}: Readonly<{ links: readonly MarketingLinkListItem[] }>) {
   return (
     <ul className='mt-6 grid gap-6 sm:grid-cols-2'>
-      {items.map(item => (
-        <li key={item.href}>
+      {links.map(link => (
+        <li key={link.href}>
           <Link
-            href={item.href}
+            href={link.href}
             className='text-base font-medium text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
           >
-            {item.label}
+            {link.label}
           </Link>
           <p className='mt-2 text-sm leading-relaxed text-secondary-token'>
-            {item.description}
+            {link.description}
           </p>
         </li>
       ))}

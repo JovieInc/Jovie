@@ -1253,10 +1253,11 @@ describe('merge_group workflow contract', () => {
     expect(buildLayout).toContain('Run deterministic layout behavior guard');
     expect(buildLayout).not.toContain('actions/upload-artifact');
     expect(buildLayout).not.toContain('actions/download-artifact');
-    // Build tail: no discarded turbo cache write; web-free checks run in the
+    // Build tail: no discarded turbo cache write (merge groups read the remote
+    // cache read-only); web-free checks run in the
     // parallel Storybook job, which shares this job's gating and aggregates.
     expect(buildLayout).toContain(
-      "TURBO_CACHE: ${{ github.event_name == 'merge_group' && 'local:r' || env.TURBO_CACHE }}"
+      "TURBO_CACHE: ${{ github.event_name == 'merge_group' && (env.TURBO_CACHE_READ || 'local:r') || env.TURBO_CACHE }}"
     );
     expect(buildLayout).not.toContain('@jovie/extension');
     const surfaces = getJobBlock(CI_WORKFLOW, 'ci-storybook-surfaces');
