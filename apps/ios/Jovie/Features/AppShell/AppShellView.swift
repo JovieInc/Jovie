@@ -569,7 +569,7 @@ struct AppShellView<
       reviewOpportunity = nil
     }
     .simultaneousGesture(
-      DragGesture(minimumDistance: 0)
+      DragGesture(minimumDistance: 8)
         .updating($isReviewInteractionActive) { _, active, _ in active = true }
     )
     .onChange(of: scenePhase) { _, phase in
