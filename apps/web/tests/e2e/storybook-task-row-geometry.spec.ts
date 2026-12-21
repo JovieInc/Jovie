@@ -385,7 +385,9 @@ test.describe('Tasks multiline row separation', () => {
       });
 
       const geometry = await page.evaluate(() => {
-        const rows = Array.from(document.querySelectorAll('tbody tr'));
+        const rows = Array.from(
+          document.querySelectorAll('tbody tr[data-index]')
+        );
         const frame = document.querySelector(
           '[data-testid="task-row-geometry-frame"]'
         )!;
@@ -430,19 +432,21 @@ test.describe('Tasks multiline rows with app table CSS', () => {
       });
 
       const rows = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('tbody tr')).map(row => {
-          const title = row.querySelector('p')!.getBoundingClientRect();
-          const metadata = row
-            .querySelector('[data-testid^="task-list-row-meta-"]')!
-            .getBoundingClientRect();
-          const bounds = row.getBoundingClientRect();
-          return {
-            contentTop: title.top,
-            contentBottom: metadata.bottom,
-            rowTop: bounds.top,
-            rowBottom: bounds.bottom,
-          };
-        })
+        Array.from(document.querySelectorAll('tbody tr[data-index]')).map(
+          row => {
+            const title = row.querySelector('p')!.getBoundingClientRect();
+            const metadata = row
+              .querySelector('[data-testid^="task-list-row-meta-"]')!
+              .getBoundingClientRect();
+            const bounds = row.getBoundingClientRect();
+            return {
+              contentTop: title.top,
+              contentBottom: metadata.bottom,
+              rowTop: bounds.top,
+              rowBottom: bounds.bottom,
+            };
+          }
+        )
       );
 
       expect(rows).toHaveLength(6);
