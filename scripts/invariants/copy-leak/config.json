@@ -473,6 +473,7 @@
     { "source": "^(?:\\[::1\\]|::[\\da-f]*)$", "reason": "IPv6 literals and delimiter fragments, not prose punctuation." }
   ],
   "formats": [
+    { "path": "^apps/web/lib/ovie/growth/growth-ideas\\.ts$", "rules": ["markdown"], "reason": "Serializes the Linear build, ideation and eval-case Markdown for the growth loop (JOV-17772); all leak patterns still apply." },
     {
       "path": "^(?:apps/web/app/(?:\\[username\\]/)?llms(?:-full)?\\.txt/route\\.ts|apps/web/lib/(?:agent/(?:site-llms-guidance|homepage-markdown)|visibility-audit/render-markdown|engineering-publication|testing/reliability-detectors)\\.ts)$",
       "rules": ["markdown"],
