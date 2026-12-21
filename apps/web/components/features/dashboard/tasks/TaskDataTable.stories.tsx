@@ -133,3 +133,30 @@ export const MultilineTaskRows: Story = {
     </div>
   ),
 };
+
+const systemBAppCss =
+  import.meta.glob<string>('/styles/system-b-app.css', {
+    eager: true,
+    query: '?inline',
+    import: 'default',
+  })['/styles/system-b-app.css'] ?? '';
+
+const overlapTaskRows: TaskView[] = Array.from({ length: 6 }, (_, index) => ({
+  ...taskRows[index % taskRows.length]!,
+  id: `task-row-overlap-${index}`,
+  taskNumber: 100 + index,
+}));
+
+/** Applies the app's system-b table CSS, which Storybook globals omit. */
+export const MultilineTaskRowsInAppShell: Story = {
+  render: () => (
+    <div className='w-full max-w-md' data-testid='task-row-geometry-frame'>
+      <style>{systemBAppCss}</style>
+      <TaskDataTable
+        columns={taskRowColumns}
+        data={overlapTaskRows}
+        getRowId={row => row.id}
+      />
+    </div>
+  ),
+};

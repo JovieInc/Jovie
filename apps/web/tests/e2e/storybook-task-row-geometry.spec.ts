@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 const STORY_ID = 'dashboard-tasks-taskdatatable--multiline-task-rows';
+const APP_SHELL_STORY_ID =
+  'dashboard-tasks-taskdatatable--multiline-task-rows-in-app-shell';
 const VIEWPORTS = [
   { name: 'normal desktop split', width: 1280 },
   { name: 'narrow desktop split', width: 390 },
@@ -410,6 +412,52 @@ test.describe('Tasks multiline row separation', () => {
         geometry.boxes[1]!.top,
         `adjacent rows overlap: ${JSON.stringify(geometry)}`
       ).toBeGreaterThanOrEqual(geometry.boxes[0]!.bottom);
+    });
+  }
+});
+
+test.describe('Tasks multiline rows with app table CSS', () => {
+  for (const viewport of VIEWPORTS) {
+    test(`keeps every row's content inside and below its neighbour in a ${viewport.name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: viewport.width, height: 820 });
+      await page.goto(`/iframe.html?id=${APP_SHELL_STORY_ID}&viewMode=story`, {
+        waitUntil: 'domcontentloaded',
+      });
+      await expect(page.getByTestId('task-row-geometry-frame')).toBeVisible({
+        timeout: 60_000,
+      });
+
+      const rows = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('tbody tr')).map(row => {
+          const title = row.querySelector('p')!.getBoundingClientRect();
+          const metadata = row
+            .querySelector('[data-testid^="task-list-row-meta-"]')!
+            .getBoundingClientRect();
+          const bounds = row.getBoundingClientRect();
+          return {
+            contentTop: title.top,
+            contentBottom: metadata.bottom,
+            rowTop: bounds.top,
+            rowBottom: bounds.bottom,
+          };
+        })
+      );
+
+      expect(rows).toHaveLength(6);
+      for (const [index, row] of rows.entries()) {
+        const detail = `row ${index}: ${JSON.stringify(rows)}`;
+        expect(row.contentTop, detail).toBeGreaterThanOrEqual(row.rowTop - 1);
+        expect(row.contentBottom, detail).toBeLessThanOrEqual(
+          row.rowBottom + 1
+        );
+        if (index > 0) {
+          expect(row.contentTop, detail).toBeGreaterThanOrEqual(
+            rows[index - 1]!.contentBottom
+          );
+        }
+      }
     });
   }
 });
