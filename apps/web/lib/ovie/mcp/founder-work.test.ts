@@ -72,7 +72,12 @@ describe('Ovie founder work providers', () => {
   it('filters active JOV issues by label as a query variable', async () => {
     const request = vi.fn(
       async (_input: RequestInfo | URL, _options?: TestRequestOptions) =>
-        jsonResponse({ data: { issues: { nodes: [] } } })
+        jsonResponse({
+          data: {
+            issues: { nodes: [] },
+            labelOnTeam: { nodes: [{ id: 'label-1' }] },
+          },
+        })
     );
     const reader = createFounderWorkReader({
       linearApiKey: () => 'linear-secret',
@@ -92,6 +97,42 @@ describe('Ovie founder work providers', () => {
     expect(body.query).toContain('$label: String!');
     expect(body.query).toContain('state: { type: { in:');
     expect(body.variables).toEqual({ first: 5, label: 'needs-tim' });
+    expect(body.query).toContain('issueLabels(');
+  });
+
+  it('throws when the label does not exist on JOV, so a dead source is not an empty queue', async () => {
+    const request = vi.fn(async () =>
+      jsonResponse({
+        data: { issues: { nodes: [] }, labelOnTeam: { nodes: [] } },
+      })
+    );
+    const reader = createFounderWorkReader({
+      linearApiKey: () => 'linear-secret',
+      githubToken: async () => 'github-secret',
+      request: request as never,
+    });
+
+    await expect(reader.listLinearIssues(5, true, 'needs-tim')).rejects.toThrow(
+      'Linear label "needs-tim" does not exist on the JOV team'
+    );
+  });
+
+  it('does not check labels when no label filter is given', async () => {
+    const request = vi.fn(
+      async (_input: RequestInfo | URL, _options?: TestRequestOptions) =>
+        jsonResponse({ data: { issues: { nodes: [] } } })
+    );
+    const reader = createFounderWorkReader({
+      linearApiKey: () => 'linear-secret',
+      githubToken: async () => 'github-secret',
+      request: request as never,
+    });
+
+    await expect(reader.listLinearIssues(5, true)).resolves.toEqual([]);
+    const body = JSON.parse(String(request.mock.calls[0]?.[1]?.body)) as {
+      query: string;
+    };
+    expect(body.query).not.toContain('issueLabels(');
   });
 
   it('lists and reads GitHub work only from JovieInc/Jovie', async () => {

@@ -282,7 +282,7 @@
       "rules": { "markdown": ["2c1641b795858bc6", "b4626c6ec35dac2a", "b55716a6feb8a9f9", "e307b88d4619a274"] },
       "reason": "Intentional Markdown serialization, parser delimiter, plain-text signature/list, or security mask; not stray formatting in visible copy."
     },
-    { "path": "apps/web/lib/ovie/mcp/founder-work.ts", "rules": { "unresolved-prompt": ["d93bae877554d122"] }, "reason": "Exact schema/selector/serialization or diagnostic syntax reviewed in source; not a copy prompt." },
+    { "path": "apps/web/lib/ovie/mcp/founder-work.ts", "rules": { "unresolved-prompt": ["d93bae877554d122", "a4e34ebaaa2a853c"] }, "reason": "Exact schema/selector/serialization or diagnostic syntax reviewed in source; not a copy prompt." },
     { "path": "apps/web/lib/ovie/mcp/tools.ts", "rules": { "unresolved-prompt": ["7850dfae517389e6"] }, "reason": "Exact diagnostic tag, redaction marker, schema path or security literal; not an authoring prompt." },
     { "path": "apps/web/lib/ovie/shipping-state/live.ts", "rules": { "punctuation": ["34e6c6ea819b9489"] }, "reason": "Exact SQL cast, IPv6/delimiter, route regex, diagnostic syntax, or urgent-priority glyph; not punctuation in prose." },
     { "path": "apps/web/lib/ovie/summer-eve-pin-check.ts", "rules": { "punctuation": ["42b95bab2e9f7d16", "d9bcbc71ac354772"] }, "reason": "Exact SQL cast, IPv6/delimiter, route regex, diagnostic syntax, or urgent-priority glyph; not punctuation in prose." },

@@ -127,6 +127,20 @@ function githubIssue(value: unknown, includeBody: boolean) {
   };
 }
 
+/** The label filter's own label, on the JOV team or the workspace. */
+const LABEL_ON_JOV_QUERY = `labelOnTeam: issueLabels(
+            filter: {
+              name: { eq: $label }
+              or: [
+                { team: { key: { eq: "JOV" } } }
+                { team: { null: true } }
+              ]
+            }
+            first: 1
+          ) {
+            nodes { id }
+          }`;
+
 export function createFounderWorkReader(deps: FounderWorkDeps) {
   async function linearGraphql<T>(
     query: string,
@@ -179,9 +193,15 @@ export function createFounderWorkReader(deps: FounderWorkDeps) {
   }
 
   return {
+    /**
+     * Active or all JOV issues, newest update first. With a label, a label
+     * that does not exist on JOV (team or workspace) throws, so a dead source
+     * reads as unavailable instead of as an empty list.
+     */
     async listLinearIssues(limit: number, activeOnly = false, label?: string) {
       const data = await linearGraphql<{
         issues?: { nodes?: unknown[] };
+        labelOnTeam?: { nodes?: unknown[] };
       }>(
         `query OvieJovieIssues($first: Int!${label ? ', $label: String!' : ''}) {
           issues(
@@ -199,9 +219,15 @@ export function createFounderWorkReader(deps: FounderWorkDeps) {
               assignee { name }
             }
           }
+          ${label ? LABEL_ON_JOV_QUERY : ''}
         }`,
         label ? { first: limit, label } : { first: limit }
       );
+      if (label && (data.labelOnTeam?.nodes ?? []).length === 0) {
+        throw new Error(
+          `Linear label "${label}" does not exist on the JOV team, so no JOV issue can carry it`
+        );
+      }
       return (data.issues?.nodes ?? [])
         .map(linearIssue)
         .filter((issue): issue is NonNullable<typeof issue> => issue !== null);

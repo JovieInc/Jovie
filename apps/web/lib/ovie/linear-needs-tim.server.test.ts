@@ -108,4 +108,19 @@ describe('linearNeedsTimProducer', () => {
       payload: { identifier: 'JOV-1', state: { name: 'Todo' } },
     });
   });
+
+  it('reports and rethrows an unreadable source so the queue marks it unavailable', async () => {
+    const dead = new Error(
+      'Linear label "needs-tim" does not exist on the JOV team, so no JOV issue can carry it'
+    );
+    hoisted.listLinearIssues.mockRejectedValue(dead);
+    await expect(
+      linearNeedsTimProducer.produce({ identity: FOUNDER, now: NOW })
+    ).rejects.toBe(dead);
+    expect(hoisted.captureError).toHaveBeenCalledWith(
+      'Ovie needs-tim Linear source unreadable',
+      dead,
+      { route: 'ovie/founder-approval-producers', label: 'needs-tim' }
+    );
+  });
 });

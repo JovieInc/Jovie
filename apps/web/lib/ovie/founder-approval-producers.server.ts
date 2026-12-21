@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { ApprovalProducer } from '@/lib/approvals/queue-types';
+import { captureError } from '@/lib/error-tracking';
 import {
   LINEAR_UNAVAILABLE_ISSUE,
   linearNeedsTimApproval,
@@ -26,17 +27,25 @@ export const summerApprovalProducer: ApprovalProducer = {
   },
 };
 
-/** Open JOV issues labelled `needs-tim`. */
+/**
+ * Open JOV issues labelled `needs-tim`. A read failure, including the label
+ * missing from JOV, is reported and rethrown so the queue shows the source as
+ * unavailable rather than as nothing waiting (JOV-17774).
+ */
 export const linearNeedsTimProducer: ApprovalProducer = {
   source: 'linear',
   workspace: 'ov',
   unavailableIssue: LINEAR_UNAVAILABLE_ISSUE,
   async produce({ now }) {
-    const issues = await createLiveFounderWorkReader().listLinearIssues(
-      NEEDS_TIM_LIMIT,
-      true,
-      NEEDS_TIM_LABEL
-    );
+    const issues = await createLiveFounderWorkReader()
+      .listLinearIssues(NEEDS_TIM_LIMIT, true, NEEDS_TIM_LABEL)
+      .catch(async (error: unknown) => {
+        await captureError('Ovie needs-tim Linear source unreadable', error, {
+          route: 'ovie/founder-approval-producers',
+          label: NEEDS_TIM_LABEL,
+        });
+        throw error;
+      });
     return issues.flatMap(issue =>
       issue.id && issue.identifier && issue.title && issue.url
         ? [
