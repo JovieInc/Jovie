@@ -196,7 +196,7 @@ test('env check reports line numbers only, catching a broken token line', () => 
   assert.deepEqual(envFindings([]), []);
 });
 
-test('lastHealthyAt only moves on a healthy tick', () => {
+test('at only moves on a healthy tick', () => {
   const healthy = heartbeat({
     nowIso: '2026-12-21T19:00:00.000Z',
     gatewayUp: true,
@@ -205,7 +205,7 @@ test('lastHealthyAt only moves on a healthy tick', () => {
     findings: [{}],
   });
   assert.equal(healthy.healthy, true);
-  assert.equal(healthy.lastHealthyAt, '2026-12-21T19:00:00.000Z');
+  assert.equal(healthy.at, '2026-12-21T19:00:00.000Z');
   const down = heartbeat({
     nowIso: '2026-12-21T19:10:00.000Z',
     previous: healthy,
@@ -215,6 +215,6 @@ test('lastHealthyAt only moves on a healthy tick', () => {
     findings: [],
   });
   assert.equal(down.healthy, false);
-  assert.equal(down.lastHealthyAt, '2026-12-21T19:00:00.000Z');
-  assert.equal(down.at, '2026-12-21T19:10:00.000Z');
+  assert.equal(down.at, '2026-12-21T19:00:00.000Z');
+  assert.equal(down.checkedAt, '2026-12-21T19:10:00.000Z');
 });

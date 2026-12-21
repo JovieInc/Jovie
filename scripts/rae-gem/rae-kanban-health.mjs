@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// api-budget: github-user-core 66/hr - one heartbeat gist update per check; checks are at most one a minute plus the 10-minute tick
+// api-budget: linear-requests 200/hr - one search per check plus one create or close per changed card, at most one check a minute
 /**
  * Rae's kanban health check on Gem (JOV-17773).
  *
@@ -53,6 +55,7 @@ const GATEWAY_LOG = join(HERMES_HOME, 'logs', 'gateway.log');
 const NEEDS_TIM = 'needs-tim';
 const TICK_MS = 10 * 60 * 1000;
 const DEBOUNCE_MS = 5000;
+const MIN_CHECK_INTERVAL_MS = 60_000;
 const WATCH_KINDS = 'blocked,gave_up,crashed,timed_out,reclaimed';
 const COMMAND_TIMEOUT_MS = 60_000;
 
@@ -306,10 +309,15 @@ function watch() {
   let timer = null;
   let running = false;
   let again = false;
+  let lastCheckAt = 0;
   const watchers = new Map();
   const trigger = () => {
     clearTimeout(timer);
-    timer = setTimeout(tick, DEBOUNCE_MS);
+    const wait = Math.max(
+      DEBOUNCE_MS,
+      lastCheckAt + MIN_CHECK_INTERVAL_MS - Date.now()
+    );
+    timer = setTimeout(tick, wait);
   };
   const ensureWatchers = boards => {
     for (const slug of boards) {
@@ -332,6 +340,7 @@ function watch() {
       return;
     }
     running = true;
+    lastCheckAt = Date.now();
     try {
       const report = await check();
       ensureWatchers(report.boards);
@@ -365,14 +374,12 @@ function watch() {
 
 function deadman(maxAgeMinutes) {
   const beat = readJson(HEARTBEAT_FILE);
-  const last = beat?.lastHealthyAt
-    ? Date.parse(beat.lastHealthyAt)
-    : Number.NaN;
+  const last = beat?.at ? Date.parse(beat.at) : Number.NaN;
   const ageMinutes = Number.isFinite(last) ? (Date.now() - last) / 60000 : null;
   const stale = ageMinutes === null || ageMinutes > maxAgeMinutes;
   console.log(
     JSON.stringify({
-      lastHealthyAt: beat?.lastHealthyAt ?? null,
+      lastHealthyAt: beat?.at ?? null,
       ageMinutes,
       maxAgeMinutes,
       stale,

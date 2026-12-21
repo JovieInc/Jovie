@@ -166,8 +166,8 @@ export function envFindings(problemLines) {
 }
 
 /**
- * The heartbeat the hosted dead-man reads. `lastHealthyAt` moves only on a
- * healthy tick, so a health loop that runs while the gateway is down still
+ * The heartbeat the hosted dead-man reads. `at` is the last healthy tick and
+ * moves only on a healthy one, so a health loop that runs while the gateway is down still
  * looks silent and the dead-man fires.
  */
 export function heartbeat({
@@ -182,9 +182,9 @@ export function heartbeat({
   return {
     schema: HEARTBEAT_SCHEMA,
     host: 'gem',
-    at: nowIso,
+    at: healthy ? nowIso : (previous?.at ?? null),
+    checkedAt: nowIso,
     healthy,
-    lastHealthyAt: healthy ? nowIso : (previous?.lastHealthyAt ?? null),
     gatewayUp: Boolean(gatewayUp),
     dispatcherEnabled: Boolean(dispatcherEnabled),
     findings: findings.length,
