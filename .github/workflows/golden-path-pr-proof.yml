@@ -12,8 +12,10 @@ name: Golden Path PR Proof
 #
 # Bounds, so one PR never spawns repeat runs:
 # - Paths: only packaging inputs and the Golden Path journey itself.
-# - Same-repo, non-draft PRs only. Forks and Dependabot get a read-only token,
-#   so they are skipped with a visible notice instead of a failed dispatch.
+# - Same-repo PRs only, drafts included, so the proof exists before the PR is
+#   ready (ready_for_review is reserved for green-enroll, JOV-INV-029). Forks
+#   and Dependabot get a read-only token, so they are skipped with a visible
+#   notice instead of a failed dispatch.
 # - One Golden Path run per head SHA: any existing run for this SHA, live or
 #   finished, means no new dispatch. Retries stay manual.
 # - A new push cancels this branch's live Golden Path runs for older SHAs.
@@ -25,7 +27,7 @@ name: Golden Path PR Proof
 
 on:
   pull_request:
-    types: [opened, reopened, ready_for_review, synchronize]
+    types: [opened, reopened, synchronize]
     branches: [main]
     paths:
       - pnpm-lock.yaml
@@ -50,8 +52,7 @@ jobs:
   dispatch:
     name: Dispatch Golden Path on this branch
     if: >-
-      ${{ !github.event.pull_request.draft &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
+      ${{ github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'dependabot[bot]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -107,9 +108,8 @@ jobs:
   skipped:
     name: Note why no Golden Path proof ran
     if: >-
-      ${{ !github.event.pull_request.draft &&
-      (github.event.pull_request.head.repo.full_name != github.repository ||
-      github.event.pull_request.user.login == 'dependabot[bot]') }}
+      ${{ github.event.pull_request.head.repo.full_name != github.repository ||
+      github.event.pull_request.user.login == 'dependabot[bot]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
