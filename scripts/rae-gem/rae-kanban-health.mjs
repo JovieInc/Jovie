@@ -21,6 +21,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { runGh } from '../../packages/api-client/gh.ts';
 import {
   addLinearIssueComment,
   findLinearLabelId,
@@ -236,35 +237,18 @@ async function publishHeartbeat(beat) {
   if (!existsSync(GIST_ID_FILE))
     return { published: false, reason: 'no gist id' };
   const gistId = readFileSync(GIST_ID_FILE, 'utf8').trim();
-  await new Promise((resolve, reject) => {
-    const child = spawn(
-      'gh',
-      ['api', '-X', 'PATCH', `gists/${gistId}`, '--input', '-'],
-      {
-        stdio: ['pipe', 'ignore', 'pipe'],
-        timeout: COMMAND_TIMEOUT_MS,
-      }
+  const result = await runGh([
+    'api',
+    '-X',
+    'PATCH',
+    `gists/${gistId}`,
+    '-f',
+    `files[rae-kanban-health.json][content]=${JSON.stringify(beat, null, 2)}`,
+  ]);
+  if (result.code !== 0)
+    throw new Error(
+      `gist publish exited ${result.code}: ${result.stderr.slice(0, 200)}`
     );
-    let stderr = '';
-    child.stderr.on('data', chunk => {
-      stderr += chunk;
-    });
-    child.on('error', reject);
-    child.on('close', code =>
-      code === 0
-        ? resolve()
-        : reject(
-            new Error(`gist publish exited ${code}: ${stderr.slice(0, 200)}`)
-          )
-    );
-    child.stdin.end(
-      JSON.stringify({
-        files: {
-          'rae-kanban-health.json': { content: JSON.stringify(beat, null, 2) },
-        },
-      })
-    );
-  });
   return { published: true };
 }
 

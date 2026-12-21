@@ -259,7 +259,7 @@ export function issueBody(finding) {
   } else {
     lines.push(
       `- Rule: \`${finding.kind}\``,
-      '- See `~/.hermes/logs/gateway.log` on Gem.'
+      '- See the Hermes gateway log on Gem.'
     );
   }
   lines.push(
