@@ -369,6 +369,51 @@ test.describe('Tasks multiline row geometry', () => {
   }
 });
 
+test.describe('Tasks multiline row separation', () => {
+  for (const viewport of VIEWPORTS) {
+    test(`keeps adjacent task content from overlapping in a ${viewport.name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: viewport.width, height: 820 });
+      await page.goto(`/iframe.html?id=${STORY_ID}&viewMode=story`, {
+        waitUntil: 'domcontentloaded',
+      });
+      await expect(page.getByTestId('task-row-geometry-frame')).toBeVisible({
+        timeout: 60_000,
+      });
+
+      const geometry = await page.evaluate(() => {
+        const rows = Array.from(document.querySelectorAll('tbody tr'));
+        const frame = document.querySelector(
+          '[data-testid="task-row-geometry-frame"]'
+        )!;
+        const boxes = rows.map(row => {
+          const title = row.querySelector('p')!.getBoundingClientRect();
+          const metadata = row
+            .querySelector('[data-testid^="task-list-row-meta-"]')!
+            .getBoundingClientRect();
+          return { top: title.top, bottom: metadata.bottom };
+        });
+        return {
+          boxes,
+          tableWidth: rows[0]!.closest('table')!.getBoundingClientRect().width,
+          frameWidth: frame.getBoundingClientRect().width,
+        };
+      });
+
+      expect(geometry.boxes).toHaveLength(2);
+      expect(
+        geometry.tableWidth,
+        `table fits its frame: ${JSON.stringify(geometry)}`
+      ).toBeLessThanOrEqual(geometry.frameWidth + 1);
+      expect(
+        geometry.boxes[1]!.top,
+        `adjacent rows overlap: ${JSON.stringify(geometry)}`
+      ).toBeGreaterThanOrEqual(geometry.boxes[0]!.bottom);
+    });
+  }
+});
+
 test('keeps default table cell content at its canonical single-line height', async ({
   page,
 }) => {
