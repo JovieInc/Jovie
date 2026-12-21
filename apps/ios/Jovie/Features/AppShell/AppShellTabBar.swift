@@ -1,3 +1,4 @@
+import Observation
 import SwiftUI
 
 struct AppShellRailSwipeExclusionFramesKey: PreferenceKey {
@@ -212,5 +213,32 @@ enum AppShellPanePolicy {
   static func sidebarDestinations(chatEnabled: Bool, audienceEnabled: Bool) -> [AppShellTab] {
     rootDestinations(chatEnabled: chatEnabled, audienceEnabled: audienceEnabled)
       .flatMap { [$0] + childDestinations(of: $0) }
+  }
+}
+
+/// JOV-17735 temporary diagnostics, DEBUG builds only. Keeps the last drawer and
+/// rail-gesture events and exposes them as the drawer title's accessibility
+/// value, so a UI-test failure dump shows what the shell saw after a swipe open
+/// on iOS 27. Release builds record nothing. Remove once that bug is fixed.
+@MainActor
+@Observable
+final class AppShellDrawerProbe {
+  static let shared = AppShellDrawerProbe()
+  private(set) var events: [String] = []
+  private var sequence = 0
+
+  func record(_ event: String) {
+    #if DEBUG
+      sequence += 1
+      events = Array((events + ["\(sequence) \(event)"]).suffix(12))
+    #endif
+  }
+
+  func summary(isPresented: Bool) -> String {
+    #if DEBUG
+      return (["presented=\(isPresented)"] + events).joined(separator: "; ")
+    #else
+      return ""
+    #endif
   }
 }

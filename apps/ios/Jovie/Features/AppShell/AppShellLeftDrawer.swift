@@ -81,6 +81,7 @@ struct AppShellLeftDrawer: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text("Jovie")
+        .accessibilityValue(AppShellDrawerProbe.shared.summary(isPresented: isPresented))
         .font(JovieFont.display(size: 22))
         .foregroundStyle(JovieColor.textPrimary)
         .padding(.horizontal, JovieSpacing.large)

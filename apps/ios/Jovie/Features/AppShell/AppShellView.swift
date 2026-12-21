@@ -884,6 +884,7 @@ struct AppShellView<
   }
 
   private func applyOpenPane(_ pane: AppShellOpenPane) {
+    AppShellDrawerProbe.shared.record("pane=\(pane) open=\(isShowingDrawer) drag=\(Int(drawerDragOffset))")
     dismissKeyboardIfNeeded()
     switch pane {
     case .none:
@@ -914,6 +915,7 @@ struct AppShellView<
   }
 
   private func closeDrawerThenSelect(_ tab: AppShellTab) {
+    AppShellDrawerProbe.shared.record("select=\(tab) open=\(isShowingDrawer) gesture=\(isRailGestureActive)")
     if tab == .library {
       selectedLibraryAsset = nil
     }
@@ -1093,6 +1095,7 @@ struct AppShellView<
         }
       }
       .onEnded { value in
+        AppShellDrawerProbe.shared.record("end dx=\(Int(value.translation.width)) open=\(isShowingDrawer)")
         defer { isRailGestureBlockedForCurrentDrag = false }
 
         guard !isRailGestureBlockedForCurrentDrag else {
