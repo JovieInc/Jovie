@@ -49,9 +49,6 @@
     "apps/web/components/features/admin/ShippingVelocityChart.tsx": {
       "copy:dead-end-not-available:Shipping velocity is unavailable.": 2
     },
-    "apps/web/components/features/admin/TimActionRequiredSection.tsx": {
-      "copy:dead-end-not-available:Linear actions are unavailable.": 1
-    },
     "apps/web/components/features/admin/WhatShipped.tsx": {
       "copy:dead-end-not-available:What shipped is unavailable.": 1
     },

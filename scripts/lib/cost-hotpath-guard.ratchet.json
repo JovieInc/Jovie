@@ -184,7 +184,6 @@
     "interval-polling|apps/web/app/app/(shell)/admin/ops/useHudMetricsQuery.ts": 1,
     "interval-polling|apps/web/app/app/(shell)/admin/shipping/ShippingStatistics.tsx": 1,
     "interval-polling|apps/web/components/features/admin/ShippingVelocityChart.tsx": 1,
-    "interval-polling|apps/web/components/features/admin/TimActionRequiredSection.tsx": 1,
     "interval-polling|apps/web/components/features/admin/WhatShipped.tsx": 1,
     "interval-polling|apps/web/components/features/admin/hud/FleetVerdictPanel.tsx": 1,
     "interval-polling|apps/web/components/features/admin/hud/OvieHomeCanvas.tsx": 2,

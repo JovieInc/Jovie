@@ -3547,7 +3547,6 @@
     "apps/web/app/ui/switches/page.tsx": 35,
     "apps/web/app/ui/tooltips/page.tsx": 39,
     "apps/web/components/atoms/Icon.tsx": 102,
-    "apps/web/components/features/admin/CertificationJudgments.stories.tsx": 18,
     "apps/web/components/features/admin/admin-assets-table/AdminAssetsTable.tsx": 15,
     "apps/web/components/features/admin/admin-creator-profiles/AdminProfileSidebar.stories.tsx": 23,
     "apps/web/components/features/admin/admin-creator-profiles/AlgorithmHealthPanel.stories.tsx": 27,

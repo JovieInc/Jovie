@@ -1338,7 +1338,6 @@
   "tests/unit/ci/vitest-coverage-thresholds.test.ts",
   "tests/unit/ci/vitest-local-workers.test.ts",
   "tests/unit/components/admin/ShippingVelocityChart.source.test.ts",
-  "tests/unit/components/admin/TimActionRequiredSection.tokens.test.ts",
   "tests/unit/components/admin/admin-user-actions.test.ts",
   "tests/unit/components/admin/ingest-profile-input.test.ts",
   "tests/unit/components/admin/waitlist-bulk-actions.test.ts",

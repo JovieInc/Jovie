@@ -66,7 +66,6 @@
     "components/features/admin/system-map/SkillDocCard.tsx": 5,
     "components/features/admin/table/AdminCreatorsTableHeader.tsx": 2,
     "components/features/admin/table/AdminTablePagination.tsx": 21,
-    "components/features/admin/TimActionRequiredSection.tsx": 13,
     "components/features/admin/waitlist-table/WaitlistKanbanCard.tsx": 8,
     "components/features/admin/WaitlistSettingsPanel.tsx": 2,
     "components/features/auth/atoms/AuthBackButton.tsx": 10,

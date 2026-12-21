@@ -35,7 +35,6 @@
     "components/features/admin/CapabilityEvidenceMatrix.certificate.test.tsx": 1369,
     "components/features/admin/FunnelMetricsStrip.test.tsx": 1223,
     "components/features/admin/SendInviteDialog.test.tsx": 3169,
-    "components/features/admin/TimActionRequiredSection.certificate.test.tsx": 1134,
     "components/features/admin/admin-creator-profiles/AdminCreatorProfilesUnified.certificate.test.tsx": 1604,
     "components/features/admin/admin-creator-profiles/AdminCreatorProfilesUnified.test.tsx": 1051,
     "components/features/admin/admin-creator-profiles/AdminProfileSidebar.test.tsx": 1283,

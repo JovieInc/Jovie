@@ -23,10 +23,6 @@ const HUD_SHELL_PAGE = join(
 );
 const HUD_DASHBOARD_CLIENT = join(OPS_ROUTE_DIR, 'HudDashboardClient.tsx');
 const HUD_STATUS_PILL = join(OPS_ROUTE_DIR, 'HudStatusPill.tsx');
-const TIM_ACTION_REQUIRED_SECTION = join(
-  TEST_DIR,
-  '../../../components/features/admin/TimActionRequiredSection.tsx'
-);
 const WHAT_SHIPPED = join(
   TEST_DIR,
   '../../../components/features/admin/WhatShipped.tsx'
@@ -139,21 +135,14 @@ describe('admin ops shell normalization', () => {
 
   it('normalizes admin ops list rows onto the shared shell row frame', () => {
     const hudSource = readSource(HUD_DASHBOARD_CLIENT);
-    const actionSource = readSource(TIM_ACTION_REQUIRED_SECTION);
 
     expect(hudSource).toContain(
-      "import { ShellListRowFrame } from '@/components/organisms/table';"
-    );
-    expect(actionSource).toContain(
       "import { ShellListRowFrame } from '@/components/organisms/table';"
     );
     expect(hudSource).not.toContain(
       'grid gap-1.5 border-subtle border-b py-2.5 last:border-b-0'
     );
     expect(hudSource).not.toContain(
-      'rounded-xl border border-subtle bg-surface-0 px-3 py-2.5'
-    );
-    expect(actionSource).not.toContain(
       'rounded-xl border border-subtle bg-surface-0 px-3 py-2.5'
     );
   });
