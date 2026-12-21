@@ -2,7 +2,7 @@
  * Mesh hub core: limits, envelope validation and the per-agent mailbox store.
  * Pure logic over a minimal SQL interface so it runs in a Durable Object
  * (ctx.storage.sql) and in node:test (node:sqlite) unchanged.
- * Design: gbrain projects/jovie/agent-mesh-hub-architecture-2026-10-31.
+ * Design: JOV-10081.
  */
 
 export interface SqlCursor {

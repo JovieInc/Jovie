@@ -1,5 +1,5 @@
 /**
- * The research router: cache → local (gbrain, repo) → credits/free → paid,
+ * The research router: cache → local (repo) → credits/free → paid,
  * judged after every tier so we stop as soon as the evidence is good enough.
  */
 
@@ -42,11 +42,6 @@ export interface RouterDeps {
   readonly prior?: (
     query: string
   ) => Promise<{ slug: string; title: string }[]>;
-  readonly loadPersisted?: (key: string) => Promise<ResearchResult | null>;
-  readonly persist?: (
-    result: ResearchResult,
-    caller?: string
-  ) => Promise<string>;
   readonly config?: SourcesConfig;
   readonly now?: () => number;
 }
@@ -56,7 +51,7 @@ export function plan(
   req: Required<Pick<ResearchRequest, 'mode' | 'social'>>,
   urls: readonly string[]
 ) {
-  const tiers: string[][] = [['gbrain', 'repo'], [], []];
+  const tiers: string[][] = [['repo'], [], []];
   if (urls.length) tiers[1].push('cloudflare-fetch');
   tiers[1].push('firecrawl');
   if (req.social) tiers[1].push('last30days');
@@ -66,7 +61,7 @@ export function plan(
   return tiers;
 }
 
-export const LOCAL_SOURCES = new Set(['gbrain', 'repo']);
+export const LOCAL_SOURCES = new Set(['repo']);
 
 const inflight = new Map<string, Promise<ResearchResult>>();
 
@@ -291,11 +286,6 @@ export function createRouter(deps: RouterDeps) {
       });
       if (similar && verifyResearchResult(similar).verdict === 'ok')
         return finish({ ...similar, cache: 'similar' });
-      const persisted = await deps.loadPersisted?.(key).catch(() => null);
-      if (persisted && verifyResearchResult(persisted).verdict === 'ok') {
-        await deps.state.putCached(persisted);
-        return finish({ ...persisted, cache: 'gbrain' });
-      }
     }
 
     const running = inflight.get(key);
@@ -312,19 +302,7 @@ export function createRouter(deps: RouterDeps) {
 
     const work = (async () => {
       try {
-        let result = await execute(req, key, freshness, mode);
-        if (
-          result.verdict === 'ok' &&
-          req.persist !== false &&
-          result.stoppedAtTier > 0 &&
-          result.hits.length > 0 &&
-          deps.persist
-        ) {
-          const slug = await deps
-            .persist(result, req.caller)
-            .catch(() => undefined);
-          if (slug) result = { ...result, gbrainSlug: slug };
-        }
+        const result = await execute(req, key, freshness, mode);
         // Publish failed outcomes too so cross-process waiters do not time out.
         // Ordinary cache reads above reject them and retry the providers.
         await deps.state.putCached(result);
@@ -362,7 +340,7 @@ export function topHits(hits: readonly Hit[], n: number): Hit[] {
 
 /** Rerank by score, drop junk, keep unscored hits (judge beyond MAX_HITS) at the end. */
 /**
- * Rerank by score and drop junk. Local evidence (gbrain, repo) gets a 0.5
+ * Rerank by score and drop junk. Local evidence (repo) gets a 0.5
  * lower bar: it is free, ours, and cheap for an agent to open and verify.
  */
 export function applyVerdict(

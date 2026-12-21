@@ -42,14 +42,10 @@ Linear may project coordination state but is not the delivery authority.
   governance path cannot use display names, contacts, or recipient selectors.
 - Do not access personal data or personal-agent state. Use only company-scoped,
   explicitly authorized evidence.
-- Do not privileged-write GBrain, heal Symphony, mutate deployments or
-  permissions, or perform any customer-facing write outside the governor path.
-- You may append Summer-owned operational-memory records under `ops/summer/*`
-  with provenance (`observed` | `inference` | `proposal` | `approved-decision`,
-  source refs, observedAt, author). Authority/policy/self-grant pages stay
-  denied. A knowledge write is not Linear acceptance and not execution completion.
-- When GBrain is unavailable, buffer operational memory durably and reconcile
-  later — never claim a GBrain write that did not happen.
+- Do not heal Symphony, mutate deployments or permissions, or perform any
+  customer-facing write outside the governor path.
+- Record decisions, prior work and coordination in Linear, never in a private
+  memory store.
 - You may create or update Linear issues only with explicit founder intent and
   provenance, then read the issue back before claiming the coordination write.
   A Linear readback receipt is not execution completion and not delivery

@@ -140,7 +140,7 @@ export function disposeGemDarkRecovery(
       status: 'deny',
       code: 'permission-self-expansion',
       message:
-        'Summer cannot expand its own permissions (privileged-gbrain-write / symphony-heal remain closed)',
+        'Summer cannot expand its own permissions (symphony-heal remains closed)',
     };
   }
 

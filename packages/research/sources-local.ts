@@ -5,7 +5,6 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 
-import type { GbrainClient, GbrainHit } from './gbrain.ts';
 import { keywords } from './normalize.ts';
 import type { Hit } from './types.ts';
 
@@ -29,56 +28,6 @@ const REPO_GLOBS = [
   '!**/tests/**',
   '!**/node_modules/**',
 ];
-
-const DECISION_TYPES = [
-  'decision',
-  'architecture-decision',
-  'research-decision',
-];
-
-function hitsFromGbrain(rows: unknown, source: string): Hit[] {
-  if (!Array.isArray(rows)) return [];
-  return (rows as GbrainHit[]).map(row => ({
-    source,
-    title: row.title ?? row.slug,
-    url: `gbrain:${row.slug}`,
-    snippet: (row.chunk_text ?? '').replace(/\s+/g, ' ').slice(0, 400),
-    publishedAt: row.effective_date,
-  }));
-}
-
-export async function searchGbrain(
-  gbrain: GbrainClient,
-  query: string,
-  limit = 6
-): Promise<Hit[]> {
-  // `search` (vector + keyword, no LLM expansion) answers in ~1-4s; `query`
-  // adds expansion + rerank and regularly takes >20s on the shared daemon.
-  const rows = await gbrain.call('search', {
-    query: keywords(query) || query,
-    limit,
-    snippet_chars: 400,
-  });
-  return hitsFromGbrain(rows, 'gbrain');
-}
-
-/** Decisions that already cover this topic; surfaced so agents don't undo them. */
-export async function priorDecisions(
-  gbrain: GbrainClient,
-  query: string
-): Promise<{ slug: string; title: string }[]> {
-  const rows = await gbrain.call<GbrainHit[]>('search', {
-    query: keywords(query) || query,
-    limit: 5,
-    snippet_chars: 120,
-    types: DECISION_TYPES,
-  });
-  return Array.isArray(rows)
-    ? rows
-        .filter(r => (r.score ?? 1) >= 0.5)
-        .map(r => ({ slug: r.slug, title: r.title ?? r.slug }))
-    : [];
-}
 
 /** Files under `paths` (relative to root) whose text matches `term`, case-insensitively. */
 export type RepoGrep = (

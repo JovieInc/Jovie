@@ -224,13 +224,13 @@ test('snapshot diff attributes a workflow disable to the shim event, and flags u
     updated_at: '2026-10-29T02:00:00Z',
   };
   await handle(
-    signed('/v1/snapshot', { repo: 'JovieInc/gbrain', items: [other] }),
+    signed('/v1/snapshot', { repo: 'JovieInc/LogYourBody', items: [other] }),
     e,
     t0
   );
   res = await handle(
     signed('/v1/snapshot', {
-      repo: 'JovieInc/gbrain',
+      repo: 'JovieInc/LogYourBody',
       items: [{ ...other, state: 'disabled_manually' }],
     }),
     e,

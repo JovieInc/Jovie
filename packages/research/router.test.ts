@@ -50,12 +50,12 @@ const titleJudge = (
 describe('plan', () => {
   it('orders local, credits/free, then paid; deep and social add sources', () => {
     expect(plan({ mode: 'standard', social: false }, [])).toEqual([
-      ['gbrain', 'repo'],
+      ['repo'],
       ['firecrawl'],
       ['exa'],
     ]);
     expect(plan({ mode: 'deep', social: true }, ['https://x'])).toEqual([
-      ['gbrain', 'repo'],
+      ['repo'],
       ['cloudflare-fetch', 'firecrawl', 'last30days', 'hyperagent'],
       ['exa', 'perplexity'],
     ]);
@@ -73,18 +73,16 @@ describe('router', () => {
 
   it('stops at the local tier when the judge finds enough good evidence', async () => {
     const sources = {
-      gbrain: source([hit('gbrain', 'good-1'), hit('gbrain', 'good-2')]),
-      repo: source([hit('repo', 'good-3'), hit('repo', 'junk')]),
+      repo: source([
+        hit('repo', 'good-1'),
+        hit('repo', 'good-2'),
+        hit('repo', 'good-3'),
+        hit('repo', 'junk'),
+      ]),
       firecrawl: source([]),
       exa: source([]),
     };
-    const persist = vi.fn(async () => 'research/q-x');
-    const router = createRouter({
-      state,
-      sources,
-      judges: [titleJudge()],
-      persist,
-    });
+    const router = createRouter({ state, sources, judges: [titleJudge()] });
     const result = await router.research({
       query: 'q local',
       mode: 'standard',
@@ -97,13 +95,11 @@ describe('router', () => {
     ]);
     expect(result.dropped).toBe(1);
     expect(sources.firecrawl.run).not.toHaveBeenCalled();
-    expect(persist).not.toHaveBeenCalled(); // local answers are not re-stored
   });
 
-  it('escalates past junk to paid search, persists, then serves the cache', async () => {
+  it('escalates past junk to paid search, then serves the cache', async () => {
     const sources = {
-      gbrain: source([hit('gbrain', 'junk')]),
-      repo: source([]),
+      repo: source([hit('repo', 'junk')]),
       firecrawl: source([hit('firecrawl', 'meh')]),
       exa: source([
         hit('exa', 'good-a'),
@@ -115,20 +111,17 @@ describe('router', () => {
       hits: [hit('exa', 'good-a'), hit('exa', 'good-b'), hit('exa', 'good-c')],
       usd: 0.007,
     });
-    const persist = vi.fn(async () => 'research/q-x');
     const prior = vi.fn(async () => [{ slug: 'decisions/a', title: 'A' }]);
     const router = createRouter({
       state,
       sources,
       judges: [titleJudge()],
-      persist,
       prior,
     });
     const first = await router.research({ query: 'q web', caller: 'test' });
     expect(first.stoppedAtTier).toBe(2);
     expect(first.hits[0].title).toBe('good-a');
     expect(first.usd).toBeCloseTo(0.007 + 3 * 0.00001);
-    expect(first.gbrainSlug).toBe('research/q-x');
     expect(first.priorDecisions).toEqual([{ slug: 'decisions/a', title: 'A' }]);
     const second = await router.research({ query: 'Q  web?', caller: 'test' });
     expect(second.cache).toBe('local');
@@ -140,7 +133,6 @@ describe('router', () => {
 
   it('honors localOnly and maxTier', async () => {
     const sources = {
-      gbrain: source([]),
       repo: source([]),
       firecrawl: source([hit('f', 'good')]),
       exa: source([]),
@@ -157,7 +149,6 @@ describe('router', () => {
 
   it('skips sources over their cap or without a credential, without failing', async () => {
     const sources = {
-      gbrain: source([]),
       repo: source([]),
       firecrawl: source([], { available: () => false }),
       exa: source([hit('exa', 'good')]),
@@ -189,31 +180,28 @@ describe('router', () => {
     };
     const backup = titleJudge('jev');
     const sources = {
-      gbrain: source([], {
-        run: async () =>
-          Promise.reject(new Error('gbrain-unavailable: timeout')),
+      repo: source([hit('repo', 'junk')]),
+      firecrawl: source([], {
+        run: async () => Promise.reject(new Error('firecrawl: timeout')),
       }),
-      repo: source([
-        hit('repo', 'good-1'),
-        hit('repo', 'good-2'),
-        hit('repo', 'good-3'),
+      exa: source([
+        hit('exa', 'good-1'),
+        hit('exa', 'good-2'),
+        hit('exa', 'good-3'),
       ]),
-      firecrawl: source([]),
-      exa: source([]),
     };
     const router = createRouter({ state, sources, judges: [broken, backup] });
     const result = await router.research({ query: 'fallback' });
     expect(result.judge.model).toBe('jev');
-    expect(result.runs.find(r => r.source === 'gbrain')?.error).toContain(
-      'gbrain-unavailable'
+    expect(result.runs.find(r => r.source === 'firecrawl')?.error).toContain(
+      'firecrawl: timeout'
     );
     expect(result.runs.find(r => r.source === 'clef-flash')?.error).toBe('422');
-    expect(result.stoppedAtTier).toBe(0);
+    expect(result.stoppedAtTier).toBe(2);
   });
 
   it('marks all unavailable providers degraded and retries after recovery', async () => {
     const sources = {
-      gbrain: source([]),
       repo: source([]),
       firecrawl: source([], { available: () => false }),
       exa: source([], { available: () => false }),
@@ -251,7 +239,6 @@ describe('router', () => {
       state,
       judges: [titleJudge()],
       sources: {
-        gbrain: source([]),
         repo: source([]),
         firecrawl: source([hit('firecrawl', 'good')]),
       },
@@ -266,8 +253,7 @@ describe('router', () => {
       state,
       judges: [titleJudge()],
       sources: {
-        gbrain: source([hit('gbrain', 'good')]),
-        repo: source([]),
+        repo: source([hit('repo', 'good')]),
       },
     });
     const result = await router.research({
@@ -280,12 +266,10 @@ describe('router', () => {
     expect(result.reasons).toContain('external providers not run');
   });
 
-  it('rejects legacy cached empty answers and records unavailable checks as degraded', async () => {
-    const legacy = sampleResult({ hits: [], answer: 'Unsupported answer' });
+  it('records unavailable checks as degraded', async () => {
     const router = createRouter({
       state,
       judges: [],
-      loadPersisted: async () => legacy,
       sources: {
         firecrawl: source([], {
           available: async () => {
@@ -319,7 +303,6 @@ describe('router', () => {
       };
     });
     const sources = {
-      gbrain: source([]),
       repo: source([]),
       firecrawl,
       exa: source([]),
@@ -333,25 +316,6 @@ describe('router', () => {
     expect(firecrawl.run).toHaveBeenCalledTimes(1);
     expect([ra.cache, rb.cache].sort()).toEqual(['inflight', 'miss']);
   });
-
-  it('reuses a persisted gbrain result and warms the local cache', async () => {
-    const persisted = sampleResult({ key: 'from-gbrain' });
-    let now = Date.parse(persisted.createdAt);
-    state = new ResearchState(dir, () => now);
-    const loadPersisted = vi.fn(async () => persisted);
-    const sources = { gbrain: source([]), repo: source([]) };
-    const router = createRouter({ state, sources, judges: [], loadPersisted });
-    const result = await router.research({
-      query: 'exa pricing',
-      freshness: 'month',
-    });
-    expect(result.cache).toBe('gbrain');
-    expect(await state.getCached('from-gbrain')).not.toBeNull();
-    expect(sources.gbrain.run).not.toHaveBeenCalled();
-
-    now = Date.parse(persisted.expiresAt);
-    expect(await state.getCached('from-gbrain')).toBeNull();
-  });
 });
 
 describe('applyVerdict', () => {
@@ -363,7 +327,7 @@ describe('applyVerdict', () => {
       snippet: '',
     });
     const { kept } = applyVerdict(
-      [h('repo'), h('exa'), h('gbrain')],
+      [h('repo'), h('exa'), h('perplexity')],
       [1.2, 1.2, 0.5],
       1.5
     );

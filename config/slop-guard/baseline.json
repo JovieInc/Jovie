@@ -830,7 +830,6 @@
     "packages/copy/judge.ts#GatewayRequestPolicy": 1,
     "packages/release-channel-contracts/dogfood-exposure.ts#ExposureAdapter": 1,
     "packages/research/credentials.ts#ProviderClients": 1,
-    "packages/research/gbrain.ts#GbrainClient": 1,
     "packages/ui/atoms/common-dropdown-types.ts#CommonDropdownSubmenu": 1
   },
   "knip": {

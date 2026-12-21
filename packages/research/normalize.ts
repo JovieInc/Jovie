@@ -59,7 +59,7 @@ export function similarity(a: string, b: string): number {
   return union === 0 ? 0 : shared / union;
 }
 
-/** Stopword-stripped terms in original order: what keyword indexes (gbrain search, rg) match best. */
+/** Stopword-stripped terms in original order: what keyword indexes (rg) match best. */
 export function keywords(query: string, max = 8): string {
   const seen = new Set<string>();
   const out: string[] = [];

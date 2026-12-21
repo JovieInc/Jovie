@@ -78,7 +78,7 @@ Node 24 or later. The monorepo CI runner is also Node 24.
 
 - It does not replace `executeChatTurn` as Jovie web's generation path.
 - It does not fall through OV turns to ordinary artist Jovie chat.
-- It does not privileged-write gbrain or heal Symphony.
+- It does not heal Symphony.
 - It does not join LYB Eve.
 - It does not revive the retired Gem OpenClaw agent.
 

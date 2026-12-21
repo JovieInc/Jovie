@@ -162,7 +162,7 @@ export function renderSummerShadowObservation(
     event.requestedCapability
       ? `Call exactly jovie_capability_manifest once with capability ${event.requestedCapability}, then acknowledge the read-only result. Do not call any other tool.`
       : 'Acknowledge the observation concisely. Do not call tools.',
-    'Never dispatch work or mutate Linear, Symphony, GitHub, GBrain, deployments, permissions, or any external system.',
+    'Never dispatch work or mutate Linear, Symphony, GitHub, deployments, permissions, or any external system.',
   ].join('\n');
 }
 

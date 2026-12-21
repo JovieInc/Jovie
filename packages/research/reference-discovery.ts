@@ -1,5 +1,5 @@
 /** Scoped transport for reference discovery. Deliberately bypasses the shared
- * ResearchRequest cache/GBrain persistence; reuse provider adapters and their
+ * ResearchRequest cache; reuse provider adapters and their
  * API-client budget/breaker/retry policy, never the router's unsafe defaults. */
 import { createHash } from 'node:crypto';
 import type { ApiClient } from '@jovie/api-client';

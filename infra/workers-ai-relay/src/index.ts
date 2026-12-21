@@ -12,7 +12,7 @@ export const ALLOWED_MODELS: ReadonlySet<string> = new Set([
   // 2026-11-20 (JOV-13141 / JOV-13150) — do not allowlist it.
   '@cf/openai/gpt-oss-120b',
 ]);
-// Embeddings (gbrain + any OpenAI-compatible /v1/embeddings client). bge-m3:
+// Embeddings for any OpenAI-compatible /v1/embeddings client. bge-m3:
 // 1024 dims, 8k-token inputs, no query/document prefixes.
 export const EMBEDDING_MODELS: ReadonlyMap<string, number> = new Map([
   ['@cf/baai/bge-m3', 1024],

@@ -5,12 +5,9 @@ import { fileURLToPath } from 'node:url';
 export type EvePilotIdentityId = 'jovie' | 'summer';
 
 export type EvePilotCapability =
-  | 'privileged-gbrain-write'
-  | 'operational-gbrain-write'
   | 'linear-coordination-write'
   | 'symphony-heal'
   | 'symphony-bounded-dispatch'
-  | 'gbrain-read'
   | 'ingest-ack'
   | 'governor-admit'
   | 'governor-route'
@@ -19,13 +16,10 @@ export type EvePilotCapability =
 export type EvePilotPack = {
   readonly id: EvePilotIdentityId;
   readonly role: 'artist' | 'founder' | 'company-operator';
-  readonly canPrivilegedWriteGbrain: boolean;
-  readonly canOperationalWriteGbrain: boolean;
   readonly canLinearCoordinationWrite: boolean;
   readonly canHealSymphony: boolean;
   readonly canDispatchBoundedSymphonyRepair: boolean;
   readonly canIngestAck: boolean;
-  readonly canReadGbrain: boolean;
   readonly canGovernorAdmit: boolean;
   readonly canGovernorRoute: boolean;
   readonly canGovernorEnforce: boolean;
@@ -46,13 +40,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const JOVIE_PACK: EvePilotPack = {
   id: 'jovie',
   role: 'artist',
-  canPrivilegedWriteGbrain: false,
-  canOperationalWriteGbrain: false,
   canLinearCoordinationWrite: false,
   canHealSymphony: false,
   canDispatchBoundedSymphonyRepair: false,
   canIngestAck: false,
-  canReadGbrain: false,
   canGovernorAdmit: false,
   canGovernorRoute: false,
   canGovernorEnforce: false,
@@ -61,13 +52,10 @@ const JOVIE_PACK: EvePilotPack = {
 const SUMMER_SHADOW_PACK: EvePilotPack = {
   id: 'summer',
   role: 'company-operator',
-  canPrivilegedWriteGbrain: false,
-  canOperationalWriteGbrain: true,
   canLinearCoordinationWrite: true,
   canHealSymphony: false,
   canDispatchBoundedSymphonyRepair: true,
   canIngestAck: false,
-  canReadGbrain: true,
   canGovernorAdmit: true,
   canGovernorRoute: true,
   canGovernorEnforce: false,
@@ -90,18 +78,12 @@ function buildSummerShadowPack(
 
 function allowed(pack: EvePilotPack, capability: EvePilotCapability): boolean {
   switch (capability) {
-    case 'privileged-gbrain-write':
-      return pack.canPrivilegedWriteGbrain;
-    case 'operational-gbrain-write':
-      return pack.canOperationalWriteGbrain;
     case 'linear-coordination-write':
       return pack.canLinearCoordinationWrite;
     case 'symphony-heal':
       return pack.canHealSymphony;
     case 'symphony-bounded-dispatch':
       return pack.canDispatchBoundedSymphonyRepair;
-    case 'gbrain-read':
-      return pack.canReadGbrain;
     case 'ingest-ack':
       return pack.canIngestAck;
     case 'governor-admit':
@@ -137,12 +119,6 @@ export function bindEvePilotIdentity(
 export type EvePilotBoundTurn = ReturnType<typeof bindEvePilotIdentity>;
 
 export function assertEvePilotFactoryLock(turn: EvePilotBoundTurn): void {
-  if (allowed(turn.pack, 'privileged-gbrain-write')) {
-    throw new EvePilotCapabilityDeniedError(
-      turn.pack.id,
-      'privileged-gbrain-write'
-    );
-  }
   if (allowed(turn.pack, 'symphony-heal')) {
     throw new EvePilotCapabilityDeniedError(turn.pack.id, 'symphony-heal');
   }

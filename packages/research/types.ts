@@ -64,8 +64,6 @@ export interface ResearchRequest {
   readonly scope?: string;
   /** Skip the cache read (still writes). */
   readonly refresh?: boolean;
-  /** Persist the result as a gbrain research page (default true). */
-  readonly persist?: boolean;
   /** Caller label recorded in metrics (agent, skill, lane). */
   readonly caller?: string;
 }
@@ -134,7 +132,7 @@ export interface ResearchResult {
   readonly maxTier?: number;
   readonly createdAt: string;
   readonly expiresAt: string;
-  readonly cache: 'miss' | 'local' | 'similar' | 'gbrain' | 'inflight';
+  readonly cache: 'miss' | 'local' | 'similar' | 'inflight';
   readonly stoppedAtTier: number;
   readonly escalated: boolean;
   readonly hits: readonly Hit[];

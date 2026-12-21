@@ -4,11 +4,9 @@ import { APPLICATION_IDENTITY } from './runtime-identity';
 
 export type EvePilotIdentityId = 'jovie' | 'summer';
 export type EvePilotCapability =
-  | 'privileged-gbrain-write'
   | 'symphony-heal'
   | 'symphony-bounded-dispatch'
   | 'linear-coordination-write'
-  | 'gbrain-read'
   | 'ingest-ack';
 export class EvePilotCapabilityDeniedError extends Error {}
 export function bindEvePilotIdentity(id: EvePilotIdentityId) {
@@ -18,13 +16,11 @@ export function bindEvePilotIdentity(id: EvePilotIdentityId) {
   const pack = {
     id,
     role: id === 'summer' ? 'company-operator' : 'artist',
-    canPrivilegedWriteGbrain: false,
     canHealSymphony: false,
     canDispatchBoundedSymphonyRepair: id === 'summer',
     // Summer may open Linear issues with explicit founder intent plus
     // provenance and a verified readback (identities/summer/instructions.md).
     canLinearCoordinationWrite: id === 'summer',
-    canReadGbrain: false,
     canIngestAck: false,
   } as const;
   return {
@@ -42,7 +38,7 @@ export function bindEvePilotIdentity(id: EvePilotIdentityId) {
 }
 export type EvePilotBoundTurn = ReturnType<typeof bindEvePilotIdentity>;
 export function assertEvePilotFactoryLock(turn: EvePilotBoundTurn) {
-  if (turn.pack.canPrivilegedWriteGbrain || turn.pack.canHealSymphony)
+  if (turn.pack.canHealSymphony)
     throw new EvePilotCapabilityDeniedError('factory authority denied');
 }
 export function photonIdentityFromEnvironment(

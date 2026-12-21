@@ -482,9 +482,7 @@ export function toReasoningJob(order: SealedWorkOrder) {
       'strategy',
     contextRefs: order.evidence
       .map(item => item.ref)
-      .filter(ref =>
-        /^(?:(?:JOV|LYB)-\d+|gbrain:\S+|https:\/\/\S+)$/u.test(ref)
-      ),
+      .filter(ref => /^(?:(?:JOV|LYB)-\d+|https:\/\/\S+)$/u.test(ref)),
     deadline: order.budget.deadline,
   };
   return {
@@ -511,7 +509,7 @@ export function fromReasoningResult(
   binding: Binding & {
     readonly record: ReasoningResultRecord;
     readonly issueState: string;
-    /** Read back from GBrain: a slug in the receipt does not prove a stored memo. */
+    /** Read back from the memo store: a slug in the receipt does not prove a stored memo. */
     readonly storedMemo: {
       readonly slug: string;
       readonly bodyChars: number;
@@ -525,7 +523,7 @@ export function fromReasoningResult(
     throw new Error('reasoning result answers a different dispatch');
   }
   notBefore(record.completedAt, ack, 'reasoning result');
-  const memo = record.gbrainSlug ? `gbrain:${record.gbrainSlug}` : null;
+  const memo = record.gbrainSlug || null;
   const base = {
     actor: {
       class: 'reasoning-lane' as const,

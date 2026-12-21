@@ -1,15 +1,13 @@
-/** Production wiring: real sources, judges, gbrain and the host state dir. */
+/** Production wiring: real sources, judges and the host state dir. */
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { type CredentialEnv, createProviderClients } from './credentials.ts';
-import { createGbrainClient, type GbrainClient } from './gbrain.ts';
 import { clefJudge, jevJudge } from './judge.ts';
-import { loadResearch, saveResearch } from './persist.ts';
 import { createRouter, type SourceImpl } from './router.ts';
-import { priorDecisions, searchGbrain, searchRepo } from './sources-local.ts';
+import { searchRepo } from './sources-local.ts';
 import {
   cloudflareFetch,
   exaSearch,
@@ -38,7 +36,6 @@ export function repoRoot(cwd = process.cwd()): string {
 }
 
 export interface Wiring {
-  readonly gbrain: GbrainClient;
   readonly state: ResearchState;
   readonly router: ReturnType<typeof createRouter>;
   readonly judges: Judge[];
@@ -47,7 +44,6 @@ export interface Wiring {
 export function createDefaultWiring(
   options: { ctx?: CredentialEnv; state?: ResearchState } = {}
 ): Wiring {
-  const gbrain = createGbrainClient();
   const state = options.state ?? new ResearchState();
   const clients = createProviderClients({ ctx: options.ctx });
   const root = repoRoot();
@@ -81,10 +77,6 @@ export function createDefaultWiring(
     .filter((j): j is Judge => Boolean(j));
 
   const sources: Record<string, SourceImpl> = {
-    gbrain: {
-      available: () => true,
-      run: async c => ({ hits: await searchGbrain(gbrain, c.query) }),
-    },
     repo: {
       available: () => true,
       run: async c => ({ hits: await searchRepo(root, c.query) }),
@@ -141,13 +133,6 @@ export function createDefaultWiring(
     },
   };
 
-  const router = createRouter({
-    state,
-    sources,
-    judges,
-    prior: q => priorDecisions(gbrain, q),
-    loadPersisted: key => loadResearch(gbrain, key),
-    persist: (result, caller) => saveResearch(gbrain, result, caller),
-  });
-  return { gbrain, state, router, judges };
+  const router = createRouter({ state, sources, judges });
+  return { state, router, judges };
 }

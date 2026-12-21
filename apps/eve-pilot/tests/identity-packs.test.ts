@@ -18,7 +18,6 @@ function armFactoryWrite(turn: EvePilotBoundTurn): EvePilotBoundTurn {
     ...turn,
     pack: {
       ...turn.pack,
-      canPrivilegedWriteGbrain: true,
       canHealSymphony: true,
     },
   };
@@ -40,12 +39,9 @@ describe('eve identity instruction packs', () => {
     });
   });
 
-  it('denies Jovie privileged gbrain write and Symphony heal at the Eve entry', () => {
+  it('denies Jovie Symphony heal at the Eve entry', () => {
     const turn = bindEvePilotIdentity('jovie');
     expect(turn.instructions.includes('artist-facing')).toBe(true);
-    expect(() => turn.require('privileged-gbrain-write')).toThrow(
-      EvePilotCapabilityDeniedError
-    );
     expect(() => turn.require('symphony-heal')).toThrow(
       EvePilotCapabilityDeniedError
     );
@@ -61,7 +57,7 @@ describe('eve identity instruction packs', () => {
     expect(() => assertEvePilotFactoryLock(turn)).not.toThrow();
   });
 
-  it('fails a runtime that still writes gbrain or heals Symphony', () => {
+  it('fails a runtime that heals Symphony', () => {
     expect(() =>
       assertEvePilotFactoryLock(armFactoryWrite(bindEvePilotIdentity('jovie')))
     ).toThrow(EvePilotCapabilityDeniedError);
@@ -88,9 +84,6 @@ describe('eve identity instruction packs', () => {
     expect(() => turn.require('governor-enforce')).toThrow(
       EvePilotCapabilityDeniedError
     );
-    expect(() => turn.require('privileged-gbrain-write')).toThrow(
-      EvePilotCapabilityDeniedError
-    );
     expect(() => assertEvePilotFactoryLock(turn)).not.toThrow();
   });
 
@@ -101,8 +94,6 @@ describe('eve identity instruction packs', () => {
       id: 'summer',
       role: 'company-operator',
       canIngestAck: false,
-      // Ops-memory path needs GBrain read; privileged write stays locked.
-      canReadGbrain: true,
       canGovernorAdmit: true,
       canGovernorRoute: true,
       canGovernorEnforce: true,
@@ -110,7 +101,6 @@ describe('eve identity instruction packs', () => {
     expect(() => turn.require('governor-admit')).not.toThrow();
     expect(() => turn.require('governor-route')).not.toThrow();
     expect(() => turn.require('governor-enforce')).not.toThrow();
-    expect(() => turn.require('gbrain-read')).not.toThrow();
     expect(() => assertEvePilotFactoryLock(turn)).not.toThrow();
   });
 
@@ -121,7 +111,6 @@ describe('eve identity instruction packs', () => {
       id: 'summer',
       role: 'company-operator',
       canIngestAck: false,
-      canReadGbrain: true,
       canGovernorAdmit: true,
       canGovernorRoute: true,
       canGovernorEnforce: true,
@@ -136,7 +125,6 @@ describe('eve identity instruction packs', () => {
     expect(() => turn.require('ingest-ack')).toThrow(
       EvePilotCapabilityDeniedError
     );
-    expect(() => turn.require('gbrain-read')).not.toThrow();
     expect(() => assertEvePilotFactoryLock(turn)).not.toThrow();
   });
 

@@ -4,7 +4,7 @@ compatibility_date = "2026-10-15"
 workers_dev = true
 preview_urls = false
 
-# Company agent mesh hub (gbrain projects/jovie/agent-mesh-hub-architecture-2026-10-31).
+# Company agent mesh hub (JOV-10081).
 # Runs on Cloudflare only: no Vercel, Gem or Mac in the delivery path.
 [[durable_objects.bindings]]
 name = "MAILBOX"

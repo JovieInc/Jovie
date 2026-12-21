@@ -6,8 +6,7 @@ export function verifyResearchResult(
 ): ResearchResult {
   const reasons: string[] = [];
   const external = result.hits.filter(
-    h =>
-      h.source !== 'gbrain' && h.source !== 'repo' && /^https?:\/\//.test(h.url)
+    h => h.source !== 'repo' && /^https?:\/\//.test(h.url)
   );
   if (!external.length) reasons.push('no external sources');
   if (!result.runs.some(r => r.tier > 0))

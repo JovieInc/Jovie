@@ -23,8 +23,7 @@ import {
 } from './mesh-outbox.js';
 
 /**
- * Hub transport for `jovie mesh` (workers/mesh-hub; gbrain
- * projects/jovie/agent-mesh-hub-architecture-2026-10-31). The hub runs on
+ * Hub transport for `jovie mesh` (workers/mesh-hub, JOV-10081). The hub runs on
  * Cloudflare only. Summer's legacy inbox stays a best-effort dual-write until
  * Summer consumes the hub, so `to: summer` keeps reaching Summer's receiver.
  */

@@ -372,7 +372,6 @@ describe('Governor route-by-expected-cost', () => {
     )!;
     expect(receipt.selectedRoute.id).toBe(symphony.id);
     expect(receipt.selectedRoute.tuple.cli).toBe('symphony');
-    expect(receipt.selectedRoute.tuple.tools).toContain('gbrain');
     expect(receipt.selectedRoute.tuple.tools).toContain('linear');
     expect(receipt.selectedRoute.tuple.tools).toContain('github');
   });

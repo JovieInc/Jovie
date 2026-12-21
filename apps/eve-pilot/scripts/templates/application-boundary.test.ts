@@ -62,12 +62,7 @@ describe('fixed application domain', () => {
   it('denies privileged tools and memory independent of instructions', () => {
     const turn = bindEvePilotIdentity(identity);
     expect(turn.instructions.length).toBeGreaterThan(50);
-    for (const capability of [
-      'privileged-gbrain-write',
-      'symphony-heal',
-      'gbrain-read',
-      'ingest-ack',
-    ] as const)
+    for (const capability of ['symphony-heal', 'ingest-ack'] as const)
       expect(() => turn.require(capability)).toThrow();
     if (identity === 'summer')
       expect(() => turn.require('symphony-bounded-dispatch')).not.toThrow();
@@ -77,12 +72,6 @@ describe('fixed application domain', () => {
       assertEvePilotFactoryLock({
         ...turn,
         pack: { ...turn.pack, canHealSymphony: true },
-      } as never)
-    ).toThrow();
-    expect(() =>
-      assertEvePilotFactoryLock({
-        ...turn,
-        pack: { ...turn.pack, canPrivilegedWriteGbrain: true },
       } as never)
     ).toThrow();
   });

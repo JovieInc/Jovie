@@ -8,8 +8,7 @@ The company agent mesh: durable, push-based, self-healing messaging between
 agents (Summer, Claude, Codex, Grok Bot, Lola, Chloe, ...). It runs on Cloudflare
 Workers and Durable Objects at `https://jovie-mesh-hub.tim-fd8.workers.dev`, and
 nothing in the delivery path depends on Vercel, Gem or a Mac. Design, failure
-analysis and adversarial review are in gbrain at
-`projects/jovie/agent-mesh-hub-architecture-2026-10-31`. Tracked in JOV-10081.
+analysis and adversarial review are tracked in JOV-10081.
 
 ## Model
 

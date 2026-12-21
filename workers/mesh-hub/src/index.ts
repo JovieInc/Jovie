@@ -1,6 +1,6 @@
 /**
  * jovie-mesh-hub: the company agent mesh on Cloudflare Workers + Durable Objects.
- * Design and failure analysis: gbrain projects/jovie/agent-mesh-hub-architecture-2026-10-31.
+ * Design and failure analysis: JOV-10081.
  * No Vercel, Gem or Mac in the delivery path.
  */
 import {

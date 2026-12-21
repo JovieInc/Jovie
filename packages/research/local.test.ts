@@ -11,7 +11,6 @@ import {
   readWranglerToken,
   secretFor,
 } from './credentials.ts';
-import { createGbrainClient, GbrainUnavailable } from './gbrain.ts';
 import {
   clefJudge,
   jevJudge,
@@ -20,15 +19,9 @@ import {
   readAnswers,
 } from './judge.ts';
 import { parseMcpBody } from './mcp-wire.ts';
-import { parseResearchPage, researchPage } from './persist.ts';
 import { applyVerdict } from './router.ts';
-import {
-  nodeGrep,
-  priorDecisions,
-  searchGbrain,
-  searchRepo,
-} from './sources-local.ts';
-import { client, fakeFetch, sampleResult } from './test-fixtures.ts';
+import { nodeGrep, searchRepo } from './sources-local.ts';
+import { client, fakeFetch } from './test-fixtures.ts';
 
 describe('local sources', () => {
   it('ranks repo files by query terms, boosting path matches', async () => {
@@ -81,30 +74,6 @@ describe('local sources', () => {
       vi.unstubAllEnvs();
       rmSync(root, { recursive: true, force: true });
     }
-  });
-
-  it('sends keyword queries to gbrain and filters weak decision matches', async () => {
-    const seen: Record<string, unknown>[] = [];
-    const gbrain = {
-      async call<T>(_tool: string, args: Record<string, unknown>): Promise<T> {
-        seen.push(args);
-        return [
-          {
-            slug: 'd/strong',
-            title: 'Strong',
-            score: 0.9,
-            chunk_text: 'a\n b',
-          },
-          { slug: 'd/weak', score: 0.1 },
-        ] as T;
-      },
-    };
-    const hits = await searchGbrain(gbrain, 'What is the Exa pricing?');
-    expect(seen[0].query).toBe('exa pricing');
-    expect(hits[0]).toMatchObject({ url: 'gbrain:d/strong', snippet: 'a b' });
-    expect(await priorDecisions(gbrain, 'exa pricing')).toEqual([
-      { slug: 'd/strong', title: 'Strong' },
-    ]);
   });
 });
 
@@ -162,7 +131,7 @@ describe('credentials', () => {
   });
 });
 
-describe('gbrain + mcp wire', () => {
+describe('mcp wire', () => {
   it('parses SSE and JSON bodies and surfaces tool errors', () => {
     expect(
       parseMcpBody(
@@ -183,15 +152,6 @@ describe('gbrain + mcp wire', () => {
       )
     ).toThrow('bad');
     expect(() => parseMcpBody('{"error":{"code":1}}', '')).toThrow('mcp error');
-  });
-  it('reports gbrain-unavailable without a token or on HTTP failure', async () => {
-    await expect(
-      createGbrainClient({ token: null }).call('search', {})
-    ).rejects.toBeInstanceOf(GbrainUnavailable);
-    const f = fakeFetch(() => ({ status: 503, body: '' }));
-    await expect(
-      createGbrainClient({ token: 't', fetch: f.impl }).call('search', {})
-    ).rejects.toThrow('gbrain-unavailable: HTTP 503');
   });
   it('reads only requested dotenv keys', async () => {
     const { writeFileSync, mkdtempSync } = await import('node:fs');
@@ -282,33 +242,5 @@ describe('judge helpers', () => {
       usd: 0.00002,
     });
     delete process.env.CLOUDFLARE_ACCOUNT_ID;
-  });
-});
-
-describe('research pages', () => {
-  it('round-trips a research page and drops fetched content', () => {
-    const page = researchPage(
-      sampleResult({
-        hits: [
-          {
-            source: 's',
-            title: 't',
-            url: 'https://u',
-            snippet: 'n',
-            content: 'BIG',
-          },
-        ],
-      }),
-      'agent'
-    );
-    expect(page).toContain('type: research');
-    expect(page).toContain('[[decisions/research/x]]');
-    const parsed = parseResearchPage(page);
-    expect(parsed?.key).toBe('k1');
-    expect(parsed?.hits[0].content).toBeUndefined();
-    expect(parseResearchPage('no fence')).toBeNull();
-    expect(
-      parseResearchPage('```research-result\n{"schema":"other"}\n```')
-    ).toBeNull();
   });
 });

@@ -1267,7 +1267,7 @@ export const SUMMER_SYMPHONY_ROUTES: readonly RouteCandidate[] = [
       cli: 'symphony',
       harness: 'eve',
       configVersion: 'v1',
-      tools: ['gbrain', 'linear', 'github'],
+      tools: ['linear', 'github'],
       reviewPlan: 'postflight',
     },
     estimatedTokenCost: 20,

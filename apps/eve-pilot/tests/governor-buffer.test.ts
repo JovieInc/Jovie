@@ -68,7 +68,7 @@ function reservoirCandidate(
     riskTier: 'low',
     authority: 'automation',
     privacy: 'internal',
-    artifactUri: `gbrain://evidence/${id}`,
+    artifactUri: `linear://${id}/evidence`,
     provenanceRefs: [`linear://${id}`],
     certificationPredicate: 'artifact-reviewed',
     stopConditions: ['certified'],

@@ -15,12 +15,6 @@
     "enoughGood": { "quick": 2, "standard": 3, "deep": 5 }
   },
   "sources": {
-    "gbrain": {
-      "tier": 0,
-      "kind": "search",
-      "billing": "free",
-      "note": "Local shared brain via the loopback MCP daemon (127.0.0.1:7801). Not a third-party API."
-    },
     "repo": {
       "tier": 0,
       "kind": "search",

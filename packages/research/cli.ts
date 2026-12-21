@@ -17,7 +17,7 @@ import { createDefaultWiring } from './wiring.ts';
 
 export const USAGE = `usage: jovie-research <ask|stats|sources> ...
   ask "<question>" [--fresh live|day|week|month|evergreen] [--mode quick|standard|deep]
-                   [--social] [--local] [--max-tier 0|1|2] [--refresh] [--no-persist] [--json] [--caller name]
+                   [--social] [--local] [--max-tier 0|1|2] [--refresh] [--json] [--caller name]
   stats [--days N] [--json]
   sources`;
 
@@ -40,7 +40,6 @@ export async function main(
       local: { type: 'boolean' },
       'max-tier': { type: 'string' },
       refresh: { type: 'boolean' },
-      'no-persist': { type: 'boolean' },
       json: { type: 'boolean' },
       caller: { type: 'string' },
       days: { type: 'string' },
@@ -75,7 +74,6 @@ export async function main(
             ? undefined
             : Number(values['max-tier']),
         refresh: values.refresh,
-        persist: !values['no-persist'],
         caller: values.caller ?? process.env.JOVIE_AGENT_PROFILE ?? 'cli',
       })
     );
@@ -100,7 +98,6 @@ export async function main(
     const cf = (await clients.cloudflare()) !== null;
     print(
       await sourcesTable(wiring.state, {
-        gbrain: true,
         repo: true,
         'cloudflare-fetch': cf,
         'clef-flash': cf,

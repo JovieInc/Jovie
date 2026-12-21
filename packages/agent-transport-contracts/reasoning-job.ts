@@ -292,7 +292,7 @@ export function buildResultRecord(input: ResultInput): Record<string, unknown> {
     ...input.job.contextRefs.filter(ref => !ref.startsWith('http')),
     ...precedents
       .filter(p => p.sourceKind === 'internal')
-      .map(p => `gbrain:${String(p.slug)}`),
+      .map(p => String(p.slug)),
   ];
   return {
     schema: REASONING_RESULT_SCHEMA,
@@ -317,9 +317,7 @@ export function buildResultRecord(input: ResultInput): Record<string, unknown> {
     decisionEvidence: {
       sourcedPrecedent: precedents
         .filter(p => p.sourceKind === 'yc-prior-art')
-        .map(
-          p => (p.sourceUrl as string | undefined) ?? `gbrain:${String(p.slug)}`
-        ),
+        .map(p => (p.sourceUrl as string | undefined) ?? String(p.slug)),
       internalEvidence: [...new Set(internal)],
       inference: {
         precedentDisposition: proposal?.precedentDisposition ?? 'no-match',
@@ -384,7 +382,7 @@ export function renderResultComment(
     }
   }
   if (record.gbrainSlug)
-    lines.push('', `GBrain: \`${String(record.gbrainSlug)}\``);
+    lines.push('', `Memo: \`${String(record.gbrainSlug)}\``);
   lines.push(
     '',
     REASONING_RESULT_MARKER,
