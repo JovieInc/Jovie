@@ -144,3 +144,19 @@ export const Bottleneck: Story = {
     inFlightHref: '/app/ov/shipping',
   },
 };
+
+export const StalledBottleneck: Story = {
+  args: {
+    ...Bottleneck.args,
+    bottleneck: {
+      ...blocked,
+      moving: { ...blocked.moving!, stalledFor: '3d' },
+      fleet: 'Degraded · 2 lanes idle',
+      drillDowns: [
+        { label: 'Shipping', href: '/app/ov/shipping' },
+        { label: 'Fleet', href: '/app/ov/operations' },
+        { label: 'Ops', href: '/app/ov/ops' },
+      ],
+    },
+  },
+};
