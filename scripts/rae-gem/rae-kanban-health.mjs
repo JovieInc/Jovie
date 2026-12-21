@@ -12,7 +12,7 @@
  * needs-tim JOV issue per stuck, stale or blocked card (the Ovie inbox reads
  * that label), closes the issue when the card clears, and publishes the
  * heartbeat that the hosted dead-man (automation-liveness) reads.
- * watch: runs check on the dispatcher's own block and failure events and on
+ * watch: runs check on the dispatcher's own block, failure and clear events and on
  * dispatcher errors in the gateway log, plus a 10-minute heartbeat tick.
  * deadman: exits 2 when no healthy tick landed within the window.
  *
@@ -27,6 +27,7 @@ import { runGh } from '../../packages/api-client/gh.ts';
 import { startFleetRun } from '../lib/fleet-ledger-client.mjs';
 import {
   addLinearIssueComment,
+  ensureLinearLabel,
   findLinearLabelId,
   JOVIE_TEAM_ID,
   linearGraphql,
@@ -57,7 +58,8 @@ const NEEDS_TIM = 'needs-tim';
 const TICK_MS = 10 * 60 * 1000;
 const DEBOUNCE_MS = 5000;
 const MIN_CHECK_INTERVAL_MS = 60_000;
-const WATCH_KINDS = 'blocked,gave_up,crashed,timed_out,reclaimed';
+const WATCH_KINDS =
+  'blocked,gave_up,crashed,timed_out,reclaimed,unblocked,completed,archived';
 const COMMAND_TIMEOUT_MS = 60_000;
 const LEDGER_AGENT = 'gem-rae-kanban-health';
 
@@ -175,6 +177,21 @@ async function completedStateId(apiKey) {
   )?.id;
 }
 
+async function needsTimLabel(apiKey) {
+  const found = await findLinearLabelId({ name: NEEDS_TIM, apiKey });
+  if (found.ok && found.id) return found;
+  const ensured = await ensureLinearLabel({
+    name: NEEDS_TIM,
+    nodes: [],
+    apiKey,
+    fetchImpl: fetch,
+    color: '#F2994A',
+  });
+  if (!ensured.ok || !ensured.id)
+    throw new Error(`needs-tim label unavailable: ${ensured.reason}`);
+  return ensured;
+}
+
 async function syncLinear(findings, { dryRun }) {
   const apiKey = process.env.LINEAR_API_KEY;
   if (!apiKey) throw new Error('LINEAR_API_KEY is not set');
@@ -185,8 +202,7 @@ async function syncLinear(findings, { dryRun }) {
       closed: plan.close.map(i => i.identifier),
       dryRun: true,
     };
-  const label = await findLinearLabelId({ name: NEEDS_TIM, apiKey });
-  if (!label.ok || !label.id) throw new Error('needs-tim label not found');
+  const label = await needsTimLabel(apiKey);
   const opened = [];
   for (const finding of plan.open) {
     const created = await linearGraphql(
@@ -242,14 +258,20 @@ async function publishHeartbeat(beat) {
   if (!existsSync(GIST_ID_FILE))
     return { published: false, reason: 'no gist id' };
   const gistId = readFileSync(GIST_ID_FILE, 'utf8').trim();
-  const result = await runGh([
-    'api',
-    '-X',
-    'PATCH',
-    `gists/${gistId}`,
-    '-f',
-    `files[rae-kanban-health.json][content]=${JSON.stringify(beat, null, 2)}`,
-  ]);
+  const env = { ...process.env };
+  for (const name of ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN'])
+    delete env[name];
+  const result = await runGh(
+    [
+      'api',
+      '-X',
+      'PATCH',
+      `gists/${gistId}`,
+      '-f',
+      `files[rae-kanban-health.json][content]=${JSON.stringify(beat, null, 2)}`,
+    ],
+    { env }
+  );
   if (result.code !== 0)
     throw new Error(
       `gist publish exited ${result.code}: ${result.stderr.slice(0, 200)}`
@@ -312,6 +334,7 @@ async function check({ dryRun = false } = {}) {
     try {
       publish = await publishHeartbeat(beat);
     } catch (error) {
+      publish = { published: false, reason: 'error' };
       errors.push(`publish: ${error.message}`);
     }
   }

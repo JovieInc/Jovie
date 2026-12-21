@@ -27,7 +27,7 @@ It also reports two problems on Gem itself:
 - `dispatcher-disabled`: `kanban.dispatch_in_gateway` is false. This setting froze the board on the Mac from Dec 10.
 - `env-unparseable`: Rae's `.env` has a line python-dotenv can't parse. The issue gives line numbers only, never values. A broken 1Password service-token line was this kind of problem.
 
-`watch` runs the check on the dispatcher's own `blocked`, `gave_up`, `crashed`, `timed_out` and `reclaimed` events, and on dispatcher errors in the gateway log. It runs at most one check a minute. A 10-minute tick refreshes the heartbeat. The heartbeat's `at` field moves only on a healthy tick: the gateway is up, the dispatcher is enabled and the check finished. While the gateway is down, the health loop keeps running but the heartbeat looks silent, so the dead-man still fires.
+`watch` runs the check on the dispatcher's own `blocked`, `gave_up`, `crashed`, `timed_out` and `reclaimed` events (and on `unblocked`, `completed` and `archived`, so a cleared card closes its issue promptly), and on dispatcher errors in the gateway log. It runs at most one check a minute. A 10-minute tick refreshes the heartbeat. The heartbeat's `at` field moves only on a healthy tick: the gateway is up, the dispatcher is enabled and the check finished. While the gateway is down, the health loop keeps running but the heartbeat looks silent, so the dead-man still fires.
 
 ## Secrets
 
