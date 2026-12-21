@@ -106,5 +106,28 @@ fi
         );
     }
   }
+  // JOV-17543: Dependabot-triggered runs get no Actions secrets, so the
+  // private-list steps skip them exactly like forks. Accept only that clause.
+  const dependabot = " && github.actor != 'dependabot[bot]'";
+  const fork = '!github.event.pull_request.head.repo.fork';
+  for (const step of security.steps) {
+    const kept = baseline.jobs.security.steps.find(
+      prior => prior.name === step.name
+    );
+    if (!kept) continue;
+    if (step.if !== kept.if && step.if === `${kept.if}${dependabot}`)
+      step.if = kept.if;
+    for (const key of ['JOVIE_PRIVATE_DIR', 'PRIVACY_LINT_REQUIRE_PRIVATE']) {
+      const value = step.env?.[key];
+      const prior = kept.env?.[key];
+      if (
+        typeof value === 'string' &&
+        typeof prior === 'string' &&
+        value !== prior &&
+        value === prior.replace(fork, `${fork}${dependabot}`)
+      )
+        step.env[key] = prior;
+    }
+  }
   return current;
 }

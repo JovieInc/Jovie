@@ -30,6 +30,7 @@ function greenChecks() {
     { name: 'Migration Guard', bucket: 'pass', state: 'SUCCESS' },
     { name: 'Fork PR Gate', bucket: 'pass', state: 'SUCCESS' },
     { name: 'PR Size Guard', bucket: 'pass', state: 'SUCCESS' },
+    { name: 'check-vercel-function-size', bucket: 'pass', state: 'SUCCESS' },
     { name: 'Company guards', bucket: 'pass', state: 'SUCCESS' },
   ];
 }
@@ -162,6 +163,22 @@ describe.concurrent('undraft shell controller hold enforcement', () => {
     const result = await runController([listed()], ready);
     expect(result.status).toBe(0);
     expect(flipCalls(result)).toBe(1);
+  });
+
+  it('the open-PR cap keeps an eligible green draft a draft at 20 non-draft PRs', async () => {
+    const capped = await runController([listed()], {
+      ...ready,
+      FAKE_NON_DRAFT_OPEN: '20',
+    });
+    expect(capped.status).toBe(0);
+    expect(capped.stdout).toContain('open-pr-cap: 20 non-draft open PRs');
+    expect(capped.stdout).toContain('leaving PR draft');
+    expect(flipCalls(capped)).toBe(0);
+    const below = await runController([listed()], {
+      ...ready,
+      FAKE_NON_DRAFT_OPEN: '19',
+    });
+    expect(flipCalls(below)).toBe(1);
   });
 
   it('a needs-outside-review label keeps the draft', async () => {

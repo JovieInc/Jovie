@@ -15,6 +15,11 @@ import {
   type ContactEvidenceDecision,
 } from '@/lib/contacts/certification';
 import { isContactLifecycleStage } from '@/lib/contacts/lifecycle';
+import {
+  SOURCED_PEOPLE_BATCH_LIMIT,
+  type SourcedPersonInput,
+} from '@/lib/contacts/sourcing';
+import { upsertSourcedPeople } from '@/lib/contacts/sourcing.server';
 import { getOvieOperatorEntitlements } from '@/lib/ovie/privacy-lock/access';
 
 export const runtime = 'nodejs';
@@ -74,7 +79,8 @@ export async function GET(request: Request) {
 }
 
 interface StageUpdateBody {
-  action?: 'review_evidence' | 'certify_profile';
+  action?: 'review_evidence' | 'certify_profile' | 'upsert_sourced_people';
+  people?: SourcedPersonInput[];
   dedupeKey?: string;
   toStage?: string;
   reason?: string;
@@ -103,6 +109,24 @@ export async function POST(request: Request) {
     body = (await request.json()) as StageUpdateBody;
   } catch {
     return jsonError('Invalid JSON body', 400);
+  }
+
+  if (body.action === 'upsert_sourced_people') {
+    if (
+      !Array.isArray(body.people) ||
+      body.people.length === 0 ||
+      body.people.length > SOURCED_PEOPLE_BATCH_LIMIT
+    ) {
+      return jsonError(
+        `people must be 1-${SOURCED_PEOPLE_BATCH_LIMIT} sourced people`,
+        400
+      );
+    }
+    const result = await upsertSourcedPeople(body.people);
+    return NextResponse.json(
+      { ok: true, ...result },
+      { headers: NO_STORE_HEADERS }
+    );
   }
 
   if (typeof body.dedupeKey !== 'string' || body.dedupeKey.length === 0) {

@@ -14,6 +14,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { BILLING_STATUS_CACHE_KEY_PREFIX } from '@/lib/billing/status-cache';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
+import { bumpBillingStatusCacheGeneration } from '@/lib/entitlements/billing-status-cache-generation';
 import { getRedis } from '@/lib/redis';
 
 function hasStringId(value: unknown): value is { id: string } {
@@ -263,6 +264,10 @@ export async function invalidateBillingCache(userId?: string): Promise<void> {
     return;
   }
 
+  // Bump first: a /api/billing/status read that started before this billing
+  // write may still SET its old snapshot after the DEL below. The generation
+  // bump makes every reader reject that snapshot.
+  await bumpBillingStatusCacheGeneration(userId).catch(() => undefined);
   await redis
     .del(`${BILLING_STATUS_CACHE_KEY_PREFIX}${userId}`)
     .catch(() => undefined);

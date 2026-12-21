@@ -72,6 +72,10 @@ describe('applyBillingUpdateWithAudit', () => {
     expect(query.sql.toLowerCase()).toContain(
       'not exists (select 1 from existing_audit)'
     );
+    // A grant never lands on a soft-deleted row (billing-lifecycle model).
+    expect(query.sql.toLowerCase()).toMatch(
+      /"users"\."deleted_at" is null or not \$\d+/
+    );
     expect(query.sql).not.toMatch(/set\s+"users"\./i);
     expect(query.sql.toLowerCase()).toContain(
       'insert into "billing_audit_log"'

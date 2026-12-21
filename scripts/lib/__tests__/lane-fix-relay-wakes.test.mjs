@@ -196,6 +196,9 @@ test('a Source Validation success clears a settled lane-fix-red without sleeping
   assert.equal(job['runs-on'], 'ubuntu-24.04');
   const mint = job.steps.find(step => step.id === 'read-token');
   assert.equal(mint['continue-on-error'], undefined);
+  // JOV-17561: enroll refuses a labeled head, so the clear never yields to a busy queue.
+  assert.equal(job.needs, undefined);
+  assert.doesNotMatch(job.if, /merge-queue-yield/);
 });
 
 test('the clear-settled-red wake keys off a workflow that can complete on a pull_request event', () => {
@@ -220,7 +223,7 @@ test('a red check wakes the lane host immediately', () => {
   const job = workflow.jobs['wake-red'];
   assert.match(JSON.stringify(job['runs-on']), /jovie-fixed/);
   assert.match(job.if, /"failure","timed_out","startup_failure"/);
-  assert.equal(job.needs, 'rerun-unacquired');
+  assert.deepEqual(job.needs, ['rerun-unacquired', 'merge-queue-yield']);
   assert.equal(
     job.steps.some(step => /sleep/.test(step.run ?? '')),
     false

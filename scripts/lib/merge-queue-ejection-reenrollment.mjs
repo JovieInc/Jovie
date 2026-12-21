@@ -24,6 +24,7 @@ export function automaticEjectionReenrollment({
   removedUnchangedHead,
   automaticRemoval,
   humanDequeued,
+  failureDeferred = false,
   failureBeforeReenroll,
   failure,
   automaticRemovalsOnHead,
@@ -36,6 +37,7 @@ export function automaticEjectionReenrollment({
     Boolean(removedUnchangedHead) &&
     automaticRemoval &&
     !humanDequeued &&
+    !failureDeferred &&
     failureBeforeReenroll === 'allow' &&
     failure.action === 'block' &&
     [

@@ -3,7 +3,10 @@ import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { GET as getLlmsTxt } from '@/app/llms.txt/route';
-import DevelopersPage from './page';
+import { APP_ROUTES } from '@/constants/routes';
+import { API_VERSIONING_POLICY_TITLE } from '@/data/marketing/developerDocsCopy';
+import { marketingOgImage } from '@/data/marketingOgCards';
+import DevelopersPage, { metadata } from './page';
 
 const webRoot = process.cwd();
 
@@ -172,21 +175,21 @@ describe('developer guide contract vs llms guidance (JOV-6265)', () => {
     ]
       .map(readWebSource)
       .join('\n');
-    const cliPageSource = readWebSource(
-      'components/marketing/CliLandingPage.tsx'
-    );
+    const cliPageSource = readWebSource('data/marketing/cliLandingCopy.ts');
 
     // Every command the CLI landing page documents must exist in the CLI
     // command table. The only write the CLI may expose is profile create.
     for (const [page, path] of [
-      ['artist get <username>', "path: ['artist', 'get']"],
-      ['artist llms <username>', "path: ['artist', 'llms']"],
+      ['artist get', "path: ['artist', 'get']"],
+      ['artist llms', "path: ['artist', 'llms']"],
       ['api openapi', "path: ['api', 'openapi']"],
       ['docs llms', "path: ['docs', 'llms']"],
-      ['profile create <spotify-artist-url>', "path: ['profile', 'create']"],
+      ['profile create', "path: ['profile', 'create']"],
+      ['music resolve', "path: ['music', 'resolve']"],
+      ['link', "path: ['link', 'create']"],
     ]) {
       expect(cliPageSource, `CLI landing page must document ${page}`).toContain(
-        `jovie ${page}`
+        `command: 'jovie ${page}'`
       );
       expect(cliSource, `CLI implementation must implement ${page}`).toContain(
         path
@@ -196,5 +199,30 @@ describe('developer guide contract vs llms guidance (JOV-6265)', () => {
     expect(cliSource).not.toMatch(
       /path: \['\w+', '(update|delete|patch|put|write)'\]/i
     );
+  });
+
+  it('titles the route with the same heading the hero renders', () => {
+    expect(metadata.title).toEqual({
+      absolute: 'Jovie API for public profiles',
+    });
+    expect(metadata.alternates?.canonical).toBe(
+      `https://jov.ie${APP_ROUTES.DEVELOPERS}`
+    );
+    expect(metadata.openGraph).toMatchObject({
+      title: 'Jovie API for public profiles',
+      url: `https://jov.ie${APP_ROUTES.DEVELOPERS}`,
+      images: [marketingOgImage('developers')],
+    });
+  });
+
+  it('links the API policy with the same title the policy page uses', async () => {
+    render(await DevelopersPage());
+
+    expect(
+      screen.getByRole('link', { name: API_VERSIONING_POLICY_TITLE })
+    ).toHaveAttribute('href', '/api-versioning');
+    expect(
+      screen.getByRole('region', { name: 'Machine-readable resources' })
+    ).toContainElement(screen.getByRole('link', { name: 'llms-full.txt' }));
   });
 });

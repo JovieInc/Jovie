@@ -489,4 +489,86 @@ describe('notifications/domain', () => {
       expect(db.update).not.toHaveBeenCalled();
     });
   });
+
+  describe('updateContentPreferencesDomain payload validation', () => {
+    const artistId = '11111111-1111-4111-8111-111111111111';
+    const row = {
+      id: 'sub-1',
+      email: 'fan@example.com',
+      channel: 'email',
+      preferences: {
+        releasePreview: true,
+        releaseDay: true,
+        newMusic: true,
+        tourDates: true,
+        merch: true,
+        general: true,
+      },
+      artistEmailOptInAt: null,
+      artistEmailOptOutAt: null,
+    };
+
+    it('accepts a single-category toggle, as the profile clients send it', async () => {
+      vi.mocked(mockedDb.limit).mockResolvedValue([row]);
+
+      const result = await updateContentPreferencesDomain({
+        artist_id: artistId,
+        email: 'fan@example.com',
+        preferences: { merch: false },
+      });
+
+      expect(result.status).toBe(200);
+      expect(Object.keys(result.body).sort()).toEqual(['success', 'updated']);
+      expect(result.body).toMatchObject({ success: true });
+      expect(db.update).toHaveBeenCalled();
+    });
+
+    it('still accepts all four categories at once', async () => {
+      vi.mocked(mockedDb.limit).mockResolvedValue([row]);
+
+      const result = await updateContentPreferencesDomain({
+        artist_id: artistId,
+        email: 'fan@example.com',
+        preferences: {
+          newMusic: false,
+          tourDates: false,
+          merch: false,
+          general: false,
+        },
+      });
+
+      expect(result.status).toBe(200);
+    });
+
+    it.each([
+      ['an unknown category', { preferences: { promo: false } }],
+      ['a non-boolean value', { preferences: { merch: 'no' } }],
+      ['an empty preferences object', { preferences: {} }],
+    ])('rejects %s without touching the database', async (_label, extra) => {
+      const result = await updateContentPreferencesDomain({
+        artist_id: artistId,
+        email: 'fan@example.com',
+        ...extra,
+      });
+
+      expect(result.status).toBe(400);
+      expect(result.body).toMatchObject({
+        success: false,
+        code: 'validation_error',
+      });
+      expect(mockedDb.limit).not.toHaveBeenCalled();
+      expect(db.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects an empty body', async () => {
+      const result = await updateContentPreferencesDomain({});
+
+      expect(result.status).toBe(400);
+      expect(result.body).toMatchObject({
+        success: false,
+        code: 'validation_error',
+      });
+      expect(mockedDb.limit).not.toHaveBeenCalled();
+    });
+  });
 });

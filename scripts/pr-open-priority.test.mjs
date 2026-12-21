@@ -79,7 +79,9 @@ function fixture() {
 
 const ok = stdout => ({ status: 0, stdout, stderr: '' });
 
-async function publish(extra, refusal) {
+const ADMIT = () => ({ allowed: true, count: 0, cap: 20 });
+
+async function publish(extra, refusal, cap = ADMIT) {
   const f = fixture();
   const calls = [],
     creates = [],
@@ -125,6 +127,7 @@ async function publish(extra, refusal) {
           creates.push({ args, options });
           return ok('https://github.com/JovieInc/Jovie/pull/42');
         },
+        cap,
       }
     );
     return { code, calls, creates, receipts, messages };
@@ -182,6 +185,44 @@ test('opening a ready PR arms squash auto-merge by default', async () => {
   assert.ok(!create.includes('--draft'));
   assert.deepEqual(merge.slice(3, 5), ['--auto', '--squash']);
   assert.equal(merge[1], 'merge');
+});
+
+test('the open-PR cap refuses with exit 75 before pr create, ready or auto-merge', async () => {
+  const subjects = [];
+  const result = await publish([], undefined, subject => {
+    subjects.push(subject);
+    return {
+      allowed: false,
+      reason: 'open-pr-cap',
+      count: 39,
+      cap: 20,
+      message: 'open-pr-cap: 39 non-draft open PRs on JovieInc/Jovie (cap 20).',
+    };
+  });
+  assert.equal(result.code, 75, result.messages.join('\n'));
+  assert.equal(subjects[0].branch, 'fixture/source');
+  assert.deepEqual(result.creates, []);
+  assert.match(
+    result.messages.join('\n'),
+    /DEFER {2}open-pr-cap: 39 non-draft/
+  );
+  assert.deepEqual(
+    result.receipts.find(row => row.cmd === 'open-pr-cap'),
+    {
+      cmd: 'open-pr-cap',
+      allowed: false,
+      count: 39,
+      cap: 20,
+      reason: 'open-pr-cap',
+    }
+  );
+});
+
+test('parked drafts skip the open-PR cap', async () => {
+  const result = await publish(['--park'], undefined, () => {
+    throw new Error('a parked draft is not a shipping PR');
+  });
+  assert.equal(result.code, 0, result.messages.join('\n'));
 });
 
 test('parking overrides explicit ready and auto-merge flags', async () => {

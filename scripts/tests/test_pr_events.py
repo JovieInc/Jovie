@@ -788,7 +788,7 @@ class RelayTest(unittest.TestCase):
         required = [{"__typename": "CheckRun", "name": name, "conclusion": "SUCCESS",
                      "completedAt": "2033-05-18T03:00:00Z"}
                     for name in ("PR Ready", "Migration Guard", "Fork PR Gate", "PR Size Guard",
-                                 "Company guards")]
+                                 "check-vercel-function-size", "Company guards")]
 
         def graphql_route(args):
             query = args[args.index("-f") + 1] if "-f" in args else ""
@@ -1414,9 +1414,9 @@ class ClaimCommentTest(unittest.TestCase):
         # The per-issue comments endpoint ignores sort/direction and pages oldest first:
         # #20979 had 114 comments, so every claim after the 100th was invisible.
         stamp = lambda age: datetime.fromtimestamp(NOW - age, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        shell = Shell({("gh", "api", "--paginate"):
-                       f"🤖 lane claim kind=fix sha=h1 host=mac at={stamp(60)}\n"
-                       f"🤖 lane claim kind=gate sha=h1 host=gem at={stamp(30)}\n"})
+        rows = [f"🤖 lane claim kind=fix sha=h1 host=mac at={stamp(60)}",
+                f"🤖 lane claim kind=gate sha=h1 host=gem at={stamp(30)}"]
+        shell = Shell({("gh", "api", "--paginate"): "".join(json.dumps({"id": i, "body": b}) + "\n" for i, b in enumerate(rows))})
         with patch.object(events, "etag_cache_dir", return_value=None):
             self.assertTrue(events.claim_active(7, "h1", shell, NOW, kind=("fix", "gate"), exclude_host="gem"))
             self.assertFalse(events.claim_active(7, "h1", shell, NOW, kind="gate", exclude_host="gem"),

@@ -25,6 +25,7 @@ function github(handler?: Parameters<typeof createFakeProvider>[0]['handler']) {
     fetch: fake.fetch,
     now: clock.read,
     sleep: clock.sleep,
+    random: () => 0,
     log: quiet,
   });
   return { clock, fake, gh };
@@ -83,7 +84,21 @@ describe('GitHub adapter', () => {
     fake.fault({ kind: 'graphql-rate-limited' });
     await expect(
       gh.graphql('{ viewer { login } }', {}, { maxWaitMs: 0 })
-    ).rejects.toMatchObject({ exitCode: 75, failure: 'primary' });
+    ).rejects.toMatchObject({ exitCode: 75, failure: 'primary', status: 200 });
+    expect(fake.calls).toEqual([
+      { method: 'POST', path: '/graphql', status: 200 },
+    ]);
+  });
+
+  it('preserves a GitHub 403 primary limit at the zero-jitter deadline', async () => {
+    const { fake, gh } = github(() => ({
+      status: 403,
+      body: { message: 'API rate limit exceeded for installation ID 1.' },
+    }));
+    await expect(
+      gh.graphql('{ viewer { login } }', {}, { maxWaitMs: 0 })
+    ).rejects.toMatchObject({ exitCode: 75, failure: 'primary', status: 403 });
+    expect(fake.calls).toHaveLength(1);
   });
 
   it('reads and writes the gh shim budget file instead of keeping a second ledger', async () => {

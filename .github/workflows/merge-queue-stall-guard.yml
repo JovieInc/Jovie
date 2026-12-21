@@ -1,0 +1,145 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# necessary-trust-boundary: A hosted dead-man reads the native merge queue and latest merged PR timestamps outside merge_group CI, so a queue stall that emits no workflow_run wake still surfaces as a visible red check.
+# removal-trigger: Remove when GitHub exposes a required merge-queue throughput check with the same 60-minute non-empty queue budget, and ruleset parity pins it for 30 consecutive days.
+# Visible red check when main stops landing with a non-empty merge queue (JOV-17135),
+# and when a high/critical security PR sits green and unmerged past its budget
+# (JOV-17523, scripts/lib/security-fast-track.mjs).
+name: Merge Queue Stall Guard
+
+on:
+  workflow_run:
+    workflows: ['Production Continuity Guard']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Merge Queue Stall Guard
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            canon/automation-registry.jsonl
+            scripts/merge-queue-stall-guard.mjs
+            scripts/lib/observe-merge-queue-progress.mjs
+            scripts/lib/automation-registry.mjs
+            scripts/lib/github-json-read.mjs
+            scripts/lib/github-rate-limit.mjs
+            .github/actions/prime-node-toolcache
+            .github/actions/report-outcome
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # github-token-budget: 1 calls/run - GraphQL merge queue + merged PR read
+      - name: Assert main merge-queue throughput
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/merge-queue-stall-guard.mjs
+
+      - name: Report outcome
+        if: ${{ always() && github.event_name != 'workflow_dispatch' }}
+        uses: ./.github/actions/report-outcome
+        with:
+          conclusion: ${{ job.status }}
+          setup-node: 'false'
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+
+  # JOV-17523 ratchet: a high or critical security-fast-track PR green for more
+  # than an hour without merging fails here and pages through its own
+  # remediation issue. Same tick as the stall guard, so no new clock.
+  security-fast-track-sla:
+    name: Security fast-track SLA
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: false
+          # sparse-closure: .nvmrc
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .github/actions/report-outcome
+            .nvmrc
+            packages/api-client/cache.ts
+            packages/api-client/client.ts
+            packages/api-client/contract.ts
+            packages/api-client/github.ts
+            packages/api-client/headers.ts
+            packages/api-client/policy.ts
+            packages/api-client/providers.json
+            packages/api-client/store.ts
+            packages/api-client/types.ts
+            scripts/lib/admission-hold-labels.json
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-retry.mjs
+            scripts/lib/remediation-incident-groups.mjs
+            scripts/lib/remediation-recurrence.mjs
+            scripts/lib/remediation-resolution.mjs
+            scripts/lib/remediation-signal.mjs
+            scripts/lib/security-fast-track.mjs
+            scripts/lib/workflow-outcome-proof.mjs
+            scripts/remediation-signal-intake.mjs
+            scripts/security-pr-lane.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # github-token-budget: 1 calls/run - GraphQL search of open security-fast-track PRs
+      - name: Assert high/critical security PRs merge within an hour of green
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/security-pr-lane.mjs sla
+
+      - name: Report outcome
+        if: ${{ always() && github.event_name != 'workflow_dispatch' }}
+        uses: ./.github/actions/report-outcome
+        with:
+          conclusion: ${{ job.status }}
+          fingerprint: security-fast-track-sla
+          detail: A high or critical security PR stayed green and unmerged for more than 60 minutes (JOV-17523)
+          setup-node: 'false'
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

@@ -173,7 +173,7 @@ whatever it is named. Not covered: incident kill switches Tim explicitly
 ordered (e.g. the open-signup kill switch), which default ON and exist only to
 roll back, never to hide unshipped work. Existing launch/core flags get
 inventoried into Linear and removed (shipped on or deleted) through normal
-autonomous landing. Non-core internal tooling may still use flags. For
+autonomous landing. Non-core internal tooling may still use flags. Refinement (Tim, 2026-12-17): the first launch of a new surface may ship behind an expiring release flag for dogfood, held by confidence and blast radius as set in [RELEASE_LOOP.md](./RELEASE_LOOP.md#flags-a-surfaces-first-launch-only-tim-2026-12-17); every later change ships live. For
 launch/core work this rule overrides every "default-off flag" line elsewhere in
 this constitution and every canon, rule, or skill below it.
 
@@ -337,6 +337,7 @@ When operating-principles or a `.claude/rules/*` file gives concrete implementat
 |---|---|---|
 | 2026-12-07 | Company-wide execution contract: start independent work, prove waits, resolve unacknowledged handoffs, and report outcomes. | Tim White |
 | 2026-11-19 | Contract v2 §1.16: no flags, dark merges or default-off toggles on launch/core until Linear records a completed golden task by a real external person. | Tim White |
+| 2026-12-17 | §1.16 refinement: a surface's first launch may use an expiring release flag for dogfood, held by confidence and blast radius; later changes ship live; perpetual holds only for catastrophic changes untestable on a cohort. | Tim White |
 | 2026-10-20 | Law 2 hard rule: new pipelines and features must emit stage timestamps and a metric to be done. | Tim White |
 | 2026-08-17 | Point at `FLEET.md` as the closed-loop / default-alive operating contract. | Tim White interview |
 | 2026-08-13 | Added phase-dependent capital policy: survival before selectivity, fast-path clean SAFEs, and no investor-theater requirement. | Tim White |

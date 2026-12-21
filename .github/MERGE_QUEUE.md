@@ -50,6 +50,22 @@ heads run it again against the actual queue tree.
 
 ### GITHUB_TOKEN budget per group
 
+Green Enroll uses its existing repository `/rate_limit` sample before spending
+a retry, removing a breaker marker or enqueueing. Reserve one normal proof
+for each of eight parallel groups: two ref reads, two check pages and two
+GraphQL membership reads per group. The repository bucket also serves the
+external checks; the CI app that writes statuses is not a substitute for it.
+An insufficient or stale sample leaves `jovie-queue-budget/v1` pending on
+the source SHA. The next event or existing supply backstop rechecks eligibility
+and clears that status on recovery. This is not a required check or a lease.
+
+Inside the queue, admission samples the actual read token and switches to
+the repository token on app exhaustion. Both attempts share the same ten-minute
+proof deadline. The active queue timeout was 15 minutes on Dec 15, 2026;
+extending the Actions timeout cannot preserve a queue position through an
+hourly reset. Compare quota ejections and merge-group p50 over 48 hours
+after rollout; an unavailable ejection ledger is not a zero.
+
 Default-branch workflows share one GITHUB_TOKEN REST bucket (5,000 calls/h, measured 2026-10-21 by the `api-quota` notices; demand was ~4,500/h),
 and each rebuild runs a group's CI again. In a green merge group, ci.yml jobs
 other than Merge Group Admission spend no REST calls. Their token-bearing steps
@@ -175,7 +191,14 @@ clock, so a verdict depends only on the commit: adding an exemption fails on any
 older one that has lapsed. `CALENDAR_DEADLINE_SCAN=1` reads the real clock.
 
 To close a gap, make the PR run the command, move the entry to `parity`, and
-delete the exemption. Seeded 2026-11-11 with 7 combined-head jobs, 21 gaps
+delete the exemption. The `gap` list only shrinks: `GAP_BASELINE` in
+`scripts/lib/queue-parity.mjs` freezes the queue-only families as of
+2026-12-18 (JOV-17595), so a new `gap` exemption fails the topology test and a
+closed gap must leave the baseline in the same change. A new queue-required
+job needs a PR twin (affected-scoped is fine) from day one. PR twins of the
+Ovie typecheck and build and the deterministic Promptfoo and golden eval jobs
+run as parity rows of Source Validation's Affected Unit Tests matrix, selected
+by `scripts/ci/mq-parity-scope.mjs`. Seeded 2026-11-11 with 7 combined-head jobs, 21 gaps
 (including the 14 web unit shards, Lighthouse and the visual snapshot compare)
 and 3 PR-only jobs in the queue. PR Fleet Rules left the queue first: it
 was never required, and its policy returned no verdict on a synthetic head.
@@ -203,12 +226,15 @@ Checked-in source: `.github/rulesets/branch-protection.yml`.
 - Maximum entries per merge: `10`. Each entry still builds its own synthetic
   head layered on the entry ahead (one member per group), so per-member lanes
   and member policy are unchanged; up to ten green entries land in one push.
-- Maximum entries building concurrently: `8` (live 2026-10-29, Tim-approved;
-  the 2026-10-13 quota storm happened at 8 hosted-runner builds, so watch the
-  quota numbers in the tuning log). Lower live values remain supported as a
-  reversible capacity brake. Raise the file and the live ruleset together.
-- Check response timeout: `30` minutes (live readback 2026-10-29; the checked-in
-  value had stayed at 20 after a live change). Required checks remain unchanged.
+- Maximum entries building concurrently: `4` (live 2026-10-31, JOV-10096;
+  re-decided 2026-12-18, JOV-17597). Hosted runner concurrency binds and a
+  group runs about 100 jobs, so more speculative builds starve the head group.
+  Lower live values remain supported as a reversible capacity brake. Raise the
+  file and the live ruleset together.
+- Check response timeout: `30` minutes (re-decided 2026-12-18, JOV-17597). It
+  must stay at or above the merge_group p95 plus margin: on 2026-12-18 the
+  non-cancelled p95 was 16.1 min and the max 19.3 min, so a 15-minute budget
+  ejected healthy groups.
 - Production health governs deployment and promotion through the existing
   production controls. Native source admission uses the required checks above;
   the retired Auto-Enroll fleet gate does not create a second admission gate.
@@ -245,8 +271,8 @@ only the selected Web, Mac, iOS, operations/tooling, and shared-contract lanes,
 so a fast-only change does not inherit an unrelated PR's slow product lane.
 
 **Ship now:** immediate groups (`min=1`, `wait=0`), up to ten green entries
-per merge push, eight building concurrently, HEADGREEN, 30-minute check response
-budget (2026-10-29, Tim-approved: one-off failures in intermediate merge_group
+per merge push, four building concurrently, HEADGREEN, 30-minute check response
+budget (build window lowered to four on 2026-10-31; 2026-10-29, Tim-approved: one-off failures in intermediate merge_group
 builds were ejecting green PRs, and a size-budget overflow plus a self-hosted
 sparse-checkout fault had jammed the queue). Known HEADGREEN risk, accepted by
 Tim: lanes are path-selected per member and member policy validates the newest
@@ -281,6 +307,8 @@ budget in this file and the live ruleset together, watching hosted macOS pickup
 | 2026-10-29 | source synced to live (HEADGREEN, build 8, merge 10, timeout 30; the checked-in 20 had drifted from live 30); failure-hold, queue breaker and native-queue-eval made HEADGREEN-aware | keep the daily verify green; stop attributing intermediate failures to their entry |
 | 2026-10-31 08:48 | live `max_entries_to_build` 8 → 4; merge 10, HEADGREEN and timeout 30 unchanged (Tim-approved 2026-10-31) | hosted runner cap (about 60 concurrent jobs) was binding: 8 HEADGREEN groups of about 49 jobs each, 183 runs queued, head group 22 min wall for 10 min of CI; only the head group gates the merge (JOV-10096) |
 | 2026-10-31 | source synced to live (build 4); live was lowered first because a lock below live fails preflight, while live below lock is a supported brake | keep the daily verify green |
+| 2026-12-09 21:17 – 12-11 23:42 | live edited outside the repo, with no row here: `max_entries_to_build` 4 → 8, `max_entries_to_merge` 10 → 8, `min_entries_to_merge` 1 → 3, wait 0 → 1, `check_response_timeout_minutes` 30 → 15 | unknown; the daily verify went red on 2026-12-11 and stayed red with no owner (JOV-17241, JOV-17242) |
+| 2026-12-18 | decided: restore live to the lock (build 4, merge 10, min 1, wait 0, timeout 30) (JOV-17597). Live apply pending a ruleset admin | timeout: merge_group p95 16.1 min, max 19.3 min, so 15 ejected healthy groups. Build: pass rate 22% (28 of 127 decided runs), far below the 85% that would justify a wider window. Min/wait: a group should form as soon as one entry is green |
 
 ## Reconciliation and loop prevention
 
@@ -293,7 +321,14 @@ Green Enroll appends entries through native admission. Ordinary product PRs stay
 FIFO. Verified `compounding` PRs sort ahead on roster sweeps and may use bounded
 `jump: true` through the single enroll mutation site (`scripts/lib/compounding-queue-jump.mjs`:
 `MAX_JUMPED` 2 per `JUMP_BATCH_S` 3600s, anti-starvation for a young non-compounding
-head, main-red revert exempt from the cap). Green Enroll warns and saves a
+head, main-red revert exempt from the cap). Company-guards pin bumps
+(`compounding/ci-pin-*`, `chore(ci): bump company guards pin`) sort ahead of
+other compounding PRs, may jump even when the hourly compounding cap is full, and
+the lanes backstop dispatches Green Enroll with `compounding_jump` after five
+minutes if they stay CLEAN and unqueued. While a green in-flight bump exists,
+pull_request pin drift may defer on non-bump heads
+(`scripts/company-guards/pin-drift-inflight-grace.mjs`); merge_group still
+requires the landed pin. Green Enroll warns and saves a
 receipt when a newer entry from another actor is ahead of an older entry.
 Shipping SLO deduplicates those receipts by native entry ID and reports
 `manual_queue_jumps_per_hour` and the peak hourly count over the last 24 hours.
@@ -319,7 +354,7 @@ queued, and cancelled checks do not imply a terminal source failure.
   current PR head. Source landing does not prove activation or a successful
   repair. An accepted webhook is not a repair or merge receipt. Repair findings
   in their source PR and let GitHub rebuild the group.
-- Revision failure hold (JOV-5117): a terminal `CI` `merge_group` run maps   `gh-readonly-queue/main/pr-N-*` to PR `N`, then uses the ordered queue/commit   timeline to bind the failed attempt to its exact source head. The trusted   `Merge Queue Green Enroll` controller writes   `jovie-queue-failure-hold/v1` on that source commit before attempting dequeue and   disabling native auto-merge. The Jovie Bot token for that job is not minted with merge-queue write, so `dequeuePullRequest` may return `Resource not accessible by integration`. That denial, and a `not in queue` response, are logged and do not fail the job: GitHub already removes a pull request when its merge_group run fails. The hold status and auto-merge disable still persist. Any other dequeue or auto-merge error fails the job. Every attributable failure (deterministic, retryable product, or unclassified) holds its exact source head after one attempt (JOV-6620; #22280 re-entered twice at a failed head on 2026-10-20 under the old one-retry allowance). The head re-enters only with a new commit or when a person (never a bot) removes `hold` or `queue-poison` from that exact head; that release consumes one `jovie-queue-failure-retry/v1` reservation. jovie-bot lifting `queue-poison` is not a release. Victim rearm never re-enqueues the revision the failure hold names unless another group member owns the failing paths. A `transient-infrastructure` failure (runner startup, checkout, setup) says nothing about the source revision: each one gets its own automatic retry, which a person's manual dequeue of that head withdraws. Main movement, elapsed time, labels, production completion,   and generic maintenance do not clear either receipt. A new source SHA has no   old commit status and may enroll after normal source checks. Required checks,   native queue membership, and exact combined-head CI remain authoritative and   unchanged.
+- Revision failure hold (JOV-5117): a terminal `CI` `merge_group` run maps   `gh-readonly-queue/main/pr-N-*` to PR `N`, then uses the ordered queue/commit   timeline to bind the failed attempt to its exact source head. The trusted   `Merge Queue Green Enroll` controller writes   `jovie-queue-failure-hold/v1` on that source commit before attempting dequeue and   disabling native auto-merge. The Jovie Bot token for that job is not minted with merge-queue write, so `dequeuePullRequest` may return `Resource not accessible by integration`. That denial, and a `not in queue` response, are logged and do not fail the job: GitHub already removes a pull request when its merge_group run fails. The hold status and auto-merge disable still persist. Any other dequeue or auto-merge error fails the job. Every attributable failure (deterministic, retryable product, or unclassified) holds its exact source head after one attempt (JOV-6620; #22280 re-entered twice at a failed head on 2026-10-20 under the old one-retry allowance). The head re-enters only with a new commit or when a person (never a bot) removes `hold` or `queue-poison` from that exact head; that release consumes one `jovie-queue-failure-retry/v1` reservation. jovie-bot lifting `queue-poison` is not a release. Victim rearm never re-enqueues the revision the failure hold names unless another group member owns the failing paths. A structural failure classified as the source's own but not proven against its diff (`structural-source-unproven`) writes no hold; the controller writes `jovie-queue-failure-deferral/v1` on that head instead (TIM-181). Victim rearm and the enroller's ejection re-enroll both skip a deferred head, so it re-enters only with a new commit or when a person enqueues it. A `transient-infrastructure` failure (runner startup, checkout, setup) says nothing about the source revision: each one gets its own automatic retry, which a person's manual dequeue of that head withdraws. Main movement, elapsed time, labels, production completion,   and generic maintenance do not clear either receipt. A new source SHA has no   old commit status and may enroll after normal source checks. Required checks,   native queue membership, and exact combined-head CI remain authoritative and   unchanged.
 - Pre-land CHANGELOG prohibition (JOV-5291 / JOV-5378): GitHub's server merge
   ignores local union drivers, so two Unreleased `CHANGELOG.md` edits in one
   group park the later entry. Implementation PRs never edit `CHANGELOG.md`.
@@ -451,6 +486,20 @@ runtime behavior, or Summer commissioning.
 
 ## Monitoring and troubleshooting
 
+- **Main stall guard (JOV-INV-051):** When the native merge queue is non-empty,
+  `main` must advance (a merge lands) at least once every **60 minutes**. The
+  `Merge Queue Stall Guard` workflow fails red on breach; `automation-liveness`
+  fails the heartbeat job on the same `github:jovie:merge-queue-progress`
+  budget; `scripts/lanes/throughput_sentinel.py` alarms
+  `throughput-queue-no-merge` on the same condition. Registry:
+  `canon/automation-registry.jsonl` (`maxSilenceMinutes: 60`).
+- **Fleet runner yield (JOV-17135):** While any `merge_group` run is queued or
+  in progress, non-required fleet workflows listed in
+  `.github/fleet-merge-queue-yield.json` defer their jobs via
+  `.github/actions/merge-queue-runner-yield`. Set repository variable
+  `FLEET_YIELD_TO_MERGE_QUEUE=false` to disable yield fleet-wide. Merge Queue
+  Green Enroll and every required PR check stay subscribed; nothing skips
+  `merge_group` CI.
 - Queue state: GitHub's repository merge queue UI or
   `node scripts/merge-queue-backend.mjs list-state` with authenticated `gh`.
 - PR not entering: inspect the exact-head Merge when ready request, current
@@ -575,6 +624,37 @@ Auto-Ready Drafts fleet controllers stay hosted to preserve their verified `gh` 
 
 Fork PR Gate stays hosted: it handles untrusted fork events and must not run on persistent runners.
 Flip: `gh variable set RUNNER_CONTROL_PLANE --body '["self-hosted","Linux","X64","jovie-fixed"]'`; revert: `gh variable delete RUNNER_CONTROL_PLANE`.
+
+### Security fast-track lane
+
+JOV-17523 (Tim, 2026-12-18): "these security updates, especially the ones from
+OpenAI, get fast tracked... They should always have their own lane in CI and be
+able to jump to front of the queue", and "if it's a high severity security
+patch, it shouldn't sit in the queue."
+
+- **Membership.** `Security PR Lane` (`.github/workflows/security-pr-lane.yml`)
+  labels Dependabot, Codex Security (`[Codex Security]`, `codex-security/*`),
+  `fix(security)` and GHSA-citing PRs `security-fast-track` plus
+  `security-severity:<critical|high|medium|low>`. Dependabot severity is the
+  highest open alert the PR fixes (cited GHSA, or its package bumped to at least
+  the first patched version); with no open alert it is `low`. Codex Security
+  defaults to `high`, other sources to `medium`. Severity only rises; a person
+  may raise it by hand. The bare `security` label stays a promotion hold.
+- **Queue.** High and critical sort first on roster sweeps and admit with
+  `jump: true` through the single enroll site
+  (`scripts/lib/compounding-queue-jump.mjs`, policy in
+  `scripts/lib/security-fast-track.mjs`). They ignore the hourly compounding
+  cap and the young-head anti-starvation window. An already-queued one moves to
+  the front once, never past another security jump, so two security PRs cannot
+  ping-pong. Medium and low keep tail admission. Hold labels, drafts, a moved
+  head, and every required check on the merge group still apply.
+- **CI.** Source Validation and merge-group CI concurrency are keyed per PR and
+  per head, so a security PR never waits on another PR's concurrency slot. The
+  jump puts its merge group at the head of the queue, so its checks run first.
+- **Ratchet.** The `Security fast-track SLA` job in Merge Queue Stall Guard runs
+  on the stall guard's existing tick (one GraphQL read). It fails when a high or
+  critical PR stays green and unmerged for more than 60 minutes, and opens the
+  `security-fast-track-sla` remediation issue.
 
 ### Marketing priority
 
