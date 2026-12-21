@@ -310,9 +310,21 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
     }, atomic);
   },
 
-  close(id, close, events) {
+  close(id, close, events, guard) {
     if (!UUID.test(id)) return Promise.resolve(null);
     const at = new Date(close.decidedAt);
+    // The lease check rides in the same conditional UPDATE as the open check,
+    // so a claim that lands after the caller's read still blocks the close.
+    const leaseFree = guard
+      ? or(
+          isNull(approvalQueueItems.claimedBy),
+          isNull(approvalQueueItems.leaseExpiresAt),
+          lte(approvalQueueItems.leaseExpiresAt, new Date(guard.now)),
+          ...(guard.holder === null
+            ? []
+            : [eq(approvalQueueItems.claimedBy, guard.holder)])
+        )
+      : undefined;
     return runAtomicDbOperation(async tx => {
       const [row] = await tx
         .update(approvalQueueItems)
@@ -328,7 +340,8 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
         .where(
           and(
             eq(approvalQueueItems.id, id),
-            eq(approvalQueueItems.state, 'open')
+            eq(approvalQueueItems.state, 'open'),
+            leaseFree
           )
         )
         .returning();

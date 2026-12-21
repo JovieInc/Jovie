@@ -11,7 +11,8 @@
     "scripts/invariants/gate-weakening-detector.mjs",
     "scripts/invariants/gate-weakening-detector.config.json",
     "scripts/invariants/gate-weakening-detector.test.mjs",
-    "scripts/invariants/gate-weakening-source-validation.mjs"
+    "scripts/invariants/gate-weakening-source-validation.mjs",
+    "scripts/invariants/gate-auto-approval.mjs"
   ],
   "requiredKinds": [
     "required-check-removed",
@@ -66,5 +67,20 @@
       "scripts/lib/__tests__/compounding-queue-jump.test.mjs"
     ],
     "guardId": "jump-policy-pin"
+  },
+  "autoApprove": {
+    "note": "Tim 2026-12-19: these PRs should not need him. A finding listed here passes without the codeowner label when every finding in the PR matches an entry; the pin json, pin test, guard and watch config stay human-approved. jump-policy-pin runs in the same CI and fails if MAX_JUMPED, JUMP_BATCH_S, the anti-starvation window, jump sites or enqueue inputs change.",
+    "receipt": "jovie-gate-auto-approval/v1",
+    "entries": [
+      {
+        "kind": "jump-policy-changed",
+        "detail": "jump policy pin changed",
+        "paths": [
+          "scripts/lib/compounding-queue-jump.mjs",
+          "scripts/lib/__tests__/compounding-queue-jump.test.mjs"
+        ],
+        "verifiedBy": "jump-policy-pin"
+      }
+    ]
   }
 }

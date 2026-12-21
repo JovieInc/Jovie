@@ -157,6 +157,7 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
         note: null,
         traceparent: null,
       },
+      sourceDecided: true,
     });
     expect(mocks.release).not.toHaveBeenCalled();
     expect(mocks.listOpen).not.toHaveBeenCalled();

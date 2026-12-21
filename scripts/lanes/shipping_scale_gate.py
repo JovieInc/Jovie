@@ -32,6 +32,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import open_pr_cap_metric as cap  # noqa: E402  (JOV-17524 open-PR cap readout)
 import remediation_verify as rv  # noqa: E402  (verdict identity, claim and check parsing)
 from atomic_state import atomic_write_text  # noqa: E402
 
@@ -54,8 +55,11 @@ HANDOFF_LABELS = frozenset({"hold", "do-not-merge", "lane-fix-exhausted", "repai
 STUCK_LABELS = frozenset({"lane-fix-red", "lane-fix-conflict", "lane-fix-dequeued", "lane-fix-stale"})
 ACTION_PREFIXES = ("🤖 lane claim ", "🤖 lane released ", "🤖 swarm receipt ", rv.VERDICT_PREFIX)
 CONTEXTS = rv.CONTEXTS
-BACKLOG_QUERY = """query($owner:String!,$name:String!,$open:String!){
+BACKLOG_QUERY = """query($owner:String!,$name:String!,$open:String!,$capped:String!){
 open:search(query:$open,type:ISSUE,first:1){issueCount}
+capped:search(query:$capped,type:ISSUE,first:50){issueCount nodes{... on PullRequest{number state isDraft
+timelineItems(itemTypes:[CONVERT_TO_DRAFT_EVENT],last:5){nodes{... on ConvertToDraftEvent{createdAt actor{login}}}}
+comments(last:20){nodes{author{login} body createdAt}}}}}
 repository(owner:$owner,name:$name){mergeQueue(branch:"main"){entries(first:1){totalCount nodes{enqueuedAt pullRequest{number}}}}
 pullRequests(baseRefName:"main",states:MERGED,first:5,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{mergedAt}}}}"""
 PRS_QUERY = """query($q:String!,$after:String){search(query:$q,type:ISSUE,first:40,after:$after){
@@ -220,7 +224,7 @@ def readout(state: dict) -> str:
         row = _obj(_obj(state.get("conditions")).get(name))
         mark = "yes" if row.get("ok") else ("unknown" if not row.get("known") else "no")
         lines.append(f"| {name} | {mark} | {row.get('detail', '')} | {row.get('target', '')} |")
-    lines += ["", f"Reason: {state.get('reason')}"]
+    lines += ["", f"Reason: {state.get('reason')}", "", cap.readout_line(state.get("openPrCap"))]
     return "\n".join(lines) + "\n"
 
 
@@ -228,12 +232,15 @@ def _gh(args: list[str]):
     return rv.gh(args)
 
 
-def collect(now: float, read=rv.graphql, rest=_gh) -> dict:
+def collect(now: float, read=rv.graphql, rest=_gh, lane_rows=cap.lane_rows) -> dict:
     owner, name = rv.REPO.split("/", 1)
     obs: dict = {}
-    data = read(BACKLOG_QUERY, open=f"repo:{rv.REPO} is:pr is:open draft:false base:main")
+    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - PROOF_WINDOW_S))
+    data = read(BACKLOG_QUERY, open=f"repo:{rv.REPO} is:pr is:open draft:false base:main",
+                capped=f"repo:{rv.REPO} is:pr label:{cap.LABEL} updated:>={since}")
     if data:
         obs["openNonDraft"] = _obj(data.get("open")).get("issueCount")
+        obs["capLabelled"] = cap.labelled_counts(data.get("capped"), now)
         repo = _obj(data.get("repository"))
         entries = _obj(_obj(repo.get("mergeQueue")).get("entries"))
         first = ((entries.get("nodes") or [{}])[0] or {})
@@ -245,7 +252,6 @@ def collect(now: float, read=rv.graphql, rest=_gh) -> dict:
         obs["mergeGroupRuns"] = json.loads(runs.stdout)["workflow_runs"] if runs.returncode == 0 else None
     except (ValueError, KeyError, TypeError):
         obs["mergeGroupRuns"] = None
-    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - PROOF_WINDOW_S))
     prs: list | None = []
     for query in (f"repo:{rv.REPO} is:pr is:open base:main", f"repo:{rv.REPO} is:pr is:closed base:main closed:>={since}"):
         after = None
@@ -263,12 +269,17 @@ def collect(now: float, read=rv.graphql, rest=_gh) -> dict:
         if prs is None:
             break
     obs["prs"] = prs
+    obs["laneRows"] = lane_rows()  # JOV-17672 per-lane readout
     return obs
 
 
-def refresh(state_dir, now: float | None = None, observe=collect) -> dict:
+def refresh(state_dir, now: float | None = None, observe=collect, pr_open_blocks=cap.pr_open_blocks,
+            cross_lane_holds=cap.cross_lane_holds) -> dict:
     now = time.time() if now is None else now
-    state = advance(read_state(state_dir), evaluate(observe(now), now), now)
+    obs, previous = observe(now), read_state(state_dir)
+    state = advance(previous, evaluate(obs, now), now)
+    state["openPrCap"] = cap.metric(previous.get("openPrCap"), obs.get("openNonDraft"), obs.get("capLabelled"),
+                                    pr_open_blocks(now), now, obs.get("laneRows"), cross_lane_holds(now))
     atomic_write_text(Path(state_dir) / STATE_FILE, json.dumps(state, sort_keys=True))
     return state
 
@@ -276,7 +287,7 @@ def refresh(state_dir, now: float | None = None, observe=collect) -> dict:
 def public_block(state_dir, now: float | None = None) -> dict:
     state = read_state(state_dir)
     return {"open": state.get("open") is True, "shippingIntakeCap": intake_cap(state_dir, now),
-            "observedAt": state.get("observedAt"), "reason": state.get("reason"),
+            "observedAt": state.get("observedAt"), "reason": state.get("reason"), "openPrCap": state.get("openPrCap"),
             "conditions": {name: {key: _obj(row).get(key) for key in ("ok", "detail", "target")}
                            for name, row in _obj(state.get("conditions")).items()}}
 

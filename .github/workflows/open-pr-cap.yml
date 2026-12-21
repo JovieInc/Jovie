@@ -1,0 +1,79 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Fleet
+# necessary-trust-boundary: pull_request_target runs trusted main policy with pull-requests write to return an over-cap PR to draft; no PR code is checked out.
+# removal-trigger: Remove when every PR publisher (pr:open, the undraft controllers, humans) is gated by a server-side open-PR cap, or the cap is retired by JOV-17524's shipping scale gate.
+name: Open PR Cap
+# github-token-budget: 12 calls/run - one live PR read, lane snapshot (up to 3 open-PR and 4 closed-PR GraphQL pages), plus redraft, label, marker read and one comment when capped
+
+# JOV-17524 (Tim 2026-12-18) started as a flat cap of 20 open non-draft PRs.
+# JOV-17672 (Tim 2026-12-19) replaced the flat count with per-lane admission:
+# a PR counts only against its own lane's budget, computed from that lane's
+# last 24h (scripts/lib/lane-admission.mjs), so a churning lane never holds
+# another. The flat count is only the fallback when lane data is unreadable.
+# pr:open and the green-source undraft controller refuse before publishing;
+# this is the backstop for PRs opened or readied any other way. A non-exempt
+# PR over budget goes back to draft with the open-pr-cap label and one comment
+# naming its lane. It is never closed. Policy: scripts/lib/open-pr-cap.mjs.
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: open-pr-cap-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  backstop:
+    name: Enforce open-PR cap
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Checkout trusted cap policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: false
+          # sparse-closure: .nvmrc packages/api-client/cli.ts
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            packages/api-client/cache.ts
+            packages/api-client/cli.ts
+            packages/api-client/client.ts
+            packages/api-client/contract.ts
+            packages/api-client/gh.ts
+            packages/api-client/headers.ts
+            packages/api-client/policy.ts
+            packages/api-client/providers.json
+            packages/api-client/store.ts
+            packages/api-client/types.ts
+            scripts/lib/lane-admission.mjs
+            scripts/lib/marketing-fast-track.mjs
+            scripts/lib/open-pr-cap.mjs
+            scripts/lib/pr-lanes.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # PR creation adds labels in a second call after the opened event, so the
+      # payload can miss an exempt label (#29333). The backstop reads the PR live.
+      - name: Let late labels land before the live read
+        run: sleep 30
+
+      - name: Return an over-cap PR to draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/lib/open-pr-cap.mjs backstop

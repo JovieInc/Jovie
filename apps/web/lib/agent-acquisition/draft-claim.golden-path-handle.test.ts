@@ -87,6 +87,7 @@ vi.mock('@/lib/waitlist/signup', () => ({
 }));
 vi.mock('@/lib/claim/finalize', () => ({
   claimPrebuiltProfileForUser: mocks.claim,
+  lockUserProfileClaims: vi.fn(),
 }));
 vi.mock('@/lib/discography/queries', () => ({
   upsertRelease: mocks.upsertRelease,
@@ -98,6 +99,7 @@ vi.mock('@/lib/ingestion/flows/profile-operations', () => ({
 }));
 vi.mock('@/lib/profile/spotify-profile-identity', () => ({
   assertSpotifyProfileIdentityAvailable: mocks.assertIdentity,
+  lockSpotifyProfileIdentity: vi.fn(),
   SpotifyProfileIdentityConflictError: class extends Error {},
 }));
 vi.mock('@/lib/server-analytics', () => ({ trackServerEventTx: mocks.track }));

@@ -544,6 +544,8 @@ describe('merge_group workflow contract', () => {
       .filter(file => file !== 'merge-queue-green-enroll.yml')
       // Lightweight JOV-INV-020 policy only; must catch ready on draft stack children.
       .filter(file => file !== 'draft-stack-policy.yml')
+      // JOV-17524 open-PR cap backstop: redrafts over-cap PRs, never runs CI.
+      .filter(file => file !== 'open-pr-cap.yml')
       .filter(file => {
         const source = readFileSync(resolve(workflowDir, file), 'utf8');
         return workflowDeclaresReadyForReviewType(source);
@@ -1251,10 +1253,11 @@ describe('merge_group workflow contract', () => {
     expect(buildLayout).toContain('Run deterministic layout behavior guard');
     expect(buildLayout).not.toContain('actions/upload-artifact');
     expect(buildLayout).not.toContain('actions/download-artifact');
-    // Build tail: no discarded turbo cache write; web-free checks run in the
+    // Build tail: no discarded turbo cache write (merge groups read the remote
+    // cache read-only); web-free checks run in the
     // parallel Storybook job, which shares this job's gating and aggregates.
     expect(buildLayout).toContain(
-      "TURBO_CACHE: ${{ github.event_name == 'merge_group' && 'local:r' || env.TURBO_CACHE }}"
+      "TURBO_CACHE: ${{ github.event_name == 'merge_group' && (env.TURBO_CACHE_READ || 'local:r') || env.TURBO_CACHE }}"
     );
     expect(buildLayout).not.toContain('@jovie/extension');
     const surfaces = getJobBlock(CI_WORKFLOW, 'ci-storybook-surfaces');
@@ -3706,7 +3709,17 @@ ${selectedGateScript}`,
       'pr-size-guard.yml',
       'pr-targets-main.yml',
       'private-data-guard.yml',
+      'runner-heartbeat.yml',
     ]);
+    // JOV-17653: the per-candidate heartbeat is a secretless no-op probe.
+    const heartbeatSource = readFileSync(
+      resolve(REPO_ROOT, '.github/workflows/runner-heartbeat.yml'),
+      'utf8'
+    );
+    expect(heartbeatSource).not.toMatch(
+      /secrets\.[A-Z0-9_]+|secrets:\s*inherit|actions\/checkout/
+    );
+    expect(heartbeatSource).toContain('permissions:\n  contents: read\n');
     const shadowSource = readFileSync(
       resolve(REPO_ROOT, '.github/workflows/merge-group-proof-shadow.yml'),
       'utf8'

@@ -121,7 +121,11 @@ describe('ChargeHandler subscription_mismatch skip', () => {
       skipped: true,
       reason: 'Active subscription replaced before downgrade',
     });
-    expect(mockStripeSubscriptionsCancel).toHaveBeenCalledWith('sub_old');
+    expect(mockStripeSubscriptionsCancel).toHaveBeenCalledWith(
+      'sub_old',
+      {},
+      { idempotencyKey: 'subscription-cancel:charge-reversal:sub_old' }
+    );
     expect(mockExpireReferralOnChurn).not.toHaveBeenCalled();
     expect(mockInvalidateBillingCache).not.toHaveBeenCalled();
   });
@@ -142,7 +146,11 @@ describe('ChargeHandler subscription_mismatch skip', () => {
       skipped: true,
       reason: 'Subscription sub_new still grants pro',
     });
-    expect(mockStripeSubscriptionsCancel).toHaveBeenCalledWith('sub_old');
+    expect(mockStripeSubscriptionsCancel).toHaveBeenCalledWith(
+      'sub_old',
+      {},
+      { idempotencyKey: 'subscription-cancel:charge-reversal:sub_old' }
+    );
     expect(mockExpireReferralOnChurn).not.toHaveBeenCalled();
     expect(mockInvalidateBillingCache).toHaveBeenCalledWith('app_user_123');
   });
