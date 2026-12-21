@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { profileApprovalFixture } from './__tests__/queue.test-utils';
+import type { GrowthSourceDecider } from './decide.server';
 import type { QueuedApproval } from './queue';
 
 const mocks = vi.hoisted(() => ({
@@ -48,7 +49,7 @@ const growthIdea: QueuedApproval = {
 function decide(
   verb: 'accept' | 'decline',
   note: string | null,
-  growth: ReturnType<typeof vi.fn>
+  growth: GrowthSourceDecider
 ) {
   return decideApproval(
     {
@@ -84,7 +85,7 @@ describe('decideApproval for growth ideas', () => {
   });
 
   it('sends a decline and its reason to the growth source, then mirrors it on the queue', async () => {
-    const growth = vi.fn().mockResolvedValue({
+    const growth = vi.fn<GrowthSourceDecider>().mockResolvedValue({
       outcome: 'recorded',
       duplicate: false,
     });
@@ -106,7 +107,9 @@ describe('decideApproval for growth ideas', () => {
   });
 
   it('keeps the item open and releases the lease when the growth source refuses', async () => {
-    const growth = vi.fn().mockResolvedValue({ outcome: 'conflict' });
+    const growth = vi
+      .fn<GrowthSourceDecider>()
+      .mockResolvedValue({ outcome: 'conflict' });
     const result = await decide('accept', null, growth);
     expect(result).toMatchObject({ ok: false, error: 'decision_conflict' });
     expect(mocks.recordAction).not.toHaveBeenCalled();
