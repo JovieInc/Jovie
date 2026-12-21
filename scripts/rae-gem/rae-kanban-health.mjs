@@ -178,7 +178,11 @@ async function completedStateId(apiKey) {
 }
 
 async function needsTimLabel(apiKey) {
-  const found = await findLinearLabelId({ name: NEEDS_TIM, apiKey });
+  const found = await findLinearLabelId({
+    name: NEEDS_TIM,
+    apiKey,
+    fetchImpl: fetch,
+  });
   if (found.ok && found.id) return found;
   const ensured = await ensureLinearLabel({
     name: NEEDS_TIM,
@@ -329,6 +333,7 @@ async function check({ dryRun = false } = {}) {
     checkOk,
     findings: collected.findings,
   });
+  /** @type {{ published: boolean, reason?: string }} */
   let publish = { published: false, reason: 'dry run' };
   if (!dryRun) {
     try {
@@ -427,6 +432,7 @@ function watch() {
   };
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);
+  // watcher: trigger=heartbeat for the hosted dead-man; card events and dispatcher errors drive every other check calls/day=144 gist PATCH + 144 Linear search cost=$0 (included GitHub and Linear quota) stop=rae-gem.sh stop breaker=one check at a time, at most one a minute
   setInterval(tick, TICK_MS);
   tick();
 }
