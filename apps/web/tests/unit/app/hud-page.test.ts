@@ -175,6 +175,30 @@ describe('/hud page auth', () => {
     ).toBeUndefined();
   });
 
+  it('links the admin ops view back to Home for stuck work', async () => {
+    getCurrentAdminPageAccessMock.mockResolvedValue({
+      isAuthenticated: true,
+      hasAdminRole: true,
+      userId: 'admin_1',
+    });
+
+    const result = await HudPage({ searchParams: Promise.resolve({}) });
+
+    const nav = findElementByName(result, 'nav');
+    expect(nav?.props?.['aria-label']).toBe('Related Operations');
+    expect(findElementByName(nav, 'a')?.props?.href).toBe(APP_ROUTES.ADMIN_NOW);
+  });
+
+  it('keeps the kiosk view free of the Home link', async () => {
+    authorizeHudMock.mockResolvedValue({ ok: true, mode: 'kiosk' });
+
+    const result = await HudPage({
+      searchParams: Promise.resolve({ kiosk: 'test-token' }),
+    });
+
+    expect(findElementByName(result, 'nav')).toBeNull();
+  });
+
   it('calls unauthorized for signed-out users', async () => {
     getCurrentAdminPageAccessMock.mockResolvedValue({
       isAuthenticated: false,

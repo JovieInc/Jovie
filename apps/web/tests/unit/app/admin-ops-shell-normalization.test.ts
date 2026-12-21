@@ -155,6 +155,16 @@ describe('admin ops shell normalization', () => {
     }
   });
 
+  it('links Shipping and Fleet back to Home for stuck work', () => {
+    for (const page of ['shipping', 'operations']) {
+      const source = readSource(
+        join(TEST_DIR, `../../../app/app/(shell)/admin/${page}/page.tsx`)
+      );
+      expect(source).toContain('href={APP_ROUTES.ADMIN_NOW}');
+      expect(source).toContain('Stuck work on Home →');
+    }
+  });
+
   it('keeps HudStatusPill quiet and non-uppercase', () => {
     const source = readSource(HUD_STATUS_PILL);
 
