@@ -2,7 +2,6 @@ import { redirect } from 'next/navigation';
 import { OpportunityInboxPageClient } from '@/components/features/opportunity-inbox/OpportunityInboxPageClient';
 import { PmfSurveyCard } from '@/components/features/pmf-survey/PmfSurveyCard';
 import { APP_ROUTES } from '@/constants/routes';
-import { checkIsAdmin } from '@/lib/admin/middleware';
 import { buildAppShellSignInUrl } from '@/lib/auth/build-app-shell-signin-url';
 import {
   loadOpportunityInboxData,
@@ -18,7 +17,6 @@ import {
   getProfileSocialLinks,
   type ProfileSocialLink,
 } from './dashboard/actions';
-import { PipelineBottleneckBannerLazy } from './PipelineBottleneckBannerLazy';
 import { dismissPmfSurvey, submitPmfSurveyAnswer } from './pmf-survey-actions';
 
 /**
@@ -80,7 +78,6 @@ export async function OpportunityInboxRoute({
     route: APP_ROUTES.DASHBOARD,
   });
 
-  const adminPromise = checkIsAdmin();
   const profileRailSeedPromise = resolveProfileRailSeed(clerkUserId);
   const inboxPromise = loadOpportunityInboxData(clerkUserId);
   const pmfSurveyPromise = shouldShowPmfSurvey({ now: new Date() });
@@ -93,14 +90,9 @@ export async function OpportunityInboxRoute({
     ? loadOpportunityInboxTourDateSections(profileRailSeed.profileId)
     : Promise.resolve(undefined);
 
-  const [baseInbox, initialLinks, tourDates, isAdmin, showPmfSurvey] =
-    await Promise.all([
-      inboxPromise,
-      initialLinksPromise,
-      tourDatesPromise,
-      adminPromise,
-      pmfSurveyPromise,
-    ]);
+  const [baseInbox, initialLinks, tourDates, showPmfSurvey] = await Promise.all(
+    [inboxPromise, initialLinksPromise, tourDatesPromise, pmfSurveyPromise]
+  );
 
   if (!baseInbox) {
     redirect(buildAppShellSignInUrl(APP_ROUTES.DASHBOARD));
@@ -138,13 +130,6 @@ export async function OpportunityInboxRoute({
       initialView={initialView}
       initialLinks={initialLinks}
       connectedDSPs={connectedDSPs}
-      notices={
-        isAdmin ? (
-          <div className='h-24 shrink-0 px-6 py-2'>
-            <PipelineBottleneckBannerLazy isAdmin={isAdmin} />
-          </div>
-        ) : null
-      }
       survey={
         showPmfSurvey ? (
           <PmfSurveyCard

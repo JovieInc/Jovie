@@ -52,10 +52,18 @@ export interface StoryFirstBottleneck {
   readonly moving: {
     readonly label: string;
     readonly href: string | null;
+    /** Idle time when the work on it has not moved (stuck.ts). */
+    readonly stalledFor?: string | null;
   } | null;
   readonly needs: string | null;
   readonly since: string | null;
   readonly detailsHref: string | null;
+  /** Fleet verdict when it is not the story itself (stuck.ts). */
+  readonly fleet?: string | null;
+  readonly drillDowns?: readonly {
+    readonly label: string;
+    readonly href: string;
+  }[];
 }
 
 export interface StoryFirstStageHighlight {

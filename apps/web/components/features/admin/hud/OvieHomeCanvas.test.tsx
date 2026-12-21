@@ -73,6 +73,7 @@ describe('OvieHomeCanvas Story First flat', () => {
     vi.stubGlobal('fetch', fetchMock);
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -295,5 +296,36 @@ describe('OvieHomeCanvas Story First flat', () => {
     });
     expect(screen.getByText('Some signals are still syncing.')).toBeVisible();
     expect(screen.queryByTestId('home-loop-tile-runway')).toBeNull();
+  });
+
+  it('folds a pipeline escalation that needs Tim into the bottleneck card', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-09T00:00:00.000Z'));
+    companyResponses['/api/internal/ovie/pipeline-bottleneck'] = {
+      schema: 'pipeline-bottleneck/v1',
+      observedAt: '2026-11-08T23:59:00.000Z',
+      status: 'needs-you',
+      rank1: {
+        id: 'runner-bump',
+        title: 'Runner bump',
+        oneLine: 'Approve the runner bump',
+      },
+      owner: null,
+      dispatchRef: null,
+      cost: { item: 'runners', monthlyUsd: 20 },
+      impact: 'Queue drains twice as fast',
+      sourceDigest: 'a'.repeat(64),
+      metrics: {},
+    };
+    renderCanvas();
+    const bottleneck = await screen.findByTestId('story-first-bottleneck');
+    await vi.waitFor(() =>
+      expect(bottleneck).toHaveTextContent('Approve the runner bump')
+    );
+    expect(bottleneck).toHaveTextContent('Needs you · Pipeline');
+    expect(bottleneck).toHaveTextContent('$20 recurring · runners');
+    expect(
+      screen.getByRole('navigation', { name: 'Drill Down' })
+    ).toBeVisible();
   });
 });

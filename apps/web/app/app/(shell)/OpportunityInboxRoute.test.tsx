@@ -19,9 +19,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/admin/middleware', () => ({ checkIsAdmin: mocks.checkIsAdmin }));
-vi.mock('./PipelineBottleneckBannerLazy', () => ({
-  PipelineBottleneckBannerLazy: () => <div data-testid='pipeline-banner' />,
-}));
 
 vi.mock('@/lib/pmf/prompt.server', () => ({
   shouldShowPmfSurvey: mocks.shouldShowPmfSurvey,
@@ -178,15 +175,13 @@ describe('OpportunityInboxRoute', () => {
     });
   });
 
-  it('mounts the banner only for admins', async () => {
-    const view = render(await OpportunityInboxRoute());
-    expect(screen.queryByTestId('pipeline-banner')).not.toBeInTheDocument();
+  it('leaves the bottleneck to Ovie Home, even for admins', async () => {
     mocks.checkIsAdmin.mockResolvedValue(true);
-    view.rerender(await OpportunityInboxRoute());
-    expect(screen.getByTestId('pipeline-banner')).toBeInTheDocument();
-    expect(screen.getByTestId('opportunity-inbox-client')).toContainElement(
-      screen.getByTestId('pipeline-banner')
-    );
+    render(await OpportunityInboxRoute());
+    expect(
+      screen.queryByLabelText('Pipeline Bottleneck')
+    ).not.toBeInTheDocument();
+    expect(mocks.checkIsAdmin).not.toHaveBeenCalled();
   });
 
   it('does not restore a previous account card when its pending mutation fails after an identity switch', async () => {

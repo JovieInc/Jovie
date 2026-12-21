@@ -595,6 +595,7 @@
   "lib/ovie/home/shipping-pulse-format.test.ts",
   "lib/ovie/home/story-first.test.ts",
   "lib/ovie/home/story-first.truth.test.ts",
+  "lib/ovie/home/stuck.test.ts",
   "lib/ovie/home/throughput-targets.test.ts",
   "lib/ovie/human-service-pilot.test.ts",
   "lib/ovie/inbox-buyer-check.test.ts",

@@ -145,11 +145,6 @@
     "apps/web/components/features/feedback/ErrorDetails.tsx": {
       "copy:dead-end-not-available:Clipboard not available": 1
     },
-    "apps/web/components/features/home/PipelineBottleneckBanner.tsx": {
-      "copy:dead-end-not-available:Bottleneck evidence unavailable": 1,
-      "copy:dead-end-not-available:Cost unavailable": 1,
-      "copy:dead-end-not-available:Impact unavailable": 1
-    },
     "apps/web/components/features/onboarding/OnboardingTurnstile.tsx": {
       "copy:dead-end-use-instead:This browser cannot complete the security check. Try another browser or disable restrictiv": 1
     },

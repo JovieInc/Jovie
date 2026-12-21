@@ -106,6 +106,41 @@ describe('StoryFirstCanvas', () => {
     ).toHaveAttribute('href', '/app/ov/shipping');
   });
 
+  it('labels stalled work as stalled and links the drill-downs', () => {
+    render(
+      <StoryFirstCanvas
+        bottleneck={{
+          ...bottleneck,
+          tone: 'warn',
+          eyebrow: 'Bottleneck · Shipping',
+          title: 'Shipping off target',
+          moving: {
+            label: 'Fix checkout entitlement',
+            href: 'https://linear.app/jovie/issue/JOV-1',
+            stalledFor: '5d',
+          },
+          fleet: 'Fleet degraded: lane host restarting',
+          drillDowns: [
+            { label: 'Shipping', href: '/app/ov/shipping' },
+            { label: 'Fleet', href: '/app/ov/operations' },
+          ],
+        }}
+        glance={glance}
+        stages={stages}
+        inFlightHref='/app/ov/shipping'
+      />
+    );
+    const moving = screen.getByTestId('story-first-moving');
+    expect(moving).toHaveAttribute('data-stalled', 'true');
+    expect(moving).toHaveTextContent('Stalled 5d');
+    expect(moving).not.toHaveTextContent('Moving');
+    expect(screen.getByTestId('story-first-bottleneck')).toHaveTextContent(
+      'Fleet degraded: lane host restarting'
+    );
+    const drill = screen.getByRole('navigation', { name: 'Drill Down' });
+    expect(drill.querySelector('a[href="/app/ov/operations"]')).not.toBeNull();
+  });
+
   it('shows a stages error with retry instead of zero counts', async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();

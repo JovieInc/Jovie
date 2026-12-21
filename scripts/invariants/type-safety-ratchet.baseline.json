@@ -204,12 +204,6 @@
     "apps/web/components/features/admin/feedback-table/AdminFeedbackTable.tsx": {
       "any": 6
     },
-    "apps/web/components/features/admin/hud/FleetVerdictPanel.states.stories.tsx": {
-      "as-unknown-as": 1
-    },
-    "apps/web/components/features/admin/hud/FleetVerdictPanel.stories.tsx": {
-      "as-unknown-as": 1
-    },
     "apps/web/components/features/admin/hud/HudKpiSubgrid.stories.tsx": {
       "as-unknown-as": 1
     },
@@ -327,9 +321,6 @@
     },
     "apps/web/components/features/feedback/PageErrorState.stories.tsx": {
       "non-null": 1
-    },
-    "apps/web/components/features/home/PipelineBottleneckBanner.stories.tsx": {
-      "non-null": 5
     },
     "apps/web/components/features/home/ProfileMockup.states.stories.tsx": {
       "non-null": 1

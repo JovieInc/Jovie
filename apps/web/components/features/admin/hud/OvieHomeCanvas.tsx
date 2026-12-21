@@ -13,6 +13,7 @@ import {
   type OvieFunnelInput,
   type OvieGoldenPathRow,
 } from '@/lib/ovie/home/company-tiles';
+import { fleetVerdict } from '@/lib/ovie/home/fleet-verdict';
 import { homeConstraint } from '@/lib/ovie/home/home-constraint';
 import { reportOvieHomePanelError } from '@/lib/ovie/home/panel-alerts';
 import {
@@ -24,7 +25,9 @@ import {
   buildStoryFirstGlance,
   buildStoryFirstStages,
 } from '@/lib/ovie/home/story-first';
+import { foldStuckSources } from '@/lib/ovie/home/stuck';
 import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
+import { usePipelineBottleneckQuery } from '@/lib/queries/usePipelineBottleneckQuery';
 import type { HudMetrics } from '@/types/hud';
 import { useHudShippingStateQuery } from './useHudShippingStateQuery';
 import { homeGlanceUpdate } from './useOUpdateOptIns';
@@ -105,6 +108,8 @@ interface OvieHomeBlockerResponse {
  */
 export function OvieHomeCanvas() {
   const shipping = useHudShippingStateQuery(null);
+  // Home only renders for operators; the pipeline snapshot folds into the bottleneck card.
+  const pipeline = usePipelineBottleneckQuery(true);
 
   // The one revenue blocker, from the cached company snapshot (no
   // third-party calls). Summer's brief reads the same field.
@@ -235,18 +240,38 @@ export function OvieHomeCanvas() {
     () => buildStoryFirstStages(home?.rows ?? []),
     [home]
   );
-  const bottleneck = useMemo(
-    () =>
+  const pipelineData = pipeline.data ?? null;
+  const lanes = snapshot?.view.delivery.lanes ?? null;
+  const bottleneck = useMemo(() => {
+    const rows = home?.rows ?? [];
+    const revenue = revenueData?.blocker ?? null;
+    return foldStuckSources(
       buildStoryFirstBottleneck({
-        revenue: revenueData?.blocker ?? null,
+        revenue,
         revenueRead,
         revenueFailed,
         constraint,
         highlight,
-        rows: home?.rows ?? [],
+        rows,
       }),
-    [revenueData, revenueRead, revenueFailed, constraint, highlight, home]
-  );
+      {
+        revenue,
+        pipeline: pipelineData,
+        fleet: lanes ? fleetVerdict(lanes) : null,
+        rows,
+        now: Date.now(),
+      }
+    );
+  }, [
+    revenueData,
+    revenueRead,
+    revenueFailed,
+    constraint,
+    highlight,
+    home,
+    pipelineData,
+    lanes,
+  ]);
   const glance = useMemo(
     () =>
       buildStoryFirstGlance({

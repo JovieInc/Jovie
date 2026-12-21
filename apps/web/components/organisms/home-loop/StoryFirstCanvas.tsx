@@ -180,13 +180,31 @@ function BottleneckHero({
           >
             {story.body}
           </p>
-          {story.moving || story.needs || story.since || story.detailsHref ? (
+          {story.moving ||
+          story.needs ||
+          story.since ||
+          story.fleet ||
+          story.detailsHref ||
+          story.drillDowns?.length ? (
             <div className='mt-1 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-xs text-tertiary-token'>
-              {story.moving || story.needs || story.since ? (
+              {story.moving || story.needs || story.since || story.fleet ? (
                 <dl className='flex flex-wrap gap-x-5 gap-y-2'>
                   {story.moving ? (
-                    <div className='flex gap-1.5'>
-                      <dt className={META_LABEL}>Moving</dt>
+                    <div
+                      className='flex gap-1.5'
+                      data-testid='story-first-moving'
+                      data-stalled={story.moving.stalledFor ? 'true' : 'false'}
+                    >
+                      <dt
+                        className={cn(
+                          META_LABEL,
+                          story.moving.stalledFor && 'text-warning-text'
+                        )}
+                      >
+                        {story.moving.stalledFor
+                          ? `Stalled ${story.moving.stalledFor}`
+                          : 'Moving'}
+                      </dt>
                       <dd>
                         {story.moving.href ? (
                           <a href={story.moving.href} className={NEUTRAL_LINK}>
@@ -210,12 +228,31 @@ function BottleneckHero({
                       <dd>{story.since}</dd>
                     </div>
                   ) : null}
+                  {story.fleet ? (
+                    <div className='flex gap-1.5'>
+                      <dt className={META_LABEL}>Fleet</dt>
+                      <dd className='text-secondary-token'>{story.fleet}</dd>
+                    </div>
+                  ) : null}
                 </dl>
               ) : null}
               {story.detailsHref ? (
                 <a href={story.detailsHref} className={NEUTRAL_LINK}>
                   Details
                 </a>
+              ) : null}
+              {story.drillDowns?.length ? (
+                <nav aria-label='Drill Down' className='flex gap-3'>
+                  {story.drillDowns.map(link => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      className={NEUTRAL_LINK}
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </nav>
               ) : null}
             </div>
           ) : null}
