@@ -134,12 +134,14 @@ export const MultilineTaskRows: Story = {
   ),
 };
 
-const systemBAppCss =
-  import.meta.glob<string>('/styles/system-b-app.css', {
-    eager: true,
-    query: '?inline',
-    import: 'default',
-  })['/styles/system-b-app.css'] ?? '';
+const systemBAppCssModules = import.meta.glob<string>(
+  '/styles/system-b-app.css',
+  { eager: true, query: '?inline', import: 'default' }
+);
+const systemBAppCss = systemBAppCssModules['/styles/system-b-app.css'];
+if (!systemBAppCss) {
+  throw new Error('system-b-app.css did not load as inline CSS text');
+}
 
 const overlapTaskRows: TaskView[] = Array.from({ length: 6 }, (_, index) => ({
   ...taskRows[index % taskRows.length]!,

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { measureTaskRows, openTaskRowStory } from './helpers/task-row-geometry';
 
 const STORY_ID = 'dashboard-tasks-taskdatatable--multiline-task-rows';
 const APP_SHELL_STORY_ID =
@@ -376,44 +377,19 @@ test.describe('Tasks multiline row separation', () => {
     test(`keeps adjacent task content from overlapping in a ${viewport.name}`, async ({
       page,
     }) => {
-      await page.setViewportSize({ width: viewport.width, height: 820 });
-      await page.goto(`/iframe.html?id=${STORY_ID}&viewMode=story`, {
-        waitUntil: 'domcontentloaded',
-      });
-      await expect(page.getByTestId('task-row-geometry-frame')).toBeVisible({
-        timeout: 60_000,
-      });
+      await openTaskRowStory(page, STORY_ID, viewport.width);
+      const geometry = await measureTaskRows(page);
+      const [first, second] = geometry.rows;
 
-      const geometry = await page.evaluate(() => {
-        const rows = Array.from(
-          document.querySelectorAll('tbody tr[data-index]')
-        );
-        const frame = document.querySelector(
-          '[data-testid="task-row-geometry-frame"]'
-        )!;
-        const boxes = rows.map(row => {
-          const title = row.querySelector('p')!.getBoundingClientRect();
-          const metadata = row
-            .querySelector('[data-testid^="task-list-row-meta-"]')!
-            .getBoundingClientRect();
-          return { top: title.top, bottom: metadata.bottom };
-        });
-        return {
-          boxes,
-          tableWidth: rows[0]!.closest('table')!.getBoundingClientRect().width,
-          frameWidth: frame.getBoundingClientRect().width,
-        };
-      });
-
-      expect(geometry.boxes).toHaveLength(2);
+      expect(geometry.rows).toHaveLength(2);
       expect(
         geometry.tableWidth,
         `table fits its frame: ${JSON.stringify(geometry)}`
       ).toBeLessThanOrEqual(geometry.frameWidth + 1);
       expect(
-        geometry.boxes[1]!.top,
+        second!.contentTop,
         `adjacent rows overlap: ${JSON.stringify(geometry)}`
-      ).toBeGreaterThanOrEqual(geometry.boxes[0]!.bottom);
+      ).toBeGreaterThanOrEqual(first!.contentBottom);
     });
   }
 });
@@ -423,31 +399,8 @@ test.describe('Tasks multiline rows with app table CSS', () => {
     test(`keeps every row's content inside and below its neighbour in a ${viewport.name}`, async ({
       page,
     }) => {
-      await page.setViewportSize({ width: viewport.width, height: 820 });
-      await page.goto(`/iframe.html?id=${APP_SHELL_STORY_ID}&viewMode=story`, {
-        waitUntil: 'domcontentloaded',
-      });
-      await expect(page.getByTestId('task-row-geometry-frame')).toBeVisible({
-        timeout: 60_000,
-      });
-
-      const rows = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('tbody tr[data-index]')).map(
-          row => {
-            const title = row.querySelector('p')!.getBoundingClientRect();
-            const metadata = row
-              .querySelector('[data-testid^="task-list-row-meta-"]')!
-              .getBoundingClientRect();
-            const bounds = row.getBoundingClientRect();
-            return {
-              contentTop: title.top,
-              contentBottom: metadata.bottom,
-              rowTop: bounds.top,
-              rowBottom: bounds.bottom,
-            };
-          }
-        )
-      );
+      await openTaskRowStory(page, APP_SHELL_STORY_ID, viewport.width);
+      const { rows } = await measureTaskRows(page);
 
       expect(rows).toHaveLength(6);
       for (const [index, row] of rows.entries()) {
@@ -462,6 +415,22 @@ test.describe('Tasks multiline rows with app table CSS', () => {
           );
         }
       }
+    });
+
+    test(`keeps the table inside its frame without an sr-only caption in a ${viewport.name}`, async ({
+      page,
+    }) => {
+      await openTaskRowStory(page, APP_SHELL_STORY_ID, viewport.width);
+      await page.evaluate(() =>
+        document.querySelector('table caption')?.remove()
+      );
+      const geometry = await measureTaskRows(page);
+
+      expect(geometry.captions).toBe(0);
+      expect(
+        geometry.tableWidth,
+        `table fits its frame without a caption: ${JSON.stringify(geometry)}`
+      ).toBeLessThanOrEqual(geometry.frameWidth + 1);
     });
   }
 });
