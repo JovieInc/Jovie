@@ -426,7 +426,7 @@ specific workflow. Do not fork new design doctrine in legacy skills.
 - Eve/Fable uses this skill for design architecture, prompt, and skill-system work;
   Fable plans and delegates mechanical edits only after this contract is explicit.
 - Ovie-facing agent prompts should route design, taste, and visual QA requests here
-  even when the app consumes local state rather than querying GBrain directly.
+  even when the app consumes local state rather than querying a store directly.
 - Gem/OWL routes repo-backed internal surfaces through the existing Jovie
   design-system, accessibility, responsive, brand-integrity, and visual-QA checks.
   This is enforcement of the existing canon, not a new review regime.

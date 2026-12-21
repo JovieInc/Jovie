@@ -4,7 +4,7 @@ Status: Canon
 Inherits: [`ENGINEERING.md`](./ENGINEERING.md)
 Owner: Summer
 Last updated: 2026-12-18
-Source: merge-queue steward session 2026-10-31 (gbrain `ops/merge-queue-steward-2026-10-31`)
+Source: merge-queue steward session 2026-10-31
 
 The merge queue is Jovie's shipping bottleneck when merge groups fail, not when CI is slow.
 On 2026-10-31, time in the queue was p50 61 min and p95 590 min, against PR CI at p50 15 min,

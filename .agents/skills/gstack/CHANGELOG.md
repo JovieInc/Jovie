@@ -16,7 +16,7 @@ Upstream source: garrytan/gstack tag `v1.104.2.0`, commit `778934c098f5d5c5e3393
 ### Left out on purpose
 
 - Gate Integrity, approval classes, the state-machines and targeted specialists, and timing markers: each needs a new upstream helper binary.
-- Section-carved skill templates and their new generator placeholders, the start-script preamble, update checks, telemetry, Bun download, the Aside browser, gbrain wiring, second-model calls and global `~/.claude/skills/gstack` paths.
+- Section-carved skill templates and their new generator placeholders, the start-script preamble, update checks, telemetry, Bun download, the Aside browser, memory-store wiring, second-model calls and global `~/.claude/skills/gstack` paths.
 - The upstream exploratory QA pass inside `/review` and links to upstream-only docs and skills (`/test-audit`, `test-value-bar.md`).
 - Upstream deleted `investigate` and `cso`; Jovie keeps its copies.
 

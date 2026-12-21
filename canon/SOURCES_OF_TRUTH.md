@@ -25,7 +25,7 @@ Machine-readable map: [`sources-of-truth.json`](./sources-of-truth.json). Rule f
 | Automations (crons, workflows, lanes clocks) | file | `canon/automation-registry.jsonl` | `docs/CRON_REGISTRY.md`<br>`vercel.json`<br>`apps/web/vercel.json` | - |
 | Design tokens | file | `apps/web/design/tokens.json` | `design.tokens.json`<br>`canon/DESIGN.md` | - |
 | Marketing copy, nav and footer | record | `apps/web/lib/content-records/registry.ts` (moves to #23595) | `apps/web/lib/content-records/marketing-page.ts`<br>`apps/web/data/product-truth/claims.ts` | - |
-| Positioning lines per surface (one-liner, what-we-build, deck title, heroes, bios) | file | `canon/positioning-variants.json` | `scripts/positioning/rank.mjs` | live experiment results (content-record experiment funnel, Statsig), recorded in gbrain experiments/* |
+| Positioning lines per surface (one-liner, what-we-build, deck title, heroes, bios) | file | `canon/positioning-variants.json` | `scripts/positioning/rank.mjs` | live experiment results (content-record experiment funnel, Statsig) |
 | Growth tactics learned from outside sources (registry agents pull from) | file | `canon/growth-tactics.jsonl` | `docs/growth/TACTICS.md` | - |
 | Product claims and proof | file | `apps/web/data/product-truth/claims.ts` | `apps/web/data/product-truth/registry.ts`<br>`apps/web/data/product-truth/claim-digest.gen.json` | - |
 | Email streams and sending domains | file | `apps/web/lib/email/stream-registry.json` | `apps/web/lib/email/streams.ts`<br>`apps/web/lib/notifications/sender-policy.ts`<br>`apps/web/lib/inbox/constants.ts`<br>`apps/web/lib/email/legal-footer.ts`<br>`docs/company/email-sending-streams.md` | DNS (SPF, DKIM, DMARC) for the sending domains; Resend domain verification |

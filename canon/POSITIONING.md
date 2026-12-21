@@ -17,11 +17,10 @@ this document locks the meaning of the promise.
 
 ## Supersession
 
-This is the only active positioning source. It supersedes the historical gbrain
-record `ops/01-canon_01-jovie` for positioning decisions. That March 2026 record
-is retained as historical context only; it includes stale and unverified claims
-that must not be copied into current messaging. If it conflicts with this file,
-this file governs, subject to the higher canon above.
+This is the only active positioning source. It supersedes the March 2026
+positioning record `ops/01-canon_01-jovie`, which includes stale and unverified
+claims that must not be copied into current messaging. If anything conflicts
+with this file, this file governs, subject to the higher canon above.
 
 ## Offer positioning
 
@@ -205,7 +204,7 @@ with cross-model review on 2026-10-03.
 
 ### The problem it solves
 
-About 45 lines are in circulation across the homepage, canon, Pen, gbrain, and
+About 45 lines are in circulation across the homepage, canon, Pen, the old knowledge store, and
 Linear. They use five different nouns for what Jovie is (presence manager,
 launch platform, partner, link, release OS) and four for who it serves. Not one
 of them answers the question a new visitor brings: why start now, before I have

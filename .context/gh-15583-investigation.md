@@ -61,7 +61,7 @@ Production serves the durable-fix SHA `4c47adc`, not the incident SHA `09b87bc`.
 | testing | **PASS** — 98/98 deploy-workflow tests; warning-only jov.ie + hard staged contracts locked |
 
 ## Agent actions
-- gbrain org-chart + production-controller ownership query (no exclusive claim conflict)
+- org-chart + production-controller ownership query (no exclusive claim conflict)
 - Full failed-run job graph + alias-gate log extraction
 - Live version/health probes on jov.ie + staging.jov.ie
 - Confirmed warning-only contract on main (`production-release.yml` JOV-4854)

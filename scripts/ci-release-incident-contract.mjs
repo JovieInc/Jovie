@@ -30,12 +30,9 @@ export const REQUIRED_INCIDENT_IDS = [
   'ci-release/production-workflow-provenance',
   'ci-release/production-evidence-freshness',
   'ci-release/controller-loop-bounds',
-  'ci-release/gbrain-readiness-diagnosis',
-  'ci-release/gbrain-pool-recovery',
   'ci-release/coordination-query-bounds',
   'ci-release/agent-task-identity-context-drift',
   'ci-release/admin-secret-log-redaction',
-  'ci-release/gbrain-admin-secret-log-redaction',
   'ci-release/secret-scan-synthetic-merge-base',
 ];
 

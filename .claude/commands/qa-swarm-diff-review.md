@@ -24,5 +24,5 @@ Use `--dry-run` to validate payloads without filing Linear issues.
 
 ## Output
 
-Print the propose summary JSON: Linear identifiers, gbrain slugs, and any P0
+Print the propose summary JSON: Linear identifiers and any P0
 remediation manifest paths under `.context/qa-swarm/remediation/`.

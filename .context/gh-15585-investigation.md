@@ -48,7 +48,7 @@ jov.ie/api/health:        {"status":"ok"}
 | testing | cancelled by host permission prompt; parent re-ran deploy-workflow tests |
 
 ## Agent actions
-- gbrain org-chart + production-controller ownership query
+- org-chart + production-controller ownership query
 - Full failed-run job graph + logs
 - Live version/health probes
 - Confirmed warning-only contract on main

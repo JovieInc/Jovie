@@ -96,16 +96,9 @@ Mark anything unverified as "not found" rather than filling it in with a guess.
 
 ### Step 5 — Save it
 
-Save the evaluation to gbrain so it survives the session and other agents can
-find it before re-researching the same tool:
-
-```
-mcp__gbrain__put_page({ slug: "tool-evaluations/<tool-slug>", content: "<the evaluation from Step 4>" })
-```
-
-Skip silently if gbrain is unreachable — this is a nice-to-have persistence
-step, not a blocker (same "gracefully degrade" rule as the coordination
-preflight in `AGENTS.md`).
+If the evaluation should outlive the session, attach it to the matching Linear
+issue (or the project document) so other agents find it before re-researching
+the same tool.
 
 ## What this skill does NOT do
 
@@ -124,4 +117,3 @@ preflight in `AGENTS.md`).
 | Link is login/comment-gated (e.g. Instagram "comment AI for the link") | Work from caption/message text only; note the gap in the evaluation instead of asking Tim to unlock it |
 | `gh search repos` returns nothing relevant | Fall back to `WebSearch("<name> github")`; if still nothing, say "no public repo found" |
 | Official site has no visible pricing | Note "pricing not found" rather than guessing a tier |
-| gbrain unreachable for Step 5 | Skip the save, still return the evaluation inline |

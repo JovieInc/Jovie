@@ -45,10 +45,8 @@ which then runs `scripts/hooks/verify-git-hooks.sh`. The verifier fails if
 is missing or not executable, so a fresh agent worktree cannot silently
 commit or push around the hooks.
 
-The normal setup path also attempts bounded GBrain health/index maintenance.
-That is best effort and does not retrieve prior decisions or prove durable
-writeback. Query GBrain explicitly before exploration; write durable findings
-and verify the same slug after non-trivial work. Report failures as gaps.
+Prior decisions and coordination live in Linear; rules live in repo canon.
+Check them before exploration and record durable findings on the Linear issue.
 
 ## Secret-free cloud coding
 
@@ -56,7 +54,7 @@ The existing cloud coding lane prepares dependencies without Doppler, remote
 database access, service provisioning, or placeholder secrets. Set
 `JOVIE_CODEX_SECRET_FREE=1` in that environment. The same setup wrapper then
 runs `scripts/codex-cloud-setup.mjs`, including in SessionStart, and does not
-enter the authenticated local setup or GBrain maintenance path.
+enter the authenticated local setup path.
 
 Use this setup script for a published per-agent Codex Cloud environment that
 checks out Jovie. Run it from the checkout with Bash, Node, and npm available.

@@ -27,4 +27,4 @@ node scripts/qa-swarm/cli.mjs propose --recipe design-jury --input /tmp/qa-swarm
 
 ## Output
 
-Ranked consensus summary plus proposed Linear issues and gbrain taste entries.
+Ranked consensus summary plus proposed Linear issues.

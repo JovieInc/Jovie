@@ -43,7 +43,7 @@ Use `scripts/idea-radar/idea-radar.mjs`. Every adapter supplies:
 
 A headline, star count, reaction, or viral post is an observation, not proof of
 demand or superiority. Duplicate events converge on the existing evidence ID.
-Do not create a second GBrain, Slack, or Linear store.
+Do not create a second Slack or Linear store.
 
 `/last30days` remains an on-demand evidence adapter. Keep each call under $0.20
 and the complete run under the metadata `cost-cap`. Preserve its source links,
@@ -72,7 +72,7 @@ stable evidence identity so GO/MAYBE/SKIP predictions can be calibrated.
 
 ## Legacy migration and retirement
 
-The mapping in `scripts/idea-radar/idea-radar-registry.json` moves legacy GBrain
+The mapping in `scripts/idea-radar/idea-radar-registry.json` moves legacy knowledge-store
 pages/preferences, `/last30days` output, Linear ledger links, and Slack reactions
 into JOV-5916 without data loss. Historical source links remain provenance.
 

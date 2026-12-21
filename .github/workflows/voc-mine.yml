@@ -1,7 +1,7 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: TimWhite
 # capability-gap: Public review sites emit no event Jovie can subscribe to, so a weekly read-only collector is the only trigger; it writes nothing but a run artifact.
-# removal-trigger: Remove when VOC mining moves into an existing scheduled owner (Summer heartbeat or a local Codex automation) that runs scripts/voc/voc-mine.mjs with gbrain access.
+# removal-trigger: Remove when VOC mining moves into an existing scheduled owner (Summer heartbeat or a local Codex automation) that runs scripts/voc/voc-mine.mjs.
 name: VOC Mine
 # clock-class: upstream-advisory
 # Public complaints and payment objections have no causal event we can

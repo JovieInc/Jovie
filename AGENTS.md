@@ -27,7 +27,7 @@ For user-facing output, state the mission and audience, run `pnpm output:check` 
 
 ## Task essentials
 
-- Set `JOVIE_AGENT_PROFILE` before edits; query gbrain before architecture (max 5).
+- Set `JOVIE_AGENT_PROFILE` before edits; check Linear and canon before architecture.
 - Record missed, misrouted, or misleading skills with the `skill-papercut` skill.
 - Verify in source; ship via PR with `pnpm preflight:changed` and `pnpm pr:open` only.
 - **Stacked PRs:** root with `pnpm pr:open open` on `main`; each child with `pnpm pr:open open --stack-on <parent-pr>` (stays draft until parent lands). Restack with `pnpm pr:stack restack`; after parent merge use `pnpm pr:stack unstack --child <pr>` or wait for unstack automation. Details: [pr-stacking](.claude/rules/pr-stacking.md).

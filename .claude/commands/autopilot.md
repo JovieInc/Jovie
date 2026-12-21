@@ -26,7 +26,7 @@ When a PR, issue, or batch needs implementation, the lead creates a dispatch man
 
 - `code-orchestrator` for planning/decomposition/review strategy
 - `coder` for implementation, test fixes, conflict repair, and PR updates
-- `no_agent` for deterministic HUD, cron, usage-ledger, and GBrain sync work
+- `no_agent` for deterministic HUD, cron, and usage-ledger work
 
 Every dispatch prompt must include `JOVIE_AGENT_PROFILE=<profile>` so hooks can enforce the profile boundary.
 
@@ -149,7 +149,7 @@ After intake, group small related issues into batches before dispatch. This avoi
 When picking up a stuck issue that a previous agent failed on:
 
 1. **Check for existing work** — look for branches matching the issue's `gitBranchName`, open/closed PRs, and Linear comments describing what was attempted
-2. **Create a recovery manifest** — include prior branch/PR links, likely failure mode, KPI, owner, profile, cost route, GBrain queries, gstack skills, expected output, and verification
+2. **Create a recovery manifest** — include prior branch/PR links, likely failure mode, KPI, owner, profile, cost route, Linear context, gstack skills, expected output, and verification
 3. **Dispatch recovery** — route salvage/fresh-start judgment to `code-orchestrator`; route implementation to `coder`
 4. **Do not delete stale branches directly** — request cleanup approval or dispatch a no-agent cleanup manifest after confirming no open PR depends on the branch
 5. **Comment on the Linear issue** — note that the previous attempt stalled and a new attempt is being dispatched, with a brief summary of what went wrong if discoverable

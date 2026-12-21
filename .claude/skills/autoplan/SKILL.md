@@ -42,7 +42,7 @@ to the legacy multi-step preamble in the upstream skill:
 ### Gate order (already encoded in the script)
 
 1. worktree go/no-go  
-2. ownership (gbrain)  
+2. ownership
 3. gstack version/policy **read only** (never auto-upgrade on blocked runs)  
 4. goal state  
 
@@ -57,7 +57,7 @@ Skip any preamble steps already covered by the receipt:
 - Worktree cleanliness / branch name → `receipt.worktree`
 - gstack update-check / version → `receipt.gstack` (still allow intentional
   upgrade later only if `verdict == "go"` and the user/policy requires it)
-- GBrain ownership / org-chart probe → `receipt.ownership`
+- Ownership probe → `receipt.ownership`
 - Active goal → `receipt.goal`
 
 ## 2. Telemetry (optional)

@@ -65,7 +65,7 @@
       },
       "atLimit": {
         "effect": "deny",
-        "note": "Xcode, git and Claude Code fail with ENOSPC; gbrain tunnel and Ovie die with the laptop"
+        "note": "Xcode, git and Claude Code fail with ENOSPC; Ovie dies with the laptop"
       },
       "leadTimeHours": 72,
       "mode": "trend",
@@ -559,32 +559,6 @@
       }
     },
     {
-      "id": "supabase-storage-connections",
-      "group": "database",
-      "host": "cloud",
-      "label": "Supabase storage and connections (gbrain)",
-      "unit": "count",
-      "collector": {
-        "type": "none",
-        "note": "Supabase management API token"
-      },
-      "hardLimit": "plan-dependent: verify",
-      "atLimit": {
-        "effect": "crash",
-        "note": "gbrain writes fail"
-      },
-      "leadTimeHours": 72,
-      "mode": "trend",
-      "fix": {
-        "auto": [],
-        "escalate": {
-          "options": [],
-          "default": "wire collector, then forecast",
-          "deadlineHours": 72
-        }
-      }
-    },
-    {
       "id": "github-actions-concurrency",
       "group": "github",
       "host": "cloud",
@@ -728,32 +702,6 @@
       "atLimit": {
         "effect": "pause",
         "note": "agent turns refused until reset"
-      },
-      "leadTimeHours": 24,
-      "mode": "trend",
-      "fix": {
-        "auto": [],
-        "escalate": {
-          "options": [],
-          "default": "wire collector, then forecast",
-          "deadlineHours": 72
-        }
-      }
-    },
-    {
-      "id": "spof-gbrain-tunnel",
-      "group": "spof",
-      "host": "mac",
-      "label": "gbrain tunnel runs on Tim's Mac (JOV-10028)",
-      "unit": "count",
-      "collector": {
-        "type": "none",
-        "note": "move tunnel/pgbouncer/serve to Gem as systemd units; gate = probe from Gem"
-      },
-      "hardLimit": "single host",
-      "atLimit": {
-        "effect": "pause",
-        "note": "gbrain unreachable when the laptop sleeps, travels or fills"
       },
       "leadTimeHours": 24,
       "mode": "trend",

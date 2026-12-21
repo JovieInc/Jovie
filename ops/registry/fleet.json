@@ -91,7 +91,7 @@
   "unresolved": [
     {
       "name": "Groxy",
-      "note": "Not defined in any registry, canon file, memory note or gbrain page. Coordinator thinks it is the local subscription proxies (cliproxyapi, kimi-coding-oauth-proxy, grok CLI, Grok Bot app); those are now registered as forbidden entries. Still unconfirmed by Tim."
+      "note": "Not defined in any registry, canon file or memory note. Coordinator thinks it is the local subscription proxies (cliproxyapi, kimi-coding-oauth-proxy, grok CLI, Grok Bot app); those are now registered as forbidden entries. Still unconfirmed by Tim."
     }
   ],
   "agents": [
@@ -289,7 +289,7 @@
         "note": "Registered mesh kind, dormant."
       },
       "capabilities": ["research", "code-review", "analysis"],
-      "capabilitySource": "Inferred; Meta describes Muse Spark 1.1 as a multimodal reasoning model for agentic, tool and coding tasks (gbrain signals/changelog/meta-ai-blog/f3757a5a40fd). No Jovie-specific capability observed.",
+      "capabilitySource": "Inferred; Meta describes Muse Spark 1.1 as a multimodal reasoning model for agentic, tool and coding tasks (Meta AI blog). No Jovie-specific capability observed.",
       "limits": {
         "usage": "capped-quota",
         "note": "Capped; burn the quota before each reset. Reset cadence and remaining quota are not recorded or readable."

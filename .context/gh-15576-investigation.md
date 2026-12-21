@@ -77,7 +77,7 @@ No residual product bug in the df3af0f change set for this incident. The control
 | testing | **PASS** — deploy-workflow contract tests lock warning-only post-promote + hard staged gates |
 
 ## Agent actions
-- gbrain org-chart + production-controller ownership query (no exclusive claim conflict; Gem owns CI/control plane; this is investigation-only)
+- org-chart + production-controller ownership query (no exclusive claim conflict; Gem owns CI/control plane; this is investigation-only)
 - Full failed-run job graph + staged performance-gate log extraction
 - Live version/health probes on jov.ie + staging.jov.ie
 - Confirmed ancestry of incident SHA under current main

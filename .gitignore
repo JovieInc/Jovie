@@ -123,8 +123,6 @@ doppler.yaml
 # Local git worktrees (should never be committed)
 .worktrees/
 /.issues/
-# GBrain per-worktree source state
-/.gbrain-source
 
 # Screenshot pipeline artifacts
 ideation/screenshots/

@@ -3,7 +3,7 @@ name: qa-swarm
 description: |
   Agent-swarm QA recipes for continuous objective flaw discovery. Six recipes
   (diff-review, explore, vision-critique, design-jury, test-gen, flaky-hunter)
-  propose enriched Linear issues, write findings to gbrain, and fast-track P0
+  propose enriched Linear issues and fast-track P0
   remediation without requiring Eve.
 version: 2026-06-20
 scope: JovieInc/Jovie
@@ -14,7 +14,7 @@ owner: ops-agent
 
 Shared contract for GitHub issue #10937. Recipes are invoked via `/qa-swarm-*`
 slash commands. All recipes end by calling the propose CLI so findings become
-durable Linear issues plus gbrain pages.
+durable Linear issues.
 
 ## Autonomy contract
 
@@ -132,6 +132,6 @@ node scripts/qa-swarm/cli.mjs list
 
 ## Do not
 
-- Skip the propose CLI — findings must reach Linear + gbrain.
+- Skip the propose CLI — findings must reach Linear.
 - Auto-merge remediation PRs for auth, billing, DB, or proxy without `needs-human`.
 - Depend on Eve for P0 response.

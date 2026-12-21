@@ -668,42 +668,6 @@
       }
     },
     {
-      "id": "ci-release/gbrain-readiness-diagnosis",
-      "failureMode": "GBrain readiness returns a misleading pool-saturation message for wedged or DNS-broken DB sessions.",
-      "lifecycle": {
-        "state": "superseded",
-        "supersededBy": "JovieInc/symphony-control"
-      },
-      "ciStageOwner": {
-        "stage": "scheduled-control-plane",
-        "owner": "GBrain operations"
-      },
-      "documentation": {
-        "operator": "docs/ci/CI_RELEASE_INCIDENTS.md",
-        "postmortem": "docs/postmortems/2026-07-ci-release-drain.md"
-      },
-      "templatePropagation": {
-        "repository": "JovieInc/ci",
-        "template": "templates/jovie-ci-release-prevention",
-        "bootstrap": "templates/jovie-ci-release-prevention/bootstrap.mjs",
-        "workflow": ".github/workflows/verify-ci-release-prevention.yml@bc0b0676c058ffa1c8515e8c29fefd2317b160cc",
-        "manifest": "ci-release-prevention.yml",
-        "requiredFields": [
-          "template",
-          "template_version",
-          "ledger",
-          "verifier",
-          "scaffold_proof"
-        ],
-        "templateVersion": "bc0b0676c058ffa1c8515e8c29fefd2317b160cc"
-      },
-      "scaffoldProof": {
-        "repository": "JovieInc/ci",
-        "path": "scripts/test-jovie-ci-template-scaffold.mjs",
-        "command": "node scripts/test-jovie-ci-template-scaffold.mjs"
-      }
-    },
-    {
       "id": "ci-release/coordination-query-bounds",
       "failureMode": "Coordination commands issue unbounded sequential ownership queries.",
       "regression": {
@@ -815,43 +779,6 @@
       }
     },
     {
-      "id": "ci-release/gbrain-pool-recovery",
-      "failureMode": "GBrain pool recovery permits wedged sessions to remain allocated or retries recovery without bounded diagnostics.",
-      "regression": {
-        "kind": "test",
-        "command": "pnpm ci:control:test",
-        "path": "scripts/lib/__tests__/gbrain-pool-env.test.mjs"
-      },
-      "ciStageOwner": {
-        "stage": "scheduled-control-plane",
-        "owner": "GBrain operations"
-      },
-      "documentation": {
-        "operator": "docs/ci/CI_RELEASE_INCIDENTS.md",
-        "postmortem": "docs/postmortems/2026-07-ci-release-drain.md"
-      },
-      "templatePropagation": {
-        "repository": "JovieInc/ci",
-        "template": "templates/jovie-ci-release-prevention",
-        "bootstrap": "templates/jovie-ci-release-prevention/bootstrap.mjs",
-        "workflow": ".github/workflows/verify-ci-release-prevention.yml@bc0b0676c058ffa1c8515e8c29fefd2317b160cc",
-        "manifest": "ci-release-prevention.yml",
-        "requiredFields": [
-          "template",
-          "template_version",
-          "ledger",
-          "verifier",
-          "scaffold_proof"
-        ],
-        "templateVersion": "bc0b0676c058ffa1c8515e8c29fefd2317b160cc"
-      },
-      "scaffoldProof": {
-        "repository": "JovieInc/ci",
-        "path": "scripts/test-jovie-ci-template-scaffold.mjs",
-        "command": "node scripts/test-jovie-ci-template-scaffold.mjs"
-      }
-    },
-    {
       "id": "ci-release/agent-task-identity-context-drift",
       "failureMode": "Agent tasks lose bounded identity or context and act against the wrong ownership or checkout state.",
       "regression": {
@@ -862,42 +789,6 @@
       "ciStageOwner": {
         "stage": "scheduled-control-plane",
         "owner": "Agent coordination"
-      },
-      "documentation": {
-        "operator": "docs/ci/CI_RELEASE_INCIDENTS.md",
-        "postmortem": "docs/postmortems/2026-07-ci-release-drain.md"
-      },
-      "templatePropagation": {
-        "repository": "JovieInc/ci",
-        "template": "templates/jovie-ci-release-prevention",
-        "bootstrap": "templates/jovie-ci-release-prevention/bootstrap.mjs",
-        "workflow": ".github/workflows/verify-ci-release-prevention.yml@bc0b0676c058ffa1c8515e8c29fefd2317b160cc",
-        "manifest": "ci-release-prevention.yml",
-        "requiredFields": [
-          "template",
-          "template_version",
-          "ledger",
-          "verifier",
-          "scaffold_proof"
-        ],
-        "templateVersion": "bc0b0676c058ffa1c8515e8c29fefd2317b160cc"
-      },
-      "scaffoldProof": {
-        "repository": "JovieInc/ci",
-        "path": "scripts/test-jovie-ci-template-scaffold.mjs",
-        "command": "node scripts/test-jovie-ci-template-scaffold.mjs"
-      }
-    },
-    {
-      "id": "ci-release/gbrain-admin-secret-log-redaction",
-      "failureMode": "GBrain administrative credentials enter persistent service logs instead of redacted diagnostics.",
-      "lifecycle": {
-        "state": "superseded",
-        "supersededBy": "JovieInc/symphony-control"
-      },
-      "ciStageOwner": {
-        "stage": "operator-bootstrap",
-        "owner": "GBrain operations"
       },
       "documentation": {
         "operator": "docs/ci/CI_RELEASE_INCIDENTS.md",

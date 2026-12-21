@@ -23,4 +23,4 @@ node scripts/qa-swarm/cli.mjs propose --recipe explore --input /tmp/qa-swarm-fin
 
 ## Output
 
-Report proposed Linear issues, gbrain pages, and P0 remediation manifests.
+Report proposed Linear issues and P0 remediation manifests.

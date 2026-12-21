@@ -7,7 +7,7 @@ paths: ["apps/**", "packages/**", "scripts/**", ".github/**", "workers/**", "too
 Plan against the limits before writing the workflow, controller or agent loop,
 not after the 429. `ops/registry/rate-limits.json` is the one registry: every
 limit (GitHub user token, App tokens, `GITHUB_TOKEN`, GraphQL, search and
-secondary; Linear; Vercel; Sentry; AI Gateway; Cloudflare; Neon; gbrain;
+secondary; Linear; Vercel; Sentry; AI Gateway; Cloudflare; Neon;
 Hyperagent), its basis (measured, documented, unmeasured) and its consumers.
 
 - **Headroom now:** `node scripts/rate-limit-headroom.mjs` (`--json`). The same

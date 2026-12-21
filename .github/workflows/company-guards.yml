@@ -1,10 +1,11 @@
 # @queue-drift-baseline {"baseline":"scripts/company-guards/model-pin-baseline.json","semantic":"shrink-only","id":"model-pin","check":"company-guards workflow: node .company-ci/guards/plugins/model-pin.mjs (JovieInc/ci canon/MODELS.md; per-file counts can only fall, so two green PRs combine safely)"}
 # @queue-drift-baseline {"baseline":"scripts/company-guards/placement-baseline.json","semantic":"shrink-only","id":"placement","check":"company-guards workflow: node .company-ci/guards/run.mjs runs the placement guard (JovieInc/ci canon/PLACEMENT.md); the unit and starter lists only shrink, so two green PRs combine safely"}
+# @queue-drift-baseline {"baseline":"scripts/company-guards/item-homes-baseline.json","semantic":"shrink-only","id":"item-homes","check":"company-guards workflow: node .company-ci/guards/run.mjs runs the item-homes guard (JovieInc/ci canon/PLACEMENT.md#one-home-per-item); the stray list only shrinks, so two green PRs combine safely"}
 # Shared company guard suite from JovieInc/ci (canon/COMPANY.md).
 # Pin is bumped by a bot PR; a pin more than 72h behind the newest canon/guard
 # commit fails this check. The bot rewrites these two lines only:
-# company-guards.yml@4e26052df34e3c7878e8538e5a93eba4fe4ccf1f
-# ci-ref: 4e26052df34e3c7878e8538e5a93eba4fe4ccf1f
+# company-guards.yml@ee1b78c989cd474ed47a844dc21ba98fa0f0526b
+# ci-ref: ee1b78c989cd474ed47a844dc21ba98fa0f0526b
 # Latest canon/guard revision: daf34326 changes only the certification kit and
 # is absent from drift's path-filtered history. Certification keeps that tip.
 # Source Validation classifies with the trusted base, which has no
@@ -71,7 +72,8 @@ jobs:
       - name: Materialize guard baselines
         # The guards read .company-guards/, which the repo root allowlist keeps out of the tree, so the baselines
         # live under scripts/company-guards/ (size-500, model-pin from JovieInc/ci canon/MODELS.md, and the
-        # placement records and baseline from canon/PLACEMENT.md).
+        # placement records and baseline from canon/PLACEMENT.md, and the item-homes strays from
+        # canon/PLACEMENT.md#one-home-per-item).
         run: |
           set -euo pipefail
           mkdir -p .company-guards
@@ -79,6 +81,7 @@ jobs:
           cp scripts/company-guards/model-pin-baseline.json .company-guards/model-pin-baseline.json
           cp scripts/company-guards/placement.json .company-guards/placement.json
           cp scripts/company-guards/placement-baseline.json .company-guards/placement-baseline.json
+          cp scripts/company-guards/item-homes-baseline.json .company-guards/item-homes-baseline.json
       - name: Fetch diff base for size-500
         if: github.event_name == 'pull_request'
         env:

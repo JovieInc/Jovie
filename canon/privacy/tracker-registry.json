@@ -1,7 +1,7 @@
 {
   "schema": "jovie.tracker-registry/v1",
   "owner": "summer",
-  "canon": "gbrain decisions/company/privacy-tracking-compliance-guidelines-2026-10-31",
+  "canon": "canon/COMPLIANCE.md",
   "notes": "Approved third parties a page may load, and the surfaces the privacy inventory crawls. Behaviour config: a new tracker, SDK, pixel or data flow needs an entry with a rationale before it ships. Categories: pixel (ads/retargeting), analytics (third-party measurement), replay (session replay), chat-widget, ads, processor (needed to deliver a feature, e.g. payments, bot checks, error reporting), content (images, audio, fonts, embeds). Pixel, analytics, replay, chat-widget and ads categories are banned on input pages.",
   "first_party_domains": ["jov.ie", "logyourbody.com"],
   "policies": {

@@ -1,6 +1,6 @@
 {
   "schema": "company.buyer-calibration/v1",
-  "note": "From gbrain decisions/company/buyer-eval-gate-2026-10-31 (rubric v2, prod 3299d79). Walk run directories live in ~/.local/state/jovie-buyer-eval/walks/<id>.",
+  "note": "From the buyer-eval gate decision 2026-10-31 (rubric v2, prod 3299d79). Walk run directories live in ~/.local/state/jovie-buyer-eval/walks/<id>.",
   "holdouts": [
     {
       "id": "waitlisted-onboarding-10-29",

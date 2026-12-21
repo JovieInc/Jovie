@@ -57,7 +57,7 @@ Each stage writes into the spec, so a later session can pick it up cold.
      (`apps/web/lib/db/schema/feedback.ts`), `capability_wants`,
      `user_interviews` summaries, PMF survey, Ovie objections
      (`apps/web/lib/ovie/conversation-insights.server.ts`), Linear customer needs.
-   - Competitors: gbrain market signals (`scripts/signals/`), comparison
+   - Competitors: market signals (`scripts/signals/`), comparison
      content (`apps/web/content/comparisons/`), `docs/product/CAPABILITY_BASELINE.md`.
    - Telemetry: the golden-path funnel (`docs/product/golden-path-funnel.json`),
      signup funnel, Sentry issues, Vercel Web Analytics, Statsig.
