@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { ApprovalProducer } from '@/lib/approvals/queue-types';
+import { growthIdeaProducer } from './growth/growth-linear.server';
 import {
   LINEAR_UNAVAILABLE_ISSUE,
   linearNeedsTimApproval,
@@ -65,4 +66,5 @@ export const linearNeedsTimProducer: ApprovalProducer = {
 export const FOUNDER_APPROVAL_PRODUCERS: readonly ApprovalProducer[] = [
   summerApprovalProducer,
   linearNeedsTimProducer,
+  growthIdeaProducer,
 ];

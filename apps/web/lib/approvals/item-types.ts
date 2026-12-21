@@ -85,6 +85,13 @@ export const APPROVAL_ITEM_TYPES = [
     actions: DECIDE,
   },
   {
+    id: 'ov.growth.idea',
+    workspace: 'ov',
+    source: 'growth',
+    label: 'Growth idea',
+    actions: DECIDE,
+  },
+  {
     id: 'customer.profile-approval',
     workspace: 'customer',
     source: 'profile-approval',

@@ -12,6 +12,7 @@ import {
   mobileApprovalAccess,
   mobileApprovalEnvelope,
 } from '@/lib/mobile/approvals';
+import { decideNativeGrowthIdea } from '@/lib/ovie/growth/growth-linear.server';
 import { decideNativeSummerCard } from '@/lib/ovie/summer-cards.server';
 
 export const runtime = 'nodejs';
@@ -75,6 +76,7 @@ export const POST = defineRoute(
         {
           isSupported: isNativeDecisionSupported,
           decideSummerCard: decideNativeSummerCard,
+          decideGrowthIdea: decideNativeGrowthIdea,
         }
       );
       if (!result.ok) return errorResponse(result.error, result.status);

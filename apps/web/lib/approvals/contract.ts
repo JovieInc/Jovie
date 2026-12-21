@@ -40,6 +40,7 @@ export const APPROVAL_SOURCES = [
   'profile-approval',
   'connector-action',
   'release-draft',
+  'growth',
 ] as const;
 export type ApprovalSource = (typeof APPROVAL_SOURCES)[number];
 

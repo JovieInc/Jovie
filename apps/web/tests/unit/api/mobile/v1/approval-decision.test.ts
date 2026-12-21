@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   recordAction: vi.fn(),
   refill: vi.fn(),
   sourceDecision: vi.fn(),
+  growthDecision: vi.fn(),
   captureError: vi.fn(),
 }));
 
@@ -47,6 +48,9 @@ vi.mock('@/lib/approvals/queue.server', () => ({
 }));
 vi.mock('@/lib/ovie/summer-cards.server', () => ({
   decideNativeSummerCard: mocks.sourceDecision,
+}));
+vi.mock('@/lib/ovie/growth/growth-linear.server', () => ({
+  decideNativeGrowthIdea: mocks.growthDecision,
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.captureError }));
 vi.mock('@/lib/ovie/privacy-lock/server', async importOriginal => {
@@ -174,6 +178,41 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
       },
     });
     expect(body.observation.items[0]).not.toHaveProperty('payload');
+  });
+
+  it('routes a growth idea decline, with its reason, to the growth decider only', async () => {
+    const growthIdea: QueuedApproval = {
+      ...queuedTaste,
+      itemType: 'ov.growth.idea',
+      source: 'growth',
+      sourceRef: '9f3c2a14-7b1e-4c55-9a0d-2e6b8f1c4d77',
+      payload: {},
+    };
+    mocks.find.mockResolvedValue(growthIdea);
+    mocks.claim.mockResolvedValue(growthIdea);
+    mocks.growthDecision.mockResolvedValue({
+      outcome: 'recorded',
+      duplicate: false,
+    });
+    const response = await decide({
+      decision: 'decline',
+      note: 'Replies to strangers feel spammy.',
+    });
+    expect(response.status).toBe(200);
+    expect(mocks.growthDecision).toHaveBeenCalledExactlyOnceWith({
+      id: growthIdea.sourceRef,
+      revision: growthIdea.revision,
+      decision: 'reject',
+      note: 'Replies to strangers feel spammy.',
+    });
+    expect(mocks.sourceDecision).not.toHaveBeenCalled();
+    expect(mocks.recordAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        itemId: growthIdea.id,
+        decision: 'reject',
+        sourceDecided: true,
+      })
+    );
   });
 
   it('replays the matching decision and rejects a conflicting decision without a second write', async () => {

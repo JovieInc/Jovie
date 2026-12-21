@@ -63,9 +63,25 @@ export type SummerSourceDecider = (input: {
   | { readonly outcome: 'conflict' | 'closed' | 'unsupported' }
 >;
 
+/**
+ * Records a founder answer on the growth idea behind an item (JOV-17772):
+ * accept opens the channel's build issue, decline records the note as an
+ * ideator eval case. Supplied by the caller, like the Summer decider.
+ */
+export type GrowthSourceDecider = (input: {
+  readonly id: string;
+  readonly revision: string;
+  readonly decision: ApprovalDecision;
+  readonly note: string | null;
+}) => Promise<
+  | { readonly outcome: 'recorded'; readonly duplicate: boolean }
+  | { readonly outcome: 'conflict' | 'closed' | 'unsupported' }
+>;
+
 export interface DecideApprovalSources {
   readonly isSupported: (item: QueuedApproval) => boolean;
   readonly decideSummerCard: SummerSourceDecider;
+  readonly decideGrowthIdea: GrowthSourceDecider;
 }
 
 export type DecideApprovalError =
@@ -109,7 +125,7 @@ function fail(error: DecideApprovalError): DecideApprovalResult {
 
 export async function decideApproval(
   input: DecideApprovalInput,
-  { isSupported, decideSummerCard }: DecideApprovalSources
+  { isSupported, decideSummerCard, decideGrowthIdea }: DecideApprovalSources
 ): Promise<DecideApprovalResult> {
   const action = approvalActionFromVerb(input.verb);
   const item = await dbApprovalQueueStore.get(input.itemId);
@@ -196,12 +212,20 @@ export async function decideApproval(
   }
   let closed = false;
   try {
-    const source = await decideSummerCard({
-      id: item.sourceRef,
-      revision: input.revision,
-      decision,
-      decidedBy: input.actorUserId,
-    });
+    const source =
+      item.source === 'growth'
+        ? await decideGrowthIdea({
+            id: item.sourceRef,
+            revision: input.revision,
+            decision,
+            note: input.note,
+          })
+        : await decideSummerCard({
+            id: item.sourceRef,
+            revision: input.revision,
+            decision,
+            decidedBy: input.actorUserId,
+          });
     if (source.outcome !== 'recorded') {
       if (source.outcome === 'unsupported')
         return fail('decision_not_supported');
@@ -215,7 +239,7 @@ export async function decideApproval(
       via: input.via,
       holder,
       audit,
-      // Summer's compare-and-set already committed it: mirror, never re-gate.
+      // The source already committed it: mirror, never re-gate.
       sourceDecided: true,
     });
     if (settled.outcome !== 'recorded') return fail('approval_changed');
