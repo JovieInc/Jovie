@@ -24,6 +24,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { runGh } from '../../packages/api-client/gh.ts';
+import { startFleetRun } from '../lib/fleet-ledger-client.mjs';
 import {
   addLinearIssueComment,
   findLinearLabelId,
@@ -58,6 +59,7 @@ const DEBOUNCE_MS = 5000;
 const MIN_CHECK_INTERVAL_MS = 60_000;
 const WATCH_KINDS = 'blocked,gave_up,crashed,timed_out,reclaimed';
 const COMMAND_TIMEOUT_MS = 60_000;
+const LEDGER_AGENT = 'gem-rae-kanban-health';
 
 async function hermesJson(args) {
   const { stdout } = await run(HERMES, [...args, '--json'], {
@@ -255,9 +257,29 @@ async function publishHeartbeat(beat) {
   return { published: true };
 }
 
+async function openLedgerRun(now, dryRun) {
+  if (dryRun) return { run: null, reason: 'dry run' };
+  if (!process.env.FLEET_LEDGER_TOKEN)
+    return { run: null, reason: 'FLEET_LEDGER_TOKEN is not set' };
+  const runKey = `${LEDGER_AGENT}:${now.toISOString()}`;
+  try {
+    const run = await startFleetRun({
+      agent: LEDGER_AGENT,
+      idempotencyKey: runKey,
+      runKey,
+      triggerKind: 'event',
+      deadlineMs: 5 * 60 * 1000,
+    });
+    return { run, reason: null };
+  } catch (error) {
+    return { run: null, reason: error.message };
+  }
+}
+
 async function check({ dryRun = false } = {}) {
   mkdirSync(STATE, { recursive: true });
   const now = new Date();
+  const ledger = await openLedgerRun(now, dryRun);
   const nowSeconds = Math.floor(now.getTime() / 1000);
   let collected = { boards: [], findings: [], enabled: false };
   let checkOk = true;
@@ -293,8 +315,22 @@ async function check({ dryRun = false } = {}) {
       errors.push(`publish: ${error.message}`);
     }
   }
+  if (ledger.run) {
+    try {
+      await ledger.run.finish(checkOk ? 'succeeded' : 'failed', {
+        ...(errors.length > 0 ? { error: errors.join('; ') } : {}),
+        data: { findings: collected.findings.length, healthy: beat.healthy },
+      });
+    } catch (error) {
+      ledger.reason = `finish: ${error.message}`;
+    }
+  }
   const report = {
     ...beat,
+    ledger: {
+      written: Boolean(ledger.run) && !ledger.reason,
+      reason: ledger.reason,
+    },
     boards: collected.boards,
     fingerprints: collected.findings.map(f => f.fingerprint),
     linear,
