@@ -47,7 +47,7 @@ segment, and names the bottleneck stage. Summer reads it from the internal route
 - Channels: cold email in Tim's voice from the cold domain, and Jovie brand or
   product accounts. Tim's personal Instagram, TikTok and YouTube are lifestyle
   only and are never an outreach channel: no pitches, CTAs or posts from them
-  (gbrain `decisions/company/tim-personal-channels-lifestyle-only-2026-10-29`).
+  (founder decision, 2026-10-29).
   The legacy `dm` channel may only send from a Jovie brand account.
 - Cold mail never uses `jov.ie` or a subdomain, and never Resend. The stream
   registry owns the cold domain (`EMAIL_STREAM_COLD_DOMAIN`, #23585).

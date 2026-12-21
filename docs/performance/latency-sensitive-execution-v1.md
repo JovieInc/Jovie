@@ -1,7 +1,7 @@
 # Latency-sensitive execution (thread-blocking gate)
 
-JOV-6128 (parent [JOV-5887](https://linear.app/jovie/issue/JOV-5887)). GBrain provenance:
-`jovie/coordination/latency-sensitive-execution-v1`. Executable identity: `JOV-INV-031`.
+JOV-6128 (parent [JOV-5887](https://linear.app/jovie/issue/JOV-5887)). Executable identity:
+`JOV-INV-031`.
 
 This file is the repo-side contract for the **thread-blocking** check class. It invents no
 Lighthouse or route-latency numbers. Those stay in

@@ -19,7 +19,7 @@ generate N variants ──> gates (deterministic) ──> persona panel (offline
         │                    v                           v
         │              dropped / Tim              live A/B where traffic exists
         │                                                │ min sample + significance
-        └──── next round <── decision in gbrain <── winner propagates from ONE file
+        └──── next round <── decision in Linear <── winner propagates from ONE file
 ```
 
 1. **Generate.** An agent appends variants to `variants[]` with `frame`
@@ -60,8 +60,8 @@ generate N variants ──> gates (deterministic) ──> persona panel (offline
    private fundraising answers and deck bind `{p:<surface>}`; the content
    record and Statsig arms reference variant ids. One edit, every surface.
 7. **Record.** Each round appends one row to `canon/growth-experiments.jsonl`
-   (hypothesis, variants, metric, sample, result, decision) and writes a gbrain
-   page `experiments/positioning-<date>` with the rank receipt summary. Stage
+   (hypothesis, variants, metric, sample, result, decision) and posts the rank
+   receipt summary to the round's Linear issue. Stage
    timestamps (generated, gated, ranked, live start, decided) are in the row.
 
 ## Guardrails

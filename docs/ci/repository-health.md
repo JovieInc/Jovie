@@ -258,7 +258,7 @@ Budget: **60 runs per merged PR** across all workflows. The registry ceiling sta
 3. Hash duplicates; remove only paths with owned replacement proof. Export/catalog copies can both be valid.
 4. Move ephemeral output to an ignored owned path or retained CI artifact; keep stable consumed manifests only.
 5. Curate/split binary churn. Use an expiring exception only after promotion, never a global raise to land one change.
-6. Run focused tests, typecheck/lint, hygiene, and Knip; retain the receipt and write durable decisions to GBrain.
+6. Run focused tests, typecheck/lint, hygiene, and Knip; retain the receipt and record durable decisions on the Linear issue.
 
 2026-10-29 hygiene pass (ratchet): main was 197.49 MiB of 198 MiB. Pruned drizzle snapshots 0141-0149 (9 files, 10.29 MiB) and kept only the newest (`0151`), per the JOV-6671 rule; retention cap lowered 8 -> 3 (`MAX_RETAINED_DRIZZLE_SNAPSHOTS`). Tracked bytes 197.49 -> 187.20 MiB (about 10.8 MiB headroom); the budget stays 198 MiB and the `maxTrackedBytes` comment marks it as a ratchet. The clean line of `repo-hygiene-guard` now prints the budget and remaining headroom. New guard: tracked `*.gen.json` files over 1 MiB fail unless listed in `GEN_JSON_SIZE_ALLOWLIST`; none exist today (largest generated JSON is 216 KiB). Not touched: docs/screenshots evidence (moving off-repo in #23631), the investor-deck PDF and demo video (served at runtime), the vendored actions, and the registry-driven screenshot catalog.
 

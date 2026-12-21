@@ -1,9 +1,8 @@
 # Performance invariants (contract)
 
-JOV-5888 (parent JOV-5887). The standing performance invariant pack lives in GBrain at
-`jovie/coordination/performance-invariants-v1`. This file is the repo-side contract: it names
+JOV-5888 (parent JOV-5887). This file is the repo-side performance invariant contract: it names
 the authoritative sources, the rules that bind repo edits, and known holes. It invents no
-numbers — budgets live in the sources below and in the GBrain page, not here.
+numbers — budgets live in the sources below, not here.
 
 ## Sources of truth (ranked)
 
@@ -275,8 +274,7 @@ decisions and update the existing workflow enforcement in the same change.
   cold-launch limits are likewise unbudgeted. Recorded for proposal — do not cite
   these as approved thresholds until a named budget authority adopts them.
 
-Fixes for these holes are separate flips, one PR per file, per the enforcement path in the
-GBrain page. This contract file intentionally changes no product or CI behavior.
+Fixes for these holes are separate flips, one PR per file, tracked under JOV-5887. This contract file intentionally changes no product or CI behavior.
 
 ## Sibling check class: thread-blocking
 

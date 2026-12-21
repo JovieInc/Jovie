@@ -21,7 +21,7 @@ of failure. Clerk also owns a second copy of user state (publicMetadata mirror) 
   first-class Drizzle adapter, secondary storage, cookie cache, bearer + one-time-token plugins that
   map cleanly onto Jovie's PKCE native handoff. Sept 2024, YC S25, 28.6k stars, 150k weekly downloads.
   Val Town's production Clerk→Better Auth migration confirms the exact failure modes we're escaping.
-- *Supabase Auth* — Supabase in this org is gbrain-only; adopting it would add a second platform. Rejected.
+- *Supabase Auth* — Supabase in this org served only the retired knowledge store; adopting it would add a second platform. Rejected.
 
 **Decision: adopt Better Auth.** Verified against official docs + fetched source. Residual risk (a
 young library on the security path) is mitigated by exact version pinning, Dependabot security watch,

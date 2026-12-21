@@ -14,7 +14,6 @@ by full git-tree enumeration plus targeted content reads.
 | symphony | Already public (fork of openai/symphony) |
 | ci | Already public |
 | ovie | Archived read-only Swift menu-bar launcher; README/DESIGN/LEDGER reviewed — no secrets, only published ship-ledger contract |
-| gbrain | Empty placeholder (only `.gitignore`) |
 
 ## Private repositories
 

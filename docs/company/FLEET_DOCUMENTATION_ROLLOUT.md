@@ -26,7 +26,6 @@ local freshness and release checks remain. New conformance is shadow only.
 | zoe-config | Add repository-level entry points, keep workspace/runtime files untouched | Worker config owner; no activation or host change |
 | ovie | Adoption packet below; do not race replacement README/runtime extraction | JOV-6026, active PR #15 |
 | symphony | Keep public upstream fork unchanged; use private integration conformance | Explicit `symphony-ops/docs/BOUNDARY.md`, JOV-6489 |
-| gbrain | No application manifests; main contains only `.gitignore` | Knowledge-source owner/Tim; live pages are not this Git placeholder |
 | ios-certificates | Metadata-only policy pointer on next authorized signing-maintenance PR | Tim/release signing owner; signing assets excluded from code rollout |
 
 All exclusions and outstanding qualification remain tracked in JOV-6607; none
@@ -44,10 +43,6 @@ runtime proof. Do not derive the app root from the archived Swift README.
 **Public Symphony:** no fork mutation. Private `symphony-ops` owns the projection;
 when its upstream-pin PR lands, register the real lock and verification workflow
 paths there. Preserve the upstream submodule and independent release canary.
-
-**GBrain:** current main has no application source to project. Confirm the source
-repository with the knowledge-source owner before proposing a code check. Never
-export live knowledge pages, private memory or connection material for parity.
 
 **Signing assets:** proposed file is a short README pointer to the immutable
 company source contract with this repo's signing-only purpose and accountable

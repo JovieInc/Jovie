@@ -48,8 +48,8 @@ as evaluator billing; no list-price estimate substitutes for billing.
 Current disposition: **blocked**. JOV-6420 is administratively Done, but its
 [pilot report](jev-release-task-classification.md#current-disposition) remains
 inconclusive with zero executed comparisons. JOV-6425 requires positive pilot
-evidence and admission for this workload. No paid call was made here. GBrain was
-unreachable (`gbrain-unavailable`). Re-evaluate when JOV-6420 supplies that evidence;
+evidence and admission for this workload. No paid call was made here.
+Re-evaluate when JOV-6420 supplies that evidence;
 then replay admitted prospect observations. A positive prerequisite still yields
 an inconclusive artist receipt pending quality/economic proof and separately
 admitted canary controls. This tooling never promotes itself.

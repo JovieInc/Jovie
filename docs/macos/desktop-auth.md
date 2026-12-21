@@ -3,8 +3,8 @@
 Owner surface: `apps/desktop` (Electron main + preload) and the hosted web
 routes it loads (`/desktop-auth`, `/auth/start`, `/auth/callback`,
 `/auth/native-return`, `/api/auth/native/*`). Rules: `.claude/rules/auth.md`,
-`.claude/rules/macos.md`. Prior decision: gbrain
-`engineering/jovie-macos-browser-signin-recovery-2026-09-06`.
+`.claude/rules/macos.md`. Prior decision: macOS browser sign-in recovery,
+2026-09-06.
 
 ## How sign-in works
 

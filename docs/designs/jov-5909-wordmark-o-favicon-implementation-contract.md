@@ -17,13 +17,13 @@ The issue loop is: Fable 5.1 cooks stills → frontend-skill PASS → stills to 
 
 Known state as of 2026-09-03:
 
-- Founder lock on final letterforms: **no** (`gbrain: jovie-identity-lab-o-wordmark-proposal-2026-08-10` — candidate 08 preliminary only).
+- Founder lock on final letterforms: **no** (identity-lab O-wordmark proposal, 2026-08-10 — candidate 08 preliminary only).
 - Splash lock 2026-09-02: front-facing cream O-ring; after appear, the logo animates down to just the O. No sunburst.
 - Temporary shipped wordmark: W775 Satoshi (#15821). Second-pass wordmark follow-up: JOV-4974.
 
 ## 2. Locked canon (inputs, not open questions)
 
-From `gbrain: design/jovie-brand-identity-canon` (2026-07-03) and the issue's plugin constraint:
+From the Jovie brand identity canon (2026-07-03) and the issue's plugin constraint:
 
 - **The O is the only icon.** No J-mark. Standalone = just the O. Lockup = `Jovie` where the O is the mark.
 - Wordmark letterforms share the O's stroke weight.
@@ -115,5 +115,5 @@ This issue is brand-identity artwork and a boot animation — canonical taste-lo
 - **Hypothesis / primary metric / guardrails:** replaced by the taste gate — Tim's lock on the five stills is the decision procedure; acceptance criteria in §5 are the guardrails.
 - **Privacy / consent:** no user data involved.
 - **Owner / cadence:** owner is Tim (taste); cadence is the recook loop in the issue, not a metric review.
-- **Decision writeback:** the lock is recorded on JOV-5909 and in gbrain (`design/jovie-brand-identity-canon` lineage); this document is the repo-side writeback.
+- **Decision writeback:** the lock is recorded on JOV-5909; this document is the repo-side writeback.
 - **Rollback / control:** §7 — deterministic asset regeneration from version-controlled tokens.

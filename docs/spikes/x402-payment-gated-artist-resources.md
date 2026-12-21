@@ -218,4 +218,3 @@ Deploy path (human-required):
 
 - **No production payment path changed.** Spike is research + reproducible economics + reference config.
 - Evidence from Cloudflare public docs/templates, x402.org spec, and Jovie `PRICING-PHILOSOPHY.md`.
-- gbrain decision page: `decisions/x402-payment-gated-artist-resources`.

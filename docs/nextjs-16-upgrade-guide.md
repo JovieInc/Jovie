@@ -2,7 +2,7 @@
 
 Owner: Tim White / JOV-7987. Source audit: 2026-10-15; Jovie
 `db2aecddf035db6e1be98b8759ed1db3081ecb6f`; LYB
-`b95b34da12c3f933e413b6f37b7ad503d2974151`. GBrain: `gbrain-unavailable`.
+`b95b34da12c3f933e413b6f37b7ad503d2974151`.
 This is a source/compatibility receipt, **not completed adoption or deployed certification**.
 The implementation lane publishes one draft; the independent gate owns landing.
 Remaining architecture maintenance and customer-path certification stay in JOV-7987.

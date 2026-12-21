@@ -2,8 +2,8 @@
 
 Glow and glass stay CSS tokens. No canvas, WebGL, or video on a surface.
 
-This is the repo contract for that design invariant. gbrain was unavailable when
-it was recorded, so this file is the copy the hero-light check reads. The
+This is the repo contract for that design invariant and the copy the hero-light
+check reads. The
 sentence above is the invariant. The exception below does not replace it, and
 it does not apply to any other surface.
 

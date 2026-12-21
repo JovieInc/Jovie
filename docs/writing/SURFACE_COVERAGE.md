@@ -197,8 +197,8 @@ blanket "everywhere" claim is allowed. The weekly advisory Slop Gate is
 retired; `@jovie/copy` and the deterministic `copy-gate` ci-fast lane replace it
 (see `canon/VOICE.md`). This issue adds no recurring automation.
 
-## GBrain authoring
+## Agent-authored memory
 
-GBrain pages authored by agents retain source and date and distinguish
+Operational-memory records authored by agents retain source and date and distinguish
 proposals from observed facts; corrections use supersedes, not silent rewrites
 (`apps/web/lib/ovie/operational-memory.ts`).

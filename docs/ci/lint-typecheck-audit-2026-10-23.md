@@ -6,7 +6,7 @@ is the read-only `tsbuildinfo` restore in Source Validation
 ([#22713](https://github.com/JovieInc/Jovie/pull/22713)).
 
 Measured on a 4 vCPU Linux agent (Node v22.23.4, pnpm 9.15.9) unless a GitHub
-Actions run is cited. `gbrain` was not installed (`gbrain-unavailable`). Linear
+Actions run is cited. Linear
 MCP was unauthenticated, so follow-ups are listed at the end instead of filed.
 
 ## 1. Current state

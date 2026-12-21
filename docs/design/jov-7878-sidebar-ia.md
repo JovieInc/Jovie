@@ -94,8 +94,8 @@ and dark, compact/expanded/preview, repeated keyboard/pointer cycles and stable
 logo/navigation/footer anchors. Browser evidence does not certify a native build.
 
 EVENT: October 9 founder acceptance is the authority for this action placement;
-no new taste decision is required. gbrain-unavailable: local service refused the
-preflight query on October 15; repository source supplies ownership evidence.
+no new taste decision is required. Repository source supplies ownership
+evidence.
 
 The composed-shell detector also exercises the representative Ovie sidebar. Its
 Lists headings use the same width/opacity staging as adjacent groups, and list

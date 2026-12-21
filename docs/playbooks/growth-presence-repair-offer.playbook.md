@@ -115,11 +115,6 @@
           "detail": "Evergreen reference retrieved; no Jovie efficacy observation."
         },
         {
-          "sourceRef": "JOV-7095",
-          "status": "failed",
-          "detail": "gbrain-unavailable: localhost:7801 refused the brain-first query."
-        },
-        {
           "sourceRef": "recent-tactic-discovery",
           "status": "not_run",
           "detail": "Authoring integration only; this run did not execute the recent-tactic watch."

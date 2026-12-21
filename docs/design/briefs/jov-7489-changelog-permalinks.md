@@ -6,9 +6,8 @@ derived from the template and canon, not from a design pass. The permalink
 identity change itself shipped in [#20074](https://github.com/JovieInc/Jovie/pull/20074);
 this brief records that design against the mounted surface, and the carrying
 PR completes the rework evidence (before/after failing-to-passing execution
-and staging fresh-navigation/old-fragment proof). `gbrain-unavailable`: the
-brain is not linked in this runtime; repo evidence and the checked-in canon
-are the sources here.
+and staging fresh-navigation/old-fragment proof). Repo evidence and the
+checked-in canon are the sources here.
 
 ## 1. IA / message
 

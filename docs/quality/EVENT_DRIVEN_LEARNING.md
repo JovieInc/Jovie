@@ -13,7 +13,7 @@ clock entry points; it adds no scheduler, log miner, model client, or governor.
   and `quality-gap-scan` events. The signed Linear webhook preserves terminal
   post-mortem/defect and gained exception-label delivery to this model-free
   path. Explicit manual repair/dry runs remain available. The handlers reject
-  GitHub `schedule` before filesystem collection, Linear writes, or GBrain work.
+  GitHub `schedule` before filesystem collection or Linear writes.
 - [Growth stewardship](../../scripts/invariant-stewardship/audit.mjs) validates
   bounded evidence only: five sources, one proposal, existing authority checks.
   Validation is not permission to invoke a model, publish, spend, or promote.

@@ -4,7 +4,7 @@
 > Status: **Historical; Electron-only prohibition superseded** by the [native Mac direction](macos/ADR-swift-native-mac.md), first recorded 2026-09-27 and refined 2026-10-02. The investigation below is preserved as dated evidence; its proposed slugs are not adopted.
 > Date: 2026-08-28
 > Founder ask: investigate Mac architecture + Swift transition; recommend at most 4 control invariants
-> Coordination: gbrain-unavailable (CLI missing; MCP empty). Granola and Slack MCP unavailable this session.
+> Coordination: Granola and Slack MCP unavailable this session.
 
 This is an investigation receipt. It does **not** authorize a Swift rewrite, merge, or deploy. It does **not** add rows to `canon/invariants.jsonl`. Adoption requires a production consumer and a deliberate-red test ([JOV-INV-004](../canon/invariants.jsonl)). Candidate follow-up: [JOV-5360](https://linear.app/jovie/issue/JOV-5360).
 

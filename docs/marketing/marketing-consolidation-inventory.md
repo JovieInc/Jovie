@@ -90,7 +90,7 @@ Normative design and route sources are:
 The durable design policy requires one shared Jovie vocabulary across product
 and marketing, mobile-first composition, canonical tokens/primitives, one
 page grid, real product evidence, and reduced-motion-safe interaction. The
-historical full audit in gbrain reported 37 reachable URLs. The baseline
+historical full audit reported 37 reachable URLs. The baseline
 snapshot below recorded 28 manifest route globs, including aliases and
 internal/noindex surfaces. Current counts are generated from the checked-in
 manifest and intentionally are not copied into this prose artifact.

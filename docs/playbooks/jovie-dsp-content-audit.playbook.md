@@ -46,7 +46,7 @@
     {
       "kind": "prompt",
       "description": "Channel/profile ownership claim procedures (human-approval gated for any outbound contact)",
-      "prompt": "For each high-confidence misattribution or impostor hit for {{canonicalName}}, draft an ownership-claim checklist. ANY outbound contact (distributor email, platform claim form submission) must be marked human-approval-gated. Never embed private distributor rosters — reference gbrain slug only if needed."
+      "prompt": "For each high-confidence misattribution or impostor hit for {{canonicalName}}, draft an ownership-claim checklist. ANY outbound contact (distributor email, platform claim form submission) must be marked human-approval-gated. Never embed private distributor rosters."
     },
     {
       "kind": "prompt",
@@ -119,7 +119,7 @@ contact is human-approval-gated**.
 
 ## Guardrails
 
-- Distributor contact roster stays in **gbrain private storage** (slug reference
-  only) — never in this file or the public repo.
+- Distributor contact roster stays in **private Drive storage** — never in this
+  file or the public repo.
 - Impostor-profile scanning shares surface with identity-disambiguation work;
   this playbook owns catalog/orphan audit, not a second monitoring product.

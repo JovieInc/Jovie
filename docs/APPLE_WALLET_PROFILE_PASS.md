@@ -80,8 +80,8 @@ success may unblock the JOV-6240 internal TestFlight release.
 Observed 2026-09-30 from lane revision
 `14829382df19dd467f9c2e407c77b576a011d145` (`origin/main`, clean tree).
 Lane environment: Linux, Node v22.23.2, pnpm 9.15.4. The repo pins Node
-`24.21.0` in `.nvmrc`; the engine mismatch is recorded, not waived. Linear and
-gBrain were unreachable from this lane, so dependency states rest on the
+`24.21.0` in `.nvmrc`; the engine mismatch is recorded, not waived. Linear was
+unreachable from this lane, so dependency states rest on the
 JOV-6235 receipt table above plus merge history (`b9e71540b6`).
 
 Verified from this lane:

@@ -4,7 +4,6 @@ Tim, 2026-10-29: "Protect sending and reputation. All agents must have clear,
 safe paths to send and properly route things. We can't let agents go rogue and
 email cold outbound or something over our transactional path."
 
-Decision: gbrain `decisions/company/email-sending-streams-2026-10-29`.
 Registry (the one source of truth): `apps/web/lib/email/stream-registry.json`.
 Gateway: `apps/web/lib/email/gateway` (`sendStreamEmail`).
 Guard: `node scripts/external-api-guard.mjs` (mail rules in `scripts/lib/mail-send-guard.mjs`).
@@ -154,8 +153,8 @@ the DNS record. Nothing activates Forge automatically.
 ## Spend and decisions pending Tim
 
 Cold domain (`meetjovie.com`, owned), Workspace seats for cold inboxes, the
-Instantly plan, and the free DMARC digest are Ovie cards; see the gbrain
-decision for amounts.
+Instantly plan, and the free DMARC digest are Ovie cards; the amounts are on those
+cards.
 
 ## Sources
 

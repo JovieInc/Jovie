@@ -12,13 +12,12 @@
 |------|-----------|--------|
 | `JovieInc/Jovie` | Public | CI minutes |
 | `JovieInc/logyourbody` | Public | CI minutes |
-| `JovieInc/gbrain` | Private | Contains personal knowledge graph — must stay private |
 | ceo-plans / agent configs | Private / local | Strategic content — never in public repos |
 | Hermes configs (`~/.hermes/`) | Local only | Secrets and orchestration logic — never committed to public repos |
 
 ## What must never land in public repos
 
-- **gbrain content** — personal knowledge graph entries, meeting notes, strategic context
+- **Personal knowledge content** — knowledge graph entries, meeting notes, strategic context
 - **ceo-plans** — kept in `~/.gstack/projects/…/ceo-plans/` (local machine) or a private repo
 - **Secrets or credentials** — even expired; use Doppler + `gitleaks` gate (see `JovieInc/Jovie#10940`)
 - **Agent configs with private topology** — Hermes service config, Tailscale IPs, orchestration scripts

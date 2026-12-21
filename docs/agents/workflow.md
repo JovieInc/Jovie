@@ -4,8 +4,7 @@
 - Implement/fix requests authorize work through verification. State reversible
   assumptions.
 - Keep existing edits and ownership. Use worktrees when needed.
-- Query gbrain at start and before architecture/pricing calls (max 5); if down,
-  put `gbrain-unavailable: <why>` in the PR.
+- Check Linear and repo canon at start and before architecture/pricing calls.
 - Set `JOVIE_AGENT_PROFILE` before editing. `coder` implements assigned work;
   non-coding profiles dispatch/verify; `no_agent` runs deterministic scripts only.
   See [ownership](../../.claude/rules/linear.md). No issue: declare `no Linear issue — ad-hoc`; else get the In Progress

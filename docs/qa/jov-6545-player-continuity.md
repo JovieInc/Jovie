@@ -4,8 +4,7 @@ Baseline: `a6e2a90932856acd243943e383677a48cae1ae59`, inspected 2026-10-15.
 Candidate identity is the implementing draft PR's exact head; these are local
 source and Storybook receipts, not a deployed build receipt.
 
-`gbrain-unavailable`: query failed because localhost:7801 refused connection.
-Current source and Linear completion receipts were used instead.
+Current source and Linear completion receipts are the evidence.
 
 ## Existing surfaces and owners
 

@@ -34,4 +34,3 @@ fail closed.
 4. Keep Linear as the durable follow-up if a live page needs a later repair.
 
 Executable identity: `JOV-INV-033`.
-`gbrain-unavailable` for this change; refresh from source/runtime.

@@ -10,8 +10,8 @@ and it still ships through PRs, CI and the merge queue.
 | Part | Where |
 |---|---|
 | Detection (daily) | `scripts/lanes/model_radar.py detect`, a lanes-tick job (`tick()`, same contract as `yc_corpus.tick`) |
-| Sources | Vercel AI Gateway `/v1/models`, `wrangler ai models --json`, `ant models list`, `hyperagent models --json`, ElevenLabs `/v1/models` when `ELEVENLABS_API_KEY` is set, plus AI-lab news pages the signal watcher writes to gbrain (`signals/`, tag `ai-lab`) |
-| Events | gbrain `models/events/<day>/<source>-<model>` (new, changed, deprecated, removed) and the digest `models/radar/<day>` |
+| Sources | Vercel AI Gateway `/v1/models`, `wrangler ai models --json`, `ant models list`, `hyperagent models --json`, ElevenLabs `/v1/models` when `ELEVENLABS_API_KEY` is set |
+| Events | `models/events/<day>/<source>-<model>` (new, changed, deprecated, removed) and the digest `models/radar/<day>`; their store is retired, so `detect` must not run until events move to Linear |
 | Task registry | [`ops/models/task-registry.json`](../../ops/models/task-registry.json): task type, current model, channel, cost per run, quality metric, eval set. CI fails when a task's declared model no longer matches its source file |
 | Screen | same-family successors of each task's model, Workers AI decision and extraction models, and named candidates. Channel policy runs first: Gateway allowlist (JOV-8109), no metered openai/anthropic (JOV-7119), Summer's budget ceilings |
 | Decision | `verdict()`: adopt when success is better beyond noise (two-proportion, z=1.96) at no more than 1.25x cost per success, or equal within noise at 0.8x or less. Reject when worse beyond noise. Otherwise re-evaluate. Cost is **per successful outcome**: retries, repairs and failures count |

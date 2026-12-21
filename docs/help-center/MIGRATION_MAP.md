@@ -480,7 +480,5 @@ default.
 - Certification semantics:
   `apps/web/lib/ovie/mcp/artist-profile-inventory.ts`.
 - Repository ownership: `.github/CODEOWNERS`.
-- GBrain coordination query: keyword search returned no JOV-5893 pages;
-  semantic query timed out. Recorded as `gbrain-unavailable` /
-  `context-no-results`; mutable product claims were verified from current
-  tracked source instead.
+- Coordination query: returned no JOV-5893 context; mutable product claims
+  were verified from current tracked source instead.

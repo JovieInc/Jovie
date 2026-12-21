@@ -100,5 +100,5 @@ GMV; report the weights and their last-validated date alongside any IRPAA figure
 - "Fan capture" / "captured fans" — never the banned routing-jargon term for it.
 - No fabricated adoption, traction, or customer-count numbers; IRPAA is computed from the
   tables above or it is not reported.
-- Strategic/positioning rationale stays in chat/gbrain per the public-mirrored-repo rule;
+- Strategic/positioning rationale stays in chat/Linear per the public-mirrored-repo rule;
   this doc is the technical event-to-metric contract only.

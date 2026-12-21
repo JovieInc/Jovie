@@ -1,6 +1,6 @@
 # Founder user-interview capture runbook
 
-Goal: turn each founder call with a real new user into a transcript in gbrain
+Goal: turn each founder call with a real new user into a transcript in the Ovie library
 that Summer can rank into activation issues. Nothing here contacts users;
 scheduling and outreach stay with the founder.
 
@@ -11,9 +11,8 @@ scheduling and outreach stay with the founder.
 | Granola desktop app | Installed on the founder Mac. Records locally, no bot joins the call. |
 | Granola MCP plugin | Present but not authenticated. Run its `authenticate` tool once to let agents read notes and transcripts. |
 | Fireflies MCP plugin | Present but not authenticated. Not needed. |
-| gbrain CLI / MCP | Working. Destination for transcripts. |
 
-Lightest path: Granola on the founder's Mac, then one `gbrain put`. No new tool,
+Lightest path: Granola on the founder's Mac, then one Ovie library upload. No new tool,
 no new spend.
 
 ## Before the call
@@ -54,16 +53,12 @@ no new spend.
    ---
    ```
 
-4. Store it:
-
-   ```bash
-   gbrain put research/user-interviews/YYYY-MM-DD-<first-name> < interview.md
-   ```
+4. Upload it to the Ovie library as
+   `research/user-interviews/YYYY-MM-DD-<first-name>.md`.
 
 ## Summer's follow-up
 
-Summer reads new pages under `research/user-interviews/` (`gbrain list` /
-`gbrain query`), pairs each with the replay links from the stuck-signups
+Summer reads new files under `research/user-interviews/` in the Ovie library, pairs each with the replay links from the stuck-signups
 endpoint, and files one Linear issue per distinct blocker, ranked by how many
 users hit it and how early in the funnel it happens. Each issue cites the
 transcript slug and replay ids, never the raw transcript.

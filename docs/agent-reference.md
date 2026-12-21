@@ -6,10 +6,9 @@ surface and the right people to delegate to.
 
 ## Coordination
 
-- **gbrain agent job ledger** — `coordination/agent-job-ledger`. The
-  system-of-record for which agent owns which area and what work is in flight.
-  Read it before starting any task, and update it when you claim or hand off
-  work. See `scripts/agent/PREFLIGHT.md` for the preflight contract.
+- **Linear (JOV team)** — the system of record for which agent owns which
+  area and what work is in flight. Check the issue's assignee and status before
+  starting any task, and update it when you claim or hand off work. See `scripts/agent/PREFLIGHT.md` for the preflight contract.
 
 ## Fleet
 

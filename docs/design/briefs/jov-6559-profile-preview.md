@@ -4,7 +4,6 @@ Source audit: 2026-10-15, base `a6e2a909328`. This is the first bounded
 implementation slice, not certification of the parent outcome. Remaining
 families, canonical-frame reconciliation and native observations belong to
 [JOV-8379](https://linear.app/jovie/issue/JOV-8379).
-`gbrain-unavailable`: the CLI could not connect to localhost:7801.
 
 ## 1. IA / message
 

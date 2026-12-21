@@ -95,7 +95,7 @@ Executable boundary checks:
   conversion to a confirmed subscription is not evidenced in this pass).
 - Whether `workflow_runs` actually drives fan-notification delivery end
   to end; it is wired for connector actions.
-- Linear/gbrain unreachable from this environment (`mcp_list_tools` for
+- Linear unreachable from this environment (`mcp_list_tools` for
   the `linear` server failed); JOV-3392's approval text is taken from
   the commissioning brief, not re-verified against the ticket.
 

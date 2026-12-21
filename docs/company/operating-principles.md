@@ -52,7 +52,6 @@ When you have something to record, pick the right surface:
 4. **`.claude/rules/`** — enforced operating rules per topic. The narrow, scope-bound contracts (auth, db, ui, release, security, testing).
 5. **Linear issues** — every actionable follow-up, every "consider later," every candidate task. The work queue.
 6. **`memory/` (`MEMORY.md`)** — durable agent memory across sessions. The cross-session context.
-7. **gbrain** — long-term cross-session founder/strategic memory. The biggest, slowest, most durable layer.
 
 Pick the highest surface that fits. A lesson belongs in `LESSONS.md`, not in agent memory. A schema fact belongs in `docs/SCHEMA_MAP.md`, not in a Linear comment. A rule belongs in `.claude/rules/`, not in a one-off PR description.
 
@@ -61,7 +60,6 @@ Pick the highest surface that fits. A lesson belongs in `LESSONS.md`, not in age
 - In a markdown file committed to the repo.
 - In a Linear issue with the canonical follow-up shape.
 - In `MEMORY.md` for cross-session agent context.
-- In gbrain for cross-repo / cross-session strategic memory.
 
 What does **not** count:
 - A `// TODO` comment.
