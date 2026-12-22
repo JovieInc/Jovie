@@ -119,6 +119,7 @@ export function createSmartLinkStore(): SmartLinkStore {
         .select()
         .from(smartLinks)
         .where(eq(smartLinks.isrc, isrc))
+        .orderBy(asc(smartLinks.createdAt))
         .limit(1);
       return row ? stored(row) : null;
     },

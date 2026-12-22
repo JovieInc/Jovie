@@ -23,10 +23,17 @@ export const LOOP_PATH = resolve(here, '../../../canon/release-loop.json');
 export const DEFAULT_GATE = 'cli-smart-link-release@1';
 
 /** Exit codes the CLI documents for `link` (README). Anything else is a bad call. */
-export const DOCUMENTED_EXITS = new Set([0, 3, 10, 11, 12, 13, 14, 15, 16]);
+export const DOCUMENTED_EXITS = new Set([0, 3, 10, 11, 12, 13, 14, 15, 16, 17]);
 const RATE_LIMITED_EXIT = 10;
 /** Exits that mean the service could not answer (counted against reliability). */
-const SERVICE_FAILURE_EXITS = new Set([13, 14, 16]);
+const SERVICE_FAILURE_EXITS = new Set([13, 14, 16, 17]);
+/** The CLI's own deadline per case (`JOVIE_TIMEOUT_MS`); it exits 17 past it. */
+export const CLIENT_TIMEOUT_MS = 25_000;
+/**
+ * The gate kills a case only well after the client deadline, so a slow answer
+ * is scored as the CLI's documented exit 17, never a race with this kill.
+ */
+export const KILL_AFTER_MS = CLIENT_TIMEOUT_MS + 15_000;
 
 /** Parse one CLI invocation into an observation. Pure. */
 export function observe({ status, stdout, ms }) {
@@ -51,7 +58,10 @@ export function scoreCase(testCase, obs, groupCodes) {
       ...base,
       outcome: 'wrong',
       reliable: false,
-      reason: `undocumented exit ${obs.exit}`,
+      reason:
+        obs.exit === null
+          ? `no exit within ${KILL_AFTER_MS / 1000}s: the CLI ignored its own deadline`
+          : `undocumented exit ${obs.exit}`,
     };
   }
   const reliable = !SERVICE_FAILURE_EXITS.has(obs.exit);
@@ -300,9 +310,10 @@ function runCli(bin, input) {
   const started = process.hrtime.bigint();
   const res = spawnSync(process.execPath, [bin, 'link', input, '--json'], {
     encoding: 'utf8',
-    timeout: 30_000,
+    timeout: KILL_AFTER_MS,
     env: {
       ...process.env,
+      JOVIE_TIMEOUT_MS: String(CLIENT_TIMEOUT_MS),
       NODE_USE_ENV_PROXY: process.env.NODE_USE_ENV_PROXY ?? '1',
     },
   });

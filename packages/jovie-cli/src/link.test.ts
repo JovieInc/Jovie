@@ -5,6 +5,7 @@ import type { FetchImplementation } from './client.js';
 import {
   LINK_ERROR_CODES,
   LINK_EXIT_CODES,
+  LINK_TIMEOUT_EXIT,
   type LinkErrorCode,
   retryWhen,
 } from './link.js';
@@ -313,7 +314,7 @@ describe('jovie link', () => {
     expectOneLineFailure(result, LINK_EXIT_CODES.NOT_FOUND);
   });
 
-  it('explains a timeout in one line', async () => {
+  it('explains a timeout in one line with its own documented exit', async () => {
     const fetchImpl: FetchImplementation = (_input, init) =>
       new Promise((_resolve, reject) => {
         init?.signal?.addEventListener('abort', () =>
@@ -321,8 +322,16 @@ describe('jovie link', () => {
         );
       });
     const result = await cli(['link', SPOTIFY_TRACK], fetchImpl, 1_000);
-    expectOneLineFailure(result, 1);
+    expectOneLineFailure(result, LINK_TIMEOUT_EXIT);
+    expect(LINK_TIMEOUT_EXIT).toBe(17);
     expect(result.stderr).toContain('did not respond within 1s');
+    expect(result.stderr).toContain('Rerun the same command');
+
+    const json = await cli(['link', SPOTIFY_TRACK, '--json'], fetchImpl, 1_000);
+    expect(json.code).toBe(LINK_TIMEOUT_EXIT);
+    expect(JSON.parse(json.stdout)).toMatchObject({
+      error: { code: 'REQUEST_FAILED', retryable: true },
+    });
   });
 
   it('explains a network failure in one line', async () => {
@@ -375,6 +384,7 @@ describe('jovie link', () => {
     expect(help.stdout).toContain('link <query>');
     expect(help.stdout).toContain('3 Choose a candidate URL');
     expect(help.stdout).toContain('16 UPSTREAM_FAILURE');
+    expect(help.stdout).toContain('17 TIMEOUT');
     expect(SKILL_MD).toContain('jovie link');
     expect(SKILL_MD).toContain('make_link');
   });

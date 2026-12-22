@@ -13,6 +13,7 @@ export {
   fetchSiteLlms,
   JovieInputError,
   JovieRequestError,
+  JovieTimeoutError,
   lookupCreator,
   normalizeBaseUrl,
   validateUsername,

@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   acceptable,
+  CLIENT_TIMEOUT_MS,
+  DOCUMENTED_EXITS,
   judge,
+  KILL_AFTER_MS,
   LOOP_PATH,
   metrics,
   observe,
@@ -149,6 +152,27 @@ describe('scoreCase', () => {
       scoreCase(c, observe({ status: 16, stdout: '', ms: 1 }), new Map())
         .reliable
     ).toBe(false);
+  });
+
+  it('scores a client timeout as documented exit 17 against reliability, and a kill as a hang', () => {
+    const c = linkCase('t');
+    expect(
+      scoreCase(c, observe({ status: 17, stdout: '', ms: 25_000 }), new Map())
+    ).toMatchObject({ outcome: 'wrong', reliable: false });
+    expect(DOCUMENTED_EXITS.has(17)).toBe(true);
+    expect(
+      scoreCase(
+        c,
+        observe({ status: null, stdout: '', ms: KILL_AFTER_MS }),
+        new Map()
+      )
+    ).toMatchObject({
+      outcome: 'wrong',
+      reliable: false,
+      reason: expect.stringContaining('ignored its own deadline'),
+    });
+    // The kill never races the client deadline.
+    expect(KILL_AFTER_MS - CLIENT_TIMEOUT_MS).toBeGreaterThanOrEqual(10_000);
   });
 });
 
@@ -307,5 +331,32 @@ describe('canon/release-loop.json', () => {
     expect(certify.p95_existing_ms_max).toBeLessThanOrEqual(
       release.p95_existing_ms_max
     );
+  });
+
+  it('keeps a corpus that covers more than one recording and never writes', () => {
+    const gate = loop.gates['cli-smart-link-release@1'];
+    const corpus = JSON.parse(
+      readFileSync(new URL(`../../../${gate.corpus}`, import.meta.url), 'utf8')
+    );
+    const ids = corpus.cases.map((c: { id: string }) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(corpus.cases.length).toBeGreaterThan(11);
+    for (const id of [
+      'name-query-needs-choice',
+      'malformed-isrc',
+      'artist-dash-title',
+    ])
+      expect(ids).toContain(id);
+    const groups = new Set(
+      corpus.cases
+        .filter((c: any) => c.expect.kind === 'link')
+        .map((c: any) => c.expect.group)
+    );
+    expect(groups.size).toBeGreaterThanOrEqual(3);
+    for (const c of corpus.cases.filter((x: any) => x.expect.kind === 'link'))
+      expect(
+        c.expect.group,
+        `${c.id} needs a group so a new link fails`
+      ).toBeTruthy();
   });
 });

@@ -3,7 +3,8 @@ import 'server-only';
 import { PROVIDER_CONFIG } from '@/lib/discography/config';
 import type { ProviderKey } from '@/lib/discography/types';
 import {
-  resolveSmartLinkCreation,
+  resolveSmartLinkCreation as resolveCreation,
+  type SmartLinkCreationQuery,
   type SmartLinkCreationResult,
 } from '@/lib/music-resolver/smart-link';
 import type { LinkCandidate } from './contract';
@@ -13,7 +14,14 @@ import type {
   ResolvedRelease,
   ResolveResult,
   SmartLinkResolver,
+  TrackSearchHit,
 } from './types';
+
+/**
+ * Each catalog resolution gets this long, so a bare name (artist lookup and
+ * song search side by side) answers well inside the route's maxDuration.
+ */
+export const RESOLVE_BUDGET_MS = 15_000;
 
 function failure(
   code:
@@ -86,8 +94,20 @@ function mapResolved(
 /**
  * Smart-link resolver owned by music-resolver (JOV-7323 ladder).
  * Does not invent create semantics; only adapts resolution for createSmartLink.
+ * Every call is bounded by `budgetMs` and the caller's `signal`.
  */
-export function createSmartLinkResolver(): SmartLinkResolver {
+export function createSmartLinkResolver(
+  options: { readonly signal?: AbortSignal; readonly budgetMs?: number } = {}
+): SmartLinkResolver {
+  const budgetMs = options.budgetMs ?? RESOLVE_BUDGET_MS;
+  const resolveSmartLinkCreation = (query: SmartLinkCreationQuery) => {
+    const budget = AbortSignal.timeout(budgetMs);
+    return resolveCreation(
+      query,
+      undefined,
+      options.signal ? AbortSignal.any([options.signal, budget]) : budget
+    );
+  };
   return {
     async resolveTrackUrl(url) {
       return mapResolved(
@@ -125,20 +145,18 @@ export function createSmartLinkResolver(): SmartLinkResolver {
       if (result.status === 'choices') {
         return { ok: true, value: candidatesFromChoices(result) };
       }
-      const primary = result.providers[0];
-      if (!primary) return { ok: true, value: [] };
-      return {
-        ok: true,
-        value: [
-          {
-            id: primary.url,
-            name: result.title ?? split?.title ?? query.trim(),
-            artist: result.artist ?? split?.artist ?? null,
-            url: primary.url,
-            artworkUrl: null,
-          },
-        ],
+      const release = releaseFromResolved(result);
+      const primary = release?.providers[0];
+      if (!release || !primary) return { ok: true, value: [] };
+      const hit: TrackSearchHit = {
+        id: primary.url,
+        name: result.title ?? split?.title ?? query.trim(),
+        artist: result.artist ?? split?.artist ?? null,
+        url: primary.url,
+        artworkUrl: null,
+        release,
       };
+      return { ok: true, value: [hit] };
     },
     async resolveArtist(query) {
       const source = providerKeyForUrl(query)?.startsWith('artist:')

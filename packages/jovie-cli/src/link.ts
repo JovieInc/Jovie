@@ -2,6 +2,7 @@ import {
   displayValue,
   JovieInputError,
   JovieRequestError,
+  JovieTimeoutError,
   normalizeBaseUrl,
   type ResourceOptions,
   requestJson,
@@ -84,11 +85,17 @@ export const LINK_EXIT_CODES: Readonly<Record<LinkErrorCode, number>> = {
   UPSTREAM_FAILURE: 16,
 };
 
+/**
+ * Exit status when Jovie gave no answer before the client deadline
+ * (`JOVIE_TIMEOUT_MS`). Client-side, so it is not a server error code.
+ */
+export const LINK_TIMEOUT_EXIT = 17;
+
 /** `--help` exit-code and example lines; ends on the Examples header. */
 export const LINK_HELP = `Link exit codes:
   3 Choose a candidate URL
   10 RATE_LIMITED, 11 UNSUPPORTED_INPUT, 12 NOT_FOUND, 13 FEATURE_DISABLED
-  14 BUDGET_EXHAUSTED, 15 LIMIT_REACHED, 16 UPSTREAM_FAILURE
+  14 BUDGET_EXHAUSTED, 15 LIMIT_REACHED, 16 UPSTREAM_FAILURE, 17 TIMEOUT
 
 Examples:
   jovie link https://open.spotify.com/track/<id>
@@ -156,6 +163,22 @@ export class LinkRequestError extends JovieRequestError {
     );
     this.name = 'LinkRequestError';
     this.exitCode = LINK_EXIT_CODES[linkCode];
+  }
+}
+
+/** No answer before the client deadline; the server may still have made the link. */
+export class LinkTimeoutError extends JovieTimeoutError {
+  readonly exitCode = LINK_TIMEOUT_EXIT;
+
+  constructor(cause: JovieTimeoutError) {
+    super(
+      `${cause.message.replace(/ Check your connection and try again\.$/, '')} Rerun the same command to get the link.`,
+      cause.url,
+      cause.status,
+      true
+    );
+    this.name = 'LinkTimeoutError';
+    this.cause = cause;
   }
 }
 
@@ -292,6 +315,7 @@ export async function createLink(
       ...(kind === undefined ? {} : { kind }),
     });
   } catch (error) {
+    if (error instanceof JovieTimeoutError) throw new LinkTimeoutError(error);
     if (error instanceof JovieRequestError && isLinkErrorCode(error.apiCode)) {
       throw new LinkRequestError(
         error.apiCode,

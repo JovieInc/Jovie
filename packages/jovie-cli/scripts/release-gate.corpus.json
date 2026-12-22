@@ -1,5 +1,5 @@
 {
-  "note": "Release gate corpus for `jovie link` (canon/release-loop.json, gate cli-smart-link@1). Every positive case is a recording that already has a Jovie link, so a gate run returns `existing` and writes nothing new. Negative cases must never write. Add one case for every production failure (RSI); never delete a case to make the gate pass.",
+  "note": "Release gate corpus for `jovie link` (canon/release-loop.json, gate cli-smart-link@1). Every positive case is a recording that already has a Jovie link, so a gate run returns `existing` and writes nothing new. Negative cases must never write. Add one case for every production failure (RSI); never delete a case to make the gate pass. Keep the corpus at or under 20 cases: POST /api/links allows 20 calls per IP per hour, so one gate run fits one window.",
   "cases": [
     {
       "id": "spotify-track",
@@ -72,7 +72,8 @@
         "group": "never-gonna-give-you-up",
         "titleIncludes": "Never Gonna Give You Up",
         "artistIncludes": "Rick Astley"
-      }
+      },
+      "why": "The song search resolves this recording with its ISRC. On 2026-12-22 the server re-resolved only the first Apple URL, lost the ISRC and wrote an Apple-only twin (tgcw6ez8) instead of returning the recording's link."
     },
     {
       "id": "unsupported-url",
@@ -96,6 +97,84 @@
       "expect": {
         "kind": "reject",
         "exitCodes": [3, 11, 12]
+      },
+      "why": "A well-formed code no catalog knows. On 2026-12-21 it hung past 30s; it must answer fast with a rejection and never write."
+    },
+    {
+      "id": "isrc-lowercase",
+      "input": "gbarl9300135",
+      "expect": {
+        "kind": "link",
+        "group": "never-gonna-give-you-up",
+        "titleIncludes": "Never Gonna Give You Up"
+      }
+    },
+    {
+      "id": "isrc-second-recording",
+      "input": "USRC17607839",
+      "why": "The README example ISRC; a second recording so one link cannot satisfy every positive case.",
+      "expect": {
+        "kind": "link",
+        "group": "crazy-eyes",
+        "titleIncludes": "Crazy Eyes",
+        "artistIncludes": "Hall"
+      }
+    },
+    {
+      "id": "deezer-track-second-recording",
+      "input": "https://www.deezer.com/track/2451377",
+      "expect": {
+        "kind": "link",
+        "group": "crazy-eyes",
+        "titleIncludes": "Crazy Eyes",
+        "crossProvider": "spotify"
+      }
+    },
+    {
+      "id": "spotify-track-remaster",
+      "input": "https://open.spotify.com/track/0yNttAVwMr39qyODHNIkrY",
+      "why": "The 2022 remaster is its own recording (ISRC GB5KW2103369) and must keep its own link, never merge into the 1987 one.",
+      "expect": {
+        "kind": "link",
+        "group": "never-gonna-give-you-up-remastered-2022",
+        "titleIncludes": "Remastered 2022",
+        "artistIncludes": "Rick Astley",
+        "crossProvider": "deezer"
+      }
+    },
+    {
+      "id": "isrc-remaster",
+      "input": "GB5KW2103369",
+      "expect": {
+        "kind": "link",
+        "group": "never-gonna-give-you-up-remastered-2022",
+        "titleIncludes": "Remastered 2022"
+      }
+    },
+    {
+      "id": "spotify-album",
+      "input": "https://open.spotify.com/album/5YkdYrO76wLf0fl62y5rSQ",
+      "why": "Album links are a separate identity (album:spotify:<id>) from any track on them.",
+      "expect": {
+        "kind": "link",
+        "group": "never-say-a-word-album",
+        "titleIncludes": "Never Say A Word"
+      }
+    },
+    {
+      "id": "spotify-uri-not-url",
+      "input": "spotify:track:4cOdK2wGLETKBW3PvgPWqT",
+      "expect": {
+        "kind": "reject",
+        "exitCodes": [11]
+      }
+    },
+    {
+      "id": "insecure-http-url",
+      "input": "http://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+      "expect": {
+        "kind": "reject",
+        "exitCodes": [11]
       }
     }
   ]

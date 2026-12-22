@@ -151,4 +151,19 @@ describe('smart-link creation without MusicFetch', () => {
     expect(missing).toEqual({ status: 'not_found', retryable: false });
     expect(musicfetchRequest).not.toHaveBeenCalled();
   });
+
+  it('reports a resolution its deadline cut short as a retryable upstream failure, never not found', async () => {
+    const deadline = new AbortController();
+    const result = await resolveSmartLinkCreation(
+      { source: 'track_text', text: 'never gonna give you up rick astley' },
+      sources({
+        searchTracks: async () => {
+          deadline.abort();
+          return [];
+        },
+      }),
+      deadline.signal
+    );
+    expect(result).toEqual({ status: 'upstream_failure', retryable: true });
+  });
 });

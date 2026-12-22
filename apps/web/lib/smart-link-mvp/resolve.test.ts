@@ -95,10 +95,14 @@ describe('createSmartLinkResolver', () => {
         { name: 'Never Gonna Give You Up', artist: 'Rick Astley', url: TRACK },
       ],
     });
-    expect(resolveCreation).toHaveBeenLastCalledWith({
-      source: 'track_text',
-      text: 'never gonna give you up rick astley',
-    });
+    expect(resolveCreation).toHaveBeenLastCalledWith(
+      {
+        source: 'track_text',
+        text: 'never gonna give you up rick astley',
+      },
+      undefined,
+      expect.any(AbortSignal)
+    );
 
     resolveCreation.mockResolvedValueOnce({
       status: 'choices',
@@ -140,8 +144,32 @@ describe('createSmartLinkResolver', () => {
       resolver.searchTracks('Radiohead - Creep')
     ).resolves.toMatchObject({
       ok: true,
-      value: [{ id: TRACK, name: 'Creep', artist: 'Radiohead' }],
+      value: [
+        {
+          id: TRACK,
+          name: 'Creep',
+          artist: 'Radiohead',
+          release: {
+            isrc: 'GBAYE9200070',
+            providerKey: 'spotify:70LcF31zb1H0PyJoS1Sx1r',
+          },
+        },
+      ],
     });
+  });
+
+  it('bounds every resolution by its budget and the caller signal', async () => {
+    const caller = new AbortController();
+    const resolver = createSmartLinkResolver({
+      signal: caller.signal,
+      budgetMs: 5_000,
+    });
+    resolveCreation.mockResolvedValueOnce({ status: 'not_found' });
+    await resolver.resolveIsrc('GBAYE9200070');
+    const signal = resolveCreation.mock.lastCall?.[2] as AbortSignal;
+    expect(signal.aborted).toBe(false);
+    caller.abort();
+    expect(signal.aborted).toBe(true);
   });
 
   it('resolves artists by URL, name, and choice lists', async () => {

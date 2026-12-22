@@ -335,7 +335,8 @@ describe('createSmartLink', () => {
     expect(result.status).toBe('needs_choice');
     expect(result.candidates).toHaveLength(1);
     expect(db.rows).toHaveLength(0);
-    expect(calls.n).toBe(1);
+    // The artist lookup and the song search run side by side.
+    expect(calls.n).toBe(2);
   });
 
   it('returns a claimed catalog page without creating a duplicate', async () => {

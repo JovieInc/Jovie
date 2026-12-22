@@ -47,6 +47,19 @@ export class JovieRequestError extends Error {
   }
 }
 
+/** The request deadline passed with no answer; the server may still finish. */
+export class JovieTimeoutError extends JovieRequestError {
+  constructor(
+    message: string,
+    url: string,
+    status?: number,
+    retryable?: boolean
+  ) {
+    super(message, url, status, undefined, undefined, undefined, retryable);
+    this.name = 'JovieTimeoutError';
+  }
+}
+
 export function safeDiagnostic(value: string): string {
   return value.replace(
     /(?:Bearer(?:\s|\\[nrt]|\\u00(?:09|0a|0d|20))+[^\s"']+|jwf\.[A-Za-z0-9._-]+|sk-[A-Za-z0-9_-]{16,})/gi,
@@ -94,7 +107,11 @@ function transportCode(error: unknown): string | undefined {
   return undefined;
 }
 
-type TransportFailure = { readonly message: string; readonly retry?: boolean };
+type TransportFailure = {
+  readonly message: string;
+  readonly retry?: boolean;
+  readonly timeout?: boolean;
+};
 
 /** One actionable line per failure class; unknown failures keep the cause. */
 function describeTransportFailure(
@@ -126,6 +143,7 @@ function describeTransportFailure(
     return {
       message: `${host} did not ${readingBody ? 'finish responding' : 'respond'} within ${timeoutMs / 1000}s. Check your connection and try again.`,
       retry: true,
+      timeout: true,
     };
   if (code === 'ABORTED')
     return { message: 'Request canceled. Rerun when ready.', retry: false };
@@ -430,6 +448,17 @@ async function request(
           );
       const retryable = isRead ? failure.retry : false;
       if (last || !retryable || signal.aborted) {
+        if (failure.timeout === true) {
+          throw Object.assign(
+            new JovieTimeoutError(
+              failure.message,
+              url,
+              response?.status,
+              retryable
+            ),
+            { cause: error }
+          );
+        }
         throw Object.assign(
           new JovieRequestError(
             failure.message,

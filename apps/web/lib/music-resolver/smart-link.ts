@@ -117,9 +117,23 @@ function fromResolution(resolved: InHouseResolution): SmartLinkCreationResult {
   };
 }
 
+/**
+ * `signal` bounds every catalog read. A resolution it cuts short is partial,
+ * so it is an upstream failure the caller may retry, never "not found".
+ */
 export async function resolveSmartLinkCreation(
   input: SmartLinkCreationQuery,
-  sources?: InHouseSources
+  sources?: InHouseSources,
+  signal?: AbortSignal
 ): Promise<SmartLinkCreationResult> {
-  return fromResolution(await resolveInHouse(toQuery(input), sources));
+  const active =
+    sources ??
+    (signal
+      ? (await import('./in-house-sources')).createDefaultInHouseSources(signal)
+      : undefined);
+  const result = fromResolution(await resolveInHouse(toQuery(input), active));
+  if (signal?.aborted) {
+    return { status: 'upstream_failure', retryable: true };
+  }
+  return result;
 }
