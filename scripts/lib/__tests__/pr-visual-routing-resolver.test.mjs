@@ -97,3 +97,24 @@ test('the Work loader and its client are captured only when their page story shi
     unknown.map(file => ({ file, reason: 'unsupported-surface' }))
   );
 });
+
+test('the shell privacy boundary and session identity capture the loaded shell', () => {
+  for (const { file, routes } of [
+    {
+      file: 'apps/web/app/app/(shell)/DashboardShellPrivacyBoundary.tsx',
+      routes: ['/app/chat', '/app/tasks'],
+    },
+    { file: 'apps/web/lib/auth/cached.ts', routes: ['/app/chat'] },
+  ]) {
+    assert.deepEqual(
+      routeChangedFiles([file]),
+      {
+        shouldReview: true,
+        routes,
+        reason: 'ui-change',
+        review_status: 'advisory',
+      },
+      file
+    );
+  }
+});
