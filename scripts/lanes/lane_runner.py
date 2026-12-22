@@ -9824,7 +9824,7 @@ def worker_with_slot(host: Host, name: str, spec: dict, slot: Locked, *, mainten
         issue = None
         rate_limited = red is None and adopt is None
     finally:
-        claim.release(); issue_turns.record(host.state, name, served_repair=bool(red or adopt), found_issue=issue is not None, skip=maintenance_only)
+        claim.release(); checkout_capacity.keep_reservation(issue.identifier if issue else None); issue_turns.record(host.state, name, served_repair=bool(red or adopt), found_issue=issue is not None, skip=maintenance_only)
     if repair_inventory_held:
         held_summary = repair_inventory.get("summary") if isinstance(repair_inventory, dict) else None
         held_summary = held_summary if isinstance(held_summary, dict) else {}

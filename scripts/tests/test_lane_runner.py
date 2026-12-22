@@ -4741,6 +4741,22 @@ class WorkerTest(unittest.TestCase):
         self.assertEqual(json.loads((self.host.state / "worker-idle.json").read_text())["devin"]["reason"],
                          "checkout-cap-held")
 
+    def test_a_full_cap_reserves_the_claimed_cloud_seat_and_gives_back_an_unclaimed_one(self):
+        """JOV-17787: the scan reserves the seat it admits on; a refused claim or an ended run frees it."""
+        import cloud_lane_reservation as reservation
+        self.linear = FakeLinear([issue("JOV-3", labels=["agent-ready", "cloud-lane"])])
+        ledger, seen = self.host.state / "cloud.jsonl", []
+        lane.run_issue = lambda *a: seen.append(set(reservation.load(ledger))) or {"verdict": "failed"}
+        env = {"LANES_CLOUD_ENABLED": "1", "CLOUD_LANE_LEDGER": str(ledger), "CODEX_CLOUD_ENV": "e",
+               "CODEX_CLOUD_BINARY": "/abs/codex"}
+        with patch.dict(os.environ, env), patch.object(lane.cloud_lane, "ls_remote_main", return_value="b" * 40), \
+                patch.object(lane.checkout_capacity, "observe_if_enabled", return_value={"held": True}):
+            with patch.object(lane.linear_sync, "claim", return_value=False):
+                lane.worker(self.host, "devin")
+            self.assertEqual((reservation.load(ledger), seen), ({}, []))  # refused claim: given back
+            lane.worker(self.host, "devin")
+        self.assertEqual((seen, reservation.load(ledger)), ([{"JOV-3"}], {}))  # held to the run, then freed
+
     def test_unknown_in_flight_exit_names_its_reason(self):
         lane.lane_prs = lambda name, fields="", *, inventory=None: []
         lane.in_flight_issues = lambda: None

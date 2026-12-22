@@ -251,7 +251,8 @@ def observe_if_enabled() -> dict | None:
 def claim_held(issue, capacity) -> bool:
     """JOV-17787: no new claim while the host checkout cap is held, so a worker does not claim,
     fail disk-held and hand the issue back every pass. Work the cloud lane will really take still
-    claims; an unknown inventory claims as before and reserve() stays the fail-closed gate."""
+    claims, and its cloud slot is reserved here; an unknown inventory claims as before and
+    reserve() stays the fail-closed gate."""
     if not isinstance(capacity, dict) or capacity.get('held') is not True:
         return False
     return not _cloud_takes(issue, time.time(), capacity)
@@ -278,11 +279,23 @@ def _cloud_takes(issue, now, scan) -> bool:
         return True  # route() holds on an unreadable ledger
     if any(e.get('issue') == issue.identifier and e['stage'] != 'limit' for e in events):
         return True  # route() holds: already submitted
-    if not cloud_lane.admit('codex', now, events)[0]:
-        return False  # concurrency, daily cap or backoff: gem
     # route() also reads main's commit over the network and answers gem when it cannot.
     # claim_scan() read it before claim.lock; missing or unreadable is unknown, so the claim waits.
-    return scan.get('_cloudMainSha') is not None
+    base = scan.get('_cloudMainSha')
+    if base is None:
+        return False
+    # The slot is charged now, atomically with the admission check (concurrency, daily cap,
+    # backoff), so no other route() can fill it before this claim routes (cloud_lane_reservation).
+    import cloud_lane_reservation
+    return cloud_lane_reservation.reserve(issue.identifier, 'codex', base, now) in ('ok', 'held')
+
+
+def keep_reservation(identifier):
+    """After a claim scan: give back every cloud slot this process reserved but did not claim."""
+    import cloud_lane_reservation
+    for issue in list(cloud_lane_reservation._MINE):
+        if issue != identifier:
+            cloud_lane_reservation.release(issue)
 
 
 def claim_scan(observe=None):

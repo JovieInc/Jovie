@@ -39,6 +39,7 @@ from cloud_lane_state import (
 )
 from cloud_lane_quarantine import authorize, discard, _qgit, MAX_PATCH_BYTES
 from cloud_lane_process import Bounded, stream_run, OUTPUT_CAP_BYTES, budgeted_gh
+import cloud_lane_reservation as reservation
 
 
 DEFAULT_PUSH_URL = "https://github.com/JovieInc/Jovie.git"
@@ -92,8 +93,9 @@ def route(issue, provider, labels, text, prompt, *, run=None, now=time.time, pat
     cmd = command(provider, prompt)
     if not cmd:
         return {"route": "gem", "reason": "provider-unconfigured"}
-    base = main_sha or ls_remote_main(url, run_git=run_git)
     path = Path(path or ledger_path())
+    # JOV-17787: a claim admitted with a reservation routes on the base its admission read.
+    base = reservation.base_for(issue, now(), path) or main_sha or ls_remote_main(url, run_git=run_git)
     if not base:
         # JOV-17787: an already-submitted issue whose disposition never landed (a crash after
         # "submitted") must not fall back to a second, local run while its cloud task may exist.
@@ -112,12 +114,18 @@ def route(issue, provider, labels, text, prompt, *, run=None, now=time.time, pat
         if any(e.get("issue") == issue and e["stage"] != "limit" for e in events):
             return {"route": "held", "reason": "already-submitted"}
         stamp = now()
-        ok, why = admit(provider, stamp, events)
+        # JOV-17787: live reservations charge their slots; this issue's own is the slot it uses.
+        _own, others, elsewhere, rows = reservation.under_lock(issue, events, stamp, path)
+        if elsewhere:
+            return {"route": "held", "reason": "reserved-elsewhere"}
+        ok, why = admit(provider, stamp, reservation.charged(events, others))
         if not ok:
+            reservation.drop(issue, rows, path)
             return {"route": "gem", "reason": why}
         append({"issue": issue, "task": issue, "provider": provider, "stage": "submitted",
                 "repo": REPO, "env": os.environ.get("CODEX_CLOUD_ENV", ""), "baseSha": base,
                 "attempt": 1, "at": stamp}, path)
+        reservation.drop(issue, rows, path)  # after the submit row: a crash between reads as consumed
     try:
         result = _resolve(run, cmd, timeout=300)
     except Exception as error:

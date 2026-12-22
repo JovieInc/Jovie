@@ -236,6 +236,8 @@ class CloudFallbackAtFullCapTest(unittest.TestCase):
         import cloud_lane
         self.main_sha = self.enterContext(mock.patch.object(cloud_lane, "ls_remote_main", return_value="b" * 40))
         self.addCleanup(checkout_capacity._SCANNED_BASE.clear)
+        import cloud_lane_reservation
+        self.addCleanup(cloud_lane_reservation._MINE.clear)
         self.now = time.time()  # real clock: the ledger windows are read against it
         self.issue = SimpleNamespace(identifier="JOV-9", title="Add resolver", description="",
                                      labels=["codex", "cloud-lane"])
@@ -348,18 +350,22 @@ class CloudFallbackAtFullCapTest(unittest.TestCase):
         checkout_capacity.claim_scan(lambda: dict(CAP_HELD))
         self.assertIsNone(checkout_capacity.scanned_main_sha())  # an unreadable scan sets nothing
 
-    def test_capacity_taken_between_claim_and_route_ends_as_one_uncharged_hand_back(self):
-        """The race is bounded, not closed: the scan admits, another worker takes the last cloud seat,
-        route() answers gem and the run ends disk-held (back to Todo, no retry charge) without a
-        cloud submission, so nothing runs twice."""
+    def test_another_route_between_claim_and_route_cannot_take_the_reserved_last_seat(self):
+        """Tim 03:05Z: the scan's admission reserves the seat (cloud_lane_reservation), so another
+        worker's route() between this claim and its own route() is refused instead of this claim
+        answering gem and being handed back; the race no longer repeats under slot churn."""
         import cloud_lane
         self.add("JOV-1", "submitted", self.now - 60)
-        self.assertFalse(self.held())  # one cloud seat free at admission
-        self.add("JOV-2", "submitted", self.now - 30)  # taken before route() runs
-        decision = cloud_lane.route("JOV-9", "codex", self.issue.labels, "Add resolver", "do it",
-                                    main_sha="b" * 40, path=self.ledger, now=lambda: self.now)
-        self.assertEqual(decision, {"route": "gem", "reason": "concurrency"})
-        self.assertFalse(any(e["issue"] == "JOV-9" for e in cloud_lane.read(self.ledger)))
+        self.assertFalse(self.held())  # one cloud seat free at admission, and now reserved
+        def ran(cmd):
+            return subprocess.CompletedProcess(cmd, 0, "task_abc", "")
+        other = cloud_lane.route("JOV-2", "codex", self.issue.labels, "Add resolver", "do it", run=ran,
+                                 main_sha="b" * 40, path=self.ledger, now=lambda: self.now)
+        self.assertEqual(other, {"route": "gem", "reason": "concurrency"})
+        decision = cloud_lane.route("JOV-9", "codex", self.issue.labels, "Add resolver", "do it", run=ran,
+                                    path=self.ledger, now=lambda: self.now, fencing_token="tok")
+        self.assertEqual((decision["route"], decision["baseSha"]), ("cloud", "b" * 40))
+        self.assertFalse(any(e["issue"] == "JOV-2" for e in cloud_lane.read(self.ledger)))
 
     def test_epic_without_a_live_cloud_claim_runs_locally_so_it_is_held(self):
         epic = SimpleNamespace(**{**vars(self.issue), "labels": ["codex", "cloud-lane", "type:epic"]})
