@@ -70,7 +70,6 @@ const build = async (extra = {}) => {
   });
 };
 
-// @queue-drift-baseline {"baseline":"docs/metrics/sprint-scoreboard-latest.json","semantic":"combine-safe"}
 test('the published scoreboard, when present, is the last valid ledger entry', () => {
   const latest = path.join(ROOT, LATEST);
   if (!existsSync(latest)) return;
