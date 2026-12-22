@@ -93,9 +93,15 @@ def route(issue, provider, labels, text, prompt, *, run=None, now=time.time, pat
     if not cmd:
         return {"route": "gem", "reason": "provider-unconfigured"}
     base = main_sha or ls_remote_main(url, run_git=run_git)
-    if not base:
-        return {"route": "gem", "reason": "base-unreadable"}
     path = Path(path or ledger_path())
+    if not base:
+        # JOV-17787: an already-submitted issue whose disposition never landed (a crash after
+        # "submitted") must not fall back to a second, local run while its cloud task may exist.
+        try:
+            prior = any(e.get("issue") == issue and e["stage"] != "limit" for e in read(path))
+        except (ValueError, OSError):
+            return {"route": "held", "reason": "ledger-unreadable"}
+        return {"route": "held", "reason": "already-submitted"} if prior else {"route": "gem", "reason": "base-unreadable"}
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.with_suffix(path.suffix + ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -240,7 +246,10 @@ def ls_remote_main(url, *, run_git=None):
     def git(args):
         return run_git(args) if run_git else subprocess.run(args, capture_output=True, text=True,
                                                             timeout=60)
-    result = git(["git", "ls-remote", url, "refs/heads/main"])
+    try:
+        result = git(["git", "ls-remote", url, "refs/heads/main"])
+    except (OSError, subprocess.SubprocessError):
+        return None  # a hung or missing git is an unreadable base, never a harness error
     if result.returncode != 0:
         return None
     line = (result.stdout or "").strip().splitlines()

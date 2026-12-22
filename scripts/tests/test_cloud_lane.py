@@ -115,6 +115,21 @@ class CloudLaneTest(CloudLaneFixture):
         with patch.object(c, "ls_remote_main", lambda *a, **k: "a" * 40):
             self.assertEqual(self.go(main_sha=None)["route"], "cloud")
 
+    def test_unreadable_base_never_sends_an_already_submitted_issue_to_a_local_run(self):
+        """JOV-17787: a crash after "submitted" leaves no disposition; an outage then answered gem,
+        and the issue could run a second time locally while its cloud task may exist."""
+        c.append({"issue": "J-1", "task": "J-1", "provider": "codex", "stage": "submitted", "at": 1.0}, self.p)
+        with patch.object(c, "ls_remote_main", lambda *a, **k: None):
+            self.assertEqual(self.go(main_sha=None), {"route": "held", "reason": "already-submitted"})
+            self.assertEqual(self.go(issue="J-2", main_sha=None), {"route": "gem", "reason": "base-unreadable"})
+            self.p.write_text("not json\n")
+            self.assertEqual(self.go(issue="J-2", main_sha=None), {"route": "held", "reason": "ledger-unreadable"})
+
+    def test_a_hung_main_readback_is_an_unreadable_base_not_a_harness_error(self):
+        def hang(args):
+            raise subprocess.TimeoutExpired(args, 60)
+        self.assertIsNone(c.ls_remote_main(c.DEFAULT_PUSH_URL, run_git=hang))
+
     def test_repeated_issue_never_submits_twice(self):
         calls = []
         def run(*a, **k):

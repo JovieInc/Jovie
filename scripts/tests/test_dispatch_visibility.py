@@ -252,6 +252,8 @@ class CloudFallbackAtFullCapTest(unittest.TestCase):
         env = {"LANES_CLOUD_ENABLED": "1", "CLOUD_LANE_LEDGER": str(self.ledger),
                "CODEX_CLOUD_ENV": "env-1", "CODEX_CLOUD_BINARY": str(binary)}
         self.enterContext(mock.patch.dict("os.environ", env))
+        import cloud_lane
+        self.main_sha = self.enterContext(mock.patch.object(cloud_lane, "ls_remote_main", return_value="b" * 40))
         self.now = time.time()  # real clock: the ledger windows are read against it
         self.issue = SimpleNamespace(identifier="JOV-9", title="Add resolver", description="",
                                      labels=["codex", "cloud-lane"])
@@ -261,7 +263,7 @@ class CloudFallbackAtFullCapTest(unittest.TestCase):
         cloud_lane_state.append({"issue": issue, "stage": stage, "at": at, "provider": "codex", **extra}, self.ledger)
 
     def held(self, issue=None):
-        return checkout_capacity.claim_held(issue or self.issue, CAP_HELD)
+        return checkout_capacity.claim_held(issue or self.issue, dict(CAP_HELD))  # a fresh scan, as each claim scan observes anew
 
     def test_cloud_takes_it_when_configured_and_admitted(self):
         self.assertFalse(self.held())
@@ -297,6 +299,39 @@ class CloudFallbackAtFullCapTest(unittest.TestCase):
         self.assertFalse(self.held(epic))  # live cloud claim returns the retained disposition
         self.ledger.write_text("not json\n")
         self.assertFalse(self.held())  # unreadable ledger: route() holds
+
+    def test_a_network_outage_or_hang_reading_main_holds_the_claim(self):
+        """route() answers gem when main's commit is unreadable; the claim scan reads it first."""
+        self.main_sha.return_value = None
+        self.assertTrue(self.held())  # outage: route() would fall back to a checkout
+        self.main_sha.side_effect = subprocess.TimeoutExpired("git", 10)
+        self.assertTrue(self.held())  # hang: unknown, so the claim waits
+        self.main_sha.side_effect, self.main_sha.return_value = None, "b" * 40
+        self.assertFalse(self.held())
+
+    def test_main_is_read_once_per_claim_scan_and_only_when_it_decides(self):
+        scan = dict(CAP_HELD)
+        other = SimpleNamespace(**{**vars(self.issue), "identifier": "JOV-10"})
+        self.assertFalse(checkout_capacity.claim_held(self.issue, scan))
+        self.assertFalse(checkout_capacity.claim_held(other, scan))
+        self.assertEqual(self.main_sha.call_count, 1)
+        self.add("JOV-1", "submitted", self.now - 60)
+        self.add("JOV-2", "submitted", self.now - 60)
+        self.assertTrue(checkout_capacity.claim_held(self.issue, dict(CAP_HELD)))  # concurrency decides first
+        self.assertEqual(self.main_sha.call_count, 1)
+
+    def test_capacity_taken_between_claim_and_route_ends_as_one_uncharged_hand_back(self):
+        """The race is bounded, not closed: the scan admits, another worker takes the last cloud seat,
+        route() answers gem and the run ends disk-held (back to Todo, no retry charge) without a
+        cloud submission, so nothing runs twice."""
+        import cloud_lane
+        self.add("JOV-1", "submitted", self.now - 60)
+        self.assertFalse(self.held())  # one cloud seat free at admission
+        self.add("JOV-2", "submitted", self.now - 30)  # taken before route() runs
+        decision = cloud_lane.route("JOV-9", "codex", self.issue.labels, "Add resolver", "do it",
+                                    main_sha="b" * 40, path=self.ledger, now=lambda: self.now)
+        self.assertEqual(decision, {"route": "gem", "reason": "concurrency"})
+        self.assertFalse(any(e["issue"] == "JOV-9" for e in cloud_lane.read(self.ledger)))
 
     def test_epic_without_a_live_cloud_claim_runs_locally_so_it_is_held(self):
         epic = SimpleNamespace(**{**vars(self.issue), "labels": ["codex", "cloud-lane", "type:epic"]})

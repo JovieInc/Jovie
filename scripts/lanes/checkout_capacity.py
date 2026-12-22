@@ -15,6 +15,7 @@ import tempfile
 import time
 
 LIMIT = 10
+CLOUD_BASE_READ_TIMEOUT_S = 10  # bounded: the claim scan holds claim.lock while it reads
 OVERFLOW_KEY = "checkout-capacity-exceeded"
 HOST = socket.gethostname().split('.')[0]
 
@@ -251,10 +252,10 @@ def claim_held(issue, capacity) -> bool:
     claims; an unknown inventory claims as before and reserve() stays the fail-closed gate."""
     if not isinstance(capacity, dict) or capacity.get('held') is not True:
         return False
-    return not _cloud_takes(issue, time.time())
+    return not _cloud_takes(issue, time.time(), capacity)
 
 
-def _cloud_takes(issue, now) -> bool:
+def _cloud_takes(issue, now, scan) -> bool:
     """The ledger-only part of cloud_lane_dispatch.execution_gate and cloud_lane.route, in their
     order: True when the claimed run ends in the cloud (pending, held or retained), False when
     route() would fall back to a local checkout. Only the network base read is not predicted."""
@@ -275,7 +276,18 @@ def _cloud_takes(issue, now) -> bool:
         return True  # route() holds on an unreadable ledger
     if any(e.get('issue') == issue.identifier and e['stage'] != 'limit' for e in events):
         return True  # route() holds: already submitted
-    return cloud_lane.admit('codex', now, events)[0]  # concurrency, daily cap or backoff: gem
+    if not cloud_lane.admit('codex', now, events)[0]:
+        return False  # concurrency, daily cap or backoff: gem
+    # route() also reads main's commit over the network and answers gem when it cannot. Read it
+    # once per claim scan (the scan's own fresh observe() dict carries it) with a short bound;
+    # an outage or hang is unknown, so the claim waits.
+    if '_cloudMainSha' not in scan:
+        try:
+            scan['_cloudMainSha'] = cloud_lane.ls_remote_main(cloud_lane.DEFAULT_PUSH_URL, run_git=lambda args: subprocess.run(
+                args, capture_output=True, text=True, timeout=CLOUD_BASE_READ_TIMEOUT_S, check=False))
+        except (OSError, subprocess.SubprocessError):
+            scan['_cloudMainSha'] = None
+    return scan['_cloudMainSha'] is not None
 
 
 def overflow_alert(checkouts, previous):
