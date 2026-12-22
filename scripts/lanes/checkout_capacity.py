@@ -15,7 +15,7 @@ import tempfile
 import time
 
 LIMIT = 10
-CLOUD_BASE_READ_TIMEOUT_S = 10  # bounded: the claim scan holds claim.lock while it reads
+CLOUD_BASE_READ_TIMEOUT_S = 10  # bounded; read before claim.lock, never under it
 OVERFLOW_KEY = "checkout-capacity-exceeded"
 HOST = socket.gethostname().split('.')[0]
 
@@ -258,7 +258,7 @@ def claim_held(issue, capacity) -> bool:
 def _cloud_takes(issue, now, scan) -> bool:
     """The ledger-only part of cloud_lane_dispatch.execution_gate and cloud_lane.route, in their
     order: True when the claimed run ends in the cloud (pending, held or retained), False when
-    route() would fall back to a local checkout. Only the network base read is not predicted."""
+    route() would fall back to a local checkout. The network base read is claim_scan()'s."""
     import cloud_lane
     if not cloud_lane.enabled():
         return False
@@ -278,16 +278,26 @@ def _cloud_takes(issue, now, scan) -> bool:
         return True  # route() holds: already submitted
     if not cloud_lane.admit('codex', now, events)[0]:
         return False  # concurrency, daily cap or backoff: gem
-    # route() also reads main's commit over the network and answers gem when it cannot. Read it
-    # once per claim scan (the scan's own fresh observe() dict carries it) with a short bound;
-    # an outage or hang is unknown, so the claim waits.
-    if '_cloudMainSha' not in scan:
+    # route() also reads main's commit over the network and answers gem when it cannot.
+    # claim_scan() read it before claim.lock; missing or unreadable is unknown, so the claim waits.
+    return scan.get('_cloudMainSha') is not None
+
+
+def claim_scan(observe=None):
+    """The checkout cap for one claim scan, read before claim.lock is taken. At a held cap with a
+    configured cloud lane it also reads main's commit once, bounded, so no network read ever runs
+    under claim.lock (the lane rule for optional evidence) and an outage holds the claim."""
+    capacity = (observe or observe_if_enabled)()
+    if not isinstance(capacity, dict) or capacity.get('held') is not True:
+        return capacity
+    import cloud_lane
+    if cloud_lane.enabled() and cloud_lane.command('codex', 'x'):
         try:
-            scan['_cloudMainSha'] = cloud_lane.ls_remote_main(cloud_lane.DEFAULT_PUSH_URL, run_git=lambda args: subprocess.run(
+            capacity['_cloudMainSha'] = cloud_lane.ls_remote_main(cloud_lane.DEFAULT_PUSH_URL, run_git=lambda args: subprocess.run(
                 args, capture_output=True, text=True, timeout=CLOUD_BASE_READ_TIMEOUT_S, check=False))
         except (OSError, subprocess.SubprocessError):
-            scan['_cloudMainSha'] = None
-    return scan['_cloudMainSha'] is not None
+            capacity['_cloudMainSha'] = None
+    return capacity
 
 
 def overflow_alert(checkouts, previous):

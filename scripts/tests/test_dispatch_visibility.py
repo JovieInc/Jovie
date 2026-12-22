@@ -263,7 +263,7 @@ class CloudFallbackAtFullCapTest(unittest.TestCase):
         cloud_lane_state.append({"issue": issue, "stage": stage, "at": at, "provider": "codex", **extra}, self.ledger)
 
     def held(self, issue=None):
-        return checkout_capacity.claim_held(issue or self.issue, dict(CAP_HELD))  # a fresh scan, as each claim scan observes anew
+        return checkout_capacity.claim_held(issue or self.issue, checkout_capacity.claim_scan(lambda: dict(CAP_HELD)))
 
     def test_cloud_takes_it_when_configured_and_admitted(self):
         self.assertFalse(self.held())
@@ -308,17 +308,25 @@ class CloudFallbackAtFullCapTest(unittest.TestCase):
         self.assertTrue(self.held())  # hang: unknown, so the claim waits
         self.main_sha.side_effect, self.main_sha.return_value = None, "b" * 40
         self.assertFalse(self.held())
+        self.assertTrue(checkout_capacity.claim_held(self.issue, dict(CAP_HELD)))  # never read: unknown
 
-    def test_main_is_read_once_per_claim_scan_and_only_when_it_decides(self):
-        scan = dict(CAP_HELD)
+    def test_the_claim_check_itself_never_reads_the_network(self):
+        """It runs under claim.lock; an outage there blocked every worker's claim for up to 10s."""
+        self.assertTrue(checkout_capacity.claim_held(self.issue, dict(CAP_HELD)))  # no read: unknown, held
+        self.assertEqual(self.main_sha.call_count, 0)
+
+    def test_main_is_read_once_before_claim_lock_and_never_by_the_claim_check(self):
+        scan = checkout_capacity.claim_scan(lambda: dict(CAP_HELD))
+        self.assertEqual(self.main_sha.call_count, 1)
         other = SimpleNamespace(**{**vars(self.issue), "identifier": "JOV-10"})
         self.assertFalse(checkout_capacity.claim_held(self.issue, scan))
         self.assertFalse(checkout_capacity.claim_held(other, scan))
-        self.assertEqual(self.main_sha.call_count, 1)
-        self.add("JOV-1", "submitted", self.now - 60)
-        self.add("JOV-2", "submitted", self.now - 60)
-        self.assertTrue(checkout_capacity.claim_held(self.issue, dict(CAP_HELD)))  # concurrency decides first
-        self.assertEqual(self.main_sha.call_count, 1)
+        self.assertEqual(self.main_sha.call_count, 1)  # the claim check under claim.lock reads nothing
+        checkout_capacity.claim_scan(lambda: {"physical": 3, "limit": 10, "held": False})
+        self.assertIsNone(checkout_capacity.claim_scan(lambda: None))
+        with mock.patch.dict("os.environ", {"CODEX_CLOUD_BINARY": ""}):
+            checkout_capacity.claim_scan(lambda: dict(CAP_HELD))
+        self.assertEqual(self.main_sha.call_count, 1)  # free cap, unknown cap or no cloud: no read
 
     def test_capacity_taken_between_claim_and_route_ends_as_one_uncharged_hand_back(self):
         """The race is bounded, not closed: the scan admits, another worker takes the last cloud seat,

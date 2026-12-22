@@ -9677,6 +9677,7 @@ def worker_with_slot(host: Host, name: str, spec: dict, slot: Locked, *, mainten
     routing_needed = spec.get("repairs") is not False and repair_routing_needed(host, rung_inventory)
     routing_providers = load_providers() if routing_needed else {}
     routing_context = capture_repair_routing(host, routing_providers, rung_inventory) if routing_needed else None
+    checkout_cap = checkout_capacity.claim_scan()  # JOV-17787: cap and cloud base read before claim.lock
     if repair_inventory is not None:
         claim, repair_inventory = lock_repair_inventory(host, name, repair_inventory)
     else:
@@ -9770,7 +9771,6 @@ def worker_with_slot(host: Host, name: str, spec: dict, slot: Locked, *, mainten
             pool = linear.lane_issues(spec["label"])
             holds = open_hotspot_holds()
             held_back = held_back_issues(host)
-            checkout_cap = checkout_capacity.observe_if_enabled()
             overlap_inventory_rows = overlap_inventory(host, linear)
             overlap_unreadable = overlap_inventory_rows is None
             overlap_prs, overlap_tasks = overlap_inventory_rows or ([], [])
