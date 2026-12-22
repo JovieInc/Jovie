@@ -58,6 +58,9 @@ export const libraryEntityTypeEnum = pgEnum('library_entity_type', [
   'offer',
   'provider_placement',
   'photo',
+  'kit',
+  'kit_element',
+  'kept_shot',
 ]);
 
 export const libraryRelationshipKindEnum = pgEnum('library_relationship_kind', [

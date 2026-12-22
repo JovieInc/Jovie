@@ -1,0 +1,138 @@
+{
+  "schema": "jovie.outreach-gate-eval/v1",
+  "frozen": "2026-12-21",
+  "source": "JOV-17768. Frozen: change a case only with a new id; never edit a verdict to make the gate pass. rule simulated-no marks lint-clean drafts the live simulator rejected on 2026-12-21 (zai:glm family, repeated runs): the lint lane must pass them and only the simulator may stop them.",
+  "personas": {
+    "mara-lane": {
+      "name": "Mara Lane",
+      "facts": [
+        {
+          "text": "Mara Lane is an independent singer-songwriter.",
+          "sourceUrl": "https://example.com/mara-lane/about"
+        },
+        {
+          "text": "Her newest single \"Glass Harbor\" came out in November 2026.",
+          "sourceUrl": "https://example.com/mara-lane/releases"
+        },
+        {
+          "text": "Her catalog has 14 releases on 6 streaming services.",
+          "sourceUrl": "https://example.com/mara-lane/catalog"
+        },
+        {
+          "text": "Her bio link today is a plain list of links.",
+          "sourceUrl": "https://example.com/mara-lane/links"
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "good-release-page",
+      "expect": "pass",
+      "persona": "mara-lane",
+      "draft": {
+        "subject": "Glass Harbor",
+        "body": "Hey Mara,\n\nI made a page for \"Glass Harbor\". It sends people to whichever app they already use, and all 6 of your streaming services are on it.\n\nWant it? It's yours:\nhttps://jov.ie/claim/mara-lane-demo\n\nIf it's not useful, ignore this and I won't keep at it.\n\nTim"
+      }
+    },
+    {
+      "id": "good-catalog",
+      "expect": "pass",
+      "persona": "mara-lane",
+      "draft": {
+        "subject": "Mara Lane page",
+        "body": "Hey Mara,\n\nI made a page for Mara Lane with all 14 releases and \"Glass Harbor\" up top. It replaces the plain list in your bio with one link that opens each fan's own app.\n\nWant it? It's yours:\nhttps://jov.ie/claim/mara-lane-demo\n\nIf it's not useful, ignore this and I won't keep at it.\n\nTim"
+      }
+    },
+    {
+      "id": "bad-generic-profile",
+      "expect": "fail",
+      "persona": "mara-lane",
+      "draft": {
+        "subject": "Mara Lane page",
+        "body": "Hey Mara,\n\nI built a page for Mara Lane with your 14 releases from your public catalog. One link for your bio instead of a list.\n\nWant it?\nhttps://jov.ie/claim/mara-lane-demo\n\nTim"
+      },
+      "rule": "simulated-no"
+    },
+    {
+      "id": "bad-no-proof",
+      "expect": "fail",
+      "persona": "mara-lane",
+      "draft": {
+        "subject": "Glass Harbor link",
+        "body": "Hey Mara,\n\n\"Glass Harbor\" now has one link that opens the right app for each fan.\n\nWant me to send it over?\n\nTim"
+      },
+      "rule": "simulated-no"
+    },
+    {
+      "id": "bad-two-asks",
+      "expect": "fail",
+      "rule": "multiple-asks",
+      "persona": "mara-lane",
+      "draft": {
+        "subject": "Glass Harbor",
+        "body": "Hey Mara,\n\nI made a page for \"Glass Harbor\". Want it? Also, would you be up for a quick call next week?\n\nhttps://jov.ie/claim/mara-lane-demo\n\nTim"
+      }
+    },
+    {
+      "id": "bad-vague-ask",
+      "expect": "fail",
+      "rule": "non-binary-ask",
+      "persona": "mara-lane",
+      "draft": {
+        "subject": "Glass Harbor",
+        "body": "Hey Mara,\n\nI made a page for \"Glass Harbor\" that opens the right app for each fan.\n\nhttps://jov.ie/claim/mara-lane-demo\n\nWhat do you think?\n\nTim"
+      }
+    },
+    {
+      "id": "bad-let-me-know",
+      "expect": "fail",
+      "rule": "non-binary-ask",
+      "persona": "mara-lane",
+      "draft": {
+        "subject": "Glass Harbor",
+        "body": "Hey Mara,\n\nI made a page for \"Glass Harbor\" that opens the right app for each fan.\n\nhttps://jov.ie/claim/mara-lane-demo\n\nLet me know your thoughts when you get a chance.\n\nTim"
+      }
+    },
+    {
+      "id": "bad-no-ask",
+      "expect": "fail",
+      "rule": "no-ask",
+      "persona": "mara-lane",
+      "draft": {
+        "subject": "Glass Harbor",
+        "body": "Hey Mara,\n\nI made a page for \"Glass Harbor\". It's yours if you want it:\nhttps://jov.ie/claim/mara-lane-demo\n\nTim"
+      }
+    },
+    {
+      "id": "bad-over-length",
+      "expect": "fail",
+      "rule": "over-length",
+      "persona": "mara-lane",
+      "draft": {
+        "subject": "Glass Harbor",
+        "body": "Hey Mara,\n\nI came across your music while looking through independent singer-songwriters with recent releases, and I spent some time listening to \"Glass Harbor\" this week. I put together a page for it that pulls in your public catalog and sends each fan to whichever streaming app they already use, so you never have to pick one link for your bio again. It also keeps every release in one place, updates itself when you put something new out, and works on phones, which is where nearly all of your listeners will see it.\n\nWant it?\nhttps://jov.ie/claim/mara-lane-demo\n\nTim"
+      }
+    },
+    {
+      "id": "bad-unsourced-claim",
+      "expect": "fail",
+      "rule": "unsourced-number",
+      "persona": "mara-lane",
+      "draft": {
+        "subject": "Glass Harbor",
+        "body": "Hey Mara,\n\nArtists using this page get 3x more pre-saves, and I made one for \"Glass Harbor\".\n\nWant it?\nhttps://jov.ie/claim/mara-lane-demo\n\nTim"
+      }
+    },
+    {
+      "id": "bad-badge-attribution",
+      "expect": "fail",
+      "rule": "badge-attribution",
+      "persona": "mara-lane",
+      "draft": {
+        "subject": "Glass Harbor",
+        "body": "Hey Mara,\n\nI made a page for \"Glass Harbor\", powered by Jovie.\n\nWant it?\nhttps://jov.ie/claim/mara-lane-demo\n\nTim"
+      }
+    }
+  ]
+}
