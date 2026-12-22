@@ -99,6 +99,22 @@ export const Default: Story = {
   },
 };
 
+export const TaggedView: Story = {
+  args: {
+    ...Default.args,
+    rows: rows.map(row => ({
+      ...row,
+      tags: ['fundraising', 'bookface'],
+      network: true,
+    })),
+    tag: 'fundraising',
+    tagOptions: [
+      { tag: 'fundraising', count: 2 },
+      { tag: 'bookface', count: 2 },
+    ],
+  },
+};
+
 export const Empty: Story = {
   args: {
     ...Default.args,
