@@ -45,12 +45,12 @@ describe('DesktopTitlebar Pen rail inbox', () => {
     electronRuntimeMock.isElectronRuntime = true;
   });
 
-  it('keeps the inbox bell on the same titlebar row as history controls', () => {
+  function renderTitlebar(open: boolean) {
     render(
       <SidebarContext.Provider
         value={{
-          state: 'open',
-          open: true,
+          state: open ? 'open' : 'closed',
+          open,
           isPreview: false,
           isFloating: false,
           setOpen: vi.fn(),
@@ -65,6 +65,10 @@ describe('DesktopTitlebar Pen rail inbox', () => {
         </TooltipProvider>
       </SidebarContext.Provider>
     );
+  }
+
+  it('keeps the inbox bell on the same titlebar row as history controls', () => {
+    renderTitlebar(true);
 
     const cell = screen.getByTestId('electron-titlebar-sidebar-cell');
     const bell = screen.getByTestId('electron-titlebar-inbox-bell');
@@ -73,5 +77,17 @@ describe('DesktopTitlebar Pen rail inbox', () => {
       screen.getByTestId('electron-sidebar-toggle')
     );
     expect(cell).toContainElement(screen.getByTestId('electron-nav-back'));
+  });
+
+  it('drops the bell with the collapsed rail so it cannot cover the page title', () => {
+    renderTitlebar(false);
+
+    expect(
+      screen.queryByTestId('electron-titlebar-inbox-bell')
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('electron-sidebar-toggle')).toHaveClass(
+      'shrink-0'
+    );
+    expect(screen.getByTestId('electron-nav-forward')).toBeInTheDocument();
   });
 });

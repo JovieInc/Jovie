@@ -261,15 +261,15 @@ export async function auditViewport(
         null
       );
     if (!footer) {
-      const madeWith = Array.from(
+      const poweredBy = Array.from(
         document.querySelectorAll<HTMLElement>('a, span, p, div')
       ).find(
         element =>
           isVisible(element) &&
           element.children.length === 0 &&
-          /^made with/i.test((element.textContent || '').trim())
+          /^powered by/i.test((element.textContent || '').trim())
       );
-      footer = madeWith?.closest<HTMLElement>('a') ?? madeWith ?? null;
+      footer = poweredBy?.closest<HTMLElement>('a') ?? poweredBy ?? null;
     }
     // Shell chrome: with the footer in an inner scroller (the profile shell),
     // elements outside it, like the pinned tab bar, are chrome, not content.

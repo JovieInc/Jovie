@@ -1,8 +1,11 @@
+import { isSwitchedOff } from '@/lib/entitlements/delivery';
 import { PRICING_COMPARISON } from '@/lib/entitlements/registry';
 
 /**
  * Public rows: certified capabilities only (product-truth publication=public,
  * proofAuthorized). Pro rows are entitlement-gated, so they are real differences.
+ * A row whose delivery is switched off is never sold; it returns on its own
+ * when the switch opens.
  */
 const PUBLIC_PRICING_FEATURE_NAMES = new Set([
   'Public Jovie profile page',
@@ -14,8 +17,10 @@ const PUBLIC_PRICING_FEATURE_NAMES = new Set([
 /** The comparison table rows shown on /pricing, derived from the plan registry. */
 export const PUBLIC_PRICING_COMPARISON = PRICING_COMPARISON.map(category => ({
   ...category,
-  features: category.features.filter(feature =>
-    PUBLIC_PRICING_FEATURE_NAMES.has(feature.name)
+  features: category.features.filter(
+    feature =>
+      PUBLIC_PRICING_FEATURE_NAMES.has(feature.name) &&
+      !(feature.entitlement && isSwitchedOff(feature.entitlement))
   ),
 })).filter(category => category.features.length > 0);
 

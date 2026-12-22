@@ -31,6 +31,34 @@ describe('StudioQuestion', () => {
     expect(onBackToScript).toHaveBeenCalledOnce();
   });
 
+  it('scrolls a long question without scrolling the buttons away', () => {
+    const question = 'What was happening the night you wrote this? '.repeat(12);
+    render(
+      <StudioQuestion
+        question={question}
+        voiceStatus='Muted on laptop speakers'
+        voiceEnabled={false}
+        onAnswer={vi.fn()}
+        onNextQuestion={vi.fn()}
+        onBackToScript={vi.fn()}
+      />
+    );
+
+    const scroller = screen
+      .getByText(question.trim())
+      .closest('.overflow-y-auto');
+    expect(scroller).not.toBeNull();
+    for (const name of [
+      'Answer On Camera',
+      'Another Question',
+      'Back To Script',
+    ]) {
+      expect(scroller).not.toContainElement(
+        screen.getByRole('button', { name })
+      );
+    }
+  });
+
   it('keeps the question on screen while answering', () => {
     render(<StudioAnswerCue question='Where did you write it?' />);
 

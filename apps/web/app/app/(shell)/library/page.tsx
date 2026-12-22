@@ -105,8 +105,10 @@ export default async function LibraryPage({
   if (typeof promotion === 'string')
     return <CatalogPromotionComposer releaseId={promotion} />;
   const selectedProfile = routeContext.dashboardData.selectedProfile;
-  // Studio takes are private to the signed-in creator, not the profile.
-  const takesPromise = listTeleprompterTakes(routeContext.userId)
+  // Studio takes are private to the signed-in creator, not the profile. They
+  // are listed from Blob storage on every request, so the page streams them to
+  // the client instead of holding its first paint for that listing.
+  const teleprompterTakes = listTeleprompterTakes(routeContext.userId)
     .then(records => records.map(toTeleprompterTakeSummary))
     .catch((error): TeleprompterTakeSummary[] => {
       void captureError('Studio takes load failed on library page', error, {
@@ -288,7 +290,6 @@ export default async function LibraryPage({
     !creatorDocuments.some(item => item.id === requestedId)
   )
     notFound();
-  const teleprompterTakes = await takesPromise;
 
   return (
     <HydrateClient state={getDehydratedState()}>

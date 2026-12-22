@@ -10,7 +10,7 @@ const CLAIM_FOOTER = join(
 
 /**
  * Walk 2026-11-09 (jov.ie/tim): the public profile stacked two brand footers,
- * "Made with Jovie" inside the card and "Jovie · Claim yours" under it. From
+ * "Powered by Jovie" inside the card and "Jovie · Claim yours" under it. From
  * md up, where the claim footer renders, only the claim footer stays.
  */
 describe('public profile brand footer', () => {

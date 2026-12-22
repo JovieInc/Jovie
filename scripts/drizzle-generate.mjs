@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Run drizzle-kit generate for apps/web with the caller's arguments,
-// then prune schema snapshots past the retention cap.
+// `pnpm --filter @jovie/web drizzle:generate`: run drizzle-kit generate with
+// the caller's arguments, then prune schema snapshots past the retention cap.
 
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';

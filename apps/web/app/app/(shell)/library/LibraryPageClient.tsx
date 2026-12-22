@@ -47,6 +47,33 @@ const CreatorDocumentsWorkspace = dynamic(
 
 const STAGE_TABS = ['all', ...LIBRARY_LIFECYCLE_STAGES] as const;
 
+/**
+ * Takes stream in after the page, so the list paints without waiting for
+ * them. Null until the first ones arrive; a refresh keeps the current takes
+ * on screen until its own arrive.
+ */
+function useStreamedTakes(
+  stream: Promise<readonly TeleprompterTakeSummary[]> | undefined
+): readonly TeleprompterTakeSummary[] | null {
+  const [takes, setTakes] = useState<readonly TeleprompterTakeSummary[] | null>(
+    stream ? null : []
+  );
+  useEffect(() => {
+    if (!stream) return;
+    let current = true;
+    const show = (next: readonly TeleprompterTakeSummary[]) => {
+      if (current) setTakes(next);
+    };
+    // The page already reports a failed read and streams an empty list, so a
+    // rejection here means the response itself was cut off.
+    stream.then(show, () => show([]));
+    return () => {
+      current = false;
+    };
+  }, [stream]);
+  return takes;
+}
+
 export function LibraryPageClient({
   creatorProfileId,
   merchCards,
@@ -60,7 +87,7 @@ export function LibraryPageClient({
   creatorDocumentsLoadFailed = false,
   youtubeVideos = [],
   youtubeConnected = false,
-  teleprompterTakes = [],
+  teleprompterTakes,
   relationships = [],
   postReleaseBundle = EMPTY_LIBRARY_POST_RELEASE_BUNDLE,
 }: {
@@ -80,13 +107,15 @@ export function LibraryPageClient({
   readonly creatorDocumentsLoadFailed?: boolean;
   readonly youtubeVideos?: readonly PublicVideoListItem[];
   readonly youtubeConnected?: boolean;
-  readonly teleprompterTakes?: readonly TeleprompterTakeSummary[];
+  /** Streamed by the page, so the list never waits on it. */
+  readonly teleprompterTakes?: Promise<readonly TeleprompterTakeSummary[]>;
   readonly relationships?: readonly LibraryRelationshipView[];
   readonly postReleaseBundle?: LibraryPostReleaseBundle;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const streamedTakes = useStreamedTakes(teleprompterTakes);
   const [hasUnsavedDocumentDraft, setHasUnsavedDocumentDraft] = useState(false);
   const [pendingMode, setPendingMode] = useState<
     (typeof STAGE_TABS)[number] | null
@@ -281,7 +310,8 @@ export function LibraryPageClient({
             assetShareByAssetId={assetShareByAssetId}
             creatorDocuments={creatorDocuments}
             youtubeVideos={youtubeVideos}
-            teleprompterTakes={teleprompterTakes}
+            teleprompterTakes={streamedTakes ?? undefined}
+            teleprompterTakesPending={streamedTakes === null}
             merchProducts={merchCards.map(card => ({
               id: card.id,
               title: card.title,

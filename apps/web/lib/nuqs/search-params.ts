@@ -386,6 +386,7 @@ export const adminPeopleSearchParams = createSearchParamsCache({
   q: searchQueryParser,
   key: searchQueryParser,
   stage: searchQueryParser,
+  tag: searchQueryParser,
   type: adminAssetTypeParser,
   issues: adminAssetIssuesParser,
   verified: adminAssetVerifiedParser,

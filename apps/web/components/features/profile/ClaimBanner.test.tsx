@@ -54,6 +54,14 @@ describe('ClaimBanner certificate', () => {
     );
   });
 
+  it('offers what a claim gives today, not the switched-off release emails', () => {
+    render(<ClaimBanner profileHandle='testartist' variant='claim_intent' />);
+
+    const copy = screen.getByTestId('claim-banner-copy');
+    expect(copy).toHaveTextContent(/start editing/i);
+    expect(copy).not.toHaveTextContent(/email/i);
+  });
+
   it('aligns the banner copy to the reading start so RTL text does not flush left', () => {
     render(
       <div dir='rtl'>
