@@ -1,0 +1,100 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { ARTIST_VISIBILITY_ACTIVATION_STEPS } from '@/app/billing/success/checkout-success-state';
+import { VERIFIED_PROFILE_CLAIM_SUPPORT } from '@/data/marketingCtaIntents';
+import { MARKETING_PRICING_PLANS } from '@/data/marketingPricingPlans';
+import { GOLDEN_PATH_CLAIMS } from '@/data/product-truth/golden-path-claims';
+import { allClaims } from '@/lib/billing/offer/claims';
+import { PUBLIC_PRICING_COMPARISON } from '@/lib/billing/public-pricing-features';
+import {
+  isSwitchedOff,
+  SWITCHED_ENTITLEMENTS,
+} from '@/lib/entitlements/delivery';
+import {
+  type BooleanEntitlement,
+  ENTITLEMENT_REGISTRY,
+  PRICING_COMPARISON,
+} from '@/lib/entitlements/registry';
+
+/**
+ * A plan may not sell a feature that is switched off. The $12 plan listed
+ * release emails for two months while every send was denied in code: the
+ * entitlement was on, so each surface that read it looked right.
+ */
+
+/** How a promise of each switched feature reads, on any plan surface. */
+const PROMISE_TERMS: Partial<Record<BooleanEntitlement, RegExp>> = {
+  canSendNotifications:
+    /\brelease(?:[- ]day)? (?:emails?|notifications?|alerts?)\b|\bemails? your (?:\w+ )?(?:fans|subscribers)\b|\bup to \d+ fan emails\b|\bnotif(?:y|ies) (?:your |every |all )?(?:fans|subscribers)\b/iu,
+};
+
+const webRoot = process.cwd();
+const source = (path: string) => readFileSync(resolve(webRoot, path), 'utf8');
+
+function docsPages(): [string, string][] {
+  const directory = resolve(webRoot, '../docs/app');
+  return readdirSync(directory, { encoding: 'utf8', recursive: true })
+    .filter(path => path.endsWith('.mdx'))
+    .map(path => [
+      `docs/${path}`,
+      readFileSync(resolve(directory, path), 'utf8'),
+    ]);
+}
+
+/** Everywhere a visitor or buyer reads what a plan or a claim gets them. */
+const planSurfaces: [string, string][] = [
+  ['public pricing table', JSON.stringify(PUBLIC_PRICING_COMPARISON)],
+  ['public pricing cards', JSON.stringify(MARKETING_PRICING_PLANS)],
+  [
+    'in-app plan lists',
+    JSON.stringify(
+      Object.values(ENTITLEMENT_REGISTRY).map(plan => plan.marketing)
+    ),
+  ],
+  ['offer claims', JSON.stringify(allClaims())],
+  ['checkout success', JSON.stringify(ARTIST_VISIBILITY_ACTIVATION_STEPS)],
+  ['golden path claims', JSON.stringify(GOLDEN_PATH_CLAIMS)],
+  ['release page claim line', VERIFIED_PROFILE_CLAIM_SUPPORT],
+  ...[
+    'app/onboarding/checkout/OnboardingCheckoutClient.tsx',
+    'components/organisms/billing/CurrentPlanCard.tsx',
+    'components/features/profile/ClaimBanner.tsx',
+  ].map((path): [string, string] => [path, source(path)]),
+  ...docsPages(),
+];
+
+describe('plans never sell a switched-off feature', () => {
+  it.each(SWITCHED_ENTITLEMENTS)('knows how a promise of %s reads', key => {
+    expect(PROMISE_TERMS[key]).toBeInstanceOf(RegExp);
+  });
+
+  it.each(planSurfaces)('%s promises nothing that is off', (_name, copy) => {
+    for (const key of SWITCHED_ENTITLEMENTS.filter(isSwitchedOff)) {
+      expect(copy).not.toMatch(PROMISE_TERMS[key] ?? /^/);
+    }
+  });
+
+  it('ties every registry row that sells a switched feature to its switch', () => {
+    const rows = PRICING_COMPARISON.flatMap(category => category.features);
+    for (const key of SWITCHED_ENTITLEMENTS) {
+      const selling = rows.filter(row => PROMISE_TERMS[key]?.test(row.name));
+      expect(selling.length).toBeGreaterThan(0);
+      for (const row of selling) expect(row.entitlement).toBe(key);
+    }
+  });
+
+  it('puts the row back once the switch opens', async () => {
+    vi.resetModules();
+    vi.doMock('@/lib/outbound/audience-effect-policy', () => ({
+      denyAudienceEffect: () => ({ dispatchAllowed: true }),
+    }));
+    const { getPaidPlanAdditionNames } = await import(
+      '@/lib/billing/public-pricing-features'
+    );
+    expect(getPaidPlanAdditionNames()).toContain(
+      'Release emails to subscribers who opted in'
+    );
+    vi.doUnmock('@/lib/outbound/audience-effect-policy');
+  });
+});

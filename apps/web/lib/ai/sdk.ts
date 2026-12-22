@@ -6,6 +6,7 @@ import {
   createCreditFailoverModel,
   isAbortError,
 } from '@/lib/ai/credit-failover';
+import { withGatewaySpendGuard } from '@/lib/ai/gateway-spend';
 import {
   type AiUsageLike,
   buildAiReceipt,
@@ -211,7 +212,9 @@ export function routeCallProvider<
     primary: { name: 'workers-ai', model: withStreamStallGuard(workers) },
     secondary: {
       name: 'gateway',
-      model: withStreamStallGuard(getGatewayProvider()(gatewayId)),
+      model: withGatewaySpendGuard(
+        withStreamStallGuard(getGatewayProvider()(gatewayId))
+      ),
     },
     shouldFailover: error => !isAbortError(error),
     served,
@@ -358,7 +361,9 @@ const gatewaySelector = ((modelId: string) => {
   assertGatewayModelAllowed(modelId);
   // Bounded first-chunk/idle time: a provider that accepts the call and then
   // goes silent must fail (and fail over) instead of leaving the turn open.
-  const gatewayModel = withStreamStallGuard(getGatewayProvider()(modelId));
+  const gatewayModel = withGatewaySpendGuard(
+    withStreamStallGuard(getGatewayProvider()(modelId))
+  );
   // Credits can never be a single point of failure: if the Gateway reports
   // insufficient funds or a spent key budget, replay the call on the Workers AI
   // twin of the same model (routing.json). No token or no twin: unchanged.

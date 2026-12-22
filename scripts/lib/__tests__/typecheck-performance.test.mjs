@@ -344,7 +344,7 @@ describe('product typecheck memory', () => {
       const launcher = launchers.join(' -- ');
       expect(launchers.length).toBeGreaterThan(0);
       expect(compiler).toBe(
-        'tsc -p tsconfig.typecheck.json --noEmit --incremental --tsBuildInfoFile .cache/tsbuildinfo'
+        'node ../../scripts/typecheck-compiler.mjs -p tsconfig.typecheck.json --noEmit --incremental --tsBuildInfoFile .cache/tsbuildinfo'
       );
       const directory = mkdtempSync(join(tmpdir(), 'jovie-typecheck-heap-'));
       try {

@@ -167,6 +167,19 @@ describe('ReleaseCatalogPageClient skeleton behavior', () => {
     expect(input).toHaveFocus();
   });
 
+  it('keeps the skeleton, not the empty library, until private takes are known', () => {
+    useReleasesQueryMock.mockReturnValue({ data: [], isError: false });
+    const rendered = render(
+      <ReleaseCatalogPageClient view='assets' teleprompterTakesPending />
+    );
+
+    expect(screen.getByTestId('library-surface-loading')).toBeInTheDocument();
+    expect(screen.queryByTestId('library-surface')).not.toBeInTheDocument();
+
+    rendered.rerender(<ReleaseCatalogPageClient view='assets' />);
+    expect(screen.getByTestId('library-surface')).toBeInTheDocument();
+  });
+
   it('shows the asset library error recovery when no cached releases exist', () => {
     useReleasesQueryMock.mockReturnValue({ data: undefined, isError: true });
     render(<ReleaseCatalogPageClient view='assets' />);

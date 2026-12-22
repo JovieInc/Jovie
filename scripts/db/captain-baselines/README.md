@@ -21,3 +21,9 @@ or its append-only sibling `captain-baselines-ledger.ndjson`. Each entry has
 a UTC `timestamp` and flat `<captain>.<alias>` keys, e.g. `links.total_count`.
 Missing, stale or null counts are unknown, not zero. On failure Fleet gets one
 fingerprinted Linear issue. Never copy raw results into logs or issues.
+
+The same job writes the growth-loop sprint scoreboard (JOV-17766):
+`docs/metrics/sprint-scoreboard-latest.json` and its append-only
+`sprint-scoreboard-ledger.ndjson`, built by `scripts/metrics/sprint-scoreboard.mjs`.
+Each row carries `value`, `source` and `measuredAt`; a row without a producer
+has `value: null` and an `unknown` reason, never zero.

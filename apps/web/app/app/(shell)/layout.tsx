@@ -10,6 +10,7 @@ import { NuqsProvider } from '@/components/providers/NuqsProvider';
 import { APP_ROUTES } from '@/constants/routes';
 import { ErrorBanner } from '@/features/feedback/ErrorBanner';
 import { RECOVERY_COPY } from '@/features/feedback/recovery-contract';
+import { JovieAuthUserSeed } from '@/hooks/useJovieAuth';
 import {
   APP_SHELL_MODE_HEADER,
   parseTrustedAppShellMode,
@@ -17,7 +18,7 @@ import {
 import { PersistentAudioBarLazy } from '@/lib/app-shell/PersistentAudioBarLazy';
 import { canAccessAppShell } from '@/lib/auth/access-route-redirect';
 import { buildAppShellSignInUrl } from '@/lib/auth/build-app-shell-signin-url';
-import { getCachedAuth } from '@/lib/auth/cached';
+import { getCachedAuth, getSessionUserSeed } from '@/lib/auth/cached';
 import { resolveUserState } from '@/lib/auth/gate';
 import { DashboardShellContent } from './DashboardShellContent';
 import { requireAppShellModeAccess } from './shell-mode';
@@ -107,6 +108,7 @@ export default async function AppShellLayout({
       );
     }
 
+    const sessionUser = await getSessionUserSeed();
     const audioPlayer = <PersistentAudioBarLazy />;
     const cookieStore = await cookieStorePromise;
     const sidebarDefaultOpen =
@@ -145,16 +147,18 @@ export default async function AppShellLayout({
       <NuqsProvider>
         {mode === 'ov' ? <OvieRouteUsageBeacon /> : null}
         <TeleprompterStudioHost />
-        <Suspense fallback={shellFallback}>
-          <DashboardShellContent
-            userId={auth.userId}
-            pathname={pathname}
-            mode={mode}
-            sidebarDefaultOpen={sidebarDefaultOpen}
-          >
-            {children}
-          </DashboardShellContent>
-        </Suspense>
+        <JovieAuthUserSeed user={sessionUser}>
+          <Suspense fallback={shellFallback}>
+            <DashboardShellContent
+              userId={auth.userId}
+              pathname={pathname}
+              mode={mode}
+              sidebarDefaultOpen={sidebarDefaultOpen}
+            >
+              {children}
+            </DashboardShellContent>
+          </Suspense>
+        </JovieAuthUserSeed>
       </NuqsProvider>
     );
   } catch (error) {

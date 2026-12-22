@@ -12,6 +12,7 @@ import {
   buildHomepageClaimEntryHref,
   isHomepageDisplayNamePrior,
 } from '@/data/homepageClaimEntry';
+import { PRODUCT_PAGE_COPY } from '@/data/marketing/productPageCopy';
 import { cn } from '@/lib/utils';
 
 interface ProductClaimHandleFormProps {
@@ -109,7 +110,7 @@ export function ProductClaimHandleForm({
           className='w-full'
         >
           <label htmlFor={inputId} className='sr-only'>
-            Choose Your Handle
+            {PRODUCT_PAGE_COPY.claimHandle.label}
           </label>
           <span className='shrink-0 select-none text-base text-secondary-token'>
             {domain}
@@ -125,7 +126,7 @@ export function ProductClaimHandleForm({
             autoCapitalize='none'
             autoCorrect='off'
             autoComplete='off'
-            aria-label='Choose Your Handle'
+            aria-label={PRODUCT_PAGE_COPY.claimHandle.label}
             aria-invalid={unavailable ? 'true' : undefined}
             aria-describedby={statusId}
             className={cn(

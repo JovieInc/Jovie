@@ -46,6 +46,12 @@ The sample uses up to ten reads from the collector's existing API budget.
 and `completeInventory` describes the merged-PR cohort, not the Activity feed.
 An incomplete merged-PR read gives no verdict or count for unknown heads.
 
+The `split` block (JOV-17606) adds `greenToQueueSeconds`, measured from the
+latest completion of every ruleset-required context on the PR head to the
+last native ADD. It is a measured proxy for B, not the exact first all-required
+green. `timeToLand.fromFinalAdmissionSeconds` measures the last ADD to
+`mergedAt`. See `canon/MERGE_QUEUE_STEWARD.md` for the other split measures.
+
 Exact A, B and C still require the first all-required green under the policy
 in force at that time and the native queue exit bound to the same entry.
 `firstAllRequiredGreenAt` remains null. Existing PR CI wall-time and PR

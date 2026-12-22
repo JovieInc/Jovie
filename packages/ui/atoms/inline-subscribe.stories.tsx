@@ -15,7 +15,10 @@ export const Default: Story = {
   render: () => {
     const [value, setValue] = useState('');
     return (
-      <form className='w-96' onSubmit={event => event.preventDefault()}>
+      <form
+        className='w-96 max-w-full'
+        onSubmit={event => event.preventDefault()}
+      >
         <InlineSubscribe
           ariaLabel='Email address'
           buttonLabel='Subscribe'

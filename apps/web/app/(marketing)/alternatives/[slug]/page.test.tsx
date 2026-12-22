@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { getAlternative, getAlternativeSlugs } from '@/content/alternatives';
+import { alternativeOgImage } from '@/data/marketingOgCards';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 
 const mocks = vi.hoisted(() => ({
@@ -86,5 +87,26 @@ describe('AlternativesPage', () => {
 
     expect(metadata).toEqual({ title: { absolute: 'Jovie' } });
     expect(metadata.robots).toBeUndefined();
+  });
+
+  it('shares each alternative with its own social card', async () => {
+    for (const slug of getAlternativeSlugs()) {
+      const data = getAlternative(slug);
+      if (!data) throw new Error(`Missing alternative fixture ${slug}`);
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ slug }),
+      });
+      expect(metadata.openGraph).toMatchObject({
+        title: data.title,
+        description: data.metaDescription,
+        url: `https://jov.ie/alternatives/${slug}`,
+        type: 'website',
+        images: [alternativeOgImage(slug)],
+      });
+      expect(metadata.twitter).toEqual({
+        card: 'summary_large_image',
+        images: [alternativeOgImage(slug).url],
+      });
+    }
   });
 });

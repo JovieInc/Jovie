@@ -36,6 +36,18 @@ describe('StudioLightPanel', () => {
     expect(preset('Edge Width', 'Thin')).not.toBeDisabled();
   });
 
+  it('scrolls every control together when the panel is taller than its space', () => {
+    render(<StudioLightPanel settings={settings} onChange={vi.fn()} />);
+
+    const scroller = screen.getByTestId('teleprompter-studio-light');
+    expect(scroller).toHaveClass('max-h-full', 'overflow-y-auto');
+    for (const name of ['Light Mode', 'Brightness', 'Warmth', 'Edge Width']) {
+      expect(scroller).toContainElement(
+        screen.getByRole('radiogroup', { name })
+      );
+    }
+  });
+
   it('reports a brightness preset', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

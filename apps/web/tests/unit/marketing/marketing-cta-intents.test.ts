@@ -104,7 +104,7 @@ describe('marketing CTA intent registry', () => {
     );
   });
 
-  it('routes Made with Jovie through /start with loop attribution (JOV-12404)', () => {
+  it('routes Powered by Jovie through /start with loop attribution (JOV-12404)', () => {
     const href = viaJovieHref('footer', getClaimProfileIntent().href);
     const url = new URL(href, 'https://jov.ie');
     expect(url.pathname).toBe(APP_ROUTES.START);

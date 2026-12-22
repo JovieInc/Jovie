@@ -11,16 +11,19 @@
 
 import 'server-only';
 
-import { and, eq, isNull, or } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq, isNull, or } from 'drizzle-orm';
 
 import { PRO_TRIAL_DURATION_DAYS } from '@/lib/billing/offer-truth';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
+import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { logger } from '@/lib/utils/logger';
 
 /**
  * Activate a 14-day Pro trial for a user.
- * Only activates if the user is currently on the free plan with no prior trial.
+ * Only activates if the user is currently on the free plan with no prior trial
+ * and the account is new. An account that opened more than a day ago never gets
+ * one here; the day lets a retried sign-up still start it.
  *
  * @param appUserId - The authenticated app `users.id`
  * @returns true if trial was activated, false if skipped (already on trial/paid/had trial before)
@@ -49,7 +52,12 @@ export async function activateTrial(appUserId: string): Promise<boolean> {
           or(eq(users.plan, 'free'), isNull(users.plan)),
           or(eq(users.isPro, false), isNull(users.isPro)),
           isNull(users.trialStartedAt),
-          isNull(users.trialEndsAt)
+          isNull(users.trialEndsAt),
+          drizzleSql`NOT EXISTS (
+            SELECT 1 FROM ${creatorProfiles} AS opened
+            WHERE opened.user_id = ${users.id}
+              AND opened.onboarding_completed_at < NOW() - INTERVAL '1 day'
+          )`
         )
       )
       .returning({ id: users.id, plan: users.plan });

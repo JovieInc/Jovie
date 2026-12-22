@@ -653,6 +653,7 @@ export interface BaseSentryServerConfig extends WorktreeSentryOptions {
   release: string | undefined;
   environment: string;
   tracesSampleRate: number;
+  sendClientReports: false;
   dataCollection: NonNullable<
     Parameters<typeof Sentry.init>[0]
   >['dataCollection'];
@@ -687,6 +688,13 @@ export function getBaseServerConfig(): BaseSentryServerConfig {
     release: SENTRY_RELEASE,
     environment: resolveSentryEnvironment(process.env),
     tracesSampleRate: TRACES_SAMPLE_RATE,
+    // Server and edge clients flush after every wrapped request, and each
+    // flush with pending discard counts (90% of traces are sampled out) sends
+    // its own client_report envelope. That was ~337K outbound requests a day
+    // to Sentry in production, the largest source of billed Vercel
+    // Observability events. Errors and sampled traces are unaffected; only
+    // Sentry's "client discard" stats go away.
+    sendClientReports: false,
     // Retain server debugging context and keep prompts/model replies private.
     dataCollection: {
       userInfo: true,

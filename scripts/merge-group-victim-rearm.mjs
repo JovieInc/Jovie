@@ -1,23 +1,23 @@
 #!/usr/bin/env node
-// Re-enqueue a PR after a merge-group failure dequeues it while its own head
-// is still green, when the failure belongs to another PR in the group or to
-// the base branch. The mutation is enqueuePullRequest on the verified head,
-// the same call the enroll job uses. The merge queue owns the merge method,
-// so this path does not arm auto-merge or choose a strategy. Bounded to REARM_CAP
-// successful rearms per head SHA. A repeated decision for the same CI run
-// does not increment. The revision the failure hold names is the failure
-// owner's: the enroll job alone decides whether it may re-enter (JOV-6620).
-// Victim rearm restores it only on positive evidence that another PR in the
-// group owns the failing paths. "No implicated path is in this PR's files" is
-// not that evidence: on 2026-10-20 #22280 (a lockfile-only dependency bump)
-// broke an untouched UnifiedTable test, was classified base-branch here, and
-// was re-enqueued at its failed head 35 s after the ejection (run
-// 39457131496), ejecting the groups behind it again (JOV-7708).
+// Re-enqueue a green head dequeued by someone else's merge-group failure.
+// enqueuePullRequest on the verified head, no merge method, cap REARM_CAP per
+// SHA. The failure hold's revision belongs to enroll (JOV-6620). A missing
+// implicated path is not victim evidence: #22280 was re-armed 35s later (JOV-7708).
 
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { ADMISSION_BLOCKING_LABELS } from './lib/admission-hold-labels.mjs';
+import {
+  rearmBudgetIo,
+  suppressByteBudgetRearms,
+} from './lib/byte-budget-rearm.mjs';
 import { AGGREGATE_JOBS } from './lib/merge-group-ahead-attribution.mjs';
+import {
+  deferredRevisionFromReceipt,
+  heldRevisionFromReceipt,
+} from './lib/merge-group-hold-receipts.mjs';
+
+export { deferredRevisionFromReceipt, heldRevisionFromReceipt };
 
 export const REARM_CONTEXT = 'jovie-queue-victim-rearm/v1';
 export const REARM_CAP = 2;
@@ -160,6 +160,7 @@ export function planVictimRearms({
   candidates,
   cap = REARM_CAP,
   heldRevision = null,
+  deferredRevision = null,
   frontPr = null,
   frontFailureOwn = false,
   now = Date.now(),
@@ -208,6 +209,13 @@ export function planVictimRearms({
       return skip('failure-owner');
     }
     if (
+      deferredRevision?.prNumber === candidate.prNumber &&
+      deferredRevision.headSha === candidate.headSha &&
+      verdict.classification !== 'another-pr'
+    ) {
+      return skip('failure-deferred');
+    }
+    if (
       frontFailureOwn === true &&
       candidate.prNumber === frontPr &&
       verdict.classification === 'base-branch'
@@ -241,35 +249,6 @@ export function planVictimRearms({
       runId,
     };
   });
-}
-
-/**
- * The failure-hold job's receipt names the exact revision whose merge group
- * failed, with its retry disposition. Absent or unparsable receipts name none.
- * @returns {{ prNumber: number, headSha: string, retryDisposition: string } | null}
- */
-export function heldRevisionFromReceipt(raw, repository) {
-  if (!raw) return null;
-  let receipt;
-  try {
-    receipt = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (
-    receipt?.schema !== 'jovie-merge-group-failure-hold/v1' ||
-    receipt.repository !== repository ||
-    typeof receipt.retryDisposition !== 'string' ||
-    !Number.isSafeInteger(receipt.prNumber) ||
-    !SHA.test(String(receipt.sourceHeadSha ?? ''))
-  ) {
-    return null;
-  }
-  return {
-    prNumber: receipt.prNumber,
-    headSha: receipt.sourceHeadSha,
-    retryDisposition: receipt.retryDisposition,
-  };
 }
 
 export function rearmDescription({ n, headSha, runId, classification }) {
@@ -437,7 +416,9 @@ export async function applyVictimRearms(decisions, io) {
       current?.headSha !== decision.headSha ||
       current.inQueue ||
       current.autoMerge ||
-      !REARM_MERGE_STATES.has(current.mergeStateStatus)
+      !REARM_MERGE_STATES.has(current.mergeStateStatus) ||
+      current.labelsTruncated === true ||
+      (current.labels ?? []).some(label => BLOCKING.has(label))
     ) {
       continue;
     }
@@ -620,7 +601,7 @@ function readArmState(repository, prNumber) {
     'api',
     'graphql',
     '-f',
-    'query=query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){id headRefOid mergeStateStatus isInMergeQueue autoMergeRequest{enabledAt}}}}',
+    'query=query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){id headRefOid mergeStateStatus isInMergeQueue autoMergeRequest{enabledAt} labels(first:100){pageInfo{hasNextPage} nodes{name}}}}}',
     '-F',
     `owner=${owner}`,
     '-F',
@@ -634,6 +615,10 @@ function readArmState(repository, prNumber) {
     mergeStateStatus: data?.mergeStateStatus,
     inQueue: data?.isInMergeQueue === true,
     autoMerge: Boolean(data?.autoMergeRequest),
+    labelsTruncated: data?.labels?.pageInfo?.hasNextPage === true,
+    labels: (data?.labels?.nodes ?? []).map(label =>
+      String(label.name ?? '').toLowerCase()
+    ),
   };
 }
 
@@ -666,17 +651,30 @@ function main() {
     String(run.head_sha).toLowerCase(),
     Number(front[1])
   );
-  const decisions = planVictimRearms({
-    runId: run.id,
-    implicatedPaths,
-    candidates,
-    frontPr: Number(front[1]),
-    frontFailureOwn: readFrontFailureOwn(repository, run.id, front[2]),
-    heldRevision: heldRevisionFromReceipt(
-      process.env.FAILURE_HOLD_RECEIPT,
-      repository
-    ),
-  });
+  const decisions = suppressByteBudgetRearms(
+    planVictimRearms({
+      runId: run.id,
+      implicatedPaths,
+      candidates,
+      frontPr: Number(front[1]),
+      frontFailureOwn: readFrontFailureOwn(repository, run.id, front[2]),
+      heldRevision: heldRevisionFromReceipt(
+        process.env.FAILURE_HOLD_RECEIPT,
+        repository
+      ),
+      deferredRevision: deferredRevisionFromReceipt(
+        process.env.FAILURE_DEFERRAL_RECEIPT,
+        repository
+      ),
+    }),
+    rearmBudgetIo({
+      repository,
+      runId: run.id,
+      cwd: process.cwd(),
+      token: process.env.GH_TOKEN,
+      gh,
+    })
+  );
   const targetUrl = `https://github.com/${repository}/actions/runs/${run.id}`;
   applyVictimRearms(decisions, {
     targetUrl,
