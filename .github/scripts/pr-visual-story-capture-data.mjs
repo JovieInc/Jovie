@@ -103,6 +103,11 @@ export const stories = [
     'dashboard/organisms/socials-form/VerificationModal.tsx',
     'dashboard-organisms-socialsform-verificationmodal--error-dns-not-found',
   ],
+  // The founder demo opens on its first scene and loads the fan scene later.
+  [
+    'demo/FounderDemoRecordingSurface.tsx',
+    'features-demo-founderdemorecordingsurface--default',
+  ],
   [
     'dashboard/tasks/TaskDataTable.tsx',
     'dashboard-tasks-taskdatatable--multiline-task-rows',
