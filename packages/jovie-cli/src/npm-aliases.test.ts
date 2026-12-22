@@ -4,7 +4,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  realpathSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -58,10 +57,8 @@ describe('npm alias packages', () => {
   ])('%s runs @jovie/cli with the right arguments', (name, prefix) => {
     const { root, run } = runAlias(name, ['--json']);
     const [entry, ...args] = JSON.parse(run());
-    expect(realpathSync(entry)).toBe(
-      realpathSync(
-        join(root, 'node_modules', '@jovie', 'cli', 'dist', 'cli.js')
-      )
+    expect(entry).toBe(
+      join(root, 'node_modules', '@jovie', 'cli', 'dist', 'cli.js')
     );
     expect(args).toEqual([...prefix, '--json']);
   });
