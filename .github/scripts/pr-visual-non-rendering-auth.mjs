@@ -45,5 +45,6 @@ export const AUTH_DATA_FILES = [
   'apps/web/app/onboarding/actions/activate-trial.ts',
   'apps/web/app/api/onboarding/claim/route.ts',
   'apps/web/lib/onboarding/finished-interview.server.ts',
+  'apps/web/lib/waitlist/approval.ts',
   'apps/web/lib/waitlist/paid-admission.ts',
 ];

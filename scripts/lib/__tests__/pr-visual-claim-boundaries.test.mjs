@@ -42,6 +42,7 @@ test('late admission is non-rendering without exempting neighboring UI', () => {
     'apps/web/app/onboarding/actions/activate-trial.ts',
     'apps/web/app/api/onboarding/claim/route.ts',
     'apps/web/lib/onboarding/finished-interview.server.ts',
+    'apps/web/lib/waitlist/approval.ts',
     'apps/web/lib/waitlist/paid-admission.ts',
   ];
   assert.equal(routeChangedFiles(files).shouldReview, false);
