@@ -102,6 +102,17 @@ class Derivation(unittest.TestCase):
                                                          "Fleet gate blocked production deployment (mode=blocked)."])
         self.assertEqual(rg.normalize_reason("canary run 4041234 on " + "a" * 40), "canary run <n> on <sha>")
 
+    def test_reasons_ignore_error_strings_quoted_in_step_source(self):
+        log = (f"{AUTH}\tCross-prove\t2026-12-01T00:34:01Z ##[group]Run set -euo pipefail\n"
+               f"{AUTH}\tCross-prove\t2026-12-01T00:34:01Z \x1b[36;1m  echo \"::error::A controller rerun without durable marker evidence cannot authorize production.\"\x1b[0m\n"
+               f"{AUTH}\tCross-prove\t2026-12-01T00:34:01Z \x1b[36;1m  echo \"::error::Authoritative CI workflow identity is malformed.\"\x1b[0m\n"
+               f"{AUTH}\tCross-prove\t2026-12-01T00:34:01Z env:\n"
+               f"{AUTH}\tCross-prove\t2026-12-01T00:34:01Z ##[endgroup]\n"
+               f"{AUTH}\tCross-prove\t2026-12-01T00:35:14Z ##[error]Canonical staging does not contain the historical Web head on this production lineage.\n"
+               f"{AUTH}\tCross-prove\t2026-12-01T00:35:14Z ##[error]Process completed with exit code 1.")
+        self.assertEqual(rg.blocker_reasons(log), ["Canonical staging does not contain the historical Web head on this production lineage."])
+        self.assertEqual(rg.blocker_reasons(log.rsplit("\n", 2)[0] + "\nZ ##[error]Process completed with exit code 1."), [])
+
 
 class Replay(unittest.TestCase):
     """Four different blockers 12:52Z-19:00Z; each is a new-blocker P0 on its first run and a gate-red P0 on its second."""
