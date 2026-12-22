@@ -427,7 +427,8 @@ Publication is not promotion. PR #16336 missed GitHub because a local
 affected-test shard ran more than two minutes and failed before the draft
 existed. Contract:
 
-1. Publish the first coherent commit as a draft (add `--park` if it must not ship once green).
+1. Publish the first coherent commit as a draft.
+   Add `--park` if it must not ship once green.
    `JOVIE_PUSH_PHASE=publication git push` is the default husky path (diff,
    scoped Biome, secrets, hook policy only).
 2. Fast source CI on every push.
