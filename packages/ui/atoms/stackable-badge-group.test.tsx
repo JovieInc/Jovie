@@ -46,6 +46,11 @@ describe('StackableBadgeGroup', () => {
     expect(group).toHaveClass('h-5', 'w-32', 'overflow-visible');
     expect(group).toHaveAttribute('data-density', 'dense');
     expect(group).toHaveAttribute('data-width', 'compact');
+    expect(entry(group, 'apple')).toHaveAttribute(
+      'data-overlap',
+      'intentional'
+    );
+    expect(screen.getByText('Am').parentElement).toHaveClass('min-w-3.5');
     expect(screen.getByText(ITEMS[2].label)).toHaveClass(
       'truncate',
       'max-w-24'

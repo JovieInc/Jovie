@@ -78,6 +78,13 @@ const libraryPageFiles = new Set([
   'apps/web/app/app/(shell)/library/page.tsx',
 ]);
 
+const contentStressInputs = new Set([
+  'apps/web/lib/agent-os/design-taste-jury/change-aware.ts',
+  'apps/web/lib/agent-os/design-taste-jury/content-fixture.ts',
+  'apps/web/lib/agent-os/design-taste-jury/rubric.ts',
+  'apps/web/lib/agent-os/design-taste-jury/types.ts',
+]);
+
 const artistClaimInputs = new Set([
   'apps/web/lib/claim/finalize.ts',
   'apps/web/lib/synthetic/private-launch-fixture.ts',
@@ -85,6 +92,8 @@ const artistClaimInputs = new Set([
 ]);
 
 export function resolveStoryCaptureRoute(file, changedFiles = []) {
+  if (contentStressInputs.has(file))
+    return '/iframe.html?id=design-system-content-stress--matrix&viewMode=story';
   if (file === 'apps/web/app/api/creator/route.ts')
     return '/iframe.html?id=features-creator-creatorprofile-states--error-load-failed&viewMode=story';
   if (audienceInsightsFiles.has(file))

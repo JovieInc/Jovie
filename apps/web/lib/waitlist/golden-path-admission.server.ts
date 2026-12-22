@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { and, desc, eq, inArray } from 'drizzle-orm';
+import { signupAdmissionVerdict } from '@/lib/acquisition/eligibility';
 import { readCachedAcquisitionEligibility } from '@/lib/acquisition/eligibility.server';
 import {
   isProofBlockingPublication,
@@ -32,15 +33,15 @@ let throttleCache: { open: boolean; expiresAt: number } | null = null;
 /**
  * Verdict from the cache only: an anonymous chat turn must never trigger the
  * GitHub/canary recompute. The eligibility cache is refreshed by the company
- * state producer; a miss reads as "not green". Requires `eligible === true`
- * as well as the verdict, so a malformed entry cannot admit anyone.
+ * state producer; a miss reads as "not green". A new artist's own signup needs
+ * every signup requirement green and current; the outreach-only receipts
+ * (buyer eval, commerce rail) gate outbound alone (Tim, 2026-12-22).
  */
 async function readVerdict(): Promise<GoldenPathVerdict | null> {
   try {
     const report = await readCachedAcquisitionEligibility();
     if (!report) return null;
-    if (report.eligible === true) return report.verdict;
-    return report.verdict === 'BLOCKED' ? 'BLOCKED' : 'UNKNOWN';
+    return signupAdmissionVerdict(report);
   } catch (error) {
     await captureError('Golden path verdict unreadable for admission', error, {
       route: 'lib/waitlist/golden-path-admission.server',
