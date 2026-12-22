@@ -16,14 +16,23 @@ import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 import type { WhatsNewEntry } from '@/lib/whats-new';
 
 // Cards load on demand into slots that render at once, for the card FLIP.
-const InstallBanner = dynamic(() =>
-  import('./InstallBanner').then(mod => ({ default: mod.InstallBanner }))
+// `loading` gives each card its own Suspense boundary. Without it a card that
+// mounts after hydration suspends the whole shell and hides the open page.
+const InstallBanner = dynamic(
+  () => import('./InstallBanner').then(mod => ({ default: mod.InstallBanner })),
+  { loading: () => null }
 );
-const DockUpdateCard = dynamic(() =>
-  import('./SidebarDockCards').then(mod => ({ default: mod.DockUpdateCard }))
+const DockUpdateCard = dynamic(
+  () =>
+    import('./SidebarDockCards').then(mod => ({ default: mod.DockUpdateCard })),
+  { loading: () => null }
 );
-const DockWhatsNewCard = dynamic(() =>
-  import('./SidebarDockCards').then(mod => ({ default: mod.DockWhatsNewCard }))
+const DockWhatsNewCard = dynamic(
+  () =>
+    import('./SidebarDockCards').then(mod => ({
+      default: mod.DockWhatsNewCard,
+    })),
+  { loading: () => null }
 );
 
 export interface SidebarDockStatus {

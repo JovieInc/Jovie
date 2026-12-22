@@ -1626,7 +1626,7 @@ describe('ci-fast bounded parallel workflow', () => {
       readFileSync(resolve(REPO_ROOT, 'apps/web/package.json'), 'utf8')
     );
     expect(webPackage.scripts.typecheck).toContain(
-      'tsc -p tsconfig.typecheck.json --noEmit --incremental --tsBuildInfoFile .cache/tsbuildinfo'
+      'typecheck-compiler.mjs -p tsconfig.typecheck.json --noEmit --incremental --tsBuildInfoFile .cache/tsbuildinfo'
     );
 
     // Restore: same hydration gate, pinned, lockfile+tsconfig keyed, prefix
