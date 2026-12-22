@@ -269,11 +269,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/leads/buyer-signals.ts',
   'apps/web/lib/leads/public-link-observation.ts',
   'apps/web/lib/leads/public-link-page-parsers.ts',
-  // JOV-17822: the lead search calls the provider and records its quota outage
-  // on the server; it renders nothing. search-quota-outage.test.ts covers it.
-  'apps/web/lib/leads/discovery.ts',
-  'apps/web/lib/leads/google-cse.ts',
-  'apps/web/lib/leads/search-quota-pause.ts',
   'apps/web/lib/privacy/data-classes.ts',
   'apps/web/lib/db/client/connection.ts',
   'apps/web/lib/db/client/schema-db.ts',
