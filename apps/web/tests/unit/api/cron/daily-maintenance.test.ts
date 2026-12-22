@@ -46,6 +46,7 @@ vi.mock('@/lib/ovie/lyb-mrr.server', () => ({
 
 vi.mock('@/lib/analytics/data-retention', () => ({
   runDataRetentionCleanup: mockRunDataRetentionCleanup,
+  purgeOldPixelIps: async () => ({ purged: 7 }),
 }));
 
 vi.mock('@/lib/billing/trial-analytics.server', () => ({
@@ -273,6 +274,7 @@ describe('GET /api/cron/daily-maintenance', () => {
     });
     expect(mockGetLybDailyMrr).toHaveBeenCalledTimes(1);
     expect(data.results.cleanupSmsIntents.success).toBe(true);
+    expect(data.results.purgePixelIps.data).toEqual({ purged: 7 });
     expect(data.results.waitlistAutoAccept.success).toBe(true);
     expect(data.results.waitlistAdmission.success).toBe(true);
     expect(data.results.profileSearchMonitoring.success).toBe(true);
@@ -323,6 +325,10 @@ describe('GET /api/cron/daily-maintenance', () => {
     expect(mockAutostartDesignPartnerAutopilot).toHaveBeenCalledTimes(1);
     expect(data.results.founderReviewUploadLeases.success).toBe(true);
     expect(mockCleanupFounderReviewUploadLeases).toHaveBeenCalledTimes(1);
+    expect(data.results.teleprompterUploadIntents).toMatchObject({
+      success: true,
+      data: { scanned: 0, deleted: 0, failed: 0 },
+    });
     expect(data.results.aiGatewaySpend).toEqual({
       success: true,
       data: {

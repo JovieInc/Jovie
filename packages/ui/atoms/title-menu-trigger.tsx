@@ -33,7 +33,11 @@ export const TitleMenuTrigger = React.forwardRef<
     type={type}
     className={cn(TITLE_MENU_TRIGGER_CLASS, className)}
   >
-    <span className='min-w-0 truncate' data-slot='title-menu-label'>
+    <span
+      className='min-w-0 truncate'
+      data-slot='title-menu-label'
+      title={typeof label === 'string' ? label : undefined}
+    >
       {label}
     </span>
     <ChevronDown

@@ -170,14 +170,16 @@ describe('workflow wiring', () => {
     expect(gateStep.run).toContain('promotion-journey-gate.mjs');
     expect(gateStep['continue-on-error']).toBeUndefined();
     expect(job.permissions.actions).toBe('read');
-    const budgets = job.steps.find(s => s.id === 'performance-gate');
-    expect(names.indexOf(budgets.name)).toBeLessThan(
-      names.indexOf(gateStep.name)
-    );
-    expect(budgets.run).toContain(
-      'pnpm exec tsx scripts/performance-budgets-guard.ts'
-    );
-    expect(budgets.run).not.toContain('promotion-gate-tooling');
+    for (const id of ['performance-gate', 'public-profile-performance-gate']) {
+      const budgets = job.steps.find(s => s.id === id);
+      expect(names.indexOf(budgets.name)).toBeLessThan(
+        names.indexOf(gateStep.name)
+      );
+      expect(budgets.run).toContain(
+        'pnpm exec tsx scripts/performance-budgets-guard.ts'
+      );
+      expect(budgets.run).not.toContain('promotion-gate-tooling');
+    }
     const tooling = job.steps.find(
       s => s.name === 'Checkout trusted promotion gate tooling'
     );

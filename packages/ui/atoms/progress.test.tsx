@@ -9,6 +9,7 @@ describe('ProgressBar', () => {
     render(<ProgressBar value={42} label='Uploading' showValue />);
 
     expect(screen.getByText('Uploading')).toBeInTheDocument();
+    expect(screen.getByText('Uploading')).toHaveAttribute('title', 'Uploading');
     expect(screen.getByText('42%')).toBeInTheDocument();
     expect(screen.getByText('Uploading')).toHaveClass('text-primary-token');
     expect(screen.getByText('42%')).toHaveClass(

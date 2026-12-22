@@ -13,7 +13,7 @@ type Story = StoryObj<typeof meta>;
 
 export const ClaimPill: Story = {
   render: () => (
-    <CompositeField className='w-96' shape='pill' surface='page'>
+    <CompositeField className='w-96 max-w-full' shape='pill' surface='page'>
       <span className='shrink-0 text-secondary-token'>jov.ie/</span>
       <input
         aria-label='Choose your handle'
