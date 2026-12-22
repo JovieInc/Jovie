@@ -36,16 +36,29 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
           persist-credentials: false
+          # sparse-closure: .nvmrc canon/automation-registry.jsonl
           sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .github/actions/report-outcome
             .nvmrc
             canon/automation-registry.jsonl
-            scripts/merge-queue-stall-guard.mjs
-            scripts/lib/observe-merge-queue-progress.mjs
             scripts/lib/automation-registry.mjs
             scripts/lib/github-json-read.mjs
             scripts/lib/github-rate-limit.mjs
-            .github/actions/prime-node-toolcache
-            .github/actions/report-outcome
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-retry.mjs
+            scripts/lib/observe-merge-group-runner-wait.mjs
+            scripts/lib/observe-merge-queue-progress.mjs
+            scripts/lib/remediation-incident-groups.mjs
+            scripts/lib/remediation-recurrence.mjs
+            scripts/lib/remediation-resolution.mjs
+            scripts/lib/remediation-signal.mjs
+            scripts/lib/stats.mjs
+            scripts/lib/workflow-outcome-proof.mjs
+            scripts/merge-queue-stall-guard.mjs
+            scripts/remediation-signal-intake.mjs
           sparse-checkout-cone-mode: false
 
       - name: Prime Node toolcache (no GitHub API manifest call)
@@ -55,7 +68,7 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # github-token-budget: 1 calls/run - GraphQL merge queue + merged PR read
+      # github-token-budget: 6 calls/run - GraphQL merge queue + merged PR read; REST merge_group run list + up to 4 job lists while queued
       - name: Assert main merge-queue throughput
         id: guard
         env:
