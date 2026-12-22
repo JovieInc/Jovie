@@ -141,7 +141,7 @@ const loggerError = vi.spyOn(logger, 'error').mockImplementation(() => {});
 function makeRequest(): Request {
   return new Request('http://localhost/api/onboarding/claim', {
     method: 'POST',
-    headers: { 'user-agent': 'test-agent/1.0', 'x-real-ip': '10.0.0.1' },
+    headers: { 'user-agent': 'test-agent/1.0', 'x-real-ip': '203.0.113.10' },
   });
 }
 
@@ -581,7 +581,7 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
       expect.objectContaining({
         userId: appUserId,
         newValue: appUserId,
-        ipAddress: '10.0.0.1',
+        ipAddress: '203.0.113.10',
         userAgent: 'test-agent/1.0',
       })
     );
