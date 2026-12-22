@@ -108,6 +108,30 @@ export function splitJobs(workflow) {
 }
 
 /**
+ * Scripts a step's local action (and the local actions it uses) execute. A
+ * step guarded by hashFiles() on its own action may run without it, so it adds
+ * nothing (JOV-17495: the stall guard's report-outcome step could not file its
+ * repair issue because the checkout omitted the script the action runs).
+ * @param {string} root
+ * @param {string} step
+ */
+export function localActionScripts(root, step) {
+  /** @type {string[]} */
+  const scripts = [];
+  for (const match of step.matchAll(LOCAL_USES)) {
+    const action = normalizeSparse(match[1] ?? '');
+    if (!action || new RegExp(`hashFiles\\(\\s*['"]${action}`).test(step)) continue;
+    /** @type {Set<string>} */
+    const roots = new Set();
+    addAction(root, roots, action);
+    for (const path of roots) {
+      if (/\.(?:mjs|cjs|js|ts|mts|py|sh)$/.test(path)) scripts.push(path);
+    }
+  }
+  return scripts;
+}
+
+/**
  * @param {string} root
  * @param {string} workflowName
  * @param {string} workflow
@@ -121,6 +145,8 @@ function workflowSparseImportGaps(root, workflowName, workflow) {
     const checkouts = [];
     /** @type {string[]} */
     const runBodies = [];
+    /** @type {string[]} */
+    const actionScripts = [];
     for (const step of steps) {
       const sparse = sparsePathsInStep(step);
       if (sparse) {
@@ -132,6 +158,7 @@ function workflowSparseImportGaps(root, workflowName, workflow) {
       } else if (/uses:\s*actions\/checkout@/.test(step)) {
         checkouts.push({ prefix: checkoutPath(step), paths: [], full: true });
       }
+      actionScripts.push(...localActionScripts(root, step));
       const run = step.match(/\n {8}run:\s*(?:\|\s*)?\n([\s\S]*)$/);
       const inline = step.match(/\n {8}run:\s*(\S.*?)\s*$/);
       if (run) runBodies.push(run[1] ?? '');
@@ -147,6 +174,7 @@ function workflowSparseImportGaps(root, workflowName, workflow) {
       for (const executed of [
         ...executedScriptPaths(runText),
         ...inlinePythonModules(runText, root),
+        ...actionScripts,
       ]) {
         if (prefix) {
           if (executed === prefix || executed.startsWith(`${prefix}/`)) {
