@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CHANGELOG_COPY } from '@/data/marketing/changelogCopy';
 import type { ChangelogParseResult } from '@/lib/changelog-parser';
 import { applyRootTitleTemplate } from '@/lib/seo/document-title';
 
@@ -197,6 +198,18 @@ describe('public changelog page', () => {
     expect(applyRootTitleTemplate(metadata.title)).toBe(
       'Changelog: product updates and new features | Jovie'
     );
+  });
+
+  it('renders its page heading from the data layer', async () => {
+    expect(CHANGELOG_COPY.archive.title).toBe('Changelog');
+    render(await ChangelogPage());
+
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: CHANGELOG_COPY.archive.title,
+      })
+    ).toBeVisible();
   });
 
   it('renders no CTA band of its own (one canonical footer everywhere)', async () => {

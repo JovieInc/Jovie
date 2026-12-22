@@ -52,6 +52,15 @@ vi.mock('drizzle-orm', () => ({
   eq: vi.fn((a: unknown, b: unknown) => ({ _type: 'eq', a, b })),
   isNull: vi.fn((a: unknown) => ({ _type: 'isNull', a })),
   or: vi.fn((...args: unknown[]) => ({ _type: 'or', args })),
+  sql: vi.fn((strings: readonly string[], ...values: unknown[]) => ({
+    _type: 'sql',
+    text: strings.join('?').replace(/\s+/g, ' '),
+    values,
+  })),
+}));
+
+vi.mock('@/lib/db/schema/profiles', () => ({
+  creatorProfiles: 'creator_profiles',
 }));
 
 vi.mock('@/lib/utils/logger', () => ({
@@ -85,18 +94,28 @@ const EXPECTED_WHERE = {
     },
     { _type: 'isNull', a: 'users.trialStartedAt' },
     { _type: 'isNull', a: 'users.trialEndsAt' },
+    // Only a new account; activate-trial.new-accounts.test.ts runs it for real.
+    {
+      _type: 'sql',
+      text: expect.stringContaining(
+        "NOT EXISTS ( SELECT 1 FROM ? AS opened WHERE opened.user_id = ? AND opened.onboarding_completed_at < NOW() - INTERVAL '1 day' )"
+      ),
+      values: ['creator_profiles', 'users.id'],
+    },
   ],
 };
 
 type GuardNode =
   | { _type: 'and' | 'or'; args: GuardNode[] }
   | { _type: 'eq'; a: string; b: unknown }
-  | { _type: 'isNull'; a: string };
+  | { _type: 'isNull'; a: string }
+  | { _type: 'sql'; text: string };
 
 function matchesGuard(node: GuardNode, row: Record<string, unknown>): boolean {
   if (node._type === 'and')
     return node.args.every(arg => matchesGuard(arg, row));
   if (node._type === 'or') return node.args.some(arg => matchesGuard(arg, row));
+  if (node._type === 'sql') return true;
   if (node._type === 'isNull') return row[node.a] == null;
   return row[node.a] === node.b;
 }
@@ -201,6 +220,7 @@ describe('activateTrial', () => {
       _type: 'isNull',
       a: 'users.trialEndsAt',
     });
+    expect(condition.args).toContainEqual(EXPECTED_WHERE.args[5]);
   });
 
   it('skips without warning when the user exists but is not eligible (paid or already trialed)', async () => {

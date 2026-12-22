@@ -77,9 +77,27 @@ describe('createSmartLinkResolver', () => {
 
   it('searches tracks into candidates or a single hit', async () => {
     const resolver = createSmartLinkResolver();
-    await expect(resolver.searchTracks('nonsplit')).resolves.toEqual({
+    resolveCreation.mockResolvedValueOnce({
+      status: 'choices',
+      candidates: [
+        {
+          title: 'Never Gonna Give You Up',
+          artist: 'Rick Astley',
+          url: TRACK,
+        },
+      ],
+    });
+    await expect(
+      resolver.searchTracks(' never gonna give you up rick astley ')
+    ).resolves.toMatchObject({
       ok: true,
-      value: [],
+      value: [
+        { name: 'Never Gonna Give You Up', artist: 'Rick Astley', url: TRACK },
+      ],
+    });
+    expect(resolveCreation).toHaveBeenLastCalledWith({
+      source: 'track_text',
+      text: 'never gonna give you up rick astley',
     });
 
     resolveCreation.mockResolvedValueOnce({

@@ -11,6 +11,7 @@ import {
   DEFAULT_TARGETS,
   parseTargets,
 } from './production-continuity-targets.mjs';
+import { driftBoundSeconds, isDriftStale } from './production-drift-bounds.mjs';
 
 export {
   DEFAULT_TARGETS,
@@ -143,11 +144,7 @@ export function aggregateContinuity(observations, { now = new Date() } = {}) {
     unknownTargets: unknown.map(item => item.id),
     unknownReasons: unknown.map(item => item.reason ?? 'unknown'),
     incidentClasses: [...new Set(unhealthy.map(item => item.incidentClass))],
-    requiresFounderNotification: unhealthy.some(
-      item =>
-        item.incidentClass !== FRESHNESS_INCIDENT_CLASS ||
-        item.unshippedAgeSeconds >= 7200
-    ),
+    requiresFounderNotification: unhealthy.length > 0,
     // Independence from founder paging keeps stale production in the release repair queue.
     requiresAgentIngress: unhealthy.length > 0,
     agentIngressFailure: unhealthy.some(
@@ -278,6 +275,7 @@ export async function observeProductionFreshness({
   if (unshippedCommits === 0) {
     return { ...base, liveSha, mainSha, reason: 'production-current' };
   }
+  const boundSeconds = driftBoundSeconds(staleAfterSeconds);
   const arrival = await readMainArrival({
     compare,
     liveSha,
@@ -289,7 +287,7 @@ export async function observeProductionFreshness({
     now,
     timeoutMs,
     githubClient,
-    staleAfterSeconds,
+    staleAfterSeconds: boundSeconds,
   });
   if (!arrival.ok) {
     return unknownResult({
@@ -301,14 +299,18 @@ export async function observeProductionFreshness({
   }
   const { oldestUnshippedAt, unshippedArrivedAt, unshippedAgeSeconds } =
     arrival;
-  const stale = unshippedAgeSeconds >= staleAfterSeconds;
+  const stale = isDriftStale({
+    ageSeconds: unshippedAgeSeconds,
+    commits: unshippedCommits,
+    boundSeconds,
+  });
   return {
     ...base,
     healthy: !stale,
     incidentClass: stale ? FRESHNESS_INCIDENT_CLASS : null,
     reason: stale
       ? `unshipped-for-${arrival.unshippedAgeIsLowerBound ? 'at-least-' : ''}${unshippedAgeSeconds}s`
-      : `unshipped-for-${unshippedAgeSeconds}s-within-${staleAfterSeconds}s`,
+      : `unshipped-for-${unshippedAgeSeconds}s-within-${boundSeconds}s`,
     liveSha,
     mainSha,
     unshippedCommits,

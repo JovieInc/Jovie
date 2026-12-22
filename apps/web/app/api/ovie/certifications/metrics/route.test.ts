@@ -252,55 +252,61 @@ describe('GET /api/ovie/certifications/metrics', () => {
   });
 
   it('projects exact before, after, deploy, and retest evidence from the durable ledger', async () => {
-    const backend = memoryCertificationBackend();
-    const now = '2026-11-21T12:00:00.000Z';
-    const link = (ref: string) => ({ ref, observedAt: now });
-    await recordQualityOutcomeReceipt({
-      backend,
-      recordedAt: now,
-      receipt: {
-        schema: QUALITY_OUTCOME_RECEIPT_SCHEMA,
-        id: 'verified-profile-freshness',
-        kind: 'verified_improvement',
-        product: 'jov',
-        affectedSurface: 'public-profile',
-        occurredAt: now,
-        authority: {
-          producer: 'certification',
-          receipt: link('certification://profile-freshness'),
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-21T12:00:00.000Z'));
+    try {
+      const backend = memoryCertificationBackend();
+      const now = '2026-11-21T12:00:00.000Z';
+      const link = (ref: string) => ({ ref, observedAt: now });
+      await recordQualityOutcomeReceipt({
+        backend,
+        recordedAt: now,
+        receipt: {
+          schema: QUALITY_OUTCOME_RECEIPT_SCHEMA,
+          id: 'verified-profile-freshness',
+          kind: 'verified_improvement',
+          product: 'jov',
+          affectedSurface: 'public-profile',
+          occurredAt: now,
+          authority: {
+            producer: 'certification',
+            receipt: link('certification://profile-freshness'),
+          },
+          customerOutcome: 'Visitors receive a fresh public profile.',
+          desiredDirection: 'increase',
+          before: {
+            value: 72,
+            unit: 'fresh_profiles_percent',
+            evidence: link('analytics://profile-freshness/before'),
+          },
+          after: {
+            value: 99,
+            unit: 'fresh_profiles_percent',
+            evidence: link('analytics://profile-freshness/after'),
+          },
+          deployment: {
+            commitSha: 'a'.repeat(40),
+            deploymentId: 'production-profile-001',
+            deployed: link('deploy://production-profile-001'),
+            retest: link('retest://production-profile-001'),
+          },
         },
-        customerOutcome: 'Visitors receive a fresh public profile.',
-        desiredDirection: 'increase',
-        before: {
-          value: 72,
-          unit: 'fresh_profiles_percent',
-          evidence: link('analytics://profile-freshness/before'),
-        },
-        after: {
-          value: 99,
-          unit: 'fresh_profiles_percent',
-          evidence: link('analytics://profile-freshness/after'),
-        },
-        deployment: {
-          commitSha: 'a'.repeat(40),
-          deploymentId: 'production-profile-001',
-          deployed: link('deploy://production-profile-001'),
-          retest: link('retest://production-profile-001'),
-        },
-      },
-    });
-    mocks.backend.mockReturnValue(backend);
+      });
+      mocks.backend.mockReturnValue(backend);
 
-    const body = await (await GET(request())).json();
-    expect(
-      body.qualityScoreboard.productOutcomes.views.verifiedImprovements[0]
-    ).toMatchObject({
-      before: { evidence: { ref: 'analytics://profile-freshness/before' } },
-      after: { evidence: { ref: 'analytics://profile-freshness/after' } },
-      deployment: {
-        deployed: { ref: 'deploy://production-profile-001' },
-        retest: { ref: 'retest://production-profile-001' },
-      },
-    });
+      const body = await (await GET(request())).json();
+      expect(
+        body.qualityScoreboard.productOutcomes.views.verifiedImprovements[0]
+      ).toMatchObject({
+        before: { evidence: { ref: 'analytics://profile-freshness/before' } },
+        after: { evidence: { ref: 'analytics://profile-freshness/after' } },
+        deployment: {
+          deployed: { ref: 'deploy://production-profile-001' },
+          retest: { ref: 'retest://production-profile-001' },
+        },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

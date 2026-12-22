@@ -87,6 +87,38 @@ describe('music resolution over the existing MCP transport', () => {
   });
 
   it.each([
+    ['https://music.apple.com/gb/song/1624945512', 'track'],
+    [
+      'https://music.apple.com/us/album/whenever/1624945219?i=1624945512',
+      'track',
+    ],
+    ['https://music.apple.com/us/album/whenever/1624945219', 'album'],
+    ['https://open.spotify.com/intl-de/track/4PTG3Z6ehGkBFwjybzWkR8', 'track'],
+    ['https://open.spotify.com/album/6eUW0wxWtzkFdaEFsTJto6', 'album'],
+    ['https://www.deezer.com/fr/track/3135556', 'track'],
+    ['https://open.spotify.com/artist/0gxyHStUsqpMadRV0Di1Qt', 'artist'],
+    ['https://music.apple.com/us/artist/rick-astley/669771', 'artist'],
+  ])('infers the kind of %s without --kind', async (input, kind) => {
+    const { calls, fetchImpl } = createFetch(response({ status: 'resolved' }));
+    await resolveMusic(input, {}, { fetchImpl });
+    expect(JSON.parse(String(calls[0]?.init?.body)).params.arguments.kind).toBe(
+      kind
+    );
+  });
+
+  it('keeps an explicit --kind over the URL shape', async () => {
+    const { calls, fetchImpl } = createFetch(response({ status: 'no_match' }));
+    await resolveMusic(
+      'https://music.apple.com/gb/song/1624945512',
+      { kind: 'artist' },
+      { fetchImpl }
+    );
+    expect(JSON.parse(String(calls[0]?.init?.body)).params.arguments.kind).toBe(
+      'artist'
+    );
+  });
+
+  it.each([
     ['', {}],
     ['a'.repeat(501), {}],
     ['Tim White', { kind: 'creator' }],
