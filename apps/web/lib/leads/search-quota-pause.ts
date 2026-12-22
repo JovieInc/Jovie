@@ -3,7 +3,7 @@ import { getRedis } from '@/lib/redis';
 import { logger } from '@/lib/utils/logger';
 import { SEARCH_API_TIMEOUT_MS } from './constants';
 
-/** Present while SerpAPI must not be called. Holds the next recheck time. */
+/** Present while scheduled runs must not call SerpAPI. Holds the next recheck time. */
 const PAUSED_KEY = 'leads:serpapi:paused:v1';
 /** Present from the first rejected search until a search works again. */
 const OUTAGE_KEY = 'leads:serpapi:out-of-searches:v1';
@@ -60,13 +60,15 @@ async function readSearchesLeft(apiKey: string): Promise<number | null> {
 }
 
 /**
- * Whether SerpAPI may be called. After an outage, each UTC day asks the
- * account for its remaining searches before searching again, so both a renewal
- * and a manual top-up resume the lead finder. If Redis or the account endpoint
- * cannot answer, the search goes ahead and reports its own result.
+ * Whether SerpAPI may be called. Only a scheduled run is paused: a search a
+ * person is waiting for always goes ahead. After an outage, each UTC day asks
+ * the account for its remaining searches before a scheduled run searches again.
+ * If Redis or the account endpoint cannot answer, the search goes ahead and
+ * reports its own result.
  */
 export async function getSearchQuotaState(
-  apiKey: string
+  apiKey: string,
+  scheduled: boolean
 ): Promise<SearchQuotaState> {
   try {
     const redis = getRedis();
@@ -76,6 +78,7 @@ export async function getSearchQuotaState(
       OUTAGE_KEY
     );
     const outageOpen = Boolean(outage);
+    if (!scheduled) return { pausedUntil: null, outageOpen };
     if (pausedUntil || !outageOpen) return { pausedUntil, outageOpen };
     return (await readSearchesLeft(apiKey)) === 0
       ? { pausedUntil: await pauseUntilNextRecheck(), outageOpen }
@@ -107,10 +110,10 @@ export async function openSearchQuotaOutage(): Promise<boolean> {
   }
 }
 
-/** A search worked, so the next exhaustion is a new outage with a new alert. */
+/** A search worked: resume scheduled runs, and let the next outage alert. */
 export async function closeSearchQuotaOutage(): Promise<void> {
   try {
-    await getRedis()?.del(OUTAGE_KEY);
+    await getRedis()?.del(PAUSED_KEY, OUTAGE_KEY);
   } catch (error) {
     logStoreFailure('reset', error);
   }

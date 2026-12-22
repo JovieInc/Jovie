@@ -400,6 +400,7 @@ describe('GET /api/cron/frequent lead qualification', () => {
     );
 
     expect(mockRunDiscovery).toHaveBeenCalledOnce();
+    expect(mockRunDiscovery.mock.calls[0]?.[2]).toBe('scheduled');
     expect(mockProcessLeadBatch).toHaveBeenCalledWith(['lead-retry-1']);
   });
 

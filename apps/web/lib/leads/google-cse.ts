@@ -32,6 +32,9 @@ export type SearchStatus =
   | 'timeout'
   | 'provider_error';
 
+/** A scheduled run waits out an exhausted quota; an on-demand search does not. */
+export type SearchTrigger = 'scheduled' | 'on-demand';
+
 export interface SearchOutcome {
   status: SearchStatus;
   provider: SearchProviderName;
@@ -108,9 +111,13 @@ function classifySerpAPIError(
 async function searchSerpAPI(
   query: string,
   startIndex: number,
-  apiKey: string
+  apiKey: string,
+  trigger: SearchTrigger
 ): Promise<SearchOutcome> {
-  const { pausedUntil, outageOpen } = await getSearchQuotaState(apiKey);
+  const { pausedUntil, outageOpen } = await getSearchQuotaState(
+    apiKey,
+    trigger === 'scheduled'
+  );
   if (pausedUntil) {
     pipelineLog('discovery', 'SerpAPI paused, account out of searches', {
       pausedUntil,
@@ -386,11 +393,12 @@ async function searchExa(
  */
 export async function searchWebWithStatus(
   query: string,
-  startIndex = 1
+  startIndex = 1,
+  trigger: SearchTrigger = 'on-demand'
 ): Promise<SearchOutcome> {
   const serpApiKey = env.SERPAPI_API_KEY;
   if (serpApiKey) {
-    return searchSerpAPI(query, startIndex, serpApiKey);
+    return searchSerpAPI(query, startIndex, serpApiKey, trigger);
   }
 
   const exaApiKey = env.EXA_API_KEY;

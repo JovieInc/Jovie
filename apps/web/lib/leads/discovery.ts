@@ -14,7 +14,11 @@ import {
   mergeEvidenceIntoExistingLeads,
   screenSearchResults,
 } from './discovery-candidates';
-import { type SearchStatus, searchWebWithStatus } from './google-cse';
+import {
+  type SearchStatus,
+  type SearchTrigger,
+  searchWebWithStatus,
+} from './google-cse';
 import { pipelineLog, pipelineWarn } from './pipeline-logger';
 
 /**
@@ -109,7 +113,8 @@ export interface DiscoveryResult {
  */
 export async function runDiscovery(
   settings: LeadPipelineSettings,
-  keywords: DiscoveryKeyword[]
+  keywords: DiscoveryKeyword[],
+  ...trigger: [SearchTrigger?]
 ): Promise<DiscoveryResult> {
   const enabledKeywords = keywords.filter(k => k.enabled);
   const remainingBudget = settings.dailyQueryBudget - settings.queriesUsedToday;
@@ -187,7 +192,11 @@ export async function runDiscovery(
     let lastQueryCostUsd = 0;
 
     try {
-      const outcome = await searchWebWithStatus(keyword.query, currentOffset);
+      const outcome = await searchWebWithStatus(
+        keyword.query,
+        currentOffset,
+        ...trigger
+      );
       providerCalled = outcome.status !== 'not_configured' && !outcome.paused;
       lastQueryCostUsd = SEARCH_QUERY_COST_USD[outcome.provider] ?? 0;
       const results = outcome.results;

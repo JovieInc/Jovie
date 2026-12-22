@@ -23,6 +23,7 @@ vi.mock('@/lib/db', () => ({
 }));
 
 import { runDiscovery } from '@/lib/leads/discovery';
+import { searchWeb } from '@/lib/leads/google-cse';
 
 const OUT_OF_SEARCHES = 'Your account has run out of searches.';
 
@@ -44,7 +45,8 @@ function createRedis() {
       store.set(key, { value, expiresAt: Date.now() + ttlMs });
       return 'OK';
     },
-    del: async (key: string) => Number(store.delete(key)),
+    del: async (...keys: string[]) =>
+      keys.filter(key => store.delete(key)).length,
   };
 }
 
@@ -72,7 +74,7 @@ const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
 
 const reject = (error: string, status: number) => () =>
   Response.json({ error }, { status });
-const tick = () => runDiscovery(settings, keywords);
+const tick = () => runDiscovery(settings, keywords, 'scheduled');
 const searchCalls = () =>
   fetchMock.mock.calls.filter(([input]) =>
     String(input).includes('/search.json')
@@ -134,6 +136,23 @@ describe('lead search when SerpAPI rejects searches', () => {
     searchReply = reject(OUT_OF_SEARCHES, 429);
     await tick();
     expect(alerts()).toBe(2);
+  });
+
+  it('never pauses a search a person is waiting for, and resumes the job when it works', async () => {
+    await tick();
+    expect(await searchWeb('artist playlist')).toEqual([]);
+    expect(searchCalls()).toBe(2);
+    expect(alerts()).toBe(1);
+
+    const link = 'https://open.spotify.com/playlist/one';
+    searchReply = () =>
+      Response.json({ organic_results: [{ link, title: 'This Is' }] });
+    expect(await searchWeb('artist playlist')).toMatchObject([{ link }]);
+
+    searchReply = () => Response.json({ organic_results: [] });
+    const resumed = await tick();
+    expect(resumed.queriesAnswered).toBe(10);
+    expect(alerts()).toBe(1);
   });
 
   it('searches again when the account endpoint cannot answer', async () => {
