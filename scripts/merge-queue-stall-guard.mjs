@@ -3,8 +3,9 @@ import { resolve } from 'node:path';
 /**
  * Fails red when main has not advanced within the merge-queue stall budget
  * while the native merge queue is non-empty (JOV-17135 / JOV-INV-051), and
- * earlier, when merge_group jobs wait past the runner-wait bar while the queue
- * is non-empty (JOV-17305): starved groups time out before the stall budget.
+ * earlier, when a live merge-group CI run has gone past the group-age bar
+ * while the queue is non-empty (JOV-17305): starved groups time out before
+ * the stall budget.
  */
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
@@ -12,7 +13,7 @@ import {
   loadRegistry,
   validateRegistry,
 } from './lib/automation-registry.mjs';
-import { observeMergeGroupRunnerWait } from './lib/observe-merge-group-runner-wait.mjs';
+import { observeMergeGroupAge } from './lib/observe-merge-group-age.mjs';
 import { observeMergeQueueProgress } from './lib/observe-merge-queue-progress.mjs';
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
@@ -47,31 +48,31 @@ export async function evaluateMergeQueueStallGuard({
   const row = evaluateEntry(entry, observation, nowMs);
   const stalled = row.critical === true && row.status === 'stale';
   const queued = observation.ok && observation.reason !== 'merge-queue-empty';
-  const runnerWait = queued
-    ? await observeMergeGroupRunnerWait({
+  const groupAge = queued
+    ? await observeMergeGroupAge({
         repo: String(entry.receipt.repo),
         fetchImpl,
         token,
         apiUrl,
         nowMs,
       })
-    : { ok: true, starved: false, reason: 'runner-wait-queue-empty' };
-  const starved = runnerWait.ok && runnerWait.starved === true;
-  return { row, runnerWait, breached: stalled || starved, nowMs };
+    : { ok: true, slow: false, reason: 'group-age-queue-empty' };
+  const slow = groupAge.ok && groupAge.slow === true;
+  return { row, groupAge, breached: stalled || slow, nowMs };
 }
 
 export async function main({ env = process.env, fetchImpl = fetch } = {}) {
   const token = env.GH_TOKEN ?? env.GITHUB_TOKEN ?? '';
   if (!token) throw new Error('GH_TOKEN or GITHUB_TOKEN required');
-  const { row, runnerWait, breached } = await evaluateMergeQueueStallGuard({
+  const { row, groupAge, breached } = await evaluateMergeQueueStallGuard({
     token,
     fetchImpl,
   });
   process.stdout.write(
-    `${JSON.stringify({ id: row.id, status: row.status, ageMinutes: row.ageMinutes, budgetMinutes: row.budgetMinutes, reason: row.reason, runnerWait: runnerWait.reason, breached })}\n`
+    `${JSON.stringify({ id: row.id, status: row.status, ageMinutes: row.ageMinutes, budgetMinutes: row.budgetMinutes, reason: row.reason, groupAge: groupAge.reason, breached })}\n`
   );
   if (breached) {
-    const reason = runnerWait.starved ? runnerWait.reason : row.reason;
+    const reason = groupAge.slow ? groupAge.reason : row.reason;
     process.stderr.write(
       `::error title=Merge Queue Stall Guard::${reason ?? 'merge-queue-stalled'}\n`
     );
