@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   seen: new Set<string>(),
+  redisHangs: false,
   ledgerSets: [] as Record<string, unknown>[],
   constructEvent: vi.fn(),
   processBilling: vi.fn(),
@@ -11,9 +14,12 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/webhooks/recent-dispatch', () => ({
-  hasRecentDispatch: async (scope: string, key: string) =>
-    mocks.seen.has(`${scope}|${key}`),
+  hasRecentDispatch: async (scope: string, key: string) => {
+    if (mocks.redisHangs) await new Promise(() => {});
+    return mocks.seen.has(`${scope}|${key}`);
+  },
   markRecentDispatch: async (scope: string, key: string) => {
+    if (mocks.redisHangs) await new Promise(() => {});
     mocks.seen.add(`${scope}|${key}`);
   },
 }));
@@ -67,6 +73,7 @@ import { POST as tips } from '@/app/api/webhooks/stripe-tips/route';
 import {
   STRIPE_WEBHOOK_MAX_BODY_BYTES,
   STRIPE_WEBHOOK_PROCESSING_TIMEOUT_MS,
+  STRIPE_WEBHOOK_REPEAT_CHECK_TIMEOUT_MS,
 } from '@/lib/stripe/webhooks/ingress';
 import { StripeReconciliationRequiredError } from '@/lib/stripe/webhooks/reconciliation';
 
@@ -135,6 +142,7 @@ const leaseReleases = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.seen.clear();
+  mocks.redisHangs = false;
   mocks.ledgerSets.length = 0;
   mocks.processBilling.mockReset().mockResolvedValue(undefined);
   mocks.merchCheckout.mockReset().mockResolvedValue(undefined);
@@ -189,6 +197,45 @@ describe('Stripe webhook limits', () => {
       expect(endpoint.work).toHaveBeenCalledTimes(2);
     }
   );
+
+  it.each(endpoints)(
+    '$name still applies an event when Redis never answers',
+    async endpoint => {
+      vi.useFakeTimers();
+      mocks.redisHangs = true;
+
+      const pending = deliver(endpoint);
+      await vi.advanceTimersByTimeAsync(
+        2 * STRIPE_WEBHOOK_REPEAT_CHECK_TIMEOUT_MS
+      );
+
+      expect(await (await pending).json()).toEqual({ received: true });
+      expect(endpoint.work).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('answers before the platform stops the function', () => {
+    const root = resolve(__dirname, '../../../..');
+    const vercel = JSON.parse(
+      readFileSync(resolve(root, 'vercel.json'), 'utf8')
+    );
+    const routes = [
+      'app/api/stripe/webhooks/route.ts',
+      'app/api/webhooks/stripe-merch/route.ts',
+      'app/api/webhooks/stripe-tips/route.ts',
+    ];
+    for (const route of routes) {
+      const own = /export const maxDuration = (\d+)/.exec(
+        readFileSync(resolve(root, route), 'utf8')
+      )?.[1];
+      const limitMs =
+        Number(own ?? vercel.functions['app/api/**/*'].maxDuration) * 1000;
+      expect(
+        STRIPE_WEBHOOK_PROCESSING_TIMEOUT_MS +
+          2 * STRIPE_WEBHOOK_REPEAT_CHECK_TIMEOUT_MS
+      ).toBeLessThan(limitMs);
+    }
+  });
 
   it('does not let one endpoint silence another that gets the same event', async () => {
     for (const endpoint of endpoints) {

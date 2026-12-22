@@ -9,7 +9,10 @@ import {
 } from '@/lib/webhooks/recent-dispatch';
 
 export const STRIPE_WEBHOOK_MAX_BODY_BYTES = 256 * 1024;
-export const STRIPE_WEBHOOK_PROCESSING_TIMEOUT_MS = 55_000;
+/** Must stay below the 30 s function limit in vercel.json, or it never fires. */
+export const STRIPE_WEBHOOK_PROCESSING_TIMEOUT_MS = 25_000;
+/** The Redis client can retry an unresponsive server past the function limit. */
+export const STRIPE_WEBHOOK_REPEAT_CHECK_TIMEOUT_MS = 1_000;
 export const STRIPE_WEBHOOK_REPEAT_TTL_SECONDS = 6 * 60 * 60;
 
 export type StripeWebhookRoute =
@@ -44,12 +47,34 @@ function repeatScope(route: StripeWebhookRoute): string {
   return `stripe-event:${route}`;
 }
 
+async function withinRepeatLimit<T>(
+  operation: Promise<T>,
+  fallback: T
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<T>(resolve => {
+    timer = setTimeout(
+      () => resolve(fallback),
+      STRIPE_WEBHOOK_REPEAT_CHECK_TIMEOUT_MS
+    );
+  });
+  try {
+    return await Promise.race([operation, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** A 200 for an event this endpoint already finished, otherwise null. */
 export async function repeatedStripeEventResponse(
   route: StripeWebhookRoute,
   eventId: string
 ): Promise<NextResponse | null> {
-  if (!(await hasRecentDispatch(repeatScope(route), eventId))) return null;
+  const repeated = await withinRepeatLimit(
+    hasRecentDispatch(repeatScope(route), eventId),
+    false
+  );
+  if (!repeated) return null;
   return NextResponse.json(
     { received: true, deduplicated: true },
     { headers: NO_STORE_HEADERS }
@@ -64,10 +89,13 @@ export async function markStripeEventFinished(
   route: StripeWebhookRoute,
   eventId: string
 ): Promise<void> {
-  await markRecentDispatch(
-    repeatScope(route),
-    eventId,
-    STRIPE_WEBHOOK_REPEAT_TTL_SECONDS
+  await withinRepeatLimit(
+    markRecentDispatch(
+      repeatScope(route),
+      eventId,
+      STRIPE_WEBHOOK_REPEAT_TTL_SECONDS
+    ),
+    undefined
   );
 }
 
