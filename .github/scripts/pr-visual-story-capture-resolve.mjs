@@ -51,6 +51,17 @@ const artworkFaceReviewFiles = new Set([
   ].map(file => releaseTasksDirectory + '/' + file),
 ]);
 
+// The Work loader and its client read a database the capture runs without. The
+// page story renders the real client over a finished takes stream, and covers
+// them only when it ships in the same change; alone they still require proof.
+const libraryPageStory =
+  'apps/web/components/features/library/LibraryPage.stories.tsx';
+const libraryPageFiles = new Set([
+  libraryPageStory,
+  'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
+  'apps/web/app/app/(shell)/library/page.tsx',
+]);
+
 const artistClaimInputs = new Set([
   'apps/web/lib/claim/finalize.ts',
   'apps/web/lib/synthetic/private-launch-fixture.ts',
@@ -62,6 +73,8 @@ export function resolveStoryCaptureRoute(file, changedFiles = []) {
     return '/iframe.html?id=features-creator-creatorprofile-states--error-load-failed&viewMode=story';
   if (audienceInsightsFiles.has(file))
     return `/iframe.html?id=${audienceInsightsStory}&viewMode=story`;
+  if (libraryPageFiles.has(file) && changedFiles.includes(libraryPageStory))
+    return '/iframe.html?id=features-library-librarypage--private-takes-arrived&viewMode=story';
   if (artworkFaceReviewFiles.has(file))
     return '/iframe.html?id=' + artworkFaceReviewStory + '&viewMode=story';
   // Renaming the fixture module leaves a deletion of the old `.mts` path in the
