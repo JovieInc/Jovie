@@ -94,6 +94,13 @@ async function prepareRecordingHost(page, timeout) {
   // Exercise a real client selection before dispatching the mounted Host event.
   // The existing fixture detail is read-only and needs no recording binding.
   await preparePopulatedTasks(page, timeout);
+  // The shell reports its one load time in a POST as soon as it settles. Sent
+  // later, the guard below would blame the Host for it.
+  await page.waitForFunction(
+    () => globalThis.__jovieFirstDashboardReady !== undefined,
+    undefined,
+    { timeout }
+  );
   const blockedMutations = [];
   // Remains installed until this isolated capture context closes. Late writes
   // also invalidate the observed receipt, instead of escaping after assertions.

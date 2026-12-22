@@ -58,6 +58,7 @@ function pageFixture({
     dispatchEvent: event => dispatched.push(event),
   };
   let lightMode = 'Edges';
+  let settled = false;
   const check = path => {
     if (missing && path.includes(missing))
       throw new Error(`Missing ${missing}`);
@@ -98,7 +99,17 @@ function pageFixture({
   const page = {
     ...locator('page'),
     viewportSize: () => ({ width: 390, height: 844 }),
-    route: async (pattern, handler) => guards.push({ pattern, handler }),
+    route: async (pattern, handler) => {
+      assert.ok(settled, 'write guard installed before the shell settled');
+      guards.push({ pattern, handler });
+    },
+    waitForFunction: async (fn, _arg, options) => {
+      assert.ok(options.timeout > 0);
+      assert.equal(runInNewContext(`(${fn.toString()})()`, {}), false);
+      settled = runInNewContext(`(${fn.toString()})()`, {
+        __jovieFirstDashboardReady: { outcome: 'reached' },
+      });
+    },
     evaluate: async (fn, arg) => {
       sandbox.input = arg;
       await runInNewContext(`(${fn.toString()})(input)`, sandbox);
