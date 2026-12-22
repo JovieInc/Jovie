@@ -244,6 +244,17 @@ def observe_if_enabled() -> dict | None:
     return None
 
 
+def claim_held(issue, capacity) -> bool:
+    """JOV-17787: no new claim while the host checkout cap is held, so a worker does not claim,
+    fail disk-held and hand the issue back every pass. Work the cloud lane can take still claims;
+    an unknown inventory claims as before and reserve() stays the fail-closed gate."""
+    if not isinstance(capacity, dict) or capacity.get('held') is not True:
+        return False
+    import cloud_lane_state
+    text = f"{issue.title}\n{issue.description or ''}"
+    return not (cloud_lane_state.enabled() and cloud_lane_state.eligible(issue.labels, text)[0])
+
+
 def overflow_alert(checkouts, previous):
     if checkouts is None:
         prior = previous or {}

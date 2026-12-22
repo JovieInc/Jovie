@@ -9764,11 +9764,13 @@ def worker_with_slot(host: Host, name: str, spec: dict, slot: Locked, *, mainten
         overlap_blocked = False
         overlap_unreadable = False
         overlap_prediction = None
+        cap_held = False
         if labeled is None and in_flight is not None:
             failures = json.loads(failures_path(host).read_text()) if failures_path(host).exists() else {}
             pool = linear.lane_issues(spec["label"])
             holds = open_hotspot_holds()
             held_back = held_back_issues(host)
+            checkout_cap = checkout_capacity.observe_if_enabled()
             overlap_inventory_rows = overlap_inventory(host, linear)
             overlap_unreadable = overlap_inventory_rows is None
             overlap_prs, overlap_tasks = overlap_inventory_rows or ([], [])
@@ -9797,6 +9799,10 @@ def worker_with_slot(host: Host, name: str, spec: dict, slot: Locked, *, mainten
                 if held_hotspot(predicted_touch(issue, target_files), holds):
                     pool = [candidate for candidate in pool if candidate.identifier != issue.identifier]
                     issue = None
+                    continue
+                if checkout_capacity.claim_held(issue, checkout_cap):  # JOV-17787: no claim churn at a full cap
+                    pool = [candidate for candidate in pool if candidate.identifier != issue.identifier]
+                    issue, cap_held = None, True
                     continue
                 overlap_prediction = admission
                 route_decision = router.decisions.get(issue.identifier) if router else None
@@ -9868,6 +9874,7 @@ def worker_with_slot(host: Host, name: str, spec: dict, slot: Locked, *, mainten
         record_idle_exit(host, name, "maintenance-only-idle" if maintenance_only else budget["reason"] if blocked else
                          "in-flight-unknown" if in_flight is None else
                          "file-overlap-inventory-unavailable" if overlap_unreadable else
+                         "checkout-cap-held" if cap_held else
                          "file-overlap-blocked" if overlap_blocked else "none-eligible")
         slot.release()
         return 0

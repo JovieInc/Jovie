@@ -4719,6 +4719,17 @@ class WorkerTest(unittest.TestCase):
         self.assertEqual(record["reason"], "none-eligible")
         self.assertTrue(record["at"].endswith("Z"))
 
+    def test_a_full_gem_checkout_cap_claims_nothing_and_names_why(self):
+        """JOV-17787: at 1,032/10 a worker claimed, failed disk-held and handed back every pass."""
+        lane.run_issue = lambda *a: self.fail("a full checkout cap must not start a claimed run")
+        held = {"physical": 1032, "limit": 10, "held": True}
+        with patch.object(lane.checkout_capacity, "observe_if_enabled", return_value=held):
+            self.assertEqual(lane.worker(self.host, "devin"), 0)
+        self.assertEqual((self.linear.moves, self.linear.comments), ([], []))
+        self.assertIsNone(lane.linear_sync.claim_status(self.host.state, "id-JOV-3"))
+        self.assertEqual(json.loads((self.host.state / "worker-idle.json").read_text())["devin"]["reason"],
+                         "checkout-cap-held")
+
     def test_unknown_in_flight_exit_names_its_reason(self):
         lane.lane_prs = lambda name, fields="", *, inventory=None: []
         lane.in_flight_issues = lambda: None

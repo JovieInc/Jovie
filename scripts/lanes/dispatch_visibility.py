@@ -58,6 +58,8 @@ IDLE_ACTIONS = {
     "quota-blocked": "wait for the provider quota reset or route to a healthy provider",
     "provider-unhealthy": "repair the provider health check",
     "capacity-idle-with-qualified-work": "seat is free but nothing claimed: check tick.json spawned and worker-idle.json",
+    "checkout-cap-held": ("drain pre-rollout Gem checkouts through the operator-owned drain (JOV-16980); "
+                          "lanes never delete them, and cloud-lane work still claims"),
 }
 
 
@@ -146,8 +148,11 @@ def provider_idle_reason(obs: dict, provider: str) -> str:
     tick = obs.get("tick") or {}
     account = (obs.get("codexAttribution") or {}).get("state") if provider == "codex" else None
     slots, running = capacity.get("slots") or 0, capacity.get("running") or 0
+    checkouts = obs.get("checkoutCapacity") or {}
     if not slots:
         return "provider-disabled"
+    if checkouts.get("held") is True:  # host-wide: every local checkout is refused before any seat matters
+        return f"checkout-cap-held:{checkouts.get('physical')}/{checkouts.get('limit')}"
     if budget == "pr-inventory-unavailable":
         return budget
     if running >= slots:
@@ -196,6 +201,8 @@ def judge(obs: dict, previous: dict | None) -> dict[str, str]:
     claimed = (f"last claim {found['lastClaimAgeS'] // 60}m ago" if found["lastClaimAgeS"] is not None
                else "no claim on record")
     idle = ", ".join(f"{provider}: {reason}" for provider, reason in sorted(found["idleReasons"].items()))
+    refused = (obs.get("installLag") or {}).get("error")
+    delivery = f"; fixes cannot reach this host while the updater refuses: {str(refused)[:120]}" if refused else ""
     return {"eligible-work-unclaimed": (
         f"{found['eligible']} eligible issue(s) unclaimed; oldest {found['issue']} eligible for "
-        f"{found['waitingS'] // 60}m, {claimed}; {idle}; next: {found['nextAction']}")}
+        f"{found['waitingS'] // 60}m, {claimed}; {idle}; next: {found['nextAction']}{delivery}")}

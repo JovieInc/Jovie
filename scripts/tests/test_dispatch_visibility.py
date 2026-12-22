@@ -18,6 +18,7 @@ from unittest import mock
 
 LANES = Path(__file__).resolve().parents[1] / "lanes"
 sys.path.insert(0, str(LANES))
+import checkout_capacity
 import dispatch_visibility as dv
 import doctor
 import lane_runner as lane
@@ -200,6 +201,51 @@ class EligibleWorkUnclaimedTest(unittest.TestCase):
         self.assertEqual(dv.judge(self.obs(linearError="RuntimeError: x"), previous), {})
         self.assertEqual(dv.judge(self.obs(_eligibleIds=None), previous), {})
         self.assertEqual(dv.judge(self.obs(), None), {})
+
+
+CAP_HELD = {"physical": 1032, "limit": 10, "held": True}
+
+
+class GemBlockersTest(unittest.TestCase):
+    """Capy's owner evidence through 01:25Z: cap 1,032/10 held, no live claim, updater refusing.
+    The alert names those blockers instead of a free seat, and a full cap stops claim churn."""
+
+    def obs(self, **overrides):
+        return observation(**{"_eligibleIds": {"JOV-17788": ["codex"]}, "lastClaimAt": None, **overrides})
+
+    def test_full_checkout_cap_is_named_with_counts_and_the_owned_drain(self):
+        previous = {"eligibleSince": {"JOV-17788": NOW - 3 * 3600}}
+        text = dv.judge(self.obs(checkoutCapacity=CAP_HELD), previous)["eligible-work-unclaimed"]
+        self.assertIn("codex: checkout-cap-held:1032/10", text)
+        self.assertIn("JOV-16980", text)
+        self.assertIn("never delete", text)
+        self.assertNotIn("capacity-idle-with-qualified-work", text)
+        free = {"physical": 3, "limit": 10, "held": False}
+        self.assertIn("capacity-idle-with-qualified-work",
+                      dv.judge(self.obs(checkoutCapacity=free), previous)["eligible-work-unclaimed"])
+        self.assertIn("capacity-idle-with-qualified-work",
+                      dv.judge(self.obs(checkoutCapacity=None), previous)["eligible-work-unclaimed"])
+
+    def test_a_refusing_updater_is_named_as_blocking_fix_delivery(self):
+        previous = {"eligibleSince": {"JOV-17788": NOW - 3 * 3600}}
+        lag = {"behindS": 7200, "error": "mesh runtime dependency closure failed"}
+        text = dv.judge(self.obs(checkoutCapacity=CAP_HELD, installLag=lag), previous)["eligible-work-unclaimed"]
+        self.assertIn("fixes cannot reach this host while the updater refuses: mesh runtime dependency closure failed", text)
+        self.assertNotIn("updater refuses", dv.judge(self.obs(), previous)["eligible-work-unclaimed"])
+
+    def test_claim_is_held_only_for_local_work_at_a_known_full_cap(self):
+        local = SimpleNamespace(title="Add resolver", description="", labels=["codex"])
+        cloud = SimpleNamespace(title="Add resolver", description="", labels=["codex", "cloud-lane"])
+        self.assertTrue(checkout_capacity.claim_held(local, CAP_HELD))
+        self.assertFalse(checkout_capacity.claim_held(local, {"physical": 9, "limit": 10, "held": False}))
+        self.assertFalse(checkout_capacity.claim_held(local, None))  # unknown: reserve() stays the gate
+        with mock.patch.dict("os.environ", {"LANES_CLOUD_ENABLED": "1"}):
+            self.assertFalse(checkout_capacity.claim_held(cloud, CAP_HELD))
+            self.assertTrue(checkout_capacity.claim_held(local, CAP_HELD))
+            secret = SimpleNamespace(title="Rotate the secret", description="", labels=["codex", "cloud-lane"])
+            self.assertTrue(checkout_capacity.claim_held(secret, CAP_HELD))  # cloud denies it: stays held
+        with mock.patch.dict("os.environ", {"LANES_CLOUD_ENABLED": ""}):
+            self.assertTrue(checkout_capacity.claim_held(cloud, CAP_HELD))
 
 
 class ClaimLeaseRecoveryTest(unittest.TestCase):
