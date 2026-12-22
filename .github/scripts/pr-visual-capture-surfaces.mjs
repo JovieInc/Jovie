@@ -437,6 +437,7 @@ export function routeChangedFiles(
       routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
       routes.add(PRESENCE_CONNECTIONS_CAPTURE_ROUTE);
       routes.add(SETTINGS_CONNECTORS_CAPTURE_ROUTE);
+      routes.add(RECORDING_TAKES_CAPTURE_ROUTE);
       continue;
     }
     if (DASHBOARD_NAV_ROW_FILE.test(file)) {

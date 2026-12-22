@@ -10,15 +10,21 @@ type Step = {
   env?: Record<string, string>;
   with?: Record<string, unknown>;
 };
-const source = readCiWorkflowShellSource(
-  resolve(
-    import.meta.dirname,
-    '../../../../../.github/workflows/postdeploy-probes.yml'
-  )
-);
-const workflow = parseYaml(source) as {
-  jobs: Record<string, { environment: string; needs: string[]; steps: Step[] }>;
-};
+const loadWorkflow = (name: string) =>
+  parseYaml(
+    readCiWorkflowShellSource(
+      resolve(
+        import.meta.dirname,
+        `../../../../../.github/workflows/${name}.yml`
+      )
+    )
+  ) as {
+    jobs: Record<
+      string,
+      { environment: string; needs: string[]; steps: Step[] }
+    >;
+  };
+const workflow = loadWorkflow('staging-checkout-certification');
 const job = workflow.jobs['preview-certification']!;
 const step = (name: string) => job.steps.find(item => item.name === name)!;
 
@@ -77,7 +83,7 @@ describe('staging paid canary workflow custody', () => {
   });
 
   it('keeps the production auth smoke checkout bound to the served build', () => {
-    const authSmoke = workflow.jobs['auth-smoke'];
+    const authSmoke = loadWorkflow('postdeploy-probes').jobs['auth-smoke'];
     const checkouts = authSmoke.steps.filter(item =>
       item.uses?.startsWith('actions/checkout@')
     );

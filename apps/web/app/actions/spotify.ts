@@ -32,6 +32,7 @@ import {
 } from '@/lib/rate-limit';
 import { type SearchArtistResult, spotifyClient } from '@/lib/spotify';
 import { type SanitizedArtist } from '@/lib/spotify/sanitize';
+import { extractClientIP } from '@/lib/utils/ip-extraction';
 import {
   artistSearchSchema,
   spotifyArtistIdSchema,
@@ -61,18 +62,7 @@ export interface SpotifyActionResult<T> {
  * Get client IP from headers for rate limiting.
  */
 async function getClientIpFromHeaders(): Promise<string> {
-  const headersList = await headers();
-
-  // Priority: CF > Real IP > Forwarded
-  const cfConnectingIp = headersList.get('cf-connecting-ip');
-  const xRealIp = headersList.get('x-real-ip');
-  const xForwardedFor = headersList.get('x-forwarded-for');
-
-  if (cfConnectingIp) return cfConnectingIp;
-  if (xRealIp) return xRealIp;
-  if (xForwardedFor) return xForwardedFor.split(',')[0].trim();
-
-  return 'unknown';
+  return extractClientIP(await headers());
 }
 
 // ============================================================================
