@@ -112,6 +112,19 @@ test('a new scripts test listed in the planner contract list counts as wired', (
   assert.equal(wiring("['scripts/lib/__tests__/other.test.mjs',]").done, false);
 });
 
+test('a new scripts test run by a product source guard counts as wired', () => {
+  const filename = 'scripts/formal/new-model.test.mjs';
+  const wiring = guards =>
+    companionChecklist([{ filename, status: 'added' }], path =>
+      path === 'scripts/lib/product-source-guards.mjs' ? guards : ''
+    ).find(item => item.item === 'new scripts test wired into a CI lane');
+  assert.equal(
+    wiring("'cd scripts && node --test formal/new-model.test.mjs'").done,
+    true
+  );
+  assert.equal(wiring("'node --test scripts/other.test.mjs'").done, false);
+});
+
 test('size-500 budgets never rise: a raise or a new entry fails', () => {
   const base = { 'a.ts': 600, 'b.ts': 700 };
   assert.deepEqual(raisedEntries(base, base), []);

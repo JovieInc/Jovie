@@ -29,6 +29,23 @@ function sameArtist(expected: string, found: string): boolean {
   return stripThe(expected) === stripThe(found);
 }
 
+/**
+ * True when the typed query names exactly this recording: "Artist - Title",
+ * or free text spelled "Title Artist" / "Artist Title".
+ */
+export function queryNamesRecording(
+  query: string,
+  found: { readonly artist: string; readonly title: string }
+): boolean {
+  const split = splitArtistTitle(query);
+  if (split) return sameRecording(split, found);
+  const wanted = normalizeMusicText(query);
+  const artist = normalizeMusicText(found.artist);
+  const title = normalizeMusicText(found.title);
+  if (!artist || !title) return false;
+  return wanted === `${title} ${artist}` || wanted === `${artist} ${title}`;
+}
+
 /** True only when the title is the same recording, not a remix, live, or demo cut. */
 export function sameRecording(
   expected: { readonly artist: string; readonly title: string },

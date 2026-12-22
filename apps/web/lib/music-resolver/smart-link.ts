@@ -22,7 +22,8 @@ export type SmartLinkCreationQuery =
       readonly source: 'track_query';
       readonly artist: string;
       readonly title: string;
-    };
+    }
+  | { readonly source: 'track_text'; readonly text: string };
 
 export interface SmartLinkProvider {
   readonly key: string;
@@ -78,6 +79,8 @@ function toQuery(input: SmartLinkCreationQuery): InHouseQuery {
       return { kind: 'artist', url: input.url };
     case 'track_query':
       return { kind: 'track', artist: input.artist, title: input.title };
+    case 'track_text':
+      return { kind: 'track', text: input.text };
   }
 }
 

@@ -10,8 +10,8 @@ GitHub times it out past the first page (2026-12-17: page two of 100 returned an
 admission silently saw no PRs). Branches and titles come from a body-free query; claim markers
 come from one search for the key, whose items carry their bodies.
 
-api-budget: github-user-graphql 12/hr - pr-open admit, one light open-PR read (<=3 pages) per keyed publication
-api-budget: github-search 12/hr - pr-open admit, one search per keyed publication
+api-budget: github-user-graphql 12/hr - pr-open admit and recheck, one light open-PR read (<=3 pages) plus one newest-30 read each
+api-budget: github-search 12/hr - pr-open admit and recheck, one search each per keyed publication
 """
 from __future__ import annotations
 
@@ -27,6 +27,12 @@ REPO_OWNER, REPO_NAME = "JovieInc", "Jovie"
 LIGHT_QUERY = ("query($endCursor:String){repository(owner:\"%s\",name:\"%s\"){pullRequests(states:OPEN,first:100,"
                "after:$endCursor){pageInfo{hasNextPage endCursor} nodes{number title headRefName baseRefName createdAt}}}}"
                % (REPO_OWNER, REPO_NAME))
+# The newest open PRs with their bodies: search indexes a new PR's body late, so a PR whose key is
+# only in its claim marker was invisible to the search for a while (pr-admission.tla.ts search-lag).
+# A racing PR is by definition among the newest, so this read covers the lag window.
+RECENT_LIMIT = 30
+RECENT_QUERY = (f'query{{repository(owner:"{REPO_OWNER}",name:"{REPO_NAME}"){{pullRequests(states:OPEN,'
+                f"first:{RECENT_LIMIT},orderBy:{{field:CREATED_AT,direction:DESC}}){{nodes{{number body}}}}}}}}")
 
 
 def linear_key_of(pr: dict) -> str | None:
@@ -58,6 +64,16 @@ def holders(prs: list[dict], key: str, branch: str | None = None, base: str | No
     return [int(pr["number"]) for pr in sorted(rows, key=lambda pr: str(pr.get("createdAt") or ""))]
 
 
+def duplicate_of(prs: list[dict], key: str, number: int, branch: str | None = None,
+                 base: str | None = None) -> int | None:
+    """After PR `number` is created: the lowest-numbered other open PR holding `key`, if it is
+    older than `number`. Admission reads, then `gh pr create` acts, so two publications that both
+    read no holder both create; each re-reads after creating and the higher number closes itself.
+    PR numbers are assigned once, in order, so every racer picks the same survivor."""
+    earlier = [held for held in holders(prs, key, branch, base) if held < int(number)]
+    return min(earlier) if earlier else None
+
+
 def refusal(producer: str, policy: dict, key: str | None, branch: str | None = None, base: str | None = None,
             prs: list[dict] | None = None) -> dict | None:
     """The admission refusal for this key, else None."""
@@ -87,7 +103,8 @@ def _rows(result) -> list[dict] | None:
 
 def holder_inventory(key: str, run_gh=None) -> list[dict] | None:
     """Open PRs that could hold `key`: all branches and titles, plus bodies of the PRs a search
-    for the key finds. None when either read fails, which defers the publication."""
+    for the key finds and of the newest open PRs (the search index lags). None when any read
+    fails, which defers the publication."""
     if run_gh is None:
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         from apiclient import run_gh  # noqa: PLC0415  (the one client layer)
@@ -96,9 +113,12 @@ def holder_inventory(key: str, run_gh=None) -> list[dict] | None:
     found = _rows(run_gh(["api", "-X", "GET", "search/issues", "-f",
                           f'q=repo:{REPO_OWNER}/{REPO_NAME} is:pr is:open "{key}"',
                           "--jq", ".items[] | {number, body} | tojson"], priority="report"))
-    if light is None or found is None:
+    recent = _rows(run_gh(["api", "graphql", "-f", f"query={RECENT_QUERY}",
+                           "--jq", ".data.repository.pullRequests.nodes[] | tojson"], priority="report"))
+    if light is None or found is None or recent is None:
         return None
-    bodies = {row.get("number"): row.get("body") for row in found}
+    bodies = {row.get("number"): row.get("body") for row in recent if row.get("body")}
+    bodies.update({row.get("number"): row.get("body") for row in found if row.get("body")})
     return [{**row, "body": bodies.get(row.get("number"))} for row in light]
 
 

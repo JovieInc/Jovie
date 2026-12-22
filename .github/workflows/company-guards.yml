@@ -3,8 +3,8 @@
 # Shared company guard suite from JovieInc/ci (canon/COMPANY.md).
 # Pin is bumped by a bot PR; a pin more than 72h behind the newest canon/guard
 # commit fails this check. The bot rewrites these two lines only:
-# company-guards.yml@ca42e4bb091856eaa9076d66308a9e26e08cdccd
-# ci-ref: ca42e4bb091856eaa9076d66308a9e26e08cdccd
+# company-guards.yml@ee1b78c989cd474ed47a844dc21ba98fa0f0526b
+# ci-ref: ee1b78c989cd474ed47a844dc21ba98fa0f0526b
 # Latest canon/guard revision: daf34326 changes only the certification kit and
 # is absent from drift's path-filtered history. Certification keeps that tip.
 # Source Validation classifies with the trusted base, which has no
@@ -31,8 +31,24 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      GIT_NO_LAZY_FETCH: ${{ github.event_name == 'merge_group' && '1' || '0' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out exact combined tree and protected size base
+        if: github.event_name == 'merge_group'
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          ref: ${{ github.event.merge_group.head_sha }}
+          fetch-main: 'true'
+          depth: '64'
+          budget-seconds: '300'
+          hydrate-merge-base: 'true'
+          hydrate-diff: 'true'
+          hydrate: |-
+            .company-guards
+            scripts/company-guards
+      - if: github.event_name != 'merge_group'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -81,7 +97,7 @@ jobs:
         # merge_group.base_sha may be that predecessor, not protected main.
         run: |
           set -euo pipefail
-          base=$(bash scripts/company-guards/merge-group-size-base.sh)
+          base=$(bash scripts/company-guards/merge-group-size-base.sh --skip-fetch)
           echo "SIZE_BASE_SHA=$base" >> "$GITHUB_ENV"
       # Budgets only shrink: a PR that raises or adds an entry is growth. A PR
       # that keeps or shrinks a file leaves the baseline alone.

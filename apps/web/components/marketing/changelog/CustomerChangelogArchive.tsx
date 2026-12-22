@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FilterChip } from '@/components/molecules/filters/FilterChip';
 import { APP_ROUTES } from '@/constants/routes';
+import { PRODUCT_UPDATES_STATUS_COPY } from '@/data/marketing/productUpdatesCopy';
 import {
   CUSTOMER_CHANGELOG_CATEGORIES,
   CUSTOMER_CHANGELOG_CATEGORY_LABELS,
@@ -113,7 +114,7 @@ function TombstoneNotices({
         role='status'
         className='hidden scroll-mt-24 py-4 text-secondary-token target:block'
       >
-        This update is no longer published.
+        {PRODUCT_UPDATES_STATUS_COPY.updateUnpublished}
       </p>
     ))
   );
@@ -403,7 +404,9 @@ export function CustomerChangelogArchive({
     return (
       <div data-reduced-motion='static' className='changelog-feed'>
         <TombstoneNotices tombstones={tombstones} />
-        <p className='text-secondary-token'>No updates yet. Check back soon!</p>
+        <p className='text-secondary-token'>
+          {PRODUCT_UPDATES_STATUS_COPY.noUpdatesYet}
+        </p>
         <details className='changelog-archive'>
           <summary className='flex min-h-11 w-fit cursor-pointer items-center text-sm text-secondary-token'>
             Browse engineering history

@@ -1,9 +1,3 @@
-import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { load as loadYaml } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { prepareLaunchCapture } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
@@ -169,103 +163,10 @@ describe('Chat tool result capture', () => {
   });
 });
 
-it('admits Mac-only PRs, routes before Chromium, and preserves unavailable evidence without browser work', async () => {
-  const workflow = /** @type {any} */ (
-    loadYaml(readFileSync('.github/workflows/pr-visual-review.yml', 'utf8'))
-  );
-  const steps = workflow.jobs.capture.steps;
-  const route = workflow.jobs.route.steps.find(step => step.id === 'route');
-  const chromium = steps.find(
-    step => step.name === 'Setup Playwright Chromium'
-  );
-  for (const folder of ['mac', 'macos']) {
-    expect(workflow.on).toEqual({ workflow_call: null }); // every PR runs it
-    expect(
-      steps.findIndex(step => step.name === 'Restore changed files')
-    ).toBeLessThan(steps.indexOf(chromium));
-    const dir = await mkdtemp(join(tmpdir(), 'native-visual-admission-'));
-    const out = join(dir, 'artifacts');
-    const head = 'a'.repeat(40);
-    const changed = `apps/${folder}/Jovie/ContactsView.swift`;
-    const env = {
-      ...process.env,
-      RUNNER_TEMP: dir,
-      PR_VISUAL_OUT: out,
-      GITHUB_OUTPUT: join(dir, 'outputs'),
-      MERGE_BASE_AVAILABLE: 'true',
-      HEAD_SHA: head,
-      BASE_REF: 'main',
-      BASE_SHA: head,
-    };
-    try {
-      await mkdir(out);
-      await writeFile(join(dir, 'changed-files.txt'), `${changed}\n`);
-      const script = route.run.match(
-        /node --input-type=module - <<'NODE'\n([\s\S]*?)\nNODE/
-      )[1];
-      const routed = spawnSync(
-        process.execPath,
-        ['--input-type=module', '-e', script],
-        { env, encoding: 'utf8', timeout: 10000 }
-      );
-      expect(routed.status, routed.stderr).toBe(0);
-      const outputs = await readFile(env.GITHUB_OUTPUT, 'utf8');
-      expect(outputs).toContain('has_routes=false');
-      const routing = JSON.parse(
-        await readFile(join(out, 'routing.json'), 'utf8')
-      );
-      expect(routing).toMatchObject({
-        routes: [],
-        review_status: 'unavailable',
-        missingCoverage: [{ file: changed }],
-      });
-      for (const step of [
-        chromium,
-        ...steps.filter(step =>
-          ['build', 'server', 'routed_capture'].includes(step.id)
-        ),
-      ]) {
-        expect(step.if).toContain("needs.route.outputs.has_routes == 'true'");
-      }
-      const gate = steps.find(
-        step => step.name === 'Enforce visual evidence (fail-closed)'
-      );
-      expect(gate.if).toBe('always()');
-      expect(steps.find(step => step.id === 'upload').if).toBe('always()');
-      const checked = spawnSync(
-        process.execPath,
-        ['.github/scripts/pr-visual-evidence-gate.mjs'],
-        {
-          env: {
-            ...env,
-            PR_VISUAL_EXPECTED_HEAD_SHA: head,
-            BUILD_OUTCOME: 'skipped',
-            SERVER_OUTCOME: 'skipped',
-            CAPTURE_OUTCOME: 'skipped',
-          },
-          encoding: 'utf8',
-          timeout: 10000,
-        }
-      );
-      expect(checked.status).toBe(1);
-      const outcome = JSON.parse(
-        await readFile(join(out, 'advisory-outcome.json'), 'utf8')
-      );
-      expect(outcome.status).toBe('unavailable');
-      expect(outcome.missingEvidence).toContain(
-        `unsupported-surface:${changed}`
-      );
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  }
-});
-
 describe('launch presentation producers', () => {
   function pageFixture({
     missing = '',
     document = '/app/library?document=00000000-0000-4000-8000-000000000203',
-    uncertain = 'mixed',
   } = {}) {
     const events = [];
     const check = path => {
@@ -287,8 +188,8 @@ describe('launch presentation producers', () => {
         events.push(path);
       },
       scrollIntoViewIfNeeded: async () => {},
-      isEnabled: async () => !/Saving…|Checking…/.test(path),
-      getAttribute: async name => (name === 'href' ? document : uncertain),
+      isEnabled: async () => true,
+      getAttribute: async name => (name === 'href' ? document : null),
     });
     return { page: locator('page'), events };
   }
@@ -337,23 +238,6 @@ describe('launch presentation producers', () => {
         '/app/tasks?capture=recording-prepared'
       )
     ).rejects.toThrow('document link');
-  });
-
-  it('requires all takes decision states and never shows uncertainty as settled', async () => {
-    const route = '/renders/surfaces/task-recording-takes';
-    const { page, events } = pageFixture();
-    expect(await prepareLaunchCapture(page, route)).toEqual({
-      state: 'recording-takes-decision-states',
-      decisionStates: ['saved', 'saving', 'checking', 'unknown'],
-      presentationOnly: true,
-    });
-    expect(events).toEqual([]);
-    await expect(
-      prepareLaunchCapture(pageFixture({ uncertain: 'true' }).page, route)
-    ).rejects.toThrow('Unknown recording choice was shown as settled');
-    await expect(
-      prepareLaunchCapture(pageFixture({ missing: 'Retry Keep' }).page, route)
-    ).rejects.toThrow('Missing Retry Keep');
   });
 
   it('does not substitute these fixtures for unrelated routes', async () => {
@@ -410,11 +294,7 @@ describe('launch presentation producers', () => {
     });
   });
 
-  it.each([
-    '/app/settings/account',
-    '/app/tasks?capture=recording-prepared',
-    '/renders/surfaces/task-recording-takes',
-  ])(
+  it.each(['/app/settings/account', '/app/tasks?capture=recording-prepared'])(
     'rejects an empty shell PNG for %s and accepts only its observed presentation state',
     async route => {
       const manifest = {

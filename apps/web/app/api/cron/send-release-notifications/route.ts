@@ -1,4 +1,4 @@
-import { and, sql as drizzleSql, eq, inArray, lt, lte } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq, inArray, lte } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import {
   isReleaseEmailCanaryRecipient,
@@ -37,6 +37,14 @@ import {
 import { toISOStringSafe } from '@/lib/utils/date';
 import { logger } from '@/lib/utils/logger';
 import type { SenderContext } from '@/types/notifications';
+import {
+  claimNotification,
+  recoverStuckNotifications,
+  releaseNotificationIdempotencyKey,
+  type StatusWriteGuard,
+  UNCLAIMED,
+  updateNotificationStatus,
+} from './notification-rows';
 
 export const runtime = 'nodejs';
 export const maxDuration = 120;
@@ -47,9 +55,9 @@ const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 const MAX_NOTIFICATIONS_PER_RUN = 200;
 
 // Timeout for stuck "sending" rows - if a notification has been in "sending" state
-// for longer than this, reset it to "pending" for retry
+// for longer than this, reset it to "pending" for retry. It must stay longer
+// than any sender can live (maxDuration here and in /api/cron/frequent).
 const SENDING_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
-
 // ============================================================================
 // Types
 // ============================================================================
@@ -125,31 +133,6 @@ type BatchSubscriber = {
 // Database Operations
 // ============================================================================
 
-async function recoverStuckNotifications(
-  now: Date,
-  timeoutThreshold: Date,
-  canaryScope: ReleaseEmailCanaryScope | null
-): Promise<number> {
-  const recoveredRows = await db
-    .update(fanReleaseNotifications)
-    .set({ status: 'pending', updatedAt: now })
-    .where(
-      and(
-        eq(fanReleaseNotifications.status, 'sending'),
-        lt(fanReleaseNotifications.updatedAt, timeoutThreshold),
-        canaryScope
-          ? eq(
-              fanReleaseNotifications.creatorProfileId,
-              canaryScope.creatorProfileId
-            )
-          : undefined
-      )
-    )
-    .returning({ id: fanReleaseNotifications.id });
-
-  return recoveredRows.length;
-}
-
 async function fetchPendingNotifications(
   now: Date,
   canaryScope: ReleaseEmailCanaryScope | null
@@ -187,41 +170,6 @@ async function fetchPendingNotifications(
       fanReleaseNotifications.createdAt
     )
     .limit(MAX_NOTIFICATIONS_PER_RUN);
-}
-
-async function claimNotification(
-  notificationId: string,
-  now: Date
-): Promise<boolean> {
-  const claimed = await db
-    .update(fanReleaseNotifications)
-    .set({ status: 'sending', updatedAt: now })
-    .where(
-      and(
-        eq(fanReleaseNotifications.id, notificationId),
-        eq(fanReleaseNotifications.status, 'pending')
-      )
-    )
-    .returning({ id: fanReleaseNotifications.id });
-
-  return claimed.length > 0;
-}
-
-async function updateNotificationStatus(
-  notificationId: string,
-  now: Date,
-  status: 'sent' | 'failed' | 'cancelled',
-  error?: string | null
-): Promise<void> {
-  await db
-    .update(fanReleaseNotifications)
-    .set({
-      status,
-      sentAt: status === 'sent' ? now : null,
-      error: error ?? null,
-      updatedAt: now,
-    })
-    .where(eq(fanReleaseNotifications.id, notificationId));
 }
 
 function getCancellationReason(
@@ -378,6 +326,7 @@ async function sendEmailNotification(
       text: emailData.text,
       html: emailData.html,
       headers: emailData.headers,
+      idempotencyKey: releaseNotificationIdempotencyKey(ctx.notification.id),
       channels: ['email'],
       category: 'marketing',
       emailRoute: {
@@ -396,7 +345,8 @@ async function sendEmailNotification(
     ctx.notification.id,
     ctx.now,
     outcome.status,
-    outcome.error
+    outcome.error,
+    { holder: 'claim', claimedAt: ctx.now }
   );
   return outcome.result;
 }
@@ -444,7 +394,10 @@ async function sendSmsNotification(
     error = result.errors?.[0]?.error ?? 'Unknown error';
   }
 
-  await updateNotificationStatus(ctx.notification.id, ctx.now, status, error);
+  await updateNotificationStatus(ctx.notification.id, ctx.now, status, error, {
+    holder: 'claim',
+    claimedAt: ctx.now,
+  });
 
   return (
     success ? 'sent' : (result.skipped?.length ?? 0) > 0 ? 'skipped' : 'failed'
@@ -482,6 +435,7 @@ async function processNotificationWithBatchedData(ctx: {
     entitlementsMap,
     creatorTrialCounts,
   } = ctx;
+  let guard: StatusWriteGuard = UNCLAIMED;
   try {
     const release = releasesMap.get(notification.releaseId);
     if (!release) {
@@ -493,7 +447,8 @@ async function processNotificationWithBatchedData(ctx: {
         notification.id,
         now,
         'cancelled',
-        'Release date changed to future date'
+        'Release date changed to future date',
+        UNCLAIMED
       );
       logger.info(
         `[send-release-notifications] Cancelled notification ${notification.id} - release date changed to ${toISOStringSafe(release.releaseDate)}`
@@ -560,7 +515,8 @@ async function processNotificationWithBatchedData(ctx: {
         notification.id,
         now,
         'cancelled',
-        getCancellationReason(eligibility.reason)
+        getCancellationReason(eligibility.reason),
+        UNCLAIMED
       );
       return 'skipped';
     }
@@ -577,7 +533,8 @@ async function processNotificationWithBatchedData(ctx: {
         notification.id,
         now,
         'cancelled',
-        'Release notifications do not apply to this creator segment'
+        'Release notifications do not apply to this creator segment',
+        UNCLAIMED
       );
       return 'skipped';
     }
@@ -586,13 +543,16 @@ async function processNotificationWithBatchedData(ctx: {
     if (!claimed) {
       return 'skipped';
     }
+    // claimNotification wrote updatedAt = now: that is this sender's claim.
+    guard = { holder: 'claim', claimedAt: now };
 
     if (!subscriber) {
       await updateNotificationStatus(
         notification.id,
         now,
         'cancelled',
-        'No verified subscribers remain'
+        'No verified subscribers remain',
+        guard
       );
       return 'skipped';
     }
@@ -651,7 +611,8 @@ async function processNotificationWithBatchedData(ctx: {
       notification.id,
       now,
       'failed',
-      'No valid contact information'
+      'No valid contact information',
+      guard
     );
     return 'failed';
   } catch (error) {
@@ -659,7 +620,8 @@ async function processNotificationWithBatchedData(ctx: {
       notification.id,
       now,
       'failed',
-      error instanceof Error ? error.message : 'Unknown error'
+      error instanceof Error ? error.message : 'Unknown error',
+      guard
     );
     logger.error(
       '[send-release-notifications] Failed to send notification:',
@@ -874,7 +836,8 @@ export async function sendPendingNotifications(): Promise<{
           n.id,
           now2,
           'cancelled',
-          RELEASE_EMAIL_UPGRADE_REASON
+          RELEASE_EMAIL_UPGRADE_REASON,
+          UNCLAIMED
         )
       )
     );

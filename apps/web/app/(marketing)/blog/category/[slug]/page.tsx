@@ -3,16 +3,16 @@ import { BlogCategoryContent } from '@/components/organisms/BlogCategoryContent'
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { getCategoryBySlug } from '@/lib/blog/categories';
 import { getBlogPosts, slugifyCategory } from '@/lib/blog/getBlogPosts';
-import { resolveAuthor } from '@/lib/blog/resolveAuthor';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
 import {
   defaultOpenGraphImages,
   defaultTwitterImages,
 } from '@/lib/seo/default-og-image';
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
-import type { ProfileData } from '@/lib/services/profile';
 import { getProfilesByUsernames } from '@/lib/services/profile';
+import { resolveBlogEntries } from '../../blog-entries';
 import { BlogCard } from '../../components/BlogCard';
+import { distinctPostValues } from '../../distinct-post-values';
 
 interface CategoryPageProps {
   readonly params: Promise<{ slug: string }>;
@@ -22,11 +22,7 @@ export const revalidate = false;
 
 export async function generateStaticParams() {
   const posts = await getBlogPosts();
-  const categories = [
-    ...new Set(
-      posts.map(p => p.category).filter((c): c is string => c != null)
-    ),
-  ];
+  const categories = distinctPostValues(posts, p => p.category);
   return categories.map(category => ({
     slug: slugifyCategory(category),
   }));
@@ -35,11 +31,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: CategoryPageProps) {
   const { slug } = await params;
   const posts = await getBlogPosts();
-  const allCategories = [
-    ...new Set(
-      posts.map(p => p.category).filter((c): c is string => c != null)
-    ),
-  ];
+  const allCategories = distinctPostValues(posts, p => p.category);
   const category = getCategoryBySlug(slug, allCategories);
 
   if (!category) {
@@ -70,35 +62,17 @@ export default async function CategoryPage({
 }: Readonly<CategoryPageProps>) {
   const { slug } = await params;
   const posts = await getBlogPosts();
-  const allCategories = [
-    ...new Set(
-      posts.map(p => p.category).filter((c): c is string => c != null)
-    ),
-  ];
+  const allCategories = distinctPostValues(posts, p => p.category);
   const category = getCategoryBySlug(slug, allCategories);
 
   if (!category) {
     notFound();
   }
 
-  const categoryPosts = posts.filter(
-    p => p.category && slugifyCategory(p.category) === slug
+  const entries = await resolveBlogEntries(
+    posts.filter(p => p.category && slugifyCategory(p.category) === slug),
+    usernames => getProfilesByUsernames(usernames)
   );
-
-  // Resolve author profiles
-  const usernames = [
-    ...new Set(
-      categoryPosts
-        .map(p => p.authorUsername)
-        .filter((u): u is string => u != null)
-    ),
-  ];
-  let profileMap: Map<string, ProfileData> = new Map();
-  try {
-    profileMap = await getProfilesByUsernames(usernames);
-  } catch {
-    // Fallback
-  }
 
   const breadcrumbSchema = buildBreadcrumbSchema([
     { name: APP_NAME, url: BASE_URL },
@@ -110,19 +84,10 @@ export default async function CategoryPage({
     <>
       <script type='application/ld+json'>{breadcrumbSchema}</script>
 
-      <BlogCategoryContent
-        category={category}
-        hasPosts={categoryPosts.length > 0}
-      >
-        {categoryPosts.map(post => {
-          const author = resolveAuthor(
-            post,
-            post.authorUsername
-              ? profileMap.get(post.authorUsername.toLowerCase())
-              : null
-          );
-          return <BlogCard key={post.slug} post={post} author={author} />;
-        })}
+      <BlogCategoryContent category={category} hasPosts={entries.length > 0}>
+        {entries.map(({ post, author }) => (
+          <BlogCard key={post.slug} post={post} author={author} />
+        ))}
       </BlogCategoryContent>
     </>
   );

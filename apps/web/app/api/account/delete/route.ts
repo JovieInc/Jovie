@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { deleteAgentDraftsByIds } from '@/lib/agent-acquisition/draft-purge.server';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { withDbSession, withDbSessionTx } from '@/lib/auth/session';
+import { unlinkDeletedAccountBilling } from '@/lib/billing/deleted-account-billing.server';
 import { invalidateProfileCache } from '@/lib/cache/profile';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
@@ -26,6 +27,10 @@ import {
   checkAccountDeleteRateLimit,
   createRateLimitHeaders,
 } from '@/lib/rate-limit';
+import {
+  cancelCustomerSubscriptionsNow,
+  cancelSubscriptionNow,
+} from '@/lib/stripe/subscription-cancel';
 
 import { eraseBetterAuthIdentity, eraseChatHistory } from './erasure';
 
@@ -50,6 +55,41 @@ function founderReviewBlobUrls(rows: ReadonlyArray<{ context: unknown }>) {
       })
     )
   );
+}
+
+/**
+ * End Stripe billing for a deleting account. Returns true once nothing bills
+ * (or nothing was linked). When Stripe is down the deletion still goes ahead
+ * ("degrade, not die"): the caller keeps the Stripe ids on the fenced row, so
+ * the daily stale-customer sweep (lib/billing/reconciliation/stale-customers)
+ * retries the cancel and alerts, and billing writes never re-grant a deleted
+ * row (updateUserBillingStatus). Nulling the ids before Stripe confirmed left
+ * a deleted user billed with nothing able to find it (billing-lifecycle
+ * TLA-ts model).
+ */
+async function endBillingForDeletedAccount(user: {
+  readonly id: string;
+  readonly stripeCustomerId?: string | null;
+  readonly stripeSubscriptionId?: string | null;
+}): Promise<boolean> {
+  try {
+    if (user.stripeCustomerId) {
+      await cancelCustomerSubscriptionsNow(
+        user.stripeCustomerId,
+        'account-deleted'
+      );
+    } else if (user.stripeSubscriptionId) {
+      await cancelSubscriptionNow(user.stripeSubscriptionId, 'account-deleted');
+    }
+    return true;
+  } catch (error) {
+    await captureError(
+      'Account deletion could not cancel Stripe billing; the stale-customer sweep retries',
+      error,
+      { route: '/api/account/delete', userId: user.id }
+    );
+    return false;
+  }
 }
 
 async function deleteFounderReviewBlobs(
@@ -79,6 +119,10 @@ async function deleteFounderReviewBlobs(
  * destructive delete chain runs inside `withDbSessionTx` so `app.clerk_user_id`
  * is set on the same connection as every DELETE/UPDATE. All cross-table deletes
  * must filter by the resolved `user.id` — never rely on RLS alone.
+ *
+ * Billing: after the fence, every live Stripe subscription of the customer is
+ * cancelled (keyed, immediate, no refund) and only then are the Stripe ids
+ * unlinked; see endBillingForDeletedAccount.
  *
  * Erasure chain: public user fields + ban fence, creator profiles (cascading
  * photos/attributes/claims), pre-save tokens, iOS push devices, feedback,
@@ -135,6 +179,8 @@ export async function POST(request: Request) {
             id: users.id,
             deletedAt: users.deletedAt,
             betterAuthUserId: users.betterAuthUserId,
+            stripeCustomerId: users.stripeCustomerId,
+            stripeSubscriptionId: users.stripeSubscriptionId,
           })
           .from(users)
           .where(eq(users.id, sessionClerkUserId))
@@ -162,8 +208,6 @@ export async function POST(request: Request) {
             .set({
               name: null,
               email: null,
-              stripeCustomerId: null,
-              stripeSubscriptionId: null,
               waitlistEntryId: null,
               deletedAt: now,
               userStatus: 'banned',
@@ -173,6 +217,17 @@ export async function POST(request: Request) {
         },
         { clerkUserId }
       );
+    }
+
+    // Also runs on a retried deletion, so a cancel that failed earlier is
+    // retried here as well as by the sweep.
+    const hasBilling = Boolean(
+      user.stripeCustomerId || user.stripeSubscriptionId
+    );
+    if (hasBilling && (await endBillingForDeletedAccount(user))) {
+      await withDbSessionTx(tx => unlinkDeletedAccountBilling(user.id, tx), {
+        clerkUserId,
+      });
     }
 
     const founderReviewRows = await db

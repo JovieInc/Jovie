@@ -96,13 +96,20 @@ class CompanyGuardPinWinTests(unittest.TestCase):
 import { readFileSync } from 'node:fs';
 import { evaluateFleetRules } from './scripts/pr-fleet-rules.mjs';
 const win = readFileSync(0, 'utf8');
-console.log(JSON.stringify(['', win].map(body => evaluateFleetRules({
-  pr: {title: 'chore(ci): bump company guards pin', body}, files: [],
-}).errors)));
+const titles = [
+  'chore(ci): bump company guards pin',
+  'chore(ci): bump company guards pins',
+];
+console.log(JSON.stringify(titles.flatMap(title => ['', win].map(body => evaluateFleetRules({
+  pr: {title, body}, files: [],
+}).errors))));
 """], cwd=ROOT, input=win, text=True, capture_output=True, check=True)
-        before, after = json.loads(checked.stdout)
-        self.assertTrue(any(error.startswith("win:") for error in before), before)
-        self.assertEqual(after, [])
+        pin_before, pin_after, other_before, other_after = json.loads(checked.stdout)
+        self.assertFalse(any(error.startswith("win:") for error in pin_before), pin_before)
+        self.assertFalse(any(error.startswith("win:") for error in pin_after), pin_after)
+        self.assertEqual(pin_after, [])
+        self.assertTrue(any(error.startswith("win:") for error in other_before), other_before)
+        self.assertEqual(other_after, [])
 
     def test_counts_multiple_upstream_commits_without_assuming_a_one_commit_bump(self):
         self.comparison.update(ahead_by=2, total_commits=2, commits=[{"sha": "c" * 40}, {"sha": self.NEW}])

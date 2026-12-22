@@ -22,6 +22,11 @@ const REVIEWED_SKIP_REASONS = new Set([
   // Money going out (refund/dispute) with no user: nothing to grant or revoke.
   "'cannot_identify_user_for_charge_reversal'",
   "'checkout_session_has_no_subscription'",
+  // A second live subscription for a customer who already pays: it is
+  // cancelled and a critical alert names it so an operator returns that
+  // payment (lib/stripe/duplicate-subscription.ts). Access already comes from
+  // the kept subscription, so nothing is lost by acknowledging the event.
+  "'duplicate_subscription_canceled'",
   // Payment failed: no money arrived, nothing to grant.
   "'cannot_identify_user_for_payment_failure'",
   "'subscription_not_in_failure_status'",

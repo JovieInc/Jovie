@@ -256,6 +256,40 @@ export async function approveWaitlistEntryInTx(
 }
 
 /**
+ * A verified payment approves the buyer's own pending entry. The held profile
+ * stays untouched and the audit row is a system one, so paying never counts as
+ * proof of identity. The caller moves the user row in the same transaction.
+ */
+export async function approvePaidWaitlistEntryInTx(
+  tx: DbOrTransaction,
+  entryId: string,
+  now: Date
+): Promise<void> {
+  const [entry] = await tx
+    .select({ status: waitlistEntries.status })
+    .from(waitlistEntries)
+    .where(eq(waitlistEntries.id, entryId))
+    .for('update')
+    .limit(1);
+  if (!entry || !isWaitlistPendingStatus(entry.status)) return;
+  await tx
+    .update(waitlistEntries)
+    .set({
+      status: 'approved',
+      approvedAt: now,
+      statusReason: 'paid_subscription',
+      updatedAt: now,
+    })
+    .where(eq(waitlistEntries.id, entryId));
+  await insertWaitlistAuditLog(tx, {
+    waitlistEntryId: entryId,
+    fromStatus: entry.status,
+    toStatus: 'approved',
+    reason: 'paid_subscription',
+  });
+}
+
+/**
  * Records the acquisition journey on a waitlist entry's qualification inputs.
  * First write wins, so a later submit never rewrites the journey. The cookie
  * id is client-supplied, so it is stamped only when the journey is not

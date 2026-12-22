@@ -6,6 +6,13 @@ for one night.
 
 ## One session
 
+`scripts/ovie-factory/goal-loop.mts` runs these steps as code for every loop with a
+`controller` block: `tick` wakes loops whose `wakeOn` paths changed on main, `run
+--loop=<id>` runs one session and writes a row to the goal-loop ledger, and `status` shows
+which loops are runnable or paused. Proposing a patch (step 3) is the only model call; it
+runs through `$GOAL_LOOP_PROPOSE`. A loop without a `controller` block still needs an
+`evaluate` that prints JSON before the controller can run it.
+
 1. Read the loop's entry: metric, `evaluate`, `hidden`, `editable`, `frozen`, `keep`.
 2. Run `evaluate` on main and write the score as the first row of the session log.
 3. Try one change inside `editable`. Never touch a `frozen` path.
