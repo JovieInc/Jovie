@@ -151,7 +151,8 @@ shadow; it never adds latency or blocks a send.
 ## Outreach: simulated yes
 
 The number one metric for outreach in Tim's name is a simulated yes (Tim,
-2026-12-21, JOV-17768). Executable: `packages/copy/outreach-gate.ts`.
+2026-12-21, JOV-17768). Executable: `packages/copy/outreach-lint.ts`,
+`outreach-gate.ts` (simulator and rewrite loop) and `outreach-metrics.ts`.
 
 - **One binary ask.** Every message asks exactly one question the recipient can
   answer yes or no. Open questions ("What do you think?"), choices ("Tuesday or

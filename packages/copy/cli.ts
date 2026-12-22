@@ -24,14 +24,11 @@ import {
 import { type CopyTier, gateCopy } from './judge';
 import { lintCopy } from './lint';
 import { HAND_WRITTEN_OFFER_CLAIM } from './offer-claim';
-import {
-  buildRecipientPersona,
-  runSimulatedYesGate,
-  summarizeSimulatedYes,
-} from './outreach-gate';
+import { buildRecipientPersona, runSimulatedYesGate } from './outreach-gate';
 import outreachCases from './outreach-gate-eval-cases.json' with {
   type: 'json',
 };
+import { summarizeSimulatedYes } from './outreach-metrics';
 import type { CopyRegister } from './rules';
 import { routedTransport } from './transport';
 

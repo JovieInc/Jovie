@@ -1,11 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { JudgeTransport } from './judge';
-import {
-  buildRecipientPersona,
-  lintOutreach,
-  runSimulatedYesGate,
-} from './outreach-gate';
+import { buildRecipientPersona, runSimulatedYesGate } from './outreach-gate';
 import cases from './outreach-gate-eval-cases.json' with { type: 'json' };
+import { lintOutreach } from './outreach-lint';
 
 /**
  * Frozen eval for the simulated-yes gate (JOV-17768). The gate ships only

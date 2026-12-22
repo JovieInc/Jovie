@@ -2,18 +2,22 @@ import { describe, expect, it, vi } from 'vitest';
 import type { JudgeTransport } from './judge';
 import {
   buildRecipientPersona,
-  calibratePassYes,
-  countOutreachWords,
-  lintOutreach,
-  type OutreachDraft,
   type OutreachGateResult,
   type OutreachRewrite,
-  outreachBrierScore,
   parseSimulatedAnswer,
   runSimulatedYesGate,
   selectSimulator,
-  summarizeSimulatedYes,
 } from './outreach-gate';
+import {
+  countOutreachWords,
+  lintOutreach,
+  type OutreachDraft,
+} from './outreach-lint';
+import {
+  calibratePassYes,
+  outreachBrierScore,
+  summarizeSimulatedYes,
+} from './outreach-metrics';
 
 const persona = buildRecipientPersona({
   name: 'Mara Lane',

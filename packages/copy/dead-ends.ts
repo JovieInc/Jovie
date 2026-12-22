@@ -20,7 +20,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { extractCopy } from './cli';
-import { DEAD_END_RULES, DEAD_END_TRANSIENT } from './rules';
+import { DEAD_END_RULES, DEAD_END_TRANSIENT } from './dead-end-rules';
 
 export const DEAD_END_INVARIANT_ID = 'JOV-INV-046';
 export const BASELINE_PATH = 'packages/copy/dead-ends.baseline.json';
