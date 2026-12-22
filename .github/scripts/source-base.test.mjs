@@ -181,7 +181,6 @@ exec "$SOURCE_BASE_REAL_GIT" "$@"
       SOURCE_BASE_HEAD: f.head,
       SOURCE_BASE_LATER: laterBase,
       SOURCE_BASE_VISIBLE_AT: String(reads),
-      HEAD_REF_WAIT_SECONDS: resolveStep.env.HEAD_REF_WAIT_SECONDS,
     },
   };
 }
@@ -205,22 +204,20 @@ test('waits for a PR head ref that GitHub advertises after the push event', asyn
   }
 });
 
-test('a replaced PR head still fails once the bounded wait ends', t => {
+test('a replaced PR head still fails after the last of five reads', t => {
   const f = fixture(t);
   const lag = laggingHead(f, { reads: 0, stale: f.eventBase });
-  const result = run(f, resolveStep.run, {
-    ...lag.env,
-    HEAD_REF_WAIT_SECONDS: '1',
-  });
+  const result = run(f, resolveStep.run, lag.env);
   requireFailure(result);
-  assert.ok(lag.lookups() > 1, 'the stale head must be read again');
+  assert.equal(lag.lookups(), 5);
   assert.match(result.stderr, /live PR head no longer matches/);
   assert.ok(result.stderr.includes(`advertised: ${f.eventBase}`));
 });
 
-test('the head wait ends inside the unchanged step timeout', () => {
-  const wait = Number(resolveStep.env.HEAD_REF_WAIT_SECONDS);
-  assert.ok(Number.isInteger(wait) && wait > 0);
+test('the head retries end inside the unchanged step timeout', () => {
+  const delays = resolveStep.run.match(/^for delay in ([\d ]+); do$/m)?.[1];
+  assert.ok(delays);
+  const wait = delays.split(' ').reduce((sum, delay) => sum + Number(delay), 0);
   assert.equal(resolveStep['timeout-minutes'], 1);
   assert.equal(resolver['timeout-minutes'], 2);
   assert.ok(wait <= resolveStep['timeout-minutes'] * 60 - 15);

@@ -129,10 +129,8 @@ export function assertOriginalJobMutationRejection(workflow, baseline) {
       );
     },
     copy => {
-      copy.jobs['source-base'].steps[0].env.HEAD_REF_WAIT_SECONDS = '400';
-    },
-    copy => {
-      delete copy.jobs['source-base'].steps[0].env.HEAD_REF_WAIT_SECONDS;
+      const step = copy.jobs['source-base'].steps[0];
+      step.run = step.run.replace('in 2 4 8 12 0;', 'in 2 4 8 12 24 0;');
     },
     copy => {
       copy.jobs['source-base'].permissions = { contents: 'write' };

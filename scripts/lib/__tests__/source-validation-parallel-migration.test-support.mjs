@@ -98,7 +98,7 @@ const SOURCE_PARTITIONS = new Map(
 /** Normalize only the reviewed parallel topology. Unchanged objects are still
  * compared in full below, including every permission, condition and command.
  * @param {Workflow} workflow
- * @param {{ requireSourcePrepartition?: boolean, requireSplitSourceLanes?: boolean, requireContractParallelism?: boolean, requireAffTipPack?: boolean, requireHeadRefWait?: boolean }} [options]
+ * @param {{ requireSourcePrepartition?: boolean, requireSplitSourceLanes?: boolean, requireContractParallelism?: boolean, requireAffTipPack?: boolean, requireHeadRefRetry?: boolean }} [options]
  */
 export function normalizeParallelMigration(workflow, options = {}) {
   const result = structuredClone(workflow);

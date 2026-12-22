@@ -19,19 +19,18 @@ base_ref="refs/heads/$TARGET_BASE_REF"
 head_ref="refs/pull/$PR_NUMBER/head"
 git check-ref-format "$base_ref" || fail 'the target branch is invalid'
 # GitHub can advertise refs/pull/N/head seconds after the push event.
-# Re-read both refs together until the exact head appears; a replaced
-# head never appears and fails at the deadline.
-deadline=$((SECONDS + ${'${'}HEAD_REF_WAIT_SECONDS:-0}))
-while :; do
+# Read both refs together, at most five times, until the exact head
+# appears; a replaced head never appears and fails on the last read.
+for delay in 2 4 8 12 0; do
   refs="$(git ls-remote --exit-code --refs -- "$SOURCE_REPOSITORY_URL" "$base_ref" "$head_ref")" || fail 'the live source/base refs are unavailable'
   awk -v base="$base_ref" -v head="$head_ref" 'NF != 2 || ($2 != base && $2 != head) { exit 1 }' <<<"$refs" || fail 'the ref advertisement is malformed'
   base_sha="$(awk -v ref="$base_ref" '$2 == ref { print $1 }' <<<"$refs")"
   live_head="$(awk -v ref="$head_ref" '$2 == ref { print $1 }' <<<"$refs")"
   [[ "$base_sha" =~ ^[0-9a-f]{40}$ && "$base_sha" != 0000000000000000000000000000000000000000 ]] || fail 'the live base is missing or ambiguous'
   [[ "$live_head" != "$SOURCE_HEAD_SHA" ]] || break
-  (( SECONDS < deadline )) || fail "the live PR head no longer matches this run (advertised: ${'${'}live_head:-none})"
+  (( delay > 0 )) || fail "the live PR head no longer matches this run (advertised: ${'${'}live_head:-none})"
   echo "PR head ref advertises ${'${'}live_head:-none}, not $SOURCE_HEAD_SHA; reading again."
-  sleep 2
+  sleep "$delay"
 done
 printf 'sha=%s\n' "$base_sha" >> "$GITHUB_OUTPUT"
 echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA."
@@ -59,13 +58,13 @@ echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA.
 /** One immutable live base is an owned migration; require its full resolver
  * and every binding before comparing the old job objects below.
  * @param {Workflow} workflow
- * @param {{ requireHeadRefWait?: boolean }} [options]
+ * @param {{ requireHeadRefRetry?: boolean }} [options]
  */
 export function normalizePinnedBase(workflow, options = {}) {
   const source = workflow.jobs['source-base'];
   if (!source) return;
-  const waits =
-    options.requireHeadRefWait === true ||
+  const retries =
+    options.requireHeadRefRetry === true ||
     source.steps[0].run !== READ_ONCE_RESOLVE_BASE;
   assert.deepEqual(
     {
@@ -90,7 +89,6 @@ export function normalizePinnedBase(workflow, options = {}) {
             SOURCE_HEAD_SHA: '${{ github.event.pull_request.head.sha }}',
             TARGET_BASE_REF: '${{ github.base_ref }}',
             PR_NUMBER: '${{ github.event.pull_request.number }}',
-            ...(waits ? { HEAD_REF_WAIT_SECONDS: '40' } : {}),
             GIT_TERMINAL_PROMPT: '0',
           },
           run: 'RESOLVE_BASE',
@@ -100,7 +98,7 @@ export function normalizePinnedBase(workflow, options = {}) {
   );
   assert.equal(
     source.steps[0].run,
-    waits ? RESOLVE_BASE : READ_ONCE_RESOLVE_BASE
+    retries ? RESOLVE_BASE : READ_ONCE_RESOLVE_BASE
   );
   const ready = workflow.jobs.ready;
   assert.deepEqual(ready.needs, [
