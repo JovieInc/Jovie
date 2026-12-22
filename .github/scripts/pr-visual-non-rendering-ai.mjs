@@ -30,6 +30,12 @@ export const AI_BACKEND_FILES = [
   'apps/web/lib/ai/sdk.ts',
   'apps/web/lib/ai/telemetry.ts',
   'apps/web/lib/ai/web-ai-health.ts',
+  // Daily Gateway/ElevenLabs spend caps and credit failover: server-only budget
+  // checks with no markup; their unit suites prove the cap behavior.
+  'apps/web/lib/ai/credit-failover.ts',
+  'apps/web/lib/ai/elevenlabs-paid-call.ts',
+  'apps/web/lib/ai/gateway-spend.ts',
+  'apps/web/lib/ai/tools/voice-clone.ts',
   'apps/web/lib/interviews/summarize.ts',
   'apps/web/lib/playlists/generate-concept.ts',
   'apps/web/lib/release-tasks/classify-task-cluster.ts',
