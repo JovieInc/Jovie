@@ -171,10 +171,19 @@ export async function resolveNativeBinary(env = process.env) {
   return binary;
 }
 
+/**
+ * Drops the `--` that pnpm forwards from `pnpm run typecheck -- <flags>`.
+ * Neither compiler accepts it.
+ */
+function withoutSeparators(args) {
+  return args.filter(arg => arg !== '--');
+}
+
 export async function compilerCommand(
-  args,
+  forwardedArgs,
   { env = process.env, cwd = process.cwd() } = {}
 ) {
+  const args = withoutSeparators(forwardedArgs);
   if (selectedCompiler(env) === 'native') {
     const composite = isComposite(projectPath(args, cwd));
     return {

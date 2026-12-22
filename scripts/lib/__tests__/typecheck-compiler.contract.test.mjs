@@ -1,5 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -27,11 +33,16 @@ const EXPECTED = [
 ];
 
 function diagnostics(env) {
-  const result = spawnSync(
-    process.execPath,
-    [DISPATCHER, '-p', 'tsconfig.json', '--pretty', 'false'],
-    { cwd: FIXTURE, encoding: 'utf8', env: { ...process.env, ...env } }
+  return parseDiagnostics(
+    spawnSync(
+      process.execPath,
+      [DISPATCHER, '-p', 'tsconfig.json', '--pretty', 'false'],
+      { cwd: FIXTURE, encoding: 'utf8', env: { ...process.env, ...env } }
+    )
   );
+}
+
+function parseDiagnostics(result) {
   const lines = `${result.stdout}${result.stderr}`
     .split('\n')
     .map(line => /^(.+?\(\d+,\d+\): error TS\d+):/.exec(line.trim())?.[1])
@@ -120,4 +131,45 @@ describe('typecheck compiler dispatcher', () => {
     expect(typescript.status).toBe(2);
     expect(typescript.lines).toEqual(EXPECTED);
   });
+
+  // Runs the real web `typecheck` script on the fixture with the flags pnpm
+  // appends for `pnpm --filter @jovie/web run typecheck -- --pretty false`,
+  // the form the agent hooks, rules and `typecheck:web:fast` use.
+  it.each(['native', 'typescript'])(
+    'the web typecheck script accepts flags forwarded after `--` (%s)',
+    compiler => {
+      const { scripts } = JSON.parse(
+        readFileSync(resolve(ROOT, 'apps/web/package.json'), 'utf8')
+      );
+      const dir = mkdtempSync(join(tmpdir(), 'typecheck-forwarded-'));
+      try {
+        copyFileSync(
+          join(FIXTURE, 'deliberate-errors.ts'),
+          join(dir, 'deliberate-errors.ts')
+        );
+        copyFileSync(
+          join(FIXTURE, 'tsconfig.json'),
+          join(dir, 'tsconfig.typecheck.json')
+        );
+        const script = scripts.typecheck.replaceAll(
+          '../../scripts/',
+          `${ROOT}/scripts/`
+        );
+        const forwarded = parseDiagnostics(
+          spawnSync('sh', ['-c', `${script} -- --pretty false`], {
+            cwd: dir,
+            encoding: 'utf8',
+            env: {
+              ...process.env,
+              JOVIE_TYPECHECK_COMPILER: compiler,
+              TYPECHECK_SINGLEFLIGHT_DIR: join(dir, 'singleflight'),
+            },
+          })
+        );
+        expect(forwarded).toEqual({ status: 2, lines: EXPECTED });
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  );
 });
