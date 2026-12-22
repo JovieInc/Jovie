@@ -20,15 +20,19 @@ import { fileURLToPath } from 'node:url';
 import { constants, createBrotliCompress } from 'node:zlib';
 import { downloadCachedReleaseAsset } from '../../../scripts/lib/github-release-asset.mjs';
 
-const release = 'autobuild-2026-12-08-12-40';
-const builds = {
+// FFmpeg-Builds keeps daily builds for 14 days and month-end builds for two
+// years. The Dec 8 daily pin expired and 404ed every cold install, which held
+// every production promotion (JOV-7973). Pin a month-end build only.
+export const CHAT_FFMPEG_RELEASE = 'autobuild-2026-11-30-12-45';
+const version = 'n8.1.3-1018-g945159fc5b';
+export const CHAT_FFMPEG_BUILDS = {
   x64: {
     target: 'linux64',
-    digest: 'd54231b9c818d66482ca473882488eb4d9b955a3a744659d0f93138f532589db',
+    digest: '254dbd9798cfd2248168239121a3385f06c6d41919051ebe11a5317c2ac2af5e',
   },
   arm64: {
     target: 'linuxarm64',
-    digest: '80b72d23cb47ef1e6a9e72cdf1e72cb148d796cc5d6b2a4536191dff4f51c49f',
+    digest: '7bb6b61d7b6883f65ad77a674872e2884cbac6de4537bea9d7c99c99642c207c',
   },
 };
 // The standalone LGPL encoder is 136 MB. Shipping it verbatim inside apps/web
@@ -44,20 +48,45 @@ const PAYLOAD = 'ffmpeg.br';
 export const CHAT_FFMPEG_BROTLI_QUALITY = 5;
 const DIGEST = 'ffmpeg.sha256';
 
-export async function stageChatFfmpeg(argv = process.argv) {
-  if (process.platform !== 'linux') return;
+/**
+ * The encoder only converts MOV/AVI chat attachments for playback; the confirm
+ * route returns the verified original when it is missing. So an unavailable
+ * upstream archive must not fail dependency install or the core web build
+ * (JOV-7973): warn loudly and ship without the payload. A checksum mismatch is
+ * not unavailability and still fails.
+ */
+export async function stageChatFfmpeg(
+  argv = process.argv,
+  {
+    platform = process.platform,
+    arch = process.arch,
+    cache = join(import.meta.dirname, '../node_modules/.cache'),
+    runtime = join(import.meta.dirname, '../runtime-data/chat-ffmpeg'),
+    download = undefined,
+    warn = message => console.warn(message),
+  } = {}
+) {
+  if (platform !== 'linux') return;
   const build =
-    process.arch === 'x64' || process.arch === 'arm64'
-      ? builds[process.arch]
-      : null;
-  if (!build)
-    throw new Error(`Unsupported Linux FFmpeg architecture: ${process.arch}`);
+    arch === 'x64' || arch === 'arm64' ? CHAT_FFMPEG_BUILDS[arch] : null;
+  if (!build) throw new Error(`Unsupported Linux FFmpeg architecture: ${arch}`);
 
-  const cache = join(import.meta.dirname, '../node_modules/.cache');
   const target = join(cache, 'jovie-chat-ffmpeg');
   const stamp = join(target, build.digest);
   if (!existsSync(stamp) || !existsSync(join(target, 'ffmpeg'))) {
-    installChatFfmpeg(cache, target, stamp, build);
+    const installed = installChatFfmpeg(cache, target, stamp, build, download);
+    if (!installed.ok) {
+      // Never ship a stale payload that no longer matches the pin.
+      if (argv.includes('--runtime')) {
+        rmSync(runtime, { recursive: true, force: true });
+      }
+      warn(
+        `::warning title=Chat FFmpeg unavailable::${installed.error}. ` +
+          'Skipping the MOV/AVI playback encoder; chat attachments keep their ' +
+          'verified originals (JOV-7973).'
+      );
+      return;
+    }
   }
   if (!argv.includes('--runtime')) return;
   const binaryDigest = createHash('sha256')
@@ -65,7 +94,7 @@ export async function stageChatFfmpeg(argv = process.argv) {
     .digest('hex');
   writeFileSync(join(target, DIGEST), `${binaryDigest}\n`);
   await compressChatFfmpeg(target, binaryDigest);
-  stageRuntimePayload(target);
+  stageRuntimePayload(target, runtime);
 }
 
 /**
@@ -119,19 +148,26 @@ export async function compressChatFfmpeg(target, digest) {
  * @param {string} target
  * @param {string} stamp
  * @param {{ target: string, digest: string }} build
+ * @param {Parameters<typeof downloadCachedReleaseAsset>[2]} download
+ * @returns {{ ok: true } | { ok: false, error: string }}
  */
-function installChatFfmpeg(cache, target, stamp, build) {
+function installChatFfmpeg(cache, target, stamp, build, download) {
   // This standalone LGPL build uses OpenH264 for AVC and includes its license.
-  const asset = `ffmpeg-n8.1.4-6-gb017be31ff-${build.target}-lgpl-8.1`;
-  const url = `https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/${release}/${asset}.tar.xz`;
+  const asset = `ffmpeg-${version}-${build.target}-lgpl-8.1`;
+  const url = `https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/${CHAT_FFMPEG_RELEASE}/${asset}.tar.xz`;
   const result = downloadCachedReleaseAsset(
     url,
     build.digest,
-    undefined,
+    download,
     process.env.PINNED_RELEASE_CACHE_DIR ??
       join(tmpdir(), 'jovie-pinned-releases')
   );
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) {
+    return {
+      ok: false,
+      error: `Chat FFmpeg archive unavailable: ${result.error}`,
+    };
+  }
   if (
     createHash('sha256').update(result.bytes).digest('hex') !== build.digest
   ) {
@@ -160,9 +196,10 @@ function installChatFfmpeg(cache, target, stamp, build) {
     );
     writeFileSync(
       join(target, 'SOURCE.txt'),
-      `${url}\nhttps://github.com/FFmpeg-Builds/FFmpeg-Builds/tree/${release}\n`
+      `${url}\nhttps://github.com/FFmpeg-Builds/FFmpeg-Builds/tree/${CHAT_FFMPEG_RELEASE}\n`
     );
     writeFileSync(stamp, '');
+    return { ok: true };
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }
