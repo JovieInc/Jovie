@@ -15,6 +15,12 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { stripe } from '@/lib/stripe/client';
+import {
+  markStripeEventFinished,
+  readStripeWebhookBody,
+  repeatedStripeEventResponse,
+  stripeWebhookTooLargeResponse,
+} from '@/lib/stripe/webhooks/ingress';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
@@ -36,7 +42,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.text();
+    const body = await readStripeWebhookBody(request);
+    if (body === null) return stripeWebhookTooLargeResponse();
     const signature = request.headers.get('stripe-signature');
 
     if (!signature) {
@@ -61,6 +68,12 @@ export async function POST(request: NextRequest) {
         { status: 400, headers: NO_STORE_HEADERS }
       );
     }
+
+    const repeated = await repeatedStripeEventResponse(
+      '/api/webhooks/stripe-connect',
+      event.id
+    );
+    if (repeated) return repeated;
 
     // Handle account.updated events
     if (event.type === 'account.updated') {
@@ -162,6 +175,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    await markStripeEventFinished('/api/webhooks/stripe-connect', event.id);
     return NextResponse.json({ received: true }, { headers: NO_STORE_HEADERS });
   } catch (err) {
     await captureCriticalError(

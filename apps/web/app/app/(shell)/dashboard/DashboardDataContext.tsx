@@ -48,11 +48,17 @@ function normalizeDashboardData(value: DashboardData): DashboardData {
 
 interface DashboardDataProviderProps {
   readonly value: DashboardData;
+  /**
+   * Set by the streamed loading shell, whose data is a stand-in. Its empty
+   * profile means "not known yet", so it must never move the cache fence.
+   */
+  readonly isPlaceholder?: boolean;
   readonly children: React.ReactNode;
 }
 
 export function DashboardDataProvider({
   value,
+  isPlaceholder = false,
   children,
 }: Readonly<DashboardDataProviderProps>) {
   const [selectedProfile, setSelectedProfile] = useState(value.selectedProfile);
@@ -62,10 +68,11 @@ export function DashboardDataProvider({
   }, [value.selectedProfile]);
 
   useEffect(() => {
+    if (isPlaceholder) return;
     applyCacheScope({
       profileId: selectedProfile?.id ?? null,
     });
-  }, [selectedProfile?.id]);
+  }, [isPlaceholder, selectedProfile?.id]);
 
   const updateSelectedProfileSettings = useCallback(
     (profileId: string, settings: Record<string, unknown>) => {

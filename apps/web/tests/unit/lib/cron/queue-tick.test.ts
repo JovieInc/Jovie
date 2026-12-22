@@ -10,7 +10,6 @@ const handlers = vi.hoisted(() => ({
 const cronAuth = vi.hoisted(() => vi.fn());
 const captureError = vi.hoisted(() => vi.fn());
 
-vi.mock('server-only', () => ({}));
 vi.mock('@/lib/cron/auth', () => ({ verifyCronRequest: cronAuth }));
 vi.mock('@/lib/utils/logger', () => ({ logger: { info: vi.fn() } }));
 vi.mock('@/app/api/cron/summarize-interviews/route', () => ({

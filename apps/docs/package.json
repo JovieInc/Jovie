@@ -16,7 +16,7 @@
     "lint:fix": "biome lint --write .",
     "test": "node --test lib/*.test.mjs",
     "validate:articles": "node scripts/validate-articles.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "node ../../scripts/typecheck-compiler.mjs --noEmit"
   },
   "dependencies": {
     "lucide-react": "^1.72.0",

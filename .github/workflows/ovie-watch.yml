@@ -36,6 +36,7 @@ jobs:
             packages/api-client
             scripts/lib
             scripts/ovie-factory
+            scripts/remediation-signal-intake.mjs
       - uses: ./.github/actions/prime-node-toolcache
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
