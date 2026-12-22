@@ -83,6 +83,12 @@ export const APP_FLAG_DEFAULTS = {
   OUTBOUND_DOGFOOD_GATE: false,
   /** JOV-12382: certified email draft composition only, never send authority. */
   OUTBOUND_COLD_DRAFTS: false,
+  /**
+   * Kit library and artboard in Work (JOV-17677): the /api/kits routes and
+   * the /app/library?kit= view. Default OFF for creators; staff (admins) get
+   * it first through the admin default-true set, per the release rings.
+   */
+  KIT_LIBRARY: false,
 } as const;
 
 export type AppFlagName = keyof typeof APP_FLAG_DEFAULTS;
@@ -116,6 +122,7 @@ export const APP_FLAG_KEYS = {
   VISIBILITY_AUDIT_OFFER: 'visibility_audit_offer',
   OUTBOUND_DOGFOOD_GATE: 'outbound_dogfood_gate',
   OUTBOUND_COLD_DRAFTS: 'outbound_cold_drafts',
+  KIT_LIBRARY: 'kit_library',
 } as const satisfies Record<AppFlagName, string>;
 
 export const APP_FLAG_OVERRIDE_KEYS = {
@@ -144,6 +151,7 @@ export const APP_FLAG_OVERRIDE_KEYS = {
   VISIBILITY_AUDIT_OFFER: 'code:VISIBILITY_AUDIT_OFFER',
   OUTBOUND_DOGFOOD_GATE: 'code:OUTBOUND_DOGFOOD_GATE',
   OUTBOUND_COLD_DRAFTS: 'code:OUTBOUND_COLD_DRAFTS',
+  KIT_LIBRARY: 'code:KIT_LIBRARY',
 } as const satisfies Record<AppFlagName, string>;
 
 export const APP_FLAG_TO_STATSIG_GATE = {
@@ -198,6 +206,8 @@ export const APP_FLAG_DESCRIPTIONS = {
     'Creator Financial Health owner-only surfaces (JOV-4621). Release-blocking gate — stays off until the privacy/correctness matrix is certified.',
   OUTBOUND_COLD_DRAFTS:
     'Compose certified, compliant cold email drafts after dogfood approval. Default off, including admins (JOV-12382).',
+  KIT_LIBRARY:
+    'Kit library and artboard in Work: /api/kits routes and the /app/library?kit= view (JOV-17677). Default off; staff first.',
   OUTBOUND_DOGFOOD_GATE:
     'Require verified onboarding and profile judge evidence before exposing outbound drafts (JOV-12380). Default on only in tests.',
   VISIBILITY_AUDIT_OFFER:
@@ -254,6 +264,8 @@ export const APP_FLAG_REMOVAL_CONDITIONS = {
     'Remove when the JOV-4621 release gate is certified and financial access no longer needs a fleet-wide stop control.',
   OUTBOUND_COLD_DRAFTS:
     'Remove after claim-link draft certification and approved rollout (JOV-12379).',
+  KIT_LIBRARY:
+    'Remove after the kit library reaches everyone in the release rings (JOV-17677).',
   OUTBOUND_DOGFOOD_GATE:
     'Remove after the claim-link loop is certified and draft gating is permanently enabled (JOV-12379).',
   VISIBILITY_AUDIT_OFFER: 'Remove when the audit checkout is retired.',
@@ -324,6 +336,7 @@ export const LOCAL_DEFAULT_ONLY_FLAGS = new Set<AppFlagName>([
   'AGENT_PROFILE_CREATE', // public agent write-path kill switch; env/admin override, no Statsig gate
   'CREATOR_FINANCE', // JOV-4621 release gate; env/admin override + FINANCE_DISABLE kill switch, no Statsig gate
   'OUTBOUND_COLD_DRAFTS', // JOV-12382: draft-only rollout; local default off, no remote gate
+  'KIT_LIBRARY', // JOV-17677: staff-first release gate; local default off + admin default-true, no Statsig gate
   'OUTBOUND_DOGFOOD_GATE', // JOV-12380: local default off; audited override, no remote gate
   'VISIBILITY_AUDIT_OFFER', // default off; no Statsig gate
 ]);

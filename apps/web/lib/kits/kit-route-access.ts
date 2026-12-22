@@ -23,6 +23,12 @@ const UNAUTHORIZED = {
   body: { error: 'Unauthorized' },
 } as const;
 
+const NOT_FOUND = {
+  ok: false,
+  status: 404,
+  body: { error: 'Not found' },
+} as const;
+
 export function kitRouteAccess(): AccessPolicy<KitRouteAuth> {
   return {
     name: 'creator-profile',
@@ -43,6 +49,7 @@ export function kitRouteAccess(): AccessPolicy<KitRouteAuth> {
         };
       } catch (error) {
         if (isUnauthorizedSessionError(error)) return UNAUTHORIZED;
+        if (error instanceof KitLibraryError) return NOT_FOUND;
         throw error;
       }
     },

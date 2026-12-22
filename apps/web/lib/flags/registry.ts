@@ -68,6 +68,7 @@ export const APP_FLAG_REGISTRY = {
   VISIBILITY_AUDIT_OFFER: buildBooleanFlag('VISIBILITY_AUDIT_OFFER'),
   OUTBOUND_DOGFOOD_GATE: buildBooleanFlag('OUTBOUND_DOGFOOD_GATE'),
   OUTBOUND_COLD_DRAFTS: buildBooleanFlag('OUTBOUND_COLD_DRAFTS'),
+  KIT_LIBRARY: buildBooleanFlag('KIT_LIBRARY'),
 } as const satisfies Record<AppFlagName, Flag<boolean>>;
 
 export const SUBSCRIBE_CTA_VARIANT_FLAG = flag<
