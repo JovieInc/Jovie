@@ -1,3 +1,4 @@
+import { TooltipProvider } from '@jovie/ui';
 import {
   act,
   render,
@@ -16,6 +17,7 @@ import { DEMO_DASHBOARD_DATA } from '@/components/features/demo/mock-dashboard-d
 import type { ElectronAPI } from '@/lib/desktop/electron-bridge';
 import { AppShellSkeleton } from './AppShellSkeleton';
 import { DesktopTitlebar } from './DesktopTitlebar';
+import { SidebarContext } from './sidebar/context';
 
 const runtime = vi.hoisted(() => ({ electron: true }));
 
@@ -112,7 +114,7 @@ describe('AppShellSkeleton in the desktop shell', () => {
     ).toBeNull();
   });
 
-  it('shows the inbox count from a real provider in the titlebar', () => {
+  function renderTitlebarWithInbox(open: boolean) {
     render(
       <DashboardDataProvider
         value={{
@@ -120,13 +122,45 @@ describe('AppShellSkeleton in the desktop shell', () => {
           inboxNavigation: { state: 'available', pendingCount: 3 },
         }}
       >
-        <DesktopTitlebar />
+        <SidebarContext.Provider
+          value={{
+            state: open ? 'open' : 'closed',
+            open,
+            isPreview: false,
+            isFloating: false,
+            setOpen: vi.fn(),
+            openMobile: false,
+            setOpenMobile: vi.fn(),
+            isMobile: false,
+            toggleSidebar: vi.fn(),
+          }}
+        >
+          <TooltipProvider>
+            <DesktopTitlebar />
+          </TooltipProvider>
+        </SidebarContext.Provider>
       </DashboardDataProvider>
     );
+  }
+
+  it('shows the inbox count from a real provider while the sidebar is open', () => {
+    renderTitlebarWithInbox(true);
 
     expect(
       screen.getByRole('link', { name: /3 Items Need Attention/ })
     ).toBeInTheDocument();
+  });
+
+  it('shows no inbox bell while the sidebar is collapsed', () => {
+    renderTitlebarWithInbox(false);
+
+    expect(screen.getByTestId('electron-sidebar-toggle')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('electron-titlebar-inbox-bell')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Items Need Attention/ })
+    ).not.toBeInTheDocument();
   });
 });
 
