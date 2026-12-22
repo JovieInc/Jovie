@@ -15,7 +15,8 @@ afterEach(() => {
   refresh.mockReset();
 });
 
-const lockedView = { ...WEB171_DROP_VIEW, requiresPassphrase: true };
+// What the server really sends while a drop is locked: no contents.
+const lockedView = { ...WEB171_DROP_VIEW, isLocked: true, assets: [] };
 
 describe('LibraryShareDropSurface certificate', () => {
   it('unlocks a passphrase drop and refreshes the route', async () => {
@@ -24,8 +25,11 @@ describe('LibraryShareDropSurface certificate', () => {
       .fn()
       .mockResolvedValue(new Response(null, { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
-    const { container } = render(
-      <LibraryShareDropSurface view={lockedView} initialUnlocked={false} />
+    const { container, rerender } = render(
+      <LibraryShareDropSurface view={lockedView} />
+    );
+    refresh.mockImplementation(() =>
+      rerender(<LibraryShareDropSurface view={WEB171_DROP_VIEW} />)
     );
     await expectNoA11yViolations(container);
 
@@ -54,9 +58,7 @@ describe('LibraryShareDropSurface certificate', () => {
       'fetch',
       vi.fn().mockResolvedValue(new Response(null, { status: 403 }))
     );
-    const { container } = render(
-      <LibraryShareDropSurface view={lockedView} initialUnlocked={false} />
-    );
+    const { container } = render(<LibraryShareDropSurface view={lockedView} />);
 
     await user.type(screen.getByLabelText('Passphrase'), 'wrong');
     await user.click(screen.getByRole('button', { name: 'Unlock drop' }));
@@ -69,11 +71,26 @@ describe('LibraryShareDropSurface certificate', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('tells the visitor to wait when tries run out', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(null, { status: 429 }))
+    );
+    render(<LibraryShareDropSurface view={lockedView} />);
+
+    await user.type(screen.getByLabelText('Passphrase'), 'guess');
+    await user.click(screen.getByRole('button', { name: 'Unlock drop' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many tries. Wait a few minutes and try again.'
+    );
+  });
+
   it('tells the visitor an expired drop needs a fresh link', async () => {
     const { container } = render(
       <LibraryShareDropSurface
         view={{ ...WEB171_DROP_VIEW, isExpired: true }}
-        initialUnlocked
       />
     );
 
@@ -88,10 +105,7 @@ describe('LibraryShareDropSurface certificate', () => {
 
   it('renders an empty drop and a right-to-left drop axe-clean', async () => {
     const { container, rerender } = render(
-      <LibraryShareDropSurface
-        view={{ ...WEB171_DROP_VIEW, assets: [] }}
-        initialUnlocked
-      />
+      <LibraryShareDropSurface view={{ ...WEB171_DROP_VIEW, assets: [] }} />
     );
     expect(screen.getByTestId('library-share-empty')).toBeInTheDocument();
     await expectNoA11yViolations(container);
@@ -100,7 +114,6 @@ describe('LibraryShareDropSurface certificate', () => {
       <div dir='rtl' lang='ar'>
         <LibraryShareDropSurface
           view={{ ...WEB171_DROP_VIEW, title: 'مجموعة الصحافة' }}
-          initialUnlocked
         />
       </div>
     );

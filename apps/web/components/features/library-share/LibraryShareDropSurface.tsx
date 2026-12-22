@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { useCallback, useTransition } from 'react';
 import type { LibraryShareDropPublicView } from '@/lib/library-share/types';
 import { LibraryShareAssetLayouts } from './LibraryShareAssetLayouts';
 import { LibraryShareDropHeader } from './LibraryShareDropHeader';
@@ -9,17 +9,13 @@ import { LibrarySharePassphraseGate } from './LibrarySharePassphraseGate';
 
 interface LibraryShareDropSurfaceProps {
   readonly view: LibraryShareDropPublicView;
-  readonly initialUnlocked: boolean;
 }
 
 export function LibraryShareDropSurface({
   view,
-  initialUnlocked,
 }: LibraryShareDropSurfaceProps) {
   const router = useRouter();
-  const [unlocked, setUnlocked] = useState(
-    initialUnlocked || !view.requiresPassphrase
-  );
+  const [isRefreshing, startRefresh] = useTransition();
 
   const handleUnlock = useCallback(
     async (passphrase: string) => {
@@ -32,11 +28,14 @@ export function LibraryShareDropSurface({
         }
       );
 
-      if (!response.ok) return false;
+      if (response.status === 429 || response.status === 503) {
+        return 'Too many tries. Wait a few minutes and try again.';
+      }
+      if (!response.ok) return 'Incorrect passphrase. Try again.';
 
-      setUnlocked(true);
-      router.refresh();
-      return true;
+      // The server sends the contents only after it has checked the cookie.
+      startRefresh(() => router.refresh());
+      return null;
     },
     [router, view.token]
   );
@@ -57,11 +56,12 @@ export function LibraryShareDropSurface({
     );
   }
 
-  if (!unlocked) {
+  if (view.isLocked) {
     return (
       <LibrarySharePassphraseGate
         title={view.title}
         artistName={view.artistName}
+        isRefreshing={isRefreshing}
         onUnlock={handleUnlock}
       />
     );

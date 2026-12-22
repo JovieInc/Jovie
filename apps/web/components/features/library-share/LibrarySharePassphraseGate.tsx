@@ -6,29 +6,29 @@ import { useState } from 'react';
 interface LibrarySharePassphraseGateProps {
   readonly title: string;
   readonly artistName: string;
-  readonly onUnlock: (passphrase: string) => Promise<boolean>;
+  readonly isRefreshing: boolean;
+  /** Resolves to an error to show, or null once unlocked. */
+  readonly onUnlock: (passphrase: string) => Promise<string | null>;
 }
 
 export function LibrarySharePassphraseGate({
   title,
   artistName,
+  isRefreshing,
   onUnlock,
 }: LibrarySharePassphraseGateProps) {
   const [passphrase, setPassphrase] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const loading = submitting || isRefreshing;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLoading(true);
+    setSubmitting(true);
     setError(null);
 
-    const ok = await onUnlock(passphrase);
-    if (!ok) {
-      setError('Incorrect passphrase. Try again.');
-      setLoading(false);
-      return;
-    }
+    setError(await onUnlock(passphrase));
+    setSubmitting(false);
   }
 
   return (

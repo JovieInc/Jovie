@@ -12,7 +12,7 @@ export const WEB171_DROP_VIEW = {
   message: null,
   layout: 'grid',
   downloadsEnabled: false,
-  requiresPassphrase: false,
+  isLocked: false,
   isExpired: false,
   artistName: ARTIST.displayName,
   artistHandle: ARTIST.handle,
@@ -63,7 +63,7 @@ const meta = {
     },
   },
   tags: ['autodocs'],
-  args: { view: WEB171_DROP_VIEW, initialUnlocked: true },
+  args: { view: WEB171_DROP_VIEW },
 } satisfies Meta<typeof LibraryShareDropSurface>;
 
 export default meta;

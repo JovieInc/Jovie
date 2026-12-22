@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { LibraryShareDropSurface } from '@/components/features/library-share/LibraryShareDropSurface';
 import type { LibraryShareDropPublicView } from '@/lib/library-share/types';
 
+const refresh = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
+  useRouter: () => ({ refresh }),
 }));
 
 const baseView: LibraryShareDropPublicView = {
@@ -13,7 +14,7 @@ const baseView: LibraryShareDropPublicView = {
   message: 'Assets for Friday listening.',
   layout: 'grid',
   downloadsEnabled: true,
-  requiresPassphrase: false,
+  isLocked: false,
   isExpired: false,
   artistName: 'Tim White',
   artistHandle: 'timwhite',
@@ -42,12 +43,7 @@ const baseView: LibraryShareDropPublicView = {
 
 describe('LibraryShareDropSurface', () => {
   it('shows the passphrase gate when required', () => {
-    render(
-      <LibraryShareDropSurface
-        view={{ ...baseView, requiresPassphrase: true }}
-        initialUnlocked={false}
-      />
-    );
+    render(<LibraryShareDropSurface view={{ ...baseView, isLocked: true }} />);
 
     expect(
       screen.getByTestId('library-share-passphrase-gate')
@@ -55,7 +51,7 @@ describe('LibraryShareDropSurface', () => {
   });
 
   it('renders the branded drop surface when unlocked', () => {
-    render(<LibraryShareDropSurface view={baseView} initialUnlocked />);
+    render(<LibraryShareDropSurface view={baseView} />);
 
     expect(
       screen.getByTestId('library-share-drop-surface')
@@ -66,19 +62,14 @@ describe('LibraryShareDropSurface', () => {
     ).toBeInTheDocument();
   });
 
-  it('unlocks after a successful passphrase request', async () => {
+  it('asks the server for the contents after a successful passphrase', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ ok: true }),
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    render(
-      <LibraryShareDropSurface
-        view={{ ...baseView, requiresPassphrase: true }}
-        initialUnlocked={false}
-      />
-    );
+    render(<LibraryShareDropSurface view={{ ...baseView, isLocked: true }} />);
 
     fireEvent.change(screen.getByLabelText('Passphrase'), {
       target: { value: 'label-review' },
@@ -90,9 +81,7 @@ describe('LibraryShareDropSurface', () => {
         '/api/library/share-drops/drop-token/unlock',
         expect.objectContaining({ method: 'POST' })
       );
-      expect(
-        screen.getByTestId('library-share-drop-surface')
-      ).toBeInTheDocument();
+      expect(refresh).toHaveBeenCalledTimes(1);
     });
   });
 });

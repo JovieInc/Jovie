@@ -1,9 +1,33 @@
-import { cookies } from 'next/headers';
-import { LIBRARY_SHARE_DROP_COOKIE } from './constants';
+import 'server-only';
 
-export async function hasLibraryShareDropAccess(
-  token: string
-): Promise<boolean> {
-  const cookieStore = await cookies();
-  return cookieStore.get(LIBRARY_SHARE_DROP_COOKIE)?.value === token;
-}
+import {
+  signEnvelope,
+  verifyEnvelope,
+} from '@/lib/security/signed-envelope.server';
+
+export const LIBRARY_SHARE_DROP_ACCESS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Binding the hash revokes old unlocks when the passphrase changes. */
+const accessSubject = (token: string, passphraseHash: string) =>
+  `${token}:${passphraseHash}`;
+
+export const createLibraryShareDropAccessCookieValue = (
+  token: string,
+  passphraseHash: string
+) =>
+  signEnvelope(
+    'library-share-drop',
+    accessSubject(token, passphraseHash),
+    LIBRARY_SHARE_DROP_ACCESS_TTL_MS
+  );
+
+export const verifyLibraryShareDropAccessCookieValue = (
+  token: string,
+  passphraseHash: string,
+  value: string | null | undefined
+) =>
+  verifyEnvelope(
+    'library-share-drop',
+    accessSubject(token, passphraseHash),
+    value
+  );
