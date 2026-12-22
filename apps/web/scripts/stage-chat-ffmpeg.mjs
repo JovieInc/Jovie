@@ -63,6 +63,8 @@ export async function stageChatFfmpeg(
     cache = join(import.meta.dirname, '../node_modules/.cache'),
     runtime = join(import.meta.dirname, '../runtime-data/chat-ffmpeg'),
     download = undefined,
+    releaseCache = process.env.PINNED_RELEASE_CACHE_DIR ??
+      join(tmpdir(), 'jovie-pinned-releases'),
     warn = message => console.warn(message),
   } = {}
 ) {
@@ -74,7 +76,14 @@ export async function stageChatFfmpeg(
   const target = join(cache, 'jovie-chat-ffmpeg');
   const stamp = join(target, build.digest);
   if (!existsSync(stamp) || !existsSync(join(target, 'ffmpeg'))) {
-    const installed = installChatFfmpeg(cache, target, stamp, build, download);
+    const installed = installChatFfmpeg(
+      cache,
+      target,
+      stamp,
+      build,
+      download,
+      releaseCache
+    );
     if (!installed.ok) {
       // Never ship a stale payload that no longer matches the pin.
       if (argv.includes('--runtime')) {
@@ -149,9 +158,17 @@ export async function compressChatFfmpeg(target, digest) {
  * @param {string} stamp
  * @param {{ target: string, digest: string }} build
  * @param {Parameters<typeof downloadCachedReleaseAsset>[2]} download
+ * @param {string} releaseCache shared pinned-release archive cache
  * @returns {{ ok: true } | { ok: false, error: string }}
  */
-function installChatFfmpeg(cache, target, stamp, build, download) {
+function installChatFfmpeg(
+  cache,
+  target,
+  stamp,
+  build,
+  download,
+  releaseCache
+) {
   // This standalone LGPL build uses OpenH264 for AVC and includes its license.
   const asset = `ffmpeg-${version}-${build.target}-lgpl-8.1`;
   const url = `https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/${CHAT_FFMPEG_RELEASE}/${asset}.tar.xz`;
@@ -159,8 +176,7 @@ function installChatFfmpeg(cache, target, stamp, build, download) {
     url,
     build.digest,
     download,
-    process.env.PINNED_RELEASE_CACHE_DIR ??
-      join(tmpdir(), 'jovie-pinned-releases')
+    releaseCache
   );
   if (!result.ok) {
     return {

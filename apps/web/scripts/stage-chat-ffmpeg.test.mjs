@@ -113,6 +113,8 @@ describe('chat ffmpeg staging', () => {
       arch: 'x64',
       cache,
       runtime,
+      // Isolated from the shared archive cache, which CI's own install fills.
+      releaseCache: join(workspace(), 'releases'),
       download: () => ({
         ok: false,
         status: '404',
@@ -141,6 +143,7 @@ describe('chat ffmpeg staging', () => {
         arch: 'x64',
         cache: join(workspace(), 'cache'),
         runtime: join(workspace(), 'runtime'),
+        releaseCache: join(workspace(), 'releases'),
         download: () => ({ ok: true, bytes: Buffer.from('not ffmpeg') }),
         warn: () => {},
       })
