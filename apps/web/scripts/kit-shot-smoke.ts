@@ -90,7 +90,9 @@ async function drawRef(prompt: string, name: string) {
     n: 1,
     maxRetries: 0,
   });
-  const bytes = Buffer.from(result.images[0]!.uint8Array);
+  const first = result.images[0];
+  if (!first) throw new Error(`reference ${name}: Gateway returned no image`);
+  const bytes = Buffer.from(first.uint8Array);
   writeFileSync(resolve(OUT_DIR, `ref-${name}.png`), bytes);
   const blob = await put(`kits/smoke/${RUN}/refs/${name}.png`, bytes, {
     access: 'public',
