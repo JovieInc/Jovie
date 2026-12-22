@@ -6,10 +6,10 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { test } from 'node:test';
 import { FIXTURE_SURFACES, fixtureRoot } from './pen-golden-path.fixture.mjs';
-import { runGoldenPathPen } from './pen-golden-path.mjs';
+import { MANIFEST, runGoldenPathPen } from './pen-golden-path.mjs';
 import { locatePen, PEN_REPO_WORKSPACE } from './pen-workspace-source.mjs';
 
 // Pen is canonical and lives in the repo: certification exports from the
@@ -143,4 +143,94 @@ test('macOS metadata files in the archive are never opened as the design', async
 
   rmSync(join(out, 'workspace', 'studio.lib.pen'));
   assert.equal(locatePen(join(out, 'workspace'), 'studio.lib.pen'), null);
+});
+
+// JOV-16531: the source holds the live canvas and the library, and each frame
+// is read only from the file its manifest entry names.
+const LIVE = 'live.pen';
+const LIBRARY = 'library.lib.pen';
+
+async function runWithSources({ files, accepted = [], penFile = LIBRARY }) {
+  const root = fixtureRoot();
+  const path = join(root, MANIFEST);
+  const manifest = JSON.parse(readFileSync(path, 'utf8'));
+  manifest.penFile.name = LIVE;
+  for (const frame of manifest.frames) frame.penFile = penFile;
+  writeFileSync(path, JSON.stringify(manifest));
+  const opened = [];
+  const lines = [];
+  await runGoldenPathPen({
+    out: join(root, 'out'),
+    root,
+    surfaceIds: FIXTURE_SURFACES,
+    env: { PEN_CLI_KEY: 'k', PEN_GOLDEN_PATH_FILE_URL: 'https://r2.example/w' },
+    accepted,
+    run: (cmd, args) => {
+      if (cmd === 'tar') {
+        const dir = args[args.indexOf('-C') + 1];
+        for (const [name, doc] of Object.entries(files)) {
+          mkdirSync(join(dir, name, '..'), { recursive: true });
+          writeFileSync(join(dir, name), JSON.stringify(doc));
+        }
+      }
+      if (args.includes('interactive')) {
+        const pen = args[args.indexOf('--in') + 1];
+        opened.push([basename(pen), JSON.parse(readFileSync(pen, 'utf8'))]);
+      }
+      return Buffer.from('');
+    },
+    fetchImpl: async () => new Response(new Uint8Array([0x1f, 0x8b, 0])),
+    log: line => lines.push(line),
+  });
+  return { opened, lines };
+}
+
+test('an approved draft is added to the file its frame names, not the live canvas', async () => {
+  const { opened, lines } = await runWithSources({
+    files: {
+      [`a/${LIVE}`]: { children: [] },
+      [`b/${LIBRARY}`]: { children: [{ id: 'part', width: 10 }] },
+    },
+    accepted: [
+      {
+        frame: 'pricing',
+        sectionId: 'checkout/pricing',
+        stillNodeId: 'hLRZB',
+        node: { id: 'hLRZB', children: [{ id: 'x', ref: 'part' }] },
+      },
+    ],
+  });
+  assert.deepEqual(
+    opened.map(([file, doc]) => [file, doc.children.map(c => c.id)]),
+    [[LIBRARY, ['part', 'hLRZB']]]
+  );
+  assert.ok(!lines.some(l => l.includes('the canonical lacks')));
+  for (const name of [LIVE, LIBRARY])
+    assert.ok(
+      lines.some(l => l.startsWith(`Pen file ${name} sha256 `)),
+      name
+    );
+});
+
+test('a frame whose file is missing is reported, never read from another file', async () => {
+  const { opened, lines } = await runWithSources({
+    files: { [LIVE]: { children: [] } },
+  });
+  assert.deepEqual(opened, []);
+  assert.ok(
+    lines.includes(`Pen file ${LIBRARY} is not in the Pen source: oaz9c, hLRZB`)
+  );
+  assert.ok(lines.includes('Pen export missing: checkout/pricing node hLRZB'));
+});
+
+test('a frame that names the live canvas is never read from the library', async () => {
+  const { opened, lines } = await runWithSources({
+    files: { [LIBRARY]: { children: [{ id: 'oaz9c' }] } },
+    penFile: LIVE,
+  });
+  assert.deepEqual(opened, []);
+  assert.ok(
+    lines.includes(`Pen file ${LIVE} is not in the Pen source: oaz9c, hLRZB`)
+  );
+  assert.ok(lines.includes('Pen export missing: checkout/pricing node hLRZB'));
 });

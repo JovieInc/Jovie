@@ -11,8 +11,9 @@
   "entries": {
     "blob-list-head|apps/eve-pilot/agent/lib/vercel-blob-shadow-store.ts": 2,
     "blob-list-head|apps/web/lib/blob-inspection.ts": 1,
+    "blob-list-head|apps/web/lib/blob/stored-size.ts": 1,
     "blob-list-head|apps/web/lib/services/album-art/storage.ts": 1,
-    "blob-list-head|apps/web/lib/teleprompter/takes/server.ts": 3,
+    "blob-list-head|apps/web/lib/teleprompter/takes/server.ts": 2,
     "blob-list-head|apps/web/lib/workflow-capture/server.ts": 1,
     "blob-put-no-cache|apps/web/app/api/admin/marketing-media/route.ts": 1,
     "blob-put-no-cache|apps/web/lib/mobile/photos/store.ts": 2,

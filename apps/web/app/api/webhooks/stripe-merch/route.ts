@@ -14,6 +14,14 @@ import {
 } from '@/lib/merch/orders';
 import { stripe } from '@/lib/stripe/client';
 import {
+  markStripeEventFinished,
+  readStripeWebhookBody,
+  repeatedStripeEventResponse,
+  runStripeWebhookHandler,
+  StripeWebhookTimeoutError,
+  stripeWebhookTooLargeResponse,
+} from '@/lib/stripe/webhooks/ingress';
+import {
   MERCH_STALE_PROCESSING_CLAIM_MS,
   resolveMerchWebhookAction,
 } from '@/lib/stripe/webhooks/merch-event-routing';
@@ -69,6 +77,26 @@ async function clearStripeWebhookClaim(webhookRecordId: string): Promise<void> {
   );
 }
 
+async function handleMerchEvent(event: Stripe.Event): Promise<void> {
+  switch (resolveMerchWebhookAction(event.type)) {
+    case 'checkout_completed':
+      await handleMerchCheckoutCompleted(
+        event.data.object as Stripe.Checkout.Session
+      );
+      break;
+    case 'payment_failed':
+      await handleMerchCheckoutPaymentFailed(
+        event.data.object as Stripe.Checkout.Session
+      );
+      break;
+    case 'charge_refunded':
+      await handleMerchChargeRefunded(event.data.object as Stripe.Charge);
+      break;
+    default:
+      logger.info(`[merch] Unhandled Stripe merch event: ${event.type}`);
+  }
+}
+
 export async function POST(request: NextRequest) {
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET_MERCH;
   if (!webhookSecret) {
@@ -79,7 +107,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const body = await request.text();
+  const body = await readStripeWebhookBody(request);
+  if (body === null) return stripeWebhookTooLargeResponse();
   const signature = request.headers.get('stripe-signature');
   if (!signature) {
     return NextResponse.json(
@@ -100,6 +129,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const repeated = await repeatedStripeEventResponse(
+      '/api/webhooks/stripe-merch',
+      event.id
+    );
+    if (repeated) return repeated;
+
     const [insertedRecord] = await withSystemIngestionSession(tx =>
       tx
         .insert(stripeWebhookEvents)
@@ -135,6 +170,7 @@ export async function POST(request: NextRequest) {
         );
       }
       if (existingEvent.processedAt) {
+        await markStripeEventFinished('/api/webhooks/stripe-merch', event.id);
         return NextResponse.json(
           { received: true },
           { headers: NO_STORE_HEADERS }
@@ -161,24 +197,9 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      const action = resolveMerchWebhookAction(event.type);
-      switch (action) {
-        case 'checkout_completed':
-          await handleMerchCheckoutCompleted(
-            event.data.object as Stripe.Checkout.Session
-          );
-          break;
-        case 'payment_failed':
-          await handleMerchCheckoutPaymentFailed(
-            event.data.object as Stripe.Checkout.Session
-          );
-          break;
-        case 'charge_refunded':
-          await handleMerchChargeRefunded(event.data.object as Stripe.Charge);
-          break;
-        default:
-          logger.info(`[merch] Unhandled Stripe merch event: ${event.type}`);
-      }
+      await runStripeWebhookHandler('/api/webhooks/stripe-merch', () =>
+        handleMerchEvent(event)
+      );
 
       const processedAt = new Date();
       await withSystemIngestionSession(tx =>
@@ -215,10 +236,14 @@ export async function POST(request: NextRequest) {
           });
         }
       }
-      await clearStripeWebhookClaim(webhookRecordId);
+      // A timed-out handler may still be running, so its claim must expire.
+      if (!(processingError instanceof StripeWebhookTimeoutError)) {
+        await clearStripeWebhookClaim(webhookRecordId);
+      }
       throw processingError;
     }
 
+    await markStripeEventFinished('/api/webhooks/stripe-merch', event.id);
     return NextResponse.json({ received: true }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     logger.error('[merch] Stripe merch webhook failed', { error });

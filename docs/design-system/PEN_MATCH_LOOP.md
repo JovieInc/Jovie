@@ -52,7 +52,13 @@ itself on the first run where every judged surface matches.
 
 ## The loop
 
-1. **Find.** Read the loop issue. Take the surface at the top of the list.
+1. **Find.** Read the loop issue. Take the surface at the top of the list,
+   skipping screens under "Do not change production to match these yet". Their
+   manifest entry has a `pairNote`: the design and the capture show different
+   things. Fix the pair and remove the note before matching production. An
+   entry with `comparable: false` has no approved design of the same page,
+   theme and state; it is reported as `not-comparable`, never scored and never
+   a pass, until an approved frame is bound.
 2. **Load.** `pnpm design:pen-refs --surface <surface>` (or `--route`, or
    no argument to resolve from your diff). Open every still it lists when doing
    touching code. Exit 2 means no locked frame: send Tim a lock request with
