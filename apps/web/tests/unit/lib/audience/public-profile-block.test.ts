@@ -142,7 +142,8 @@ describe('public profile audience block helper', () => {
     expect(
       getAudienceBlockIpFromHeaders(
         new Headers({
-          'cf-connecting-ip': '1.1.1.1',
+          'x-vercel-forwarded-for': '1.1.1.1',
+          'cf-connecting-ip': '6.6.6.6',
           'x-real-ip': '2.2.2.2',
           'x-forwarded-for': '3.3.3.3, 4.4.4.4',
           'true-client-ip': '5.5.5.5',
@@ -158,6 +159,8 @@ describe('public profile audience block helper', () => {
         })
       )
     ).toBe('3.3.3.3');
+
+    expect(getAudienceBlockIpFromHeaders(new Headers())).toBeNull();
   });
 
   it('skips DB work in test mode', async () => {

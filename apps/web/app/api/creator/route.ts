@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { captureError } from '@/lib/error-tracking';
+import { toPublicProfileSettings } from '@/lib/profile/public-profile-settings';
 import { readProfilePublished } from '@/lib/profile/publication-read';
 import { shouldHideTestProfileFromDirectUrl } from '@/lib/profile/test-profile-policy';
 import { getProfileWithLinks as getCreatorProfileWithLinks } from '@/lib/services/profile';
@@ -90,7 +91,7 @@ export async function GET(
         isClaimed: Boolean(profile.isClaimed),
         isFeatured: Boolean(profile.isFeatured),
         marketingOptOut: Boolean(profile.marketingOptOut),
-        settings: profile.settings,
+        settings: toPublicProfileSettings(profile.settings),
         theme: profile.theme,
         socialLinks: (profile.socialLinks ?? []).map(link => ({
           id: link.id,
