@@ -130,12 +130,15 @@ export const OVIE_HOME_DATA_FILES = [
   'apps/web/app/hud/page.tsx',
   // Ovie Home ready timing records an analytics sample; it emits no markup.
   'apps/web/lib/ovie/home/home-ready-timing.ts',
-  // Linear needs-Tim asks: producer, webhook sync and issue read return data;
-  // the Ovie and native inboxes own the pixels.
+  // Linear needs-Tim asks: producer, webhook sync, issue read and the Inbox
+  // decision write-back return data; the Ovie and native inboxes own the pixels.
+  'apps/web/lib/ovie/founder-approval-deciders.server.ts',
   'apps/web/lib/ovie/founder-approval-producers.server.ts',
+  'apps/web/lib/ovie/linear-needs-tim-decision.server.ts',
   'apps/web/lib/ovie/linear-needs-tim.server.ts',
   'apps/web/lib/ovie/linear-needs-tim.ts',
   'apps/web/lib/ovie/mcp/founder-work.ts',
+  'apps/web/lib/ovie/needs-tim-labels.mjs',
   // JOV-17600: filing a Summer card pushes it into the founder queue; the
   // filing path, the internal Summer route and founder welcome return data,
   // and the Ovie inbox owns the pixels.
