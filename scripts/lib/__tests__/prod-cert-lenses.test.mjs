@@ -117,6 +117,46 @@ describe('two lenses: Pen drift never blocks, it files a design fix', () => {
     expect(row('landing')).toContain('pen-refs --surface landing');
   });
 
+  it('keeps naming frames with no comparable design, even when everything judged matches', async () => {
+    const texts = [];
+    const deps = {
+      upsert: async a => {
+        texts.push(a.description);
+        return { ok: true };
+      },
+      close: async a => {
+        texts.push(a.comment);
+        return { ok: true };
+      },
+    };
+    const sha = 'd'.repeat(40);
+    const looks = status => ({
+      status,
+      checks: [mk('pen.matches-production', status)],
+    });
+    const manifest = {
+      frames: [
+        {
+          sectionId: 'checkout/pricing',
+          route: '/pricing',
+          status: 'active',
+          comparable: false,
+          pairNote: 'No approved dark design.',
+        },
+      ],
+    };
+    for (const status of ['failed', 'passed'])
+      await fileDesignFixIssues(
+        [{ surface: 'landing', sha, looks: looks(status) }],
+        { deps, manifest, penReceipt: null, queueOut: null }
+      );
+    expect(texts).toHaveLength(2);
+    for (const text of texts)
+      expect(text).toContain(
+        '**checkout/pricing** (/pricing): No approved dark design.'
+      );
+  });
+
   it('closes the loop issue only when every judged surface matches', async () => {
     const calls = [];
     const deps = {
