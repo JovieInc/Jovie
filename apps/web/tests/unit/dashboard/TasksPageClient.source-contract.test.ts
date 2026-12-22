@@ -46,4 +46,19 @@ describe('TasksPageClient source contract', () => {
     expect(source).not.toContain('useRegisterHeaderSearch');
     expect(source).not.toContain('headerSearchAdapter');
   });
+
+  it('keeps the editor and release panel out of the first load (JOV-17681)', () => {
+    const staticImports = [
+      ...source.matchAll(/^import (?!type )[^;]*? from '([^']+)';/gm),
+    ].map(match => match[1]);
+    expect(staticImports).toContain(
+      '@/components/organisms/RichTextEditor.lazy'
+    );
+    expect(staticImports).not.toContain(
+      '@/components/organisms/RichTextEditor'
+    );
+    expect(staticImports).not.toContain(
+      '@/components/organisms/release-sidebar'
+    );
+  });
 });

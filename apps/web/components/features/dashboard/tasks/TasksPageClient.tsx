@@ -22,9 +22,12 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {
+  type ComponentProps,
   type ComponentPropsWithoutRef,
   type FormEvent,
   forwardRef,
+  lazy,
+  Suspense,
   startTransition,
   useCallback,
   useDeferredValue,
@@ -60,12 +63,14 @@ import {
   ToolbarMenuChoiceItem,
 } from '@/components/molecules/menus/ToolbarMenuPrimitives';
 import { ReleaseDueBadge } from '@/components/molecules/ReleaseDueBadge';
-import {
-  RichTextEditor,
-  type RichTextEditorChange,
-  type RichTextEditorHandle,
+import type {
+  RichTextEditorChange,
+  RichTextEditorHandle,
 } from '@/components/organisms/RichTextEditor';
-import { ReleaseSidebar } from '@/components/organisms/release-sidebar';
+import {
+  LazyRichTextEditor,
+  preloadRichTextEditor,
+} from '@/components/organisms/RichTextEditor.lazy';
 import {
   ShellListRowButton,
   TableEmptyState,
@@ -265,6 +270,16 @@ function resolveArtistName(
   );
 }
 
+/** Late enough to stay clear of hydration and first paint. */
+const EDITOR_PRELOAD_DELAY_MS = 2_000;
+
+// Opened on demand; see the source contract test for why these stay lazy.
+const ReleaseSidebar = lazy(() =>
+  import('@/components/organisms/release-sidebar').then(m => ({
+    default: m.ReleaseSidebar,
+  }))
+);
+
 function TaskReleasePanelStatus({
   status,
   onClose,
@@ -326,6 +341,22 @@ function TaskReleasePanelStatus({
         ) : null}
       </div>
     </EntitySidebarShell>
+  );
+}
+
+function TaskReleasePanel(
+  props: Readonly<ComponentProps<typeof ReleaseSidebar>> & {
+    readonly onClose: () => void;
+  }
+) {
+  return (
+    <Suspense
+      fallback={
+        <TaskReleasePanelStatus status='loading' onClose={props.onClose} />
+      }
+    >
+      <ReleaseSidebar {...props} />
+    </Suspense>
   );
 }
 
@@ -862,7 +893,7 @@ function TaskDocumentPanel({
             </div>
 
             <div className='relative min-h-130'>
-              <RichTextEditor
+              <LazyRichTextEditor
                 key={task.id}
                 ref={descriptionEditorRef}
                 content={descriptionContent}
@@ -1399,6 +1430,14 @@ export function TasksPageClient() {
 
   useIsomorphicLayoutEffect(() => {
     setHasResolvedResponsiveLayout(true);
+  }, []);
+
+  // Warm the editor once the page has settled so opening a task stays instant.
+  useEffect(() => {
+    const timer = globalThis.setTimeout(() => {
+      void preloadRichTextEditor();
+    }, EDITOR_PRELOAD_DELAY_MS);
+    return () => globalThis.clearTimeout(timer);
   }, []);
 
   const createTaskMutation = useCreateTaskMutation();
@@ -2102,7 +2141,7 @@ export function TasksPageClient() {
   const sidebarPanel = useMemo(() => {
     if (!selectedReleaseId) return null;
     return selectedRelease ? (
-      <ReleaseSidebar
+      <TaskReleasePanel
         release={selectedRelease}
         mode='admin'
         isOpen

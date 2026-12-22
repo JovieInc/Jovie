@@ -3,7 +3,15 @@ import { resolve } from 'node:path';
 import { TooltipProvider } from '@jovie/ui';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { TASK_DATA_TABLE_MULTILINE_CELL_CONTENT_CLASSNAME } from '@/components/features/dashboard/tasks/TaskDataTable';
 import { APP_ROUTES } from '@/constants/routes';
 import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
@@ -711,6 +719,7 @@ vi.mock('@/components/organisms/release-sidebar', () => ({
   ReleaseSidebar: () => null,
 }));
 
+import { preloadRichTextEditor } from '@/components/organisms/RichTextEditor.lazy';
 import { HeaderSearchSurfaceFromContext } from '@/components/shell/HeaderSearchSurfaceFromContext';
 import {
   HeaderActionsProvider,
@@ -801,6 +810,9 @@ function getLatestTableProps() {
 }
 
 describe('TasksPageClient', () => {
+  // The page warms the editor before a person can open a task.
+  beforeAll(preloadRichTextEditor);
+
   beforeEach(() => {
     vi.useFakeTimers();
     editorTestState.real = false;

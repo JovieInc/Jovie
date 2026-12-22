@@ -9,6 +9,7 @@ const {
   getAppFlagValueMock,
   getCachedAuthMock,
   getCurrentAdminPageAccessMock,
+  getSessionUserSeedMock,
   headersMock,
   redirectMock,
   suspendShellContentMock,
@@ -19,6 +20,7 @@ const {
   getAppFlagValueMock: vi.fn(),
   getCachedAuthMock: vi.fn(),
   getCurrentAdminPageAccessMock: vi.fn(),
+  getSessionUserSeedMock: vi.fn(),
   headersMock: vi.fn(),
   redirectMock: vi.fn((href: string) => {
     throw new Error(`NEXT_REDIRECT:${href}`);
@@ -87,7 +89,13 @@ vi.mock('@/lib/auth/access-route-redirect', () => ({
 vi.mock('@/lib/auth/build-app-shell-signin-url', () => ({
   buildAppShellSignInUrl: () => APP_ROUTES.SIGNIN,
 }));
-vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: getCachedAuthMock }));
+vi.mock('@/lib/auth/cached', () => ({
+  getCachedAuth: getCachedAuthMock,
+  getSessionUserSeed: getSessionUserSeedMock,
+}));
+vi.mock('@/lib/auth/client', () => ({
+  authClient: { useSession: () => ({ data: null, isPending: true }) },
+}));
 vi.mock('@/lib/auth/gate', () => ({
   resolveUserState: vi.fn(() => ({ state: 'active' })),
 }));
@@ -132,12 +140,23 @@ vi.mock('./DashboardShellContent', () => ({
   },
 }));
 
+import { JovieAuthValuesProvider, useUserSafe } from '@/hooks/useJovieAuth';
 import AppShellLayout from './layout';
+
+function AccountProbe() {
+  const { isLoaded, user } = useUserSafe();
+  return (
+    <div data-testid='account-probe'>
+      {isLoaded ? (user?.fullName ?? 'signed out') : 'loading'}
+    </div>
+  );
+}
 
 describe('AppShellLayout OV mode', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getCachedAuthMock.mockResolvedValue({ userId: 'user_test' });
+    getSessionUserSeedMock.mockResolvedValue(null);
     cookiesMock.mockResolvedValue({ get: () => undefined });
     getAppFlagValueMock.mockResolvedValue(true);
     suspendShellContentMock.value = false;
@@ -297,4 +316,23 @@ describe('AppShellLayout OV mode', () => {
       );
     }
   );
+
+  it('gives account chrome the verified user before the browser session request settles', async () => {
+    headersMock.mockResolvedValue(
+      new Headers({ 'x-jovie-app-shell-mode': 'customer' })
+    );
+    getSessionUserSeedMock.mockResolvedValue({
+      id: 'ba_user_tim',
+      email: 'tim@jov.ie',
+      name: 'Tim White',
+    });
+
+    render(
+      <JovieAuthValuesProvider>
+        {await AppShellLayout({ children: <AccountProbe /> })}
+      </JovieAuthValuesProvider>
+    );
+
+    expect(screen.getByTestId('account-probe')).toHaveTextContent('Tim White');
+  });
 });

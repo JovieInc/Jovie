@@ -291,7 +291,10 @@ export function DashboardShellPrivacyBoundary({
   if (!shellData) return null;
 
   return (
-    <DashboardDataProvider value={shellData}>
+    <DashboardDataProvider
+      value={shellData}
+      isPlaceholder={framePlaceholder && !effectiveLock}
+    >
       {!effectiveLock ? unlockedShellChrome : null}
       <AuthShellWrapper
         mode={mode}

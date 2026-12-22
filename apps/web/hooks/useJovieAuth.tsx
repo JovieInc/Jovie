@@ -230,6 +230,39 @@ export function JovieAuthValuesProvider({
 }
 
 /**
+ * Server-verified user for the signed-in shell. The shell layout has already
+ * read the session to authorize the request, so account chrome must not wait
+ * for the browser to ask `/api/auth/get-session` the same question again.
+ *
+ * Only the `user` slice is seeded, and only until the live session settles:
+ * a live user, a signed-out result and a different account all win. `auth` and
+ * `session` stay live because the query-cache fence and session management
+ * need the real session id.
+ */
+export function JovieAuthUserSeed({
+  children,
+  user,
+}: {
+  readonly children: ReactNode;
+  readonly user: BetterAuthSessionUser | null;
+}) {
+  const context = useContext(JovieAuthContext);
+  const value = useMemo<JovieAuthContextValue | null>(() => {
+    if (!context || context.user.isLoaded || !user) return context;
+    return {
+      ...context,
+      user: { isLoaded: true, isSignedIn: true, user: toJovieUser(user) },
+    };
+  }, [context, user]);
+
+  return (
+    <JovieAuthContext.Provider value={value}>
+      {children}
+    </JovieAuthContext.Provider>
+  );
+}
+
+/**
  * Safe-defaults provider for mock/DB-less mode: build-time rendering, tests,
  * and bypassed-auth origins (keyed off NEXT_PUBLIC_AUTH_MOCK). Everything renders
  * signed-out and auth UI stays hidden.
