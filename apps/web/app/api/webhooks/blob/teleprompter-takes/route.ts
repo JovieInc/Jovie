@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { defineRoute, publicAccess } from '@/lib/api/route-pipeline';
 import { env } from '@/lib/env-server';
 import { TELEPROMPTER_TAKE_UPLOAD_COMPLETED_PATH } from '@/lib/teleprompter/takes/contract';
-import { enforceTeleprompterUploadSizeLimit } from '@/lib/teleprompter/takes/upload-size-limit';
+import { enforceTeleprompterUploadSizeLimit } from '@/lib/teleprompter/takes/server';
 
 export const runtime = 'nodejs';
 

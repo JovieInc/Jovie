@@ -29,17 +29,17 @@ import {
   type TeleprompterTakeContentType,
 } from '@/lib/teleprompter/takes/contract';
 import { teleprompterTakeErrorResponse } from '@/lib/teleprompter/takes/route-error';
-import { TeleprompterTakeError } from '@/lib/teleprompter/takes/server';
+import {
+  enforceTeleprompterUploadSizeLimit,
+  TeleprompterTakeError,
+} from '@/lib/teleprompter/takes/server';
+import { teleprompterUploadCompletion } from '@/lib/teleprompter/takes/upload-completion';
 import {
   bindTeleprompterUploadTokenExpiry,
   createTeleprompterUploadIntent,
   issueTeleprompterUploadIntent,
   teleprompterUploadIdentityKey,
 } from '@/lib/teleprompter/takes/upload-intents';
-import {
-  enforceTeleprompterUploadSizeLimit,
-  teleprompterUploadCompletion,
-} from '@/lib/teleprompter/takes/upload-size-limit';
 
 export const runtime = 'nodejs';
 
