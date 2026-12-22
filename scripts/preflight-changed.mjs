@@ -508,6 +508,26 @@ function biomeTargets(files) {
     .map(f => f.filename);
 }
 
+export const EXACT_HEAD_COVERAGE_TIMEOUT_MS = 900_000;
+
+/**
+ * Local exact-head coverage uses the same bounded selection as PR Source
+ * Validation. The changed-line ratchet still checks every changed line, and
+ * the 900s limit stays.
+ */
+export function exactHeadCoverageRun({ childEnv, plan, mergeBase, head }) {
+  return {
+    env: {
+      ...childEnv,
+      JOVIE_COVERAGE_INCLUDE: (plan.coverageInclude ?? []).join('\n'),
+      JOVIE_COVERAGE_RELATED_TESTS: (plan.relatedTests ?? []).join('\n'),
+      JOVIE_SOURCE_COVERAGE_CAP: 'true',
+    },
+    command: `pnpm --filter @jovie/web test:coverage --changed ${mergeBase} --bail 1 --testTimeout=60000 --retry=1 && node scripts/check-changed-test-coverage.mjs --base ${mergeBase} --head ${head} --coverage apps/web/coverage/coverage-final.json`,
+    timeoutMs: EXACT_HEAD_COVERAGE_TIMEOUT_MS,
+  };
+}
+
 /** Format the same branch changes that the later Biome check validates. */
 export function formatChangedFiles(cwd, base, env) {
   const touched = biomeTargets(changedFiles(cwd, base).files);
@@ -746,7 +766,7 @@ export async function main({
     privateDataCheck(cwd, childEnv, mergeBase)
   );
 
-  // Coverage on changed lines (60% min), related tests only.
+  // Coverage on changed lines (60% min). Same 128-file cap as PR CI.
   if (args.coverage && any(/^apps\/web\//)) {
     add(
       'coverage',
@@ -770,17 +790,17 @@ export async function main({
             out: '',
             ms: plan.ms,
           };
-        const e = {
-          ...childEnv,
-          JOVIE_COVERAGE_INCLUDE: (parsed.coverageInclude ?? []).join('\n'),
-          JOVIE_COVERAGE_RELATED_TESTS: (parsed.relatedTests ?? []).join('\n'),
-        };
-        const run = await sh(
-          hostSlotted(
-            `pnpm --filter @jovie/web test:coverage --changed ${mergeBase} --bail 1 --testTimeout=60000 --retry=1 && node scripts/check-changed-test-coverage.mjs --base ${mergeBase} --head ${head} --coverage apps/web/coverage/coverage-final.json`
-          ),
-          { cwd, env: e, timeoutMs: 900_000 }
-        );
+        const coverageRun = exactHeadCoverageRun({
+          childEnv,
+          plan: parsed,
+          mergeBase,
+          head,
+        });
+        const run = await sh(hostSlotted(coverageRun.command), {
+          cwd,
+          env: coverageRun.env,
+          timeoutMs: coverageRun.timeoutMs,
+        });
         return {
           ...run,
           ms: run.ms + plan.ms,
