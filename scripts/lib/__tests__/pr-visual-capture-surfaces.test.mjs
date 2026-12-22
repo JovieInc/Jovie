@@ -378,7 +378,15 @@ describe('launch presentation producers', () => {
         route
       )
     ).rejects.toThrow('Unsaved take was shown as a settled choice');
-    for (const missing of ['Saving…', "Didn't save", 'Retry'])
+    for (const missing of [
+      'Take 1',
+      'Take 2',
+      'Take 3',
+      'Take 4',
+      'Saving…',
+      "Didn't save",
+      'Retry',
+    ])
       await expect(
         prepareLaunchCapture(pageFixture({ missing }).page, route)
       ).rejects.toThrow(`Missing ${missing}`);
