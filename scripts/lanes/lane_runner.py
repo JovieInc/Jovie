@@ -903,11 +903,13 @@ def admission_order(issue: Issue, now: float) -> tuple:
     effective_priority = max(1, base_priority - int(waited // PRIORITY_AGING_S))
     stream = workstreams.classify(issue.title, issue.labels)
     labels = {label.lower() for label in issue.labels}
-    tier = (-1 if {SHARED_LABEL, "dispatch-next"} <= labels
+    band = urgent_sla.claim_band(issue.title, priority, waited)
+    starved = band == 1 and priority != 1  # JOV-17787: joins Urgent by age; designations break no ties there
+    tier = (-1 if {SHARED_LABEL, "dispatch-next"} <= labels and not starved
             else 0 if effective_priority == 1 or workstreams.compounding(stream) else 1)
-    # Summer's signed rank comes first, then Urgent, marketing, tier, aged priority, age (JOV-7073).
+    # Summer's signed rank comes first, then Urgent (or starved past 72h), marketing, tier, aged priority, age (JOV-7073).
     return (*priority_admission.claim_key(issue.identifier, priority_admission.summer_ranks(now=now)),
-            urgent_sla.rank(issue.title, priority), not priority_admission.marketing_priority(issue.labels),
+            band, starved or not priority_admission.marketing_priority(issue.labels),
             tier, effective_priority, workstreams.rank(stream),
             created_at if created_at is not None else float("inf"))
 
