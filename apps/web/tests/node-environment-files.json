@@ -1622,6 +1622,7 @@
   "tests/unit/lib/cookies/",
   "tests/unit/lib/copy/outbound-floor.test.ts",
   "tests/unit/lib/cron/kick-queue.test.ts",
+  "tests/unit/lib/cron/queue-tick-deployment-host.test.ts",
   "tests/unit/lib/cron/queue-tick.test.ts",
   "tests/unit/lib/csp-production-default.test.ts",
   "tests/unit/lib/csp-reporting.test.ts",
