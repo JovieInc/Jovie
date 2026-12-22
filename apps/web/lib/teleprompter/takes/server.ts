@@ -4,6 +4,7 @@ import { BlobNotFoundError, del, head, list, put } from '@vercel/blob';
 import type { HandleUploadPresignedOptions } from '@vercel/blob/client';
 import { z } from 'zod';
 import { getBlobWithRetry } from '@/lib/blob/get-with-retry';
+import { readStoredSize } from '@/lib/blob/stored-size';
 import { captureWarning } from '@/lib/error-tracking';
 import {
   isOwnedTakeVideoPath,
@@ -106,16 +107,10 @@ async function writeRecord(
 async function enforceStoredVideoSize(
   pathname: string
 ): Promise<{ size: number; removed: boolean } | null> {
-  let stored: Awaited<ReturnType<typeof head>>;
-  try {
-    stored = await head(pathname, await getTakeBlobOptions());
-  } catch (error) {
-    if (error instanceof BlobNotFoundError) return null;
-    throw error;
-  }
-  if (stored.pathname !== pathname) return null;
+  const stored = await readStoredSize(pathname, await getTakeBlobOptions());
+  if (!stored) return null;
   const { size } = stored;
-  if (!Number.isSafeInteger(size)) {
+  if (size === null) {
     throw new TeleprompterTakeError('take-video-size-unconfirmed', 503);
   }
   if (size <= TELEPROMPTER_TAKE_MAX_BYTES) return { size, removed: false };
