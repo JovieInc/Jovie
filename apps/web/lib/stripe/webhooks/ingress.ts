@@ -237,7 +237,7 @@ async function insertStripeWebhookEventRow(
         type: event.type,
         stripeObjectId: getStripeObjectId(event),
         stripeCreatedAt,
-        payload: event as unknown as Record<string, unknown>,
+        payload: { ...event },
       })
       .onConflictDoNothing()
       .returning({ id: stripeWebhookEvents.id })
