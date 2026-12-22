@@ -23,6 +23,7 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { penFiles } from '../invariants/pen-workspace-source.mjs';
 
 export const PEN_CLI_VERSION = '0.3.14';
 export const HIT_PREFIX = 'PEN_INSPECT_HIT ';
@@ -105,20 +106,6 @@ export function parseOutput(stdout) {
     }
   }
   return out;
-}
-
-function penFiles(dir) {
-  const all = [];
-  const walk = d => {
-    for (const entry of readdirSync(d, { withFileTypes: true })) {
-      const path = join(d, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (entry.name.endsWith('.pen') && !entry.name.startsWith('._'))
-        all.push(path);
-    }
-  };
-  walk(dir);
-  return all.sort();
 }
 
 /**

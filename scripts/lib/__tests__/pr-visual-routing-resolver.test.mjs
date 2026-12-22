@@ -70,3 +70,51 @@ test('route error recovery keeps rendered evidence without opening the gate', ()
   assert.equal(plan.missingCoverage, undefined);
   assert.equal(plan.review_status, 'advisory');
 });
+
+test('the Work loader and its client are captured only when their page story ships with them', () => {
+  const pageFiles = [
+    'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
+    'apps/web/app/app/(shell)/library/page.tsx',
+  ];
+  const story = 'apps/web/components/features/library/LibraryPage.stories.tsx';
+  const plan = routeChangedFiles([...pageFiles, story]);
+  assert.deepEqual(plan.routes, [
+    '/iframe.html?id=features-library-librarypage--private-takes-arrived&viewMode=story',
+  ]);
+  assert.equal(plan.missingCoverage, undefined);
+
+  assert.deepEqual(
+    routeChangedFiles(pageFiles).missingCoverage,
+    pageFiles.map(file => ({ file, reason: 'unsupported-surface' }))
+  );
+
+  const unknown = [
+    'apps/web/app/app/(shell)/unmapped/page.tsx',
+    'apps/web/components/features/library/Unmapped.tsx',
+  ];
+  assert.deepEqual(
+    routeChangedFiles([...pageFiles, story, ...unknown]).missingCoverage,
+    unknown.map(file => ({ file, reason: 'unsupported-surface' }))
+  );
+});
+
+test('the shell privacy boundary and session identity capture the loaded shell', () => {
+  for (const { file, routes } of [
+    {
+      file: 'apps/web/app/app/(shell)/DashboardShellPrivacyBoundary.tsx',
+      routes: ['/app/chat', '/app/tasks'],
+    },
+    { file: 'apps/web/lib/auth/cached.ts', routes: ['/app/chat'] },
+  ]) {
+    assert.deepEqual(
+      routeChangedFiles([file]),
+      {
+        shouldReview: true,
+        routes,
+        reason: 'ui-change',
+        review_status: 'advisory',
+      },
+      file
+    );
+  }
+});
