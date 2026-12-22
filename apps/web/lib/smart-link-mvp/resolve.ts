@@ -113,12 +113,11 @@ export function createSmartLinkResolver(): SmartLinkResolver {
     },
     async searchTracks(query) {
       const split = splitArtistTitle(query);
-      if (!split) return { ok: true, value: [] };
-      const result = await resolveSmartLinkCreation({
-        source: 'track_query',
-        artist: split.artist,
-        title: split.title,
-      });
+      const result = await resolveSmartLinkCreation(
+        split
+          ? { source: 'track_query', artist: split.artist, title: split.title }
+          : { source: 'track_text', text: query.trim() }
+      );
       if (result.status === 'upstream_failure')
         return failure('UPSTREAM_FAILURE');
       if (result.status === 'unsupported') return failure('UNSUPPORTED_INPUT');
@@ -133,8 +132,8 @@ export function createSmartLinkResolver(): SmartLinkResolver {
         value: [
           {
             id: primary.url,
-            name: result.title ?? split.title,
-            artist: result.artist ?? split.artist,
+            name: result.title ?? split?.title ?? query.trim(),
+            artist: result.artist ?? split?.artist ?? null,
             url: primary.url,
             artworkUrl: null,
           },

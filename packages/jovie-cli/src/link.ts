@@ -92,7 +92,8 @@ export const LINK_HELP = `Link exit codes:
 
 Examples:
   jovie link https://open.spotify.com/track/<id>
-  jovie link USRC17607839 --json`;
+  jovie link USRC17607839 --json
+  jovie link "Rick Astley - Never Gonna Give You Up"`;
 
 /** `jovie link <query>` is the short form of `jovie link create <query>`. */
 export function linkAlias(positionals: readonly string[]): readonly string[] {
@@ -274,7 +275,7 @@ export async function createLink(
   const value = query.trim();
   if (!value || value.length > LINK_QUERY_MAX) {
     throw new JovieInputError(
-      `Provide an ISRC, a UPC, or a music URL of 1-${LINK_QUERY_MAX} characters.`
+      `Provide an ISRC, a UPC, a music URL, or a song or artist name of 1-${LINK_QUERY_MAX} characters.`
     );
   }
   const { kind } = flags;
