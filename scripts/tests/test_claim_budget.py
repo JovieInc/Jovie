@@ -112,6 +112,74 @@ class HolderInventory(unittest.TestCase):
         self.assertIsNone(linear_claim.holder_inventory("JOV-7", run_gh))
 
 
+class AdmissionFailsClosed(unittest.TestCase):
+    """pr-admission.tla.ts MODE pr-open: no gate decision fails open; races settle on the lowest PR."""
+    def test_marketing_claim_key_with_an_unknown_inventory_refuses_retryably(self):
+        """Probe pr-open-unknown-admits: prs=None (exempt producer, timed-out read) admitted on the key."""
+        decision = pr_wip.admit(None, "codex", POLICY, capacity=HEALTHY, claim_key="marketing:home:hero",
+                                marketing_surface=True)
+        self.assertEqual((decision["allowed"], decision["reason"]), (False, "claim-key-unverified"))
+
+    def test_an_empty_repo_is_a_known_empty_inventory(self):
+        self.assertEqual(pr_wip.safe_inventory(lambda: []), [])
+        self.assertIsNone(pr_wip.safe_inventory(lambda: None))
+
+    def test_exempt_producers_still_read_the_claim_key_holders(self):
+        lck = __import__("lane_claim_key")
+        held = [open_pr(40, "codex/hero", body=lck.marker_for_key("marketing:home:hero"))]
+        with patch.object(pr_wip, "load_policy", return_value=POLICY), \
+             patch.object(pr_wip, "observe_capacity", return_value=HEALTHY), \
+             patch.object(pr_wip, "fetch_open_prs", side_effect=AssertionError("exempt: no WIP census")), \
+             patch.object(linear_claim, "holder_inventory", side_effect=lambda key: held) as read, \
+             patch("sys.stdout"):
+            code = pr_wip.main(["admit", "--branch", "tim/hero", "--claim-key", "marketing:home:hero",
+                                "--marketing-surface"])
+        self.assertNotEqual(code, 0)
+        read.assert_called_once_with("marketing:home:hero")
+
+    def test_recent_bodies_cover_a_lagging_search_index(self):
+        """Probe pr-open-search-lag: a PR whose key is only in its body marker was invisible
+        until the search index caught up, so a second PR on the key was admitted."""
+        light = "\n".join(json.dumps(row) for row in (open_pr(10, "codex/x"), open_pr(11, "codex/y")))
+
+        def run_gh(args, priority=None):
+            query = next((arg for arg in args if str(arg).startswith("query=")), "")
+            if "search/issues" in args:
+                return {"code": 0, "stdout": ""}  # the index has not seen #11 yet
+            if "CREATED_AT" in query:
+                return {"code": 0, "stdout": json.dumps({"number": 11, "body": "<!-- linear-claim-key: JOV-7 -->"})}
+            return {"code": 0, "stdout": light}
+        rows = linear_claim.holder_inventory("JOV-7", run_gh)
+        self.assertEqual(linear_claim.holders(rows, "JOV-7", "glm/other"), [11])
+
+    def test_after_create_the_later_pr_on_a_key_is_the_duplicate(self):
+        """Probe pr-open-no-recheck: two pr-opens read no holder, then both created."""
+        prs = [open_pr(10, "codex/jov-7-a"), open_pr(12, "glm/jov-7-b"), open_pr(11, "feat/jov-7-child", base="glm/jov-7-b")]
+        self.assertEqual(linear_claim.duplicate_of(prs, "JOV-7", 12, "glm/jov-7-b"), 10)
+        self.assertIsNone(linear_claim.duplicate_of(prs, "JOV-7", 10, "codex/jov-7-a"))
+        self.assertIsNone(linear_claim.duplicate_of([open_pr(12, "glm/jov-7-b")], "JOV-7", 12, "glm/jov-7-b"))
+
+    def test_recheck_cli_closes_only_the_later_pr_and_defers_when_unreadable(self):
+        prs = [open_pr(10, "codex/jov-7-a"), open_pr(12, "glm/jov-7-b")]
+        for inventory, branch, number, code in ((prs, "glm/jov-7-b", 12, 3), (prs, "codex/jov-7-a", 10, 0),
+                                                (None, "glm/jov-7-b", 12, 75)):
+            with self.subTest(number=number, readable=inventory is not None), \
+                 patch.object(linear_claim, "holder_inventory", side_effect=lambda key, rows=inventory: rows), \
+                 patch("sys.stdout"):
+                self.assertEqual(pr_wip.main(["recheck", "--pr", str(number), "--branch", branch,
+                                              "--linear-key", "JOV-7"]), code)
+
+    def test_recheck_cli_covers_the_marketing_claim_key(self):
+        lck = __import__("lane_claim_key")
+        marker = lck.marker_for_key("marketing:home:hero")
+        prs = [open_pr(10, "codex/hero-a", body=marker), open_pr(12, "codex/hero-b", body=marker)]
+        with patch.object(linear_claim, "holder_inventory", side_effect=lambda key: prs), patch("sys.stdout"):
+            self.assertEqual(pr_wip.main(["recheck", "--pr", "12", "--branch", "codex/hero-b",
+                                          "--claim-key", "marketing:home:hero", "--marketing-surface"]), 3)
+            self.assertEqual(pr_wip.main(["recheck", "--pr", "10", "--branch", "codex/hero-a",
+                                          "--claim-key", "marketing:home:hero", "--marketing-surface"]), 0)
+
+
 class Gh:
     """Canned budgeted gh: argument lists without the binary, dict results."""
     def __init__(self, comments=None, code=0):
@@ -170,13 +238,22 @@ class Escalation(unittest.TestCase):
         self.assertEqual((record["escalated"], record["budgetSpentHead"], record["budgetClass"]),
                          (True, HEAD, "fixable-by-model"))
 
-    def test_open_or_unreadable_budget_claims_normally(self):
-        for comments, code in (([claim(HEAD)], 0), ([], 1)):
-            with self.subTest(code=code), tempfile.TemporaryDirectory() as tmp:
-                refused, _, labels = self.claim_with(tmp, comments, code)
-                self.assertFalse(refused)
-                self.assertEqual(labels, [])
-                self.assertFalse((Path(tmp) / "fix-attempts.json").exists())
+    def test_open_budget_claims_normally(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            refused, _, labels = self.claim_with(tmp, [claim(HEAD)])
+            self.assertFalse(refused)
+            self.assertEqual(labels, [])
+            self.assertFalse((Path(tmp) / "fix-attempts.json").exists())
+
+    def test_unreadable_budget_refuses_without_escalating(self):
+        """pr-admission.tla.ts probe fix-claim-unreadable-count-admits: an unreadable count was
+        read as 0 and admitted, so a head could collect claims past its budget."""
+        with tempfile.TemporaryDirectory() as tmp:
+            refused, gh, labels = self.claim_with(tmp, [], code=1)
+            self.assertTrue(refused)
+            self.assertEqual(labels, [])
+            self.assertFalse([call for call in gh.calls if call[:2] == ["pr", "comment"]])
+            self.assertFalse((Path(tmp) / "fix-attempts.json").exists())
 
     def test_post_claim_posts_nothing_when_the_budget_is_spent(self):
         with patch.object(runner.repair_budget, "refuse_claim", return_value=True), \
@@ -195,6 +272,81 @@ class Escalation(unittest.TestCase):
             runner.post_claim(5, HEAD, "fix")
         self.assertTrue(any("comments?per_page=100" in " ".join(call) for call in calls))
         self.assertTrue(any(call[1:3] == ["pr", "comment"] for call in calls))
+
+
+class ClaimRace:
+    """Fake gh for post_claim: the PR's claim comments, posted, listed and deleted by id."""
+    def __init__(self, rows=(), *, post=0, read=0):
+        self.rows = [{"id": i + 1, "body": body} for i, body in enumerate(rows)]
+        self.post, self.read, self.calls = post, read, []
+
+    def __call__(self, args, timeout=600, **_):
+        self.calls.append(list(args))
+        if args[1:3] == ["pr", "comment"]:
+            if self.post == 0:
+                self.rows.append({"id": len(self.rows) + 100, "body": args[args.index("--body") + 1]})
+            return SimpleNamespace(returncode=self.post, stdout="", stderr="")
+        if "DELETE" in args:
+            ident = int(args[-1].rsplit("/", 1)[1])
+            self.rows = [row for row in self.rows if row["id"] != ident]
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+        if args[:3] == ["gh", "api", "--paginate"] and "comments" in args[3]:
+            out = "\n".join(json.dumps(row) for row in self.rows if row["body"].startswith("🤖 lane claim "))
+            return SimpleNamespace(returncode=self.read, stdout="" if self.read else out, stderr="")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+
+CLAIM_NOW = 1_800_000_000.0  # the test clock; claim_standing reads pr_events.time.time()
+
+
+def live_claim(sha=HEAD, kind="fix", host="air", age=60):
+    from datetime import datetime, timezone
+    at = datetime.fromtimestamp(CLAIM_NOW - age, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return f"🤖 lane claim kind={kind} sha={sha} host={host} at={at}"
+
+
+class PostClaimRace(unittest.TestCase):
+    """pr-admission.tla.ts MODE fix-claim: post, re-read, and keep only the earliest live claim."""
+    def post(self, gh, kind="fix"):
+        def delete(args, **_):
+            gh(["gh", *args])
+            return {"code": 0, "stdout": "", "stderr": "", "deferred": False}
+        with patch.object(runner.repair_budget, "refuse_claim", return_value=False), \
+             patch.object(runner, "sh", gh), patch.object(runner, "red_dispatch_stamps", return_value=None), \
+             patch("apiclient.gh.run_gh", delete), patch.object(runner.pr_events.time, "time", return_value=CLAIM_NOW):
+            return runner.post_claim(5, HEAD, kind)
+
+    def test_the_only_claim_holds(self):
+        gh = ClaimRace()
+        self.assertIs(self.post(gh), True)
+        self.assertEqual(len(gh.rows), 1)
+
+    def test_a_failed_post_is_not_a_claim(self):
+        """Probe fix-claim-failed-post-claims: the post's exit status was ignored."""
+        self.assertIs(self.post(ClaimRace(post=1)), False)
+
+    def test_two_hosts_that_both_saw_no_claim_keep_only_the_earliest(self):
+        """Probe fix-claim-no-reread: both hosts read no claim and both posted and fixed."""
+        gh = ClaimRace([live_claim(host="air")])
+        self.assertIs(self.post(gh), False)
+        self.assertEqual([row["body"] for row in gh.rows], [live_claim(host="air")], "the loser deletes its claim")
+
+    def test_an_expired_or_other_head_claim_does_not_win(self):
+        gh = ClaimRace([live_claim(host="air", age=runner.pr_events.CLAIM_TTL_S + 60), live_claim(sha="b" * 40)])
+        self.assertIs(self.post(gh), True)
+
+    def test_an_unreadable_reread_yields(self):
+        gh = ClaimRace(read=1)
+        self.assertIs(self.post(gh), False)
+        self.assertEqual(len(gh.rows), 1, "an unverified claim stays posted: it can only block, never double")
+
+    def test_claims_past_the_head_budget_yield_even_when_the_count_raced(self):
+        """Probe fix-claim-cap-race: the count was read before posting, so racing hosts overran it."""
+        old = [live_claim(host=h, age=runner.pr_events.CLAIM_TTL_S + 60) for h in ("gem", "mbp", "air")]
+        self.assertIs(self.post(ClaimRace(old)), False)
+
+    def test_a_gate_claim_yields_to_an_earlier_live_fix_claim(self):
+        self.assertIs(self.post(ClaimRace([live_claim(kind="fix")]), kind="gate"), False)
 
 
 def node(number, branch, *, head=HEAD, base="main", comments=(), title=""):

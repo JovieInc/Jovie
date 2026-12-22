@@ -12,7 +12,7 @@ export const PRODUCT_COPY = {
       'Your work, your links, your next chapter. Together in your Jovie profile.',
   },
   hero: {
-    kicker: 'PRODUCT',
+    kicker: 'Product',
     headline: 'Your living identity on the internet.',
     support:
       'Your work, your links, your next chapter. Together in your Jovie profile.',

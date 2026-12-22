@@ -1,4 +1,30 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+
+/**
+ * The formal-models guard runs when a model or any app source a model mirrors
+ * changes (scripts/formal/models/baseline.json "models".<file>.sources), so a
+ * code change that drifts from its model is checked in the same PR.
+ */
+export function formalModelInputs(
+  baselineText = readFileSync(
+    new URL('../formal/models/baseline.json', import.meta.url),
+    'utf8'
+  )
+) {
+  const models = JSON.parse(baselineText).models ?? {};
+  const sources = Object.values(models).flatMap(entry => entry.sources ?? []);
+  const alternatives = [
+    'scripts\\/formal\\/',
+    'scripts\\/lib\\/product-source-guards\\.mjs$',
+    ...sources.map(path =>
+      path.endsWith('/') ? escapeRegExp(path) : `${escapeRegExp(path)}$`
+    ),
+  ];
+  return new RegExp(`^(?:${alternatives.join('|')})`, 'u');
+}
 
 const shellQuote = value => `'${String(value).replaceAll("'", "'\\''")}'`;
 
@@ -67,5 +93,17 @@ export const PRODUCT_SOURCE_GUARDS = Object.freeze([
     inputs:
       /^(?:\.github\/ci-harness\/golden-path-commissioning\.json|scripts\/(?:golden-path-commissioning|lib\/golden-path-commissioning|lib\/product-source-guards|ci-fast-lanes)\.mjs)$/u,
     prOnly: false,
+  }),
+  Object.freeze({
+    // TLA-ts models of Jovie's stateful flows, checked against
+    // scripts/formal/models/baseline.json: only a new violation (or stale debt
+    // or a dead probe) fails. --changed runs only the models whose file or
+    // mirrored sources the PR touches. The models read only their own files,
+    // so a merge group cannot change the result: PRs only.
+    id: 'formal-models',
+    command:
+      'cd scripts && node formal/run-models.mjs --changed && node --test formal/run-models.test.mjs',
+    inputs: formalModelInputs(),
+    prOnly: true,
   }),
 ]);

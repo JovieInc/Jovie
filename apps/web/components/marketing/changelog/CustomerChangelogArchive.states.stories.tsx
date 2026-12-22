@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
+import { PRODUCT_UPDATES_STATUS_COPY } from '@/data/marketing/productUpdatesCopy';
 import type {
   CustomerChangelogEntry,
   CustomerChangelogMonthGroup,
@@ -142,4 +144,27 @@ export const RtlArabicArchive: Story = {
       );
     },
   ],
+};
+
+/** Empty with a retired update: its link anchor keeps a status notice. */
+export const EmptyWithRetiredUpdate: Story = {
+  args: {
+    months: [],
+    tombstones: [
+      {
+        id: 'customer-update:retired',
+        slug: 'retired-update-v26-7-1-0',
+        aliases: [],
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText(PRODUCT_UPDATES_STATUS_COPY.noUpdatesYet)
+    ).toBeVisible();
+    await expect(
+      canvasElement.querySelector('#retired-update-v26-7-1-0')
+    ).toHaveTextContent(PRODUCT_UPDATES_STATUS_COPY.updateUnpublished);
+  },
 };

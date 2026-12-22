@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { PRODUCT_UPDATES_STATUS_COPY } from '@/data/marketing/productUpdatesCopy';
 import type { ChangelogRelease } from '@/lib/changelog-parser';
 import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { ChangelogTimeline } from './ChangelogTimeline';
@@ -124,6 +125,9 @@ describe('ChangelogTimeline', () => {
     render(<ChangelogTimeline releases={[]} />);
 
     expect(screen.getByText('No updates yet. Check back soon!')).toBeVisible();
+    expect(PRODUCT_UPDATES_STATUS_COPY.noUpdatesYet).toBe(
+      'No updates yet. Check back soon!'
+    );
     expect(screen.queryByText(/^v/)).not.toBeInTheDocument();
   });
 

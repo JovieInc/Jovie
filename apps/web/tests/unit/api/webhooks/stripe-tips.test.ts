@@ -418,6 +418,9 @@ describe('POST /api/webhooks/stripe-tips', () => {
         object: {
           id: 'ch_123',
           payment_intent: 'pi_refunded',
+          amount: 1000,
+          amount_refunded: 1000,
+          refunded: true,
         },
       },
     } as never);

@@ -253,6 +253,28 @@ describe('smart-link-mvp store', () => {
     ).resolves.toBeNull();
   });
 
+  it('prefers the earliest link over a later one that owns the key', async () => {
+    mocks.selectLimit.mockResolvedValueOnce([
+      {
+        ...SAMPLE,
+        code: 'u3ks5x9p',
+        providerKey: 'apple_music:1624945512',
+        providers: [
+          {
+            key: 'deezer',
+            label: 'Deezer',
+            url: 'https://www.deezer.com/track/3750996072',
+          },
+        ],
+      },
+      { ...SAMPLE, code: 'djchmxcb', providerKey: 'deezer:3750996072' },
+    ]);
+    const store = createSmartLinkStore();
+    await expect(
+      store.findByProviderKeys(['deezer:3750996072'])
+    ).resolves.toMatchObject({ code: 'u3ks5x9p' });
+  });
+
   it('finds a stored link by a provider it lists, not only its own key', async () => {
     mocks.selectLimit.mockResolvedValueOnce([
       {

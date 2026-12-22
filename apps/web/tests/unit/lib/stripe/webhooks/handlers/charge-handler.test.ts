@@ -6,226 +6,44 @@
  */
 
 import type Stripe from 'stripe';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const {
-  mockStripeSubscriptionsRetrieve,
-  mockStripeSubscriptionsCancel,
-  mockStripeInvoicesRetrieve,
-  mockStripeChargesRetrieve,
-  mockStripePaymentIntentsRetrieve,
-  mockStripeInvoicePaymentsList,
+import { beforeEach, describe, expect, it } from 'vitest';
+import { isSupportedEventType } from '@/lib/stripe/webhooks/types';
+import {
+  activeSubscription,
+  disputeContext,
+  mockCaptureCriticalError,
+  mockExpireReferralOnChurn,
   mockGetUserIdFromStripeCustomer,
   mockInvalidateBillingCache,
-  mockUpdateUserBillingStatus,
-  mockCaptureCriticalError,
   mockLogFallback,
-  mockExpireReferralOnChurn,
+  mockLoggerWarn,
   mockReverseReferralCommission,
   mockSendSlackMessage,
-  mockLoggerWarn,
-} = vi.hoisted(() => ({
-  mockStripeSubscriptionsRetrieve: vi.fn(),
-  mockStripeSubscriptionsCancel: vi.fn(),
-  mockStripeInvoicesRetrieve: vi.fn(),
-  mockStripeChargesRetrieve: vi.fn(),
-  mockStripePaymentIntentsRetrieve: vi.fn(),
-  mockStripeInvoicePaymentsList: vi.fn(),
-  mockGetUserIdFromStripeCustomer: vi.fn(),
-  mockInvalidateBillingCache: vi.fn(),
-  mockUpdateUserBillingStatus: vi.fn(),
-  mockCaptureCriticalError: vi.fn(),
-  mockLogFallback: vi.fn(),
-  mockExpireReferralOnChurn: vi.fn(),
-  mockReverseReferralCommission: vi.fn(),
-  mockSendSlackMessage: vi.fn(),
-  mockLoggerWarn: vi.fn(),
-}));
+  mockStripeChargesRetrieve,
+  mockStripeInvoicePaymentsList,
+  mockStripeInvoicesRetrieve,
+  mockStripePaymentIntentsRetrieve,
+  mockStripeSubscriptionsCancel,
+  mockStripeSubscriptionsRetrieve,
+  mockUpdateUserBillingStatus,
+  refundContext,
+  refundedCharge,
+  resetChargeHandlerMocks,
+  subscriptionInvoice,
+} from './charge-handler.test-utils';
 
-vi.mock('@/lib/db', () => ({
-  db: { select: vi.fn() },
-}));
-
-vi.mock('next/cache', () => ({
-  revalidatePath: vi.fn(),
-}));
-
-vi.mock('@/lib/redis', () => ({
-  getRedis: vi.fn(() => null),
-}));
-
-vi.mock('@/lib/stripe/client', () => ({
-  stripe: {
-    subscriptions: {
-      retrieve: mockStripeSubscriptionsRetrieve,
-      cancel: mockStripeSubscriptionsCancel,
-    },
-    invoices: {
-      retrieve: mockStripeInvoicesRetrieve,
-    },
-    charges: {
-      retrieve: mockStripeChargesRetrieve,
-    },
-    paymentIntents: {
-      retrieve: mockStripePaymentIntentsRetrieve,
-    },
-    invoicePayments: {
-      list: mockStripeInvoicePaymentsList,
-    },
-  },
-}));
-
-vi.mock('@/lib/stripe/webhooks/utils', async () => {
-  const actual = await vi.importActual<
-    typeof import('@/lib/stripe/webhooks/utils')
-  >('@/lib/stripe/webhooks/utils');
-  return {
-    ...actual,
-    getUserIdFromStripeCustomer: mockGetUserIdFromStripeCustomer,
-    invalidateBillingCache: mockInvalidateBillingCache,
-  };
-});
-
-vi.mock('@/lib/stripe/customer-sync', () => ({
-  updateUserBillingStatus: mockUpdateUserBillingStatus,
-}));
-
-vi.mock('@/lib/error-tracking', () => ({
-  captureCriticalError: mockCaptureCriticalError,
-  logFallback: mockLogFallback,
-}));
-
-vi.mock('@/lib/referrals/service', () => ({
-  expireReferralOnChurn: mockExpireReferralOnChurn,
-  reverseReferralCommission: mockReverseReferralCommission,
-}));
-
-vi.mock('@/lib/notifications/providers/slack', () => ({
-  sendSlackMessage: mockSendSlackMessage,
-}));
-
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    warn: mockLoggerWarn,
-    info: vi.fn(),
-    error: vi.fn(),
-    debug: vi.fn(),
-  },
-}));
-
-import {
-  ChargeHandler,
-  chargeHandler,
-  StripeWriteBlockedError,
-} from '@/lib/stripe/webhooks/handlers/charge-handler';
-import type { WebhookContext } from '@/lib/stripe/webhooks/types';
-import { isSupportedEventType } from '@/lib/stripe/webhooks/types';
-
-function subscriptionInvoice(id = 'in_latest'): Stripe.Invoice {
-  return {
-    id,
-    parent: {
-      subscription_details: { subscription: 'sub_123' },
-    },
-  } as Stripe.Invoice;
-}
-
-function activeSubscription(
-  overrides: Partial<Stripe.Subscription> = {}
-): Stripe.Subscription {
-  return {
-    id: 'sub_123',
-    status: 'active',
-    customer: 'cus_123',
-    latest_invoice: 'in_latest',
-    metadata: { clerk_user_id: 'user_abc' },
-    items: { data: [{ price: { id: 'price_pro' } }] },
-    ...overrides,
-  } as Stripe.Subscription;
-}
-
-function refundedCharge(
-  overrides: Partial<Stripe.Charge> & { invoice?: unknown } = {}
-): Stripe.Charge {
-  return {
-    id: 'ch_123',
-    object: 'charge',
-    refunded: true,
-    amount: 1999,
-    amount_refunded: 1999,
-    customer: 'cus_123',
-    payment_intent: 'pi_123',
-    invoice: 'in_latest',
-    ...overrides,
-  } as unknown as Stripe.Charge;
-}
-
-function refundContext(
-  charge: Stripe.Charge,
-  eventId = 'evt_refund'
-): WebhookContext {
-  return {
-    event: {
-      id: eventId,
-      type: 'charge.refunded',
-      created: Math.floor(Date.now() / 1000),
-      data: { object: charge },
-    } as Stripe.Event,
-    stripeEventId: eventId,
-    stripeEventTimestamp: new Date(),
-  };
-}
-
-function disputeContext(
-  dispute: Partial<Stripe.Dispute> = {},
-  eventId = 'evt_dispute'
-): WebhookContext {
-  return {
-    event: {
-      id: eventId,
-      type: 'charge.dispute.created',
-      created: Math.floor(Date.now() / 1000),
-      data: {
-        object: {
-          id: 'dp_123',
-          charge: 'ch_123',
-          status: 'needs_response',
-          ...dispute,
-        } as Stripe.Dispute,
-      },
-    } as Stripe.Event,
-    stripeEventId: eventId,
-    stripeEventTimestamp: new Date(),
-  };
-}
+// Import after the harness above registers its mocks.
+const { ChargeHandler, chargeHandler, StripeWriteBlockedError } = await import(
+  '@/lib/stripe/webhooks/handlers/charge-handler'
+);
+type ChargeHandler = InstanceType<typeof ChargeHandler>;
 
 describe('@critical ChargeHandler', () => {
   let handler: ChargeHandler;
 
   beforeEach(() => {
-    vi.clearAllMocks();
+    resetChargeHandlerMocks();
     handler = new ChargeHandler();
-
-    mockUpdateUserBillingStatus.mockResolvedValue({
-      success: true,
-      appUserId: 'app_user_123',
-    });
-    mockInvalidateBillingCache.mockResolvedValue(undefined);
-    mockExpireReferralOnChurn.mockResolvedValue(undefined);
-    mockReverseReferralCommission.mockResolvedValue(undefined);
-    mockSendSlackMessage.mockResolvedValue({ status: 'sent' });
-    mockStripeSubscriptionsCancel.mockResolvedValue({
-      id: 'sub_123',
-      status: 'canceled',
-    });
-    mockStripeInvoicesRetrieve.mockResolvedValue(subscriptionInvoice());
-    mockStripeSubscriptionsRetrieve.mockResolvedValue(activeSubscription());
-    mockStripeChargesRetrieve.mockResolvedValue(refundedCharge());
-    mockStripePaymentIntentsRetrieve.mockResolvedValue({
-      id: 'pi_123',
-      invoice: 'in_latest',
-    });
-    mockCaptureCriticalError.mockResolvedValue(undefined);
   });
 
   describe('eventTypes', () => {
@@ -287,11 +105,14 @@ describe('@critical ChargeHandler', () => {
       mockUpdateUserBillingStatus.mockResolvedValue({
         success: true,
         skipped: true,
+        skipReason: 'stale_event',
         reason: 'stale',
       });
       await handler.handle(context);
       expect(mockReverseReferralCommission).toHaveBeenCalledTimes(2);
-      expect(mockStripeSubscriptionsCancel).not.toHaveBeenCalled();
+      // The newer event kept the row; the reversed subscription still ends.
+      expect(mockStripeSubscriptionsCancel).toHaveBeenCalledTimes(1);
+      expect(mockExpireReferralOnChurn).not.toHaveBeenCalled();
     });
 
     it('alerts even when subscription retrieval fails', async () => {
@@ -312,7 +133,11 @@ describe('@critical ChargeHandler', () => {
           success: true,
         });
         expect(mockReverseReferralCommission).toHaveBeenCalledWith('in_latest');
-        expect(mockStripeSubscriptionsCancel).toHaveBeenCalledWith('sub_123');
+        expect(mockStripeSubscriptionsCancel).toHaveBeenCalledWith(
+          'sub_123',
+          {},
+          { idempotencyKey: 'subscription-cancel:charge-reversal:sub_123' }
+        );
         expect(mockLoggerWarn).toHaveBeenCalledWith(
           'Charge reversal Slack alert was not sent',
           expect.objectContaining({ status })
@@ -359,7 +184,11 @@ describe('@critical ChargeHandler', () => {
           }),
         })
       );
-      expect(mockStripeSubscriptionsCancel).toHaveBeenCalledWith('sub_123');
+      expect(mockStripeSubscriptionsCancel).toHaveBeenCalledWith(
+        'sub_123',
+        {},
+        { idempotencyKey: 'subscription-cancel:charge-reversal:sub_123' }
+      );
       expect(mockExpireReferralOnChurn).toHaveBeenCalledWith('app_user_123');
       expect(mockInvalidateBillingCache).toHaveBeenCalledWith('app_user_123');
     });
@@ -509,24 +338,6 @@ describe('@critical ChargeHandler', () => {
       });
       expect(mockCaptureCriticalError).toHaveBeenCalled();
       expect(mockUpdateUserBillingStatus).not.toHaveBeenCalled();
-    });
-
-    it('does not cancel Stripe when the billing update is a stale-event skip', async () => {
-      mockUpdateUserBillingStatus.mockResolvedValue({
-        success: true,
-        skipped: true,
-        reason: 'Event is older than last processed event',
-        appUserId: 'app_user_123',
-      });
-
-      const result = await handler.handle(refundContext(refundedCharge()));
-
-      expect(result).toEqual({
-        success: true,
-        skipped: true,
-        reason: 'Event is older than last processed event',
-      });
-      expect(mockStripeSubscriptionsCancel).not.toHaveBeenCalled();
     });
 
     it('throws when billing update fails so Stripe can retry', async () => {
@@ -679,7 +490,11 @@ describe('@critical ChargeHandler', () => {
           }),
         })
       );
-      expect(mockStripeSubscriptionsCancel).toHaveBeenCalledWith('sub_123');
+      expect(mockStripeSubscriptionsCancel).toHaveBeenCalledWith(
+        'sub_123',
+        {},
+        { idempotencyKey: 'subscription-cancel:charge-reversal:sub_123' }
+      );
     });
 
     it('revokes even when the disputed invoice is historical', async () => {
@@ -725,9 +540,11 @@ describe('@critical ChargeHandler', () => {
     it('is safe to replay a dispute event', async () => {
       const context = disputeContext({}, 'evt_dispute_replay');
 
-      await handler.handle(context);
-      await handler.handle(context);
+      const first = await handler.handle(context);
+      const second = await handler.handle(context);
 
+      expect(first).toEqual({ success: true });
+      expect(second).toEqual(first);
       expect(mockUpdateUserBillingStatus).toHaveBeenCalledTimes(2);
       expect(mockStripeSubscriptionsCancel).toHaveBeenCalledTimes(2);
     });

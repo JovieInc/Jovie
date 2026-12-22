@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { readCachedBillingStatus } from '@/lib/billing/status-cache';
+import { readCurrentCachedBillingStatus } from './billing-status-cache-generation';
 import { logDeniedVerdict } from './demand-signal';
 import { getPlanDisplayName } from './registry';
 import { getCurrentUserEntitlements } from './server';
@@ -54,7 +54,8 @@ export async function resolveTasksWorkspaceMountAccess(): Promise<boolean> {
     return false;
   }
 
-  const stale = await readCachedBillingStatus(userId);
+  // Only a snapshot no billing write has invalidated since it was read.
+  const stale = await readCurrentCachedBillingStatus(userId);
   return stale?.payload.isPro === true;
 }
 

@@ -9,8 +9,9 @@
  * - charge.dispute.created: revoke any subscription-linked dispute immediately
  *
  * Route-level stripe_event_id uniqueness makes delivery idempotent. The
- * handler is also safe to retry: billing updates are event-ordered, and
- * Stripe cancel treats already-canceled subscriptions as success.
+ * handler is also safe to retry: billing updates are event-ordered, a
+ * redelivery after a committed revoke (duplicate_event) finishes the cancel,
+ * and the keyed Stripe cancel treats already-canceled subscriptions as success.
  *
  * Local revoke alone leaves an active Stripe subscription that reconciliation can restore.
  */
@@ -26,6 +27,7 @@ import {
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
 import type { BillingAuditEventType } from '@/lib/stripe/customer-sync/types';
+import { cancelSubscriptionNow } from '@/lib/stripe/subscription-cancel';
 import { logger } from '@/lib/utils/logger';
 
 import type {
@@ -298,15 +300,21 @@ export class ChargeHandler implements WebhookHandler {
       throw new Error(`Failed to downgrade user: ${result.error}`);
     }
 
-    if (result.skipped) {
-      if (result.skipReason === 'subscription_mismatch') {
-        await this.cancelLiveSubscription(subscription);
+    // duplicate_event: an earlier delivery committed the revoke and then
+    // failed (usually the cancel below), so Stripe redelivered. Finish the
+    // same idempotent effects instead of treating the event as done; that
+    // early return left the refunded subscription billing (found by the
+    // billing-lifecycle TLA-ts model).
+    if (result.skipped && result.skipReason !== 'duplicate_event') {
+      // Every other skip still ends the reversed subscription: a stale event
+      // lost the row to a newer one, a mismatch means the row already moved
+      // to another subscription, and a retained grant comes from another
+      // live one. The reversal itself still stands.
+      await this.cancelLiveSubscription(subscription);
+      if (result.skipReason === 'retained_by_live_subscription') {
+        await invalidateBillingCache(result.appUserId);
       }
-      return {
-        success: true,
-        skipped: true,
-        reason: result.reason,
-      };
+      return { success: true, skipped: true, reason: result.reason };
     }
 
     await this.cancelLiveSubscription(subscription);
@@ -486,40 +494,8 @@ export class ChargeHandler implements WebhookHandler {
       return;
     }
 
-    try {
-      await stripe.subscriptions.cancel(subscription.id);
-    } catch (error) {
-      if (isAlreadyCanceledError(error)) {
-        return;
-      }
-      throw error instanceof Error
-        ? error
-        : new Error('Failed to cancel refunded subscription');
-    }
+    await cancelSubscriptionNow(subscription.id, 'charge-reversal');
   }
-}
-
-const ALREADY_CANCELED_ERROR_CODES = new Set([
-  'resource_missing',
-  'subscription_already_canceled',
-]);
-
-function isAlreadyCanceledError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') {
-    return false;
-  }
-
-  const code =
-    'code' in error && typeof error.code === 'string' ? error.code : '';
-  const message =
-    'message' in error && typeof error.message === 'string'
-      ? error.message
-      : '';
-
-  return (
-    ALREADY_CANCELED_ERROR_CODES.has(code) ||
-    /already (?:been )?cancel+ed|no such subscription/i.test(message)
-  );
 }
 
 /**

@@ -293,6 +293,7 @@ apps/web/lib/audience/fingerprint.ts
 apps/web/lib/audience/public-profile-block.ts
 apps/web/lib/audience/source-links.ts
 apps/web/lib/auth/admin-passkey-step-up.ts
+apps/web/lib/auth/adopt-existing-user.ts
 apps/web/lib/auth/app-user-id.ts
 apps/web/lib/auth/app-user.ts
 apps/web/lib/auth/apple-client-secret.ts
@@ -342,6 +343,7 @@ apps/web/lib/auth/url-origin-policy.ts
 apps/web/lib/auth/user-identity.ts
 apps/web/lib/auth/user-status.ts
 apps/web/lib/auth/waitlist-access.ts
+apps/web/lib/billing/deleted-account-billing.server.ts
 apps/web/lib/billing/offer-truth.ts
 apps/web/lib/billing/offer/claims.ts
 apps/web/lib/billing/offer/offer.ts
@@ -698,6 +700,7 @@ apps/web/lib/email/tracking.ts
 apps/web/lib/email/unsubscribe-token.ts
 apps/web/lib/email/utils.ts
 apps/web/lib/entitlements/automatic-links.ts
+apps/web/lib/entitlements/billing-status-cache-generation.ts
 apps/web/lib/entitlements/creator-plan.ts
 apps/web/lib/entitlements/demand-signal.ts
 apps/web/lib/entitlements/effective-plan.ts
@@ -876,6 +879,8 @@ apps/web/lib/merch/mockup-engine.ts
 apps/web/lib/merch/mockup-enrichment.ts
 apps/web/lib/merch/mockup-urls.ts
 apps/web/lib/merch/mockups.ts
+apps/web/lib/merch/order-refunds.ts
+apps/web/lib/merch/order-state.ts
 apps/web/lib/merch/orders.ts
 apps/web/lib/merch/phrase-wearability.ts
 apps/web/lib/merch/pricing.ts
@@ -917,6 +922,7 @@ apps/web/lib/notifications/capture-validation.ts
 apps/web/lib/notifications/config.ts
 apps/web/lib/notifications/domain.ts
 apps/web/lib/notifications/email-otp.ts
+apps/web/lib/notifications/email-quota-counters.ts
 apps/web/lib/notifications/management-token.ts
 apps/web/lib/notifications/otp-service.ts
 apps/web/lib/notifications/preferences.ts
@@ -930,6 +936,7 @@ apps/web/lib/notifications/quota.ts
 apps/web/lib/notifications/release-email-cap.ts
 apps/web/lib/notifications/reputation.ts
 apps/web/lib/notifications/response.ts
+apps/web/lib/notifications/sender-eligibility.ts
 apps/web/lib/notifications/sender-policy.ts
 apps/web/lib/notifications/service.ts
 apps/web/lib/notifications/sms-consent-shared.ts
@@ -1036,6 +1043,8 @@ apps/web/lib/redis-local-client.ts
 apps/web/lib/redis-operability.ts
 apps/web/lib/redis-store.ts
 apps/web/lib/redis.ts
+apps/web/lib/referrals/code-format.ts
+apps/web/lib/referrals/commission-reversals.ts
 apps/web/lib/referrals/config.ts
 apps/web/lib/referrals/service.ts
 apps/web/lib/release-tasks/classify-task-cluster.ts
@@ -1073,6 +1082,7 @@ apps/web/lib/security/probe-detection.ts
 apps/web/lib/security/production-blocked-routes.ts
 apps/web/lib/security/vercel-toolbar.ts
 apps/web/lib/security/webhook-secret-encoding.ts
+apps/web/lib/sentry/build-config.mjs
 apps/web/lib/sentry/client-full.ts
 apps/web/lib/sentry/client-lite.ts
 apps/web/lib/sentry/config.ts
@@ -1152,17 +1162,21 @@ apps/web/lib/stripe/connect-readiness.ts
 apps/web/lib/stripe/customer-sync.ts
 apps/web/lib/stripe/customer-sync/audit-log.ts
 apps/web/lib/stripe/customer-sync/billing-info.ts
+apps/web/lib/stripe/customer-sync/billing-update-guards.ts
 apps/web/lib/stripe/customer-sync/customer.ts
 apps/web/lib/stripe/customer-sync/index.ts
 apps/web/lib/stripe/customer-sync/queries.ts
 apps/web/lib/stripe/customer-sync/types.ts
 apps/web/lib/stripe/customer-sync/update-status.ts
 apps/web/lib/stripe/dunning.ts
+apps/web/lib/stripe/duplicate-subscription.ts
 apps/web/lib/stripe/legacy-prices.ts
+apps/web/lib/stripe/live-subscription.ts
 apps/web/lib/stripe/price-contract.ts
 apps/web/lib/stripe/price-id-mapping.ts
 apps/web/lib/stripe/price-ids.ts
 apps/web/lib/stripe/startup-validation.ts
+apps/web/lib/stripe/subscription-cancel.ts
 apps/web/lib/stripe/subscription-plan.ts
 apps/web/lib/stripe/webhooks/base-handler.ts
 apps/web/lib/stripe/webhooks/handlers/charge-handler.ts

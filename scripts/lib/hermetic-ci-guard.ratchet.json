@@ -147,6 +147,7 @@
       ".github/workflows/ui-story-coverage-audit.yml": 1,
       ".github/workflows/vercel-preview-cleanup.yml": 1
     },
+    "image-shell": {},
     "shared-state": {
       ".claude/hooks/prod-db-session-guard.test.mjs": 3,
       ".github/scripts/pen-still-diff-comment.test.mjs": 1,

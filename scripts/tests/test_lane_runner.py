@@ -7936,6 +7936,10 @@ class FixRedTest(unittest.TestCase):
         self.real_reconcile_fix_target = lane.reconcile_fix_target
         lane.reconcile_fix_target = lambda pr: {**pr, "state": "OPEN", "mergedAt": None}
         denied = patch.object(lane, "gh_call", side_effect=lambda *a, **k: SimpleNamespace(returncode=1, stdout="", stderr="fixture: gh_call denied")); denied.start(); self.addCleanup(denied.stop); self.addCleanup(setattr, lane, "reconcile_fix_target", self.real_reconcile_fix_target)
+        # These fixtures' gh fakes do not echo a posted claim back; the post-then-re-read race
+        # is pinned in test_claim_budget.PostClaimRace, so a posted claim stands here.
+        standing = patch.object(lane.pr_events, "claim_standing", return_value=(True, "claimed", 1))
+        standing.start(); self.addCleanup(standing.stop)
 
     def pr(self, number=5, sha="h1", checks=None):
         return {"number": number, "title": "t", "headRefName": "devin/jov-1", "headRefOid": sha,
@@ -8681,8 +8685,8 @@ class FixRedTest(unittest.TestCase):
         posted, comments = [], []
 
         def fake(args, cwd=None, timeout=600, env=None, log=None, stream=False):
-            if args[:2] == ["gh", "api"]:
-                return SimpleNamespace(returncode=0, stdout="\n".join(comments), stderr="")
+            if args[:2] == ["gh", "api"]:  # claim reads are `{id, body}` JSON rows
+                return SimpleNamespace(returncode=0, stdout="\n".join(json.dumps({"id": i, "body": c}) for i, c in enumerate(comments)), stderr="")
             if args[:3] == ["gh", "pr", "comment"]:
                 posted.append(args[-1])
             return SimpleNamespace(returncode=0, stdout="", stderr="")
@@ -8980,7 +8984,7 @@ class FixRedTest(unittest.TestCase):
                                          {**self.pr(), "headRefName": "devin/jov-1-20260925204809"},
                                          {**self.pr(number=6), "headRefName": "claude/x"}]
         # No GitHub from tests: claimed_elsewhere/post_claim would read and comment on real PRs.
-        lane.sh = lambda *a, **k: SimpleNamespace(returncode=0, stderr="", stdout="[]")
+        lane.sh = lambda args, **k: SimpleNamespace(returncode=0, stderr="", stdout="" if "--paginate" in args else "[]")
         with tempfile.TemporaryDirectory() as tmp:
             host = lane.Host(state=Path(tmp))
             try:
@@ -17700,49 +17704,6 @@ class FixNowTest(unittest.TestCase):
 
     def test_fix_now_ignores_missing_wake_dir(self):
         self.assertEqual(lane.fix_now(self.host), 0)
-
-    def test_post_claim_appends_stamps_and_claim_row(self):
-        self.state.mkdir(parents=True, exist_ok=True)
-        ledger = self.state / "runs/red-dispatch.jsonl"
-        ledger.parent.mkdir(parents=True, exist_ok=True)
-        ledger.write_text(json.dumps({"schema": "jovie-lane-red-dispatch/v1", "status": "dispatched",
-                                      "pr": 22868, "sha": "a" * 40, "runId": 987654, "runAttempt": 2,
-                                      "redAt": "2026-10-23T18:27:30Z", "dispatchedAt": "2026-10-23T18:28:00Z",
-                                      "claimAt": None}) + "\n")
-        calls = []
-
-        def fake_sh(args, **kwargs):
-            calls.append(args)
-            return SimpleNamespace(returncode=0, stdout="", stderr="")
-
-        with patch.dict(os.environ, {"LANES_STATE": str(self.state)}), \
-                patch.object(lane, "sh", fake_sh), \
-                patch.object(lane, "now_iso", return_value="2026-10-23T18:30:00Z"):
-            lane.post_claim(22868, "a" * 40, "fix")
-        body = next(call for call in calls if call[1:3] == ["pr", "comment"])[-1]  # after the JOV-INV-052 budget read
-        self.assertIn("red_at=2026-10-23T18:27:30Z", body)
-        self.assertIn("dispatched_at=2026-10-23T18:28:00Z", body)
-        self.assertIn("claim_at=2026-10-23T18:30:00Z", body)
-        rows = [json.loads(line) for line in ledger.read_text().splitlines() if line.strip()]
-        self.assertEqual(len(rows), 2)
-        self.assertEqual(rows[1]["status"], "claimed")
-        # Collector join survives the claim row.
-        self.assertEqual((rows[1]["pr"], rows[1]["sha"], rows[1]["runId"], rows[1]["runAttempt"]),
-                         (22868, "a" * 40, 987654, 2))
-
-    def test_post_claim_without_dispatch_row_unchanged(self):
-        self.state.mkdir(parents=True, exist_ok=True)
-        calls = []
-
-        def fake_sh(args, **kwargs):
-            calls.append(args)
-            return SimpleNamespace(returncode=0, stdout="", stderr="")
-
-        with patch.dict(os.environ, {"LANES_STATE": str(self.state)}), \
-                patch.object(lane, "sh", fake_sh):
-            lane.post_claim(22868, "a" * 40, "fix")
-        self.assertNotIn("red_at=", calls[0][-1])
-        self.assertFalse((self.state / "runs/red-dispatch.jsonl").exists())
 
 
 class MixedBodyRepairTest(unittest.TestCase):

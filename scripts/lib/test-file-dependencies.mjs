@@ -23,8 +23,8 @@
  * segments below the repo root: `apps/web` would select every contract.
  */
 
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, normalize, relative, sep } from 'node:path';
+import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
+import { basename, dirname, join, normalize, relative, sep } from 'node:path';
 
 const MODULE = /\.(?:mjs|cjs|js)$/u;
 const IMPORT =
@@ -111,12 +111,26 @@ export function directDependencies(
   root,
   source = readFileSync(join(root, file), 'utf8')
 ) {
-  const absolute = join(root, file);
-  const here = dirname(absolute);
-  const found = new Set();
-  for (const match of source.matchAll(IMPORT)) {
-    const target = normalize(join(here, match[2]));
-    if (isFile(target)) found.add(toRepo(root, target));
+  const here = dirname(join(root, file));
+  const found = relativeImports(file, root, source);
+  if (file.endsWith('.test.mjs')) {
+    const declaration = join(dirname(file), 'script-contracts.json');
+    if (
+      isFile(join(root, declaration)) &&
+      contractRunner(
+        file,
+        source,
+        JSON.parse(readFileSync(join(root, declaration), 'utf8'))
+      )
+    )
+      found.add(declaration);
+  }
+  if (
+    file === 'scripts/ci-fast-lanes.mjs' &&
+    source.includes('DERIVED_SCRIPT_CONTRACTS')
+  ) {
+    const contracts = discoverScriptContracts(root);
+    for (const test of contracts.inputs.keys()) found.add(test);
   }
   for (const match of source.matchAll(PATH_LITERAL)) {
     const literal = match[2];
@@ -208,4 +222,83 @@ export function testsAffectedBy(tests, changed, root) {
     }
   }
   return tests.filter(test => test.split(' ').some(part => affected.has(part)));
+}
+
+/** @param {string} file @param {string} root @param {string} source */
+function relativeImports(file, root, source) {
+  const absolute = join(root, file);
+  const here = dirname(absolute);
+  const found = new Set();
+  for (const match of source.matchAll(IMPORT)) {
+    const target = normalize(join(here, match[2]));
+    if (isFile(target)) found.add(toRepo(root, target));
+  }
+  return found;
+}
+
+/** @param {string} file @param {string} source @param {string[]} prefixes */
+export function contractRunner(file, source, prefixes = []) {
+  if (!/^scripts\/(?:[\w.-]+\/)*[\w.-]+\.test\.mjs$/u.test(file)) return;
+  if (/(?:^|\/)(?:fixtures|node_modules|\.cache)\//u.test(file)) return;
+  if (
+    !file.endsWith('.contract.test.mjs') &&
+    !prefixes.some(prefix => basename(file).startsWith(prefix))
+  )
+    return;
+  const runner =
+    /^\s*import\s+[^;'"]+?\s+from\s*['"](node:test|vitest)['"]/mu.exec(
+      source
+    )?.[1];
+  if (runner === 'node:test') return 'node';
+  if (
+    runner === 'vitest' &&
+    /^scripts\/(?:lib\/__tests__|gate-ladder)\//u.test(file)
+  )
+    return 'vitest';
+}
+
+/** @param {string} root */
+export function discoverScriptContracts(root) {
+  const contracts = {
+    node: /** @type {string[]} */ ([]),
+    vitest: /** @type {string[]} */ ([]),
+  };
+  const inputs = new Map();
+  const read = (/** @type {string} */ file) =>
+    readFileSync(join(root, file), 'utf8');
+  const files = globSync(
+    ['scripts/**/*.contract.test.mjs', 'scripts/**/script-contracts.json'],
+    {
+      cwd: root,
+      exclude: ['**/node_modules/**', '**/fixtures/**', '**/.cache/**'],
+    }
+  );
+  const candidates = new Map();
+  for (const file of files) {
+    if (!file.endsWith('.json')) {
+      if (!candidates.has(file)) candidates.set(file, []);
+      continue;
+    }
+    const prefixes = JSON.parse(read(file));
+    for (const test of globSync(`${dirname(file)}/*.test.mjs`, { cwd: root })) {
+      if (
+        prefixes.some((/** @type {string} */ prefix) =>
+          basename(test).startsWith(prefix)
+        )
+      )
+        candidates.set(test, prefixes);
+    }
+  }
+  for (const file of [...candidates.keys()].sort()) {
+    const source = read(file);
+    const runner = contractRunner(file, source, candidates.get(file));
+    if (!runner)
+      throw new Error(`Unsupported script contract runner or path: ${file}`);
+    contracts[runner].push(file);
+    const dependencies = relativeImports(file, root, source);
+    dependencies.add(file);
+    dependencies.add(join(dirname(file), 'script-contracts.json'));
+    inputs.set(file, dependencies);
+  }
+  return { ...contracts, inputs };
 }

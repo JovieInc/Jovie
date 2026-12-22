@@ -1,0 +1,14 @@
+{
+  "schema": "jovie-marketing-duplication-ledger/v1",
+  "rule": "Shrink-only. Never add a row; move the copied section into one shared component fed by data instead (JOV-17658).",
+  "totals": {
+    "sectionFiles": 0,
+    "sectionLines": 0,
+    "copyFiles": 0,
+    "copySentences": 0
+  },
+  "ledger": {
+    "marketing-sections": {},
+    "marketing-copy": {}
+  }
+}

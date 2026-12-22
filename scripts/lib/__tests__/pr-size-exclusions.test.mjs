@@ -418,4 +418,42 @@ describe('Linear claim key at pr-open (JOV-17473)', () => {
     );
     expect(result).toMatchObject({ refused: true, deferred: true });
   });
+
+  // pr-admission.tla.ts probe pr-open-crash-admits: any exit but 3 or 75 admitted, so a
+  // Python crash or a garbled decision skipped the Linear-key claim the gate calls final.
+  it('refuses a claimed publication retryably when admission crashed or answered garbage', () => {
+    for (const execute of [
+      () => ({ status: 1, stdout: '', stderr: 'Traceback: boom' }),
+      () => ({ status: 3, stdout: 'not json', stderr: '' }),
+      () => ({ status: 0, stdout: '', stderr: '' }),
+    ]) {
+      const { result, rows } = claimGate(
+        {
+          repo: '.',
+          base: 'main',
+          wipOverride: 'an override never bypasses a claim',
+        },
+        'capy/jov-7-x',
+        execute
+      );
+      expect(result).toMatchObject({
+        refused: true,
+        override: false,
+        deferred: true,
+      });
+      expect(rows.at(-1).reason).toBe('admission-unverified');
+    }
+  });
+
+  it('keeps unclaimed capacity-only admissions on the bounded request gate', () => {
+    const unknown = wipAdmission(
+      'codex/x',
+      () => ({ status: 1, stdout: '', stderr: 'gh down' }),
+      '.'
+    );
+    expect(unknown).toMatchObject({
+      allowed: true,
+      reason: 'capacity-unknown',
+    });
+  });
 });
