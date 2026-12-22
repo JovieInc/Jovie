@@ -5,8 +5,8 @@ import {
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { defineRoute, publicAccess } from '@/lib/api/route-pipeline';
-import { env } from '@/lib/env-server';
 import { TELEPROMPTER_TAKE_UPLOAD_COMPLETED_PATH } from '@/lib/teleprompter/takes/contract';
+import { getTakeWebhookPublicKey } from '@/lib/teleprompter/takes/private-storage';
 import { enforceTeleprompterUploadSizeLimit } from '@/lib/teleprompter/takes/server';
 
 export const runtime = 'nodejs';
@@ -39,10 +39,7 @@ export const POST = defineRoute(
     },
   },
   async ({ request, body }) => {
-    const webhookPublicKey = env.BLOB_WEBHOOK_PUBLIC_KEY;
-    if (!webhookPublicKey) {
-      throw new Error('BLOB_WEBHOOK_PUBLIC_KEY is not configured');
-    }
+    const webhookPublicKey = getTakeWebhookPublicKey();
     let verified = false;
     try {
       await handleUploadPresigned({

@@ -28,6 +28,10 @@ import {
   TELEPROMPTER_TAKE_MAX_BYTES,
   type TeleprompterTakeContentType,
 } from '@/lib/teleprompter/takes/contract';
+import {
+  getTakeWebhookPublicKey,
+  requirePrivateTakeStorage,
+} from '@/lib/teleprompter/takes/private-storage';
 import { teleprompterTakeErrorResponse } from '@/lib/teleprompter/takes/route-error';
 import {
   enforceTeleprompterUploadSizeLimit,
@@ -120,6 +124,7 @@ export const POST = defineRoute(
       const response = await handleUploadPresigned({
         body,
         request,
+        webhookPublicKey: getTakeWebhookPublicKey(),
         ...(completion
           ? {
               onUploadCompleted: async completed => {
@@ -131,6 +136,8 @@ export const POST = defineRoute(
           if (!isOwnedTakeVideoPath(auth.userId, pathname)) {
             throw new TeleprompterTakeError('invalid-take-path', 422);
           }
+          // Before the intent is used up, so a refusal can be retried.
+          const storage = await requirePrivateTakeStorage();
           const contentType = await issueTeleprompterUploadIntent({
             ownerId: auth.userId,
             uploadIntentId,
@@ -141,6 +148,7 @@ export const POST = defineRoute(
             allowedContentTypes: [contentType],
             maximumSizeInBytes: TELEPROMPTER_TAKE_MAX_BYTES,
             completion,
+            storage,
           });
           await bindTeleprompterUploadTokenExpiry({
             ownerId: auth.userId,

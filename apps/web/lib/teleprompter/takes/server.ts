@@ -4,7 +4,6 @@ import { BlobNotFoundError, del, head, list, put } from '@vercel/blob';
 import type { HandleUploadPresignedOptions } from '@vercel/blob/client';
 import { z } from 'zod';
 import { getBlobWithRetry } from '@/lib/blob/get-with-retry';
-import { getBlobCommandOptions } from '@/lib/blob-config';
 import { captureWarning } from '@/lib/error-tracking';
 import {
   isOwnedTakeVideoPath,
@@ -18,6 +17,7 @@ import {
   teleprompterTakeMetadataPath,
 } from './contract';
 import { TeleprompterTakeError } from './errors';
+import { getTakeBlobOptions, isTakeStorageConfigured } from './private-storage';
 import {
   consumeTeleprompterUploadIntent,
   loadTeleprompterUploadIntentForSave,
@@ -50,7 +50,7 @@ async function readRecordIfExists(
   pathname: string
 ): Promise<TeleprompterTakeRecord | null> {
   try {
-    await head(pathname, getBlobCommandOptions());
+    await head(pathname, await getTakeBlobOptions());
   } catch (error) {
     if (error instanceof BlobNotFoundError) return null;
     throw error;
@@ -66,7 +66,7 @@ async function readRecord(
     {
       access: 'private',
       useCache: false,
-      ...getBlobCommandOptions(),
+      ...(await getTakeBlobOptions()),
     },
     'teleprompter.readRecord'
   );
@@ -92,7 +92,7 @@ async function writeRecord(
       contentType: 'application/json',
       addRandomSuffix: false,
       allowOverwrite: true,
-      ...getBlobCommandOptions(),
+      ...(await getTakeBlobOptions()),
     }
   );
 }
@@ -108,7 +108,7 @@ async function enforceStoredVideoSize(
 ): Promise<{ size: number; removed: boolean } | null> {
   let stored: Awaited<ReturnType<typeof head>>;
   try {
-    stored = await head(pathname, getBlobCommandOptions());
+    stored = await head(pathname, await getTakeBlobOptions());
   } catch (error) {
     if (error instanceof BlobNotFoundError) return null;
     throw error;
@@ -119,8 +119,8 @@ async function enforceStoredVideoSize(
     throw new TeleprompterTakeError('take-video-size-unconfirmed', 503);
   }
   if (size <= TELEPROMPTER_TAKE_MAX_BYTES) return { size, removed: false };
-  await storageStep('take-oversized-delete-failed', () =>
-    del(pathname, getBlobCommandOptions())
+  await storageStep('take-oversized-delete-failed', async () =>
+    del(pathname, await getTakeBlobOptions())
   );
   await captureWarning('Removed an oversized teleprompter take', undefined, {
     maximumBytes: TELEPROMPTER_TAKE_MAX_BYTES,
@@ -279,7 +279,7 @@ export async function deleteTeleprompterTake(
   }
   await del(
     [record.videoPathname, teleprompterTakeMetadataPath(ownerId, takeId)],
-    getBlobCommandOptions()
+    await getTakeBlobOptions()
   );
 }
 
@@ -288,6 +288,8 @@ export async function listTeleprompterTakes(
   ownerId: string,
   limit = 50
 ): Promise<TeleprompterTakeRecord[]> {
+  // No private store means nothing was ever saved, so the list is empty.
+  if (!isTakeStorageConfigured()) return [];
   const prefix = teleprompterTakeBlobPrefix(ownerId);
   const metadata: { pathname: string; uploadedAt: Date; takeKey: string }[] =
     [];
@@ -301,7 +303,7 @@ export async function listTeleprompterTakes(
       prefix,
       limit: 1000,
       ...(cursor ? { cursor } : {}),
-      ...getBlobCommandOptions(),
+      ...(await getTakeBlobOptions()),
     });
     pageCount += 1;
     for (const blob of page.blobs) {
@@ -345,7 +347,7 @@ export async function openTeleprompterTakeMedia(
       access: 'private',
       useCache: false,
       ...(range ? { headers: { Range: range } } : {}),
-      ...getBlobCommandOptions(),
+      ...(await getTakeBlobOptions()),
     },
     'teleprompter.takeMedia'
   );

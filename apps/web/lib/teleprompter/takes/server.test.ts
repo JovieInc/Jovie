@@ -12,6 +12,7 @@ const {
   mockMarkUploadStored,
   mockConsumeUploadIntent,
   mockReleaseUploadIntent,
+  mockTakeStorageConfigured,
 } = vi.hoisted(() => {
   class BlobNotFoundError extends Error {}
   const store = new Map<
@@ -65,6 +66,7 @@ const {
     mockMarkUploadStored: vi.fn(),
     mockConsumeUploadIntent: vi.fn(),
     mockReleaseUploadIntent: vi.fn(),
+    mockTakeStorageConfigured: vi.fn(() => true),
   };
 });
 
@@ -76,7 +78,10 @@ vi.mock('@vercel/blob', () => ({
   list: mockList,
   put: mockPut,
 }));
-vi.mock('@/lib/blob-config', () => ({ getBlobCommandOptions: () => ({}) }));
+vi.mock('./private-storage', () => ({
+  getTakeBlobOptions: async () => ({ token: 'takes-store-token' }),
+  isTakeStorageConfigured: mockTakeStorageConfigured,
+}));
 vi.mock('./upload-intents', () => ({
   loadTeleprompterUploadIntentForSave: mockLoadUploadIntent,
   markTeleprompterUploadStored: mockMarkUploadStored,
@@ -262,7 +267,7 @@ describe('teleprompter take storage', () => {
     await deleteTeleprompterTake(OWNER, TAKE_ID);
     expect(mockDel).toHaveBeenCalledWith(
       [VIDEO, `jovie/teleprompter/takes/${OWNER}/${TAKE_ID}.json`],
-      {}
+      { token: 'takes-store-token' }
     );
     expect(mockReleaseUploadIntent).toHaveBeenCalledWith({
       ownerId: OWNER,

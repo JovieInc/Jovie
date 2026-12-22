@@ -2,7 +2,6 @@ import 'server-only';
 
 import { createHash, randomUUID } from 'node:crypto';
 import { del } from '@vercel/blob';
-import { getBlobCommandOptions } from '@/lib/blob-config';
 import { env } from '@/lib/env-server';
 import { getRedis } from '@/lib/redis';
 import { redisStoreEnvFrom, selectRedisStore } from '@/lib/redis-store';
@@ -19,6 +18,11 @@ import {
   teleprompterTakeVideoPath,
 } from './contract';
 import { TeleprompterTakeError } from './errors';
+import {
+  getTakeBlobOptions,
+  isTakeStorageConfigured,
+  requirePrivateTakeStorage,
+} from './private-storage';
 import {
   MemoryTeleprompterUploadIntentStore,
   RedisTeleprompterUploadIntentStore,
@@ -74,12 +78,16 @@ export interface CreatedTeleprompterUploadIntent {
   readonly expiresAt: string;
 }
 
-/** Atomically reserves aggregate bytes, object count, and one pending slot. */
+/**
+ * Atomically reserves aggregate bytes, object count, and one pending slot.
+ * Refuses first when takes have no private store to land in.
+ */
 export async function createTeleprompterUploadIntent(input: {
   readonly ownerId: string;
   readonly contentType: TeleprompterTakeContentType;
   readonly now?: Date;
 }): Promise<CreatedTeleprompterUploadIntent> {
+  await requirePrivateTakeStorage();
   const now = input.now ?? new Date();
   const ownerKey = teleprompterUploadIdentityKey(input.ownerId);
   await cleanupExpiredTeleprompterUploadIntents({
@@ -277,6 +285,9 @@ export async function cleanupExpiredTeleprompterUploadIntents(input?: {
   readonly now?: Date;
   readonly limit?: number;
 }) {
+  // Without the private store there is nothing to delete, and claiming would
+  // release quota for files that were never checked.
+  if (!isTakeStorageConfigured()) return { scanned: 0, deleted: 0, failed: 0 };
   const now = input?.now ?? new Date();
   const limit = Math.min(
     Math.max(input?.limit ?? TELEPROMPTER_TAKE_CLEANUP_BATCH_SIZE, 1),
@@ -308,7 +319,7 @@ export async function cleanupExpiredTeleprompterUploadIntents(input?: {
           intent.pathname,
           teleprompterTakeMetadataPath(intent.ownerId, intent.takeId),
         ],
-        getBlobCommandOptions()
+        await getTakeBlobOptions()
       );
       if (!(await store.finalizeExpired(intent))) {
         throw new Error('upload-intent-cleanup-finalize-failed');

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { issueSignedToken } from '@vercel/blob';
+import { type IssueSignedTokenOptions, issueSignedToken } from '@vercel/blob';
 
 export async function issueBlobPutUploadToken(params: {
   readonly pathname: string;
@@ -14,6 +14,11 @@ export async function issueBlobPutUploadToken(params: {
     readonly callbackUrl: string;
     readonly tokenPayload: string;
   };
+  /** Names a store other than the shared default one. */
+  readonly storage?: Pick<
+    IssueSignedTokenOptions,
+    'token' | 'oidcToken' | 'storeId'
+  >;
 }) {
   const allowedContentTypes = [...params.allowedContentTypes];
   const token = await issueSignedToken({
@@ -21,6 +26,7 @@ export async function issueBlobPutUploadToken(params: {
     operations: ['put'],
     allowedContentTypes,
     maximumSizeInBytes: params.maximumSizeInBytes,
+    ...params.storage,
   });
 
   return {

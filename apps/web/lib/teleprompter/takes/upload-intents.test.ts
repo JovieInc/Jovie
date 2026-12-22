@@ -1,10 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { delMock } = vi.hoisted(() => ({ delMock: vi.fn() }));
+const { delMock, requirePrivateTakeStorage, isTakeStorageConfigured } =
+  vi.hoisted(() => ({
+    delMock: vi.fn(),
+    requirePrivateTakeStorage: vi.fn(),
+    isTakeStorageConfigured: vi.fn(),
+  }));
 
 vi.mock('@vercel/blob', () => ({ del: delMock }));
-vi.mock('@/lib/blob-config', () => ({
-  getBlobCommandOptions: () => ({ token: 'test-token' }),
+vi.mock('./private-storage', () => ({
+  getTakeBlobOptions: async () => ({ token: 'test-token' }),
+  isTakeStorageConfigured,
+  requirePrivateTakeStorage,
 }));
 
 import {
@@ -65,6 +72,47 @@ describe('teleprompter upload intents', () => {
     resetTeleprompterUploadIntentsForTests();
     delMock.mockReset();
     delMock.mockResolvedValue(undefined);
+    requirePrivateTakeStorage.mockReset();
+    requirePrivateTakeStorage.mockResolvedValue({ token: 'test-token' });
+    isTakeStorageConfigured.mockReset();
+    isTakeStorageConfigured.mockReturnValue(true);
+  });
+
+  it('refuses a reservation before spending quota when takes have no private store', async () => {
+    requirePrivateTakeStorage.mockRejectedValueOnce(
+      new TeleprompterTakeError('take-private-storage-not-configured', 503)
+    );
+    await rejectsWithCode(
+      createTeleprompterUploadIntent({
+        ownerId: OWNER,
+        contentType: 'video/webm',
+        now: NOW,
+      }),
+      'take-private-storage-not-configured'
+    );
+    // Every pending slot is still free.
+    for (let i = 0; i < TELEPROMPTER_TAKE_MAX_PENDING_UPLOADS; i += 1) {
+      await createTeleprompterUploadIntent({
+        ownerId: OWNER,
+        contentType: 'video/webm',
+        now: NOW,
+      });
+    }
+  });
+
+  it('leaves expired uploads alone while the private store is not set up', async () => {
+    await issuedIntent();
+    const expired = later(TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS + 1);
+    isTakeStorageConfigured.mockReturnValue(false);
+    expect(
+      await cleanupExpiredTeleprompterUploadIntents({ now: expired })
+    ).toEqual({ scanned: 0, deleted: 0, failed: 0 });
+    expect(delMock).not.toHaveBeenCalled();
+
+    isTakeStorageConfigured.mockReturnValue(true);
+    expect(
+      await cleanupExpiredTeleprompterUploadIntents({ now: expired })
+    ).toEqual({ scanned: 1, deleted: 1, failed: 0 });
   });
 
   it('hashes upload identities after normalizing case and whitespace', () => {

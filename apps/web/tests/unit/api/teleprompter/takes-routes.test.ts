@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   bindTeleprompterUploadTokenExpiry: vi.fn(),
   teleprompterUploadUserLimit: vi.fn(),
   teleprompterUploadIpLimit: vi.fn(),
+  requirePrivateTakeStorage: vi.fn(),
   captureError: vi.fn(),
 }));
 
@@ -41,6 +42,10 @@ vi.mock('@/lib/teleprompter/takes/upload-intents', () => ({
   createTeleprompterUploadIntent: mocks.createTeleprompterUploadIntent,
   issueTeleprompterUploadIntent: mocks.issueTeleprompterUploadIntent,
   teleprompterUploadIdentityKey: (value: string) => `hashed:${value}`,
+}));
+vi.mock('@/lib/teleprompter/takes/private-storage', () => ({
+  getTakeWebhookPublicKey: () => 'takes-webhook-key',
+  requirePrivateTakeStorage: mocks.requirePrivateTakeStorage,
 }));
 vi.mock('@vercel/blob/client', () => ({
   handleUploadPresigned: mocks.handleUploadPresigned,
@@ -122,6 +127,9 @@ describe('teleprompter take routes', () => {
     });
     mocks.issueTeleprompterUploadIntent.mockResolvedValue('video/webm');
     mocks.bindTeleprompterUploadTokenExpiry.mockResolvedValue(undefined);
+    mocks.requirePrivateTakeStorage.mockResolvedValue({
+      token: 'takes-store-token',
+    });
   });
 
   it('returns the auth error before touching storage', async () => {
@@ -282,6 +290,7 @@ describe('teleprompter take routes', () => {
       expect.objectContaining({
         pathname: record.videoPathname,
         allowedContentTypes: ['video/webm'],
+        storage: { token: 'takes-store-token' },
       })
     );
     expect(mocks.issueTeleprompterUploadIntent).toHaveBeenCalledWith({

@@ -18,7 +18,10 @@ const blobApi = vi.hoisted(() => {
     }),
     put: vi.fn(async (pathname: string, body: string) => {
       files.set(pathname, { size: body.length, body });
-      return { pathname };
+      return {
+        pathname,
+        url: `https://takes.private.blob.vercel-storage.com/${pathname}`,
+      };
     }),
     get: vi.fn(async () => null),
     list: vi.fn(async () => ({ blobs: [], hasMore: false })),
@@ -176,8 +179,9 @@ describe('teleprompter take upload completion', () => {
     blobApi.files.clear();
     intents.clear();
     vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('TELEPROMPTER_BLOB_READ_WRITE_TOKEN', 'takes-store-token');
     vi.stubEnv(
-      'BLOB_WEBHOOK_PUBLIC_KEY',
+      'TELEPROMPTER_BLOB_WEBHOOK_PUBLIC_KEY',
       providerKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString()
     );
     upload = await issueUpload();
