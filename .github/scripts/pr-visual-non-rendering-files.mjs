@@ -64,6 +64,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/retargeting/package/__fixtures__/heroes.ts',
   'apps/web/lib/retargeting/package/__snapshots__/render.test.ts.snap',
   'apps/web/lib/retargeting/package/creative.tsx',
+  'apps/web/lib/retargeting/package/geometry.ts',
   'apps/web/lib/retargeting/package/index.ts',
   'apps/web/lib/retargeting/package/plan.ts',
   'apps/web/lib/retargeting/package/render.tsx',

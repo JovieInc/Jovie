@@ -1,6 +1,7 @@
 import { type CopyFinding, lintCopy } from '@jovie/copy';
 import { ImageResponse } from 'next/og';
 import sharp from 'sharp';
+import { HOSTNAME, STAGING_HOSTNAMES } from '@/constants/domains';
 import {
   lintMarketingAsset,
   type MarketingAssetLintResult,
@@ -16,9 +17,11 @@ import {
   bandRect,
   type CopyBand,
   candidateBands,
+  centredCoverCrop,
+  type HeroSubject,
+  NoSafeLayoutError,
   planRetargetingLayout,
   type RetargetingLayoutPlan,
-  type SubjectBox,
 } from './plan';
 
 /** One spec renders every retargeting placement. */
@@ -26,13 +29,16 @@ export interface RetargetingPackageSpec {
   readonly hero: {
     /** Any URL the share image loader accepts (https or data:). */
     readonly url: string;
-    /** Face or subject box from the generation step, when known. */
-    readonly subject?: SubjectBox | null;
+    /**
+     * Person coverage from the generation step. Defaults to `unknown`, which
+     * keeps copy off the hero; a face box alone is not person coverage.
+     */
+    readonly subject?: HeroSubject;
   };
   readonly headline: string;
   readonly cta: {
     readonly label: string;
-    /** Smart link the ad points at. */
+    /** Jovie smart link the ad points at (jov.ie or its staging hosts). */
     readonly href: string;
   };
 }
@@ -88,6 +94,12 @@ export function validateRetargetingCopy(
   }
   if (href.protocol !== 'https:') {
     throw new RetargetingPackageError('CTA href must use https');
+  }
+  const host = href.hostname.replace(/^www\./, '');
+  if (host !== HOSTNAME && !STAGING_HOSTNAMES.has(host)) {
+    throw new RetargetingPackageError(
+      `CTA href must be a ${HOSTNAME} smart link`
+    );
   }
   const blocking = [
     ...lintCopy(headline, { register: 'jovie-marketing', headline: true })
@@ -191,12 +203,24 @@ async function planFor(
   hero: Buffer,
   source: { width: number; height: number },
   layout: RetargetingLayout,
-  subject: SubjectBox | null
+  subject: HeroSubject
 ): Promise<RetargetingLayoutPlan> {
-  if (subject) return planRetargetingLayout({ layout, source, subject });
-  const centered = planRetargetingLayout({ layout, source });
-  const busyness = await measureBusyness(hero, layout, centered.crop);
-  return planRetargetingLayout({ layout, source, busyness });
+  try {
+    if (subject.kind === 'person') {
+      return planRetargetingLayout({ layout, source, subject });
+    }
+    const busyness = await measureBusyness(
+      hero,
+      layout,
+      centredCoverCrop(layout, source)
+    );
+    return planRetargetingLayout({ layout, source, subject, busyness });
+  } catch (error) {
+    if (error instanceof NoSafeLayoutError) {
+      throw new RetargetingPackageError(error.message);
+    }
+    throw error;
+  }
 }
 
 /**
@@ -234,7 +258,12 @@ export async function renderRetargetingPackage(
 
   const creatives: RenderedRetargetingCreative[] = [];
   for (const layout of RETARGETING_LAYOUTS) {
-    const plan = await planFor(hero, source, layout, spec.hero.subject ?? null);
+    const plan = await planFor(
+      hero,
+      source,
+      layout,
+      spec.hero.subject ?? { kind: 'unknown' }
+    );
     const heroBytes = await sharp(hero)
       .extract({
         left: plan.crop.x,

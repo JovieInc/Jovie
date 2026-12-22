@@ -1,9 +1,21 @@
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { RETARGETING_LAYOUTS } from '../layouts';
-import { fixtureDataUrl, HERO_FIXTURES } from './__fixtures__/heroes';
-import { planRetargetingLayout, type Rect } from './plan';
 import {
+  ARM_FIXTURE_FACE,
+  fixtureDataUrl,
+  HERO_FIXTURES,
+} from './__fixtures__/heroes';
+import {
+  MIN_SUBJECT_VISIBLE,
+  NoSafeLayoutError,
+  planRetargetingLayout,
+  type Rect,
+  type RetargetingLayoutPlan,
+  type SubjectBox,
+} from './plan';
+import {
+  RetargetingPackageError,
   type RetargetingPackageResult,
   renderRetargetingPackage,
   validateRetargetingCopy,
@@ -17,21 +29,20 @@ const COPY = {
   cta: { label: 'Listen now', href: 'https://jov.ie/l/maya-launch' },
 } as const;
 
+const [SQUARE, , STORY] = RETARGETING_LAYOUTS;
+
 function overlap(a: Rect, b: Rect): number {
   const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
   const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
   return w > 0 && h > 0 ? w * h : 0;
 }
 
-function clip(rect: Rect, to: Rect): Rect {
+function clip(rect: Rect, to: Rect): Rect | null {
   const x = Math.max(rect.x, to.x);
   const y = Math.max(rect.y, to.y);
-  return {
-    x,
-    y,
-    width: Math.min(rect.x + rect.width, to.x + to.width) - x,
-    height: Math.min(rect.y + rect.height, to.y + to.height) - y,
-  };
+  const width = Math.min(rect.x + rect.width, to.x + to.width) - x;
+  const height = Math.min(rect.y + rect.height, to.y + to.height) - y;
+  return width > 0 && height > 0 ? { x, y, width, height } : null;
 }
 
 function contains(outer: Rect, inner: Rect): boolean {
@@ -41,6 +52,22 @@ function contains(outer: Rect, inner: Rect): boolean {
     inner.x + inner.width <= outer.x + outer.width &&
     inner.y + inner.height <= outer.y + outer.height
   );
+}
+
+/** A source-fraction box in canvas pixels under the plan's crop. */
+function onCanvas(
+  box: SubjectBox,
+  plan: RetargetingLayoutPlan,
+  source: { width: number; height: number }
+): Rect {
+  const sx = plan.hero.width / plan.crop.width;
+  const sy = plan.hero.height / plan.crop.height;
+  return {
+    x: plan.hero.x + (box.x * source.width - plan.crop.x) * sx,
+    y: plan.hero.y + (box.y * source.height - plan.crop.y) * sy,
+    width: box.width * source.width * sx,
+    height: box.height * source.height * sy,
+  };
 }
 
 async function region(png: Buffer, rect: Rect): Promise<Buffer> {
@@ -62,6 +89,17 @@ function meanAbsDiff(a: Buffer, b: Buffer): number {
   return sum / a.length;
 }
 
+function integer(rect: Rect): Rect {
+  const x = Math.ceil(rect.x);
+  const y = Math.ceil(rect.y);
+  return {
+    x,
+    y,
+    width: Math.floor(rect.x + rect.width) - x,
+    height: Math.floor(rect.y + rect.height) - y,
+  };
+}
+
 describe('retargeting package', () => {
   const results = new Map<string, RetargetingPackageResult>();
   const sources = new Map<string, Buffer>();
@@ -81,7 +119,7 @@ describe('retargeting package', () => {
         })
       );
     }
-  }, 120_000);
+  }, 180_000);
 
   describe.each(HERO_FIXTURES.map(f => [f.name, f] as const))(
     '%s hero',
@@ -95,6 +133,7 @@ describe('retargeting package', () => {
         );
         for (const creative of result?.creatives ?? []) {
           expect(creative.lint.violations).toEqual([]);
+          expect(creative.lint.vision).toBe('skipped');
           expect(await sharp(creative.png).metadata()).toMatchObject({
             format: 'png',
             width: creative.layout.width,
@@ -103,26 +142,32 @@ describe('retargeting package', () => {
         }
       });
 
-      it('keeps copy inside the safe zone and off the subject', async () => {
+      it('keeps copy in the safe zone and every person pixel uncovered', async () => {
         for (const creative of results.get(name)?.creatives ?? []) {
           const { plan } = creative;
           expect(contains(plan.safe, plan.copy)).toBe(true);
-          expect(overlap(plan.hero, plan.backdrop)).toBe(
-            plan.mode === 'panel'
-              ? 0
-              : plan.backdrop.width * plan.backdrop.height
-          );
-          if (!fixture.subject) {
-            expect(plan.subject).toBeNull();
-            continue;
+          expect(contains(plan.area, plan.hero)).toBe(true);
+          if (plan.mode === 'panel') {
+            expect(overlap(plan.area, plan.backdrop)).toBe(0);
           }
-          const subject = plan.subject as Rect;
-          const visible = clip(subject, plan.hero);
-          expect(visible.width * visible.height).toBeGreaterThan(0);
+          if (fixture.subject.kind === 'unknown') {
+            expect(plan.mode).toBe('panel');
+          }
+          if (fixture.subject.kind === 'person') {
+            expect(plan.subjectVisible).toBeGreaterThanOrEqual(
+              MIN_SUBJECT_VISIBLE
+            );
+          }
+          if (!fixture.personPixels) continue;
+
+          const person = onCanvas(fixture.personPixels, plan, fixture);
+          const drawn = clip(person, plan.hero);
+          expect(drawn).not.toBeNull();
+          const visible = drawn as Rect;
           expect(overlap(visible, plan.copy)).toBe(0);
           expect(overlap(visible, plan.backdrop)).toBe(0);
 
-          // The subject's pixels are the hero's pixels: no text, scrim or panel on top.
+          // The person's pixels are the hero's pixels: no text, scrim or panel on top.
           const expected = await sharp(sources.get(name) as Buffer)
             .extract({
               left: plan.crop.x,
@@ -133,18 +178,14 @@ describe('retargeting package', () => {
             .resize(plan.hero.width, plan.hero.height, { fit: 'fill' })
             .png()
             .toBuffer();
-          const inner = clip(
-            {
-              x: visible.x - plan.hero.x,
-              y: visible.y - plan.hero.y,
-              width: visible.width,
-              height: visible.height,
-            },
-            { x: 0, y: 0, width: plan.hero.width, height: plan.hero.height }
-          );
+          const inCanvas = integer(visible);
           const diff = meanAbsDiff(
-            await region(creative.png, visible),
-            await region(expected, inner)
+            await region(creative.png, inCanvas),
+            await region(expected, {
+              ...inCanvas,
+              x: inCanvas.x - plan.hero.x,
+              y: inCanvas.y - plan.hero.y,
+            })
           );
           expect(diff).toBeLessThan(2);
         }
@@ -152,41 +193,118 @@ describe('retargeting package', () => {
     }
   );
 
-  it('puts copy in the emptiest band when there is no subject box', () => {
-    const bands = results
-      .get('no-subject')
-      ?.creatives.map(c => [c.layout.key, c.plan.band]);
-    expect(bands).toEqual([
-      ['square', 'top'],
-      ['portrait', 'top'],
-      ['story', 'top'],
-      ['landscape', 'left'],
+  it('puts copy in the emptiest band of a person-free hero', () => {
+    expect(
+      results
+        .get('no-person')
+        ?.creatives.map(c => [c.layout.key, c.plan.mode, c.plan.band])
+    ).toEqual([
+      ['square', 'overlay', 'top'],
+      ['portrait', 'overlay', 'top'],
+      ['story', 'overlay', 'top'],
+      ['landscape', 'overlay', 'left'],
     ]);
   });
 });
 
 describe('planRetargetingLayout', () => {
-  it('moves copy onto a solid panel when no crop clears the subject', () => {
+  it('overlays copy when a crop clears the whole person', () => {
     const plan = planRetargetingLayout({
-      layout: RETARGETING_LAYOUTS[0],
-      source: { width: 2000, height: 2000 },
-      subject: { x: 0.15, y: 0.12, width: 0.7, height: 0.76 },
-    });
-    expect(plan.mode).toBe('panel');
-    expect(overlap(plan.hero, plan.backdrop)).toBe(0);
-    expect(contains(plan.backdrop, plan.copy)).toBe(true);
-  });
-
-  it('shifts the crop so the subject clears the copy band', () => {
-    const plan = planRetargetingLayout({
-      layout: RETARGETING_LAYOUTS[0],
+      layout: SQUARE,
       source: { width: 1600, height: 2400 },
-      subject: { x: 0.4, y: 0.4, width: 0.2, height: 0.2 },
+      subject: {
+        kind: 'person',
+        person: { x: 0.4, y: 0.4, width: 0.2, height: 0.2 },
+      },
     });
     expect(plan.mode).toBe('overlay');
-    // A subject-centered crop starts at y=400 and puts the subject under either band.
+    expect(overlap(plan.subject as Rect, plan.backdrop)).toBe(0);
+    expect(plan.subjectVisible).toBe(1);
+    // A person-centred crop starts at y=400 and puts the person under either band.
     expect(plan.crop.y).not.toBe(400);
-    expect(overlap(plan.subject as Rect, plan.copy)).toBe(0);
+  });
+
+  it('fits a tall person whole on the panel instead of cropping them', () => {
+    const subject = {
+      kind: 'person' as const,
+      person: { x: 0.15, y: 0.12, width: 0.7, height: 0.76 },
+    };
+    const plan = planRetargetingLayout({
+      layout: SQUARE,
+      source: { width: 2000, height: 2000 },
+      subject,
+    });
+    expect(plan.mode).toBe('panel');
+    expect(plan.fit).toBe('contain');
+    expect(plan.subjectVisible).toBeGreaterThanOrEqual(MIN_SUBJECT_VISIBLE);
+    expect(overlap(plan.area, plan.backdrop)).toBe(0);
+    expect(contains(plan.backdrop, plan.copy)).toBe(true);
+    // A cover crop of the 616px panel area keeps 616 / (1080 x 0.76), about 75%.
+    expect(
+      plan.area.height / (SQUARE.height * subject.person.height)
+    ).toBeLessThan(MIN_SUBJECT_VISIBLE);
+  });
+
+  it('protects an arm a face box would miss', () => {
+    const arm = HERO_FIXTURES.find(f => f.name === 'arm-across');
+    const personPixels = arm?.personPixels as SubjectBox;
+    const faceOnly = planRetargetingLayout({
+      layout: STORY,
+      source: { width: 2000, height: 2000 },
+      subject: { kind: 'person', person: ARM_FIXTURE_FACE },
+    });
+    const whole = planRetargetingLayout({
+      layout: STORY,
+      source: { width: 2000, height: 2000 },
+      subject: arm?.subject,
+    });
+    const source = { width: 2000, height: 2000 };
+    expect(
+      overlap(onCanvas(personPixels, faceOnly, source), faceOnly.backdrop)
+    ).toBeGreaterThan(0);
+    expect(overlap(onCanvas(personPixels, whole, source), whole.backdrop)).toBe(
+      0
+    );
+  });
+
+  it('keeps copy off a hero whose person coverage is unknown', () => {
+    for (const layout of RETARGETING_LAYOUTS) {
+      const plan = planRetargetingLayout({
+        layout,
+        source: { width: 2000, height: 2000 },
+      });
+      expect(plan.mode).toBe('panel');
+      expect(overlap(plan.area, plan.backdrop)).toBe(0);
+    }
+  });
+
+  it('blocks when no layout keeps the person in frame', () => {
+    expect(() =>
+      planRetargetingLayout({
+        layout: SQUARE,
+        source: { width: 2000, height: 2000 },
+        subject: {
+          kind: 'person',
+          person: { x: 1.2, y: 0.2, width: 0.2, height: 0.2 },
+        },
+      })
+    ).toThrow(NoSafeLayoutError);
+  });
+
+  it('refuses the package rather than render a blocked size', async () => {
+    const [fixture] = HERO_FIXTURES;
+    await expect(
+      renderRetargetingPackage({
+        ...COPY,
+        hero: {
+          url: await fixtureDataUrl(fixture),
+          subject: {
+            kind: 'person',
+            person: { x: 1.2, y: 0.2, width: 0.2, height: 0.2 },
+          },
+        },
+      })
+    ).rejects.toThrow(RetargetingPackageError);
   });
 });
 
@@ -206,12 +324,15 @@ describe('validateRetargetingCopy', () => {
     }
   );
 
-  it('rejects a CTA that is not an https link', () => {
+  it.each([
+    ['http://jov.ie/l/x', /https/],
+    ['https://example.com/l/x', /smart link/],
+  ])('rejects the CTA %s', (href, error) => {
     expect(() =>
       validateRetargetingCopy({
         ...COPY,
-        cta: { label: 'Listen now', href: 'http://jov.ie/l/x' },
+        cta: { label: 'Listen now', href },
       })
-    ).toThrow(/https/);
+    ).toThrow(error);
   });
 });

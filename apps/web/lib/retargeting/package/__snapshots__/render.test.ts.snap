@@ -1,8 +1,223 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`retargeting package > no-subject hero > renders all four sizes as lint-clean PNGs 1`] = `
+exports[`retargeting package > arm-across hero > renders all four sizes as lint-clean PNGs 1`] = `
 [
   {
+    "area": {
+      "height": 616,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
+    "backdrop": {
+      "height": 464,
+      "width": 1080,
+      "x": 0,
+      "y": 616,
+    },
+    "band": "bottom",
+    "copy": {
+      "height": 399,
+      "width": 950,
+      "x": 65,
+      "y": 616,
+    },
+    "crop": {
+      "height": 1640,
+      "width": 2000,
+      "x": 0,
+      "y": 120,
+    },
+    "fit": "contain",
+    "height": 1080,
+    "hero": {
+      "height": 616,
+      "width": 752,
+      "x": 164,
+      "y": 0,
+    },
+    "key": "square",
+    "mode": "panel",
+    "safe": {
+      "height": 950,
+      "width": 950,
+      "x": 65,
+      "y": 65,
+    },
+    "subject": {
+      "height": 616,
+      "width": 195,
+      "x": 450,
+      "y": 0,
+    },
+    "subjectVisible": 0.9999999999999999,
+    "width": 1080,
+  },
+  {
+    "area": {
+      "height": 818,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
+    "backdrop": {
+      "height": 532,
+      "width": 1080,
+      "x": 0,
+      "y": 818,
+    },
+    "band": "bottom",
+    "copy": {
+      "height": 451,
+      "width": 950,
+      "x": 65,
+      "y": 818,
+    },
+    "crop": {
+      "height": 1640,
+      "width": 2000,
+      "x": 0,
+      "y": 120,
+    },
+    "fit": "contain",
+    "height": 1350,
+    "hero": {
+      "height": 818,
+      "width": 998,
+      "x": 41,
+      "y": 0,
+    },
+    "key": "portrait",
+    "mode": "panel",
+    "safe": {
+      "height": 1188,
+      "width": 950,
+      "x": 65,
+      "y": 81,
+    },
+    "subject": {
+      "height": 818,
+      "width": 260,
+      "x": 420,
+      "y": 0,
+    },
+    "subjectVisible": 1.0000000000000002,
+    "width": 1080,
+  },
+  {
+    "area": {
+      "height": 1105,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
+    "backdrop": {
+      "height": 815,
+      "width": 1080,
+      "x": 0,
+      "y": 1105,
+    },
+    "band": "bottom",
+    "copy": {
+      "height": 431,
+      "width": 950,
+      "x": 65,
+      "y": 1105,
+    },
+    "crop": {
+      "height": 2000,
+      "width": 1955,
+      "x": 23,
+      "y": 0,
+    },
+    "fit": "cover",
+    "height": 1920,
+    "hero": {
+      "height": 1105,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
+    "key": "story",
+    "mode": "panel",
+    "safe": {
+      "height": 1267,
+      "width": 950,
+      "x": 65,
+      "y": 269,
+    },
+    "subject": {
+      "height": 906,
+      "width": 288,
+      "x": 407,
+      "y": 66,
+    },
+    "subjectVisible": 1.0000000000000002,
+    "width": 1080,
+  },
+  {
+    "area": {
+      "height": 628,
+      "width": 622,
+      "x": 578,
+      "y": 0,
+    },
+    "backdrop": {
+      "height": 628,
+      "width": 578,
+      "x": 0,
+      "y": 0,
+    },
+    "band": "left",
+    "copy": {
+      "height": 528,
+      "width": 518,
+      "x": 60,
+      "y": 50,
+    },
+    "crop": {
+      "height": 2000,
+      "width": 1981,
+      "x": 10,
+      "y": 0,
+    },
+    "fit": "cover",
+    "height": 628,
+    "hero": {
+      "height": 628,
+      "width": 622,
+      "x": 578,
+      "y": 0,
+    },
+    "key": "landscape",
+    "mode": "panel",
+    "safe": {
+      "height": 528,
+      "width": 1080,
+      "x": 60,
+      "y": 50,
+    },
+    "subject": {
+      "height": 515,
+      "width": 163,
+      "x": 814,
+      "y": 38,
+    },
+    "subjectVisible": 0.9999999999999998,
+    "width": 1200,
+  },
+]
+`;
+
+exports[`retargeting package > no-person hero > renders all four sizes as lint-clean PNGs 1`] = `
+[
+  {
+    "area": {
+      "height": 1080,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
     "backdrop": {
       "height": 464,
       "width": 1080,
@@ -22,6 +237,7 @@ exports[`retargeting package > no-subject hero > renders all four sizes as lint-
       "x": 0,
       "y": 0,
     },
+    "fit": "cover",
     "height": 1080,
     "hero": {
       "height": 1080,
@@ -38,9 +254,16 @@ exports[`retargeting package > no-subject hero > renders all four sizes as lint-
       "y": 65,
     },
     "subject": null,
+    "subjectVisible": 1,
     "width": 1080,
   },
   {
+    "area": {
+      "height": 1350,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
     "backdrop": {
       "height": 532,
       "width": 1080,
@@ -60,6 +283,7 @@ exports[`retargeting package > no-subject hero > renders all four sizes as lint-
       "x": 200,
       "y": 0,
     },
+    "fit": "cover",
     "height": 1350,
     "hero": {
       "height": 1350,
@@ -76,9 +300,16 @@ exports[`retargeting package > no-subject hero > renders all four sizes as lint-
       "y": 81,
     },
     "subject": null,
+    "subjectVisible": 1,
     "width": 1080,
   },
   {
+    "area": {
+      "height": 1920,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
     "backdrop": {
       "height": 700,
       "width": 1080,
@@ -98,6 +329,7 @@ exports[`retargeting package > no-subject hero > renders all four sizes as lint-
       "x": 438,
       "y": 0,
     },
+    "fit": "cover",
     "height": 1920,
     "hero": {
       "height": 1920,
@@ -114,9 +346,16 @@ exports[`retargeting package > no-subject hero > renders all four sizes as lint-
       "y": 269,
     },
     "subject": null,
+    "subjectVisible": 1,
     "width": 1080,
   },
   {
+    "area": {
+      "height": 628,
+      "width": 1200,
+      "x": 0,
+      "y": 0,
+    },
     "backdrop": {
       "height": 628,
       "width": 578,
@@ -136,6 +375,7 @@ exports[`retargeting package > no-subject hero > renders all four sizes as lint-
       "x": 0,
       "y": 477,
     },
+    "fit": "cover",
     "height": 628,
     "hero": {
       "height": 628,
@@ -152,6 +392,196 @@ exports[`retargeting package > no-subject hero > renders all four sizes as lint-
       "y": 50,
     },
     "subject": null,
+    "subjectVisible": 1,
+    "width": 1200,
+  },
+]
+`;
+
+exports[`retargeting package > person-unknown hero > renders all four sizes as lint-clean PNGs 1`] = `
+[
+  {
+    "area": {
+      "height": 616,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
+    "backdrop": {
+      "height": 464,
+      "width": 1080,
+      "x": 0,
+      "y": 616,
+    },
+    "band": "bottom",
+    "copy": {
+      "height": 399,
+      "width": 950,
+      "x": 65,
+      "y": 616,
+    },
+    "crop": {
+      "height": 1141,
+      "width": 2000,
+      "x": 0,
+      "y": 430,
+    },
+    "fit": "cover",
+    "height": 1080,
+    "hero": {
+      "height": 616,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
+    "key": "square",
+    "mode": "panel",
+    "safe": {
+      "height": 950,
+      "width": 950,
+      "x": 65,
+      "y": 65,
+    },
+    "subject": null,
+    "subjectVisible": 1,
+    "width": 1080,
+  },
+  {
+    "area": {
+      "height": 818,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
+    "backdrop": {
+      "height": 532,
+      "width": 1080,
+      "x": 0,
+      "y": 818,
+    },
+    "band": "bottom",
+    "copy": {
+      "height": 451,
+      "width": 950,
+      "x": 65,
+      "y": 818,
+    },
+    "crop": {
+      "height": 1515,
+      "width": 2000,
+      "x": 0,
+      "y": 243,
+    },
+    "fit": "cover",
+    "height": 1350,
+    "hero": {
+      "height": 818,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
+    "key": "portrait",
+    "mode": "panel",
+    "safe": {
+      "height": 1188,
+      "width": 950,
+      "x": 65,
+      "y": 81,
+    },
+    "subject": null,
+    "subjectVisible": 1,
+    "width": 1080,
+  },
+  {
+    "area": {
+      "height": 1105,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
+    "backdrop": {
+      "height": 815,
+      "width": 1080,
+      "x": 0,
+      "y": 1105,
+    },
+    "band": "bottom",
+    "copy": {
+      "height": 431,
+      "width": 950,
+      "x": 65,
+      "y": 1105,
+    },
+    "crop": {
+      "height": 2000,
+      "width": 1955,
+      "x": 23,
+      "y": 0,
+    },
+    "fit": "cover",
+    "height": 1920,
+    "hero": {
+      "height": 1105,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
+    "key": "story",
+    "mode": "panel",
+    "safe": {
+      "height": 1267,
+      "width": 950,
+      "x": 65,
+      "y": 269,
+    },
+    "subject": null,
+    "subjectVisible": 1,
+    "width": 1080,
+  },
+  {
+    "area": {
+      "height": 628,
+      "width": 622,
+      "x": 578,
+      "y": 0,
+    },
+    "backdrop": {
+      "height": 628,
+      "width": 578,
+      "x": 0,
+      "y": 0,
+    },
+    "band": "left",
+    "copy": {
+      "height": 528,
+      "width": 518,
+      "x": 60,
+      "y": 50,
+    },
+    "crop": {
+      "height": 2000,
+      "width": 1981,
+      "x": 10,
+      "y": 0,
+    },
+    "fit": "cover",
+    "height": 628,
+    "hero": {
+      "height": 628,
+      "width": 622,
+      "x": 578,
+      "y": 0,
+    },
+    "key": "landscape",
+    "mode": "panel",
+    "safe": {
+      "height": 528,
+      "width": 1080,
+      "x": 60,
+      "y": 50,
+    },
+    "subject": null,
+    "subjectVisible": 1,
     "width": 1200,
   },
 ]
@@ -160,6 +590,12 @@ exports[`retargeting package > no-subject hero > renders all four sizes as lint-
 exports[`retargeting package > portrait-top hero > renders all four sizes as lint-clean PNGs 1`] = `
 [
   {
+    "area": {
+      "height": 1080,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
     "backdrop": {
       "height": 464,
       "width": 1080,
@@ -179,6 +615,7 @@ exports[`retargeting package > portrait-top hero > renders all four sizes as lin
       "x": 0,
       "y": 63,
     },
+    "fit": "cover",
     "height": 1080,
     "hero": {
       "height": 1080,
@@ -200,9 +637,16 @@ exports[`retargeting package > portrait-top hero > renders all four sizes as lin
       "x": 367,
       "y": 87,
     },
+    "subjectVisible": 1,
     "width": 1080,
   },
   {
+    "area": {
+      "height": 1350,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
     "backdrop": {
       "height": 532,
       "width": 1080,
@@ -222,6 +666,7 @@ exports[`retargeting package > portrait-top hero > renders all four sizes as lin
       "x": 0,
       "y": 0,
     },
+    "fit": "cover",
     "height": 1350,
     "hero": {
       "height": 1350,
@@ -243,9 +688,16 @@ exports[`retargeting package > portrait-top hero > renders all four sizes as lin
       "x": 367,
       "y": 130,
     },
+    "subjectVisible": 1.0000000000000002,
     "width": 1080,
   },
   {
+    "area": {
+      "height": 1920,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
     "backdrop": {
       "height": 815,
       "width": 1080,
@@ -265,6 +717,7 @@ exports[`retargeting package > portrait-top hero > renders all four sizes as lin
       "x": 125,
       "y": 0,
     },
+    "fit": "cover",
     "height": 1920,
     "hero": {
       "height": 1920,
@@ -286,9 +739,16 @@ exports[`retargeting package > portrait-top hero > renders all four sizes as lin
       "x": 335,
       "y": 154,
     },
+    "subjectVisible": 1,
     "width": 1080,
   },
   {
+    "area": {
+      "height": 628,
+      "width": 622,
+      "x": 578,
+      "y": 0,
+    },
     "backdrop": {
       "height": 628,
       "width": 578,
@@ -308,6 +768,7 @@ exports[`retargeting package > portrait-top hero > renders all four sizes as lin
       "x": 0,
       "y": 0,
     },
+    "fit": "cover",
     "height": 628,
     "hero": {
       "height": 628,
@@ -329,6 +790,7 @@ exports[`retargeting package > portrait-top hero > renders all four sizes as lin
       "x": 789,
       "y": 75,
     },
+    "subjectVisible": 0.9999999999999999,
     "width": 1200,
   },
 ]
@@ -337,6 +799,12 @@ exports[`retargeting package > portrait-top hero > renders all four sizes as lin
 exports[`retargeting package > stage-left hero > renders all four sizes as lint-clean PNGs 1`] = `
 [
   {
+    "area": {
+      "height": 616,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
     "backdrop": {
       "height": 464,
       "width": 1080,
@@ -354,8 +822,9 @@ exports[`retargeting package > stage-left hero > renders all four sizes as lint-
       "height": 1369,
       "width": 2400,
       "x": 0,
-      "y": 84,
+      "y": 0,
     },
+    "fit": "cover",
     "height": 1080,
     "hero": {
       "height": 616,
@@ -375,11 +844,18 @@ exports[`retargeting package > stage-left hero > renders all four sizes as lint-
       "height": 432,
       "width": 281,
       "x": 151,
-      "y": 92,
+      "y": 130,
     },
+    "subjectVisible": 0.9999999999999998,
     "width": 1080,
   },
   {
+    "area": {
+      "height": 818,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
     "backdrop": {
       "height": 532,
       "width": 1080,
@@ -399,6 +875,7 @@ exports[`retargeting package > stage-left hero > renders all four sizes as lint-
       "x": 0,
       "y": 0,
     },
+    "fit": "cover",
     "height": 1350,
     "hero": {
       "height": 818,
@@ -420,9 +897,16 @@ exports[`retargeting package > stage-left hero > renders all four sizes as lint-
       "x": 172,
       "y": 147,
     },
+    "subjectVisible": 1,
     "width": 1080,
   },
   {
+    "area": {
+      "height": 1105,
+      "width": 1080,
+      "x": 0,
+      "y": 0,
+    },
     "backdrop": {
       "height": 815,
       "width": 1080,
@@ -442,6 +926,7 @@ exports[`retargeting package > stage-left hero > renders all four sizes as lint-
       "x": 0,
       "y": 0,
     },
+    "fit": "cover",
     "height": 1920,
     "hero": {
       "height": 1105,
@@ -463,9 +948,16 @@ exports[`retargeting package > stage-left hero > renders all four sizes as lint-
       "x": 232,
       "y": 199,
     },
+    "subjectVisible": 1,
     "width": 1080,
   },
   {
+    "area": {
+      "height": 628,
+      "width": 1200,
+      "x": 0,
+      "y": 0,
+    },
     "backdrop": {
       "height": 628,
       "width": 578,
@@ -483,8 +975,9 @@ exports[`retargeting package > stage-left hero > renders all four sizes as lint-
       "height": 1256,
       "width": 2400,
       "x": 0,
-      "y": 140,
+      "y": 0,
     },
+    "fit": "cover",
     "height": 628,
     "hero": {
       "height": 628,
@@ -504,8 +997,9 @@ exports[`retargeting package > stage-left hero > renders all four sizes as lint-
       "height": 480,
       "width": 312,
       "x": 168,
-      "y": 74,
+      "y": 144,
     },
+    "subjectVisible": 1,
     "width": 1200,
   },
 ]

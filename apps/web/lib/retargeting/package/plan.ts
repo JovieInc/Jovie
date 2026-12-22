@@ -1,27 +1,50 @@
 import type { RetargetingLayout, RetargetingLayoutKey } from '../layouts';
+import {
+  area,
+  clamp,
+  coverScale,
+  type Drawn,
+  drawn,
+  type FractionBox,
+  focusPlacement,
+  intersect,
+  type Point,
+  pad,
+  type Rect,
+  roundRect,
+  type Size,
+  transform,
+  visibleShare,
+} from './geometry';
 
-export interface Rect {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
+export type { Rect } from './geometry';
 
-/** Subject (face or main subject) box in source-image fractions, 0-1. */
-export interface SubjectBox {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
+/** A box in source-image fractions, 0-1. */
+export type SubjectBox = FractionBox;
+
+/**
+ * What the generation step knows about people in the hero.
+ * - `person`: `person` covers every visible part of every person (hair, arms,
+ *   instrument); `face` is optional and only steers framing.
+ * - `none`: the hero is confidently person-free.
+ * - `unknown`: no reliable person coverage, e.g. only a face detector ran or
+ *   it found nothing. Copy never sits on the hero in this case.
+ */
+export type HeroSubject =
+  | {
+      readonly kind: 'person';
+      readonly person: SubjectBox;
+      readonly face?: SubjectBox | null;
+    }
+  | { readonly kind: 'none' }
+  | { readonly kind: 'unknown' };
 
 export type CopyBand = 'top' | 'bottom' | 'left' | 'right';
 
 /**
- * `overlay`: copy sits on the hero inside a band that clears the subject.
- * `panel`: no crop clears the subject, so copy moves onto a solid brand panel
- * and the hero fills the rest of the canvas. Either way text never touches
- * the subject.
+ * `overlay`: copy sits on a full-bleed hero inside a band verified clear of
+ * the whole person. `panel`: copy sits on a solid brand panel and the hero is
+ * drawn only outside it.
  */
 export type CopyMode = 'overlay' | 'panel';
 
@@ -35,14 +58,29 @@ export interface RetargetingLayoutPlan {
   readonly safe: Rect;
   /** Where the copy block is laid out, inside `safe`. */
   readonly copy: Rect;
-  /** Darkened (overlay) or solid (panel) area behind the copy. */
+  /** Scrim (overlay) or solid panel (panel) behind the copy. */
   readonly backdrop: Rect;
-  /** Canvas area the hero is drawn into. */
+  /** Canvas area the hero may occupy: the whole canvas, or all but the panel. */
+  readonly area: Rect;
+  /** `cover` fills `area`; `contain` scales down so the person fits whole. */
+  readonly fit: 'cover' | 'contain';
+  /** Canvas rect the hero pixels are drawn into, inside `area`. */
   readonly hero: Rect;
-  /** Source-pixel region of the hero drawn into `hero`. */
+  /** Source-pixel region drawn into `hero`. */
   readonly crop: Rect;
-  /** Subject in canvas pixels after cropping, or null when unknown. */
+  /** Person box transformed into canvas pixels (unclipped), or null. */
   readonly subject: Rect | null;
+  /** Share of the transformed person box drawn in `hero`; 1 when there is none. */
+  readonly subjectVisible: number;
+}
+
+export class NoSafeLayoutError extends Error {
+  constructor(readonly layout: RetargetingLayoutKey) {
+    super(
+      `no ${layout} layout keeps ${Math.round(MIN_SUBJECT_VISIBLE * 100)}% of the person visible with copy clear of them`
+    );
+    this.name = 'NoSafeLayoutError';
+  }
 }
 
 interface Insets {
@@ -71,8 +109,8 @@ const BAND_DEPTH: Readonly<Record<RetargetingLayoutKey, number>> = {
   landscape: 0.48,
 };
 
-/** Least share of the subject that must stay on canvas for an overlay crop. */
-const MIN_SUBJECT_VISIBLE = 0.95;
+/** Least share of the person box that must be drawn, in any mode. */
+export const MIN_SUBJECT_VISIBLE = 0.95;
 
 export function safeArea(layout: RetargetingLayout): Rect {
   const inset = SAFE_INSETS[layout.key];
@@ -104,7 +142,7 @@ export function bandRect(layout: RetargetingLayout, band: CopyBand): Rect {
 }
 
 /** Backdrop runs from the band's inner edge out to the canvas edge. */
-function backdropRect(layout: RetargetingLayout, band: CopyBand): Rect {
+export function backdropRect(layout: RetargetingLayout, band: CopyBand): Rect {
   const copy = bandRect(layout, band);
   switch (band) {
     case 'top':
@@ -128,312 +166,244 @@ function backdropRect(layout: RetargetingLayout, band: CopyBand): Rect {
   }
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
-
-function intersectionArea(a: Rect, b: Rect): number {
-  const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
-  const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
-  return w > 0 && h > 0 ? w * h : 0;
-}
-
-function pad(rect: Rect, by: number): Rect {
-  return {
-    x: rect.x - by,
-    y: rect.y - by,
-    width: rect.width + by * 2,
-    height: rect.height + by * 2,
-  };
-}
-
-interface Cover {
-  readonly scale: number;
-  readonly slackX: number;
-  readonly slackY: number;
-}
-
-function cover(source: Size, area: Size): Cover {
-  const scale = Math.max(
-    area.width / source.width,
-    area.height / source.height
-  );
-  return {
-    scale,
-    slackX: Math.max(0, source.width * scale - area.width),
-    slackY: Math.max(0, source.height * scale - area.height),
-  };
-}
-
-interface Size {
-  readonly width: number;
-  readonly height: number;
-}
-
-function subjectOnCanvas(
-  subject: SubjectBox,
-  source: Size,
-  fit: Cover,
-  offset: { x: number; y: number },
-  origin: { x: number; y: number }
-): Rect {
-  const sw = source.width * fit.scale;
-  const sh = source.height * fit.scale;
-  return {
-    x: origin.x + subject.x * sw - offset.x,
-    y: origin.y + subject.y * sh - offset.y,
-    width: subject.width * sw,
-    height: subject.height * sh,
-  };
-}
-
-function centeredOffset(
-  focus: { x: number; y: number },
-  source: Size,
-  fit: Cover,
-  area: Size
-): { x: number; y: number } {
-  return {
-    x: clamp(
-      focus.x * source.width * fit.scale - area.width / 2,
-      0,
-      fit.slackX
-    ),
-    y: clamp(
-      focus.y * source.height * fit.scale - area.height / 2,
-      0,
-      fit.slackY
-    ),
-  };
-}
-
-function cropFor(
-  source: Size,
-  fit: Cover,
-  offset: { x: number; y: number },
-  area: Size
-): Rect {
-  const width = Math.min(source.width, Math.round(area.width / fit.scale));
-  const height = Math.min(source.height, Math.round(area.height / fit.scale));
-  return {
-    x: clamp(Math.round(offset.x / fit.scale), 0, source.width - width),
-    y: clamp(Math.round(offset.y / fit.scale), 0, source.height - height),
-    width,
-    height,
-  };
-}
-
-function roundRect(rect: Rect): Rect {
-  const x = Math.round(rect.x);
-  const y = Math.round(rect.y);
-  return {
-    x,
-    y,
-    width: Math.round(rect.x + rect.width) - x,
-    height: Math.round(rect.y + rect.height) - y,
-  };
-}
-
-function visibleShare(rect: Rect, canvas: Size): number {
-  const area = rect.width * rect.height;
-  if (area <= 0) return 0;
-  return (
-    intersectionArea(rect, {
-      x: 0,
-      y: 0,
-      width: canvas.width,
-      height: canvas.height,
-    }) / area
-  );
-}
-
-/** Gap between the padded subject and the band along the stacking axis. */
-function clearance(subject: Rect, band: Rect, side: CopyBand): number {
-  switch (side) {
+function panelArea(layout: RetargetingLayout, band: CopyBand): Rect {
+  const b = backdropRect(layout, band);
+  switch (band) {
     case 'top':
-      return subject.y - (band.y + band.height);
+      return {
+        x: 0,
+        y: b.height,
+        width: layout.width,
+        height: layout.height - b.height,
+      };
     case 'bottom':
-      return band.y - (subject.y + subject.height);
+      return { x: 0, y: 0, width: layout.width, height: b.y };
     case 'left':
-      return subject.x - (band.x + band.width);
+      return {
+        x: b.width,
+        y: 0,
+        width: layout.width - b.width,
+        height: layout.height,
+      };
     case 'right':
-      return band.x - (subject.x + subject.width);
+      return { x: 0, y: 0, width: b.x, height: layout.height };
   }
+}
+
+function center(box: SubjectBox): Point {
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
 export interface PlanInput {
   readonly layout: RetargetingLayout;
   readonly source: Size;
-  readonly subject?: SubjectBox | null;
+  readonly subject?: HeroSubject;
   /**
-   * Visual busyness of each candidate band over the centered crop (lower is
-   * emptier). Used only when there is no subject box.
+   * Visual busyness of each candidate band over the centred full-bleed crop
+   * (lower is emptier). Picks the overlay band for a person-free hero and the
+   * panel side for an unknown one.
    */
   readonly busyness?: Partial<Record<CopyBand, number>>;
 }
 
-function overlayPlan(
+function plan(
   layout: RetargetingLayout,
-  source: Size,
+  mode: CopyMode,
   band: CopyBand,
-  offset: { x: number; y: number },
-  fit: Cover,
+  target: Rect,
+  fit: 'cover' | 'contain',
+  d: Drawn,
   subject: Rect | null
 ): RetargetingLayoutPlan {
-  const canvas = { width: layout.width, height: layout.height };
   return {
     key: layout.key,
     width: layout.width,
     height: layout.height,
-    mode: 'overlay',
+    mode,
     band,
     safe: safeArea(layout),
     copy: bandRect(layout, band),
     backdrop: backdropRect(layout, band),
-    hero: { x: 0, y: 0, ...canvas },
-    crop: cropFor(source, fit, offset, canvas),
+    area: target,
+    fit,
+    hero: d.hero,
+    crop: d.crop,
     subject: subject ? roundRect(subject) : null,
+    subjectVisible: subject ? visibleShare(subject, d.hero) : 1,
   };
 }
 
-/** Pick the copy band, crop and mode for one placement. Pure and deterministic. */
-export function planRetargetingLayout(input: PlanInput): RetargetingLayoutPlan {
-  const { layout, source } = input;
-  const canvas = { width: layout.width, height: layout.height };
-  const fit = cover(source, canvas);
-  const bands = candidateBands(layout);
-  const subject = input.subject ?? null;
+function quietest(
+  bands: readonly CopyBand[],
+  busyness: Partial<Record<CopyBand, number>> = {}
+): CopyBand[] {
+  return [...bands].sort(
+    (a, b) =>
+      (busyness[a] ?? Number.POSITIVE_INFINITY) -
+      (busyness[b] ?? Number.POSITIVE_INFINITY)
+  );
+}
 
-  if (!subject) {
-    const offset = centeredOffset({ x: 0.5, y: 0.5 }, source, fit, canvas);
-    const busyness = input.busyness ?? {};
-    const band = [...bands].sort(
-      (a, b) =>
-        (busyness[a] ?? Number.POSITIVE_INFINITY) -
-        (busyness[b] ?? Number.POSITIVE_INFINITY)
-    )[0];
-    return overlayPlan(layout, source, band, offset, fit, null);
-  }
+function fullCanvas(layout: RetargetingLayout): Rect {
+  return { x: 0, y: 0, width: layout.width, height: layout.height };
+}
 
-  const focus = {
-    x: subject.x + subject.width / 2,
-    y: subject.y + subject.height / 2,
-  };
-  const centered = centeredOffset(focus, source, fit, canvas);
+/** Overlay for a person: every candidate placement, verified after the crop. */
+function personOverlay(
+  layout: RetargetingLayout,
+  source: Size,
+  person: SubjectBox,
+  focus: Point
+): RetargetingLayoutPlan | null {
+  const canvas = fullCanvas(layout);
+  const scale = coverScale(source, canvas);
+  const centred = focusPlacement(source, canvas, scale, focus);
   const padding = Math.round(Math.min(layout.width, layout.height) * 0.04);
-  const origin = { x: 0, y: 0 };
+  const sw = source.width * scale;
+  const sh = source.height * scale;
+  const minX = canvas.width - sw;
+  const minY = canvas.height - sh;
+  let best: { plan: RetargetingLayoutPlan; shift: number } | null = null;
 
-  let best: {
-    band: CopyBand;
-    offset: { x: number; y: number };
-    shift: number;
-    gap: number;
-  } | null = null;
-
-  for (const band of bands) {
-    const copy = bandRect(layout, band);
-    const offsets = [
-      centered,
+  for (const band of candidateBands(layout)) {
+    const backdrop = backdropRect(layout, band);
+    const base = transform(person, source, { x: 0, y: 0, scale });
+    const edge: Point =
+      band === 'top'
+        ? { x: centred.x, y: backdrop.y + backdrop.height + padding - base.y }
+        : band === 'bottom'
+          ? { x: centred.x, y: backdrop.y - padding - base.y - base.height }
+          : band === 'left'
+            ? {
+                x: backdrop.x + backdrop.width + padding - base.x,
+                y: centred.y,
+              }
+            : { x: backdrop.x - padding - base.x - base.width, y: centred.y };
+    const candidates: Point[] = [
+      centred,
       { x: 0, y: 0 },
-      { x: fit.slackX, y: fit.slackY },
+      { x: minX, y: minY },
+      edge,
     ];
-    const base = subjectOnCanvas(subject, source, fit, { x: 0, y: 0 }, origin);
-    // Offset that puts the padded subject exactly against the band edge.
-    if (band === 'top') {
-      offsets.push({
-        x: centered.x,
-        y: base.y - padding - (copy.y + copy.height),
-      });
-    } else if (band === 'bottom') {
-      offsets.push({
-        x: centered.x,
-        y: base.y + base.height + padding - copy.y,
-      });
-    } else if (band === 'left') {
-      offsets.push({
-        x: base.x - padding - (copy.x + copy.width),
-        y: centered.y,
-      });
-    } else {
-      offsets.push({
-        x: base.x + base.width + padding - copy.x,
-        y: centered.y,
-      });
-    }
-
-    for (const raw of offsets) {
-      const offset = {
-        x: clamp(raw.x, 0, fit.slackX),
-        y: clamp(raw.y, 0, fit.slackY),
+    for (const raw of candidates) {
+      const p = {
+        x: clamp(raw.x, minX, 0),
+        y: clamp(raw.y, minY, 0),
+        scale,
       };
-      const placed = subjectOnCanvas(subject, source, fit, offset, origin);
-      const padded = pad(placed, padding);
-      if (intersectionArea(padded, copy) > 0) continue;
-      if (visibleShare(placed, canvas) < MIN_SUBJECT_VISIBLE) continue;
-      const shift = Math.hypot(offset.x - centered.x, offset.y - centered.y);
-      const gap = clearance(padded, copy, band);
-      if (
-        !best ||
-        shift < best.shift - 0.5 ||
-        (Math.abs(shift - best.shift) <= 0.5 && gap > best.gap)
-      ) {
-        best = { band, offset, shift, gap };
+      const d = drawn(source, canvas, p);
+      if (!d) continue;
+      const subject = transform(person, source, p);
+      if (area(intersect(pad(subject, padding), backdrop)) > 0) continue;
+      if (visibleShare(subject, d.hero) < MIN_SUBJECT_VISIBLE) continue;
+      const shift = Math.hypot(p.x - centred.x, p.y - centred.y);
+      if (!best || shift < best.shift - 0.5) {
+        best = {
+          plan: plan(layout, 'overlay', band, canvas, 'cover', d, subject),
+          shift,
+        };
       }
     }
   }
+  return best?.plan ?? null;
+}
 
-  if (best) {
-    const placed = subjectOnCanvas(subject, source, fit, best.offset, origin);
-    return overlayPlan(layout, source, best.band, best.offset, fit, placed);
+/** Panel for a person: cover first, then a contained fit, each verified. */
+function personPanel(
+  layout: RetargetingLayout,
+  source: Size,
+  person: SubjectBox,
+  focus: Point
+): RetargetingLayoutPlan | null {
+  const personCentre = center(person);
+  const landscape = layout.width > layout.height;
+  const away: CopyBand = landscape
+    ? personCentre.x < 0.5
+      ? 'right'
+      : 'left'
+    : personCentre.y < 0.5
+      ? 'bottom'
+      : 'top';
+  const bands = [away, ...candidateBands(layout).filter(b => b !== away)];
+  const attempts: { band: CopyBand; fit: 'cover' | 'contain' }[] = [
+    ...bands.map(band => ({ band, fit: 'cover' as const })),
+    ...bands.map(band => ({ band, fit: 'contain' as const })),
+  ];
+  for (const { band, fit } of attempts) {
+    const target = panelArea(layout, band);
+    const cover = coverScale(source, target);
+    const scale =
+      fit === 'cover'
+        ? cover
+        : Math.min(
+            cover,
+            target.width / (person.width * source.width),
+            target.height / (person.height * source.height)
+          );
+    const p = focusPlacement(
+      source,
+      target,
+      scale,
+      fit === 'cover' ? focus : personCentre
+    );
+    const d = drawn(source, target, p);
+    if (!d) continue;
+    const subject = transform(person, source, p);
+    if (visibleShare(subject, d.hero) < MIN_SUBJECT_VISIBLE) continue;
+    return plan(layout, 'panel', band, target, fit, d, subject);
+  }
+  return null;
+}
+
+/**
+ * Pick the copy band, crop and mode for one placement. Pure and
+ * deterministic. Throws NoSafeLayoutError when no layout keeps the person
+ * visible with copy clear of them.
+ */
+export function planRetargetingLayout(input: PlanInput): RetargetingLayoutPlan {
+  const { layout, source } = input;
+  const subject = input.subject ?? { kind: 'unknown' };
+  const canvas = fullCanvas(layout);
+
+  if (subject.kind === 'person') {
+    const focus = center(subject.face ?? subject.person);
+    const result =
+      personOverlay(layout, source, subject.person, focus) ??
+      personPanel(layout, source, subject.person, focus);
+    if (!result) throw new NoSafeLayoutError(layout.key);
+    return result;
   }
 
-  // No crop clears the subject: copy goes on a solid panel on the side away
-  // from the subject and the hero fills what remains.
-  const band: CopyBand =
-    layout.width > layout.height
-      ? focus.x < 0.5
-        ? 'right'
-        : 'left'
-      : focus.y < 0.5
-        ? 'bottom'
-        : 'top';
-  const backdrop = backdropRect(layout, band);
-  const hero: Rect =
-    band === 'top'
-      ? {
-          x: 0,
-          y: backdrop.height,
-          width: layout.width,
-          height: layout.height - backdrop.height,
-        }
-      : band === 'bottom'
-        ? { x: 0, y: 0, width: layout.width, height: backdrop.y }
-        : band === 'left'
-          ? {
-              x: backdrop.width,
-              y: 0,
-              width: layout.width - backdrop.width,
-              height: layout.height,
-            }
-          : { x: 0, y: 0, width: backdrop.x, height: layout.height };
-  const heroFit = cover(source, hero);
-  const heroOffset = centeredOffset(focus, source, heroFit, hero);
-  return {
-    key: layout.key,
-    width: layout.width,
-    height: layout.height,
-    mode: 'panel',
-    band,
-    safe: safeArea(layout),
-    copy: bandRect(layout, band),
-    backdrop,
-    hero,
-    crop: cropFor(source, heroFit, heroOffset, hero),
-    subject: roundRect(
-      subjectOnCanvas(subject, source, heroFit, heroOffset, {
-        x: hero.x,
-        y: hero.y,
-      })
-    ),
-  };
+  const [band] = quietest(candidateBands(layout), input.busyness);
+  if (subject.kind === 'none') {
+    const scale = coverScale(source, canvas);
+    const p = focusPlacement(source, canvas, scale, { x: 0.5, y: 0.5 });
+    const d = drawn(source, canvas, p);
+    if (!d) throw new NoSafeLayoutError(layout.key);
+    return plan(layout, 'overlay', band, canvas, 'cover', d, null);
+  }
+
+  // Unknown coverage: copy on a panel over the emptiest region, never on the hero.
+  const target = panelArea(layout, band);
+  const p = focusPlacement(source, target, coverScale(source, target), {
+    x: 0.5,
+    y: 0.5,
+  });
+  const d = drawn(source, target, p);
+  if (!d) throw new NoSafeLayoutError(layout.key);
+  return plan(layout, 'panel', band, target, 'cover', d, null);
+}
+
+/** The centred full-bleed crop busyness is measured on. */
+export function centredCoverCrop(
+  layout: RetargetingLayout,
+  source: Size
+): Rect {
+  const canvas = fullCanvas(layout);
+  const p = focusPlacement(source, canvas, coverScale(source, canvas), {
+    x: 0.5,
+    y: 0.5,
+  });
+  const d = drawn(source, canvas, p);
+  return d ? d.crop : { x: 0, y: 0, ...source };
 }
