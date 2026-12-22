@@ -22,7 +22,6 @@
  * - Handlers are registered in lib/stripe/webhooks/registry.ts
  */
 
-import { createHash } from 'node:crypto';
 import * as Sentry from '@sentry/nextjs';
 import { and, eq, isNull, lt, or } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
@@ -37,6 +36,14 @@ import {
   getStripeObjectId,
   stripeTimestampToDate,
 } from '@/lib/stripe/webhooks';
+import {
+  markStripeEventFinished,
+  readStripeWebhookBody,
+  repeatedStripeEventResponse,
+  runStripeWebhookHandler,
+  StripeWebhookTimeoutError,
+  stripeWebhookTooLargeResponse,
+} from '@/lib/stripe/webhooks/ingress';
 import { processStripeWebhookEvent } from '@/lib/stripe/webhooks/process-event';
 import {
   isStripeReconciliationRequiredError,
@@ -47,6 +54,7 @@ import {
   reconciledStatusOnSuccess,
   TEST_MODE_ORPHAN,
 } from '@/lib/stripe/webhooks/reconciliation';
+import { buildSignatureFailureContext } from '@/lib/stripe/webhooks/signature-failure';
 import { logger } from '@/lib/utils/logger';
 
 // Force Node.js runtime for Stripe SDK compatibility
@@ -54,59 +62,6 @@ export const runtime = 'nodejs';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 const WEBHOOK_PROCESSING_LEASE_MS = 5 * 60 * 1000;
-
-/**
- * Build attribution context for a signature verification failure.
- *
- * Verification failed, so nothing in the payload can be trusted — the event
- * ID parsed from the raw body is diagnostic-only and must never drive
- * processing. Endpoint mode and a truncated secret fingerprint let us
- * attribute secret/deploy skew bursts (JOV-5851, JOV-1617) in Sentry without
- * logging the secret itself.
- */
-function buildSignatureFailureContext(
-  body: string,
-  signatureHeader: string,
-  webhookSecret: string
-): Record<string, unknown> {
-  let unverifiedEventId: string | undefined;
-  try {
-    const parsed: unknown = JSON.parse(body);
-    if (
-      parsed !== null &&
-      typeof parsed === 'object' &&
-      typeof (parsed as { id?: unknown }).id === 'string'
-    ) {
-      unverifiedEventId = (parsed as { id: string }).id;
-    }
-  } catch {
-    // Body was not JSON — nothing to attribute.
-  }
-
-  const signatureTimestamp = /(?:^|,)t=(\d+)/.exec(signatureHeader)?.[1];
-  const signatureSchemeCount = (signatureHeader.match(/(?:^|,)v\d+=/g) ?? [])
-    .length;
-
-  const secretKey = env.STRIPE_SECRET_KEY?.trim();
-  const endpointMode = secretKey?.startsWith('sk_live_')
-    ? 'live'
-    : secretKey?.startsWith('sk_test_')
-      ? 'test'
-      : 'unknown';
-
-  return {
-    route: '/api/stripe/webhooks',
-    error_class: 'stripe_signature_verification_failed',
-    unverifiedEventId,
-    endpointMode,
-    signatureTimestamp,
-    signatureSchemeCount,
-    webhookSecretFingerprint: createHash('sha256')
-      .update(webhookSecret)
-      .digest('hex')
-      .slice(0, 12),
-  };
-}
 
 /**
  * Staging-only second signer for the Golden Path checkout canary (JOV-16080).
@@ -189,7 +144,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.text();
+    const body = await readStripeWebhookBody(request);
+    if (body === null) return stripeWebhookTooLargeResponse();
     const signature = request.headers.get('stripe-signature');
 
     if (!signature) {
@@ -223,6 +179,12 @@ export async function POST(request: NextRequest) {
         { status: 400, headers: NO_STORE_HEADERS }
       );
     }
+
+    const repeated = await repeatedStripeEventResponse(
+      '/api/stripe/webhooks',
+      event.id
+    );
+    if (repeated) return repeated;
 
     const stripeCreatedAt = stripeTimestampToDate(event.created);
 
@@ -277,6 +239,7 @@ export async function POST(request: NextRequest) {
 
         if (existingEvent.processedAt) {
           // Already processed — skip (idempotent)
+          await markStripeEventFinished('/api/stripe/webhooks', event.id);
           return NextResponse.json(
             { received: true },
             { headers: NO_STORE_HEADERS }
@@ -330,7 +293,9 @@ export async function POST(request: NextRequest) {
       leaseClaimed = true;
 
       // Process the event (handlers throw on failure)
-      await processStripeWebhookEvent(event, stripeCreatedAt);
+      await runStripeWebhookHandler('/api/stripe/webhooks', () =>
+        processStripeWebhookEvent(event, stripeCreatedAt)
+      );
 
       // Mark event as processed (and reconciled, if it was flagged earlier)
       const processedAt = new Date();
@@ -415,8 +380,14 @@ export async function POST(request: NextRequest) {
         error: processingError,
       });
       // Release the lease on handled failures so Stripe retries immediately;
-      // an abrupt process exit still self-heals when the lease expires.
-      if (leaseClaimed && leaseStartedAt && webhookRecordId) {
+      // an abrupt process exit still self-heals when the lease expires. A
+      // timed-out handler may still be running, so it keeps the lease too.
+      if (
+        leaseClaimed &&
+        leaseStartedAt &&
+        webhookRecordId &&
+        !(processingError instanceof StripeWebhookTimeoutError)
+      ) {
         const failedLeaseStartedAt = leaseStartedAt;
         const failedWebhookRecordId = webhookRecordId;
         try {
@@ -457,6 +428,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    await markStripeEventFinished('/api/stripe/webhooks', event.id);
     return NextResponse.json({ received: true }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     captureRevenueSpineFailure({

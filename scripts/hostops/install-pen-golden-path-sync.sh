@@ -16,6 +16,7 @@ PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 SHARE="$HOME/.local/share/pen-golden-path-sync"
 STATE="$HOME/.local/state/pen-golden-path-sync"
 WORKSPACE="$HOME/Documents/Jovie/Jovie Marketing Workspace"
+LIVE="$HOME/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current"
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pen-golden-path-sync.mjs"
 
 if [[ "${1:-}" == "--uninstall" ]]; then
@@ -46,6 +47,7 @@ cat >"$PLIST" <<PLIST
   <key>WatchPaths</key>
   <array>
     <string>$WORKSPACE/Jovie Design Studio — canonical.lib.pen</string>
+    <string>$LIVE/jovie-homepage-live.pen</string>
   </array>
   <key>ThrottleInterval</key><integer>300</integer>
   <key>StartInterval</key><integer>3600</integer>

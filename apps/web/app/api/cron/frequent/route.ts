@@ -14,8 +14,7 @@
  * - Proof stats (public counts) refresh + freshness withdrawal: hourly
  * - Agent test-account cleanup (expired leases only): 01, 07, 13, 19 UTC
  *
- * Each sub-job runs in an independent try-catch so one failure
- * doesn't block the others.
+ * Each sub-job has its own try-catch, so one failure never blocks the rest.
  */
 
 import { asc, sql as drizzleSql, eq } from 'drizzle-orm';
@@ -28,6 +27,7 @@ import {
   getPublicProfileCanaryStatus,
 } from '@/lib/admin/ops-queries';
 import { runBillingSyncRemediation } from '@/lib/billing/sync-remediation';
+import { storedSizeCheckCronJob } from '@/lib/blob/stored-size-check';
 import {
   assertCanaryReceiptsFresh,
   CanaryReceiptFreshnessError,
@@ -48,6 +48,7 @@ import {
 import { processCampaigns } from '@/lib/email/campaigns/processor';
 import { captureError } from '@/lib/error-tracking';
 import { founderWelcomeJob } from '@/lib/founder-welcome/server';
+import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
   claimPendingJobs,
   handleIngestionJobFailure,
@@ -84,8 +85,6 @@ import { sendPendingNotifications } from '../send-release-notifications/route';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
-
-const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 
 interface SubJobResult {
   success: boolean;
@@ -195,6 +194,7 @@ export async function GET(request: Request) {
       : { success: true, skipped: true };
   results.proofStats = await proofStatsCronJob(minute, runSubJob);
   results.shippedFixDeployStamp = await shippedFixDeployStampCronJob(runSubJob);
+  results.storedSizeChecks = await storedSizeCheckCronJob(runSubJob);
   // JOV-7880: product truth every run; shipping and Linear hourly. Reads use the snapshot.
   results.companyState = await runSubJob('companyState', async () => {
     const snapshot = await refreshCompanyStateCache(new Date(), undefined, {
