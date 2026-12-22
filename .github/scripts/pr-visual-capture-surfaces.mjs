@@ -38,6 +38,12 @@ import {
   profileCaptureRoute,
   profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
+import {
+  RECORDING_HOST_CAPTURE_FILES,
+  RECORDING_TAKES_CAPTURE_FILES,
+  RECORDING_TASK_CAPTURE_FILES,
+  STUDIO_LIGHT_CAPTURE_FILES,
+} from './pr-visual-recording-capture-files.mjs';
 import { resolveStoryCaptureRoute } from './pr-visual-story-capture-resolve.mjs';
 import { WAITLIST_CAPTURE_ROUTES } from './pr-visual-waitlist-capture.mjs';
 import {
@@ -155,42 +161,12 @@ const LINKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboard/links/page.tsx',
 ]);
 
-const RECORDING_TASK_CAPTURE_FILES = new Set([
-  'apps/web/components/features/dashboard/tasks/TaskRecordingAction.stories.tsx',
-  'apps/web/components/features/dashboard/tasks/TaskRecordingAction.tsx',
-  'apps/web/components/features/dashboard/tasks/task-editor-feedback.ts',
-]);
-const RECORDING_HOST_CAPTURE_FILES = new Set([
-  'apps/web/components/features/teleprompter-studio/StudioDock.stories.tsx',
-  'apps/web/components/features/teleprompter-studio/StudioDock.tsx',
-  'apps/web/components/features/teleprompter-studio/TeleprompterStudio.stories.tsx',
-  'apps/web/components/features/teleprompter-studio/TeleprompterStudio.tsx',
-  'apps/web/components/features/teleprompter-studio/TeleprompterStudioHost.tsx',
-  'apps/web/components/features/teleprompter-studio/use-studio-takes.ts',
-  'apps/web/lib/tasks/recording-contract.ts',
-  'apps/web/lib/teleprompter/ring-light.ts',
-  'apps/web/lib/teleprompter/takes/contract.ts',
-  'apps/web/lib/teleprompter/types.ts',
-]);
-// The Host capture opens this panel to check its place, then closes it, so the
-// story is what shows it.
-const STUDIO_LIGHT_CAPTURE_FILES = new Set([
-  'apps/web/components/features/teleprompter-studio/StudioLightPanel.stories.tsx',
-  'apps/web/components/features/teleprompter-studio/StudioLightPanel.tsx',
-]);
 const FOUNDER_FUNNEL_CAPTURE_FILES = new Set([
   'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx',
   'apps/web/components/features/admin/hud/FounderFunnelBand.tsx',
   'apps/web/lib/screen-cert/FounderFunnelRenderFixture.tsx',
   'apps/web/lib/screen-cert/founder-funnel-data.ts',
   'apps/web/app/app/(shell)/admin/_components/AdminConversionFunnelSection.tsx',
-]);
-const RECORDING_TAKES_CAPTURE_FILES = new Set([
-  'apps/web/app/(marketing)/renders/surfaces/task-recording-takes/page.tsx',
-  'apps/web/components/features/teleprompter-studio/StudioTakesSheet.stories.tsx',
-  'apps/web/components/features/teleprompter-studio/StudioTakesSheet.tsx',
-  'apps/web/lib/screen-cert/RecordingTakesRenderFixture.tsx',
-  'apps/web/lib/teleprompter/takes/client.ts',
 ]);
 
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.

@@ -88,47 +88,50 @@ function PresetRow<T extends string>(props: {
   );
 }
 
+/** Sits above the dock, inside the space the Studio gives it, and scrolls when taller. */
 export function StudioLightPanel({
   settings,
   onChange,
 }: StudioLightPanelProps) {
   return (
-    <section
-      aria-label='Light'
-      className='pointer-events-auto grid max-h-full w-72 max-w-full grid-cols-1 gap-3 overflow-y-auto rounded-(--system-b-radius-overlay) border border-default bg-surface-3 p-4 text-primary-token shadow-xl'
-      data-testid='teleprompter-studio-light'
-    >
-      <h2 className='text-sm font-semibold text-balance'>Light</h2>
-      <SegmentControl<RingLightMode>
-        aria-label='Light Mode'
-        size='sm'
-        semantics='radio'
-        value={settings.mode}
-        onValueChange={mode => onChange({ ...settings, mode })}
-        options={MODE_OPTIONS}
-      />
-      <PresetRow
-        label='Brightness'
-        valueLabel={`${Math.round(settings.brightness * 100)}%`}
-        presets={BRIGHTNESS}
-        amount={settings.brightness}
-        onChange={brightness => onChange({ ...settings, brightness })}
-      />
-      <PresetRow
-        label='Warmth'
-        valueLabel={`${ringLightKelvin(settings.warmth)}K`}
-        presets={WARMTH}
-        amount={settings.warmth}
-        onChange={warmth => onChange({ ...settings, warmth })}
-      />
-      <PresetRow
-        label='Edge Width'
-        valueLabel={`${settings.width}px`}
-        presets={WIDTH}
-        amount={settings.width}
-        disabled={settings.mode === 'full'}
-        onChange={width => onChange({ ...settings, width })}
-      />
-    </section>
+    <div className='pointer-events-none absolute inset-x-0 top-0 bottom-3 flex flex-col items-end justify-end'>
+      <section
+        aria-label='Light'
+        className='pointer-events-auto grid max-h-full w-72 max-w-full grid-cols-1 gap-3 overflow-y-auto rounded-(--system-b-radius-overlay) border border-default bg-surface-3 p-4 text-primary-token shadow-xl'
+        data-testid='teleprompter-studio-light'
+      >
+        <h2 className='text-sm font-semibold text-balance'>Light</h2>
+        <SegmentControl<RingLightMode>
+          aria-label='Light Mode'
+          size='sm'
+          semantics='radio'
+          value={settings.mode}
+          onValueChange={mode => onChange({ ...settings, mode })}
+          options={MODE_OPTIONS}
+        />
+        <PresetRow
+          label='Brightness'
+          valueLabel={`${Math.round(settings.brightness * 100)}%`}
+          presets={BRIGHTNESS}
+          amount={settings.brightness}
+          onChange={brightness => onChange({ ...settings, brightness })}
+        />
+        <PresetRow
+          label='Warmth'
+          valueLabel={`${ringLightKelvin(settings.warmth)}K`}
+          presets={WARMTH}
+          amount={settings.warmth}
+          onChange={warmth => onChange({ ...settings, warmth })}
+        />
+        <PresetRow
+          label='Edge Width'
+          valueLabel={`${settings.width}px`}
+          presets={WIDTH}
+          amount={settings.width}
+          disabled={settings.mode === 'full'}
+          onChange={width => onChange({ ...settings, width })}
+        />
+      </section>
+    </div>
   );
 }

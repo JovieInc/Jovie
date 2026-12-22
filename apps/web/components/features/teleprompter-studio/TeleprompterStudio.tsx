@@ -36,7 +36,6 @@ import {
   type TakeRecording,
 } from '@/lib/teleprompter/studio-recorder';
 import type { TeleprompterRecordingContext } from '@/lib/teleprompter/types';
-import { cn } from '@/lib/utils';
 import { StudioCameraBlocked } from './StudioCameraBlocked';
 import { StudioDock } from './StudioDock';
 import { StudioHeader } from './StudioHeader';
@@ -420,14 +419,7 @@ export function TeleprompterStudio({
             onClose={close}
           />
 
-          <main
-            className={cn(
-              'relative mx-auto mt-8 w-4/5 max-w-2xl flex-1',
-              camera.status === 'blocked'
-                ? 'overflow-y-auto'
-                : 'overflow-hidden'
-            )}
-          >
+          <main className='relative mx-auto mt-8 w-4/5 max-w-2xl flex-1 overflow-hidden'>
             {camera.status === 'blocked' ? (
               <StudioCameraBlocked
                 error={camera.error}
@@ -457,9 +449,7 @@ export function TeleprompterStudio({
           ) : null}
 
           {lightOpen ? (
-            <div className='pointer-events-none absolute inset-x-0 top-0 bottom-3 flex flex-col items-end justify-end'>
-              <StudioLightPanel settings={light} onChange={setLight} />
-            </div>
+            <StudioLightPanel settings={light} onChange={setLight} />
           ) : null}
         </div>
 

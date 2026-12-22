@@ -201,6 +201,7 @@ test('recording server Host and hook inputs do not require later take or task fi
 test('Studio dock and light panel changes capture the Studio that shows them', () => {
   const studio = 'apps/web/components/features/teleprompter-studio';
   for (const file of [
+    `${studio}/StudioCameraBlocked.tsx`,
     `${studio}/StudioDock.tsx`,
     `${studio}/TeleprompterStudio.tsx`,
     'apps/web/lib/teleprompter/ring-light.ts',
@@ -307,7 +308,8 @@ test('Host refuses missing denial UI, enabled recording, or an active recording 
 });
 
 test('Host refuses a dock or light panel control outside the phone screen', async () => {
-  for (const [offScreen, message] of [
+  /** @type {[string, RegExp][]} */
+  const cases = [
     [
       'region:Studio Controls/button:visible Edges',
       /Studio dock control is off/,
@@ -320,7 +322,8 @@ test('Host refuses a dock or light panel control outside the phone screen', asyn
       'teleprompter-studio-light/button:visible',
       /Light panel in Full White control is off/,
     ],
-  ])
+  ];
+  for (const [offScreen, message] of cases)
     await assert.rejects(
       prepareLaunchCapture(
         pageFixture({ offScreen }).page,

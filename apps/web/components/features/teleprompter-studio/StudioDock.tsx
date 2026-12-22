@@ -42,7 +42,7 @@ interface StudioDockProps {
  * classes: a base class with an override loses when a later stylesheet repeats
  * the base class.
  */
-const CONTROL = '@max-xl:grow @max-xl:basis-[30%]';
+const CONTROL = '@max-xl:grow @max-xl:basis-1/3';
 const ICON = 'mr-1.5 size-3.5 @max-2xs:hidden';
 
 /** The floating studio controls around the record button. */
@@ -72,7 +72,7 @@ export function StudioDock({
       <section
         aria-label='Studio Controls'
         className={cn(
-          'mx-auto flex items-center gap-x-0.5 border border-default bg-surface-3 text-primary-token shadow-xl backdrop-blur-md transition-opacity duration-slow ease-out motion-reduce:transition-none @max-xl:max-w-sm @max-xl:flex-wrap @max-xl:gap-y-4 @max-xl:rounded-3xl @max-xl:px-1.5 @max-xl:py-3 @xl:w-fit @xl:rounded-full @xl:p-1.5',
+          'mx-auto flex items-center border border-default bg-surface-3 text-primary-token shadow-xl backdrop-blur-md transition-opacity duration-slow ease-out motion-reduce:transition-none @max-xl:max-w-sm @max-xl:flex-wrap @max-xl:gap-y-4 @max-xl:rounded-3xl @max-xl:px-1.5 @max-xl:py-3 @xl:w-fit @xl:gap-x-0.5 @xl:rounded-full @xl:p-1.5',
           visible ? 'opacity-100' : 'pointer-events-none opacity-0'
         )}
       >
