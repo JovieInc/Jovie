@@ -108,6 +108,24 @@ describe('tasks table story registration', () => {
   });
 });
 
+describe('tasks toolbar story registration', () => {
+  it('captures the scrolling assignment tabs beside the live tasks page', () => {
+    const base = `${FEATURES}/dashboard/tasks/TaskWorkspaceHeaderBar`;
+    const id =
+      'features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-assignment-subviews';
+    expect(declaredStoryIds(`${base}.states.stories.tsx`)).toContain(id);
+    const result = routeChangedFiles([
+      `${base}.tsx`,
+      `${base}.states.stories.tsx`,
+    ]);
+    expect(result.missingCoverage).toBeUndefined();
+    expect(result.routes).toEqual([
+      '/app/tasks',
+      `/iframe.html?id=${id}&viewMode=story`,
+    ]);
+  });
+});
+
 describe('negative routing fixtures cannot collide with registrations', () => {
   const registered = new Set(
     [...stories, ...certConsumerStories].map(([file]) => `${FEATURES}/${file}`)
