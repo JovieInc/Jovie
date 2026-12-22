@@ -54,6 +54,7 @@ export const TRIGGER_KINDS = Object.freeze([
   'cloudflare-cron',
   'claude-routine',
   'derived',
+  'supervised-watcher',
 ]);
 export const RECEIPT_KINDS = Object.freeze([
   'github-workflow',

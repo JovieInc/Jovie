@@ -21,6 +21,7 @@ vi.mock('next/dynamic', () => ({
 import { TeleprompterStudioHost } from '@/components/features/teleprompter-studio/TeleprompterStudioHost';
 import { TELEPROMPTER_START_EVENT } from '@/lib/teleprompter/recorder';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { RECORDING_HOST_CAPTURE_CONTEXT } from '../../../../../.github/scripts/pr-visual-capture-task-states.mjs';
 
 const context = {
   profileId: 'profile_1',
@@ -49,6 +50,20 @@ describe('TeleprompterStudioHost', () => {
       screen.getByText('close').click();
     });
     expect(screen.queryByTestId('studio-stub')).toBeNull();
+  });
+
+  it('opens for the start event the PR visual capture sends', () => {
+    render(<TeleprompterStudioHost />);
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(TELEPROMPTER_START_EVENT, {
+          detail: RECORDING_HOST_CAPTURE_CONTEXT,
+        })
+      );
+    });
+    expect(screen.getByTestId('studio-stub')).toHaveTextContent(
+      RECORDING_HOST_CAPTURE_CONTEXT.title
+    );
   });
 
   it('ignores malformed start events', () => {

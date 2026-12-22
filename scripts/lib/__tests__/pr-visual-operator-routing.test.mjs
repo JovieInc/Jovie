@@ -55,6 +55,18 @@ describe('operator surface and brand routing', () => {
     ]);
   });
 
+  it('skips the lead search modules but not a view beside them', () => {
+    const search = ['discovery', 'google-cse', 'search-quota-pause'].map(
+      name => `apps/web/lib/leads/${name}.ts`
+    );
+    expect(routeChangedFiles(search).shouldReview).toBe(false);
+
+    const view = 'apps/web/lib/leads/LeadPreview.tsx';
+    expect(routeChangedFiles([...search, view]).missingCoverage).toEqual([
+      { file: view, reason: 'unsupported-surface' },
+    ]);
+  });
+
   it('classifies Fleet Room server data without exempting the operator page', () => {
     const serverFiles = [
       'apps/web/lib/ovie/fleet-room.server.ts',

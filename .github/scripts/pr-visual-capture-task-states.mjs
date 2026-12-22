@@ -8,6 +8,16 @@ const visible = locator => locator.filter({ visible: true }).first();
 export const TASKS_CAPTURE_FIXTURE_TITLE =
   "Approve single artwork for 'Neon Skyline'";
 const STUDIO_TITLE = 'Task recording preview';
+// TeleprompterStudioHost.test.tsx sends this exact detail to the real Host, so a
+// value the Host rejects fails there before it times out a capture.
+export const RECORDING_HOST_CAPTURE_CONTEXT = {
+  profileId: '00000000-0000-4000-8000-000000000102',
+  kind: 'promo',
+  title: STUDIO_TITLE,
+  script: 'A display-only script preview.',
+  showcaseVariant: 'direct',
+  source: 'chat_proposal',
+};
 
 async function preparePopulatedTasks(page, timeout) {
   const workspace = visible(
@@ -55,7 +65,7 @@ async function prepareRecordingHost(page, timeout) {
     });
     return route.abort();
   });
-  await page.evaluate(title => {
+  await page.evaluate(detail => {
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
       value: {
@@ -71,18 +81,9 @@ async function prepareRecordingHost(page, timeout) {
       },
     });
     globalThis.dispatchEvent(
-      new CustomEvent('jovie:teleprompter-start', {
-        detail: {
-          profileId: '00000000-0000-4000-8000-000000000102',
-          kind: 'promo',
-          title,
-          script: 'A display-only script preview.',
-          showcaseVariant: 'direct',
-          source: 'task_recording',
-        },
-      })
+      new CustomEvent('jovie:teleprompter-start', { detail })
     );
-  }, STUDIO_TITLE);
+  }, RECORDING_HOST_CAPTURE_CONTEXT);
   const studio = visible(
     page.getByRole('dialog', { name: `Record ${STUDIO_TITLE}`, exact: true })
   );
@@ -109,7 +110,7 @@ async function prepareRecordingHost(page, timeout) {
   return {
     state: 'recording-host-camera-denied',
     title: STUDIO_TITLE,
-    source: 'task_recording',
+    source: RECORDING_HOST_CAPTURE_CONTEXT.source,
     camera: 'denied',
     recordingEnabled: false,
     blockedMutations,
@@ -136,7 +137,7 @@ export function hasTaskStateCapture(route, observed) {
     return (
       observed?.state === 'recording-host-camera-denied' &&
       observed.title === STUDIO_TITLE &&
-      observed.source === 'task_recording' &&
+      observed.source === RECORDING_HOST_CAPTURE_CONTEXT.source &&
       observed.camera === 'denied' &&
       observed.recordingEnabled === false &&
       Array.isArray(observed.blockedMutations) &&

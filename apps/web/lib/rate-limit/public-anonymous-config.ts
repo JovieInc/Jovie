@@ -81,4 +81,16 @@ export const PUBLIC_ANONYMOUS_RATE_LIMITERS = {
     trafficClass: 'anonymous',
     requireRedis: true,
   } satisfies RateLimitConfig,
+
+  /** Library drop passphrase unlocks: 10/10min per IP+drop; fail-closed. */
+  libraryDropUnlock: {
+    name: 'Library Drop Unlock',
+    limit: 10,
+    window: '10 m',
+    prefix: 'public:library-drop-unlock',
+    analytics: false,
+    algorithm: 'fixed-window',
+    trafficClass: 'anonymous',
+    requireRedis: true,
+  } satisfies RateLimitConfig,
 };

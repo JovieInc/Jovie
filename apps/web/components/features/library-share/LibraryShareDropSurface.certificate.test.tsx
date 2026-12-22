@@ -15,7 +15,13 @@ afterEach(() => {
   refresh.mockReset();
 });
 
-const lockedView = { ...WEB171_DROP_VIEW, requiresPassphrase: true };
+// What the server sends while a drop is locked: no contents.
+const lockedView = {
+  ...WEB171_DROP_VIEW,
+  requiresPassphrase: true,
+  assets: [],
+};
+const openView = { ...WEB171_DROP_VIEW, requiresPassphrase: true };
 
 describe('LibraryShareDropSurface certificate', () => {
   it('unlocks a passphrase drop and refreshes the route', async () => {
@@ -24,8 +30,11 @@ describe('LibraryShareDropSurface certificate', () => {
       .fn()
       .mockResolvedValue(new Response(null, { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
-    const { container } = render(
+    const { container, rerender } = render(
       <LibraryShareDropSurface view={lockedView} initialUnlocked={false} />
+    );
+    refresh.mockImplementation(() =>
+      rerender(<LibraryShareDropSurface view={openView} initialUnlocked />)
     );
     await expectNoA11yViolations(container);
 
