@@ -371,9 +371,8 @@ export const ServerEnvSchema = z.object({
   // OpenAI (for vision model fallback in asset extraction)
   OPENAI_API_KEY: z.string().optional(),
 
-  // ElevenLabs (voice clone, promo TTS, voice pipeline webhooks)
+  // ElevenLabs (voice clone, promo TTS, webhooks); the USD cap is per UTC day, over providers.json
   ELEVENLABS_API_KEY: z.string().optional(),
-  /** UTC-day hard cap (USD) for ElevenLabs tool spend; overrides providers.json. */
   ELEVENLABS_DAILY_HARD_CAP_USD: z.string().optional(),
   ELEVENLABS_WEBHOOK_SECRET: z.string().optional(),
 
