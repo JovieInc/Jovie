@@ -35,11 +35,16 @@ the only workflow that puts PRs into the merge queue. It admits an
 already-green head and skips drafts. That event does not start another source
 CI flight.
 
+**A draft is not a hold.** An unparked draft from a trusted author is readied, queued and
+merged by itself once it is green, including one opened with `--draft`, `gh pr create` or
+Capy's PR tool. To keep a PR back for a decision or more work, park it: pass `--park`,
+or write `<!-- jovie-auto-ready: park -->` in its body.
+
 `pnpm pr:open open` marks the PR ready and requests native squash auto-merge
 as part of publication. Park markers, hold labels, and controlled-proof
 markers keep the PR in draft.
 
-Auto-Ready green-source can still ready a draft when its exact head is CLEAN,
+Auto-Ready green-source readies a draft when its exact head is CLEAN,
 PR Ready and required checks report SUCCESS, and the draft has either a
 complete writer-proof receipt or a trusted author who ships on green by default (`pnpm pr:open` also writes `<!-- jovie-auto-ready: on-green -->`).
 To keep a WIP draft parked, pass `--park`: it writes
@@ -422,7 +427,7 @@ Publication is not promotion. PR #16336 missed GitHub because a local
 affected-test shard ran more than two minutes and failed before the draft
 existed. Contract:
 
-1. Publish the first coherent commit as a draft.
+1. Publish the first coherent commit as a draft (add `--park` if it must not ship once green).
    `JOVIE_PUSH_PHASE=publication git push` is the default husky path (diff,
    scoped Biome, secrets, hook policy only).
 2. Fast source CI on every push.

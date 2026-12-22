@@ -164,6 +164,10 @@ export function armShipping(
   repository = 'JovieInc/Jovie'
 ) {
   const steps = [];
+  if (a.draft)
+    log(
+      '--draft is not a hold: this PR ships on its own once it is green. Pass --park to keep it a draft.'
+    );
   if (a.ready) steps.push(['pr', 'ready', target]);
   if (a.autoMerge) steps.push(['pr', 'merge', target, '--auto', '--squash']);
   for (const step of steps) {
@@ -183,7 +187,7 @@ export function armShipping(
 export function waitsForLane(options, log) {
   log(
     options.waitForLane
-      ? 'Opening as a draft: the green-source controller readies it once it is green and its lane has room.'
+      ? 'Opening as a draft: the green-source controller readies it once it is green and its lane has room. To hold it instead, use --park.'
       : 'If only the limit holds this PR, rerun with --wait-for-lane. Do not use --park: nothing releases a park.'
   );
   return options.waitForLane === true;
