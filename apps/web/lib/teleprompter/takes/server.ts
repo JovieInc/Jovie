@@ -19,6 +19,10 @@ import {
   markTeleprompterUploadStored,
   releaseTeleprompterUploadIntent,
 } from './upload-intents';
+import {
+  deleteOversizedTeleprompterTake,
+  isOversizedTeleprompterTake,
+} from './upload-size-limit';
 
 export { TeleprompterTakeError } from './errors';
 
@@ -113,6 +117,15 @@ export async function saveTeleprompterTake(
   );
   if (!uploaded || uploaded.pathname !== videoPathname) {
     throw new TeleprompterTakeError('take-video-missing', 422);
+  }
+  if (!Number.isSafeInteger(uploaded.size)) {
+    throw new TeleprompterTakeError('take-video-size-unconfirmed', 503);
+  }
+  if (isOversizedTeleprompterTake(uploaded.size)) {
+    await storageStep('take-oversized-delete-failed', () =>
+      deleteOversizedTeleprompterTake(videoPathname)
+    );
+    throw new TeleprompterTakeError('take-video-too-large', 413);
   }
   if (uploaded.size !== input.byteSize) {
     throw new TeleprompterTakeError('take-video-size-mismatch', 422);
