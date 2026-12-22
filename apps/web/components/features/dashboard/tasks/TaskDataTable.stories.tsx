@@ -143,11 +143,11 @@ if (!systemBAppCss) {
   throw new Error('system-b-app.css did not load as inline CSS text');
 }
 
-const overlapTaskRows: TaskView[] = Array.from({ length: 6 }, (_, index) => ({
-  ...taskRows[index % taskRows.length]!,
-  id: `task-row-overlap-${index}`,
-  taskNumber: 100 + index,
-}));
+const overlapTaskRows: TaskView[] = Array.from({ length: 6 }, (_, index) => {
+  const task = taskRows[index % taskRows.length];
+  if (!task) throw new Error('Task row fixtures are empty');
+  return { ...task, id: `task-row-overlap-${index}`, taskNumber: 100 + index };
+});
 
 /** Applies the app's system-b table CSS, which Storybook globals omit. */
 export const MultilineTaskRowsInAppShell: Story = {

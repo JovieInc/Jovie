@@ -18,18 +18,20 @@ export async function openTaskRowStory(
 
 export function measureTaskRows(page: Page) {
   return page.evaluate(frameSelector => {
+    const boxOf = (root: Element, selector: string) => {
+      const element = root.querySelector(selector);
+      if (!element) throw new Error(`Missing ${selector}`);
+      return element.getBoundingClientRect();
+    };
     const rows = Array.from(document.querySelectorAll('tbody tr[data-index]'));
     const table = rows[0]?.closest('table');
     return {
       captions: table?.querySelectorAll('caption').length ?? 0,
       tableWidth: table?.getBoundingClientRect().width ?? 0,
-      frameWidth: document.querySelector(frameSelector)!.getBoundingClientRect()
-        .width,
+      frameWidth: boxOf(document.documentElement, frameSelector).width,
       rows: rows.map(row => {
-        const title = row.querySelector('p')!.getBoundingClientRect();
-        const metadata = row
-          .querySelector('[data-testid^="task-list-row-meta-"]')!
-          .getBoundingClientRect();
+        const title = boxOf(row, 'p');
+        const metadata = boxOf(row, '[data-testid^="task-list-row-meta-"]');
         const bounds = row.getBoundingClientRect();
         return {
           contentTop: title.top,
