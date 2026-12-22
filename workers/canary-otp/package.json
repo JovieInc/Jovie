@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --experimental-strip-types --experimental-test-coverage --test-coverage-include=src/index.ts --test-coverage-lines=95 --test-coverage-branches=90 --test src/index.test.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "node ../../scripts/typecheck-compiler.mjs --noEmit"
   },
   "dependencies": {
     "postal-mime": "4.2.1"

@@ -11,6 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { basename, join, relative } from 'node:path';
+import { applyAccepted } from '../design/pen-accepted.mjs';
 
 /** The committed Pen workspace: the canonical .pen and the assets it loads. */
 export const PEN_REPO_WORKSPACE = 'docs/design-system/pen-workspace';
@@ -39,6 +40,51 @@ export function penFiles(dir) {
 export function locatePen(dir, wanted) {
   const all = penFiles(dir);
   return all.find(path => basename(path) === wanted) ?? all[0] ?? null;
+}
+
+/**
+ * The .pen file to read a frame from. A frame that names its own penFile is
+ * only ever read from that file: null when the source lacks it, so its still
+ * is reported as not exported instead of coming from another design.
+ */
+export function framePen({ work, download, isArchive, manifest }, name) {
+  if (!isArchive) return download;
+  const own = name !== undefined && name !== manifest.penFile?.name;
+  const pen = locatePen(work, name);
+  return own && pen && basename(pen) !== name ? null : pen;
+}
+
+/**
+ * Splice the approved drafts the canonical lacks (pen-accepted.mjs) into the
+ * file their manifest frame names, so each keeps the components it was drawn
+ * from. Returns nothing; the .pen copies under `work` are rewritten.
+ */
+export function overlayAccepted(source, accepted, log) {
+  const byFile = new Map();
+  for (const record of accepted) {
+    const frame = source.manifest.frames.find(
+      f =>
+        f.penNodeId === record.stillNodeId || f.sectionId === record.sectionId
+    );
+    const name = frame?.penFile ?? source.manifest.penFile?.name;
+    byFile.set(name, [...(byFile.get(name) ?? []), record]);
+  }
+  for (const [name, records] of byFile) {
+    const pen = framePen(source, name);
+    if (!pen) {
+      if (!penFiles(source.work).length)
+        throw new Error('the Pen download holds no .pen file');
+      log(`Pen accepted overlay: ${name} is not in the Pen source`);
+      continue;
+    }
+    const merged = applyAccepted(
+      JSON.parse(readFileSync(pen, 'utf8')),
+      records,
+      log
+    );
+    writeFileSync(pen, JSON.stringify(merged.doc));
+    log(`Pen accepted overlay: applied ${merged.applied.join(', ') || 'none'}`);
+  }
 }
 
 /** True once the repo workspace holds a .pen file to certify against. */
@@ -91,7 +137,11 @@ export async function loadPenWorkspace({
   const isArchive = bytes[0] === 0x1f && bytes[1] === 0x8b;
   const download = join(work, isArchive ? 'workspace.tar.gz' : 'src.pen');
   writeFileSync(download, bytes);
-  if (isArchive) run('tar', ['-xzf', download, '-C', work]);
+  if (isArchive) {
+    run('tar', ['-xzf', download, '-C', work]);
+    for (const path of penFiles(work))
+      log(`Pen file ${basename(path)} sha256 ${sha256(readFileSync(path))}`);
+  }
   log(
     `Pen source: PEN_GOLDEN_PATH_FILE_URL, because ${PEN_REPO_WORKSPACE} holds no .pen file yet`
   );

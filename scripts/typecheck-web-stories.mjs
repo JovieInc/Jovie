@@ -7,6 +7,7 @@ import {
   ensureMinHeapMb,
   WEB_TEST_TYPECHECK_HEAP_MB,
 } from './lib/web-test-selectors.mjs';
+import { TYPECHECK_COMPILER_ENTRYPOINT } from './typecheck-compiler.mjs';
 import { evaluateTypecheckBaseline } from './typecheck-scripts.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -40,6 +41,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     pretty: false,
     updateCommand: 'pnpm --filter @jovie/web run typecheck:stories:update',
     tool: 'scripts/typecheck-web-stories.mjs',
+    tscEntrypoint: TYPECHECK_COMPILER_ENTRYPOINT,
     env: ensureMinHeapMb(process.env, WEB_TEST_TYPECHECK_HEAP_MB),
   });
 }

@@ -75,6 +75,67 @@ describe('sparse-checkout import closure', () => {
     }
   });
 
+  it("fails when a job's local action runs a script the sparse list omits", () => {
+    const root = mkdtempSync(join(tmpdir(), 'sparse-action-'));
+    try {
+      mkdirSync(join(root, '.github/workflows'), { recursive: true });
+      mkdirSync(join(root, '.github/actions/report'), { recursive: true });
+      mkdirSync(join(root, 'scripts'), { recursive: true });
+      writeFileSync(
+        join(root, '.github/actions/report/action.yml'),
+        'runs:\n  using: composite\n  steps:\n    - shell: bash\n      run: node scripts/intake.mjs\n'
+      );
+      writeFileSync(join(root, 'scripts/intake.mjs'), 'export {};\n');
+      writeFileSync(join(root, 'scripts/guard.mjs'), 'export {};\n');
+      /** @param {string} list @param {string} usesLine */
+      const workflow = (list, usesLine) =>
+        [
+          'name: guard',
+          'jobs:',
+          '  guard:',
+          '    runs-on: ubuntu-24.04',
+          '    steps:',
+          '      - uses: actions/checkout@v7',
+          '        with:',
+          '          sparse-checkout: |',
+          ...list.split(' ').map(path => `            ${path}`),
+          '      - run: node scripts/guard.mjs',
+          usesLine,
+          '',
+        ].join('\n');
+      const write = (/** @type {string} */ text) =>
+        writeFileSync(join(root, '.github/workflows/guard.yml'), text);
+
+      write(
+        workflow(
+          '.github/actions/report scripts/guard.mjs',
+          '      - uses: ./.github/actions/report'
+        )
+      );
+      expect(repositorySparseImportGaps(root)).toEqual([
+        'guard.yml guard: scripts/intake.mjs is executed but not sparse-checked out',
+      ]);
+
+      write(
+        workflow(
+          '.github/actions/report scripts/guard.mjs scripts/intake.mjs',
+          '      - uses: ./.github/actions/report'
+        )
+      );
+      expect(repositorySparseImportGaps(root)).toEqual([]);
+
+      write(
+        workflow(
+          'scripts/guard.mjs',
+          "      - if: ${{ hashFiles('.github/actions/report/action.yml') != '' }}\n        uses: ./.github/actions/report"
+        )
+      );
+      expect(repositorySparseImportGaps(root)).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('keeps every sparse-checked-out script import inside that workflow list', () => {
     expect(repositorySparseImportGaps(REPO_ROOT)).toEqual([]);
   });

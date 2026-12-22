@@ -220,7 +220,10 @@ function VirtualizedTableRowComponent<TData extends RowData>({
         );
         const cellStyle = {
           width:
-            cell.column.getSize() === 150 ? undefined : cell.column.getSize(),
+            (visibleCells.length === 1 && cell.column.getSize() >= 9999) ||
+            cell.column.getSize() === 150
+              ? undefined
+              : cell.column.getSize(),
         };
         const cellContent = (
           <div
