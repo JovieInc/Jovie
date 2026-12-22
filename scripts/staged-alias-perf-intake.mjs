@@ -23,7 +23,7 @@ export function buildStagedAliasPerfIssue({ routes, runUrl, sha }) {
     fingerprint: FINGERPRINT,
     title: `Staged-build public-profile alias budgets missed on uncertified routes (${FINGERPRINT})`,
     description: [
-      'Lane: `public_profile_budget_lane` in .github/workflows/production-release.yml (exact staged build).',
+      'Step: `Prove public-profile alias budgets on exact staged build` in .github/workflows/production-release.yml (exact staged build).',
       `Routes over budget (warning only, not certified): ${routes || 'unknown'}`,
       `Commit: ${sha || 'unknown'}`,
       `Run: ${runUrl || 'unknown'}`,

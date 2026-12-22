@@ -7,6 +7,7 @@ import {
   recordCertCapabilities,
 } from '../utils/prod-cert-steps';
 import { captureBranch, captureFreeReturn } from './flow-storyboard';
+import { expectAppMain } from './golden-path-app-main';
 import type { GoldenPathBillingContext } from './golden-path-billing';
 import { prepareCertifiedCheckout } from './golden-path-checkout-fixture';
 import { prepareGoldenPathEmailOtp } from './golden-path-preview';
@@ -322,7 +323,7 @@ export async function completeCertifiedPaidJourney(
         expect(new URL(freshPage.url()).pathname).not.toMatch(
           /signin|onboarding|checkout/
         );
-        await expect(freshPage.locator('main')).toBeVisible();
+        await expectAppMain(freshPage);
         await expectOwnedContext();
       }
     );

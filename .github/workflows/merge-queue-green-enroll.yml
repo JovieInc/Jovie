@@ -1,4 +1,5 @@
 # controller-hop-exception: jovie-controller-hop/v1
+# github-token-budget: 6 calls/run - one blocked-recheck dispatch per per-PR wake, or at most 5 green-not-queued repair dispatches per roster sweep (JOV-17667)
 # accountable-writer: Summer
 # capability-gap: GitHub merge queue has no native auto-enroll for green PRs; GITHUB_TOKEN-created merge groups start no CI, so a hosted hop with the Jovie Bot app token must enqueue.
 # removal-trigger: Remove when GitHub offers native auto-enqueue of CLEAN PRs with merge-group CI, or when Summer's own enqueue tool proves 30 consecutive days of queue admission.
@@ -149,7 +150,7 @@ jobs:
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
       - name: Set up pinned Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -163,7 +164,7 @@ jobs:
       # ungranted permission fails token mint before the hold is written.
       - name: Generate Jovie Bot failure-hold token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
@@ -255,7 +256,15 @@ jobs:
             scripts/lib/lane-admission.mjs
             scripts/lib/ci-pin-bump.mjs
             scripts/lib/merge-group-budget.mjs
+            scripts/lib/byte-budget-admission.mjs
+            scripts/lib/projected-tree-budget.mjs
+            scripts/lib/merge-group-member-policy.mjs
+            scripts/lib/skill-pack-review-gate.mjs
+            scripts/lib/pr-size-exclusions.mjs
+            scripts/lib/pr-size-guard-policy.mjs
+            scripts/lib/repo-hygiene-limits.mjs
             scripts/lib/pr-preparation-safety.mjs
+            scripts/lib/green-not-queued.mjs
             .github/actions/prime-node-toolcache
           sparse-checkout-cone-mode: false
 
@@ -265,7 +274,7 @@ jobs:
       # an ungranted permission fails token mint and blocks every green enrollment.
       - name: Generate Jovie Bot token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
@@ -310,6 +319,7 @@ jobs:
           FAILURE_HOLD_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_receipt || '' }}
           FAILURE_DEFERRAL_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_deferral || '' }}
           ADMISSION_RECOVERY_RECEIPT: ${{ needs.hold-failed-revision.outputs.admission_recovery_receipt || '' }}
+          GIT_FETCH_TOKEN: ${{ steps.app-token.outputs.token }}
           COMPOUNDING_JUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.compounding_jump == 'true' && 'true' || 'false' }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
@@ -317,6 +327,9 @@ jobs:
             const { pathToFileURL } = require('node:url');
             const failurePolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/merge-group-failure-hold.mjs`
+            ));
+            const reenrollPolicy = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-queue-ejection-reenrollment.mjs`
             ));
             const guardPolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-queue-guard-hold.mjs`
@@ -332,6 +345,9 @@ jobs:
             ));
             const lanePolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/lane-admission.mjs`
+            ));
+            const byteBudget = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/byte-budget-admission.mjs`
             ));
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
@@ -735,7 +751,19 @@ jobs:
                 return queryPr(number);
               }
             };
+            // Every decision on an open, ready, unqueued PR leaves a receipt (pr, head, reason) in the
+            // job summary and one machine line, so a non-enroll is never silent (event-driven dwell).
+            const receipts = [];
+            const receipt = (pr, decision, reason) => receipts.push({ pr: pr?.number, head: String(pr?.headRefOid ?? '').slice(0, 12), decision, reason, at: new Date().toISOString() });
             if (sweep) {
+              // A roster label hold used to drop out here with no receipt (#29152, JOV-17667).
+              for (const held of prs) {
+                if (held.draft || held.head.repo?.full_name !== `${owner}/${repo}`) continue;
+                const blockers = held.labels.map(l => l.name).filter(name => BLOCKING.has(name.toLowerCase()));
+                if (blockers.length > 0) {
+                  receipt({ number: held.number, headRefOid: held.head.sha }, 'skip', `blocking-label:${blockers.join(',')}`);
+                }
+              }
               prs = prs.filter(ownCandidate).sort(jumpPolicy.compareIntakeCandidates);
             }
             const prefetched = new Map();
@@ -757,10 +785,6 @@ jobs:
               await Promise.all(Array.from({ length: Math.min(width, prs.length) }, worker));
             }
             let enqueued = 0;
-            // Every decision on an open, ready, unqueued PR leaves a receipt (pr, head, reason) in the
-            // job summary and one machine line, so a non-enroll is never silent (event-driven dwell).
-            const receipts = [];
-            const receipt = (pr, decision, reason) => receipts.push({ pr: pr?.number, head: String(pr?.headRefOid ?? '').slice(0, 12), decision, reason, at: new Date().toISOString() });
             for (const [index, candidate] of prs.entries()) {
               if (overBudget()) {
                 core.warning(`sweep budget spent after ${index}/${prs.length} PRs; the rest wait for their own events or the next sweep`);
@@ -974,12 +998,15 @@ jobs:
               const breakerRestore = Boolean(removedUnchangedHead) &&
                 failure.action === 'allow' && removalReason === 'manual' && breakerMarked &&
                 hasBreakerReceipt(pr);
+              // A bot's lane dequeue (lane-fix-conflict, lane-fix-dequeued) is
+              // released when that label comes off, like a stop label (#29161).
+              const removalActor = pr.timelineItems.nodes[0]?.actor;
               const releasedAfterManualRemoval = Boolean(removedUnchangedHead) &&
                 failure.action === 'allow' &&
                 removalReason === 'manual' &&
-                (breakerRestore || (pr.releases?.nodes || []).some(event =>
-                  typeof event?.createdAt === 'string' && event.createdAt > lastRemoval &&
-                  BLOCKING.has(String(event.label?.name || '').toLowerCase())));
+                (breakerRestore || reenrollPolicy.manualRemovalReleased({
+                  lastRemoval, removalActor, releases: pr.releases?.nodes, blocking: BLOCKING,
+                }));
               const ownerHoldRelease = failurePolicy.ownerHoldReleaseIntent({
                 eventName: context.eventName, event: context.payload,
               });
@@ -994,7 +1021,6 @@ jobs:
               }
               // A person pulling this head out of the queue also withdraws any
               // automatic retry; only their explicit release re-admits it.
-              const removalActor = pr.timelineItems.nodes[0]?.actor;
               const humanDequeued = Boolean(removedUnchangedHead) && removalReason === 'manual' &&
                 removalActor?.__typename === 'User' && !/\[bot\]$/i.test(String(removalActor?.login || ''));
               // Ejection re-enroll (2026-10-29): a head GitHub or a bot removed from
@@ -1008,8 +1034,10 @@ jobs:
               const REENROLL_MAX_REMOVALS = 3, REENROLL_DWELL_MS = 5 * 60 * 1000;
               const automaticRemovalsOnHead = failurePolicy.countAutomaticQueueRemovals(
                 pr.breakerEvents?.nodes || [], headCommittedAt);
-              const automaticRemoval = failurePolicy.isAutomaticQueueRemoval({
+              // The first native timeout on a head is retryable too (#28954).
+              const automaticRemoval = reenrollPolicy.isRetryableQueueRemoval({
                 reason: removalReason, actor: removalActor,
+                removalsOnHead: automaticRemovalsOnHead,
               });
               // TIM-181: a deferred source failure (structural-source-unproven)
               // keeps this head out until a new head or a person enqueues it.
@@ -1047,6 +1075,30 @@ jobs:
                   continue;
                 }
                 core.info(`#${pr.number} guard hold not applied: ${guardHold.reason}`);
+              }
+              // A byte-budget rejection writes no failure hold, so failed_checks
+              // re-enroll would admit the same head and cancel the next group.
+              // Re-measure current main plus this head. Still over, and not a
+              // shrink: stay out. Fits, or the PR shrinks the tree: admit.
+              // Unreadable: today's re-enroll, with the reason logged.
+              if (ejectionReenroll && removalReason === 'failed_checks') {
+                const budgetHold = await byteBudget.holdFailedChecksReenroll({
+                  removalReason, prNumber: pr.number, headSha: pr.headRefOid,
+                  baseSha: await readMainSha(), since: headCommittedAt, removedAt: lastRemoval,
+                }, byteBudget.enrollByteBudgetIo({
+                  github, owner, repo, cwd: process.env.GITHUB_WORKSPACE,
+                  token: process.env.GIT_FETCH_TOKEN,
+                  since: headCommittedAt, removedAt: lastRemoval,
+                  reader: guardPolicy.guardReader({ github, token: process.env.RECHECK_TOKEN }),
+                }));
+                if (budgetHold.action === 'block') {
+                  core.notice(`HELD #${pr.number}@${pr.headRefOid}: ${budgetHold.reason} (${budgetHold.bytes} bytes, delta ${budgetHold.delta})`);
+                  receipt(pr, 'held', budgetHold.reason);
+                  continue;
+                }
+                if (String(budgetHold.reason).startsWith('size-unreadable')) {
+                  core.warning(`#${pr.number} combined-tree size not measured (${budgetHold.reason}); keeping today's re-enroll`);
+                }
               }
               if (ejectionReenroll) failure = { action: 'allow', reason: 'ejection-reenroll' };
               else if (deferral && failure.action === 'block') failure = { ...failure, reason: `${failure.reason}+failure-deferred` };
@@ -1294,6 +1346,13 @@ jobs:
             }
             core.info(`enqueued=${enqueued}`);
             core.info(`enroll-receipts ${JSON.stringify(receipts)}`);
+            // The green-but-not-queued measurement (next step) joins these
+            // reasons to the post-sweep roster.
+            if (sweep && process.env.RUNNER_TEMP) {
+              require('node:fs').writeFileSync(
+                `${process.env.RUNNER_TEMP}/enroll-receipts.json`, JSON.stringify(receipts)
+              );
+            }
             if (receipts.length > 0 && core.summary) {
               await core.summary
                 .addHeading('Enroll decisions', 3)
@@ -1312,9 +1371,56 @@ jobs:
       - name: Set up pinned Node for queue observation
         if: ${{ !cancelled() }}
         id: manual-jump-node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+
+      # JOV-17667: after a roster sweep, name why every green unqueued PR
+      # waits. A wait with no named hold past 5 minutes warns and gets one
+      # per-PR enroll dispatch (bounded). The count rides a success status on
+      # main (jovie-green-not-queued/v1); it never gates anything, and an
+      # unavailable read only warns.
+      - name: Measure green but not queued
+        if: >-
+          !cancelled() && steps.manual-jump-node.outcome == 'success' &&
+          (github.event_name == 'push' ||
+           (github.event_name == 'workflow_dispatch' && inputs.pr_number == ''))
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          DISPATCH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          import { readReceipts, runGreenNotQueued } from './scripts/lib/green-not-queued.mjs';
+          const { createGitHubClient } = await import('./packages/api-client/github.ts');
+          const [owner, repo] = process.env.GITHUB_REPOSITORY.split('/');
+          const holdLabels = JSON.parse(readFileSync('scripts/lib/admission-hold-labels.json', 'utf8'));
+          const blocking = new Set([...holdLabels.stopHoldLabels, holdLabels.queuePoisonLabel, ...holdLabels.machineBlockLabels]);
+          const call = { priority: 'report', timeoutMs: 10_000, maxAttempts: 2, maxWaitMs: 0 };
+          const app = createGitHubClient({ token: process.env.GH_TOKEN });
+          const dispatcher = createGitHubClient({ token: process.env.DISPATCH_TOKEN });
+          await runGreenNotQueued({
+            owner, repo,
+            graphql: (query, variables) => app.graphql(query, variables, call),
+            rest: (method, path, body) => app.rest(method, path, body, call),
+            dispatch: number => dispatcher.rest('POST', `repos/${owner}/${repo}/actions/workflows/merge-queue-green-enroll.yml/dispatches`,
+              { ref: 'main', inputs: { dry_run: 'false', pr_number: String(number) } }, call),
+            mainSha: process.env.GITHUB_SHA,
+            runUrl: process.env.RUN_URL,
+            receipts: readReceipts(join(process.env.RUNNER_TEMP, 'enroll-receipts.json')),
+            blocking,
+            now: Date.now(),
+            dryRun: process.env.DRY_RUN === 'true',
+            log: line => console.log(line),
+          }).catch(error => {
+            // A measurement outage must never fail the enroll job it reports on.
+            console.log(`::warning title=Green-not-queued measurement unavailable::${String(error.message).split('\n')[0]}`);
+          });
+          NODE
 
       - name: Observe manual merge-queue jumps
         id: manual-jumps
@@ -1376,13 +1482,13 @@ jobs:
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
       - name: Set up pinned Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
       - name: Generate Jovie Bot dequeue token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
@@ -1441,13 +1547,13 @@ jobs:
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
       - name: Set up pinned Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
       - name: Generate Jovie Bot hold-contract token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -1477,7 +1583,7 @@ jobs:
     steps:
       - name: Generate Jovie Bot dequeue token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
@@ -1571,6 +1677,14 @@ jobs:
           sparse-checkout: |
             .nvmrc
             scripts/merge-group-victim-rearm.mjs
+            scripts/lib/byte-budget-admission.mjs
+            scripts/lib/byte-budget-rearm.mjs
+            scripts/lib/projected-tree-budget.mjs
+            scripts/lib/merge-group-member-policy.mjs
+            scripts/lib/skill-pack-review-gate.mjs
+            scripts/lib/pr-size-exclusions.mjs
+            scripts/lib/pr-size-guard-policy.mjs
+            scripts/lib/repo-hygiene-limits.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
             scripts/lib/merge-group-hold-receipts.mjs
             scripts/lib/admission-hold-labels.json
@@ -1583,13 +1697,13 @@ jobs:
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
       - name: Set up pinned Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
       - name: Generate Jovie Bot rearm token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}

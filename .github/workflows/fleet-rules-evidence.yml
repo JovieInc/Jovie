@@ -78,7 +78,7 @@ jobs:
       - name: Mint CI App read token for fleet evidence
         id: fleet-token
         continue-on-error: true
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
@@ -95,6 +95,7 @@ jobs:
             .github/dependency-review-config.yml
             scripts/pr-fleet-rules.mjs
             scripts/output-quality/policy.json
+            scripts/lib/ci-pin-bump.mjs
             scripts/lib/wins-ledger.mjs
             scripts/lib/wins-measure/classify.mjs
             packages/api-client
@@ -109,7 +110,7 @@ jobs:
       # the action compares PR dependencies through the API, never PR code.
       - name: Review Dependabot dependencies
         if: github.event.pull_request.user.login == 'dependabot[bot]'
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           repo-token: ${{ steps.fleet-token.outputs.token }}
           config-file: ./.github/dependency-review-config.yml
@@ -117,7 +118,7 @@ jobs:
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - name: Read evidence and fail or defer the job as the verdict

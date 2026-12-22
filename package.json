@@ -32,7 +32,8 @@
     ],
     "overrides": {
       "cross-spawn": "7.1.1",
-      "parse5": "7.1.2",
+      "parse5": "8.1.1",
+      "hast-util-raw": "9.2.2",
       "jws": "4.0.1",
       "path-to-regexp": "8.4.2",
       "express>path-to-regexp": "0.1.13",
@@ -123,7 +124,8 @@
       "mermaid": "11.16.1",
       "katex": "0.18.2",
       "builder-util-runtime": "9.7.0",
-      "@workflow/core>nanoid": "5.1.16"
+      "@workflow/core>nanoid": "5.1.16",
+      "probe-image-size@<=7.4.0": "7.5.0"
     },
     "patchedDependencies": {
       "@better-auth/oauth-provider@1.7.6": "patches/@better-auth__oauth-provider@1.7.6.patch",
@@ -456,6 +458,7 @@
     "knip": "^6.44.2",
     "lint-staged": "^17.5.1",
     "playwright": "1.60.0",
+    "tsrs": "7.1.0",
     "tsx": "^4.23.15",
     "turbo": "^2.11.10",
     "typescript": "^6.0.3",

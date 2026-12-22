@@ -61,6 +61,8 @@ const localOnly = {
 export const RATE_LIMIT_OUTAGE_POLICY = {
   albumArtGeneration: mandatoryDeny,
   albumArtGenerationBurst: mandatoryDeny,
+  teleprompterUploadUser: mandatoryDenyFixed,
+  teleprompterUploadIp: mandatoryDenyFixed,
   // Per-account spend budgets (JOV-17313): fail closed like album art.
   userPaidEnrichment: mandatoryDeny,
   aiChatVoicePromo: mandatoryDeny,
@@ -114,6 +116,7 @@ export const RATE_LIMIT_OUTAGE_POLICY = {
   // force a fresh per-instance memory budget.
   riderPublicAccess: mandatoryDenyFixed,
   riderUnlock: mandatoryDenyFixed,
+  libraryDropUnlock: mandatoryDenyFixed,
   publicClick: advisoryAllow,
   aiChat: advisoryAllow,
   avatarUpload: advisoryDeny,
@@ -194,6 +197,11 @@ export const REDIS_DATA_CONSUMERS = {
   'profile-search/budget': {
     class: 'mandatory',
     recovery: 'Deny in production when Redis is missing',
+  },
+  'teleprompter/upload-intents': {
+    class: 'mandatory',
+    recovery:
+      'Deny intent creation and token issuance until durable aggregate accounting is available',
   },
   'webhooks/recent-dispatch': {
     class: 'mandatory',

@@ -16,6 +16,26 @@ export function readSourceValidationBase(cwd) {
   );
 }
 
+/** Exact reviewed action bumps; any other pin change still fails the contract. */
+const REVIEWED_ACTION_BUMPS = new Map([
+  [
+    'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1',
+    'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce',
+  ],
+  [
+    'actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e',
+    'actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5',
+  ],
+  [
+    'actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510',
+    'actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e',
+  ],
+  [
+    'actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294',
+    'actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec',
+  ],
+]);
+
 const restoreName = 'Restore pinned validation tool releases';
 const cachePath = '/tmp/jovie-validation-releases';
 const keyPrefix = 'validation-releases-${{ runner.os }}-${{ runner.arch }}-';
@@ -33,6 +53,10 @@ export function withValidationReleaseCaches(baseline) {
     /** @type {{jobs: Record<string, {steps: Array<{name?: string, id?: string, if?: string, env?: Record<string, string>, uses?: string, run?: string, with?: Record<string, string>}>}>}} */ (
       /** @type {unknown} */ (expected)
     );
+  for (const step of Object.values(jobs).flatMap(job => job.steps ?? [])) {
+    const bumped = REVIEWED_ACTION_BUMPS.get(step.uses ?? '');
+    if (bumped) step.uses = bumped;
+  }
   const scanner = jobs.security.steps.find(
     step => step.name === 'Restore pinned scanner binaries'
   );

@@ -56,7 +56,6 @@ const MAX_UNLOCK_TILES = [
 ] as const;
 
 const ARTIST_VISIBILITY_STEP_ICONS = {
-  notify: Mail,
   prerelease: CalendarClock,
   analytics: BarChart3,
   verify: BadgeCheck,
@@ -302,7 +301,7 @@ export default function CheckoutSuccessPage() {
                 canNativeShare={canNativeShare}
                 onNativeShare={handleNativeShare}
               />
-              <div className='grid gap-4 sm:grid-cols-2'>
+              <div className='grid gap-4 sm:grid-cols-3'>
                 {ARTIST_VISIBILITY_ACTIVATION_STEPS.map(step => (
                   <FeatureCard
                     key={step.key}

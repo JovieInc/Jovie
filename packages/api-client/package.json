@@ -9,7 +9,7 @@
     "./providers.json": "./providers.json"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node ../../scripts/typecheck-compiler.mjs --noEmit",
     "test": "vitest run"
   },
   "devDependencies": {
