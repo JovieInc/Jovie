@@ -37,4 +37,9 @@ Leave this PR for independent review. Attach the approval or a receipt for its e
 
 ## Win
 
-n/a
+- Claim: {COUNT} vendored skill pack(s) moved to the current upstream revision without a hand-edited pin PR
+- Area: ci
+- Theme: agent-skills
+- Metric: movable_skill_packs_behind_upstream | packs | lower | {COUNT} | 0 | skill-pack-freshness receipt vs scripts/skill-packs/packs.json | node scripts/skill-packs/freshness.mjs
+- Verify: {RUN_URL}
+- Probe: on main after merge, run node scripts/skill-packs/freshness.mjs and count the packs listed above that it does not report as fresh
