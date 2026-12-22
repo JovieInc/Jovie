@@ -1,14 +1,17 @@
 import 'server-only';
 
-import { getAppFlagValue } from '@/lib/flags/server';
+import { isAdmin } from '@/lib/admin/roles';
+import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
 
 /**
- * Kit library release gate (JOV-17677). `KIT_LIBRARY` is off for creators and
- * on for staff first. Flag-evaluation failure fails closed.
+ * Kit library release gate (JOV-17677, canon/release-flags.json). Staff
+ * (admins) get it first; `FEATURE_KIT_LIBRARY=true` opens it to every creator.
+ * A failed staff lookup fails closed.
  */
 export async function isKitLibraryEnabled(userId: string): Promise<boolean> {
+  if (isCodeFlagEnabled('KIT_LIBRARY')) return true;
   try {
-    return await getAppFlagValue('KIT_LIBRARY', { userId });
+    return await isAdmin(userId);
   } catch {
     return false;
   }
