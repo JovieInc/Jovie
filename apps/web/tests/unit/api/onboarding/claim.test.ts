@@ -78,6 +78,14 @@ vi.mock('@/lib/onboarding/session', () => ({
   clearOnboardingSessionCookie: mockClearOnboardingSessionCookie,
 }));
 
+vi.mock('@/app/onboarding/actions/activate-trial', () => ({
+  activateTrial: vi.fn().mockResolvedValue(true),
+}));
+
+vi.mock('@/lib/onboarding/finished-interview.server', () => ({
+  findUnfinishedOnboardingConversation: vi.fn().mockResolvedValue(null),
+}));
+
 vi.mock('@/lib/onboarding/claim-profile', () => ({
   materializeClaimedOnboardingProfile: mockMaterializeClaimedOnboardingProfile,
 }));

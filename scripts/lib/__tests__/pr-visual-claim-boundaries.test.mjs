@@ -36,6 +36,21 @@ test('private launch claim inputs route to the actual artist-confirmation story'
   ]);
 });
 
+test('late admission is non-rendering without exempting neighboring UI', () => {
+  const files = [
+    'apps/web/app/api/mobile/v1/profile/complete/route.ts',
+    'apps/web/app/onboarding/actions/activate-trial.ts',
+    'apps/web/app/api/onboarding/claim/route.ts',
+    'apps/web/lib/onboarding/finished-interview.server.ts',
+    'apps/web/lib/waitlist/paid-admission.ts',
+  ];
+  assert.equal(routeChangedFiles(files).shouldReview, false);
+  const neighbor = 'apps/web/lib/waitlist/WaitlistReceiptPanel.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
 test('claim payment state is non-rendering without exempting neighboring UI', () => {
   const file = 'apps/web/lib/claim/claim-verification.ts';
   assert.deepEqual(routeChangedFiles([file]), {

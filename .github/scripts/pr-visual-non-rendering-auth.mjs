@@ -39,4 +39,11 @@ export const AUTH_DATA_FILES = [
   'apps/web/lib/synthetic/production-auth-otp.ts',
   'apps/web/lib/auth/ba-secret-columns.ts',
   'apps/web/lib/db/schema/better-auth.ts',
+  // JOV-17821: who is let in after the waitlist. JSON and rows only; the claim
+  // route and paid-admission suites prove it. The /start UI keeps its capture.
+  'apps/web/app/api/mobile/v1/profile/complete/route.ts',
+  'apps/web/app/onboarding/actions/activate-trial.ts',
+  'apps/web/app/api/onboarding/claim/route.ts',
+  'apps/web/lib/onboarding/finished-interview.server.ts',
+  'apps/web/lib/waitlist/paid-admission.ts',
 ];
