@@ -433,7 +433,11 @@ struct AppShellView<
               .frame(width: 1, height: 1)
               .clipped()
               .accessibilityIdentifier("shell-reduce-motion-status")
-              .accessibilityValue("Interactive progress \(didExposeInteractiveRailProgressForUITest ? "exposed" : "hidden")")
+              .accessibilityValue(
+                didExposeInteractiveRailProgressForUITest
+                  ? "Interactive progress exposed"
+                  : "Interactive progress hidden"
+              )
               .allowsHitTesting(false)
           }
 #endif
@@ -444,8 +448,6 @@ struct AppShellView<
             containerWidth: proxy.size.width
           )
         )
-        .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded { tap in
-          AppShellDrawerProbe.shared.recordShellTap(at: tap.location) })
         .coordinateSpace(name: "app-shell")
         .onPreferenceChange(AppShellRailSwipeExclusionFramesKey.self) { frames in
           railSwipeExclusionStore.frames = frames
@@ -567,7 +569,7 @@ struct AppShellView<
       reviewOpportunity = nil
     }
     .simultaneousGesture(
-      DragGesture(minimumDistance: 8)
+      DragGesture(minimumDistance: 0)
         .updating($isReviewInteractionActive) { _, active, _ in active = true }
     )
     .onChange(of: scenePhase) { _, phase in
@@ -621,6 +623,9 @@ struct AppShellView<
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(JovieColor.backgroundBase)
     .clipShape(shellContentClipShape(isElevated: isElevated))
+    // Clipping doesn't bound hits; elevated, the plane took drawer taps (JOV-17735).
+    .contentShape(isElevated ? shellContentClipShape(isElevated: true)
+      : AnyShape(Rectangle().inset(by: -1_000)))
     .background {
       if !isElevated {
         JovieColor.backgroundBase.ignoresSafeArea(edges: .bottom)
@@ -634,8 +639,6 @@ struct AppShellView<
       }
     }
     .shadow(color: .black.opacity(isElevated ? 0.28 : 0), radius: 24, x: 8)
-    .simultaneousGesture(SpatialTapGesture().onEnded { tap in
-      AppShellDrawerProbe.shared.record("content tap \(Int(tap.location.x)),\(Int(tap.location.y))") })
   }
 
   private func shellContentClipShape(isElevated: Bool) -> AnyShape {
@@ -884,7 +887,6 @@ struct AppShellView<
   }
 
   private func applyOpenPane(_ pane: AppShellOpenPane) {
-    AppShellDrawerProbe.shared.record("pane=\(pane) open=\(isShowingDrawer) drag=\(Int(drawerDragOffset))")
     dismissKeyboardIfNeeded()
     switch pane {
     case .none:
@@ -915,7 +917,6 @@ struct AppShellView<
   }
 
   private func closeDrawerThenSelect(_ tab: AppShellTab) {
-    AppShellDrawerProbe.shared.record("select=\(tab) open=\(isShowingDrawer) gesture=\(isRailGestureActive)")
     if tab == .library {
       selectedLibraryAsset = nil
     }
@@ -1095,7 +1096,6 @@ struct AppShellView<
         }
       }
       .onEnded { value in
-        AppShellDrawerProbe.shared.record("end dx=\(Int(value.translation.width)) open=\(isShowingDrawer)")
         defer { isRailGestureBlockedForCurrentDrag = false }
 
         guard !isRailGestureBlockedForCurrentDrag else {

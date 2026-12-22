@@ -1,6 +1,4 @@
-import Observation
 import SwiftUI
-import UIKit
 
 struct AppShellRailSwipeExclusionFramesKey: PreferenceKey {
   static var defaultValue: [CGRect] = []
@@ -214,64 +212,5 @@ enum AppShellPanePolicy {
   static func sidebarDestinations(chatEnabled: Bool, audienceEnabled: Bool) -> [AppShellTab] {
     rootDestinations(chatEnabled: chatEnabled, audienceEnabled: audienceEnabled)
       .flatMap { [$0] + childDestinations(of: $0) }
-  }
-}
-
-/// JOV-17735 temporary diagnostics, DEBUG builds only. Keeps the last drawer and
-/// rail-gesture events and exposes them as small elements on the drawer title with
-/// labels, so a UI-test failure dump shows what the shell saw after a swipe open
-/// on iOS 27. Release builds record nothing. Remove once that bug is fixed.
-@MainActor
-@Observable
-final class AppShellDrawerProbe {
-  static let shared = AppShellDrawerProbe()
-  private(set) var events: [String] = []
-  private var sequence = 0
-
-  func record(_ event: String) {
-    #if DEBUG
-      sequence += 1
-      events = Array((events + ["\(sequence) \(event)"]).suffix(20))
-    #endif
-  }
-
-  /// Logs which UIKit view the window hit-tests at a tap the shell saw, and
-  /// the scroll views on the drawer's side with their touch state.
-  func recordShellTap(at point: CGPoint) {
-    #if DEBUG
-      record("shell tap \(Int(point.x)),\(Int(point.y))")
-      let window = UIApplication.shared.connectedScenes
-        .compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
-      if let hit = window?.hitTest(point, with: nil) {
-        record("hit \(String(String(describing: type(of: hit)).prefix(40)))")
-      }
-      var scrollViews: [UIScrollView] = []
-      func collect(_ view: UIView) {
-        if let scrollView = view as? UIScrollView { scrollViews.append(scrollView) }
-        view.subviews.forEach(collect)
-      }
-      if let window { collect(window) }
-      for scrollView in scrollViews.prefix(6) {
-        let frame = scrollView.convert(scrollView.bounds, to: nil)
-        var blocker = "none"
-        var ancestor: UIView? = scrollView
-        while let current = ancestor {
-          if !current.isUserInteractionEnabled || current.isHidden || current.alpha < 0.01 {
-            blocker = String(String(describing: type(of: current)).prefix(28))
-            break
-          }
-          ancestor = current.superview
-        }
-        record("scroll x=\(Int(frame.minX)) y=\(Int(frame.minY)) w=\(Int(frame.width)) blocked=\(blocker)")
-      }
-    #endif
-  }
-
-  func lines(isPresented: Bool) -> [String] {
-    #if DEBUG
-      return ["probe presented=\(isPresented)"] + events
-    #else
-      return []
-    #endif
   }
 }
