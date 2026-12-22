@@ -26,6 +26,10 @@ const MAC_APPROVAL_FILES = [
 const MAC_APPROVAL_VISUAL_TEST =
   'MacApprovalPreviewTests/testNativeViewsRenderAtWideSizesAcrossQueueStates';
 
+// Shared tokens and controls repaint every root screen, so a theme change has
+// to show all of them. Kept at the 8 screens the PR comment can display.
+const SHARED_THEME_FILE = 'DesignSystem/JovieTheme.swift';
+
 // Each entry names the XCTest and attachment that prove this screen rendered.
 export const nativeVisualSurfaces = {
   'mac-approval-home': {
@@ -55,12 +59,16 @@ export const nativeVisualSurfaces = {
     attachment: 'signed-out',
   },
   'ios-calendar': {
-    files: ['Calendar/CalendarSurfaceView.swift'],
+    files: ['Calendar/CalendarSurfaceView.swift', SHARED_THEME_FILE],
     test: 'JovieUITests/testCalendarLaunchShowsSurface',
     attachment: 'calendar-preview',
   },
   'ios-library': {
-    files: ['Library/LibraryModels.swift', 'Library/LibrarySurfaceView.swift'],
+    files: [
+      'Library/LibraryModels.swift',
+      'Library/LibrarySurfaceView.swift',
+      SHARED_THEME_FILE,
+    ],
     test: 'JovieUITests/testLibraryLaunchShowsPopulatedAssets',
     attachment: 'library-populated',
   },
@@ -89,9 +97,49 @@ export const nativeVisualSurfaces = {
     attachment: 'pr-visual-vlog-collaboration',
   },
   'ios-shell': {
-    files: ['AppShell/AppShellTabBar.swift', 'AppShell/AppShellView.swift'],
+    files: [
+      'AppShell/AppShellLeftDrawer.swift',
+      'AppShell/AppShellTabBar.swift',
+      'AppShell/AppShellView.swift',
+      SHARED_THEME_FILE,
+    ],
     test: 'PRVisualUITests/testShell',
     attachment: 'pr-visual-shell',
+  },
+  'ios-home': {
+    files: [
+      'Chat/ChatComposerBar.swift',
+      'Chat/MobileChatView.swift',
+      SHARED_THEME_FILE,
+    ],
+    test: 'PRVisualUITests/testHome',
+    attachment: 'pr-visual-home',
+  },
+  'ios-chat': {
+    files: [
+      'Chat/MobileChatMerchOptionsView.swift',
+      'Chat/MobileChatMessageViews.swift',
+      'Chat/MobileChatToolCardView.swift',
+      'Chat/MobileChatView.swift',
+      SHARED_THEME_FILE,
+    ],
+    test: 'PRVisualUITests/testChat',
+    attachment: 'pr-visual-chat',
+  },
+  'ios-dashboard': {
+    files: ['Dashboard/DashboardView.swift', SHARED_THEME_FILE],
+    test: 'PRVisualUITests/testDashboard',
+    attachment: 'pr-visual-dashboard',
+  },
+  'ios-inbox': {
+    files: ['Inbox/InboxSurfaceView.swift', SHARED_THEME_FILE],
+    test: 'PRVisualUITests/testInbox',
+    attachment: 'pr-visual-inbox',
+  },
+  'ios-audience': {
+    files: ['Audience/AudienceHighlightsView.swift', SHARED_THEME_FILE],
+    test: 'PRVisualUITests/testAudience',
+    attachment: 'pr-visual-audience',
   },
   'ios-settings': {
     files: ['Settings/SettingsView.swift'],
@@ -114,6 +162,9 @@ export function nativeVisualSurfacesForFile(file) {
     if (file === '.github/scripts/pr-visual-native-capture.mjs')
       return screen === 'ios-shell' || surface.platform === 'macos';
     if (surface.platform === 'macos') return surface.files.includes(file);
+    // A new or changed capture has to prove it still renders.
+    if (file === '.github/scripts/pr-visual-native-surfaces.mjs')
+      return surface.files.includes(SHARED_THEME_FILE);
     return (
       surface.files.includes(iosPath) ||
       surface.files.includes(legacyFeaturePath)

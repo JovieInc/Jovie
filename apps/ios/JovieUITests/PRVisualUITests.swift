@@ -64,6 +64,30 @@ final class PRVisualUITests: XCTestCase {
     capture("pr-visual-shell", app: app)
   }
 
+  func testHome() {
+    captureRoot("-ui-testing-chat", waitingFor: "chat-empty-greeting", as: "pr-visual-home")
+  }
+
+  func testChat() {
+    captureRoot("-ui-testing-chat-all-components", waitingFor: "mobile-chat", as: "pr-visual-chat")
+  }
+
+  func testDashboard() {
+    captureRoot("-ui-testing-ready", waitingFor: "profile-qr-button", as: "pr-visual-dashboard")
+  }
+
+  func testInbox() {
+    captureRoot("-ui-testing-inbox", waitingFor: "inbox-surface", as: "pr-visual-inbox")
+  }
+
+  func testAudience() {
+    captureRoot(
+      "-ui-testing-audience",
+      waitingFor: "audience-highlights-hero-value",
+      as: "pr-visual-audience"
+    )
+  }
+
   func testSettings() {
     let app = launch("-ui-testing-settings")
     let deleteAccount = app.descendants(matching: .any).matching(
@@ -74,6 +98,20 @@ final class PRVisualUITests: XCTestCase {
       "Settings did not render the Delete Account row.\n\(app.debugDescription)"
     )
     capture("pr-visual-settings", app: app)
+  }
+
+  /// Root screens launch without the exit button, which would cover the
+  /// composer or the last row in the picture.
+  private func captureRoot(_ argument: String, waitingFor identifier: String, as name: String) {
+    let app = XCUIApplication()
+    app.launchArguments = [argument]
+    app.launch()
+    let landmark = app.descendants(matching: .any)[identifier].firstMatch
+    XCTAssertTrue(
+      landmark.waitForExistence(timeout: 8),
+      "\(name) did not render \(identifier).\n\(app.debugDescription)"
+    )
+    capture(name, app: app)
   }
 
   private func launch(_ argument: String, extraArguments: [String] = []) -> XCUIApplication {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { nativeVisualSurfaces } from '../../../.github/scripts/pr-visual-native-surfaces.mjs';
@@ -23,7 +23,8 @@ test('iOS telemetry and its unit suites leave real native views subject to captu
     review_status: 'skipped',
   });
 
-  const view = 'apps/ios/Jovie/Features/Dashboard/DashboardView.swift';
+  const view =
+    'apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift';
   assert.deepEqual(routeChangedFiles([...files, view]).missingCoverage, [
     { file: view, reason: 'unsupported-surface' },
   ]);
@@ -284,14 +285,55 @@ test('Settings changes select the native settings screenshot', () => {
 
 // The registry names each screen's capture owner. A screen whose owner has no
 // surface routes to unsupported-surface, so the fail-closed visual gate rejects
-// even a correct change to it. These four are still uncovered; registering a
-// new iOS screen without a surface now fails here instead of at merge time.
-const UNCAPPED_IOS_SCREENS = new Set([
-  'ios.dashboard',
-  'ios.chat',
-  'ios.teleprompter',
-  'ios.inbox',
-]);
+// even a correct change to it. Registering a new iOS screen without a surface
+// fails here instead of at merge time.
+const UNCAPPED_IOS_SCREENS = new Set(['ios.teleprompter']);
+
+const ROOT_SCREENS = [
+  'ios-audience',
+  'ios-calendar',
+  'ios-chat',
+  'ios-dashboard',
+  'ios-home',
+  'ios-inbox',
+  'ios-library',
+  'ios-shell',
+];
+
+test('a shared theme or capture-map change shows every root screen', () => {
+  for (const file of [
+    'apps/ios/Jovie/DesignSystem/JovieTheme.swift',
+    '.github/scripts/pr-visual-native-surfaces.mjs',
+  ]) {
+    const result = routeChangedFiles([file]);
+    assert.deepEqual([...result.nativeScreens].sort(), ROOT_SCREENS, file);
+    assert.equal(result.missingCoverage, undefined);
+  }
+  // The PR comment shows a fixed number of native screens; more would be hidden.
+  const comment = readFileSync(
+    '.github/scripts/rendered-ui-comment.mjs',
+    'utf8'
+  );
+  const shown = Number(comment.match(/MAX_NATIVE = (\d+);/)?.[1]);
+  assert.ok(ROOT_SCREENS.length <= shown);
+});
+
+test('each root view selects its own native screenshot', () => {
+  const owners = {
+    'AppShell/AppShellLeftDrawer.swift': ['ios-shell'],
+    'Audience/AudienceHighlightsView.swift': ['ios-audience'],
+    'Chat/ChatComposerBar.swift': ['ios-home'],
+    'Chat/MobileChatMessageViews.swift': ['ios-chat'],
+    'Chat/MobileChatView.swift': ['ios-chat', 'ios-home'],
+    'Dashboard/DashboardView.swift': ['ios-dashboard'],
+    'Inbox/InboxSurfaceView.swift': ['ios-inbox'],
+  };
+  for (const [file, screens] of Object.entries(owners)) {
+    const result = routeChangedFiles([`apps/ios/Jovie/Features/${file}`]);
+    assert.deepEqual([...result.nativeScreens].sort(), screens, file);
+    assert.equal(result.missingCoverage, undefined, file);
+  }
+});
 
 test('registered iOS screens name a native capture surface', () => {
   const captured = new Set(Object.keys(nativeVisualSurfaces));
@@ -359,7 +401,8 @@ test('push-device enrollment is non-rendering while adjacent native views still 
     review_status: 'skipped',
   });
 
-  const view = 'apps/ios/Jovie/Features/Dashboard/DashboardView.swift';
+  const view =
+    'apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift';
   assert.deepEqual(routeChangedFiles([...files, view]).missingCoverage, [
     { file: view, reason: 'unsupported-surface' },
   ]);
