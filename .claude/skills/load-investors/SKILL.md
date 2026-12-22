@@ -12,6 +12,8 @@ description: |
 
 Drop in any investor list (CSV, markdown table, fenced code blocks). Skill normalizes, previews, dry-runs, then live-loads to Airtable. Idempotent on re-run.
 
+> **People doctrine:** this Airtable longlist is a baselined exception (canon `people` domain in `canon/sources-of-truth.json`). People sourced for outreach go into the CRM through `upsertSourcedPeople` (`POST /api/admin/contacts`, action `upsert_sourced_people`) with purpose and source tags. Do not add new side lists.
+
 ## Defaults
 
 - **Base:** `appln0KH60XfDQc6N` (Jovie fundraising)

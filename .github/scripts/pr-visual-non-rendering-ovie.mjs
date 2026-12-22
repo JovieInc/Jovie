@@ -61,6 +61,12 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/db/schema/approval-queue.ts',
   'apps/web/lib/ovie/summer-approval-producer.ts',
   'apps/web/lib/ovie/operator-inbox-preview.ts',
+  // JOV-16947: founder-operator Linear upload proxy returns image bytes; the
+  // route suite and Operator Inbox stories carry rendered evidence.
+  'apps/web/app/api/admin/hud/linear-upload/[...path]/route.ts',
+  'apps/web/lib/ovie/linear-upload-proxy.server.ts',
+  // Storybook static-build stub under the same URL path (1×1 PNG); not an app surface.
+  'apps/web/public/api/admin/hud/linear-upload/asset/c4f0f8d0-pen-draft-chat-pitch-cards.png',
   // JOV-16981: design review inbox JSON, feedback store, and dispatch return
   // data; the workbench story owns painted pixels.
   'apps/web/app/api/ovie/design-review/route.ts',
@@ -123,6 +129,18 @@ export const OVIE_HOME_DATA_FILES = [
   'apps/web/app/hud/page.tsx',
   // Ovie Home ready timing records an analytics sample; it emits no markup.
   'apps/web/lib/ovie/home/home-ready-timing.ts',
+  // Linear needs-Tim asks: producer, webhook sync and issue read return data;
+  // the Ovie and native inboxes own the pixels.
+  'apps/web/lib/ovie/founder-approval-producers.server.ts',
+  'apps/web/lib/ovie/linear-needs-tim.server.ts',
+  'apps/web/lib/ovie/linear-needs-tim.ts',
+  'apps/web/lib/ovie/mcp/founder-work.ts',
+  // JOV-17600: filing a Summer card pushes it into the founder queue; the
+  // filing path, the internal Summer route and founder welcome return data,
+  // and the Ovie inbox owns the pixels.
+  'apps/web/app/api/internal/ovie/summer-cards/route.ts',
+  'apps/web/lib/founder-welcome/server.ts',
+  'apps/web/lib/ovie/summer-card-filing.server.ts',
 ];
 
 export const OVIE_HOME_WIRING_FILES = [

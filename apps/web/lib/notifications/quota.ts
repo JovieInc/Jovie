@@ -27,7 +27,15 @@ import {
   type PlanId,
   TRIAL_NOTIFICATION_RECIPIENT_LIMIT,
 } from '@/lib/entitlements/registry';
-import { logger } from '@/lib/utils/logger';
+import {
+  dailyResetSet,
+  emailQuotaReservation,
+  getStartOfNextDay,
+  getStartOfNextMonth,
+  monthlyResetSet,
+} from './email-quota-counters';
+
+export { releaseEmailQuota } from './email-quota-counters';
 
 /** Quota limits by plan tier */
 export const QUOTA_LIMITS = {
@@ -70,35 +78,6 @@ export interface QuotaCheckResult {
   };
 }
 
-export interface QuotaUpdateResult {
-  success: boolean;
-  newCounts: {
-    daily: number;
-    monthly: number;
-  };
-}
-
-/**
- * Get the start of the next day in UTC
- */
-function getStartOfNextDay(date: Date = new Date()): Date {
-  const next = new Date(date);
-  next.setUTCDate(next.getUTCDate() + 1);
-  next.setUTCHours(0, 0, 0, 0);
-  return next;
-}
-
-/**
- * Get the start of the next month in UTC
- */
-function getStartOfNextMonth(date: Date = new Date()): Date {
-  const next = new Date(date);
-  next.setUTCMonth(next.getUTCMonth() + 1);
-  next.setUTCDate(1);
-  next.setUTCHours(0, 0, 0, 0);
-  return next;
-}
-
 /**
  * Get or create quota record for a creator
  */
@@ -128,6 +107,9 @@ export async function getOrCreateQuota(
         existing.monthlyLimit !== limits.monthly);
 
     if (needsDailyReset || needsMonthlyReset || needsTierSync) {
+      // Counters are reset in SQL against the row's own reset time and never
+      // written back from this read: a stale copy would erase reservations
+      // made since, letting sends past the cap.
       const [updated] = await db
         .update(creatorEmailQuotas)
         .set({
@@ -136,14 +118,8 @@ export async function getOrCreateQuota(
             monthlyLimit: limits.monthly,
             metadata: { ...existing.metadata, planTier: tier },
           }),
-          dailySent: needsDailyReset ? 0 : existing.dailySent,
-          dailyResetAt: needsDailyReset
-            ? getStartOfNextDay(now)
-            : existing.dailyResetAt,
-          monthlySent: needsMonthlyReset ? 0 : existing.monthlySent,
-          monthlyResetAt: needsMonthlyReset
-            ? getStartOfNextMonth(now)
-            : existing.monthlyResetAt,
+          ...(needsDailyReset && dailyResetSet(now)),
+          ...(needsMonthlyReset && monthlyResetSet(now)),
           updatedAt: now,
         })
         .where(eq(creatorEmailQuotas.id, existing.id))
@@ -155,7 +131,7 @@ export async function getOrCreateQuota(
     return existing;
   }
 
-  // Create new quota record
+  // Create new quota record; a concurrent first send may have created it.
   const [created] = await db
     .insert(creatorEmailQuotas)
     .values({
@@ -168,9 +144,16 @@ export async function getOrCreateQuota(
       monthlyResetAt: getStartOfNextMonth(now),
       metadata: { planTier: tier },
     })
+    .onConflictDoNothing({ target: creatorEmailQuotas.creatorProfileId })
     .returning();
+  if (created) return created;
 
-  return created;
+  const [raced] = await db
+    .select()
+    .from(creatorEmailQuotas)
+    .where(eq(creatorEmailQuotas.creatorProfileId, creatorProfileId))
+    .limit(1);
+  return raced;
 }
 
 /**
@@ -210,46 +193,59 @@ export async function checkQuota(
 }
 
 /**
- * Increment quota counters after sending an email
+ * Reserve one email against the creator's daily and monthly quota before the
+ * provider is contacted.
+ *
+ * One conditional UPDATE is the reservation: the counters only move while
+ * both are below their limits (or their period has ended), so concurrent
+ * senders cannot pass the cap. checkQuota is a read and must never gate a send
+ * on its own: check-then-increment lets concurrent sends through. Like the
+ * trial and release-email reservations, a reservation is kept when the
+ * provider outcome is a failure or unknown; releaseEmailQuota returns it only
+ * when nothing was sent.
  */
-export async function incrementQuota(
+export async function reserveEmailQuota(
   creatorProfileId: string,
-  count: number = 1
-): Promise<QuotaUpdateResult> {
-  const now = new Date();
+  now: Date = new Date()
+): Promise<QuotaCheckResult> {
+  // Creates the row, syncs plan limits and applies due resets.
+  const quota = await getOrCreateQuota(creatorProfileId);
+  const q = creatorEmailQuotas;
+  const reservation = emailQuotaReservation(now);
 
-  try {
-    // First ensure the quota record exists with reset periods
-    await getOrCreateQuota(creatorProfileId);
+  const [reserved] = await db
+    .update(q)
+    .set(reservation.set)
+    .where(
+      and(eq(q.creatorProfileId, creatorProfileId), reservation.belowLimits)
+    )
+    .returning();
 
-    // Atomically increment counters
-    const [updated] = await db
-      .update(creatorEmailQuotas)
-      .set({
-        dailySent: drizzleSql`${creatorEmailQuotas.dailySent} + ${count}`,
-        monthlySent: drizzleSql`${creatorEmailQuotas.monthlySent} + ${count}`,
-        updatedAt: now,
-      })
-      .where(eq(creatorEmailQuotas.creatorProfileId, creatorProfileId))
-      .returning();
-
+  if (reserved) {
     return {
-      success: true,
-      newCounts: {
-        daily: updated.dailySent,
-        monthly: updated.monthlySent,
+      allowed: true,
+      remaining: {
+        daily: Math.max(0, reserved.dailyLimit - reserved.dailySent),
+        monthly: Math.max(0, reserved.monthlyLimit - reserved.monthlySent),
       },
-    };
-  } catch (error) {
-    logger.error('[quota] Failed to increment quota', {
-      creatorProfileId,
-      error: error instanceof Error ? error.message : 'Unknown error',
-    });
-    return {
-      success: false,
-      newCounts: { daily: 0, monthly: 0 },
+      limits: { daily: reserved.dailyLimit, monthly: reserved.monthlyLimit },
     };
   }
+
+  const [current] = await db
+    .select()
+    .from(q)
+    .where(eq(q.creatorProfileId, creatorProfileId))
+    .limit(1);
+  const row = current ?? quota;
+  const daily = Math.max(0, row.dailyLimit - row.dailySent);
+  const monthly = Math.max(0, row.monthlyLimit - row.monthlySent);
+  return {
+    allowed: false,
+    reason: daily === 0 ? 'daily_limit' : 'monthly_limit',
+    remaining: { daily, monthly },
+    limits: { daily: row.dailyLimit, monthly: row.monthlyLimit },
+  };
 }
 
 /**

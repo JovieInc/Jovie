@@ -4,8 +4,9 @@
 //   record  merge a shard trace and JUnit report into a manifest, publish it
 //   shadow  compare the current tree with the base manifest, write a receipt
 //
-// Manifests live in the signed Turbo R2 cache (infra/turbo-cache): merge-group
-// runs hold the write token, pull requests only read. Shadow never changes
+// Manifests live in the signed Turbo R2 cache (infra/turbo-cache): only
+// trusted main pushes hold the write token and signing key (JOV-17604);
+// merge groups and pull requests only read. Shadow never changes
 // what runs. It reports which files would have been reused and flags a
 // soundness violation when one of them actually failed.
 import { appendFileSync } from 'node:fs';
@@ -140,22 +141,30 @@ async function record(options) {
   );
 }
 
-async function fetchBase(target, shard, sha) {
+// Candidate runs (merge groups) hold no signing key (JOV-17604): an HMAC key
+// that verifies can also forge. Without a key the base manifest is read
+// unverified, trusting the Worker's write role, and the receipt says so. That
+// is sound only while reuse stays in shadow; a live skip decision must be made
+// by a trusted job that holds the key.
+export async function fetchBase(target, shard, sha, request = cacheRequest) {
   const hash = manifestHash({ target, shard, sha });
-  const response = await cacheRequest('GET', hash);
-  if (!response) return { base: null, error: null };
+  const response = await request('GET', hash);
+  if (!response) return { base: null, error: null, note: null };
   const body = Buffer.from(await response.arrayBuffer()).toString('utf8');
-  if (
-    !verifySignature(
-      hash,
-      body,
-      process.env.CF_TURBO_SIGNATURE_KEY,
-      response.headers.get('x-artifact-tag')
-    )
-  ) {
-    return { base: null, error: 'base manifest signature invalid' };
+  const key = process.env.CF_TURBO_SIGNATURE_KEY;
+  if (!key) {
+    return {
+      base: JSON.parse(body),
+      error: null,
+      note: 'base manifest signature not checked: candidate runs hold no signing key',
+    };
   }
-  return { base: JSON.parse(body), error: null };
+  if (
+    !verifySignature(hash, body, key, response.headers.get('x-artifact-tag'))
+  ) {
+    return { base: null, error: 'base manifest signature invalid', note: null };
+  }
+  return { base: JSON.parse(body), error: null, note: null };
 }
 
 async function shadow(options) {
@@ -164,12 +173,13 @@ async function shadow(options) {
   const shard = options.shard;
   let base = null;
   let fetchError = null;
+  let fetchNote = null;
   try {
-    ({ base, error: fetchError } = await fetchBase(
-      target,
-      shard,
-      options['base-sha']
-    ));
+    ({
+      base,
+      error: fetchError,
+      note: fetchNote,
+    } = await fetchBase(target, shard, options['base-sha']));
   } catch (error) {
     fetchError = error instanceof Error ? error.message : String(error);
   }
@@ -192,9 +202,12 @@ async function shadow(options) {
     headJunit,
     outcome: options.outcome,
   });
+  const receipt = fetchNote
+    ? `${markdown.trimEnd()}\n- Base manifest trust: ${fetchNote}\n`
+    : markdown;
   if (process.env.GITHUB_STEP_SUMMARY)
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
-  console.log(markdown);
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, receipt);
+  console.log(receipt);
   console.log(
     `verified-reuse: shadow shard=${shard} verdict=${decision.verdict} reusable=${decision.reusable.length} must_run=${decision.mustRun.length} violations=${violations.length} outcome=${options.outcome || 'unknown'}`
   );

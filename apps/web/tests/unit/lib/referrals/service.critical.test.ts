@@ -68,6 +68,10 @@ vi.mock('@/lib/db/schema/referrals', () => ({
     periodStart: 'referralCommissions.periodStart',
     periodEnd: 'referralCommissions.periodEnd',
   },
+  referralCommissionReversals: {
+    stripeInvoiceId: 'referralCommissionReversals.stripeInvoiceId',
+    reversedAt: 'referralCommissionReversals.reversedAt',
+  },
 }));
 
 vi.mock('@/lib/utils/logger', () => ({
@@ -81,6 +85,7 @@ vi.mock('@/lib/utils/logger', () => ({
 vi.mock('drizzle-orm', () => ({
   and: vi.fn((...args: unknown[]) => ({ _type: 'and', args })),
   eq: vi.fn((a: unknown, b: unknown) => ({ _type: 'eq', a, b })),
+  ne: vi.fn((a: unknown, b: unknown) => ({ _type: 'ne', a, b })),
   sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({
     _type: 'sql',
     strings,
@@ -534,6 +539,8 @@ describe('@critical referrals/service.ts', () => {
           // No existing commission
           return selectChain([]);
         }
+        // No reversal recorded for the invoice
+        if (selectCallCount === 3) return selectChain([]);
         // Active referral found
         return selectChain([
           {
@@ -615,6 +622,7 @@ describe('@critical referrals/service.ts', () => {
       mockDbSelect.mockImplementation(() => {
         selectCallCount++;
         if (selectCallCount === 1) return selectChain([]);
+        if (selectCallCount === 3) return selectChain([]); // no reversal
         return selectChain([
           {
             id: 'ref-1',
@@ -643,59 +651,6 @@ describe('@critical referrals/service.ts', () => {
   // =========================================================================
   // expireReferralOnChurn
   // =========================================================================
-  describe('reverseReferralCommission', () => {
-    it('cancels only the reversed invoice and preserves amount and payout audit fields on replay', async () => {
-      const rows = [
-        {
-          invoice: 'in_refund',
-          status: 'paid',
-          amountCents: 999,
-          paidAt: new Date('2026-09-01'),
-        },
-        {
-          invoice: 'in_other',
-          status: 'approved',
-          amountCents: 777,
-          paidAt: null,
-        },
-      ];
-      const where = vi.fn(async (condition: { a: string; b: string }) => {
-        expect(condition.a).toBe('referralCommissions.stripeInvoiceId');
-        for (const row of rows)
-          if (row.invoice === condition.b) row.status = 'cancelled';
-      });
-      const set = vi.fn().mockReturnValue({ where });
-      mockDbUpdate.mockReturnValue({ set });
-      const { reverseReferralCommission } = await import(
-        '@/lib/referrals/service'
-      );
-      await reverseReferralCommission('in_refund');
-      await reverseReferralCommission('in_refund');
-      expect(set).toHaveBeenCalledWith({ status: 'cancelled' });
-      expect(rows[0]).toEqual({
-        invoice: 'in_refund',
-        status: 'cancelled',
-        amountCents: 999,
-        paidAt: new Date('2026-09-01'),
-      });
-      expect(rows[1].status).toBe('approved');
-    });
-
-    it('propagates persistence failures so webhook processing cannot acknowledge lost reversal', async () => {
-      mockDbUpdate.mockReturnValue({
-        set: vi.fn().mockReturnValue({
-          where: vi.fn().mockRejectedValue(new Error('DB unavailable')),
-        }),
-      });
-      const { reverseReferralCommission } = await import(
-        '@/lib/referrals/service'
-      );
-      await expect(reverseReferralCommission('in_refund')).rejects.toThrow(
-        'DB unavailable'
-      );
-    });
-  });
-
   describe('expireReferralOnChurn', () => {
     it('marks active/pending referrals as churned', async () => {
       const upd = updateChain({

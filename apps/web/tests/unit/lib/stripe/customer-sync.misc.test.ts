@@ -202,9 +202,11 @@ describe('field selection constants', () => {
     expect(BILLING_FIELDS_STATUS).toContain('stripePriceId');
     expect(BILLING_FIELDS_STATUS).toContain('billingVersion');
     expect(BILLING_FIELDS_STATUS).toContain('lastBillingEventAt');
+    // The writer never grants a plan to a soft-deleted row.
+    expect(BILLING_FIELDS_STATUS).toContain('deletedAt');
     expect(BILLING_FIELDS_STATUS).not.toContain('email');
     expect(BILLING_FIELDS_STATUS).not.toContain('isAdmin');
-    expect(BILLING_FIELDS_STATUS).toHaveLength(8);
+    expect(BILLING_FIELDS_STATUS).toHaveLength(9);
   });
 
   it('BILLING_FIELDS_CUSTOMER contains 4 fields for Stripe operations', () => {

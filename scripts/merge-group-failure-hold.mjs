@@ -16,6 +16,7 @@ import {
   readAheadGroup,
   readStructuralSource,
 } from './lib/merge-group-evidence-read.mjs';
+import { writeFailureDeferral } from './lib/merge-group-hold-receipts.mjs';
 import {
   DETERMINISTIC_MERGE_GROUP_FAILURE_STEPS,
   MERGE_GROUP_FAILURE_CONCLUSIONS,
@@ -1798,6 +1799,19 @@ async function main(argv) {
   const statuses = restPages(
     `repos/${repository}/commits/${sourceHeadSha}/statuses`
   );
+  const writeStatus = async receipt =>
+    gh([
+      'api',
+      '-X',
+      'POST',
+      `repos/${repository}/statuses/${receipt.sha}`,
+      ...Object.entries({
+        state: receipt.state,
+        context: receipt.context,
+        description: receipt.description,
+        target_url: receipt.targetUrl,
+      }).flatMap(([key, value]) => ['-f', `${key}=${value}`]),
+    ]);
   const result = await applyMergeGroupFailure(
     {
       repository,
@@ -1828,19 +1842,7 @@ async function main(argv) {
         : undefined,
     },
     {
-      writeStatus: async receipt =>
-        gh([
-          'api',
-          '-X',
-          'POST',
-          `repos/${repository}/statuses/${receipt.sha}`,
-          ...Object.entries({
-            state: receipt.state,
-            context: receipt.context,
-            description: receipt.description,
-            target_url: receipt.targetUrl,
-          }).flatMap(([key, value]) => ['-f', `${key}=${value}`]),
-        ]),
+      writeStatus,
       readPullRequest: async number => readPullRequest(repository, number),
       dequeuePullRequest: async id =>
         graphql(
@@ -1870,6 +1872,7 @@ async function main(argv) {
     );
   }
   process.stdout.write(`${serialized}\n`);
+  await writeFailureDeferral(result, process.env.GITHUB_OUTPUT, writeStatus);
   if (preview === 'deterministic-source' && !result.skipped) {
     const peerRecurrence = {
       schema: 'jovie-merge-group-peer-recurrence/v1',

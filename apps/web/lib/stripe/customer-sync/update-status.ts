@@ -8,6 +8,7 @@ import 'server-only';
 import { applyBillingUpdateWithAudit } from '@/lib/db/billing-status';
 import { captureCriticalError, captureWarning } from '@/lib/error-tracking';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
+import { deletedUserSkip, isUserNotFound } from './billing-update-guards';
 import { fetchUserBillingDataByIdentity } from './queries';
 import {
   BILLING_FIELDS_STATUS,
@@ -24,18 +25,6 @@ import {
  */
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-/**
- * A lookup that completed and found no row is terminal for this event; a
- * lookup that failed (database unavailable) stays retryable.
- */
-function isUserNotFound(result: {
-  readonly success: boolean;
-  readonly data?: unknown;
-  readonly error?: string;
-}): boolean {
-  return result.success ? !result.data : result.error === 'User not found';
 }
 
 /**
@@ -139,6 +128,9 @@ export async function updateUserBillingStatus(
 
     const currentUser = userResult.data;
     affectedUserId = currentUser.id;
+
+    const deleted = deletedUserSkip(isPro, currentUser);
+    if (deleted) return deleted;
 
     if (
       !isPro &&
@@ -375,6 +367,9 @@ async function retryUpdateWithFreshData(
 
     const freshUser = freshUserResult.data;
     affectedUserId = freshUser.id;
+
+    const deleted = deletedUserSkip(isPro, freshUser);
+    if (deleted) return deleted;
 
     if (
       !isPro &&

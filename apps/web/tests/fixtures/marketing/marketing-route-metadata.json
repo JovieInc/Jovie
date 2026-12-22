@@ -1,0 +1,853 @@
+{
+  "product": {
+    "title": "Product",
+    "description": "Your work, your links, your next chapter. Together in your Jovie profile.",
+    "metadataBase": {
+      "$url": "https://jov.ie/"
+    },
+    "alternates": {
+      "canonical": "https://jov.ie/product"
+    },
+    "openGraph": {
+      "type": "website",
+      "url": "https://jov.ie/product",
+      "title": "Product | Jovie",
+      "description": "Your work, your links, your next chapter. Together in your Jovie profile.",
+      "siteName": "Jovie",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": "Product | Jovie",
+      "description": "Your work, your links, your next chapter. Together in your Jovie profile.",
+      "images": ["https://jov.ie/og/default.png"]
+    }
+  },
+  "product-command-palette": {
+    "title": "Command palette",
+    "description": "Cmd+K opens a search field over the workspace. Type to filter routes and skills. Arrow keys move the highlight. Enter selects the highlighted command. An empty query shows five items in each group.",
+    "metadataBase": {
+      "$url": "https://jov.ie/"
+    },
+    "alternates": {
+      "canonical": "https://jov.ie/product/command-palette"
+    },
+    "openGraph": {
+      "type": "website",
+      "url": "https://jov.ie/product/command-palette",
+      "title": "Command palette | Jovie",
+      "description": "Cmd+K opens a search field over the workspace. Type to filter routes and skills. Arrow keys move the highlight. Enter selects the highlighted command. An empty query shows five items in each group.",
+      "siteName": "Jovie",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": "Command palette | Jovie",
+      "description": "Cmd+K opens a search field over the workspace. Type to filter routes and skills. Arrow keys move the highlight. Enter selects the highlighted command. An empty query shows five items in each group.",
+      "images": ["https://jov.ie/og/default.png"]
+    }
+  },
+  "product-dsp-links": {
+    "title": "DSP links",
+    "description": "One outbound link per service. A saved URL opens that service. A service without a URL stays on Find until a URL is saved.",
+    "metadataBase": {
+      "$url": "https://jov.ie/"
+    },
+    "alternates": {
+      "canonical": "https://jov.ie/product/dsp-links"
+    },
+    "openGraph": {
+      "type": "website",
+      "url": "https://jov.ie/product/dsp-links",
+      "title": "DSP links | Jovie",
+      "description": "One outbound link per service. A saved URL opens that service. A service without a URL stays on Find until a URL is saved.",
+      "siteName": "Jovie",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": "DSP links | Jovie",
+      "description": "One outbound link per service. A saved URL opens that service. A service without a URL stays on Find until a URL is saved.",
+      "images": ["https://jov.ie/og/default.png"]
+    }
+  },
+  "product-isrc": {
+    "title": "ISRC",
+    "description": "A release stores one primary ISRC. Each track stores its own. The field strips separators and uppercases the rest. It accepts the code only when it is two letters, three letters or digits, then seven digits.",
+    "metadataBase": {
+      "$url": "https://jov.ie/"
+    },
+    "alternates": {
+      "canonical": "https://jov.ie/product/isrc"
+    },
+    "openGraph": {
+      "type": "website",
+      "url": "https://jov.ie/product/isrc",
+      "title": "ISRC | Jovie",
+      "description": "A release stores one primary ISRC. Each track stores its own. The field strips separators and uppercases the rest. It accepts the code only when it is two letters, three letters or digits, then seven digits.",
+      "siteName": "Jovie",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": "ISRC | Jovie",
+      "description": "A release stores one primary ISRC. Each track stores its own. The field strips separators and uppercases the rest. It accepts the code only when it is two letters, three letters or digits, then seven digits.",
+      "images": ["https://jov.ie/og/default.png"]
+    }
+  },
+  "product-link-analytics": {
+    "title": "Link analytics",
+    "description": "A smart link records each click, the provider that received it, and the time. The panel lists the all-time total, the last seven days, and the provider with the most clicks.",
+    "metadataBase": {
+      "$url": "https://jov.ie/"
+    },
+    "alternates": {
+      "canonical": "https://jov.ie/product/link-analytics"
+    },
+    "openGraph": {
+      "type": "website",
+      "url": "https://jov.ie/product/link-analytics",
+      "title": "Link analytics | Jovie",
+      "description": "A smart link records each click, the provider that received it, and the time. The panel lists the all-time total, the last seven days, and the provider with the most clicks.",
+      "siteName": "Jovie",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": "Link analytics | Jovie",
+      "description": "A smart link records each click, the provider that received it, and the time. The panel lists the all-time total, the last seven days, and the provider with the most clicks.",
+      "images": ["https://jov.ie/og/default.png"]
+    }
+  },
+  "product-pre-save": {
+    "title": "Pre-save",
+    "description": "The unreleased page renders a countdown to the release date. Jovie stores an encrypted refresh token for each account. A daily job saves the release into that library after the date passes.",
+    "metadataBase": {
+      "$url": "https://jov.ie/"
+    },
+    "alternates": {
+      "canonical": "https://jov.ie/product/pre-save"
+    },
+    "openGraph": {
+      "type": "website",
+      "url": "https://jov.ie/product/pre-save",
+      "title": "Pre-save | Jovie",
+      "description": "The unreleased page renders a countdown to the release date. Jovie stores an encrypted refresh token for each account. A daily job saves the release into that library after the date passes.",
+      "siteName": "Jovie",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": "Pre-save | Jovie",
+      "description": "The unreleased page renders a countdown to the release date. Jovie stores an encrypted refresh token for each account. A daily job saves the release into that library after the date passes.",
+      "images": ["https://jov.ie/og/default.png"]
+    }
+  },
+  "product-release-scheduling": {
+    "title": "Release scheduling",
+    "description": "A future release date is stored as scheduled. Leave the reveal date blank to keep the page off the public profile until release day. After the reveal date, the page counts down to release.",
+    "metadataBase": {
+      "$url": "https://jov.ie/"
+    },
+    "alternates": {
+      "canonical": "https://jov.ie/product/release-scheduling"
+    },
+    "openGraph": {
+      "type": "website",
+      "url": "https://jov.ie/product/release-scheduling",
+      "title": "Release scheduling | Jovie",
+      "description": "A future release date is stored as scheduled. Leave the reveal date blank to keep the page off the public profile until release day. After the reveal date, the page counts down to release.",
+      "siteName": "Jovie",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": "Release scheduling | Jovie",
+      "description": "A future release date is stored as scheduled. Leave the reveal date blank to keep the page off the public profile until release day. After the reveal date, the page counts down to release.",
+      "images": ["https://jov.ie/og/default.png"]
+    }
+  },
+  "product-utm-links": {
+    "title": "UTM links",
+    "description": "A tracked link keeps the same destination and adds source, medium, campaign, term, and content.",
+    "metadataBase": {
+      "$url": "https://jov.ie/"
+    },
+    "alternates": {
+      "canonical": "https://jov.ie/product/utm-links"
+    },
+    "openGraph": {
+      "type": "website",
+      "url": "https://jov.ie/product/utm-links",
+      "title": "UTM links | Jovie",
+      "description": "A tracked link keeps the same destination and adds source, medium, campaign, term, and content.",
+      "siteName": "Jovie",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": "UTM links | Jovie",
+      "description": "A tracked link keeps the same destination and adds source, medium, campaign, term, and content.",
+      "images": ["https://jov.ie/og/default.png"]
+    }
+  },
+  "card": {
+    "robots": {
+      "index": false,
+      "follow": false,
+      "googleBot": {
+        "index": false,
+        "follow": false
+      }
+    },
+    "title": {
+      "absolute": "Jovie Card: Planned for Apple Wallet"
+    },
+    "description": "Jovie Card is a planned Apple Wallet card for sharing your music and links in person. Join the list for access updates. Passes are not available yet.",
+    "metadataBase": {
+      "$url": "https://jov.ie/"
+    },
+    "alternates": {
+      "canonical": "https://jov.ie/card"
+    },
+    "openGraph": {
+      "type": "website",
+      "url": "https://jov.ie/card",
+      "title": "Jovie Card: Planned for Apple Wallet | Jovie",
+      "description": "Jovie Card is a planned Apple Wallet card for sharing your music and links in person. Join the list for access updates. Passes are not available yet.",
+      "siteName": "Jovie",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": "Jovie Card: Planned for Apple Wallet | Jovie",
+      "description": "Jovie Card is a planned Apple Wallet card for sharing your music and links in person. Join the list for access updates. Passes are not available yet.",
+      "images": ["https://jov.ie/og/default.png"]
+    }
+  },
+  "youtube-thumbnails": {
+    "robots": {
+      "index": false,
+      "follow": false,
+      "googleBot": {
+        "index": false,
+        "follow": false
+      }
+    },
+    "title": "YouTube Thumbnails",
+    "description": "Paste your channel. See three of your thumbnails redone, free. Connect YouTube only when you want to apply one.",
+    "metadataBase": {
+      "$url": "https://jov.ie/"
+    },
+    "alternates": {
+      "canonical": "https://jov.ie/youtube-thumbnails"
+    },
+    "openGraph": {
+      "type": "website",
+      "url": "https://jov.ie/youtube-thumbnails",
+      "title": "YouTube Thumbnails | Jovie",
+      "description": "Paste your channel. See three of your thumbnails redone, free. Connect YouTube only when you want to apply one.",
+      "siteName": "Jovie",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": "YouTube Thumbnails | Jovie",
+      "description": "Paste your channel. See three of your thumbnails redone, free. Connect YouTube only when you want to apply one.",
+      "images": ["https://jov.ie/og/default.png"]
+    }
+  },
+  "about": {
+    "title": {
+      "absolute": "About Jovie"
+    },
+    "description": "Jovie is a public profile that makes any creator easy to find and easy to reach, for people and for agents. Founded by Tim White. Based in Los Angeles.",
+    "keywords": [
+      "Jovie",
+      "what is Jovie",
+      "Jovie Technology Inc.",
+      "public profile"
+    ],
+    "alternates": {
+      "canonical": "https://jov.ie/about"
+    },
+    "openGraph": {
+      "title": "About Jovie",
+      "description": "Jovie is a public profile that makes any creator easy to find and easy to reach. Founded by Tim White.",
+      "url": "https://jov.ie/about",
+      "type": "website",
+      "images": [
+        {
+          "url": "https://jov.ie/og/about.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "Easy to find. Easy to reach."
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "images": ["https://jov.ie/og/about.png"]
+    }
+  },
+  "values": {
+    "title": "Creator outcomes",
+    "description": "The actions a Jovie profile is built to drive: listen, show up, support, stay close, and one link everywhere.",
+    "keywords": [
+      "creator outcomes",
+      "profile outcomes",
+      "public profile",
+      "audience actions"
+    ],
+    "alternates": {
+      "canonical": "https://jov.ie/values"
+    },
+    "openGraph": {
+      "title": "Creator outcomes",
+      "description": "Creator outcomes on every public profile: listen, tickets, support, and permissioned contact.",
+      "url": "https://jov.ie/values",
+      "type": "website",
+      "images": [
+        {
+          "url": "https://jov.ie/og/about.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "Easy to find. Easy to reach."
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "images": ["https://jov.ie/og/about.png"]
+    }
+  },
+  "artist-notifications": {
+    "title": "Automatic artist notifications",
+    "description": "Turn new music and nearby shows into repeat visits without writing campaigns.",
+    "metadataBase": {
+      "$url": "https://jov.ie/"
+    },
+    "alternates": {
+      "canonical": "https://jov.ie/artist-notifications"
+    },
+    "openGraph": {
+      "title": "Automatic artist notifications | Jovie",
+      "description": "Turn new music and nearby shows into repeat visits without writing campaigns.",
+      "url": "https://jov.ie/artist-notifications",
+      "siteName": "Jovie",
+      "type": "website",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "secureUrl": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "Automatic artist notifications",
+          "type": "image/png"
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": "Automatic artist notifications | Jovie",
+      "description": "Turn new music and nearby shows into repeat visits without writing campaigns.",
+      "images": ["https://jov.ie/og/default.png"],
+      "creator": "@meetjovie",
+      "site": "@meetjovie"
+    }
+  },
+  "artist-profile": {
+    "title": "Artist Profiles",
+    "description": "Claim your free artist profile on Jovie. Keep your music, bio, and social links together at your Jovie URL.",
+    "keywords": [
+      "artist profile",
+      "link in bio for musicians",
+      "music smart links",
+      "artist landing page",
+      "linktree alternative for artists",
+      "music link in bio",
+      "artist bio page"
+    ],
+    "alternates": {
+      "canonical": "https://jov.ie/artist-profiles"
+    },
+    "openGraph": {
+      "title": "Artist Profiles | Jovie",
+      "description": "Claim your free artist profile on Jovie. Keep your music, bio, and social links together at your Jovie URL.",
+      "url": "https://jov.ie/artist-profile",
+      "siteName": "Jovie",
+      "type": "website",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "secureUrl": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "Artist Profiles",
+          "type": "image/png"
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": "Artist Profiles | Jovie",
+      "description": "Claim your free artist profile on Jovie. Keep your music, bio, and social links together at your Jovie URL.",
+      "images": ["https://jov.ie/og/default.png"],
+      "creator": "@meetjovie",
+      "site": "@meetjovie"
+    },
+    "robots": {
+      "index": false,
+      "follow": false
+    }
+  },
+  "alternatives": {
+    "robots": {
+      "index": false,
+      "follow": true,
+      "googleBot": {
+        "index": false,
+        "follow": true
+      }
+    },
+    "title": "Alternatives",
+    "description": "Find a musician-first alternative to generic link-in-bio tools, with smart links and release workflows instead of a list of links.",
+    "alternates": {
+      "canonical": "https://jov.ie/alternatives"
+    },
+    "openGraph": {
+      "title": "Alternatives | Jovie",
+      "description": "Find a musician-first alternative to generic link-in-bio tools, with smart links and release workflows instead of a list of links.",
+      "url": "https://jov.ie/alternatives",
+      "type": "website",
+      "images": [
+        {
+          "url": "https://jov.ie/og/alternatives.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "Alternatives"
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "images": ["https://jov.ie/og/alternatives.png"]
+    }
+  },
+  "developers": {
+    "title": {
+      "absolute": "Jovie API for public profiles"
+    },
+    "description": "Build with the Jovie public profile API. Find the OpenAPI spec, authentication and rate limit guidance, MCP connectors, CLI, and JavaScript SDK.",
+    "alternates": {
+      "canonical": "https://jov.ie/developers"
+    },
+    "openGraph": {
+      "title": "Jovie API for public profiles",
+      "description": "Build with the Jovie public profile API. Find the OpenAPI spec, authentication and rate limit guidance, MCP connectors, CLI, and JavaScript SDK.",
+      "url": "https://jov.ie/developers",
+      "type": "website",
+      "images": [
+        {
+          "url": "https://jov.ie/og/developers.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "Public profile data, in the open."
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "images": ["https://jov.ie/og/developers.png"]
+    }
+  },
+  "api-versioning": {
+    "title": "API versioning and deprecation policy",
+    "description": "The canonical lifecycle policy for Jovie’s public artist API: URL versioning, active v1 status, and future Deprecation or Sunset signals.",
+    "alternates": {
+      "canonical": "https://jov.ie/api-versioning"
+    },
+    "openGraph": {
+      "title": "API versioning and deprecation policy | Jovie",
+      "description": "The canonical lifecycle policy for Jovie’s public artist API: URL versioning, active v1 status, and future Deprecation or Sunset signals.",
+      "url": "https://jov.ie/api-versioning",
+      "type": "article",
+      "images": [
+        {
+          "url": "https://jov.ie/og/api-versioning.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "API versioning and deprecation policy"
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "images": ["https://jov.ie/og/api-versioning.png"]
+    }
+  },
+  "alternatives/linktree": {
+    "title": "A Linktree Alternative for Artists (2026)",
+    "description": "Consider Jovie as a Linktree alternative for a public artist profile, release smart links, audience capture, and enrolled artist workflows.",
+    "alternates": {
+      "canonical": "https://jov.ie/alternatives/linktree"
+    },
+    "openGraph": {
+      "title": "A Linktree Alternative for Artists (2026)",
+      "description": "Consider Jovie as a Linktree alternative for a public artist profile, release smart links, audience capture, and enrolled artist workflows.",
+      "url": "https://jov.ie/alternatives/linktree",
+      "type": "website",
+      "images": [
+        {
+          "url": "https://jov.ie/og/alternatives-linktree.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "A Linktree Alternative for Artists (2026)"
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "images": ["https://jov.ie/og/alternatives-linktree.png"]
+    }
+  },
+  "alternatives/link-in-bio": {
+    "title": "A Link in Bio for Artists (2026)",
+    "description": "Use Jovie as an artist link in bio with a public profile, release smart links, audience capture, and enrolled artist workflows.",
+    "alternates": {
+      "canonical": "https://jov.ie/alternatives/link-in-bio"
+    },
+    "openGraph": {
+      "title": "A Link in Bio for Artists (2026)",
+      "description": "Use Jovie as an artist link in bio with a public profile, release smart links, audience capture, and enrolled artist workflows.",
+      "url": "https://jov.ie/alternatives/link-in-bio",
+      "type": "website",
+      "images": [
+        {
+          "url": "https://jov.ie/og/alternatives-link-in-bio.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "A Link in Bio for Artists (2026)"
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "images": ["https://jov.ie/og/alternatives-link-in-bio.png"]
+    }
+  },
+  "compare/linktree": {
+    "title": {
+      "absolute": "Jovie vs Linktree"
+    },
+    "description": "Compare Jovie and Linktree for artist profiles, music links, contact collection, subscriber updates, and analytics.",
+    "alternates": {
+      "canonical": "https://jov.ie/compare/linktree"
+    },
+    "openGraph": {
+      "title": "Jovie vs Linktree",
+      "description": "Compare Jovie and Linktree for artist profiles, music links, contact collection, subscriber updates, and analytics.",
+      "url": "https://jov.ie/compare/linktree",
+      "type": "website",
+      "images": [
+        {
+          "url": "https://jov.ie/og/compare-linktree.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "Jovie vs Linktree"
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "images": ["https://jov.ie/og/compare-linktree.png"]
+    }
+  },
+  "compare/linkfire": {
+    "title": {
+      "absolute": "Jovie vs Linkfire"
+    },
+    "description": "Compare Jovie and Linkfire for artist profiles, release smart links, pre-saves, audience capture, notifications, and analytics.",
+    "alternates": {
+      "canonical": "https://jov.ie/compare/linkfire"
+    },
+    "openGraph": {
+      "title": "Jovie vs Linkfire",
+      "description": "Compare Jovie and Linkfire for artist profiles, release smart links, pre-saves, audience capture, notifications, and analytics.",
+      "url": "https://jov.ie/compare/linkfire",
+      "type": "website",
+      "images": [
+        {
+          "url": "https://jov.ie/og/compare-linkfire.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "Jovie vs Linkfire"
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "images": ["https://jov.ie/og/compare-linkfire.png"]
+    }
+  },
+  "home": {
+    "title": {
+      "absolute": "Jovie | Public Profiles and Release Smart Links"
+    },
+    "description": "Claim your public profile with Jovie, share your releases with smart links, and give people a way to stay in touch.",
+    "keywords": [
+      "public profiles",
+      "release smart links",
+      "online identity",
+      "personal website"
+    ],
+    "authors": [
+      {
+        "name": "Jovie",
+        "url": "https://jov.ie"
+      }
+    ],
+    "creator": "Jovie",
+    "publisher": "Jovie",
+    "category": "Technology",
+    "classification": "Business",
+    "formatDetection": {
+      "email": false,
+      "address": false,
+      "telephone": false
+    },
+    "metadataBase": {
+      "$url": "https://jov.ie/"
+    },
+    "alternates": {
+      "canonical": "/",
+      "languages": {
+        "en-US": "/"
+      },
+      "types": {
+        "text/markdown": "/"
+      }
+    },
+    "openGraph": {
+      "type": "website",
+      "locale": "en_US",
+      "url": "https://jov.ie",
+      "title": {
+        "absolute": "Jovie | Public Profiles and Release Smart Links"
+      },
+      "description": "Claim your public profile with Jovie, share your releases with smart links, and give people a way to stay in touch.",
+      "siteName": "Jovie",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "secureUrl": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "Jovie | Public Profiles and Release Smart Links",
+          "type": "image/png"
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": {
+        "absolute": "Jovie | Public Profiles and Release Smart Links"
+      },
+      "description": "Claim your public profile with Jovie, share your releases with smart links, and give people a way to stay in touch.",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "alt": "Jovie | Public Profiles and Release Smart Links",
+          "width": 1200,
+          "height": 630
+        }
+      ],
+      "creator": "@meetjovie",
+      "site": "@meetjovie"
+    },
+    "robots": {
+      "index": true,
+      "follow": true,
+      "nocache": false,
+      "googleBot": {
+        "index": true,
+        "follow": true,
+        "noimageindex": false,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1
+      }
+    },
+    "verification": {
+      "google": "google-verification-token"
+    },
+    "other": {
+      "msvalidate.01": "bing-verification-token",
+      "yandex-verification": "yandex-verification-token",
+      "p:domain_verify": "pinterest-verification-token"
+    }
+  },
+  "launch": {
+    "title": "Jovie — Your Entire Music Career. One Intelligent Link.",
+    "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a link-in-bio that turns listeners into fans you actually own.",
+    "keywords": [
+      "link in bio",
+      "linktree alternative",
+      "artist link in bio",
+      "music link in bio",
+      "smart links",
+      "music smart links",
+      "spotify link in bio",
+      "apple music link",
+      "youtube music link",
+      "music promotion",
+      "artist profile",
+      "music marketing",
+      "streaming links",
+      "fan engagement",
+      "email subscribers",
+      "sms marketing",
+      "fan conversion",
+      "pre-save links",
+      "ai music tools",
+      "music career",
+      "indie artist tools"
+    ],
+    "authors": [
+      {
+        "name": "Jovie",
+        "url": "https://jov.ie"
+      }
+    ],
+    "creator": "Jovie",
+    "publisher": "Jovie",
+    "category": "Music",
+    "classification": "Business",
+    "formatDetection": {
+      "email": false,
+      "address": false,
+      "telephone": false
+    },
+    "metadataBase": {
+      "$url": "https://jov.ie/"
+    },
+    "alternates": {
+      "canonical": "/launch",
+      "languages": {
+        "en-US": "/launch"
+      }
+    },
+    "openGraph": {
+      "type": "website",
+      "locale": "en_US",
+      "url": "https://jov.ie/launch",
+      "title": "Jovie — Your Entire Music Career. One Intelligent Link.",
+      "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a link-in-bio that turns listeners into fans you actually own.",
+      "siteName": "Jovie",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "secureUrl": "https://jov.ie/og/default.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "Jovie - Your Entire Music Career. One Intelligent Link.",
+          "type": "image/png"
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "title": "Jovie — Your Entire Music Career. One Intelligent Link.",
+      "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a link-in-bio that turns listeners into fans you actually own.",
+      "images": [
+        {
+          "url": "https://jov.ie/og/default.png",
+          "alt": "Jovie - Your Entire Music Career. One Intelligent Link.",
+          "width": 1200,
+          "height": 630
+        }
+      ]
+    },
+    "robots": {
+      "index": true,
+      "follow": true,
+      "nocache": false,
+      "googleBot": {
+        "index": true,
+        "follow": true,
+        "noimageindex": false,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1
+      }
+    },
+    "verification": {
+      "google": "google-verification-token"
+    },
+    "other": {
+      "msvalidate.01": "bing-verification-token",
+      "yandex-verification": "yandex-verification-token",
+      "p:domain_verify": "pinterest-verification-token"
+    }
+  }
+}
