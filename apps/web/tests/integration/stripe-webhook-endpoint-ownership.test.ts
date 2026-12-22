@@ -389,6 +389,28 @@ describe.skipIf(!target)(
       expect((await order()).status).toBe('refunded');
     });
 
+    it('finishes an expired merch checkout at billing instead of queueing it for merch', async () => {
+      const { checkout, order } = await seedMerchOrder();
+      const expired = stripeEvent('checkout.session.expired', {
+        ...checkout.data.object,
+        status: 'expired',
+        payment_status: 'unpaid',
+        payment_intent: null,
+      });
+      expect(await deliver(expired, 'billing')).toBe(200);
+      const rows = await client`SELECT stripe_event_id, processed_by,
+          processed_at IS NOT NULL AS processed
+        FROM stripe_webhook_events WHERE payload ->> 'id' = ${expired.id}`;
+      expect([...rows]).toEqual([
+        {
+          stripe_event_id: expired.id,
+          processed_by: 'billing',
+          processed: true,
+        },
+      ]);
+      expect((await order()).paidAt).toBeNull();
+    });
+
     describe('rows written before each endpoint had its own', () => {
       const storeOldRow = (event: StripeEvent, processed: boolean) =>
         client`INSERT INTO stripe_webhook_events
@@ -411,6 +433,25 @@ describe.skipIf(!target)(
         await storeOldRow(refund, true);
         expect(await deliver(refund, 'merch')).toBe(200);
         expect((await order()).status).toBe('refunded');
+      });
+
+      it('leaves a tip an older build set aside for review alone', async () => {
+        const tip = stripeEvent('checkout.session.completed', {
+          id: `cs_${randomUUID()}`,
+          object: 'checkout.session',
+          mode: 'payment',
+          payment_status: 'paid',
+          amount_total: 500,
+          customer: null,
+          metadata: { source: 'tip_checkout' },
+        });
+        await storeOldRow(tip, true);
+        const row = () =>
+          client`SELECT * FROM stripe_webhook_events
+            WHERE payload ->> 'id' = ${tip.id}`;
+        const before = [...(await row())];
+        expect(await deliver(tip, 'billing')).toBe(200);
+        expect([...(await row())]).toEqual(before);
       });
 
       /** Turn this event's rows into the single row an older build kept. */

@@ -14,6 +14,7 @@ import { and, sql as drizzleSql, eq, isNotNull } from 'drizzle-orm';
 import type Stripe from 'stripe';
 import { stripeWebhookEvents } from '@/lib/db/schema/billing';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
+import { resolveMerchWebhookAction } from './merch-event-routing';
 import { getStripeObjectId, stripeTimestampToDate } from './utils';
 
 export type StripeLedgerEndpoint = 'billing' | 'merch' | 'tips';
@@ -50,7 +51,8 @@ export function parseStripeLedgerKey(key: string): {
 
 /**
  * The endpoint an event belongs to, when the event itself says so. Null means
- * the payload does not settle it and each endpoint must look it up.
+ * the payload does not settle it and each endpoint must look it up. Merch owns
+ * only the types it handles; an expired merch checkout stays with billing.
  */
 export function stripeEventOwner(event: {
   readonly type: string;
@@ -67,7 +69,11 @@ export function stripeEventOwner(event: {
   if (isCheckout && (object.mode === 'subscription' || object.subscription)) {
     return 'billing';
   }
-  if (object.metadata?.merch_order_id) return 'merch';
+  if (object.metadata?.merch_order_id) {
+    return resolveMerchWebhookAction(event.type) === 'unhandled'
+      ? null
+      : 'merch';
+  }
   if (object.metadata?.source === 'tip_checkout') return 'tips';
   return null;
 }
@@ -86,7 +92,7 @@ export async function openStripeLedgerRow(
         type: event.type,
         stripeObjectId: getStripeObjectId(event),
         stripeCreatedAt: stripeTimestampToDate(event.created),
-        payload: event as unknown as Record<string, unknown>,
+        payload: { ...event },
       })
       .onConflictDoNothing()
       .returning({ id: stripeWebhookEvents.id })
@@ -110,9 +116,11 @@ export async function openStripeLedgerRow(
     );
   }
   if (!existing.processedAt) return { id: existing.id, finished: false };
+  const owner = stripeEventOwner(event);
   if (
     existing.processedBy === endpoint ||
-    !SHARED_EVENT_TYPES.has(event.type)
+    !SHARED_EVENT_TYPES.has(event.type) ||
+    (owner !== null && owner !== endpoint)
   ) {
     return { id: existing.id, finished: true };
   }
