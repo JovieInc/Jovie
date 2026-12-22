@@ -183,6 +183,12 @@ export async function bindTeleprompterUploadTokenExpiry(input: {
   }
 }
 
+export async function readTeleprompterUploadIntent(
+  uploadIntentId: string
+): Promise<TeleprompterUploadIntent | null> {
+  return withIntentStore(store => store.read(uploadIntentId));
+}
+
 export async function loadTeleprompterUploadIntentForSave(input: {
   readonly ownerId: string;
   readonly uploadIntentId: string;

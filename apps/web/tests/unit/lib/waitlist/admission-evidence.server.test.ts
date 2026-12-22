@@ -14,7 +14,16 @@ vi.mock('@/lib/waitlist/cohort-learnings', () => ({
   MAX_OPEN_COHORT_LEARNINGS: 10,
 }));
 
-import { readFreshAdmissionEvidenceHold } from '@/lib/waitlist/admission-evidence.server';
+import {
+  type ConeEvidence,
+  evaluateAcquisitionEligibility,
+  OUTREACH_ONLY_REQUIREMENT_IDS,
+  REVENUE_CONE_REQUIREMENTS,
+} from '@/lib/acquisition/eligibility';
+import {
+  holdStaleGoldenPathAdmission,
+  readFreshAdmissionEvidenceHold,
+} from '@/lib/waitlist/admission-evidence.server';
 
 describe('readFreshAdmissionEvidenceHold', () => {
   beforeEach(() => {
@@ -65,5 +74,59 @@ describe('readFreshAdmissionEvidenceHold', () => {
     await readFreshAdmissionEvidenceHold();
     await readFreshAdmissionEvidenceHold();
     expect(mocks.learnings).toHaveBeenCalledTimes(2);
+  });
+
+  describe('new signups vs the waitlist drain (Tim, 2026-12-22)', () => {
+    const now = new Date();
+    const outreachOnly = new Set<string>(OUTREACH_ONLY_REQUIREMENT_IDS);
+    const evidence = (status: ConeEvidence['status'] = 'green') =>
+      REVENUE_CONE_REQUIREMENTS.filter(item => !outreachOnly.has(item.id)).map(
+        (item, index): ConeEvidence => ({
+          detail: 'ok',
+          maxAgeMs: 24 * 60 * 60_000,
+          observedAt: new Date(now.getTime() - 60_000).toISOString(),
+          ref: null,
+          requirement: item.id,
+          source: `test:${item.id}`,
+          status: index === 0 ? status : 'green',
+        })
+      );
+
+    it('lets a new signup through on the signup checks alone', async () => {
+      mocks.readCached.mockResolvedValue(
+        evaluateAcquisitionEligibility({ evidence: evidence(), now })
+      );
+      expect(await readFreshAdmissionEvidenceHold('new_signup')).toBeNull();
+      expect(
+        await holdStaleGoldenPathAdmission({
+          admit: true,
+          reason: 'admit_resolved_artist',
+        })
+      ).toEqual({ admit: true, reason: 'admit_resolved_artist' });
+    });
+
+    it('keeps the waitlist drain on all 15, so nobody already waiting is drained', async () => {
+      mocks.readCached.mockResolvedValue(
+        evaluateAcquisitionEligibility({ evidence: evidence(), now })
+      );
+      expect(await readFreshAdmissionEvidenceHold()).toBe(
+        'golden_path_not_green'
+      );
+      expect(await readFreshAdmissionEvidenceHold('all_receipts')).toBe(
+        'golden_path_not_green'
+      );
+    });
+
+    it('downgrades a new signup when a signup check fails', async () => {
+      mocks.readCached.mockResolvedValue(
+        evaluateAcquisitionEligibility({ evidence: evidence('red'), now })
+      );
+      expect(
+        await holdStaleGoldenPathAdmission({
+          admit: true,
+          reason: 'admit_resolved_artist',
+        })
+      ).toEqual({ admit: false, reason: 'hold_golden_path_not_green' });
+    });
   });
 });
