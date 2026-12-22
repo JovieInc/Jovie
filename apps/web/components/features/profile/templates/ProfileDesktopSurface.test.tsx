@@ -1090,7 +1090,7 @@ describe('ProfileDesktopSurface', () => {
 
     const branding = screen.getByTestId('profile-jovie-branding');
     expect(
-      within(branding).getByRole('link', { name: /Made with Jovie/i })
+      within(branding).getByRole('link', { name: /Powered by Jovie/i })
     ).toHaveAttribute(
       'href',
       `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`

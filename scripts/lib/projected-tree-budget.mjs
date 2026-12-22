@@ -25,7 +25,7 @@ import {
 
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
 const LS_TREE_RECORD =
-  /^(\d{6}) (blob|tree|commit) ([0-9a-f]{40}) +(-|\d+)\t(.+)$/s;
+  /^(\d{6}) (blob|tree|commit) ([0-9a-f]{40})(?: +(BAD|-|\d+))?\t(.+)$/s;
 const MAX_GIT_OUTPUT_BYTES = 64 * 1024 * 1024;
 
 function requireSha(value, field) {
@@ -35,8 +35,10 @@ function requireSha(value, field) {
   return value;
 }
 
-// Converts `git ls-tree -r -t -l -z <tree>` output into the GitHub trees API
-// payload shape so local evidence is measured by the shared counter.
+// Converts `git ls-tree -r -t -z <tree>` output into the GitHub trees API
+// payload shape. A blobless clone has no size column, and `-l` prints BAD
+// instead of a number. Neither is a size. Callers that need bytes fill them
+// from a tree that actually has them.
 export function parseGitLsTree(output, treeSha) {
   const tree = [];
   for (const record of String(output).split('\0')) {
@@ -49,7 +51,9 @@ export function parseGitLsTree(output, treeSha) {
       mode,
       path,
       sha,
-      ...(size === '-' ? {} : { size: Number(size) }),
+      ...(size === undefined || size === '-' || size === 'BAD'
+        ? {}
+        : { size: Number(size) }),
       type,
     });
   }

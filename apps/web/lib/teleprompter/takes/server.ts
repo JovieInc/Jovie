@@ -1,28 +1,32 @@
 import 'server-only';
 
 import { BlobNotFoundError, del, head, list, put } from '@vercel/blob';
+import type { HandleUploadPresignedOptions } from '@vercel/blob/client';
+import { z } from 'zod';
 import { getBlobWithRetry } from '@/lib/blob/get-with-retry';
 import { getBlobCommandOptions } from '@/lib/blob-config';
+import { captureWarning } from '@/lib/error-tracking';
 import {
+  isOwnedTakeVideoPath,
   type SaveTeleprompterTakeInput,
+  TELEPROMPTER_TAKE_LIST_MAX_PAGES,
+  TELEPROMPTER_TAKE_MAX_BYTES,
   TELEPROMPTER_TAKE_SCHEMA_VERSION,
   type TeleprompterTakeRecord,
   TeleprompterTakeRecordSchema,
   teleprompterTakeBlobPrefix,
   teleprompterTakeMetadataPath,
-  teleprompterTakeVideoPath,
 } from './contract';
+import { TeleprompterTakeError } from './errors';
+import {
+  consumeTeleprompterUploadIntent,
+  loadTeleprompterUploadIntentForSave,
+  markTeleprompterUploadStored,
+  readTeleprompterUploadIntent,
+  releaseTeleprompterUploadIntent,
+} from './upload-intents';
 
-export class TeleprompterTakeError extends Error {
-  constructor(
-    readonly code: string,
-    readonly status: number,
-    options?: { cause?: unknown }
-  ) {
-    super(code, options);
-    this.name = 'TeleprompterTakeError';
-  }
-}
+export { TeleprompterTakeError } from './errors';
 
 /**
  * Runs one storage step and names it when it fails, so a 500 says which
@@ -94,6 +98,72 @@ async function writeRecord(
 }
 
 /**
+ * Reads an uploaded video's real size from storage and deletes the video when
+ * it is over the per-take limit. A removed video keeps its intent's quota
+ * reservation until the intent expires, because its upload URL stays valid
+ * until then. Returns null when the video does not exist.
+ */
+async function enforceStoredVideoSize(
+  pathname: string
+): Promise<{ size: number; removed: boolean } | null> {
+  let stored: Awaited<ReturnType<typeof head>>;
+  try {
+    stored = await head(pathname, getBlobCommandOptions());
+  } catch (error) {
+    if (error instanceof BlobNotFoundError) return null;
+    throw error;
+  }
+  if (stored.pathname !== pathname) return null;
+  const { size } = stored;
+  if (!Number.isSafeInteger(size)) {
+    throw new TeleprompterTakeError('take-video-size-unconfirmed', 503);
+  }
+  if (size <= TELEPROMPTER_TAKE_MAX_BYTES) return { size, removed: false };
+  await storageStep('take-oversized-delete-failed', () =>
+    del(pathname, getBlobCommandOptions())
+  );
+  await captureWarning('Removed an oversized teleprompter take', undefined, {
+    maximumBytes: TELEPROMPTER_TAKE_MAX_BYTES,
+  });
+  return { size, removed: true };
+}
+
+const CompletionPayloadSchema = z
+  .object({ uploadIntentId: z.string().uuid() })
+  .strict();
+
+/**
+ * Checks a finished upload against the per-take limit. Call only with a
+ * completion whose provider signature was verified. The path comes from the
+ * stored intent and the size from storage, never from the request. A storage
+ * failure throws so the provider retries.
+ */
+export async function enforceTeleprompterUploadSizeLimit({
+  blob,
+  tokenPayload,
+}: Parameters<
+  NonNullable<HandleUploadPresignedOptions['onUploadCompleted']>
+>[0]): Promise<void> {
+  let payload: unknown;
+  try {
+    payload = JSON.parse(tokenPayload ?? '');
+  } catch {
+    return;
+  }
+  const parsed = CompletionPayloadSchema.safeParse(payload);
+  if (!parsed.success) return;
+  const intent = await readTeleprompterUploadIntent(parsed.data.uploadIntentId);
+  if (
+    !intent ||
+    intent.pathname !== blob.pathname ||
+    !isOwnedTakeVideoPath(intent.ownerId, intent.pathname)
+  ) {
+    return;
+  }
+  await enforceStoredVideoSize(intent.pathname);
+}
+
+/**
  * Records a take after its video upload finished. The video must already
  * exist at the owner's path with the declared type and size; the server
  * writes the sidecar, so a client never authors stored metadata paths.
@@ -103,20 +173,33 @@ export async function saveTeleprompterTake(
   input: SaveTeleprompterTakeInput,
   now: Date = new Date()
 ): Promise<TeleprompterTakeRecord> {
-  const videoPathname = teleprompterTakeVideoPath(
+  const uploadIntent = await loadTeleprompterUploadIntentForSave({
     ownerId,
-    input.takeId,
-    input.contentType
-  );
-  const uploaded = await head(videoPathname, getBlobCommandOptions()).catch(
-    () => null
-  );
-  if (!uploaded || uploaded.pathname !== videoPathname) {
+    uploadIntentId: input.uploadIntentId,
+    takeId: input.takeId,
+    contentType: input.contentType,
+  });
+  const videoPathname = uploadIntent.pathname;
+  const uploaded = await enforceStoredVideoSize(videoPathname).catch(error => {
+    if (error instanceof TeleprompterTakeError) throw error;
+    return null;
+  });
+  if (!uploaded) {
     throw new TeleprompterTakeError('take-video-missing', 422);
+  }
+  if (uploaded.removed) {
+    throw new TeleprompterTakeError('take-video-too-large', 413);
   }
   if (uploaded.size !== input.byteSize) {
     throw new TeleprompterTakeError('take-video-size-mismatch', 422);
   }
+  await markTeleprompterUploadStored({
+    ownerId,
+    uploadIntentId: input.uploadIntentId,
+    takeId: input.takeId,
+    byteSize: input.byteSize,
+    now,
+  });
   const existing = await storageStep('take-record-read-failed', () =>
     readRecordIfExists(teleprompterTakeMetadataPath(ownerId, input.takeId))
   );
@@ -125,6 +208,7 @@ export async function saveTeleprompterTake(
     schemaVersion: TELEPROMPTER_TAKE_SCHEMA_VERSION,
     takeId: input.takeId,
     videoPathname,
+    uploadIntentId: input.uploadIntentId,
     contentType: input.contentType,
     byteSize: input.byteSize,
     durationMs: input.durationMs,
@@ -142,6 +226,11 @@ export async function saveTeleprompterTake(
   await storageStep('take-record-write-failed', () =>
     writeRecord(ownerId, record)
   );
+  await consumeTeleprompterUploadIntent({
+    ownerId,
+    uploadIntentId: input.uploadIntentId,
+    now,
+  });
   return record;
 }
 
@@ -182,6 +271,12 @@ export async function deleteTeleprompterTake(
   takeId: string
 ): Promise<void> {
   const record = await loadOwnedTeleprompterTake(ownerId, takeId);
+  if (record.uploadIntentId) {
+    await releaseTeleprompterUploadIntent({
+      ownerId,
+      uploadIntentId: record.uploadIntentId,
+    });
+  }
   await del(
     [record.videoPathname, teleprompterTakeMetadataPath(ownerId, takeId)],
     getBlobCommandOptions()
@@ -200,6 +295,7 @@ export async function listTeleprompterTakes(
   // never changes, to keep the newest takes inside the limit.
   const videoUploadedAt = new Map<string, number>();
   let cursor: string | undefined;
+  let pageCount = 0;
   do {
     const page = await list({
       prefix,
@@ -207,6 +303,7 @@ export async function listTeleprompterTakes(
       ...(cursor ? { cursor } : {}),
       ...getBlobCommandOptions(),
     });
+    pageCount += 1;
     for (const blob of page.blobs) {
       const takeKey = blob.pathname.replace(/\.[^./]+$/, '');
       if (blob.pathname.endsWith('.json')) {
@@ -219,7 +316,10 @@ export async function listTeleprompterTakes(
         videoUploadedAt.set(takeKey, blob.uploadedAt.getTime());
       }
     }
-    cursor = page.hasMore ? page.cursor : undefined;
+    cursor =
+      page.hasMore && pageCount < TELEPROMPTER_TAKE_LIST_MAX_PAGES
+        ? page.cursor
+        : undefined;
   } while (cursor);
 
   const createdAt = (entry: (typeof metadata)[number]) =>

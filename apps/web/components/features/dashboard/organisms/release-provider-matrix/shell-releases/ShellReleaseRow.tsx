@@ -423,7 +423,10 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
     >
       <ArtworkCell release={release} isSyncing={syncLabel !== null} />
 
-      <div className='flex min-w-0 flex-1 items-center gap-1.5'>
+      <div
+        className='flex min-w-0 flex-1 items-center gap-1.5'
+        title={release.title}
+      >
         <EntityHoverLink
           entity={releaseEntity}
           className={cn(
@@ -439,6 +442,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
             'truncate min-w-0 shrink-9999 leading-none'
           )}
           data-testid='shell-release-subtitle'
+          title={artistLabel ? `${artistLabel} · ${typeLabel}` : typeLabel}
         >
           {artistLabel ? `${artistLabel} · ${typeLabel}` : typeLabel}
         </span>

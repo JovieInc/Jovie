@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+
+vi.mock('@/lib/ai/elevenlabs-paid-call', () => ({
+  reserveElevenLabsToolBudget: vi.fn(async () => undefined),
+  isElevenLabsBudgetExceededError: () => false,
+}));
+
 import {
   createVoiceCloneTool,
   VoiceCloneContext,
