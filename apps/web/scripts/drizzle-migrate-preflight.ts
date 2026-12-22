@@ -1,26 +1,26 @@
 #!/usr/bin/env node
-/* eslint-disable @jovie/no-manual-db-pooling -- standalone script */
 
 /**
  * Drizzle migration preflight for main/production deployments.
  *
  * - Validates environment safety.
  * - Verifies migration list integrity.
- * - Logs the migrations that will run.
+ * - Logs the migrations Drizzle will apply, from ledger hashes and timestamps
+ *   read under the migration lock (see migration-ledger.ts).
  */
 
-import { neonConfig, Pool } from '@neondatabase/serverless';
-import { config } from 'dotenv';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import path from 'path';
-import ws from 'ws';
-
-config({ path: '.env.local', override: true });
-config();
-
-neonConfig.webSocketConstructor = ws;
-
-type DrizzleMigrationsSchema = 'drizzle' | 'public';
+import { openLockedMigrationSession } from './drizzle-migrate';
+import {
+  buildReceipt,
+  describeReceipt,
+  type LedgerRow,
+  planMigrations,
+  publishReceipt,
+  readLedger,
+} from './migration-ledger';
+import { readJournalWithHashes } from './verify-db-migrations';
 
 type JournalEntry = {
   idx: number;
@@ -152,64 +152,6 @@ function validateMigrationList(entries: JournalEntry[]): void {
   }
 }
 
-async function resolveMigrationsSchemaSafely(
-  pool: Pool
-): Promise<{ schema: DrizzleMigrationsSchema; tableExists: boolean }> {
-  try {
-    const [{ drizzle_table, public_table }] = (
-      await pool.query<{
-        drizzle_table: string | null;
-        public_table: string | null;
-      }>(
-        "SELECT to_regclass('drizzle.__drizzle_migrations')::text AS drizzle_table, to_regclass('public.__drizzle_migrations')::text AS public_table"
-      )
-    ).rows;
-
-    if (drizzle_table) {
-      return { schema: 'drizzle', tableExists: true };
-    }
-    if (public_table) {
-      return { schema: 'public', tableExists: true };
-    }
-
-    const [{ schema_exists, has_schema_create, has_db_create }] = (
-      await pool.query<{
-        schema_exists: boolean;
-        has_schema_create: boolean;
-        has_db_create: boolean;
-      }>(
-        "SELECT EXISTS (SELECT 1 FROM information_schema.schemata WHERE schema_name = 'drizzle') AS schema_exists, has_schema_privilege(current_user, 'drizzle', 'CREATE') AS has_schema_create, has_database_privilege(current_user, current_database(), 'CREATE') AS has_db_create"
-      )
-    ).rows;
-
-    if (schema_exists && has_schema_create) {
-      return { schema: 'drizzle', tableExists: false };
-    }
-    if (has_db_create) {
-      return { schema: 'drizzle', tableExists: false };
-    }
-
-    return { schema: 'public', tableExists: false };
-  } catch {
-    return { schema: 'drizzle', tableExists: false };
-  }
-}
-
-async function loadAppliedCount(
-  pool: Pool,
-  schema: DrizzleMigrationsSchema,
-  tableExists: boolean
-): Promise<number> {
-  if (!tableExists) {
-    return 0;
-  }
-
-  const result = await pool.query<{ count: string }>(
-    `SELECT COUNT(*)::text AS count FROM ${schema}.__drizzle_migrations`
-  );
-  return Number.parseInt(result.rows[0]?.count ?? '0', 10);
-}
-
 async function runPreflight(): Promise<void> {
   log.section('DB Safety Check (Preflight)');
 
@@ -227,49 +169,31 @@ async function runPreflight(): Promise<void> {
     return;
   }
 
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL! });
-
-  pool.on('connect', (client: unknown) => {
-    (client as { query: (sql: string) => Promise<unknown> })
-      .query("SET app.allow_schema_changes = 'true'")
-      .catch(() => undefined);
-  });
-
+  const session = await openLockedMigrationSession();
+  let ledger: LedgerRow[];
   try {
-    const { schema, tableExists } = await resolveMigrationsSchemaSafely(pool);
-    const appliedCount = await loadAppliedCount(pool, schema, tableExists);
-
-    log.info(`Migrations schema: ${colors.bright}${schema}${colors.reset}`);
-    log.info(
-      `Applied migrations: ${colors.bright}${appliedCount}${colors.reset}`
-    );
-    log.info(
-      `Migrations in journal: ${colors.bright}${entries.length}${colors.reset}`
-    );
-
-    if (appliedCount > entries.length) {
-      log.warning(
-        'Applied migration count exceeds the journal length. Review migration history before proceeding.'
-      );
-    }
-
-    const pending =
-      appliedCount >= entries.length ? [] : entries.slice(appliedCount);
-
-    if (pending.length === 0) {
-      log.success('No pending migrations detected.');
-      return;
-    }
-
-    log.warning(
-      `Pending migrations to apply: ${colors.bright}${pending.length}${colors.reset}`
-    );
-    pending.forEach(entry => {
-      console.log(`  • ${entry.tag}`);
-    });
+    ledger = await readLedger(session.client);
   } finally {
-    await pool.end();
+    await session.close();
   }
+
+  const journal = readJournalWithHashes();
+  const receipt = buildReceipt({
+    phase: 'preflight',
+    journal,
+    before: ledger,
+    plan: planMigrations(journal, ledger),
+  });
+  const [pending, ...evidence] = describeReceipt(receipt);
+  if (receipt.pending.length > 0) {
+    log.warning(pending);
+  } else if (receipt.skippedNewest.length > 0) {
+    log.warning('Drizzle will apply nothing, but the ledger is behind.');
+  } else {
+    log.success('No pending migrations detected.');
+  }
+  evidence.forEach(line => log.info(line));
+  publishReceipt(receipt);
 
   log.section('Preflight Complete');
 }
@@ -280,3 +204,5 @@ if (require.main === module) {
     process.exit(1);
   });
 }
+
+export { runPreflight };
