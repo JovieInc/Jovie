@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  awaitBuildInfo,
   awaitEvidenceRunIds,
   bindLiveProductionSha,
   buildGitFetchInvocation,
@@ -14,6 +15,9 @@ import {
   goldenPathRunsPath,
   inFlightGoldenPathRuns,
   projectInspectDeployment,
+  RATE_LIMIT_WAIT_MS,
+  readBuildInfoOnce,
+  TRANSIENT_WAIT_MS,
   unexpiredEvidenceRunIds,
 } from '../../promotion-gate-ci.mjs';
 
@@ -152,6 +156,76 @@ describe('live production SHA binds build-info to the inspect id', () => {
     expect(blocked.status).toBe(0);
     expect(blocked.stdout.trim()).toBe('');
     expect(blocked.stderr).toContain('::error::');
+  });
+});
+
+describe('live build-info read is bounded and says why it blocked (JOV-17681)', () => {
+  const http = (status, mitigated = '') => ({
+    status: 22,
+    stdout: '',
+    stderr: `${status} ${mitigated}`,
+  });
+  const ok = body => ({ status: 0, stdout: body, stderr: '200 ' });
+  /** Real reader over scripted curl answers; the last answer repeats. */
+  const run = async (...answers) => {
+    let t = 0;
+    let reads = 0;
+    const result = await awaitBuildInfo({
+      read: () =>
+        readBuildInfoOnce('https://example.invalid/build-info', () => {
+          const answer = answers[Math.min(reads, answers.length - 1)];
+          reads += 1;
+          return typeof answer === 'function' ? answer(t) : answer;
+        }),
+      now: () => t,
+      sleep: async ms => {
+        t += ms;
+      },
+      log: () => {},
+    });
+    return { ...result, reads, waitedMs: t };
+  };
+
+  it('rides out a full 600 s firewall window that opened just before the read', async () => {
+    const r = await run(t =>
+      t < 600_000 ? http(429, 'deny') : ok(JSON.stringify(buildInfo()))
+    );
+    expect(r.reason).toBe('');
+    expect(JSON.parse(r.body).commitSha).toBe(BASE);
+    expect(r.waitedMs).toBeGreaterThanOrEqual(600_000);
+    expect(r.waitedMs).toBeLessThanOrEqual(RATE_LIMIT_WAIT_MS);
+    // Under the firewall's own 60-per-window cap on this path.
+    expect(r.reads).toBeLessThan(60);
+  });
+
+  it('recovers from a transport drop and a 5xx', async () => {
+    const r = await run(
+      { status: 28, stdout: '', stderr: '200 ' },
+      http(503),
+      ok(JSON.stringify(buildInfo()))
+    );
+    expect(r.reason).toBe('');
+    expect(r.reads).toBe(3);
+  });
+
+  it.each([
+    ['a persistent rate limit', http(429, 'deny'), RATE_LIMIT_WAIT_MS, '429'],
+    ['a persistent 5xx', http(503), TRANSIENT_WAIT_MS, 'HTTP 503'],
+    [
+      'no connection',
+      { status: 7, stdout: '', stderr: '000 ' },
+      TRANSIENT_WAIT_MS,
+      'curl exit 7',
+    ],
+    ['a deny', http(403, 'deny'), 0, 'x-vercel-mitigated: deny'],
+    ['a bot challenge', http(429, 'challenge'), 0, 'challenge'],
+    ['a missing route', http(404), 0, 'HTTP 404'],
+  ])('blocks on %s at its bound', async (_label, answer, bound, reason) => {
+    const r = await run(answer);
+    expect(r.body).toBe('');
+    expect(r.waitedMs).toBe(bound);
+    expect(r.reason).toContain('production build-info is unavailable');
+    expect(r.reason).toContain(reason);
   });
 });
 

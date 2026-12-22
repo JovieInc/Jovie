@@ -78,13 +78,13 @@ export function parseGoldenPathSteps(source) {
   return block ? [...block[1].matchAll(/'([a-z-]+)'/gu)].map(m => m[1]) : [];
 }
 
-function template(source, pattern, label) {
+export function template(source, pattern, label) {
   const match = pattern.exec(source);
   if (!match) fail(`Cannot read ${label} from source; update the parser.`);
   return match[1];
 }
 
-function substitute(text, values, label) {
+export function substitute(text, values, label) {
   let out = text;
   for (const [name, value] of Object.entries(values)) {
     out = out.replaceAll(`\${${name}}`, () => value);

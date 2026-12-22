@@ -4,13 +4,15 @@
 // wait, merges/hour and merge-group runner-minutes per merge.
 // Writes docs/metrics/merge-queue-speed-latest.json; shipping-slo embeds its
 // digest block in the lanes status gist that Summer reads.
-// api-budget: github-app-core 220/hr - daily run lists, job reads and <=10 Activity reads within the same cap
-// api-budget: github-app-graphql 10/hr - once a day: <=5 search pages for merged PRs and their enqueue events
+// api-budget: github-app-core 260/hr - daily run lists, job reads and <=10 Activity reads within 220, then 1 ruleset read and <=40 sliced merge_group run pages
+// api-budget: github-app-graphql 55/hr - once a day: <=5 merged-PR pages, <=40 merged-head required-check batches, <=5 removal pages, 1 window count
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { summarize } from './lib/merge-queue-speed.mjs';
+import { summarizeSplit } from './lib/merge-queue-split.mjs';
+import { collectSplitInputs } from './lib/merge-queue-split-collect.mjs';
 
 const arg = (flag, fallback) => {
   const i = process.argv.indexOf(flag);
@@ -38,7 +40,6 @@ const gh = args =>
 const SHA = /^[a-f0-9]{40}$/;
 const CORE_READ_LIMIT = 220;
 const MAX_ACTIVITY_READS = 10;
-
 function matchSourcePush(rows, pr, prRuns) {
   const ref = `refs/heads/${pr.headRefName}`;
   if (
@@ -180,6 +181,8 @@ export function collect({
   hours = 24,
   maxJobs = 200,
   collectionId = null,
+  escapes = null,
+  split: splitEnabled = false,
 }) {
   if (!Number.isFinite(hours) || hours <= 0 || hours > 24)
     throw new Error('--hours must be > 0 and <= 24');
@@ -387,12 +390,60 @@ export function collect({
     limit: Math.min(MAX_ACTIVITY_READS, CORE_READ_LIMIT - coreReads),
     complete: summary.mainMergeThroughput.complete,
   });
+  if (splitEnabled) {
+    const windowStart = now - hours * 3_600_000;
+    const { headChecks, mergeGroupRunsComplete, ...split } = collectSplitInputs(
+      {
+        gh,
+        coreGh,
+        repo,
+        mergedPrs: mergedPrs.filter(
+          pr => Date.parse(pr.mergedAt) > windowStart
+        ),
+        now,
+        hours,
+        since,
+      }
+    );
+    summary.split = summarizeSplit({
+      ...split,
+      groupRuns,
+      sampledGroupJobs,
+      mergedPrs: mergedPrs.map(pr => ({
+        ...pr,
+        headChecks: headChecks.get(pr.headRefOid) ?? null,
+      })),
+      escapes,
+      firstAdmissionSeconds:
+        summary.mainFirstAdmission.firstEntryToMergeSeconds,
+      now,
+      windowHours: hours,
+      complete: {
+        groupRuns: completeness.merge_group,
+        jobs: summary.collection.jobsComplete,
+        mergeGroupRuns: mergeGroupRunsComplete,
+        removals: split.removals !== null,
+        mergedPrs: summary.mainMergeThroughput.complete,
+      },
+    });
+  }
   return summary;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const hours = Number(arg('--hours', '24'));
+  const escapesPath = arg(
+    '--escapes',
+    'docs/metrics/review-escapes-latest.json'
+  );
+  let escapes = null;
+  try {
+    if (existsSync(escapesPath))
+      escapes = JSON.parse(readFileSync(escapesPath, 'utf8'));
+  } catch {}
   const summary = collect({
+    escapes,
+    split: true,
     gh,
     repo: process.env.GITHUB_REPOSITORY || 'JovieInc/Jovie',
     hours,
@@ -405,6 +456,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeFileSync(out, `${JSON.stringify(summary, null, 2)}\n`);
   const m = s => (s === null ? 'n/a' : `${(s / 60).toFixed(1)}m`);
   const through = summary.mainMergeThroughput;
+  const split = summary.split;
   if (through.signal === 'missing-data')
     console.warn(
       '::warning title=Main merge throughput unavailable::Merged PR inventory did not reconcile; no throughput verdict.'
@@ -428,6 +480,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       `- queue wait p50 ${m(summary.queueWaitSeconds.p50)} p95 ${m(summary.queueWaitSeconds.p95)}`,
       `- first native entry to main merge p50 ${m(summary.mainFirstAdmission.firstEntryToMergeSeconds.p50)} p95 ${m(summary.mainFirstAdmission.firstEntryToMergeSeconds.p95)} (n=${summary.mainFirstAdmission.firstEntryToMergeSeconds.n}, merged PRs only)`,
       `- runner-min/merge ${summary.mergeGroupRunnerMinutesPerMerge}`,
+      `- verified merges per 1,000 merge-group runner-min ${split.northStar.verifiedMergesPer1000RunnerMinutes ?? 'n/a'} (${split.northStar.verifiedMerges ?? 'n/a'} merges / ${split.northStar.runnerMinutes ?? 'n/a'} min)`,
+      `- failed workflows ${split.failedWorkflows.total ?? 'n/a'}; failed required gates ${split.failedRequiredGates.total ?? 'n/a'}; ejections ${split.ejections.total ?? 'n/a'}`,
+      `- invalidated speculative work ${split.invalidatedWork.jobMinutes ?? 'n/a'} job-min (${split.invalidatedWork.cancelledGroups} cancelled groups); failure signatures ${split.rootCauses.lowerBound ?? 'n/a'}-${split.rootCauses.upperBound ?? 'n/a'}`,
+      `- time to land from final admission p50 ${m(split.timeToLand.fromFinalAdmissionSeconds.p50)}; green to queue p50 ${m(split.greenToQueueSeconds.p50)}`,
+      `- merges/h 6h ${split.throughput.windows['6h'].perHour ?? 'n/a'}, 24h ${split.throughput.windows['24h'].perHour ?? 'n/a'}, 7d ${split.throughput.windows['7d'].perHour ?? 'n/a'}, backlogged ${split.throughput.backlogged.perHour ?? 'n/a'}`,
       ...summary.criticalPath.map(
         j => `- ${j.name}: p50 ${m(j.p50)} last ${j.lastShare}`
       ),

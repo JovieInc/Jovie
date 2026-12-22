@@ -4803,7 +4803,7 @@ describe('merge-queue green enroll scan window and failure hold', () => {
     expect(ENROLL).toContain('automaticRemovalsOnHead < REENROLL_MAX_REMOVALS');
     expect(ENROLL).toContain('actor { __typename login }');
     expect(ENROLL).toContain('failurePolicy.countAutomaticQueueRemovals(');
-    expect(ENROLL).toContain('failurePolicy.isAutomaticQueueRemoval(');
+    expect(ENROLL).toContain('reenrollPolicy.isRetryableQueueRemoval(');
     expect(ENROLL).toContain('failurePolicy.automaticEjectionReenrollment(');
     expect(ENROLL).toContain('!humanDequeued');
     expect(ENROLL).not.toMatch(/^\s{2}schedule:/m);
