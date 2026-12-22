@@ -65,7 +65,7 @@
     "test:ci": "vitest run --passWithNoTests",
     "test:coverage": "vitest run --coverage",
     "test:fast": "node scripts/test-fast.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "node ../../scripts/typecheck-compiler.mjs -p tsconfig.json --noEmit"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

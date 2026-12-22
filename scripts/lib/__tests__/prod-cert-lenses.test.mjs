@@ -71,6 +71,92 @@ describe('two lenses: Pen drift never blocks, it files a design fix', () => {
     ]);
   });
 
+  it('warns against matching production to a pair the manifest marks unfair', async () => {
+    const sha = 'd'.repeat(40);
+    const failed = surface => ({
+      surface,
+      sha,
+      looks: {
+        status: 'failed',
+        checks: [mk('pen.matches-production', 'failed')],
+      },
+    });
+    const frame = (sectionId, route, pairNote) => ({
+      sectionId,
+      route,
+      status: 'active',
+      ...(pairNote ? { pairNote } : {}),
+    });
+    let description = '';
+    await fileDesignFixIssues([failed('chat'), failed('landing')], {
+      manifest: {
+        frames: [
+          frame('chat/app-chat', '/app/chat', 'Light design, dark page.'),
+          frame('landing/homepage', '/'),
+        ],
+      },
+      penReceipt: null,
+      queueOut: null,
+      deps: {
+        upsert: async a => {
+          description = a.description;
+          return { ok: true };
+        },
+      },
+    });
+    const [warning, drifting] = description.split('## Drifting surfaces');
+    expect(warning).toContain('Do not change production to match these yet');
+    expect(warning).toContain(
+      '- **chat/app-chat** (/app/chat): Light design, dark page.'
+    );
+    expect(warning).not.toContain('landing/homepage');
+    const row = surface =>
+      drifting.split('\n').find(line => line.startsWith(`- **${surface}**`));
+    expect(row('chat')).toContain('Do not change production yet.');
+    expect(row('chat')).not.toContain('pen-refs');
+    expect(row('landing')).toContain('pen-refs --surface landing');
+  });
+
+  it('keeps naming frames with no comparable design, even when everything judged matches', async () => {
+    const texts = [];
+    const deps = {
+      upsert: async a => {
+        texts.push(a.description);
+        return { ok: true };
+      },
+      close: async a => {
+        texts.push(a.comment);
+        return { ok: true };
+      },
+    };
+    const sha = 'd'.repeat(40);
+    const looks = status => ({
+      status,
+      checks: [mk('pen.matches-production', status)],
+    });
+    const manifest = {
+      frames: [
+        {
+          sectionId: 'checkout/pricing',
+          route: '/pricing',
+          status: 'active',
+          comparable: false,
+          pairNote: 'No approved dark design.',
+        },
+      ],
+    };
+    for (const status of ['failed', 'passed'])
+      await fileDesignFixIssues(
+        [{ surface: 'landing', sha, looks: looks(status) }],
+        { deps, manifest, penReceipt: null, queueOut: null }
+      );
+    expect(texts).toHaveLength(2);
+    for (const text of texts)
+      expect(text).toContain(
+        '**checkout/pricing** (/pricing): No approved dark design.'
+      );
+  });
+
   it('closes the loop issue only when every judged surface matches', async () => {
     const calls = [];
     const deps = {
