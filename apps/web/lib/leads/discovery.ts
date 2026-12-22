@@ -14,7 +14,11 @@ import {
   mergeEvidenceIntoExistingLeads,
   screenSearchResults,
 } from './discovery-candidates';
-import { type SearchStatus, searchWebWithStatus } from './google-cse';
+import {
+  type SearchStatus,
+  type SearchTrigger,
+  searchWebWithStatus,
+} from './google-cse';
 import { pipelineLog, pipelineWarn } from './pipeline-logger';
 
 /**
@@ -84,6 +88,8 @@ export interface KeywordDiagnostic {
 
 export interface DiscoveryResult {
   queriesUsed: number;
+  /** Queries the provider answered. Failed queries already have an alert. */
+  queriesAnswered: number;
   candidatesProcessed: number;
   newLeadsFound: number;
   duplicatesSkipped: number;
@@ -107,13 +113,15 @@ export interface DiscoveryResult {
  */
 export async function runDiscovery(
   settings: LeadPipelineSettings,
-  keywords: DiscoveryKeyword[]
+  keywords: DiscoveryKeyword[],
+  ...trigger: [SearchTrigger?]
 ): Promise<DiscoveryResult> {
   const enabledKeywords = keywords.filter(k => k.enabled);
   const remainingBudget = settings.dailyQueryBudget - settings.queriesUsedToday;
 
   const result: DiscoveryResult = {
     queriesUsed: 0,
+    queriesAnswered: 0,
     candidatesProcessed: 0,
     newLeadsFound: 0,
     duplicatesSkipped: 0,
@@ -180,10 +188,16 @@ export async function runDiscovery(
     };
     const queryStart = Date.now();
     let stopRun = false;
+    let providerCalled = true;
     let lastQueryCostUsd = 0;
 
     try {
-      const outcome = await searchWebWithStatus(keyword.query, currentOffset);
+      const outcome = await searchWebWithStatus(
+        keyword.query,
+        currentOffset,
+        ...trigger
+      );
+      providerCalled = outcome.status !== 'not_configured' && !outcome.paused;
       lastQueryCostUsd = SEARCH_QUERY_COST_USD[outcome.provider] ?? 0;
       const results = outcome.results;
       diagnostic.providerStatus = outcome.status;
@@ -195,26 +209,28 @@ export async function runDiscovery(
         // run look like a successful empty query.
         diagnostic.error =
           outcome.error ?? `provider status: ${outcome.status}`;
-        pipelineWarn('discovery', 'Keyword query provider failure', {
+        pipelineLog('discovery', 'Keyword query provider failure', {
           query: keyword.query,
           searchOffset: currentOffset,
           providerStatus: outcome.status,
           error: diagnostic.error,
         });
-        await captureError(
-          'Discovery query provider failure',
-          new Error(diagnostic.error),
-          {
-            route: 'leads/discovery',
-            contextData: {
-              query: keyword.query,
-              keywordId: keyword.id,
-              queryIndex,
-              searchOffset: currentOffset,
-              providerStatus: outcome.status,
-            },
-          }
-        );
+        if (!outcome.reported) {
+          await captureError(
+            'Discovery query provider failure',
+            new Error(diagnostic.error),
+            {
+              route: 'leads/discovery',
+              contextData: {
+                query: keyword.query,
+                keywordId: keyword.id,
+                queryIndex,
+                searchOffset: currentOffset,
+                providerStatus: outcome.status,
+              },
+            }
+          );
+        }
         // Quota, auth and missing-config failures will affect every remaining
         // keyword — stop the run instead of burning attempts.
         stopRun =
@@ -222,6 +238,7 @@ export async function runDiscovery(
           outcome.status === 'quota_exceeded' ||
           outcome.status === 'unauthorized';
       } else {
+        result.queriesAnswered++;
         const { screened, duplicatesSkipped } = await screenSearchResults(
           results,
           keyword.query,
@@ -312,8 +329,8 @@ export async function runDiscovery(
     diagnostic.durationMs = Date.now() - queryStart;
     result.diagnostics.push(diagnostic);
     // Only count a query against the budget when a provider request was
-    // actually executed — 'not_configured' makes no billable call.
-    if (diagnostic.providerStatus !== 'not_configured') {
+    // actually executed — an unconfigured or paused provider makes no call.
+    if (providerCalled) {
       result.queriesUsed++;
       result.cost.estimatedQueryUsd += lastQueryCostUsd;
     }

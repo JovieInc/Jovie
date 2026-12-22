@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { CHANGELOG_COPY } from '@/data/marketing/changelogCopy';
 import type { ChangelogRelease } from '@/lib/changelog-parser';
 import { resolveCustomerChangelogHero } from '@/lib/customer-changelog';
 import { applyRootTitleTemplate } from '@/lib/seo/document-title';
@@ -14,6 +15,29 @@ const mocks = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({
   notFound: mocks.notFound,
 }));
+
+const editorial = vi.hoisted(() => ({ withdrawn: new Set<string>() }));
+
+vi.mock('@/lib/customer-changelog', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('@/lib/customer-changelog')>();
+  return {
+    ...actual,
+    applyCustomerChangelogEditorialToRelease: (release: ChangelogRelease) =>
+      editorial.withdrawn.has(release.version)
+        ? {
+            ...release,
+            sections: {
+              featured: [],
+              added: [],
+              changed: [],
+              fixed: [],
+              removed: [],
+            },
+          }
+        : actual.applyCustomerChangelogEditorialToRelease(release),
+  };
+});
 
 const RELEASES: readonly ChangelogRelease[] = [
   {
@@ -219,6 +243,47 @@ describe('ChangelogReleasePage', () => {
         RELEASES.length,
         ...prevReleases
       );
+    }
+  });
+
+  it('renders release chrome copy from the data layer', async () => {
+    expect(CHANGELOG_COPY.release).toEqual({
+      breadcrumbLabel: 'Breadcrumb',
+      currentBadge: 'Current',
+      noBreakingChangesBadge: 'No breaking changes',
+      navigationLabel: 'Release navigation',
+      earliestRelease: 'This is the earliest public release.',
+    });
+    await renderVersion('26.9.0');
+
+    expect(
+      screen.getByRole('navigation', {
+        name: CHANGELOG_COPY.release.breadcrumbLabel,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('navigation', {
+        name: CHANGELOG_COPY.release.navigationLabel,
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByText(CHANGELOG_COPY.release.currentBadge)).toBeVisible();
+    expect(
+      screen.getByText(CHANGELOG_COPY.release.noBreakingChangesBadge)
+    ).toBeVisible();
+  });
+
+  it('replaces a fully withdrawn release with the unpublished notice', async () => {
+    editorial.withdrawn.add('26.8.0');
+    try {
+      await renderVersion('26.8.0');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'This update is no longer published.'
+      );
+      expect(
+        screen.queryByText('Composer keeps drafts per thread.')
+      ).not.toBeInTheDocument();
+    } finally {
+      editorial.withdrawn.clear();
     }
   });
 

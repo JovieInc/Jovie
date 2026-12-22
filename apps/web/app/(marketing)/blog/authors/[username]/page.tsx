@@ -23,6 +23,7 @@ function toAbsoluteUrl(url: string | null | undefined): string | undefined {
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 import { BlogAuthorCard } from '../../components/BlogAuthorCard';
 import { BlogCard } from '../../components/BlogCard';
+import { distinctPostValues } from '../../distinct-post-values';
 
 interface AuthorPageProps {
   readonly params: Promise<{ username: string }>;
@@ -32,11 +33,7 @@ export const revalidate = false;
 
 export async function generateStaticParams() {
   const posts = await getBlogPosts();
-  const usernames = [
-    ...new Set(
-      posts.map(p => p.authorUsername).filter((u): u is string => u != null)
-    ),
-  ];
+  const usernames = distinctPostValues(posts, p => p.authorUsername);
   return usernames.map(username => ({ username }));
 }
 

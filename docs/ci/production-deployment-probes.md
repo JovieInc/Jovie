@@ -182,6 +182,20 @@ The enforcement lives in `apps/web/scripts/vercel-protected-origin.cjs`,
 `.github/workflows/production-release.yml`, and
 `.github/workflows/production-controller.yml`.
 
+## Staging Checkout certification
+
+The Stripe TEST webhook has one fixed URL on `staging.jov.ie`, so the
+claim-to-paid journey can only prove the build staging serves at that moment.
+`staging-checkout-certification.yml` runs the paid and controls journeys as soon
+as Staging Controller finishes a deploy, before the next build takes the alias.
+It never changes the alias. If a newer build already has it, both journeys skip.
+
+Each track uploads `staging-checkout-evidence-<sha>-<track>` with a receipt that
+names the release SHA, deployment, origin and harness commit. After promotion,
+Post-Deploy Probes reads it through `scripts/lib/staging-checkout-evidence.mjs`
+and accepts it only when all four match. Missing evidence stays blocked, never
+passed ([JOV-11623](https://linear.app/jovie/issue/JOV-11623)).
+
 ## Staging public share previews
 
 Profile and named-release pages publish absolute `og:image` and `twitter:image`

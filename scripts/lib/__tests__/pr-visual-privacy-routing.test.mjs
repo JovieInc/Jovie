@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 
@@ -28,6 +29,33 @@ test('sentry scrubbing and config are non-rendering', () => {
     'apps/web/tests/unit/lib/sentry/redact-sensitive.test.ts',
   ];
   assert.deepEqual(routeChangedFiles(files), SKIPPED);
+});
+
+test('share access, client address and mobile account answers are non-rendering', () => {
+  const files = [
+    'apps/web/app/actions/spotify.ts',
+    'apps/web/app/api/library/share-drops/[token]/unlock/route.ts',
+    'apps/web/app/api/mobile/v1/audience/highlights/route.ts',
+    'apps/web/app/api/mobile/v1/me/route.ts',
+    'apps/web/lib/audit/ingest.ts',
+    'apps/web/lib/library-share/access-cookie.ts',
+    'apps/web/lib/library-share/access.ts',
+    'apps/web/lib/library-share/service.ts',
+    'apps/web/lib/library-share/types.ts',
+    'apps/web/lib/rider/access.server.ts',
+    'apps/web/lib/security/signed-envelope.server.ts',
+    'apps/web/lib/utils/ip-extraction.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), SKIPPED);
+  for (const file of files) assert.ok(existsSync(file), file);
+});
+
+test('a drop surface next to its access code still requires capture', () => {
+  const plan = routeChangedFiles([
+    'apps/web/lib/library-share/access.ts',
+    'apps/web/components/features/library-share/LibraryShareDropSurface.tsx',
+  ]);
+  assert.equal(plan.shouldReview, true);
 });
 
 test('a real UI page next to a privacy path still requires capture', () => {

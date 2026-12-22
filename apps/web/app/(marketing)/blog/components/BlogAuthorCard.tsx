@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Avatar } from '@/components/molecules/Avatar';
+import { BLOG_COPY } from '@/data/marketing/blogCopy';
 import type { ResolvedAuthor } from '@/lib/blog/presentation-contracts';
 
 export interface BlogAuthorCardProps {
@@ -38,7 +39,7 @@ export function BlogAuthorCard({
               href={author.profileUrl}
               className='mt-4 text-sm font-medium text-tertiary-token hover:text-primary-token transition-colors duration-subtle'
             >
-              View profile →
+              {BLOG_COPY.authorCard.viewProfile}
             </Link>
           )}
         </div>
@@ -75,7 +76,7 @@ export function BlogAuthorCard({
           href={author.profileUrl}
           className='text-sm font-medium text-tertiary-token hover:text-primary-token transition-colors duration-subtle whitespace-nowrap self-start sm:self-center'
         >
-          View profile →
+          {BLOG_COPY.authorCard.viewProfile}
         </Link>
       )}
     </div>
