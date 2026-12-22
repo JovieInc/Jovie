@@ -184,7 +184,7 @@ describe('@critical ReleaseLandingPage', () => {
     );
     expect(screen.getByText('Is this your music?')).toBeDefined();
     expect(
-      screen.getByText('Claim this profile to turn on release emails.')
+      screen.getByText('Claim this profile to start editing.')
     ).toBeDefined();
     expect(screen.getByText('Claim profile')).toBeDefined();
     expect(

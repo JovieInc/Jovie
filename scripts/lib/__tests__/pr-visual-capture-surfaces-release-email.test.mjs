@@ -20,6 +20,22 @@ describe('release email server files', () => {
   });
 });
 
+describe('switched-off plan promises', () => {
+  it('skips the switch and offer sentences; the page that lists them still paints', () => {
+    const data = [
+      'apps/web/lib/billing/offer/claims.ts',
+      'apps/web/lib/entitlements/delivery.ts',
+    ];
+    expect(routeChangedFiles(data)).toMatchObject({ shouldReview: false });
+    expect(
+      routeChangedFiles([
+        ...data,
+        'apps/web/lib/billing/public-pricing-features.ts',
+      ])
+    ).toMatchObject({ shouldReview: true, routes: ['/pricing'] });
+  });
+});
+
 const serverFiles = [
   'apps/web/app/api/stripe/cancel/route.ts',
   'apps/web/app/api/stripe/checkout/route.ts',
