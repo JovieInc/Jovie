@@ -660,9 +660,7 @@ function toAuthGateProfile(
     isPublic: dbResult.profileIsPublic,
     ownerPublicationChoice: dbResult.ownerPublicationChoice,
     onboardingCompletedAt: dbResult.profileOnboardingCompletedAt,
-    ...(isProofBlockingPublication(dbResult.profileSettings)
-      ? { proofPending: true }
-      : {}),
+    proofPending: isProofBlockingPublication(dbResult.profileSettings),
     isClaimed: true, // joined via activeProfileId = claimed
   };
 }

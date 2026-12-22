@@ -4,23 +4,17 @@ import { createFingerprintEdge } from '@/lib/audience/fingerprint';
 import { withTimeout } from '@/lib/db/query-timeout';
 import { getRedis } from '@/lib/redis';
 import { isRedisQuotaFailure } from '@/lib/utils/errors';
+import { extractClientIP } from '@/lib/utils/ip-extraction';
 
 // Timeout for audience-block DB queries. Matches proxy-state.ts budget — kept
 // below the Neon p99 cold-start budget (~3 s) so a cache-miss does not stall
 // every visitor navigation for more than ~3 s. Fails open on timeout.
 const AUDIENCE_BLOCK_DB_QUERY_TIMEOUT_MS = 3000;
 
-/**
- * Mirror extractClientIP() priority for the middleware audience-block check.
- */
+/** Same client IP as extractClientIP(), or null when no header carries one. */
 export function getAudienceBlockIpFromHeaders(headers: Headers): string | null {
-  return (
-    headers.get('cf-connecting-ip') ||
-    headers.get('x-real-ip') ||
-    (headers.get('x-forwarded-for') || '').split(',')[0].trim() ||
-    headers.get('true-client-ip') ||
-    null
-  );
+  const ip = extractClientIP(headers);
+  return ip === 'unknown' ? null : ip;
 }
 
 // ---------------------------------------------------------------------------

@@ -61,9 +61,21 @@ metrics. That is a smaller surface than upstream plus a gateway.
 
 ## Measurement
 
-- The CI timing collector (`scripts/lib/ci-timing-collector.mjs`) writes
-  `turbo_cache` rows on a 1-in-4 run sample. Each row records backend, role,
-  `tasks_cached` and `tasks_total` per turbo job.
+- Live readout and alerts (JOV-17651): `scripts/lanes/build_cache_metric.py`,
+  refreshed hourly by the throughput sentinel and published in the doctor's
+  status as `sentinel.buildCaches`. It reports the Turbo R2 hit rate of Source
+  Validation jobs, the Build + Layout Turbopack restore (exact hour, newest
+  warmer entry, build seconds), and a shadow "web output would hit" rate, and
+  it alerts when a rate sits at zero for 24 h or a job selects R2 but logs
+  "Remote caching disabled". Print it anywhere with
+  `python3 scripts/lanes/build_cache_metric.py --state <dir> --refresh`.
+- Web build output reuse was measured on 2026-12-19: 0 of 20 merge-group
+  builds matched a hash the warmer had built before them, because main only
+  compiles a tree after the queue has built it. Even with the request-body
+  limit lifted, writing main's web output here would not pay.
+- The CI timing collector (`scripts/lib/ci-timing-collector.mjs`) can write
+  `turbo_cache` rows, but it has no scheduled caller yet (JOV-8933), so no rows
+  exist.
 - For ad hoc numbers: `node scripts/turbo-cache-hit-rate.mjs <runId>...`.
 - The Worker writes hit/miss/put counts to Analytics Engine dataset
   `jovie_turbo_cache`.
