@@ -53,11 +53,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  captain-baselines:
+  # JOV-17766: the resolver release gate (canon/RELEASE_LOOP.md) on main's CLI.
+  # Its receipt feeds the sprint scoreboard; no receipt leaves the row unknown.
+  resolver-gate:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.captain_baselines_only)
     runs-on: ubuntu-24.04
-    # 6 min of count-only reads plus up to 5 min for the 11-case resolver gate.
-    timeout-minutes: 12
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.15.9
+      - name: Build the CLI from the lockfile
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts --filter @jovie/cli
+          pnpm --filter @jovie/cli build
+      - name: Run the release gate
+        env:
+          RECEIPT: ${{ runner.temp }}/resolver-receipt.json
+        run: |
+          set -euo pipefail
+          # A failing verdict is a reading; only a missing receipt fails the job.
+          node packages/jovie-cli/scripts/release-gate.mjs \
+            --bin packages/jovie-cli/dist/cli.js --out "$RECEIPT" > /dev/null || [ -s "$RECEIPT" ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resolver-receipt
+          path: ${{ runner.temp }}/resolver-receipt.json
+          if-no-files-found: error
+          retention-days: 7
+
+  captain-baselines:
+    needs: resolver-gate
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.captain_baselines_only) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
     permissions:
       contents: read
       pull-requests: read
@@ -69,7 +107,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-      - run: node --test scripts/db/captain-baselines.test.mjs scripts/metrics/sprint-scoreboard.test.mjs
+      - run: node --test scripts/db/captain-baselines.test.mjs scripts/metrics/sprint-scoreboard.contract.test.mjs
       - name: Refuse overlapping snapshot PRs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -90,29 +128,19 @@ jobs:
         run: |
           doppler run --project jovie-web --config prd --only-secrets=DATABASE_URL \
             --no-fallback -- env -u DOPPLER_TOKEN node scripts/db/captain-baselines.mjs
-      # JOV-17766: the resolver release gate against the @jovie/cli users
-      # install. A failed or rate-limited run leaves the row unknown, never zero.
-      - name: Run the resolver release gate against the published CLI
-        timeout-minutes: 5
-        continue-on-error: true
-        env:
-          CLEAN_DIR: ${{ runner.temp }}/jovie-cli-published
-          RECEIPT: ${{ runner.temp }}/resolver-receipt.json
-        run: |
-          set -euo pipefail
-          mkdir -p "$CLEAN_DIR"
-          npm install --prefix "$CLEAN_DIR" --ignore-scripts --no-audit --no-fund \
-            --package-lock=false @jovie/cli@latest
-          node packages/jovie-cli/scripts/release-gate.mjs \
-            --bin "$CLEAN_DIR/node_modules/@jovie/cli/dist/cli.js" --out "$RECEIPT" > /dev/null || [ -s "$RECEIPT" ]
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: resolver-receipt
+          merge-multiple: true
+          path: ${{ runner.temp }}/resolver
       - name: Write the sprint scoreboard
-        timeout-minutes: 3
+        timeout-minutes: 2
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
         run: |
           doppler run --project jovie-web --config prd --only-secrets=DATABASE_URL \
             --no-fallback -- env -u DOPPLER_TOKEN node scripts/metrics/sprint-scoreboard.mjs \
-            --resolver-receipt "$RUNNER_TEMP/resolver-receipt.json"
+            --resolver-receipt "$RUNNER_TEMP/resolver/resolver-receipt.json"
       - id: bot
         if: hashFiles('scripts/db/captain-baselines/*.sql') != ''
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
@@ -149,7 +177,7 @@ jobs:
           ## Blast radius
 
           - What could break: charter readers could read a snapshot inconsistent with the ledger. Absent metrics remain unknown.
-          - Proof: node --test scripts/db/captain-baselines.test.mjs scripts/metrics/sprint-scoreboard.test.mjs checks row rejection, the source and timestamp contract, and ledger consistency before publication.")
+          - Proof: node --test scripts/db/captain-baselines.test.mjs scripts/metrics/sprint-scoreboard.contract.test.mjs checks row rejection, the source and timestamp contract, and ledger consistency before publication.")
           python3 scripts/shipping_origin.py emit-automation \
             --pr "${url##*/}" --head-sha "$(git rev-parse HEAD)" --linear-issue JOV-17323
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -160,7 +188,7 @@ jobs:
           if-no-files-found: error
 
   captain-failure:
-    needs: captain-baselines
+    needs: [resolver-gate, captain-baselines]
     if: failure() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -174,8 +202,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-      # One snapshot PR carries both, so a failure leaves both stale.
-      - run: node scripts/db/captain-baselines.mjs alert
+      # One snapshot PR carries both, so a failed snapshot job leaves both
+      # stale; a failed resolver gate leaves only the scoreboard row unknown.
+      - if: needs.captain-baselines.result == 'failure'
+        run: node scripts/db/captain-baselines.mjs alert
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
       - run: node scripts/metrics/sprint-scoreboard.mjs alert

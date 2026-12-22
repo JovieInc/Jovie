@@ -128,7 +128,10 @@ export function paidPredicates(root = ROOT) {
 const between = (column, start, end) =>
   `${column} >= ${sqlTime(start)} AND ${column} < ${sqlTime(end)}`;
 
-/** The three aggregate queries, each one row of counts. */
+/**
+ * The three aggregate queries, each one row of counts.
+ * @param {{ now?: Date, root?: string, pattern?: string }} [options]
+ */
 export async function queries({ now, root = ROOT, pattern } = {}) {
   const predicates = await loadPredicates(root, pattern);
   const paid = paidPredicates(root);
@@ -249,7 +252,7 @@ export function clickDelta(ledger, clicksTotal, timestamp) {
 }
 
 const RESOLVER_SOURCE =
-  'packages/jovie-cli/scripts/release-gate.mjs receipt (published @jovie/cli)';
+  'packages/jovie-cli/scripts/release-gate.mjs receipt (@jovie/cli built from main)';
 
 /** Verdict and aggregate scores only; the per-case results are dropped. */
 export function resolverRows(receipt, timestamp) {
@@ -411,7 +414,10 @@ export function readLedger(root = ROOT) {
     .map(line => validate(JSON.parse(line)));
 }
 
-/** Read, validate everything, then write both files. */
+/**
+ * Read, validate everything, then write both files.
+ * @param {{ root?: string, out?: string, now?: Date, read?: (sql: string) => Record<string, unknown>, receipt?: Record<string, any>, pattern?: string }} [options]
+ */
 export async function collect({
   root = ROOT,
   out = root,
