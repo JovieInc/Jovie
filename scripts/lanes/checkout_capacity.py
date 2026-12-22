@@ -18,6 +18,9 @@ LIMIT = 10
 CLOUD_BASE_READ_TIMEOUT_S = 10  # bounded; read before claim.lock, never under it
 SCANNED_BASE_MAX_AGE_S = 120  # the claimed run's route() reuses the base its admission read
 _SCANNED_BASE: dict = {}
+CLAIM_TTL_S = 900  # assumption: a claimed run reaches its first checkout reserve() within this
+CLAIMS_FILE = 'claims.pending'  # not *.json: permit readers (reserve, adopt_interrupted) never parse it
+_CLAIMS: dict = {}  # issue -> claim-permit token, held only by the claiming process image
 OVERFLOW_KEY = "checkout-capacity-exceeded"
 HOST = socket.gethostname().split('.')[0]
 
@@ -133,25 +136,88 @@ class Capacity:
     def _absent(self, checkout, repo):
         return not os.path.lexists(checkout) and checkout not in self.registered(repo)
 
-    def reserve(self, repo, checkout, pid):
+    def _permits(self, physical):
+        outstanding = set()
+        for path in self.root.glob('*.json'):
+            row = json.loads(path.read_text())
+            other = row['checkout']
+            if (self.identity(row['pid']) != row['start'] and
+                    other not in physical and self._absent(other, row['repo'])):
+                path.unlink()
+                self._sync()
+            else:
+                outstanding.add(other)
+        return outstanding
+
+    def _claims(self, now):
+        """Under the lock: live claim permits (JOV-17787). A malformed file is set aside: losing a
+        claim permit only costs its owner priority, never an overfill, since permits still count."""
+        path = self.root / CLAIMS_FILE
+        try:
+            rows = json.loads(path.read_text()) if path.exists() else {}
+            if not isinstance(rows, dict) or not all(_valid_claim(token, row) for token, row in rows.items()):
+                raise ValueError('invalid claim permits')
+        except (OSError, ValueError):
+            os.replace(path, path.with_name(f'{CLAIMS_FILE}.corrupt-{int(time.time())}-{os.getpid()}'))
+            return {}, None
+        boot = _boot_id()
+        return {token: row for token, row in rows.items() if now < row['expiresAt']
+                and row['boot'] == boot and self.identity(row['pid']) == row['start']}, rows
+
+    def _write_claims(self, rows, loaded):
+        if rows == loaded:
+            return
+        with tempfile.NamedTemporaryFile(mode='w', dir=self.root, delete=False) as intent:
+            json.dump(rows, intent, sort_keys=True)
+            intent.flush()
+            os.fsync(intent.fileno())
+        os.replace(intent.name, self.root / CLAIMS_FILE)
+        self._sync()
+
+    def occupancy(self, now):
+        """Directories, live checkout permits and live claim permits: what admission must count."""
+        with self._locked():
+            physical = self.inventory()
+            claims, loaded = self._claims(now)
+            self._write_claims(claims, loaded)
+            return len(physical | self._permits(physical)) + len(claims)
+
+    def hold_claim(self, issue, pid, token, now):
+        """Charge one checkout for a claim at admission, atomically with the count, so another
+        worker's reserve() cannot take it before this claim's run reserves its checkout."""
+        with self._locked():
+            physical = self.inventory()
+            claims, loaded = self._claims(now)
+            others = {key: row for key, row in claims.items() if key != token}
+            start = self.identity(pid)
+            if (start is None or any(row['issue'] == issue for row in others.values())  # another live owner's claim
+                    or len(physical | self._permits(physical)) + len(others) >= LIMIT):
+                self._write_claims(others, loaded)
+                return False
+            others[token] = {'issue': issue, 'pid': pid, 'start': start, 'boot': _boot_id(), 'at': now,
+                             'expiresAt': now + CLAIM_TTL_S}
+            self._write_claims(others, loaded)
+            return True
+
+    def drop_claim(self, token, now):
+        with self._locked():
+            claims, loaded = self._claims(now)
+            claims.pop(token, None)
+            self._write_claims(claims, loaded)
+
+    def reserve(self, repo, checkout, pid, own=None):
         repo, checkout = str(Path(repo).resolve()), str(Path(checkout).resolve())
         with self._locked():
             physical = self.inventory()
             if len(physical) >= LIMIT:
                 raise CheckoutCapacityError(f'Gem checkout cap held: {len(physical)}/{LIMIT} directories')
-            outstanding = set()
-            for path in self.root.glob('*.json'):
-                row = json.loads(path.read_text())
-                other = row['checkout']
-                if (self.identity(row['pid']) != row['start'] and
-                        other not in physical and self._absent(other, row['repo'])):
-                    path.unlink()
-                    self._sync()
-                else:
-                    outstanding.add(other)
+            outstanding = self._permits(physical)
             if checkout in physical | outstanding or os.path.lexists(checkout):
                 raise CheckoutCapacityError('Gem checkout path is already occupied')
-            if len(physical | outstanding) >= LIMIT:
+            claims, loaded = self._claims(time.time())
+            mine = own if own in claims else None  # this run's own claim permit is the seat it uses
+            if len(physical | outstanding) + len(claims) - (mine is not None) >= LIMIT:
+                self._write_claims(claims, loaded)
                 raise CheckoutCapacityError('Gem checkout cap held: ten permits occupied')
             start = self.identity(pid)
             if start is None:
@@ -163,6 +229,8 @@ class Capacity:
                 os.fsync(intent.fileno())
             os.replace(intent.name, self._record_path(checkout))
             self._sync()
+            claims.pop(mine, None)  # after the permit: a crash between leaves a dead owner's claim
+            self._write_claims(claims, loaded)
 
     def release(self, repo, checkout):
         repo, checkout = str(Path(repo).resolve()), str(Path(checkout).resolve())
@@ -204,10 +272,54 @@ class Capacity:
 
 def reserve(repo, checkout, pid=None):
     if enabled():
+        own = next(iter(_CLAIMS.values()), None) if pid is None else None
         try:
-            Capacity(state_root(), _gem_inventory).reserve(repo, checkout, os.getpid() if pid is None else pid)
+            Capacity(state_root(), _gem_inventory).reserve(repo, checkout, os.getpid() if pid is None else pid, own)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
             raise CheckoutCapacityError(f'Gem checkout inventory unavailable: {error}') from error
+        for issue, token in list(_CLAIMS.items()):
+            if token == own:
+                del _CLAIMS[issue]  # consumed by the permit
+
+
+def _boot_id():
+    try:
+        return Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    except OSError:
+        return ''
+
+
+def _valid_claim(token, row):
+    return (isinstance(token, str) and len(token) == 32 and isinstance(row, dict)
+            and set(row) == {'issue', 'pid', 'start', 'boot', 'at', 'expiresAt'}
+            and isinstance(row['issue'], str) and bool(row['issue'])
+            and isinstance(row['pid'], int) and not isinstance(row['pid'], bool) and row['pid'] > 0
+            and isinstance(row['start'], str) and isinstance(row['boot'], str)
+            and all(isinstance(row[key], (int, float)) and not isinstance(row[key], bool)
+                    for key in ('at', 'expiresAt')) and row['expiresAt'] > row['at'])
+
+
+def hold_claim(identifier):
+    """JOV-17787: a claim at a free checkout cap takes its checkout seat now, or waits."""
+    import secrets
+    token = _CLAIMS.get(identifier) or secrets.token_hex(16)
+    try:
+        held = Capacity(state_root(), _gem_inventory).hold_claim(identifier, os.getpid(), token, time.time())
+    except (CheckoutCapacityError, OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return False  # an unreadable inventory holds the claim; the next scan tries again
+    if held:
+        _CLAIMS[identifier] = token
+    return held
+
+
+def release_claim(identifier):
+    """Give back this process's claim permit for the issue, if any. Idempotent; never raises."""
+    token = _CLAIMS.pop(identifier, None)
+    if token and enabled():
+        try:
+            Capacity(state_root(), _gem_inventory).drop_claim(token, time.time())
+        except (CheckoutCapacityError, OSError, ValueError, KeyError, subprocess.SubprocessError):
+            pass  # the permit still lapses with this process or after CLAIM_TTL_S
 
 
 def release(repo, checkout):
@@ -253,8 +365,10 @@ def claim_held(issue, capacity) -> bool:
     fail disk-held and hand the issue back every pass. Work the cloud lane will really take still
     claims, and its cloud slot is reserved here; an unknown inventory claims as before and
     reserve() stays the fail-closed gate."""
-    if not isinstance(capacity, dict) or capacity.get('held') is not True:
+    if not isinstance(capacity, dict):
         return False
+    if capacity.get('held') is not True and (not enabled() or hold_claim(issue.identifier)):
+        return False  # the checkout seat is charged (or the cap is not enforced on this host)
     return not _cloud_takes(issue, time.time(), capacity)
 
 
@@ -296,6 +410,9 @@ def keep_reservation(identifier):
     for issue in list(cloud_lane_reservation._MINE):
         if issue != identifier:
             cloud_lane_reservation.release(issue)
+    for issue in list(_CLAIMS):
+        if issue != identifier:
+            release_claim(issue)
 
 
 def claim_scan(observe=None):
@@ -304,6 +421,12 @@ def claim_scan(observe=None):
     under claim.lock (the lane rule for optional evidence) and an outage holds the claim."""
     _SCANNED_BASE.clear()  # each scan stands alone: no earlier scan's base outlives it
     capacity = (observe or observe_if_enabled)()
+    if observe is None and isinstance(capacity, dict) and capacity.get('held') is False:
+        try:  # directories alone miss permits and claim permits not yet turned into directories
+            occupied = Capacity(state_root(), _gem_inventory).occupancy(time.time())
+            capacity.update(occupied=occupied, held=occupied >= LIMIT)
+        except (CheckoutCapacityError, OSError, ValueError, KeyError, subprocess.SubprocessError):
+            pass  # claim_held() takes the claim permit under the lock and refuses then
     if not isinstance(capacity, dict) or capacity.get('held') is not True:
         return capacity
     import cloud_lane

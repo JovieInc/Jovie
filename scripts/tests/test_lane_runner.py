@@ -4757,6 +4757,20 @@ class WorkerTest(unittest.TestCase):
             lane.worker(self.host, "devin")
         self.assertEqual((seen, reservation.load(ledger)), ([{"JOV-3"}], {}))  # held to the run, then freed
 
+    def test_a_free_cap_claim_holds_its_checkout_seat_to_the_run_and_gives_back_an_unclaimed_one(self):
+        """JOV-17787: a seat taken between the scan and reserve() ended disk-held and back in Todo."""
+        held, seen = [], []
+        lane.run_issue = lambda *a: seen.append(dict(lane.checkout_capacity._CLAIMS)) or {"verdict": "failed"}
+        with patch.object(lane.checkout_capacity, "enabled", return_value=True), \
+                patch.object(lane.checkout_capacity, "observe_if_enabled", return_value={"held": False}), \
+                patch.object(lane.checkout_capacity.Capacity, "occupancy", return_value=9), \
+                patch.object(lane.checkout_capacity.Capacity, "hold_claim", side_effect=lambda *a: held.append(a[0]) or True), \
+                patch.object(lane.checkout_capacity.Capacity, "drop_claim") as dropped:
+            with patch.object(lane.linear_sync, "claim", return_value=False):
+                lane.worker(self.host, "devin")
+            lane.worker(self.host, "devin")
+        self.assertEqual((held, [list(row) for row in seen], dropped.call_count), (["JOV-3", "JOV-3"], [["JOV-3"]], 2))
+
     def test_unknown_in_flight_exit_names_its_reason(self):
         lane.lane_prs = lambda name, fields="", *, inventory=None: []
         lane.in_flight_issues = lambda: None

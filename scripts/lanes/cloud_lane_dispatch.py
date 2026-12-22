@@ -95,6 +95,7 @@ def execute_claimed_issue(runner, host, name, spec, linear, issue):
                    else runner.run_issue(host, name, spec, linear, issue))
     finally:
         cloud_lane_reservation.release(issue.identifier)  # JOV-17787: idempotent; route() consumed it if it ran
+        checkout_capacity.release_claim(issue.identifier)  # and the checkout seat, unless reserve() used it
         if receipt.get("verdict") != "cloud-pending":
             # R4: an overlap reservation is not released while an issue is cloud-pending.
             runner.file_overlap.release_task(host.state, issue.identifier)
