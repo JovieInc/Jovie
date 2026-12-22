@@ -233,6 +233,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/accounts/test-account-lease-client.ts',
   'apps/web/lib/accounts/test-account-lease.ts',
   'apps/web/lib/cron/outreach-batch-size.ts',
+  // Queue drain and its workflow worker: database rows and Sentry reports only.
+  'apps/web/lib/cron/queue-tick.ts',
+  'apps/web/lib/connectors/workflows/process-workflow-runs.ts',
   // Shipped-fix deploy stamp fired from the frequent cron: one idempotent
   // bearer POST, no markup and no rendering consumer. The boot and cron
   // suites prove both halves of the move.
