@@ -387,7 +387,7 @@ describe('LibraryPage private document boundary', () => {
     const result = await renderLibraryPage();
 
     expect(mocks.listTeleprompterTakes).toHaveBeenCalledWith('user_1');
-    const takes = getClientProps(result).teleprompterTakes as unknown[];
+    const takes = await getClientProps(result).teleprompterTakes;
     expect(takes).toEqual([
       expect.objectContaining({
         takeId: 'take_1',
@@ -399,12 +399,24 @@ describe('LibraryPage private document boundary', () => {
     expect(JSON.stringify(takes)).not.toContain('videoPathname');
   });
 
+  it('renders Work without waiting for the takes listing', async () => {
+    const listing = Promise.withResolvers<never[]>();
+    mocks.listTeleprompterTakes.mockReturnValueOnce(listing.promise);
+
+    const result = await renderLibraryPage();
+
+    const takes = getClientProps(result).teleprompterTakes;
+    expect(takes).toBeInstanceOf(Promise);
+    listing.resolve([]);
+    await expect(takes).resolves.toEqual([]);
+  });
+
   it('still renders Work when the takes listing fails', async () => {
     mocks.listTeleprompterTakes.mockRejectedValueOnce(new Error('blob down'));
 
     const result = await renderLibraryPage();
 
-    expect(getClientProps(result)).toMatchObject({ teleprompterTakes: [] });
+    await expect(getClientProps(result).teleprompterTakes).resolves.toEqual([]);
     expect(mocks.captureError).toHaveBeenCalledWith(
       'Studio takes load failed on library page',
       expect.any(Error),

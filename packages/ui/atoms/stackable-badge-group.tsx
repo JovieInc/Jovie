@@ -73,7 +73,7 @@ function BadgeMark({ item }: { readonly item: StackableBadgeItem }) {
   return (
     <span
       aria-hidden='true'
-      className='grid size-3.5 shrink-0 place-items-center'
+      className='grid h-3.5 min-w-3.5 shrink-0 place-items-center'
     >
       {item.icon ?? <span className='size-1.5 rounded-full bg-current' />}
     </span>
@@ -114,6 +114,7 @@ function StackEntry({
       data-selected={item.selected || undefined}
       data-disabled={item.disabled || undefined}
       data-stack-entry={item.id}
+      data-overlap='intentional'
       onPointerEnter={() => onActivate(item.id)}
     >
       <BadgeMark item={item} />

@@ -574,9 +574,11 @@ node --import tsx --test --test-isolation=none --experimental-test-coverage --te
 disk and the HUD heartbeat, and writes `doctor.json` (the HUD's NEEDS ATTENTION row).
 Each new alert key opens a Linear issue in Triage (label `symphony`, "Symphony doctor:
 <key>") so Summer routes it; when the condition clears the issue is commented and moved
-to Done; a key that fires again within six hours reopens the same issue. Keys:
+to Done; a key that fires again reopens the same issue. While a key keeps firing, an issue marked
+Duplicate reopens once its target is closed (checked hourly). Keys:
 `tick-error`, `provider-down:<lane>`, `provider-idle:<lane>`, `codex-all-banked`, `codex-broken`, `linear-down`,
 `pool-empty`, `no-landing`, `gate-timeouts`, `failed-runs`, `disk-low`, `disk-critical`,
+`repo-headroom-low` (under 20% of the tracked-bytes budget free), `repo-headroom-critical` (under 5%, urgent),
 `github-quota`, `hud-stale`, `orphan-prs`, `aged-prs`, `spawn-exit`.
 `provider-idle:<lane>` is urgent: after five continuous minutes with compatible work, a
 healthy provider, configured slots, repeated dispatch attempts, and one or more vacant slots,

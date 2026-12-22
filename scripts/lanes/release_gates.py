@@ -52,6 +52,9 @@ PROMOTION_SURFACE = "production-web"
 ERROR_LINE = re.compile(r"(?:##\[error\]|::error::)\s*(.+)")
 BLOCKERS_LINE = re.compile(r'"reason":\s*"required blockers:\s*([^"]+)"')
 ANSI_LINE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+# A run step's log opens with its script source, shell and env between these markers. The echo
+# strings in that source are not errors the step raised (JOV-16295: 24 quoted ::error:: strings).
+STEP_SOURCE_START, STEP_SOURCE_END = "##[group]Run ", "##[endgroup]"
 # One failing gate is one blocker: however many error lines its log carries, one alert key
 # (and therefore one Linear issue) per (workflow, gate) per tick. A run of the migration job
 # once logged 30+ distinct error lines that hashed into 31 Urgent issues in 70 seconds.
@@ -157,7 +160,14 @@ def normalize_reason(text: str) -> str:
 def blocker_reasons(log_text: str) -> list[str]:
     """Normalized blocker reasons in a failed controller job log: fleet-gate blocker signals, then error lines."""
     out: list[str] = []
+    in_step_source = False
     for line in log_text.splitlines():
+        if STEP_SOURCE_START in line:
+            in_step_source = True
+            continue
+        if in_step_source:
+            in_step_source = STEP_SOURCE_END not in line
+            continue
         text = re.sub(r"^\S*Z\s+", "", line)
         found = BLOCKERS_LINE.search(text)
         if found:

@@ -51,10 +51,10 @@ vi.mock('@/lib/desktop/electron-bridge', async importOriginal => ({
 
 import { DesktopReleaseIdentity, DesktopTitlebar } from './DesktopTitlebar';
 
-function renderTitlebar() {
+function renderTitlebar(defaultOpen = true) {
   return render(
     <TooltipProvider>
-      <SidebarProvider defaultOpen>
+      <SidebarProvider defaultOpen={defaultOpen}>
         <DesktopTitlebar />
         <DesktopReleaseIdentity />
         <nav id='shell-left-rail' aria-label='Sidebar' />
@@ -94,6 +94,22 @@ describe('DesktopTitlebar', () => {
 
     await user.click(screen.getByRole('button', { name: 'Go Forward' }));
     expect(nav.goForward).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the inbox bell only beside the expanded sidebar', () => {
+    const { unmount } = renderTitlebar();
+    expect(
+      screen.getByTestId('electron-titlebar-inbox-bell')
+    ).toBeInTheDocument();
+    unmount();
+
+    renderTitlebar(false);
+    expect(
+      screen.getByRole('button', { name: 'Expand sidebar' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('electron-titlebar-inbox-bell')
+    ).not.toBeInTheDocument();
   });
 
   it('labels an unverified build and has no axe violations', async () => {

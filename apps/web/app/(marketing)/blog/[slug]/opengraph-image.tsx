@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { BLOG_COPY } from '@/data/marketing/blogCopy';
 import {
   getBlogPost,
   isBlogPostUnavailableError,
@@ -8,7 +9,7 @@ import { loadSatoshiFont, OG_SIZE, THEME } from '@/lib/share/image-utils';
 export const runtime = 'nodejs';
 export const revalidate = false;
 
-export const alt = 'Jovie blog post';
+export const alt = BLOG_COPY.ogImage.alt;
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 
@@ -27,7 +28,7 @@ export default async function Image({
 }) {
   const { slug } = await params;
 
-  let title = 'Jovie Blog';
+  let title: string = BLOG_COPY.ogImage.fallbackTitle;
   let excerpt = '';
 
   try {

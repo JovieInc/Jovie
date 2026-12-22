@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { extractClientIP, isValidIP } from '@/lib/utils/ip-extraction';
 
@@ -23,22 +25,61 @@ describe('ip-extraction', () => {
   });
 
   describe('extractClientIP', () => {
-    it('returns the first valid proxy header in priority order', () => {
+    it('prefers the platform-set header', () => {
       const headers = new Headers();
+      headers.set('x-vercel-forwarded-for', '192.0.2.1');
       headers.set('x-forwarded-for', '203.0.113.10, 70.41.3.18');
       headers.set('x-real-ip', '198.51.100.9');
-      headers.set('cf-connecting-ip', '192.0.2.1');
 
       expect(extractClientIP(headers)).toBe('192.0.2.1');
     });
 
     it('falls back to forwarded-for when higher priority headers are invalid', () => {
       const headers = new Headers();
-      headers.set('cf-connecting-ip', '999.0.0.1');
+      headers.set('x-vercel-forwarded-for', '999.0.0.1');
       headers.set('x-real-ip', 'not-an-ip');
       headers.set('x-forwarded-for', '203.0.113.10, 70.41.3.18');
 
       expect(extractClientIP(headers)).toBe('203.0.113.10');
     });
+
+    it.each(['cf-connecting-ip', 'true-client-ip', 'x-client-ip'])(
+      'ignores %s, which the caller controls on this deployment',
+      name => {
+        const headers = new Headers({
+          [name]: '192.0.2.1',
+          'x-real-ip': '198.51.100.9',
+        });
+        expect(extractClientIP(headers)).toBe('198.51.100.9');
+        expect(extractClientIP(new Headers({ [name]: '192.0.2.1' }))).toBe(
+          'unknown'
+        );
+      }
+    );
+  });
+
+  it('is the only place server code decides which IP header to trust', () => {
+    const root = join(__dirname, '../../../..');
+    const readers = ['lib', 'app']
+      .flatMap(dir =>
+        readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
+      )
+      .filter(
+        entry =>
+          entry.isFile() &&
+          /\.tsx?$/.test(entry.name) &&
+          !/\.test\.tsx?$/.test(entry.name)
+      )
+      .map(entry => join(entry.parentPath, entry.name))
+      .filter(file =>
+        /['"](cf-connecting-ip|true-client-ip)['"]/.test(
+          readFileSync(file, 'utf8')
+        )
+      )
+      .map(file => relative(root, file));
+
+    // getClientIP() reads the platform header first, then falls back for
+    // hosts other than Vercel.
+    expect(readers).toEqual(['lib/rate-limit/utils.ts']);
   });
 });

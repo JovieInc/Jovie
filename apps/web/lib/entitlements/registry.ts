@@ -353,6 +353,8 @@ export interface ComparisonFeature {
   readonly pro: boolean | string;
   readonly max: boolean | string;
   readonly comingSoon?: boolean;
+  /** Gate behind the row. Public pricing drops it while delivery is off. */
+  readonly entitlement?: BooleanEntitlement;
 }
 
 export interface PricingCategory {
@@ -506,6 +508,7 @@ export const PRICING_COMPARISON: readonly PricingCategory[] = [
       },
       {
         name: 'Release emails to subscribers who opted in',
+        entitlement: 'canSendNotifications',
         free: false,
         pro: true,
         max: true,

@@ -96,6 +96,16 @@ class AlertLineTest(unittest.TestCase):
         self.assertIn("never a budget raise", line)
 
 
+    def test_critical_fires_only_under_five_percent_free(self):
+        self.assertIsNone(repo_headroom.critical_line({"bytes": 95, "budget": 100}))
+        self.assertIsNone(repo_headroom.critical_line(None))
+        self.assertIsNone(repo_headroom.critical_line({"error": "x"}))
+        line = repo_headroom.critical_line({"bytes": 96, "budget": 100, "ref": "origin/main"})
+        self.assertIn("PRs stop merging", line)
+        self.assertIn("under the 5% headroom line", line)
+        self.assertIn("down to 80", line)
+
+
 class DoctorJudgeTest(unittest.TestCase):
     def setUp(self):
         patcher = mock.patch("devin_free_policy.admission_open", return_value=True)
@@ -108,6 +118,14 @@ class DoctorJudgeTest(unittest.TestCase):
         ok = doctor.judge(judge_obs({"bytes": 150 * MIB, "budget": 198 * MIB, "ref": "origin/main"}))
         self.assertNotIn("repo-headroom-low", ok)
         self.assertNotIn("repo-headroom-low", doctor.judge(judge_obs(None)))
+
+    def test_judge_raises_critical_beside_low_so_neither_closes_the_other(self):
+        full = doctor.judge(judge_obs({"bytes": 207_098_291, "budget": 198 * MIB, "ref": "origin/main"}))
+        self.assertIn("repo-headroom-low", full)
+        self.assertIn("repo-headroom-critical", full)
+        low = doctor.judge(judge_obs({"bytes": 183_433_571, "budget": 198 * MIB, "ref": "origin/main"}))
+        self.assertIn("repo-headroom-low", low)
+        self.assertNotIn("repo-headroom-critical", low)
 
 
 if __name__ == "__main__":

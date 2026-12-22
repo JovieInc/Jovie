@@ -78,9 +78,7 @@ describe('ClaimBanner', () => {
     );
 
     expect(
-      screen.getByText(
-        'Your profile is ready. Claim it to turn on release emails.'
-      )
+      screen.getByText('Your profile is ready. Claim it to start editing.')
     ).toBeInTheDocument();
     expect(screen.getByText('Claim Profile')).toBeInTheDocument();
   });
@@ -173,7 +171,7 @@ describe('ClaimBanner', () => {
     );
     const reserved = screen.getByTestId('claim-banner-reserved-copy');
     expect(reserved).toHaveTextContent(
-      'Your profile is ready. Claim it to turn on release emails.'
+      'Your profile is ready. Claim it to start editing.'
     );
     expect(reserved).toHaveAttribute('aria-hidden', 'true');
     expect(reserved).toHaveClass('invisible');

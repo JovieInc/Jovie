@@ -63,15 +63,7 @@ export async function resolveMobileReadyProfile(
     return { ok: false, response: jsonError(404, 'Profile not found') };
   }
 
-  if (
-    !isProfileComplete({
-      username: profile.username,
-      usernameNormalized: profile.usernameNormalized,
-      displayName: profile.displayName,
-      isPublic: profile.isPublic,
-      onboardingCompletedAt: profile.onboardingCompletedAt,
-    })
-  ) {
+  if (!isProfileComplete(profile)) {
     return { ok: false, response: jsonError(404, 'Profile incomplete') };
   }
 

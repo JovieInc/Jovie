@@ -63,7 +63,7 @@ export function buildVerifiedProfileClaimHref(handle: string): string {
 }
 
 export const VERIFIED_PROFILE_CLAIM_SUPPORT =
-  'Claim this profile to turn on release emails.' as const;
+  'Claim this profile to start editing.' as const;
 
 // Every claim enters the /start qualify chat (Tim 2026-09-28, JOV-3379): the
 // chat admits or reserves, so no front door routes to /signup or /waitlist.

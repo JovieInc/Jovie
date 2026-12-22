@@ -135,15 +135,7 @@ export async function GET(request: Request) {
       return buildNeedsOnboardingResponse(isAdminUser);
     }
 
-    if (
-      !isProfileComplete({
-        username: profile.username,
-        usernameNormalized: profile.usernameNormalized,
-        displayName: profile.displayName,
-        isPublic: profile.isPublic,
-        onboardingCompletedAt: profile.onboardingCompletedAt,
-      })
-    ) {
+    if (!isProfileComplete(profile)) {
       return buildNeedsOnboardingResponse(isAdminUser, {
         displayName: profile.displayName,
         username: profile.username,

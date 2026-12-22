@@ -1,0 +1,26 @@
+# Full simulator regression, shard 1 of 2 (JOV-17735).
+# ios-ci.yml runs these identifiers with -only-testing in shard 1 and skips
+# exactly these with -skip-testing in shard 2, so the two shards always cover
+# the whole Jovie scheme. A new or renamed test lands in shard 2 by default.
+# Balance from run 50690117924 (Xcode 27.1): shard 1 ~684s of UI test time,
+# shard 2 ~689s. Rebalance by moving lines; never add a test to both.
+JovieTests
+JovieUITests/DogfoodExplorationUITests
+JovieUITests/LibraryAccessibilityUITests
+JovieUITests/PRVisualUITests
+JovieUITests/VlogCollaborationUITests
+JovieUITests/JovieUITests/testFullScreenSettingsLogsOutToSignedOut
+JovieUITests/JovieUITests/testAdminSettingsWorkspaceSwitchUpdatesOvieAndRestoresJovie
+JovieUITests/JovieUITests/testCalendarLaunchShowsSurface
+JovieUITests/JovieUITests/testAuthCallbackProviderErrorShowsAuthError
+JovieUITests/JovieUITests/testPublicProfileOpensInFullScreenEmbeddedBrowser
+JovieUITests/JovieUITests/testAuthCallbackDeepLinkCompletesHarness
+JovieUITests/JovieUITests/testPublicProfileBrowserErrorRetriesToLoadedContent
+JovieUITests/JovieUITests/testNeedsOnboardingLaunchShowsNativeProfileCompletion
+JovieUITests/JovieUITests/testExpiredProfileCompletionReturnsToNativeSignIn
+JovieUITests/JovieUITests/testProfileLoadErrorRetryRestoresDashboard
+JovieUITests/JovieUITests/testCalendarOfflineLaunchShowsCachedCalendarCopy
+JovieUITests/JovieUITests/testCopyURLButtonShowsCopiedState
+JovieUITests/JovieUITests/testInboxLoadingLaunchReservesAskJovieCTA
+JovieUITests/JovieUITests/testReadyLaunchWithoutQRShowsUnavailableFallback
+JovieUITests/JovieUITests/testReadyLaunchShowsProfileTab

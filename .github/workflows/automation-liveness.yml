@@ -86,7 +86,7 @@ jobs:
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -97,7 +97,7 @@ jobs:
       - name: Mint CI App read token for budget sample
         id: ci-app-token
         if: ${{ always() && vars.CI_APP_ID != '' }}
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
@@ -132,6 +132,12 @@ jobs:
     if: needs.gate.outputs.due == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # id-token: write lets the job exchange its GitHub OIDC token for a
+    # short-lived Vercel CLI token (JOV-17683, .github/vercel-oidc-policies.json).
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
     outputs:
       missed_slot: ${{ steps.synthetic-heartbeat.outputs.missed_slot }}
       receipt_coverage_complete: ${{ steps.compare-receipts.outputs.receipt_coverage_complete }}
@@ -145,7 +151,7 @@ jobs:
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -213,6 +219,15 @@ jobs:
           key: automation-liveness-run-lists-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: automation-liveness-run-lists-v1-
 
+      # Short-lived Vercel CLI token from GitHub OIDC; only the main-ref policy
+      # jovie-gha-automation-liveness matches. It exports VERCEL_TOKEN and
+      # VERCEL_ORG_ID to later steps.
+      - name: Exchange GitHub OIDC for a Vercel CLI token
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: ${{ secrets.VERCEL_ORG_ID }}
+
       - name: Compare receipts to max staleness
         id: compare-receipts
         if: ${{ always() }}
@@ -220,7 +235,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           JOVIE_API_STATE_DIR: ${{ steps.restore-run-lists.outcome == 'success' && format('{0}/automation-liveness-api', runner.temp) || '' }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
           FILE_ISSUES: ${{ (github.event_name != 'workflow_dispatch' || inputs.file) && 'true' || 'false' }}
@@ -348,7 +362,7 @@ jobs:
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - name: Recheck heartbeat and request one cost evaluation
@@ -379,7 +393,7 @@ jobs:
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 

@@ -769,7 +769,14 @@ export async function main(
         );
       await refreshBodyChecks(a.repo, pr, body, title, { github, pause, log });
       if (pr.baseRefName && pr.baseRefName !== 'main') return 0;
-      const subject = { number: pr.number, title, body, labels };
+      const subject = {
+        number: pr.number,
+        title,
+        body,
+        labels,
+        branch: pr.headRefName,
+        files: files.map(f => f.filename),
+      };
       if (a.ready && current.isDraft !== false && capped(subject)) return 75;
       return armShipping(github, a, String(a.number), log);
     }
@@ -808,7 +815,17 @@ export async function main(
       const keepDraft =
         a.base !== 'main' ||
         keepPublicationDraft({ body, branch, title, labels });
-      if (!keepDraft && capped({ title, body, labels, branch })) return 75;
+      if (
+        !keepDraft &&
+        capped({
+          title,
+          body,
+          labels,
+          branch,
+          files: files.map(f => f.filename),
+        })
+      )
+        return 75;
       const { made, recheck } = createAndRecheck(
         a,
         {

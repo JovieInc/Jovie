@@ -47,7 +47,7 @@ export async function POST(req: Request) {
 
   try {
     const result = await createReleaseAndApplyGeneratedAlbumArt({
-      clerkUserId: auth.userId,
+      appUserId: auth.userId,
       ...parsed.data,
     });
     return NextResponse.json({ success: true, ...result });

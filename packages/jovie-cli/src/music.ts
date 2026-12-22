@@ -10,6 +10,36 @@ import {
 const RESOLVE_UNSUPPORTED_INPUT =
   'Jovie cannot resolve that input. Pass a Spotify, Apple Music, or Deezer track or album URL, an ISRC, a UPC, or an artist name.';
 
+/**
+ * Without `--kind`, a Spotify, Apple Music, or Deezer track or album URL reads
+ * as that kind; everything else stays an artist read.
+ */
+function defaultKind(value: string): 'artist' | 'track' | 'album' {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return 'artist';
+  }
+  const host = url.hostname.toLowerCase();
+  const path = url.pathname;
+  const match =
+    host === 'open.spotify.com'
+      ? /^\/(?:intl-[a-z]{2}\/)?(track|album)\//i.exec(path)
+      : host === 'music.apple.com'
+        ? /^\/[a-z]{2}\/(song|album)\//i.exec(path)
+        : host === 'deezer.com' || host === 'www.deezer.com'
+          ? /^\/(?:[a-z]{2}\/)?(track|album)\//i.exec(path)
+          : null;
+  const entity = match?.[1]?.toLowerCase();
+  if (entity === 'song') return 'track';
+  if (entity === 'album')
+    return host === 'music.apple.com' && url.searchParams.has('i')
+      ? 'track'
+      : 'album';
+  return entity === 'track' ? 'track' : 'artist';
+}
+
 /** Read through the existing public music MCP transport, without credentials. */
 export async function resolveMusic(
   input: string,
@@ -21,7 +51,7 @@ export async function resolveMusic(
   options: ResourceOptions = {}
 ): Promise<unknown> {
   const value = input.trim();
-  const kind = flags.kind ?? 'artist';
+  const kind = flags.kind ?? defaultKind(value);
   if (
     !value ||
     value.length > 500 ||

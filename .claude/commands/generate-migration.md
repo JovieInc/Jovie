@@ -62,6 +62,8 @@ New migration will create:
 - `drizzle/migrations/meta/_journal.json` - Updated migration journal
 - `drizzle/migrations/meta/[timestamp]_snapshot.json` - Schema snapshot
 
+It also deletes schema snapshots past the newest 3. Commit those deletions with the migration.
+
 ## Next Steps
 
 After generating:
