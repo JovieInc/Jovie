@@ -90,6 +90,10 @@ function fixture(t) {
 function run(f, source, overrides = {}) {
   const output = join(f.root, 'output');
   writeFileSync(output, '');
+  // Retries keep their real count; only the delay between reads is skipped.
+  const instant = join(f.root, 'instant');
+  mkdirSync(instant, { recursive: true });
+  writeFileSync(join(instant, 'sleep'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   const result = spawnSync('bash', ['-euo', 'pipefail', '-c', source], {
     cwd: f.root,
     encoding: 'utf8',
@@ -102,6 +106,7 @@ function run(f, source, overrides = {}) {
       PR_NUMBER: '17',
       GITHUB_OUTPUT: output,
       ...overrides,
+      PATH: `${instant}:${overrides.PATH ?? process.env.PATH}`,
     },
   });
   return {
@@ -169,7 +174,6 @@ exec "$SOURCE_BASE_REAL_GIT" "$@"
 `,
     { mode: 0o755 }
   );
-  writeFileSync(join(bin, 'sleep'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   return {
     laterBase,
     lookups: () => readFileSync(trace, 'utf8').trim().split('\n').length,
