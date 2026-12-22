@@ -113,12 +113,12 @@ function homeFixture() {
   const home = mkdtempSync(join(tmpdir(), 'pen-sync-home-'));
   const workspace = join(home, WORKSPACE_DIR);
   const live = join(home, LIVE_DIR);
-  for (const [dir, names] of [
-    [workspace, PEN_FILES],
-    [live, LIVE_PEN_FILES],
+  for (const { dir, name } of [
+    { dir: workspace, name: PEN_FILES[0] },
+    { dir: live, name: LIVE_PEN_FILES[0] },
   ]) {
     mkdirSync(join(dir, 'images'), { recursive: true });
-    for (const name of names) writeFileSync(join(dir, name), `pen:${name}`);
+    writeFileSync(join(dir, name), `pen:${name}`);
     writeFileSync(join(dir, 'images/a.png'), dir);
   }
   return { workspace, live, base: home, state: join(home, 'state') };
