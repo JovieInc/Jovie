@@ -161,11 +161,22 @@ const RECORDING_TASK_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/tasks/task-editor-feedback.ts',
 ]);
 const RECORDING_HOST_CAPTURE_FILES = new Set([
+  'apps/web/components/features/teleprompter-studio/StudioDock.stories.tsx',
+  'apps/web/components/features/teleprompter-studio/StudioDock.tsx',
+  'apps/web/components/features/teleprompter-studio/TeleprompterStudio.stories.tsx',
+  'apps/web/components/features/teleprompter-studio/TeleprompterStudio.tsx',
   'apps/web/components/features/teleprompter-studio/TeleprompterStudioHost.tsx',
   'apps/web/components/features/teleprompter-studio/use-studio-takes.ts',
   'apps/web/lib/tasks/recording-contract.ts',
+  'apps/web/lib/teleprompter/ring-light.ts',
   'apps/web/lib/teleprompter/takes/contract.ts',
   'apps/web/lib/teleprompter/types.ts',
+]);
+// The Host capture opens this panel to check its place, then closes it, so the
+// story is what shows it.
+const STUDIO_LIGHT_CAPTURE_FILES = new Set([
+  'apps/web/components/features/teleprompter-studio/StudioLightPanel.stories.tsx',
+  'apps/web/components/features/teleprompter-studio/StudioLightPanel.tsx',
 ]);
 const FOUNDER_FUNNEL_CAPTURE_FILES = new Set([
   'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx',
@@ -314,6 +325,13 @@ const EXACT_CAPTURE_ROUTES = [
   [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],
   [RECORDING_TASK_CAPTURE_FILES, RECORDING_TASK_CAPTURE_ROUTE],
   [RECORDING_HOST_CAPTURE_FILES, RECORDING_HOST_CAPTURE_ROUTE],
+  [
+    STUDIO_LIGHT_CAPTURE_FILES,
+    [
+      RECORDING_HOST_CAPTURE_ROUTE,
+      '/iframe.html?id=features-teleprompterstudio-studiolightpanel--edges&viewMode=story',
+    ],
+  ],
   [RECORDING_TAKES_CAPTURE_FILES, RECORDING_TAKES_CAPTURE_ROUTE],
   [
     new Set([

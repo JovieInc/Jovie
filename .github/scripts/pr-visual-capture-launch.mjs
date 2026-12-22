@@ -20,6 +20,7 @@ import {
 } from './pr-visual-capture-surfaces.mjs';
 import {
   hasTaskStateCapture,
+  isInside,
   prepareTaskStateCapture,
 } from './pr-visual-capture-task-states.mjs';
 
@@ -110,16 +111,6 @@ const TAKE_STATES = [
     pressed: null,
   },
 ];
-
-function isInside(inner, outer) {
-  const slack = 1;
-  return (
-    inner.x >= outer.x - slack &&
-    inner.y >= outer.y - slack &&
-    inner.x + inner.width <= outer.x + outer.width + slack &&
-    inner.y + inner.height <= outer.y + outer.height + slack
-  );
-}
 
 /** Actual source component with explicit state inputs; never a media receipt. */
 async function prepareTakes(page, timeout) {

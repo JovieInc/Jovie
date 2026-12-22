@@ -43,6 +43,7 @@ export function useStudioTakes({
 }: UseStudioTakesOptions) {
   const [takes, setTakes] = useState<StudioTake[]>([]);
   const takesRef = useRef<StudioTake[]>([]);
+  const recordingsRef = useRef(new Map<string, Blob>());
 
   useEffect(() => {
     takesRef.current = takes;
@@ -111,6 +112,7 @@ export function useStudioTakes({
 
   const addTake = useCallback(
     (take: StudioTake, blob: Blob) => {
+      recordingsRef.current.set(take.id, blob);
       setTakes(current => [...current, take]);
       void saveTake(take, blob);
     },
@@ -146,19 +148,16 @@ export function useStudioTakes({
     [funnel, onNotice]
   );
 
+  // Reads the recording from memory: the page's CSP refuses to fetch a blob URL.
   const retrySave = useCallback(
     (takeId: string) => {
       const take = takesRef.current.find(item => item.id === takeId);
-      if (!take) return;
-      void fetch(take.localUrl)
-        .then(response => response.blob())
-        .then(blob => {
-          setStatus(takeId, 'uploading');
-          return saveTake(take, blob);
-        })
-        .catch(() => onNotice("Couldn't retry that take."));
+      const recording = recordingsRef.current.get(takeId);
+      if (!take || !recording) return;
+      setStatus(takeId, 'uploading');
+      void saveTake(take, recording);
     },
-    [onNotice, saveTake, setStatus]
+    [saveTake, setStatus]
   );
 
   return { takes, takesRef, addTake, toggleKept, retrySave };

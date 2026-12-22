@@ -33,6 +33,7 @@ function renderSheet(
     takes,
     onToggleKept: vi.fn(),
     onRetry: vi.fn(),
+    onClose: vi.fn(),
     onDone: vi.fn(),
     ...overrides,
   };
@@ -55,6 +56,9 @@ describe('StudioTakesSheet', () => {
 
     fireEvent.click(screen.getByText('Mark Keeper'));
     fireEvent.click(screen.getByText('Retry'));
+    fireEvent.click(screen.getByLabelText('Close takes'));
+    expect(props.onClose).toHaveBeenCalled();
+    expect(props.onDone).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('Done'));
     expect(props.onToggleKept).toHaveBeenCalledWith('take_1');
     expect(props.onRetry).toHaveBeenCalledWith('take_2');
@@ -90,6 +94,7 @@ describe('StudioTakesSheet', () => {
           takes={list}
           onToggleKept={vi.fn()}
           onRetry={vi.fn()}
+          onClose={vi.fn()}
           onDone={vi.fn()}
         />
       );

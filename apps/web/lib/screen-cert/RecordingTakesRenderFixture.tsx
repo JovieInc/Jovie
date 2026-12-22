@@ -70,6 +70,7 @@ export function RecordingTakesRenderFixture() {
         takes={TAKES}
         onToggleKept={noop}
         onRetry={noop}
+        onClose={noop}
         onDone={noop}
       />
     </main>

@@ -35,7 +35,17 @@ interface StudioDockProps {
   readonly onToggleTakes: () => void;
 }
 
-/** The floating pill of studio controls around the record button. */
+/**
+ * The dock is one pill when the space inside the ring light allows it, and
+ * wrapped rows when it does not. The row gap keeps each control's 44px touch
+ * area clear of its neighbours. Each side of the breakpoint names only its own
+ * classes: a base class with an override loses when a later stylesheet repeats
+ * the base class.
+ */
+const CONTROL = '@max-xl:grow @max-xl:basis-[30%]';
+const ICON = 'mr-1.5 size-3.5 @max-2xs:hidden';
+
+/** The floating studio controls around the record button. */
 export function StudioDock({
   visible,
   isRecording,
@@ -58,102 +68,119 @@ export function StudioDock({
   onToggleTakes,
 }: StudioDockProps) {
   return (
-    <section
-      aria-label='Studio Controls'
-      className={cn(
-        'mx-auto flex items-center gap-0.5 rounded-full border border-default bg-surface-3 p-1.5 text-primary-token shadow-xl backdrop-blur-md transition-opacity duration-slow ease-out motion-reduce:transition-none',
-        visible ? 'opacity-100' : 'pointer-events-none opacity-0'
-      )}
-    >
-      <Button
-        variant='ghost'
-        size='sm'
-        disabled={followMode === 'voice' && isRecording}
-        onClick={onSpeed}
+    <div className='@container'>
+      <section
+        aria-label='Studio Controls'
+        className={cn(
+          'mx-auto flex items-center gap-x-0.5 border border-default bg-surface-3 text-primary-token shadow-xl backdrop-blur-md transition-opacity duration-slow ease-out motion-reduce:transition-none @max-xl:max-w-sm @max-xl:flex-wrap @max-xl:gap-y-4 @max-xl:rounded-3xl @max-xl:px-1.5 @max-xl:py-3 @xl:w-fit @xl:rounded-full @xl:p-1.5',
+          visible ? 'opacity-100' : 'pointer-events-none opacity-0'
+        )}
       >
-        <Gauge className='mr-1.5 size-3.5' aria-hidden='true' />
-        Speed
-      </Button>
-      <Button
-        variant={grid ? 'secondary' : 'ghost'}
-        size='sm'
-        aria-pressed={grid}
-        onClick={onToggleGrid}
-      >
-        <Grid3x3 className='mr-1.5 size-3.5' aria-hidden='true' />
-        Grid
-      </Button>
-      <Button
-        variant={peek ? 'secondary' : 'ghost'}
-        size='sm'
-        aria-pressed={peek}
-        onClick={onTogglePeek}
-      >
-        <Eye className='mr-1.5 size-3.5' aria-hidden='true' />
-        Peek
-      </Button>
+        <Button
+          variant='ghost'
+          size='sm'
+          className={CONTROL}
+          disabled={followMode === 'voice' && isRecording}
+          onClick={onSpeed}
+        >
+          <Gauge className={ICON} aria-hidden='true' />
+          Speed
+        </Button>
+        <Button
+          variant={grid ? 'secondary' : 'ghost'}
+          size='sm'
+          className={CONTROL}
+          aria-pressed={grid}
+          onClick={onToggleGrid}
+        >
+          <Grid3x3 className={ICON} aria-hidden='true' />
+          Grid
+        </Button>
+        <Button
+          variant={peek ? 'secondary' : 'ghost'}
+          size='sm'
+          className={CONTROL}
+          aria-pressed={peek}
+          onClick={onTogglePeek}
+        >
+          <Eye className={ICON} aria-hidden='true' />
+          Peek
+        </Button>
 
-      <IconButton
-        ref={recordButtonRef}
-        variant='outline'
-        size='xl'
-        onClick={onToggleRecording}
-        disabled={!canRecord}
-        ariaLabel={
-          isRecording
-            ? 'Stop recording'
-            : between
-              ? 'Record your answer'
-              : 'Start recording'
-        }
-        className='mx-1.5'
-        data-testid='teleprompter-studio-record'
-      >
+        <div className='flex justify-center @max-xl:basis-full'>
+          <IconButton
+            ref={recordButtonRef}
+            variant='outline'
+            size='xl'
+            onClick={onToggleRecording}
+            disabled={!canRecord}
+            ariaLabel={
+              isRecording
+                ? 'Stop recording'
+                : between
+                  ? 'Record your answer'
+                  : 'Start recording'
+            }
+            className='mx-1.5'
+            data-testid='teleprompter-studio-record'
+          >
+            <span
+              aria-hidden='true'
+              className={cn(
+                'block size-7.5 bg-error transition-transform duration-slow ease-out motion-reduce:transition-none',
+                isRecording ? 'scale-50 rounded-sm' : 'rounded-full'
+              )}
+            />
+          </IconButton>
+        </div>
+
+        <Button
+          variant={lightOpen ? 'secondary' : 'ghost'}
+          size='sm'
+          className={CONTROL}
+          aria-expanded={lightOpen}
+          onClick={onToggleLight}
+        >
+          <Sun className={ICON} aria-hidden='true' />
+          Light
+        </Button>
+        {voiceEnabled === undefined ? null : (
+          <Button
+            variant={voiceEnabled ? 'secondary' : 'ghost'}
+            size='sm'
+            className={CONTROL}
+            aria-pressed={voiceEnabled}
+            onClick={onToggleVoice}
+          >
+            {voiceEnabled ? (
+              <Volume2 className={ICON} aria-hidden='true' />
+            ) : (
+              <VolumeX className={ICON} aria-hidden='true' />
+            )}
+            Voice
+          </Button>
+        )}
         <span
           aria-hidden='true'
-          className={cn(
-            'block size-7.5 bg-error transition-transform duration-slow ease-out motion-reduce:transition-none',
-            isRecording ? 'scale-50 rounded-sm' : 'rounded-full'
-          )}
+          className='mx-1 h-4.5 w-px bg-surface-2 @max-xl:hidden'
         />
-      </IconButton>
-
-      <Button
-        variant={lightOpen ? 'secondary' : 'ghost'}
-        size='sm'
-        aria-expanded={lightOpen}
-        onClick={onToggleLight}
-      >
-        <Sun className='mr-1.5 size-3.5' aria-hidden='true' />
-        Light
-      </Button>
-      {voiceEnabled === undefined ? null : (
         <Button
-          variant={voiceEnabled ? 'secondary' : 'ghost'}
+          variant='ghost'
           size='sm'
-          aria-pressed={voiceEnabled}
-          onClick={onToggleVoice}
+          className={CONTROL}
+          disabled={takeCount === 0 || isRecording}
+          aria-expanded={takesOpen}
+          onClick={onToggleTakes}
         >
-          {voiceEnabled ? (
-            <Volume2 className='mr-1.5 size-3.5' aria-hidden='true' />
-          ) : (
-            <VolumeX className='mr-1.5 size-3.5' aria-hidden='true' />
-          )}
-          Voice
+          <Layers className={ICON} aria-hidden='true' />
+          <span className='whitespace-nowrap'>
+            Takes {takeCount > 0 ? takeCount : ''}
+          </span>
         </Button>
-      )}
-      <span aria-hidden='true' className='mx-1 h-4.5 w-px bg-surface-2' />
-      <Button
-        variant='ghost'
-        size='sm'
-        disabled={takeCount === 0 || isRecording}
-        aria-expanded={takesOpen}
-        onClick={onToggleTakes}
-      >
-        <Layers className='mr-1.5 size-3.5' aria-hidden='true' />
-        Takes {takeCount > 0 ? takeCount : ''}
-      </Button>
-      <Kbd className='ml-1 hidden md:inline-flex'>Space</Kbd>
-    </section>
+        <span className='ml-1 @max-2xl:hidden'>
+          <Kbd>Space</Kbd>
+        </span>
+      </section>
+    </div>
   );
 }

@@ -64,7 +64,7 @@ function PresetRow<T extends string>(props: {
 }) {
   const current = nearest(props.presets, props.amount);
   return (
-    <div className='grid gap-1.5'>
+    <div className='grid grid-cols-1 gap-1.5'>
       <p className='flex justify-between text-app text-secondary-token tabular-nums'>
         <span>{props.label}</span>
         <span>{props.valueLabel}</span>
@@ -95,11 +95,7 @@ export function StudioLightPanel({
   return (
     <section
       aria-label='Light'
-      className='absolute grid w-72 gap-3 rounded-(--system-b-radius-overlay) border border-default bg-surface-3 p-4 text-primary-token shadow-xl'
-      style={{
-        right: 'calc(var(--studio-ring-width) + 16px)',
-        bottom: 'calc(var(--studio-ring-width) + 84px)',
-      }}
+      className='pointer-events-auto grid max-h-full w-72 max-w-full grid-cols-1 gap-3 overflow-y-auto rounded-(--system-b-radius-overlay) border border-default bg-surface-3 p-4 text-primary-token shadow-xl'
       data-testid='teleprompter-studio-light'
     >
       <h2 className='text-sm font-semibold text-balance'>Light</h2>

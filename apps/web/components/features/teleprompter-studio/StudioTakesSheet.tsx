@@ -1,7 +1,7 @@
 'use client';
 
-import { Button } from '@jovie/ui';
-import { Check, Lock, RotateCw } from 'lucide-react';
+import { Button, IconButton } from '@jovie/ui';
+import { Check, Lock, RotateCw, X } from 'lucide-react';
 import { useState } from 'react';
 import { formatTakeDuration } from '@/lib/teleprompter/studio-recorder';
 import type { TeleprompterTakeSource } from '@/lib/teleprompter/takes/contract';
@@ -23,6 +23,8 @@ interface StudioTakesSheetProps {
   readonly takes: readonly StudioTake[];
   readonly onToggleKept: (takeId: string) => void;
   readonly onRetry: (takeId: string) => void;
+  /** Back to the studio. On a phone the sheet covers the dock that opened it. */
+  readonly onClose: () => void;
   readonly onDone: () => void;
 }
 
@@ -39,6 +41,7 @@ export function StudioTakesSheet({
   takes,
   onToggleKept,
   onRetry,
+  onClose,
   onDone,
 }: StudioTakesSheetProps) {
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -54,12 +57,22 @@ export function StudioTakesSheet({
       className='absolute ml-auto flex max-w-sm flex-col gap-4 rounded-(--system-b-radius-panel) border border-default bg-surface-1 p-4 text-primary-token shadow-xl'
       data-testid='teleprompter-studio-takes'
     >
-      <header className='grid gap-1'>
-        <h2 className='text-sm font-semibold text-balance'>{title}</h2>
-        <p className='text-app text-tertiary-token tabular-nums'>
-          {takes.length} {takes.length === 1 ? 'take' : 'takes'} ·{' '}
-          {formatTakeDuration(total)}
-        </p>
+      <header className='flex items-start justify-between gap-3'>
+        <div className='grid gap-1'>
+          <h2 className='text-sm font-semibold text-balance'>{title}</h2>
+          <p className='text-app text-tertiary-token tabular-nums'>
+            {takes.length} {takes.length === 1 ? 'take' : 'takes'} ·{' '}
+            {formatTakeDuration(total)}
+          </p>
+        </div>
+        <IconButton
+          variant='ghost'
+          size='md'
+          ariaLabel='Close takes'
+          onClick={onClose}
+        >
+          <X className='size-4' aria-hidden='true' />
+        </IconButton>
       </header>
 
       {selected ? (
@@ -68,7 +81,7 @@ export function StudioTakesSheet({
           src={selected.localUrl}
           controls
           playsInline
-          className='aspect-video w-full -scale-x-100 rounded-(--system-b-radius-card-inner) bg-surface-0 object-cover'
+          className='aspect-video max-h-1/3 w-full -scale-x-100 rounded-(--system-b-radius-card-inner) bg-surface-0 object-cover'
         >
           <track kind='captions' />
         </video>
