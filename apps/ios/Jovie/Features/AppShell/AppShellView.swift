@@ -433,11 +433,7 @@ struct AppShellView<
               .frame(width: 1, height: 1)
               .clipped()
               .accessibilityIdentifier("shell-reduce-motion-status")
-              .accessibilityValue(
-                didExposeInteractiveRailProgressForUITest
-                  ? "Interactive progress exposed"
-                  : "Interactive progress hidden"
-              )
+              .accessibilityValue("Interactive progress \(didExposeInteractiveRailProgressForUITest ? "exposed" : "hidden")")
               .allowsHitTesting(false)
           }
 #endif
@@ -448,16 +444,20 @@ struct AppShellView<
             containerWidth: proxy.size.width
           )
         )
+        .simultaneousGesture(SpatialTapGesture(coordinateSpace: .named("app-shell")).onEnded { tap in
+          AppShellDrawerProbe.shared.record("shell tap \(Int(tap.location.x)),\(Int(tap.location.y))") })
         .coordinateSpace(name: "app-shell")
         .onPreferenceChange(AppShellRailSwipeExclusionFramesKey.self) { frames in
           railSwipeExclusionStore.frames = frames
         }
         .onChange(of: isRailGestureActive) { _, isActive in
+          AppShellDrawerProbe.shared.record("gesture active=\(isActive) open=\(isShowingDrawer)")
           guard !isActive else { return }
           // GestureState resets on both completion and cancellation. Defer the
           // cleanup so onEnded can still inspect the latched eligibility bit.
           DispatchQueue.main.async {
             guard !isRailGestureActive else { return }
+            AppShellDrawerProbe.shared.record("gesture reset drag=\(Int(drawerDragOffset))")
             isRailGestureBlockedForCurrentDrag = false
             resetRailDragOffsets()
           }

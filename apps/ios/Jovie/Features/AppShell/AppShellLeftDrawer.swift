@@ -146,6 +146,9 @@ struct AppShellLeftDrawer: View {
     .frame(width: drawerWidth, alignment: .leading)
     .frame(maxHeight: .infinity)
     .background(JovieColor.backgroundBase)
+    .simultaneousGesture(SpatialTapGesture().onEnded { tap in
+      AppShellDrawerProbe.shared.record("drawer tap \(Int(tap.location.x)),\(Int(tap.location.y))")
+    })
     .allowsHitTesting(isPresented)
     .accessibilityHidden(!isPresented)
     .accessibilityIdentifier("shell-drawer")
