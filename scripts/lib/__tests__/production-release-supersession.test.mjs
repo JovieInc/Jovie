@@ -293,6 +293,76 @@ describe('public-profile alias graduation policy', () => {
     ).toBeNull();
   });
 
+  it.each([
+    [
+      'its own step',
+      [
+        'Prove canonical navigation budgets on exact staged build',
+        'Prove public-profile alias budgets on exact staged build',
+      ],
+      5,
+    ],
+    [
+      'the shared step used before JOV-17681',
+      ['Prove canonical navigation budgets on exact staged build'],
+      4,
+    ],
+  ])('reads staging alias samples from %s', async (_, names, stepNumber) => {
+    const at = '2026-10-20T01:00:00Z';
+    const { receipt, inventoryText } = await collectAliasGraduation({
+      since: '2026-10-19T00:00:00Z',
+      cutoff: '2026-10-21T00:00:00Z',
+      nextReviewAt: '2026-10-28T00:00:00Z',
+      trackingIssue: 'JOV-8338',
+      request: (path, json) => {
+        if (json === false) return '';
+        if (path.includes('/workflows/'))
+          return [
+            {
+              total_count: 1,
+              workflow_runs: [
+                {
+                  id: 1,
+                  run_attempt: 1,
+                  head_sha: EXPECTED_SHA,
+                  created_at: at,
+                  updated_at: at,
+                  status: 'completed',
+                  conclusion: 'failure',
+                  path: '.github/workflows/production-controller.yml',
+                },
+              ],
+            },
+          ];
+        return [
+          {
+            total_count: 1,
+            jobs: [
+              {
+                id: 10,
+                name: 'Production Release / Promote to Production',
+                status: 'completed',
+                conclusion: 'failure',
+                completed_at: at,
+                steps: names.map((name, index) => ({
+                  name,
+                  number: index + 4,
+                  status: 'completed',
+                  conclusion: 'success',
+                  started_at: at,
+                  completed_at: at,
+                })),
+              },
+            ],
+          },
+        ];
+      },
+    });
+    expect(receipt.windows.staging.selectedJobIds).toEqual([10]);
+    expect(receipt.windows.staging).not.toHaveProperty('previousStep');
+    expect(JSON.parse(inventoryText).staging.stepNumber).toBe(stepNumber);
+  });
+
   it('collects paginated exact-attempt jobs without filtering failed controllers or borrowing staging samples', async () => {
     const at = '2026-10-20T01:00:00Z';
     const runs = Array.from({ length: 17 }, (_, index) => ({
@@ -403,7 +473,7 @@ describe('public-profile alias graduation policy', () => {
       const script = getStepRunScript(
         job,
         staging
-          ? 'Prove canonical navigation budgets on exact staged build'
+          ? 'Prove public-profile alias budgets on exact staged build'
           : 'Gate canonical public-profile aliases on usable results'
       );
       for (const exit of [0, 17]) {
@@ -413,7 +483,6 @@ describe('public-profile alias graduation policy', () => {
           fixture.bin,
           'pnpm',
           // Capture the receipt environment and arguments, and fail only the alias guard.
-          // Each call is appended with one write: the staged gate runs its budget lanes concurrently.
           '#!/bin/sh\ncall="$(printf "%s\\n" "${RELEASE_BROWSER_TRAFFIC_SHA:-}" "${RELEASE_BROWSER_TRAFFIC_RECEIPT_PATH:-}"; printf "%s\\n" "$@"; printf -- "--invocation-end--\\n")"\nprintf "%s\\n" "$call" >> "$ALIAS_GUARD_ARGUMENTS"\ncase "$*" in *performance-budgets-guard*) exit "$ALIAS_GUARD_EXIT" ;; *) exit 0 ;; esac\n'
         );
         const ledgerBody =
