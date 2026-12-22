@@ -1,7 +1,7 @@
 {
   "schema": "jovie.outreach-gate-eval/v1",
   "frozen": "2026-12-21",
-  "source": "JOV-17768. Frozen: change a case only with a new id; never edit a verdict to make the gate pass. rule simulated-no marks lint-clean drafts the live simulator rejected on 2026-12-21 (zai/glm-5.3, repeated runs): the lint lane must pass them and only the simulator may stop them.",
+  "source": "JOV-17768. Frozen: change a case only with a new id; never edit a verdict to make the gate pass. rule simulated-no marks lint-clean drafts the live simulator rejected on 2026-12-21 (zai:glm family, repeated runs): the lint lane must pass them and only the simulator may stop them.",
   "personas": {
     "mara-lane": {
       "name": "Mara Lane",

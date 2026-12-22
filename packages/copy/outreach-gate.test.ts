@@ -5,6 +5,7 @@ import {
   type OutreachGateResult,
   type OutreachRewrite,
   parseSimulatedAnswer,
+  resolveSimulatorRoster,
   runSimulatedYesGate,
   selectSimulator,
 } from './outreach-gate';
@@ -18,6 +19,12 @@ import {
   outreachBrierScore,
   summarizeSimulatedYes,
 } from './outreach-metrics';
+
+const ROSTER = [
+  'zai/glm-5.3',
+  'anthropic/claude-sonnet-5.5',
+  'openai/gpt-6.1-sol',
+];
 
 const persona = buildRecipientPersona({
   name: 'Mara Lane',
@@ -145,10 +152,23 @@ describe('parseSimulatedAnswer fails closed', () => {
 
 describe('selectSimulator', () => {
   it('never picks the writer family', () => {
-    expect(selectSimulator('zai/glm-5.3-flash')).toBe(
+    expect(selectSimulator(ROSTER, 'zai/glm-5.3-flash')).toBe(
       'anthropic/claude-sonnet-5.5'
     );
-    expect(selectSimulator('jovie/cold-template')).toBe('zai/glm-5.3');
+    expect(selectSimulator(ROSTER, 'jovie/cold-template')).toBe('zai/glm-5.3');
+  });
+});
+
+describe('resolveSimulatorRoster', () => {
+  it('resolves families to their latest member and skips unknown ones', () => {
+    expect(
+      resolveSimulatorRoster({
+        families: {
+          'zai:glm': { latest: 'glm-9', gatewayPrefix: 'zai/' },
+          'openai:sol': { latest: 'gpt-9-sol' },
+        },
+      })
+    ).toEqual(['zai/glm-9']);
   });
 });
 
@@ -159,6 +179,7 @@ describe('runSimulatedYesGate', () => {
   it('passes 4 of 5 on the first draft with five samples', async () => {
     const transport = vi.fn(answering(sample => sample !== 1));
     const result = await runSimulatedYesGate({
+      simulators: ROSTER,
       draft: good,
       persona,
       transport,
@@ -179,6 +200,7 @@ describe('runSimulatedYesGate', () => {
     };
     const rewrite = rewriteTo(good);
     const result = await runSimulatedYesGate({
+      simulators: ROSTER,
       draft: good,
       persona,
       transport,
@@ -193,6 +215,7 @@ describe('runSimulatedYesGate', () => {
   it('drops the lead after three failed rewrites', async () => {
     const rewrite = rewriteTo(noAsk, noAsk, noAsk);
     const result = await runSimulatedYesGate({
+      simulators: ROSTER,
       draft: noAsk,
       persona,
       transport: answering(() => true),
@@ -206,6 +229,7 @@ describe('runSimulatedYesGate', () => {
   it('drops a lead with no sourced facts without calling a model', async () => {
     const transport = vi.fn(answering(() => true));
     const result = await runSimulatedYesGate({
+      simulators: ROSTER,
       draft: good,
       persona: null,
       transport,
@@ -223,6 +247,7 @@ describe('runSimulatedYesGate', () => {
       }
     );
     const result = await runSimulatedYesGate({
+      simulators: ROSTER,
       draft: { ...good, writerModel: 'zai/glm-5.3-flash' },
       persona,
       transport,
@@ -233,6 +258,7 @@ describe('runSimulatedYesGate', () => {
 
   it('counts transport errors as no', async () => {
     const result = await runSimulatedYesGate({
+      simulators: ROSTER,
       draft: good,
       persona,
       transport: async () => {
@@ -247,6 +273,7 @@ describe('runSimulatedYesGate', () => {
 
   it('never loosens the bar below 4', async () => {
     const result = await runSimulatedYesGate({
+      simulators: ROSTER,
       draft: good,
       persona,
       transport: answering(sample => sample < 3),

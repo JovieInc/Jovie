@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
+import capacity from '../../ops/registry/capacity.json' with { type: 'json' };
 import type { JudgeTransport } from './judge';
-import { buildRecipientPersona, runSimulatedYesGate } from './outreach-gate';
+import {
+  buildRecipientPersona,
+  resolveSimulatorRoster,
+  runSimulatedYesGate,
+} from './outreach-gate';
 import cases from './outreach-gate-eval-cases.json' with { type: 'json' };
 import { lintOutreach } from './outreach-lint';
 
@@ -10,6 +15,7 @@ import { lintOutreach } from './outreach-lint';
  * live simulator lane over the same cases: `pnpm copy:outreach-eval`.
  */
 const WRITER = 'jovie/cold-template';
+const SIMULATORS = resolveSimulatorRoster(capacity.modelFamilies);
 const alwaysYes: JudgeTransport = async () => '{"answer":"yes"}';
 
 const personaFor = (id: string) => {
@@ -19,6 +25,10 @@ const personaFor = (id: string) => {
 };
 
 describe('outreach simulated-yes frozen eval', () => {
+  it('resolves every simulator family from the model map', () => {
+    expect(SIMULATORS).toHaveLength(3);
+  });
+
   it('covers every known-bad shape from the issue', () => {
     const rules = new Set(
       cases.cases.filter(c => c.expect === 'fail').map(c => c.rule)
@@ -42,6 +52,7 @@ describe('outreach simulated-yes frozen eval', () => {
         async () => '{"answer":"no","objection":"who are you?"}'
       );
       const result = await runSimulatedYesGate({
+        simulators: SIMULATORS,
         draft,
         persona,
         transport,
@@ -68,6 +79,7 @@ describe('outreach simulated-yes frozen eval', () => {
       ).toContain(testCase.rule);
       const transport = vi.fn(alwaysYes);
       const result = await runSimulatedYesGate({
+        simulators: SIMULATORS,
         draft,
         persona,
         transport,
@@ -85,6 +97,7 @@ describe('outreach simulated-yes frozen eval', () => {
       const draft = { ...testCase.draft, writerModel: WRITER };
       const rewrite = vi.fn(async () => draft);
       const result = await runSimulatedYesGate({
+        simulators: SIMULATORS,
         draft,
         persona,
         transport: alwaysYes,

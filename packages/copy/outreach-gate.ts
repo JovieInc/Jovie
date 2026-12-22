@@ -10,15 +10,39 @@ import {
 /** Recipient simulation and the rewrite loop. Policy and lint: outreach-lint.ts. */
 
 /**
- * Simulator preference order. Same routing as the judge roster: zai/* on the
- * AI Gateway, anthropic/* and openai/* on subscription CLIs. The writer's
- * family is skipped.
+ * Simulator families in preference order (canon/MODELS.md: name the family,
+ * resolve the latest member from ops/registry/capacity.json). Same routing as
+ * the judge roster: zai/* on the AI Gateway, anthropic/* and openai/* on
+ * subscription CLIs. The writer's family is skipped.
  */
-export const SIMULATOR_ROSTER: readonly string[] = [
-  'zai/glm-5.3',
-  'anthropic/claude-sonnet-5.5',
-  'openai/gpt-5.5',
+export const SIMULATOR_FAMILIES: readonly string[] = [
+  'zai:glm',
+  'anthropic:sonnet',
+  'openai:sol',
 ];
+
+/** The `modelFamilies` block of ops/registry/capacity.json. */
+export interface ModelFamilyMap {
+  readonly families: Readonly<
+    Record<
+      string,
+      { readonly latest?: string; readonly gatewayPrefix?: string }
+    >
+  >;
+}
+
+/** Latest member of each simulator family, as routable `provider/model` ids. */
+export function resolveSimulatorRoster(
+  map: ModelFamilyMap,
+  families: readonly string[] = SIMULATOR_FAMILIES
+): string[] {
+  return families.flatMap(name => {
+    const family = map.families[name];
+    return family?.latest && family.gatewayPrefix
+      ? [`${family.gatewayPrefix}${family.latest}`]
+      : [];
+  });
+}
 
 export interface SourcedFact {
   readonly text: string;
@@ -157,12 +181,11 @@ export async function simulateRecipient(
 }
 
 export function selectSimulator(
+  roster: readonly string[],
   writerModel: string,
   available?: (model: string) => boolean
 ): string | null {
-  return (
-    excludeGeneratorFamily(SIMULATOR_ROSTER, writerModel, available)[0] ?? null
-  );
+  return excludeGeneratorFamily(roster, writerModel, available)[0] ?? null;
 }
 
 export interface OutreachRound {
@@ -210,6 +233,8 @@ export async function runSimulatedYesGate(input: {
   readonly facts?: readonly string[];
   readonly passYes?: number;
   readonly maxRewrites?: number;
+  /** Simulator ids in preference order, from resolveSimulatorRoster. */
+  readonly simulators: readonly string[];
 }): Promise<OutreachGateResult> {
   const passYes = Math.min(
     OUTREACH_POLICY.samples,
@@ -266,7 +291,11 @@ export async function runSimulatedYesGate(input: {
       });
       continue;
     }
-    const model = selectSimulator(draft.writerModel, input.transport.available);
+    const model = selectSimulator(
+      input.simulators,
+      draft.writerModel,
+      input.transport.available
+    );
     if (!model) {
       rounds.push({
         round,

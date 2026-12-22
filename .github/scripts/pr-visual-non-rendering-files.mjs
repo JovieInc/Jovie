@@ -269,6 +269,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/leads/buyer-signals.ts',
   'apps/web/lib/leads/public-link-observation.ts',
   'apps/web/lib/leads/public-link-page-parsers.ts',
+  // JOV-17768: cold-email composer and queue filter return plain-text copy, no markup; draft tests lint every step.
+  'apps/web/lib/outbound/cold/draft.ts',
+  'apps/web/lib/outbound/cold/queue-draft.ts',
   'apps/web/lib/privacy/data-classes.ts',
   'apps/web/lib/db/client/connection.ts',
   'apps/web/lib/db/client/schema-db.ts',

@@ -24,7 +24,11 @@ import {
 import { type CopyTier, gateCopy } from './judge';
 import { lintCopy } from './lint';
 import { HAND_WRITTEN_OFFER_CLAIM } from './offer-claim';
-import { buildRecipientPersona, runSimulatedYesGate } from './outreach-gate';
+import {
+  buildRecipientPersona,
+  resolveSimulatorRoster,
+  runSimulatedYesGate,
+} from './outreach-gate';
 import outreachCases from './outreach-gate-eval-cases.json' with {
   type: 'json',
 };
@@ -148,6 +152,14 @@ async function judge(args: string[]): Promise<number> {
 
 async function outreachEval(): Promise<number> {
   const transport = routedTransport(process.env.AI_GATEWAY_API_KEY);
+  const simulators = resolveSimulatorRoster(
+    JSON.parse(
+      readFileSync(
+        new URL('../../ops/registry/capacity.json', import.meta.url),
+        'utf8'
+      )
+    ).modelFamilies
+  );
   const results = [];
   let falseAccepts = 0;
   let goodPassed = 0;
@@ -163,6 +175,7 @@ async function outreachEval(): Promise<number> {
       transport,
       rewrite: async ({ previous }) => previous,
       maxRewrites: 0,
+      simulators,
     });
     results.push(result);
     const passed = result.status === 'pass';
