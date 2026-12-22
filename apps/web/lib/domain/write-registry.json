@@ -198,6 +198,7 @@
       "module": "apps/web/lib/waitlist/approval.ts",
       "exports": [
         "approveWaitlistEntryInTx",
+        "approvePaidWaitlistEntryInTx",
         "disapproveWaitlistEntryInTx",
         "stampWaitlistAcquisitionId"
       ],
@@ -244,6 +245,13 @@
       ]
     },
     {
+      "id": "auth.adopt-existing-user",
+      "entity": "verified-email adoption of an unlinked users row at sign-in",
+      "module": "apps/web/lib/auth/adopt-existing-user.ts",
+      "exports": ["tryAdoptExistingUser"],
+      "tables": ["users"]
+    },
+    {
       "id": "synthetic.canary-reset",
       "entity": "claim-walk canary reset (JOV-9826)",
       "module": "apps/web/lib/synthetic/canary-reset.server.ts",
@@ -282,6 +290,13 @@
       "entity": "subscription/payment",
       "module": "apps/web/lib/stripe/customer-sync/update-status.ts",
       "exports": ["updateUserBillingStatus"],
+      "tables": ["users"]
+    },
+    {
+      "id": "billing.deleted-account-unlink",
+      "entity": "subscription/payment",
+      "module": "apps/web/lib/billing/deleted-account-billing.server.ts",
+      "exports": ["unlinkDeletedAccountBilling"],
       "tables": ["users"]
     },
     {

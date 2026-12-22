@@ -16,9 +16,8 @@ import {
   designCandidateImagePath,
 } from './design-candidates';
 import { summerCardId } from './summer-card-digest';
-import { fileSummerCard } from './summer-card-filing.server';
 import { summerCardInputSchema } from './summer-cards';
-import { getSummerCard } from './summer-cards.server';
+import { getSummerCard, submitSummerCard } from './summer-cards.server';
 
 const PNG_SIGNATURE = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
@@ -100,7 +99,7 @@ export async function fileDesignCandidate(
   const input = summerCardInputSchema.parse(
     designCandidateCardInput(submission, evidence)
   );
-  const result = await fileSummerCard(input);
+  const result = await submitSummerCard(input);
   if (result.outcome === 'conflict') {
     throw new DesignCandidateError('candidate_conflict', 409);
   }

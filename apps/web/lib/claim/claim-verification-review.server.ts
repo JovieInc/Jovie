@@ -14,8 +14,8 @@ import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { summerCardId } from '@/lib/ovie/summer-card-digest';
 import {
   decideSummerCard,
-  fileSummerCard,
-} from '@/lib/ovie/summer-card-filing.server';
+  submitSummerCard,
+} from '@/lib/ovie/summer-cards.server';
 import { isReservedPublicProfileIdentity } from '@/lib/profile/public-profile-identity-policy';
 import {
   lockSpotifyProfileIdentity,
@@ -73,7 +73,7 @@ export async function fileClaimVerificationCard(input: {
     httpsOnly(`${BASE_URL}/${input.handle}`),
   ].filter((url): url is string => url !== null);
 
-  const result = await fileSummerCard({
+  const result = await submitSummerCard({
     idempotencyKey: claimVerificationCardKey(
       input.profileId,
       record.reopenCount ?? 0
@@ -81,7 +81,9 @@ export async function fileClaimVerificationCard(input: {
     kind: 'decision',
     product: 'jov',
     title: `Verify artist claim: ${artist}`.slice(0, 120),
-    body: (record.proofOnly
+    // A paid request keeps its payment and refund wording after it becomes
+    // proof-only, which also keeps this card's idempotent body unchanged.
+    body: (record.proofOnly && record.paidAt === null
       ? [
           `@${input.handle} was admitted free and asked to link ${artist} (${record.reach.value.toLocaleString('en-US')} Spotify followers). Their page is private until you approve.`,
           `Account email: ${input.requesterEmail ?? 'unknown'}. Requested ${record.requestedAt}. Nothing was paid.`,

@@ -200,7 +200,7 @@ describe('handleMerchCheckoutCompleted payment gating (JOV-12769)', () => {
     hoisted.dbUpdate.mockImplementation(() => ({
       set: (values: Record<string, unknown>) => {
         updateSets.push(values);
-        return { where: () => Promise.resolve(undefined) };
+        return { where: () => thenableWithReturning([{ id: 'order-1' }]) };
       },
     }));
   });
@@ -271,7 +271,7 @@ describe('fulfillMerchOrder Printful draft resume (JOV-12770)', () => {
           return {
             where: (condition: SQL) => {
               orderWhereQueries.push(dialect.sqlToQuery(condition));
-              return Promise.resolve(undefined);
+              return thenableWithReturning([{ id: 'order-1' }]);
             },
           };
         },
@@ -356,12 +356,17 @@ describe('fulfillMerchOrder Printful draft resume (JOV-12770)', () => {
     await processMerchFulfillmentJobs();
 
     expect(jobSets.at(-1)).toMatchObject({ status: 'failed' });
+    // The failure path only holds orders not yet at Printful, so the draft
+    // (and any refund or submission) is never overwritten.
     expect(orderWhereQueries.at(-1)?.sql).toContain(
-      '"merch_orders"."status" <> '
+      '"merch_orders"."status" in '
     );
     expect(orderWhereQueries.at(-1)?.params).toEqual([
       'order-1',
-      'printful_draft_created',
+      'checkout_created',
+      'paid',
+      'paid_fulfillment_hold',
+      'paid_fulfillment_failed',
     ]);
 
     await processMerchFulfillmentJobs();

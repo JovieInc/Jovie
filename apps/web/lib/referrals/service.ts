@@ -10,15 +10,16 @@ import {
   referrals,
 } from '@/lib/db/schema/referrals';
 import { logger } from '@/lib/utils/logger';
+import { generateRandomCode, validateReferralCode } from './code-format';
+import { cancelCommissionIfInvoiceReversed } from './commission-reversals';
 import {
   calculateCommission,
   calculateExpiryDate,
   DEFAULT_COMMISSION_DURATION_MONTHS,
   DEFAULT_COMMISSION_RATE_BPS,
-  MAX_REFERRAL_CODE_LENGTH,
-  MIN_REFERRAL_CODE_LENGTH,
-  REFERRAL_CODE_PATTERN,
 } from './config';
+
+export { reverseReferralCommission } from './commission-reversals';
 
 /** Max retries for unique constraint violations on insert */
 const MAX_UNIQUE_RETRIES = 3;
@@ -271,14 +272,23 @@ export async function activateReferral(referredUserId: string): Promise<void> {
   const now = new Date();
   const expiresAt = calculateExpiryDate(now, ref.commissionDurationMonths);
 
-  await db
+  // Guarded: a churn handled between the select and this write is terminal.
+  const [activated] = await db
     .update(referrals)
     .set({
       status: 'active',
       subscribedAt: now,
       expiresAt,
     })
-    .where(eq(referrals.id, ref.id));
+    .where(and(eq(referrals.id, ref.id), eq(referrals.status, 'pending')))
+    .returning({ id: referrals.id });
+
+  if (!activated) {
+    logger.info('Referral left pending state before activation', {
+      referralId: ref.id,
+    });
+    return;
+  }
 
   logger.info('Referral activated', {
     referralId: ref.id,
@@ -312,6 +322,9 @@ export async function recordCommission(params: {
     logger.info('Commission already recorded for invoice', {
       stripeInvoiceId: params.stripeInvoiceId,
     });
+    // A redelivery after a crash between the insert and the reversal check
+    // must still honour a recorded reversal.
+    await cancelCommissionIfInvoiceReversed(params.stripeInvoiceId);
     return { commissionCents: existingCommission[0].amountCents };
   }
 
@@ -371,6 +384,13 @@ export async function recordCommission(params: {
     .onConflictDoNothing({ target: referralCommissions.stripeInvoiceId })
     .returning({ amountCents: referralCommissions.amountCents });
 
+  // A refund handled before this invoice.paid (Stripe does not order events)
+  // left a reversal record; checking after the insert closes the race with a
+  // reversal that runs concurrently.
+  if (await cancelCommissionIfInvoiceReversed(params.stripeInvoiceId)) {
+    return null;
+  }
+
   if (inserted.length === 0) {
     // Conflict — commission was already recorded by a concurrent request
     logger.info('Commission already recorded for invoice (conflict)', {
@@ -387,20 +407,6 @@ export async function recordCommission(params: {
   });
 
   return { commissionCents };
-}
-
-/**
- * Cancel the recorded commission for a reversed invoice, including historical
- * invoices. Keep its amount and paidAt for audit/manual recovery of prior payouts.
- * Repeated deliveries are safe; persistence failures must trigger webhook retry.
- */
-export async function reverseReferralCommission(
-  stripeInvoiceId: string
-): Promise<void> {
-  await db
-    .update(referralCommissions)
-    .set({ status: 'cancelled' })
-    .where(eq(referralCommissions.stripeInvoiceId, stripeInvoiceId));
 }
 
 /**
@@ -505,35 +511,4 @@ export async function getReferralStats(userId: string) {
     pendingEarningsCents: earningsByStatus.pending ?? 0,
     paidEarningsCents: earningsByStatus.paid ?? 0,
   };
-}
-
-// --- Helpers ---
-
-function generateRandomCode(): string {
-  const chars = 'abcdefghjkmnpqrstuvwxyz23456789'; // No ambiguous chars
-  const limit = Math.floor(2 ** 32 / chars.length) * chars.length;
-  const randomBytes = crypto.getRandomValues(new Uint32Array(8));
-  let code = '';
-  for (let i = 0; i < 8; i++) {
-    let val = randomBytes[i];
-    while (val >= limit) {
-      val = crypto.getRandomValues(new Uint32Array(1))[0];
-    }
-    code += chars[val % chars.length];
-  }
-  return code;
-}
-
-function validateReferralCode(code: string): string | null {
-  const trimmed = code.trim();
-  if (trimmed.length < MIN_REFERRAL_CODE_LENGTH) {
-    return `Code must be at least ${MIN_REFERRAL_CODE_LENGTH} characters`;
-  }
-  if (trimmed.length > MAX_REFERRAL_CODE_LENGTH) {
-    return `Code must be at most ${MAX_REFERRAL_CODE_LENGTH} characters`;
-  }
-  if (!REFERRAL_CODE_PATTERN.test(trimmed)) {
-    return 'Code must contain only letters, numbers, and hyphens';
-  }
-  return null;
 }

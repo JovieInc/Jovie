@@ -3,7 +3,10 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { autoApproval, writeAutoApprovalSummary } from './gate-auto-approval.mjs';
 import { inspectSourceValidationStepRemovals } from './gate-weakening-source-validation.mjs';
+
+export { autoApproval };
 
 const CONFIG_URL = new URL('./gate-weakening-detector.config.json', import.meta.url);
 const SKIP_NAME = ['it', 'test', 'describe'].join('|');
@@ -56,6 +59,8 @@ export function decide(findings, override = {}, config = loadConfig()) {
     return { ok: true, mode: 'pass', findings, reason: '', hasLabel, label };
   }
   const ok = Boolean(reason && hasLabel);
+  const auto = ok ? null : autoApproval(findings, config);
+  if (auto) return { ok: true, mode: 'auto-approved', findings, reason: auto, hasLabel, label };
   return {
     ok,
     mode: ok ? 'override' : 'fail',
@@ -75,6 +80,9 @@ export function formatReport(decision) {
   const lines = [decision.mode === 'override' ? 'gate-weakening-detector: OVERRIDE' : 'gate-weakening-detector: FAIL'];
   if (decision.mode === 'override') {
     lines.push(`gate-change: ${decision.reason}`, `label: ${decision.label}`);
+  } else if (decision.mode === 'auto-approved') {
+    lines[0] = 'gate-weakening-detector: AUTO-APPROVED';
+    lines.push(`auto-approval: ${decision.reason}`);
   } else if (decision.mode === 'unreadable') {
     lines.push(`diff-unreadable: ${decision.detail}`);
   }
@@ -107,6 +115,7 @@ export function main(argv = [], env = process.env, io = defaultIo()) {
     const files = loadDiffFiles(io.cwd, resolveBaseRef(io.cwd, env));
     const decision = decide(evaluateGateWeakening(files, config), overrideFrom(argv, env), config);
     io.stdout.write(formatReport({ ...decision, files: files.length }));
+    if (decision.mode === 'auto-approved') writeAutoApprovalSummary(env, formatReport(decision));
     return decision.ok ? 0 : 1;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);

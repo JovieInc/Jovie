@@ -186,6 +186,12 @@ export function actionEvent(
   };
 }
 
+/** Close only when the item is unleased, its lease lapsed, or `holder` holds it. */
+export interface ApprovalCloseGuard {
+  readonly holder: string | null;
+  readonly now: string;
+}
+
 export interface ApprovalQueueStore {
   get(id: string): Promise<QueuedApproval | null>;
   /** Dedupe keys that already have an item in any state. */
@@ -212,12 +218,15 @@ export interface ApprovalQueueStore {
   }>;
   /**
    * In one transaction: close the item only if it is still open, and append
-   * its closed event plus `events`. Null when it was not open.
+   * its closed event plus `events`. Null when it was not open. With `guard`,
+   * also only when no other session holds a live lease on it at `guard.now`
+   * (the lease check is part of the same conditional write, not a prior read).
    */
   close(
     id: string,
     close: ApprovalClose,
-    events: readonly ApprovalQueueEvent[]
+    events: readonly ApprovalQueueEvent[],
+    guard?: ApprovalCloseGuard
   ): Promise<QueuedApproval | null>;
   /**
    * One conditional write: the item is open and unleased, its lease lapsed,

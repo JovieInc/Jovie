@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import type { LibraryShareDropPublicView } from '@/lib/library-share/types';
 import { LibraryShareAssetLayouts } from './LibraryShareAssetLayouts';
 import { LibraryShareDropHeader } from './LibraryShareDropHeader';
@@ -17,9 +17,7 @@ export function LibraryShareDropSurface({
   initialUnlocked,
 }: LibraryShareDropSurfaceProps) {
   const router = useRouter();
-  const [unlocked, setUnlocked] = useState(
-    initialUnlocked || !view.requiresPassphrase
-  );
+  const unlocked = initialUnlocked || !view.requiresPassphrase;
 
   const handleUnlock = useCallback(
     async (passphrase: string) => {
@@ -34,7 +32,8 @@ export function LibraryShareDropSurface({
 
       if (!response.ok) return false;
 
-      setUnlocked(true);
+      // The contents arrive with the refresh, once the server has checked the
+      // unlock; the gate stays up until then.
       router.refresh();
       return true;
     },

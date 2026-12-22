@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { selectSourceGuards } from '../ci-fast-lanes.mjs';
-import { decide, evaluateGateWeakening, formatReport, loadConfig, loadDiffFiles, main, overrideFromEvent } from './gate-weakening-detector.mjs';
+import { autoApproval, decide, evaluateGateWeakening, formatReport, loadConfig, loadDiffFiles, main, overrideFromEvent } from './gate-weakening-detector.mjs';
 
 const config = loadConfig();
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -125,6 +125,25 @@ describe('JOV-INV-045 gate-weakening detector', () => {
     });
     assert.deepEqual(event.labels, ['codeowners-approved']);
   });
+  it('auto-approves jump policy module edits that the pin guard verifies, and nothing else', () => {
+    const mod = 'scripts/lib/compounding-queue-jump.mjs';
+    const modTest = 'scripts/lib/__tests__/compounding-queue-jump.test.mjs';
+    const pin = 'scripts/invariants/jump-policy-pin.json';
+    const edit = path => fileOf({ path, before: 'a\n', after: 'b\n' });
+    const moduleOnly = evaluateGateWeakening([edit(mod), edit(modTest)], config);
+    assert.deepEqual(moduleOnly.map(item => item.kind), ['jump-policy-changed', 'jump-policy-changed']);
+    const auto = decide(moduleOnly, { body: '', labels: [] }, config);
+    assert.equal(auto.ok, true);
+    assert.equal(auto.mode, 'auto-approved');
+    assert.match(formatReport(auto), /AUTO-APPROVED/);
+    assert.match(formatReport(auto), /verified by jump-policy-pin/);
+    const withPin = evaluateGateWeakening([edit(mod), fileOf({ path: pin, before: '{"a":1}\n', after: '{"a":2}\n' })], config);
+    assert.equal(decide(withPin, { body: '', labels: [] }, config).ok, false);
+    assert.equal(autoApproval([{ kind: 'test-skip', path: mod, detail: 'jump policy pin changed' }], config), null);
+    assert.equal(autoApproval([{ kind: 'jump-policy-changed', path: mod, detail: 'jump-policy-pin guard removed' }], config), null);
+    assert.equal(autoApproval([], config), null);
+  });
+
   it('watches the jump policy pin and honors the documented override', () => {
     const pin = 'scripts/invariants/jump-policy-pin.json';
     const pinTest = 'scripts/invariants/jump-policy-pin.test.mjs';

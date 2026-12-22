@@ -215,6 +215,8 @@ export async function decideApproval(
       via: input.via,
       holder,
       audit,
+      // Summer's compare-and-set already committed it: mirror, never re-gate.
+      sourceDecided: true,
     });
     if (settled.outcome !== 'recorded') return fail('approval_changed');
     closed = true;

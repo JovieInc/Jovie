@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PreserveSearchRedirect } from './PreserveSearchRedirect';
@@ -48,6 +49,16 @@ describe('<PreserveSearchRedirect>', () => {
 
     expect(replaceMock).toHaveBeenCalledWith(
       'https://jov.ie/artist/release-slug/old-track-slug?utm_source=email&dsp=spotify'
+    );
+  });
+
+  it('sends visitors without JavaScript to the same page', () => {
+    expect(
+      renderToStaticMarkup(
+        <PreserveSearchRedirect href='/artist/release-slug/old-track-slug' />
+      )
+    ).toContain(
+      '<noscript><meta http-equiv="refresh" content="0;url=/artist/release-slug/old-track-slug"/></noscript>'
     );
   });
 
