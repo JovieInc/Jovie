@@ -50,6 +50,32 @@ test('promotion evidence and script aggregation emit no markup and leaves onboar
   );
 });
 
+test('the presence-build tick is non-rendering and the chat page that polls it is not', () => {
+  const route = 'apps/web/app/api/onboarding/presence-build/route.ts';
+  assert.deepEqual(routeChangedFiles([route]), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+  assert.deepEqual(
+    routeChangedFiles([
+      route,
+      'apps/web/app/app/(shell)/chat/ChatPageClient.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+  const neighbor = 'apps/web/app/api/onboarding/presence-build/card.tsx';
+  assert.deepEqual(routeChangedFiles([route, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
 test('onboarding fixes capture real stateful surfaces, not a generic homepage', () => {
   for (const file of [
     'apps/web/components/features/onboarding/OnboardingShell.tsx',

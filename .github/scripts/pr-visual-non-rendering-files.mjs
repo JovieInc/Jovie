@@ -149,6 +149,9 @@ export const NON_RENDERING_FILES = new Set([
   // Welcome chat returns the owned thread as JSON. Its route and onboarding
   // journey check the return, while the chat components remain capture inputs.
   'apps/web/app/api/onboarding/welcome-chat/route.ts',
+  // JOV-17837: the presence-build tick returns JSON. The chat page that polls it
+  // stays a capture input; presence-build.test.ts covers the route.
+  'apps/web/app/api/onboarding/presence-build/route.ts',
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
   'apps/web/lib/onboarding/script-aggregation.ts',
