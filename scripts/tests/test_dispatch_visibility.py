@@ -1,0 +1,216 @@
+"""JOV-17787: eligible work never sits unclaimed without a named reason, an owner and an alert.
+
+Run with:
+    python3 -m pytest scripts/tests/test_dispatch_visibility.py -q
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+LANES = Path(__file__).resolve().parents[1] / "lanes"
+sys.path.insert(0, str(LANES))
+import dispatch_visibility as dv
+import doctor
+import lane_runner as lane
+import linear_sync as ls
+import ownership
+
+NOW = 1_000_000.0
+_devin_free_fixture = mock.patch("devin_free_policy.admission_open", return_value=True)
+
+
+def setUpModule():
+    _devin_free_fixture.start()
+
+
+def tearDownModule():
+    _devin_free_fixture.stop()
+
+
+def throughput_stub(_receipts, provider_names=(), _merged=None, attribution_receipts=None):
+    return {"schema": "jovie-provider-throughput/v1", "windowHours": 24,
+            "providers": {name: {} for name in provider_names}, "landedByAttribution": {}}
+
+
+def report(**rows):
+    return {"generatedAt": doctor.epoch_iso(NOW), "count": len(rows), "available": [], "accounts": rows}
+
+
+def observation(**overrides):
+    base = {"now": NOW, "tick": {"at": doctor.epoch_iso(NOW), "unhealthy": [], "error": None, "spawned": ["codex"]},
+            "gateTimeouts24h": 0, "failed24h": 0, "lastLandingAge": 600, "runs24h": 12, "busy": 0,
+            "pool": 6, "linearError": None, "githubRemaining": 4000, "diskFreePct": 35.0, "openPRCount": 0,
+            "newIssueBudgetByProvider": {"codex": {"reason": "within-budget"}}, "hudExpected": True, "hudBeatAge": 3,
+            "poolByProvider": {"codex": 6}, "capacityByProvider": {"codex": {"running": 0, "slots": 2}},
+            "codex": report(a={"available": True, "leased": False})}
+    base.update(overrides)
+    return base
+
+
+NO_RESET = {"available": False, "leased": False, "freeSlots": 1, "exhaustedUntil": None, "lastKind": "ok",
+            "atFloor": False, "floorUntil": None}
+
+
+class AccountStatusIsPerAccountTest(unittest.TestCase):
+    """One row without a readable hold made the whole lane `account-status-unknown`."""
+
+    def test_one_unknown_row_no_longer_hides_a_free_account(self):
+        result = doctor.codex_attribution(report(a={"available": True, "leased": False}, b=NO_RESET), NOW)
+        self.assertEqual(result["state"], "unleased-available")
+        self.assertEqual(result["unleasedAvailable"], 1)
+        self.assertEqual(result["unknownAccounts"], ["b"])
+        self.assertEqual(result["unknownAccountReasons"], {"b": "unavailable-without-reset"})
+
+    def test_idle_timer_runs_when_a_known_account_is_free(self):
+        codex = report(a={"available": True, "leased": False}, b=NO_RESET)
+        obs = observation(codex=codex, codexAttribution=doctor.codex_attribution(codex, NOW))
+        lane_stub = SimpleNamespace(HOST="test", provider_throughput=throughput_stub)
+        feed = doctor.status_feed(SimpleNamespace(), lane_stub, obs, {}, {}, {"idleQualifiedSince": {"codex": NOW - 100}})
+        metric = feed["throughput"]["providers"]["codex"]
+        self.assertNotEqual(metric["idleReason"], "account-status-unknown")
+        self.assertEqual(metric["accountIdleSecondsWhileQualifiedWorkExists"], 100)
+        self.assertEqual(feed["codexAttribution"]["unknownAccounts"], ["b"])
+
+    def test_expired_reset_is_that_accounts_unknown_and_banked_needs_every_row(self):
+        banked = {"available": False, "leased": False, "lastKind": "limit", "exhaustedUntil": doctor.epoch_iso(NOW + 600)}
+        passed = {**banked, "exhaustedUntil": doctor.epoch_iso(NOW - 1)}
+        result = doctor.codex_attribution(report(a=banked, b=passed), NOW)
+        self.assertEqual((result["state"], result["quotaBanked"], result["earliestCooldownS"]), ("cooldown", 1, 600))
+        self.assertEqual(result["unknownAccountReasons"], {"b": "reset-passed-since-report"})
+        self.assertNotIn("codex-all-banked", doctor.judge(observation(codex=report(a=banked, b=passed))))
+
+    def test_lane_is_unknown_only_when_every_row_is(self):
+        result = doctor.codex_attribution(report(a=NO_RESET, b={**NO_RESET, "lastKind": []}), NOW)
+        self.assertEqual(result["state"], "unknown")
+        self.assertEqual(result["reason"], "every-account-status-unknown")
+        self.assertEqual(result["unknownAccountReasons"], {"a": "unavailable-without-reset", "b": "unavailable-without-reset"})
+        self.assertEqual(dv.unknown_account_reason(-60, 7), "malformed-last-kind")
+
+
+class RejectedIssueViewTest(unittest.TestCase):
+    def test_longest_waiting_first_capped_with_counts_over_all(self):
+        rejected = {f"JOV-{n}": "sensitive-text" for n in range(100, 125)}
+        rejected["JOV-17791"] = "sensitive-text"
+        rejected["JOV-17792"] = "route-held:frontier"
+        created = {ident: NOW - 3600 for ident in rejected}
+        created.update({"JOV-17791": NOW - 9 * 3600, "JOV-17792": NOW - 8 * 3600})
+        del created["JOV-100"]  # unknown age sorts last
+        view = dv.rejected_view(rejected, created, NOW)
+        self.assertEqual(list(view["rejectedIssues"])[:2], ["JOV-17791", "JOV-17792"])
+        self.assertEqual(len(view["rejectedIssues"]), dv.REJECTED_SHOWN)
+        self.assertNotIn("JOV-100", view["rejectedIssues"])
+        self.assertEqual(view["rejectedReasonCounts"], {"route-held": 1, "sensitive-text": 26})
+        self.assertEqual(view["rejectedTotal"], 27)
+        first = view["rejectedIssueDetails"][0]
+        self.assertEqual((first["issue"], first["waitingS"]), ("JOV-17791", 9 * 3600))
+        self.assertIn("sensitive-text-reviewed", first["nextAction"])
+        self.assertIn("no qualified route", view["rejectedIssueDetails"][1]["nextAction"])
+        self.assertEqual(dv.next_action("in-flight-pr"), "land or close the open PR")
+        self.assertEqual(dv.next_action("something-new"), dv.GENERIC_ACTION)
+
+
+ELIGIBLE = {"JOV-17788": ["codex"], "JOV-17789": ["codex"]}
+
+
+class EligibleWorkUnclaimedTest(unittest.TestCase):
+    def obs(self, **overrides):
+        return observation(**{"_eligibleIds": ELIGIBLE, "lastClaimAt": NOW - 3 * 3600, **overrides})
+
+    def test_first_seen_is_kept_and_unknown_eligibility_never_resets_it(self):
+        since = dv.eligible_since(self.obs(), {"eligibleSince": {"JOV-17788": NOW - 10, "JOV-OLD": 1}})
+        self.assertEqual(since, {"JOV-17788": NOW - 10, "JOV-17789": NOW})
+        self.assertEqual(dv.eligible_since(self.obs(_eligibleIds=None), {"eligibleSince": since}), since)
+
+    def test_fires_past_the_threshold_with_issue_reason_and_next_action(self):
+        previous = {"eligibleSince": {"JOV-17788": NOW - 2.5 * 3600, "JOV-17789": NOW - 3 * 3600}}
+        alerts = doctor.judge(self.obs(), previous)
+        text = alerts["eligible-work-unclaimed"]
+        self.assertIn("oldest JOV-17789 eligible for 180m", text)
+        self.assertIn("codex: capacity-idle-with-qualified-work", text)
+        self.assertIn("worker-idle.json", text)
+        receipt = doctor.condition_receipts(alerts, previous, self.obs(), "test")["eligible-work-unclaimed"]
+        self.assertEqual(receipt["recovery"]["action"], "dispatch-a-qualified-worker-or-clear-the-named-idle-reason")
+        self.assertEqual(receipt["state"], "active")
+
+    def test_names_the_blocking_gate_instead_of_bypassing_it(self):
+        previous = {"eligibleSince": {"JOV-17788": NOW - 3 * 3600}}
+        budget = {"codex": {"reason": "over-budget"}}
+        text = dv.judge(self.obs(newIssueBudgetByProvider=budget), previous)["eligible-work-unclaimed"]
+        self.assertIn("codex: open-pr-budget", text)
+        unknown = {"state": "unknown", "reason": "every-account-status-unknown"}
+        self.assertIn("account-status-unknown", dv.judge(self.obs(codexAttribution=unknown), previous)["eligible-work-unclaimed"])
+
+    def test_silent_when_recent_claim_short_wait_or_unknown_eligibility(self):
+        previous = {"eligibleSince": {"JOV-17788": NOW - 3 * 3600}}
+        self.assertEqual(dv.judge(self.obs(lastClaimAt=NOW - 600), previous), {})
+        self.assertEqual(dv.judge(self.obs(), {"eligibleSince": {"JOV-17788": NOW - 3600}}), {})
+        self.assertEqual(dv.judge(self.obs(linearError="RuntimeError: x"), previous), {})
+        self.assertEqual(dv.judge(self.obs(_eligibleIds=None), previous), {})
+        self.assertEqual(dv.judge(self.obs(), None), {})
+
+
+class ClaimLeaseRecoveryTest(unittest.TestCase):
+    """Existing lease semantics (linear_sync claims + ownership run leases), pinned as regressions."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.state = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def claim_at(self, at, lane_name="codex", n=1):
+        with mock.patch.object(ls.time, "time", return_value=at):
+            return ls.claim(self.state, f"id-{n}", f"JOV-{n}", lane_name)
+
+    def reconcile(self, at):
+        def git(*_args, **_kwargs):
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+        return ownership.reconcile(self.state, self.state, frozenset(), run=git, now=at)
+
+    def test_duplicate_claim_on_an_active_claim_is_refused(self):
+        self.assertTrue(self.claim_at(NOW))
+        self.assertFalse(self.claim_at(NOW + 1, "devin"))
+        self.assertEqual(ls._claims(self.state)["id-1"]["lane"], "codex")
+
+    def test_lost_lease_past_claim_ttl_is_released_and_reclaimable(self):
+        self.assertTrue(self.claim_at(NOW - lane.CLAIM_TTL_S - 1))
+        ownership.acquire_run_lease(self.state, "id-1", "JOV-1", "codex").close()  # the worker died
+        self.assertEqual(self.reconcile(NOW)["claimsReleased"], ["JOV-1"])
+        self.assertEqual(ls._claims(self.state)["id-1"]["reason"], "ownership:no-live-lease")
+        self.assertTrue(self.claim_at(NOW + 1, "devin"))
+
+    def test_live_lease_keeps_the_claim_and_a_never_leased_claim_waits_the_legacy_window(self):
+        self.assertTrue(self.claim_at(NOW - lane.CLAIM_TTL_S - 1))
+        held = ownership.acquire_run_lease(self.state, "id-1", "JOV-1", "codex")
+        try:
+            self.assertEqual(self.reconcile(NOW)["claimsReleased"], [])
+            self.assertFalse(self.claim_at(NOW + 1, "devin"))
+        finally:
+            held.close()
+        self.assertTrue(self.claim_at(NOW - lane.CLAIM_TTL_S - 1, n=2))  # never took a run lease
+        self.assertEqual(self.reconcile(NOW)["claimsReleased"], ["JOV-1"])
+        later = NOW - lane.CLAIM_TTL_S - 1 + ownership.LEGACY_RUN_GRACE_S
+        self.assertEqual(self.reconcile(later)["claimsReleased"], ["JOV-2"])
+
+    def test_claims_survive_a_restart_and_are_honored_by_a_fresh_process(self):
+        self.assertTrue(self.claim_at(time.time()))
+        stored = json.loads((self.state / "linear" / "claims.json").read_text())
+        self.assertEqual(stored["claims"]["id-1"]["status"], "active")
+        script = ("import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import linear_sync as ls; "
+                  "print(ls.claim(Path(sys.argv[2]), 'id-1', 'JOV-1', 'devin'), ls.claim_status(Path(sys.argv[2]), 'id-1'))")
+        out = subprocess.run([sys.executable, "-c", script, str(LANES), str(self.state)],
+                             capture_output=True, text=True, timeout=60, check=True).stdout.split()
+        self.assertEqual(out, ["False", "active"])
+
+
+if __name__ == "__main__":
+    unittest.main()

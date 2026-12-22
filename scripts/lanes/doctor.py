@@ -44,6 +44,7 @@ import factory_intake  # noqa: E402  (fleet-improvement signals -> agent-ready i
 import factory_signals  # noqa: E402  (recurring-alarm adapter)
 import linear_sync, urgent_sla, work_lane, claim_admission  # noqa: E402  (local Linear mirror and outbox status; Urgent SLA; per-lane measure; JOV-17144)
 import claim_ratchet  # noqa: E402  (JOV-17473: duplicate-key PRs and over-budget repair heads only shrink)
+import dispatch_visibility  # (JOV-17787: per-account unknowns, per-issue skips, unclaimed-work alert)
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import atomic_write_text  # noqa: E402
@@ -414,7 +415,7 @@ def automation_observation(host, lane, now: float) -> dict:
     return {"automation": watch, "automationLiveness": liveness, "harnessExceptions": exceptions}
 
 
-def qualified_pool(host, lane, capacity: dict, now: float) -> tuple[dict, int, dict, dict, dict]:
+def qualified_pool(host, lane, capacity: dict, now: float, created: dict | None = None) -> tuple[dict, int, dict, dict, dict]:
     """Apply the worker predicate instead of treating label inventory as runnable."""
     linear = lane.Linear(host.linear_env)
     failures = read_json(host.state / "failures.json", {})
@@ -470,6 +471,8 @@ def qualified_pool(host, lane, capacity: dict, now: float) -> tuple[dict, int, d
                 # Per-issue view (bounded): the remediator surfaces
                 # route-held/over-budget per selected issue without host access.
                 rejected_issues[issue.identifier] = reason
+                if created is not None:
+                    created[issue.identifier] = issue.created_at
     counts = {name: len(candidates.get(name, [])) for name in capacity}
     return (
         qualified,
@@ -513,11 +516,12 @@ def observe(host, lane, codex, now: float | None = None) -> dict:
     # hides it; the cooldown still skips the doctor's own Linear writes below.
     try:
         (qualified_by_provider, candidate_pool, candidate_counts,
-         rejected, rejected_issues) = qualified_pool(host, lane, capacity_by_provider, now)
+         rejected, rejected_issues) = qualified_pool(host, lane, capacity_by_provider, now, rejected_created := {})
         design_census = design_gate.apply_to_pool(
             qualified_by_provider, read_text=design_gate.repo_reader(host.repo))
         eligible_by_provider = {name: len(issues) for name, issues in qualified_by_provider.items()}
         eligible_pool = len({issue.identifier for issues in qualified_by_provider.values() for issue in issues})
+        eligible_ids = dispatch_visibility.eligible_ids(qualified_by_provider)
         budgets = {name: lane.read_new_issue_budget(name, seats.get("base", seats["slots"]))
                    for name, seats in capacity_by_provider.items()}
         qualified_by_provider = {name: issues if budgets[name]["allowed"] else []
@@ -532,7 +536,7 @@ def observe(host, lane, codex, now: float | None = None) -> dict:
         design_census = None
         pool, candidate_pool, pool_by_provider, qualified_jobs, linear_error = None, None, {}, {}, f"{type(error).__name__}: {error}"[:100]
         candidate_counts, rejected, rejected_issues = {}, {}, {}
-        eligible_pool, eligible_by_provider, budgets = None, {}, {}
+        eligible_pool, eligible_by_provider, budgets, eligible_ids = None, {}, {}, None
     github = None
     merged, merged_error, merged_window, merge_throughput, merge_throughput_error = [], None, None, None, None
     merged_projects = {}
@@ -636,10 +640,10 @@ def observe(host, lane, codex, now: float | None = None) -> dict:
         "codexAttribution": codex_attribution(accounts, account_observed_at),
         "qualifiedJobsByProvider": qualified_jobs,
         "candidatePoolByProvider": candidate_counts, "rejectedByProvider": rejected,
-        # Per-issue rejection reasons (bounded to 20, deterministic order) so
-        # route-held:frontier / over-budget on a specific bridged/agent-ready
-        # issue is visible without host access (read by the remediator).
-        "rejectedIssues": dict(sorted(rejected_issues.items())[:20]),
+        # Per-issue rejection reasons (bounded, longest-waiting first, with per-reason counts over
+        # all and a next action) so a held issue is visible without host access (read by the remediator).
+        **dispatch_visibility.rejected_view(rejected_issues, rejected_created, now),
+        "_eligibleIds": eligible_ids, "lastClaimAt": dispatch_visibility.last_claim_at(linear_sync._claims(state)),
         "designGate": design_census,
         "fileOverlap": file_overlap.doctor_view(state),
         "ycCorpusState": yc_corpus_observation(state),
@@ -1100,8 +1104,8 @@ def codex_attribution(report: dict, now: float) -> dict:
         return unknown
     counts = {"leased": 0, "eligibleByCooldown": 0, "unleasedAvailable": 0,
               "quotaBanked": 0, "authCooldown": 0, "rateCooldown": 0, "unknownCooldown": 0}
-    resets = []
-    for row in rows.values():
+    resets, unknown_rows = [], {}
+    for name, row in rows.items():
         if not isinstance(row, dict) or type(row.get("available")) is not bool or type(row.get("leased")) is not bool:
             return unknown
         counts["leased"] += int(row["leased"])
@@ -1114,20 +1118,25 @@ def codex_attribution(report: dict, now: float) -> dict:
             # work until its window resets, like a recorded usage-limit hold.
             floor_only = row.get("atFloor") is True and not row.get("exhaustedUntil")
             until = age_s(row.get("floorUntil") if floor_only else row.get("exhaustedUntil"), now)
-            if until is None or until >= 0:
-                return unknown
             kind = "limit" if floor_only else row.get("lastKind")
-            if kind is not None and not isinstance(kind, str):
-                return unknown
+            # An account without a readable hold is its own unknown, not the lane's (JOV-17787).
+            why = dispatch_visibility.unknown_account_reason(until, kind)
+            if why:
+                unknown_rows[name] = why
+                continue
             key = {"limit": "quotaBanked", "auth": "authCooldown", "rate": "rateCooldown"}.get(kind, "unknownCooldown")
             counts[key] += 1
             resets.append(int(-until))
+    if count and len(unknown_rows) == count:
+        return {**unknown, "reason": "every-account-status-unknown", "unknownAccounts": sorted(unknown_rows),
+                "unknownAccountReasons": unknown_rows}
     state = ("none-configured" if count == 0 else
              "unleased-available" if counts["unleasedAvailable"] else
              "leases-occupied" if counts["eligibleByCooldown"] else
              "quota-banked" if counts["quotaBanked"] == count else
              "cooldown")
     return {"state": state, "count": count, **counts,
+            "unknownAccounts": sorted(unknown_rows), "unknownAccountReasons": unknown_rows,
             "earliestCooldownS": min(resets) if resets else None, "observedAt": report["generatedAt"],
             "semantics": "existing cooldown policy and lease occupancy; not live quota health"}
 
@@ -1355,6 +1364,7 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
     alerts.update(integration_probes.alerts(probed, obs.get("now") or time.time()))
     alerts.update(throughput_sentinel.judge(obs))
     alerts.update(claim_ratchet.judge(obs))
+    alerts.update(dispatch_visibility.judge(obs, previous))
     alerts.update(health_checks.judge(obs))
     # Closed loop, last hop: Validating issues owing an `outcome` receipt wait on the outcome
     # lane. Its daily budget exhausted (or the drain gone silent) with owed receipts older than
@@ -1615,6 +1625,7 @@ def condition_receipts(alerts: dict[str, str], previous: dict, obs: dict, host_n
         "remediation-delivery": "repair-and-read-back-existing-event-delivery",
         "install-lag-refused": "repair-updater-refusal-and-install-current-main",
         "yc-corpus-refresh": "repair-yc-corpus-refresh-and-verify-gbrain-read-back",
+        "eligible-work-unclaimed": "dispatch-a-qualified-worker-or-clear-the-named-idle-reason",
     }
     resources = {
         "linear-down": ["linear", "pool"],
@@ -2616,6 +2627,7 @@ def run(host, lane, codex, tracker: Tracker | None = None) -> dict:
     previous["codexIdleSince"] = previous["providerIdleSince"].get("codex")  # old readers
     obs["delivery"] = delivery_evidence(obs, previous)
     previous["deliveryDemandSince"] = obs["delivery"]["demandSince"]
+    previous["eligibleSince"] = dispatch_visibility.eligible_since(obs, previous)
     alerts = judge(obs, previous)
     conditions = condition_receipts(alerts, previous, obs, lane.HOST)
     if obs.get("linearSkipped"):
@@ -2651,13 +2663,14 @@ def run(host, lane, codex, tracker: Tracker | None = None) -> dict:
     result["deliveryDemandSince"] = previous.get("deliveryDemandSince")
     result["codexIdleSince"] = previous["codexIdleSince"]
     result["providerIdleSince"] = previous["providerIdleSince"]
+    result["eligibleSince"] = previous["eligibleSince"]
     result["escalation"] = obs.get("escalation") or remediation.empty_escalation()
     result["remediation"] = obs.get("remediation") or remediation.empty_remediation()
     result["fileOverlap"] = obs.get("fileOverlap") or file_overlap.doctor_view(host.state)
     for key in ("eventsOpen", "eventsClaimed", "eventsHuman", "eventsExhausted"):
         result[key] = result["remediation"].get(key, 0)
     result["byFingerprint"] = result["remediation"].get("byFingerprint") or {}
-    private = {"tick", "codex", "_receipts24h", "_allReceipts", "_ledgerEvidence",
+    private = {"tick", "codex", "_receipts24h", "_allReceipts", "_ledgerEvidence", "_eligibleIds",
                "_mergeEvidenceByRepository"}
     result["observed"] = {k: v for k, v in obs.items() if k not in private}
     result["autoscale"] = _autoscale_block(host)

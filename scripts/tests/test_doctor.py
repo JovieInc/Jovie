@@ -2102,6 +2102,10 @@ class RunnablePoolTest(unittest.TestCase):
                 self.assertEqual(rejected_issues.get("JOV-EXHAUSTED"), "retry-exhausted")
                 self.assertNotIn("JOV-GOOD", rejected_issues)
                 self.assertLessEqual(len(rejected_issues), 20)
+                # JOV-17787: every rejection is counted by reason, and eligible work is recorded for its wait.
+                self.assertEqual(observed["rejectedReasonCounts"], {"excluded-label": 1, "in-flight-pr": 1, "retry-exhausted": 1,
+                                                                    "sensitive-provider": 1, "sensitive-text": 1})
+                self.assertEqual(observed["_eligibleIds"], {"JOV-GOOD": ["codex", "devin"], "JOV-SENSITIVE": ["codex"]})
                 feed = doctor.status_feed(host, lane, observed, {}, {})
                 self.assertEqual(feed["admission"]["rejectedByProvider"], observed["rejectedByProvider"])
                 self.assertEqual(feed["admission"]["poolByProvider"], observed["poolByProvider"])
