@@ -7,6 +7,12 @@ import { expectNoA11yViolations } from '../test-utils/a11y';
 import { Link } from './link';
 
 describe('Link', () => {
+  it('wraps long unbroken URLs within the parent', () => {
+    const url = `https://example.invalid/${'x'.repeat(2000)}`;
+    render(<Link href={url}>{url}</Link>);
+    expect(screen.getByRole('link')).toHaveClass('max-w-full', 'wrap-anywhere');
+  });
+
   it('deliberate-red: disables color transitions when reduced motion is requested', () => {
     render(<Link href='/docs'>Documentation</Link>);
 

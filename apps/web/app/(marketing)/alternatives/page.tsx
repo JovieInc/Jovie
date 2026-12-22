@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { MarketingContainer, MarketingHero } from '@/components/marketing';
+import { MarketingDocHeading } from '@/components/marketing/MarketingDocHeading';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
 import { getAlternative, getAlternativeSlugs } from '@/content/alternatives';
 import { buildMarketingMetadata } from '@/data/marketing/marketingMetadata';
 import { alternativesIndexSeo } from '@/data/marketing/routeSeo';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
+import { MarketingLinkList } from '../_components/MarketingLinkList';
 
 export const revalidate = false;
 
@@ -53,27 +54,10 @@ export default function AlternativesIndexPage() {
 
       <MarketingContainer width='prose' className='pb-20 sm:pb-28'>
         <section aria-labelledby='alternatives-heading'>
-          <h2
-            id='alternatives-heading'
-            className='text-2xl font-semibold tracking-tight text-primary-token line-clamp-2'
-          >
+          <MarketingDocHeading id='alternatives-heading'>
             Choose A Starting Point
-          </h2>
-          <ul className='mt-6 grid gap-6 sm:grid-cols-2'>
-            {ALTERNATIVE_LINKS.map(alternative => (
-              <li key={alternative.href}>
-                <Link
-                  href={alternative.href}
-                  className='text-base font-medium text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-                >
-                  {alternative.label}
-                </Link>
-                <p className='mt-2 text-sm leading-relaxed text-secondary-token'>
-                  {alternative.description}
-                </p>
-              </li>
-            ))}
-          </ul>
+          </MarketingDocHeading>
+          <MarketingLinkList links={ALTERNATIVE_LINKS} />
         </section>
       </MarketingContainer>
     </>

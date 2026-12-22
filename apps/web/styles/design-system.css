@@ -729,6 +729,15 @@
   height: 0;
 }
 
+/* Large catalogs render every row for crawlers and find-in-page, but only the
+   rows near the viewport pay for style, layout and paint. The containment sits
+   on the link itself so its own focus ring is not clipped. The placeholder is
+   the row's 44px cover, so row height does not change when a row is skipped. */
+.profile-release-row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 2.75rem;
+}
+
 :where(.profile-content-scroll-region) {
   -ms-overflow-style: none;
   scrollbar-width: none;

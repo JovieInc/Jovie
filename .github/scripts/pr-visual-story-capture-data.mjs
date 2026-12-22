@@ -104,6 +104,10 @@ export const stories = [
     'dashboard-organisms-socialsform-verificationmodal--error-dns-not-found',
   ],
   [
+    'dashboard/tasks/TaskDataTable.tsx',
+    'dashboard-tasks-taskdatatable--multiline-task-rows',
+  ],
+  [
     'dashboard/tasks/TaskDescriptionHelper.tsx',
     'features-dashboard-tasks-taskdescriptionhelper-states--long-content-bullets',
   ],
@@ -293,6 +297,16 @@ export const certConsumerStories = [
   [
     'dashboard/tasks/TasksPageClient.stories.tsx',
     'features-dashboard-tasks-taskspageclient--keyboard-status-filter',
+  ],
+
+  // JOV-17843: the linked release panel with its message, retry and close.
+  [
+    'dashboard/tasks/TaskReleasePanel.stories.tsx',
+    'features-dashboard-tasks-taskreleasepanel--error-loading-release',
+  ],
+  [
+    'dashboard/tasks/TaskReleasePanel.tsx',
+    'features-dashboard-tasks-taskreleasepanel--error-loading-release',
   ],
 ];
 

@@ -23,6 +23,10 @@ import { getAdminCreatorProfiles } from '@/lib/admin/creator-profiles';
 import { getCustomerRecovery } from '@/lib/admin/customer-recovery';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { getAdminReleases } from '@/lib/admin/releases';
+import {
+  getContactTagCounts,
+  getTaggedPeople,
+} from '@/lib/admin/tagged-people';
 import { getAdminUsers } from '@/lib/admin/users';
 import {
   getAdminWaitlistEntries,
@@ -105,6 +109,49 @@ async function renderPeopleView(
 
   switch (view) {
     case 'contacts': {
+      const tag = params.tag || null;
+      const tagOptions = await getContactTagCounts();
+      if (tag) {
+        const { people, metrics, total } = await getTaggedPeople({
+          tag,
+          page,
+          pageSize,
+          search,
+          stage: params.stage,
+        });
+        return (
+          <AdminContactsTable
+            rows={people.map(person => ({
+              dedupeKey: person.dedupeKey,
+              stage: person.stage,
+              overrideStage: null,
+              displayName: person.displayName,
+              email: person.email,
+              handle: person.handle,
+              avatarUrl: person.avatarUrl,
+              sources: person.sourceTags,
+              tags: [...person.purposeTags, ...person.sourceTags],
+              network: person.segment === 'network',
+              certifiedAt: person.certifiedAt?.toISOString() ?? null,
+              stageAt: person.stageAt?.toISOString() ?? null,
+              activityAt: person.activityAt?.toISOString() ?? null,
+              firstSeenAt: person.firstSeenAt?.toISOString() ?? null,
+              userId: person.userId,
+              creatorProfileId: person.creatorProfileId,
+              leadId: person.leadId,
+              waitlistEntryId: person.waitlistEntryId,
+            }))}
+            total={total}
+            page={page}
+            pageSize={pageSize}
+            stage={params.stage ?? null}
+            tag={tag}
+            tagOptions={tagOptions}
+            search={search}
+            metrics={metrics}
+          />
+        );
+      }
       const { contacts, metrics, total } = await getCanonicalContacts({
         page,
         pageSize,
@@ -123,6 +170,8 @@ async function renderPeopleView(
             handle: contact.handle,
             avatarUrl: contact.avatarUrl,
             sources: contact.sources,
+            tags: [],
+            network: false,
             certifiedAt: contact.certifiedAt?.toISOString() ?? null,
             stageAt: contact.stageAt?.toISOString() ?? null,
             activityAt: contact.activityAt?.toISOString() ?? null,
@@ -136,6 +185,8 @@ async function renderPeopleView(
           page={page}
           pageSize={pageSize}
           stage={params.stage ?? null}
+          tag={null}
+          tagOptions={tagOptions}
           search={search}
           metrics={metrics}
         />

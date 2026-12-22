@@ -182,6 +182,29 @@ test('recording server Host and hook inputs do not require later take or task fi
   }
 });
 
+test('Studio dock, light panel and question changes capture what shows them', () => {
+  const studio = 'apps/web/components/features/teleprompter-studio';
+  for (const file of [
+    `${studio}/StudioCameraBlocked.tsx`,
+    `${studio}/StudioDock.tsx`,
+    `${studio}/TeleprompterStudio.tsx`,
+    'apps/web/lib/teleprompter/ring-light.ts',
+  ])
+    assert.deepEqual(routeChangedFiles([file]).routes, [
+      RECORDING_HOST_CAPTURE_ROUTE,
+    ]);
+  assert.deepEqual(
+    routeChangedFiles([`${studio}/StudioLightPanel.tsx`]).routes,
+    [
+      RECORDING_HOST_CAPTURE_ROUTE,
+      '/iframe.html?id=features-teleprompterstudio-studiolightpanel--edges&viewMode=story',
+    ]
+  );
+  assert.deepEqual(routeChangedFiles([`${studio}/StudioQuestion.tsx`]).routes, [
+    '/iframe.html?id=features-teleprompterstudio-studioquestion--long-question&viewMode=story',
+  ]);
+});
+
 test('actual recording controls retain prepared-action and take-state coverage', () => {
   assert.deepEqual(
     routeChangedFiles([
@@ -245,7 +268,7 @@ test('Host capture opens the real event boundary with denied media and no task e
   assert.equal(fixture.dispatched.length, 1);
   const event = fixture.dispatched[0];
   assert.equal(event.type, 'jovie:teleprompter-start');
-  assert.equal(event.detail.source, 'task_recording');
+  assert.equal(event.detail.source, 'chat_proposal');
   assert.equal(event.detail.profileId, '00000000-0000-4000-8000-000000000102');
   assert.equal('taskRecording' in event.detail, false);
   await assert.rejects(fixture.sandbox.navigator.mediaDevices.getUserMedia(), {

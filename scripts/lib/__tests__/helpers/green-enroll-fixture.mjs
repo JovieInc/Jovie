@@ -204,6 +204,7 @@ export async function fixture(
     env = {},
     queueEntries = [],
     queuePages,
+    laneSnapshot = { open: [], closed: [] },
     files = [{ filename: 'apps/web/page.tsx' }],
     requiredRules = sourceRules,
     readSourceEvidence = () => ({
@@ -231,9 +232,11 @@ export async function fixture(
   const mainReads = [];
   const labelRemovals = [];
   const queueReads = [];
+  const laneReads = [];
   const effects = {
     labelRemovals,
     queueReads,
+    laneReads,
     mainReads,
     reads,
     mutations,
@@ -411,6 +414,21 @@ export async function fixture(
             },
           },
         };
+      }
+      // JOV-17672 lane snapshot: open PRs, then PRs closed in the last 24h.
+      const laneConnection = nodes => ({
+        pageInfo: { hasNextPage: false, endCursor: null },
+        nodes: structuredClone(nodes),
+      });
+      if (query.includes('pullRequests(states:OPEN')) {
+        laneReads.push('open');
+        return {
+          repository: { pullRequests: laneConnection(laneSnapshot.open) },
+        };
+      }
+      if (query.includes('search(query:$q')) {
+        laneReads.push('closed');
+        return { search: laneConnection(laneSnapshot.closed) };
       }
       if (query.includes('dequeuePullRequest')) {
         mutations.push({ ...params, dequeue: true });

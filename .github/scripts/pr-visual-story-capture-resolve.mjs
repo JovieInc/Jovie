@@ -21,6 +21,22 @@ const adminStoryRoutes = new Map([
     'apps/web/components/features/admin/ProductEvidenceContent.tsx',
     'admin-product-evidence-content--observed',
   ],
+  [
+    'apps/web/app/app/(shell)/admin/people/page.tsx',
+    'admin-tables-contacts--tagged-view',
+  ],
+  [
+    'apps/web/components/features/admin/contacts-table/AdminContactsTable.tsx',
+    'admin-tables-contacts--tagged-view',
+  ],
+  [
+    'apps/web/components/features/admin/contacts-table/AdminContactsTable.states.tsx',
+    'admin-tables-contacts--tagged-view',
+  ],
+  [
+    'apps/web/components/features/admin/contacts-table/ContactsTableFilters.tsx',
+    'features-admin-contactstablefilters--tag-selected',
+  ],
 ]);
 
 const audienceInsightsStory =
@@ -51,6 +67,24 @@ const artworkFaceReviewFiles = new Set([
   ].map(file => releaseTasksDirectory + '/' + file),
 ]);
 
+// The Work loader and its client read a database the capture runs without. The
+// page story renders the real client over a finished takes stream, and covers
+// them only when it ships in the same change; alone they still require proof.
+const libraryPageStory =
+  'apps/web/components/features/library/LibraryPage.stories.tsx';
+const libraryPageFiles = new Set([
+  libraryPageStory,
+  'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
+  'apps/web/app/app/(shell)/library/page.tsx',
+]);
+
+const contentStressInputs = new Set([
+  'apps/web/lib/agent-os/design-taste-jury/change-aware.ts',
+  'apps/web/lib/agent-os/design-taste-jury/content-fixture.ts',
+  'apps/web/lib/agent-os/design-taste-jury/rubric.ts',
+  'apps/web/lib/agent-os/design-taste-jury/types.ts',
+]);
+
 const artistClaimInputs = new Set([
   'apps/web/lib/claim/finalize.ts',
   'apps/web/lib/synthetic/private-launch-fixture.ts',
@@ -58,10 +92,14 @@ const artistClaimInputs = new Set([
 ]);
 
 export function resolveStoryCaptureRoute(file, changedFiles = []) {
+  if (contentStressInputs.has(file))
+    return '/iframe.html?id=design-system-content-stress--matrix&viewMode=story';
   if (file === 'apps/web/app/api/creator/route.ts')
     return '/iframe.html?id=features-creator-creatorprofile-states--error-load-failed&viewMode=story';
   if (audienceInsightsFiles.has(file))
     return `/iframe.html?id=${audienceInsightsStory}&viewMode=story`;
+  if (libraryPageFiles.has(file) && changedFiles.includes(libraryPageStory))
+    return '/iframe.html?id=features-library-librarypage--private-takes-arrived&viewMode=story';
   if (artworkFaceReviewFiles.has(file))
     return '/iframe.html?id=' + artworkFaceReviewStory + '&viewMode=story';
   // Renaming the fixture module leaves a deletion of the old `.mts` path in the

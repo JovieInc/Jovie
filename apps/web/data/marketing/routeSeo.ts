@@ -1,4 +1,4 @@
-import { BASE_URL } from '@/constants/app';
+import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
 import { ARTIST_NOTIFICATIONS_COPY } from '@/data/artistNotificationsCopy';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
@@ -19,10 +19,12 @@ import { UTM_LINKS_COPY } from '@/data/utmLinksCopy';
 import { VALUES_COPY } from '@/data/valuesCopy';
 import { YOUTUBE_THUMBNAILS_COPY } from '@/data/youtubeThumbnailsCopy';
 import { PUBLIC_ARTIST_API_POLICY_URL } from '@/lib/api/v1/contract';
+import { buildBreadcrumbSchema, buildFaqSchema } from '@/lib/constants/schemas';
 import {
   NOINDEX_FOLLOW_ROBOTS,
   NOINDEX_ROBOTS,
 } from '@/lib/seo/noindex-metadata';
+import { API_VERSIONING_POLICY_TITLE } from './developerDocsCopy';
 import {
   brandedSocialTitle,
   describedOgImage,
@@ -171,11 +173,11 @@ export const DEVELOPERS_SEO: MarketingSeoRecord = {
 /** The API policy page; its description stays with the route's copy. */
 export function apiVersioningSeo(description: string): MarketingSeoRecord {
   return {
-    title: 'API versioning and deprecation policy',
+    title: API_VERSIONING_POLICY_TITLE,
     documentTitle: true,
     description,
     canonical: PUBLIC_ARTIST_API_POLICY_URL,
-    socialTitle: brandedSocialTitle('API versioning and deprecation policy'),
+    socialTitle: brandedSocialTitle(API_VERSIONING_POLICY_TITLE),
     ogType: 'article',
     image: marketingOgImage('api-versioning'),
     twitterCopy: false,
@@ -207,4 +209,27 @@ export function comparisonSeo(entry: EditorialEntry): MarketingSeoRecord {
     image: comparisonOgImage(entry.slug),
     twitterCopy: false,
   };
+}
+
+/** Breadcrumb trail for editorial entries filed under the blog. */
+export function blogTrail(title: string, url: string) {
+  return [
+    { name: APP_NAME, url: BASE_URL },
+    { name: 'Blog', url: `${BASE_URL}/blog` },
+    { name: title, url },
+  ];
+}
+
+/** FAQ and blog-trail breadcrumb JSON-LD for an editorial entry at `url`. */
+export function editorialEntrySchemas(
+  entry: Readonly<{
+    title: string;
+    faq: Array<{ question: string; answer: string }>;
+  }>,
+  url: string
+): readonly string[] {
+  return [
+    buildFaqSchema(entry.faq),
+    buildBreadcrumbSchema(blogTrail(entry.title, url)),
+  ];
 }

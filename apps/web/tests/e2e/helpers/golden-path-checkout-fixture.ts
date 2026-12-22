@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { expect } from '@playwright/test';
 import type { GoldenPathBillingContext } from './golden-path-billing';
+import { endPublishedTrial, readMoneyUser } from './golden-path-money-user';
 import {
   createCheckoutSession,
   deleteRunOwnedStripeCustomer,
@@ -10,7 +11,7 @@ import {
   getRequiredStripeTestContext,
 } from './stripe-helpers';
 
-/** Both tracks prove that their own claimed Free identity starts Checkout. */
+/** Both tracks prove that their own claimed identity, back on Free, starts Checkout. */
 export async function prepareCertifiedCheckout(
   context: GoldenPathBillingContext
 ) {
@@ -49,6 +50,11 @@ export async function prepareCertifiedCheckout(
     });
   }
   await expectOwnedContext();
+  await endPublishedTrial(sql, { appUserId, betterAuthUserId });
+  expect(await readMoneyUser(sql, appUserId)).toMatchObject({
+    isPro: false,
+    plan: 'free',
+  });
   expect(await getBillingStatus(page)).toMatchObject({
     isPro: false,
     plan: 'free',
@@ -133,14 +139,7 @@ export async function prepareCertifiedCheckout(
     if (errors.length)
       throw new AggregateError(errors, 'Checkout fixture cleanup failed');
     await expect
-      .poll(
-        async () => {
-          const [user] =
-            await sql`SELECT is_pro AS "isPro", plan FROM users WHERE id=${appUserId}`;
-          return user;
-        },
-        { timeout: 60_000 }
-      )
+      .poll(() => readMoneyUser(sql, appUserId), { timeout: 60_000 })
       .toMatchObject({ isPro: false, plan: 'free' });
   }
 
