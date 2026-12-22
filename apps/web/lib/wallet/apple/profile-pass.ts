@@ -108,19 +108,8 @@ export async function isAppleWalletProfilePassAvailable(
 ): Promise<boolean> {
   if (!profile) return false;
   if (!isAppleWalletConfigured()) return false;
-  if (
-    !isProfileComplete({
-      username: profile.username,
-      usernameNormalized: profile.usernameNormalized,
-      displayName: profile.displayName,
-      isPublic: profile.isPublic,
-      onboardingCompletedAt: profile.onboardingCompletedAt,
-      // The pass opens the public page, so it waits for proof.
-      proofPending: false,
-    })
-  ) {
-    return false;
-  }
+  // The pass opens the public page, so it waits for proof.
+  if (!isProfileComplete({ ...profile, proofPending: false })) return false;
 
   return true;
 }
