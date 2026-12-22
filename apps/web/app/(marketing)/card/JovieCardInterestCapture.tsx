@@ -5,6 +5,7 @@ import {
   type ChangelogEmailSignupCopy,
 } from '@/app/(marketing)/changelog/ChangelogEmailSignup';
 import { JOVIE_CARD_INTEREST_SOURCE } from '@/data/jovieCardCopy';
+import { PRODUCT_UPDATES_STATUS_COPY } from '@/data/marketing/productUpdatesCopy';
 import { JovieAuthValuesProvider, useUserSafe } from '@/hooks/useJovieAuth';
 
 const CARD_SIGNUP_COPY: ChangelogEmailSignupCopy = {
@@ -15,7 +16,7 @@ const CARD_SIGNUP_COPY: ChangelogEmailSignupCopy = {
   successDescription:
     'Confirm your email to receive Jovie Card access updates.',
   subscribedHeading: 'You’re on the list',
-  subscribedDescription: 'This email already receives Jovie product updates.',
+  subscribedDescription: PRODUCT_UPDATES_STATUS_COPY.alreadySubscribed,
 };
 
 export function JovieCardInterestCapture() {

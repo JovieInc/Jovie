@@ -1,9 +1,8 @@
 import { BASE_URL } from '@/constants/app';
 import { getBlogPosts } from '@/lib/blog/getBlogPosts';
-import { resolveAuthor } from '@/lib/blog/resolveAuthor';
-import type { ProfileData } from '@/lib/services/profile';
 import { getProfilesByUsernames } from '@/lib/services/profile';
 import { BlogFeed } from './BlogFeed';
+import { resolveBlogEntries } from './blog-entries';
 
 // Fully static - blog posts are read from filesystem at build time
 export const revalidate = false;
@@ -18,28 +17,8 @@ export const metadata = {
 };
 
 export default async function BlogIndexPage() {
-  const posts = await getBlogPosts();
-  const usernames = [
-    ...new Set(
-      posts.map(p => p.authorUsername).filter((u): u is string => u != null)
-    ),
-  ];
-  let profileMap: Map<string, ProfileData> = new Map();
-  try {
-    profileMap = await getProfilesByUsernames(usernames);
-  } catch {
-    // Fallback to frontmatter-only author data if profile fetch fails
-  }
-
-  const entries = posts.map(post => ({
-    post,
-    author: resolveAuthor(
-      post,
-      post.authorUsername
-        ? profileMap.get(post.authorUsername.toLowerCase())
-        : null
-    ),
-  }));
-
+  const entries = await resolveBlogEntries(await getBlogPosts(), usernames =>
+    getProfilesByUsernames(usernames)
+  );
   return <BlogFeed entries={entries} />;
 }

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { AI_PAGE_COPY } from '@/data/marketing/aiPageCopy';
 import AiPage, { metadata } from './page';
 
 describe('AiPage', () => {
@@ -30,5 +31,31 @@ describe('AiPage', () => {
 
   it('declares its own canonical now that the root layout no longer sets one', () => {
     expect(metadata.alternates?.canonical).toBe('/ai');
+  });
+
+  it('renders its hero, feature and launch copy from the data layer', () => {
+    expect(AI_PAGE_COPY.hero.eyebrow).toBe('Profile personalization');
+    expect(AI_PAGE_COPY.launch.heading).toBe(
+      'What your profile can do at launch'
+    );
+    render(<AiPage />);
+
+    expect(screen.getByText(AI_PAGE_COPY.hero.eyebrow)).toBeInTheDocument();
+    expect(screen.getByText(AI_PAGE_COPY.hero.lede)).toBeInTheDocument();
+    for (const feature of AI_PAGE_COPY.features) {
+      expect(
+        screen.getByRole('heading', { level: 2, name: feature.title })
+      ).toBeInTheDocument();
+      expect(screen.getByText(feature.body)).toBeInTheDocument();
+    }
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: AI_PAGE_COPY.launch.heading,
+      })
+    ).toBeInTheDocument();
+    for (const item of AI_PAGE_COPY.launch.items) {
+      expect(screen.getByText(item)).toBeInTheDocument();
+    }
   });
 });

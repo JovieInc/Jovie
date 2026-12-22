@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { RENDERS_COPY } from '@/data/marketing/rendersCopy';
 import { HOMEPAGE_PROFILE_SHOWCASE_STATES } from '@/features/home/homepage-profile-preview-fixture';
 import { MARKETING_RENDER_ROUTE_SURFACES } from '@/features/home/MarketingRenderSurface';
 import {
@@ -18,20 +19,21 @@ export default function RendersIndexPage() {
   return (
     <div className='mx-auto max-w-2xl px-6 py-24'>
       <h1 className='text-2xl font-semibold text-primary-token line-clamp-2'>
-        Marketing Renders
+        {RENDERS_COPY.index.title}
       </h1>
       <p className='mt-2 text-sm text-secondary-token'>
-        Real profile components rendered with curated demo data. Use these for
-        landing page screenshots.
+        {RENDERS_COPY.index.description}
       </p>
       <p className='mt-1 text-xs text-quaternary-token'>
-        Add <code>?chrome=true</code> to show Jovie branding and menu. Add{' '}
-        <code>?width=375</code> to change render width.
+        {RENDERS_COPY.index.chromeHintPrefix}
+        <code>?chrome=true</code>
+        {RENDERS_COPY.index.chromeHintSuffix} <code>?width=375</code>
+        {RENDERS_COPY.index.widthHintSuffix}
       </p>
 
       <div className='mt-8'>
         <h2 className='text-sm font-medium text-primary-token line-clamp-2'>
-          Named Surfaces
+          {RENDERS_COPY.index.surfacesHeading}
         </h2>
         <div className='mt-3 grid gap-2'>
           {MARKETING_RENDER_ROUTE_SURFACES.map(surface => (

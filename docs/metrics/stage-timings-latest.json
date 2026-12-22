@@ -1,6 +1,6 @@
 {
   "schema": "jovie-stage-timings-compact/v1",
-  "generatedAt": "2026-12-19T13:40:09.842Z",
+  "generatedAt": "2026-12-21T17:24:09.842Z",
   "unit": "seconds",
   "windows": ["24h", "7d", "28d"],
   "entities": {
@@ -157,17 +157,17 @@
       "stages": {
         "lookup": {
           "status": "pushed",
-          "24h": [2, 1.962, 2.225],
-          "7d": [8, 1.962, 2.225],
-          "28d": [14, 2.04, 2.399],
-          "regression": [false, 0.93, 2.225, 2.399, 8, 6]
+          "24h": [1, 2.016, 2.016],
+          "7d": [14, 1.936, 2.159],
+          "28d": [32, 1.968, 2.272],
+          "regression": [false, 0.8, 2.159, 2.699, 14, 18]
         },
         "recorded": {
           "status": "pushed",
           "terminal": true,
-          "24h": [2, null, null, 0, 0],
-          "7d": [8, null, null, 0, 0],
-          "28d": [14, null, null, 0, 0],
+          "24h": [1, null, null, 0, 0],
+          "7d": [14, null, null, 0, 0],
+          "28d": [32, null, null, 0, 0],
           "regression": null
         }
       },
@@ -253,22 +253,22 @@
           "status": "derived",
           "24h": [0, null, null],
           "7d": [0, null, null],
-          "28d": [517, 30447.554, 2726432.088],
-          "regression": [false, null, null, 2726432.088, 0, 517]
+          "28d": [537, 31801.134, 2466792.134],
+          "regression": [false, null, null, 2466792.134, 0, 537]
         },
         "eligible": {
           "status": "derived",
           "24h": [0, null, null],
           "7d": [0, null, null],
-          "28d": [143, 124267.125, 4155511.504],
-          "regression": [false, null, null, 4155511.504, 0, 143]
+          "28d": [152, 95453.947, 2959185.805],
+          "regression": [false, null, null, 2959185.805, 0, 152]
         },
         "admitted": {
           "status": "derived",
           "24h": [0, null, null],
           "7d": [1, 761331.254, 761331.254],
-          "28d": [539, 970.989, 1214437.183],
-          "regression": [false, 0.63, 761331.254, 1214437.183, 1, 538]
+          "28d": [563, 894.535, 834961.154],
+          "regression": [false, 0.91, 761331.254, 834961.154, 1, 562]
         },
         "worker-start": {
           "status": "pushed",
@@ -279,10 +279,10 @@
         },
         "pr-open": {
           "status": "derived",
-          "24h": [57, 0, 643],
-          "7d": [190, 2, 1917],
-          "28d": [1824, 4, 5432],
-          "regression": [false, 0.33, 1917, 5783, 190, 1634]
+          "24h": [16, 74699, 237671],
+          "7d": [195, 0, 83770],
+          "28d": [1712, 2, 8788],
+          "regression": [true, 13.99, 83770, 5986, 195, 1517]
         },
         "prepush-preflight": {
           "status": "pushed",
@@ -293,10 +293,10 @@
         },
         "gate-seat": {
           "status": "pushed",
-          "24h": [1, 328178, 328178],
-          "7d": [76, 44, 66],
-          "28d": [76, 44, 66],
-          "regression": [false, null, 66, null, 76, 0]
+          "24h": [1, 253035, 253035],
+          "7d": [92, 45, 412],
+          "28d": [95, 46, 447],
+          "regression": [false, 0.63, 412, 653, 92, 3]
         },
         "gate": {
           "status": "pushed",
@@ -307,31 +307,31 @@
         },
         "ready": {
           "status": "derived",
-          "24h": [63, 1493, 142732],
-          "7d": [231, 621, 640142],
-          "28d": [1857, 683, 96440],
-          "regression": [true, 11.63, 640142, 55063, 231, 1626]
+          "24h": [19, 331, 853264],
+          "7d": [217, 621, 613961],
+          "28d": [1735, 630, 96440],
+          "regression": [true, 8.16, 613961, 75246, 217, 1518]
         },
         "queued": {
           "status": "derived",
-          "24h": [64, 1082, 4020],
-          "7d": [231, 851, 6645],
-          "28d": [1857, 1121, 23921],
-          "regression": [false, 0.27, 6645, 24837, 231, 1626]
+          "24h": [19, 479, 886],
+          "7d": [221, 550, 8552],
+          "28d": [1729, 941, 25065],
+          "regression": [false, 0.34, 8552, 25152, 221, 1508]
         },
         "merged": {
           "status": "derived",
-          "24h": [63, 12530, 38001],
-          "7d": [337, 19800, 300576],
-          "28d": [2011, 319441, 1576330],
-          "regression": [false, 0.19, 300576, 1583400, 337, 1674]
+          "24h": [20, 14717, 77724],
+          "7d": [212, 9635, 28147],
+          "28d": [1835, 288293, 1461408],
+          "regression": [false, 0.02, 28147, 1463022, 212, 1623]
         },
         "deployed": {
           "status": "derived",
-          "24h": [89, 1129, 11384],
-          "7d": [362, 1345, 306215],
-          "28d": [2011, 4046, 4046],
-          "regression": [true, 75.68, 306215, 4046, 362, 1649]
+          "24h": [20, 1124, 1124],
+          "7d": [212, 1113, 34459],
+          "28d": [1835, 4046, 4046],
+          "regression": [true, 8.52, 34459, 4046, 212, 1623]
         },
         "outcome-receipt": {
           "status": "pushed",
@@ -343,49 +343,49 @@
         "verified": {
           "status": "derived",
           "24h": [0, null, null],
-          "7d": [12, 766679.823, 779568.452],
-          "28d": [25, 259851.85, 779568.452],
-          "regression": [false, 3, 779568.452, 259851.85, 12, 13]
+          "7d": [12, 811311.45, 903175.76],
+          "28d": [20, 786427.45, 852642.717],
+          "regression": [false, 2.12, 903175.76, 426423.399, 12, 8]
         },
         "closed": {
           "status": "derived",
           "terminal": true,
           "24h": [0, null, null, 0, null],
           "7d": [12, null, null, 0, 0],
-          "28d": [25, null, null, 0, 0],
+          "28d": [20, null, null, 0, 0],
           "regression": null
         }
       },
       "endToEnd": {
         "issue->verified": {
           "24h": [0, null, null],
-          "7d": [2, 1054967.038, 2059754.617],
-          "28d": [654, 1269603.461, 5765558.974],
-          "regression": [false, 0.36, 2059754.617, 5765558.974, 2, 652]
+          "7d": [1, 1054967.038, 1054967.038],
+          "28d": [641, 927867.25, 4794168.559],
+          "regression": [false, 0.22, 1054967.038, 4794168.559, 1, 640]
         },
         "pr-open->merged": {
-          "24h": [64, 3911, 595698],
-          "7d": [231, 3408, 647843],
-          "28d": [1858, 4276, 141490],
-          "regression": [true, 6.75, 647843, 95968, 231, 1627]
+          "24h": [19, 84720, 861367],
+          "7d": [226, 3835, 771003],
+          "28d": [1735, 4077, 149462],
+          "regression": [true, 6.39, 771003, 120564, 226, 1509]
         },
         "merged->verified": {
-          "24h": [89, 17763, 37894],
-          "7d": [362, 28670, 313847],
-          "28d": [2011, 324264, 1580376],
-          "regression": [false, 0.2, 313847, 1587446, 362, 1649]
+          "24h": [20, 15841, 78848],
+          "7d": [212, 13649, 70259],
+          "28d": [1835, 297386, 1465454],
+          "regression": [false, 0.05, 70259, 1467068, 212, 1623]
         },
         "verified->closed": {
           "24h": [0, null, null],
-          "7d": [12, 766679.823, 779568.452],
-          "28d": [25, 259851.85, 779568.452],
-          "regression": [false, 3, 779568.452, 259851.85, 12, 13]
+          "7d": [12, 811311.45, 903175.76],
+          "28d": [20, 786427.45, 852642.717],
+          "regression": [false, 2.12, 903175.76, 426423.399, 12, 8]
         },
         "merged->closed": {
           "24h": [0, null, null],
-          "7d": [12, 1225665.452, 1579878.823],
-          "28d": [25, 815689.452, 1579878.823],
-          "regression": [false, 0.92, 1579878.823, 1715730.727, 12, 13]
+          "7d": [12, 1261616.45, 1805776.76],
+          "28d": [20, 1053707.462, 1665841.717],
+          "regression": [false, 1.23, 1805776.76, 1471107.256, 12, 8]
         }
       }
     },
@@ -393,40 +393,40 @@
       "stages": {
         "red": {
           "status": "derived",
-          "24h": [23, 4094, 5794],
-          "7d": [70, 3258, 305839],
-          "28d": [710, 3822, 53520],
-          "regression": [true, 6.84, 305839, 44681, 70, 640]
+          "24h": [2, 535, 805],
+          "7d": [64, 2624, 162519],
+          "28d": [645, 3683, 71000],
+          "regression": [true, 3.04, 162519, 53520, 64, 581]
         },
         "classified": {
           "status": "derived",
-          "24h": [4, 0, 3843],
-          "7d": [29, 6850, 573667],
-          "28d": [188, 1676, 464122],
-          "regression": [true, 9.04, 573667, 63485, 29, 159]
+          "24h": [0, null, null],
+          "7d": [25, 3843, 573667],
+          "28d": [183, 2272, 464122],
+          "regression": [true, 3.24, 573667, 176924, 25, 158]
         },
         "repair-start": {
           "status": "pushed",
-          "24h": [6, 9547, 379333],
-          "7d": [28, 25552, 672511],
-          "28d": [143, 4794, 459941],
-          "regression": [true, 8.42, 672511, 79846, 28, 115]
+          "24h": [4, 872, 859854],
+          "7d": [31, 18605, 792506],
+          "28d": [121, 5438, 573784],
+          "regression": [true, 9.09, 792506, 87199, 31, 90]
         },
         "green": {
           "status": "derived",
           "terminal": true,
-          "24h": [25, null, null, 0, 0],
-          "7d": [90, null, null, 0, 0],
-          "28d": [711, null, null, 0, 0],
+          "24h": [3, null, null, 0, 0],
+          "7d": [81, null, null, 0, 0],
+          "28d": [646, null, null, 0, 0],
           "regression": null
         }
       },
       "endToEnd": {
         "red->green": {
-          "24h": [25, 4409, 79469],
-          "7d": [90, 4799, 647785],
-          "28d": [711, 4698, 183795],
-          "regression": [true, 9.53, 647785, 67983, 90, 621]
+          "24h": [3, 4736, 861251],
+          "7d": [81, 5805, 680101],
+          "28d": [646, 4669, 240796],
+          "regression": [true, 6.28, 680101, 108242, 81, 565]
         }
       }
     },
@@ -434,26 +434,26 @@
       "stages": {
         "red": {
           "status": "derived",
-          "24h": [5, 10340, 384964],
-          "7d": [37, 384964, 717510],
-          "28d": [188, 14789, 607423],
-          "regression": [true, 4.51, 717510, 159250, 37, 151]
+          "24h": [1, 861251, 861251],
+          "7d": [34, 306638, 795949],
+          "28d": [183, 16724, 607423],
+          "regression": [true, 2.06, 795949, 386719, 34, 149]
         },
         "green": {
           "status": "derived",
           "terminal": true,
-          "24h": [5, null, null, 0, 0],
-          "7d": [37, null, null, 0, 0],
-          "28d": [188, null, null, 0, 0],
+          "24h": [1, null, null, 0, 0],
+          "7d": [34, null, null, 0, 0],
+          "28d": [183, null, null, 0, 0],
           "regression": null
         }
       },
       "endToEnd": {
         "red->green": {
-          "24h": [5, 10340, 384964],
-          "7d": [37, 384964, 717510],
-          "28d": [188, 14789, 607423],
-          "regression": [true, 4.51, 717510, 159250, 37, 151]
+          "24h": [1, 861251, 861251],
+          "7d": [34, 306638, 795949],
+          "28d": [183, 16724, 607423],
+          "regression": [true, 2.06, 795949, 386719, 34, 149]
         }
       }
     },
@@ -461,26 +461,26 @@
       "stages": {
         "red": {
           "status": "derived",
-          "24h": [20, 4062, 7064],
-          "7d": [53, 3614, 79469],
-          "28d": [523, 3879, 35431],
-          "regression": [true, 2.24, 79469, 35431, 53, 470]
+          "24h": [2, 1677, 4736],
+          "7d": [47, 3826, 88726],
+          "28d": [463, 3736, 38651],
+          "regression": [true, 2.33, 88726, 38024, 47, 416]
         },
         "green": {
           "status": "derived",
           "terminal": true,
-          "24h": [20, null, null, 0, 0],
-          "7d": [53, null, null, 0, 0],
-          "28d": [523, null, null, 0, 0],
+          "24h": [2, null, null, 0, 0],
+          "7d": [47, null, null, 0, 0],
+          "28d": [463, null, null, 0, 0],
           "regression": null
         }
       },
       "endToEnd": {
         "red->green": {
-          "24h": [20, 4062, 7064],
-          "7d": [53, 3614, 79469],
-          "28d": [523, 3879, 35431],
-          "regression": [true, 2.24, 79469, 35431, 53, 470]
+          "24h": [2, 1677, 4736],
+          "7d": [47, 3826, 88726],
+          "28d": [463, 3736, 38651],
+          "regression": [true, 2.33, 88726, 38024, 47, 416]
         }
       }
     },
@@ -488,40 +488,40 @@
       "stages": {
         "staging": {
           "status": "derived",
-          "24h": [6, 414, 1197],
-          "7d": [32, 495, 1197],
-          "28d": [42, 502, 1228],
-          "regression": [false, 0.65, 1197, 1850, 32, 10]
+          "24h": [2, 337, 462],
+          "7d": [39, 480, 1197],
+          "28d": [51, 500, 1228],
+          "regression": [false, 0.65, 1197, 1850, 39, 12]
         },
         "canary": {
           "status": "derived",
-          "24h": [6, 2159, 3433],
-          "7d": [32, 2243, 3433],
-          "28d": [42, 2386, 4012],
-          "regression": [false, 0.68, 3433, 5071, 32, 10]
+          "24h": [2, 2085, 3072],
+          "7d": [39, 2252, 4012],
+          "28d": [51, 2474, 4027],
+          "regression": [false, 0.79, 4012, 5071, 39, 12]
         },
         "prod": {
           "status": "derived",
-          "24h": [5, 896, 1129],
-          "7d": [21, 846, 1129],
-          "28d": [27, 889, 1129],
-          "regression": [false, 1.06, 1129, 1070, 21, 6]
+          "24h": [2, 815, 1124],
+          "7d": [27, 830, 1125],
+          "28d": [35, 846, 1129],
+          "regression": [false, 0.84, 1125, 1345, 27, 8]
         },
         "verified": {
           "status": "derived",
           "terminal": true,
-          "24h": [5, null, null, 0, 0],
-          "7d": [21, null, null, 0, 0],
-          "28d": [27, null, null, 0, 0],
+          "24h": [2, null, null, 0, 0],
+          "7d": [27, null, null, 0, 0],
+          "28d": [35, null, null, 0, 0],
           "regression": null
         }
       },
       "endToEnd": {
         "staging->verified": {
-          "24h": [5, 3448, 5902],
-          "7d": [21, 3813, 5096],
-          "28d": [27, 3832, 5577],
-          "regression": [false, 0.91, 5096, 5577, 21, 6]
+          "24h": [2, 3546, 4349],
+          "7d": [27, 3813, 5902],
+          "28d": [35, 4104, 5902],
+          "regression": [false, 1.06, 5902, 5577, 27, 8]
         }
       }
     },
@@ -529,10 +529,10 @@
       "stages": {
         "blocked": {
           "status": "pushed",
-          "24h": [1, 140, 140],
-          "7d": [2, 138, 140],
-          "28d": [13, 138, 169],
-          "regression": [false, 0.83, 140, 169, 2, 11]
+          "24h": [1, 139, 139],
+          "7d": [4, 138, 140],
+          "28d": [29, 139, 276],
+          "regression": [false, 0.51, 140, 276, 4, 25]
         },
         "replayed": {
           "status": "pushed",
@@ -558,8 +558,8 @@
           "status": "derived",
           "24h": [0, null, null],
           "7d": [0, null, null],
-          "28d": [13, 4079, 6778],
-          "regression": [false, null, null, 6778, 0, 13]
+          "28d": [12, 4079, 6778],
+          "regression": [false, null, null, 6778, 0, 12]
         },
         "testflight": {
           "status": "derived",
@@ -588,8 +588,8 @@
         "merge->testflight": {
           "24h": [0, null, null],
           "7d": [0, null, null],
-          "28d": [13, 4079, 6778],
-          "regression": [false, null, null, 6778, 0, 13]
+          "28d": [12, 4079, 6778],
+          "regression": [false, null, null, 6778, 0, 12]
         },
         "merge->released": {
           "24h": [0, null, null],
@@ -678,17 +678,17 @@
       "stages": {
         "queue-check": {
           "status": "pushed",
-          "24h": [274, 0.308, 1.284],
-          "7d": [1841, 0.317, 1.079],
-          "28d": [2891, 0.324, 1.295],
-          "regression": [false, 0.66, 1.079, 1.635, 1841, 1050]
+          "24h": [290, 0.291, 0.731],
+          "7d": [1933, 0.31, 0.998],
+          "28d": [3301, 0.315, 1.165],
+          "regression": [false, 0.72, 0.998, 1.381, 1933, 1368]
         },
         "checked": {
           "status": "pushed",
           "terminal": true,
-          "24h": [274, null, null, 0, 0],
-          "7d": [1841, null, null, 34, 0.018],
-          "28d": [2891, null, null, 34, 0.012],
+          "24h": [290, null, null, 0, 0],
+          "7d": [1933, null, null, 12, 0.006],
+          "28d": [3301, null, null, 34, 0.01],
           "regression": null
         }
       },
@@ -698,26 +698,26 @@
       "stages": {
         "started": {
           "status": "pushed",
-          "24h": [39, 38, 2177],
-          "7d": [48, 53, 2919],
-          "28d": [469, 39, 2609],
-          "regression": [false, 1.13, 2919, 2593, 48, 421]
+          "24h": [30, 36, 459],
+          "7d": [48, 52, 2615],
+          "28d": [845, 36, 1285],
+          "regression": [true, 2.21, 2615, 1181, 48, 797]
         },
         "finished": {
           "status": "pushed",
           "terminal": true,
-          "24h": [39, null, null, 5, 0.128],
-          "7d": [48, null, null, 8, 0.167],
-          "28d": [469, null, null, 75, 0.16],
+          "24h": [30, null, null, 7, 0.233],
+          "7d": [48, null, null, 10, 0.208],
+          "28d": [845, null, null, 130, 0.154],
           "regression": null
         }
       },
       "endToEnd": {
         "started->finished": {
-          "24h": [39, 38, 2177],
-          "7d": [48, 53, 2919],
-          "28d": [469, 39, 2609],
-          "regression": [false, 1.13, 2919, 2593, 48, 421]
+          "24h": [30, 36, 459],
+          "7d": [48, 52, 2615],
+          "28d": [845, 36, 1285],
+          "regression": [true, 2.21, 2615, 1181, 48, 797]
         }
       }
     },
@@ -887,17 +887,17 @@
       "stages": {
         "stale": {
           "status": "spec",
-          "24h": [542, 471, 13061],
-          "7d": [3453, 515, 10119],
-          "28d": [4128, 521, 8860],
-          "regression": [true, 2.26, 10119, 4476, 3453, 675]
+          "24h": [580, 740, 14038],
+          "7d": [3768, 482, 11716],
+          "28d": [5377, 509, 9273],
+          "regression": [true, 2.07, 11716, 5672, 3768, 1609]
         },
         "mirrored": {
           "status": "spec",
           "terminal": true,
-          "24h": [542, null, null, 0, 0],
-          "7d": [3453, null, null, 0, 0],
-          "28d": [4128, null, null, 0, 0],
+          "24h": [580, null, null, 0, 0],
+          "7d": [3768, null, null, 0, 0],
+          "28d": [5377, null, null, 0, 0],
           "regression": null
         }
       },
@@ -941,33 +941,33 @@
       "stages": {
         "wait": {
           "status": "pushed",
-          "24h": [1, 22, 22],
-          "7d": [2, 20, 22],
-          "28d": [10, 25, 1524],
-          "regression": [false, 0.01, 22, 1524, 2, 8]
+          "24h": [1, 25, 25],
+          "7d": [5, 19, 25],
+          "28d": [28, 25, 1069],
+          "regression": [false, 0.02, 25, 1069, 5, 23]
         },
         "setup": {
           "status": "pushed",
-          "24h": [1, 235, 235],
-          "7d": [2, 235, 260],
-          "28d": [13, 244, 306],
-          "regression": [false, 0.85, 260, 306, 2, 11]
+          "24h": [1, 327, 327],
+          "7d": [5, 314, 351],
+          "28d": [32, 248, 327],
+          "regression": [false, 1.18, 351, 297, 5, 27]
         },
         "journey": {
           "status": "pushed",
           "terminal": true,
           "24h": [1, null, null, 0, 0],
-          "7d": [2, null, null, 0, 0],
-          "28d": [13, null, null, 1, 0.077],
+          "7d": [5, null, null, 0, 0],
+          "28d": [32, null, null, 1, 0.031],
           "regression": null
         }
       },
       "endToEnd": {
         "wait->journey": {
-          "24h": [1, 257, 257],
-          "7d": [2, 257, 280],
-          "28d": [10, 280, 1830],
-          "regression": [false, 0.15, 280, 1830, 2, 8]
+          "24h": [1, 352, 352],
+          "7d": [5, 333, 369],
+          "28d": [28, 328, 1349],
+          "regression": [false, 0.27, 369, 1349, 5, 23]
         }
       }
     },
@@ -1002,10 +1002,10 @@
       "stages": {
         "data-edit": {
           "status": "pushed",
-          "24h": [4, 0.044, 0.046],
-          "7d": [25, 0.068, 0.103],
-          "28d": [101, 0.05, 0.093],
-          "regression": [false, 1.29, 0.103, 0.08, 25, 76]
+          "24h": [4, 0.07, 0.084],
+          "7d": [25, 0.064, 0.084],
+          "28d": [101, 0.055, 0.093],
+          "regression": [false, 0.87, 0.084, 0.097, 25, 76]
         },
         "data-live": {
           "status": "pushed",
@@ -1018,10 +1018,10 @@
       },
       "endToEnd": {
         "data-edit->data-live": {
-          "24h": [4, 0.044, 0.046],
-          "7d": [25, 0.068, 0.103],
-          "28d": [101, 0.05, 0.093],
-          "regression": [false, 1.29, 0.103, 0.08, 25, 76]
+          "24h": [4, 0.07, 0.084],
+          "7d": [25, 0.064, 0.084],
+          "28d": [101, 0.055, 0.093],
+          "regression": [false, 0.87, 0.084, 0.097, 25, 76]
         }
       }
     },
@@ -1030,51 +1030,51 @@
         "undetected": {
           "status": "pushed",
           "24h": [0, null, null],
-          "7d": [1, 1019, 1019],
-          "28d": [35, 1079, 1691],
-          "regression": [false, 0.6, 1019, 1691, 1, 34]
+          "7d": [0, null, null],
+          "28d": [12, 1141, 605022],
+          "regression": [false, null, null, 605022, 0, 12]
         },
         "unfiled": {
           "status": "pushed",
-          "24h": [10, 371, 667],
-          "7d": [44, 394, 1932],
-          "28d": [90, 391, 1350],
-          "regression": [true, 3.1, 1932, 624, 44, 46]
+          "24h": [6, 547, 620],
+          "7d": [38, 402, 1350],
+          "28d": [74, 425, 1842],
+          "regression": [false, 0.62, 1350, 2173, 38, 36]
         },
         "open": {
           "status": "pushed",
-          "24h": [174, 1111, 20454],
-          "7d": [956, 1115, 59554],
-          "28d": [3679, 888, 37839],
-          "regression": [true, 1.91, 59554, 31170, 956, 2723]
+          "24h": [101, 1149, 61526],
+          "7d": [877, 1117, 49314],
+          "28d": [1961, 1119, 45533],
+          "regression": [false, 1.25, 49314, 39558, 877, 1084]
         },
         "cleared": {
           "status": "pushed",
           "terminal": true,
-          "24h": [174, null, null, 0, 0],
-          "7d": [956, null, null, 0, 0],
-          "28d": [3679, null, null, 0, 0],
+          "24h": [101, null, null, 0, 0],
+          "7d": [877, null, null, 0, 0],
+          "28d": [1961, null, null, 0, 0],
           "regression": null
         }
       },
       "endToEnd": {
         "undetected->cleared": {
           "24h": [0, null, null],
-          "7d": [1, 1367, 1367],
-          "28d": [34, 1628, 110795],
-          "regression": [false, 0.01, 1367, 110795, 1, 33]
+          "7d": [0, null, null],
+          "28d": [11, 1672, 39825],
+          "regression": [false, null, null, 39825, 0, 11]
         },
         "unfiled->cleared": {
-          "24h": [10, 1042, 4877],
-          "7d": [45, 2110, 115836],
-          "28d": [89, 1946, 99923],
-          "regression": [true, 1.98, 115836, 58435, 45, 44]
+          "24h": [6, 1749, 21854],
+          "7d": [38, 2110, 248893],
+          "28d": [74, 1852, 58435],
+          "regression": [true, 4.26, 248893, 58435, 38, 36]
         },
         "open->cleared": {
-          "24h": [174, 1111, 20454],
-          "7d": [956, 1115, 59554],
-          "28d": [3679, 888, 37839],
-          "regression": [true, 1.91, 59554, 31170, 956, 2723]
+          "24h": [101, 1149, 61526],
+          "7d": [877, 1117, 49314],
+          "28d": [1961, 1119, 45533],
+          "regression": [false, 1.25, 49314, 39558, 877, 1084]
         }
       }
     },
@@ -1159,22 +1159,22 @@
           "status": "pushed",
           "24h": [0, null, null],
           "7d": [0, null, null],
-          "28d": [110, 84158, 1038374],
-          "regression": [false, null, null, 1038374, 0, 110]
+          "28d": [27, 344, 30787],
+          "regression": [false, null, null, 30787, 0, 27]
         },
         "running": {
           "status": "pushed",
           "24h": [0, null, null],
           "7d": [0, null, null],
-          "28d": [117, 138174, 1123572],
-          "regression": [false, null, null, 1123572, 0, 117]
+          "28d": [36, 121499, 168372],
+          "regression": [false, null, null, 168372, 0, 36]
         },
         "closed": {
           "status": "pushed",
           "terminal": true,
           "24h": [0, null, null, 0, null],
           "7d": [0, null, null, 0, null],
-          "28d": [117, null, null, 115, 0.983],
+          "28d": [36, null, null, 35, 0.972],
           "regression": null
         }
       },
@@ -1182,14 +1182,14 @@
         "posted->closed": {
           "24h": [0, null, null],
           "7d": [0, null, null],
-          "28d": [100, 292833, 1177271],
-          "regression": [false, null, null, 1177271, 0, 100]
+          "28d": [17, 117388, 162953],
+          "regression": [false, null, null, 162953, 0, 17]
         },
         "running->closed": {
           "24h": [0, null, null],
           "7d": [0, null, null],
-          "28d": [117, 138174, 1123572],
-          "regression": [false, null, null, 1123572, 0, 117]
+          "28d": [36, 121499, 168372],
+          "regression": [false, null, null, 168372, 0, 36]
         }
       }
     },
@@ -1197,26 +1197,26 @@
       "stages": {
         "launch": {
           "status": "pushed",
-          "24h": [5, 5.273, 5.288],
-          "7d": [10, 5.288, 5.334],
-          "28d": [65, 5.283, 5.335],
-          "regression": [false, 1, 5.334, 5.342, 10, 55]
+          "24h": [0, null, null],
+          "7d": [20, 5.288, 5.343],
+          "28d": [140, 5.277, 5.343],
+          "regression": [false, 1, 5.343, 5.343, 20, 120]
         },
         "finished": {
           "status": "pushed",
           "terminal": true,
-          "24h": [5, null, null, 5, 1],
-          "7d": [10, null, null, 10, 1],
-          "28d": [65, null, null, 65, 1],
+          "24h": [0, null, null, 0, null],
+          "7d": [20, null, null, 20, 1],
+          "28d": [140, null, null, 140, 1],
           "regression": null
         }
       },
       "endToEnd": {
         "launch->finished": {
-          "24h": [5, 5.273, 5.288],
-          "7d": [10, 5.288, 5.334],
-          "28d": [65, 5.283, 5.335],
-          "regression": [false, 1, 5.334, 5.342, 10, 55]
+          "24h": [0, null, null],
+          "7d": [20, 5.288, 5.343],
+          "28d": [140, 5.277, 5.343],
+          "regression": [false, 1, 5.343, 5.343, 20, 120]
         }
       }
     },
@@ -1249,6 +1249,7 @@
     }
   },
   "regressions": [
+    "shipping:pr-open.p95",
     "shipping:ready.p95",
     "shipping:deployed.p95",
     "shipping:pr-open->merged.p95",
@@ -1260,27 +1261,26 @@
     "remediation-repair:red->green.p95",
     "remediation-writer:red.p95",
     "remediation-writer:red->green.p95",
+    "automation-run:started.p95",
+    "automation-run:started->finished.p95",
     "linear-mirror:stale.p95",
-    "incident:unfiled.p95",
-    "incident:open.p95",
-    "incident:unfiled->cleared.p95",
-    "incident:open->cleared.p95"
+    "incident:unfiled->cleared.p95"
   ],
   "coverage": {
     "stagesTotal": 114,
     "stagesWithData": 47,
-    "events": 40691
+    "events": 39918
   },
   "sources": {
     "github-pr": {
       "ok": true,
-      "n": 2017,
+      "n": 1850,
       "partial": [
+        "pr #26809 commits truncated",
         "pr #26709 commits truncated",
+        "pr #26626 commits truncated",
         "pr #26512 commits truncated",
-        "pr #26509 commits truncated",
-        "pr #26507 commits truncated",
-        "pr #26503 commits truncated"
+        "pr #26509 commits truncated"
       ]
     },
     "github-controller": {
@@ -1293,12 +1293,12 @@
     },
     "linear-history": {
       "ok": true,
-      "n": 499,
+      "n": 500,
       "counts": {
         "requested": 500,
-        "capped": 320,
-        "fetched": 499,
-        "missing": 1,
+        "capped": 285,
+        "fetched": 500,
+        "missing": 0,
         "failed": 0,
         "historyTruncated": 68,
         "admittedBatches": 10
@@ -1357,7 +1357,7 @@
     },
     "lanes-stage-feed": {
       "ok": true,
-      "n": 27941,
+      "n": 28781,
       "rejected": 0
     },
     "lyb-stage-feed": {
@@ -1377,58 +1377,58 @@
     },
     "merge-group-proof-shadow": {
       "ok": true,
-      "n": 28,
+      "n": 64,
       "rejected": 0,
       "artifacts": {
         "listed": 2000,
         "sampled": 60,
-        "read": 14
+        "read": 32
       },
       "partial": [
-        "17281648807: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "17272355442: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "17263060870: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "17255879252: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "17246702245: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts "
+        "17374947575: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "17326354951: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "17289435609: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "17265818668: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "17253593605: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts "
       ]
     },
     "queue-ejection-ledger": {
       "ok": false,
       "n": 0,
-      "error": "no artifact readable (17311816245: ENOENT: no such file or directory, open '/tmp/stage-artifact-ReDtFO/stage-events.ndjson'; 17233008059: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ; 17127241706: Command failed: /opt/hosted"
+      "error": "no artifact readable (17461221103: ENOENT: no such file or directory, open '/tmp/stage-artifact-jbAf7G/stage-events.ndjson'; 17368850542: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ; 17311816245: Command failed: /opt/hosted"
     },
     "automation-liveness-receipts": {
       "ok": true,
-      "n": 1058,
+      "n": 1834,
       "rejected": 0,
       "artifacts": {
-        "listed": 1133,
+        "listed": 986,
         "sampled": 60,
-        "read": 14
+        "read": 31
       },
       "partial": [
-        "16633641145: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "15943509700: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "15928647564: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "15915466045: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "15858115944: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts "
+        "17276701805: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "16663297564: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "15933506015: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "15907702710: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "15849219953: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts "
       ]
     },
     "release-replay-receipts": {
       "ok": true,
-      "n": 14,
+      "n": 31,
       "rejected": 0,
       "artifacts": {
-        "listed": 614,
+        "listed": 576,
         "sampled": 60,
-        "read": 14
+        "read": 30
       },
       "partial": [
-        "17285339242: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "17237548745: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "17209796094: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "17165793588: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "16828252806: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts "
+        "17335741819: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "17293696178: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "17223593553: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "17158834631: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "16737186165: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts "
       ]
     },
     "summer-stage-feed": {
@@ -1443,19 +1443,19 @@
     },
     "claim-dogfood-receipts": {
       "ok": true,
-      "n": 39,
+      "n": 95,
       "rejected": 0,
       "artifacts": {
-        "listed": 1533,
+        "listed": 1392,
         "sampled": 60,
-        "read": 14
+        "read": 33
       },
       "partial": [
-        "17265698428: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "17213588720: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "17169250833: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "17040198267: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "16838223461: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts "
+        "17377610440: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "17226066198: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "16969995812: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "16732657725: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "16468666927: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts "
       ]
     },
     "signal-watch-feed": {
@@ -1475,36 +1475,36 @@
     },
     "desktop-startup-receipts": {
       "ok": true,
-      "n": 140,
+      "n": 280,
       "rejected": 0,
       "artifacts": {
-        "listed": 183,
+        "listed": 143,
         "sampled": 60,
-        "read": 14
+        "read": 28
       },
       "partial": [
-        "17269961054: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "17230424164: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "17171408409: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "16729766320: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
-        "16700448183: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts "
+        "17281836424: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "17209216717: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "16945251866: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "16705377786: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts ",
+        "16477656985: Command failed: /opt/hostedtoolcache/node/24.24.0/x64/bin/node /home/runner/work/Jovie/Jovie/packages/api-client/cli.ts "
       ]
     },
     "github-pr-merge-coverage": {
       "ok": true,
-      "n": 2017
+      "n": 1850
     },
     "github-production-receipts": {
       "ok": false,
-      "n": 63,
+      "n": 80,
       "unknownRuns": [
-        48056230009, 48049785137, 48032139379, 48021421606, 48016426385,
-        48013311018, 48008669580, 48006661011, 48001120286, 47989404951
+        48212809600, 48209404319, 48201787565, 48195854331, 48192076436,
+        48189585834, 48186772904, 48183301992, 48177947856, 48172480665
       ]
     },
     "git-main-first-parent": {
       "ok": true,
-      "n": 2357
+      "n": 2254
     }
   },
   "windowFormat": ["n", "p50", "p95"],

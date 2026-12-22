@@ -5,13 +5,10 @@ import {
   COMPOUNDING_LABEL,
   compareIntakeCandidates,
   compoundingJumpEligible,
-  JUMP_BATCH_S,
-  jumpBudgetDescription,
   MAX_JUMPED,
-  nextJumpBudget,
   planCompoundingReenqueue,
+  priorityRejumpWanted,
   REVERT_LABEL,
-  readJumpBudgetFromStatus,
   securityRejumpWanted,
 } from '../compounding-queue-jump.mjs';
 
@@ -142,27 +139,6 @@ describe('jump eligibility', () => {
         nowMs: now,
       }).eligible,
       true
-    );
-  });
-});
-
-describe('jump budget status', () => {
-  test('parses and rolls the window', () => {
-    const start = now - 30_000;
-    const parsed = readJumpBudgetFromStatus(
-      { description: jumpBudgetDescription(1, start) },
-      now
-    );
-    assert.equal(parsed.count, 1);
-    assert.equal(parsed.windowStartMs, start);
-    const rolled = readJumpBudgetFromStatus(
-      { description: jumpBudgetDescription(2, start - JUMP_BATCH_S * 1000) },
-      now
-    );
-    assert.equal(rolled.count, 0);
-    assert.equal(
-      nextJumpBudget({ count: 1, windowStartMs: start }, true, now).count,
-      2
     );
   });
 });
@@ -408,6 +384,63 @@ describe('marketing fast-track tier', () => {
         nowMs: now,
       }).reason,
       'not-compounding'
+    );
+  });
+});
+
+describe('marketing re-jump of a tail-queued PR', () => {
+  const marketingPr = {
+    number: 30,
+    labels: [{ name: 'marketing-fast-track' }],
+  };
+  const plain = { number: 31, labels: [] };
+
+  test('a queued marketing PR moves to the front once', () => {
+    const entries = [
+      { number: 11, position: 1 },
+      { number: 12, position: 2 },
+      { number: 30, position: 3 },
+    ];
+    assert.equal(priorityRejumpWanted(marketingPr, entries), true);
+  });
+
+  test('never at the head, never past a security or marketing jump, never for plain PRs', () => {
+    assert.equal(
+      priorityRejumpWanted(marketingPr, [{ number: 30, position: 1 }]),
+      false
+    );
+    assert.equal(
+      priorityRejumpWanted(marketingPr, [
+        { number: 40, position: 1, securityJump: true },
+        { number: 30, position: 2 },
+      ]),
+      false
+    );
+    assert.equal(
+      priorityRejumpWanted(marketingPr, [
+        { number: 41, position: 1, marketingJump: true },
+        { number: 30, position: 2 },
+      ]),
+      false
+    );
+    assert.equal(priorityRejumpWanted(marketingPr, []), false);
+    assert.equal(
+      priorityRejumpWanted(plain, [
+        { number: 11, position: 1 },
+        { number: 31, position: 2 },
+      ]),
+      false
+    );
+  });
+
+  test('security keeps its own rule', () => {
+    const entries = [
+      { number: 11, position: 1 },
+      { number: 20, position: 2 },
+    ];
+    assert.equal(
+      priorityRejumpWanted(security('high'), entries),
+      securityRejumpWanted(security('high'), entries)
     );
   });
 });

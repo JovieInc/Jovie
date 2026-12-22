@@ -333,19 +333,24 @@ fi
 # Isolated DB certification: database, authz, migration, harness, dependency inputs.
 NEON_PATTERN='^(apps/web/drizzle/|apps/web/lib/(db|queries|auth)/|apps/web/scripts/(drizzle-migrate|verify-db-migrations)\.ts|apps/web/tests/(integration/|setup-db\.ts)|apps/web/lib/domain/(releases|profile)\.ts|apps/web/lib/ai/tools/create-release\.ts|apps/web/lib/chat/tools/(tasks|merch-tools|canvas-status|release-pitch|album-art)\.ts|apps/web/app/api/(chat/confirm-[a-z-]+|account/delete)/|apps/web/lib/merch/(design-generation|concept-review(-store)?|generation-concepts|generation-quarantine|source-candidates|service)\.ts|apps/web/app/app/\(shell\)/dashboard/tasks/task-actions\.ts|apps/web/vitest\.config\.integration\.mts|apps/web/drizzle\.config\.ts|drizzle\.kit\.(m?js|ts)|.*\.sql$|apps/web/app/api/cron/|pnpm-lock\.yaml|\.github/(workflows/ci\.yml|scripts/(ci/[^/]+\.sh|detect-ci-path-changes\.sh|select-ci-structural-lane\.sh)))'
 # JOV-17405: the allowlist above cannot see what the integration tests import.
-# .github/generated/neon-surface.txt is their generated import closure, so a change to any
-# file they can execute runs Database Certification on its own merge group.
-NEON_SURFACE_MANIFEST=".github/generated/neon-surface.txt"
-if [[ ! -s "$NEON_SURFACE_MANIFEST" ]]; then
-  echo "::error::$NEON_SURFACE_MANIFEST is missing; run node scripts/ci-neon-surface.mjs --write"
-  exit 1
-fi
-if grep -q -E "$NEON_PATTERN" <<<"$CHANGED_FILES" ||
-  grep -q -x -F -f "$NEON_SURFACE_MANIFEST" <<<"$CHANGED_FILES"; then
-  echo "run_neon=true" >> "$GITHUB_OUTPUT"
+# Derive the closure from this checkout. The committed
+# .github/generated/neon-surface.txt is a sorted snapshot; merging it drops
+# lines when pull requests combine, and the combined head then failed
+# "Require a current integration import surface".
+run_neon=false
+if grep -q -E "$NEON_PATTERN" <<<"$CHANGED_FILES"; then
+  run_neon=true
 else
-  echo "run_neon=false" >> "$GITHUB_OUTPUT"
+  neon_status=0
+  node scripts/ci-neon-surface.mjs --matches-changed || neon_status=$?
+  if [[ "$neon_status" -eq 0 ]]; then
+    run_neon=true
+  elif [[ "$neon_status" -ne 1 ]]; then
+    echo "::error::Could not derive the integration import surface from this tree" >&2
+    exit 1
+  fi
 fi
+echo "run_neon=$run_neon" >> "$GITHUB_OUTPUT"
 
 # Fork guard: disable E2E for forks (no secrets)
 if [[ "$IS_FORK" == "true" ]]; then
