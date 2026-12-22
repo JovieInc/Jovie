@@ -1,6 +1,7 @@
 """Cloud integration at the runner claim and reconciliation boundaries."""
 import sys
 
+import checkout_capacity
 import cloud_lane
 
 
@@ -29,9 +30,12 @@ def execution_gate(runner, host, issue, linear, name, claimed) -> dict | None:
                            prior_attempts=runner.prior_attempts_context(host, linear, issue),
                            machine=runner.machine_gate(host, issue.identifier, issue.title, issue.labels,
                                                 issue.description or "", name))
+    # JOV-17787: route on the main commit this claim was admitted on, when the scan read one,
+    # so a flapping second read cannot send an admitted claim to a refused checkout.
     route = cloud_lane.route(issue.identifier, "codex", issue.labels,
                              issue.title + "\n" + (issue.description or ""), prompt,
-                             fencing_token=claimed.get("fencingToken"))
+                             fencing_token=claimed.get("fencingToken"),
+                             main_sha=checkout_capacity.scanned_main_sha())
     if route.get("route") == "gem":
         return None  # headroom or provider configuration fell back: the local lane runs
     if route.get("route") == "cloud":

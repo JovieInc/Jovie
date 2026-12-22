@@ -235,6 +235,7 @@ class CloudFallbackAtFullCapTest(unittest.TestCase):
         self.enterContext(mock.patch.dict("os.environ", env))
         import cloud_lane
         self.main_sha = self.enterContext(mock.patch.object(cloud_lane, "ls_remote_main", return_value="b" * 40))
+        self.addCleanup(checkout_capacity._SCANNED_BASE.clear)
         self.now = time.time()  # real clock: the ledger windows are read against it
         self.issue = SimpleNamespace(identifier="JOV-9", title="Add resolver", description="",
                                      labels=["codex", "cloud-lane"])
@@ -308,6 +309,44 @@ class CloudFallbackAtFullCapTest(unittest.TestCase):
         with mock.patch.dict("os.environ", {"CODEX_CLOUD_BINARY": ""}):
             checkout_capacity.claim_scan(lambda: dict(CAP_HELD))
         self.assertEqual(self.main_sha.call_count, 1)  # free cap, unknown cap or no cloud: no read
+
+    def test_flapping_main_reads_cannot_repeat_claim_and_hand_back(self):
+        """Tim 02:20Z hypothesis: the scan's read of main succeeds, route()'s own read fails, so
+        route() answers gem and the claimed run needs the checkout the cap refuses; every pass
+        that flaps this way would claim and hand back the same issue again."""
+        import cloud_lane
+        import cloud_lane_dispatch
+        runner = SimpleNamespace(render_prompt=lambda *a, **k: "do it", context_pack=lambda *a, **k: "",
+                                 prior_attempts_context=lambda *a, **k: "", machine_gate=lambda *a, **k: "")
+        submitted = subprocess.CompletedProcess([], 0, "task_abc12345\n", "")
+        verdicts = []
+        for _ in range(2):  # two claim passes, each flapping the same way
+            self.main_sha.side_effect = ["b" * 40, None]  # scan read succeeds, route's read fails
+            scan = checkout_capacity.claim_scan(lambda: dict(CAP_HELD))
+            if checkout_capacity.claim_held(self.issue, scan):
+                verdicts.append("held")
+                continue
+            with mock.patch.object(cloud_lane, "stream_run", return_value=submitted):
+                gate = cloud_lane_dispatch.execution_gate(runner, SimpleNamespace(), self.issue, None, "codex",
+                                                          {"fencingToken": "tok"})
+            verdicts.append(gate["verdict"] if gate else "local-run-at-full-cap")
+        # The first pass is submitted to the cloud on the base the scan read; the second finds that
+        # live claim, which execution_gate returns as the retained disposition, never a checkout.
+        self.assertEqual(verdicts, ["cloud-pending", "cloud-pending"])
+        stages = [e["stage"] for e in cloud_lane.read(self.ledger) if e["issue"] == "JOV-9"]
+        self.assertEqual(stages, ["submitted", "cloud-pending"])  # one submission, never two
+
+    def test_the_admitted_base_is_reused_only_while_fresh_and_never_from_a_free_cap_scan(self):
+        checkout_capacity.claim_scan(lambda: dict(CAP_HELD))
+        self.assertEqual(checkout_capacity.scanned_main_sha(), "b" * 40)
+        with mock.patch.object(checkout_capacity.time, "monotonic",
+                               return_value=time.monotonic() + checkout_capacity.SCANNED_BASE_MAX_AGE_S + 1):
+            self.assertIsNone(checkout_capacity.scanned_main_sha())  # stale: route() reads main itself
+        checkout_capacity.claim_scan(lambda: {"physical": 3, "limit": 10, "held": False})
+        self.assertIsNone(checkout_capacity.scanned_main_sha())  # a later scan at a free cap clears it
+        self.main_sha.return_value = None
+        checkout_capacity.claim_scan(lambda: dict(CAP_HELD))
+        self.assertIsNone(checkout_capacity.scanned_main_sha())  # an unreadable scan sets nothing
 
     def test_capacity_taken_between_claim_and_route_ends_as_one_uncharged_hand_back(self):
         """The race is bounded, not closed: the scan admits, another worker takes the last cloud seat,

@@ -16,6 +16,8 @@ import time
 
 LIMIT = 10
 CLOUD_BASE_READ_TIMEOUT_S = 10  # bounded; read before claim.lock, never under it
+SCANNED_BASE_MAX_AGE_S = 120  # the claimed run's route() reuses the base its admission read
+_SCANNED_BASE: dict = {}
 OVERFLOW_KEY = "checkout-capacity-exceeded"
 HOST = socket.gethostname().split('.')[0]
 
@@ -287,6 +289,7 @@ def claim_scan(observe=None):
     """The checkout cap for one claim scan, read before claim.lock is taken. At a held cap with a
     configured cloud lane it also reads main's commit once, bounded, so no network read ever runs
     under claim.lock (the lane rule for optional evidence) and an outage holds the claim."""
+    _SCANNED_BASE.clear()  # each scan stands alone: no earlier scan's base outlives it
     capacity = (observe or observe_if_enabled)()
     if not isinstance(capacity, dict) or capacity.get('held') is not True:
         return capacity
@@ -297,7 +300,21 @@ def claim_scan(observe=None):
                 args, capture_output=True, text=True, timeout=CLOUD_BASE_READ_TIMEOUT_S, check=False))
         except (OSError, subprocess.SubprocessError):
             capacity['_cloudMainSha'] = None
+        if capacity['_cloudMainSha']:
+            _SCANNED_BASE.update(sha=capacity['_cloudMainSha'], at=time.monotonic())
     return capacity
+
+
+def scanned_main_sha():
+    """The main commit this process's last claim scan admitted on, while fresh, else None.
+
+    route() would otherwise read main again, and a read that fails after the scan's succeeded
+    answers gem: at a held cap that run needs the refused checkout, so each flapping pass would
+    claim and hand back the same issue. Only a scan at a held cap with a readable base sets it."""
+    at = _SCANNED_BASE.get('at')
+    if at is None or time.monotonic() - at > SCANNED_BASE_MAX_AGE_S:
+        return None
+    return _SCANNED_BASE.get('sha')
 
 
 def overflow_alert(checkouts, previous):
