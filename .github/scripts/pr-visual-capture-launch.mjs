@@ -79,7 +79,6 @@ async function prepareRecordingTask(page, timeout) {
   };
 }
 
-/** Actual source component with explicit state inputs; never a media receipt. */
 // One take in each state StudioTakesSheet can show, in fixture order.
 const TAKE_STATES = [
   {
@@ -112,6 +111,7 @@ const TAKE_STATES = [
   },
 ];
 
+/** Actual source component with explicit state inputs; never a media receipt. */
 async function prepareTakes(page, timeout) {
   await page
     .getByTestId('recording-takes-render-fixture')
