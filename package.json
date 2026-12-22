@@ -439,6 +439,7 @@
     "copy:check": "tsx packages/copy/cli.ts check",
     "copy:landing": "tsx apps/web/scripts/copy-landing.ts",
     "copy:judge": "doppler run --project jovie-web --config dev -- tsx packages/copy/cli.ts judge",
+    "copy:outreach-eval": "doppler run --project jovie-web --config dev -- tsx packages/copy/cli.ts outreach-eval",
     "test:certification-inventory": "node --test scripts/certification-inventory/inventory.test.mjs",
     "desktop:performance": "pnpm --filter @jovie/desktop run performance",
     "desktop:performance:cert": "pnpm --filter @jovie/desktop run performance:cert"
