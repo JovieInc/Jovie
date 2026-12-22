@@ -10,7 +10,7 @@ Single driver policy, immutable migrations, transaction discipline.
 
 - **NEVER** edit, delete, or rename migration SQL that already exists in `drizzle/migrations/` on the base branch, or edit or rename an existing snapshot.
 - **ALLOW** generated append-only migration artifacts for a new migration: one new `*.sql`, one new `meta/*_snapshot.json`, and the corresponding append to `meta/_journal.json`.
-- **PRUNE** superseded `meta/*_snapshot.json` files past the newest 3 (`MAX_RETAINED_DRIZZLE_SNAPSHOTS`). Only the newest is read. `drizzle:generate` deletes them, so commit the deletions with the migration; `repo-hygiene-guard` fails a PR that adds a snapshot and leaves more than 3. Never delete the newest snapshot, SQL, or `_journal.json`, and never read a snapshot by number in a test. Policy: `docs/ci/repository-health.md`.
+- **PRUNE** superseded `meta/*_snapshot.json` files past the newest 3 (`MAX_RETAINED_DRIZZLE_SNAPSHOTS`). Only the newest is read. `drizzle:generate` numbers the new migration after every existing one and deletes them, so commit the deletions with the migration; `repo-hygiene-guard` fails a PR that adds a snapshot and leaves more than 3. Never delete the newest snapshot, SQL, or `_journal.json`, and never read a snapshot by number in a test. Policy: `docs/ci/repository-health.md`.
 - To fix a migration issue: create a NEW migration.
 
 The `file-protection-check.sh` hook blocks edits to existing migration files.
