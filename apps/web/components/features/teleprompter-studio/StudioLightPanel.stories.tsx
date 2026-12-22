@@ -6,6 +6,13 @@ const meta = {
   title: 'Features/TeleprompterStudio/StudioLightPanel',
   component: StudioLightPanel,
   parameters: { layout: 'centered', themes: { themeOverride: 'dark' } },
+  decorators: [
+    Story => (
+      <div className='relative h-128 w-80'>
+        <Story />
+      </div>
+    ),
+  ],
   args: {
     settings: DEFAULT_RING_LIGHT,
     onChange: () => {},
