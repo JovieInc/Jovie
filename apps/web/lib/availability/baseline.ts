@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/data/product-truth/availability-baseline.json","semantic":"combine-safe"}
 import baselineJson from '@/data/product-truth/availability-baseline.json';
 import { type AvailabilityBaseline, isDoorId } from './resolve';
 

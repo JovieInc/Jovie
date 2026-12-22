@@ -125,6 +125,9 @@ describe('resolveAvailability', () => {
   });
 });
 
+const DAY_ZERO_SERVED_BUILD = 'c72bf3f';
+const DAY_ZERO_DOOR_COUNT = 63;
+
 describe('day-zero baseline', () => {
   it('was taken from a served build and grandfathers every door main can reach today', () => {
     expect(AVAILABILITY_BASELINE.servedBuild).toMatch(/^[0-9a-f]{7,40}$/);
@@ -145,6 +148,17 @@ describe('day-zero baseline', () => {
         }).exposure
       ).toBe('existing-gates');
     }
+  });
+
+  it('only shrinks from day zero, so two green PRs combine and no door is grandfathered later', () => {
+    // A door another PR adds is not in this list and resolves hidden; a door
+    // another PR removes leaves a stale entry that the intersection above
+    // ignores. Growth would grandfather an uncertified door, so it fails here:
+    // the list stays pinned to the served build it was taken from.
+    expect(AVAILABILITY_BASELINE.servedBuild).toBe(DAY_ZERO_SERVED_BUILD);
+    expect(AVAILABILITY_BASELINE.grandfathered.length).toBeLessThanOrEqual(
+      DAY_ZERO_DOOR_COUNT
+    );
   });
 
   it('is sorted and free of duplicates so regeneration diffs stay reviewable', () => {
