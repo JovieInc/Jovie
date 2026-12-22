@@ -779,7 +779,7 @@ export async function main(
         files: files.map(f => f.filename),
       };
       if (a.ready && current.isDraft !== false && capped(subject)) return 75;
-      return armShipping(github, a, String(a.number), log);
+      return await armShipping(github, a, String(a.number), log);
     }
     const { automaticPriority, priority: capacityPriority } =
       publicationPriority({
@@ -874,12 +874,12 @@ export async function main(
         made.status === 0 &&
         !keepDraft &&
         !overLimit &&
-        armShipping(
+        (await armShipping(
           github,
           { ...a, ready: a.draft || a.ready, autoMerge: true },
           url,
           log
-        )
+        ))
       )
         return 1;
       return made.status ?? 1;

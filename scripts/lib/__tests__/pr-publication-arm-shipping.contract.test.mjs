@@ -36,19 +36,25 @@ function harness(responses) {
 }
 
 /** @param {{ ready?: boolean, autoMerge?: boolean }} [options] */
-function run(responses, options = { autoMerge: true }) {
+async function run(responses, options = { autoMerge: true }, sleep = () => {}) {
   const h = harness(responses);
-  const status = armShipping(
+  const waits = [];
+  const status = await armShipping(
     h.github,
     { repo: '/repo', ...options },
     'https://github.com/JovieInc/Jovie/pull/29494',
-    h.log
+    h.log,
+    'JovieInc/Jovie',
+    ms => {
+      waits.push(ms);
+      return sleep(ms);
+    }
   );
-  return { status, ...h };
+  return { status, waits, ...h };
 }
 
-test('retries a matching 401 on auto-merge at most twice, then succeeds', () => {
-  const once = run([fail(AUTH_401), ok()]);
+test('retries a matching 401 on auto-merge at most twice, then succeeds', async () => {
+  const once = await run([fail(AUTH_401), ok()]);
   assert.equal(once.status, 0);
   assert.equal(once.calls.length, 2);
   assert.deepEqual(once.calls[0].slice(0, 4), [
@@ -70,7 +76,7 @@ test('retries a matching 401 on auto-merge at most twice, then succeeds', () => 
     'armed merge for https://github.com/JovieInc/Jovie/pull/29494'
   );
 
-  const twice = run([fail(AUTH_401), fail(AUTH_401), ok()]);
+  const twice = await run([fail(AUTH_401), fail(AUTH_401), ok()]);
   assert.equal(twice.status, 0);
   assert.equal(twice.calls.length, 3);
   assert.equal(
@@ -79,8 +85,8 @@ test('retries a matching 401 on auto-merge at most twice, then succeeds', () => 
   );
 });
 
-test('retries a matching 401 on ready the same way', () => {
-  const result = run([fail(AUTH_401), ok()], { ready: true });
+test('retries a matching 401 on ready the same way', async () => {
+  const result = await run([fail(AUTH_401), ok()], { ready: true });
   assert.equal(result.status, 0);
   assert.equal(result.calls.length, 2);
   assert.equal(result.calls[0][1], 'ready');
@@ -91,8 +97,13 @@ test('retries a matching 401 on ready the same way', () => {
   assert.match(result.lines.at(-1), /^armed ready for /);
 });
 
-test('after two retries still fail, exits non-zero and says the PR is open', () => {
-  const result = run([fail(AUTH_401), fail(AUTH_401), fail(AUTH_401), ok()]);
+test('after two retries still fail, exits non-zero and says the PR is open', async () => {
+  const result = await run([
+    fail(AUTH_401),
+    fail(AUTH_401),
+    fail(AUTH_401),
+    ok(),
+  ]);
   assert.equal(result.status, 1);
   assert.equal(result.calls.length, 3);
   assert.equal(
@@ -105,8 +116,8 @@ test('after two retries still fail, exits non-zero and says the PR is open', () 
   );
 });
 
-test('ready exhaustion names the ready command and does not call merge', () => {
-  const result = run([fail(AUTH_401), fail(AUTH_401), fail(AUTH_401)], {
+test('ready exhaustion names the ready command and does not call merge', async () => {
+  const result = await run([fail(AUTH_401), fail(AUTH_401), fail(AUTH_401)], {
     ready: true,
     autoMerge: true,
   });
@@ -122,7 +133,7 @@ test('ready exhaustion names the ready command and does not call merge', () => {
   );
 });
 
-test('does not retry Bad credentials, 403, 429, exit 75, a refused merge, or anything else', () => {
+test('does not retry Bad credentials, 403, 429, exit 75, a refused merge, or anything else', async () => {
   const cases = [
     fail(`HTTP 401: Bad credentials (${API_HOST})`),
     fail(`${AUTH_401}\nBad credentials`),
@@ -140,7 +151,7 @@ test('does not retry Bad credentials, 403, 429, exit 75, a refused merge, or any
     fail('Requires authentication'),
   ];
   for (const response of cases) {
-    const result = run([response, ok()]);
+    const result = await run([response, ok()]);
     assert.equal(result.status, 1, response.stderr);
     assert.equal(result.calls.length, 1, response.stderr);
     assert.equal(
@@ -151,8 +162,8 @@ test('does not retry Bad credentials, 403, 429, exit 75, a refused merge, or any
   }
 });
 
-test('a later non-matching failure stops without using the rest of the budget', () => {
-  const result = run([
+test('a later non-matching failure stops without using the rest of the budget', async () => {
+  const result = await run([
     fail(AUTH_401),
     fail('non-200 OK status code: 403 Forbidden'),
     ok(),
@@ -165,8 +176,8 @@ test('a later non-matching failure stops without using the rest of the budget', 
   );
 });
 
-test('each step gets its own budget', () => {
-  const result = run([fail(AUTH_401), ok(), fail(AUTH_401), ok()], {
+test('each step gets its own budget', async () => {
+  const result = await run([fail(AUTH_401), ok(), fail(AUTH_401), ok()], {
     ready: true,
     autoMerge: true,
   });
@@ -175,4 +186,27 @@ test('each step gets its own budget', () => {
     result.calls.map(call => call[1]),
     ['ready', 'ready', 'merge', 'merge']
   );
+});
+
+test('a matching 401 waits 5s then 15s, and only before a retry', async () => {
+  const waited = await run([fail(AUTH_401), fail(AUTH_401), ok()]);
+  assert.deepEqual(waited.waits, [5_000, 15_000]);
+  assert.deepEqual(
+    waited.lines.filter(line => line.startsWith('waiting ')),
+    ['waiting 5s before retrying merge', 'waiting 15s before retrying merge']
+  );
+
+  const firstTry = await run([ok()]);
+  assert.deepEqual(firstTry.waits, []);
+
+  const exhausted = await run([fail(AUTH_401), fail(AUTH_401), fail(AUTH_401)]);
+  assert.equal(exhausted.status, 1);
+  assert.deepEqual(exhausted.waits, [5_000, 15_000]);
+
+  const other = await run([
+    fail('non-200 OK status code: 403 Forbidden'),
+    ok(),
+  ]);
+  assert.equal(other.status, 1);
+  assert.deepEqual(other.waits, []);
 });

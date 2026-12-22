@@ -158,13 +158,19 @@ export function keepPublicationDraft({ body, branch, title, labels }) {
 /** One call plus at most two retries. JOV-17881. */
 const ARM_SHIPPING_AUTH_RETRIES = 2;
 
+/** 5s before the first retry, 15s before the second. JOV-17881. */
+const ARM_SHIPPING_AUTH_RETRY_WAITS_MS = [5_000, 15_000];
+
+const defaultShippingSleep = ms =>
+  new Promise(resolve => setTimeout(resolve, ms));
+
 function shippingFailureText(result) {
   return (result?.stderr || result?.stdout || 'request failed').toString();
 }
 
 /**
- * A missing credential on the publication proxy. Anything else, including
- * Bad credentials, 403, 429, exit 75, and a refused merge, fails closed.
+ * Only the exact missing-auth 401. Bad credentials, 403, 429, exit 75,
+ * and a refused merge fail closed. The cause of that 401 is unknown.
  */
 function isTransientPublicationAuth(result) {
   if (!result || result.status === 0 || result.status === 75) return false;
@@ -191,12 +197,13 @@ function finishShippingLine(step, target, repository) {
 }
 
 /** Mark a draft ready before requesting native squash auto-merge. */
-export function armShipping(
+export async function armShipping(
   github,
   a,
   target,
   log,
-  repository = 'JovieInc/Jovie'
+  repository = 'JovieInc/Jovie',
+  sleep = defaultShippingSleep
 ) {
   const steps = [];
   if (a.ready) steps.push(['pr', 'ready', target]);
@@ -217,6 +224,9 @@ export function armShipping(
           log(finishShippingLine(step[1], target, repository));
         return 1;
       }
+      const waitMs = ARM_SHIPPING_AUTH_RETRY_WAITS_MS[attempt - 1];
+      log(`waiting ${waitMs / 1000}s before retrying ${step[1]}`);
+      await sleep(waitMs);
     }
     log(`armed ${step[1]} for ${target}`);
   }
