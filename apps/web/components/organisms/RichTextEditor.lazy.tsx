@@ -1,6 +1,6 @@
 'use client';
 
-// @coverage-via apps/web/tests/unit/dashboard/TasksPageClient.test.tsx
+// @coverage-via apps/web/components/organisms/RichTextEditor.lazy.test.tsx
 import { type ComponentType, lazy, type Ref, Suspense, useState } from 'react';
 import type {
   RichTextEditorHandle,

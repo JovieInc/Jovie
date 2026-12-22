@@ -1,9 +1,10 @@
 import { act, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { RichTextEditorHandle } from '@/components/organisms/RichTextEditor';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import type { RichTextEditorHandle } from './RichTextEditor';
 
-vi.mock('@/components/organisms/RichTextEditor', async () => {
+vi.mock('./RichTextEditor', async () => {
   const React = await import('react');
   return {
     RichTextEditor: React.forwardRef<
@@ -17,7 +18,7 @@ vi.mock('@/components/organisms/RichTextEditor', async () => {
 });
 
 async function loadModule() {
-  return import('@/components/organisms/RichTextEditor.lazy');
+  return import('./RichTextEditor.lazy');
 }
 
 type Props = Parameters<
@@ -41,6 +42,7 @@ describe('LazyRichTextEditor', () => {
     expect(container.querySelector('[aria-busy="true"]')).toHaveStyle(
       'min-height: 320px'
     );
+    await expectNoA11yViolations(container);
 
     expect(await screen.findByTestId('editor')).toBeInTheDocument();
     expect(ref.current).not.toBeNull();

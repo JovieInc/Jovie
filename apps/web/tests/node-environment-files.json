@@ -1204,6 +1204,7 @@
   "tests/unit/app/settings-scroll-mode.test.ts",
   "tests/unit/app/shared-table-motion-tokens.test.ts",
   "tests/unit/app/shell-dropdown-system-b-style-guard.test.ts",
+  "tests/unit/app/shell-late-loader-guard.test.ts",
   "tests/unit/app/shell-route-boundary-guard.test.ts",
   "tests/unit/app/shell-route-matches.test.ts",
   "tests/unit/app/signup-metadata.test.ts",

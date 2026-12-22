@@ -15,6 +15,14 @@ const source = readFileSync(
   'utf8'
 );
 
+const releasePanelSource = readFileSync(
+  resolve(
+    __dirname,
+    '../../../components/features/dashboard/tasks/TaskReleasePanel.tsx'
+  ),
+  'utf8'
+);
+
 describe('TasksPageClient source contract', () => {
   it('keeps task stage and priority metadata controls at 28px on desktop', () => {
     expect(source).toContain(
@@ -59,6 +67,9 @@ describe('TasksPageClient source contract', () => {
     );
     expect(staticImports).not.toContain(
       '@/components/organisms/release-sidebar'
+    );
+    expect(releasePanelSource).not.toMatch(
+      /from '@\/components\/organisms\/release-sidebar'/
     );
   });
 });

@@ -69,6 +69,20 @@ export const ErrorFeedUnavailable: Story = {
   },
 };
 
+/** The feed has not answered yet: the dock holds nothing in its place. */
+export const LoadingFeed: Story = {
+  args: { fetchImpl: () => new Promise<Response>(() => {}) },
+};
+
+/** Offline, the request itself fails, and the dock stays as quiet. */
+export const OfflineFeed: Story = {
+  args: {
+    fetchImpl: async () => {
+      throw new TypeError('Failed to fetch');
+    },
+  },
+};
+
 /** A release that carries only its title: no summary or highlights. */
 export const PartialTitleOnly: Story = {
   args: { fetchImpl: feedWith({ title: 'Smart links' }) },

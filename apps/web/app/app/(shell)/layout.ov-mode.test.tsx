@@ -93,9 +93,6 @@ vi.mock('@/lib/auth/cached', () => ({
   getCachedAuth: getCachedAuthMock,
   getSessionUserSeed: getSessionUserSeedMock,
 }));
-vi.mock('@/lib/auth/client', () => ({
-  authClient: { useSession: () => ({ data: null, isPending: true }) },
-}));
 vi.mock('@/lib/auth/gate', () => ({
   resolveUserState: vi.fn(() => ({ state: 'active' })),
 }));
@@ -318,6 +315,7 @@ describe('AppShellLayout OV mode', () => {
   );
 
   it('gives account chrome the verified user before the browser session request settles', async () => {
+    vi.stubGlobal('fetch', () => new Promise<Response>(() => {}));
     headersMock.mockResolvedValue(
       new Headers({ 'x-jovie-app-shell-mode': 'customer' })
     );
@@ -334,5 +332,6 @@ describe('AppShellLayout OV mode', () => {
     );
 
     expect(screen.getByTestId('account-probe')).toHaveTextContent('Tim White');
+    vi.unstubAllGlobals();
   });
 });
