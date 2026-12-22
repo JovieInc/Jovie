@@ -1,4 +1,5 @@
 import { readGithubJson } from './github-json-read.mjs';
+import { percentile } from './stats.mjs';
 
 /**
  * Early warning for runner starvation in the native merge queue (JOV-17305).
@@ -15,17 +16,6 @@ export const RUNNER_WAIT_BAR_MINUTES = 2;
 const MAX_RUNS = 4;
 const WINDOW_MINUTES = 15;
 const MIN_SAMPLES = 5;
-
-/**
- * @param {number[]} values
- * @param {number} fraction
- */
-function quantile(values, fraction) {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[
-    Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))
-  ];
-}
 
 /**
  * Wait in minutes for each merge_group job that started in the last window,
@@ -89,7 +79,7 @@ export async function observeMergeGroupRunnerWait({
       samples: waits.length,
       reason: 'runner-wait-too-few-samples',
     };
-  const p90 = Math.round(quantile(waits, 0.9) * 10) / 10;
+  const p90 = Math.round((percentile(waits, 90) ?? 0) * 10) / 10;
   const starved = p90 > RUNNER_WAIT_BAR_MINUTES;
   return {
     ok: true,

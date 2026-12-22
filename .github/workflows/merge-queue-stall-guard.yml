@@ -55,6 +55,7 @@ jobs:
             scripts/lib/remediation-recurrence.mjs
             scripts/lib/remediation-resolution.mjs
             scripts/lib/remediation-signal.mjs
+            scripts/lib/stats.mjs
             scripts/lib/workflow-outcome-proof.mjs
             scripts/merge-queue-stall-guard.mjs
             scripts/remediation-signal-intake.mjs
