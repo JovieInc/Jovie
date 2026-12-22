@@ -451,13 +451,11 @@ struct AppShellView<
           railSwipeExclusionStore.frames = frames
         }
         .onChange(of: isRailGestureActive) { _, isActive in
-          AppShellDrawerProbe.shared.record("gesture active=\(isActive) open=\(isShowingDrawer)")
           guard !isActive else { return }
           // GestureState resets on both completion and cancellation. Defer the
           // cleanup so onEnded can still inspect the latched eligibility bit.
           DispatchQueue.main.async {
             guard !isRailGestureActive else { return }
-            AppShellDrawerProbe.shared.record("gesture reset drag=\(Int(drawerDragOffset))")
             isRailGestureBlockedForCurrentDrag = false
             resetRailDragOffsets()
           }
@@ -636,6 +634,8 @@ struct AppShellView<
       }
     }
     .shadow(color: .black.opacity(isElevated ? 0.28 : 0), radius: 24, x: 8)
+    .simultaneousGesture(SpatialTapGesture().onEnded { tap in
+      AppShellDrawerProbe.shared.record("content tap \(Int(tap.location.x)),\(Int(tap.location.y))") })
   }
 
   private func shellContentClipShape(isElevated: Bool) -> AnyShape {
