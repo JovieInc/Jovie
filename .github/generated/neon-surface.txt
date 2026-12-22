@@ -457,6 +457,7 @@ apps/web/lib/approvals/contract.ts
 apps/web/lib/approvals/item-types.ts
 apps/web/lib/approvals/profile-approval-producer.server.ts
 apps/web/lib/approvals/profile-approval.ts
+apps/web/lib/approvals/queue-source-close.ts
 apps/web/lib/approvals/queue-store.server.ts
 apps/web/lib/approvals/queue-types.ts
 apps/web/lib/approvals/queue.server.ts

@@ -29,6 +29,10 @@ import {
 } from './contract';
 import { approvalItemType, defaultApprovalItemType } from './item-types';
 import {
+  type ApprovalSourceCloseInput,
+  closeOpenItemForSource,
+} from './queue-source-close';
+import {
   APPROVAL_LEASE_MS,
   type ApprovalActionOutcome,
   type ApprovalClose,
@@ -461,31 +465,6 @@ export function createApprovalQueue(options: {
     return { outcome: 'not_queued', open: await listOpen(input.identity) };
   }
 
-  /**
-   * The source settled an ask on its own (a fleet decision, a default, a
-   * record that is gone): close the open item for that source ref with the
-   * caller's close and audit line, so nothing waits on a question that no
-   * longer exists (charter guard: lost items 0). Null when nothing was open.
-   */
-  async function closeForSource(input: {
-    readonly identity: ApprovalQueueIdentity;
-    readonly source: ApprovalSource;
-    readonly sourceRef: string;
-    readonly close: Omit<ApprovalClose, 'decidedAt'>;
-  }): Promise<QueuedApproval | null> {
-    const item = await store.findBySourceRef(
-      input.identity,
-      input.source,
-      input.sourceRef
-    );
-    if (!item || item.state !== 'open') return null;
-    return store.close(
-      item.id,
-      { ...input.close, decidedAt: clock().toISOString() },
-      []
-    );
-  }
-
   return {
     refill,
     deliverAction,
@@ -495,7 +474,8 @@ export function createApprovalQueue(options: {
     release,
     recordAction,
     recordSourceAction,
-    closeForSource,
+    closeForSource: (input: ApprovalSourceCloseInput) =>
+      closeOpenItemForSource(store, clock(), input),
   };
 }
 

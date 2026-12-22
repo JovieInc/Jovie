@@ -54,6 +54,7 @@ export const OVIE_DATA_FILES = [
   // and data; the mobile and Ovie inbox views own the pixels.
   'apps/web/lib/approvals/decide.server.ts',
   'apps/web/lib/approvals/item-types.ts',
+  'apps/web/lib/approvals/queue-source-close.ts',
   'apps/web/lib/approvals/queue-store.server.ts',
   'apps/web/lib/approvals/queue-types.ts',
   'apps/web/lib/approvals/queue.server.ts',
