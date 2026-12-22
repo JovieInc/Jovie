@@ -404,48 +404,54 @@ export function TeleprompterStudio({
         className='absolute flex flex-col'
         style={{ inset: 'calc(var(--studio-ring-width) + 14px)' }}
       >
-        <StudioHeader
-          title={context.title}
-          isRecording={isRecording}
-          takeNumber={takes.length + 1}
-          elapsedMs={elapsedMs}
-          savedCount={savedCount}
-          follow={
-            mode === 'script' && phase !== 'between'
-              ? { voice: followMode === 'voice', label: followLabel }
-              : null
-          }
-          onClose={close}
-        />
+        <div className='relative flex min-h-0 flex-1 flex-col'>
+          <StudioHeader
+            title={context.title}
+            isRecording={isRecording}
+            takeNumber={takes.length + 1}
+            elapsedMs={elapsedMs}
+            savedCount={savedCount}
+            follow={
+              mode === 'script' && phase !== 'between'
+                ? { voice: followMode === 'voice', label: followLabel }
+                : null
+            }
+            onClose={close}
+          />
 
-        <main className='relative mx-auto mt-8 w-4/5 max-w-2xl flex-1 overflow-hidden'>
-          {camera.status === 'blocked' ? (
-            <StudioCameraBlocked
-              error={camera.error}
-              onRetry={startCamera}
-              onClose={close}
-            />
-          ) : phase === 'between' ? (
-            <StudioQuestion
-              question={currentQuestion}
-              voiceEnabled={voiceEnabled}
-              voiceStatus={voiceStatus}
-              onAnswer={() => startRecording('answer')}
-              onNextQuestion={nextQuestion}
-              onBackToScript={backToScript}
-            />
-          ) : mode === 'answer' ? (
-            <StudioAnswerCue question={currentQuestion} />
-          ) : (
-            <StudioScript words={words} nextWordIndex={wordIndex} />
-          )}
-        </main>
+          <main className='relative mx-auto mt-8 w-4/5 max-w-2xl flex-1 overflow-hidden'>
+            {camera.status === 'blocked' ? (
+              <StudioCameraBlocked
+                error={camera.error}
+                onRetry={startCamera}
+                onClose={close}
+              />
+            ) : phase === 'between' ? (
+              <StudioQuestion
+                question={currentQuestion}
+                voiceEnabled={voiceEnabled}
+                voiceStatus={voiceStatus}
+                onAnswer={() => startRecording('answer')}
+                onNextQuestion={nextQuestion}
+                onBackToScript={backToScript}
+              />
+            ) : mode === 'answer' ? (
+              <StudioAnswerCue question={currentQuestion} />
+            ) : (
+              <StudioScript words={words} nextWordIndex={wordIndex} />
+            )}
+          </main>
 
-        {notice ? (
-          <p role='status' className='mx-auto mb-3 text-app text-on-media/70'>
-            {notice}
-          </p>
-        ) : null}
+          {notice ? (
+            <p role='status' className='mx-auto mb-3 text-app text-on-media/70'>
+              {notice}
+            </p>
+          ) : null}
+
+          {lightOpen ? (
+            <StudioLightPanel settings={light} onChange={setLight} />
+          ) : null}
+        </div>
 
         <StudioDock
           visible={chromeVisible}
@@ -476,16 +482,13 @@ export function TeleprompterStudio({
         />
       </div>
 
-      {lightOpen ? (
-        <StudioLightPanel settings={light} onChange={setLight} />
-      ) : null}
-
       {sheetOpen ? (
         <StudioTakesSheet
           title={context.title}
           takes={takes}
           onToggleKept={takeId => void toggleKept(takeId)}
           onRetry={retrySave}
+          onClose={() => setSheetOpen(false)}
           onDone={close}
         />
       ) : null}

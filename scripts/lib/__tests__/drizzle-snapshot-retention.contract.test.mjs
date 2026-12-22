@@ -3,11 +3,12 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { evaluateRepoHygiene } from '../../repo-hygiene-guard.mjs';
 import {
@@ -101,4 +102,14 @@ test('prune removes only superseded snapshots from the worktree', () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('drizzle:generate runs the pruning wrapper', () => {
+  const { scripts } = JSON.parse(
+    readFileSync(resolve('apps/web/package.json'), 'utf8')
+  );
+  assert.equal(
+    scripts['drizzle:generate'],
+    'node ../../scripts/drizzle-generate.mjs'
+  );
 });

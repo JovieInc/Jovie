@@ -99,15 +99,47 @@ pick_device() {
   printf '%s\n' "${devices%%$'\n'*}"
 }
 
+prepare_phase_started_at=0
+
+prepare_phase_done() {
+  echo "Simulator prepare: $1 after $(( SECONDS - prepare_phase_started_at ))s."
+  prepare_phase_started_at=$SECONDS
+}
+
 prepare_device() {
   local udid="$1"
+  local install_attempts="${IOS_SCREENSHOT_INSTALL_ATTEMPTS:-2}"
+  local attempt
+
+  require_bounded_integer IOS_SCREENSHOT_INSTALL_ATTEMPTS "$install_attempts" 1 \
+    "$IOS_SCREENSHOT_INSTALL_ATTEMPTS_CAP" || return 1
 
   echo "Preparing simulator $udid"
+  prepare_phase_started_at=$SECONDS
   run_with_timeout "${IOS_SCREENSHOT_BOOT_COMMAND_TIMEOUT:-120}" xcrun simctl boot "$udid" >/dev/null 2>&1 || true
+  prepare_phase_done "boot"
   wait_for_boot "$udid" || return 1
+  prepare_phase_done "bootstatus"
   run_with_timeout "${IOS_SCREENSHOT_UI_TIMEOUT:-10}" xcrun simctl ui "$udid" appearance dark >/dev/null 2>&1 || true
+  prepare_phase_done "appearance"
   run_with_timeout "${IOS_SCREENSHOT_UNINSTALL_TIMEOUT:-30}" xcrun simctl uninstall "$udid" "$BUNDLE_ID" >/dev/null 2>&1 || true
-  run_with_timeout "${IOS_SCREENSHOT_INSTALL_TIMEOUT:-60}" xcrun simctl install "$udid" "$APP_PATH" || return 1
+  prepare_phase_done "uninstall"
+  # A simulator that xcodebuild test just released can report booted before
+  # installd answers, so a hung install is killed at its bound, the boot check
+  # runs again, and the install gets one more bounded try.
+  for (( attempt = 1; attempt <= install_attempts; attempt++ )); do
+    if run_with_timeout "${IOS_SCREENSHOT_INSTALL_TIMEOUT:-60}" xcrun simctl install "$udid" "$APP_PATH"; then
+      prepare_phase_done "install attempt ${attempt}/${install_attempts}"
+      return 0
+    fi
+    prepare_phase_done "failed install attempt ${attempt}/${install_attempts}"
+    if (( attempt < install_attempts )); then
+      wait_for_boot "$udid" || return 1
+      prepare_phase_done "bootstatus before install retry"
+    fi
+  done
+  echo "Unable to install $APP_PATH on $udid after ${install_attempts} attempts."
+  return 1
 }
 
 wait_for_boot() {
@@ -155,6 +187,7 @@ readonly IOS_SCREENSHOT_LAUNCH_BOOT_TIMEOUT_CAP=45
 readonly IOS_SCREENSHOT_LAUNCH_BOOT_COMMAND_TIMEOUT_CAP=30
 readonly IOS_SCREENSHOT_LAUNCH_TERMINATE_TIMEOUT_CAP=20
 readonly IOS_SCREENSHOT_LAUNCH_RETRY_DELAY_CAP=5
+readonly IOS_SCREENSHOT_INSTALL_ATTEMPTS_CAP=3
 
 require_bounded_integer() {
   local label="$1"

@@ -293,7 +293,9 @@ describe('CheckoutSuccessPage — unlock tiles', () => {
     expect(
       await screen.findByTestId('artist-visibility-activation')
     ).toBeInTheDocument();
-    expect(screen.getByText('Release emails')).toBeInTheDocument();
+    expect(screen.getByText('Pre-release pages')).toBeInTheDocument();
+    // Delivery is switched off, so a buyer is not told it is on.
+    expect(screen.queryByText(/release emails/i)).not.toBeInTheDocument();
     expect(screen.getByText('Verification')).toBeInTheDocument();
     // Internal-only monitoring is never promised to a paying customer.
     expect(screen.queryByText('Monitor')).not.toBeInTheDocument();

@@ -87,9 +87,12 @@ export function ringLightStyle(
   return {
     '--studio-ring-rgb': ringLightRgb(settings.warmth),
     '--studio-ring-level': settings.brightness.toFixed(2),
-    // Full white turns the whole frame into light, edge to edge.
+    // Full white turns the whole frame into light, edge to edge. A phone keeps
+    // three fifths of its short side, so the controls inside the light still fit.
     '--studio-ring-width':
-      settings.mode === 'full' ? 'max(18vmin, 96px)' : `${settings.width}px`,
+      settings.mode === 'full'
+        ? 'min(max(18vmin, 96px), 20vmin)'
+        : `${settings.width}px`,
   };
 }
 

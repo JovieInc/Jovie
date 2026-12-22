@@ -112,7 +112,7 @@ test.describe('public profile browser admission', () => {
       // Scoped: the armed desktop shell's no-morph paint also renders the
       // banner, so page-level locators resolve duplicates.
       await expect(compactShell.getByTestId('claim-banner-copy')).toContainText(
-        'Your profile is ready. Claim it to turn on release emails.'
+        'Your profile is ready. Claim it to start editing.'
       );
       await expect(
         compactShell.getByTestId('claim-banner-cta')
@@ -168,7 +168,7 @@ test.describe('public profile browser admission', () => {
     await expect(banner).toBeVisible();
     const assertClaimIntent = async (mode: string) => {
       await expect(banner.getByTestId('claim-banner-copy')).toContainText(
-        'Your profile is ready. Claim it to turn on release emails.'
+        'Your profile is ready. Claim it to start editing.'
       );
       await expect(banner.getByTestId('claim-banner-cta')).toHaveAttribute(
         'href',
