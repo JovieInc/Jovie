@@ -1,9 +1,9 @@
 import 'server-only';
 
-import { and, desc, eq, isNotNull } from 'drizzle-orm';
+import { and, desc, sql as drizzleSql, eq, isNotNull, not } from 'drizzle-orm';
+import { activatedUserSql } from '@/lib/activation/admitted-activation';
 import { db } from '@/lib/db';
 import { chatConversations } from '@/lib/db/schema/chat';
-import { creatorProfiles } from '@/lib/db/schema/profiles';
 
 /**
  * The onboarding conversation of an account that was let in after its browser
@@ -14,18 +14,6 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 export async function findUnfinishedOnboardingConversation(
   userId: string
 ): Promise<{ readonly id: string } | null> {
-  const [finished] = await db
-    .select({ id: creatorProfiles.id })
-    .from(creatorProfiles)
-    .where(
-      and(
-        eq(creatorProfiles.userId, userId),
-        isNotNull(creatorProfiles.onboardingCompletedAt)
-      )
-    )
-    .limit(1);
-  if (finished) return null;
-
   // Only onboarding transcripts keep the anonymous session they started in.
   const [conversation] = await db
     .select({ id: chatConversations.id })
@@ -33,7 +21,8 @@ export async function findUnfinishedOnboardingConversation(
     .where(
       and(
         eq(chatConversations.userId, userId),
-        isNotNull(chatConversations.sessionId)
+        isNotNull(chatConversations.sessionId),
+        not(activatedUserSql(drizzleSql`${userId}::uuid`))
       )
     )
     .orderBy(desc(chatConversations.createdAt))

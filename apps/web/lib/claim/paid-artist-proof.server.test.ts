@@ -41,12 +41,6 @@ vi.mock('@/lib/acquisition/artist-offer-funnel.server', () => ({
 vi.mock('@/lib/stripe/claim-rejection-refund', () => ({
   refundFirstMonthAndCancel: vi.fn(),
 }));
-vi.mock('@/lib/discography/spotify-import', () => ({}));
-vi.mock('@/lib/ingestion/session', () => ({}));
-vi.mock('@/lib/cache/profile', () => ({}));
-vi.mock('@/lib/profile/spotify-profile-identity', () => ({}));
-vi.mock('@/lib/spotify', () => ({}));
-vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 
 import { buildClaimVerificationRequest } from './claim-verification';
 import { requestClaimVerification } from './claim-verification.server';
