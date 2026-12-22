@@ -444,8 +444,8 @@ struct AppShellView<
             containerWidth: proxy.size.width
           )
         )
-        .simultaneousGesture(SpatialTapGesture(coordinateSpace: .named("app-shell")).onEnded { tap in
-          AppShellDrawerProbe.shared.record("shell tap \(Int(tap.location.x)),\(Int(tap.location.y))") })
+        .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded { tap in
+          AppShellDrawerProbe.shared.recordShellTap(at: tap.location) })
         .coordinateSpace(name: "app-shell")
         .onPreferenceChange(AppShellRailSwipeExclusionFramesKey.self) { frames in
           railSwipeExclusionStore.frames = frames

@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import UIKit
 
 struct AppShellRailSwipeExclusionFramesKey: PreferenceKey {
   static var defaultValue: [CGRect] = []
@@ -230,7 +231,25 @@ final class AppShellDrawerProbe {
   func record(_ event: String) {
     #if DEBUG
       sequence += 1
-      events = Array((events + ["\(sequence) \(event)"]).suffix(12))
+      events = Array((events + ["\(sequence) \(event)"]).suffix(16))
+    #endif
+  }
+
+  /// Logs which UIKit views the window hit-tests at a tap that the shell saw.
+  func recordShellTap(at point: CGPoint) {
+    #if DEBUG
+      record("shell tap \(Int(point.x)),\(Int(point.y))")
+      let window = UIApplication.shared.connectedScenes
+        .compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+      var view = window?.hitTest(point, with: nil)
+      var depth = 0
+      while let current = view, depth < 6 {
+        let frame = current.convert(current.bounds, to: nil)
+        let name = String(String(describing: type(of: current)).prefix(44))
+        record("hit\(depth) \(name) x=\(Int(frame.minX)) w=\(Int(frame.width))")
+        view = current.superview
+        depth += 1
+      }
     #endif
   }
 
