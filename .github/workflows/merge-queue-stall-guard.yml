@@ -49,6 +49,7 @@ jobs:
             scripts/lib/linear-issue-evidence.mjs
             scripts/lib/linear-issue-intake.mjs
             scripts/lib/linear-retry.mjs
+            scripts/lib/observe-merge-group-runner-wait.mjs
             scripts/lib/observe-merge-queue-progress.mjs
             scripts/lib/remediation-incident-groups.mjs
             scripts/lib/remediation-recurrence.mjs
@@ -66,7 +67,7 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # github-token-budget: 1 calls/run - GraphQL merge queue + merged PR read
+      # github-token-budget: 6 calls/run - GraphQL merge queue + merged PR read; REST merge_group run list + up to 4 job lists while queued
       - name: Assert main merge-queue throughput
         id: guard
         env:

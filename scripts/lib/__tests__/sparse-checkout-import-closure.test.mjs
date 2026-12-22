@@ -83,7 +83,7 @@ describe('sparse-checkout import closure', () => {
       mkdirSync(join(root, 'scripts'), { recursive: true });
       writeFileSync(
         join(root, '.github/actions/report/action.yml'),
-        "runs:\n  using: composite\n  steps:\n    - shell: bash\n      run: node scripts/intake.mjs\n"
+        'runs:\n  using: composite\n  steps:\n    - shell: bash\n      run: node scripts/intake.mjs\n'
       );
       writeFileSync(join(root, 'scripts/intake.mjs'), 'export {};\n');
       writeFileSync(join(root, 'scripts/guard.mjs'), 'export {};\n');
@@ -106,7 +106,12 @@ describe('sparse-checkout import closure', () => {
       const write = (/** @type {string} */ text) =>
         writeFileSync(join(root, '.github/workflows/guard.yml'), text);
 
-      write(workflow('.github/actions/report scripts/guard.mjs', '      - uses: ./.github/actions/report'));
+      write(
+        workflow(
+          '.github/actions/report scripts/guard.mjs',
+          '      - uses: ./.github/actions/report'
+        )
+      );
       expect(repositorySparseImportGaps(root)).toEqual([
         'guard.yml guard: scripts/intake.mjs is executed but not sparse-checked out',
       ]);

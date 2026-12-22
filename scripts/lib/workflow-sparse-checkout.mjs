@@ -120,7 +120,8 @@ export function localActionScripts(root, step) {
   const scripts = [];
   for (const match of step.matchAll(LOCAL_USES)) {
     const action = normalizeSparse(match[1] ?? '');
-    if (!action || new RegExp(`hashFiles\\(\\s*['"]${action}`).test(step)) continue;
+    if (!action || new RegExp(`hashFiles\\(\\s*['"]${action}`).test(step))
+      continue;
     /** @type {Set<string>} */
     const roots = new Set();
     addAction(root, roots, action);
