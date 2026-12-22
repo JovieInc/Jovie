@@ -29,6 +29,7 @@ import { REASONING_JOB_FILES } from './pr-visual-non-rendering-reasoning-jobs.mj
 import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
 import { SENTRY_BACKEND_FILES } from './pr-visual-non-rendering-sentry.mjs';
 import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
+import { WAITLIST_ADMISSION_FILES } from './pr-visual-non-rendering-waitlist.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the JOV-15384/JOV-8731 failures. Keep this explicit: a
@@ -38,6 +39,7 @@ export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...AUDIENCE_DATA_FILES,
   ...SENTRY_BACKEND_FILES,
+  ...WAITLIST_ADMISSION_FILES,
   ...AUTH_DATA_FILES,
   ...SECURITY_REQUEST_INTEGRITY_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
