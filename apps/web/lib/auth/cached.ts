@@ -14,7 +14,7 @@ import {
   buildDevTestAuthCurrentUser,
   getCachedDevTestAuthSession,
 } from '@/lib/auth/dev-test-auth.server';
-import type { JovieUser } from '@/lib/auth/jovie-user';
+import type { BetterAuthSessionUser, JovieUser } from '@/lib/auth/jovie-user';
 import { toJovieUser } from '@/lib/auth/jovie-user';
 import {
   getRequestSession,
@@ -243,6 +243,28 @@ export const getOptionalAuth = cache(async (): Promise<AuthResult> => {
     throw error;
   }
 });
+
+/**
+ * Public identity of the session this request was authorized with, in the
+ * shape `useSession()` returns it. Reuses the request's session read, so a
+ * caller that already ran `getCachedAuth()` pays nothing. Never throws: the
+ * browser's own session request stays the fallback.
+ */
+export async function getSessionUserSeed(): Promise<BetterAuthSessionUser | null> {
+  try {
+    const user = (await getRequestSession())?.user;
+    if (!user) return null;
+    return {
+      id: user.id,
+      email: user.email,
+      emailVerified: user.emailVerified,
+      name: user.name,
+      image: user.image ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
 
 export const getCachedCurrentUser = cache(
   async (options?: { session?: SessionRead }): Promise<JovieUser | null> => {

@@ -9,10 +9,12 @@ import type {
 } from '@/components/shell/SidebarOPresence';
 import { SidebarOPresenceAccountFooter } from '@/components/shell/SidebarOPresenceAccountFooter';
 
-const SidebarBottomNowPlaying = dynamic(() =>
-  import('./SidebarBottomNowPlaying').then(mod => ({
-    default: mod.SidebarBottomNowPlaying,
-  }))
+const SidebarBottomNowPlaying = dynamic(
+  () =>
+    import('./SidebarBottomNowPlaying').then(mod => ({
+      default: mod.SidebarBottomNowPlaying,
+    })),
+  { loading: () => null }
 );
 
 export interface SidebarOPresencePenAccountProps {

@@ -1,5 +1,5 @@
-// iOS core modules with no rendered UI (readback, telemetry)
-export const IOS_NON_RENDERING_FILES = [
+// iOS files with no drawn output.
+export const NATIVE_FILES = [
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
