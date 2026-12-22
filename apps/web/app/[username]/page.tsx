@@ -65,6 +65,7 @@ import { opaqueInternalProfileRedirectPath } from '@/lib/profile/opaque-internal
 import { resolveOpaqueInternalProfileUsername } from '@/lib/profile/opaque-internal-profile-handle.server';
 import { schedulePublicCollaboratorProfileReconciliation } from '@/lib/profile/public-collaborator-reconciliation';
 import { isYoungAudienceProfile } from '@/lib/profile/public-profile-access';
+import { toPublicArtist } from '@/lib/profile/public-profile-settings';
 import { isShopEnabled } from '@/lib/profile/shop-settings';
 import { isUnclaimedStructuredCreditProfile } from '@/lib/profile/unclaimed-artist-profile';
 import { getCachedPublicReleasesForProfile } from '@/lib/releases/public-release-loader';
@@ -82,7 +83,6 @@ import {
   USERNAME_PATTERN,
 } from '@/lib/validation/username-core';
 import type { PublicContact } from '@/types/contacts';
-import { convertCreatorProfileToArtist } from '@/types/db';
 import { DeferredAliasCollisionRecovery } from './_components/ProfileDeferredIslands';
 import { PublicClaimBanner } from './_components/PublicClaimBanner';
 import { PublicProfileErrorState } from './_components/PublicProfileErrorState';
@@ -325,7 +325,7 @@ async function ArtistPageContent({
   }
 
   // Convert our profile data to the Artist type expected by components
-  const artist = convertCreatorProfileToArtist(profile);
+  const artist = toPublicArtist(profile);
   const isClaimed = Boolean(profile.is_claimed);
   const isProofProfile = isProofProfileHandle(artist.handle);
   const proofClaim = resolveProofClaimCta();

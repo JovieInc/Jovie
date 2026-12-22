@@ -274,6 +274,22 @@ describe('render input refresh eligibility', () => {
     assert.match(workflow.jobs['storybook-a11y'].if, /has_visual_changes/);
   });
 
+  it('publishes the planner budget the report step reads', () => {
+    const plan = workflow.jobs['story-evidence-plan'];
+    assert.equal(plan.outputs.budget, '${{ steps.plan.outputs.budget }}');
+    assert.match(
+      plan.steps.find(step => step.id === 'plan').run,
+      /echo "budget=\$\(jq -r \.budget/
+    );
+    const report = workflow.jobs['component-story-evidence'].steps.find(
+      step => step.name === 'Report run budget'
+    );
+    assert.equal(
+      report.env.PLANNED_BUDGET,
+      '${{ needs.story-evidence-plan.outputs.budget }}'
+    );
+  });
+
   it('retains unit and markdown exclusions after runtime fixture admission', () => {
     for (const path of [
       'apps/web/tests/unit/status.test.ts',

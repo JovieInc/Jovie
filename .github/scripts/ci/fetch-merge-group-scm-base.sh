@@ -19,6 +19,12 @@ if scm_ready; then
   exit 0
 fi
 
+scm_error="::error::Exact SCM base $MERGE_GROUP_BASE is unavailable or not an ancestor of $EXPECTED_HEAD; refusing to run affected unit tests."
+if [[ "${SCM_BASE_LOCAL_ONLY:-}" == true ]]; then
+  echo "$scm_error" >&2
+  exit 1
+fi
+
 AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
 export GIT_TERMINAL_PROMPT=0 GIT_TRACE_CURL=0 GIT_CURL_VERBOSE=0
 budget=85
@@ -42,7 +48,7 @@ for delay in 0 5 12 18; do
     fetch --atomic --no-tags --no-recurse-submodules "${depth[@]}" --filter=blob:none origin \
     "+refs/heads/${BASE_BRANCH}:refs/remotes/origin/${BASE_BRANCH}" "$EXPECTED_HEAD" "$MERGE_GROUP_BASE"; then
     if ! scm_ready; then
-      echo "::error::Exact SCM base $MERGE_GROUP_BASE is unavailable or not an ancestor of $EXPECTED_HEAD; refusing to run affected unit tests." >&2
+      echo "$scm_error" >&2
       exit 1
     fi
     echo "[queue-scm] Exact base $MERGE_GROUP_BASE for head $EXPECTED_HEAD verified on attempt $attempt"

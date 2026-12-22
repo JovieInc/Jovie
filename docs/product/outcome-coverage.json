@@ -83,7 +83,7 @@
           "runs": "prod-postdeploy"
         }
       ],
-      "note": "The post-deploy producer runs on an isolated Preview of the production app SHA and proves the original Checkout Session, provider-delivered grant, paid action and reset. The local nightly variant and fixed canary retain separate synthetic webhook controls."
+      "note": "staging-checkout-certification.yml runs this on the exact staged Preview before promotion, and post-deploy certification accepts it only for the same SHA and deployment. It proves the original Checkout Session, provider-delivered grant, paid action and reset. The local nightly variant and fixed canary retain separate synthetic webhook controls."
     },
     {
       "id": "billing-portal",

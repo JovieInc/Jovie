@@ -402,7 +402,7 @@ describe('@critical session.ts', () => {
         'a1b2c3d4-e5f6-7890-abcd-ef1234567890'
       );
 
-      expect(result).toEqual({ ...mockQueryResult, isClaimed: true });
+      expect(result).toEqual({ ...mockQueryResult, proofPending: false });
     });
 
     it('returns null when profile not found', async () => {

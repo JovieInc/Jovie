@@ -53,6 +53,31 @@ The repo also provides a “ship” aggregator:
 
 - `pnpm --filter=@jovie/web run ship`
 
+## What a migration run reports
+
+The preflight and the migrator read `drizzle.__drizzle_migrations` under the
+migration lock and compare it with the journal by hash and timestamp
+(`apps/web/scripts/migration-ledger.ts`). Row counts are never used to decide
+what is pending. Each run logs one `MIGRATION_LEDGER_RECEIPT` line and adds the
+same facts to the Actions step summary.
+
+| Outcome | Meaning | Exit |
+| --- | --- | --- |
+| `applied` | The ledger gained exactly the pending migrations | 0 |
+| `no-op` | Nothing was pending and the ledger did not change | 0 |
+| `failed` | The migrator reported an error and the ledger is unchanged | 1 |
+| `uncertain` | The ledger could not be read, or changed in an unplanned way | 1 |
+
+- Drizzle applies every journal entry newer than the latest ledger timestamp. It
+  does not go back for older entries.
+- An older entry with no matching row is a historical gap. It is reported and
+  does not block. Never backfill, replay or edit the ledger to clear one.
+- "Newest migrations missing from the ledger that Drizzle will skip" means a
+  later ledger row hides them. Investigate before relying on that schema.
+- After a lost connection the migrator reads the ledger on a new connection. If
+  it still says `uncertain`, rerun it: the rerun starts from what the ledger
+  really holds.
+
 ## Editing newly generated migrations
 
 Drizzle sometimes generates SQL that violates repo invariants. It is acceptable to adjust a **newly generated** migration in your PR so that:
