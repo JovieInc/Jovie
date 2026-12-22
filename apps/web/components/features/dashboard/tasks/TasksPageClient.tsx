@@ -4,7 +4,6 @@ import { COPY_FALLBACKS } from '@/data/copyFallbacks';
 // @coverage-via apps/web/tests/unit/dashboard/TasksPageClient.test.tsx
 
 import {
-  Button,
   ConfirmDialog,
   DropdownMenu,
   DropdownMenuContent,
@@ -52,7 +51,6 @@ import {
   HIDDEN_DIV_STYLES,
   useTextareaAutosize,
 } from '@/components/jovie/hooks/useTextareaAutosize';
-import { EntitySidebarShell } from '@/components/molecules/drawer';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import {
   TOOLBAR_MENU_CONTENT_CLASS,
@@ -60,12 +58,14 @@ import {
   ToolbarMenuChoiceItem,
 } from '@/components/molecules/menus/ToolbarMenuPrimitives';
 import { ReleaseDueBadge } from '@/components/molecules/ReleaseDueBadge';
-import {
-  RichTextEditor,
-  type RichTextEditorChange,
-  type RichTextEditorHandle,
+import type {
+  RichTextEditorChange,
+  RichTextEditorHandle,
 } from '@/components/organisms/RichTextEditor';
-import { ReleaseSidebar } from '@/components/organisms/release-sidebar';
+import {
+  LazyRichTextEditor,
+  preloadRichTextEditor,
+} from '@/components/organisms/RichTextEditor.lazy';
 import {
   ShellListRowButton,
   TableEmptyState,
@@ -126,6 +126,7 @@ import type {
 import { getAccentCssVars } from '@/lib/ui/accent-palette';
 import { cn } from '@/lib/utils';
 import { TaskBoard } from './TaskBoard';
+import { TaskReleasePanel, TaskReleasePanelStatus } from './TaskReleasePanel';
 import {
   type TaskSubviewId,
   type TaskSubviewOption,
@@ -145,7 +146,6 @@ import {
   getTaskPriorityVisual,
   getTaskStageVisual,
   getTaskStatusVisual,
-  type ReleasePanelStatus,
   TASK_STATUS_LABEL_CLASSNAME,
 } from './task-presentation';
 
@@ -265,69 +265,8 @@ function resolveArtistName(
   );
 }
 
-function TaskReleasePanelStatus({
-  status,
-  onClose,
-  onRetry,
-}: Readonly<{
-  status: ReleasePanelStatus;
-  onClose: () => void;
-  onRetry?: () => void;
-}>) {
-  const copy = {
-    loading: {
-      title: 'Loading release',
-      body: 'Getting release context for this task.',
-    },
-    error: {
-      title: "Couldn't load this release",
-      body: 'We hit a problem loading this release. Try again when the connection settles.',
-    },
-    empty: {
-      title: 'Release not found',
-      body: 'This task links to a release that is no longer in this profile.',
-    },
-  } satisfies Record<ReleasePanelStatus, { title: string; body: string }>;
-
-  const state = copy[status];
-
-  return (
-    <EntitySidebarShell
-      isOpen
-      width={344}
-      ariaLabel='Release Details'
-      title='Release'
-      onClose={onClose}
-      scrollStrategy='shell'
-      workspaceSurface='raised'
-      data-testid='task-release-panel-status'
-    >
-      <div
-        className='rounded-lg border border-subtle bg-surface-1 px-3 py-3'
-        data-testid={`task-release-panel-${status}`}
-      >
-        {status === 'loading' ? (
-          <div className='mb-3 h-20 rounded-md skeleton' aria-hidden='true' />
-        ) : null}
-        <p className='text-sm font-medium text-primary-token'>{state.title}</p>
-        <p className='mt-1 text-xs leading-5 text-secondary-token'>
-          {state.body}
-        </p>
-        {status === 'error' && onRetry ? (
-          <Button
-            type='button'
-            size='sm'
-            variant='secondary'
-            className='mt-3'
-            onClick={onRetry}
-          >
-            Retry
-          </Button>
-        ) : null}
-      </div>
-    </EntitySidebarShell>
-  );
-}
+/** Late enough to stay clear of hydration and first paint. */
+const EDITOR_PRELOAD_DELAY_MS = 2_000;
 
 function TaskStageInline({
   task,
@@ -862,7 +801,7 @@ function TaskDocumentPanel({
             </div>
 
             <div className='relative min-h-130'>
-              <RichTextEditor
+              <LazyRichTextEditor
                 key={task.id}
                 ref={descriptionEditorRef}
                 content={descriptionContent}
@@ -1399,6 +1338,14 @@ export function TasksPageClient() {
 
   useIsomorphicLayoutEffect(() => {
     setHasResolvedResponsiveLayout(true);
+  }, []);
+
+  // Warm the editor once the page has settled so opening a task stays instant.
+  useEffect(() => {
+    const timer = globalThis.setTimeout(() => {
+      void preloadRichTextEditor();
+    }, EDITOR_PRELOAD_DELAY_MS);
+    return () => globalThis.clearTimeout(timer);
   }, []);
 
   const createTaskMutation = useCreateTaskMutation();
@@ -2102,7 +2049,7 @@ export function TasksPageClient() {
   const sidebarPanel = useMemo(() => {
     if (!selectedReleaseId) return null;
     return selectedRelease ? (
-      <ReleaseSidebar
+      <TaskReleasePanel
         release={selectedRelease}
         mode='admin'
         isOpen

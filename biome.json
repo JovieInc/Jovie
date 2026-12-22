@@ -39,6 +39,7 @@
       "!packages/action-contracts/generated/**",
       "!**/*.a11y-red.tsx",
       "!scripts/invariants/fixtures/done-sprint-invariants/**",
+      "!scripts/__fixtures__/typecheck-compiler/**",
       "!scripts/invariants/icp-language/baseline.json",
       "!scripts/invariants/icp-language/config.json"
     ]
