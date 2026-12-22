@@ -10,7 +10,7 @@
  *    on flagship copy, ignored on volume paths.
  */
 
-import { LAUNCH_VOCABULARY_RULE, words } from './vocabulary.ts';
+import { VOCABULARY_RULES, words } from './vocabulary.ts';
 
 export const COPY_REGISTERS = [
   'jovie-marketing', // jov.ie pages, ads, launch posts
@@ -273,7 +273,7 @@ export const COPY_RULES: readonly CopyRule[] = [
     message:
       'Corporate or AI-flavored vocabulary. Use the plain word or the specific fact.',
   },
-  LAUNCH_VOCABULARY_RULE,
+  ...VOCABULARY_RULES,
   {
     id: 'style-as-outcome',
     category: 'slop',

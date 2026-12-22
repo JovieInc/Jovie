@@ -437,7 +437,7 @@ exit 99
       if (mode === 'persistent') {
         shell = shell.replace(
           'audit_deadline=$((SECONDS + 900))',
-          'audit_deadline=$((SECONDS + 1))'
+          'audit_deadline=$((SECONDS + 2))'
         );
       }
       const result = spawnSync('bash', ['-c', `set -euo pipefail\n${shell}`], {
