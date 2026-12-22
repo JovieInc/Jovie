@@ -21,7 +21,9 @@ export const ALIAS_SURFACES = {
   staging: {
     surface: 'staging-exact-build',
     job: 'Production Release / Promote to Production',
-    step: 'Prove canonical navigation budgets on exact staged build',
+    step: 'Prove public-profile alias budgets on exact staged build',
+    // Runs before JOV-17681 measured these routes inside this step.
+    previousStep: 'Prove canonical navigation budgets on exact staged build',
   },
 };
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -233,7 +235,9 @@ export async function collectAliasGraduation({
       const matches = jobs.filter(job => job.name === surface.job);
       if (matches.length > 1) throw new Error('Duplicate surface job');
       const job = matches[0];
-      const step = job?.steps.find(item => item.name === surface.step);
+      const step =
+        job?.steps.find(item => item.name === surface.step) ??
+        job?.steps.find(item => item.name === surface.previousStep);
       row[key] = job
         ? {
             jobId: job.id,
@@ -253,7 +257,10 @@ export async function collectAliasGraduation({
   inventory.sort((a, b) => b.controllerRunId - a.controllerRunId);
   const measurements = [];
   const windows = {};
-  for (const [key, surface] of Object.entries(ALIAS_SURFACES)) {
+  for (const [
+    key,
+    { previousStep: _previousStep, ...surface },
+  ] of Object.entries(ALIAS_SURFACES)) {
     const selected = selectAliasWindow(inventory, key, cutoff);
     const rows = [];
     for (const run of selected) {
