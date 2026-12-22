@@ -142,16 +142,21 @@ interface GatewayCapableModel {
 export function withGatewaySpendGuard<MODEL extends GatewayCapableModel>(
   model: MODEL
 ): MODEL {
-  const wrap = async <T>(call: () => PromiseLike<T>): Promise<T> => {
-    await reserveGatewayInferenceSpend();
-    return call();
-  };
-  return {
-    ...model,
-    doGenerate: options => wrap(() => model.doGenerate(options)),
-    doStream: options => wrap(() => model.doStream(options)),
-  } as MODEL;
+  const wrapped = Object.create(model) as MODEL;
+  for (const method of ['doGenerate', 'doStream'] as const) {
+    Object.defineProperty(wrapped, method, {
+      configurable: true,
+      writable: true,
+      enumerable: true,
+      value: async (options: never) => {
+        await reserveGatewayInferenceSpend();
+        return model[method](options);
+      },
+    });
+  }
+  return wrapped;
 }
+
 /**
  * Alert when a model averages more prompt tokens per request than this.
  * The report's `inputTokens` excludes cached tokens, so prompt tokens are

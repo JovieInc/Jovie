@@ -5,9 +5,9 @@ import {
   type ApiResponse,
   BudgetExhaustedError,
   callableSpec,
-  createApiClient,
   hashCredential,
 } from '@jovie/api-client';
+import { createWebApiClient } from '@/lib/api-client/server';
 import { env } from '@/lib/env-server';
 import { serverFetch } from '@/lib/http/server-fetch';
 import { CircuitBreaker } from '@/lib/spotify/circuit-breaker';
@@ -49,12 +49,12 @@ function perCallUsd(): number {
   return callableSpec('elevenlabs').pricing?.perCallUsd ?? 0.05;
 }
 
-let cachedClient: ReturnType<typeof createApiClient> | null = null;
+let cachedClient: ReturnType<typeof createWebApiClient> | null = null;
 
 function getElevenLabsApiClient() {
   if (!cachedClient) {
     const apiKey = env.ELEVENLABS_API_KEY?.trim() ?? '';
-    cachedClient = createApiClient({
+    cachedClient = createWebApiClient({
       provider: 'elevenlabs',
       credential: hashCredential('elevenlabs', apiKey || 'unconfigured'),
       dailySpendCapUsd: parseDailyCapUsd(),
