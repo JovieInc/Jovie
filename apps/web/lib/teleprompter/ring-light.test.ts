@@ -52,7 +52,7 @@ describe('ring light', () => {
       ringLightStyle({ ...DEFAULT_RING_LIGHT, mode: 'full' })[
         '--studio-ring-width'
       ]
-    ).toBe('max(18vmin, 96px)');
+    ).toBe('min(max(18vmin, 96px), 20vmin)');
   });
 
   it('remembers the creator settings', () => {
