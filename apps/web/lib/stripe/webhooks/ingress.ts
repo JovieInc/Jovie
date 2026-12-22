@@ -42,7 +42,11 @@ export const STRIPE_WEBHOOK_PROCESSING_TIMEOUT_MS = 55_000;
 /** Redis replay-storm guard TTL (matches Linear webhook dedupe horizon). */
 export const STRIPE_WEBHOOK_REPLAY_DEDUPE_TTL_SECONDS = 6 * 60 * 60;
 
-const REPLAY_SCOPE = 'stripe-event';
+// Stripe delivers one event id to every subscribed endpoint, so each route
+// needs its own key or the first to finish would silence the others.
+function replayScope(route: string): string {
+  return `stripe-event:${route}`;
+}
 
 export class StripeWebhookBodyTooLargeError extends Error {
   constructor(maxBytes: number) {
@@ -181,9 +185,10 @@ export function buildStripeSignatureFailureContext(
  * in Redis. Durable dedupe remains on `stripe_webhook_events.stripe_event_id`.
  */
 export async function shortCircuitStripeEventReplayIfSeen(
+  route: string,
   eventId: string
 ): Promise<NextResponse | null> {
-  if (!(await hasRecentDispatch(REPLAY_SCOPE, eventId))) {
+  if (!(await hasRecentDispatch(replayScope(route), eventId))) {
     return null;
   }
   return stripeWebhookReceivedResponse({
@@ -193,10 +198,11 @@ export async function shortCircuitStripeEventReplayIfSeen(
 }
 
 export async function markStripeEventReplayProcessed(
+  route: string,
   eventId: string
 ): Promise<void> {
   await markRecentDispatch(
-    REPLAY_SCOPE,
+    replayScope(route),
     eventId,
     STRIPE_WEBHOOK_REPLAY_DEDUPE_TTL_SECONDS
   );

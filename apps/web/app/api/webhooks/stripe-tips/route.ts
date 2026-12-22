@@ -37,12 +37,9 @@ import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { processTipCompleted } from '@/lib/services/tips/process-tip-completed';
 import {
-  beginStripeWebhookLedger,
   constructVerifiedStripeEvent,
-  finalizeStripeWebhookEventRecord,
   markStripeEventReplayProcessed,
   readBoundedStripeWebhookBody,
-  releaseStripeWebhookLease,
   runStripeWebhookHandler,
   StripeWebhookBodyTooLargeError,
   shortCircuitStripeEventReplayIfSeen,
@@ -50,8 +47,8 @@ import {
   stripeWebhookReceivedResponse,
 } from '@/lib/stripe/webhooks/ingress';
 import {
+  captureStripeEventForReconciliation,
   isStripeReconciliationRequiredError,
-  markStripeEventNeedsReconciliation,
   StripeReconciliationRequiredError,
 } from '@/lib/stripe/webhooks/reconciliation';
 import { logger } from '@/lib/utils/logger';
@@ -98,25 +95,16 @@ export async function POST(req: NextRequest) {
     }
 
     const replayShortCircuit = await shortCircuitStripeEventReplayIfSeen(
+      ROUTE,
       event.id
     );
     if (replayShortCircuit) {
       return replayShortCircuit;
     }
 
-    const ledger = await beginStripeWebhookLedger(event);
-    if (ledger.status === 'already_processed') {
-      await markStripeEventReplayProcessed(event.id);
-      return stripeWebhookReceivedResponse();
-    }
-    if (ledger.status === 'processing_in_flight') {
-      return stripeWebhookErrorResponse('Webhook processing in progress', 503, {
-        'Retry-After': '5',
-      });
-    }
-
-    const { webhookRecordId, leaseStartedAt } = ledger;
-
+    // Tips stay out of the billing ledger until they need reconciliation. Its
+    // replay runs billing handlers, which would close an unprocessed tip as
+    // done and drop the payment. `tips.payment_intent_id` makes retries safe.
     try {
       await runStripeWebhookHandler(ROUTE, async () => {
         switch (event.type) {
@@ -135,38 +123,17 @@ export async function POST(req: NextRequest) {
           }
         }
       });
-
-      await finalizeStripeWebhookEventRecord({
-        webhookRecordId,
-        leaseStartedAt,
-      });
     } catch (error) {
-      if (isStripeReconciliationRequiredError(error)) {
-        try {
-          await markStripeEventNeedsReconciliation({
-            webhookRecordId,
-            stripeEventId: event.id,
-            eventType: event.type,
-            route: ROUTE,
-            error,
-            leaseStartedAt,
-          });
-          await markStripeEventReplayProcessed(event.id);
-          return stripeWebhookReceivedResponse({
-            reconciliation: 'needs_reconciliation',
-          });
-        } catch (captureError) {
-          logger.warn('Tip webhook reconciliation capture failed', {
-            eventId: event.id,
-            error: captureError,
-          });
-        }
-      }
-      await releaseStripeWebhookLease({ webhookRecordId, leaseStartedAt });
-      throw error;
+      if (!isStripeReconciliationRequiredError(error)) throw error;
+      // Throws on failure → outer catch → 500 → Stripe retries.
+      await captureStripeEventForReconciliation({ event, route: ROUTE, error });
+      await markStripeEventReplayProcessed(ROUTE, event.id);
+      return stripeWebhookReceivedResponse({
+        reconciliation: 'needs_reconciliation',
+      });
     }
 
-    await markStripeEventReplayProcessed(event.id);
+    await markStripeEventReplayProcessed(ROUTE, event.id);
     return stripeWebhookReceivedResponse();
   } catch (error) {
     logger.error('Tip webhook error:', error);

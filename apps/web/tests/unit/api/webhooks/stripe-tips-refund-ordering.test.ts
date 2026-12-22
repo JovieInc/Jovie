@@ -6,7 +6,6 @@
  * and partial refunds arrive as cumulative snapshots. Cases mirror the tips
  * flow of scripts/formal/models/refund-ordering.tla.ts.
  */
-import { randomUUID } from 'node:crypto';
 import type { PGlite } from '@electric-sql/pglite';
 import {
   afterAll,
@@ -27,7 +26,6 @@ vi.mock('@/lib/db', () => ({
   get db() {
     return hoisted.db;
   },
-  applyRlsTransactionUser: vi.fn(),
 }));
 vi.mock('@/lib/env-server', () => ({
   env: { STRIPE_WEBHOOK_SECRET_TIPS: 'whsec_tips' },
@@ -71,12 +69,7 @@ const TIP_METADATA = {
 };
 
 async function deliver(type: string, object: Record<string, unknown>) {
-  hoisted.constructEvent.mockReturnValue({
-    id: `evt_${randomUUID()}`,
-    created: Math.floor(Date.now() / 1000),
-    type,
-    data: { object },
-  });
+  hoisted.constructEvent.mockReturnValue({ type, data: { object } });
   const response = await POST(
     new Request('https://example.com/api/webhooks/stripe-tips', {
       method: 'POST',

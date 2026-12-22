@@ -15,12 +15,9 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import {
-  beginStripeWebhookLedger,
   constructVerifiedStripeEvent,
-  finalizeStripeWebhookEventRecord,
   markStripeEventReplayProcessed,
   readBoundedStripeWebhookBody,
-  releaseStripeWebhookLease,
   runStripeWebhookHandler,
   StripeWebhookBodyTooLargeError,
   shortCircuitStripeEventReplayIfSeen,
@@ -75,40 +72,19 @@ export async function POST(request: NextRequest) {
     }
 
     const replayShortCircuit = await shortCircuitStripeEventReplayIfSeen(
+      ROUTE,
       event.id
     );
     if (replayShortCircuit) {
       return replayShortCircuit;
     }
 
-    const ledger = await beginStripeWebhookLedger(event);
-    if (ledger.status === 'already_processed') {
-      await markStripeEventReplayProcessed(event.id);
-      return stripeWebhookReceivedResponse();
-    }
-    if (ledger.status === 'processing_in_flight') {
-      return stripeWebhookErrorResponse('Webhook processing in progress', 503, {
-        'Retry-After': '5',
-      });
-    }
+    // Connect events stay out of the billing ledger: its replay has no Connect
+    // handler and would close a failed event as processed. The per-account
+    // event timestamp already makes redelivery safe.
+    await runStripeWebhookHandler(ROUTE, () => handleConnectEvent(event));
 
-    const { webhookRecordId, leaseStartedAt } = ledger;
-
-    try {
-      await runStripeWebhookHandler(ROUTE, async () => {
-        await handleConnectEvent(event);
-      });
-
-      await finalizeStripeWebhookEventRecord({
-        webhookRecordId,
-        leaseStartedAt,
-      });
-    } catch (processingError) {
-      await releaseStripeWebhookLease({ webhookRecordId, leaseStartedAt });
-      throw processingError;
-    }
-
-    await markStripeEventReplayProcessed(event.id);
+    await markStripeEventReplayProcessed(ROUTE, event.id);
     return stripeWebhookReceivedResponse();
   } catch (err) {
     await captureCriticalError(

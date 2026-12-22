@@ -122,7 +122,7 @@ describe('Stripe webhook replay storm bounds', () => {
     expect(response.status).toBe(200);
     expect(mockProcessStripeWebhookEvent).toHaveBeenCalledTimes(1);
     expect(mockMarkRecentDispatch).toHaveBeenCalledWith(
-      'stripe-event',
+      'stripe-event:/api/stripe/webhooks',
       'evt_storm',
       expect.any(Number)
     );

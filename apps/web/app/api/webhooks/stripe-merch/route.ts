@@ -68,6 +68,7 @@ export async function POST(request: NextRequest) {
   }
 
   const replayShortCircuit = await shortCircuitStripeEventReplayIfSeen(
+    ROUTE,
     event.id
   );
   if (replayShortCircuit) {
@@ -77,7 +78,7 @@ export async function POST(request: NextRequest) {
   try {
     const ledger = await beginMerchStripeWebhookLedger(event);
     if (ledger.status === 'already_processed') {
-      await markStripeEventReplayProcessed(event.id);
+      await markStripeEventReplayProcessed(ROUTE, event.id);
       return stripeWebhookReceivedResponse();
     }
     if (ledger.status === 'processing_in_flight') {
@@ -124,7 +125,7 @@ export async function POST(request: NextRequest) {
             route: ROUTE,
             error: processingError,
           });
-          await markStripeEventReplayProcessed(event.id);
+          await markStripeEventReplayProcessed(ROUTE, event.id);
           return stripeWebhookReceivedResponse({
             reconciliation: 'needs_reconciliation',
           });
@@ -139,7 +140,7 @@ export async function POST(request: NextRequest) {
       throw processingError;
     }
 
-    await markStripeEventReplayProcessed(event.id);
+    await markStripeEventReplayProcessed(ROUTE, event.id);
     return stripeWebhookReceivedResponse();
   } catch (error) {
     logger.error('[merch] Stripe merch webhook failed', { error });

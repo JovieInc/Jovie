@@ -104,6 +104,7 @@ export async function POST(request: NextRequest) {
     }
 
     const replayShortCircuit = await shortCircuitStripeEventReplayIfSeen(
+      ROUTE,
       event.id
     );
     if (replayShortCircuit) {
@@ -112,7 +113,7 @@ export async function POST(request: NextRequest) {
 
     const ledger = await beginStripeWebhookLedger(event);
     if (ledger.status === 'already_processed') {
-      await markStripeEventReplayProcessed(event.id);
+      await markStripeEventReplayProcessed(ROUTE, event.id);
       return stripeWebhookReceivedResponse();
     }
     if (ledger.status === 'processing_in_flight') {
@@ -159,7 +160,7 @@ export async function POST(request: NextRequest) {
               error: processingError,
               leaseStartedAt,
             });
-            await markStripeEventReplayProcessed(event.id);
+            await markStripeEventReplayProcessed(ROUTE, event.id);
             return stripeWebhookReceivedResponse({
               disposition: TEST_MODE_ORPHAN,
             });
@@ -172,7 +173,7 @@ export async function POST(request: NextRequest) {
             error: processingError,
             leaseStartedAt,
           });
-          await markStripeEventReplayProcessed(event.id);
+          await markStripeEventReplayProcessed(ROUTE, event.id);
           return stripeWebhookReceivedResponse({
             reconciliation: 'needs_reconciliation',
           });
@@ -218,7 +219,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await markStripeEventReplayProcessed(event.id);
+    await markStripeEventReplayProcessed(ROUTE, event.id);
     return stripeWebhookReceivedResponse();
   } catch (error) {
     captureRevenueSpineFailure({

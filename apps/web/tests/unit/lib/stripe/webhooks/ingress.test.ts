@@ -9,8 +9,11 @@ vi.mock('@/lib/webhooks/recent-dispatch', () => ({
   markRecentDispatch: (...args: unknown[]) => mockMarkRecentDispatch(...args),
 }));
 
-const { readBoundedStripeWebhookBody, shortCircuitStripeEventReplayIfSeen } =
-  await import('@/lib/stripe/webhooks/ingress');
+const {
+  markStripeEventReplayProcessed,
+  readBoundedStripeWebhookBody,
+  shortCircuitStripeEventReplayIfSeen,
+} = await import('@/lib/stripe/webhooks/ingress');
 
 describe('readBoundedStripeWebhookBody', () => {
   it('rejects bodies over the Stripe webhook byte limit', async () => {
@@ -45,7 +48,10 @@ describe('shortCircuitStripeEventReplayIfSeen', () => {
   it('returns a 200 deduplicated response when Redis has seen the event', async () => {
     mockHasRecentDispatch.mockResolvedValue(true);
 
-    const response = await shortCircuitStripeEventReplayIfSeen('evt_replay');
+    const response = await shortCircuitStripeEventReplayIfSeen(
+      '/api/stripe/webhooks',
+      'evt_replay'
+    );
     expect(response?.status).toBe(200);
     expect(await response?.json()).toMatchObject({
       received: true,
@@ -53,7 +59,7 @@ describe('shortCircuitStripeEventReplayIfSeen', () => {
       eventId: 'evt_replay',
     });
     expect(mockHasRecentDispatch).toHaveBeenCalledWith(
-      'stripe-event',
+      'stripe-event:/api/stripe/webhooks',
       'evt_replay'
     );
   });
@@ -61,7 +67,29 @@ describe('shortCircuitStripeEventReplayIfSeen', () => {
   it('returns null when the event has not been marked recently', async () => {
     mockHasRecentDispatch.mockResolvedValue(false);
     await expect(
-      shortCircuitStripeEventReplayIfSeen('evt_new')
+      shortCircuitStripeEventReplayIfSeen('/api/stripe/webhooks', 'evt_new')
     ).resolves.toBeNull();
+  });
+
+  it('does not let one endpoint silence another that gets the same event', async () => {
+    const seen = new Set<string>();
+    mockMarkRecentDispatch.mockImplementation(
+      async (scope: string, key: string) => void seen.add(`${scope}:${key}`)
+    );
+    mockHasRecentDispatch.mockImplementation(
+      async (scope: string, key: string) => seen.has(`${scope}:${key}`)
+    );
+
+    await markStripeEventReplayProcessed('/api/stripe/webhooks', 'evt_tip');
+
+    await expect(
+      shortCircuitStripeEventReplayIfSeen(
+        '/api/webhooks/stripe-tips',
+        'evt_tip'
+      )
+    ).resolves.toBeNull();
+    await expect(
+      shortCircuitStripeEventReplayIfSeen('/api/stripe/webhooks', 'evt_tip')
+    ).resolves.not.toBeNull();
   });
 });
