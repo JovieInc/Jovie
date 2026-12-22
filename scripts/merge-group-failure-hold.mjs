@@ -112,10 +112,7 @@ const LANE_AGGREGATE_TITLE = 'ci-fast failed closed';
 export {
   automaticEjectionReenrollment,
   countAutomaticQueueRemovals,
-  DEQUEUE_RELEASE_LABELS,
   isAutomaticQueueRemoval,
-  isRetryableQueueRemoval,
-  manualRemovalReleased,
 } from './lib/merge-queue-ejection-reenrollment.mjs';
 
 const laneOfJob = name =>

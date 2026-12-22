@@ -320,6 +320,9 @@ jobs:
             const failurePolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/merge-group-failure-hold.mjs`
             ));
+            const reenrollPolicy = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-queue-ejection-reenrollment.mjs`
+            ));
             const guardPolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-queue-guard-hold.mjs`
             ));
@@ -990,7 +993,7 @@ jobs:
               const releasedAfterManualRemoval = Boolean(removedUnchangedHead) &&
                 failure.action === 'allow' &&
                 removalReason === 'manual' &&
-                (breakerRestore || failurePolicy.manualRemovalReleased({
+                (breakerRestore || reenrollPolicy.manualRemovalReleased({
                   lastRemoval, removalActor, releases: pr.releases?.nodes, blocking: BLOCKING,
                 }));
               const ownerHoldRelease = failurePolicy.ownerHoldReleaseIntent({
@@ -1021,7 +1024,7 @@ jobs:
               const automaticRemovalsOnHead = failurePolicy.countAutomaticQueueRemovals(
                 pr.breakerEvents?.nodes || [], headCommittedAt);
               // The first native timeout on a head is retryable too (#28954).
-              const automaticRemoval = failurePolicy.isRetryableQueueRemoval({
+              const automaticRemoval = reenrollPolicy.isRetryableQueueRemoval({
                 reason: removalReason, actor: removalActor,
                 removalsOnHead: automaticRemovalsOnHead,
               });
