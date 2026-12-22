@@ -21,6 +21,14 @@ import { existsSync, readFileSync } from 'fs';
 import path from 'path';
 import * as readline from 'readline';
 import ws from 'ws';
+import {
+  buildReceipt,
+  describeReceipt,
+  publishReceipt,
+  runVerifiedMigration,
+  type VerifiedMigration,
+} from './migration-ledger';
+import { readJournalWithHashes } from './verify-db-migrations';
 
 // Load environment variables: prefer .env.local, then fallback to .env
 // Do not override values already provided by the environment (e.g. Doppler).
@@ -450,6 +458,97 @@ async function confirmProductionMigration(): Promise<boolean> {
   return false;
 }
 
+/** One direct connection holding the migration lock until `close`. */
+export async function openLockedMigrationSession() {
+  const databaseUrl = resolveMigrationDatabaseUrl(
+    process.env.DATABASE_URL ?? ''
+  ).replace(NEON_URL_PATTERN, 'postgres$2$4');
+  const { client, db, pool } = await connectWithRetry(databaseUrl);
+
+  const close = async ({ discard = false } = {}) => {
+    try {
+      if (!discard) await releaseMigrationAdvisoryLock(client);
+    } catch (error) {
+      log.warning(
+        `Failed to release migration advisory lock explicitly: ${flattenErrorMessages(error).join(' ')}`
+      );
+    }
+    try {
+      client.release(true);
+      await pool.end();
+    } catch {
+      // The server drops the lock with the connection.
+    }
+  };
+
+  try {
+    await acquireMigrationAdvisoryLock(client);
+  } catch (error) {
+    await close({ discard: true });
+    throw error;
+  }
+  return { client, db, close };
+}
+
+function reportMigrationError(err: unknown): void {
+  const details = (() => {
+    if (!err || typeof err !== 'object') return undefined;
+    const e = err as Record<string, unknown>;
+    const text = (key: string) =>
+      typeof e[key] === 'string' ? e[key] : undefined;
+    const fields = {
+      code: text('code'),
+      detail: text('detail'),
+      hint: text('hint'),
+      where: text('where'),
+      schema: text('schema'),
+      table: text('table'),
+      constraint: text('constraint'),
+    };
+    return Object.values(fields).some(Boolean) ? fields : undefined;
+  })();
+
+  const message = err instanceof Error ? err.message : String(err);
+  log.error(`Migrator reported an error: ${message}`);
+
+  console.error(err);
+
+  const postgresCause = (() => {
+    if (!err || typeof err !== 'object') return undefined;
+    const e = err as Record<string, unknown>;
+    const cause = e.cause;
+    if (!cause || typeof cause !== 'object') return undefined;
+    const c = cause as Record<string, unknown>;
+    const code = typeof c.code === 'string' ? c.code : undefined;
+    const causeMessage = typeof c.message === 'string' ? c.message : undefined;
+    return { code, causeMessage };
+  })();
+
+  const postgresCode = details?.code ?? postgresCause?.code;
+  const postgresMessage = postgresCause?.causeMessage;
+  if (
+    postgresCode === '42701' ||
+    (postgresMessage && postgresMessage.includes('already exists'))
+  ) {
+    log.warning(
+      'Detected migration-history drift: the database schema already contains a change that a migration is trying to re-apply.'
+    );
+    log.info(
+      'Recommended fix (cleanest): point DATABASE_URL at a fresh Neon branch reset from main, then rerun pnpm drizzle:migrate.'
+    );
+    log.info(
+      'Alternative (dev only): mark the conflicting migration as applied in drizzle.__drizzle_migrations (no migration file edits).'
+    );
+    log.info(
+      'Hint: Check if the schema already contains the change being applied.'
+    );
+  }
+
+  if (details) {
+    log.error(`Postgres details: ${JSON.stringify(details)}`);
+  }
+}
+
 // Main migration function
 async function runMigrations() {
   log.section('Drizzle Database Migration');
@@ -485,156 +584,53 @@ async function runMigrations() {
     process.exit(1);
   }
 
-  // Connect to database
-  let pool: Pool;
-  let db: Parameters<typeof migrate>[0];
-  let client: PoolClient | null = null;
-
+  const journal = readJournalWithHashes();
+  let result: VerifiedMigration;
   try {
-    log.info('Connecting to database...');
-
-    // Clean the URL for Neon (remove the +neon suffix correctly, preserving 'postgres' or 'postgresql')
-    const rawUrl = resolveMigrationDatabaseUrl(process.env.DATABASE_URL!);
-    const databaseUrl = rawUrl.replace(NEON_URL_PATTERN, 'postgres$2$4');
-    const connection = await connectWithRetry(databaseUrl);
-    pool = connection.pool;
-    client = connection.client;
-    db = connection.db;
-
-    log.success('Database connection established');
+    log.info('Connecting to database and acquiring the migration lock...');
+    result = await runVerifiedMigration({
+      journal,
+      openSession: openLockedMigrationSession,
+      applyMigrations: session =>
+        migrate(session.db, {
+          migrationsFolder: migrationsDir,
+          migrationsSchema: 'drizzle',
+          migrationsTable: '__drizzle_migrations',
+        }),
+      onPlan: plan =>
+        log.info(`Running migrations (${plan.pending.length} pending)...`),
+    });
   } catch (error) {
-    log.error(`Failed to connect to database: ${error}`);
+    log.error(
+      `Failed before running migrations: ${flattenErrorMessages(error).join(' ')}`
+    );
     process.exit(1);
   }
 
-  // Run migrations
-  let migrationLockAcquired = false;
-  let migrationError: unknown = null;
-  try {
-    if (!client) {
-      throw new Error(
-        'Migration client unavailable after database connection.'
-      );
-    }
+  if (result.error) reportMigrationError(result.error);
 
-    log.info('Acquiring migration advisory lock...');
-    await acquireMigrationAdvisoryLock(client);
-    migrationLockAcquired = true;
-    log.success('Migration advisory lock acquired');
+  const receipt = buildReceipt({
+    phase: 'migrate',
+    journal,
+    before: result.before,
+    plan: result.plan,
+    result,
+  });
+  describeReceipt(receipt).forEach(line => log.info(line));
+  publishReceipt(receipt);
 
-    log.info('Running migrations...');
-
-    const start = Date.now();
-    await migrate(db, {
-      migrationsFolder: migrationsDir,
-      migrationsSchema: 'drizzle',
-      migrationsTable: '__drizzle_migrations',
-    });
-    const duration = ((Date.now() - start) / 1000).toFixed(2);
-
-    log.success(`Migrations completed successfully in ${duration}s`);
-  } catch (error) {
-    migrationError = error;
-    const err = error as unknown;
-    const details = (() => {
-      if (!err || typeof err !== 'object') return undefined;
-      const e = err as Record<string, unknown>;
-      const code = typeof e.code === 'string' ? e.code : undefined;
-      const detail = typeof e.detail === 'string' ? e.detail : undefined;
-      const hint = typeof e.hint === 'string' ? e.hint : undefined;
-      const where = typeof e.where === 'string' ? e.where : undefined;
-      const schema = typeof e.schema === 'string' ? e.schema : undefined;
-      const table = typeof e.table === 'string' ? e.table : undefined;
-      const constraint =
-        typeof e.constraint === 'string' ? e.constraint : undefined;
-
-      if (
-        !code &&
-        !detail &&
-        !hint &&
-        !where &&
-        !schema &&
-        !table &&
-        !constraint
-      ) {
-        return undefined;
-      }
-
-      return { code, detail, hint, where, schema, table, constraint };
-    })();
-
-    const message = err instanceof Error ? err.message : String(err);
-    log.error(`Migration failed: ${message}`);
-
-    console.error(err);
-
-    const postgresCause = (() => {
-      if (!err || typeof err !== 'object') return undefined;
-      const e = err as Record<string, unknown>;
-      const cause = e.cause;
-      if (!cause || typeof cause !== 'object') return undefined;
-      const c = cause as Record<string, unknown>;
-      const code = typeof c.code === 'string' ? c.code : undefined;
-      const causeMessage =
-        typeof c.message === 'string' ? c.message : undefined;
-      return { code, causeMessage };
-    })();
-
-    const postgresCode = details?.code ?? postgresCause?.code;
-    const postgresMessage = postgresCause?.causeMessage;
-    if (
-      postgresCode === '42701' ||
-      (postgresMessage && postgresMessage.includes('already exists'))
-    ) {
-      log.warning(
-        'Detected migration-history drift: the database schema already contains a change that a migration is trying to re-apply.'
-      );
-      log.info(
-        'Recommended fix (cleanest): point DATABASE_URL at a fresh Neon branch reset from main, then rerun pnpm drizzle:migrate.'
-      );
-      log.info(
-        'Alternative (dev only): mark the conflicting migration as applied in drizzle.__drizzle_migrations (no migration file edits).'
-      );
-      log.info(
-        'Hint: Check if the schema already contains the change being applied.'
-      );
-    }
-
-    if (details) {
-      log.error(`Postgres details: ${JSON.stringify(details)}`);
-    }
-  } finally {
-    if (migrationLockAcquired && client) {
-      try {
-        await releaseMigrationAdvisoryLock(client);
-        log.success('Migration advisory lock released');
-      } catch (error) {
-        const releaseError = flattenErrorMessages(error).join(' ');
-        log.warning(
-          [
-            'Failed to release migration advisory lock explicitly:',
-            releaseError,
-          ].join(' ')
-        );
-      }
-    }
-  }
-
-  try {
-    client?.release();
-  } catch {
-    // ignore
-  }
-
-  // Close database connection
-  try {
-    await pool.end();
-    log.info('Database connection closed');
-  } catch {
-    // Ignore close errors
-  }
-
-  if (migrationError) {
+  if (result.outcome === 'applied') {
+    log.success(`Applied ${result.plan.pending.length} migration(s)`);
+  } else if (result.outcome === 'no-op' && receipt.skippedNewest.length > 0) {
+    log.warning('No migration ran, but the ledger is behind');
+  } else if (result.outcome === 'no-op') {
+    log.success('No migration ran: nothing was pending');
+  } else {
+    log.error(
+      result.outcome === 'failed'
+        ? 'Migration failed and the ledger is unchanged'
+        : 'Migration result is uncertain. Rerun to reconcile it from the ledger'
+    );
     process.exit(1);
   }
 

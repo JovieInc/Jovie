@@ -75,9 +75,10 @@ export const REVENUE_CONE_REQUIREMENTS = [
       'Repair the failing profile check, then rerun the public-profile canary and M2 workflow.',
   },
   {
-    // Tim, 2026-11-07: model the customers and run a would-they-buy test
-    // before anyone leaves the waitlist. Green only on a passing buyer-eval
-    // gate (scripts/buyer-eval/gate.mjs), which needs a positive canary.
+    // Tim, 2026-11-07: model the customers and run a would-they-buy test.
+    // Green only on a passing buyer-eval gate (scripts/buyer-eval/gate.mjs),
+    // which needs a positive canary. Since 2026-12-22 it gates outreach only
+    // (OUTREACH_ONLY_REQUIREMENT_IDS), not a new artist's own signup.
     id: 'buyer_would_pay',
     label: 'Modeled buyers say they would pay for the current build',
     owner: 'buyer-eval gate (decisions/company/buyer-eval-gate-2026-10-31)',
@@ -304,6 +305,64 @@ export function evaluateAcquisitionEligibility(input: {
     requirements,
     verdict,
   };
+}
+
+/**
+ * Tim, 2026-12-22 ("Open signups"): these seven receipts gate outreach only.
+ * The buyer eval and the commerce-rail receipts certify agentic acquisition
+ * and the bounded commerce canary; none protects a real artist's own signup,
+ * so a red or missing one keeps outbound blocked but no longer waitlists an
+ * artist who arrived on their own. Every other requirement (entry, signup,
+ * claim, profile truth, the Pro checkout, activation, verified payment with
+ * entitlement and refund, and the funnel read) still gates admission.
+ */
+export const OUTREACH_ONLY_REQUIREMENT_IDS = [
+  'buyer_would_pay',
+  'selected_rail',
+  'jov6258_preflight',
+  'handoff_correlation',
+  'payment_journey',
+  'reversal',
+  'commerce_canary',
+] as const satisfies readonly ConeRequirementId[];
+
+const OUTREACH_ONLY = new Set<ConeRequirementId>(OUTREACH_ONLY_REQUIREMENT_IDS);
+
+/** Requirements that must be green and current before a new artist is admitted. */
+export const SIGNUP_ADMISSION_REQUIREMENT_IDS: readonly ConeRequirementId[] =
+  REVENUE_CONE_REQUIREMENTS.map(item => item.id).filter(
+    id => !OUTREACH_ONLY.has(id)
+  );
+
+/**
+ * Admission verdict for a new artist's own signup. Fails closed: a missing,
+ * duplicated or non-green signup requirement is not ELIGIBLE. Outreach keeps
+ * using `eligible` / `policy.outboundAcquisition`, which still need all 15.
+ */
+export function signupAdmissionVerdict(
+  report: {
+    readonly eligible?: unknown;
+    readonly verdict?: unknown;
+    readonly requirements?: readonly {
+      readonly id: string;
+      readonly status: ConeEvidenceStatus;
+    }[];
+  } | null
+): AcquisitionEligibilityVerdict {
+  if (!report) return 'UNKNOWN';
+  if (report.eligible === true && report.verdict === 'ELIGIBLE') {
+    return 'ELIGIBLE';
+  }
+  const rows = Array.isArray(report.requirements) ? report.requirements : [];
+  const statuses = SIGNUP_ADMISSION_REQUIREMENT_IDS.map(id => {
+    const matching = rows.filter(row => row.id === id);
+    return matching.length === 1 ? matching[0].status : 'unknown';
+  });
+  if (statuses.includes('red')) return 'BLOCKED';
+  if (rows.length > 0 && statuses.every(status => status === 'green')) {
+    return 'ELIGIBLE';
+  }
+  return report.verdict === 'BLOCKED' ? 'BLOCKED' : 'UNKNOWN';
 }
 
 /** Fail-closed result for when the evidence could not be composed at all. */

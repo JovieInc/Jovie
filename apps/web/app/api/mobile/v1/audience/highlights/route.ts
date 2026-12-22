@@ -56,15 +56,7 @@ export async function GET(request: Request) {
       );
     }
 
-    if (
-      !isProfileComplete({
-        username: profile.username,
-        usernameNormalized: profile.usernameNormalized,
-        displayName: profile.displayName,
-        isPublic: profile.isPublic,
-        onboardingCompletedAt: profile.onboardingCompletedAt,
-      })
-    ) {
+    if (!isProfileComplete(profile)) {
       return NextResponse.json(
         { error: 'Profile incomplete' },
         { status: 404, headers: NO_STORE_HEADERS }

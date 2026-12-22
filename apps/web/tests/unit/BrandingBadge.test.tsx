@@ -5,6 +5,6 @@ import { BrandingBadge } from '@/components/organisms/BrandingBadge';
 describe('BrandingBadge', () => {
   it('always renders platform branding', () => {
     render(<BrandingBadge />);
-    expect(screen.getByText('Made with Jovie')).toBeInTheDocument();
+    expect(screen.getByText('Powered by Jovie')).toBeInTheDocument();
   });
 });

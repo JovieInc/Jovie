@@ -998,7 +998,7 @@ describe('ProfileCompactTemplate', () => {
 
     const branding = await screen.findByTestId('profile-jovie-branding');
     expect(
-      within(branding).getByRole('link', { name: /Made with Jovie/i })
+      within(branding).getByRole('link', { name: /Powered by Jovie/i })
     ).toHaveAttribute(
       'href',
       `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${mockArtist.handle}`
@@ -1939,7 +1939,7 @@ describe('ProfileCompactTemplate', () => {
           expect(
             compactShell().getByTestId('claim-banner-copy')
           ).toHaveTextContent(
-            'Your profile is ready. Claim it to turn on release emails.'
+            'Your profile is ready. Claim it to start editing.'
           );
           expect(
             compactShell().getByTestId('claim-banner-cta')

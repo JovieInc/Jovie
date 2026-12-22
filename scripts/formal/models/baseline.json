@@ -117,6 +117,18 @@
         "scripts/lanes/fleet_ledger.py",
         "scripts/lanes/fleet_claims.py"
       ]
+    },
+    "queue-jump-budget.tla.ts": {
+      "sources": [
+        ".github/workflows/merge-queue-green-enroll.yml",
+        "scripts/lib/compounding-queue-jump.mjs"
+      ]
+    },
+    "circuit-breaker.tla.ts": {
+      "sources": [
+        "scripts/ovie-factory/circuit-breaker.mts",
+        "scripts/ovie-factory/linear-incident.mts"
+      ]
     }
   },
   "cases": [
@@ -1033,6 +1045,181 @@
       "kind": "debt",
       "issue": "JOV-17619",
       "note": "Lanes skip issues under a live external claim but write none themselves, and external_claim never checks the lanes' run leases."
+    },
+    {
+      "id": "jump-events-two-runs-crash-exempt",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {},
+      "expect": "pass"
+    },
+    {
+      "id": "jump-events-one-run-four-attempts",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "ATTEMPTS_A": 4,
+        "TWO_RUNS": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "jump-probe-counter-on-main-sha",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LEDGER": "counter-on-main",
+        "CHARGE": "before",
+        "TWO_RUNS": false,
+        "CRASH": false,
+        "EXEMPT": false,
+        "ATTEMPTS_A": 3,
+        "T_MAX": 2,
+        "WINDOW": 3
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "probe",
+      "note": "Pre-fix ledger: the count/max@start status lived on main's current SHA, so every merge moved main to a SHA with no status and the count restarted (cap was MAX_JUMPED per main commit, not per hour)."
+    },
+    {
+      "id": "jump-probe-counter-lost-update",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LEDGER": "counter-durable",
+        "CHARGE": "before",
+        "TWO_RUNS": true,
+        "CRASH": false,
+        "EXEMPT": false,
+        "MERGES": false,
+        "T_MAX": 0,
+        "WINDOW": 3
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "probe",
+      "note": "Pre-fix: two enroll runs (per-PR concurrency groups) read-modify-wrote the same counter status; both read the same count and one charge was lost."
+    },
+    {
+      "id": "jump-probe-charge-after-enqueue",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LEDGER": "counter-durable",
+        "CHARGE": "after",
+        "TWO_RUNS": false,
+        "CRASH": true,
+        "EXEMPT": false,
+        "MERGES": false,
+        "ATTEMPTS_A": 3,
+        "T_MAX": 0,
+        "WINDOW": 3
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "probe",
+      "note": "Pre-fix: the budget status was written after enqueuePullRequest; a runner lost between them left the jump uncharged."
+    },
+    {
+      "id": "jump-probe-fixed-window",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LEDGER": "counter-durable",
+        "CHARGE": "before",
+        "TWO_RUNS": false,
+        "CRASH": false,
+        "EXEMPT": false,
+        "MERGES": false,
+        "ATTEMPTS_A": 4,
+        "T_MAX": 3,
+        "WINDOW": 2
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "probe",
+      "note": "Pre-fix: readJumpBudgetFromStatus reset the count once the fixed window aged out, so MAX_JUMPED jumps just before the reset and MAX_JUMPED just after fell inside one rolling hour."
+    },
+    {
+      "id": "jump-debt-lagged-status-read",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LAGGED_READ": true
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "debt",
+      "issue": "JOV-17621",
+      "note": "The ticket read-back assumes GitHub's status list shows every earlier charge; a read that trails a concurrent run's accepted write lets both take the last jump. Needs a compare-and-set store or a settle-delay re-read."
+    },
+    {
+      "id": "breaker-fixed",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {},
+      "expect": "pass"
+    },
+    {
+      "id": "breaker-probe-exact-sha-deploy",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "EXACT_SHA": true
+      },
+      "expect": "violation",
+      "invariant": "mergedDeployedRepairResumes",
+      "kind": "probe",
+      "note": "Pre-fix apply(): deployed needed e.sha === the repair's merge SHA, but a deploy ships a later main HEAD, so the flow never resumed."
+    },
+    {
+      "id": "breaker-probe-sort-by-clock",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "ORDER_AT": true
+      },
+      "expect": "violation",
+      "invariant": "mergedDeployedRepairResumes",
+      "kind": "probe",
+      "note": "Pre-fix reduce() re-sorted by each recorder's `at`; a deploy stamped by a clock behind the merge's sorted before repair_merged and was ignored."
+    },
+    {
+      "id": "breaker-probe-glued-torn-row",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "NEWLINE_GUARD": false
+      },
+      "expect": "violation",
+      "invariant": "failureNeverDropped",
+      "kind": "probe",
+      "note": "Pre-fix record() appended after a torn row with no newline; the next event (a failure) was glued onto it and silently skipped by readLedger."
+    },
+    {
+      "id": "breaker-probe-racing-act-runs",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "IDEMPOTENT": false
+      },
+      "expect": "violation",
+      "invariant": "oneRepairPerTrip",
+      "kind": "probe",
+      "note": "Pre-fix fileOrComment searched by title then created; two act runs both missed and both filed a repair issue."
+    },
+    {
+      "id": "breaker-debt-unwired",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "WIRED": false
+      },
+      "expect": "violation",
+      "invariant": "failureNeverDropped",
+      "kind": "debt",
+      "issue": "JOV-17618",
+      "note": "No runner, CI job or trip source in jovie, ci or summer-config records failures/merges/deploys/probes or calls gate; only canon/RELEASE_LOOP.md, the CLI and its tests mention it."
+    },
+    {
+      "id": "breaker-debt-per-host-ledger",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "SHARED_LEDGER": false
+      },
+      "expect": "violation",
+      "invariant": "noRunAgainstKnownFailure",
+      "kind": "debt",
+      "issue": "JOV-17618",
+      "note": "ledgerPath() defaults to <LANES_STATE>/runs/circuit-breaker.jsonl on each host; a failure recorded on one host never gates runs on another."
     }
   ]
 }

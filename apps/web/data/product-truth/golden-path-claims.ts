@@ -147,9 +147,9 @@ export const GOLDEN_PATH_CLAIMS: readonly GoldenPathClaim[] = [
     step: 'claim',
     route: '/[handle]?claim=1',
     source: 'apps/web/components/features/profile/ClaimBanner.tsx',
-    copy: 'Your profile is ready. Claim it to turn on release emails.',
+    copy: 'Your profile is ready. Claim it to start editing.',
     nature: 'capability',
-    capabilityIds: ['public-profile', 'artist-notifications'],
+    capabilityIds: ['public-profile'],
   },
   {
     id: 'start.metadata.description',
@@ -219,13 +219,13 @@ export const GOLDEN_PATH_CLAIMS: readonly GoldenPathClaim[] = [
     evidence: { class: 'computed', slot: 'assembled-profile' },
   },
   {
-    id: 'upgrade.checkout.release-emails',
+    id: 'upgrade.checkout.pre-release-pages',
     step: 'upgrade',
     route: APP_ROUTES.ONBOARDING_CHECKOUT,
     source: CHECKOUT_CLIENT,
-    copy: 'Email your verified subscribers when new music launches',
+    copy: 'Countdown pages that stay live through release day',
     nature: 'capability',
-    capabilityIds: ['artist-notifications'],
+    capabilityIds: ['release-launch'],
   },
   {
     id: 'pricing.pro.note',
@@ -508,13 +508,17 @@ export function auditGoldenPathClaims(
       id => !input.certifiedCapabilityIds.has(id)
     );
     if (claim.nature === 'outcome') {
-      const outcome = auditOutcome(claim, registry, input.asOf);
-      const request = outcome.request
+      const { request: needed, ...outcome } = auditOutcome(
+        claim,
+        registry,
+        input.asOf
+      );
+      const request = needed
         ? createProofRequest({
-            kind: outcome.request.kind,
+            kind: needed.kind,
             claimId: `golden-path.${claim.id}`,
             pagesBlocked: [claim.route],
-            generator: outcome.request.generator,
+            generator: needed.generator,
           })
         : undefined;
       if (outcome.status === 'proof-gap' && HAS_DIGIT.test(claim.copy)) {

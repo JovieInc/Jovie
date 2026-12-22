@@ -1,0 +1,122 @@
+{
+  "schema": "jovie.inbox-coverage/v1",
+  "window": {
+    "start": "2026-12-11T22:00:00.000Z",
+    "end": "2026-12-18T22:00:00.000Z"
+  },
+  "observedAt": "2026-12-18T22:14:00.000Z",
+  "appearanceBudgetSeconds": 300,
+  "coverage": {
+    "scope": "measured sources only; unmeasured sources are listed, never counted",
+    "measured": 0.0145,
+    "measuredRequests": 69,
+    "measuredCovered": 1,
+    "slice1": 0.0145,
+    "slice1Requests": 69,
+    "slice1Covered": 1
+  },
+  "gate": {
+    "name": "Gate 1",
+    "metric": "coverage.slice1",
+    "min": 0.9,
+    "pass": false
+  },
+  "sources": {
+    "summer": {
+      "status": "measured",
+      "label": "Summer cards filed for the founder",
+      "inboxSource": "summer",
+      "slice": 1,
+      "requests": 69,
+      "covered": 1,
+      "late": 0,
+      "missing": 68,
+      "resolvedBeforeAppearing": 68,
+      "coverage": 0.0145,
+      "appearanceSeconds": {
+        "n": 1,
+        "p50": 193.124,
+        "p95": 193.124
+      },
+      "requestToResolvedSeconds": {
+        "n": 69,
+        "p50": 520.206,
+        "p95": 583.619
+      }
+    },
+    "linear": {
+      "status": "measured",
+      "label": "Linear issues labeled as needing Tim",
+      "inboxSource": "linear",
+      "slice": 1,
+      "requests": 0,
+      "covered": 0,
+      "late": 0,
+      "missing": 0,
+      "resolvedBeforeAppearing": 0,
+      "coverage": null,
+      "appearanceSeconds": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "requestToResolvedSeconds": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "note": "An issue counts from the first time it gained a needs-Tim label; an issue whose label was later removed is not seen."
+    },
+    "ci": {
+      "status": "measured",
+      "label": "CI approval gates (reviewer-protected deployments, runs awaiting approval)",
+      "inboxSource": null,
+      "slice": null,
+      "requests": 0,
+      "covered": 0,
+      "late": 0,
+      "missing": 0,
+      "resolvedBeforeAppearing": 0,
+      "coverage": null,
+      "appearanceSeconds": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "requestToResolvedSeconds": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "note": "Deployments to reviewer-protected environments, plus runs still awaiting approval when collected."
+    },
+    "capy": {
+      "status": "unmeasured",
+      "source": "capy",
+      "label": "Capy and agent thread asks (needs_you)",
+      "reason": "Capy thread asks (needs_you) are only readable inside Capy; no read credential for them exists in Doppler jovie-web/dev or CI.",
+      "missing": "A read-only Capy API credential that lists open and closed thread asks with created times, stored in Doppler. Creating one needs Tim."
+    }
+  },
+  "unmeasured": [
+    {
+      "source": "capy",
+      "label": "Capy and agent thread asks (needs_you)",
+      "reason": "Capy thread asks (needs_you) are only readable inside Capy; no read credential for them exists in Doppler jovie-web/dev or CI.",
+      "missing": "A read-only Capy API credential that lists open and closed thread asks with created times, stored in Doppler. Creating one needs Tim."
+    }
+  ],
+  "guards": {
+    "itemsOpenedInWindow": 1,
+    "duplicateItems": 0,
+    "crossSourceDuplicates": null,
+    "crossSourceDuplicatesNote": "jovie.approval/v1 has no ask key shared across sources, so a same-ask pair from two sources cannot be detected yet",
+    "lostItems": 0,
+    "expiredItems": 1,
+    "itemCreatedToDecidedSeconds": {
+      "n": 0,
+      "p50": null,
+      "p95": null
+    }
+  }
+}

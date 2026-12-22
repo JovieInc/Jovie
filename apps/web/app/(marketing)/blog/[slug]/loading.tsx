@@ -1,5 +1,13 @@
 import { MarketingContainer } from '@/components/marketing';
 import { BlogArticleFrame } from '../components/BlogArticleFrame';
+import { BlogSkeletonBars } from '../components/BlogSkeletonBars';
+
+const PARAGRAPH_BARS = [
+  'h-4 w-full skeleton motion-reduce:animate-none rounded',
+  'h-4 w-full skeleton motion-reduce:animate-none rounded',
+  'h-4 w-5/6 skeleton motion-reduce:animate-none rounded',
+  'h-4 w-4/5 skeleton motion-reduce:animate-none rounded',
+] as const;
 
 /**
  * Loading skeleton for individual blog post pages.
@@ -27,12 +35,11 @@ export default function BlogPostLoading() {
         {/* Content skeleton - paragraphs */}
         <div className='space-y-6'>
           {Array.from({ length: 5 }, (_, i) => `paragraph-${i}`).map(key => (
-            <div key={key} className='space-y-2'>
-              <div className='h-4 w-full skeleton motion-reduce:animate-none rounded' />
-              <div className='h-4 w-full skeleton motion-reduce:animate-none rounded' />
-              <div className='h-4 w-5/6 skeleton motion-reduce:animate-none rounded' />
-              <div className='h-4 w-4/5 skeleton motion-reduce:animate-none rounded' />
-            </div>
+            <BlogSkeletonBars
+              key={key}
+              className='space-y-2'
+              bars={PARAGRAPH_BARS}
+            />
           ))}
         </div>
       </MarketingContainer>

@@ -840,7 +840,8 @@ function assertPublishedHead(mode) {
     assert.equal(f.result.status, 0, f.result.stdout + f.result.stderr);
     assert.deepEqual(
       f.calls.map(args => (args[0] === 'api' ? 'open-pr-cap' : args[1])),
-      ['open-pr-cap', 'create', 'ready', 'merge']
+      // The lane snapshot reads the open-PR page, then the closed-PR page.
+      ['open-pr-cap', 'open-pr-cap', 'create', 'ready', 'merge']
     );
   } finally {
     f.cleanup();

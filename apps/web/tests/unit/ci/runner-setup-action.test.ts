@@ -949,7 +949,7 @@ describe('baked runner prerequisite contract', () => {
       '.github/runner-image/build-context.sh "$EXPECTED_SHA"'
     );
     expect(runnerImageOfflineProof).toContain(
-      'uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487'
+      'uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5'
     );
     expect(runnerImageOfflineProof).toContain(
       "runner-image-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-"

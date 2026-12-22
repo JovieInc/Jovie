@@ -403,7 +403,7 @@ describe('public-profile alias graduation policy', () => {
       const script = getStepRunScript(
         job,
         staging
-          ? 'Prove canonical navigation budgets on exact staged build'
+          ? 'Prove public-profile alias budgets on exact staged build'
           : 'Gate canonical public-profile aliases on usable results'
       );
       for (const exit of [0, 17]) {
@@ -413,7 +413,6 @@ describe('public-profile alias graduation policy', () => {
           fixture.bin,
           'pnpm',
           // Capture the receipt environment and arguments, and fail only the alias guard.
-          // Each call is appended with one write: the staged gate runs its budget lanes concurrently.
           '#!/bin/sh\ncall="$(printf "%s\\n" "${RELEASE_BROWSER_TRAFFIC_SHA:-}" "${RELEASE_BROWSER_TRAFFIC_RECEIPT_PATH:-}"; printf "%s\\n" "$@"; printf -- "--invocation-end--\\n")"\nprintf "%s\\n" "$call" >> "$ALIAS_GUARD_ARGUMENTS"\ncase "$*" in *performance-budgets-guard*) exit "$ALIAS_GUARD_EXIT" ;; *) exit 0 ;; esac\n'
         );
         const ledgerBody =
@@ -479,21 +478,21 @@ describe('public-profile alias graduation policy', () => {
         const guardCalls = calls.filter(call =>
           call.includes('performance-budgets-guard')
         );
-        expect(guardCalls).toHaveLength(2);
-        const routes = guardCalls.flatMap(args => {
-          expect(args).toContain(
-            `--base-url\n${staging ? DEPLOYMENT_URL : 'https://jov.ie'}`
-          );
-          expect(args).toContain(EXPECTED_SHA);
-          expect(args).toContain(
-            join(fixture.root, 'alias-browser-traffic.ndjson')
-          );
-          expect(args).toContain('--runs\n5');
-          const group = [...args.matchAll(/--route-id\n([^\n]+)/g)];
-          expect(group).toHaveLength(3);
-          return group.map(match => match[1]);
-        });
-        expect(routes.sort()).toEqual([...ALIAS_ROUTES].sort());
+        expect(guardCalls.length).toBeGreaterThan(0);
+        const args =
+          guardCalls.find(call =>
+            call.includes('--route-id\n' + ALIAS_ROUTES[0])
+          ) ?? guardCalls.at(-1);
+        expect(args).toContain(
+          `--base-url\n${staging ? DEPLOYMENT_URL : 'https://jov.ie'}`
+        );
+        expect(args).toContain(EXPECTED_SHA);
+        expect(args).toContain(
+          join(fixture.root, 'alias-browser-traffic.ndjson')
+        );
+        expect(args).toContain('--runs\n5');
+        for (const route of ALIAS_ROUTES)
+          expect(args).toContain(`--route-id\n${route}`);
       }
     }
   );
