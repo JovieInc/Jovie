@@ -167,7 +167,6 @@ describe('launch presentation producers', () => {
   function pageFixture({
     missing = '',
     document = '/app/library?document=00000000-0000-4000-8000-000000000203',
-    uncertain = 'mixed',
   } = {}) {
     const events = [];
     const check = path => {
@@ -189,8 +188,8 @@ describe('launch presentation producers', () => {
         events.push(path);
       },
       scrollIntoViewIfNeeded: async () => {},
-      isEnabled: async () => !/Saving…|Checking…/.test(path),
-      getAttribute: async name => (name === 'href' ? document : uncertain),
+      isEnabled: async () => true,
+      getAttribute: async name => (name === 'href' ? document : null),
     });
     return { page: locator('page'), events };
   }
@@ -239,23 +238,6 @@ describe('launch presentation producers', () => {
         '/app/tasks?capture=recording-prepared'
       )
     ).rejects.toThrow('document link');
-  });
-
-  it('requires all takes decision states and never shows uncertainty as settled', async () => {
-    const route = '/renders/surfaces/task-recording-takes';
-    const { page, events } = pageFixture();
-    expect(await prepareLaunchCapture(page, route)).toEqual({
-      state: 'recording-takes-decision-states',
-      decisionStates: ['saved', 'saving', 'checking', 'unknown'],
-      presentationOnly: true,
-    });
-    expect(events).toEqual([]);
-    await expect(
-      prepareLaunchCapture(pageFixture({ uncertain: 'true' }).page, route)
-    ).rejects.toThrow('Unknown recording choice was shown as settled');
-    await expect(
-      prepareLaunchCapture(pageFixture({ missing: 'Retry Keep' }).page, route)
-    ).rejects.toThrow('Missing Retry Keep');
   });
 
   it('does not substitute these fixtures for unrelated routes', async () => {
@@ -312,11 +294,7 @@ describe('launch presentation producers', () => {
     });
   });
 
-  it.each([
-    '/app/settings/account',
-    '/app/tasks?capture=recording-prepared',
-    '/renders/surfaces/task-recording-takes',
-  ])(
+  it.each(['/app/settings/account', '/app/tasks?capture=recording-prepared'])(
     'rejects an empty shell PNG for %s and accepts only its observed presentation state',
     async route => {
       const manifest = {

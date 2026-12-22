@@ -2,6 +2,7 @@
 // every measured engineering result. Wins are data, never prose. Posts, pages
 // and Summer read numbers from here only.
 import { readFileSync } from 'node:fs';
+import { CI_PIN_TITLE_RE } from './ci-pin-bump.mjs';
 import { isNeedsProbeWin, isQueryableWin } from './wins-measure/classify.mjs';
 
 export const WIN_SCHEMA = 'jovie.win/v1';
@@ -251,10 +252,13 @@ const WIN_SCOPES =
 
 const DEPENDENCY_BUMP = /^\w+\((?:deps|deps-dev)\)!?:/i;
 
-/** A PR owes a measured win when it is labeled `compounding` or is a throughput, CI or perf change. Dependency bumps (`ci(deps):`, `deps-dev(deps-dev):`) are not. */
+/** Company-guards pin bumps are exempt even when labeled `compounding` for queue priority. */
 export function requiresWin({ title = '', labels = [] }) {
-  if (labels.includes('compounding')) return true;
   const t = title.trim();
+  const pin = t.match(CI_PIN_TITLE_RE);
+  if (pin && /^(?: to [0-9a-f]{7,40})?$/i.test(t.slice(pin[0].length)))
+    return false;
+  if (labels.includes('compounding')) return true;
   return !DEPENDENCY_BUMP.test(t) && WIN_SCOPES.test(t);
 }
 
