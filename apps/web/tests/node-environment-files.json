@@ -1489,6 +1489,7 @@
   "tests/unit/e2e/golden-path-app-main.test.ts",
   "tests/unit/e2e/golden-path-keyframes-errors.test.ts",
   "tests/unit/e2e/golden-path-local-auth.test.ts",
+  "tests/unit/e2e/golden-path-money-user.test.ts",
   "tests/unit/e2e/golden-path-tasks-gate.test.ts",
   "tests/unit/e2e/golden-path-tracking.test.ts",
   "tests/unit/e2e/mobile-overflow-navigation.test.ts",
