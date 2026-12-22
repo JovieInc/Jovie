@@ -122,8 +122,9 @@ plan names, prices, and eligibility. The plan labels below describe feature acce
 - **Docs page:** /docs/build-your-presence/releases-and-smart-links
 
 ### Release Notifications
+- **Status:** Switched off for every artist. Audience delivery is denied in code (`lib/outbound/audience-effect-policy.ts`, JOV-9887). Do not sell or promise it until that switch opens.
 - **One-line:** Email fans when you drop a new release, with configurable preview and release-day notifications.
-- **Plan:** Free+
+- **Plan:** Pro (not sold while switched off)
 - **Problem it solves:** Fans who subscribed want to know when new music drops. Manual notifications are easy to forget.
 - **How it works:** Configure per-release notifications: preview (before drop) and release-day alerts. Jovie sends emails to all subscribers with a smart link to listen.
 - **Key benefits:** Automated fan communication, higher day-one streams, configurable per release

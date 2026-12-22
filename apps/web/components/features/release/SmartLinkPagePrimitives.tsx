@@ -138,7 +138,7 @@ export function SmartLinkPoweredByFooter({
         className={FOOTER_BRAND_CLASSES}
       >
         <Mark size={16} className='h-4 w-4' />
-        <span>Made with Jovie</span>
+        <span>Powered by Jovie</span>
       </Link>
       <div className='mt-2 flex items-center justify-center gap-6'>
         <Link

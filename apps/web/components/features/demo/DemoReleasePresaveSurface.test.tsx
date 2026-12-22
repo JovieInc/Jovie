@@ -50,7 +50,7 @@ describe('DemoReleasePresaveSurface', () => {
     expect(badge.className).not.toContain('border-white');
     expect(badge.className).not.toContain('uppercase');
     expect(
-      screen.getByRole('link', { name: /Made with Jovie/i })
+      screen.getByRole('link', { name: /Powered by Jovie/i })
     ).toHaveAttribute(
       'href',
       `${getClaimProfileIntent().href}&utm_source=via_jovie&utm_medium=footer&utm_campaign=via-jovie-footer`

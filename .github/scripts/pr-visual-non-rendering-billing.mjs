@@ -72,12 +72,21 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
   'apps/web/app/api/stripe/webhooks/route.ts',
+  'apps/web/app/api/webhooks/stripe-connect/route.ts',
+  'apps/web/app/api/webhooks/stripe-merch/route.ts',
+  'apps/web/app/api/webhooks/stripe-tips/route.ts',
+  'apps/web/lib/stripe/webhooks/ingress.ts',
+  'apps/web/lib/stripe/webhooks/signature-failure.ts',
   // Checkout creation and subscription cancellation return JSON; exact-origin
   // selection validates URLs. Their route and origin suites prove behavior,
   // with no rendered markup.
   'apps/web/app/api/stripe/cancel/route.ts',
   'apps/web/app/api/stripe/checkout/route.ts',
   'apps/web/lib/stripe/checkout-return-origin.ts',
+  // JOV-9887: which paid promises are switched off, and the offer sentences.
+  // Both return data; /pricing and /onboarding/checkout keep their captures.
+  'apps/web/lib/billing/offer/claims.ts',
+  'apps/web/lib/entitlements/delivery.ts',
   // Entitlement verdict, per-surface denial payloads and the feature catalog
   // return data only; verdict.test.ts proves them. Painted paywalls keep their
   // own capture inputs (canon/ENTITLEMENTS.md).

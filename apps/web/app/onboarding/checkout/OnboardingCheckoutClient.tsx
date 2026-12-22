@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import { BadgeCheck, BarChart3, Mail, Sparkles } from 'lucide-react';
+import { BadgeCheck, BarChart3, CalendarClock, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -55,9 +55,9 @@ const PRO_ANALYTICS_DAYS = getLimit('pro', 'analyticsRetentionDays');
 // sold as an upgrade; verification is a reviewed request, not automatic.
 const OFFER_HIGHLIGHTS = [
   {
-    icon: Mail,
-    label: 'Release Emails',
-    detail: 'Email your verified subscribers when new music launches',
+    icon: CalendarClock,
+    label: 'Pre-release Pages',
+    detail: 'Countdown pages that stay live through release day',
   },
   {
     icon: BarChart3,
@@ -179,7 +179,7 @@ function ProfilePreviewCard({
             </div>
             <div className='mt-2 flex justify-center'>
               <span className='rounded-full bg-surface-2 px-3 py-1 text-3xs font-medium text-tertiary-token'>
-                Made with Jovie
+                Powered by Jovie
               </span>
             </div>
           </div>

@@ -60,11 +60,11 @@
       "step": "claim",
       "route": "/[handle]?claim=1",
       "source": "apps/web/components/features/profile/ClaimBanner.tsx",
-      "copy": "Your profile is ready. Claim it to turn on release emails.",
+      "copy": "Your profile is ready. Claim it to start editing.",
       "nature": "capability",
       "evidenceClass": null,
       "status": "admissible",
-      "detail": "certified: public-profile, artist-notifications"
+      "detail": "certified: public-profile"
     },
     {
       "id": "start.metadata.description",
@@ -144,15 +144,15 @@
       "detail": "computed slot assembled-profile: Jovie built a profile from the visitor’s own data."
     },
     {
-      "id": "upgrade.checkout.release-emails",
+      "id": "upgrade.checkout.pre-release-pages",
       "step": "upgrade",
       "route": "/onboarding/checkout",
       "source": "apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx",
-      "copy": "Email your verified subscribers when new music launches",
+      "copy": "Countdown pages that stay live through release day",
       "nature": "capability",
       "evidenceClass": null,
       "status": "admissible",
-      "detail": "certified: artist-notifications"
+      "detail": "certified: release-launch"
     },
     {
       "id": "pricing.pro.note",

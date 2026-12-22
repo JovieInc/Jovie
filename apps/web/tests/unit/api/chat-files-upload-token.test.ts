@@ -6,6 +6,11 @@ const hoisted = vi.hoisted(() => ({
   handleUploadPresignedMock: vi.fn(),
   issueSignedTokenMock: vi.fn(),
   userLimitMock: vi.fn(),
+  scheduleStoredSizeCheckMock: vi.fn(),
+}));
+
+vi.mock('@/lib/blob/stored-size-check', () => ({
+  scheduleStoredSizeCheck: hoisted.scheduleStoredSizeCheckMock,
 }));
 
 vi.mock('@vercel/blob/client', () => ({
@@ -124,6 +129,28 @@ describe('chat files upload token API (JOV-5872)', () => {
     );
     expect(urlOptions.allowedContentTypes).toContain('video/webm');
     expect(urlOptions.allowedContentTypes).not.toContain('image/jpeg');
+  });
+
+  it('schedules a stored size check before an account video URL is returned', async () => {
+    const validUntil = Date.now() + 60_000;
+    hoisted.issueSignedTokenMock.mockResolvedValue({ validUntil });
+    await callRoute();
+    const options = hoisted.handleUploadPresignedMock.mock.calls[0][0];
+    const pathname = `jovie/files/account_video/${OWNER}/uuid-walk.webm`;
+
+    await options.getSignedToken(pathname, null, true);
+    expect(hoisted.scheduleStoredSizeCheckMock).toHaveBeenCalledWith({
+      pathname,
+      maximumSizeInBytes: FIVE_HUNDRED_MIB,
+      uploadExpiresAt: validUntil,
+    });
+
+    hoisted.scheduleStoredSizeCheckMock.mockRejectedValueOnce(
+      new Error('stored-size-check-queue-unavailable')
+    );
+    await expect(options.getSignedToken(pathname, null, true)).rejects.toThrow(
+      'stored-size-check-queue-unavailable'
+    );
   });
 
   it('refuses foreign-owner and root-level pathnames before signing', async () => {
