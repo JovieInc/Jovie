@@ -439,7 +439,7 @@ export function OnboardingProfileReviewStep({
 
                 {/* Bio */}
                 {bio && (
-                  <p className='text-app text-secondary-token text-center max-w-sm line-clamp-3'>
+                  <p className='text-app text-secondary-token text-center max-w-sm wrap-anywhere'>
                     {bio}
                   </p>
                 )}

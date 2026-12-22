@@ -21,7 +21,7 @@ const meta: Meta<typeof ImageAnnotationSurface> = {
   },
   decorators: [
     Story => (
-      <div className='w-96'>
+      <div className='w-96 max-w-full'>
         <Story />
       </div>
     ),

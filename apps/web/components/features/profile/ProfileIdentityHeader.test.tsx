@@ -329,6 +329,7 @@ describe('ProfileIdentityHeader states', () => {
     });
 
     expect(screen.getByText(name)).toHaveClass('truncate');
+    expect(screen.getByText(name)).toHaveAttribute('title', name);
     expect(screen.getByTestId('profile-identity-handle')).toHaveClass(
       'truncate'
     );
