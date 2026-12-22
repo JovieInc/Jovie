@@ -338,8 +338,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/customer-sync/queries.ts',
   'apps/web/lib/stripe/customer-sync/update-status.ts',
   'apps/web/lib/stripe/webhooks/base-handler.ts',
-  'apps/web/lib/stripe/webhooks/handlers/charge-handler.ts',
-  'apps/web/lib/stripe/webhooks/handlers/checkout-handler.ts',
   'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
   'apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts',
   'apps/web/lib/stripe/webhooks/reconciliation.ts',
