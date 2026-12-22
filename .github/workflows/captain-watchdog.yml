@@ -52,6 +52,7 @@ jobs:
             scripts/lib/linear-issue-evidence.mjs
             scripts/lib/linear-issue-intake.mjs
             scripts/lib/linear-retry.mjs
+            scripts/lib/queue-critical-repairs.mjs
             scripts/lib/remediation-incident-groups.mjs
             scripts/lib/remediation-recurrence.mjs
             scripts/lib/remediation-resolution.mjs
