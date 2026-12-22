@@ -35,6 +35,7 @@ function harness(responses) {
   };
 }
 
+/** @param {{ ready?: boolean, autoMerge?: boolean }} [options] */
 function run(responses, options = { autoMerge: true }) {
   const h = harness(responses);
   const status = armShipping(
