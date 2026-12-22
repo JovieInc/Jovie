@@ -426,6 +426,7 @@ test.describe('Tasks multiline rows with app table CSS', () => {
       );
       const geometry = await measureTaskRows(page);
 
+      expect(geometry.rows).toHaveLength(6);
       expect(geometry.captions).toBe(0);
       expect(
         geometry.tableWidth,
