@@ -21,7 +21,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/auth/require-auth', () => ({ requireAuth: mocks.requireAuth }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.captureError }));
-vi.mock('@/lib/utils/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/lib/blob-presigned', () => ({
   issueBlobPutUploadToken: mocks.issueBlobPutUploadToken,
 }));

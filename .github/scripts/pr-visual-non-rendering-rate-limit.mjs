@@ -23,6 +23,7 @@ export const PER_ACCOUNT_RATE_LIMIT_FILES = [
   // Teleprompter upload-intent accounting: durable quota reservation, Redis
   // scripts and cleanup emit no markup; upload-intents and store suites cover them.
   'apps/web/lib/teleprompter/takes/errors.ts',
+  'apps/web/lib/teleprompter/takes/private-storage.ts',
   'apps/web/lib/teleprompter/takes/upload-intent-scripts.ts',
   'apps/web/lib/teleprompter/takes/upload-intent-store.ts',
   'apps/web/lib/teleprompter/takes/upload-intents.ts',

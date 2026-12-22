@@ -1136,6 +1136,7 @@
   "tests/unit/api/sentry-example-api.test.ts",
   "tests/unit/api/spotify/",
   "tests/unit/api/stripe/",
+  "tests/unit/api/teleprompter/takes-private-storage.test.ts",
   "tests/unit/api/tip/create-tip-intent.test.ts",
   "tests/unit/api/tour-date-analytics-route.test.ts",
   "tests/unit/api/track/",

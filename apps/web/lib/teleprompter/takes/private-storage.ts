@@ -85,6 +85,7 @@ export async function requirePrivateTakeStorage(): Promise<TakeBlobOptions> {
       contentType: 'text/plain',
       addRandomSuffix: false,
       allowOverwrite: true,
+      cacheControlMaxAge: 60,
       ...options,
     });
     host = new URL(written.url).hostname;
