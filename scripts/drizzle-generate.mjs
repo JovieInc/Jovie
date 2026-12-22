@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// `pnpm --filter @jovie/web drizzle:generate`: run drizzle-kit generate with
-// the caller's arguments, then prune schema snapshots past the retention cap.
+// Run drizzle-kit generate for apps/web with the caller's arguments,
+// then prune schema snapshots past the retention cap.
 
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -9,7 +9,7 @@ import { pruneSnapshots } from './lib/drizzle-snapshot-retention.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const result = spawnSync(
-  'drizzle-kit',
+  resolve(root, 'apps/web/node_modules/.bin/drizzle-kit'),
   ['generate', ...process.argv.slice(2)],
   { cwd: resolve(root, 'apps/web'), stdio: 'inherit' }
 );

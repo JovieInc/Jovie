@@ -1,7 +1,7 @@
 // Drizzle snapshot retention (repo hygiene, JOV-6671 / JOV-17838).
 //
 // drizzle-kit writes a ~1.3 MiB full-schema snapshot per migration and reads
-// only the newest. `drizzle:generate` prunes past the cap, and
+// only the newest. scripts/drizzle-generate.mjs prunes past the cap, and
 // repo-hygiene-guard fails a PR that adds a snapshot while the tree is over
 // it. A change that adds no snapshot is never blamed for the backlog. Policy:
 // docs/ci/repository-health.md.

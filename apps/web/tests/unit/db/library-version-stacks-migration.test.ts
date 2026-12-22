@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -6,8 +6,14 @@ const migration = join(
   process.cwd(),
   'drizzle/migrations/0188_work_version_stacks.sql'
 );
-const metaDir = join(process.cwd(), 'drizzle/migrations/meta');
-const journalFile = join(metaDir, '_journal.json');
+const snapshotFile = join(
+  process.cwd(),
+  'drizzle/migrations/meta/0188_snapshot.json'
+);
+const journalFile = join(
+  process.cwd(),
+  'drizzle/migrations/meta/_journal.json'
+);
 const schemaModule = join(
   process.cwd(),
   'lib/db/schema/library-version-stacks.ts'
@@ -30,12 +36,7 @@ describe('work version stacks migration', () => {
     const schema = await readFile(schemaModule, 'utf8');
     const config = await readFile(drizzleConfig, 'utf8');
     expect(config).toContain("'./lib/db/schema/library-version-stacks.ts'");
-    const snapshots = (await readdir(metaDir))
-      .filter(file => file.endsWith('_snapshot.json'))
-      .sort();
-    const snapshot = JSON.parse(
-      await readFile(join(metaDir, snapshots.at(-1) as string), 'utf8')
-    );
+    const snapshot = JSON.parse(await readFile(snapshotFile, 'utf8'));
     for (const [table, exportName] of TABLES) {
       expect(schema).toContain(`export const ${exportName} = pgTable(`);
       expect(schema).toContain(`'${table}'`);
@@ -50,6 +51,14 @@ describe('work version stacks migration', () => {
     const at = tags.indexOf('0188_work_version_stacks');
     expect(at).toBeGreaterThan(0);
     expect(tags[at - 1]).toBe('0187_test_account_grants');
+    const snapshot = JSON.parse(await readFile(snapshotFile, 'utf8'));
+    const previous = JSON.parse(
+      await readFile(
+        join(process.cwd(), 'drizzle/migrations/meta/0187_snapshot.json'),
+        'utf8'
+      )
+    );
+    expect(snapshot.prevId).toBe(previous.id);
   });
 
   it('forces row-level security with owner, system and bridge policies', async () => {
