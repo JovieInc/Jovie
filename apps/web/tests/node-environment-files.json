@@ -465,6 +465,7 @@
   "lib/kits/element-manifest.test.ts",
   "lib/kits/import-purpose.test.ts",
   "lib/kits/kit-blob.server.test.ts",
+  "lib/kits/kits.test.ts",
   "lib/launch/growth-preparation.test.ts",
   "lib/launch/index.test.ts",
   "lib/launch/press-kit.test.ts",
