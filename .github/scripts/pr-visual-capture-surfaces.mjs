@@ -248,6 +248,7 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
       'apps/web/app/app/(shell)/DashboardShellContent.tsx',
       'apps/web/app/app/(shell)/app-shell-route-context.tsx',
+      'apps/web/app/app/(shell)/dashboard/DashboardDataContext.tsx',
       'apps/web/app/app/(shell)/dashboard/actions.ts',
       'apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts',
       'apps/web/app/app/(shell)/dashboard/dashboard-shell-data.ts',
