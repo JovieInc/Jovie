@@ -240,6 +240,44 @@ describe('pr-no-stall classifier', () => {
     assert.equal(row.class, 'draft-green-stale');
   });
 
+  it('never spends an apply slot on a parked draft (JOV-17728)', () => {
+    const draft = (number, body) => ({
+      number,
+      body,
+      isDraft: true,
+      mergeable: 'MERGEABLE',
+      headRefName: `codex/draft-${number}`,
+      updatedAt: '2026-11-19T03:00:00Z',
+      labels: ['lane-fix-green'],
+    });
+    const parked = [1, 2, 3, 4, 5].map(number =>
+      draft(number, 'WIP\n<!-- jovie-auto-ready: park -->')
+    );
+    const waiting = draft(6, 'Ships.\n<!-- jovie-auto-ready: on-green -->');
+    const report = inventoryOpenPrs([...parked, waiting], { nowMs: NOW });
+    assert.deepEqual(
+      report.actionable.map(row => row.number),
+      [6]
+    );
+    assert.equal(report.byClass['draft-parked'], 5);
+  });
+
+  it('wakes the release sweep on a merge only when an unparked draft is open', () => {
+    const workflow = readFileSync(
+      new URL(
+        '../../.github/workflows/summer-pr-no-stall.yml',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const step = workflow.slice(
+      workflow.indexOf('- name: Release drafts waiting for lane room')
+    );
+    assert.match(step, /github\.event_name == 'push'/);
+    assert.match(step, /outputs\.unparked_drafts != '0'/);
+    assert.match(step, /event_type=clock_auto_ready_green_drafts/);
+  });
+
   it('inventories counts by class', () => {
     const report = inventoryOpenPrs(
       [

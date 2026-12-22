@@ -265,8 +265,18 @@ function rotate(list, offset) {
   return [...list.slice(start), ...list.slice(0, start)];
 }
 
+const RELEASE_FIRST_LABELS = Object.freeze(['prod-blocking', 'compounding']);
+
+function releaseRank(pr) {
+  const names = labelsOf(pr.labels).map(name => name.toLowerCase());
+  const rank = RELEASE_FIRST_LABELS.findIndex(name => names.includes(name));
+  return rank === -1 ? RELEASE_FIRST_LABELS.length : rank;
+}
+
 /**
- * A full sweep sends each agent draft to the live classifier for a verdict.
+ * A full sweep releases in order, so scarce lane room goes to production
+ * blockers, then compounding fixes, then the oldest draft (JOV-17728). It sends
+ * each agent draft to the live classifier for a verdict.
  * A bounded cohort rotates through plausible candidates. GitHub computes
  * mergeability lazily, so UNKNOWN in discovery still needs a live read.
  */
@@ -286,8 +296,11 @@ export function selectMissedCohort(prs = [], options = {}) {
   if (fullSweep) {
     return drafts
       .filter(pr => isAgentBranch(pr.headRefName))
-      .map(prNumberOf)
-      .sort((a, b) => a - b);
+      .sort(
+        (a, b) =>
+          releaseRank(a) - releaseRank(b) || prNumberOf(a) - prNumberOf(b)
+      )
+      .map(prNumberOf);
   }
 
   const candidates = drafts
