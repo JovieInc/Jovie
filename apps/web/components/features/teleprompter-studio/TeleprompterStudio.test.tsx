@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   openStudioCamera: vi.fn(),
   startTakeRecording: vi.fn(),
   track: vi.fn(),
+  upload: vi.fn(),
 }));
 
 vi.mock('@/hooks/useJovieAuth', () => ({
@@ -20,6 +21,11 @@ vi.mock('@/hooks/useJovieAuth', () => ({
 
 vi.mock('@/lib/teleprompter/analytics', () => ({
   trackTeleprompterFunnel: mocks.track,
+}));
+
+vi.mock('@/lib/teleprompter/takes/client', () => ({
+  uploadTeleprompterTake: mocks.upload,
+  setTeleprompterTakeKeptClient: vi.fn(),
 }));
 
 vi.mock('@/lib/chat/transcriber', () => ({
@@ -56,6 +62,7 @@ beforeAll(() => {
 beforeEach(() => {
   mocks.openStudioCamera.mockReset();
   mocks.track.mockReset();
+  mocks.upload.mockReset();
 });
 
 describe('TeleprompterStudio', () => {
@@ -102,6 +109,61 @@ describe('TeleprompterStudio', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('opens the light panel above the dock, never inside it', async () => {
+    mocks.openStudioCamera.mockResolvedValue({ getTracks: () => [] });
+    render(<TeleprompterStudio context={context} onClose={vi.fn()} />);
+    await waitFor(() =>
+      expect(screen.getByLabelText('Start recording')).not.toBeDisabled()
+    );
+    const light = screen.getByRole('button', { name: 'Light' });
+
+    fireEvent.click(light);
+    const panel = screen.getByTestId('teleprompter-studio-light');
+    const dock = screen.getByRole('region', { name: 'Studio Controls' });
+    expect(light).toHaveAttribute('aria-expanded', 'true');
+    expect(panel.compareDocumentPosition(dock)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+
+    fireEvent.click(light);
+    expect(screen.queryByTestId('teleprompter-studio-light')).toBeNull();
+  });
+
+  it('retries a failed take, then closes the takes sheet back to the studio', async () => {
+    const createObjectURL = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockReturnValue('blob:take-1');
+    const recording = new Blob(['take'], { type: 'video/webm' });
+    mocks.openStudioCamera.mockResolvedValue({ getTracks: () => [] });
+    mocks.startTakeRecording.mockReturnValue({
+      stop: vi.fn(() => Promise.resolve({ blob: recording, durationMs: 1000 })),
+      cancel: vi.fn(),
+    });
+    mocks.upload
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ takeId: 'take_1' });
+    const onClose = vi.fn();
+    render(<TeleprompterStudio context={context} onClose={onClose} />);
+    await waitFor(() =>
+      expect(screen.getByLabelText('Start recording')).not.toBeDisabled()
+    );
+
+    fireEvent.click(screen.getByLabelText('Start recording'));
+    fireEvent.click(screen.getByLabelText('Stop recording'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Takes 1' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Retry/ }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Retry/ })).toBeNull()
+    );
+    expect(mocks.upload).toHaveBeenCalledTimes(2);
+    expect(mocks.upload.mock.calls[1]?.[0].blob).toBe(recording);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close takes' }));
+    expect(screen.queryByRole('button', { name: 'Close takes' })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    createObjectURL.mockRestore();
   });
 
   it('releases a camera that opens after the studio closed', async () => {
