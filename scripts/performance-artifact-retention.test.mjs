@@ -55,6 +55,10 @@ function makeRun(root, name, state, ageDays, options = {}) {
     const unreadable = path.join(runPath, 'unreadable');
     mkdirSync(unreadable);
     writeFileSync(path.join(unreadable, 'payload'), 'private');
+    // Root reads through 000 directories; a nested symlink fails its scan.
+    if (os.userInfo().uid === 0) {
+      symlinkSync(runPath, path.join(unreadable, 'root-unscannable-link'));
+    }
     chmodSync(unreadable, 0o000);
   }
 
