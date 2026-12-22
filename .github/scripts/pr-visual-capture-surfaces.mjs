@@ -38,6 +38,13 @@ import {
   profileCaptureRoute,
   profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
+import {
+  RECORDING_HOST_CAPTURE_FILES,
+  RECORDING_TAKES_CAPTURE_FILES,
+  RECORDING_TASK_CAPTURE_FILES,
+  STUDIO_LIGHT_CAPTURE_FILES,
+  STUDIO_QUESTION_CAPTURE_FILES,
+} from './pr-visual-recording-capture-files.mjs';
 import { resolveStoryCaptureRoute } from './pr-visual-story-capture-resolve.mjs';
 import { WAITLIST_CAPTURE_ROUTES } from './pr-visual-waitlist-capture.mjs';
 import {
@@ -155,31 +162,12 @@ const LINKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboard/links/page.tsx',
 ]);
 
-const RECORDING_TASK_CAPTURE_FILES = new Set([
-  'apps/web/components/features/dashboard/tasks/TaskRecordingAction.stories.tsx',
-  'apps/web/components/features/dashboard/tasks/TaskRecordingAction.tsx',
-  'apps/web/components/features/dashboard/tasks/task-editor-feedback.ts',
-]);
-const RECORDING_HOST_CAPTURE_FILES = new Set([
-  'apps/web/components/features/teleprompter-studio/TeleprompterStudioHost.tsx',
-  'apps/web/components/features/teleprompter-studio/use-studio-takes.ts',
-  'apps/web/lib/tasks/recording-contract.ts',
-  'apps/web/lib/teleprompter/takes/contract.ts',
-  'apps/web/lib/teleprompter/types.ts',
-]);
 const FOUNDER_FUNNEL_CAPTURE_FILES = new Set([
   'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx',
   'apps/web/components/features/admin/hud/FounderFunnelBand.tsx',
   'apps/web/lib/screen-cert/FounderFunnelRenderFixture.tsx',
   'apps/web/lib/screen-cert/founder-funnel-data.ts',
   'apps/web/app/app/(shell)/admin/_components/AdminConversionFunnelSection.tsx',
-]);
-const RECORDING_TAKES_CAPTURE_FILES = new Set([
-  'apps/web/app/(marketing)/renders/surfaces/task-recording-takes/page.tsx',
-  'apps/web/components/features/teleprompter-studio/StudioTakesSheet.stories.tsx',
-  'apps/web/components/features/teleprompter-studio/StudioTakesSheet.tsx',
-  'apps/web/lib/screen-cert/RecordingTakesRenderFixture.tsx',
-  'apps/web/lib/teleprompter/takes/client.ts',
 ]);
 
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
@@ -314,6 +302,17 @@ const EXACT_CAPTURE_ROUTES = [
   [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],
   [RECORDING_TASK_CAPTURE_FILES, RECORDING_TASK_CAPTURE_ROUTE],
   [RECORDING_HOST_CAPTURE_FILES, RECORDING_HOST_CAPTURE_ROUTE],
+  [
+    STUDIO_LIGHT_CAPTURE_FILES,
+    [
+      RECORDING_HOST_CAPTURE_ROUTE,
+      '/iframe.html?id=features-teleprompterstudio-studiolightpanel--edges&viewMode=story',
+    ],
+  ],
+  [
+    STUDIO_QUESTION_CAPTURE_FILES,
+    '/iframe.html?id=features-teleprompterstudio-studioquestion--long-question&viewMode=story',
+  ],
   [RECORDING_TAKES_CAPTURE_FILES, RECORDING_TAKES_CAPTURE_ROUTE],
   [
     new Set([
