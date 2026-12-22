@@ -150,12 +150,12 @@ test('macOS metadata files in the archive are never opened as the design', async
 const LIVE = 'live.pen';
 const LIBRARY = 'library.lib.pen';
 
-async function runWithSources({ files, accepted = [] }) {
+async function runWithSources({ files, accepted = [], penFile = LIBRARY }) {
   const root = fixtureRoot();
   const path = join(root, MANIFEST);
   const manifest = JSON.parse(readFileSync(path, 'utf8'));
   manifest.penFile.name = LIVE;
-  for (const frame of manifest.frames) frame.penFile = LIBRARY;
+  for (const frame of manifest.frames) frame.penFile = penFile;
   writeFileSync(path, JSON.stringify(manifest));
   const opened = [];
   const lines = [];
@@ -219,6 +219,18 @@ test('a frame whose file is missing is reported, never read from another file', 
   assert.deepEqual(opened, []);
   assert.ok(
     lines.includes(`Pen file ${LIBRARY} is not in the Pen source: oaz9c, hLRZB`)
+  );
+  assert.ok(lines.includes('Pen export missing: checkout/pricing node hLRZB'));
+});
+
+test('a frame that names the live canvas is never read from the library', async () => {
+  const { opened, lines } = await runWithSources({
+    files: { [LIBRARY]: { children: [{ id: 'oaz9c' }] } },
+    penFile: LIVE,
+  });
+  assert.deepEqual(opened, []);
+  assert.ok(
+    lines.includes(`Pen file ${LIVE} is not in the Pen source: oaz9c, hLRZB`)
   );
   assert.ok(lines.includes('Pen export missing: checkout/pricing node hLRZB'));
 });
