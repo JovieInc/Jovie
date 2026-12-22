@@ -1,6 +1,12 @@
 'use client';
 
-import { Badge, Button, HostDrawnInput, Input } from '@jovie/ui';
+import {
+  Badge,
+  Button,
+  HostDrawnInput,
+  Input,
+  StackableBadgeGroup,
+} from '@jovie/ui';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAdminPeopleRightPanel } from '@/components/features/admin/AdminPeopleRightPanelProvider';
@@ -465,13 +471,11 @@ function ContactDetailPanel({
     >
       {contact && contact.tags.length > 0 ? (
         <DrawerSection title='Tags' collapsible={false}>
-          <div className='flex flex-wrap gap-1 px-1'>
-            {contact.tags.map(value => (
-              <Badge key={value} variant='secondary'>
-                {value}
-              </Badge>
-            ))}
-          </div>
+          <StackableBadgeGroup
+            ariaLabel='Tags'
+            items={contact.tags.map(value => ({ id: value, label: value }))}
+            width='auto'
+          />
         </DrawerSection>
       ) : null}
       {contact && !contact.network && !detail ? (
