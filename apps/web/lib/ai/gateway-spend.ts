@@ -142,6 +142,8 @@ interface GatewayCapableModel {
 export function withGatewaySpendGuard<MODEL extends GatewayCapableModel>(
   model: MODEL
 ): MODEL {
+  // Not a model object (e.g. a bare model id string): nothing to wrap.
+  if (typeof model !== 'object' || model === null) return model;
   const wrapped = Object.create(model) as MODEL;
   for (const method of ['doGenerate', 'doStream'] as const) {
     Object.defineProperty(wrapped, method, {
