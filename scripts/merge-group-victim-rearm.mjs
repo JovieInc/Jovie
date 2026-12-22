@@ -672,6 +672,7 @@ function main() {
       runId: run.id,
       cwd: process.cwd(),
       token: process.env.GH_TOKEN,
+      gh,
     })
   );
   const targetUrl = `https://github.com/${repository}/actions/runs/${run.id}`;

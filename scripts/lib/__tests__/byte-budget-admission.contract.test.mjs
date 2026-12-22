@@ -385,14 +385,13 @@ describe('victim rearm does not put a budget rejection back', () => {
       runId: 51059623143,
       cwd: '/tmp',
       token: 'present',
-      execFile: (_cmd, args) => {
+      gh: args => {
         calls.push(args.join(' '));
         if (String(args).includes('/jobs')) {
           return JSON.stringify([
             {
               conclusion: 'failure',
-              check_run_url:
-                'https://api.github.com/repos/JovieInc/Jovie/check-runs/157652259960',
+              check_run_url: '/check-runs/157652259960',
             },
           ]);
         }
@@ -406,8 +405,7 @@ describe('victim rearm does not put a budget rejection back', () => {
       runId: 1,
       cwd: '/tmp',
       token: 'present',
-      execFile: () =>
-        JSON.stringify(['Require combined-head workflows to load']),
+      gh: () => JSON.stringify(['Require combined-head workflows to load']),
     });
     expect(other.isBudgetFailure()).toBe(false);
   });
