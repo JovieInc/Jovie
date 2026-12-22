@@ -4,21 +4,24 @@
   "penFile": {
     "name": "jovie-homepage-live.pen",
     "profile": "jovie-canonical",
-    "note": "Canonical live canvas (Tim 2026-12-05) via scripts/agent/pen-workspace-locks.json; supersedes Jovie Design Studio — canonical.lib.pen (read-only evidence on disk). Homepage golden-path frame cukwe is serialized in docs/design-system/pen-accepted/homepage.json (DSC-19). Merge-gate section stills for / remain in docs/design-system/pen-bindings.json (home-canonical-v3) until re-approved after hero ship. Frames whose penNodeId begins with pending have no Pen design yet and fail certification (pen.design-exists) until designed in Pen and given their real node id; agents never invent stills. Designed frames are exported at certification time by scripts/invariants/pen-golden-path.mjs with the headless Pen CLI (PEN_CLI_KEY) from docs/design-system/pen-workspace (PEN_GOLDEN_PATH_FILE_URL), never stored by hand in git. Protected routes set auth: required and capture with an isolated synthetic canary storageState; signup-signin/request-access is parked while public open signup redirects /waitlist to /start."
+    "note": "Canonical live canvas (Tim 2026-12-05) via scripts/agent/pen-workspace-locks.json; supersedes Jovie Design Studio — canonical.lib.pen (read-only evidence on disk). Each frame names the file it is read from (penFile), and is never read from another: the active frames are still in the library or were drafted from it. Homepage golden-path frame cukwe is serialized in docs/design-system/pen-accepted/homepage.json (DSC-19). Merge-gate section stills for / remain in docs/design-system/pen-bindings.json (home-canonical-v3) until re-approved after hero ship. Frames whose penNodeId begins with pending have no Pen design yet and fail certification (pen.design-exists) until designed in Pen and given their real node id; agents never invent stills. Designed frames are exported at certification time by scripts/invariants/pen-golden-path.mjs with the headless Pen CLI (PEN_CLI_KEY) from docs/design-system/pen-workspace (PEN_GOLDEN_PATH_FILE_URL), never stored by hand in git. Protected routes set auth: required and capture with an isolated synthetic canary storageState; signup-signin/request-access is parked while public open signup redirects /waitlist to /start."
   },
   "frames": [
     {
       "sectionId": "landing/homepage",
       "penNodeId": "cukwe",
+      "penFile": "Jovie Design Studio — canonical.lib.pen",
       "stillPath": "docs/pen-stills/golden-path/landing.homepage.dark.1440.png",
       "viewport": 1440,
       "mode": "dark",
       "route": "/",
-      "status": "active"
+      "status": "active",
+      "pairNote": "Reference only until Tim picks the homepage target. Do not change production to match this design."
     },
     {
       "sectionId": "signup-signin/signin",
       "penNodeId": "oaz9c",
+      "penFile": "Jovie Design Studio — canonical.lib.pen",
       "stillPath": "docs/pen-stills/golden-path/signup-signin.signin.dark.1440.png",
       "viewport": 1440,
       "mode": "dark",
@@ -37,68 +40,84 @@
     {
       "sectionId": "claim/claim",
       "penNodeId": "MrTeG",
+      "penFile": "Jovie Design Studio — canonical.lib.pen",
       "stillPath": "docs/pen-stills/golden-path/claim.claim.dark.1440.png",
       "viewport": 1440,
       "mode": "dark",
-      "route": "/claim",
+      "route": "/testartist?claim=1",
+      "stateSelector": "[data-testid=\"claim-banner-cta\"]",
       "status": "active"
     },
     {
       "sectionId": "onboarding/start",
       "penNodeId": "hGHPE",
+      "penFile": "Jovie Design Studio — canonical.lib.pen",
       "stillPath": "docs/pen-stills/golden-path/onboarding.start.dark.390.png",
       "viewport": 390,
       "mode": "dark",
       "route": "/start",
-      "status": "active"
+      "status": "active",
+      "comparable": false,
+      "pairNote": "No approved dark design of the first step exists. This frame is light and partway through the chat; production is dark and on its first step."
     },
     {
       "sectionId": "chat/app-chat",
-      "penNodeId": "hkkdJ",
+      "penNodeId": "Mbo19",
+      "penFile": "Jovie Design Studio — canonical.lib.pen",
       "stillPath": "docs/pen-stills/golden-path/chat.app-chat.dark.1440.png",
       "viewport": 1440,
       "mode": "dark",
       "route": "/app/chat",
       "auth": "required",
-      "status": "active"
+      "status": "active",
+      "pairNote": "Dark original of the chat design Tim promoted on 2026-09-29 (canonical copy hkkdJ is light). His Oct 3 and Oct 23 notes on JOV-7150 change this layout. Confirm the current design first."
     },
     {
       "sectionId": "public-profile/profile",
       "penNodeId": "D9kdx",
+      "penFile": "Jovie Design Studio — canonical.lib.pen",
       "stillPath": "docs/pen-stills/golden-path/public-profile.profile.dark.1440.png",
       "viewport": 1440,
       "mode": "dark",
       "route": "/tim",
       "sectionSelector": ".profile-desktop-surface",
-      "status": "active"
+      "status": "active",
+      "pairNote": "The design may come from an older design file. Confirm the current one first."
     },
     {
       "sectionId": "smartlink/release",
       "penNodeId": "SVPSC",
-      "stillPath": "docs/pen-stills/golden-path/smartlink.release.dark.1440.png",
-      "viewport": 1440,
+      "penFile": "Jovie Design Studio — canonical.lib.pen",
+      "stillPath": "docs/pen-stills/golden-path/smartlink.release.dark.430.png",
+      "viewport": 430,
       "mode": "dark",
-      "route": "/tim/wheels-up",
+      "route": "/tim/take-me-over-with-tim-white",
       "status": "active"
     },
     {
       "sectionId": "checkout/pricing",
       "penNodeId": "hLRZB",
+      "penFile": "Jovie Design Studio — canonical.lib.pen",
       "stillPath": "docs/pen-stills/golden-path/checkout.pricing.dark.1440.png",
       "viewport": 1440,
       "mode": "dark",
       "route": "/pricing",
-      "status": "active"
+      "status": "active",
+      "comparable": false,
+      "pairNote": "No approved dark design of the current plans was found. This frame is a light specimen the live canvas labels Archive, with Pro at $199; production sells Artist Presence at $12."
     },
     {
       "sectionId": "checkout/billing-success",
       "penNodeId": "Ugndh",
+      "penFile": "Jovie Design Studio — canonical.lib.pen",
       "stillPath": "docs/pen-stills/golden-path/checkout.billing-success.dark.1440.png",
       "viewport": 1440,
       "mode": "dark",
       "route": "/billing/success",
       "auth": "required",
-      "status": "active"
+      "status": "active",
+      "comparable": false,
+      "pairNote": "The design is the paid state. Production certification holds no paid session, and the Stripe TEST checkout runs on Preview only, where its screenshot goes to the private signup storyboard."
     }
   ]
 }

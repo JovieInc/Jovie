@@ -148,6 +148,42 @@ shadow; it never adds latency or blocks a send.
 
 ---
 
+## Outreach: simulated yes
+
+The number one metric for outreach in Tim's name is a simulated yes (Tim,
+2026-12-21, JOV-17768). Executable: `packages/copy/outreach-lint.ts`,
+`outreach-gate.ts` (simulator and rewrite loop) and `outreach-metrics.ts`.
+
+- **One binary ask.** Every message asks exactly one question the recipient can
+  answer yes or no. Open questions ("What do you think?"), choices ("Tuesday or
+  Thursday?") and soft asks ("Let me know") fail.
+- **Fewer words win.** 90 body words at most, URLs excluded.
+- **Sourced or cut.** Every number must come from a public, sourced fact about
+  the recipient. No badge credit such as "powered by Jovie" in a personal
+  message (rule `badge-attribution`). The founder-tim floor and house style
+  apply.
+- **Simulate the recipient.** A persona built only from that person's public,
+  sourced facts reads the message five times, each in a different moment, on a
+  model family other than the writer's. Four yeses pass. Anything but an
+  explicit yes, including a model error, is a no.
+- **Rewrite, then drop.** A failing draft is rewritten with the lint findings
+  and the simulated objections, at most three rounds, then the lead is dropped.
+  A simulator that cannot be seated blocks; it never passes silently.
+- **Tim still sends.** Only passing drafts reach Tim's Ovie inbox, and nothing
+  sends without his explicit yes on that message.
+- **Calibration only tightens.** After real sends, the scoreboard tracks
+  simulated-yes pass rate (first draft and final), positive reply rate, and the
+  Brier score of simulated yes against real positive replies. With 20 or more
+  sends and a simulator more than 15 points too generous, the bar rises one
+  yes. It never loosens.
+- **Frozen eval.** `packages/copy/outreach-gate-eval-cases.json` holds known-bad
+  drafts (two asks, vague ask, no ask, over length, unsourced claim, badge copy,
+  and lint-clean drafts a recipient would refuse) and known-good drafts. CI runs
+  the deterministic lane; `pnpm copy:outreach-eval` runs the live simulator and
+  fails on any known-bad pass.
+
+---
+
 ## Send authority
 
 - Copy in Jovie registers that passes its tier's gate ships with no human review:
@@ -231,6 +267,7 @@ humans; they do not create it.
 
 | Date | Change | Source |
 |---|---|---|
+| 2026-12-21 | Added the outreach simulated-yes gate: one binary ask, 90 words, sourced numbers only, no badge credit, cross-family recipient simulation (4 of 5), three rewrites then drop. | Tim White (JOV-17768) |
 | 2026-09-03 | EVENT: Tim owns public narrative. Block model-authorship, AI-alibi, and model-blamed reception copy; Astra remains opt-in. | Tim lock `no-astra-comms-dick-v1` (JOV-5977) |
 | 2026-09-25 | Became the single copy canon. Added the floor, registers, stakes tiers, send authority, landing pipeline, and `@jovie/copy` as the only executable rule set. Em dashes banned everywhere. Retired Slop Gate. | Tim White |
 | 2026-07-17 | Created as domain canon under `/canon`. | Tim White |
