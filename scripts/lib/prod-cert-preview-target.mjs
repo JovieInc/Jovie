@@ -231,7 +231,8 @@ export async function verifyCertificationPreview({
   }
 }
 
-export async function runCertificationPreview(env = process.env) {
+/** Cached, retried GitHub reads that never extract artifact contents. */
+export function withGithubEvidence(env, use) {
   const directory = mkdtempSync(
     join(env.RUNNER_TEMP || tmpdir(), 'cert-preview-')
   );
@@ -245,9 +246,7 @@ export async function runCertificationPreview(env = process.env) {
       maxBuffer: 16 * 1024 * 1024,
     });
   try {
-    const target = resolveCertificationPreview({
-      repository: env.GITHUB_REPOSITORY,
-      expectedSha: env.EXPECTED_COMMIT_SHA,
+    return use({
       api: route => {
         if (!responses.has(route))
           responses.set(route, JSON.parse(execute(['gh', 'api', route])));
@@ -273,23 +272,33 @@ export async function runCertificationPreview(env = process.env) {
         return artifacts.get(key);
       },
     });
-    await verifyCertificationPreview({
-      target,
-      testPrice: env.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY,
-      bypassSecret: env.VERCEL_AUTOMATION_BYPASS_SECRET,
-      maskLineWriter: line => console.log(line),
-    });
-    appendFileSync(
-      env.GITHUB_OUTPUT,
-      `origin=${target.origin}\ndeployment_id=${target.deploymentId}\napp_sha=${target.appSha}\nstaging_artifact_id=${target.stagingArtifactId}\n`
-    );
-    console.log(
-      `Verified same-build Preview ${target.deploymentId} at ${target.appSha}.`
-    );
-    return target;
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+}
+
+export async function runCertificationPreview(env = process.env) {
+  const target = withGithubEvidence(env, github =>
+    resolveCertificationPreview({
+      repository: env.GITHUB_REPOSITORY,
+      expectedSha: env.EXPECTED_COMMIT_SHA,
+      ...github,
+    })
+  );
+  await verifyCertificationPreview({
+    target,
+    testPrice: env.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY,
+    bypassSecret: env.VERCEL_AUTOMATION_BYPASS_SECRET,
+    maskLineWriter: line => console.log(line),
+  });
+  appendFileSync(
+    env.GITHUB_OUTPUT,
+    `origin=${target.origin}\ndeployment_id=${target.deploymentId}\napp_sha=${target.appSha}\nstaging_artifact_id=${target.stagingArtifactId}\n`
+  );
+  console.log(
+    `Verified same-build Preview ${target.deploymentId} at ${target.appSha}.`
+  );
+  return target;
 }
 
 if (
