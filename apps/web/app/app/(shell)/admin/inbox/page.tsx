@@ -1,3 +1,4 @@
+import { Button } from '@jovie/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { OvieInbox } from '@/components/features/admin/hud/OvieInbox';
@@ -27,16 +28,16 @@ export default async function InboxPage({
   const pilotEnabled = reviewItem || pilot === '1' || pilot === 'review-photo';
 
   return (
-    <AdminPage title='Operator Inbox' testId='founder-inbox-page'>
-      <p className='mb-3 text-pretty text-xs text-secondary-token'>
-        <Link
-          href={APP_ROUTES.ADMIN_DESIGN_REVIEW}
-          className='underline decoration-subtle underline-offset-2'
-        >
-          Design Review Inbox
-        </Link>{' '}
-        — annotate PR Visual Review captures and send feedback to Linear / PR.
-      </p>
+    <AdminPage
+      title='Operator Inbox'
+      testId='founder-inbox-page'
+      layout={pilotEnabled ? 'document' : 'workspace'}
+      actions={
+        <Button asChild variant='ghost' size='sm'>
+          <Link href={APP_ROUTES.ADMIN_DESIGN_REVIEW}>Design Review</Link>
+        </Button>
+      }
+    >
       {pilotEnabled ? <ReviewInboxPilotWorkbench /> : null}
       {reviewItem ? null : (
         <OvieInbox key={caseId} caseId={caseId} showHeading={false} showQueue />

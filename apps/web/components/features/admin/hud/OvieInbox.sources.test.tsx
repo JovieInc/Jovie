@@ -95,7 +95,7 @@ it('keeps source-backed cases current and lets the operator skip without a write
   expect(await screen.findByText('3 open cases')).toBeVisible();
   const queue = screen.getByRole('list', { name: 'Open Cases' });
   const rows = Array.from(queue.querySelectorAll('button'));
-  expect(rows.map(row => row.textContent)).toEqual([
+  expect(rows.map(row => row.getAttribute('aria-label'))).toEqual([
     'Waiting on you',
     'Review the new design',
     'First decision',

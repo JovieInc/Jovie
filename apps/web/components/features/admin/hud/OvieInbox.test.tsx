@@ -104,7 +104,6 @@ describe('Ovie Inbox', () => {
     );
 
     await screen.findByRole('button', { name: 'Approve' });
-    await userEvent.click(screen.getByText('Browse open cases'));
     expect(screen.getByRole('list', { name: 'Open Cases' })).toBeVisible();
     operatorAllowed = false;
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));

@@ -602,6 +602,7 @@
   "lib/ovie/home/throughput-targets.test.ts",
   "lib/ovie/human-service-pilot.test.ts",
   "lib/ovie/inbox-buyer-check.test.ts",
+  "lib/ovie/inbox-row.test.ts",
   "lib/ovie/inbox.server.test.ts",
   "lib/ovie/inbox.test.ts",
   "lib/ovie/linear-ask.test.ts",

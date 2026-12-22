@@ -5,7 +5,7 @@
  * `POST /api/admin/hud/tim-actions` writes before closing the issue.
  */
 export interface LinearAsk {
-  /** Description without the options line, trimmed for display. */
+  /** Full description without the options line. */
   readonly body: string;
   /** One-click answers in the order the asker listed them (max 4). */
   readonly options: readonly string[];
@@ -14,20 +14,19 @@ export interface LinearAsk {
 const OPTIONS_LINE = /^[ \t]*options[ \t]*:[ \t]*(.+)$/im;
 const MAX_OPTIONS = 4;
 const MAX_OPTION_LENGTH = 40;
-const MAX_BODY_LENGTH = 600;
-/** Pen-draft and other image-bearing asks must not truncate inside image nodes. */
-const MAX_BODY_LENGTH_WITH_IMAGES = 8192;
+/** The Inbox reader shows the whole document; this only bounds the payload. */
+export const LINEAR_ASK_BODY_MAX_LENGTH = 20_000;
+const SUMMARY_LENGTH = 600;
 
-function linearAskBodyLimit(body: string): number {
-  return /!\[[^\]]*\]\(|<linear-image>/i.test(body)
-    ? MAX_BODY_LENGTH_WITH_IMAGES
-    : MAX_BODY_LENGTH;
-}
-
-function truncateLinearAskBody(body: string): string {
-  const limit = linearAskBodyLimit(body);
+function truncate(body: string, limit: number): string {
   if (body.length <= limit) return body;
   return `${body.slice(0, limit - 1).trimEnd()}…`;
+}
+
+/** Short form for Home, where an ask is one line among many. */
+export function summarizeLinearAskBody(body: string): string {
+  // Never cut inside an image node.
+  return body.includes('![') ? body : truncate(body, SUMMARY_LENGTH);
 }
 
 export const LINEAR_ANSWER_MAX_LENGTH = 2000;
@@ -53,7 +52,7 @@ export function parseLinearAsk(
     .replace(/\n{3,}/g, '\n\n')
     .trim();
   return {
-    body: truncateLinearAskBody(body),
+    body: truncate(body, LINEAR_ASK_BODY_MAX_LENGTH),
     options,
   };
 }

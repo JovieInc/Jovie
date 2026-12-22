@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { linearAnswerComment, parseLinearAsk } from './linear-ask';
+import {
+  LINEAR_ASK_BODY_MAX_LENGTH,
+  linearAnswerComment,
+  parseLinearAsk,
+  summarizeLinearAskBody,
+} from './linear-ask';
 
 describe('parseLinearAsk', () => {
   it('lifts the options line out of the body', () => {
@@ -20,11 +25,15 @@ describe('parseLinearAsk', () => {
     ).toEqual(['A', 'B', 'C', 'D']);
   });
 
-  it('handles a missing description and long bodies', () => {
+  it('keeps the full text for the Inbox and shortens it for Home', () => {
     expect(parseLinearAsk(null)).toEqual({ body: '', options: [] });
-    const body = parseLinearAsk('y'.repeat(700)).body;
-    expect(body).toHaveLength(600);
-    expect(body.endsWith('…')).toBe(true);
+    const body = parseLinearAsk('y'.repeat(5000)).body;
+    expect(body).toHaveLength(5000);
+    expect(summarizeLinearAskBody(body)).toHaveLength(600);
+    expect(summarizeLinearAskBody(body).endsWith('…')).toBe(true);
+    expect(parseLinearAsk('y'.repeat(50_000)).body).toHaveLength(
+      LINEAR_ASK_BODY_MAX_LENGTH
+    );
   });
 
   it('keeps image-bearing pen-draft bodies intact', () => {

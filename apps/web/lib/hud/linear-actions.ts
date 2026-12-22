@@ -5,6 +5,7 @@ import { LinearGraphQLError } from '@jovie/api-client';
 
 import { createWebLinearClient } from '@/lib/api-client/server';
 import { env } from '@/lib/env-server';
+import { LINEAR_ASK_BODY_MAX_LENGTH } from '@/lib/ovie/linear-ask';
 import { logger } from '@/lib/utils/logger';
 
 // Label ID for tim-action-required (created 2026-05-08)
@@ -196,7 +197,8 @@ export async function fetchTimActionIssues(): Promise<TimActionsResponse> {
       priority: node.priority,
       priorityLabel: node.priorityLabel,
       createdAt: node.createdAt,
-      description: node.description?.slice(0, 4000) ?? null,
+      description:
+        node.description?.slice(0, LINEAR_ASK_BODY_MAX_LENGTH) ?? null,
       daysOld: computeDaysOld(node.createdAt),
       stateType: node.state.type,
     }));
