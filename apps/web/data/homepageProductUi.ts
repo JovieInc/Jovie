@@ -66,7 +66,7 @@ export const HOMEPAGE_PRODUCT_UI = {
     artist: ARTIST.name,
     play: 'Play',
     more: 'Plus every other service it’s on',
-    madeWith: 'Made with Jovie',
+    poweredBy: 'Powered by Jovie',
   },
   palette: {
     placeholder: 'Search Jovie or run a command…',

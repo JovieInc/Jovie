@@ -128,10 +128,7 @@
       "optional": "Local-dev fallback only; production and preview authenticate Vercel Blob through OIDC plus BLOB_STORE_ID (lib/blob-config.ts)."
     },
     "BLOB_STORE_ID": { "required": ["production", "preview"] },
-    "BLOB_WEBHOOK_PUBLIC_KEY": {
-      "required": [],
-      "optional": "Declared in the env schema; not read by deployed runtime code."
-    },
+    "BLOB_WEBHOOK_PUBLIC_KEY": { "required": ["production", "preview"] },
     "BULK_PRESS_PHOTO_IMPORT_EVIDENCE_OVERRIDE": {
       "required": [],
       "optional": "Manual evidence override; unset means the real activation evidence is collected."

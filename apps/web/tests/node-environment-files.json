@@ -1224,6 +1224,7 @@
   "tests/unit/artists-page-config.test.ts",
   "tests/unit/atoms/",
   "tests/unit/audit/half-built-guardrails.test.ts",
+  "tests/unit/audit/switched-off-plan-promises.test.ts",
   "tests/unit/auth/",
   "tests/unit/brand/agent-display-name.test.ts",
   "tests/unit/button-hover-css.test.ts",
