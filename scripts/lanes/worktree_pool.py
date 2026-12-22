@@ -205,13 +205,13 @@ def remove_worktree(repo: Path, path: Path, log=None) -> None:
 
 
 def take(repo: Path, dest: Path, branch: str | None, base: str = "origin/main", log=None,
-         sh=None, root: Path | None = None) -> str:
+         sh=None, root: Path | None = None, claim_issue: str | None = None) -> str:
     """Create worktree `dest` on new `branch` (detached when None) from `base`.
 
     Returns "pool" when a pre-installed slot was used, else "fresh". `sh(args, cwd=, log=)`
     lets the lanes harness record (and its tests intercept) the fresh-path git call."""
     repo, dest = Path(repo), Path(dest)
-    checkout_capacity.reserve(repo, dest)
+    checkout_capacity.reserve(repo, dest, claim=claim_issue)  # the issue whose claimed seat this checkout spends
     # An existing branch fails `worktree add -b` too; don't burn a slot to find out.
     try:
         pool = pool_dir(repo, root) if enabled() and not (branch and branch_exists(repo, branch)) else None

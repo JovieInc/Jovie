@@ -253,22 +253,34 @@ class CrashRestartExpiryTest(ReservationFixture):
         self.assertTrue(r._owner_alive(dict(row, host="capy"), 401.0))  # another host: until expiry
         self.assertFalse(r._owner_alive(dict(row, host="capy"), 900.0))
 
-    def test_an_expired_reservation_charges_nothing_and_its_owner_falls_back_to_plain_admission(self):
+    def test_slow_work_before_route_never_frees_a_live_owners_seat(self):
+        """Audit gap 2: a conflict pass or fetch between the scan and route() can outlast any clock."""
         self.live_task("J-LIVE")
         r.reserve("J-X", "codex", BASE, 100.0, self.p)
-        late = 100.0 + r.TTL_S
-        self.assertEqual(self.route("J-Y", late)["route"], "cloud")  # the slot came free at expiry
-        self.assertEqual(self.route("J-X", late + 1), {"route": "gem", "reason": "concurrency"})
+        late = 100.0 + 10 * r.TTL_S
+        self.assertEqual(self.route("J-Y", late), {"route": "gem", "reason": "concurrency"})
+        fresh = "c" * 40
+        with patch.object(c, "ls_remote_main", return_value=fresh):  # past TTL_S: main is read again
+            out = c.route("J-X", "codex", ["cloud-lane"], "fix typo", "do it", run=done(), now=lambda: late + 1,
+                          path=self.p, fencing_token="tok")
+        self.assertEqual((out["route"], out["baseSha"]), ("cloud", fresh))
 
-    def test_a_restarted_worker_cannot_consume_or_release_its_old_image_reservation(self):
+    def test_a_reserved_seat_routes_on_its_admitted_base_when_main_cannot_be_read_again(self):
         self.live_task("J-LIVE")
         r.reserve("J-X", "codex", BASE, 100.0, self.p)
-        r._MINE.clear()  # re-exec: same pid and start time, token gone
-        self.assertFalse(r.release("J-X", self.p))
-        self.assertIn("J-X", self.sidecar())
-        self.assertEqual(self.route("J-X", 101.0), {"route": "held", "reason": "reserved-elsewhere"})
-        self.assertEqual(self.route("J-Y", 102.0), {"route": "gem", "reason": "concurrency"})
-        self.assertEqual(self.route("J-Y", 100.0 + r.TTL_S)["route"], "cloud")  # bounded by the TTL
+        with patch.object(c, "ls_remote_main", return_value=None):  # a flap after TTL_S
+            out = c.route("J-X", "codex", ["cloud-lane"], "fix typo", "do it", run=done(),
+                          now=lambda: 100.0 + 2 * r.TTL_S, path=self.p, fencing_token="tok")
+        self.assertEqual((out["route"], out["baseSha"]), ("cloud", BASE))
+
+    def test_a_failed_release_keeps_the_token_and_a_re_exec_gives_every_seat_back(self):
+        self.live_task("J-LIVE")
+        r.reserve("J-X", "codex", BASE, 100.0, self.p)
+        with patch.object(r, "_write", side_effect=OSError("disk full")):
+            self.assertFalse(r.release("J-X", self.p))
+        self.assertIn("J-X", r._MINE)
+        checkout_capacity.keep_reservation(None)  # what lane_runner.reexec() runs before os.execv
+        self.assertEqual((r._MINE, self.sidecar()), ({}, {}))
 
 
 class SlotChurnTest(ReservationFixture):

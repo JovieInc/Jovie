@@ -4743,12 +4743,9 @@ class WorkerTest(unittest.TestCase):
 
     def test_a_full_cap_reserves_the_claimed_cloud_seat_and_gives_back_an_unclaimed_one(self):
         """JOV-17787: the scan reserves the seat it admits on; a refused claim or an ended run frees it."""
-        import cloud_lane_reservation as reservation
-        self.linear = FakeLinear([issue("JOV-3", labels=["agent-ready", "cloud-lane"])])
-        ledger, seen = self.host.state / "cloud.jsonl", []
-        lane.run_issue = lambda *a: seen.append(set(reservation.load(ledger))) or {"verdict": "failed"}
-        env = {"LANES_CLOUD_ENABLED": "1", "CLOUD_LANE_LEDGER": str(ledger), "CODEX_CLOUD_ENV": "e",
-               "CODEX_CLOUD_BINARY": "/abs/codex"}
+        reservation = lane.cloud_lane.reservation; self.linear = FakeLinear([issue("JOV-3", labels=["agent-ready", "cloud-lane"])])
+        ledger, seen = self.host.state / "cloud.jsonl", []; lane.run_issue = lambda *a: seen.append(set(reservation.load(ledger))) or {"verdict": "failed"}
+        env = {"LANES_CLOUD_ENABLED": "1", "CLOUD_LANE_LEDGER": str(ledger), "CODEX_CLOUD_ENV": "e", "CODEX_CLOUD_BINARY": "/abs/codex"}
         with patch.dict(os.environ, env), patch.object(lane.cloud_lane, "ls_remote_main", return_value="b" * 40), \
                 patch.object(lane.checkout_capacity, "observe_if_enabled", return_value={"held": True}):
             with patch.object(lane.linear_sync, "claim", return_value=False):
@@ -4759,11 +4756,10 @@ class WorkerTest(unittest.TestCase):
 
     def test_a_free_cap_claim_holds_its_checkout_seat_to_the_run_and_gives_back_an_unclaimed_one(self):
         """JOV-17787: a seat taken between the scan and reserve() ended disk-held and back in Todo."""
-        held, seen = [], []
-        lane.run_issue = lambda *a: seen.append(dict(lane.checkout_capacity._CLAIMS)) or {"verdict": "failed"}
-        with patch.object(lane.checkout_capacity, "enabled", return_value=True), \
-                patch.object(lane.checkout_capacity, "observe_if_enabled", return_value={"held": False}), \
-                patch.object(lane.checkout_capacity.Capacity, "occupancy", return_value=9), \
+        held, seen, cc = [], [], lane.checkout_capacity
+        lane.run_issue = lambda *a: seen.append(dict(cc._CLAIMS)) or {"verdict": "failed"}
+        with patch.object(cc, "enabled", return_value=True), patch.object(cc, "observe_if_enabled", return_value={"held": False}), \
+                patch.object(cc.Capacity, "occupancy", return_value=9), \
                 patch.object(lane.checkout_capacity.Capacity, "hold_claim", side_effect=lambda *a: held.append(a[0]) or True), \
                 patch.object(lane.checkout_capacity.Capacity, "drop_claim") as dropped:
             with patch.object(lane.linear_sync, "claim", return_value=False):
@@ -7521,13 +7517,15 @@ class PreservedRecoveryTest(unittest.TestCase):
         self.assertEqual(self.attempt_count(), 0)
 
     def test_worktree_unavailable_refunds_the_attempt(self):
-        self.charge_attempt()
-        with patch.object(lane, "add_worktree", side_effect=lane.WorktreeUnavailable("checkout failed")), \
-                patch.object(lane, "run_agent", side_effect=AssertionError("agent must not run")):
-            receipt = lane.fix_red_pr(self.host, "codex", {"cmd": ["true"]}, self.pr)
-        self.assertEqual(receipt["verdict"], "skipped")
-        self.assertTrue(receipt["attemptRefunded"].startswith("worktree-unavailable"))
-        self.assertEqual(self.attempt_count(), 0)
+        # JOV-17787: a full checkout cap is a failed checkout too, never a charged harness error.
+        for error in (lane.WorktreeUnavailable("checkout failed"), lane.checkout_capacity.CheckoutCapacityError("Gem checkout cap held: 1032/10")):
+            self.charge_attempt()
+            with patch.object(lane, "add_worktree", side_effect=error), \
+                    patch.object(lane, "run_agent", side_effect=AssertionError("agent must not run")):
+                receipt = lane.fix_red_pr(self.host, "codex", {"cmd": ["true"]}, self.pr)
+            self.assertEqual(receipt["verdict"], "skipped")
+            self.assertTrue(receipt["attemptRefunded"].startswith("worktree-unavailable"))
+            self.assertEqual(self.attempt_count(), 0)
 
     def test_infra_precondition_stops_requeue_with_backoff(self):
         # Gem 2026-10-23: target-state and worktree infra stops re-claimed the same head
@@ -14185,6 +14183,12 @@ class EventDeliveryTest(unittest.TestCase):
         remote.assert_not_called()  # a terminal row never touches Linear again
         self.assertEqual(lane.load_escalation(self.host)['events']['fp']['startDelivery']['status'], 'exhausted')
         self.assertEqual(reads, [])
+
+    def test_a_labeled_event_waits_for_a_checkout_seat_instead_of_a_hand_back(self):
+        self.start_delivery_event({'attempts': 1, 'status': 'sending'}); self.issue['state'] = {'id': 'started', 'name': 'In Progress'}
+        with patch.object(lane.checkout_capacity, "local_claim_held", return_value=True):  # JOV-17787: no seat at the cap
+            self.assertIsNone(lane.claim_labeled_event(self.host, 'codex', self.linear))
+        self.assertFalse(lane.load_escalation(self.host)['events']['fp'].get('running', False))
 
     def test_crash_lost_start_receipt_is_reproved_by_one_idempotent_resend(self):
         # Crash between the start mutation and its receipt save: our own persisted intent

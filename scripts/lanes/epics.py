@@ -238,7 +238,7 @@ def _decompose(lane, host, name, spec, linear, issue, repo, detail, run_id, work
     log_path = runs / f"{run_id}.log"
     with open(log_path, "w") as log:
         lane.require_disk(host, "epic-checkout")
-        checkout_capacity.reserve(repo, worktree)
+        checkout_capacity.reserve(repo, worktree, claim=issue.identifier)  # JOV-17787: the epic's claimed seat
         lane.sh(["git", "fetch", "-q", "origin", "main"], cwd=repo, log=log)
         worktree.parent.mkdir(parents=True, exist_ok=True)
         if lane.sh(["git", "worktree", "add", "-q", "--detach", str(worktree), "origin/main"],

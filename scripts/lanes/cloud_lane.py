@@ -95,7 +95,8 @@ def route(issue, provider, labels, text, prompt, *, run=None, now=time.time, pat
         return {"route": "gem", "reason": "provider-unconfigured"}
     path = Path(path or ledger_path())
     # JOV-17787: a claim admitted with a reservation routes on the base its admission read.
-    base = reservation.base_for(issue, now(), path) or main_sha or ls_remote_main(url, run_git=run_git)
+    base = (reservation.base_for(issue, now(), path) or main_sha or ls_remote_main(url, run_git=run_git)
+            or reservation.base_for(issue, now(), path, any_age=True))  # a reserved seat never falls to gem on a flap
     if not base:
         # JOV-17787: an already-submitted issue whose disposition never landed (a crash after
         # "submitted") must not fall back to a second, local run while its cloud task may exist.

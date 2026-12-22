@@ -75,7 +75,7 @@ WORKER = textwrap.dedent('''
         time.sleep(random.uniform(0.02, 0.08))  # claim -> run_issue -> add_worktree
         checkout = inv / issue.identifier
         try:
-            cc.reserve(root / "repo", checkout)
+            cc.reserve(root / "repo", checkout, claim=issue.identifier)
         except cc.CheckoutCapacityError:
             out["handbacks"] += 1  # verdict disk-held: back to Todo
             getattr(cc, "release_claim", lambda *a: None)(issue.identifier)
@@ -200,34 +200,64 @@ class CrashRestartExpiryTest(ClaimPermitFixture):
             (self.base / "state" / cc.CLAIMS_FILE).write_text(json.dumps({TOKEN_A: dict(row, boot="old-boot")}))
         self.assertEqual(cap.occupancy(time.time()), 9)  # a claim from before a reboot never counts
 
-    def test_an_expired_claim_permit_frees_the_seat(self):
+    def test_slow_work_before_the_run_never_expires_a_live_owners_seat(self):
+        """Audit gap 2: a conflict pass or fetch can outlast any clock; the seat is the owner's."""
         self.legacy(9)
         cap = self.capacity()
-        cap.hold_claim("JOV-A", 101, TOKEN_A, 100.0)
-        late = 100.0 + cc.CLAIM_TTL_S
-        self.assertEqual(cap.occupancy(late), 9)
-        self.assertTrue(cap.hold_claim("JOV-B", 102, TOKEN_B, late))
+        cap.hold_claim("JOV-A", 101, TOKEN_A, 100.0)  # admitted long ago
+        self.assertEqual(cap.occupancy(), 10)
+        self.assertFalse(cap.hold_claim("JOV-B", 102, TOKEN_B, time.time()))
+        self.assertTrue(cap.reserve(self.repo, self.inv / "jov-a", 101, own=TOKEN_A))  # still its seat
 
     def test_a_crash_between_the_permit_and_the_claim_drop_cannot_overfill(self):
         self.legacy(8)
         cap = self.capacity()
         cap.hold_claim("JOV-A", 101, TOKEN_A, time.time())
         saved = (self.base / "state" / cc.CLAIMS_FILE).read_text()
-        cap.reserve(self.repo, self.inv / "jov-a", 101, own=TOKEN_A)
+        self.assertTrue(cap.reserve(self.repo, self.inv / "jov-a", 101, own=TOKEN_A))
         (self.base / "state" / cc.CLAIMS_FILE).write_text(saved)  # the drop never landed
         self.assertEqual(cap.occupancy(time.time()), 10)  # counted twice while the owner lives: never under
         self.starts[101] = None  # the crash: the owner is gone before git made the directory
         self.assertEqual(cap.occupancy(time.time()), 8)  # its claim and its unused permit both lapse
 
-    def test_a_restarted_worker_cannot_use_its_old_images_claim(self):
+    def test_a_failed_drop_after_the_permit_never_hands_the_run_back(self):
+        """Audit gap 6: the permit stands, the run goes on, and the owner drops the claim later."""
+        self.legacy(8)
+        self.module_on_gem()
+        cc.hold_claim("JOV-A")
+        real = cc.claim_permits.write
+        def fail_drop(cap, rows, loaded):
+            if not rows and loaded:
+                raise OSError("disk full")
+            return real(cap, rows, loaded)
+        with patch.object(cc.claim_permits, "write", side_effect=fail_drop):
+            cc.reserve(self.repo, self.inv / "jov-a", claim="JOV-A")  # no CheckoutCapacityError
+        self.assertIn("JOV-A", cc._CLAIMS)  # token kept, so the run's end retries the drop
+        self.assertTrue(cc.release_claim("JOV-A"))
+        self.assertEqual(self.claims_file(), {})
+
+    def test_a_failed_release_keeps_the_token_for_the_next_try(self):
+        self.legacy(1)
+        self.module_on_gem()
+        cc.hold_claim("JOV-A")
+        with patch.object(cc.Capacity, "drop_claim", side_effect=OSError("disk full")):
+            self.assertFalse(cc.release_claim("JOV-A"))
+        self.assertIn("JOV-A", cc._CLAIMS)
+        self.assertTrue(cc.release_claim("JOV-A"))
+        self.assertEqual(self.claims_file(), {})
+
+    def test_a_worker_gives_every_seat_back_before_it_re_execs(self):
+        """A re-exec keeps the pid and start time but loses the token, so lane_runner.reexec()
+        releases first; the new image never inherits a seat it cannot use or release."""
         self.legacy(9)
         self.module_on_gem()
         self.assertTrue(cc.hold_claim("JOV-A"))
-        cc._CLAIMS.clear()  # re-exec: same pid and start time, token gone
-        with self.assertRaises(cc.CheckoutCapacityError):
-            cc.reserve(self.repo, self.inv / "jov-a")
-        self.assertFalse(cc.release_claim("JOV-A"))  # nothing to release without the token
-        self.assertEqual(len(self.claims_file()), 1)  # bounded by CLAIM_TTL_S or the process's exit
+        import lane_runner
+        with patch.object(lane_runner.os, "execv") as execv, patch.object(lane_runner.lifecycle, "prepare_reexec"), \
+                patch.object(lane_runner.lifecycle, "draining", return_value=False):
+            lane_runner.reexec(SimpleNamespace(state=self.base / "lane-state"), "codex")
+        execv.assert_called_once()
+        self.assertEqual((cc._CLAIMS, self.claims_file()), ({}, {}))
 
 
 class RealOwnerProcessTest(ClaimPermitFixture):
@@ -254,6 +284,28 @@ os._exit(0)  # a crash: no release, no reserve
         self.assertEqual([row["issue"] for row in self.claims_file().values()], ["JOV-DEAD"])
         self.assertTrue(cc.hold_claim("JOV-LIVE"))  # the dead owner's seat is free again
         self.assertEqual([row["issue"] for row in self.claims_file().values()], ["JOV-LIVE"])
+
+
+class SeatTheftTest(ClaimPermitFixture):
+    def test_another_checkout_in_the_claiming_process_cannot_spend_the_claims_seat(self):
+        """Audit gap 1: worker_with_slot's conflict pass reserves a checkout between the claim scan
+        and run_issue. Only the run's own checkout, named by its issue, spends the claim's seat."""
+        self.legacy(9)
+        self.module_on_gem()
+        self.assertTrue(cc.hold_claim("JOV-X"))
+        with self.assertRaises(cc.CheckoutCapacityError):  # the conflict pass waits instead
+            cc.reserve(self.repo, self.inv / "detconflict-pr1")
+        self.assertIn("JOV-X", cc._CLAIMS)
+        cc.reserve(self.repo, self.inv / "jov-x-run", claim="JOV-X")  # the claimed run gets its seat
+        self.assertEqual((cc._CLAIMS, self.claims_file()), ({}, {}))
+
+    def test_a_label_event_or_binding_claim_takes_a_seat_or_waits(self):
+        """Audit gaps 3 and 5: these claims always need a local checkout."""
+        self.legacy(9)
+        self.module_on_gem()
+        self.assertFalse(cc.local_claim_held("JOV-EV"))  # the last seat, now this claim's
+        self.assertTrue(cc.local_claim_held("JOV-BIND"))  # none left: the claim waits
+        self.assertEqual([row["issue"] for row in self.claims_file().values()], ["JOV-EV"])
 
 
 class SchemaAndReadersTest(ClaimPermitFixture):
@@ -302,7 +354,7 @@ class ClaimScanTest(ClaimPermitFixture):
         cc.keep_reservation("JOV-B")  # the scan claimed JOV-B only
         self.assertEqual([row["issue"] for row in self.claims_file().values()], ["JOV-B"])
         self.assertTrue(cc.claim_scan()["held"] is False)
-        cc.reserve(self.repo, self.inv / "jov-b")  # the claimed run uses its own seat
+        cc.reserve(self.repo, self.inv / "jov-b", claim="JOV-B")  # the claimed run uses its own seat
         self.assertEqual(self.claims_file(), {})
         cc.keep_reservation(None)
         cc.release_claim("JOV-B")  # idempotent

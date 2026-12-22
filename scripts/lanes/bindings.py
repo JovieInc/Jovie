@@ -628,13 +628,17 @@ def _work_one(lane, host, binding: Binding, name: str, spec: dict, maintenance_o
             eligible = sorted((item for item in pool if refused[item.identifier] is None),
                               key=lambda item: lane.admission_order(item, now))
             # The local ledger is the claim; In Progress reaches Linear through the outbox.
-            if eligible and lane.linear_sync.claim(
+            # JOV-17787: the claim takes its checkout seat first, or waits (no claim, no hand-back).
+            cap_held = bool(eligible) and checkout_capacity.local_claim_held(eligible[0].identifier)
+            if eligible and not cap_held and lane.linear_sync.claim(
                     host.state, eligible[0].id, eligible[0].identifier, name):
                 issue = eligible[0]
                 lease = lane.Locked(host.state / "bindings" / binding.key / f"issue.{issue.identifier}.lock",
                                     blocking=False)
                 linear.move(issue.id, "In Progress")
-            outcome = "claimed" if issue else "claim-raced" if eligible else "none-eligible"
+            if eligible and issue is None:
+                checkout_capacity.release_claim(eligible[0].identifier)
+            outcome = "claimed" if issue else "checkout-cap-held" if cap_held else "claim-raced" if eligible else "none-eligible"
             record_status(lane, host, binding, worker=name, outcome=outcome, pool=len(pool),
                           eligible=len(eligible), claimed=issue.identifier if issue else None,
                           refusals={key: value for key, value in refused.items() if value},
@@ -663,6 +667,7 @@ def _work_one(lane, host, binding: Binding, name: str, spec: dict, maintenance_o
         if receipt.get("verdict") not in lane.epics.SETTLED_VERDICTS:
             finish_issue(lane, host, binding, name, linear, issue, receipt)
     finally:
+        checkout_capacity.release_claim(issue.identifier)  # idempotent: the run's checkout spent it
         lease.release()
     return receipt.get("verdict")
 
@@ -802,7 +807,7 @@ def run(lane, host, binding: Binding, name: str, spec: dict, *, issue=None, pr=N
             return ran.stdout.strip()
         try:
             lane.require_disk(host, "binding-checkout")
-            checkout_capacity.reserve(binding.repo, worktree)
+            checkout_capacity.reserve(binding.repo, worktree, claim=issue.identifier if issue is not None else None)
             worktree.parent.mkdir(parents=True, exist_ok=True)
             if pr is not None:
                 fetch(lane, host, binding, log, "main", branch)
@@ -862,7 +867,7 @@ def install_command(binding: Binding, pr: dict | None) -> list[str]:
 
 def setup_failed(receipt: dict) -> bool:
     """The run failed before any agent started (checkout, install): not a repair attempt."""
-    return receipt.get("verdict") == "failed" and not receipt.get("agentStarted")
+    return receipt.get("verdict") in ("failed", "disk-held") and not receipt.get("agentStarted")
 
 
 def refund_setup_failure(attempts: dict, key: str, now: float) -> None:

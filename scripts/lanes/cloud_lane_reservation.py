@@ -15,9 +15,11 @@ still admits on the ledger under the same lock, and a reservation only ever lowe
 
 Fencing: each reservation carries a random token that only the reserving process image holds
 (``_MINE``) plus that process's identity (host, boot id, pid, /proc start time). Only the
-holder of the token consumes or releases it. Another process counts it until it expires
-(``TTL_S``), its owner is gone (no such pid, a new start time, a new boot), or the ledger shows
-the issue submitted (a crash between the submit row and the sidecar write).
+holder of the token consumes or releases it. Another process counts it while its owner lives (as
+checkout permits do: no clock, so slow work between the scan and route() never frees the seat),
+until the owner gives it back (it does before every re-exec), or until the ledger shows the issue
+submitted (a crash between the submit row and the sidecar write). ``TTL_S`` bounds only how old a
+base route() prefers, and a reservation on another host, whose processes cannot be seen.
 """
 from __future__ import annotations
 
@@ -33,7 +35,7 @@ from pathlib import Path
 
 from cloud_lane_state import HEX40, _valid_at, admit, ledger_path, read
 
-TTL_S = 600  # assumption: a claimed run reaches route() within this; past it the slot is free again
+TTL_S = 600  # the admission's base is preferred while this fresh; also bounds other hosts' rows
 HOST = socket.gethostname().split('.')[0]
 TOKEN_HEX = 32
 _MINE: dict = {}  # issue -> token, held only by the reserving process image
@@ -136,10 +138,8 @@ def _write(path, rows, loaded=None):
 
 
 def _owner_alive(row, now, boot=None, start=None):
-    if now >= row["expiresAt"]:
-        return False
     if row["host"] != HOST:
-        return True  # cannot see that host's processes: honoured until it expires
+        return now < row["expiresAt"]  # cannot see that host's processes: honoured until it expires
     if row["boot"] != (boot if boot is not None else _boot_id()):
         return False
     return (start or _start)(row["pid"]) == row["start"]
@@ -203,13 +203,14 @@ def reserve(issue, provider, base, now, path=None, *, start=None):
         return "ok"
 
 
-def base_for(issue, now, path=None):
-    """The base this process's own live reservation was admitted on, else None (read only)."""
+def base_for(issue, now, path=None, *, any_age=False):
+    """The base this process's own reservation was admitted on while fresh (or at any age, the
+    fallback when main cannot be read again), else None. Read only."""
     try:
         row = mine(issue, load(path))
     except (ValueError, OSError):
         return None
-    return row["baseSha"] if row and now < row["expiresAt"] else None
+    return row["baseSha"] if row and (any_age or now < row["expiresAt"]) else None
 
 
 def under_lock(issue, events, now, path):
@@ -249,7 +250,6 @@ def release(issue, path=None):
             if rows is not None and mine(issue, rows) is not None:
                 _write(path, {key: row for key, row in rows.items() if key != issue})
     except OSError:
-        return False
-    finally:
-        _MINE.pop(issue, None)
+        return False  # the token stays, so the run's end or the next re-exec tries again
+    _MINE.pop(issue, None)
     return True

@@ -3595,7 +3595,7 @@ def run_issue(host: Host, name: str, spec: dict, linear: Linear, issue: Issue) -
             # A pooled slot arrives installed and typecheck-warm; the install below is then
             # an incremental no-op instead of ~5 minutes of per-file linking.
             receipt["worktreeSource"] = worktree_pool.take(host.repo, worktree, branch, "origin/main",
-                                                           log=log, sh=sh)
+                                                           log=log, sh=sh, claim_issue=issue.identifier)
             # Always installed: the gate's checks need it even when the provider works remotely.
             install_dependencies(host, worktree, log)
             worktree_pool.refill_in_background(host.repo)
@@ -5886,8 +5886,8 @@ def claim_labeled_event(host: Host, name: str, linear) -> Issue | None:
             continue  # Missing start-state evidence cannot admit a model repair.
         # The worker holds claim.lock across both paths. Reserve the same local
         # issue authority as ordinary intake before exposing a running event.
-        if not linear_sync.claim(host.state, row["issueId"], row.get("identifier") or row["issueId"], name):
-            continue
+        if checkout_capacity.local_claim_held(row.get("identifier") or row["issueId"]) or not linear_sync.claim(host.state, row["issueId"], row.get("identifier") or row["issueId"], name):
+            continue  # JOV-17787: a labeled event takes its checkout seat at the claim, or waits
         delivery.pop("settled", None)
         row["running"] = True
         row["claimedAt"] = now
@@ -8276,7 +8276,7 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
         except subprocess.TimeoutExpired:
             execution_failed = True
             receipt.update(verdict="failed", reasons=["timeout"])
-        except WorktreeUnavailable as error:
+        except (WorktreeUnavailable, checkout_capacity.CheckoutCapacityError) as error:  # JOV-17787: a full cap is a failed checkout, refunded
             # Usually the PR merged or closed between listing and this run: nothing to fix.
             receipt.update(verdict="skipped", reasons=[f"worktree-unavailable:{error}"[:300]])
         except Exception as error:
@@ -8424,7 +8424,7 @@ def _adopt_pr(host: Host, name: str, pr: dict, claim: GateClaim, *, sensitive: b
             receipt.update(gate_pr(host, pr, worktree, log, sensitive=sensitive or SENSITIVE_PR_LABEL in labels, claim=claim))
         except RepairStopped as error:
             receipt.update(verdict="gate-deferred", reasons=[str(error)], stage=error.stage)
-        except WorktreeUnavailable as error:
+        except (WorktreeUnavailable, checkout_capacity.CheckoutCapacityError) as error:  # JOV-17787: a full cap is a failed checkout
             receipt.update(verdict="skipped", reasons=[f"worktree-unavailable:{error}"[:300]])
         except Exception as error:
             receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
@@ -9990,6 +9990,7 @@ def reexec(host: Host, name: str) -> int:
     if lifecycle.draining(host.state):
         return 0  # admitted unit finished; do not acquire another assignment
     current = host.state / "current" / "lane_runner.py"
+    checkout_capacity.keep_reservation(None)  # JOV-17787: the new image cannot hold this one's seats
     lifecycle.prepare_reexec()
     os.execv(sys.executable, [sys.executable, str(current if current.exists() else Path(__file__)),
                               "worker", "--provider", name])
