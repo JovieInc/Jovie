@@ -44,7 +44,8 @@
       "viewport": 1440,
       "mode": "dark",
       "route": "/claim",
-      "status": "active"
+      "status": "active",
+      "pairNote": "The design shows an artist profile with a claim banner, but /claim is the artist search form."
     },
     {
       "sectionId": "onboarding/start",
@@ -54,7 +55,8 @@
       "viewport": 390,
       "mode": "dark",
       "route": "/start",
-      "status": "active"
+      "status": "active",
+      "pairNote": "The design is in light mode and partway through the chat. Production is dark and on its first step."
     },
     {
       "sectionId": "chat/app-chat",
@@ -65,7 +67,8 @@
       "mode": "dark",
       "route": "/app/chat",
       "auth": "required",
-      "status": "active"
+      "status": "active",
+      "pairNote": "The design is in light mode and production is dark."
     },
     {
       "sectionId": "public-profile/profile",
@@ -76,7 +79,8 @@
       "mode": "dark",
       "route": "/tim",
       "sectionSelector": ".profile-desktop-surface",
-      "status": "active"
+      "status": "active",
+      "pairNote": "The design may come from an older design file. Confirm the current one first."
     },
     {
       "sectionId": "smartlink/release",
@@ -86,7 +90,8 @@
       "viewport": 1440,
       "mode": "dark",
       "route": "/tim/wheels-up",
-      "status": "active"
+      "status": "active",
+      "pairNote": "The design is phone width and shows a different release. The capture is 1440 px wide."
     },
     {
       "sectionId": "checkout/pricing",
@@ -96,7 +101,8 @@
       "viewport": 1440,
       "mode": "dark",
       "route": "/pricing",
-      "status": "active"
+      "status": "active",
+      "pairNote": "The design is in light mode with older plans and prices. Production is dark."
     },
     {
       "sectionId": "checkout/billing-success",
@@ -107,7 +113,8 @@
       "mode": "dark",
       "route": "/billing/success",
       "auth": "required",
-      "status": "active"
+      "status": "active",
+      "pairNote": "The capture has no paid checkout, so production correctly shows that checkout is not confirmed."
     }
   ]
 }
