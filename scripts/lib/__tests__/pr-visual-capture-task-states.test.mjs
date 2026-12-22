@@ -245,7 +245,7 @@ test('Host capture opens the real event boundary with denied media and no task e
   assert.equal(fixture.dispatched.length, 1);
   const event = fixture.dispatched[0];
   assert.equal(event.type, 'jovie:teleprompter-start');
-  assert.equal(event.detail.source, 'task_recording');
+  assert.equal(event.detail.source, 'chat_proposal');
   assert.equal(event.detail.profileId, '00000000-0000-4000-8000-000000000102');
   assert.equal('taskRecording' in event.detail, false);
   await assert.rejects(fixture.sandbox.navigator.mediaDevices.getUserMedia(), {

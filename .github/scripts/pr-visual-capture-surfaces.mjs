@@ -248,6 +248,7 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
       'apps/web/app/app/(shell)/DashboardShellContent.tsx',
       'apps/web/app/app/(shell)/app-shell-route-context.tsx',
+      'apps/web/app/app/(shell)/dashboard/DashboardDataContext.tsx',
       'apps/web/app/app/(shell)/dashboard/actions.ts',
       'apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts',
       'apps/web/app/app/(shell)/dashboard/dashboard-shell-data.ts',
@@ -437,6 +438,7 @@ export function routeChangedFiles(
       routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
       routes.add(PRESENCE_CONNECTIONS_CAPTURE_ROUTE);
       routes.add(SETTINGS_CONNECTORS_CAPTURE_ROUTE);
+      routes.add(RECORDING_TAKES_CAPTURE_ROUTE);
       continue;
     }
     if (DASHBOARD_NAV_ROW_FILE.test(file)) {
