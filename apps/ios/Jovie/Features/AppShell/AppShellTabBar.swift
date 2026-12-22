@@ -231,24 +231,38 @@ final class AppShellDrawerProbe {
   func record(_ event: String) {
     #if DEBUG
       sequence += 1
-      events = Array((events + ["\(sequence) \(event)"]).suffix(16))
+      events = Array((events + ["\(sequence) \(event)"]).suffix(20))
     #endif
   }
 
-  /// Logs which UIKit views the window hit-tests at a tap that the shell saw.
+  /// Logs which UIKit view the window hit-tests at a tap the shell saw, and
+  /// the scroll views on the drawer's side with their touch state.
   func recordShellTap(at point: CGPoint) {
     #if DEBUG
       record("shell tap \(Int(point.x)),\(Int(point.y))")
       let window = UIApplication.shared.connectedScenes
         .compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
-      var view = window?.hitTest(point, with: nil)
-      var depth = 0
-      while let current = view, depth < 6 {
-        let frame = current.convert(current.bounds, to: nil)
-        let name = String(String(describing: type(of: current)).prefix(44))
-        record("hit\(depth) \(name) x=\(Int(frame.minX)) w=\(Int(frame.width))")
-        view = current.superview
-        depth += 1
+      if let hit = window?.hitTest(point, with: nil) {
+        record("hit \(String(String(describing: type(of: hit)).prefix(40)))")
+      }
+      var scrollViews: [UIScrollView] = []
+      func collect(_ view: UIView) {
+        if let scrollView = view as? UIScrollView { scrollViews.append(scrollView) }
+        view.subviews.forEach(collect)
+      }
+      if let window { collect(window) }
+      for scrollView in scrollViews.prefix(6) {
+        let frame = scrollView.convert(scrollView.bounds, to: nil)
+        var blocker = "none"
+        var ancestor: UIView? = scrollView
+        while let current = ancestor {
+          if !current.isUserInteractionEnabled || current.isHidden || current.alpha < 0.01 {
+            blocker = String(String(describing: type(of: current)).prefix(28))
+            break
+          }
+          ancestor = current.superview
+        }
+        record("scroll x=\(Int(frame.minX)) y=\(Int(frame.minY)) w=\(Int(frame.width)) blocked=\(blocker)")
       }
     #endif
   }
