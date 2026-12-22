@@ -26,4 +26,9 @@ export const PER_ACCOUNT_RATE_LIMIT_FILES = [
   'apps/web/lib/teleprompter/takes/upload-intent-scripts.ts',
   'apps/web/lib/teleprompter/takes/upload-intent-store.ts',
   'apps/web/lib/teleprompter/takes/upload-intents.ts',
+  // Signed upload URLs and the storage completion callback return JSON only;
+  // blob-teleprompter-takes.test.ts covers them.
+  'apps/web/app/api/webhooks/blob/teleprompter-takes/route.ts',
+  'apps/web/lib/blob-presigned.ts',
+  'apps/web/lib/teleprompter/takes/upload-completion.ts',
 ];
