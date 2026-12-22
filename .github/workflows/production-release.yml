@@ -1053,18 +1053,11 @@ jobs:
             exit 1
           fi
           inspect_file="$gate_dir/inspect.json"
-          build_info_file="$gate_dir/build-info.json"
           if ! ./node_modules/.bin/vercel inspect jov.ie --format=json --scope "$VERCEL_ORG_ID" >"$inspect_file"; then
             echo "::error::vercel inspect jov.ie failed; live production deployment id is unresolved."
             : >"$inspect_file"
           fi
-          if ! curl --fail --silent --show-error \
-            --connect-timeout 5 --max-time 15 --retry 2 --retry-all-errors \
-            https://jov.ie/api/health/build-info >"$build_info_file"; then
-            echo "::error::Canonical production build-info is unavailable."
-            : >"$build_info_file"
-          fi
-          base_sha="$(node "$gate_tools/scripts/promotion-gate-ci.mjs" resolve-base --inspect "$inspect_file" --build-info "$build_info_file")"
+          base_sha="$(node "$gate_tools/scripts/promotion-gate-ci.mjs" resolve-base --inspect "$inspect_file" --build-info-url https://jov.ie/api/health/build-info)"
           node "$gate_tools/scripts/promotion-gate-ci.mjs" range --base "$base_sha" --candidate "$CANDIDATE_SHA" --out "$gate_dir/range.json"
           # Wait 0: fail immediately when evidence is idle/missing/red.
           # Defer only while Golden Path for this candidate is still in flight.
@@ -1769,18 +1762,12 @@ jobs:
             exit 1
           fi
           inspect_file="$gate_dir/inspect.json"
-          build_info_file="$gate_dir/build-info.json"
           if ! ./node_modules/.bin/vercel inspect jov.ie --format=json --scope "$VERCEL_ORG_ID" >"$inspect_file"; then
             echo "::error::vercel inspect jov.ie failed; live production deployment id is unresolved."
             : >"$inspect_file"
           fi
-          if ! curl --fail --silent --show-error \
-            --connect-timeout 5 --max-time 15 --retry 2 --retry-all-errors \
-            https://jov.ie/api/health/build-info >"$build_info_file"; then
-            echo "::error::Canonical production build-info is unavailable."
-            : >"$build_info_file"
-          fi
-          base_sha="$(node "$gate_tools/scripts/promotion-gate-ci.mjs" resolve-base --inspect "$inspect_file" --build-info "$build_info_file")"
+          base_sha="$(node "$gate_tools/scripts/promotion-gate-ci.mjs" resolve-base --inspect "$inspect_file" --build-info-url https://jov.ie/api/health/build-info)"
+          echo "live_production_sha=$base_sha" >> "$GITHUB_OUTPUT"
           node "$gate_tools/scripts/promotion-gate-ci.mjs" range --base "$base_sha" --candidate "$CANDIDATE_SHA" --out "$gate_dir/range.json"
           # Golden Path runs beside main CI (golden-path.yml, JOV-16161). When the range
           # needs journeys and its run is still in flight, wait up to 15 minutes for it.
@@ -1822,6 +1809,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_MAIN_SHA: ${{ inputs.expected_sha }}
+          # The earlier recheck skips its no-rollback check when build-info is
+          # unreadable; the gate may recover that read, so bind it here too.
+          LIVE_PRODUCTION_SHA: ${{ steps.journey-gate.outputs.live_production_sha }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           PRODUCTION_DEPLOYMENT_ID: ${{ steps.stage-production.outputs.production_deployment_id }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
