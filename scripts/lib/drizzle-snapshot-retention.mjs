@@ -39,6 +39,12 @@ export function snapshotRetentionErrors({
   if (!addedPaths.some(isSnapshotPath)) return [];
   const superseded = supersededSnapshots(trackedPaths, cap);
   if (superseded.length === 0) return [];
+  const misnumbered = superseded.filter(path => addedPaths.includes(path));
+  if (misnumbered.length > 0) {
+    return [
+      `${misnumbered.join(' ')}: this change's schema snapshot is numbered below older ones, so the next generate would ignore it. Keep it, and renumber the migration's SQL, snapshot and journal tag past the newest migration.`,
+    ];
+  }
   return [
     `${DRIZZLE_META_DIR}: ${superseded.length + cap} schema snapshots tracked (cap ${cap}) and this change adds one; only the newest is read, so remove the oldest: git rm ${superseded.join(' ')}`,
   ];
