@@ -1,24 +1,22 @@
-import { sql as drizzleSql } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { verifyCronRequest } from '@/lib/cron/auth';
-import { db } from '@/lib/db';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
+import { purgeOldPixelIps } from '@/lib/privacy/pixel-ip-purge.server';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
-const BATCH_SIZE = 1000;
-const PURGE_THRESHOLD_HOURS = 48;
 
 /**
- * Cron job to purge raw IP addresses from pixel events after 48 hours.
+ * Purge raw IP addresses from pixel events after 48 hours.
  *
  * Raw IPs are only needed for ad platform forwarding (Facebook CAPI, TikTok Events API).
  * After 48 hours, forwarding is long complete and the raw IP is no longer needed.
  * The hashed IP (ip_hash) is retained for analytics and deduplication.
  *
- * Schedule: Daily at 03:00 UTC (configured in vercel.json)
+ * Not scheduled on its own: `/api/cron/daily-maintenance` runs the same purge
+ * every day. This route stays as an admin escape hatch.
  */
 export async function GET(request: Request) {
   const authError = verifyCronRequest(request, {
@@ -29,24 +27,7 @@ export async function GET(request: Request) {
   const startTime = Date.now();
 
   try {
-    // PostgreSQL doesn't support LIMIT in UPDATE, so use a subquery
-    const result = await db.execute(
-      drizzleSql`UPDATE pixel_events
-        SET client_ip = NULL
-        WHERE id IN (
-          SELECT id FROM pixel_events
-          WHERE client_ip IS NOT NULL
-            AND created_at < NOW() - INTERVAL '1 hour' * ${PURGE_THRESHOLD_HOURS}
-          LIMIT ${BATCH_SIZE}
-        )`
-    );
-
-    // Drizzle returns rowCount for UPDATE statements
-    const purgedCount =
-      typeof result === 'object' && result !== null && 'rowCount' in result
-        ? (result.rowCount as number)
-        : 0;
-
+    const { purged: purgedCount } = await purgeOldPixelIps();
     const durationMs = Date.now() - startTime;
 
     logger.info('[purge-pixel-ips] Purge complete', {

@@ -11,6 +11,7 @@
  * - Trial analytics: persist trial events after billing reconciliation
  * - LogYourBody MRR source read: every day (RevenueCat provider receipt)
  * - Cleanup SMS subscribe intents: every day (folded from standalone cron per JOV-1901)
+ * - Purge raw pixel IPs older than 48h: every day
  * - Waitlist auto-accept: every day when enabled
  * - Onboarding script self-improvement: every day (JOV-3806)
  * - Data retention: Sundays only (heavy operation)
@@ -49,6 +50,7 @@ import {
 import { runMusicResolverParityCorpus } from '@/lib/music-resolver/shadow';
 import { runOnboardingScriptAggregation } from '@/lib/onboarding/script-aggregation';
 import { getLybDailyMrr } from '@/lib/ovie/lyb-mrr.server';
+import { purgeOldPixelIps } from '@/lib/privacy/pixel-ip-purge.server';
 import { runProfileSearchMonitoring } from '@/lib/profile-search/runner';
 import { runDesignPartnerAutopilotSubJob } from '@/lib/release-to-revenue/autostart';
 import { reconcileReleaseWorkflowRunOutcomes } from '@/lib/release-to-revenue/outcome-reconciliation';
@@ -160,6 +162,9 @@ export async function GET(request: Request) {
     'cleanupSmsIntents',
     cleanupSmsIntents
   );
+
+  // 4b. Raw visitor IPs leave pixel events after 48 hours
+  results.purgePixelIps = await runSubJob('purgePixelIps', purgeOldPixelIps);
 
   // 5. Waitlist auto-accept — no-op unless enabled by admin settings
   results.waitlistAutoAccept = await runSubJob(
