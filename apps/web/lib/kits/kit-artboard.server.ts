@@ -9,7 +9,6 @@ import {
   type KitBoard,
   type KitBoardEditReason,
   type KitBoardRevision,
-  type KitBoardState,
   kitBoardEditSchema,
 } from '@/lib/artboards/kit-board';
 import {
@@ -52,8 +51,8 @@ function toRevision(
     revision: row.revision,
     parentRevision: row.parentRevision,
     restoredFrom: row.restoredFrom,
-    operation: (row.operation as KitBoardRevision['operation']) ?? null,
-    state: row.state as unknown as KitBoardState,
+    operation: row.operation ?? null,
+    state: row.state,
   };
 }
 
@@ -142,7 +141,7 @@ export async function openKitArtboard(input: {
           parentRevision: null,
           restoredFrom: null,
           operation: null,
-          state: board.head.state as unknown as LibraryJsonPayload,
+          state: board.head.state,
           actorUserId: input.actorUserId,
         });
         return view(tx, created);
@@ -256,8 +255,8 @@ async function appendEdit(
     revision: head.revision,
     parentRevision: head.parentRevision,
     restoredFrom: head.restoredFrom,
-    operation: head.operation as unknown as LibraryJsonPayload,
-    state: head.state as unknown as LibraryJsonPayload,
+    operation: head.operation,
+    state: head.state,
     actorUserId: input.actorUserId,
   });
   const [moved] = await tx
@@ -366,7 +365,7 @@ export async function applyRegionRegeneration(input: {
         file: input.file,
         evidence: {
           ...input.evidence,
-          regionRequest: input.request as unknown as LibraryJsonPayload,
+          regionRequest: input.request,
         },
       });
       const moved = await appendEdit(
