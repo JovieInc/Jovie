@@ -31,6 +31,16 @@ if [[ "$1 $2" == "simctl bootstatus" ]]; then
   fi
   exit 0
 fi
+if [[ "$1 $2" == "simctl install" ]]; then
+  installs=$(grep -c 'simctl install' "$LOG" || true)
+  if [[ "$MODE" == "install-hang-then-success" && "$installs" -ge 2 ]]; then
+    exit 0
+  fi
+  if [[ "$MODE" == install-* ]]; then
+    sleep 5
+  fi
+  exit 0
+fi
 if [[ "$1 $2" == "simctl launch" ]]; then
   if [[ "$MODE" == "hang" ]]; then
     sleep 5
@@ -287,5 +297,97 @@ test('launch rejects an unbounded attempt count before touching the simulator', 
   assert.match(
     result.output,
     /IOS_SCREENSHOT_LAUNCH_ATTEMPTS must be an integer from 1 to 3/
+  );
+});
+
+function runPrepare(mode, env = {}) {
+  const root = mkdtempSync(path.join(tmpdir(), 'jovie-screenshot-prepare-'));
+  const bin = path.join(root, 'bin');
+  const out = path.join(root, 'out');
+  const log = path.join(root, 'xcrun.log');
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(path.join(bin, 'xcrun'), xcrunStub, { mode: 0o755 });
+  try {
+    const result = spawnSync(
+      'bash',
+      [
+        '-c',
+        [
+          'set -euo pipefail',
+          'source "$CAPTURE_SCRIPT"',
+          'mkdir -p "$OUTPUT_DIR"',
+          'APP_PATH=Jovie.app',
+          'set +e',
+          'prepare_device "$UDID"',
+          'status=$?',
+          'set -e',
+          'printf "__STATUS__%s\\n" "$status"',
+        ].join('\n'),
+      ],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          CAPTURE_SCRIPT: captureScript,
+          IOS_SCREENSHOT_DIR: out,
+          UDID: 'SIM-1',
+          MODE: mode,
+          LOG: log,
+          PATH: `${bin}:${process.env.PATH}`,
+          IOS_SCREENSHOT_BOOT_COMMAND_TIMEOUT: '1',
+          IOS_SCREENSHOT_BOOT_TIMEOUT: '1',
+          IOS_SCREENSHOT_UI_TIMEOUT: '1',
+          IOS_SCREENSHOT_UNINSTALL_TIMEOUT: '1',
+          IOS_SCREENSHOT_INSTALL_TIMEOUT: '1',
+          ...env,
+        },
+      }
+    );
+    return {
+      status: Number(
+        result.stdout.match(/__STATUS__(\d+)/)?.[1] ?? result.status
+      ),
+      output: `${result.stdout}\n${result.stderr}`,
+      log: safeRead(log),
+    };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('a hung simulator install is killed at the bound and retried after a boot check', () => {
+  const result = runPrepare('install-hang-then-success');
+  assert.equal(result.status, 0, result.output);
+  assert.equal((result.log.match(/simctl install/g) ?? []).length, 2);
+  assert.equal((result.log.match(/simctl bootstatus/g) ?? []).length, 2);
+  assert.match(
+    result.output,
+    /Command timed out after 1s: xcrun simctl install/
+  );
+  assert.match(
+    result.output,
+    /Simulator prepare: install attempt 2\/2 after \d+s\./
+  );
+});
+
+test('simulator install fails closed when every bounded attempt hangs', () => {
+  const result = runPrepare('install-always-hang');
+  assert.notEqual(result.status, 0, result.output);
+  assert.equal((result.log.match(/simctl install/g) ?? []).length, 2);
+  assert.match(
+    result.output,
+    /Unable to install Jovie\.app on SIM-1 after 2 attempts\./
+  );
+});
+
+test('simulator install rejects an unbounded attempt count before touching the simulator', () => {
+  const result = runPrepare('install-always-hang', {
+    IOS_SCREENSHOT_INSTALL_ATTEMPTS: '4',
+  });
+  assert.notEqual(result.status, 0, result.output);
+  assert.equal(result.log, '');
+  assert.match(
+    result.output,
+    /IOS_SCREENSHOT_INSTALL_ATTEMPTS must be an integer from 1 to 3/
   );
 });

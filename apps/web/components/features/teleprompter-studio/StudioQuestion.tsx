@@ -23,25 +23,31 @@ export function StudioQuestion({
   return (
     <section
       aria-live='polite'
-      className='flex flex-col items-start gap-5 pt-12'
+      className='flex max-h-full flex-col items-start pb-3'
       data-testid='teleprompter-studio-question'
     >
-      <span className='flex items-center gap-2 text-app text-on-media/70 font-medium'>
-        <span aria-hidden='true' className='size-4.5 rounded-full bg-accent' />
-        Jovie asks
-      </span>
-      <p className='max-w-md text-2xl leading-tight tracking-tight md:text-3xl xl:text-4xl font-semibold text-balance'>
-        {question}
-      </p>
-      <span className='flex items-center gap-2 text-app text-on-media/55'>
-        {voiceEnabled ? (
-          <Volume2 className='size-3.5' aria-hidden='true' />
-        ) : (
-          <VolumeX className='size-3.5' aria-hidden='true' />
-        )}
-        {voiceStatus}
-      </span>
-      <div className='flex flex-wrap gap-2'>
+      <div aria-hidden='true' className='h-12 shrink-1000' />
+      <div className='flex min-h-0 flex-col items-start gap-5 overflow-y-auto'>
+        <span className='flex items-center gap-2 text-app text-on-media/70 font-medium'>
+          <span
+            aria-hidden='true'
+            className='size-4.5 rounded-full bg-accent'
+          />
+          Jovie asks
+        </span>
+        <p className='max-w-md text-2xl leading-tight tracking-tight md:text-3xl xl:text-4xl font-semibold text-balance'>
+          {question}
+        </p>
+        <span className='flex items-center gap-2 text-app text-on-media/55'>
+          {voiceEnabled ? (
+            <Volume2 className='size-3.5' aria-hidden='true' />
+          ) : (
+            <VolumeX className='size-3.5' aria-hidden='true' />
+          )}
+          {voiceStatus}
+        </span>
+      </div>
+      <div className='mt-5 flex shrink-0 flex-wrap gap-2'>
         <Button variant='primary' onClick={onAnswer}>
           Answer On Camera
         </Button>

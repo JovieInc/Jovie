@@ -41,7 +41,7 @@ function renderLogoMark(
     return (
       <>
         <Mark size={16} className='h-4 w-4' />
-        <span>Made with Jovie</span>
+        <span>Powered by Jovie</span>
       </>
     );
   }

@@ -42,9 +42,7 @@ describe('PublicClaimBanner', () => {
     act(() => globalThis.history.pushState({}, '', '/dj-tim?claim=1'));
 
     expect(
-      screen.getByText(
-        'Your profile is ready. Claim it to turn on release emails.'
-      )
+      screen.getByText('Your profile is ready. Claim it to start editing.')
     ).toBeInTheDocument();
   });
 

@@ -360,7 +360,7 @@ describe('OnboardingCheckoutClient', () => {
 
     // Certified capabilities only (JOV-7794); monitoring is internal-only.
     for (const highlight of [
-      'Release Emails',
+      'Pre-release Pages',
       '180-day Analytics',
       'Verified Badge',
     ]) {
@@ -492,9 +492,7 @@ describe('OnboardingCheckoutClient', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
     expect(screen.queryByText(/monitoring/i)).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        'Email your verified subscribers when new music launches'
-      )
+      screen.getByText('Countdown pages that stay live through release day')
     ).toBeInTheDocument();
   });
 });

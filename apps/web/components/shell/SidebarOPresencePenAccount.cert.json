@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The only loading frame is the empty slot next/dynamic shows while the mini player's code chunk downloads (loading: () => null). No prop can hold it in a story; SidebarOPresencePenAccount.test.tsx covers it.",
+    "offline": "It makes no request; the track arrives as a prop from the audio player. The detector matched the next/dynamic `loading` option."
+  }
+}

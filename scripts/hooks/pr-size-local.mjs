@@ -40,6 +40,9 @@ function git(args, cwd) {
   return r.status === 0 ? r.stdout.trim() : null;
 }
 
+/** `gh` names an App author `app/<slug>`; CI and the policy use `<slug>[bot]`. */
+const policyLogin = (login = '') => login.replace(/^app\/(.+)$/, '$1[bot]');
+
 /** Open-PR metadata for this branch, or null. Never blocks longer than 5s. */
 export function readOpenPr(cwd, run = spawnSync) {
   if (process.env.JOVIE_PR_SIZE_GH === '0') return null;
@@ -56,7 +59,7 @@ export function readOpenPr(cwd, run = spawnSync) {
       base: pr.baseRefName,
       labels: (pr.labels ?? []).map(l => l.name),
       body: pr.body ?? '',
-      author: pr.author?.login ?? '',
+      author: policyLogin(pr.author?.login),
     };
   } catch {
     return null;

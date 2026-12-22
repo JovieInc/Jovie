@@ -48,6 +48,7 @@ function fixture(t) {
   for (const file of [
     'scripts/typecheck-web-tests.mjs',
     'scripts/typecheck-scripts.mjs',
+    'scripts/typecheck-compiler.mjs',
     'scripts/lib/ci-fast-annotations.mjs',
     'scripts/lib/optional-destructured-dependency-repair.mjs',
     'scripts/lib/web-test-selectors.mjs',
@@ -126,6 +127,8 @@ process.exit(status);
         FIXTURE_TSC_STATUS: String(options.status ?? 2),
         FIXTURE_TSC_OUTPUT: options.output ?? ERROR,
         FIXTURE_TSC_ABORT: options.abort ? '1' : '0',
+        // The stub compiler stands in for TypeScript 6 behind the dispatcher.
+        JOVIE_TYPECHECK_COMPILER: 'typescript',
       };
       for (const key of Object.keys(env)) {
         if (key.startsWith('GIT_') || key.startsWith('WEB_TEST_TYPECHECK_'))

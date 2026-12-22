@@ -40,6 +40,13 @@ import { processTipCompleted } from '@/lib/services/tips/process-tip-completed';
 import { stripe } from '@/lib/stripe/client';
 import { stripeEventOwner } from '@/lib/stripe/webhooks/event-ledger';
 import {
+  markStripeEventFinished,
+  readStripeWebhookBody,
+  repeatedStripeEventResponse,
+  runStripeWebhookHandler,
+  stripeWebhookTooLargeResponse,
+} from '@/lib/stripe/webhooks/ingress';
+import {
   captureStripeEventForReconciliation,
   isStripeReconciliationRequiredError,
   StripeReconciliationRequiredError,
@@ -65,7 +72,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.text();
+    const body = await readStripeWebhookBody(req);
+    if (body === null) return stripeWebhookTooLargeResponse();
     const signature = req.headers.get('stripe-signature');
 
     if (!signature) {
@@ -87,6 +95,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const repeated = await repeatedStripeEventResponse(
+      '/api/webhooks/stripe-tips',
+      event.id
+    );
+    if (repeated) return repeated;
+
     switch (event.type) {
       case 'checkout.session.completed': {
         // Stripe sends every completed checkout here. A subscription or merch
@@ -94,8 +108,10 @@ export async function POST(req: NextRequest) {
         const owner = stripeEventOwner(event);
         if (owner && owner !== 'tips') break;
         try {
-          await handleCheckoutCompleted(
-            event.data.object as Stripe.Checkout.Session
+          await runStripeWebhookHandler('/api/webhooks/stripe-tips', () =>
+            handleCheckoutCompleted(
+              event.data.object as Stripe.Checkout.Session
+            )
           );
         } catch (error) {
           if (!isStripeReconciliationRequiredError(error)) throw error;
@@ -113,7 +129,9 @@ export async function POST(req: NextRequest) {
         break;
       }
       case 'charge.refunded': {
-        await handleChargeRefunded(event.data.object as Stripe.Charge);
+        await runStripeWebhookHandler('/api/webhooks/stripe-tips', () =>
+          handleChargeRefunded(event.data.object as Stripe.Charge)
+        );
         break;
       }
       default: {
@@ -121,6 +139,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    await markStripeEventFinished('/api/webhooks/stripe-tips', event.id);
     return NextResponse.json({ received: true }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     logger.error('Tip webhook error:', error);
