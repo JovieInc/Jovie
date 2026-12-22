@@ -6,6 +6,11 @@ import {
   SEARCH_API_TIMEOUT_MS,
 } from './constants';
 import { pipelineLog, pipelineWarn } from './pipeline-logger';
+import {
+  closeSearchQuotaOutage,
+  getSearchQuotaState,
+  openSearchQuotaOutage,
+} from './search-quota-pause';
 
 export interface WebSearchResult {
   link: string;
@@ -32,6 +37,10 @@ export interface SearchOutcome {
   provider: SearchProviderName;
   results: WebSearchResult[];
   error: string | null;
+  /** This failure already has its one alert; callers must not send another. */
+  reported?: true;
+  /** The provider was not called because its quota is known to be exhausted. */
+  paused?: true;
 }
 
 function outcome(
@@ -70,6 +79,12 @@ interface SerpAPIResponse {
   error?: string;
 }
 
+// SerpAPI also answers 429 for its hourly throughput limit, which clears by
+// itself. Only this wording means the account has no searches left.
+function isSerpAPIAccountExhausted(message: string): boolean {
+  return /run out of searches/i.test(message);
+}
+
 function classifySerpAPIError(
   message: string,
   httpStatus: number
@@ -95,6 +110,23 @@ async function searchSerpAPI(
   startIndex: number,
   apiKey: string
 ): Promise<SearchOutcome> {
+  const { pausedUntil, outageOpen } = await getSearchQuotaState(apiKey);
+  if (pausedUntil) {
+    pipelineLog('discovery', 'SerpAPI paused, account out of searches', {
+      pausedUntil,
+    });
+    return {
+      ...outcome(
+        'quota_exceeded',
+        'serpapi',
+        [],
+        `SerpAPI account is out of searches; paused until ${pausedUntil}`
+      ),
+      reported: true,
+      paused: true,
+    };
+  }
+
   const url = new URL('https://serpapi.com/search.json');
   url.searchParams.set('api_key', apiKey);
   url.searchParams.set('engine', 'google');
@@ -116,17 +148,27 @@ async function searchSerpAPI(
     if (!response.ok || data.error) {
       const errorMessage = data.error || `SerpAPI returned ${response.status}`;
       const status = classifySerpAPIError(errorMessage, response.status);
-      pipelineWarn('discovery', 'SerpAPI error', {
+      pipelineLog('discovery', 'SerpAPI error', {
         error: errorMessage,
         query,
         status,
       });
-      await captureError('SerpAPI error', new Error(errorMessage), {
-        route: 'leads/web-search',
-        contextData: { query, startIndex, status: response.status },
-      });
-      return outcome(status, 'serpapi', [], errorMessage);
+      const ownsAlert = isSerpAPIAccountExhausted(errorMessage)
+        ? await openSearchQuotaOutage()
+        : true;
+      if (ownsAlert) {
+        await captureError('SerpAPI error', new Error(errorMessage), {
+          route: 'leads/web-search',
+          contextData: { query, startIndex, status: response.status },
+        });
+      }
+      return {
+        ...outcome(status, 'serpapi', [], errorMessage),
+        reported: true,
+      };
     }
+
+    if (outageOpen) await closeSearchQuotaOutage();
 
     const results = (data.organic_results ?? []).map(item => ({
       link: item.link,
@@ -155,7 +197,10 @@ async function searchSerpAPI(
       route: 'leads/web-search',
       contextData: { query, startIndex },
     });
-    return outcome('provider_error', 'serpapi', [], message);
+    return {
+      ...outcome('provider_error', 'serpapi', [], message),
+      reported: true,
+    };
   } finally {
     clearTimeout(timeoutId);
   }

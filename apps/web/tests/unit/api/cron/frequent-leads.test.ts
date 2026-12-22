@@ -403,6 +403,30 @@ describe('GET /api/cron/frequent lead qualification', () => {
     expect(mockProcessLeadBatch).toHaveBeenCalledWith(['lead-retry-1']);
   });
 
+  it.each([
+    ['stays quiet when the provider answered no query', 0, 0],
+    ['warns when searches worked but found nothing', 1, 1],
+  ])('%s', async (_, queriesAnswered, warnings) => {
+    mockLeadSettingsRows.current = [{ enabled: true, discoveryEnabled: true }];
+    mockRunDiscovery.mockResolvedValue({
+      queriesUsed: 1,
+      queriesAnswered,
+      newLeadsFound: 0,
+      candidatesProcessed: 0,
+      budgetRemaining: 9,
+    });
+    const { pipelineWarn } = await import('@/lib/leads/pipeline-logger');
+    const { GET } = await import('@/app/api/cron/frequent/route');
+
+    await GET(
+      new Request('http://localhost/api/cron/frequent', {
+        headers: { Authorization: 'Bearer test-secret' },
+      })
+    );
+
+    expect(pipelineWarn).toHaveBeenCalledTimes(warnings);
+  });
+
   it('picks the least recently touched leads first so deferred ones rotate', async () => {
     mockUnqualifiedLeadRows.current = [{ id: 'lead-old-1' }];
     const { GET } = await import('@/app/api/cron/frequent/route');
