@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { load } from 'js-yaml';
-import { winStatus } from '../wins-ledger.mjs';
+import { winSectionErrors, winStatus } from '../wins-ledger.mjs';
 import {
   classifyMetric,
   dueMeasurePlan,
@@ -210,4 +210,16 @@ test('the scheduled measure pass refreshes wins-latest.json and ships gh credent
     String(snapshot?.run ?? ''),
     /git add docs\/metrics\/wins-latest\.json/
   );
+});
+
+test('a prose source needs an explicit Probe, even with Pending: yes', () => {
+  const body = (after, probe) =>
+    `## Win\n- Claim: Faster\n- Area: ci\n- Theme: merge-throughput\n- Metric: wait | s | lower | 120 | ${after} | run | q query\n- Verify: https://example.com/r${probe ? '\n- Probe: run q query and read wait p50' : ''}${after === '?' ? '\n- Pending: yes' : ''}`;
+  assert.ok(
+    winSectionErrors(body('?', false)).some(e =>
+      /name a queryable source/.test(e)
+    )
+  );
+  assert.deepEqual(winSectionErrors(body('?', true)), []);
+  assert.deepEqual(winSectionErrors(body('3', true)), []);
 });

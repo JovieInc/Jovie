@@ -294,21 +294,6 @@ test('an empty after-value needs Pending: yes and becomes pending-measure', () =
     `## Win\n- Claim: Faster\n- Area: ci\n- Theme: merge-throughput\n- Metric: wait | s | lower | 120 | ? | run | q query\n- Verify: https://example.com/r\n- Probe: run q query and read wait p50 once live${pending ? '\n- Pending: yes' : ''}`;
   assert.ok(winSectionErrors(body(false)).some(e => /Pending: yes/.test(e)));
   assert.deepEqual(winSectionErrors(body(true)), []);
-  // Without a Probe, a prose source is not admissible even with Pending: yes.
-  const probeless = body(true).replace(
-    '\n- Probe: run q query and read wait p50 once live',
-    ''
-  );
-  assert.ok(
-    winSectionErrors(probeless).some(e => /name a queryable source/.test(e))
-  );
-  // A prose source with an explicit Probe is admissible; without one it is not.
-  assert.deepEqual(
-    winSectionErrors(
-      `## Win\n- Claim: Faster\n- Area: ci\n- Theme: merge-throughput\n- Metric: wait | s | lower | 120 | 3 | run | q query\n- Verify: https://example.com/r\n- Probe: run q query and read wait p50`
-    ),
-    []
-  );
   const win = sample({
     pendingAfter: true,
     metrics: [{ ...sample().metrics[0], after: null }],
