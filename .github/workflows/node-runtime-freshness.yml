@@ -296,10 +296,11 @@ jobs:
           node -e '
             const fs = require("node:fs");
             const receipt = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-            const rows = receipt.packs.filter(p => p.status === "bumped").map(p =>
+            const bumped = receipt.packs.filter(p => p.status === "bumped");
+            const rows = bumped.map(p =>
               `- ${p.name}: ${p.fromVersion ?? p.ref.slice(0, 12)} to ${p.toVersion ?? p.head.slice(0, 12)} (${p.changedFiles.length} file(s))`).join("\n");
             const t = fs.readFileSync(".github/skill-pack-bump-pr.md", "utf8");
-            process.stdout.write(t.replace("{PACKS}", rows).replaceAll("{RUN_URL}", process.env.RUN_URL));
+            process.stdout.write(t.replace("{PACKS}", rows).replaceAll("{COUNT}", bumped.length).replaceAll("{RUN_URL}", process.env.RUN_URL));
           ' "$RUNNER_TEMP/skill-pack-freshness.json" > "$RUNNER_TEMP/body.md"
           node packages/api-client/cli.ts gh --priority repair -- pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
             --title "build(skills): move ${PACKS} to upstream latest" \
