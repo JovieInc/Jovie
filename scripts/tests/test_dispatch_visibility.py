@@ -24,7 +24,6 @@ import doctor
 import lane_runner as lane
 import linear_sync as ls
 import ownership
-import urgent_sla
 
 NOW = 1_000_000.0
 _devin_free_fixture = mock.patch("devin_free_policy.admission_open", return_value=True)
@@ -98,49 +97,6 @@ class AccountStatusIsPerAccountTest(unittest.TestCase):
         self.assertEqual(dv.unknown_account_reason(-60, 7), "malformed-last-kind")
 
 
-def task(identifier, priority, age_s, title=None, labels=()):
-    created = datetime.fromtimestamp(NOW - age_s, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    return lane.Issue("id-" + identifier, identifier, title or f"Task {identifier}", "body", priority, created, list(labels))
-
-
-class StarvationTest(unittest.TestCase):
-    """266 Urgent Todo rows: aging stopped at the Urgent boundary, so High work never reached the head."""
-
-    def test_work_waiting_past_the_window_joins_the_urgent_band_by_age(self):
-        urgent = task("JOV-URGENT", 1, 3600)
-        high = task("JOV-HIGH", 2, urgent_sla.STARVATION_PROMOTE_S + 3600)
-        for pool in ([urgent, high], [high, urgent]):
-            self.assertIs(lane.pick_issue(pool, {}, now=NOW), high)
-        # Inside the band the existing tie-breakers (tier, aged priority) still come before age:
-        # unprioritized work joins the band at 72h but leads only once it ages to priority 1 (96h).
-        unprioritized = task("JOV-NONE", 0, urgent_sla.STARVATION_PROMOTE_S + 7200)
-        self.assertIs(lane.pick_issue([urgent, high, unprioritized], {}, now=NOW), high)
-        self.assertIs(lane.pick_issue([urgent, unprioritized], {}, now=NOW), urgent)
-        unprioritized = task("JOV-NONE", 0, 5 * 86400)
-        self.assertIs(lane.pick_issue([urgent, high, unprioritized], {}, now=NOW), unprioritized)
-        older_urgent = task("JOV-OLD-URGENT", 1, urgent_sla.STARVATION_PROMOTE_S + 3600 + 60)
-        self.assertIs(lane.pick_issue([high, older_urgent], {}, now=NOW), older_urgent)
-
-    def test_inside_the_window_explicit_urgent_still_leads(self):
-        urgent = task("JOV-URGENT", 1, 60)
-        high = task("JOV-HIGH", 2, urgent_sla.STARVATION_PROMOTE_S - 60)
-        self.assertIs(lane.pick_issue([high, urgent], {}, now=NOW), urgent)
-
-    def test_production_breakage_and_gates_are_unchanged(self):
-        breakage = task("JOV-PROD", 1, 60, title="Prod synthetic: sign-up never ready")
-        starved = task("JOV-HIGH", 2, 30 * 86400)
-        self.assertIs(lane.pick_issue([starved, breakage], {}, now=NOW), breakage)
-        self.assertIsNone(lane.pick_issue([task("JOV-HOLD", 2, 30 * 86400, labels=["hold"])], {}, now=NOW))
-        self.assertIsNone(lane.pick_issue([starved], {}, now=NOW, in_flight=frozenset({"jov-high"})))
-        self.assertEqual(urgent_sla.breaches([{"id": "x", "identifier": "JOV-HIGH", "priority": 2,
-                                               "createdAt": starved.created_at}], NOW), [])
-
-    def test_claim_band_boundaries(self):
-        limit = urgent_sla.STARVATION_PROMOTE_S
-        self.assertEqual([urgent_sla.claim_band("t", 2, wait) for wait in (0, limit - 1, limit, None)], [2, 2, 1, 2])
-        self.assertEqual(urgent_sla.claim_band("Prod synthetic: down", 1, limit), 0)
-
-
 class RejectedIssueViewTest(unittest.TestCase):
     def test_longest_waiting_first_capped_with_counts_over_all(self):
         rejected = {f"JOV-{n}": "sensitive-text" for n in range(100, 125)}
@@ -204,6 +160,31 @@ class EligibleWorkUnclaimedTest(unittest.TestCase):
 
 
 CAP_HELD = {"physical": 1032, "limit": 10, "held": True}
+
+
+class ExplicitUrgentFirstContractTest(unittest.TestCase):
+    """README (Tim, 2026-10-16; JOV-8022/JOV-7073): explicit Linear Urgent ranks before every
+    lower-priority eligible candidate, aged or designated; only integer priority 1 is Urgent.
+    Pinned at and beyond 72h, where be32e1f5b7 had promoted waiting work into the Urgent band."""
+
+    def order(self, priority, waited_s, created=True, labels=("agent-ready", "dispatch-next", "ws:ci")):
+        stamp = datetime.fromtimestamp(NOW - waited_s, tz=timezone.utc).isoformat().replace("+00:00", "Z")
+        return lane.admission_order(lane.Issue("id-x", "JOV-X", "Tab indicator collapses x", "body", priority,
+                                               stamp if created else "not-a-date", list(labels)), NOW)
+
+    def test_explicit_urgent_stays_first_for_valid_missing_invalid_and_malformed_inputs(self):
+        fresh_urgent = self.order(1, 60, labels=())
+        for waited in (72 * 3600 - 1, 72 * 3600, 72 * 3600 + 1, 30 * 86400):
+            for priority in (2, 3, 4, None, 0, -1, 5, 99, True, False, "1", 1.0):
+                for created in (True, False):
+                    with self.subTest(waited=waited, priority=priority, created=created):
+                        self.assertLess(fresh_urgent, self.order(priority, waited, created))
+
+    def test_age_still_orders_work_below_the_urgent_boundary(self):
+        older, newer = self.order(3, 4 * 86400, labels=()), self.order(3, 3600, labels=())
+        self.assertLess(older, newer)  # aging: one effective level a day, floor 1, never Urgent
+        # Missing priority ages from below Low (5), so it is not starved forever by fresh Low work.
+        self.assertLess(self.order(None, 4 * 86400, labels=()), self.order(4, 3600, labels=()))
 
 
 class GemBlockersTest(unittest.TestCase):

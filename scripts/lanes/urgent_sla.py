@@ -28,20 +28,6 @@ def rank(title, priority) -> int:
     return 0 if production_breakage(title, priority) else 1 if priority == 1 else 2
 
 
-# Anti-starvation (JOV-17787): with 266 Urgent Todo rows a High issue never reached the head, because
-# aging (lane_runner.PRIORITY_AGING_S, one level a day) stops at the Urgent boundary. 72h is three
-# aging steps: by then every valid priority, Low included, has aged to the floor, so the boundary is
-# the only thing still holding it back. It is 144x the 30-minute Urgent SLA, so nothing displaces a
-# fresh Urgent issue except work that has already waited three days. Ordering only; no gate changes.
-STARVATION_PROMOTE_S = 72 * 3600
-
-
-def claim_band(title, priority, waited_s) -> int:
-    """rank(), except work waiting past STARVATION_PROMOTE_S joins the Urgent band (then age decides)."""
-    band = rank(title, priority)
-    return 1 if band == 2 and (waited_s or 0) >= STARVATION_PROMOTE_S else band
-
-
 def breaches(todo: list[dict], now: float, sla_s: int = URGENT_SLA_S) -> list[dict]:
     """Unclaimed Urgent Todo rows older than the SLA, longest-waiting first."""
     out = []

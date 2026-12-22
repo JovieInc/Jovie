@@ -203,7 +203,7 @@ class SelectionTest(unittest.TestCase):
         now = datetime(2026, 10, 16, tzinfo=timezone.utc).timestamp()
         marketing = issue("JOV-MKT", priority=4, created="2026-10-15T23:00:00Z",
                           labels=["agent-ready", "priority:marketing"])
-        ci = issue("JOV-CI", priority=2, created="2026-10-14T00:00:00Z", labels=["ws:ci"])  # inside the 72h starvation window
+        ci = issue("JOV-CI", priority=2, created="2026-09-01T00:00:00Z", labels=["ws:ci"])
         urgent = issue("JOV-P0", priority=1, created="2026-10-15T23:00:00Z")
         self.assertIs(lane.pick_issue([ci, marketing], {}, now=now), marketing)
         self.assertIs(lane.pick_issue([marketing, urgent], {}, now=now), urgent)
@@ -215,8 +215,7 @@ class SelectionTest(unittest.TestCase):
     def test_explicit_urgent_precedes_aged_or_designated_lower_priority(self):
         now = datetime(2026, 10, 16, tzinfo=timezone.utc).timestamp()
         urgent = issue("JOV-URGENT", priority=1, created="2026-10-15T23:00:00Z")
-        # Aged 48h: inside urgent_sla.STARVATION_PROMOTE_S, so it stays below explicit Urgent (JOV-17787).
-        low = issue("JOV-LOW", priority=4, created="2026-10-14T00:00:00Z",
+        low = issue("JOV-LOW", priority=4, created="2026-09-01T00:00:00Z",
                     labels=["agent-ready", "dispatch-next", "ws:ci"])
         for pool in ([low, urgent], [urgent, low]):
             self.assertIs(lane.pick_issue(pool, {}, now=now), urgent)
@@ -227,7 +226,7 @@ class SelectionTest(unittest.TestCase):
     def test_priority_edits_survive_replay_and_serialized_restart(self):
         now = datetime(2026, 10, 16, tzinfo=timezone.utc).timestamp()
         a = issue("JOV-A", priority=1, created="2026-10-15T23:00:00Z")
-        b = issue("JOV-B", priority=4, created="2026-10-14T00:00:00Z", labels=["ws:ci"])  # inside the 72h starvation window
+        b = issue("JOV-B", priority=4, created="2026-09-01T00:00:00Z", labels=["ws:ci"])
         for priority, expected in [(4, "JOV-A"), (1, "JOV-B"), (2, "JOV-A")]:
             b.priority = priority
             snapshot = json.dumps([dataclasses.asdict(a), dataclasses.asdict(b)])
@@ -241,7 +240,7 @@ class SelectionTest(unittest.TestCase):
         urgent = issue("JOV-URGENT", priority=1, created="2026-10-15T23:00:00Z")
         for priority in [None, 0, -1, 5, 99, True, False, "1", 1.0]:
             with self.subTest(priority=priority):
-                invalid = issue("JOV-INVALID", priority=priority, created="2026-10-14T00:00:00Z",
+                invalid = issue("JOV-INVALID", priority=priority, created="2026-09-01T00:00:00Z",
                                 labels=["agent-ready", "dispatch-next", "ws:ci"])
                 self.assertIs(lane.pick_issue([invalid, urgent], {}, now=now), urgent)
 
@@ -320,7 +319,7 @@ class SelectionTest(unittest.TestCase):
         now = datetime(2026, 9, 6, tzinfo=timezone.utc).timestamp()
         picked = lane.pick_issue([
             issue("JOV-1", priority=1, created="2026-09-05T23:00:00Z"),
-            issue("JOV-0", priority=0, created="2026-09-04T00:00:00Z"),  # inside the 72h starvation window
+            issue("JOV-0", priority=0, created="2026-09-01T00:00:00Z"),
             issue("JOV-BAD", priority=0, created="not-a-date"),
         ], {}, now=now)
         self.assertEqual(picked.identifier, "JOV-1")
