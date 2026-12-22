@@ -53,7 +53,7 @@ import autoscale  # noqa: E402
 import capacity_limit  # noqa: E402
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
-from atomic_state import append_json_object, atomic_write_text, note_update_exception, record_release_refusal, release_activated, release_status  # noqa: E402
+from atomic_state import append_json_object, atomic_write_text, note_update_exception, record_release_refusal, release_activated, release_status, retain_mesh_refusal  # noqa: E402
 import disk_guard  # noqa: E402  (sibling module of the release)
 import checkout_capacity  # noqa: E402
 import checkout_recovery  # noqa: E402
@@ -11249,11 +11249,11 @@ def prove_staging(host: Host, staging: Path) -> str | None:
             if generated.exists() or generated.is_symlink():
                 # Exclusive generated writes are not replayable after a partial
                 # build. Preserve that refusal rather than reuse its output.
-                print(runtime.stderr[-2000:], file=sys.stderr)
+                retain_mesh_refusal(staging, runtime.stderr)
                 return "mesh runtime dependency closure failed"
     else:
         if runtime is not None:
-            print(runtime.stderr[-2000:], file=sys.stderr)
+            retain_mesh_refusal(staging, runtime.stderr)
         return "mesh runtime dependency closure failed"
     # ~60 s on an idle host; simulator/xcodebuild load from other sessions (load avg ~600 on
     # 2026-09-28) pushed it past 300 s, so every release was refused and fixes never landed.

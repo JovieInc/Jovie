@@ -9620,6 +9620,27 @@ class UpdateTest(unittest.TestCase):
                 self.assertEqual(run.call_count, 1, "busy slot is skipped and the host still faces pin checks")
                 self.assertEqual(run.call_args.args[0][-1], str(host.repo))
 
+    def test_closure_refusal_names_the_compiler_check_off_host_and_keeps_the_canonical_why(self):
+        """JOV-17787: Gem's 00:30Z/01:06Z refusals read only 'dependency closure failed'."""
+        node = ("file:///s/scripts/lanes/mesh-runtime-bundle.mjs:117\n    throw new Error('mesh-runtime-node-pin-mismatch');\n"
+                "Error: mesh-runtime-node-pin-mismatch\n    at buildMeshRuntime (file:///s/mesh-runtime-bundle.mjs:117:11)\n")
+        missing = "Error: ENOENT: no such file or directory, realpath '/home/x/repo/packages/a/node_modules/zod/package.json'\n"
+        for stderr, check in ((node, "mesh-runtime-node-pin-mismatch"), (missing, "Error:ENOENT"), ("killed", "mesh-runtime-unreported")):
+            with self.subTest(check=check), tempfile.TemporaryDirectory() as tmp:
+                host, slot, staging = self.mesh_dependency_fixture(Path(tmp).resolve())
+                with patch.object(lane.worktree_pool, "ready_slots", return_value=[]), \
+                        patch.object(lane.worktree_pool, "node_env", return_value={"PATH": os.defpath}), \
+                        patch.object(lane.lifecycle, "run", return_value=subprocess.CompletedProcess([], 1, "", stderr)), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    why = lane.prove_staging(host, staging)
+                self.assertEqual(why, "mesh runtime dependency closure failed")  # the pool-refill retry keys on it
+                host.state.mkdir(parents=True, exist_ok=True)
+                lane.record_release_refusal(host.state, staging, "tree-1", why)
+                self.assertEqual(json.loads((host.state / "update-refused.json").read_text())["why"], why)
+                receipt = json.loads((host.state / "release-receipt.json").read_text())
+                self.assertEqual(receipt["refused"]["reason"], f"{why}: {check}")
+                self.assertNotIn("/home/x", (staging / ".selftest-diagnostic.json").read_text())
+
     def test_staged_proof_completes_a_bundle_an_older_installer_archived(self):
         # 2026-10-11: the installed installer lacked test_lifecycle.py in LANE_TESTS, so every
         # release that added it was staged without it and refused "release tests failed".

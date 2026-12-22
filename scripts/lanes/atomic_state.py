@@ -2,7 +2,9 @@
 not hold the writer's lock sees an empty file (JSONDecodeError in ClaimScanCacheTest, 8 of 150 loaded
 runs; it refused a Gem release). Stage the content beside the target and swap it in atomically."""
 import os
+import re
 import subprocess
+import sys
 import time
 import uuid
 import fcntl
@@ -152,6 +154,30 @@ def selftest_refusal_reason(staging):
     except (OSError, ValueError):
         return None
     return failed[0] if isinstance(failed, list) and failed and isinstance(failed[0], str) else None
+
+
+_MESH_ERROR = re.compile(r"^(?:Error: (mesh-runtime-[a-z]+(?:-[a-z]+)*)|(\w*Error): (E[A-Z]+)\b)", re.MULTILINE)
+
+
+def retain_mesh_refusal(staging, stderr) -> str | None:
+    """JOV-17787: name the compiler check behind 'mesh runtime dependency closure failed'.
+    The canonical why is unchanged (the pool-refill retry keys on it). The check goes in the
+    staged diagnostic that every installer's selftest_refusal_reason already reads, so even
+    an old installed updater writes it to the receipt. Only a mesh-runtime token or an error
+    class with its errno code is kept, never a path. Prints the stderr tail as before."""
+    text = stderr if isinstance(stderr, str) else (stderr or b"").decode(errors="replace")
+    print(text[-2000:], file=sys.stderr)
+    found = _MESH_ERROR.findall(text)
+    check = (found[-1][0] or f"{found[-1][1]}:{found[-1][2]}") if found else "mesh-runtime-unreported"
+    try:
+        fd = os.open(Path(staging) / ".selftest-diagnostic.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "w") as handle:
+            json.dump({"schema": "jovie-lane-selftest-diagnostic/v1", "kind": "mesh-runtime-closure",
+                       "failedSelectors": [f"mesh runtime dependency closure failed: {check}"],
+                       "observedAt": now_iso_utc()}, handle)
+    except OSError:
+        return None  # an existing diagnostic or an unwritable staging tree keeps the canonical why
+    return check
 
 
 def record_release_refusal(state, staging, tree, why) -> None:
