@@ -14,6 +14,7 @@ import { FLAG_RETIREMENT_FILES } from './pr-visual-non-rendering-flag-retirement
 import { FLEET_LEDGER_FILES } from './pr-visual-non-rendering-fleet-ledger.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { INGESTION_FLOW_FILES } from './pr-visual-non-rendering-ingestion.mjs';
+import { IOS_NON_RENDERING_FILES } from './pr-visual-non-rendering-ios.mjs';
 import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
 import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
@@ -26,6 +27,7 @@ import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
 import { PER_ACCOUNT_RATE_LIMIT_FILES } from './pr-visual-non-rendering-rate-limit.mjs';
 import { REASONING_JOB_FILES } from './pr-visual-non-rendering-reasoning-jobs.mjs';
+import { RETARGETING_CREATIVE_FILES } from './pr-visual-non-rendering-retargeting.mjs';
 import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
 import { SENTRY_BACKEND_FILES } from './pr-visual-non-rendering-sentry.mjs';
 import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
@@ -58,18 +60,7 @@ export const NON_RENDERING_FILES = new Set([
   // renders nothing; next-config-cache-headers.test.ts covers every value.
   'apps/web/lib/routing/cache-header-policy.js',
   ...MARKETING_ASSEMBLER_FILES,
-  // JOV-17675: retargeting ad creatives render to PNG/SVG files for ad platforms,
-  // never into an app screen. render.test.ts certifies all four sizes by pixel
-  // (lint, safe zones, nothing drawn over the subject); the PR carries renders.
-  'apps/web/lib/retargeting/claim-creatives.ts',
-  'apps/web/lib/retargeting/layouts.ts',
-  'apps/web/lib/retargeting/package/__fixtures__/heroes.ts',
-  'apps/web/lib/retargeting/package/__snapshots__/render.test.ts.snap',
-  'apps/web/lib/retargeting/package/creative.tsx',
-  'apps/web/lib/retargeting/package/geometry.ts',
-  'apps/web/lib/retargeting/package/index.ts',
-  'apps/web/lib/retargeting/package/plan.ts',
-  'apps/web/lib/retargeting/package/render.tsx',
+  ...RETARGETING_CREATIVE_FILES,
   // JOV-16822: revision operations only manipulate typed board data.
   'apps/web/lib/artboards/homepage-hero.ts',
   // Release policy, revision events, and rights planning return data without markup.
@@ -82,14 +73,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/voice-gateway/use-voice-navigation.ts',
   // JOV-16685: alert growth validation hook wires ids/focus only; AlertGrowthLanding story captures pixels.
   'apps/web/components/features/alerts/useAlertGrowthValidation.ts',
-  // iOS eyes-free readback processing and its unit test emit no rendered UI.
-  'apps/ios/Jovie/Core/ChatRepository.swift',
-  'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
-  'apps/ios/JovieTests/ChatRepositoryTests.swift',
-  // JOV-16584: telemetry dispatch has no rendered output.
-  'apps/ios/Jovie/Core/Observability/Observability.swift',
-  // Event-name and level enums for that telemetry; nothing here draws.
-  'apps/ios/Jovie/Core/Observability/ObservabilityTypes.swift',
+  ...IOS_NON_RENDERING_FILES,
   // GitHub App installation permission helpers return token payloads, not UI.
   'apps/web/lib/github/hud-token.server.ts',
   // Metric definitions, calculations, queries and wire contracts return data.
