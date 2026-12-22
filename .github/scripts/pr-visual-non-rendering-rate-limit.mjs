@@ -20,4 +20,10 @@ export const PER_ACCOUNT_RATE_LIMIT_FILES = [
   'apps/web/lib/chat/tools/retouch-image.ts',
   'apps/web/lib/rate-limit/user-cost-config.ts',
   'apps/web/lib/rate-limit/user-cost-limiters.ts',
+  // Teleprompter upload-intent accounting: durable quota reservation, Redis
+  // scripts and cleanup emit no markup; upload-intents and store suites cover them.
+  'apps/web/lib/teleprompter/takes/errors.ts',
+  'apps/web/lib/teleprompter/takes/upload-intent-scripts.ts',
+  'apps/web/lib/teleprompter/takes/upload-intent-store.ts',
+  'apps/web/lib/teleprompter/takes/upload-intents.ts',
 ];

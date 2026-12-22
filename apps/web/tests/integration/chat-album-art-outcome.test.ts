@@ -224,7 +224,7 @@ describe('chat album art (outcome)', () => {
 
     const picked = result.candidates?.[1];
     const applied = await applyGeneratedAlbumArt({
-      clerkUserId: artist.clerkId,
+      appUserId: artist.userId,
       profileId: artist.profileId,
       releaseId,
       generationId: result.generationId as string,
@@ -271,7 +271,7 @@ describe('chat album art (outcome)', () => {
 
     await expect(
       applyGeneratedAlbumArt({
-        clerkUserId: other.clerkId,
+        appUserId: other.userId,
         profileId: owner.profileId,
         releaseId,
         generationId: result.generationId as string,

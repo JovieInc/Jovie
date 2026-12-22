@@ -256,6 +256,13 @@ jobs:
             scripts/lib/lane-admission.mjs
             scripts/lib/ci-pin-bump.mjs
             scripts/lib/merge-group-budget.mjs
+            scripts/lib/byte-budget-admission.mjs
+            scripts/lib/projected-tree-budget.mjs
+            scripts/lib/merge-group-member-policy.mjs
+            scripts/lib/skill-pack-review-gate.mjs
+            scripts/lib/pr-size-exclusions.mjs
+            scripts/lib/pr-size-guard-policy.mjs
+            scripts/lib/repo-hygiene-limits.mjs
             scripts/lib/pr-preparation-safety.mjs
             scripts/lib/green-not-queued.mjs
             .github/actions/prime-node-toolcache
@@ -312,6 +319,7 @@ jobs:
           FAILURE_HOLD_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_receipt || '' }}
           FAILURE_DEFERRAL_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_deferral || '' }}
           ADMISSION_RECOVERY_RECEIPT: ${{ needs.hold-failed-revision.outputs.admission_recovery_receipt || '' }}
+          GIT_FETCH_TOKEN: ${{ steps.app-token.outputs.token }}
           COMPOUNDING_JUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.compounding_jump == 'true' && 'true' || 'false' }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
@@ -337,6 +345,9 @@ jobs:
             ));
             const lanePolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/lane-admission.mjs`
+            ));
+            const byteBudget = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/byte-budget-admission.mjs`
             ));
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
@@ -1065,6 +1076,30 @@ jobs:
                 }
                 core.info(`#${pr.number} guard hold not applied: ${guardHold.reason}`);
               }
+              // A byte-budget rejection writes no failure hold, so failed_checks
+              // re-enroll would admit the same head and cancel the next group.
+              // Re-measure current main plus this head. Still over, and not a
+              // shrink: stay out. Fits, or the PR shrinks the tree: admit.
+              // Unreadable: today's re-enroll, with the reason logged.
+              if (ejectionReenroll && removalReason === 'failed_checks') {
+                const budgetHold = await byteBudget.holdFailedChecksReenroll({
+                  removalReason, prNumber: pr.number, headSha: pr.headRefOid,
+                  baseSha: await readMainSha(), since: headCommittedAt, removedAt: lastRemoval,
+                }, byteBudget.enrollByteBudgetIo({
+                  github, owner, repo, cwd: process.env.GITHUB_WORKSPACE,
+                  token: process.env.GIT_FETCH_TOKEN,
+                  since: headCommittedAt, removedAt: lastRemoval,
+                  reader: guardPolicy.guardReader({ github, token: process.env.RECHECK_TOKEN }),
+                }));
+                if (budgetHold.action === 'block') {
+                  core.notice(`HELD #${pr.number}@${pr.headRefOid}: ${budgetHold.reason} (${budgetHold.bytes} bytes, delta ${budgetHold.delta})`);
+                  receipt(pr, 'held', budgetHold.reason);
+                  continue;
+                }
+                if (String(budgetHold.reason).startsWith('size-unreadable')) {
+                  core.warning(`#${pr.number} combined-tree size not measured (${budgetHold.reason}); keeping today's re-enroll`);
+                }
+              }
               if (ejectionReenroll) failure = { action: 'allow', reason: 'ejection-reenroll' };
               else if (deferral && failure.action === 'block') failure = { ...failure, reason: `${failure.reason}+failure-deferred` };
               if (failure.action === 'block' ||
@@ -1642,6 +1677,14 @@ jobs:
           sparse-checkout: |
             .nvmrc
             scripts/merge-group-victim-rearm.mjs
+            scripts/lib/byte-budget-admission.mjs
+            scripts/lib/byte-budget-rearm.mjs
+            scripts/lib/projected-tree-budget.mjs
+            scripts/lib/merge-group-member-policy.mjs
+            scripts/lib/skill-pack-review-gate.mjs
+            scripts/lib/pr-size-exclusions.mjs
+            scripts/lib/pr-size-guard-policy.mjs
+            scripts/lib/repo-hygiene-limits.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
             scripts/lib/merge-group-hold-receipts.mjs
             scripts/lib/admission-hold-labels.json

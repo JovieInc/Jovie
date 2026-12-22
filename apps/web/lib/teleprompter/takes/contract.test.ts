@@ -9,6 +9,7 @@ import {
 } from './contract';
 
 const TAKE_ID = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
+const UPLOAD_INTENT_ID = 'f17afbe2-c519-4d92-8816-691b35f5e782';
 
 describe('teleprompter take paths', () => {
   it('keeps every take under the owner prefix', () => {
@@ -53,6 +54,7 @@ describe('teleprompter take paths', () => {
 
 describe('SaveTeleprompterTakeSchema', () => {
   const valid = {
+    uploadIntentId: UPLOAD_INTENT_ID,
     takeId: TAKE_ID,
     contentType: 'video/webm',
     byteSize: 1024,
