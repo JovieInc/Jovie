@@ -14,6 +14,22 @@ export const GREEN_MARKER = '<!-- remediation-green -->';
 /** Lanes claim only this label, so a red signal must carry it to get worked. */
 export const AGENT_READY_LABEL = 'agent-ready';
 
+/**
+ * Repairs for the automation that keeps the merge queue moving are claimed
+ * before any other code (JOV-17305). On 2026-12-22 Main Red Eject's repair
+ * (JOV-16268) sat in Todo behind 72 other remediation items while its crash
+ * left a failing PR at the queue head for two hours. `lane:speed` is the
+ * lanes' existing claim-first label (scripts/lanes/work_lane.py): admitted
+ * like Urgent, outside the code target, never displaced or demoted.
+ */
+export const CLAIM_FIRST_LABEL = 'lane:speed';
+export const QUEUE_CRITICAL_FINGERPRINTS = new Set([
+  'workflow-main-red-eject',
+  'workflow-merge-queue-stall-guard',
+  'workflow-merge-queue-ruleset-verify',
+  'workflow-merge-queue-green-enroll',
+]);
+
 export const POSTDEPLOY_QUOTA_FINGERPRINT =
   'github-quota-deferred-postdeploy-probes';
 
@@ -469,6 +485,10 @@ export async function fileRemediationSignal({
   const ready = apiKey
     ? await findLinearLabelId({ name: AGENT_READY_LABEL, apiKey, fetchImpl })
     : { ok: false };
+  const first =
+    apiKey && QUEUE_CRITICAL_FINGERPRINTS.has(fingerprint)
+      ? await findLinearLabelId({ name: CLAIM_FIRST_LABEL, apiKey, fetchImpl })
+      : { ok: false };
   return upsertLinearIssueByTitleFingerprint({
     fingerprint,
     title: remediationTitle(fingerprint),
@@ -480,7 +500,9 @@ export async function fileRemediationSignal({
     }),
     priority: fingerprint === POSTDEPLOY_QUOTA_FINGERPRINT ? 3 : 1,
     createStateName: 'Todo',
-    keepLabelIds: ready.ok && ready.id ? [ready.id] : [],
+    keepLabelIds: [ready, first]
+      .filter(label => label.ok && label.id)
+      .map(label => label.id),
     reopenTerminal: true,
     preserveOpenState: Boolean(redBinding),
     apiKey,
