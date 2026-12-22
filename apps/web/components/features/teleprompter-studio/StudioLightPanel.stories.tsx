@@ -8,7 +8,7 @@ const meta = {
   parameters: { layout: 'centered', themes: { themeOverride: 'dark' } },
   decorators: [
     Story => (
-      <div className='relative h-128 w-80'>
+      <div className='relative h-96 w-80'>
         <Story />
       </div>
     ),
