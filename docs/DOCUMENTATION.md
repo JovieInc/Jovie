@@ -66,6 +66,6 @@ selector exercises missing/drifting review failures. No new job or service runs.
 These bindings detect when a source review must happen; they do not mechanically
 prove every sentence true, certify runtime, or renew a harness exception.
 Historical sections and live facts still require their dated/runtime evidence.
-H-EX-03 remains partial until representative ship-cohort and promotion receipts
-meet `canon/ENGINEERING.md`: correctness/pass rate, p95, throughput/cost, failure
-isolation, owner and rollback. No promotion threshold is invented by this audit.
+H-EX-03 no longer covers committed freshness stamps. CI derives that evidence.
+The exception remains only for owner and source review qualification, which
+does not block, and this audit does not extend its 2026-12-22 expiry.
