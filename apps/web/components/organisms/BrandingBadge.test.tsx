@@ -7,7 +7,7 @@ describe('BrandingBadge certificate', () => {
   it('renders the fixed attribution line axe-clean', async () => {
     const { container } = render(<BrandingBadge />);
 
-    const badge = screen.getByText('Made with Jovie');
+    const badge = screen.getByText('Powered by Jovie');
     expect(badge).toBeVisible();
     expect(badge).toHaveClass('text-xs');
     expect(container.querySelectorAll('a, button')).toHaveLength(0);
@@ -22,7 +22,7 @@ describe('BrandingBadge certificate', () => {
     );
 
     expect(
-      screen.getByText('Made with Jovie').closest('[dir]')
+      screen.getByText('Powered by Jovie').closest('[dir]')
     ).toHaveAttribute('dir', 'rtl');
     await expectNoA11yViolations(container);
   });

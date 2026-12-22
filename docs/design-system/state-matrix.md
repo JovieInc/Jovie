@@ -15,6 +15,20 @@ Token sources: `apps/web/styles/design-system.css`, `apps/web/styles/linear-toke
 
 ## Cross-cutting states (JOV-3575)
 
+Capture content independently of status. `contentFixture` in `apps/web/lib/agent-os/design-taste-jury/content-fixture.ts` supplies synthetic data only.
+
+| Content state | Required proof |
+| --- | --- |
+| `long` | One release, multilingual artist and track, long URL, 512-character bio and seven-digit count |
+| `max` | 500 releases and a ten-digit count |
+| `missing-media` | One release with no artwork and no artist portrait |
+
+Pair with `empty` for zero releases. Check mobile and desktop for clipping without a full-text affordance, container and viewport overflow, sibling collisions and layout shift.
+
+Run `pnpm --filter @jovie/web exec playwright test storybook-elevation.spec.ts --config=playwright.config.storybook.ts -g 'worst-case content' --workers=2` to reproduce the Storybook Surface Matrix check. It renders onboarding review, checkout, releases and profile at 390 and 1440 px, then the default (or first) story of every `packages/ui` group at 390 px. The story decorator supplies synthetic values to compatible args; custom renders that ignore args get geometry checks on their existing content.
+
+`apps/web/tests/e2e/content-geometry.baseline.json` maps capture IDs to known finding paths. Remove resolved paths and keep the baseline empty after paydown. Prefix the command with `CONTENT_PAYDOWN=1` to require zero findings even for baselined paths. Add a failing and a passing browser fixture when fixing a missed class of defect.
+
 These states apply across families and were previously undocumented.
 
 | State | Token | Selector | Story | Primitive |

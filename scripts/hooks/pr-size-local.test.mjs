@@ -7,7 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { parseNumstatZ } from '../lib/pr-size-count.mjs';
-import { decide, readEventPr } from './pr-size-local.mjs';
+import { decide, readEventPr, readOpenPr } from './pr-size-local.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..', '..');
@@ -241,5 +241,34 @@ test('an opt-out label in the event payload passes an over-cap diff', () => {
     assert.match(run.stderr, /opt-out label present/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('gh App authors match the logins the CI size policy uses', () => {
+  const previous = process.env.JOVIE_PR_SIZE_GH;
+  delete process.env.JOVIE_PR_SIZE_GH;
+  /** @param {string} login */
+  const authorOf = login =>
+    readOpenPr(
+      REPO,
+      /** @type {typeof spawnSync} */ (
+        /** @type {unknown} */ (
+          () => ({
+            status: 0,
+            stdout: JSON.stringify({
+              number: 1,
+              baseRefName: 'main',
+              author: { login },
+            }),
+          })
+        )
+      )
+    )?.author;
+  try {
+    assert.equal(authorOf('app/dependabot'), 'dependabot[bot]');
+    assert.equal(authorOf('app/capy-ai'), 'capy-ai[bot]');
+    assert.equal(authorOf('itstimwhite'), 'itstimwhite');
+  } finally {
+    if (previous !== undefined) process.env.JOVIE_PR_SIZE_GH = previous;
   }
 });

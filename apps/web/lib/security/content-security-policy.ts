@@ -86,7 +86,10 @@ const STATIC_CSP_PARTS = {
     "font-src 'self' data: https://fonts.gstatic.com https://vercel.live https://assets.vercel.com",
   // Pre-computed media-src from canonical media domain registry
   // @see constants/platforms/cdn-domains.ts
-  mediaSrc: ["media-src 'self'", ...getCspMediaSrcDomains()].join(' '),
+  // blob: plays media the page itself holds in memory: a studio take before
+  // or without a saved copy, and the length of a picked audio file. Only
+  // same-origin script can create a blob: URL (JOV-17833).
+  mediaSrc: ["media-src 'self' blob:", ...getCspMediaSrcDomains()].join(' '),
 
   workerSrc: "worker-src 'self' blob:",
   manifestSrc: "manifest-src 'self'",

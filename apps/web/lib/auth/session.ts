@@ -260,7 +260,7 @@ export interface ProfileContext {
   isPublic: boolean | null;
   isClaimed: boolean | null;
   onboardingCompletedAt: Date | null;
-  proofPending?: boolean;
+  proofPending: boolean;
 }
 
 /**
@@ -341,7 +341,7 @@ export async function getProfileByDbUserId(
   const { settings, ...profile } = row;
   return {
     ...profile,
-    ...(isProofBlockingPublication(settings) ? { proofPending: true } : {}),
+    proofPending: isProofBlockingPublication(settings),
   };
 }
 
@@ -446,9 +446,7 @@ export async function getSessionContext(options?: {
         isPublic: result.profileIsPublic,
         isClaimed: true, // joined via activeProfileId = claimed
         onboardingCompletedAt: result.profileOnboardingCompletedAt,
-        ...(isProofBlockingPublication(result.profileSettings)
-          ? { proofPending: true }
-          : {}),
+        proofPending: isProofBlockingPublication(result.profileSettings),
       }
     : null;
 

@@ -403,6 +403,21 @@ export function digestBlock(
     groupSuccessRate2h: summary.batchSizeGate?.success2h ?? null,
     mergeGroupP50Seconds: summary.mergeGroupCiSeconds?.p50 ?? null,
     queueWaitP50Seconds: summary.queueWaitSeconds?.p50 ?? null,
+    ...(summary.split && {
+      split: {
+        verifiedMergesPer1000RunnerMinutes:
+          summary.split.northStar?.verifiedMergesPer1000RunnerMinutes ?? null,
+        failedWorkflows: summary.split.failedWorkflows?.total ?? null,
+        failedRequiredGates: summary.split.failedRequiredGates?.total ?? null,
+        ejections: summary.split.ejections?.total ?? null,
+        invalidatedJobMinutes:
+          summary.split.invalidatedWork?.jobMinutes ?? null,
+        rootCauses: summary.split.rootCauses?.lowerBound ?? null,
+        timeToLandFinalP50Seconds:
+          summary.split.timeToLand?.fromFinalAdmissionSeconds?.p50 ?? null,
+        greenToQueueP50Seconds: summary.split.greenToQueueSeconds?.p50 ?? null,
+      },
+    }),
     generatedAt: summary.generatedAt,
   };
 }

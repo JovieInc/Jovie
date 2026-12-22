@@ -68,6 +68,7 @@ jobs:
             scripts/dependabot-workflow-run-adapter.mjs
             scripts/lib/source-admission-policy.mjs
             scripts/pr-fleet-rules.mjs
+            scripts/lib/ci-pin-bump.mjs
             scripts/lib/wins-ledger.mjs
             scripts/lib/wins-measure/classify.mjs
             packages/api-client
@@ -82,7 +83,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Set up pinned Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -148,7 +149,7 @@ jobs:
       - name: Generate narrowly scoped Jovie App token
         if: steps.policy.outputs.decision == 'queue-recovered'
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}

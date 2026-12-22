@@ -56,7 +56,10 @@ STUCK_LABELS = frozenset({"lane-fix-red", "lane-fix-conflict", "lane-fix-dequeue
 ACTION_PREFIXES = ("🤖 lane claim ", "🤖 lane released ", "🤖 swarm receipt ", rv.VERDICT_PREFIX)
 CONTEXTS = rv.CONTEXTS
 BACKLOG_QUERY = """query($owner:String!,$name:String!,$open:String!,$capped:String!){
-open:search(query:$open,type:ISSUE,first:1){issueCount} capped:search(query:$capped,type:ISSUE,first:1){issueCount}
+open:search(query:$open,type:ISSUE,first:1){issueCount}
+capped:search(query:$capped,type:ISSUE,first:50){issueCount nodes{... on PullRequest{number state isDraft
+timelineItems(itemTypes:[CONVERT_TO_DRAFT_EVENT],last:5){nodes{... on ConvertToDraftEvent{createdAt actor{login}}}}
+comments(last:20){nodes{author{login} body createdAt}}}}}
 repository(owner:$owner,name:$name){mergeQueue(branch:"main"){entries(first:1){totalCount nodes{enqueuedAt pullRequest{number}}}}
 pullRequests(baseRefName:"main",states:MERGED,first:5,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{mergedAt}}}}"""
 PRS_QUERY = """query($q:String!,$after:String){search(query:$q,type:ISSUE,first:40,after:$after){
@@ -229,7 +232,7 @@ def _gh(args: list[str]):
     return rv.gh(args)
 
 
-def collect(now: float, read=rv.graphql, rest=_gh) -> dict:
+def collect(now: float, read=rv.graphql, rest=_gh, lane_rows=cap.lane_rows) -> dict:
     owner, name = rv.REPO.split("/", 1)
     obs: dict = {}
     since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - PROOF_WINDOW_S))
@@ -237,7 +240,7 @@ def collect(now: float, read=rv.graphql, rest=_gh) -> dict:
                 capped=f"repo:{rv.REPO} is:pr label:{cap.LABEL} updated:>={since}")
     if data:
         obs["openNonDraft"] = _obj(data.get("open")).get("issueCount")
-        obs["capBlocks"] = _obj(data.get("capped")).get("issueCount")
+        obs["capLabelled"] = cap.labelled_counts(data.get("capped"), now)
         repo = _obj(data.get("repository"))
         entries = _obj(_obj(repo.get("mergeQueue")).get("entries"))
         first = ((entries.get("nodes") or [{}])[0] or {})
@@ -266,15 +269,17 @@ def collect(now: float, read=rv.graphql, rest=_gh) -> dict:
         if prs is None:
             break
     obs["prs"] = prs
+    obs["laneRows"] = lane_rows()  # JOV-17672 per-lane readout
     return obs
 
 
-def refresh(state_dir, now: float | None = None, observe=collect, pr_open_blocks=cap.pr_open_blocks) -> dict:
+def refresh(state_dir, now: float | None = None, observe=collect, pr_open_blocks=cap.pr_open_blocks,
+            cross_lane_holds=cap.cross_lane_holds) -> dict:
     now = time.time() if now is None else now
     obs, previous = observe(now), read_state(state_dir)
     state = advance(previous, evaluate(obs, now), now)
-    state["openPrCap"] = cap.metric(previous.get("openPrCap"), obs.get("openNonDraft"), obs.get("capBlocks"),
-                                    pr_open_blocks(now), now)
+    state["openPrCap"] = cap.metric(previous.get("openPrCap"), obs.get("openNonDraft"), obs.get("capLabelled"),
+                                    pr_open_blocks(now), now, obs.get("laneRows"), cross_lane_holds(now))
     atomic_write_text(Path(state_dir) / STATE_FILE, json.dumps(state, sort_keys=True))
     return state
 

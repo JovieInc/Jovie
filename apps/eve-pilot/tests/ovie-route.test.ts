@@ -39,16 +39,16 @@ describe('Ovie talk split', () => {
 describe('Ovie iMessage allowlist', () => {
   it('fails closed and admits only an allowlisted sender', () => {
     expect(parseOvieIMessageAllowedSenders('')).toEqual(new Set());
-    const allowed = parseOvieIMessageAllowedSenders('+1 (732) 668-2148');
-    expect(allowed.has('+17326682148')).toBe(true);
+    const allowed = parseOvieIMessageAllowedSenders('+1 (212) 555-0148');
+    expect(allowed.has('+12125550148')).toBe(true);
     expect(
-      admitOvieIMessage({ phone: '+17326682148', isBot: false }, allowed)
+      admitOvieIMessage({ phone: '+12125550148', isBot: false }, allowed)
     ).toBe(true);
     expect(
-      admitOvieIMessage({ phone: '+15555550100', isBot: false }, allowed)
+      admitOvieIMessage({ phone: '+12125550100', isBot: false }, allowed)
     ).toBe(false);
     expect(
-      admitOvieIMessage({ phone: '+17326682148', isBot: true }, allowed)
+      admitOvieIMessage({ phone: '+12125550148', isBot: true }, allowed)
     ).toBe(false);
     expect(admitOvieIMessage(undefined, allowed)).toBe(false);
   });
