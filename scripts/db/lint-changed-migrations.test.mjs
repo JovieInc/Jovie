@@ -244,7 +244,7 @@ test('source validation blocks dependency and migration diffs', () => {
   );
   assert.match(
     workflow,
-    /uses: actions\/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5\.0\.0/
+    /uses: actions\/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5\.0\.1/
   );
   assert.match(
     workflow,
@@ -256,7 +256,7 @@ test('source validation blocks dependency and migration diffs', () => {
   );
   assert.match(
     securityJob,
-    /uses: actions\/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3\.3\.0/
+    /uses: actions\/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3\.5\.0/
   );
   assert.match(securityJob, /id: dependency-review-token/);
   assert.match(securityJob, /permission-contents: read/);

@@ -243,6 +243,14 @@ test('native test-target sources render nothing, app Swift stays gated', () => {
   }
 });
 
+test('the app shell drawer captures with the shell screen (JOV-17735)', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/AppShell/AppShellLeftDrawer.swift',
+  ]);
+  assert.deepEqual(result.nativeScreens, ['ios-shell']);
+  assert.deepEqual(result.missingCoverage ?? [], []);
+});
+
 test('iOS app Swift selects native screenshots without starting browser capture', () => {
   const result = routeChangedFiles([
     'apps/ios/Jovie/Features/AppShell/AppShellView.swift',

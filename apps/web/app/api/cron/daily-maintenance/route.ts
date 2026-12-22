@@ -11,6 +11,7 @@
  * - Trial analytics: persist trial events after billing reconciliation
  * - LogYourBody MRR source read: every day (RevenueCat provider receipt)
  * - Cleanup SMS subscribe intents: every day (folded from standalone cron per JOV-1901)
+ * - Purge raw pixel IPs older than 48h: every day
  * - Waitlist auto-accept: every day when enabled
  * - Onboarding script self-improvement: every day (JOV-3806)
  * - Data retention: Sundays only (heavy operation)
@@ -32,7 +33,10 @@
 import { NextResponse } from 'next/server';
 import { purgeExpiredAgentDrafts } from '@/lib/agent-acquisition/draft-purge.server';
 import { recordDailyGatewaySpend } from '@/lib/ai/gateway-spend';
-import { runDataRetentionCleanup } from '@/lib/analytics/data-retention';
+import {
+  purgeOldPixelIps,
+  runDataRetentionCleanup,
+} from '@/lib/analytics/data-retention';
 import { reconcileTrialAnalytics } from '@/lib/billing/trial-analytics.server';
 import { runLegacyClaimVerificationSweep } from '@/lib/claim/legacy-verification.server';
 import { verifyCronRequest } from '@/lib/cron/auth';
@@ -162,6 +166,9 @@ export async function GET(request: Request) {
     'cleanupSmsIntents',
     cleanupSmsIntents
   );
+
+  // 4b. Raw visitor IPs leave pixel events after 48 hours
+  results.purgePixelIps = await runSubJob('purgePixelIps', purgeOldPixelIps);
 
   // 5. Waitlist auto-accept — no-op unless enabled by admin settings
   results.waitlistAutoAccept = await runSubJob(

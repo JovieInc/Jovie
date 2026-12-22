@@ -105,6 +105,7 @@ class LinearFake:
         self.counter = 100
         self.moves, self.comments, self.label_adds, self.updates, self.label_creates = [], [], [], [], []
         self.flap_label = flap_label
+        self.relations_down = False
 
     def gql(self, query, variables):
         if "description:{contains:$d}" in query:
@@ -146,6 +147,13 @@ class LinearFake:
             self.issues[issue_id] = {"title": created["title"], "description": created.get("description", ""),
                                      "state": state, "labels": list(created.get("labelIds") or [])}
             return {"issueCreate": {"issue": {"id": issue_id, "identifier": f"JOV-{self.counter}"}}}
+        if "relations(first:50)" in query:  # JOV-17839: the duplicate check
+            if self.relations_down:
+                raise OSError("linear down")
+            row = self.issues[variables["id"]]
+            return {"issue": {"state": {"type": row["state"]}, "relations": {"nodes": [
+                {"type": kind, "relatedIssue": {"state": {"type": self.issues[target]["state"]}}}
+                for kind, target in row.get("relations", [])]}}}
         if "issue(id:$id){state{type}}" in query:
             row = self.issues.get(variables["id"]) or {}
             return {"issue": {"state": {"type": row.get("state", "started")}}}

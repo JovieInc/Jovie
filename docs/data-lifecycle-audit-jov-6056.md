@@ -13,7 +13,7 @@ lifecycle slice remains owned by JOV-4613.
 | --- | --- | --- |
 | Account erasure | `POST /api/account/delete` | `users.deletedAt` fence + anonymize, then FK-cascade/explicit deletes, Vercel Blob sweep for founder-review recordings, handle/profile cache invalidation. Idempotent and retry-safe. |
 | Account export | `GET /api/account/export` | JSON export of user, settings, profiles, links, contacts. Rate-limited, RLS-scoped via `appUserIdFilter`. |
-| Retention | `POST? GET /api/cron/data-retention` + `/api/cron/purge-pixel-ips` + `cleanup-*` crons | Deletes ~17 event/log/token tables at 90d (chat at 365d); batched deletes; dry-run stats via `getRetentionStats`. |
+| Retention | `POST? GET /api/cron/data-retention` + raw pixel IP purge (48h, inside `/api/cron/daily-maintenance`) + `cleanup-*` crons | Deletes ~17 event/log/token tables at 90d (chat at 365d); batched deletes; dry-run stats via `getRetentionStats`. |
 | Lifecycle registry | `lib/privacy/data-classes.ts` | Every sensitive data class declares purpose, owner, retention, deletion mechanism, export channel, vendors. |
 | New-store gate | `tests/unit/privacy/data-classes.test.ts` | Scans every `pgTable` in the schema index; any table holding PII/credential/payment-shaped columns must be registered or the test fails. |
 

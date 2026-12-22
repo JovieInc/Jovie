@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "RichTextEditor renders the toolbar only while a non-empty text selection is active, so there is no empty state.",
+    "offline": "The toolbar makes no network request: every control edits the local editor document. RichTextEditor owns the save status and its Offline story.",
+    "permission-denied": "RichTextEditor never renders the toolbar when the document is read-only, which its unit test asserts, and its PermissionDenied story covers that state."
+  }
+}

@@ -274,7 +274,7 @@ describe('visual baseline refresh (JOV-12638)', () => {
     const entries = suites.strategy.matrix.include;
     expect(
       entries.filter(entry => entry.publish === 'false').map(e => e.suite)
-    ).toEqual(['admin-visual-regression']);
+    ).toEqual(['desktop-shell-certification', 'admin-visual-regression']);
     expect(suites.env.SUITE_PUBLISHES).toBe("${{ matrix.publish || 'true' }}");
     expect(step('Upload Playwright results on failure').if).toContain(
       "matrix.publish != 'false'"

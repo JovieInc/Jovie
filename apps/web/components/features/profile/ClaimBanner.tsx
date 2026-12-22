@@ -41,7 +41,7 @@ const COPY: Record<
     ctaLabel: 'Claim Profile',
   },
   claim_intent: {
-    body: 'Your profile is ready. Claim it to turn on release emails.',
+    body: 'Your profile is ready. Claim it to start editing.',
     ctaLabel: 'Claim Profile',
   },
   direct_in_progress: {

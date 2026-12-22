@@ -29,7 +29,11 @@ import {
   type TeleprompterTakeContentType,
 } from '@/lib/teleprompter/takes/contract';
 import { teleprompterTakeErrorResponse } from '@/lib/teleprompter/takes/route-error';
-import { TeleprompterTakeError } from '@/lib/teleprompter/takes/server';
+import {
+  enforceTeleprompterUploadSizeLimit,
+  TeleprompterTakeError,
+} from '@/lib/teleprompter/takes/server';
+import { teleprompterUploadCompletion } from '@/lib/teleprompter/takes/upload-completion';
 import {
   bindTeleprompterUploadTokenExpiry,
   createTeleprompterUploadIntent,
@@ -111,10 +115,18 @@ export const POST = defineRoute(
       if (!uploadIntentId || !isTeleprompterTakeId(uploadIntentId)) {
         throw new TeleprompterTakeError('invalid-upload-intent', 422);
       }
+      const completion = teleprompterUploadCompletion(uploadIntentId);
       const body = (await request.json()) as HandleUploadPresignedBody;
       const response = await handleUploadPresigned({
         body,
         request,
+        ...(completion
+          ? {
+              onUploadCompleted: async completed => {
+                await enforceTeleprompterUploadSizeLimit(completed);
+              },
+            }
+          : {}),
         getSignedToken: async pathname => {
           if (!isOwnedTakeVideoPath(auth.userId, pathname)) {
             throw new TeleprompterTakeError('invalid-take-path', 422);
@@ -128,6 +140,7 @@ export const POST = defineRoute(
             pathname,
             allowedContentTypes: [contentType],
             maximumSizeInBytes: TELEPROMPTER_TAKE_MAX_BYTES,
+            completion,
           });
           await bindTeleprompterUploadTokenExpiry({
             ownerId: auth.userId,

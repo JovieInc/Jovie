@@ -150,7 +150,7 @@ jobs:
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
       - name: Set up pinned Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -164,7 +164,7 @@ jobs:
       # ungranted permission fails token mint before the hold is written.
       - name: Generate Jovie Bot failure-hold token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
@@ -256,6 +256,13 @@ jobs:
             scripts/lib/lane-admission.mjs
             scripts/lib/ci-pin-bump.mjs
             scripts/lib/merge-group-budget.mjs
+            scripts/lib/byte-budget-admission.mjs
+            scripts/lib/projected-tree-budget.mjs
+            scripts/lib/merge-group-member-policy.mjs
+            scripts/lib/skill-pack-review-gate.mjs
+            scripts/lib/pr-size-exclusions.mjs
+            scripts/lib/pr-size-guard-policy.mjs
+            scripts/lib/repo-hygiene-limits.mjs
             scripts/lib/pr-preparation-safety.mjs
             scripts/lib/green-not-queued.mjs
             .github/actions/prime-node-toolcache
@@ -267,7 +274,7 @@ jobs:
       # an ungranted permission fails token mint and blocks every green enrollment.
       - name: Generate Jovie Bot token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
@@ -312,6 +319,7 @@ jobs:
           FAILURE_HOLD_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_receipt || '' }}
           FAILURE_DEFERRAL_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_deferral || '' }}
           ADMISSION_RECOVERY_RECEIPT: ${{ needs.hold-failed-revision.outputs.admission_recovery_receipt || '' }}
+          GIT_FETCH_TOKEN: ${{ steps.app-token.outputs.token }}
           COMPOUNDING_JUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.compounding_jump == 'true' && 'true' || 'false' }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
@@ -337,6 +345,9 @@ jobs:
             ));
             const lanePolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/lane-admission.mjs`
+            ));
+            const byteBudget = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/byte-budget-admission.mjs`
             ));
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
@@ -1065,6 +1076,30 @@ jobs:
                 }
                 core.info(`#${pr.number} guard hold not applied: ${guardHold.reason}`);
               }
+              // A byte-budget rejection writes no failure hold, so failed_checks
+              // re-enroll would admit the same head and cancel the next group.
+              // Re-measure current main plus this head. Still over, and not a
+              // shrink: stay out. Fits, or the PR shrinks the tree: admit.
+              // Unreadable: today's re-enroll, with the reason logged.
+              if (ejectionReenroll && removalReason === 'failed_checks') {
+                const budgetHold = await byteBudget.holdFailedChecksReenroll({
+                  removalReason, prNumber: pr.number, headSha: pr.headRefOid,
+                  baseSha: await readMainSha(), since: headCommittedAt, removedAt: lastRemoval,
+                }, byteBudget.enrollByteBudgetIo({
+                  github, owner, repo, cwd: process.env.GITHUB_WORKSPACE,
+                  token: process.env.GIT_FETCH_TOKEN,
+                  since: headCommittedAt, removedAt: lastRemoval,
+                  reader: guardPolicy.guardReader({ github, token: process.env.RECHECK_TOKEN }),
+                }));
+                if (budgetHold.action === 'block') {
+                  core.notice(`HELD #${pr.number}@${pr.headRefOid}: ${budgetHold.reason} (${budgetHold.bytes} bytes, delta ${budgetHold.delta})`);
+                  receipt(pr, 'held', budgetHold.reason);
+                  continue;
+                }
+                if (String(budgetHold.reason).startsWith('size-unreadable')) {
+                  core.warning(`#${pr.number} combined-tree size not measured (${budgetHold.reason}); keeping today's re-enroll`);
+                }
+              }
               if (ejectionReenroll) failure = { action: 'allow', reason: 'ejection-reenroll' };
               else if (deferral && failure.action === 'block') failure = { ...failure, reason: `${failure.reason}+failure-deferred` };
               if (failure.action === 'block' ||
@@ -1336,7 +1371,7 @@ jobs:
       - name: Set up pinned Node for queue observation
         if: ${{ !cancelled() }}
         id: manual-jump-node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -1447,13 +1482,13 @@ jobs:
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
       - name: Set up pinned Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
       - name: Generate Jovie Bot dequeue token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
@@ -1512,13 +1547,13 @@ jobs:
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
       - name: Set up pinned Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
       - name: Generate Jovie Bot hold-contract token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -1548,7 +1583,7 @@ jobs:
     steps:
       - name: Generate Jovie Bot dequeue token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
@@ -1642,6 +1677,14 @@ jobs:
           sparse-checkout: |
             .nvmrc
             scripts/merge-group-victim-rearm.mjs
+            scripts/lib/byte-budget-admission.mjs
+            scripts/lib/byte-budget-rearm.mjs
+            scripts/lib/projected-tree-budget.mjs
+            scripts/lib/merge-group-member-policy.mjs
+            scripts/lib/skill-pack-review-gate.mjs
+            scripts/lib/pr-size-exclusions.mjs
+            scripts/lib/pr-size-guard-policy.mjs
+            scripts/lib/repo-hygiene-limits.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
             scripts/lib/merge-group-hold-receipts.mjs
             scripts/lib/admission-hold-labels.json
@@ -1654,13 +1697,13 @@ jobs:
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
       - name: Set up pinned Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
       - name: Generate Jovie Bot rearm token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
