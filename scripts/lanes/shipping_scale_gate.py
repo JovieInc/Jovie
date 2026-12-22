@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -52,6 +53,9 @@ CONDITIONS = ("backlog", "queue", "remediation")
 # A PR carrying one of these is handed off (held, exhausted, escalated, on its last try): not silent.
 HANDOFF_LABELS = frozenset({"hold", "do-not-merge", "lane-fix-exhausted", "repair-budget-spent", "queue-poison",
                             "swarm-gave-up", "last-repair-try", "hold:dependency", "needs-human"})
+GREEN_DRAFT_WAIT_S = 12 * 3600
+DRAFT_HOLD_LABELS = HANDOFF_LABELS | {"gated", "incident", "needs-outside-review", "do-not-ready", "queue-deferred", "security"}
+PARK_RE = re.compile(r"<!--\s*jovie-auto-ready:\s*park\s*-->", re.I)  # scripts/lib/auto-ready-provenance.mjs
 STUCK_LABELS = frozenset({"lane-fix-red", "lane-fix-conflict", "lane-fix-dequeued", "lane-fix-stale"})
 ACTION_PREFIXES = ("🤖 lane claim ", "🤖 lane released ", "🤖 swarm receipt ", rv.VERDICT_PREFIX)
 CONTEXTS = rv.CONTEXTS
@@ -63,7 +67,7 @@ comments(last:20){nodes{author{login} body createdAt}}}}}
 repository(owner:$owner,name:$name){mergeQueue(branch:"main"){entries(first:1){totalCount nodes{enqueuedAt pullRequest{number}}}}
 pullRequests(baseRefName:"main",states:MERGED,first:5,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{mergedAt}}}}"""
 PRS_QUERY = """query($q:String!,$after:String){search(query:$q,type:ISSUE,first:40,after:$after){
-pageInfo{hasNextPage endCursor} nodes{... on PullRequest{number state isDraft merged isInMergeQueue mergeable
+pageInfo{hasNextPage endCursor} nodes{... on PullRequest{number body state isDraft merged isInMergeQueue mergeable
 isCrossRepository headRefOid labels(first:30){nodes{name}} comments(last:30){nodes{author{login} body createdAt}}
 commits(last:1){nodes{commit{oid committedDate %s}}}}}}}""" % CONTEXTS
 
@@ -118,6 +122,23 @@ def stuck(pr: dict) -> bool:
         return False
     return (str(pr.get("mergeable") or "").upper() == "CONFLICTING" or bool(labels(pr) & STUCK_LABELS)
             or bool(rv.red(rv.latest_checks(rv.contexts(head_commit(pr))))))
+
+
+def green_drafts(prs, now: float) -> dict:
+    """Green, conflict-free, unheld drafts past GREEN_DRAFT_WAIT_S, split by whether a park marker holds them (JOV-17728)."""
+    if not isinstance(prs, list):
+        return {"greenDraftsWaiting": None, "greenDraftsParked": None}
+    rows: dict[bool, list[int]] = {True: [], False: []}
+    for pr in prs:
+        if (pr.get("state") != "OPEN" or pr.get("isDraft") is not True or pr.get("isCrossRepository")
+                or str(pr.get("mergeable") or "").upper() == "CONFLICTING" or labels(pr) & DRAFT_HOLD_LABELS):
+            continue
+        checks = rv.latest_checks(rv.contexts(head_commit(pr)))
+        ready_at = rv.epoch(_obj(checks.get("PR Ready")).get("at"))
+        if ready_at is None or any(row["state"] not in rv.GREEN for row in checks.values()) or now - ready_at < GREEN_DRAFT_WAIT_S:
+            continue
+        rows[bool(PARK_RE.search(str(pr.get("body") or "")))].append(pr["number"])
+    return {"greenDraftsWaiting": sorted(rows[False]), "greenDraftsParked": sorted(rows[True])}
 
 
 def silent(pr: dict, now: float) -> bool:
@@ -280,6 +301,7 @@ def refresh(state_dir, now: float | None = None, observe=collect, pr_open_blocks
     state = advance(previous, evaluate(obs, now), now)
     state["openPrCap"] = cap.metric(previous.get("openPrCap"), obs.get("openNonDraft"), obs.get("capLabelled"),
                                     pr_open_blocks(now), now, obs.get("laneRows"), cross_lane_holds(now))
+    state["openPrCap"].update(green_drafts(obs.get("prs"), now))
     atomic_write_text(Path(state_dir) / STATE_FILE, json.dumps(state, sort_keys=True))
     return state
 
