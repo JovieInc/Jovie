@@ -37,8 +37,6 @@ on:
     secrets:
       VERCEL_AUTOMATION_BYPASS_SECRET:
         required: false
-      VERCEL_TOKEN:
-        required: true
       VERCEL_ORG_ID:
         required: true
       VERCEL_PROJECT_ID:
@@ -49,10 +47,22 @@ jobs:
     name: Canary health gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # id-token: write exchanges the job's GitHub OIDC token for a short-lived
+    # Vercel CLI token (JOV-17683, .github/vercel-oidc-policies.json policy
+    # jovie-gha-canary-health-gate).
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       canary_status: ${{ steps.canary-status.outputs.canary_status || steps.canary-check.outputs.canary_status }}
       verified_deployment_url: ${{ steps.canary-check.outputs.verified_deployment_url }}
     steps:
+      - name: Start deployment stabilization before setup
+        id: stabilization
+        run: |
+          read -r uptime _ < /proc/uptime
+          echo "start=${uptime%%.*}" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.commit_sha }}
@@ -63,6 +73,14 @@ jobs:
       # invocation instead of relying on the mutable hosted-runner default.
       - uses: ./.github/actions/setup-node-pnpm
 
+      # Exports a short-lived VERCEL_TOKEN (ls/inspect on this project) and
+      # VERCEL_ORG_ID. The step after the canary check clears the token so the
+      # later Playwright probes never see it.
+      - name: Exchange GitHub OIDC for a Vercel CLI token
+        uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: ${{ secrets.VERCEL_ORG_ID }}
+
       - name: Canary health check
         id: canary-check
         env:
@@ -72,7 +90,7 @@ jobs:
           DEPLOYMENT_ID: ${{ inputs.deployment_id }}
           COMMIT_SHA: ${{ inputs.commit_sha }}
           WAIT_SECONDS: ${{ inputs.wait_seconds }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          STABILIZATION_START: ${{ steps.stabilization.outputs.start }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
@@ -92,7 +110,15 @@ jobs:
           # Honor the documented stabilization delay before the first Vercel API
           # lookup. The resolver then owns bounded polling for list propagation
           # and BUILDING/QUEUED/INITIALIZING convergence.
-          sleep "$WAIT_SECONDS"
+          remaining=$((10#$WAIT_SECONDS))
+          if [[ "${STABILIZATION_START:-}" =~ ^[0-9]+$ ]]; then
+            read -r uptime _ < /proc/uptime
+            elapsed=$(( ${uptime%%.*} - 10#$STABILIZATION_START - 1 ))
+            if (( elapsed > 0 )); then
+              remaining=$(( elapsed >= remaining ? 0 : remaining - elapsed ))
+            fi
+          fi
+          sleep "$remaining"
           if ! resolved_deployment="$(
             VERCEL_CANDIDATE_DEPLOYMENT_URL="$deployment_url" \
             VERCEL_CANDIDATE_DEPLOYMENT_ID="$DEPLOYMENT_ID" \
@@ -250,6 +276,10 @@ jobs:
           done
 
           echo "✅ HTTP canary passed: shared semantic surfaces and route-specific controls are healthy"
+
+      - name: Drop the Vercel CLI token before browser probes
+        if: ${{ always() }}
+        run: echo "VERCEL_TOKEN=" >> "$GITHUB_ENV"
 
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright

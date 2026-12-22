@@ -8,6 +8,7 @@ import 'server-only';
 import { applyBillingUpdateWithAudit } from '@/lib/db/billing-status';
 import { captureCriticalError, captureWarning } from '@/lib/error-tracking';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
+import { deletedUserSkip, isUserNotFound } from './billing-update-guards';
 import { fetchUserBillingDataByIdentity } from './queries';
 import {
   BILLING_FIELDS_STATUS,
@@ -24,18 +25,6 @@ import {
  */
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-/**
- * A lookup that completed and found no row is terminal for this event; a
- * lookup that failed (database unavailable) stays retryable.
- */
-function isUserNotFound(result: {
-  readonly success: boolean;
-  readonly data?: unknown;
-  readonly error?: string;
-}): boolean {
-  return result.success ? !result.data : result.error === 'User not found';
 }
 
 /**
@@ -140,6 +129,9 @@ export async function updateUserBillingStatus(
     const currentUser = userResult.data;
     affectedUserId = currentUser.id;
 
+    const deleted = deletedUserSkip(isPro, currentUser);
+    if (deleted) return deleted;
+
     if (
       !isPro &&
       expectedSubscriptionId &&
@@ -164,6 +156,18 @@ export async function updateUserBillingStatus(
         skipReason: 'stale_event',
         reason: 'Event is older than last processed event',
       };
+    }
+
+    // A downgrade keyed to one subscription must not revoke access another
+    // live subscription of the same customer still pays for (found by the
+    // TLA-ts model in scripts/formal/models). Grant from that subscription
+    // instead.
+    if (!isPro && expectedSubscriptionId) {
+      const retained = await retainFromOtherLiveSubscription(
+        options,
+        stripeCustomerId ?? currentUser.stripeCustomerId
+      );
+      if (retained) return retained;
     }
 
     // Prepare previous state for audit log
@@ -232,6 +236,62 @@ export async function updateUserBillingStatus(
     });
     return { success: false, error: 'Failed to update billing status' };
   }
+}
+
+/**
+ * Before a subscription-keyed downgrade, read the customer's subscriptions
+ * from Stripe. When another live subscription still grants a paid plan, write
+ * that grant instead of the downgrade and report the downgrade as retained.
+ *
+ * The grant is not keyed by the downgrade's Stripe event id: a redelivery of
+ * the same event repeats this read and grant (idempotent) instead of being
+ * treated as an applied downgrade whose churn side effects may run.
+ *
+ * A failed Stripe read throws, so the caller reports a failed update and the
+ * webhook is retried; access is never revoked on an incomplete read.
+ *
+ * @internal
+ */
+async function retainFromOtherLiveSubscription(
+  options: UpdateBillingStatusOptions,
+  customerId: string | null | undefined
+): Promise<UpdateBillingStatusResult | null> {
+  if (!customerId || !options.expectedSubscriptionId) return null;
+  const { findLiveGrantingSubscription } = await import(
+    '@/lib/stripe/live-subscription'
+  );
+  const grant = await findLiveGrantingSubscription(customerId, {
+    excludeSubscriptionId: options.expectedSubscriptionId,
+  });
+  if (!grant) return null;
+
+  const result = await updateUserBillingStatus({
+    clerkUserId: options.clerkUserId,
+    isPro: true,
+    plan: grant.plan,
+    stripeCustomerId: customerId,
+    stripeSubscriptionId: grant.subscription.id,
+    stripePriceId: grant.priceId,
+    stripeEventTimestamp: options.stripeEventTimestamp,
+    eventType: 'subscription_updated',
+    source: options.source,
+    metadata: {
+      ...options.metadata,
+      reason: 'retained_by_live_subscription',
+      endedSubscriptionId: options.expectedSubscriptionId,
+      suppressedDowngradeEventType: options.eventType ?? null,
+      suppressedDowngradeEventId: options.stripeEventId ?? null,
+      retainedSubscriptionStatus: grant.subscription.status,
+    },
+  });
+  if (!result.success) return result;
+  return {
+    success: true,
+    appUserId: result.appUserId,
+    skipped: true,
+    skipReason: 'retained_by_live_subscription',
+    reason: `Subscription ${grant.subscription.id} still grants ${grant.plan}`,
+  };
 }
 
 /**
@@ -307,6 +367,9 @@ async function retryUpdateWithFreshData(
 
     const freshUser = freshUserResult.data;
     affectedUserId = freshUser.id;
+
+    const deleted = deletedUserSkip(isPro, freshUser);
+    if (deleted) return deleted;
 
     if (
       !isPro &&

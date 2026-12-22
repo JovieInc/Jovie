@@ -1,14 +1,13 @@
 import type { Metadata } from 'next';
 import { APP_NAME, BASE_URL } from '@/constants/app';
+import { PAY_PAGE_COPY } from '@/data/marketing/payPageCopy';
 import { PayLanding } from '@/features/pay/PayLanding';
 
 export const revalidate = false;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const title = 'Turn every payment into a follower';
+  const { title, description } = PAY_PAGE_COPY.metadata;
   const ogTitle = `${title} | ${APP_NAME}`;
-  const description =
-    'Scan the code, pay in seconds, and turn a stranger into a follower. Perfect for market stalls, service providers, live events, and pop-up shops.';
 
   return {
     title,

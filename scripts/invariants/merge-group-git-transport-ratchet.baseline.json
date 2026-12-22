@@ -1,0 +1,274 @@
+{
+  "check-vercel-function-size.yml#source-size": {
+    "checkout": 1,
+    "fetch": 1
+  },
+  "ci.yml#runner-image-offline-proof": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#runner-image-canary": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-merge-group-workspace": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#main-queue-provenance": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-unit-runner-route": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-lockfile-preflight": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-path-changes": {
+    "checkout": 1,
+    "fetch": 4
+  },
+  "ci.yml#ci-merge-group-admission": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-risk-classifier": {
+    "checkout": 1,
+    "fetch": 1
+  },
+  "ci.yml#ci-env-example-guard": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-secret-scan": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-golden-path-lock": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-pen-diff": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-visual-snapshot-compare": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-visual-snapshot-homepage": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-visual-marketing-dom": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-visual-marketing-routes": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-fast-typecheck": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-fast-remaining-shards": {
+    "checkout": 1,
+    "fetch": 1
+  },
+  "ci.yml#ci-profile-admission-browser": {
+    "checkout": 1,
+    "fetch": 2
+  },
+  "ci.yml#ci-profile-viewport-sweep": {
+    "checkout": 1,
+    "fetch": 2
+  },
+  "ci.yml#ci-promptfoo-evals": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-golden-eval-set": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-fast-structural-python": {
+    "checkout": 1,
+    "fetch": 1
+  },
+  "ci.yml#ci-fast-structural-web": {
+    "checkout": 1,
+    "fetch": 1
+  },
+  "ci.yml#ci-fast-structural-lanes": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-fast-structural-lanes-shards": {
+    "checkout": 1,
+    "fetch": 1
+  },
+  "ci.yml#ci-knip": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#neon-db": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#drizzle-migration-guard": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-drizzle-check": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-build-layout": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-build-ovie": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-typecheck-ovie": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-storybook-surfaces": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-apple-post-queue": {
+    "checkout": 1,
+    "fetch": 1
+  },
+  "ci.yml#ci-cross-product-integration": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-product-lane-receipt": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-build-public": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-layout-guard": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-mobile-overflow": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-lighthouse-pr": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-lighthouse-dashboard-pr": {
+    "checkout": 1,
+    "fetch": 1
+  },
+  "ci.yml#lighthouse-dashboard-main-advisory": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-lighthouse-onboarding-pr": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-lighthouse-admin-pr": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-lighthouse-chat-pr": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-pr-neon-migrate": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-blog-content": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-unit-tests": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-a11y": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-a11y-authed": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-e2e-smoke": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-admin-smoke": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-e2e-migrate": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-e2e-tests": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-test-performance": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-pr-vercel-preview": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-slop-guard": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-summary": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#ci-smoke-required": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#security-gate": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "ci.yml#main-release-ready": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "company-guards.yml#company-guards": {
+    "checkout": 2,
+    "fetch": 1
+  },
+  "merge-group-proof-shadow.yml#merge-group-proof-shadow": {
+    "checkout": 1,
+    "fetch": 0
+  },
+  "pr-size-guard.yml#merge-group-size": {
+    "checkout": 1,
+    "fetch": 2
+  },
+  "pr-size-guard.yml#size": {
+    "checkout": 1,
+    "fetch": 2
+  }
+}

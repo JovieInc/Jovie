@@ -3,7 +3,14 @@ const path = require('path');
 const withBundleAnalyzer = require('@next/bundle-analyzer')({
   enabled: process.env.ANALYZE === 'true',
 });
-const { withWorkflow } = require('workflow/next');
+// Workflow 5's Next adapter loads esbuild on require, and esbuild refuses to
+// start under a jsdom global. Next and Node tooling wrap eagerly as before;
+// jsdom suites that only read the static config defer it to Next's phase call.
+const withWorkflow =
+  typeof window === 'undefined'
+    ? require('workflow/next').withWorkflow
+    : config => (phase, context) =>
+        require('workflow/next').withWorkflow(config)(phase, context);
 // Read version from canonical source (version.json at monorepo root)
 const { version: APP_VERSION } = require('../../version.json');
 const {
@@ -19,6 +26,7 @@ const {
 const {
   writeBuildDeployedAt,
 } = require('./scripts/write-build-deployed-at.cjs');
+const { getSentryBuildConfig } = require('./lib/sentry/build-config.cjs');
 const isVercelPreview = process.env.VERCEL_ENV === 'preview';
 const screenshotCatalogTraceIncludes = [
   'screenshot-catalog/current/**/*',
@@ -42,16 +50,14 @@ const traceExcludes = [
   'eslint-rules/**',
 ];
 
-// Sentry build plugin gate. `vercel pull` writes the literal "[SENSITIVE]" for
-// sensitive-typed env vars, which is not a usable token and must not enable
-// source map emission or upload.
-const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN?.trim();
-const hasSentryAuthToken = Boolean(
-  sentryAuthToken && sentryAuthToken !== '[SENSITIVE]'
-);
-const shouldUseSentryPlugin =
-  hasSentryAuthToken &&
-  (process.env.NODE_ENV === 'production' || !!process.env.VERCEL_ENV);
+// Sentry build plugin gate. vercel pull writes a non-token placeholder for
+// sensitive-typed env vars, which must not enable source map upload. The
+// environment name is inlined below so preview events never share production.
+const {
+  environment: sentryEnvironment,
+  release: sentryRelease,
+  pluginOptions: sentryPluginOptions,
+} = getSentryBuildConfig(process.env, process.env.SENTRY_AUTH_TOKEN);
 
 const nextConfig = {
   // Local and CI E2E runs use loopback hosts (`localhost` and `127.0.0.1`).
@@ -77,8 +83,10 @@ const nextConfig = {
   // after upload) or on non-Vercel CI production builds — the Lighthouse
   // gate's treemap needs served .map files (run 42614405519, JOV-12023).
   productionBrowserSourceMaps:
-    shouldUseSentryPlugin ||
-    (process.env.NODE_ENV === 'production' && !process.env.VERCEL_ENV),
+    Boolean(sentryPluginOptions) ||
+    (process.env.NODE_ENV === 'production' &&
+      sentryEnvironment === 'development' &&
+      !process.env.VERCEL_ENV),
   output: isVercelPreview ? undefined : 'standalone',
   // Monorepo root for standalone output file tracing (prevents lockfile detection warnings)
   outputFileTracingRoot: isVercelPreview
@@ -738,11 +746,9 @@ const nextConfig = {
     ).slice(0, 7),
     // Sentry's release tag must retain the full build identity. The UI only
     // needs a short SHA, but production-gate attribution must be exact.
-    NEXT_PUBLIC_SENTRY_RELEASE:
-      process.env.NEXT_PUBLIC_SENTRY_RELEASE ||
-      process.env.VERCEL_GIT_COMMIT_SHA ||
-      process.env.NEXT_PUBLIC_BUILD_SHA ||
-      '',
+    NEXT_PUBLIC_SENTRY_RELEASE: sentryRelease || '',
+    // Distinct from NODE_ENV. Release gates filter environment:vercel-production.
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT: sentryEnvironment,
     NEXT_PUBLIC_CI: process.env.CI === 'true' ? 'true' : 'false',
   },
   // Keep @statsig/statsig-node-core external so Next.js does not webpack-bundle
@@ -875,15 +881,8 @@ function withBuildDeployedAtStamp(config) {
 
 module.exports = withBuildDeployedAtStamp(
   exposeBaseStaticConfigForTooling(
-    shouldUseSentryPlugin
-      ? withSentryConfig(module.exports, {
-          org: 'jovie',
-          project: 'jovie-web',
-          silent: !process.env.CI,
-          widenClientFileUpload: true,
-          sourcemaps: { deleteSourcemapsAfterUpload: true },
-          tunnelRoute: '/monitoring',
-        })
+    sentryPluginOptions
+      ? withSentryConfig(module.exports, sentryPluginOptions)
       : module.exports
   )
 );

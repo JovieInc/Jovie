@@ -25,7 +25,8 @@ struct PhotoDeckBuild: Sendable {
   let summary: PhotoDeckSummary
 }
 
-/// Picks the best recent photos and edits them, entirely on device.
+/// Picks the best photos, newest first across the whole library, and edits
+/// them, entirely on device.
 /// Ranking: Vision aesthetics (utility shots and weak shots dropped) plus
 /// face capture quality, with near-duplicates collapsed by feature print.
 /// Every photo is scored before it can be picked; the summary counts each
@@ -35,6 +36,8 @@ struct PhotoDeckBuild: Sendable {
 enum PhotoDeckRenderer {
   static let engine = "coreimage-auto/v1"
   static let deckSize = 15
+  /// The header's "recent" window. The deck itself reaches into the whole
+  /// library, newest first, so it never runs dry after a month of swipes.
   static let lookbackDays = 30
   static let rankerVersion = "v2"
   static let faceWeight = 0.3
@@ -52,30 +55,41 @@ enum PhotoDeckRenderer {
     now: Date = Date(),
     progress: @escaping @Sendable (String) -> Void
   ) async -> PhotoDeckBuild {
-    let since = Calendar.current.date(byAdding: .day, value: -lookbackDays, to: now) ?? now
-    var summary = PhotoDeckSummary(since: since, until: now)
-    guard limit > 0 else { return PhotoDeckBuild(deck: [], summary: summary) }
+    let recentSince = Calendar.current.date(byAdding: .day, value: -lookbackDays, to: now) ?? now
+    var summary = PhotoDeckSummary(since: recentSince, until: now)
+    // The whole library, newest first: recent photos come up first and the
+    // deck keeps reaching back once they are swiped.
     let options = PHFetchOptions()
     options.includeHiddenAssets = false
     options.includeAllBurstAssets = true
     options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-    options.predicate = NSPredicate(format: "creationDate > %@", since as NSDate)
     let result = PHAsset.fetchAssets(with: .image, options: options)
     summary.found = result.count
-
-    var assets: [PHAsset] = []
-    for index in 0..<result.count {
-      let asset = result.object(at: index)
-      if asset.mediaSubtypes.contains(.photoScreenshot) {
-        summary.screenshots += 1
-        continue
-      }
-      if skip(asset.localIdentifier) {
-        summary.alreadySwiped += 1
-        continue
-      }
-      if assets.count < maxScored { assets.append(asset) }
+    summary.limitedAccess = PHPhotoLibrary.authorizationStatus(for: .readWrite) == .limited
+    summary.recent = PHAsset.fetchAssets(
+      with: .image,
+      options: {
+        let recent = PHFetchOptions()
+        recent.includeHiddenAssets = false
+        recent.predicate = NSPredicate(format: "creationDate > %@", recentSince as NSDate)
+        return recent
+      }()
+    ).count
+    guard limit > 0 else {
+      summary.dailyLimitReached = true
+      return PhotoDeckBuild(deck: [], summary: summary)
     }
+
+    let selection = PhotoDeckSelection.select(
+      count: result.count,
+      maxScored: maxScored,
+      isScreenshot: { result.object(at: $0).mediaSubtypes.contains(.photoScreenshot) },
+      isDecided: { skip(result.object(at: $0).localIdentifier) }
+    )
+    summary.screenshots = selection.screenshots
+    summary.alreadySwiped = selection.alreadySwiped
+    summary.walked = selection.walked
+    let assets = selection.indices.map { result.object(at: $0) }
 
     struct Scored {
       let asset: PHAsset
@@ -86,7 +100,7 @@ enum PhotoDeckRenderer {
     var scored: [Scored] = []
     for (index, asset) in assets.enumerated() {
       if Task.isCancelled { return PhotoDeckBuild(deck: [], summary: summary) }
-      progress("Scoring photo \(index + 1) of \(assets.count) from the last \(lookbackDays) days")
+      progress("Scoring photo \(index + 1) of \(assets.count), newest first")
       guard let thumb = image(for: asset, longEdge: 512),
             let cg = thumb.cgImage
       else {
@@ -201,6 +215,8 @@ enum PhotoDeckRenderer {
       until: now
     )
     summary.found = 9
+    summary.recent = 9
+    summary.walked = 9
     summary.screenshots = 2
     summary.checked = 7
     summary.documents = 1

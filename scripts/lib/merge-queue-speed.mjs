@@ -12,6 +12,8 @@ export const SCHEMA = 'jovie-merge-queue-speed/v1';
 // Batch-size increases are gated on this (MERGE_QUEUE_STEWARD.md).
 export const GROUP_SUCCESS_TARGET = 0.85;
 
+const MAIN_MERGE_FLOOR_PER_HOUR = 8;
+const HOUR_MS = 3_600_000;
 const sec = (a, b) => (Date.parse(a) - Date.parse(b)) / 1000;
 const round = (n, d = 1) =>
   n === null || n === undefined || !Number.isFinite(n)
@@ -177,6 +179,65 @@ function mainFirstAdmission(mergedPrs, inventoryComplete) {
   };
 }
 
+function mainMergeThroughput(prs, now, distinctCount, inventoryComplete) {
+  const identities = new Map();
+  let consistent = true;
+  for (const { number, baseRefName, mergedAt } of prs) {
+    const at = Date.parse(mergedAt);
+    if (
+      !Number.isSafeInteger(number) ||
+      number < 1 ||
+      !baseRefName ||
+      !Number.isFinite(at)
+    ) {
+      consistent = false;
+      continue;
+    }
+    const previous = identities.get(number);
+    if (
+      previous &&
+      (previous.at !== at || previous.baseRefName !== baseRefName)
+    )
+      consistent = false;
+    identities.set(number, { at, baseRefName });
+  }
+  const complete =
+    inventoryComplete && consistent && distinctCount === identities.size;
+  const buckets = complete ? Array(24).fill(0) : [];
+  for (const { at, baseRefName } of identities.values()) {
+    if (
+      !complete ||
+      baseRefName !== 'main' ||
+      at > now ||
+      at <= now - 24 * HOUR_MS
+    )
+      continue;
+    buckets[Math.floor((now - at) / HOUR_MS)]++;
+  }
+  const merged1h = buckets[0] ?? null;
+  return {
+    complete,
+    window: {
+      from: new Date(now - 24 * HOUR_MS).toISOString(),
+      to: new Date(now).toISOString(),
+    },
+    floorPerHour: MAIN_MERGE_FLOOR_PER_HOUR,
+    merged1h,
+    merged24h: complete ? buckets.reduce((a, b) => a + b, 0) : null,
+    hourly: {
+      n: buckets.length,
+      p50: percentile(buckets, 50),
+      p90: percentile(buckets, 90),
+    },
+    signal:
+      merged1h === null
+        ? 'missing-data'
+        : merged1h < MAIN_MERGE_FLOOR_PER_HOUR
+          ? 'below-floor'
+          : 'at-or-above-floor',
+  };
+}
+
 /** Group success over trailing windows, so the 85%-for-2h gate is checkable. */
 export function successByWindow(runs, nowMs, hoursList = [2, 6, 24]) {
   const out = {};
@@ -206,18 +267,17 @@ export function summarize({
   groupRuns = [],
   sampledGroupJobs = [],
   mergedPrs = [],
+  distinctMergedPrCount = null,
   now = Date.now(),
   windowHours = 24,
   collection = null,
 }) {
   const nowMs = typeof now === 'number' ? now : Date.parse(now);
-  const okWall = runs =>
-    stat(
-      runs
-        .filter(r => r.conclusion === 'success')
-        .map(runWallSeconds)
-        .filter(v => v !== null)
-    );
+  const successTimes = runs =>
+    runs
+      .filter(r => r.conclusion === 'success')
+      .map(runWallSeconds)
+      .filter(v => v !== null);
   if (!Number.isFinite(windowHours) || windowHours <= 0 || windowHours > 24)
     throw new Error('invalid windowHours');
   const inWindow = t =>
@@ -236,6 +296,7 @@ export function summarize({
   const windowMerged = mergedPrs.filter(p => inWindow(p.mergedAt));
   const merges = windowMerged.length;
   const completedGroups = windowGroups.filter(r => r.status === 'completed');
+  const groupTimes = successTimes(windowGroups.filter(r => r.run_started_at));
   const sampledCompleted = sampledGroupJobs.filter(
     s => s.run.status === 'completed' && inWindow(s.run.created_at)
   );
@@ -257,11 +318,14 @@ export function summarize({
     prCiSeconds:
       collection?.prRunsComplete === false
         ? { n: windowPrs.length, p50: null, p95: null }
-        : okWall(windowPrs),
+        : stat(successTimes(windowPrs)),
     mergeGroupCiSeconds:
       collection?.groupRunsComplete === false
-        ? { n: windowGroups.length, p50: null, p95: null }
-        : okWall(windowGroups),
+        ? { n: 0, p50: null, p90: null, p95: null }
+        : { ...stat(groupTimes), p90: percentile(groupTimes, 90) },
+    untimedSuccessfulGroupRuns:
+      completedGroups.filter(r => r.conclusion === 'success').length -
+      groupTimes.length,
     groupOutcomes: windows,
     unfinishedGroupRuns:
       collection?.groupRunsComplete === true
@@ -273,6 +337,12 @@ export function summarize({
         ? null
         : round(merges / windowHours, 2),
     merges,
+    mainMergeThroughput: mainMergeThroughput(
+      mergedPrs,
+      nowMs,
+      distinctMergedPrCount,
+      collection?.mergedPrsComplete === true
+    ),
     mainFirstAdmission: mainFirstAdmission(
       windowMerged,
       collection?.mergedPrsComplete === true

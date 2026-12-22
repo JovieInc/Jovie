@@ -12,16 +12,21 @@ on:
     types: [clock_runner_heartbeat]
   push:
     branches: [main]
+  # Each merge candidate gets its own exact probe: the Unit Runner Route in
+  # ci.yml waits for a merge_group heartbeat on the candidate SHA (JOV-17653).
+  merge_group:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: runner-heartbeat
-  # A saturated/offline pool retains only the newest queued probe. The hosted
+  # Clock, push and dispatch probes share one group per event: a saturated or
+  # offline pool retains only the newest queued probe. Merge-group probes are
+  # keyed by candidate SHA so a clock tick never cancels them. The hosted
   # observer treats queued/in-progress, stale, malformed, or API-uncertain
-  # evidence as down. Unit capacity remains explicitly hosted in phase 0.
+  # evidence as down, so a busy pool still means hosted capacity.
+  group: runner-heartbeat-${{ github.event_name }}-${{ github.event_name == 'merge_group' && github.sha || 'latest' }}
   cancel-in-progress: true
 
 jobs:

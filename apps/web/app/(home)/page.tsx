@@ -6,6 +6,7 @@ import { ABOUT_FACTS } from '@/data/aboutCopy';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
+import { buildSiteIndexingMetadata } from '@/data/marketing/marketingMetadata';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import {
   buildOrganizationSchema,
@@ -92,28 +93,7 @@ export async function generateMetadata(): Promise<Metadata> {
       creator: COMPANY_IDENTITY.xHandle,
       site: COMPANY_IDENTITY.xHandle,
     },
-    robots: {
-      index: true,
-      follow: true,
-      nocache: false,
-      googleBot: {
-        index: true,
-        follow: true,
-        noimageindex: false,
-        'max-video-preview': -1,
-        'max-image-preview': 'large',
-        'max-snippet': -1,
-      },
-    },
-    verification: {
-      google: publicEnv.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
-    },
-    other: {
-      'msvalidate.01': publicEnv.NEXT_PUBLIC_BING_SITE_VERIFICATION ?? '',
-      'yandex-verification':
-        publicEnv.NEXT_PUBLIC_YANDEX_SITE_VERIFICATION ?? '',
-      'p:domain_verify': publicEnv.NEXT_PUBLIC_PINTEREST_VERIFICATION ?? '',
-    },
+    ...buildSiteIndexingMetadata(publicEnv),
   };
 }
 

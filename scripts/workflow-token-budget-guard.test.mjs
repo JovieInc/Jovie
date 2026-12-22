@@ -313,9 +313,9 @@ test('source metadata workers preserve the declared controller budget including 
     contractScalar(contractChildren(jobs.get('cancel-superseded')).get('if')),
     /github.event.action == 'synchronize'/
   );
-  assert.equal(workers, 37);
+  assert.equal(workers, 40);
   const metadata = workers * (1 + 1 + attempts); // quota once, run list, jobs retry
-  assert.equal(metadata, 222);
+  assert.equal(metadata, 240);
   const cleanup = 10 + 1 + 100 * 2; // pages, initial PR, live-head read + cancel
   // Rerun body: three attempts plus up to three free quota-reset probes.
   const otherReads = 2 * attempts + 6 + 1; // PR Ready, rerun body, migration labels

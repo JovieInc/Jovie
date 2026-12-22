@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import {
+  imageShellIn,
   isolationOffIn,
   jobsIn,
   networkIn,
@@ -168,6 +169,20 @@ describe('hermetic-ci-guard', () => {
     expect(jobsIn(workflow)).toHaveLength(3);
     // bare: node + python; linter: image shellcheck.
     expect(runnerToolsIn(workflow)).toBe(3);
+  });
+
+  it('image-shell: flags width-limited %N date formats, passes the toolchain clock', () => {
+    expect(imageShellIn('          STARTED="$(date +%s%3N)"\n')).toBe(1);
+    expect(
+      imageShellIn('          date -u +%Y-%m-%dT%H:%M:%S.%3NZ > out.txt\n')
+    ).toBe(1);
+    expect(imageShellIn('          bust=$(date +%s%N)\n')).toBe(0);
+    expect(
+      imageShellIn('          STARTED="$(node -p \'Date.now()\')"\n')
+    ).toBe(0);
+    expect(imageShellIn('          # was date +%s%3N\n')).toBe(0);
+    expect(RULES['image-shell'].count('scripts/x.sh', 'date +%s%3N')).toBe(1);
+    expect(RULES['image-shell'].count('scripts/x.mjs', 'date +%s%3N')).toBe(0);
   });
 
   it('flags growth and new files per rule, and only shrinks the ratchet', () => {

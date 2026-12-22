@@ -1077,7 +1077,11 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     // manual Spotify sync. In Preview, leave the browser on the automatic
     // offer so the journey can prove its first impression before navigating.
     if (previewCertification) {
-      await assertNoForeignImportResidue(sql, TEST_SPOTIFY_ARTIST.id);
+      await assertNoForeignImportResidue(
+        sql,
+        TEST_SPOTIFY_ARTIST.id,
+        profileId
+      );
     }
     await expect
       .poll(

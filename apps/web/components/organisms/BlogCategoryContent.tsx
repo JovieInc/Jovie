@@ -21,7 +21,7 @@ export function BlogCategoryContent({
         sectionVariant='left-none'
         sectionOwner='apps/web/components/organisms/BlogCategoryContent.tsx'
       >
-        <p className='marketing-kicker mb-0 text-tertiary-token'>Blog</p>
+        <p className='homepage-section-eyebrow mb-0'>Blog</p>
         <h1 className='marketing-h1-linear mb-6 mt-6 text-primary-token'>
           {category.name}
         </h1>
