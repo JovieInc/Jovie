@@ -11,6 +11,12 @@ export interface ApprovalSourceCloseInput {
   readonly source: ApprovalSource;
   readonly sourceRef: string;
   readonly close: Omit<ApprovalClose, 'decidedAt'>;
+  /**
+   * The close mirrors a human answer: leave an item a live decision lease
+   * holds to that session, which writes its own audit. The lease check rides
+   * in the conditional close, so a claim that lands after the read still wins.
+   */
+  readonly respectLease?: boolean;
 }
 
 /**
@@ -30,9 +36,11 @@ export async function closeOpenItemForSource(
     input.sourceRef
   );
   if (!item || item.state !== 'open') return null;
+  const at = now.toISOString();
   return store.close(
     item.id,
-    { ...input.close, decidedAt: now.toISOString() },
-    []
+    { ...input.close, decidedAt: at },
+    [],
+    input.respectLease ? { holder: null, now: at } : undefined
   );
 }

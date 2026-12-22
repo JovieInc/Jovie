@@ -295,6 +295,74 @@ describe('Summer card resolved after its item opened', () => {
     });
   });
 
+  it('leaves a founder answer in flight to the session that holds its lease', async () => {
+    await fileSummerCard(input('a'), NOW);
+    const [open] = await readInbox();
+    await hoisted.queue.claim(open!.id, 'decide-1');
+    await decideSummerCard({
+      id: 'sc_a',
+      decision: 'reject',
+      comment: 'Not now',
+      decidedBy: 'user_founder',
+    });
+    await expect(reconcileSummerInboxItems()).resolves.toEqual({
+      checked: 1,
+      closed: 0,
+      failed: 0,
+    });
+    expect(itemFor('sc_a')).toMatchObject({
+      state: 'open',
+      claimedBy: 'decide-1',
+    });
+    await expect(
+      hoisted.queue.recordAction({
+        itemId: open!.id,
+        decision: 'reject',
+        via: 'app',
+        holder: 'decide-1',
+        audit: {
+          decidedBy: 'user_founder',
+          content: null,
+          note: 'Not now',
+          traceparent: null,
+        },
+      })
+    ).resolves.toMatchObject({ outcome: 'recorded', duplicate: false });
+    expect(itemFor('sc_a')).toMatchObject({
+      state: 'decided',
+      decidedVia: 'app',
+    });
+    expect(closedPayloadFor('sc_a')).toMatchObject({
+      decidedBy: 'user_founder',
+      note: 'Not now',
+    });
+  });
+
+  it('closes a founder answer once a crashed decision lease lapses', async () => {
+    await fileSummerCard(input('a'), NOW);
+    const [open] = await readInbox();
+    await hoisted.queue.claim(open!.id, 'decide-1');
+    await decideSummerCard({
+      id: 'sc_a',
+      decision: 'approve',
+      comment: null,
+      decidedBy: 'user_founder',
+    });
+    expect(itemFor('sc_a')).toMatchObject({ state: 'open' });
+    hoisted.now += 10 * 60 * 1000;
+    try {
+      await expect(reconcileSummerInboxItems()).resolves.toMatchObject({
+        closed: 1,
+      });
+    } finally {
+      hoisted.now = NOW.getTime();
+    }
+    expect(itemFor('sc_a')).toMatchObject({
+      state: 'decided',
+      decision: 'approve',
+    });
+  });
+
   it('the card decision stands when the inbox close fails', async () => {
     await fileSummerCard(input('a'), NOW);
     vi.spyOn(hoisted.queue, 'closeForSource').mockRejectedValueOnce(

@@ -66,6 +66,7 @@ async function closeSummerItem(
     source: 'summer',
     sourceRef: cardId,
     close,
+    respectLease: card?.resolution === 'founder',
   });
   return closed !== null;
 }
