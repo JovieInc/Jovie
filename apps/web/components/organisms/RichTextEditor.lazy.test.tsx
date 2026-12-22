@@ -1,8 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import type { RichTextEditorHandle } from './RichTextEditor';
+import type {
+  RichTextEditorHandle,
+  RichTextEditorProps,
+} from './RichTextEditor';
+import { LazyRichTextEditor } from './RichTextEditor.lazy';
 
 vi.mock('./RichTextEditor', async () => {
   const React = await import('react');
@@ -17,22 +21,13 @@ vi.mock('./RichTextEditor', async () => {
   };
 });
 
-async function loadModule() {
-  return import('./RichTextEditor.lazy');
-}
-
-type Props = Parameters<
-  Awaited<ReturnType<typeof loadModule>>['LazyRichTextEditor']
->[0];
-const props = { content: '', onChange: () => undefined } as unknown as Props;
+const props = {
+  content: '',
+  onChange: () => undefined,
+} as unknown as RichTextEditorProps;
 
 describe('LazyRichTextEditor', () => {
-  beforeEach(() => {
-    vi.resetModules();
-  });
-
   it('holds the editor space until the code arrives, then hands over the ref', async () => {
-    const { LazyRichTextEditor } = await loadModule();
     const ref = createRef<RichTextEditorHandle>();
     const { container } = render(
       <LazyRichTextEditor {...props} minHeight='320px' ref={ref} />
@@ -49,10 +44,12 @@ describe('LazyRichTextEditor', () => {
   });
 
   it('opens in the same render once the editor was preloaded', async () => {
-    const { LazyRichTextEditor, preloadRichTextEditor } = await loadModule();
-    await act(preloadRichTextEditor);
+    // A fresh copy, so an editor loaded by another test cannot stand in for the preload.
+    vi.resetModules();
+    const fresh = await import('./RichTextEditor.lazy');
+    await act(fresh.preloadRichTextEditor);
 
-    render(<LazyRichTextEditor {...props} />);
+    render(<fresh.LazyRichTextEditor {...props} />);
 
     expect(screen.getByTestId('editor')).toBeInTheDocument();
   });
