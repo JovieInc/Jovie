@@ -29,6 +29,7 @@
 
 import { and, sql as drizzleSql, eq, ne } from 'drizzle-orm';
 import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { db } from '@/lib/db';
 import { tips } from '@/lib/db/schema/analytics';
@@ -36,15 +37,13 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { processTipCompleted } from '@/lib/services/tips/process-tip-completed';
+import { stripe } from '@/lib/stripe/client';
 import {
-  constructVerifiedStripeEvent,
-  markStripeEventReplayProcessed,
-  readBoundedStripeWebhookBody,
+  markStripeEventFinished,
+  readStripeWebhookBody,
+  repeatedStripeEventResponse,
   runStripeWebhookHandler,
-  StripeWebhookBodyTooLargeError,
-  shortCircuitStripeEventReplayIfSeen,
-  stripeWebhookErrorResponse,
-  stripeWebhookReceivedResponse,
+  stripeWebhookTooLargeResponse,
 } from '@/lib/stripe/webhooks/ingress';
 import {
   captureStripeEventForReconciliation,
@@ -55,7 +54,7 @@ import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
 
-const ROUTE = '/api/webhooks/stripe-tips';
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 
 export async function POST(req: NextRequest) {
   try {
@@ -64,83 +63,88 @@ export async function POST(req: NextRequest) {
       await captureCriticalError(
         'STRIPE_WEBHOOK_SECRET_TIPS is not configured',
         new Error('Missing STRIPE_WEBHOOK_SECRET_TIPS environment variable'),
-        { route: ROUTE }
+        { route: '/api/webhooks/stripe-tips' }
       );
-      return stripeWebhookErrorResponse('Webhook not configured', 500);
+      return NextResponse.json(
+        { error: 'Webhook not configured' },
+        { status: 500, headers: NO_STORE_HEADERS }
+      );
     }
 
-    let body: string;
-    try {
-      body = await readBoundedStripeWebhookBody(req);
-    } catch (error) {
-      if (error instanceof StripeWebhookBodyTooLargeError) {
-        return stripeWebhookErrorResponse('Payload too large', 413);
-      }
-      throw error;
-    }
-
+    const body = await readStripeWebhookBody(req);
+    if (body === null) return stripeWebhookTooLargeResponse();
     const signature = req.headers.get('stripe-signature');
 
     if (!signature) {
-      return stripeWebhookErrorResponse('No signature', 400);
+      return NextResponse.json(
+        { error: 'No signature' },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
     }
 
     let event: Stripe.Event;
 
     try {
-      event = constructVerifiedStripeEvent(body, signature, webhookSecret);
+      event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
     } catch (err) {
       logger.error('Invalid Stripe signature for tip webhook', err);
-      return stripeWebhookErrorResponse('Invalid signature', 400);
+      return NextResponse.json(
+        { error: 'Invalid signature' },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
     }
 
-    const replayShortCircuit = await shortCircuitStripeEventReplayIfSeen(
-      ROUTE,
+    const repeated = await repeatedStripeEventResponse(
+      '/api/webhooks/stripe-tips',
       event.id
     );
-    if (replayShortCircuit) {
-      return replayShortCircuit;
-    }
+    if (repeated) return repeated;
 
-    // Tips stay out of the billing ledger until they need reconciliation. Its
-    // replay runs billing handlers, which would close an unprocessed tip as
-    // done and drop the payment. `tips.payment_intent_id` makes retries safe.
-    try {
-      await runStripeWebhookHandler(ROUTE, async () => {
-        switch (event.type) {
-          case 'checkout.session.completed': {
-            await handleCheckoutCompleted(
+    switch (event.type) {
+      case 'checkout.session.completed': {
+        try {
+          await runStripeWebhookHandler('/api/webhooks/stripe-tips', () =>
+            handleCheckoutCompleted(
               event.data.object as Stripe.Checkout.Session
-            );
-            break;
-          }
-          case 'charge.refunded': {
-            await handleChargeRefunded(event.data.object as Stripe.Charge);
-            break;
-          }
-          default: {
-            logger.info(`Unhandled tip webhook event type: ${event.type}`);
-          }
+            )
+          );
+        } catch (error) {
+          if (!isStripeReconciliationRequiredError(error)) throw error;
+          // Throws on failure → outer catch → 500 → Stripe retries.
+          await captureStripeEventForReconciliation({
+            event,
+            route: '/api/webhooks/stripe-tips',
+            error,
+          });
+          return NextResponse.json(
+            { received: true, reconciliation: 'needs_reconciliation' },
+            { headers: NO_STORE_HEADERS }
+          );
         }
-      });
-    } catch (error) {
-      if (!isStripeReconciliationRequiredError(error)) throw error;
-      // Throws on failure → outer catch → 500 → Stripe retries.
-      await captureStripeEventForReconciliation({ event, route: ROUTE, error });
-      await markStripeEventReplayProcessed(ROUTE, event.id);
-      return stripeWebhookReceivedResponse({
-        reconciliation: 'needs_reconciliation',
-      });
+        break;
+      }
+      case 'charge.refunded': {
+        await runStripeWebhookHandler('/api/webhooks/stripe-tips', () =>
+          handleChargeRefunded(event.data.object as Stripe.Charge)
+        );
+        break;
+      }
+      default: {
+        logger.info(`Unhandled tip webhook event type: ${event.type}`);
+      }
     }
 
-    await markStripeEventReplayProcessed(ROUTE, event.id);
-    return stripeWebhookReceivedResponse();
+    await markStripeEventFinished('/api/webhooks/stripe-tips', event.id);
+    return NextResponse.json({ received: true }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     logger.error('Tip webhook error:', error);
     await captureCriticalError('Tip webhook error', error, {
-      route: ROUTE,
+      route: '/api/webhooks/stripe-tips',
     });
-    return stripeWebhookErrorResponse('Internal server error', 500);
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
 }
 

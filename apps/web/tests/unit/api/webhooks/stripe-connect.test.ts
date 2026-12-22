@@ -5,8 +5,7 @@ const mockConstructEvent = vi.hoisted(() => vi.fn());
 const mockDbUpdate = vi.hoisted(() => vi.fn());
 const mockLoggerWarn = vi.hoisted(() => vi.fn());
 
-vi.mock('drizzle-orm', async importOriginal => ({
-  ...(await importOriginal<typeof import('drizzle-orm')>()),
+vi.mock('drizzle-orm', () => ({
   and: vi.fn((...conditions: unknown[]) => ({ type: 'and', conditions })),
   eq: vi.fn((...conditions: unknown[]) => ({ type: 'eq', conditions })),
   isNull: vi.fn((column: unknown) => ({ type: 'isNull', column })),

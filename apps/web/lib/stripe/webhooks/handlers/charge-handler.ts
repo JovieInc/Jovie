@@ -27,7 +27,6 @@ import {
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
 import type { BillingAuditEventType } from '@/lib/stripe/customer-sync/types';
-import { withStripeRetry } from '@/lib/stripe/retry';
 import { cancelSubscriptionNow } from '@/lib/stripe/subscription-cancel';
 import { logger } from '@/lib/utils/logger';
 
@@ -230,9 +229,7 @@ export class ChargeHandler implements WebhookHandler {
     // still remove the commission from payable earnings.
     await reverseReferralCommission(invoice.id);
 
-    const subscription = await withStripeRetry('subscriptions.retrieve', () =>
-      stripe.subscriptions.retrieve(subscriptionId)
-    );
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
     if (
       requireLatestInvoice &&
@@ -414,9 +411,7 @@ export class ChargeHandler implements WebhookHandler {
     const paymentIntent =
       typeof charge.payment_intent === 'object' && charge.payment_intent
         ? charge.payment_intent
-        : await withStripeRetry('paymentIntents.retrieve', () =>
-            stripe.paymentIntents.retrieve(paymentIntentId)
-          );
+        : await stripe.paymentIntents.retrieve(paymentIntentId);
 
     const fromPaymentIntent = await this.coerceInvoice(
       Reflect.get(paymentIntent, 'invoice')
@@ -425,12 +420,10 @@ export class ChargeHandler implements WebhookHandler {
       return fromPaymentIntent;
     }
 
-    const payments = await withStripeRetry('invoicePayments.list', () =>
-      stripe.invoicePayments.list({
-        payment: { type: 'payment_intent', payment_intent: paymentIntentId },
-        limit: 1,
-      })
-    );
+    const payments = await stripe.invoicePayments.list({
+      payment: { type: 'payment_intent', payment_intent: paymentIntentId },
+      limit: 1,
+    });
     return this.coerceInvoice(payments.data[0]?.invoice);
   }
 
@@ -457,9 +450,7 @@ export class ChargeHandler implements WebhookHandler {
       return null;
     }
 
-    return withStripeRetry('invoices.retrieve', () =>
-      stripe.invoices.retrieve(invoiceId)
-    );
+    return stripe.invoices.retrieve(invoiceId);
   }
 
   private async extractUserId(

@@ -21,7 +21,6 @@ import { captureCriticalError, logFallback } from '@/lib/error-tracking';
 import { extractCheckoutCorrelation } from '@/lib/stripe/checkout-correlation';
 import { stripe } from '@/lib/stripe/client';
 import { cancelIfDuplicateSubscription } from '@/lib/stripe/duplicate-subscription';
-import { withStripeRetry } from '@/lib/stripe/retry';
 
 import { BaseSubscriptionHandler } from '../base-handler';
 import {
@@ -118,9 +117,7 @@ export class CheckoutSessionHandler extends BaseSubscriptionHandler {
         : session.subscription.id;
 
     // Retrieve full subscription from Stripe API
-    const subscription = await withStripeRetry('subscriptions.retrieve', () =>
-      stripe.subscriptions.retrieve(subscriptionId)
-    );
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
     // A second checkout that raced the session guard is cancelled and
     // flagged for refund instead of activating a second billing subscription.
