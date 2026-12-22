@@ -217,8 +217,8 @@ enum AppShellPanePolicy {
 }
 
 /// JOV-17735 temporary diagnostics, DEBUG builds only. Keeps the last drawer and
-/// rail-gesture events and exposes them as the drawer title's accessibility
-/// value, so a UI-test failure dump shows what the shell saw after a swipe open
+/// rail-gesture events and exposes them as small elements on the drawer title with
+/// labels, so a UI-test failure dump shows what the shell saw after a swipe open
 /// on iOS 27. Release builds record nothing. Remove once that bug is fixed.
 @MainActor
 @Observable
@@ -234,11 +234,11 @@ final class AppShellDrawerProbe {
     #endif
   }
 
-  func summary(isPresented: Bool) -> String {
+  func lines(isPresented: Bool) -> [String] {
     #if DEBUG
-      return (["presented=\(isPresented)"] + events).joined(separator: "; ")
+      return ["probe presented=\(isPresented)"] + events
     #else
-      return ""
+      return []
     #endif
   }
 }

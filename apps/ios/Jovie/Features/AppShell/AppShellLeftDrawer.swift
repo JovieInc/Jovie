@@ -81,7 +81,15 @@ struct AppShellLeftDrawer: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text("Jovie")
-        .accessibilityValue(AppShellDrawerProbe.shared.summary(isPresented: isPresented))
+        .overlay(alignment: .topLeading) {
+          // JOV-17735 temporary: one short labeled element per event, since
+          // XCTest failure dumps cut long values but print labels whole.
+          let probeLines = AppShellDrawerProbe.shared.lines(isPresented: isPresented)
+          ForEach(Array(probeLines.enumerated()), id: \.offset) { item in
+            Text(item.element).font(.system(size: 1)).frame(width: 1, height: 1).clipped()
+              .accessibilityIdentifier("shell-drawer-probe-\(item.offset)").accessibilityLabel(item.element)
+          }
+        }
         .font(JovieFont.display(size: 22))
         .foregroundStyle(JovieColor.textPrimary)
         .padding(.horizontal, JovieSpacing.large)
@@ -142,6 +150,7 @@ struct AppShellLeftDrawer: View {
     .accessibilityHidden(!isPresented)
     .accessibilityIdentifier("shell-drawer")
     .onChange(of: isPresented) {
+      AppShellDrawerProbe.shared.record("drawer presented=\(isPresented)")
       guard !isPresented else { return }
       threadSearch = ""
     }
