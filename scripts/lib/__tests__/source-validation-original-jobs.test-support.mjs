@@ -185,6 +185,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     requireSplitSourceLanes: true,
     requireContractParallelism: true,
     requireAffTipPack: true,
+    requireHeadRefWait: true,
   });
   baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   withLockfileSourceProof(baseline.jobs.deterministic.steps);
