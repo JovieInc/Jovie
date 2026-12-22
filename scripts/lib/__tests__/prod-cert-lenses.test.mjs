@@ -71,6 +71,52 @@ describe('two lenses: Pen drift never blocks, it files a design fix', () => {
     ]);
   });
 
+  it('warns against matching production to a pair the manifest marks unfair', async () => {
+    const sha = 'd'.repeat(40);
+    const failed = surface => ({
+      surface,
+      sha,
+      looks: {
+        status: 'failed',
+        checks: [mk('pen.matches-production', 'failed')],
+      },
+    });
+    const frame = (sectionId, route, pairNote) => ({
+      sectionId,
+      route,
+      status: 'active',
+      ...(pairNote ? { pairNote } : {}),
+    });
+    let description = '';
+    await fileDesignFixIssues([failed('chat'), failed('landing')], {
+      manifest: {
+        frames: [
+          frame('chat/app-chat', '/app/chat', 'Light design, dark page.'),
+          frame('landing/homepage', '/'),
+        ],
+      },
+      penReceipt: null,
+      queueOut: null,
+      deps: {
+        upsert: async a => {
+          description = a.description;
+          return { ok: true };
+        },
+      },
+    });
+    const [warning, drifting] = description.split('## Drifting surfaces');
+    expect(warning).toContain('Do not change production to match these yet');
+    expect(warning).toContain(
+      '- **chat/app-chat** (/app/chat): Light design, dark page.'
+    );
+    expect(warning).not.toContain('landing/homepage');
+    const row = surface =>
+      drifting.split('\n').find(line => line.startsWith(`- **${surface}**`));
+    expect(row('chat')).toContain('Do not change production yet.');
+    expect(row('chat')).not.toContain('pen-refs');
+    expect(row('landing')).toContain('pen-refs --surface landing');
+  });
+
   it('closes the loop issue only when every judged surface matches', async () => {
     const calls = [];
     const deps = {
