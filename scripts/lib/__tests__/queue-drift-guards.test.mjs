@@ -149,6 +149,7 @@ test('only shrink-only guards are tightened, by a command that cannot raise a ba
     'design-noise',
     'marketing-assembler-bespoke',
     'marketing-route-source-invariants',
+    'node-environment-dom-free-off-node',
     'offer-claims',
     'size-500',
     'skill-lint',

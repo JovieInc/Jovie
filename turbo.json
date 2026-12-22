@@ -131,7 +131,10 @@
       "dependsOn": [],
       "inputs": ["$TURBO_DEFAULT$", "vitest.config.*", "tests/**"],
       "outputs": [],
-      "env": ["NODE_ENV", "CI", "VITEST_ISOLATE"]
+      "env": ["NODE_ENV", "CI", "VITEST_ISOLATE"],
+      // Merge-group shards trace the root files they read (JOV-17598,
+      // scripts/lib/root-read-trace.mjs); the trace must reach Vitest.
+      "passThroughEnv": ["JOVIE_ROOT_READ_TRACE_*"]
     },
     "test:ci": {
       "description": "CI-matching web unit selector (same graph as test:fast; used by pnpm test:ci and node-runtime compatibility)",

@@ -3,7 +3,14 @@ const path = require('path');
 const withBundleAnalyzer = require('@next/bundle-analyzer')({
   enabled: process.env.ANALYZE === 'true',
 });
-const { withWorkflow } = require('workflow/next');
+// Workflow 5's Next adapter loads esbuild on require, and esbuild refuses to
+// start under a jsdom global. Next and Node tooling wrap eagerly as before;
+// jsdom suites that only read the static config defer it to Next's phase call.
+const withWorkflow =
+  typeof window === 'undefined'
+    ? require('workflow/next').withWorkflow
+    : config => (phase, context) =>
+        require('workflow/next').withWorkflow(config)(phase, context);
 // Read version from canonical source (version.json at monorepo root)
 const { version: APP_VERSION } = require('../../version.json');
 const {

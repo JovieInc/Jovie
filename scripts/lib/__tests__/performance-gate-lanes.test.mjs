@@ -33,55 +33,6 @@ const GUARD_INVOCATIONS = [
 ];
 
 describe('exact-build performance gate lanes', () => {
-  it('keeps the slow releases warmups separate from tip and tour on both hosts', () => {
-    for (const file of ['production-release', 'production-controller']) {
-      const source = readFileSync(
-        join(root, `.github/workflows/${file}.yml`),
-        'utf8'
-      );
-      const routes = source.match(/routes='(public-profile-[^']+)'/)?.[1];
-      const groups = routes?.split(' ') ?? [];
-      expect(groups.slice(0, 3)).toContain('public-profile-releases');
-      expect(groups.slice(3)).toEqual(
-        expect.arrayContaining(['public-profile-tip', 'public-profile-tour'])
-      );
-    }
-  });
-
-  it('overlaps both alias groups and replays their logs without interleaving', () => {
-    const temp = mkdtempSync(join(tmpdir(), 'alias-groups-'));
-    try {
-      const result = spawnSync(
-        'bash',
-        [
-          '-euc',
-          `
-            source "$1"
-            mkfifo ready
-            probe() {
-              echo "start $*"
-              if [[ $1 == a ]]; then
-                read -r signal < ready
-              else
-                echo ready > ready
-              fi
-              echo "done $*"
-            }
-            run_alias_budget_groups probe a b c d e
-          `,
-          'test',
-          join(root, 'scripts/lib/alias-budget-groups.sh'),
-        ],
-        { cwd: temp, encoding: 'utf8', timeout: 5000 }
-      );
-      expect(result.status).toBe(0);
-      expect(result.stdout).toContain('start a b c\ndone a b c');
-      expect(result.stdout).toContain('start d e\ndone d e');
-    } finally {
-      rmSync(temp, { recursive: true, force: true });
-    }
-  });
-
   it('keeps every budget family, run count and fail-closed handler', () => {
     for (const invocation of GUARD_INVOCATIONS) {
       expect(gate.run).toContain(invocation);
@@ -128,6 +79,40 @@ describe('exact-build performance gate lanes', () => {
     expect(passed).toBeGreaterThan(decide);
   });
 
+  // JOV-17681: overlapping the alias route groups (#29253) put three timed
+  // Chromium sessions on one hosted runner. Full-runtime promotions then
+  // failed the timing budgets on 20 of 33 runs, against 8 of 35 before, and
+  // the step got slower. Timed alias routes are measured one at a time.
+  const backgrounded = script => {
+    const sourced = [
+      ...script.matchAll(/source "\$GITHUB_WORKSPACE\/([^"]+)"/g),
+    ].map(([, path]) => readFileSync(join(root, path), 'utf8'));
+    return [script, ...sourced].flatMap(
+      text => text.match(/(?<!&)&[ \t]*$/gm) ?? []
+    );
+  };
+
+  it('measures public-profile alias routes one browser at a time', () => {
+    expect(backgrounded(gate.run)).toHaveLength(2);
+    const controller = /** @type {any} */ (
+      load(
+        readFileSync(
+          join(root, '.github/workflows/production-controller.yml'),
+          'utf8'
+        )
+      )
+    );
+    const aliasStep = Object.values(controller.jobs)
+      .flatMap(job => job.steps ?? [])
+      .find(
+        step =>
+          step.name ===
+          'Gate canonical public-profile aliases on usable results'
+      );
+    expect(aliasStep?.run).toContain('scripts/performance-budgets-guard.ts');
+    expect(backgrounded(aliasStep.run)).toHaveLength(0);
+  });
+
   const run = (failingMatch, { certify = false } = {}) => {
     const temp = mkdtempSync(join(tmpdir(), 'perf-lanes-'));
     try {
@@ -171,7 +156,7 @@ describe('exact-build performance gate lanes', () => {
           PATH: `${bin}:${process.env.PATH}`,
           RUNNER_TEMP: temp,
           GITHUB_RUN_ID: '1',
-          GITHUB_WORKSPACE: root,
+          GITHUB_WORKSPACE: temp,
           GITHUB_OUTPUT: join(temp, 'out'),
           DOPPLER_TOKEN: 'x',
           CERTIFY: certify ? '1' : '',
@@ -209,7 +194,6 @@ describe('exact-build performance gate lanes', () => {
 
   for (const { failing, certify } of [
     { failing: 'creator-tasks', certify: false },
-    { failing: 'public-profile-listen', certify: true },
     { failing: 'public-profile-tip', certify: true },
     { failing: 'lighthouse-entry-gate', certify: false },
   ]) {

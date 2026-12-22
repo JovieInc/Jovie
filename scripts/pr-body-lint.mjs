@@ -3,6 +3,10 @@
 // themselves are not copied here — evaluateFleetRules (scripts/pr-fleet-rules.mjs)
 // stays the server-side authority and is used as-is.
 
+import {
+  describeHit,
+  scanPullRequestMetadata,
+} from './anti-slop/brand-name-messages.mjs';
 import { proseOnly } from './lib/pr-prose.mjs';
 import {
   HOMEPAGE_PACK_REMEDIATION,
@@ -27,6 +31,7 @@ export function gate({ title, body, labels = [], files, extra = [] }) {
       ? [HOMEPAGE_PACK_REMEDIATION]
       : []),
     ...lint.errors.map(e => e.message),
+    ...scanPullRequestMetadata({ title, body }).map(describeHit),
     ...extra,
     ...[...proseOnly(body).matchAll(/<[^<>\n]{3,}>/g)]
       .map(m => m[0])

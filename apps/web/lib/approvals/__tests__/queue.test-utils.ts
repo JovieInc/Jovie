@@ -1,3 +1,4 @@
+import { APPROVAL_CONTRACT } from '../contract';
 import {
   type ApprovalQueueEvent,
   type ApprovalQueueStore,
@@ -99,22 +100,32 @@ export function createMemoryApprovalQueueStore() {
       );
       if (!taken) items.set(item.id, item);
       append([
-        ...superseded.map(closedEvent),
+        ...superseded.map(item => closedEvent(item)),
         ...(taken ? [] : [openedEvent(item)]),
       ]);
       return { inserted: !taken, superseded };
     },
-    async close(id, close, extra) {
+    async close(id, close, extra, guard) {
       const current = items.get(id);
       if (!current || current.state !== 'open') return null;
+      if (
+        guard &&
+        current.claimedBy !== null &&
+        current.claimedBy !== guard.holder &&
+        current.leaseExpiresAt !== null &&
+        Date.parse(current.leaseExpiresAt) > Date.parse(guard.now)
+      ) {
+        return null;
+      }
+      const { audit, ...fields } = close;
       const closed: QueuedApproval = {
         ...current,
-        ...close,
+        ...fields,
         claimedBy: null,
         leaseExpiresAt: null,
       };
       items.set(id, closed);
-      append([closedEvent(closed), ...extra]);
+      append([closedEvent(closed, audit ?? null), ...extra]);
       return closed;
     },
     async claim(id, holder, now, until) {
@@ -182,3 +193,46 @@ export function createMemoryApprovalQueueStore() {
     },
   };
 }
+
+/** The standards fields of a plain Approve / Reject item, for fixtures. */
+export function plainApprovalFields(itemType: string) {
+  return {
+    itemType,
+    actor: null,
+    origin: null,
+    requestedSchema: null,
+    evidence: [],
+    spend: null,
+    expiresAt: null,
+    traceparent: null,
+  } as const;
+}
+
+/** A customer profile approval as the mobile routes read it, for fixtures. */
+export const profileApprovalFixture: QueuedApproval = {
+  contract: APPROVAL_CONTRACT,
+  id: 'approval-1',
+  recipientUserId: 'creator-1',
+  workspace: 'customer',
+  source: 'profile-approval',
+  sourceRef: 'profile-approval-1',
+  revision: 'revision-1',
+  dedupeKey: 'dedupe-1',
+  title: 'Review the profile artwork?',
+  recommendation: 'Keep the current crop.',
+  facts: ['The crop matches the approved version.'],
+  risk: 'low',
+  screenshotUrl: null,
+  deepLink: '/app/inbox',
+  decisionDefault: null,
+  ...plainApprovalFields('customer.profile-approval'),
+  state: 'open',
+  createdAt: '2026-12-06T00:00:00.000Z',
+  decidedAt: null,
+  decision: null,
+  decidedVia: null,
+  rank: 2,
+  payload: { internal: 'not for the client' },
+  claimedBy: 'internal-lease-owner',
+  leaseExpiresAt: null,
+};

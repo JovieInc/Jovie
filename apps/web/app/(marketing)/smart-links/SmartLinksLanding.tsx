@@ -2,6 +2,7 @@ import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import { MarketingContainer, MarketingPageShell } from '@/components/marketing';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
+import { SMART_LINKS_PAGE_COPY } from '@/data/marketing/smartLinksPageCopy';
 import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
 import { getSmartLinksHeroCopy } from '@/data/smartLinksHeroCopy';
 import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
@@ -58,7 +59,7 @@ export function SmartLinksLanding() {
                   prefetch={false}
                   className='focus-ring-themed rounded-full text-sm text-secondary-token underline-offset-4 hover:text-primary-token hover:underline'
                 >
-                  Open the live example
+                  {SMART_LINKS_PAGE_COPY.liveExampleLabel}
                 </Link>
               </div>
             </div>

@@ -6,17 +6,17 @@
 import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { getCachedAuth } from '@/lib/auth/cached';
-import {
-  type BillingStatusCachePayload,
-  getBillingStatusCacheKey,
-  readCachedBillingStatus,
-} from '@/lib/billing/status-cache';
+import type { BillingStatusCachePayload } from '@/lib/billing/status-cache';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
+import {
+  readBillingStatusCacheGeneration,
+  readCurrentCachedBillingStatus,
+  writeGenerationTaggedBillingStatus,
+} from '@/lib/entitlements/billing-status-cache-generation';
 import { getEffectivePlan } from '@/lib/entitlements/registry';
 import { captureError } from '@/lib/error-tracking';
 import { RETRY_AFTER_SERVICE } from '@/lib/http/headers';
-import { getRedis } from '@/lib/redis';
 import { getUserBillingInfo } from '@/lib/stripe/customer-sync';
 import { logger } from '@/lib/utils/logger';
 
@@ -105,26 +105,15 @@ function buildBillingStatusPayload(params: {
 
 function writeBillingStatusCache(
   userId: string,
-  payload: BillingStatusPayload
+  payload: BillingStatusPayload,
+  generation: number | null
 ): void {
-  const redis = getRedis();
-  if (!redis) return;
-
-  const entry = {
+  writeGenerationTaggedBillingStatus(
+    userId,
     payload,
-    cachedAt: new Date().toISOString(),
-  };
-
-  redis
-    .set(getBillingStatusCacheKey(userId), JSON.stringify(entry), {
-      ex: BILLING_STATUS_CACHE_TTL_SECONDS,
-    })
-    .catch(error => {
-      logger.warn('Billing status cache write failed', {
-        userId,
-        error,
-      });
-    });
+    generation,
+    BILLING_STATUS_CACHE_TTL_SECONDS
+  );
 }
 
 function buildStaleBillingStatusPayload(
@@ -150,10 +139,15 @@ export async function GET() {
       );
     }
 
+    // Read the cache generation BEFORE the billing row: a webhook that
+    // commits after this read bumps it, so the snapshot below can never be
+    // served after that write (lib/entitlements/billing-status-cache-generation.ts).
+    const cacheGeneration = await readBillingStatusCacheGeneration(userId);
+
     // Get user's billing information
     const billingResult = await getUserBillingInfo();
     if (!billingResult.success) {
-      const cached = await readCachedBillingStatus(userId);
+      const cached = await readCurrentCachedBillingStatus(userId);
       if (cached) {
         return NextResponse.json(
           buildStaleBillingStatusPayload(cached.payload),
@@ -192,7 +186,7 @@ export async function GET() {
         stripeSubscriptionId: null,
         ...trialFields,
       });
-      writeBillingStatusCache(userId, payload);
+      writeBillingStatusCache(userId, payload, cacheGeneration);
       return NextResponse.json(payload, { headers: CACHE_HEADERS });
     }
 
@@ -207,7 +201,7 @@ export async function GET() {
       ...trialFields,
     });
 
-    writeBillingStatusCache(userId, payload);
+    writeBillingStatusCache(userId, payload, cacheGeneration);
     return NextResponse.json(payload, { headers: CACHE_HEADERS });
   } catch (error) {
     logger.error('Error getting billing status:', error);

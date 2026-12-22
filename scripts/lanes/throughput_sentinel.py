@@ -625,7 +625,7 @@ def observe(state: Path, now: float, receipts: list[dict], limits: dict, run=Non
             breaker = _breaker.sweep(state, run or _budgeted_gh, now)
         except Exception as error:  # noqa: BLE001
             breaker = {"tripped": [], "reblocked": [], "errors": [f"{type(error).__name__}: {error}"[:160]]}
-    return {"queueBreaker": breaker, "queueUnmergeable": queue_unmergeable, "pushes1h": pushes_by_lane(receipts, now), "claimErrors30m": claim_errors_by_lane(receipts, now),
+    return {"openPrCap": __import__("open_pr_cap_metric").read_row(state), "queueBreaker": breaker, "queueUnmergeable": queue_unmergeable, "pushes1h": pushes_by_lane(receipts, now), "claimErrors30m": claim_errors_by_lane(receipts, now),
             "idleExits1h": dict(Counter(row["reason"] for row in exits)),
             "idleExitsByProvider1h": {name: dict(Counter(r["reason"] for r in exits if r.get("provider") == name))
                                       for name in sorted({r.get("provider") for r in exits if r.get("provider")})},
@@ -774,8 +774,8 @@ def judge(obs: dict) -> dict[str, str]:
             alerts["throughput-idle-dominant"] = (
                 f"stage claim: {count}/{total} worker idle exits in the last hour were '{reason}' "
                 f"({round(100 * count / total)}%) while work is waiting; all reasons: {_top(exits, 5)}")
-    # 6. Backlog-scaled limits.
-    for row in sentinel.get("growth") or []:
+    alerts.update(__import__("open_pr_cap_metric").alerts(sentinel.get("openPrCap"), obs["now"]))  # 6. JOV-17524 cap
+    for row in sentinel.get("growth") or []:  # 7. Backlog-scaled limits.
         if row.get("fraction") is not None and row["fraction"] >= GROWTH_ALARM_FRACTION:
             alerts[f"growth-bound:{row['id']}"] = (
                 f"{row['id']} at {round(100 * row['fraction'])}% of its limit ({row['used']}/{row['limit']} {row['unit']}); "

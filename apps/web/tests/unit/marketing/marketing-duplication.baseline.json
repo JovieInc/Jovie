@@ -1,0 +1,15 @@
+{
+  "schema": "jovie.marketing-duplication-baseline/v1",
+  "issue": "JOV-17662",
+  "minTokens": 60,
+  "roots": [
+    "apps/web/app/(home)",
+    "apps/web/app/(marketing)",
+    "apps/web/components/homepage",
+    "apps/web/components/marketing"
+  ],
+  "tighten": "auto",
+  "totalDuplicatedTokens": 0,
+  "files": {},
+  "groups": []
+}
