@@ -1,14 +1,34 @@
 // Teleprompter studio smoke: the returning canary signs in, opens the web
 // studio the way chat's Record In App does, records a short take from
-// Chromium's fake camera, and checks the take saves, plays from its private
-// media route and lists in Library. The take is deleted at the end, so a run
-// leaves nothing behind.
+// Chromium's fake camera, and checks the take saves, loads from its private
+// media route, plays in the Takes sheet and lists in Library. The take is
+// deleted at the end, so a run leaves nothing behind.
 //
 //   FLOW=./flow-teleprompter.mjs EMAIL=browse-ready+clerk_test@jov.ie \
 //     node scripts/golden-path-walk/walk.mjs
 import signInReturningCanary from './signin.mjs';
 
 const TAKE_TITLE = 'Synthetic studio smoke';
+
+/** Runs in the page: null once the take plays, otherwise why it did not. */
+export async function playTake(video, timeoutMs = 10_000) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('playback did not start')),
+      timeoutMs
+    );
+  });
+  try {
+    await Promise.race([video.play(), timeout]);
+    return null;
+  } catch (error) {
+    return video.error?.message || error.message;
+  } finally {
+    clearTimeout(timer);
+    video.pause();
+  }
+}
 
 export default async function flowTeleprompter({
   page,
@@ -110,6 +130,20 @@ export default async function flowTeleprompter({
       headers: { Range: 'bytes=0-1023' },
     });
     if (!media.ok()) throw new Error(`take media returned ${media.status()}`);
+
+    // The sheet plays the recording the page still holds, so a response from
+    // the media route does not prove a creator can watch it (JOV-17833).
+    await studio.getByRole('button', { name: /^Takes/u }).click();
+    const playbackError = await page
+      .getByTestId('teleprompter-studio-takes')
+      .locator('video')
+      .first()
+      .evaluate(playTake);
+    if (playbackError)
+      throw new Error(
+        `take does not play in the Takes sheet: ${playbackError}`
+      );
+    await snap('take plays in the Takes sheet');
 
     await page.keyboard.press('Escape');
     await settle(800);
