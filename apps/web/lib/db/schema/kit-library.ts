@@ -14,6 +14,10 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import type {
+  KitBoardRevision,
+  KitBoardState,
+} from '@/lib/artboards/kit-board';
 import {
   KIT_ELEMENT_TYPES,
   KIT_IMPORT_PURPOSES,
@@ -277,6 +281,8 @@ export const kitArtboards = pgTable(
   ]
 ).enableRLS();
 
+type KitBoardRevisionOperation = NonNullable<KitBoardRevision['operation']>;
+
 export const kitArtboardRevisions = pgTable(
   'kit_artboard_revisions',
   {
@@ -286,8 +292,8 @@ export const kitArtboardRevisions = pgTable(
     revision: integer('revision').notNull(),
     parentRevision: integer('parent_revision'),
     restoredFrom: integer('restored_from'),
-    operation: jsonb('operation').$type<LibraryJsonPayload>(),
-    state: jsonb('state').$type<LibraryJsonPayload>().notNull(),
+    operation: jsonb('operation').$type<KitBoardRevisionOperation>(),
+    state: jsonb('state').$type<KitBoardState>().notNull(),
     actorUserId: uuid('actor_user_id').references(() => users.id, {
       onDelete: 'set null',
     }),
