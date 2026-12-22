@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
+import { activateTrial } from '@/app/onboarding/actions/activate-trial';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { isWaitlistApprovedUserStatus } from '@/lib/auth/canonical-user-state';
 import { getDbUser } from '@/lib/auth/session';
@@ -23,6 +24,7 @@ import {
   WaitlistPersistenceError,
 } from '@/lib/onboarding/claim-waitlist-receipt';
 import { deriveClaimedOnboardingStateFromMessageRows } from '@/lib/onboarding/claimed-state';
+import { findUnfinishedOnboardingConversation } from '@/lib/onboarding/finished-interview.server';
 import { isOnboardingOwnershipError } from '@/lib/onboarding/ownership-gate';
 import type { PostKeepEnrichmentNotes } from '@/lib/onboarding/post-keep-enrichment-notes';
 import {
@@ -114,6 +116,31 @@ const EMPTY_CLAIM_HANDOFF: ClaimHandoff = {
   waitlistIntakeRequired: false,
 };
 
+/** Opens the account: writes the profile and starts the trial we publish. */
+async function admitWithProfile(params: {
+  readonly appUserId: string;
+  readonly conversationId: string;
+  readonly ipAddress: string | null;
+  readonly userAgent: string | null;
+}): Promise<ClaimHandoff> {
+  const proofPending = await requiresProofBeforePublic(params.appUserId);
+  const profile = await materializeClaimedOnboardingProfile({
+    userId: params.appUserId,
+    conversationId: params.conversationId,
+    ipAddress: params.ipAddress,
+    userAgent: params.userAgent,
+    visibility: proofPending ? 'unproven' : 'public',
+  });
+  // Once per account, never over a paid plan, and never throws.
+  if (profile.profileId) await activateTrial(params.appUserId);
+  return {
+    profile,
+    waitlist: null,
+    waitlistIntakeRequired: false,
+    ...(proofPending ? { proofPending: true } : {}),
+  };
+}
+
 async function resolveClaimHandoff(params: {
   readonly appUserId: string;
   readonly conversationId: string;
@@ -126,19 +153,7 @@ async function resolveClaimHandoff(params: {
   if (!params.mustWaitlist) {
     // A retry, a recovered response or an already-approved user must not
     // publish what a golden-path admission left private.
-    const proofPending = await requiresProofBeforePublic(params.appUserId);
-    return {
-      profile: await materializeClaimedOnboardingProfile({
-        userId: params.appUserId,
-        conversationId: params.conversationId,
-        ipAddress: params.ipAddress,
-        userAgent: params.userAgent,
-        visibility: proofPending ? 'unproven' : 'public',
-      }),
-      waitlist: null,
-      waitlistIntakeRequired: false,
-      ...(proofPending ? { proofPending: true } : {}),
-    };
+    return admitWithProfile(params);
   }
 
   let waitlist: WaitlistAccessRequestResult;
@@ -212,19 +227,7 @@ async function resolveClaimHandoff(params: {
 
   // Golden-path admission is account access, not proof of ownership: the page
   // stays private until the claim-verification review publishes it.
-  const proofPending = await requiresProofBeforePublic(params.appUserId);
-  return {
-    profile: await materializeClaimedOnboardingProfile({
-      userId: params.appUserId,
-      conversationId: params.conversationId,
-      ipAddress: params.ipAddress,
-      userAgent: params.userAgent,
-      visibility: proofPending ? 'unproven' : 'public',
-    }),
-    waitlist: null,
-    waitlistIntakeRequired: false,
-    ...(proofPending ? { proofPending: true } : {}),
-  };
+  return admitWithProfile(params);
 }
 
 function claimHandoffPayload(
@@ -256,6 +259,45 @@ function claimHandoffPayload(
 }
 
 /**
+ * An artist approved or paid after their receipt comes back with no session
+ * cookie. Their interview is already finished and theirs, so complete it
+ * instead of waiting for one more chat message.
+ */
+async function claimForAdmittedReturn(params: {
+  readonly appUserId: string;
+  readonly ipAddress: string | null;
+  readonly userAgent: string | null;
+  readonly enrichment: PostKeepEnrichmentNotes | null;
+}): Promise<NextResponse> {
+  const nothingToClaim = NextResponse.json({ claimed: 0 });
+  const dbUser = await getDbUser(params.appUserId);
+  if (!isWaitlistApprovedUserStatus(dbUser?.userStatus)) return nothingToClaim;
+  const conversation = await findUnfinishedOnboardingConversation(
+    params.appUserId
+  );
+  if (!conversation) return nothingToClaim;
+  const messageRows = await loadConversationMessageRows(conversation.id);
+  const terminalKind = deriveTerminalDecisionKind(messageRows);
+  if (!terminalKind) return nothingToClaim;
+
+  const handoff = await resolveClaimHandoff({
+    ...params,
+    conversationId: conversation.id,
+    messageRows,
+    mustWaitlist: false,
+  });
+  return NextResponse.json(
+    {
+      claimed: 0,
+      conversationId: conversation.id,
+      alreadyClaimed: true,
+      ...claimHandoffPayload(handoff, terminalKind),
+    },
+    { status: handoff.profileError ? 409 : 200 }
+  );
+}
+
+/**
  * POST /api/onboarding/claim (JOV-2132).
  *
  * Called by the inline signup completion handler to associate any anonymous
@@ -268,7 +310,8 @@ function claimHandoffPayload(
  *  3. SELECT all chat_conversations rows where sessionId = ? AND userId IS NULL.
  *  4. If 1 row → UPDATE userId, record consent audit log entry.
  *  5. If 2+ rows → claim the most recent, mark others as discarded in audit log.
- *  6. If 0 rows → no-op success (idempotent).
+ *  6. If 0 rows, or no cookie → no-op success (idempotent), unless the account
+ *     was admitted later and its finished interview is still unclaimed.
  *
  * The chat_conversations.session_id partial unique index prevents the same
  * sessionId from being claimed twice onto different users (constraint
@@ -295,11 +338,20 @@ export async function POST(req: Request) {
       enrichment = null;
     }
 
+    const ipAddress = extractClientIPFromRequest(req);
+    const userAgent = req.headers.get('user-agent') ?? null;
+    const admittedReturn = {
+      appUserId: userId,
+      ipAddress,
+      userAgent,
+      enrichment,
+    };
+
     const sessionId = await getCurrentOnboardingSessionId();
     if (!sessionId) {
-      // No anonymous session to claim — successful no-op so the client can
-      // call this endpoint unconditionally after sign-up.
-      return NextResponse.json({ claimed: 0 });
+      // No anonymous session to claim: a no-op unless the account was admitted
+      // after its session was used up, so the client can always call this.
+      return await claimForAdmittedReturn(admittedReturn);
     }
 
     await linkClaimReplaysBestEffort(sessionId, userId);
@@ -309,8 +361,6 @@ export async function POST(req: Request) {
     const alreadyApproved = isWaitlistApprovedUserStatus(
       currentDbUser?.userStatus
     );
-    const ipAddress = extractClientIPFromRequest(req);
-    const userAgent = req.headers.get('user-agent') ?? null;
 
     // Look up all unclaimed conversations tied to this sessionId.
     const candidates = await db
@@ -391,7 +441,7 @@ export async function POST(req: Request) {
 
       // Nothing to claim — clear the cookie so future visits start fresh.
       await clearOnboardingSessionCookie();
-      return NextResponse.json({ claimed: 0 });
+      return await claimForAdmittedReturn(admittedReturn);
     }
 
     const [primary, ...others] = candidates;
