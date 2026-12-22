@@ -11,6 +11,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import {
+  parseWinSection,
+  requiredWinErrors,
+  winSectionErrors,
+} from '../lib/wins-ledger.mjs';
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const JOB = readFileSync(
@@ -42,7 +47,18 @@ function publish(t, older) {
   writeFileSync(join(root, 'older.json'), JSON.stringify(older));
   writeFileSync(
     join(root, 'skill-pack-freshness.json'),
-    JSON.stringify({ packs: [] })
+    JSON.stringify({
+      packs: [
+        ...PACKS.split(',').map(name => ({
+          name,
+          status: 'bumped',
+          ref: 'a'.repeat(40),
+          head: 'b'.repeat(40),
+          changedFiles: ['modified SKILL.md'],
+        })),
+        { name: 'eve', status: 'held' },
+      ],
+    })
   );
   writeFileSync(
     join(root, 'fake-gh.mjs'),
@@ -125,6 +141,7 @@ esac
     .join('');
   return {
     stdout,
+    body: readFileSync(join(root, 'body.md'), 'utf8'),
     writes: existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [],
   };
 }
@@ -164,4 +181,14 @@ test('an older bump PR with anything the new one lacks stays open', t => {
 test('superseded PRs close only from a main run', () => {
   const step = JOB.split('\n      - ').find(s => s.includes('supersede.mjs'));
   assert.match(step, /if: .*github\.ref == 'refs\/heads\/main'/);
+});
+
+test('the bump PR opens with the measured win Fleet Rules requires', t => {
+  const { body } = publish(t, {});
+  const title = `build(skills): move ${PACKS} to upstream latest`;
+  assert.deepEqual(requiredWinErrors({ title, labels: [], body }), []);
+  assert.deepEqual(winSectionErrors(body), []);
+  const [metric] = parseWinSection(body).metrics;
+  assert.deepEqual([metric.before, metric.after], [2, 0]);
+  assert.doesNotMatch(body, /\{[A-Z_]+\}/);
 });
