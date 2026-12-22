@@ -10,6 +10,6 @@
     "test": "pnpm run test:artifact && node --test scripts/check-artifact.test.mjs && node scripts/vitest-wrapper.mjs",
     "test:artifact": "node scripts/build.mjs && node scripts/check-artifact.mjs",
     "test:smoke": "pnpm run test:artifact && node scripts/smoke.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "node ../../scripts/typecheck-compiler.mjs -p tsconfig.json --noEmit"
   }
 }

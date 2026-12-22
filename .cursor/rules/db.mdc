@@ -10,7 +10,7 @@ alwaysApply: false
 
 Read [`.claude/rules/db.md`](../../.claude/rules/db.md) in full before editing.
 
-- Keep existing migration SQL immutable and never edit a snapshot; `scripts/drizzle-generate.mjs` prunes superseded ones. Append a new migration and pass Squawk.
+- Keep existing migration SQL immutable and never edit a snapshot; `drizzle:generate` prunes superseded ones. Append a new migration and pass Squawk.
 - Import the application DB from `@/lib/db`; no direct `pg` or legacy client imports.
 - Use `runAtomicDbOperation` with explicit retry and actor scope; no bare `db.transaction()`.
 - Read production through `scripts/db/prod-read.mjs`; never use session-scoped `SET`.

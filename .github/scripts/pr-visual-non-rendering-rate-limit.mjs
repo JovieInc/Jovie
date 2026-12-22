@@ -31,4 +31,8 @@ export const PER_ACCOUNT_RATE_LIMIT_FILES = [
   'apps/web/app/api/webhooks/blob/teleprompter-takes/route.ts',
   'apps/web/lib/blob-presigned.ts',
   'apps/web/lib/teleprompter/takes/upload-completion.ts',
+  // Stored-size checks run in the frequent job and return no markup;
+  // stored-size-check.test.ts covers them.
+  'apps/web/lib/blob/stored-size.ts',
+  'apps/web/lib/blob/stored-size-check.ts',
 ];

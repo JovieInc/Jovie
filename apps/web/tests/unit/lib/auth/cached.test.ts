@@ -224,6 +224,46 @@ describe('cached auth utilities', () => {
     );
   });
 
+  describe('getSessionUserSeed', () => {
+    it('returns the browser session identity without a second session read', async () => {
+      mockGetSession.mockResolvedValue({
+        user: {
+          id: 'ba_user_1',
+          email: 'tim@jov.ie',
+          emailVerified: true,
+          name: 'Tim White',
+          image: 'https://cdn.jov.ie/tim.png',
+          phoneNumber: '+15550100',
+        },
+        session: { id: 'sess_abc', token: 'secret-token' },
+      });
+      mockGetAppUserByBetterAuthId.mockResolvedValue({ id: 'user_123' });
+
+      const { getCachedAuth, getSessionUserSeed } = await import(
+        '@/lib/auth/cached'
+      );
+      await getCachedAuth();
+
+      await expect(getSessionUserSeed()).resolves.toEqual({
+        id: 'ba_user_1',
+        email: 'tim@jov.ie',
+        emailVerified: true,
+        name: 'Tim White',
+        image: 'https://cdn.jov.ie/tim.png',
+      });
+      expect(mockGetSession).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns null when signed out and when the read fails', async () => {
+      mockGetSession.mockResolvedValueOnce(null);
+      const { getSessionUserSeed } = await import('@/lib/auth/cached');
+      await expect(getSessionUserSeed()).resolves.toBeNull();
+
+      mockHeaders.mockRejectedValueOnce(new Error('session store down'));
+      await expect(getSessionUserSeed()).resolves.toBeNull();
+    });
+  });
+
   describe('getOptionalAuth', () => {
     it('returns null auth when outside a request scope', async () => {
       mockGetSession.mockRejectedValue(

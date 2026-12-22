@@ -101,8 +101,11 @@
         "$TURBO_DEFAULT$",
         "tsconfig.json",
         "tsconfig.*.json",
-        "package.json"
+        "package.json",
+        "$TURBO_ROOT$/scripts/typecheck-compiler.mjs"
       ],
+      "env": ["JOVIE_TYPECHECK_COMPILER"],
+      "passThroughEnv": ["JOVIE_NATIVE_TSC"],
       "outputs": [".cache/tsbuildinfo"]
     },
     "dev": {
