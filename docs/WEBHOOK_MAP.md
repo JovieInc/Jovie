@@ -26,7 +26,8 @@ Auth lifecycle hooks run in [the Better Auth server](../apps/web/lib/auth/better
 
 **Idempotency:**
 
-- Stripe webhooks use the `stripeWebhookEvents` table (unique constraint on event ID) to prevent double-processing
+- Billing, merch and tips record Stripe events in `stripeWebhookEvents`, one row per endpoint. Stripe sends one event to every endpoint subscribed to its type, so a row closed by one endpoint never stops another. Billing's key is the Stripe event ID; the others are `merch:<event ID>` and `tips:<event ID>` ([event-ledger.ts](../apps/web/lib/stripe/webhooks/event-ledger.ts)). `processed_by` records who closed the row
+- A subscription checkout belongs to billing. A checkout or refund with `metadata.merch_order_id` belongs to merch: if it reaches billing, billing queues it on merch's row for the merch endpoint or the billing-reconciliation replay. For any other event, each endpoint looks up whether it is its own
 - A verified paid Stripe event that cannot be applied yet (unmapped price, unknown merch order, unattributable tip) is acknowledged only after its `stripeWebhookEvents` row is marked `reconciliation_status = 'needs_reconciliation'`; if that write fails the route returns 5xx so Stripe retries. Subscription and merch rows stay unprocessed, so the billing-reconciliation replay applies them exactly once after the fix. `/api/billing/health` reports the queue as `noEventsNeedReconciliation`.
 - Instantly reply milestones use `leadFunnelEvents` and its unique `(lead_id, event_type)` key; `recordLeadFunnelEventReceipt` acknowledges only after persistence.
 - Resend delivery and Printful webhooks use the `webhookEvents` table for the same purpose
