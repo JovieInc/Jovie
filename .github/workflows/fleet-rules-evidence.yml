@@ -95,6 +95,7 @@ jobs:
             .github/dependency-review-config.yml
             scripts/pr-fleet-rules.mjs
             scripts/output-quality/policy.json
+            scripts/lib/ci-pin-bump.mjs
             scripts/lib/wins-ledger.mjs
             scripts/lib/wins-measure/classify.mjs
             packages/api-client

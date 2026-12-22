@@ -51,6 +51,11 @@ const SettingsConnectorsRenderFixture = dynamic(() =>
     mod => mod.SettingsConnectorsRenderFixture
   )
 );
+const RecordingTakesRenderFixture = dynamic(() =>
+  import('./RecordingTakesRenderFixture').then(
+    mod => mod.RecordingTakesRenderFixture
+  )
+);
 
 export function AppRenderSurface({
   surfaceId,
@@ -68,5 +73,7 @@ export function AppRenderSurface({
   if (surfaceId === 'metadata-agent') return <MetadataAgentRenderFixture />;
   if (surfaceId === 'settings-connectors')
     return <SettingsConnectorsRenderFixture />;
+  if (surfaceId === 'task-recording-takes')
+    return <RecordingTakesRenderFixture />;
   return <ReferralLinkRenderFixture />;
 }

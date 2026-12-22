@@ -82,6 +82,7 @@ jobs:
             scripts/invariants/screen-registry.mjs
             scripts/invariants/writing-surfaces.mjs
             scripts/lanes
+            scripts/lib/ci-pin-bump.mjs
             scripts/lib/github-rate-limit.mjs
             scripts/lib/merge-group-member-policy.mjs
             scripts/lib/playwright-png.mjs
@@ -190,6 +191,7 @@ jobs:
             scripts/invariants/screen-registry.mjs
             scripts/invariants/writing-surfaces.mjs
             scripts/lanes
+            scripts/lib/ci-pin-bump.mjs
             scripts/lib/github-rate-limit.mjs
             scripts/lib/merge-group-member-policy.mjs
             scripts/lib/playwright-png.mjs

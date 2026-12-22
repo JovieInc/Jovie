@@ -68,6 +68,7 @@ jobs:
             scripts/dependabot-workflow-run-adapter.mjs
             scripts/lib/source-admission-policy.mjs
             scripts/pr-fleet-rules.mjs
+            scripts/lib/ci-pin-bump.mjs
             scripts/lib/wins-ledger.mjs
             scripts/lib/wins-measure/classify.mjs
             packages/api-client

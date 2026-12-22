@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { activateTrial } from '@/app/onboarding/actions/activate-trial';
 import { attachFirstTouchReceipt } from '@/lib/acquisition/activation-receipt';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
@@ -58,6 +59,10 @@ export async function POST(request: Request) {
       displayName: payload.displayName,
       username: payload.username,
     });
+
+    // The trial we publish: once per account, never over a paid plan, and it
+    // never throws.
+    await activateTrial(userId);
 
     // Passive first-touch receipt (JOV-5036): idempotent, best-effort.
     await attachFirstTouchReceipt(userId);
