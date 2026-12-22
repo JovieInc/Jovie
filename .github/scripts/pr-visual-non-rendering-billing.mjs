@@ -76,6 +76,7 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/app/api/webhooks/stripe-merch/route.ts',
   'apps/web/app/api/webhooks/stripe-tips/route.ts',
   'apps/web/lib/stripe/webhooks/ingress.ts',
+  'apps/web/lib/stripe/webhooks/signature-failure.ts',
   // Checkout creation and subscription cancellation return JSON; exact-origin
   // selection validates URLs. Their route and origin suites prove behavior,
   // with no rendered markup.
