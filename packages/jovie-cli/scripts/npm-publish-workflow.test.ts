@@ -50,7 +50,7 @@ function assertPublishWorkflowContract(source: string): void {
     'pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115'
   );
   expect(source).toContain(
-    'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'
+    'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
   );
   expect(source).toMatch(/node-version-file: .nvmrc/);
   expect(source).toContain('registry-url: https://registry.npmjs.org');
