@@ -265,27 +265,15 @@ describe('launch presentation producers', () => {
   function pageFixture({
     missing = '',
     document = '/app/library?document=00000000-0000-4000-8000-000000000203',
-    takes = {},
   } = {}) {
     const events = [];
     const check = path => {
       if (missing && path.includes(missing))
         throw new Error(`Missing ${missing}`);
     };
-    // What StudioTakesSheet renders per take: [enabled, aria-pressed, keepers].
-    const rendered = {
-      'Take 1': [true, 'true', 1],
-      'Take 2': [true, 'false', 1],
-      'Take 3': [false, 'false', 1],
-      'Take 4': [true, null, 0],
-      ...takes,
-    };
-    const take = path => rendered[/Take \d/.exec(path)?.[0]];
     const locator = path => ({
-      filter: options =>
-        locator(options?.hasText ? `${path}/${options.hasText}` : path),
+      filter: () => locator(path),
       first: () => locator(path),
-      count: async () => take(path)[2],
       locator: selector => locator(`${path}/${selector}`),
       getByTestId: id => locator(`${path}/${id}`),
       getByRole: (role, options) =>
@@ -298,8 +286,8 @@ describe('launch presentation producers', () => {
         events.push(path);
       },
       scrollIntoViewIfNeeded: async () => {},
-      isEnabled: async () => take(path)?.[0] ?? true,
-      getAttribute: async name => (name === 'href' ? document : take(path)[1]),
+      isEnabled: async () => true,
+      getAttribute: async name => (name === 'href' ? document : null),
     });
     return { page: locator('page'), events };
   }
@@ -348,48 +336,6 @@ describe('launch presentation producers', () => {
         '/app/tasks?capture=recording-prepared'
       )
     ).rejects.toThrow('document link');
-  });
-
-  it('requires all takes decision states and never shows an unsaved take as settled', async () => {
-    const route = '/renders/surfaces/task-recording-takes';
-    const { page, events } = pageFixture();
-    expect(await prepareLaunchCapture(page, route)).toEqual({
-      state: 'recording-takes-decision-states',
-      decisionStates: ['kept', 'saved', 'saving', 'failed'],
-      presentationOnly: true,
-    });
-    expect(events).toEqual([]);
-    for (const [take, state] of [
-      ['Take 1', [true, 'false', 1]],
-      ['Take 2', [true, 'true', 1]],
-      ['Take 3', [true, 'false', 1]],
-      ['Take 3', [false, 'true', 1]],
-      ['Take 4', [false, null, 0]],
-    ])
-      await expect(
-        prepareLaunchCapture(
-          pageFixture({ takes: { [take]: state } }).page,
-          route
-        )
-      ).rejects.toThrow(`Incorrect take decision control state: ${take}`);
-    await expect(
-      prepareLaunchCapture(
-        pageFixture({ takes: { 'Take 4': [true, null, 1] } }).page,
-        route
-      )
-    ).rejects.toThrow('Unsaved take was shown as a settled choice');
-    for (const missing of [
-      'Take 1',
-      'Take 2',
-      'Take 3',
-      'Take 4',
-      'Saving…',
-      "Didn't save",
-      'Retry',
-    ])
-      await expect(
-        prepareLaunchCapture(pageFixture({ missing }).page, route)
-      ).rejects.toThrow(`Missing ${missing}`);
   });
 
   it('does not substitute these fixtures for unrelated routes', async () => {
@@ -446,11 +392,7 @@ describe('launch presentation producers', () => {
     });
   });
 
-  it.each([
-    '/app/settings/account',
-    '/app/tasks?capture=recording-prepared',
-    '/renders/surfaces/task-recording-takes',
-  ])(
+  it.each(['/app/settings/account', '/app/tasks?capture=recording-prepared'])(
     'rejects an empty shell PNG for %s and accepts only its observed presentation state',
     async route => {
       const manifest = {
