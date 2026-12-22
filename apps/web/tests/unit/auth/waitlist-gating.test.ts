@@ -297,6 +297,7 @@ describe('resolveProfileState', () => {
     isPublic: true,
     onboardingCompletedAt: new Date('2025-01-01'),
     isClaimed: true,
+    proofPending: false,
   };
 
   it('returns ACTIVE for complete profile', () => {

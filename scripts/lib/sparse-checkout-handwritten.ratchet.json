@@ -43,7 +43,6 @@
     ".github/workflows/ovie-watch.yml": 1,
     ".github/workflows/pen-draft-publish.yml": 1,
     ".github/workflows/pen-draft.yml": 1,
-    ".github/workflows/postdeploy-probes.yml": 1,
     ".github/workflows/pr-conflict-handler.yml": 1,
     ".github/workflows/pr-remediation-swarm.yml": 1,
     ".github/workflows/pr-size-guard.yml": 2,

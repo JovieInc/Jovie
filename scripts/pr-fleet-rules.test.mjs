@@ -1222,15 +1222,14 @@ test('fleet policy regressions run before workspace dependencies are installed',
       'scripts/pr-fleet-rules.mjs',
       'scripts/lib/workflow-token-budget.mjs',
       'scripts/lib/__tests__/pr-ready-fleet-evidence-row.test-support.mjs',
+      'scripts/lib/ci-pin-bump.mjs',
       'scripts/lib/wins-ledger.mjs',
       'scripts/lib/wins-measure/classify.mjs',
       'packages/api-client',
       '.github/workflows/source-validation.yml',
       '.github/workflows/fleet-rules-evidence.yml',
     ]) {
-      const target = join(dir, path);
-      mkdirSync(join(target, '..'), { recursive: true });
-      cpSync(path, target, { recursive: true });
+      cpSync(path, join(dir, path), { recursive: true });
     }
     const result = spawnSync(
       process.execPath,

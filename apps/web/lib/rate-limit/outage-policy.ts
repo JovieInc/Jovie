@@ -114,6 +114,7 @@ export const RATE_LIMIT_OUTAGE_POLICY = {
   // force a fresh per-instance memory budget.
   riderPublicAccess: mandatoryDenyFixed,
   riderUnlock: mandatoryDenyFixed,
+  libraryDropUnlock: mandatoryDenyFixed,
   publicClick: advisoryAllow,
   aiChat: advisoryAllow,
   avatarUpload: advisoryDeny,
