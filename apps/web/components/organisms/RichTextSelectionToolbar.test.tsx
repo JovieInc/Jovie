@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Editor } from '@tiptap/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRichTextExtensions } from '@/lib/rich-text/extensions';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SelectionToolbar } from './RichTextSelectionToolbar';
 
 Object.defineProperty(Range.prototype, 'getClientRects', {
@@ -52,6 +54,24 @@ describe('SelectionToolbar', () => {
       expect(editor.isActive('link')).toBe(false);
     }
   );
+
+  it('keeps a typed link and its focus across a rerender, then closes on Escape', async () => {
+    const view = openToolbar();
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }));
+    const link = screen.getByLabelText('Link URL');
+    await userEvent.type(link, 'https://jov.ie/draft');
+
+    view.rerender(<SelectionToolbar editor={editor} onAskJovie={vi.fn()} />);
+    expect(screen.getByLabelText('Link URL')).toHaveValue(
+      'https://jov.ie/draft'
+    );
+    expect(link).toHaveFocus();
+    await expectNoA11yViolations(view.container);
+
+    fireEvent.keyDown(link, { key: 'Escape' });
+    expect(screen.queryByLabelText('Link URL')).toBeNull();
+    expect(editor.isActive('link')).toBe(false);
+  });
 
   it('offers Ask Jovie only when a handler is given', () => {
     const onAskJovie = vi.fn();

@@ -255,6 +255,22 @@ describe('RichTextEditor', () => {
     await waitFor(() => expect(body).toHaveFocus());
   });
 
+  it('shows no formatting toolbar for a selection in a read-only document', () => {
+    render(
+      <RichTextEditor
+        content={content}
+        onChange={vi.fn()}
+        ariaLabel='Document Body'
+        readOnly
+      />
+    );
+    const editor = focusEditor(
+      screen.getByRole('textbox', { name: 'Document Body' })
+    );
+    act(() => editor.commands.setTextSelection({ from: 1, to: 8 }));
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
+  });
+
   it('keeps recovery visible and keyboard-operable', () => {
     const onRetry = vi.fn();
     render(

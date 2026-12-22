@@ -4,10 +4,13 @@ import { userEvent, within } from 'storybook/test';
 import { createRichTextExtensions } from '@/lib/rich-text/extensions';
 import { SelectionToolbar } from './RichTextSelectionToolbar';
 
-function SelectedText({ askJovie }: Readonly<{ askJovie: boolean }>) {
+function SelectedText({
+  askJovie,
+  text,
+}: Readonly<{ askJovie: boolean; text: string }>) {
   const editor = useEditor({
     extensions: createRichTextExtensions(),
-    content: '<p>Open on the moment the room changes, then explain why.</p>',
+    content: `<p>${text}</p>`,
     immediatelyRender: false,
     editorProps: { attributes: { 'aria-label': 'Script Body' } },
     onCreate: ({ editor: created }) =>
@@ -31,7 +34,10 @@ const meta = {
   component: SelectedText,
   parameters: { layout: 'padded' },
   tags: ['autodocs'],
-  args: { askJovie: true },
+  args: {
+    askJovie: true,
+    text: 'Open on the moment the room changes, then explain why.',
+  },
 } satisfies Meta<typeof SelectedText>;
 
 export default meta;
@@ -41,7 +47,7 @@ export const WithAskJovie: Story = {};
 
 export const FormattingOnly: Story = { args: { askJovie: false } };
 
-export const LinkRejected: Story = {
+export const ErrorLinkRejected: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: 'Link' }));
@@ -49,4 +55,26 @@ export const LinkRejected: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Apply' }));
     await canvas.findByRole('alert');
   },
+};
+
+export const LongContent: Story = {
+  args: {
+    text: Array.from(
+      { length: 12 },
+      () => 'Open on the moment the room changes, then explain why it matters.'
+    ).join(' '),
+  },
+};
+
+export const RtlOverflow: Story = {
+  args: {
+    text: 'ابدأ باللحظة التي يتغير فيها جو الغرفة، ثم اشرح السبب وراء ذلك.',
+  },
+  decorators: [
+    Story => (
+      <div dir='rtl' lang='ar' className='mx-auto w-full max-w-xs'>
+        <Story />
+      </div>
+    ),
+  ],
 };
