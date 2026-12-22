@@ -8,6 +8,7 @@ import { createLiveFounderWorkReader } from '@/lib/ovie/mcp/founder-work';
 import { getRedis } from '@/lib/redis';
 import { linearIssueFixtureDeps } from './linear-issue-snapshot.fixture';
 import type { LinearIssueRow } from './linear-issue-task-view';
+import { syncNeedsTimInbox } from './linear-needs-tim.server';
 
 export const LINEAR_ISSUE_SNAPSHOT_KEY = 'ovie:linear-issues:v1';
 export const LINEAR_ISSUE_SNAPSHOT_SCHEMA = 'ovie.linear-issues.v1';
@@ -160,6 +161,7 @@ export async function getLinearIssueSnapshot(
 interface LinearIssueSnapshotWebhookPayload {
   readonly type?: string;
   readonly data?: unknown;
+  readonly updatedFrom?: { readonly labelIds?: unknown } | null;
 }
 
 /** Pure admission check used before the webhook route claims durable work. */
@@ -172,7 +174,10 @@ export function isLinearIssueSnapshotRefreshCandidate(
   return !teamKey || teamKey === 'JOV';
 }
 
-/** Webhook hook: refresh after the response on a JOV `Issue` event. */
+/**
+ * Webhook hook: after the response on a JOV `Issue` event, refresh the
+ * snapshot and open or close any needs-Tim founder ask the change touched.
+ */
 export function scheduleLinearIssueSnapshotRefresh(
   payload: LinearIssueSnapshotWebhookPayload
 ) {
@@ -189,6 +194,7 @@ export function scheduleLinearIssueSnapshotRefresh(
         }
       );
     }
+    await syncNeedsTimInbox(payload);
   };
   try {
     after(task);

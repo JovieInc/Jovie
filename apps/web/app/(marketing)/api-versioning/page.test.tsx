@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { API_VERSIONING_POLICY_TITLE } from '@/data/marketing/developerDocsCopy';
+import { marketingOgImage } from '@/data/marketingOgCards';
 import {
   PUBLIC_ARTIST_API_OPENAPI_URL,
   PUBLIC_ARTIST_API_POLICY_LINK,
@@ -9,7 +11,7 @@ import {
   API_VERSIONING_POLICY,
   ARTIST_OPENAPI_DOCUMENT,
 } from '@/lib/api/v1/openapi';
-import ApiVersioningPage from './page';
+import ApiVersioningPage, { metadata } from './page';
 
 describe('ApiVersioningPage', () => {
   it('publishes the canonical lifecycle policy and machine-readable contract links', () => {
@@ -59,5 +61,35 @@ describe('ApiVersioningPage', () => {
         expect(response.headers?.Sunset).toBeUndefined();
       }
     }
+  });
+
+  it('publishes article metadata at the canonical policy URL', () => {
+    expect(metadata.alternates?.canonical).toBe(PUBLIC_ARTIST_API_POLICY_URL);
+    expect(metadata.openGraph).toMatchObject({
+      title: 'API versioning and deprecation policy | Jovie',
+      url: PUBLIC_ARTIST_API_POLICY_URL,
+      type: 'article',
+      description: metadata.description,
+      images: [marketingOgImage('api-versioning')],
+    });
+    expect(metadata.twitter).toEqual({
+      card: 'summary_large_image',
+      images: [marketingOgImage('api-versioning').url],
+    });
+  });
+
+  it('titles the hero, document and share card from one policy title', () => {
+    render(<ApiVersioningPage />);
+
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: API_VERSIONING_POLICY_TITLE,
+      })
+    ).toHaveAttribute('id', 'api-versioning-hero-heading');
+    expect(metadata.title).toBe(API_VERSIONING_POLICY_TITLE);
+    expect(metadata.openGraph?.title).toBe(
+      `${API_VERSIONING_POLICY_TITLE} | Jovie`
+    );
   });
 });

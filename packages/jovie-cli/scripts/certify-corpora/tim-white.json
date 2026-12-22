@@ -15,6 +15,58 @@
       }
     },
     {
+      "id": "tim-white-never-say-a-word-apple-album",
+      "input": "https://music.apple.com/us/album/never-say-a-word-single/1745083990",
+      "why": "JOV-17465: on 2026-12-17 a claimed release's album URL made a new unclaimed link with Spotify only. Every input for a claimed release (album URL, track URL or ISRC, on any service) must return the claimed page.",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-never-say-a-word",
+        "titleIncludes": "Never Say A Word",
+        "artistIncludes": "Tim White",
+        "crossProvider": "spotify",
+        "pageUrlIncludes": "jov.ie/tim/never-say-a-word"
+      }
+    },
+    {
+      "id": "tim-white-never-say-a-word-deezer-album",
+      "input": "https://www.deezer.com/album/583315242",
+      "why": "JOV-17465: on 2026-12-17 a claimed release's album URL made a new unclaimed link with Spotify only. Every input for a claimed release (album URL, track URL or ISRC, on any service) must return the claimed page.",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-never-say-a-word",
+        "titleIncludes": "Never Say A Word",
+        "artistIncludes": "Tim White",
+        "crossProvider": "spotify",
+        "pageUrlIncludes": "jov.ie/tim/never-say-a-word"
+      }
+    },
+    {
+      "id": "tim-white-never-say-a-word-spotify-track",
+      "input": "https://open.spotify.com/track/4q3AmpMI83wv5zHJYyXQsH",
+      "why": "JOV-17465: on 2026-12-17 a claimed release's album URL made a new unclaimed link with Spotify only. Every input for a claimed release (album URL, track URL or ISRC, on any service) must return the claimed page.",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-never-say-a-word",
+        "titleIncludes": "Never Say A Word",
+        "artistIncludes": "Tim White",
+        "crossProvider": "spotify",
+        "pageUrlIncludes": "jov.ie/tim/never-say-a-word"
+      }
+    },
+    {
+      "id": "tim-white-never-say-a-word-isrc",
+      "input": "QM4TX2430739",
+      "why": "JOV-17465: on 2026-12-17 a claimed release's album URL made a new unclaimed link with Spotify only. Every input for a claimed release (album URL, track URL or ISRC, on any service) must return the claimed page.",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-never-say-a-word",
+        "titleIncludes": "Never Say A Word",
+        "artistIncludes": "Tim White",
+        "crossProvider": "spotify",
+        "pageUrlIncludes": "jov.ie/tim/never-say-a-word"
+      }
+    },
+    {
       "id": "tim-white-take-me-over-austin-leeds-remix",
       "input": "https://open.spotify.com/album/3hJTo4kVjGpEeBaBt9hl1y",
       "expect": {

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { load } from 'js-yaml';
+import { evaluateFleetRules } from '../../pr-fleet-rules.mjs';
 import {
   clusters,
   dueMeasurements,
@@ -206,6 +207,63 @@ test('compounding label and ci/perf titles require a win; others do not', () => 
   );
   assert.equal(requiresWin({ title: 'perf: faster', labels: [] }), true);
   assert.equal(requiresWin({ title: 'fix(billing): copy', labels: [] }), false);
+});
+
+test('dependency bump titles do not owe a win unless labeled compounding', () => {
+  assert.equal(
+    requiresWin({
+      title:
+        'ci(deps): bump the codeql-action group across 1 directory with 3 updates',
+      labels: ['dependencies'],
+    }),
+    false
+  );
+  assert.equal(
+    requiresWin({
+      title: 'deps-dev(deps-dev): bump vite from 8.3.7 to 8.3.8',
+      labels: [],
+    }),
+    false
+  );
+  assert.equal(
+    requiresWin({ title: 'ci(deps): bump x', labels: ['compounding'] }),
+    true
+  );
+  assert.equal(
+    requiredWinErrors({ title: 'ci(deps): bump x', labels: [], body: '' })
+      .length,
+    0
+  );
+  assert.equal(
+    requiresWin({ title: 'ci(deps,queue): bump x', labels: [] }),
+    true
+  );
+});
+
+test('automated company-guards pin bumps do not owe a win despite their priority label', () => {
+  const pin = {
+    title: 'chore(ci): bump company guards pin to 4e26052d',
+    labels: ['compounding'],
+    body: '',
+  };
+  assert.equal(requiresWin(pin), false);
+  assert.deepEqual(requiredWinErrors(pin), []);
+  const fleetErrors = pr =>
+    evaluateFleetRules({
+      pr,
+      files: [{ filename: '.github/workflows/company-guards.yml' }],
+    }).errors;
+  assert.deepEqual(fleetErrors(pin), []);
+
+  for (const title of [
+    'chore(ci): harden company guards',
+    'chore(ci): bump company guards pin validation to 4e26052d',
+    'chore(ci): bump company guards pins to 4e26052d',
+  ]) {
+    assert.equal(requiresWin({ ...pin, title }), true, title);
+    assert.equal(requiredWinErrors({ ...pin, title }).length, 1, title);
+    assert.match(fleetErrors({ ...pin, title })[0], /^win:/);
+  }
 });
 
 test('a required win prints the paste-ready template; n/a does not satisfy it', () => {

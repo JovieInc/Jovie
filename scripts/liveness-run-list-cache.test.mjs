@@ -69,3 +69,28 @@ test('liveness revalidates a restored run list with a rotated Actions token', as
     { ok: true, body }
   );
 });
+
+test('liveness passes URL objects from the api-client through to other providers', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'liveness-run-list-'));
+  try {
+    const seen = [];
+    const wrapped = cacheLivenessRunLists(
+      async input => {
+        seen.push(String(input));
+        return Response.json({ deployments: [] });
+      },
+      {
+        JOVIE_API_STATE_DIR: dir,
+        GITHUB_REPOSITORY: repository,
+        GH_TOKEN: 't',
+      },
+      apiUrl
+    );
+    const target = new URL('https://api.vercel.com/v6/deployments?limit=1');
+    const response = await wrapped(target, { headers: {} });
+    assert.equal(response.status, 200);
+    assert.deepEqual(seen, [target.href]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

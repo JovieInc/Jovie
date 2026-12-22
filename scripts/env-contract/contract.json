@@ -354,6 +354,10 @@
       "required": [],
       "optional": "Unset is dry-run: the first-sale webhook logs but does not text (lib/merch/first-sale-text.ts)."
     },
+    "FLEET_LEDGER_TOKEN": {
+      "required": [],
+      "optional": "Shared write token for the fleet run ledger from hosts without OIDC; unset closes that path and GitHub Actions/Summer use OIDC (lib/fleet-ledger/caller.server.ts)."
+    },
     "FLAGS_SECRET": {
       "required": [],
       "optional": "Vercel Toolbar flags discovery endpoint; the toolbar cannot list flags when unset, app flag evaluation is unaffected."
@@ -853,6 +857,14 @@
     "PUBLIC_NOAUTH_SMOKE": {
       "required": [],
       "optional": "Smoke-test switch, ignored on secure Vercel deployments; off when unset."
+    },
+    "REASONING_HOST_ACTIVITY_SECRET": {
+      "required": [],
+      "optional": "Reasoning host-activity bridge answers 503 when unset (app/api/internal/reasoning-jobs/activity/route.ts); internal automation only."
+    },
+    "REASONING_JOB_WORKFLOW_ENABLED": {
+      "required": [],
+      "optional": "Feature flag; unset keeps Linear reasoning-job webhooks from starting the durable workflow (lib/reasoning-jobs/start.server.ts)."
     },
     "REDIS_URL": {
       "required": [],

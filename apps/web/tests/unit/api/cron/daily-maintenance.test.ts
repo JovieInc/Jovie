@@ -348,6 +348,10 @@ describe('GET /api/cron/daily-maintenance', () => {
       success: true,
       data: { skipped: true, scanned: 0, nudged: 0, proofRequired: 0 },
     });
+    expect(data.results.crmNetworkMetric).toEqual({
+      success: true,
+      data: { skipped: true, reason: 'not_production' },
+    });
     expect(data.results.dataRetention.success).toBe(true);
   });
 

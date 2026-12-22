@@ -142,15 +142,38 @@ function changedFiles(cwd, base, head) {
 }
 
 describe('exact-head coverage diff base (ci.yml)', () => {
-  // The base is resolved in the fetch step so its blob prefetch replays the
-  // ratchet's real diff; later steps consume steps.coverage-base.outputs.sha.
-  const RESOLVE_STEP = 'Fetch base-branch history';
+  // The base is resolved offline right after the retried base-history fetch,
+  // so the blob prefetch replays the ratchet's real diff; later steps consume
+  // steps.coverage-base.outputs.sha.
+  const FETCH_STEP = 'Fetch base-branch history';
+  const RESOLVE_STEP = 'Resolve exact coverage diff base';
   const JOB = 'ci-exact-head-coverage';
+
+  /** Replays the git-retry fetch exactly as ci.yml declares its args. */
+  /** @param {string} cwd @param {string} baseBranch */
+  function runFetch(cwd, baseBranch) {
+    const fetch = /** @type {any} */ (
+      yamlLoad(readFileSync(join(WORKFLOWS, 'ci.yml'), 'utf8'))
+    ).jobs[JOB].steps.find(
+      (/** @type {{ name?: string }} */ candidate) =>
+        candidate.name === FETCH_STEP
+    );
+    expect(fetch.uses).toMatch(
+      /^JovieInc\/ci\/actions\/git-retry@[a-f0-9]{40}$/
+    );
+    const args = String(fetch.with.args)
+      .trim()
+      .split('\n')
+      .map(arg =>
+        arg.replaceAll("${{ github.base_ref || 'main' }}", baseBranch)
+      );
+    spawnSync('git', args, { cwd, encoding: 'utf8' });
+  }
 
   /** @param {ReturnType<typeof staleBaseRepo>} repo @param {Record<string, string>} env */
   function runResolve(repo, env) {
+    runFetch(repo.clone, env.BASE_BRANCH ?? 'main');
     return runStep(stepRunScript('ci.yml', RESOLVE_STEP, JOB), repo.clone, {
-      GH_TOKEN: 'test-token',
       EVENT_NAME: 'pull_request',
       EXPECTED_HEAD: repo.head,
       MERGE_GROUP_BASE: '',

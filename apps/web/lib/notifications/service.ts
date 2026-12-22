@@ -10,12 +10,15 @@ import { sendOutboundSms } from '@/lib/notifications/providers/sms/outbound-sms'
 import type { SendSmsResult } from '@/lib/notifications/providers/sms/twilio-sender';
 import { sendPushNotification } from '@/lib/notifications/push';
 import {
-  checkQuota,
-  incrementQuota,
+  releaseEmailQuota,
   reserveTrialFanEmail,
 } from '@/lib/notifications/quota';
 import { paidFanSendGate } from '@/lib/notifications/release-email-cap';
-import { checkReputation, recordSend } from '@/lib/notifications/reputation';
+import { recordSend } from '@/lib/notifications/reputation';
+import {
+  checkSenderEligibility,
+  reserveSenderQuota,
+} from '@/lib/notifications/sender-eligibility';
 import { systemSenderName } from '@/lib/notifications/sender-policy';
 import {
   isPhoneSmsSuppressed,
@@ -115,48 +118,6 @@ async function checkFanSendAccess(
 }
 
 /**
- * Check sender quota and reputation before sending
- */
-async function checkSenderEligibility(
-  senderContext: SenderContext
-): Promise<{ eligible: boolean; reason?: string }> {
-  const { creatorProfileId } = senderContext;
-
-  // Check reputation first (more serious)
-  const reputationCheck = await checkReputation(creatorProfileId);
-  if (!reputationCheck.canSend) {
-    logger.warn('[notifications] Send blocked by reputation', {
-      creatorProfileId,
-      status: reputationCheck.status,
-      reason: reputationCheck.reason,
-    });
-    return {
-      eligible: false,
-      reason: reputationCheck.reason ?? 'Sending blocked due to reputation',
-    };
-  }
-
-  // Check quota
-  const quotaCheck = await checkQuota(creatorProfileId);
-  if (!quotaCheck.allowed) {
-    logger.info('[notifications] Send blocked by quota', {
-      creatorProfileId,
-      reason: quotaCheck.reason,
-      remaining: quotaCheck.remaining,
-    });
-    return {
-      eligible: false,
-      reason:
-        quotaCheck.reason === 'daily_limit'
-          ? 'Daily email limit reached'
-          : 'Monthly email limit reached',
-    };
-  }
-
-  return { eligible: true };
-}
-
-/**
  * Handle successful email send tracking
  */
 async function handleEmailSent(
@@ -179,9 +140,8 @@ async function handleEmailSent(
     },
   });
 
-  // Track quota and reputation for sender
+  // Track reputation for sender (the quota was reserved before the send)
   if (senderContext && providerMessageId) {
-    await incrementQuota(senderContext.creatorProfileId);
     await recordSend(
       senderContext.creatorProfileId,
       providerMessageId,
@@ -239,22 +199,29 @@ async function handleEmailChannel(
     );
   }
 
+  const logSenderBlocked = async (
+    sender: SenderContext,
+    reason: string | undefined
+  ): Promise<NotificationChannelResult> => {
+    await logDelivery({
+      channel: 'email',
+      recipientEmail: to,
+      status: 'failed',
+      errorMessage: reason,
+      metadata: {
+        notificationId: message.id,
+        creatorProfileId: sender.creatorProfileId,
+        blockedReason: reason,
+      },
+    });
+    return buildErrorResult('email', reason ?? 'Send blocked');
+  };
+
   // Check sender eligibility if sending on behalf of a creator
   if (senderContext) {
     const eligibility = await checkSenderEligibility(senderContext);
     if (!eligibility.eligible) {
-      await logDelivery({
-        channel: 'email',
-        recipientEmail: to,
-        status: 'failed',
-        errorMessage: eligibility.reason,
-        metadata: {
-          notificationId: message.id,
-          creatorProfileId: senderContext.creatorProfileId,
-          blockedReason: eligibility.reason,
-        },
-      });
-      return buildErrorResult('email', eligibility.reason ?? 'Send blocked');
+      return logSenderBlocked(senderContext, eligibility.reason);
     }
   }
 
@@ -292,6 +259,11 @@ async function handleEmailChannel(
   const fanSendBlock = await checkFanSendAccess(message, 'email');
   if (fanSendBlock) return fanSendBlock;
 
+  if (senderContext) {
+    const quota = await reserveSenderQuota(senderContext);
+    if (!quota.eligible) return logSenderBlocked(senderContext, quota.reason);
+  }
+
   const emailResult = await emailProvider.sendEmail({
     ...route,
     to,
@@ -308,7 +280,11 @@ async function handleEmailChannel(
   if (emailResult.status === 'sent') {
     await handleEmailSent(to, emailResult.detail, message, senderContext);
   } else if (emailResult.status === 'error') {
+    // An error may still have reached the fan: the reservation stays.
     await handleEmailError(to, emailResult.error, message, senderContext);
+  } else if (emailResult.status === 'skipped' && senderContext) {
+    // The gateway skipped it before any provider call: nothing was sent.
+    await releaseEmailQuota(senderContext.creatorProfileId);
   }
 
   return emailResult;

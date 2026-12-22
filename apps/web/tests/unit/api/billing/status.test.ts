@@ -33,6 +33,30 @@ vi.mock('@/lib/utils/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
 
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+
+/** In-memory Redis with the commands the route and the webhook use. */
+function memoryRedis() {
+  const store = new Map<string, unknown>();
+  return {
+    store,
+    get: vi.fn(async (key: string) => store.get(key) ?? null),
+    set: vi.fn(async (key: string, value: unknown) => {
+      store.set(key, value);
+      return 'OK';
+    }),
+    del: vi.fn(async (key: string) => (store.delete(key) ? 1 : 0)),
+    incr: vi.fn(async (key: string) => {
+      const next = Number(store.get(key) ?? 0) + 1;
+      store.set(key, next);
+      return next;
+    }),
+    expire: vi.fn(async () => 1),
+  };
+}
+
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+
 async function loadRouteModule() {
   return import('@/app/api/billing/status/route');
 }
@@ -104,20 +128,20 @@ describe('GET /api/billing/status', () => {
       error: 'stripe timeout',
     });
 
-    const mockRedis = {
-      get: vi.fn().mockResolvedValue(
-        JSON.stringify({
-          payload: {
-            isPro: true,
-            plan: 'pro',
-            stripeCustomerId: 'cus_cached',
-            stripeSubscriptionId: 'sub_cached',
-          },
-          cachedAt: new Date().toISOString(),
-        })
-      ),
-      set: vi.fn(),
-    };
+    const mockRedis = memoryRedis();
+    mockRedis.store.set(
+      'billing:status:v1:user_cached',
+      JSON.stringify({
+        payload: {
+          isPro: true,
+          plan: 'pro',
+          stripeCustomerId: 'cus_cached',
+          stripeSubscriptionId: 'sub_cached',
+        },
+        cachedAt: new Date().toISOString(),
+        generation: 0,
+      })
+    );
     mockGetRedis.mockReturnValue(mockRedis);
 
     const { GET } = await loadRouteModule();
@@ -131,6 +155,71 @@ describe('GET /api/billing/status', () => {
     expect(data.plan).toBe('pro');
     expect(data.stripeCustomerId).toBe('cus_cached');
     expect(data.stripeSubscriptionId).toBe('sub_cached');
+  });
+
+  it('never serves a snapshot read before a webhook write that invalidated it', async () => {
+    // The GET reads the Pro row; a cancellation webhook commits and
+    // invalidates before the GET's fire-and-forget cache SET lands.
+    const redis = memoryRedis();
+    mockGetRedis.mockReturnValue(redis);
+    mockAuth.mockResolvedValue({ userId: 'user_race' });
+    const { invalidateBillingCache } = await import(
+      '@/lib/stripe/webhooks/utils'
+    );
+    mockGetUserBillingInfo.mockImplementationOnce(async () => {
+      const readBeforeWebhook = {
+        success: true,
+        data: {
+          isPro: true,
+          plan: 'pro',
+          stripeCustomerId: 'cus_race',
+          stripeSubscriptionId: 'sub_race',
+        },
+      };
+      await invalidateBillingCache('user_race');
+      return readBeforeWebhook;
+    });
+
+    const { GET } = await loadRouteModule();
+    await GET();
+    await flush();
+
+    // Billing read outage: the old Pro snapshot must not be served.
+    mockGetUserBillingInfo.mockResolvedValueOnce({
+      success: false,
+      error: 'database connection failed',
+    });
+    const response = await GET();
+    expect(response.status).toBe(503);
+  });
+
+  it('serves the snapshot during an outage when no billing write followed it', async () => {
+    const redis = memoryRedis();
+    mockGetRedis.mockReturnValue(redis);
+    mockAuth.mockResolvedValue({ userId: 'user_steady' });
+    mockGetUserBillingInfo.mockResolvedValueOnce({
+      success: true,
+      data: {
+        isPro: true,
+        plan: 'pro',
+        stripeCustomerId: 'cus_steady',
+        stripeSubscriptionId: 'sub_steady',
+      },
+    });
+
+    const { GET } = await loadRouteModule();
+    await GET();
+    await flush();
+
+    mockGetUserBillingInfo.mockResolvedValueOnce({
+      success: false,
+      error: 'database connection failed',
+    });
+    const response = await GET();
+    const data = await response.json();
+    expect(response.status).toBe(200);
+    expect(data._stale).toBe(true);
+    expect(data.isPro).toBe(true);
   });
 
   it('returns free entitlements when user exists but has no billing data', async () => {

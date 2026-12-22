@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { DSP_LOGO_CONFIG, DspServiceIcon } from '@/components/atoms/DspLogo';
+import { SMART_LINKS_PAGE_COPY } from '@/data/marketing/smartLinksPageCopy';
 import {
   ActionDial,
   type ActionDialOption,
@@ -66,7 +67,9 @@ export function SmartLinksDemo() {
         <h3 className='text-lg font-semibold text-primary-token'>
           {release.title}
         </h3>
-        <p className='text-sm text-tertiary-token'>Tim White</p>
+        <p className='text-sm text-tertiary-token'>
+          {SMART_LINKS_PAGE_COPY.demoArtistName}
+        </p>
       </div>
       <div className='mt-3'>
         <ActionDial

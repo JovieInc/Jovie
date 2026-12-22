@@ -31,8 +31,8 @@ vi.mock('@/lib/notifications/providers/sms/outbound-sms', () => ({
 }));
 
 vi.mock('@/lib/notifications/quota', () => ({
-  checkQuota: vi.fn(),
-  incrementQuota: vi.fn(),
+  reserveEmailQuota: vi.fn(),
+  releaseEmailQuota: vi.fn(),
   reserveTrialFanEmail: vi.fn(),
   reserveIncludedReleaseEmail: vi.fn(),
 }));
@@ -47,7 +47,7 @@ import { getEntitlements } from '@/lib/entitlements/registry';
 import { getNotificationPreferences } from '@/lib/notifications/preferences';
 import { sendOutboundSms } from '@/lib/notifications/providers/sms/outbound-sms';
 import {
-  checkQuota,
+  reserveEmailQuota,
   reserveIncludedReleaseEmail,
   reserveTrialFanEmail,
 } from '@/lib/notifications/quota';
@@ -93,7 +93,7 @@ describe('Notification Service', () => {
       status: 'good',
       metrics: { bounceRate: 0, complaintRate: 0, totalSent: 0 },
     });
-    vi.mocked(checkQuota).mockResolvedValue({
+    vi.mocked(reserveEmailQuota).mockResolvedValue({
       allowed: true,
       remaining: { daily: 100, monthly: 1000 },
       limits: { daily: 100, monthly: 1000 },

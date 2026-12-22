@@ -11,6 +11,10 @@ export const MODULE_INIT_FILES = {
   'scripts/invariants/scanned-paths.mjs': [
     'scripts/invariants/latency-sensitive-execution-allowlist.json',
   ],
+  // formalModelInputs() reads the model-to-source map when the module loads.
+  'scripts/lib/product-source-guards.mjs': [
+    'scripts/formal/models/baseline.json',
+  ],
 };
 
 const SHA = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/u;

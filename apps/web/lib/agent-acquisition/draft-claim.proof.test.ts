@@ -77,6 +77,7 @@ vi.mock('@/lib/waitlist/settings', () => ({
 }));
 vi.mock('@/lib/claim/finalize', () => ({
   claimPrebuiltProfileForUser: vi.fn(),
+  lockUserProfileClaims: vi.fn(),
 }));
 vi.mock('@/lib/server-analytics', () => ({
   trackServerEventTx: vi.fn().mockResolvedValue({ ok: true }),
