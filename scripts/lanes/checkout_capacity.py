@@ -12,6 +12,7 @@ import socket
 import stat
 import subprocess
 import tempfile
+import time
 
 LIMIT = 10
 OVERFLOW_KEY = "checkout-capacity-exceeded"
@@ -246,13 +247,35 @@ def observe_if_enabled() -> dict | None:
 
 def claim_held(issue, capacity) -> bool:
     """JOV-17787: no new claim while the host checkout cap is held, so a worker does not claim,
-    fail disk-held and hand the issue back every pass. Work the cloud lane can take still claims;
-    an unknown inventory claims as before and reserve() stays the fail-closed gate."""
+    fail disk-held and hand the issue back every pass. Work the cloud lane will really take still
+    claims; an unknown inventory claims as before and reserve() stays the fail-closed gate."""
     if not isinstance(capacity, dict) or capacity.get('held') is not True:
         return False
-    import cloud_lane_state
+    return not _cloud_takes(issue, time.time())
+
+
+def _cloud_takes(issue, now) -> bool:
+    """The ledger-only part of cloud_lane_dispatch.execution_gate and cloud_lane.route, in their
+    order: True when the claimed run ends in the cloud (pending, held or retained), False when
+    route() would fall back to a local checkout. Only the network base read is not predicted."""
+    import cloud_lane
+    if not cloud_lane.enabled():
+        return False
+    if cloud_lane.live_claim(issue.identifier) is not None:
+        return True  # the run returns the retained cloud disposition, never a checkout
+    import epics
+    if epics.is_epic(issue):
+        return False  # execute_claimed_issue sends an epic without a live cloud claim to run_epic, a local checkout
     text = f"{issue.title}\n{issue.description or ''}"
-    return not (cloud_lane_state.enabled() and cloud_lane_state.eligible(issue.labels, text)[0])
+    if not cloud_lane.eligible(issue.labels, text)[0] or not cloud_lane.command('codex', 'x'):
+        return False  # route() answers gem: not eligible or provider-unconfigured
+    try:
+        events = cloud_lane.read()
+    except (ValueError, OSError):
+        return True  # route() holds on an unreadable ledger
+    if any(e.get('issue') == issue.identifier and e['stage'] != 'limit' for e in events):
+        return True  # route() holds: already submitted
+    return cloud_lane.admit('codex', now, events)[0]  # concurrency, daily cap or backoff: gem
 
 
 def overflow_alert(checkouts, previous):

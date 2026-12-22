@@ -4730,6 +4730,18 @@ class WorkerTest(unittest.TestCase):
         self.assertEqual(json.loads((self.host.state / "worker-idle.json").read_text())["devin"]["reason"],
                          "checkout-cap-held")
 
+    def test_a_cloud_labelled_issue_the_cloud_cannot_take_is_held_at_a_full_cap(self):
+        """route() would answer gem (no cloud binary configured), so the run would need a checkout."""
+        self.linear = FakeLinear([issue("JOV-3", labels=["agent-ready", "cloud-lane"])])
+        lane.run_issue = lambda *a: self.fail("route() falls back to a local checkout the cap refuses")
+        held = {"physical": 1032, "limit": 10, "held": True}
+        with patch.dict(os.environ, {"LANES_CLOUD_ENABLED": "1", "CLOUD_LANE_LEDGER": str(self.host.state / "cloud.jsonl")}), \
+                patch.object(lane.checkout_capacity, "observe_if_enabled", return_value=held):
+            self.assertEqual(lane.worker(self.host, "devin"), 0)
+        self.assertEqual((self.linear.moves, self.linear.comments), ([], []))
+        self.assertEqual(json.loads((self.host.state / "worker-idle.json").read_text())["devin"]["reason"],
+                         "checkout-cap-held")
+
     def test_unknown_in_flight_exit_names_its_reason(self):
         lane.lane_prs = lambda name, fields="", *, inventory=None: []
         lane.in_flight_issues = lambda: None

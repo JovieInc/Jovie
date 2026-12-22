@@ -234,18 +234,73 @@ class GemBlockersTest(unittest.TestCase):
         self.assertNotIn("updater refuses", dv.judge(self.obs(), previous)["eligible-work-unclaimed"])
 
     def test_claim_is_held_only_for_local_work_at_a_known_full_cap(self):
-        local = SimpleNamespace(title="Add resolver", description="", labels=["codex"])
-        cloud = SimpleNamespace(title="Add resolver", description="", labels=["codex", "cloud-lane"])
+        local = SimpleNamespace(identifier="JOV-1", title="Add resolver", description="", labels=["codex"])
         self.assertTrue(checkout_capacity.claim_held(local, CAP_HELD))
         self.assertFalse(checkout_capacity.claim_held(local, {"physical": 9, "limit": 10, "held": False}))
         self.assertFalse(checkout_capacity.claim_held(local, None))  # unknown: reserve() stays the gate
-        with mock.patch.dict("os.environ", {"LANES_CLOUD_ENABLED": "1"}):
-            self.assertFalse(checkout_capacity.claim_held(cloud, CAP_HELD))
-            self.assertTrue(checkout_capacity.claim_held(local, CAP_HELD))
-            secret = SimpleNamespace(title="Rotate the secret", description="", labels=["codex", "cloud-lane"])
-            self.assertTrue(checkout_capacity.claim_held(secret, CAP_HELD))  # cloud denies it: stays held
+
+
+class CloudFallbackAtFullCapTest(unittest.TestCase):
+    """Tim 01:42Z: route() can answer gem after the claim (unconfigured, concurrency, daily cap,
+    backoff); a cloud-labelled issue must then be held like local work, not claimed and handed back."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.ledger = Path(self.tmp.name) / "cloud.jsonl"
+        binary = Path(self.tmp.name) / "codex"
+        env = {"LANES_CLOUD_ENABLED": "1", "CLOUD_LANE_LEDGER": str(self.ledger),
+               "CODEX_CLOUD_ENV": "env-1", "CODEX_CLOUD_BINARY": str(binary)}
+        self.enterContext(mock.patch.dict("os.environ", env))
+        self.now = time.time()  # real clock: the ledger windows are read against it
+        self.issue = SimpleNamespace(identifier="JOV-9", title="Add resolver", description="",
+                                     labels=["codex", "cloud-lane"])
+
+    def add(self, issue, stage, at, **extra):
+        import cloud_lane_state
+        cloud_lane_state.append({"issue": issue, "stage": stage, "at": at, "provider": "codex", **extra}, self.ledger)
+
+    def held(self, issue=None):
+        return checkout_capacity.claim_held(issue or self.issue, CAP_HELD)
+
+    def test_cloud_takes_it_when_configured_and_admitted(self):
+        self.assertFalse(self.held())
+
+    def test_unconfigured_provider_falls_back_to_gem_so_it_is_held(self):
+        with mock.patch.dict("os.environ", {"CODEX_CLOUD_BINARY": ""}):
+            self.assertTrue(self.held())
         with mock.patch.dict("os.environ", {"LANES_CLOUD_ENABLED": ""}):
-            self.assertTrue(checkout_capacity.claim_held(cloud, CAP_HELD))
+            self.assertTrue(self.held())
+
+    def test_concurrency_daily_cap_and_backoff_fall_back_to_gem_so_it_is_held(self):
+        for n in (1, 2):
+            self.add(f"JOV-{n}", "submitted", self.now - 60)
+        self.assertTrue(self.held())  # concurrency 2/2
+        self.ledger.unlink()
+        for n in range(1, 9):
+            self.add(f"JOV-{n}", "submitted", self.now - 3600)
+            self.add(f"JOV-{n}", "pr_opened", self.now - 1800)
+        self.assertTrue(self.held())  # daily cap 8/8, nothing live
+        self.ledger.unlink()
+        self.add("JOV-1", "limit", self.now - 60)
+        self.assertTrue(self.held())  # 15m backoff after a limit hit
+        self.ledger.unlink()
+        self.add("JOV-1", "limit", self.now - 1000)
+        self.assertFalse(self.held())  # backoff over
+
+    def test_runs_that_end_in_the_cloud_still_claim(self):
+        self.add("JOV-9", "submitted", self.now - 60)
+        self.assertFalse(self.held())  # route() holds an already-submitted issue: no checkout
+        self.ledger.unlink()
+        self.add("JOV-9", "cloud-pending", self.now - 60, fencingToken="t", branch="cloud/jov-9-abcdef12")
+        epic = SimpleNamespace(**{**vars(self.issue), "labels": ["codex", "cloud-lane", "type:epic"]})
+        self.assertFalse(self.held(epic))  # live cloud claim returns the retained disposition
+        self.ledger.write_text("not json\n")
+        self.assertFalse(self.held())  # unreadable ledger: route() holds
+
+    def test_epic_without_a_live_cloud_claim_runs_locally_so_it_is_held(self):
+        epic = SimpleNamespace(**{**vars(self.issue), "labels": ["codex", "cloud-lane", "type:epic"]})
+        self.assertTrue(self.held(epic))
 
 
 class ClaimLeaseRecoveryTest(unittest.TestCase):
