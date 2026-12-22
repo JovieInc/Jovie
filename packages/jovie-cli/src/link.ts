@@ -182,6 +182,13 @@ export class LinkTimeoutError extends JovieTimeoutError {
   }
 }
 
+/** The documented `link` exit status for an error, if it has one. */
+export function linkExitCode(error: unknown): number | undefined {
+  return error instanceof LinkRequestError || error instanceof LinkTimeoutError
+    ? error.exitCode
+    : undefined;
+}
+
 function isLinkErrorCode(value: unknown): value is LinkErrorCode {
   return (
     typeof value === 'string' &&

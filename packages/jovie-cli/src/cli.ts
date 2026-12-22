@@ -17,12 +17,7 @@ import {
 } from './client.js';
 import { closedPipeListener, isClosedPipeError } from './closed-pipe.js';
 import { COMMANDS, findCommand } from './commands.js';
-import {
-  CliOutcome,
-  LinkRequestError,
-  LinkTimeoutError,
-  linkAlias,
-} from './link.js';
+import { CliOutcome, linkAlias, linkExitCode } from './link.js';
 import type { MeshDependencies } from './mesh.js';
 import { MESH_BOOLEAN_FLAG_NAMES, MESH_FLAG_NAMES } from './mesh-usage.js';
 import { applyProxyFromEnv, hasProxyConfiguration } from './proxy-env.js';
@@ -595,11 +590,10 @@ export async function runCli(
     writeError(error, requestedJson, stdout, stderr);
     if (values.debug) writeLine(stderr, debugDetail(error));
     if (internalInvocation) return 3;
-    if (error instanceof LinkRequestError || error instanceof LinkTimeoutError)
-      return error.exitCode;
-    return error instanceof UsageError || error instanceof JovieInputError
-      ? 2
-      : 1;
+    return (
+      linkExitCode(error) ??
+      (error instanceof UsageError || error instanceof JovieInputError ? 2 : 1)
+    );
   }
 }
 
