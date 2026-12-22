@@ -53,6 +53,16 @@ const SURFACES: Readonly<
     testId: 'settings-connectors-render-fixture',
     text: ['Connected accounts'],
   },
+  'task-recording-takes': {
+    testId: 'recording-takes-render-fixture',
+    text: [
+      'Release day shout-out',
+      'Keeper',
+      'Mark Keeper',
+      'Saving…',
+      'Retry',
+    ],
+  },
 };
 
 test('every app render surface has visual evidence', () => {
