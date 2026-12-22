@@ -33,11 +33,13 @@ jobs:
             .nvmrc
             .github/actions/prime-node-toolcache
             scripts/summer
+            scripts/lib/auto-ready-provenance.mjs
             scripts/lib/ci-pin-bump.mjs
             scripts/lib/compounding-queue-jump.mjs
             scripts/lib/security-fast-track.mjs
             scripts/lib/marketing-fast-track.mjs
             scripts/lib/prod-blocking-shipping-handoff.mjs
+            scripts/lib/writer-owned-pr-promotion.mjs
           sparse-checkout-cone-mode: false
 
       - name: Prime Node toolcache (no GitHub API manifest call)

@@ -99,3 +99,12 @@ From research on agent swarms:
   scores an analysis against this doctrine. It fails an analysis that rejects on
   incumbent margins alone, recommends copying a famous operator, or gives a test
   without an exit plan.
+- Offer hunter: [`scripts/offer-hunter/score.mjs`](../scripts/offer-hunter/score.mjs)
+  ranks one-offer businesses by verified revenue, Jovie fit, sourced complaints
+  and unserved segments, names each candidate's next step and gates every
+  experiment at 3 paid starts per 100 qualified visitors by default. It fails the
+  run when a figure or complaint lacks a source URL and date, when spend is
+  outside included usage without Tim's approval, or when an experiment sends
+  outbound without his approval. `evaluate()` reports rank accuracy and cost per
+  surfaced experiment. The data lives in the private Ops repo
+  (`canon/strategy/offer-hunter/`).
