@@ -11,10 +11,7 @@
 
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import path from 'path';
-import {
-  getCurrentRevision,
-  openLockedMigrationSession,
-} from './drizzle-migrate';
+import { openLockedMigrationSession } from './drizzle-migrate';
 import {
   buildReceipt,
   describeReceipt,
@@ -183,7 +180,6 @@ async function runPreflight(): Promise<void> {
   const journal = readJournalWithHashes();
   const receipt = buildReceipt({
     phase: 'preflight',
-    revision: getCurrentRevision(),
     journal,
     before: ledger,
     plan: planMigrations(journal, ledger),

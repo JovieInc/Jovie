@@ -11,6 +11,7 @@
  * It only reads the ledger. Gaps are reported, never backfilled.
  */
 
+import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import type { MissingMigration as HashedMigration } from './verify-db-migrations';
@@ -267,10 +268,17 @@ function summarizeLedger(journal: HashedMigration[], ledger: LedgerRow[]) {
   };
 }
 
+function getCurrentRevision(): string {
+  try {
+    return execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim();
+  } catch {
+    return 'unknown';
+  }
+}
+
 /** Holds hashes, tags and counts only: no URL, host, credential or error text. */
 export function buildReceipt(input: {
   phase: 'preflight' | 'migrate';
-  revision: string;
   journal: HashedMigration[];
   before: LedgerRow[];
   plan: MigrationPlan;
@@ -283,7 +291,7 @@ export function buildReceipt(input: {
   return {
     schema: 'jovie.migration-ledger/v1',
     phase: input.phase,
-    revision: input.revision,
+    revision: getCurrentRevision(),
     run: process.env.GITHUB_RUN_ID ?? null,
     attempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
     outcome: result?.outcome ?? null,

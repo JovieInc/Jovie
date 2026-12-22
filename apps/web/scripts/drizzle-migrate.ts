@@ -458,14 +458,6 @@ async function confirmProductionMigration(): Promise<boolean> {
   return false;
 }
 
-function getCurrentRevision(): string {
-  try {
-    return execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim();
-  } catch {
-    return 'unknown';
-  }
-}
-
 /** One direct connection holding the migration lock until `close`. */
 export async function openLockedMigrationSession() {
   const databaseUrl = resolveMigrationDatabaseUrl(
@@ -619,7 +611,6 @@ async function runMigrations() {
 
   const receipt = buildReceipt({
     phase: 'migrate',
-    revision: getCurrentRevision(),
     journal,
     before: result.before,
     plan: result.plan,
@@ -656,7 +647,6 @@ if (require.main === module) {
 
 export {
   getConnectionRetryDelayMs,
-  getCurrentRevision,
   getMigrationLockRetryLimit,
   isRetryableConnectionError,
   runMigrations,

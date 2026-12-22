@@ -336,7 +336,6 @@ describe('buildReceipt', () => {
     });
     const receipt = buildReceipt({
       phase: 'migrate',
-      revision: 'abc',
       journal,
       before: result.before,
       plan: result.plan,
