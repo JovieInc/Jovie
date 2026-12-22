@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 import { AlertGrowthLanding } from '@/components/features/alerts/AlertGrowthLanding';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
-import { convertCreatorProfileToArtist } from '@/types/db';
+import { toPublicArtist } from '@/lib/profile/public-profile-settings';
 import { getProfileAndLinks } from '../_lib/public-profile-loader';
 
 // This profile representation must observe publication withdrawal on every request.
@@ -55,7 +55,7 @@ export default async function AlertsPage({ params }: AlertsPageProps) {
   const result = await getProfileAndLinks(username);
   if (!result.profile) notFound();
 
-  const artist = convertCreatorProfileToArtist(result.profile);
+  const artist = toPublicArtist(result.profile);
 
   // No third-party pixel here: this page is a phone/email signup form, and
   // the privacy guideline bans pixels and replay where people type (CIPA
