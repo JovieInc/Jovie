@@ -1106,6 +1106,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/ci-vitest-heap.test.mjs',
   'scripts/ci-rounds-report.test.mjs scripts/ci-minutes-budget.test.mjs',
   'scripts/preflight-changed.test.mjs',
+  'scripts/preflight-source-coverage-cap.test.mjs',
   'scripts/preflight-process-timeout.test.mjs',
   'scripts/lib/preflight-failure-summary.test.mjs',
   'scripts/preflight-source-size.test.mjs',
