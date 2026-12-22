@@ -44,11 +44,9 @@ vi.mock('@/lib/ovie/lyb-mrr.server', () => ({
   getLybDailyMrr: mockGetLybDailyMrr,
 }));
 
-vi.mock('@/lib/privacy/pixel-ip-purge.server', () => ({
-  purgeOldPixelIps: async () => ({ purged: 7 }),
-}));
 vi.mock('@/lib/analytics/data-retention', () => ({
   runDataRetentionCleanup: mockRunDataRetentionCleanup,
+  purgeOldPixelIps: async () => ({ purged: 7 }),
 }));
 
 vi.mock('@/lib/billing/trial-analytics.server', () => ({

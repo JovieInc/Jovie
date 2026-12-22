@@ -31,7 +31,6 @@ vi.mock('@/lib/entitlements/server', () => ({
   getCurrentUserEntitlements: async () => ({ canGenerateAlbumArt: true }),
 }));
 vi.mock('@/lib/cache/releases', () => ({ invalidateReleaseCaches: vi.fn() }));
-vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 vi.mock('@/app/api/images/artwork/upload/process', () => ({
   processArtworkBufferToSizes: async () => ({ '1000': Buffer.from('art') }),
 }));

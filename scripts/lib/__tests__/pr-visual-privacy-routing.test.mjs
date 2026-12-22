@@ -56,7 +56,7 @@ test('cover ownership, address purge and spend rule are non-rendering', () => {
     'apps/web/app/api/chat/album-art/create-release-and-apply/route.ts',
     'apps/web/app/api/cron/purge-pixel-ips/route.ts',
     'apps/web/lib/ovie/spend-preflight.ts',
-    'apps/web/lib/privacy/pixel-ip-purge.server.ts',
+    'apps/web/lib/analytics/data-retention.ts',
     'apps/web/lib/services/album-art/apply.ts',
   ];
   assert.deepEqual(routeChangedFiles(files), SKIPPED);

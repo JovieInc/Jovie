@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
+import { purgeOldPixelIps } from '@/lib/analytics/data-retention';
 import { verifyCronRequest } from '@/lib/cron/auth';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
-import { purgeOldPixelIps } from '@/lib/privacy/pixel-ip-purge.server';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';

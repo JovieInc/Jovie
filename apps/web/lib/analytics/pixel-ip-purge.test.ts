@@ -21,7 +21,7 @@ vi.mock('@/lib/db', async () => {
   return { db: { execute } };
 });
 
-import { purgeOldPixelIps } from './pixel-ip-purge.server';
+import { purgeOldPixelIps } from './data-retention';
 
 beforeAll(async () => {
   const dir = path.join(process.cwd(), 'drizzle', 'migrations');

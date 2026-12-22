@@ -32,7 +32,10 @@
 import { NextResponse } from 'next/server';
 import { purgeExpiredAgentDrafts } from '@/lib/agent-acquisition/draft-purge.server';
 import { recordDailyGatewaySpend } from '@/lib/ai/gateway-spend';
-import { runDataRetentionCleanup } from '@/lib/analytics/data-retention';
+import {
+  purgeOldPixelIps,
+  runDataRetentionCleanup,
+} from '@/lib/analytics/data-retention';
 import { reconcileTrialAnalytics } from '@/lib/billing/trial-analytics.server';
 import { runLegacyClaimVerificationSweep } from '@/lib/claim/legacy-verification.server';
 import { verifyCronRequest } from '@/lib/cron/auth';
@@ -50,7 +53,6 @@ import {
 import { runMusicResolverParityCorpus } from '@/lib/music-resolver/shadow';
 import { runOnboardingScriptAggregation } from '@/lib/onboarding/script-aggregation';
 import { getLybDailyMrr } from '@/lib/ovie/lyb-mrr.server';
-import { purgeOldPixelIps } from '@/lib/privacy/pixel-ip-purge.server';
 import { runProfileSearchMonitoring } from '@/lib/profile-search/runner';
 import { runDesignPartnerAutopilotSubJob } from '@/lib/release-to-revenue/autostart';
 import { reconcileReleaseWorkflowRunOutcomes } from '@/lib/release-to-revenue/outcome-reconciliation';
