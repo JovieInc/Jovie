@@ -1939,7 +1939,7 @@ describe('ProfileCompactTemplate', () => {
           expect(
             compactShell().getByTestId('claim-banner-copy')
           ).toHaveTextContent(
-            'Your profile is ready. Claim it to turn on release emails.'
+            'Your profile is ready. Claim it to start editing.'
           );
           expect(
             compactShell().getByTestId('claim-banner-cta')
