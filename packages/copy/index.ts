@@ -6,4 +6,5 @@
 export * from './judge';
 export * from './landing';
 export * from './lint';
+export * from './outreach-gate';
 export * from './rules';

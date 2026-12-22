@@ -187,6 +187,17 @@ export const COPY_RULES: readonly CopyRule[] = [
   },
 
   {
+    id: 'made-with-jovie',
+    category: 'slop',
+    severity: 'block',
+    registers: ['founder-tim'],
+    // Outreach in Tim's name is one person writing to another, never a badge
+    // (Tim, 2026-12-21, JOV-17768). The product footer badge is jovie-product-ui.
+    pattern: /\b(?:made|built|created|powered) (?:with|by|using|on) jovie\b/i,
+    message:
+      'Badge copy in a personal message. Say what you made for them, not what it was made with.',
+  },
+  {
     id: 'brand-frame',
     category: 'negativity',
     severity: 'block',

@@ -98,6 +98,26 @@ describe('registers scope house style, not the floor', () => {
   });
 });
 
+describe('founder outreach never reads like a badge', () => {
+  it.each([
+    'I made you a page. Made with Jovie.',
+    'Built with Jovie, it links every app.',
+    'Powered by Jovie.',
+  ])('%s', text => {
+    expect(blocks(text, 'founder-tim')).toContain('made-with-jovie');
+  });
+
+  it('allows saying what Tim made', () => {
+    expect(
+      blocks('I made a page for your new single. Want it?', 'founder-tim')
+    ).toEqual([]);
+  });
+
+  it('leaves the product footer badge alone', () => {
+    expect(blocks('Made with Jovie', 'jovie-product-ui')).toEqual([]);
+  });
+});
+
 describe('brand frame protects Tim and Jovie', () => {
   it.each([
     'Been there. It gets better.',
