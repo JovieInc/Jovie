@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { type Browser, chromium } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { expectFreeTasksGate } from '../../e2e/helpers/golden-path-tasks-gate';
