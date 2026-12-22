@@ -101,7 +101,7 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     expect(
-      screen.getByRole('region', { name: 'Private creator document' })
+      screen.getByRole('region', { name: 'Private Creator Document' })
     ).toBeVisible();
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -142,7 +142,7 @@ describe('CreatorDocumentsWorkspace', () => {
         ).toHaveFocus();
       } else {
         expect(title).toHaveFocus();
-        const back = screen.getByRole('button', { name: 'Back to documents' });
+        const back = screen.getByRole('button', { name: 'Back To Documents' });
         back.focus();
         fireEvent.click(back, { detail: 0 });
         expect(row).toHaveFocus();
@@ -405,7 +405,7 @@ describe('CreatorDocumentsWorkspace', () => {
       target: { value: 'Unsaved document title' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back to documents' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back To Documents' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getByRole('button', { name: /Second document/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -492,7 +492,7 @@ describe('CreatorDocumentsWorkspace', () => {
       target: { value: 'Discard me' },
     });
     await waitFor(() => expect(globalThis.sessionStorage.length).toBe(1));
-    fireEvent.click(screen.getByRole('button', { name: 'Back to documents' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back To Documents' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
 

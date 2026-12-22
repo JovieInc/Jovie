@@ -20,6 +20,7 @@
  * - Founder-review upload lease cleanup: every day (private Blob orphans)
  * - AI Gateway spend: every day (admin Costs row + >$5/day alert)
  * - Legacy claim sweep: every day when CLAIM_LEGACY_PROOF_SWEEP is on
+ * - CRM network metric: every day on production (count-only, read-only)
  *
  * Each sub-job runs in an independent try-catch so one failure
  * doesn't block the others.
@@ -40,6 +41,7 @@ import { sweepLegacySlugsForCron } from '@/lib/discography/slug-migration';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
 import { cleanupFounderReviewUploadLeases } from '@/lib/founder-review/server';
+import { emitCrmNetworkMetric } from '@/lib/metrics/crm-network.server';
 import {
   FALSE_LINK_ALARM_FINGERPRINT,
   readShadowParitySummary,
@@ -300,6 +302,12 @@ export async function GET(request: Request) {
   //     (claim-verify spec Q2). Reports skipped while the code flag is off.
   results.legacyClaimSweep = await runSubJob('legacyClaimSweep', () =>
     runLegacyClaimVerificationSweep()
+  );
+
+  // 12d. CRM baseline: aggregate totals only, READ ONLY, production only
+  //     (JOV-17531). Preview and local share a non-production database.
+  results.crmNetworkMetric = await runSubJob('crmNetworkMetric', () =>
+    emitCrmNetworkMetric()
   );
 
   // 13. Data retention — Sundays only (heavy operation)

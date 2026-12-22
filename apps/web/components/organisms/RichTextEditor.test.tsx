@@ -218,7 +218,7 @@ describe('RichTextEditor', () => {
     fireEvent.keyDown(style, { key: 'ArrowRight' });
     expect(list).toHaveFocus();
     fireEvent.click(list);
-    expect(screen.getByRole('button', { name: 'Numbered list' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Numbered List' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Inline code' }));
     expect(body.querySelector('code')).toHaveTextContent('Opening');
     fireEvent.click(screen.getByRole('button', { name: 'More formatting' }));
@@ -381,6 +381,20 @@ describe('RichTextEditor', () => {
       )
     );
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('drops the card chrome on a page surface', () => {
+    const props = { content, onChange: vi.fn(), ariaLabel: 'Document Body' };
+    const { container, unmount } = render(<RichTextEditor {...props} />);
+    expect(container.firstChild).toHaveClass('border', 'bg-surface-1');
+    unmount();
+
+    const page = render(<RichTextEditor {...props} surface='page' />);
+    expect(page.container.firstChild).not.toHaveClass('border');
+    expect(page.container.firstChild).not.toHaveClass('bg-surface-1');
+    expect(
+      screen.getByRole('textbox', { name: 'Document Body' }).className
+    ).not.toContain('focus-visible:bg-');
   });
 
   it('does not expose an underline shortcut outside the shared schema', () => {

@@ -5,17 +5,18 @@
 # - Detect polling patterns (setInterval/setTimeout in server code)
 # - Warn on new external API client usage in scheduled contexts
 
-# Resolve paths against repo root
-REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+# Input is Claude Code's JSON event on stdin; exit 2 blocks (lib/hook-input.sh).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/hook-input.sh" || {
+  echo "hook library missing: .claude/hooks/lib/hook-input.sh" >&2
+  exit 1
+}
+exec 1>&2
 
-# Get file path and content from tool input
-if command -v jq &> /dev/null; then
-  file_path=$(echo "$TOOL_INPUT" | jq -r '.file_path // empty' 2>/dev/null)
-  content=$(echo "$TOOL_INPUT" | jq -r '.content // .new_string // empty' 2>/dev/null)
-else
-  file_path=$(echo "$TOOL_INPUT" | grep -oP '"file_path"\s*:\s*"\K[^"]+' 2>/dev/null || true)
-  content=$(echo "$TOOL_INPUT" | grep -oP '"(content|new_string)"\s*:\s*"\K[^"]+' 2>/dev/null || true)
-fi
+REPO_ROOT="$(hook_repo_root)"
+hook_is_file_write_tool || exit 0
+hook_require_string file_path
+file_path="$(hook_rel_path "$(hook_field file_path)")"
+content="$(hook_new_content)"
 
 if [ -z "$file_path" ]; then
   exit 0
@@ -38,8 +39,8 @@ if [[ "$file_path" =~ app/api/cron/ ]] && [[ "$file_path" =~ route\.ts$ ]]; then
     echo "  4. Can this be added to an EXISTING cron job?"
     echo "  5. Only if all above fail: create a new cron job with PR justification."
     echo ""
-    echo "If you still need a new cron job, ask the user for explicit approval first."
-    exit 1
+    echo "If you still need a new cron job, hand it to the platform (Stream 4) owner with that justification. Do not ask Tim."
+    exit 2
   fi
 fi
 
@@ -58,7 +59,7 @@ if [[ "$file_path" =~ vercel\.json$ ]] && [ -n "$content" ]; then
     echo "  - Proposed frequency and why that frequency is necessary"
     echo ""
     echo "Ask the user for explicit approval before modifying cron configuration."
-    exit 1
+    exit 2
   fi
 fi
 

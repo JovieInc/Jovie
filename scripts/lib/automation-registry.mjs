@@ -16,10 +16,9 @@
  * - evaluateLiveness: compares each entry's last-run receipt to its max
  *   staleness. Silence is an alert: a missing or unreadable receipt is red,
  *   never green (dead-man semantics).
- * - runStageEvents (re-exported from ./liveness-stage-events.mjs, split for
- *   the shrink-only size-500 budget): run receipts in the jovie-stage-event/v1
- *   shape (one started -> finished pair per run), so every run's start and end
- *   land in the stage-timing pipeline.
+ * Run receipts (runStageEvents in ./liveness-stage-events.mjs) are imported
+ * directly by the hosted liveness job — not re-exported here, so sparse-checkout
+ * jobs can import registry evaluation without the stage-events dependency tree.
  *
  * Network reads live in the hosted liveness job (scripts/automation-liveness.mjs).
  */
@@ -33,8 +32,6 @@ const CRON_RE = /^\s*-\s*cron:/m;
 export function hasCronSchedule(source = '') {
   return CRON_RE.test(String(source));
 }
-
-export { runStageEvents } from './liveness-stage-events.mjs';
 
 export const REGISTRY_SCHEMA = 'jovie-automation-registry/v1';
 export const REGISTRY_PATH = 'canon/automation-registry.jsonl';
@@ -57,12 +54,15 @@ export const TRIGGER_KINDS = Object.freeze([
   'cloudflare-cron',
   'claude-routine',
   'derived',
+  'supervised-watcher',
 ]);
 export const RECEIPT_KINDS = Object.freeze([
   'github-workflow',
   'workflow-failure-streak',
   'json-timestamp',
   'production-freshness',
+  'vercel-production-error-streak',
+  'prod-blocking-shipping-stall',
   'merge-queue-progress',
   'linear-triage-dwell',
   'green-to-enqueue',
@@ -75,6 +75,8 @@ export const HOSTED_RECEIPT_KINDS = Object.freeze([
   'workflow-failure-streak',
   'json-timestamp',
   'production-freshness',
+  'vercel-production-error-streak',
+  'prod-blocking-shipping-stall',
   'merge-queue-progress',
   'linear-triage-dwell',
   'green-to-enqueue',
@@ -544,6 +546,11 @@ export function isQuotaDeferredRow(row) {
   return row?.status === 'unknown' && row?.reason === 'github-quota-deferred';
 }
 
+/** Transient main-ref reads during promotion probes must not file false reds (JOV-9997). */
+export function isTransientDeferredRow(row) {
+  return row?.status === 'unknown' && row?.reason === 'main-ref-transient';
+}
+
 /**
  * Alert decisions for the existing remediation-signal intake: one fingerprint
  * per critical loop, red while silent, green once its heartbeat returns.
@@ -564,6 +571,7 @@ export function livenessDecisions(report, previous = {}) {
     // persisted alert state keeps its prior color until a readable run files
     // the true transition (JOV-9993).
     if (isQuotaDeferredRow(row)) continue;
+    if (isTransientDeferredRow(row)) continue;
     decisions.push({
       action: 'red',
       fingerprint,

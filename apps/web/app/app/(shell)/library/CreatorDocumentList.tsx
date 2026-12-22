@@ -31,7 +31,6 @@ export function CreatorDocumentList({
           .map(document => (
             <Button
               key={document.id}
-              type='button'
               aria-label={
                 document.isVoiceAndBrand
                   ? `${document.title}, pinned`
@@ -39,10 +38,10 @@ export function CreatorDocumentList({
               }
               aria-pressed={selectedId === document.id}
               data-document-id={document.id}
-              variant='ghost'
-              onClick={() => onSelect(document.id)}
+              variant={selectedId === document.id ? 'secondary' : 'ghost'}
               size='lg'
-              className='flex h-auto min-h-11 w-full min-w-0 justify-start !rounded-md px-2 py-1.5 text-left [&>span]:w-full aria-pressed:bg-surface-2'
+              onClick={() => onSelect(document.id)}
+              className='flex w-full min-w-0 justify-start text-left [&>span]:w-full'
             >
               <span className='grid w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-2'>
                 {document.isVoiceAndBrand ? (

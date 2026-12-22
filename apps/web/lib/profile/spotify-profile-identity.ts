@@ -7,10 +7,13 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 /**
  * Serialize creator-profile decisions for one Spotify artist identity.
  *
- * Keep the database unique constraint as a final backstop. Every guarded
- * automatic-profile create and onboarding
- * attach in this lane takes the same transaction-scoped lock before its final
- * exact-ID recheck, so concurrent requests cannot create a second winner.
+ * This lock is the only guard: there is NO unique index on
+ * creator_profiles.spotify_id (the `creator_profiles_spotify_id_unique`
+ * catches never fire; only artists.spotify_id is unique). A write that sets
+ * spotify_id without taking this lock and rechecking inside the same
+ * transaction can create a second profile for one artist. Writers outside the
+ * lock are tracked as debt JOV-17616, modelled in
+ * scripts/formal/models/profile-claim.tla.ts (SCENARIO "spotify").
  */
 export async function lockSpotifyProfileIdentity(
   tx: DbOrTransaction,

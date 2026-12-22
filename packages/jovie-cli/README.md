@@ -34,7 +34,7 @@ automated install. A repository build is not proof that npm has the package.
 
 | Command | Request |
 | --- | --- |
-| `link <query>` (alias `link create <query>`) | `POST /api/links` with `{ query, kind? }`; an ISRC, a UPC, or a Spotify, Apple Music, or Deezer track, album, or artist URL. Prints the short link, then the claim link. `--kind track\|artist` narrows a name |
+| `link <query>` (alias `link create <query>`) | `POST /api/links` with `{ query, kind? }`; an ISRC, a UPC, a Spotify, Apple Music, or Deezer track, album, or artist URL, or a song or artist name. Prints the short link, then the claim link. `--kind track\|artist` narrows a name |
 | `music resolve <input>` | Read-only `resolve` tool on `/api/music/mcp`; artist names/URLs/MBIDs, Spotify/Apple Music/Deezer track and album URLs, ISRCs, UPCs, and artist/title searches |
 | `creator lookup <url-or-handle>` | `GET /api/agents/creator-lookup`; YouTube channel URL or `youtube:handle` for extraction; YouTube, Instagram, TikTok, or Linktree URL or `platform:handle` for existing Jovie profiles. See source limits below. |
 | `profile create <url>` | `POST /api/agents/profiles` with a Spotify artist URL |
@@ -55,6 +55,19 @@ link, which the artist opens to take ownership. `--json` prints the server's
 result object as is. When an input matches several releases, nothing is
 created: the command prints a numbered list of candidates (name, artist, URL),
 tells you to re-run with the chosen URL, and exits `3`. It never prompts.
+A name can be typed three ways:
+
+- `Artist - Title` searches for that song.
+- A plain name such as `never gonna give you up rick astley` is tried as an
+  artist first. If no artist has that exact name, it searches songs instead.
+  You get the link only when the name spells out one recording as
+  "title artist" or "artist title". Otherwise you get candidates and exit `3`.
+- `--kind track` skips the artist lookup, and `--kind artist` never searches
+  songs.
+
+`music resolve` reads a Spotify, Apple Music, or Deezer track or album URL as
+that kind unless `--kind` is passed.
+
 Link errors print one line and exit with a stable code. Rate limits, the
 monthly limit, and outages say when to retry, from `Retry-After` when sent.
 
@@ -72,6 +85,8 @@ monthly limit, and outages say when to retry, from `Retry-After` when sent.
 ```sh
 jovie link https://open.spotify.com/track/<id>
 jovie link USRC17607839 --json
+jovie link "Rick Astley - Never Gonna Give You Up"
+jovie link "never gonna give you up rick astley"
 ```
 
 `profile create` returns the existing profile unchanged when one already holds

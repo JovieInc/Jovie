@@ -26,7 +26,7 @@ the [staging signer sync](../../.github/workflows/sync-staging-canary-signer.yml
 [golden path](../../.github/workflows/golden-path.yml),
 [checkout dogfood](../../.github/workflows/claim-checkout-dogfood.yml),
 [production release](../../.github/workflows/production-release.yml), and
-[postdeploy probes](../../.github/workflows/postdeploy-probes.yml). In production
+[staging checkout certification](../../.github/workflows/staging-checkout-certification.yml). In production
 release, the key is scoped to a Preview job. Mode checks should follow the
 consuming job's environment.
 

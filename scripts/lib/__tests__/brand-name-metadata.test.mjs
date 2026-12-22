@@ -10,7 +10,9 @@ import {
   scanText,
 } from '../../anti-slop/brand-name.mjs';
 import {
+  describeHit,
   main as runMessages,
+  scanPullRequestMetadata,
   scanPullRequestText,
 } from '../../anti-slop/brand-name-messages.mjs';
 import { commit, git, put, repo } from './brand-name-test-fixtures.mjs';
@@ -250,5 +252,20 @@ test('the published implementation commit freezes only its original negative exa
   );
   assert.ok(
     scanText(exception.match, { file: 'PR body', prose: true }).length > 0
+  );
+});
+
+test('pr:open shares the PR title/body scan and names the repair for each hit', () => {
+  const hits = scanPullRequestMetadata({
+    title: 'fix(ci): Jovvie lanes',
+    body: 'Visit jovie.io.',
+  });
+  assert.deepEqual(hits.map(describeHit), [
+    'ASR-036 PR title:1 misspelling "Jovvie": fix: write "Jovie"',
+    'ASR-036 PR body:1 domain "jovie.io": fix: link jov.ie; jovie.com and jovie.io name the other company',
+  ]);
+  assert.match(
+    describeHit({ file: 'PR body', line: 2, kind: 'other', text: 'x' }),
+    /use the canonical brand "Jovie"/
   );
 });

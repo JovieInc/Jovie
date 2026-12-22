@@ -1,0 +1,276 @@
+name: Serialized Land
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# capability-gap: A PR that conflicts with main emits no CI event, and GitHub has no native "rebase the next queue candidate" step; this hop runs on each landing and merges main into at most the next rebase-needed ready PRs (two PR CI runs in flight) with the no-model resolvers in scripts/lanes/conflict_sweep.py. It never readies, merges or enqueues; Merge Queue Green Enroll stays the only queue writer, and every conflict it cannot settle gets lane-fix-conflict.
+# removal-trigger: Remove when the hot registries stop colliding (split per-test registries, JOV-17394) and the 24h serialized-land metric shows zero worker pushes for 30 consecutive days.
+
+# JOV-17522 (2026-12-18): conflict-sweep.yml merged main into every resolvable ready PR on
+# every landing, so one landing fanned out into many PR CI runs and nothing landed in order.
+# This worker replaces it: one run at a time, one PR at a time in landing priority order
+# (land-next label, green heads, oldest), at most two of its pushed heads waiting on PR CI.
+# A green head wakes Merge Queue Green Enroll; its landing is the next push here.
+# Only main's own copy runs (push to main, manual dispatch), because the job mints a
+# Jovie Bot token that can push.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      cap:
+        description: 'Worker heads allowed to wait on PR CI at once'
+        required: false
+        default: '2'
+      dry_run:
+        description: 'Plan and log without pushing or labeling'
+        required: false
+        default: 'false'
+
+permissions: {}
+
+concurrency:
+  # One worker. A newer main supersedes the run in flight; the debounce step lets a burst
+  # of landings coalesce into one run against the newest tip.
+  group: serialized-land-main
+  cancel-in-progress: true
+
+jobs:
+  land:
+    name: Rebase and land the next PR
+    if: github.repository == 'JovieInc/Jovie'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Debounce landings
+        if: github.event_name == 'push'
+        run: sleep 30
+      - name: Checkout trusted worker (history, no blobs)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .nvmrc package.json scripts/lanes scripts/apiclient packages/api-client scripts/lib/github-rate-limit.mjs .github/actions/vendor/pnpm-action-setup
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .github/actions/vendor/pnpm-action-setup
+            .nvmrc
+            package.json
+            packages/agent-transport-contracts/work-order.ts
+            packages/api-client
+            packages/copy/lint.ts
+            packages/copy/rules.ts
+            packages/copy/vocabulary.ts
+            packages/copy/writing-quality.ts
+            scripts/apiclient
+            scripts/backlog-orchestrator/summer-triage-assessment-client.mjs
+            scripts/invariants/browser-owned-input.mjs
+            scripts/invariants/jev-gateway.mjs
+            scripts/invariants/jev-shadow.mjs
+            scripts/invariants/jev-writing-quality.mjs
+            scripts/invariants/product-reference-coherence.mjs
+            scripts/invariants/run-outcome.mjs
+            scripts/invariants/screen-certification.mjs
+            scripts/invariants/screen-decision-routing.mjs
+            scripts/invariants/screen-proof-attempt-checks.mjs
+            scripts/invariants/screen-proof-final-paths.mjs
+            scripts/invariants/screen-proof-resolver.mjs
+            scripts/invariants/screen-proof-transport.mjs
+            scripts/invariants/screen-registry.mjs
+            scripts/invariants/writing-surfaces.mjs
+            scripts/lanes
+            scripts/lib/ci-pin-bump.mjs
+            scripts/lib/github-rate-limit.mjs
+            scripts/lib/merge-group-member-policy.mjs
+            scripts/lib/playwright-png.mjs
+            scripts/lib/pr-size-exclusions.mjs
+            scripts/lib/pr-size-guard-policy.mjs
+            scripts/lib/pre-land-changelog.mjs
+            scripts/lib/product-lane-classifier.mjs
+            scripts/lib/repo-hygiene-limits.mjs
+            scripts/lib/skill-pack-review-gate.mjs
+            scripts/lib/source-admission-policy.mjs
+            scripts/lib/wins-ledger.mjs
+            scripts/lib/wins-measure/classify.mjs
+            scripts/pr-fleet-rules.mjs
+            scripts/version-fanout-guard.mjs
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      # node --check parses merged .mjs/.js files; it never runs them.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Set up pinned pnpm for lockfile regeneration
+        uses: ./.github/actions/vendor/pnpm-action-setup
+      # Jovie Bot, not GITHUB_TOKEN: its pushes start the PR's CI, a merge that brings in
+      # main's workflow edits needs the workflows scope, and unresolved PRs get a label
+      # (pull-requests: write covers the issues label API on a PR; the installation grants no issues scope).
+      - name: Generate Jovie Bot push token
+        id: push-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.CI_APP_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+          permission-pull-requests: write
+      # github-token-budget: 12 calls/run - roster pages (GraphQL), lane-claim reads and label writes for at most the cap plus unresolved PRs
+      - name: Land the next rebase-needed PRs
+        env:
+          GH_TOKEN: ${{ steps.push-token.outputs.token }}
+          BOT: ${{ steps.push-token.outputs.app-slug }}[bot]
+          CAP: ${{ inputs.cap || '2' }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: |
+          set -euo pipefail
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          export GIT_AUTHOR_NAME="$BOT" GIT_COMMITTER_NAME="$BOT"
+          export GIT_AUTHOR_EMAIL="$BOT@users.noreply.github.com" GIT_COMMITTER_EMAIL="$BOT@users.noreply.github.com"
+          push=(--push)
+          [ "$DRY_RUN" = "true" ] && push=()
+          python3 scripts/lanes/serialized_land.py land --repo "$PWD" --cap "$CAP" "${push[@]}" \
+            --receipt "$RUNNER_TEMP/land.json"
+          jq -r '"serialized land: " + (group_by(.result) | map("\(.[0].result)=\(length)") | join(" "))' "$RUNNER_TEMP/land.json"
+          {
+            echo '| PR | result | how |'; echo '| --- | --- | --- |'
+            jq -r '.[] | "| #\(.pr) | \(.result) | \(.repair // .class // .rollup // (.files // [] | join(" "))) |"' "$RUNNER_TEMP/land.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Drop the push credential
+        if: always()
+        run: git config --local --unset-all http.https://github.com/.extraheader || true
+
+  # Live metric (JOV-17522): PR CI runs the worker started per worker PR merged, over 24h.
+  # Target close to 1; above 2 fails this job so report-outcome opens the repair issue.
+  ci-runs-per-merge:
+    name: CI runs per merged PR (24h)
+    needs: [land]
+    if: ${{ always() && github.repository == 'JovieInc/Jovie' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout trusted metric
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .nvmrc scripts/lanes scripts/apiclient packages/api-client scripts/lib/github-rate-limit.mjs
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            packages/agent-transport-contracts/work-order.ts
+            packages/api-client
+            packages/copy/lint.ts
+            packages/copy/rules.ts
+            packages/copy/vocabulary.ts
+            packages/copy/writing-quality.ts
+            scripts/apiclient
+            scripts/backlog-orchestrator/summer-triage-assessment-client.mjs
+            scripts/invariants/browser-owned-input.mjs
+            scripts/invariants/jev-gateway.mjs
+            scripts/invariants/jev-shadow.mjs
+            scripts/invariants/jev-writing-quality.mjs
+            scripts/invariants/product-reference-coherence.mjs
+            scripts/invariants/run-outcome.mjs
+            scripts/invariants/screen-certification.mjs
+            scripts/invariants/screen-decision-routing.mjs
+            scripts/invariants/screen-proof-attempt-checks.mjs
+            scripts/invariants/screen-proof-final-paths.mjs
+            scripts/invariants/screen-proof-resolver.mjs
+            scripts/invariants/screen-proof-transport.mjs
+            scripts/invariants/screen-registry.mjs
+            scripts/invariants/writing-surfaces.mjs
+            scripts/lanes
+            scripts/lib/ci-pin-bump.mjs
+            scripts/lib/github-rate-limit.mjs
+            scripts/lib/merge-group-member-policy.mjs
+            scripts/lib/playwright-png.mjs
+            scripts/lib/pr-size-exclusions.mjs
+            scripts/lib/pr-size-guard-policy.mjs
+            scripts/lib/pre-land-changelog.mjs
+            scripts/lib/product-lane-classifier.mjs
+            scripts/lib/repo-hygiene-limits.mjs
+            scripts/lib/skill-pack-review-gate.mjs
+            scripts/lib/source-admission-policy.mjs
+            scripts/lib/wins-ledger.mjs
+            scripts/lib/wins-measure/classify.mjs
+            scripts/pr-fleet-rules.mjs
+            scripts/version-fanout-guard.mjs
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Generate Jovie Bot read token
+        id: read-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.CI_APP_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          permission-actions: read
+          permission-pull-requests: read
+      # github-token-budget: 6 calls/run - worker run pages, one merge GraphQL read, fleet run and merge totals
+      - name: Measure CI runs per merged PR
+        env:
+          GH_TOKEN: ${{ steps.read-token.outputs.token }}
+          BOT: ${{ steps.read-token.outputs.app-slug }}[bot]
+        run: |
+          set -euo pipefail
+          status=0
+          python3 scripts/lanes/serialized_land.py metric --bot "$BOT" \
+            --receipt "$RUNNER_TEMP/metric.json" || status=$?
+          jq -r '"| metric | value |", "| --- | --- |",
+            "| worker CI runs per merged PR (24h) | \(.workerCiRunsPerMergedPr // "n/a") (\(.workerCiRuns) runs / \(.workerMergedPrs) merged) |",
+            "| fleet PR CI runs per merged PR (24h) | \(.fleetCiRunsPerMergedPr // "n/a") (\(.fleetCiRuns) runs / \(.fleetMergedPrs) merged) |",
+            "| limit | \(.limit) |"' "$RUNNER_TEMP/metric.json" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+  # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this
+  # workflow's repair issue and the next green resolves it.
+  report-outcome:
+    name: Report outcome
+    needs: [land, ci-runs-per-merge]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .nvmrc packages/api-client scripts/remediation-signal-intake.mjs
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .github/actions/report-outcome
+            .nvmrc
+            packages/api-client
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-retry.mjs
+            scripts/lib/remediation-incident-groups.mjs
+            scripts/lib/remediation-recurrence.mjs
+            scripts/lib/remediation-resolution.mjs
+            scripts/lib/remediation-signal.mjs
+            scripts/lib/workflow-outcome-proof.mjs
+            scripts/remediation-signal-intake.mjs
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

@@ -138,10 +138,10 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
   },
   {
     id: 'duplicate-literals',
-    name: 'no copied owner values (prices, names, retention, limits)',
+    name: 'no copied owner values or marketing sections (prices, names, retention, limits, copy)',
     command:
       'node scripts/invariants/duplicate-literals.mjs && node scripts/invariants/offer-claims/check.mjs && node scripts/invariants/validate.mjs',
-    when: /^apps\/(?:web|docs)\/(?:app|components|data|content|lib)\/|^scripts\/invariants\/offer-claims\//,
+    when: /^apps\/(?:web|docs)\/(?:app|components|data|content|lib)\/|^scripts\/invariants\/(?:offer-claims\/|duplicate-literals|marketing-duplication|fixtures\/marketing-duplication\/)/,
     covers: ['scripts/invariants/duplicate-literals.mjs'],
   },
   {
@@ -274,7 +274,7 @@ export const NOT_LOCAL = Object.freeze([
   {
     match: '$scan_dir/brand-scrub.py',
     reason:
-      'The workflow scans the committed PR diff with the base scrubber. Git fixtures exercise the real step locally.',
+      'CI scans the committed PR diff with the base scrubber; preflight:changed scans changed docs with the working-tree scrubber (scripts/lib/preflight-brand-scrub.mjs).',
   },
   { match: 'run-actionlint', reason: 'actionlint binary is CI-installed' },
   {

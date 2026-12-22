@@ -8,11 +8,12 @@
  */
 
 import { Metadata } from 'next';
-import { permanentRedirect, redirect } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
 import type React from 'react';
 import { cache, Suspense } from 'react';
 import { renderPublicNotFoundResponse } from '@/app/[username]/_lib/public-not-found-response';
 import { PreferredDspRedirect } from '@/app/[username]/[slug]/PreferredDspRedirect';
+import { PreserveSearchRedirect } from '@/app/[username]/[slug]/PreserveSearchRedirect';
 import {
   type FeaturedArtist,
   ReleaseLandingPage,
@@ -99,9 +100,6 @@ export async function generateStaticParams() {
 
 interface PageProps {
   readonly params: Promise<{ username: string; slug: string }>;
-  readonly searchParams?: Promise<
-    Record<string, string | string[] | undefined>
-  >;
 }
 
 type Creator = NonNullable<Awaited<ReturnType<typeof getCreatorByUsername>>>;
@@ -139,7 +137,6 @@ function creatorToArtist(creator: Creator): Artist {
 
 export default async function ContentSmartLinkPage({
   params,
-  searchParams,
 }: Readonly<PageProps>) {
   const { username, slug } = await params;
 
@@ -195,17 +192,17 @@ export default async function ContentSmartLinkPage({
     );
   }
 
+  // This route is on-demand ISR (`generateStaticParams` + `revalidate`), so
+  // reading `searchParams` here throws DYNAMIC_SERVER_USAGE and the visitor
+  // gets a 500. The client hop carries the query string instead.
   if (content.type === 'track' && content.releaseSlug) {
     const landingSlug =
       releaseAliasSlug ?? `${content.releaseSlug}/${content.slug}`;
-    const path = `/${creator.usernameNormalized}/${landingSlug}`;
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries((await searchParams) ?? {})) {
-      for (const entry of typeof value === 'string' ? [value] : (value ?? [])) {
-        query.append(key, entry);
-      }
-    }
-    redirect(query.size ? `${path}?${query}` : path);
+    return (
+      <PreserveSearchRedirect
+        href={`/${creator.usernameNormalized}/${landingSlug}`}
+      />
+    );
   }
 
   // Build provider data for the landing page
@@ -314,7 +311,10 @@ export default async function ContentSmartLinkPage({
 
   // Check for promo downloads (released content only, not tracks or unreleased releases)
   const downloadUrl =
-    !isUnreleased && content.type === 'release' && content.id
+    !isFixtureRequest &&
+    !isUnreleased &&
+    content.type === 'release' &&
+    content.id
       ? await checkPromoDownloads(
           content.id,
           creator.usernameNormalized,

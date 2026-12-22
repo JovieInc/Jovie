@@ -8,32 +8,25 @@ import {
   RichTextEditor,
   type RichTextEditorChange,
 } from '@/components/organisms/RichTextEditor';
-import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
-import { richTextDocumentSchema } from '@/lib/rich-text/document';
+import {
+  type ClaimKind,
+  type CreatorDocumentListItem,
+  DOCUMENT_DRAFT_KEY_PREFIX,
+  type EditorStatus,
+  type EvidenceState,
+  editorStatusLabel,
+  readDocumentDraft,
+} from '@/lib/creator-documents/types';
 import { CreatorDocumentList } from './CreatorDocumentList';
 import type { CreatorDocumentsWorkspaceProps } from './creator-documents-workspace-props';
-
 import { DocumentHeaderMetadata } from './DocumentHeaderMetadata';
 
-const DOCUMENT_DRAFT_KEY_PREFIX = 'jovie:creator-document-draft:v1:';
 const IDEA_DRAFT_KEY_PREFIX = 'jovie:creator-idea-draft:v1:';
 
 const updatedDateFormat = new Intl.DateTimeFormat('en-US', {
   dateStyle: 'medium',
   timeZone: 'UTC',
 });
-
-type EditorStatus =
-  | 'idle'
-  | 'saving'
-  | 'saved'
-  | 'claim-saved'
-  | 'reviewed'
-  | 'approved'
-  | 'evidence-incomplete'
-  | 'claim-ineligible'
-  | 'conflict'
-  | 'error';
 
 function DocumentEditor({
   document,
@@ -66,12 +59,9 @@ function DocumentEditor({
   const [editorContent, setEditorContent] = useState(document.content);
   const [editorPlainText, setEditorPlainText] = useState(document.plainText);
   const [claimText, setClaimText] = useState('');
-  const [claimKind, setClaimKind] = useState<
-    'fact' | 'inference' | 'opinion' | 'anecdote'
-  >('fact');
-  const [evidenceState, setEvidenceState] = useState<
-    'supported' | 'contested' | 'unresolved'
-  >('supported');
+  const [claimKind, setClaimKind] = useState<ClaimKind>('fact');
+  const [evidenceState, setEvidenceState] =
+    useState<EvidenceState>('supported');
   const [sourceRecordId, setSourceRecordId] = useState('');
   const editVersionRef = useRef(0);
   const claimVersionRef = useRef(0);
@@ -81,107 +71,69 @@ function DocumentEditor({
   const router = useRouter();
 
   useEffect(() => {
-    try {
-      const raw = globalThis.sessionStorage.getItem(
-        `${DOCUMENT_DRAFT_KEY_PREFIX}${document.id}`
-      );
-      if (raw) {
-        const draft = JSON.parse(raw) as Record<string, unknown>;
-        const content = richTextDocumentSchema.safeParse(draft.content);
-        if (
-          typeof draft.title === 'string' &&
-          (draft.kind === 'idea' ||
-            draft.kind === 'research' ||
-            draft.kind === 'script') &&
-          content.success &&
-          typeof draft.plainText === 'string' &&
-          Number.isInteger(draft.baseRevision) &&
-          Number(draft.baseRevision) > 0
-        ) {
-          baseRevisionRef.current = Number(draft.baseRevision);
-          setTitle(draft.title);
-          setKind(draft.kind);
-          setEditorContent(content.data);
-          setEditorPlainText(draft.plainText);
-          setIsDirty(true);
-          editVersionRef.current += 1;
-        }
-        if (typeof draft.claimText === 'string') {
-          setClaimText(draft.claimText);
-        }
-        if (
-          draft.claimKind === 'fact' ||
-          draft.claimKind === 'inference' ||
-          draft.claimKind === 'opinion' ||
-          draft.claimKind === 'anecdote'
-        ) {
-          setClaimKind(draft.claimKind);
-        }
-        if (
-          draft.evidenceState === 'supported' ||
-          draft.evidenceState === 'contested' ||
-          draft.evidenceState === 'unresolved'
-        ) {
-          setEvidenceState(draft.evidenceState);
-        }
-        if (typeof draft.sourceRecordId === 'string') {
-          setSourceRecordId(draft.sourceRecordId);
-        }
-        if (typeof draft.claimIdempotencyKey === 'string') {
-          claimIdempotencyKeyRef.current = draft.claimIdempotencyKey;
-        }
-      }
-    } catch {
-      // Ignore malformed or unavailable browser storage.
-    } finally {
-      draftRestoredRef.current = true;
+    const { edit, claim } = readDocumentDraft(document.id);
+    if (edit) {
+      baseRevisionRef.current = edit.baseRevision;
+      setTitle(edit.title);
+      setKind(edit.kind);
+      setEditorContent(edit.content);
+      setEditorPlainText(edit.plainText);
+      setIsDirty(true);
+      editVersionRef.current += 1;
     }
+    if (claim.claimText !== undefined) setClaimText(claim.claimText);
+    if (claim.claimKind) setClaimKind(claim.claimKind);
+    if (claim.evidenceState) setEvidenceState(claim.evidenceState);
+    if (claim.sourceRecordId !== undefined) {
+      setSourceRecordId(claim.sourceRecordId);
+    }
+    if (claim.claimIdempotencyKey !== undefined) {
+      claimIdempotencyKeyRef.current = claim.claimIdempotencyKey;
+    }
+    draftRestoredRef.current = true;
   }, [document.id]);
-  const handleEditorChange = useCallback((change: RichTextEditorChange) => {
+  const handleEditorChange = (change: RichTextEditorChange) => {
     editVersionRef.current += 1;
     setEditorContent(change.content);
     setEditorPlainText(change.plainText);
     setIsDirty(true);
     setStatus('idle');
-  }, []);
+  };
 
-  const post = useCallback(
-    async (
-      url: string,
-      body: unknown,
-      conflictStatus: Extract<
-        EditorStatus,
-        'conflict' | 'evidence-incomplete' | 'claim-ineligible'
-      > = 'conflict'
-    ) => {
-      try {
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-        if (response.status === 409) {
-          const payload = (await response.json().catch(() => null)) as {
-            code?: unknown;
-          } | null;
-          setStatus(
-            payload?.code === 'evidence_incomplete'
-              ? 'evidence-incomplete'
-              : conflictStatus
-          );
-          return null;
-        }
-        if (!response.ok) throw new Error('Request failed');
-        return response;
-      } catch {
-        setStatus('error');
+  const post = async (
+    url: string,
+    body: unknown,
+    conflictStatus: Extract<
+      EditorStatus,
+      'conflict' | 'evidence-incomplete' | 'claim-ineligible'
+    > = 'conflict'
+  ) => {
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (response.status === 409) {
+        const payload = (await response.json().catch(() => null)) as {
+          code?: unknown;
+        } | null;
+        setStatus(
+          payload?.code === 'evidence_incomplete'
+            ? 'evidence-incomplete'
+            : conflictStatus
+        );
         return null;
       }
-    },
-    []
-  );
+      if (!response.ok) throw new Error('Request failed');
+      return response;
+    } catch {
+      setStatus('error');
+      return null;
+    }
+  };
 
-  const save = useCallback(async () => {
+  const save = async () => {
     if (status === 'saving') return;
     const editVersionAtSave = editVersionRef.current;
     const savedTitle = title;
@@ -224,9 +176,9 @@ function DocumentEditor({
     } catch {
       setStatus('error');
     }
-  }, [document, editorContent, editorPlainText, kind, onSaved, status, title]);
+  };
 
-  const addClaim = useCallback(async () => {
+  const addClaim = async () => {
     if (status === 'saving') return;
     const claimVersionAtSave = claimVersionRef.current;
     claimIdempotencyKeyRef.current ??= globalThis.crypto.randomUUID();
@@ -274,21 +226,9 @@ function DocumentEditor({
     } else {
       setStatus('idle');
     }
-  }, [
-    claimKind,
-    claimText,
-    document,
-    editorContent,
-    editorPlainText,
-    evidenceState,
-    kind,
-    post,
-    sourceRecordId,
-    status,
-    title,
-  ]);
+  };
 
-  const completeEvidenceReview = useCallback(async () => {
+  const completeEvidenceReview = async () => {
     if (status === 'saving') return;
     setStatus('saving');
     const response = await post(
@@ -298,9 +238,9 @@ function DocumentEditor({
     if (!response) return;
     onStageChanged('evidence_review');
     setStatus('reviewed');
-  }, [document, onStageChanged, post, status]);
+  };
 
-  const approveForCapture = useCallback(async () => {
+  const approveForCapture = async () => {
     if (status === 'saving' || isDirty || document.stage !== 'evidence_review')
       return;
     setStatus('saving');
@@ -313,7 +253,7 @@ function DocumentEditor({
       setStatus('approved');
       router.refresh();
     }
-  }, [document, isDirty, onStageChanged, post, router, status]);
+  };
 
   const claimNeedsSource = evidenceState === 'supported';
   const hasClaimDraft =
@@ -375,7 +315,7 @@ function DocumentEditor({
 
   return (
     <section
-      aria-label='Private creator document'
+      aria-label='Private Creator Document'
       className='@container flex min-h-0 min-w-0 flex-1 flex-col'
     >
       <header className='flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-subtle px-3 py-1.5 @min-[700px]:px-5'>
@@ -383,7 +323,7 @@ function DocumentEditor({
           type='button'
           variant='ghost'
           size='sm'
-          aria-label='Back to documents'
+          aria-label='Back To Documents'
           className='shrink-0 @min-[760px]/documents:hidden'
           onClick={onClose}
         >
@@ -403,27 +343,7 @@ function DocumentEditor({
             aria-live='polite'
             className='min-w-0 flex-1 text-xs text-secondary-token @min-[700px]:max-w-64 @min-[700px]:flex-none'
           >
-            {status === 'saving'
-              ? 'Saving…'
-              : status === 'saved'
-                ? 'Saved as a new revision'
-                : status === 'claim-saved'
-                  ? 'Claim added to this revision'
-                  : status === 'reviewed'
-                    ? 'Evidence review complete'
-                    : status === 'approved'
-                      ? 'Approved for capture'
-                      : status === 'evidence-incomplete'
-                        ? 'Resolve or source every factual claim, then retry.'
-                        : status === 'claim-ineligible'
-                          ? 'The revision changed or that source is not available.'
-                          : status === 'conflict'
-                            ? 'Revision changed. Reload before continuing.'
-                            : status === 'error'
-                              ? 'Action failed. Retry safely.'
-                              : isDirty
-                                ? 'Unsaved changes'
-                                : 'Private document'}
+            {editorStatusLabel(status, isDirty)}
           </span>
           <Button
             size='sm'
@@ -447,7 +367,7 @@ function DocumentEditor({
       </header>
       <div className='grid min-h-0 min-w-0 flex-1 overflow-auto @min-[700px]:grid-cols-[minmax(0,1fr)_minmax(13rem,24%)] @min-[700px]:overflow-hidden'>
         <section
-          aria-label='Document editor'
+          aria-label='Document Editor'
           className='min-w-0 @min-[700px]:overflow-auto'
         >
           <div className='mx-auto flex w-full max-w-[76ch] flex-col gap-3 px-5 py-8 @min-[700px]:px-9 @min-[700px]:py-12'>
@@ -480,16 +400,16 @@ function DocumentEditor({
                   ? 'Write the scene, beat, or line…'
                   : 'Start writing…'
               }
-              className='rounded-none border-0 bg-transparent [&_[contenteditable=true]]:px-0! [&_[contenteditable=true]]:pt-3! [&_[contenteditable=true]:focus-visible]:bg-transparent!'
+              surface='page'
               minHeight='22rem'
             />
           </div>
         </section>
         <aside
-          aria-label='Document properties'
+          aria-label='Document Properties'
           className='min-w-0 space-y-4 border-t border-subtle px-5 py-4 @min-[700px]:overflow-auto @min-[700px]:border-t-0 @min-[700px]:pr-7 @min-[700px]:pl-1 @min-[700px]:pt-10'
         >
-          <h2 className='text-xs font-medium text-secondary-token'>
+          <h2 className='truncate text-xs font-medium text-secondary-token'>
             Properties
           </h2>
           <label className='flex items-center justify-between gap-3 text-xs text-secondary-token'>
@@ -764,7 +684,7 @@ export function CreatorDocumentsWorkspace({
     const pending = focusSelectionRef.current;
     if (selectedId !== null || pending?.targetId !== null) return;
     const list = workspaceRef.current?.querySelector(
-      '[aria-label="Documents list"]'
+      '[aria-label="Documents List"]'
     );
     const rows = Array.from(
       list?.querySelectorAll<HTMLElement>('[data-document-id]') ?? []
@@ -914,7 +834,7 @@ export function CreatorDocumentsWorkspace({
     >
       <div className='flex min-h-0 min-w-0 flex-1'>
         <aside
-          aria-label='Documents list'
+          aria-label='Documents List'
           className={`min-w-0 flex-1 overflow-auto @min-[760px]/documents:block @min-[760px]/documents:w-[clamp(16rem,30cqw,24rem)] @min-[760px]/documents:flex-none @min-[760px]/documents:border-r @min-[760px]/documents:border-subtle ${selected ? 'hidden' : ''}`}
         >
           <div className='flex min-w-0 flex-col'>
@@ -938,7 +858,7 @@ export function CreatorDocumentsWorkspace({
             ) : null}
             <div className='flex flex-col'>
               <div className='flex min-h-12 items-center justify-between gap-2 border-b border-subtle px-4'>
-                <h2 className='text-sm font-semibold text-primary-token'>
+                <h2 className='truncate text-sm font-semibold text-primary-token'>
                   Documents
                 </h2>
                 <Button

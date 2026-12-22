@@ -10,7 +10,7 @@ import { buildTopology, findCycle, serializeTopology, syncTopology, validateTopo
 import { scan as scanAiReviewBoundary } from './company-guards/ai-review-boundary.mjs';
 import { validateE2eMatrixTopology } from './invariants/e2e-matrix-topology.mjs';
 import { E2E_MATRIX_SHARD_COUNT } from './lib/e2e-matrix-topology.mjs';
-import { evaluateIf, jobName, loadPolicy, loadWorkflows, parityClock, requiredContexts, validateQueueParity } from './lib/queue-parity.mjs';
+import { evaluateIf, GAP_BASELINE, gapRatchetErrors, jobName, loadPolicy, loadWorkflows, parityClock, requiredContexts, validateQueueParity } from './lib/queue-parity.mjs';
 
 test('both release controllers cover every permission requested by the reusable release workflow', () => {
   /** @typedef {{permissions?: Record<string, string>, jobs: Record<string, {uses?: string, permissions?: Record<string, string>}>}} ReleaseWorkflow */
@@ -329,7 +329,7 @@ test('trigger budget: always-skipped hops start no run of their own', () => {
 // queue re-checks the combined head; it is not where a PR's own checks first run.
 test('every merge_group-required job has a required PR twin or a dated exemption, and PR-only inputs stay off the queue', () => {
   const policy = loadPolicy();
-  const result = validateQueueParity({ workflows: loadWorkflows(), contexts: requiredContexts(), policy });
+  const result = validateQueueParity({ workflows: loadWorkflows(), contexts: requiredContexts(), policy, gapBaseline: GAP_BASELINE });
   assert.deepEqual(result.errors, []);
   assert.ok(result.queueRequired.includes('ci.yml#ci-merge-group-ready'));
   assert.ok(result.prRequired.includes('source-validation.yml#ready'));
@@ -387,6 +387,20 @@ test('queue parity rejects queue-only jobs, missing commands, PR-only inputs on 
   assert.match(check(base).concat(validateQueueParity({ workflows, contexts: ['PR Ready', 'Gone'], policy: base, asOf: new Date('2026-11-15T00:00:00Z') }).errors.join('\n')), /"Gone" has no producing job on pull_request/);
   assert.equal(parityClock(base, {}).toISOString(), '2026-11-01T00:00:00.000Z');
   assert.ok(parityClock(base, { CALENDAR_DEADLINE_SCAN: '1' }) instanceof Date);
+});
+
+test('queue-only gap families only shrink (JOV-17595)', () => {
+  const gap = job => ({ job, kind: 'gap', reason: 'Runs only in the queue today; a PR job should run it.', createdOn: '2026-12-18', expiresOn: '2027-03-01' });
+  const baseline = ['ci.yml#e2e', 'ci.yml#visual'];
+  assert.deepEqual(gapRatchetErrors({ exemptions: [gap('ci.yml#e2e'), gap('ci.yml#visual')] }, baseline), []);
+  assert.match(gapRatchetErrors({ exemptions: [gap('ci.yml#e2e'), gap('ci.yml#visual'), gap('ci.yml#lighthouse')] }, baseline).join('\n'),
+    /ci\.yml#lighthouse: new queue-only "gap" exemption/);
+  assert.match(gapRatchetErrors({ exemptions: [gap('ci.yml#e2e')] }, baseline).join('\n'),
+    /ci\.yml#visual: gap is closed; remove it from GAP_BASELINE/);
+  const combined = { ...gap('ci.yml#admission'), kind: 'combined-head' };
+  assert.deepEqual(gapRatchetErrors({ exemptions: [gap('ci.yml#e2e'), gap('ci.yml#visual'), combined] }, baseline), [], 'combined-head entries are not queue-only families');
+  assert.ok(Object.isFrozen(GAP_BASELINE));
+  assert.ok(GAP_BASELINE.length <= 18, 'baseline seeded at 18 on 2026-12-18 and never grows');
 });
 
 test('queue parity matches shared commands with quotes, backslashes and extra spaces as written', () => {

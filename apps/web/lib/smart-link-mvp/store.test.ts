@@ -3,19 +3,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => {
   const rows: Array<Record<string, unknown>> = [];
   let countTotal: number | null = null;
+  let whereRows: unknown[] | null = null;
   const selectLimit = vi.fn(async () => rows.slice(0, 1));
   function whereResult() {
     const total = countTotal ?? rows.length;
-    const query = Object.assign(Promise.resolve([{ total }]), {
+    const query = Object.assign(Promise.resolve(whereRows ?? [{ total }]), {
       limit: selectLimit,
+      orderBy: vi.fn(() => ({ limit: selectLimit })),
     });
     return query;
   }
   const selectWhere = vi.fn(() => whereResult());
-  const selectFrom = vi.fn(() => ({
-    where: selectWhere,
-    innerJoin: vi.fn(() => ({ where: selectWhere })),
-  }));
+  function joinable(): { where: typeof selectWhere; innerJoin: () => unknown } {
+    return { where: selectWhere, innerJoin: vi.fn(() => joinable()) };
+  }
+  const selectFrom = vi.fn(() => joinable());
   const select = vi.fn(() => ({ from: selectFrom }));
   const insertReturning = vi.fn(async () => rows.slice(0, 1));
   const insertValues = vi.fn(() => ({ returning: insertReturning }));
@@ -35,6 +37,9 @@ const mocks = vi.hoisted(() => {
     rows,
     setCountTotal(value: number | null) {
       countTotal = value;
+    },
+    setWhereRows(value: unknown[] | null) {
+      whereRows = value;
     },
     select,
     selectFrom,
@@ -98,6 +103,7 @@ describe('smart-link-mvp store', () => {
     vi.clearAllMocks();
     mocks.rows.length = 0;
     mocks.setCountTotal(null);
+    mocks.setWhereRows(null);
     mocks.selectLimit.mockImplementation(async () => mocks.rows.slice(0, 1));
     mocks.insertReturning.mockImplementation(async () =>
       mocks.rows.slice(0, 1)
@@ -120,7 +126,7 @@ describe('smart-link-mvp store', () => {
       title: 'Creep',
     });
     await expect(
-      store.findByProviderKey('spotify:70LcF31zb1H0PyJoS1Sx1r')
+      store.findByProviderKeys(['spotify:70LcF31zb1H0PyJoS1Sx1r'])
     ).resolves.toMatchObject({ code: 'abcd2345' });
     await expect(findSmartLinkByCode('abcd2345')).resolves.toMatchObject({
       artistName: 'Radiohead',
@@ -134,14 +140,30 @@ describe('smart-link-mvp store', () => {
     await expect(findSmartLinkByCode('zzzzzzzz')).resolves.toBeNull();
   });
 
-  it('maps canonical public recordings to /{user}/{slug}', async () => {
-    mocks.rows.push({
-      slug: 'creep',
-      title: 'Creep',
-      username: 'radiohead',
-      artist: 'Radiohead',
-      isPublic: true,
-    });
+  it('maps a claimed single recording to its release page with its services', async () => {
+    mocks.selectLimit
+      .mockResolvedValueOnce([
+        {
+          recordingId: 'rec-1',
+          slug: 'creep-2',
+          title: 'Creep',
+          username: 'radiohead',
+          artist: 'Radiohead',
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          releaseId: 'rel-1',
+          releaseSlug: 'creep',
+          trackSlug: 'creep',
+          totalTracks: 1,
+          artworkUrl: 'https://i.scdn.co/image/creep',
+        },
+      ]);
+    mocks.setWhereRows([
+      { providerId: 'spotify', url: 'https://open.spotify.com/track/x' },
+      { providerId: 'deezer', url: 'https://www.deezer.com/album/1' },
+    ]);
     const store = createSmartLinkStore();
     await expect(
       store.findCanonical({ isrc: 'GBAYE9200070' })
@@ -149,12 +171,140 @@ describe('smart-link-mvp store', () => {
       pageUrl: expect.stringMatching(/\/radiohead\/creep$/),
       title: 'Creep',
       artist: 'Radiohead',
+      artworkUrl: 'https://i.scdn.co/image/creep',
+      providers: [
+        { key: 'spotify', label: 'Spotify' },
+        { key: 'deezer', label: 'Deezer' },
+      ],
     });
+  });
+
+  it('maps an album track recording to its nested track page', async () => {
+    mocks.selectLimit
+      .mockResolvedValueOnce([
+        {
+          recordingId: 'rec-1',
+          slug: 'creep-2',
+          title: 'Creep',
+          username: 'radiohead',
+          artist: 'Radiohead',
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          releaseId: 'rel-1',
+          releaseSlug: 'pablo-honey',
+          trackSlug: 'creep',
+          totalTracks: 12,
+          artworkUrl: null,
+        },
+      ]);
+    mocks.setWhereRows([]);
+    const store = createSmartLinkStore();
+    await expect(
+      store.findCanonical({ isrc: 'GBAYE9200070' })
+    ).resolves.toMatchObject({
+      pageUrl: expect.stringMatching(/\/radiohead\/pablo-honey\/creep$/),
+    });
+  });
+
+  it('maps a claimed album provider link to its release page', async () => {
+    mocks.selectLimit.mockResolvedValueOnce([
+      {
+        releaseId: 'rel-1',
+        slug: 'never-say-a-word',
+        title: 'Never Say A Word',
+        artworkUrl: null,
+        username: 'tim',
+        artist: 'Tim White',
+        providerId: 'spotify',
+        externalId: null,
+        url: 'https://open.spotify.com/album/5YkdYrO76wLf0fl62y5rSQ',
+      },
+    ]);
+    mocks.setWhereRows([]);
+    const store = createSmartLinkStore();
+    await expect(
+      store.findCanonical({
+        providerKeys: ['album:spotify:5YkdYrO76wLf0fl62y5rSQ'],
+      })
+    ).resolves.toMatchObject({
+      pageUrl: expect.stringMatching(/\/tim\/never-say-a-word$/),
+    });
+  });
+
+  it('rejects a provider link whose URL only contains the id as a substring', async () => {
+    mocks.selectLimit.mockResolvedValue([
+      {
+        releaseId: 'rel-1',
+        slug: 'other',
+        title: 'Other',
+        artworkUrl: null,
+        username: 'tim',
+        artist: 'Tim White',
+        providerId: 'deezer',
+        externalId: null,
+        url: 'https://www.deezer.com/album/15832',
+      },
+    ]);
+    const store = createSmartLinkStore();
+    await expect(
+      store.findCanonical({ providerKeys: ['album:deezer:583'] })
+    ).resolves.toBeNull();
+  });
+
+  it('prefers the earliest link over a later one that owns the key', async () => {
+    mocks.selectLimit.mockResolvedValueOnce([
+      {
+        ...SAMPLE,
+        code: 'u3ks5x9p',
+        providerKey: 'apple_music:1624945512',
+        providers: [
+          {
+            key: 'deezer',
+            label: 'Deezer',
+            url: 'https://www.deezer.com/track/3750996072',
+          },
+        ],
+      },
+      { ...SAMPLE, code: 'djchmxcb', providerKey: 'deezer:3750996072' },
+    ]);
+    const store = createSmartLinkStore();
+    await expect(
+      store.findByProviderKeys(['deezer:3750996072'])
+    ).resolves.toMatchObject({ code: 'u3ks5x9p' });
+  });
+
+  it('finds a stored link by a provider it lists, not only its own key', async () => {
+    mocks.selectLimit.mockResolvedValueOnce([
+      {
+        ...SAMPLE,
+        code: 'u3ks5x9p',
+        providerKey: 'apple_music:1624945512',
+        providers: [
+          {
+            key: 'deezer',
+            label: 'Deezer',
+            url: 'https://www.deezer.com/track/37509960721',
+          },
+          {
+            key: 'deezer',
+            label: 'Deezer',
+            url: 'https://www.deezer.com/track/3750996072',
+          },
+        ],
+      },
+    ]);
+    const store = createSmartLinkStore();
+    await expect(
+      store.findByProviderKeys(['deezer:3750996072'])
+    ).resolves.toMatchObject({ code: 'u3ks5x9p' });
   });
 
   it('skips canonical lookup without isrc', async () => {
     const store = createSmartLinkStore();
     await expect(store.findCanonical({ isrc: null })).resolves.toBeNull();
+    await expect(store.findByProviderKeys([])).resolves.toBeNull();
     expect(mocks.select).not.toHaveBeenCalled();
   });
 

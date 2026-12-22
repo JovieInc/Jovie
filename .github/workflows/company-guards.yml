@@ -1,9 +1,10 @@
 # @queue-drift-baseline {"baseline":"scripts/company-guards/model-pin-baseline.json","semantic":"shrink-only","id":"model-pin","check":"company-guards workflow: node .company-ci/guards/plugins/model-pin.mjs (JovieInc/ci canon/MODELS.md; per-file counts can only fall, so two green PRs combine safely)"}
+# @queue-drift-baseline {"baseline":"scripts/company-guards/placement-baseline.json","semantic":"shrink-only","id":"placement","check":"company-guards workflow: node .company-ci/guards/run.mjs runs the placement guard (JovieInc/ci canon/PLACEMENT.md); the unit and starter lists only shrink, so two green PRs combine safely"}
 # Shared company guard suite from JovieInc/ci (canon/COMPANY.md).
 # Pin is bumped by a bot PR; a pin more than 72h behind the newest canon/guard
 # commit fails this check. The bot rewrites these two lines only:
-# company-guards.yml@1f2104daf35bc6b3fd7c2e6fa29c3bbd365cca10
-# ci-ref: 1f2104daf35bc6b3fd7c2e6fa29c3bbd365cca10
+# company-guards.yml@ee1b78c989cd474ed47a844dc21ba98fa0f0526b
+# ci-ref: ee1b78c989cd474ed47a844dc21ba98fa0f0526b
 # Latest canon/guard revision: daf34326 changes only the certification kit and
 # is absent from drift's path-filtered history. Certification keeps that tip.
 # Source Validation classifies with the trusted base, which has no
@@ -30,8 +31,24 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      GIT_NO_LAZY_FETCH: ${{ github.event_name == 'merge_group' && '1' || '0' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out exact combined tree and protected size base
+        if: github.event_name == 'merge_group'
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          ref: ${{ github.event.merge_group.head_sha }}
+          fetch-main: 'true'
+          depth: '64'
+          budget-seconds: '300'
+          hydrate-merge-base: 'true'
+          hydrate-diff: 'true'
+          hydrate: |-
+            .company-guards
+            scripts/company-guards
+      - if: github.event_name != 'merge_group'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -53,12 +70,15 @@ jobs:
         run: node scripts/output-quality/canon-paths.mjs .company-ci/canon/OUTPUT-QUALITY-LOOP.md
       - name: Materialize guard baselines
         # The guards read .company-guards/, which the repo root allowlist keeps out of the tree, so the baselines
-        # live under scripts/company-guards/ (size-500, and model-pin from JovieInc/ci canon/MODELS.md).
+        # live under scripts/company-guards/ (size-500, model-pin from JovieInc/ci canon/MODELS.md, and the
+        # placement records and baseline from canon/PLACEMENT.md).
         run: |
           set -euo pipefail
           mkdir -p .company-guards
           cp scripts/company-guards/size-baseline.json .company-guards/size-baseline.json
           cp scripts/company-guards/model-pin-baseline.json .company-guards/model-pin-baseline.json
+          cp scripts/company-guards/placement.json .company-guards/placement.json
+          cp scripts/company-guards/placement-baseline.json .company-guards/placement-baseline.json
       - name: Fetch diff base for size-500
         if: github.event_name == 'pull_request'
         env:
@@ -77,7 +97,7 @@ jobs:
         # merge_group.base_sha may be that predecessor, not protected main.
         run: |
           set -euo pipefail
-          base=$(bash scripts/company-guards/merge-group-size-base.sh)
+          base=$(bash scripts/company-guards/merge-group-size-base.sh --skip-fetch)
           echo "SIZE_BASE_SHA=$base" >> "$GITHUB_ENV"
       # Budgets only shrink: a PR that raises or adds an entry is growth. A PR
       # that keeps or shrinks a file leaves the baseline alone.
@@ -92,7 +112,7 @@ jobs:
       - name: Combined tree size budgets
         if: env.SIZE_BASE_SHA != ''
         run: node scripts/company-guards/size.mjs --base-ref "$SIZE_BASE_SHA" --combined-only
-      # github-token-budget: 6 calls/run - pin drift history, bump PR health, optional ci dispatch
+      # github-token-budget: 8 calls/run - pin drift gate, bump health/dispatch, in-flight grace (graphql + contents)
       - name: Run guards
         id: guards
         env:
@@ -125,4 +145,22 @@ jobs:
           DRIFT_STATUS: ${{ steps.guards.outputs.drift_status }}
           CI_PIN: ${{ steps.pin.outputs.sha }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/company-guards/pin-drift-gate.mjs
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          GITHUB_EVENT_PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          status="${DRIFT_STATUS:?missing pin drift result}"
+          node scripts/company-guards/pin-drift-gate.mjs
+          gate_exit=$?
+          if [ "$gate_exit" -ne 0 ]; then
+            exit "$gate_exit"
+          fi
+          if [ "$status" -eq 0 ]; then
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && node scripts/company-guards/pin-drift-inflight-grace.mjs; then
+            echo "::notice title=Pin drift deferred::In-flight compounding/ci-pin bump PR will refresh the pin; merge_group still requires the landed pin."
+            exit 0
+          fi
+          exit "$status"

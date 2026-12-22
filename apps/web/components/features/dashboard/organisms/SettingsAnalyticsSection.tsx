@@ -12,13 +12,14 @@ import type { Artist } from '@/types/db';
 export interface SettingsAnalyticsSectionProps {
   readonly artist: Artist;
   readonly onArtistUpdate?: (updatedArtist: Artist) => void;
-  readonly isPro?: boolean;
+  /** Read from the registry key canFilterSelfFromAnalytics, never from isPro. */
+  readonly canFilterSelf?: boolean;
 }
 
 export function SettingsAnalyticsSection({
   artist,
   onArtistUpdate,
-  isPro = true,
+  canFilterSelf = true,
 }: SettingsAnalyticsSectionProps) {
   const { updateAnalyticsFilterAsync } = useAnalyticsFilterMutation(artist.id);
 
@@ -54,7 +55,7 @@ export function SettingsAnalyticsSection({
       actions={<SettingsStatusPill status={saveStatus} />}
       bodyClassName='px-4 py-4 sm:px-5'
     >
-      {isPro ? (
+      {canFilterSelf ? (
         <SettingsToggleRow
           icon={<BarChart3 className='h-4 w-4' aria-hidden />}
           title='Traffic Quality Filtering'

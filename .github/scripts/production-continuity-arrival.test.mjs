@@ -384,10 +384,10 @@ describe('verified stale lower bounds with incomplete inventories', () => {
     const f = truncated({
       ledger: {
         total_count: 1,
-        workflow_runs: [run(MAIN, '2026-11-20T09:00:00Z')],
+        workflow_runs: [run(MAIN, '2026-11-20T14:10:00Z')],
       },
     });
-    for (const staleAfterSeconds of [360 * 60, 0, -1, NaN, Infinity]) {
+    for (const staleAfterSeconds of [45 * 60, 0, -1, NaN, Infinity]) {
       const result = await observeProductionFreshness({
         ...f.options,
         staleAfterSeconds,

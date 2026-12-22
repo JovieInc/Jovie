@@ -6,8 +6,10 @@ Reuses what exists, adds no orchestrator:
 - repo-binding leases     <state>/bindings/<KEY>/issue.<IDENT>.lock (flock)
 - the claim ledger        <state>/linear/claims.json
 - external agent claims   <state>/fleet-claims/<IDENT>.json  (Lola / Hyperagent threads / Summer:
-  `claim` writes owner + heartbeat + ttl, `heartbeat` renews, `release` removes; a claim with no
-  heartbeat for its ttl is `expired` and is not honoured by anyone checking the ledger)
+  `claim` writes owner + heartbeat + ttl and prints an epoch token, `heartbeat --token` renews,
+  `release --token` removes; all three serialize on `<IDENT>.json.lock`. A claim with no heartbeat
+  for its ttl is `expired`: not honoured by anyone checking the ledger and not renewable. Without
+  `--token` the agent name is the identity, so sessions sharing one name share one claim)
 - the run ledger          <state>/runs/ledger.jsonl (jovie-lane-run/v1)
 
 `ledger` lists every claim with a liveness verdict (live / stranded / expired). `metrics`
@@ -29,9 +31,10 @@ from pathlib import Path
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import atomic_write_text  # noqa: E402
+from fleet_claims import (  # noqa: E402  (external claim leases; size-500)
+    EXTERNAL_TTL_S, _json, external_active, external_claim, external_dir, external_heartbeat, external_release)
 
 STRANDED_S = 3 * 3600            # active claim with no live lease for this long is stranded
-EXTERNAL_TTL_S = 30 * 60         # default external claim ttl; renewed by `heartbeat`
 OVERLAP_S = 60                   # overlap shorter than this is handoff jitter, not a duplicate
 # A run is factory work when its issue classifies into one of these workstreams (workstreams.RANK).
 FACTORY_WORKSTREAMS = frozenset({"ci", "symphony-throughput", "release-deploy", "ovie-ops"})
@@ -53,68 +56,6 @@ def _flock(path: Path) -> str:
     except OSError:
         return "live"  # unreadable evidence never frees a claim
     return "ended"
-
-
-def _json(path: Path, default):
-    try:
-        return json.loads(path.read_text())
-    except (OSError, ValueError):
-        return default
-
-
-def external_dir(state: Path) -> Path:
-    return state / "fleet-claims"
-
-
-def external_claim(state: Path, ident: str, agent: str, note: str = "", ttl_s: int = EXTERNAL_TTL_S,
-                   now: float | None = None) -> bool:
-    """Take `ident` for a non-lane agent. False if another agent holds an unexpired claim."""
-    now = time.time() if now is None else now
-    path = external_dir(state) / f"{ident}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "a+") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)  # short critical section: read-modify-write only
-        handle.seek(0)
-        try:
-            held = json.loads(handle.read() or "{}")
-        except ValueError:
-            held = {}
-        if held and held.get("agent") != agent and now - held.get("heartbeatAt", 0) < held.get("ttlS", ttl_s):
-            return False
-        claimed = held.get("claimedAt") if held.get("agent") == agent else now
-        handle.seek(0)
-        handle.truncate()
-        handle.write(json.dumps({"ident": ident, "agent": agent, "note": note, "ttlS": ttl_s,
-                                 "claimedAt": claimed, "heartbeatAt": now}))
-    return True
-
-
-def external_heartbeat(state: Path, ident: str, agent: str, now: float | None = None) -> bool:
-    now = time.time() if now is None else now
-    path = external_dir(state) / f"{ident}.json"
-    held = _json(path, {})
-    if held.get("agent") != agent:
-        return False
-    held["heartbeatAt"] = now
-    atomic_write_text(path, json.dumps(held))
-    return True
-
-
-def external_release(state: Path, ident: str, agent: str) -> bool:
-    path = external_dir(state) / f"{ident}.json"
-    if _json(path, {}).get("agent") != agent:
-        return False
-    path.unlink(missing_ok=True)
-    return True
-
-
-def external_active(state: Path, ident: str, now: float | None = None) -> dict | None:
-    """The unexpired external claim on `ident`, or None. What lanes/agents check before starting."""
-    now = time.time() if now is None else now
-    held = _json(external_dir(state) / f"{ident}.json", {})
-    if held and now - held.get("heartbeatAt", 0) < held.get("ttlS", EXTERNAL_TTL_S):
-        return held
-    return None
 
 
 def ledger(state: Path, now: float | None = None) -> list[dict]:
@@ -478,6 +419,7 @@ def main(argv=None) -> int:
         cmd = sub.add_parser(name)
         cmd.add_argument("ident")
         cmd.add_argument("--agent", required=True)
+        cmd.add_argument("--token", default=None, help="the epoch token `claim` printed")
         if name == "claim":
             cmd.add_argument("--note", default="")
             cmd.add_argument("--ttl", type=int, default=EXTERNAL_TTL_S)
@@ -502,10 +444,11 @@ def main(argv=None) -> int:
                           "idleWhileReady": idle_while_ready(state, time.time() - args.days * 86400),
                           "factory": factory_share(runs, mirror_classifier(state, workstreams))}, indent=1))
     else:
-        ok = (external_claim(state, args.ident, args.agent, args.note, args.ttl) if args.cmd == "claim"
-              else external_heartbeat(state, args.ident, args.agent) if args.cmd == "heartbeat"
-              else external_release(state, args.ident, args.agent))
-        print(json.dumps({"ok": ok}))
+        ok = (external_claim(state, args.ident, args.agent, args.note, args.ttl, token=args.token)
+              if args.cmd == "claim"
+              else external_heartbeat(state, args.ident, args.agent, token=args.token) if args.cmd == "heartbeat"
+              else external_release(state, args.ident, args.agent, token=args.token))
+        print(json.dumps({"ok": bool(ok), **({"token": ok} if isinstance(ok, str) else {})}))
         return 0 if ok else 1
     return 0
 

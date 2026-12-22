@@ -43,6 +43,7 @@ import factory_visibility  # noqa: E402  (factory adoption evidence projection)
 import factory_intake  # noqa: E402  (fleet-improvement signals -> agent-ready issues)
 import factory_signals  # noqa: E402  (recurring-alarm adapter)
 import linear_sync, urgent_sla, work_lane, claim_admission  # noqa: E402  (local Linear mirror and outbox status; Urgent SLA; per-lane measure; JOV-17144)
+import claim_ratchet  # noqa: E402  (JOV-17473: duplicate-key PRs and over-budget repair heads only shrink)
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import atomic_write_text  # noqa: E402
@@ -656,6 +657,7 @@ def observe(host, lane, codex, now: float | None = None) -> dict:
         # Per-lane queue age, throughput and blocked count (Tim 2026-11-22): a stuck lane shows up here.
         "laneMetrics": work_lane.view(state),
         **claim_admission.doctor_observation(state, now),
+        **claim_ratchet.observe(state, now, fetch_remote=not os.environ.get("LANES_SELFTEST")),
         "publicFeed": read_json(state / "public-feed-sizes.json", {}),
         "installLag": {key: read_json(state / "update.json", {}).get(key) for key in ("behindS", "behindCommit", "error", "at")},
         "linearAppCredential": _linear_app_credential(lane),
@@ -1352,6 +1354,7 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
             "no Gem host-local automation receipt is being watched")
     alerts.update(integration_probes.alerts(probed, obs.get("now") or time.time()))
     alerts.update(throughput_sentinel.judge(obs))
+    alerts.update(claim_ratchet.judge(obs))
     alerts.update(health_checks.judge(obs))
     # Closed loop, last hop: Validating issues owing an `outcome` receipt wait on the outcome
     # lane. Its daily budget exhausted (or the drain gone silent) with owed receipts older than
@@ -2257,7 +2260,7 @@ def status_feed(host, lane, obs: dict, alerts: dict, tick: dict, previous: dict 
             "throughput": throughput, "throughputError": obs.get("mergedAttributionError"),
             "shippingAttribution": attribution,
             "sentinel": {key: (obs.get("sentinel") or {}).get(key) for key in
-                         ("pushes1h", "idleExits1h", "releaseFlow", "growth", "repos")},
+                         ("pushes1h", "idleExits1h", "releaseFlow", "growth", "repos", "buildCaches")},
             "mergeThroughput": obs.get("mergeThroughput"),
             "mergeThroughputError": obs.get("mergeThroughputError"),
             "mergedWindow": obs.get("mergedWindow"),

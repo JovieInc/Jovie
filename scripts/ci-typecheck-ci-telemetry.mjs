@@ -15,6 +15,7 @@ import {
   CI_TYPECHECK_TELEMETRY_SCHEMA,
   detectRunnerKillsInLanes,
   evaluateCiTypecheckRatchet,
+  LANE_METRIC_KEYS,
   loadRatchetConfig,
   metricsFromLanes,
 } from './lib/ci-typecheck-telemetry.mjs';
@@ -71,9 +72,10 @@ async function main() {
     ratchet.status = 'fail';
     ratchet.reason = 'missing typecheck lane receipt';
   } else if (active) {
-    const missing = Object.keys(ratchet.ceilings).filter(
-      key => !Number.isFinite(metrics[key])
-    );
+    const missing = [
+      ...LANE_METRIC_KEYS.filter(key => !Number.isFinite(metrics[key])),
+      ...(metrics.packages == null ? ['packages'] : []),
+    ];
     if (missing.length) {
       ratchet.status = 'fail';
       ratchet.reason = `missing metrics: ${missing.join(', ')}`;

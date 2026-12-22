@@ -1,0 +1,23 @@
+// JOV-17313: per-account cost limits. JSON route handlers return the same
+// bodies or a standard 429; the two chat tools return their existing
+// RATE_LIMITED result shape. Route, tool and limiter unit tests certify them.
+export const PER_ACCOUNT_RATE_LIMIT_FILES = [
+  'apps/web/app/api/admin/batch-ingest/route.ts',
+  'apps/web/app/api/admin/leads/[id]/refresh-evidence/route.ts',
+  'apps/web/app/api/admin/leads/discover/route.ts',
+  'apps/web/app/api/admin/leads/qualify/route.ts',
+  'apps/web/app/api/chat/audio/route.ts',
+  'apps/web/app/api/chat/conversations/[id]/messages/route.ts',
+  'apps/web/app/api/chat/files/upload-token/route.ts',
+  'apps/web/app/api/images/convert/route.ts',
+  'apps/web/app/api/inbox/founder-reviews/upload-token/route.ts',
+  'apps/web/app/api/insights/generate/route.ts',
+  'apps/web/app/api/library/audio/upload-token/route.ts',
+  'apps/web/app/api/promo-downloads/confirm/route.ts',
+  'apps/web/app/api/promo-downloads/upload-token/route.ts',
+  'apps/web/app/api/workflow-captures/[id]/upload-token/route.ts',
+  'apps/web/lib/ai/tools/voice-promo.ts',
+  'apps/web/lib/chat/tools/retouch-image.ts',
+  'apps/web/lib/rate-limit/user-cost-config.ts',
+  'apps/web/lib/rate-limit/user-cost-limiters.ts',
+];

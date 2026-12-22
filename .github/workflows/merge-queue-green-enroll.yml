@@ -1,4 +1,5 @@
 # controller-hop-exception: jovie-controller-hop/v1
+# github-token-budget: 6 calls/run - one blocked-recheck dispatch per per-PR wake, or at most 5 green-not-queued repair dispatches per roster sweep (JOV-17667)
 # accountable-writer: Summer
 # capability-gap: GitHub merge queue has no native auto-enroll for green PRs; GITHUB_TOKEN-created merge groups start no CI, so a hosted hop with the Jovie Bot app token must enqueue.
 # removal-trigger: Remove when GitHub offers native auto-enqueue of CLEAN PRs with merge-group CI, or when Summer's own enqueue tool proves 30 consecutive days of queue admission.
@@ -107,6 +108,7 @@ jobs:
     name: Hold failed source revision
     outputs:
       failure_receipt: ${{ steps.failure-hold.outputs.failure_receipt }}
+      failure_deferral: ${{ steps.failure-hold.outputs.failure_deferral }}
       admission_recovery_receipt: ${{ steps.failure-hold.outputs.admission_recovery_receipt }}
     if: >-
       github.event_name == 'workflow_run' &&
@@ -131,10 +133,12 @@ jobs:
             .nvmrc
             packages/api-client
             scripts/merge-group-failure-hold.mjs
+            scripts/lib/merge-group-hold-receipts.mjs
             scripts/lib/merge-queue-ejection-reenrollment.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
             scripts/lib/merge-group-evidence-read.mjs
             scripts/lib/merge-group-admission.mjs
+            scripts/lib/merge-group-budget.mjs
             scripts/lib/merge-queue-guard.mjs
             scripts/lib/pre-land-changelog.mjs
             scripts/version-fanout-guard.mjs
@@ -233,6 +237,7 @@ jobs:
             .nvmrc
             packages/api-client
             scripts/merge-group-failure-hold.mjs
+            scripts/lib/merge-group-hold-receipts.mjs
             scripts/lib/merge-queue-ejection-reenrollment.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
             scripts/lib/merge-group-evidence-read.mjs
@@ -245,7 +250,14 @@ jobs:
             scripts/lib/native-queue-policy-evidence.mjs
             scripts/lib/manual-queue-jumps.mjs
             scripts/lib/compounding-queue-jump.mjs
+            scripts/lib/security-fast-track.mjs
+            scripts/lib/marketing-fast-track.mjs
+            scripts/lib/pr-lanes.mjs
+            scripts/lib/lane-admission.mjs
+            scripts/lib/ci-pin-bump.mjs
+            scripts/lib/merge-group-budget.mjs
             scripts/lib/pr-preparation-safety.mjs
+            scripts/lib/green-not-queued.mjs
             .github/actions/prime-node-toolcache
           sparse-checkout-cone-mode: false
 
@@ -271,6 +283,7 @@ jobs:
       # dry and Merge Group Admission waited out the reset, so every group
       # stalled ~25 min. One notice per bucket feeds scripts/ci/api-quota-report.mjs.
       - name: Sample API quota
+        id: quota
         continue-on-error: true
         env:
           REPO_TOKEN: ${{ github.token }}
@@ -279,10 +292,11 @@ jobs:
           set -uo pipefail
           for bucket in github-token jovie-bot; do
             if [[ "$bucket" == github-token ]]; then token="$REPO_TOKEN"; else token="$APP_TOKEN"; fi
-            core="$(curl -fsS --max-time 10 -H "Authorization: Bearer $token" \
+            sample="$(curl -fsS --max-time 10 -H "Authorization: Bearer $token" \
               -H 'Accept: application/vnd.github+json' https://api.github.com/rate_limit \
-              | jq -r '.resources.core | "remaining=\(.remaining) limit=\(.limit) used=\(.used) reset=\(.reset)"')" \
-              || core="unavailable"
+              | jq -c '.resources | {core, graphql}')" || sample=null
+            if [[ "$bucket" == github-token ]]; then echo "resources=$sample" >> "$GITHUB_OUTPUT"; fi
+            core="$(jq -r 'if .core then .core | "remaining=\(.remaining) limit=\(.limit) used=\(.used) reset=\(.reset)" else "unavailable" end' <<< "$sample")"
             echo "::notice title=api-quota::bucket=${bucket} ${core} at=$(date -u +%s)"
           done
 
@@ -293,8 +307,10 @@ jobs:
           DISPATCH_PR_NUMBER: ${{ inputs.pr_number || '' }}
           BLOCKED_RECHECK: ${{ inputs.blocked_recheck || '0' }}
           RECHECK_TOKEN: ${{ github.token }}
+          ADMISSION_RESOURCES: ${{ steps.quota.outputs.resources }}
           MERGE_STATE_RETRY_MS: '3000'
           FAILURE_HOLD_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_receipt || '' }}
+          FAILURE_DEFERRAL_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_deferral || '' }}
           ADMISSION_RECOVERY_RECEIPT: ${{ needs.hold-failed-revision.outputs.admission_recovery_receipt || '' }}
           COMPOUNDING_JUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.compounding_jump == 'true' && 'true' || 'false' }}
         with:
@@ -304,14 +320,23 @@ jobs:
             const failurePolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/merge-group-failure-hold.mjs`
             ));
+            const reenrollPolicy = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-queue-ejection-reenrollment.mjs`
+            ));
             const guardPolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-queue-guard-hold.mjs`
+            ));
+            const holdReceipts = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-group-hold-receipts.mjs`
             ));
             const { checkFailures, time } = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/native-queue-policy-evidence.mjs`
             ));
             const jumpPolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/compounding-queue-jump.mjs`
+            ));
+            const lanePolicy = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/lane-admission.mjs`
             ));
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
@@ -347,7 +372,7 @@ jobs:
                           pageInfo{hasNextPage endCursor}
                           nodes{
                             id position state enqueuedAt
-                            pullRequest{number labels(first:30){nodes{name}}}
+                            pullRequest{number headRefName labels(first:30){nodes{name}}}
                           }
                         }
                       }
@@ -372,6 +397,8 @@ jobs:
                 compounding: node.pullRequest.labels.nodes.some(
                   label => label.name.toLowerCase() === jumpPolicy.COMPOUNDING_LABEL
                 ),
+                securityJump: jumpPolicy.isSecurityJumpPr(node.pullRequest),
+                marketingJump: jumpPolicy.isMarketingJumpPr(node.pullRequest),
               }));
             };
             // `isInMergeQueue` is a stored flag that can outlive the entry it
@@ -385,16 +412,51 @@ jobs:
               liveQueueNumbers ??= new Set(
                 (await readQueueEntries()).map(entry => entry.number)
               );
-            const readJumpBudget = async () => {
-              const mainSha = await readMainSha();
-              const statuses = await github.paginate(
-                github.rest.repos.listCommitStatusesForRef,
-                { owner, repo, ref: mainSha, per_page: 100 }
-              );
-              const status = statuses.find(
-                item => item.context === jumpPolicy.JUMP_BUDGET_CONTEXT
-              );
-              return { mainSha, budget: jumpPolicy.readJumpBudgetFromStatus(status ?? {}) };
+            // Jump ledger (scripts/formal/models/queue-jump-budget.tla.ts): each
+            // charge is an append-only status on main's commit of its moment, so a
+            // merge never hides one. Read main's fresh head, its commits inside the
+            // hour and the few before it (the head when the window opened); charges
+            // count by their own created_at, so an extra commit never over-counts.
+            // GitHub caps a connection page at 100. When every returned commit is
+            // inside the hour the window may hold more: incomplete, no capped jump.
+            const readJumpLedger = async () => {
+              const since = new Date(Date.now() - jumpPolicy.JUMP_BATCH_S * 1000).toISOString();
+              const { repository } = await github.graphql(`
+                query JumpLedgerCommits($owner:String!,$repo:String!){
+                  repository(owner:$owner,name:$repo){
+                    ref(qualifiedName:"refs/heads/main"){
+                      target{
+                        ... on Commit{
+                          oid
+                          recent: history(first:100){ nodes{ oid committedDate } }
+                        }
+                      }
+                    }
+                  }
+                }`, { owner, repo });
+              const main = repository?.ref?.target;
+              if (!main?.oid) throw new Error('main has no readable head for the jump ledger');
+              const recent = main.recent?.nodes ?? [];
+              const inWindow = recent.filter(node => node.committedDate >= since);
+              const beforeWindow = recent.filter(node => node.committedDate < since).slice(0, 10);
+              const refs = new Set([
+                main.oid,
+                ...inWindow.map(node => node.oid),
+                ...beforeWindow.map(node => node.oid),
+              ]);
+              const statuses = [];
+              for (const ref of refs) {
+                const page = await github.paginate(
+                  github.rest.repos.listCommitStatusesForRef,
+                  { owner, repo, ref, per_page: 100 }
+                );
+                statuses.push(...page.filter(item => item.context === jumpPolicy.JUMP_EVENT_CONTEXT));
+              }
+              return {
+                head: main.oid,
+                statuses,
+                complete: recent.length < 100 || inWindow.length < recent.length,
+              };
             };
             // Required checks green and no conflicts. UNSTABLE only adds a
             // non-required pending/red context (e.g. lane execution receipts).
@@ -527,7 +589,7 @@ jobs:
                 query($owner: String!, $repo: String!, $number: Int!) {
                   repository(owner: $owner, name: $repo) {
                     pullRequest(number: $number) {
-                      id number state isDraft baseRefName headRefOid mergeStateStatus
+                      id number state isDraft baseRefName headRefName headRefOid mergeStateStatus
                       isInMergeQueue isCrossRepository mergeable
                       autoMergeRequest { enabledAt }
                       labels(first: 100) { pageInfo { hasNextPage } nodes { name } }
@@ -678,7 +740,19 @@ jobs:
                 return queryPr(number);
               }
             };
+            // Every decision on an open, ready, unqueued PR leaves a receipt (pr, head, reason) in the
+            // job summary and one machine line, so a non-enroll is never silent (event-driven dwell).
+            const receipts = [];
+            const receipt = (pr, decision, reason) => receipts.push({ pr: pr?.number, head: String(pr?.headRefOid ?? '').slice(0, 12), decision, reason, at: new Date().toISOString() });
             if (sweep) {
+              // A roster label hold used to drop out here with no receipt (#29152, JOV-17667).
+              for (const held of prs) {
+                if (held.draft || held.head.repo?.full_name !== `${owner}/${repo}`) continue;
+                const blockers = held.labels.map(l => l.name).filter(name => BLOCKING.has(name.toLowerCase()));
+                if (blockers.length > 0) {
+                  receipt({ number: held.number, headRefOid: held.head.sha }, 'skip', `blocking-label:${blockers.join(',')}`);
+                }
+              }
               prs = prs.filter(ownCandidate).sort(jumpPolicy.compareIntakeCandidates);
             }
             const prefetched = new Map();
@@ -700,10 +774,6 @@ jobs:
               await Promise.all(Array.from({ length: Math.min(width, prs.length) }, worker));
             }
             let enqueued = 0;
-            // Every decision on an open, ready, unqueued PR leaves a receipt (pr, head, reason) in the
-            // job summary and one machine line, so a non-enroll is never silent (event-driven dwell).
-            const receipts = [];
-            const receipt = (pr, decision, reason) => receipts.push({ pr: pr?.number, head: String(pr?.headRefOid ?? '').slice(0, 12), decision, reason, at: new Date().toISOString() });
             for (const [index, candidate] of prs.entries()) {
               if (overBudget()) {
                 core.warning(`sweep budget spent after ${index}/${prs.length} PRs; the rest wait for their own events or the next sweep`);
@@ -792,8 +862,20 @@ jobs:
               }
               // Native membership owns accepted order. Labels and repeated events
               // never dequeue or replay an entry whose combined checks may be running,
-              // except the bounded compounding_jump dispatch from main-red-eject.
-              const compoundingRejump = Boolean(
+              // except the bounded compounding_jump dispatch from main-red-eject
+              // and a high/critical security PR moving to the front once
+              // (JOV-17523; same head, no hold label, never past another one).
+              // A marketing-fast-track PR that native auto-merge queued at the
+              // tail moves to the front once too, never past a security or
+              // marketing jump (Tim 2026-12-19).
+              const priorityRejump = Boolean(
+                pr?.isInMergeQueue &&
+                (jumpPolicy.isSecurityJumpPr(pr) || jumpPolicy.isMarketingJumpPr(pr)) &&
+                pr.headRefOid === candidate.head.sha && !pr.labels.pageInfo.hasNextPage &&
+                !pr.labels.nodes.some(l => BLOCKING.has(l.name.toLowerCase())) &&
+                jumpPolicy.priorityRejumpWanted(pr, await readQueueEntries())
+              );
+              const compoundingRejump = priorityRejump || Boolean(
                 forceCompoundingJump && pr?.isInMergeQueue && jumpPolicy.isCompoundingPr(pr)
               );
               if (pr?.isInMergeQueue) {
@@ -905,12 +987,15 @@ jobs:
               const breakerRestore = Boolean(removedUnchangedHead) &&
                 failure.action === 'allow' && removalReason === 'manual' && breakerMarked &&
                 hasBreakerReceipt(pr);
+              // A bot's lane dequeue (lane-fix-conflict, lane-fix-dequeued) is
+              // released when that label comes off, like a stop label (#29161).
+              const removalActor = pr.timelineItems.nodes[0]?.actor;
               const releasedAfterManualRemoval = Boolean(removedUnchangedHead) &&
                 failure.action === 'allow' &&
                 removalReason === 'manual' &&
-                (breakerRestore || (pr.releases?.nodes || []).some(event =>
-                  typeof event?.createdAt === 'string' && event.createdAt > lastRemoval &&
-                  BLOCKING.has(String(event.label?.name || '').toLowerCase())));
+                (breakerRestore || reenrollPolicy.manualRemovalReleased({
+                  lastRemoval, removalActor, releases: pr.releases?.nodes, blocking: BLOCKING,
+                }));
               const ownerHoldRelease = failurePolicy.ownerHoldReleaseIntent({
                 eventName: context.eventName, event: context.payload,
               });
@@ -925,7 +1010,6 @@ jobs:
               }
               // A person pulling this head out of the queue also withdraws any
               // automatic retry; only their explicit release re-admits it.
-              const removalActor = pr.timelineItems.nodes[0]?.actor;
               const humanDequeued = Boolean(removedUnchangedHead) && removalReason === 'manual' &&
                 removalActor?.__typename === 'User' && !/\[bot\]$/i.test(String(removalActor?.login || ''));
               // Ejection re-enroll (2026-10-29): a head GitHub or a bot removed from
@@ -939,11 +1023,19 @@ jobs:
               const REENROLL_MAX_REMOVALS = 3, REENROLL_DWELL_MS = 5 * 60 * 1000;
               const automaticRemovalsOnHead = failurePolicy.countAutomaticQueueRemovals(
                 pr.breakerEvents?.nodes || [], headCommittedAt);
-              const automaticRemoval = failurePolicy.isAutomaticQueueRemoval({
+              // The first native timeout on a head is retryable too (#28954).
+              const automaticRemoval = reenrollPolicy.isRetryableQueueRemoval({
                 reason: removalReason, actor: removalActor,
+                removalsOnHead: automaticRemovalsOnHead,
+              });
+              // TIM-181: a deferred source failure (structural-source-unproven)
+              // keeps this head out until a new head or a person enqueues it.
+              const deferral = holdReceipts.deferredFailure({
+                receipt: process.env.FAILURE_DEFERRAL_RECEIPT, statuses,
+                repository: `${owner}/${repo}`, prNumber: pr.number, headSha: pr.headRefOid,
               });
               const ejectionReenroll = failurePolicy.automaticEjectionReenrollment({
-                removedUnchangedHead, automaticRemoval, humanDequeued,
+                removedUnchangedHead, automaticRemoval, humanDequeued, failureDeferred: Boolean(deferral),
                 failureBeforeReenroll, failure, automaticRemovalsOnHead,
                 maxRemovals: REENROLL_MAX_REMOVALS, lastRemoval,
                 dwellMs: REENROLL_DWELL_MS,
@@ -974,6 +1066,7 @@ jobs:
                 core.info(`#${pr.number} guard hold not applied: ${guardHold.reason}`);
               }
               if (ejectionReenroll) failure = { action: 'allow', reason: 'ejection-reenroll' };
+              else if (deferral && failure.action === 'block') failure = { ...failure, reason: `${failure.reason}+failure-deferred` };
               if (failure.action === 'block' ||
                   (humanDequeued && failure.action === 'retry-once' &&
                    failure.reason !== 'human-failure-release') ||
@@ -986,6 +1079,49 @@ jobs:
               if (process.env.DRY_RUN === 'true') {
                 core.notice(`[dry run] would enqueue #${pr.number}`);
                 continue;
+              }
+              const { deferEnrollment } = await import(pathToFileURL(
+                `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-group-budget.mjs`
+              ));
+              const writeHeadStatus = status => github.rest.repos.createCommitStatus({
+                ...status, owner, repo, sha: pr.headRefOid,
+              });
+              const wait = await deferEnrollment({
+                sample: process.env.ADMISSION_RESOURCES, statuses, now: Date.now(),
+                write: writeHeadStatus,
+              });
+              if (wait) {
+                core.notice(`#${pr.number} ${wait}`);
+                receipt(pr, 'held', wait);
+                continue;
+              }
+              // JOV-17672 queue isolation: one queue serves every lane, so a lane
+              // whose last merge groups failed keeps one probe in the queue and a
+              // repeat offender goes to its repair lane. Security jumps skip it.
+              // Unreadable lane data admits on the policy above; every required
+              // check still gates the merge group.
+              if (!jumpPolicy.isSecurityJumpPr(pr)) {
+                let laneVerdict = null;
+                try {
+                  const snapshot = await lanePolicy.readLaneSnapshotAsync(
+                    (query, variables) => github.graphql(query, variables).then(data => ({ data })),
+                    { repository: `${owner}/${repo}` }
+                  );
+                  if (snapshot.prs) {
+                    const self = snapshot.prs.find(item => item.number === pr.number) ?? null;
+                    laneVerdict = lanePolicy.queueLaneAdmission(
+                      { number: pr.number, lane: self?.lane ?? 'shared' },
+                      lanePolicy.laneHealth(snapshot.prs), self
+                    );
+                  }
+                } catch (error) {
+                  core.warning(`#${pr.number} lane snapshot unreadable (${error.message}); admitting on the existing policy`);
+                }
+                if (laneVerdict && !laneVerdict.allowed) {
+                  core.notice(`#${pr.number} ${laneVerdict.message}`);
+                  receipt(pr, 'held', `${laneVerdict.reason}:${laneVerdict.lane}`);
+                  continue;
+                }
               }
               const admissionRecovery = failure.reason === 'bounded-admission-recovery';
               const ownerReleaseStillCurrent = async () => {
@@ -1059,8 +1195,8 @@ jobs:
                   currentRecovery.latest.runAttempt === failure.latest.runAttempt &&
                   currentRecovery.latest.completedAt === failure.latest.completedAt;
               };
-              const writeRetry = description => github.rest.repos.createCommitStatus({
-                owner, repo, sha: pr.headRefOid, state: 'success',
+              const writeRetry = description => writeHeadStatus({
+                state: 'success',
                 context: failurePolicy.FAILURE_RETRY_CONTEXT,
                 description, target_url: failure.latest.targetUrl,
               });
@@ -1094,23 +1230,45 @@ jobs:
                 }
                 const compoundingAdmission = jumpPolicy.isCompoundingPr(pr) || forceCompoundingJump;
                 const queueEntries = compoundingAdmission ? await readQueueEntries() : [];
-                const jumpBudget = compoundingAdmission
-                  ? await readJumpBudget()
-                  : { mainSha: null, budget: { count: 0, windowStartMs: Date.now() } };
+                const jumpLedger = compoundingAdmission ? await readJumpLedger() : null;
                 const jumpDecision = compoundingAdmission
                   ? jumpPolicy.compoundingJumpEligible({
                       pr,
                       queueEntries,
-                      jumpBudget: jumpBudget.budget,
+                      jumpBudget: jumpLedger.complete
+                        ? jumpPolicy.jumpBudgetFromEvents(jumpLedger.statuses)
+                        : { count: jumpPolicy.MAX_JUMPED },
                       forceJump: forceCompoundingJump,
                     })
                   : { eligible: false, reason: 'not-compounding' };
                 const reenqueue = pr?.isInMergeQueue
                   ? jumpPolicy.planCompoundingReenqueue(queueEntries, pr.number)
                   : null;
-                const withJump = jumpDecision.eligible &&
+                let withJump = jumpDecision.eligible &&
                   !(reenqueue && reenqueue.step === 'already-head');
-                if (reenqueue?.step === 'dequeue-then-enqueue-with-jump') {
+                if (withJump) {
+                  // Charge BEFORE the enqueue (a crash after it can't leave the jump
+                  // free), append-only (no read-modify-write to lose), then read the
+                  // ledger back: a capped jump goes ahead only if fewer than
+                  // MAX_JUMPED charges came before ours in the hour. A failed charge
+                  // or a lost race admits at the tail.
+                  const kind = jumpPolicy.jumpKind(pr, forceCompoundingJump);
+                  try {
+                    const { data: charge } = await github.rest.repos.createCommitStatus({
+                      owner, repo, sha: jumpLedger.head, state: 'success',
+                      context: jumpPolicy.JUMP_EVENT_CONTEXT,
+                      description: jumpPolicy.jumpEventDescription(pr.number, kind),
+                    });
+                    const ledger = await readJumpLedger();
+                    withJump = jumpPolicy.jumpTicketGranted([charge, ...ledger.statuses], charge.id) &&
+                      (kind === 'exempt' || ledger.complete);
+                  } catch (error) {
+                    core.warning(`#${pr.number} jump not charged: ${error.message}`);
+                    withJump = false;
+                  }
+                  if (!withJump) core.info(`#${pr.number} compounding tail-admit: jump-ticket-not-granted`);
+                }
+                if (withJump && reenqueue?.step === 'dequeue-then-enqueue-with-jump') {
                   const entry = queueEntries.find(item => item.number === pr.number);
                   if (!entry?.mergeQueueEntryId) throw new Error(`#${pr.number} missing merge queue entry id`);
                   await github.graphql(
@@ -1128,15 +1286,7 @@ jobs:
                     }
                   }`, { id: pr.id, oid: pr.headRefOid });
                 if (withJump) {
-                  const nextBudget = jumpPolicy.nextJumpBudget(jumpBudget.budget, true);
-                  await github.rest.repos.createCommitStatus({
-                    owner, repo, sha: jumpBudget.mainSha, state: 'success',
-                    context: jumpPolicy.JUMP_BUDGET_CONTEXT,
-                    description: jumpPolicy.jumpBudgetDescription(
-                      nextBudget.count, nextBudget.windowStartMs
-                    ),
-                  });
-                  core.notice(`COMPOUNDING_JUMP #${pr.number} (${jumpDecision.reason}; budget=${nextBudget.count}/${jumpPolicy.MAX_JUMPED})`);
+                  core.notice(`COMPOUNDING_JUMP #${pr.number} (${jumpDecision.reason}; cap=${jumpPolicy.MAX_JUMPED}/h)`);
                 } else if (jumpPolicy.isCompoundingPr(pr)) {
                   core.info(`#${pr.number} compounding tail-admit: ${jumpDecision.reason}`);
                 }
@@ -1161,6 +1311,13 @@ jobs:
             }
             core.info(`enqueued=${enqueued}`);
             core.info(`enroll-receipts ${JSON.stringify(receipts)}`);
+            // The green-but-not-queued measurement (next step) joins these
+            // reasons to the post-sweep roster.
+            if (sweep && process.env.RUNNER_TEMP) {
+              require('node:fs').writeFileSync(
+                `${process.env.RUNNER_TEMP}/enroll-receipts.json`, JSON.stringify(receipts)
+              );
+            }
             if (receipts.length > 0 && core.summary) {
               await core.summary
                 .addHeading('Enroll decisions', 3)
@@ -1182,6 +1339,53 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+
+      # JOV-17667: after a roster sweep, name why every green unqueued PR
+      # waits. A wait with no named hold past 5 minutes warns and gets one
+      # per-PR enroll dispatch (bounded). The count rides a success status on
+      # main (jovie-green-not-queued/v1); it never gates anything, and an
+      # unavailable read only warns.
+      - name: Measure green but not queued
+        if: >-
+          !cancelled() && steps.manual-jump-node.outcome == 'success' &&
+          (github.event_name == 'push' ||
+           (github.event_name == 'workflow_dispatch' && inputs.pr_number == ''))
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          DISPATCH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          import { readReceipts, runGreenNotQueued } from './scripts/lib/green-not-queued.mjs';
+          const { createGitHubClient } = await import('./packages/api-client/github.ts');
+          const [owner, repo] = process.env.GITHUB_REPOSITORY.split('/');
+          const holdLabels = JSON.parse(readFileSync('scripts/lib/admission-hold-labels.json', 'utf8'));
+          const blocking = new Set([...holdLabels.stopHoldLabels, holdLabels.queuePoisonLabel, ...holdLabels.machineBlockLabels]);
+          const call = { priority: 'report', timeoutMs: 10_000, maxAttempts: 2, maxWaitMs: 0 };
+          const app = createGitHubClient({ token: process.env.GH_TOKEN });
+          const dispatcher = createGitHubClient({ token: process.env.DISPATCH_TOKEN });
+          await runGreenNotQueued({
+            owner, repo,
+            graphql: (query, variables) => app.graphql(query, variables, call),
+            rest: (method, path, body) => app.rest(method, path, body, call),
+            dispatch: number => dispatcher.rest('POST', `repos/${owner}/${repo}/actions/workflows/merge-queue-green-enroll.yml/dispatches`,
+              { ref: 'main', inputs: { dry_run: 'false', pr_number: String(number) } }, call),
+            mainSha: process.env.GITHUB_SHA,
+            runUrl: process.env.RUN_URL,
+            receipts: readReceipts(join(process.env.RUNNER_TEMP, 'enroll-receipts.json')),
+            blocking,
+            now: Date.now(),
+            dryRun: process.env.DRY_RUN === 'true',
+            log: line => console.log(line),
+          }).catch(error => {
+            // A measurement outage must never fail the enroll job it reports on.
+            console.log(`::warning title=Green-not-queued measurement unavailable::${String(error.message).split('\n')[0]}`);
+          });
+          NODE
 
       - name: Observe manual merge-queue jumps
         id: manual-jumps
@@ -1439,6 +1643,7 @@ jobs:
             .nvmrc
             scripts/merge-group-victim-rearm.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
+            scripts/lib/merge-group-hold-receipts.mjs
             scripts/lib/admission-hold-labels.json
             scripts/lib/admission-hold-labels.mjs
             .github/actions/prime-node-toolcache/action.yml
@@ -1471,4 +1676,5 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           FAILURE_HOLD_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_receipt || '' }}
+          FAILURE_DEFERRAL_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_deferral || '' }}
         run: node scripts/merge-group-victim-rearm.mjs --event-path "$GITHUB_EVENT_PATH"
