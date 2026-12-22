@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { collect } from '../../merge-queue-speed.mjs';
+import { formatBiomeJson } from '../format-biome-json.mjs';
 import {
   criticalPath,
   digestBlock,
@@ -452,6 +453,7 @@ it('the real CLI writes a fresh receipt bound to its workflow run and attempt', 
 import {syncBuiltinESMExports} from 'node:module';
 cp.execFileSync = (command,args) => {
  if (!args[0].endsWith('/packages/api-client/cli.ts') || !args.includes('--priority') || !args.includes('report')) throw new Error('unexpected command');
+ if (args.some(a => a.endsWith('/rules/branches/main'))) return JSON.stringify([{type:'required_status_checks',parameters:{required_status_checks:[{context:'Fork PR Gate'}]}}]);
  return args.includes('graphql') ? JSON.stringify({data:{search:{nodes:[],pageInfo:{hasNextPage:false}}}}) : JSON.stringify({workflow_runs:[]});
 };
 syncBuiltinESMExports();`
@@ -477,7 +479,10 @@ syncBuiltinESMExports();`
         },
       }
     );
-    const summary = JSON.parse(readFileSync(out, 'utf8'));
+    const written = readFileSync(out, 'utf8');
+    const summary = JSON.parse(written);
+    expect(written).toBe(formatBiomeJson(summary));
+    expect(written).toContain('["Fork PR Gate"]');
     expect(summary.collection).toMatchObject({
       status: 'collected',
       collectionId: 'fixture-run/2',
