@@ -14,7 +14,9 @@ import { brotliDecompressSync } from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   CHAT_FFMPEG_BROTLI_QUALITY,
+  CHAT_FFMPEG_RELEASE,
   compressChatFfmpeg,
+  stageChatFfmpeg,
   stageRuntimePayload,
 } from './stage-chat-ffmpeg.mjs';
 
@@ -88,5 +90,63 @@ describe('chat ffmpeg staging', () => {
     );
     expect(() => readFileSync(join(staged, 'ffmpeg'))).toThrow();
     expect(() => readFileSync(join(staged, 'stale', 'ffmpeg'))).toThrow();
+  });
+
+  it('pins a month-end build, which the publisher keeps for two years', () => {
+    // Daily builds expire after 14 days; the Dec 8 daily pin 404ed every cold
+    // install and held every production promotion (JOV-7973).
+    const [, year, month, day] =
+      CHAT_FFMPEG_RELEASE.match(/^autobuild-(\d{4})-(\d{2})-(\d{2})-/) ?? [];
+    expect(year).toBeDefined();
+    const lastDay = new Date(Date.UTC(Number(year), Number(month), 0));
+    expect(Number(day)).toBe(lastDay.getUTCDate());
+  });
+
+  it('keeps install and build going when the upstream archive is gone', async () => {
+    const cache = join(workspace(), 'cache');
+    const runtime = join(workspace(), 'runtime-data', 'chat-ffmpeg');
+    mkdirSync(runtime, { recursive: true });
+    writeFileSync(join(runtime, 'ffmpeg.br'), 'stale payload');
+    const warnings = [];
+    const options = {
+      platform: 'linux',
+      arch: 'x64',
+      cache,
+      runtime,
+      // Isolated from the shared archive cache, which CI's own install fills.
+      releaseCache: join(workspace(), 'releases'),
+      download: () => ({
+        ok: false,
+        status: '404',
+        error: 'release download exit 22 (last HTTP 404)',
+      }),
+      warn: message => warnings.push(message),
+    };
+
+    // Cold dependency install (postinstall).
+    await expect(stageChatFfmpeg(['node'], options)).resolves.toBeUndefined();
+    // Core web build.
+    await expect(
+      stageChatFfmpeg(['node', '--runtime'], options)
+    ).resolves.toBeUndefined();
+
+    expect(warnings).toHaveLength(2);
+    expect(warnings[0]).toContain('last HTTP 404');
+    // No stale payload ships against a pin it no longer matches.
+    expect(() => readFileSync(join(runtime, 'ffmpeg.br'))).toThrow();
+  });
+
+  it('still fails when the downloaded archive does not match its pin', async () => {
+    await expect(
+      stageChatFfmpeg(['node'], {
+        platform: 'linux',
+        arch: 'x64',
+        cache: join(workspace(), 'cache'),
+        runtime: join(workspace(), 'runtime'),
+        releaseCache: join(workspace(), 'releases'),
+        download: () => ({ ok: true, bytes: Buffer.from('not ffmpeg') }),
+        warn: () => {},
+      })
+    ).rejects.toThrow('does not match its pinned checksum');
   });
 });

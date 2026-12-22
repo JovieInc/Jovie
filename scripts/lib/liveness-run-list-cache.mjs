@@ -17,12 +17,18 @@ export function cacheLivenessRunLists(fetchImpl, env, apiUrl) {
   const prefix = `${apiUrl}/repos/${repository}/actions/workflows/`;
   const cache = new FileResponseCache(root, 'github');
 
-  return async (url, init) => {
+  return async (input, init) => {
+    const url =
+      typeof input === 'string'
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
     if (
       !url.startsWith(prefix) ||
       !/^[^/?]+\/runs\?/.test(url.slice(prefix.length))
     )
-      return fetchImpl(url, init);
+      return fetchImpl(input, init);
 
     const headers = new Headers(init?.headers);
     const authorization = headers.get('authorization');

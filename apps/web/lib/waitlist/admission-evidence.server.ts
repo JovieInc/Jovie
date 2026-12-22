@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { signupAdmissionVerdict } from '@/lib/acquisition/eligibility';
 import { readCachedAcquisitionEligibility } from '@/lib/acquisition/eligibility.server';
 import {
   countOpenCohortLearnings,
@@ -13,17 +14,29 @@ export type FreshAdmissionEvidenceHold =
   | 'learnings_unavailable';
 
 /**
+ * `new_signup` is an artist's own signup: it needs the signup requirements
+ * only. `all_receipts` (the default, used by the waitlist auto-accept drain)
+ * still needs all 15, so people already on the waitlist are not drained or
+ * emailed by the narrower gate (Tim, 2026-12-22, new artists only).
+ */
+export type AdmissionEvidenceScope = 'new_signup' | 'all_receipts';
+
+/**
  * Fail-closed evidence for one automatic admission attempt.
  * Eligibility is the cache-only verdict. Cohort learnings are read fresh:
  * the 60s throttle cache must not survive a serialization retry or a stale
  * caller decision. Unreadable evidence holds. Readiness is checked first so
  * a red or missing verdict does not probe Linear.
  */
-export async function readFreshAdmissionEvidenceHold(): Promise<FreshAdmissionEvidenceHold | null> {
+export async function readFreshAdmissionEvidenceHold(
+  scope: AdmissionEvidenceScope = 'all_receipts'
+): Promise<FreshAdmissionEvidenceHold | null> {
   const report = await readCachedAcquisitionEligibility().catch(() => null);
-  if (report?.eligible !== true || report.verdict !== 'ELIGIBLE') {
-    return 'golden_path_not_green';
-  }
+  const ready =
+    scope === 'new_signup'
+      ? signupAdmissionVerdict(report) === 'ELIGIBLE'
+      : report?.eligible === true && report.verdict === 'ELIGIBLE';
+  if (!ready) return 'golden_path_not_green';
   const openLearnings = await countOpenCohortLearnings();
   if (openLearnings === null) return 'learnings_unavailable';
   if (openLearnings >= MAX_OPEN_COHORT_LEARNINGS) return 'open_learnings';
@@ -35,7 +48,7 @@ export async function holdStaleGoldenPathAdmission(
   decision: GoldenPathAdmissionDecision | undefined
 ): Promise<GoldenPathAdmissionDecision | undefined> {
   if (!decision?.admit) return decision;
-  const evidenceHold = await readFreshAdmissionEvidenceHold();
+  const evidenceHold = await readFreshAdmissionEvidenceHold('new_signup');
   if (!evidenceHold) return decision;
   return {
     admit: false,

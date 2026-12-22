@@ -198,6 +198,7 @@
       "module": "apps/web/lib/waitlist/approval.ts",
       "exports": [
         "approveWaitlistEntryInTx",
+        "approvePaidWaitlistEntryInTx",
         "disapproveWaitlistEntryInTx",
         "stampWaitlistAcquisitionId"
       ],

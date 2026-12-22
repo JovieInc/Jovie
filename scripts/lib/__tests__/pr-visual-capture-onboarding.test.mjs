@@ -50,6 +50,49 @@ test('promotion evidence and script aggregation emit no markup and leaves onboar
   );
 });
 
+test('the presence-build tick is non-rendering and the chat page that polls it is not', () => {
+  const route = 'apps/web/app/api/onboarding/presence-build/route.ts';
+  assert.deepEqual(routeChangedFiles([route]), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+  assert.deepEqual(
+    routeChangedFiles([
+      route,
+      'apps/web/app/app/(shell)/chat/ChatPageClient.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+  const neighbor = 'apps/web/app/api/onboarding/presence-build/card.tsx';
+  assert.deepEqual(routeChangedFiles([route, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
+test('golden-path admission decisions are non-rendering and the waitlist page is not', () => {
+  const files = [
+    'apps/web/lib/waitlist/admission-evidence.server.ts',
+    'apps/web/lib/waitlist/golden-path-admission.server.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+  const neighbor = 'apps/web/lib/waitlist/AdmissionBanner.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
 test('onboarding fixes capture real stateful surfaces, not a generic homepage', () => {
   for (const file of [
     'apps/web/components/features/onboarding/OnboardingShell.tsx',
@@ -179,6 +222,7 @@ test('the combined onboarding diff fits twelve captures and preserves existing r
       '/renders/surfaces/presence-connections',
       '/renders/surfaces/referral-link',
       '/renders/surfaces/settings-connectors',
+      '/renders/surfaces/task-recording-takes',
     ]);
 });
 

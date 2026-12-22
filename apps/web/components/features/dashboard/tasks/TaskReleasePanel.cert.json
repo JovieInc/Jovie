@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The status panel shows one of three fixed messages. The release it opens is ReleaseSidebar, whose own stories cover long content."
+  }
+}

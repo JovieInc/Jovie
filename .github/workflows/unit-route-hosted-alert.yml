@@ -1,0 +1,81 @@
+name: Unit Runner Route Alert
+# github-token-budget: 1 calls/run - one REST list of the last hour's merge-group CI runs (route notices come from one GraphQL query, a separate bucket).
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# capability-gap: GitHub has no event for "a route stayed hosted for an hour", so each completed merge-group CI run re-reads the last hour of route notices and files one deduplicated Linear issue when Gem took none of the unit work (JOV-17653).
+# removal-trigger: Remove when unit routing is retired or Gem reports its own pool health to a hosted observer.
+
+# Observe-only: never changes routing, reruns, or queue state. Runs in the
+# default-branch context, so merge-group jobs stay free of secrets.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['gh-readonly-queue/main/**']
+
+permissions: {}
+
+concurrency:
+  group: unit-runner-route-alert
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    name: Check merge-group unit routing
+    if: github.event.workflow_run.event == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    steps:
+      - name: Checkout trusted alert code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 1
+          # sparse-closure: .nvmrc packages/api-client scripts/lib/unit-runner-route-policy.json
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .github/actions/report-outcome
+            .nvmrc
+            packages/api-client
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-retry.mjs
+            scripts/lib/queue-critical-repairs.mjs
+            scripts/lib/remediation-incident-groups.mjs
+            scripts/lib/remediation-recurrence.mjs
+            scripts/lib/remediation-resolution.mjs
+            scripts/lib/remediation-signal.mjs
+            scripts/lib/unit-route-hosted-alert.mjs
+            scripts/lib/unit-runner-route-policy.json
+            scripts/lib/workflow-outcome-proof.mjs
+            scripts/remediation-signal-intake.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Alert when merge-group unit routing stayed hosted for an hour
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
+          TRIGGER_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: node scripts/lib/unit-route-hosted-alert.mjs
+      - if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          conclusion: ${{ job.status }}
+          setup-node: 'false'
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

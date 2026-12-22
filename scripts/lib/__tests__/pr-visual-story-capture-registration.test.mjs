@@ -93,6 +93,21 @@ describe('cert consumer story registrations', () => {
   });
 });
 
+describe('tasks table story registration', () => {
+  it('captures the wrapped-row story for the component and its story file', () => {
+    const base = `${FEATURES}/dashboard/tasks/TaskDataTable`;
+    const id = 'dashboard-tasks-taskdatatable--multiline-task-rows';
+    expect(declaredStoryIds(`${base}.stories.tsx`)).toContain(id);
+    for (const file of [`${base}.tsx`, `${base}.stories.tsx`]) {
+      const result = routeChangedFiles([file]);
+      expect(result.missingCoverage, file).toBeUndefined();
+      expect(result.routes, file).toEqual([
+        `/iframe.html?id=${id}&viewMode=story`,
+      ]);
+    }
+  });
+});
+
 describe('negative routing fixtures cannot collide with registrations', () => {
   const registered = new Set(
     [...stories, ...certConsumerStories].map(([file]) => `${FEATURES}/${file}`)

@@ -1,6 +1,6 @@
 {
   "schema": "jovie.company-metrics/v1",
-  "updated": "2026-12-05",
+  "updated": "2026-12-18",
   "rule": "Every company metric has ONE computing module (owner). Everything else reads the served value (servedAt) and never recomputes it. scripts/metric-owners-guard.mjs flags a recomputation (signatures, computed writes of outputs), a copied registry constant or a new local percentile helper outside the owner; today's offenders sit in .company-guards/metric-owners-baseline.json, which only shrinks. Source audit: ops/audit/metrics-single-source-2026-12-05.md (JOV-16610); paydown: JOV-16611.",
   "ownerForms": {
     "path": "A repo-relative jovie path, optionally with #symbol, that exists today. The guard exempts that file for the metric.",
@@ -629,6 +629,35 @@
       "readers": ["jovie"],
       "signatures": [],
       "outputs": ["platformDriftRatio"]
+    },
+    {
+      "id": "inbox_coverage",
+      "title": "Inbox coverage",
+      "definition": "Share of decision requests created in the window (Summer cards filed for the founder, Linear issues gaining a needs-Tim label, CI approval gates, Capy thread asks) whose first Ovie inbox item (an approval_queue_items row, appearance timed by its approval.item.opened event) appeared within 300 seconds. Coverage counts measured sources only; an unmeasured source is listed with what is missing, never counted as covered or zero. slice1 is Summer plus Linear, the slice-1 Ovie item types. Guards: duplicate items for one ask, lost items (open while the ask is resolved), expired items, and item opened to decided p50 with the canonical percentile.",
+      "unit": "ratio",
+      "window": "trailing 7 days ending at a fixed end, observed at least 300 seconds after it; replayable from the stored input snapshot",
+      "percentileMethod": "nearest-rank",
+      "authority": "approval queue and Summer card store (read-only), Linear, GitHub",
+      "owner": "scripts/lib/inbox-coverage.mjs#computeInboxCoverage",
+      "servedAt": "docs/metrics/inbox-coverage-latest.json (coverage.slice1)",
+      "readers": ["jovie"],
+      "signatures": [],
+      "outputs": [],
+      "baseline": {
+        "measuredAt": "2026-12-18T22:14:00Z",
+        "window": "2026-12-11T22:00:00Z/2026-12-18T22:00:00Z",
+        "slice1": 0.0145,
+        "slice1Requests": 69,
+        "slice1Covered": 1,
+        "unmeasured": ["capy"],
+        "issue": "JOV-17585"
+      },
+      "gate": {
+        "name": "Gate 1",
+        "metric": "coverage.slice1",
+        "min": 0.9,
+        "ratchet": "raise after each kept pass; guards duplicateItems and lostItems stay 0"
+      }
     }
   ]
 }

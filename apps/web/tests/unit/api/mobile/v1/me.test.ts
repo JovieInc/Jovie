@@ -199,13 +199,9 @@ describe('GET /api/mobile/v1/me', () => {
       isAdmin: false,
       appShell: JOVIE_ONLY_APP_SHELL,
     });
-    expect(hoisted.isProfileCompleteMock).toHaveBeenCalledWith({
-      username: 'djshadow',
-      usernameNormalized: 'djshadow',
-      displayName: 'DJ Shadow',
-      isPublic: true,
-      onboardingCompletedAt: new Date('2026-04-01T00:00:00.000Z'),
-    });
+    // The whole session profile, so no field such as proofPending is lost.
+    const session = await hoisted.getSessionContextMock.mock.results[0]?.value;
+    expect(hoisted.isProfileCompleteMock).toHaveBeenCalledWith(session.profile);
   });
 
   it('reports chatEnabled for complete authenticated profiles without rollout env', async () => {

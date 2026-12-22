@@ -2,7 +2,17 @@
 //   ledger; no model calls. Trip sources record events; runs ask `gate` before they start.
 //   ledger=$CIRCUIT_BREAKER_LEDGER or <LANES_STATE>/runs/circuit-breaker.jsonl (jovie-circuit-breaker/v1)
 //   stop=closes only after the repair merges, deploys where it tripped, and one probe passes with the surface quiet
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  appendFileSync,
+  closeSync,
+  existsSync,
+  fstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { linear } from './dispatch.mts';
@@ -38,7 +48,15 @@ export type BreakerEvent =
       pr: string;
       sha: string;
     }
-  | { type: 'deployed'; surface: string; at: string; env: string; sha: string }
+  | {
+      type: 'deployed';
+      surface: string;
+      at: string;
+      env: string;
+      sha: string;
+      /** Merged repair SHAs this deploy contains (ancestors of `sha`). */
+      includes?: string[];
+    }
   | { type: 'probe'; surface: string; at: string; env: string; ok: boolean }
   | { type: 'escalated'; surface: string; at: string }
   | { type: 'run_blocked'; surface: string; at: string; runner: string };
@@ -62,9 +80,14 @@ export type SurfaceState = {
   blocked: number;
   closedDurationsMs: number[];
 };
-export type BreakerAction =
-  | { kind: 'file_repair'; surface: string; title: string; body: string }
-  | { kind: 'escalate'; surface: string; title: string; body: string };
+export type BreakerAction = {
+  kind: 'file_repair' | 'escalate';
+  surface: string;
+  title: string;
+  body: string;
+  /** One per trip and kind: concurrent `act` runs file one Linear issue. */
+  idempotencyKey: string;
+};
 
 function blank(surface: string): SurfaceState {
   return {
@@ -111,6 +134,15 @@ export function validate(event: BreakerEvent): BreakerEvent {
       throw new Error(`${event.type} needs ${f}`);
   if (event.type === 'probe' && typeof event.ok !== 'boolean')
     throw new Error('probe needs ok');
+  if (
+    event.type === 'deployed' &&
+    event.includes !== undefined &&
+    !(
+      Array.isArray(event.includes) &&
+      event.includes.every(sha => typeof sha === 'string')
+    )
+  )
+    throw new Error('deployed includes must be a list of SHAs');
   return event;
 }
 
@@ -129,10 +161,15 @@ function trip(s: SurfaceState, e: Extract<BreakerEvent, { type: 'failure' }>) {
   });
 }
 
+/** The later of two timestamps: a late-recorded failure never shortens the quiet window. */
+function latest(a: string | null, b: string): string {
+  return a && Date.parse(a) >= Date.parse(b) ? a : b;
+}
+
 export function apply(s: SurfaceState, e: BreakerEvent): SurfaceState {
   switch (e.type) {
     case 'failure':
-      s.lastFailureAt = e.at;
+      s.lastFailureAt = latest(s.lastFailureAt, e.at);
       if (s.phase === 'closed') trip(s, e);
       else if (s.phase === 'half_open') {
         s.failuresWhileOpen++;
@@ -162,7 +199,14 @@ export function apply(s: SurfaceState, e: BreakerEvent): SurfaceState {
         });
       break;
     case 'deployed':
-      if (s.phase === 'half_open' && e.env === s.env && e.sha === s.sha)
+      // A deploy usually ships a later main HEAD; it resumes the flow when it
+      // contains the repair merge (`includes`, filled by deployContains).
+      if (
+        s.phase === 'half_open' &&
+        e.env === s.env &&
+        s.sha !== null &&
+        (e.sha === s.sha || (e.includes ?? []).includes(s.sha))
+      )
         s.deployedAt = e.at;
       break;
     case 'probe': {
@@ -186,7 +230,7 @@ export function apply(s: SurfaceState, e: BreakerEvent): SurfaceState {
           failuresWhileOpen: 0,
         });
       } else if (!e.ok) {
-        s.lastFailureAt = e.at;
+        s.lastFailureAt = latest(s.lastFailureAt, e.at);
         s.failuresWhileOpen++;
         Object.assign(s, {
           phase: 'open',
@@ -208,14 +252,44 @@ export function apply(s: SurfaceState, e: BreakerEvent): SurfaceState {
   return s;
 }
 
+/**
+ * Applies events in ledger (append) order. `at` comes from each recorder's
+ * clock, so sorting by it could put a deploy before the merge it ships and
+ * the breaker would never resume; `at` only measures durations.
+ */
 export function reduce(events: BreakerEvent[]): Record<string, SurfaceState> {
   const surfaces: Record<string, SurfaceState> = {};
-  const ordered = events
-    .map((e, i) => ({ e, i }))
-    .sort((a, b) => Date.parse(a.e.at) - Date.parse(b.e.at) || a.i - b.i);
-  for (const { e } of ordered)
-    apply((surfaces[e.surface] ??= blank(e.surface)), e);
+  for (const e of events) apply((surfaces[e.surface] ??= blank(e.surface)), e);
   return surfaces;
+}
+
+/**
+ * Before recording a deploy: name the merged repair it contains when it ships
+ * a later commit. `isAncestor(a, b)` is true when commit a is in b's history.
+ */
+export function deployContains(
+  surfaces: Record<string, SurfaceState>,
+  event: BreakerEvent,
+  isAncestor: (ancestor: string, descendant: string) => boolean
+): BreakerEvent {
+  if (event.type !== 'deployed') return event;
+  const s = surfaces[event.surface];
+  if (!s || s.phase !== 'half_open' || s.env !== event.env || !s.sha)
+    return event;
+  if (s.sha === event.sha || (event.includes ?? []).includes(s.sha))
+    return event;
+  if (!isAncestor(s.sha, event.sha)) return event;
+  return { ...event, includes: [...(event.includes ?? []), s.sha] };
+}
+
+/** `git merge-base --is-ancestor`; anything but a clean yes is no (stays open). */
+export function gitIsAncestor(ancestor: string, descendant: string): boolean {
+  const run = spawnSync(
+    'git',
+    ['merge-base', '--is-ancestor', ancestor, descendant],
+    { stdio: 'ignore' }
+  );
+  return run.status === 0;
 }
 
 export function actions(
@@ -232,6 +306,7 @@ export function actions(
         surface: s.surface,
         title: `Circuit breaker: repair ${s.surface} (${s.fingerprint})`,
         body: detail,
+        idempotencyKey: `circuit-breaker:${s.surface}:${s.since}:file_repair`,
       });
     if (
       !s.escalated &&
@@ -243,6 +318,7 @@ export function actions(
         surface: s.surface,
         title: `Circuit breaker: ${s.surface} open over ${ESCALATE_MS / 3600_000}h`,
         body: detail,
+        idempotencyKey: `circuit-breaker:${s.surface}:${s.since}:escalate`,
       });
   }
   return out;
@@ -293,23 +369,49 @@ export function ledgerPath(env = process.env) {
   return join(state, 'runs', 'circuit-breaker.jsonl');
 }
 
-export function readLedger(path: string): BreakerEvent[] {
+export function readLedger(
+  path: string,
+  onSkip: (line: number, reason: string) => void = (line, reason) =>
+    console.error(`circuit-breaker: skipped ledger row ${line}: ${reason}`)
+): BreakerEvent[] {
   if (!existsSync(path)) return [];
   const events: BreakerEvent[] = [];
-  for (const line of readFileSync(path, 'utf8').split('\n')) {
+  const lines = readFileSync(path, 'utf8').split('\n');
+  for (const [i, line] of lines.entries()) {
     if (!line.trim()) continue;
     try {
       const row = JSON.parse(line);
       if (row.schema === SCHEMA) events.push(validate(row.event));
-    } catch {}
+    } catch (error) {
+      // A torn row is a write that never returned; say so instead of hiding it.
+      onSkip(i + 1, error instanceof Error ? error.message : String(error));
+    }
   }
   return events;
+}
+
+/** True when the file is empty or already ends with a newline. */
+function endsWithNewline(path: string): boolean {
+  if (!existsSync(path)) return true;
+  const fd = openSync(path, 'r');
+  try {
+    const size = fstatSync(fd).size;
+    if (size === 0) return true;
+    const last = Buffer.alloc(1);
+    readSync(fd, last, 0, 1, size - 1);
+    return last[0] === 0x0a;
+  } finally {
+    closeSync(fd);
+  }
 }
 
 export function record(path: string, event: BreakerEvent) {
   validate(event);
   mkdirSync(dirname(path), { recursive: true });
-  appendFileSync(path, `${JSON.stringify({ schema: SCHEMA, event })}\n`);
+  // A writer that died mid-row left no newline; without one this event would
+  // be glued onto the torn row and lost with it (a failure that never trips).
+  const lead = endsWithNewline(path) ? '' : '\n';
+  appendFileSync(path, `${lead}${JSON.stringify({ schema: SCHEMA, event })}\n`);
 }
 
 if (import.meta.main) {
@@ -317,7 +419,10 @@ if (import.meta.main) {
   const path = ledgerPath();
   const now = new Date().toISOString();
   if (command === 'record' && arg) {
-    record(path, JSON.parse(arg));
+    record(
+      path,
+      deployContains(reduce(readLedger(path)), JSON.parse(arg), gitIsAncestor)
+    );
     const surfaces = reduce(readLedger(path));
     console.log(
       JSON.stringify(
@@ -350,6 +455,7 @@ if (import.meta.main) {
         body: action.body,
         priority: action.kind === 'escalate' ? 1 : 2,
         relatedTo: 'JOV-16646',
+        idempotencyKey: action.idempotencyKey,
       });
       record(
         path,

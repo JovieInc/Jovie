@@ -26,7 +26,7 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-const READY_COPY = 'Your profile is ready. Claim it to turn on release emails.';
+const READY_COPY = 'Your profile is ready. Claim it to start editing.';
 const ORGANIC_COPY =
   'This profile is unclaimed. Is it yours? Claim it with Spotify.';
 

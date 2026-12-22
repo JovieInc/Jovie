@@ -33,6 +33,9 @@ from doctor_keys import (
 )
 
 
+CLOSED_STATES = ("completed", "canceled")
+
+
 class FilerLedger:
     """Durable filer state beside doctor.json: create-cap window, reopen/flap counts,
     damp-comment stamps, and the rollup checklist. A lost ledger rebuilds; Linear
@@ -194,10 +197,28 @@ class Filer:
             if not nodes:
                 return None, False
             node = nodes[0]
-            return node.get("id"), (node.get("state") or {}).get("type") in ("completed", "canceled")
+            state = (node.get("state") or {}).get("type")
+            return node.get("id"), state in CLOSED_STATES or (state == "duplicate" and self.duplicate_settled(node["id"]))
         except Exception as error:  # noqa: BLE001 - a failed lookup is reported, never swallowed
             self.existing_error = f"{type(error).__name__}: {str(error)[:160]}"
             return None, False
+
+    def duplicate_settled(self, issue_id: str) -> bool:
+        """True when this issue is marked Duplicate and no open issue carries its work (JOV-17839):
+        the target is closed, itself a duplicate, or gone. An unreadable answer is False."""
+        try:
+            data = self.linear.gql(
+                'query($id:String!){issue(id:$id){state{type} relations(first:50){nodes{type relatedIssue{state{type}}}}}}',
+                {"id": issue_id})
+            issue = data["issue"]
+            if issue["state"]["type"] != "duplicate":
+                return False
+            targets = [row["relatedIssue"]["state"]["type"] for row in issue["relations"]["nodes"]
+                       if row["type"] == "duplicate"]
+            return all(state in (*CLOSED_STATES, "duplicate") for state in targets)
+        except Exception as error:  # noqa: BLE001 - retried on the next check, never a reason to reopen
+            print(f"doctor: duplicate check unreadable for {issue_id} ({type(error).__name__})", file=sys.stderr)
+            return False
 
     def existing(self, key: str, reopen=None):
         """The issue owning this key in ANY state (JOV-14452): the body marker is the

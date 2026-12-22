@@ -13,7 +13,7 @@ const workflow = load(
   readFileSync(
     resolve(
       import.meta.dirname,
-      '../../../../../.github/workflows/postdeploy-probes.yml'
+      '../../../../../.github/workflows/staging-checkout-certification.yml'
     ),
     'utf8'
   )
