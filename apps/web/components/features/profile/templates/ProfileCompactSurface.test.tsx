@@ -345,7 +345,7 @@ describe('ProfileCompactSurface', () => {
 
     const branding = screen.getByTestId('profile-jovie-branding');
     const link = within(branding).getByRole('link', {
-      name: /Made with Jovie/i,
+      name: /Powered by Jovie/i,
     });
     expect(link).toHaveAttribute(
       'href',

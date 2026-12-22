@@ -32,20 +32,46 @@ const root = resolve(import.meta.dirname, '../../..');
  *   outputs?: Record<string, string>,
  *   steps: WorkflowStep[],
  * }} WorkflowJob */
-const workflow = /** @type {{ jobs: Record<string, WorkflowJob> }} */ (
-  load(
-    readFileSync(
-      resolve(root, '.github/workflows/postdeploy-probes.yml'),
-      'utf8'
-    )
-  )
-);
+/** @param {string} name */
+const loadWorkflow = name =>
+  /** @type {{ on: Record<string, any>, jobs: Record<string, WorkflowJob> }} */ (
+    load(readFileSync(resolve(root, `.github/workflows/${name}.yml`), 'utf8'))
+  );
+// JOV-11623: the journeys run while staging serves the build; production
+// certification reads their evidence after the same build is promoted.
+const staging = loadWorkflow('staging-checkout-certification');
+const probes = loadWorkflow('postdeploy-probes');
 
 describe('independent same-build Preview certification', () => {
-  it('collects the real journey even if production authentication fails', () => {
-    const job = workflow.jobs['preview-certification'];
+  it('starts when Staging Controller finishes and never touches the alias', () => {
+    expect(staging.on).toEqual({
+      workflow_run: {
+        workflows: ['Staging Controller'],
+        types: ['completed'],
+        branches: ['main'],
+      },
+    });
+    const source = staging.jobs['resolve-target'];
+    expect(source.if).toContain(
+      "github.event.workflow_run.conclusion == 'success'"
+    );
+    expect(source.steps.at(-1)?.run).toBe(
+      'node .github/scripts/staging-release-source.mjs'
+    );
+    expect(staging.jobs['preview-certification-target'].if).toBe(
+      "${{ needs.resolve-target.outputs.deployed == 'true' }}"
+    );
+    expect(JSON.stringify(staging.jobs)).not.toMatch(
+      /vercel (?:alias|deploy|promote)|VERCEL_TOKEN/u
+    );
+    expect(probes.jobs).not.toHaveProperty('preview-certification');
+    expect(probes.jobs).not.toHaveProperty('preview-certification-controls');
+  });
+
+  it('runs both real journeys on the exact staged build', () => {
+    const job = staging.jobs['preview-certification'];
     expect(job).toBeDefined();
-    const controls = workflow.jobs['preview-certification-controls'];
+    const controls = staging.jobs['preview-certification-controls'];
     expect(job.needs).toEqual([
       'resolve-target',
       'preview-certification-target',
@@ -53,13 +79,11 @@ describe('independent same-build Preview certification', () => {
     ]);
     expect(controls.needs).toEqual(job.needs);
     expect(controls.if).toBe(job.if);
-    expect(job.if).toContain(
-      "needs.verify-staging-alias-for-checkout.result == 'success'"
+    // No status function: a failed or skipped verifier skips both journeys.
+    expect(job.if).toBe(
+      "${{ needs.verify-staging-alias-for-checkout.outputs.verified == 'true' }}"
     );
-    expect(job.if).toContain(
-      "needs.verify-staging-alias-for-checkout.outputs.verified == 'true'"
-    );
-    const verifier = workflow.jobs['verify-staging-alias-for-checkout'];
+    const verifier = staging.jobs['verify-staging-alias-for-checkout'];
     expect(verifier.outputs?.verified).toBe(
       '${{ steps.staging-alias.outputs.verified }}'
     );
@@ -84,7 +108,6 @@ describe('independent same-build Preview certification', () => {
     expect(job.env.GOLDEN_PATH_CHECKOUT_TRACK).toBe('paid');
     expect(controls.env.GOLDEN_PATH_CHECKOUT_TRACK).toBe('controls');
     expect(controls.steps).toEqual(job.steps);
-    expect(job.if).not.toContain('auth-smoke');
     expect(job.steps[0].with.ref).toBe('${{ github.sha }}');
     const walk = job.steps.find(step => step.id === 'preview-journey');
     expect(walk.run).toContain('tests/e2e/golden-path.spec.ts');
@@ -107,18 +130,16 @@ describe('independent same-build Preview certification', () => {
   });
 
   it('records actual harness identity independently of the release app SHA', () => {
-    for (const name of [
-      'auth-smoke',
-      'preview-certification',
-      'preview-certification-controls',
+    for (const job of [
+      probes.jobs['auth-smoke'],
+      staging.jobs['preview-certification'],
+      staging.jobs['preview-certification-controls'],
     ]) {
-      const identity = workflow.jobs[name]?.steps.find(
-        step => step.id === 'harness-identity'
-      );
+      const identity = job?.steps.find(step => step.id === 'harness-identity');
       expect(identity?.run).toContain('git rev-parse HEAD');
       expect(identity?.run).toContain('PROD_CERT_HARNESS_SHA=');
     }
-    const smoke = workflow.jobs['auth-smoke'].steps.find(
+    const smoke = probes.jobs['auth-smoke'].steps.find(
       step => step.id === 'auth-result'
     );
     expect(smoke.env.PROD_CERT_DEPLOYMENT_ID).toBe(
@@ -150,7 +171,7 @@ describe('independent same-build Preview certification', () => {
       resolve(root, 'apps/web/app/api/health/build-info/route.ts'),
       'utf8'
     );
-    const walk = workflow.jobs['preview-certification'].steps.find(
+    const walk = staging.jobs['preview-certification'].steps.find(
       step => step.id === 'preview-journey'
     );
     expect(walk.env.STRIPE_SECRET_KEY).toBe('${{ secrets.STRIPE_SECRET_KEY }}');
@@ -207,7 +228,7 @@ describe('independent same-build Preview certification', () => {
         runs: 'prod-postdeploy',
       },
     ]);
-    const walk = workflow.jobs['preview-certification'].steps.find(
+    const walk = staging.jobs['preview-certification'].steps.find(
       step => step.id === 'preview-journey'
     );
     expect(walk.run).toContain(
@@ -247,7 +268,7 @@ describe('independent same-build Preview certification', () => {
       [...previewIds].sort()
     );
     expect([...declared[0]].filter(id => declared[1].has(id))).toEqual([]);
-    const smoke = workflow.jobs['auth-smoke'].steps.find(
+    const smoke = probes.jobs['auth-smoke'].steps.find(
       step => step.id === 'auth-result'
     );
     expect(smoke.run).not.toContain('golden-path.spec.ts');
@@ -266,46 +287,61 @@ describe('independent same-build Preview certification', () => {
   });
 
   it('merges partial artifacts and qualifies Preview proof using producer integrity', () => {
-    const cert = workflow.jobs['golden-path-cert'];
-    expect(cert.needs).toContain('preview-certification');
-    expect(cert.needs).toContain('preview-certification-controls');
+    const cert = probes.jobs['golden-path-cert'];
     expect(cert.needs).toContain('preview-certification-target');
-    expect(cert.if).not.toContain(
-      "needs.preview-certification.result == 'success'"
+    expect(probes.jobs['golden-path-served'].needs).toContain(
+      'preview-certification-target'
     );
-    expect(workflow.jobs['golden-path-served'].needs).toContain(
-      'preview-certification'
-    );
-    expect(workflow.jobs['golden-path-served'].needs).toContain(
-      'preview-certification-controls'
-    );
+    const lookup = probes.jobs['preview-certification-target'].steps.at(-1);
+    expect(lookup?.run).toBe('node scripts/lib/staging-checkout-evidence.mjs');
+    expect(lookup?.env).toMatchObject({
+      EXPECTED_COMMIT_SHA: '${{ needs.resolve-target.outputs.commit_sha }}',
+      EXPECTED_DEPLOYMENT_ID:
+        '${{ steps.preview-target.outputs.deployment_id }}',
+      EXPECTED_ORIGIN: '${{ steps.preview-target.outputs.origin }}',
+    });
     const downloads = cert.steps.filter(step =>
       step.uses?.startsWith('actions/download-artifact@')
     );
-    expect(downloads.map(step => step.with.name)).toEqual(
-      expect.arrayContaining([
-        'prod-cert-preview-steps-${{ github.run_id }}-paid',
-        'prod-cert-preview-steps-${{ github.run_id }}-controls',
-      ])
-    );
+    for (const track of ['paid', 'controls']) {
+      const download = downloads.find(step =>
+        step.with?.path?.endsWith(`prod-cert-preview-${track}`)
+      );
+      expect(download?.if).toBe(
+        `\${{ always() && needs.preview-certification-target.outputs.${track}_status != '' }}`
+      );
+      expect(download?.with).toMatchObject({
+        name: `staging-checkout-evidence-\${{ needs.resolve-target.outputs.commit_sha }}-${track}`,
+        'run-id':
+          '${{ needs.preview-certification-target.outputs.evidence_run_id }}',
+      });
+    }
     const collect = cert.steps.find(step => step.id === 'certify');
     expect(collect.run).toContain('prod-cert-preview-steps.jsonl');
     // Integrity (recorded steps after a completed journey) qualifies observed
     // passes; the GitHub job result still fails on product/provider errors.
     expect(collect.env.PROD_CERT_PREVIEW_JOB_STATUS).toBe(
-      '${{ needs.preview-certification.outputs.producer_integrity || needs.preview-certification.result }}'
+      "${{ needs.preview-certification-target.outputs.paid_status || 'unknown' }}"
     );
     expect(collect.env.PROD_CERT_PREVIEW_CONTROLS_JOB_STATUS).toBe(
-      '${{ needs.preview-certification-controls.outputs.producer_integrity || needs.preview-certification-controls.result }}'
+      "${{ needs.preview-certification-target.outputs.controls_status || 'unknown' }}"
+    );
+    expect(collect.env.PROD_CERT_PREVIEW_HARNESS_SHA).toBe(
+      '${{ needs.preview-certification-target.outputs.evidence_harness_sha }}'
     );
     for (const name of [
       'preview-certification',
       'preview-certification-controls',
     ]) {
-      const job = workflow.jobs[name];
-      expect(job.outputs.producer_integrity).toBe(
-        '${{ steps.producer-integrity.outputs.status }}'
-      );
+      const job = staging.jobs[name];
+      const seal = job.steps.find(step => step.id === 'seal-evidence');
+      expect(seal?.if).toBe('${{ always() }}');
+      expect(seal?.env).toMatchObject({
+        APP_SHA: '${{ needs.resolve-target.outputs.commit_sha }}',
+        DEPLOYMENT_ID:
+          '${{ needs.preview-certification-target.outputs.deployment_id }}',
+        PRODUCER_INTEGRITY: '${{ steps.producer-integrity.outputs.status }}',
+      });
       const integrity = job.steps.find(
         step => step.id === 'producer-integrity'
       );
@@ -322,7 +358,7 @@ describe('independent same-build Preview certification', () => {
   });
 
   it('retains guarded original-payment evidence after both success and failure', () => {
-    const upload = workflow.jobs['preview-certification'].steps.find(
+    const upload = staging.jobs['preview-certification'].steps.find(
       step => step.uses === './.github/actions/upload-safe-playwright-artifact'
     );
     expect(upload.if).toBe(

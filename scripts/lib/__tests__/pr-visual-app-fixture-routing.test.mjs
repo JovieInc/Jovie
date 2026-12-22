@@ -296,6 +296,7 @@ describe('app render fixture routing', () => {
         '/renders/surfaces/presence-connections',
         '/renders/surfaces/referral-link',
         '/renders/surfaces/settings-connectors',
+        '/renders/surfaces/task-recording-takes',
       ]);
     }
   );

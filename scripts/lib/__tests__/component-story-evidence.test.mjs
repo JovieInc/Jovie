@@ -10,6 +10,7 @@ import {
   captureStoryJobs,
   completedStoryWork,
   mergeStoryCosts,
+  STORY_TARGET_MS,
 } from '../component-story-budget.mjs';
 import {
   assembleEvidence,
@@ -68,7 +69,7 @@ describe('story capture budget and rollover', () => {
     assert.equal(costs['invalid:dark'], undefined);
     const allocation = budgetStoryShards(pending, costs, 2);
     assert.equal(allocation.length, 2);
-    assert.ok(allocation.every(shard => shard.estimateMs <= 20 * 60_000));
+    assert.ok(allocation.every(shard => shard.estimateMs <= STORY_TARGET_MS));
     const first = budgetedShard(pending, { index: 1, total: 2 }, allocation);
     const second = budgetedShard(pending, { index: 2, total: 2 }, allocation);
     assert.equal(first.size + second.size, pending.size);
@@ -83,7 +84,7 @@ describe('story capture budget and rollover', () => {
     );
     const tooLarge = budgetStoryShards(pending, costs, 1);
     assert.equal(tooLarge.length, 1);
-    assert.ok(tooLarge[0].estimateMs > 20 * 60_000);
+    assert.ok(tooLarge[0].estimateMs > STORY_TARGET_MS);
     const full = budgetStoryShards(
       new Map(
         Array.from({ length: 60 }, (_, i) => [`big-${i}`, [`story-${i % 12}`]])
@@ -92,7 +93,7 @@ describe('story capture budget and rollover', () => {
       2
     );
     assert.equal(full.length, 2);
-    assert.ok(full.some(shard => shard.estimateMs > 20 * 60_000));
+    assert.ok(full.some(shard => shard.estimateMs > STORY_TARGET_MS));
   });
 
   it('keeps both-theme components completed before a deadline and excludes the interrupted story', async () => {

@@ -18,6 +18,8 @@ const rows: AdminContactRow[] = [
     handle: 'ari',
     avatarUrl: null,
     sources: ['profile', 'user', 'waitlist'],
+    tags: [],
+    network: false,
     certifiedAt: '2026-02-01T00:00:00.000Z',
     stageAt: '2026-03-01T00:00:00.000Z',
     activityAt: '2026-03-01T00:00:00.000Z',
@@ -36,6 +38,8 @@ const rows: AdminContactRow[] = [
     handle: 'bedford',
     avatarUrl: null,
     sources: ['lead'],
+    tags: [],
+    network: false,
     certifiedAt: null,
     stageAt: '2026-04-01T00:00:00.000Z',
     activityAt: '2026-04-01T00:00:00.000Z',
@@ -88,8 +92,26 @@ export const Default: Story = {
     page: 1,
     pageSize: 50,
     stage: null,
+    tag: null,
+    tagOptions: [],
     search: '',
     metrics,
+  },
+};
+
+export const TaggedView: Story = {
+  args: {
+    ...Default.args,
+    rows: rows.map(row => ({
+      ...row,
+      tags: ['fundraising', 'bookface'],
+      network: true,
+    })),
+    tag: 'fundraising',
+    tagOptions: [
+      { tag: 'fundraising', count: 2 },
+      { tag: 'bookface', count: 2 },
+    ],
   },
 };
 

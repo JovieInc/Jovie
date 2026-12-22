@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -69,6 +71,44 @@ describe('ReleasesView certificate', () => {
     ).toHaveAttribute('href', '/timwhite/never-say-a-word');
     expect(screen.getByText('Latest')).toBeInTheDocument();
     expect(screen.getByText('Video')).toBeInTheDocument();
+  });
+
+  it('offers only thumbnail-sized sources for the 44px row covers', () => {
+    const { container } = renderView();
+
+    const cover = container.querySelector('img');
+    const candidates = (cover?.getAttribute('srcset') ?? '')
+      .split(', ')
+      .map(candidate => Number(/[?&]w=(\d+)/.exec(candidate)?.[1]));
+    expect(candidates).toHaveLength(2);
+    expect(candidates[0]).toBeGreaterThanOrEqual(44);
+    expect(candidates[1]).toBeGreaterThanOrEqual(88);
+    expect(Math.max(...candidates)).toBeLessThanOrEqual(256);
+    expect(cover).toHaveAttribute('loading', 'lazy');
+    expect(cover).toHaveClass('h-full', 'w-full', 'object-contain');
+  });
+
+  it('keeps every release in the document while off-screen rows skip rendering', () => {
+    const catalog = Array.from({ length: 132 }, (_, index) => ({
+      ...releases[0]!,
+      id: `release-${index}`,
+      slug: `release-${index}`,
+      title: `Release ${index}`,
+    }));
+    renderView(catalog);
+
+    const rows = screen.getAllByRole('link');
+    expect(rows).toHaveLength(132);
+    for (const row of rows) {
+      expect(row).toHaveClass('profile-release-row');
+    }
+    const css = readFileSync(
+      join(import.meta.dirname, '../../../../styles/design-system.css'),
+      'utf8'
+    );
+    const rule = /^\.profile-release-row \{([^}]*)\}/m.exec(css)?.[1];
+    expect(rule).toContain('content-visibility: auto');
+    expect(rule).toContain('contain-intrinsic-block-size: auto 2.75rem');
   });
 
   it('has no axe violations with a populated list', async () => {

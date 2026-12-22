@@ -24,6 +24,18 @@ This file owns the steward's decisions.
 | Queue head | never stuck > 45 min | GraphQL `mergeQueue.entries` position 1 |
 | Ruleset parity | Merge Queue Ruleset Verify green on its latest `main` run; a red run is a steward page, not backlog | `gh run list --workflow merge-queue-ruleset-verify.yml --limit 1` |
 
+### Split measures (JOV-17606)
+
+Under HEADGREEN a failed workflow is not a failed PR, so never quote one number for "the queue failed".
+`docs/metrics/merge-queue-speed-latest.json` carries a `split` block, and its digest rides the slo
+block to Summer and Ovie. It keeps these apart: failed merge-group workflows, failed ruleset-required
+gates, actual ejections by GitHub's removal reason (merges excluded), invalidated speculative work
+(job-minutes on cancelled groups) and failure signatures (a lower and upper bound, not a diagnosis).
+It also carries time to land from first and from final admission, green-to-queue latency, merges per
+hour over 6 h, 24 h, 7 d and backlogged time, and the north star: **verified merges per 1,000
+merge-group runner-minutes**, read with time to land and escaped regressions. Any measure whose
+evidence is incomplete is `null`, never zero. Measurement only: nothing reads it as a gate.
+
 `max_entries_to_build` stays at 4. The binding limit is hosted runner concurrency (about 60 jobs;
 a group runs about 47). Raising it starves groups. It is not a tuning knob (#24003).
 
@@ -98,6 +110,7 @@ Every culprit or flake is a class until a guard makes it impossible to reach the
 | Load-sensitive timeout | Per-test timeout or cheaper fixture, assertions unchanged | #24077 (ci-fast-lanes Mac discovery) |
 | Async UI assertion races | Wait for the asserted observable state itself; a related DOM node can appear before a passive effect finishes | Promo download alert can render before focus returns to the rejected field (TIM-185) |
 | Staged bundle reads an unshipped file | Self-contained test or `RELEASE_EXTRAS` | #23706 fix 048709a4 |
+| Queue controller crashes on an audit write before its queue action | Incident and alert records are best-effort in `scripts/main-red-eject.mjs` (`incident()` annotates `::error::incident-unrecorded` and fails the run at exit); the dequeue still runs | 2026-12-22: Issues disabled (HTTP 410) crashed every stuck-head wake for 30 min while #29455 poisoned every group behind it |
 | Structural Node assertion inherited from an earlier tree | First-failure hold requires one Node test frame whose failing line is added by the identical test-file patch in the exact source PR and its synthetic group; an unproven base, ambiguous frame, or missing diff does not authorize mutation | TIM-183: inherited `pre-push-gate.test.mjs` failure on Jovie#28560 |
 
 A new class needs, in one PR: the guard, a test that fails without it, and a row in this table.
@@ -148,3 +161,4 @@ Green Enroll cannot clear the label.
 - 2026-10-31: created from the merge-queue steward session (Summer owns).
 - 2026-11-11: revert first, diagnose second (audit finding 3); invariant 1 excepts culprit reverts.
 - 2026-12-18: ruleset parity is a steward target; live drifted for a week with the verify red and unowned (JOV-17597).
+- 2026-12-19: split queue measures and the verified-merges-per-1,000-runner-minutes north star (JOV-17606).

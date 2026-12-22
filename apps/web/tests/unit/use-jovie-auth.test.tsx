@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   JovieAuthDefaultsProvider,
+  JovieAuthUserSeed,
   JovieAuthValuesProvider,
   signOut,
   useAuthSafe,
@@ -354,5 +355,76 @@ describe('trusted bootstrap session marker', () => {
       <JovieAuthValuesProvider>{children}</JovieAuthValuesProvider>
     ));
     expect(result.current.auth.bootstrapSessionPending).toBe(false);
+  });
+});
+
+describe('server-verified shell user seed', () => {
+  const seed = {
+    id: 'ba_user_tim',
+    email: 'tim@jov.ie',
+    name: 'Tim White',
+  };
+
+  function renderSeeded(user: typeof seed | null = seed) {
+    return renderWithWrapper(({ children }) => (
+      <JovieAuthValuesProvider>
+        <JovieAuthUserSeed user={user}>{children}</JovieAuthUserSeed>
+      </JovieAuthValuesProvider>
+    ));
+  }
+
+  it('shows the verified user while the browser session request is pending', () => {
+    useSessionMock.mockReturnValue({ data: null, isPending: true });
+    const { result } = renderSeeded();
+
+    expect(result.current.user.isLoaded).toBe(true);
+    expect(result.current.user.isSignedIn).toBe(true);
+    expect(result.current.user.user?.id).toBe('ba_user_tim');
+    expect(result.current.user.user?.fullName).toBe('Tim White');
+  });
+
+  it('keeps the auth and session slices live for the query-cache fence', () => {
+    useSessionMock.mockReturnValue({ data: null, isPending: true });
+    const { result } = renderSeeded();
+
+    expect(result.current.auth.isLoaded).toBe(false);
+    expect(result.current.auth.userId).toBeNull();
+    expect(result.current.auth.bootstrapSessionPending).toBe(false);
+    expect(result.current.session.isLoaded).toBe(false);
+  });
+
+  it('drops the seed when the live session settles as signed out', () => {
+    useSessionMock.mockReturnValue({ data: null, isPending: true });
+    const { result, rerender } = renderSeeded();
+    useSessionMock.mockReturnValue({ data: null, isPending: false });
+    rerender();
+
+    expect(result.current.user.isLoaded).toBe(true);
+    expect(result.current.user.isSignedIn).toBe(false);
+    expect(result.current.user.user).toBeNull();
+  });
+
+  it('replaces the seed when the live session belongs to another account', () => {
+    useSessionMock.mockReturnValue({ data: null, isPending: true });
+    const { result, rerender } = renderSeeded();
+    useSessionMock.mockReturnValue({
+      data: {
+        user: { id: 'ba_other', email: 'other@jov.ie', name: 'Other' },
+        session: { id: 'live-b', userId: 'ba_other' },
+      },
+      isPending: false,
+    });
+    rerender();
+
+    expect(result.current.user.user?.id).toBe('ba_other');
+    expect(result.current.auth.sessionId).toBe('live-b');
+  });
+
+  it('stays loading without a verified user', () => {
+    useSessionMock.mockReturnValue({ data: null, isPending: true });
+    const { result } = renderSeeded(null);
+
+    expect(result.current.user.isLoaded).toBe(false);
+    expect(result.current.user.user).toBeNull();
   });
 });

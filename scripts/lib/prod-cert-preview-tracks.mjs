@@ -52,7 +52,7 @@ export function collectCertificationSteps(
   const target = {
     deploymentId: env.PROD_CERT_PINNED_PREVIEW_DEPLOYMENT_ID,
     origin: env.PROD_CERT_PINNED_PREVIEW_ORIGIN,
-    harnessSha: env.GITHUB_SHA,
+    harnessSha: env.PROD_CERT_PREVIEW_HARNESS_SHA,
   };
   return [
     ...production.map(({ previewProducerStatus: _status, ...step }) => step),

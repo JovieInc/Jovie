@@ -749,13 +749,13 @@ def test_ci_route_is_trusted_secretless_bounded_and_nonblocking() -> None:
     assert "named warm-canary" in units
 
 
-def test_merge_group_allocates_no_fixed_runner_probe() -> None:
+def test_merge_group_gets_its_own_exact_heartbeat_probe() -> None:
     heartbeat = (_WORKFLOWS / "runner-heartbeat.yml").read_text(encoding="utf-8")
     route = _job_block("ci.yml", "ci-unit-runner-route")
 
     assert "push:" in heartbeat
     assert "branches: [main]" in heartbeat
-    assert "merge_group:" not in heartbeat
+    assert "\n  merge_group:\n" in heartbeat  # JOV-17653: one exact probe per candidate
     assert "schedule:" not in heartbeat
     assert "workflow_dispatch:" in heartbeat
     assert "pull_request:" not in heartbeat
@@ -764,7 +764,7 @@ def test_merge_group_allocates_no_fixed_runner_probe() -> None:
     assert "repository_dispatch:\n    types: [clock_runner_heartbeat]" in heartbeat
     assert heartbeat.count("repository_dispatch:") == 1
     assert heartbeat.count("runs-on: jovie-runner") == 1
-    assert "group: runner-heartbeat" in heartbeat
+    assert "group: runner-heartbeat-${{ github.event_name }}-${{ github.event_name == 'merge_group' && github.sha || 'latest' }}" in heartbeat
     assert "cancel-in-progress: true" in heartbeat
     assert "matrix:" not in heartbeat
     # A no-op liveness probe: it dispatches nothing (the Gem lanes emitter keeps

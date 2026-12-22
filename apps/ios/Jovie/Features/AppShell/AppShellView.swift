@@ -351,6 +351,15 @@ struct AppShellView<
             .offset(x: contentOffset(openOffset: openOffset, railOpenOffset: railWidth))
             .animation(isReduceMotionEnabled ? nil : drawerAnimation, value: isShowingDrawer)
             .animation(isReduceMotionEnabled ? nil : drawerAnimation, value: isShowingRightRail)
+            // Elevated, it caught drawer-row taps (JOV-17735); the catcher closes instead.
+            .allowsHitTesting(!isShellContentElevated)
+
+          if isShellContentElevated {
+            Color.clear.contentShape(Rectangle())
+              .offset(x: contentOffset(openOffset: openOffset, railOpenOffset: railWidth))
+              .onTapGesture { closeDrawer() }
+              .accessibilityHidden(true)
+          }
 
           AppShellRightRail(
             item: lastEntityContext,
@@ -595,10 +604,7 @@ struct AppShellView<
   // Elevated content plane: toolbar + page ride together so the drawer
   // transform reads as one spatial move. No bottom tab bar (JOV-5201).
   private var shellContent: some View {
-    let isElevated = isShowingDrawer || drawerDragOffset != 0
-      || isShowingRightRail || railDragOffset != 0
-
-    return ZStack {
+    ZStack {
       ZStack {
         JovieColor.backgroundBase.ignoresSafeArea()
 
@@ -610,32 +616,29 @@ struct AppShellView<
       .safeAreaInset(edge: .top, spacing: 0) {
         shellToolbar
       }
-      .allowsHitTesting(!isElevated && !isShowingTalkOverlay && teleprompterProposal == nil)
-      .accessibilityHidden(isElevated || isShowingTalkOverlay || teleprompterProposal != nil)
-
-      if isElevated {
-        Color.clear
-          .contentShape(Rectangle())
-          .onTapGesture { closeDrawer() }
-          .accessibilityHidden(true)
-      }
+      .allowsHitTesting(!isShellContentElevated && !isShowingTalkOverlay && teleprompterProposal == nil)
+      .accessibilityHidden(isShellContentElevated || isShowingTalkOverlay || teleprompterProposal != nil)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(JovieColor.backgroundBase)
-    .clipShape(shellContentClipShape(isElevated: isElevated))
+    .clipShape(shellContentClipShape(isElevated: isShellContentElevated))
     .background {
-      if !isElevated {
+      if !isShellContentElevated {
         JovieColor.backgroundBase.ignoresSafeArea(edges: .bottom)
       }
     }
     .overlay(alignment: .leading) {
-      if isElevated {
+      if isShellContentElevated {
         Rectangle()
           .fill(JovieColor.borderSubtle)
           .frame(width: 1)
       }
     }
-    .shadow(color: .black.opacity(isElevated ? 0.28 : 0), radius: 24, x: 8)
+    .shadow(color: .black.opacity(isShellContentElevated ? 0.28 : 0), radius: 24, x: 8)
+  }
+
+  private var isShellContentElevated: Bool {
+    isShowingDrawer || drawerDragOffset != 0 || isShowingRightRail || railDragOffset != 0
   }
 
   private func shellContentClipShape(isElevated: Bool) -> AnyShape {
