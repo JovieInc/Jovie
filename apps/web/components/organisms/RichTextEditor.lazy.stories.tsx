@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn } from 'storybook/test';
+import { emptyRichTextDocument } from '@/lib/rich-text/document';
 import { LazyRichTextEditor } from './RichTextEditor.lazy';
 
 const meta = {
@@ -7,7 +8,7 @@ const meta = {
   component: LazyRichTextEditor,
   parameters: { layout: 'padded' },
   args: {
-    content: '',
+    content: emptyRichTextDocument,
     ariaLabel: 'Task Description',
     placeholder: 'Describe the task…',
     onChange: fn(),
