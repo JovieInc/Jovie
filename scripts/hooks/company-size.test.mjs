@@ -63,6 +63,13 @@ test('company size guard rejects growth introduced only by merging main', () => 
     const base = Array.from({ length: 499 }, (_, i) => `// line ${i}`);
     write(base);
     commit('base');
+    const unchanged = spawnSync(
+      process.execPath,
+      [COMPANY_SIZE_GUARD, '--base-ref', 'main', '--combined-only'],
+      { cwd, encoding: 'utf8' }
+    );
+    assert.equal(unchanged.status, 0, unchanged.stderr);
+    assert.match(unchanged.stdout, /size-500: 0 oversize file/);
     git(['switch', '-qc', 'repair']);
     write(['// repair addition', ...base]);
     commit('repair');
@@ -87,6 +94,7 @@ test('company size guard rejects growth introduced only by merging main', () => 
       combined.stderr,
       /size-500: merged tree: source\.mjs: 501 lines/
     );
+    assert.match(combined.stdout, /size-500: 1 oversize file/);
     assert.doesNotMatch(combined.stderr, /size-500: source\.mjs: 501/);
     // Removing the branch's addition leaves a valid 500-line merge.
     write(base);

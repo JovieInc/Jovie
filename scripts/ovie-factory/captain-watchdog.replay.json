@@ -1,0 +1,176 @@
+{
+  "_comment": "Captain watchdog replay (JOV-17542): every run of the LLM-run hourly automation (thread JOVI-397), 2026-12-18 03:28Z to 17:02Z, as decided by captain-watchdog.mts and carried out by the model. Only non-ok decisions are kept (ok decisions carry action none); captains counts every captain checked. recheck is the status the model saw when it re-read the thread before a send; llm is what the model did. The runner's act() must do the same.",
+  "runs": [
+    {
+      "at": "2026-12-18T03:28:37.389Z",
+      "decisions": [
+        {
+          "captain": "Links",
+          "thread": "JOVI-305",
+          "outcome": "steered",
+          "action": "steer",
+          "reason": "idle with 7 open item(s); steered to JOV-16674 Library: copy any work's live link from the row, and a smart Share menu with platform \u2192 placement tracked links.",
+          "recheck": "working",
+          "llm": "skipped"
+        },
+        {
+          "captain": "Profiles",
+          "thread": "JOVI-307",
+          "outcome": "steered",
+          "action": "steer",
+          "reason": "idle with 6 open item(s); steered to JOV-17188 Serve public profile and release unfurl images on the public origin.",
+          "recheck": "idle",
+          "llm": "sent"
+        },
+        {
+          "captain": "Library",
+          "thread": "JOVI-310",
+          "outcome": "steered",
+          "action": "steer",
+          "reason": "idle with 8 open item(s); steered to JOV-16718 Audio slice 1: read file tags on upload, one canonical matcher, auto-link eval (Lola).",
+          "recheck": "idle",
+          "llm": "sent"
+        },
+        {
+          "captain": "Presence",
+          "thread": "JOVI-311",
+          "outcome": "steered",
+          "action": "steer",
+          "reason": "idle with 6 open item(s); steered to JOV-7140 Presence proof-account mission: exhaustive real-account resync \u2192 reconcile the public web \u2192 remediate \u2192 certify before selling.",
+          "recheck": "idle",
+          "llm": "sent"
+        },
+        {
+          "captain": "Factory",
+          "thread": "JOVI-313",
+          "outcome": "steered",
+          "action": "steer",
+          "reason": "idle with 5 open item(s); steered to JOV-17293 Ovie factory slice 3: move GitHub and Linear event intake from Summer to Ovie factory.",
+          "recheck": "idle",
+          "llm": "sent"
+        }
+      ],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T04:02:13.134Z",
+      "decisions": [],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T05:02:22.302Z",
+      "decisions": [],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T06:02:28.635Z",
+      "decisions": [],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T07:02:05.926Z",
+      "decisions": [],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T08:02:15.718Z",
+      "decisions": [],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T09:02:20.596Z",
+      "decisions": [
+        {
+          "captain": "Profiles",
+          "thread": "JOVI-307",
+          "outcome": "stalled",
+          "action": "none",
+          "reason": "working with no commit, PR or Linear movement since 2026-12-18T03:30:48.016Z; never interrupted",
+          "recheck": null,
+          "llm": "none"
+        }
+      ],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T10:01:53.306Z",
+      "decisions": [
+        {
+          "captain": "Profiles",
+          "thread": "JOVI-307",
+          "outcome": "steered",
+          "action": "steer",
+          "reason": "idle with 6 open item(s); steered to JOV-17188 Serve public profile and release unfurl images on the public origin.",
+          "recheck": "idle",
+          "llm": "sent"
+        }
+      ],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T11:02:04.107Z",
+      "decisions": [
+        {
+          "captain": "Profiles",
+          "thread": "JOVI-307",
+          "outcome": "stalled",
+          "action": "none",
+          "reason": "steered at 2026-12-18T10:01:30.125Z; waiting for movement",
+          "recheck": null,
+          "llm": "none"
+        }
+      ],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T12:02:48.276Z",
+      "decisions": [
+        {
+          "captain": "Profiles",
+          "thread": "JOVI-307",
+          "outcome": "alerted",
+          "action": "alert",
+          "reason": "steer at 2026-12-18T10:01:30.125Z did not restart work",
+          "recheck": null,
+          "llm": "filed"
+        }
+      ],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T13:02:03.406Z",
+      "decisions": [
+        {
+          "captain": "Profiles",
+          "thread": "JOVI-307",
+          "outcome": "stalled",
+          "action": "none",
+          "reason": "steer at 2026-12-18T10:01:30.125Z did not restart work; alert already filed",
+          "recheck": null,
+          "llm": "none"
+        }
+      ],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T14:02:25.192Z",
+      "decisions": [],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T15:02:13.260Z",
+      "decisions": [],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T16:02:23.196Z",
+      "decisions": [],
+      "captains": 10
+    },
+    {
+      "at": "2026-12-18T17:02:36.093Z",
+      "decisions": [],
+      "captains": 10
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 
@@ -17,11 +17,17 @@ vi.mock('../dashboard/releases/ReleaseCatalogPageClient', () => ({
   ReleaseCatalogPageClient: ({
     view,
     teleprompterTakes = [],
+    teleprompterTakesPending = false,
   }: {
     readonly view: string;
     readonly teleprompterTakes?: readonly unknown[];
+    readonly teleprompterTakesPending?: boolean;
   }) => (
-    <div data-catalog-view={view} data-take-count={teleprompterTakes.length}>
+    <div
+      data-catalog-view={view}
+      data-take-count={teleprompterTakes.length}
+      data-takes-pending={String(teleprompterTakesPending)}
+    >
       Catalog panel
     </div>
   ),
@@ -65,7 +71,7 @@ describe('LibraryPageClient stages', () => {
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Catalog panel');
   });
 
-  it('hands private studio takes to the Work catalog', () => {
+  it('shows the Work catalog before private studio takes arrive, then adds them', async () => {
     const take = {
       takeId: 'take_1',
       takeNumber: 1,
@@ -77,17 +83,51 @@ describe('LibraryPageClient stages', () => {
       createdAt: '2026-11-08T00:00:00.000Z',
       mediaUrl: '/api/teleprompter/takes/take_1/media',
     };
+    const first = Promise.withResolvers<(typeof take)[]>();
+    const { rerender } = render(
+      <LibraryPageClient
+        creatorProfileId='profile-1'
+        merchCards={[]}
+        teleprompterTakes={first.promise}
+      />
+    );
+
+    const catalog = screen.getByText('Catalog panel');
+    expect(catalog).toHaveAttribute('data-take-count', '0');
+    expect(catalog).toHaveAttribute('data-takes-pending', 'true');
+
+    await act(async () => first.resolve([take]));
+    expect(catalog).toHaveAttribute('data-take-count', '1');
+    expect(catalog).toHaveAttribute('data-takes-pending', 'false');
+
+    // A refresh streams a new list; the current takes stay until it arrives.
+    const refreshed = Promise.withResolvers<(typeof take)[]>();
+    rerender(
+      <LibraryPageClient
+        creatorProfileId='profile-1'
+        merchCards={[]}
+        teleprompterTakes={refreshed.promise}
+      />
+    );
+    expect(catalog).toHaveAttribute('data-take-count', '1');
+    await act(async () => refreshed.resolve([]));
+    expect(catalog).toHaveAttribute('data-take-count', '0');
+  });
+
+  it('stops waiting for studio takes when their stream is cut off', async () => {
+    const stream = Promise.withResolvers<never[]>();
     render(
       <LibraryPageClient
         creatorProfileId='profile-1'
         merchCards={[]}
-        teleprompterTakes={[take]}
+        teleprompterTakes={stream.promise}
       />
     );
 
+    await act(async () => stream.reject(new Error('connection closed')));
     expect(screen.getByText('Catalog panel')).toHaveAttribute(
-      'data-take-count',
-      '1'
+      'data-takes-pending',
+      'false'
     );
   });
 

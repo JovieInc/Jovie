@@ -9,6 +9,7 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **autoplan**: .claude/skills/autoplan/SKILL.md | .agents/skills/gstack/autoplan/SKILL.md
 - **benchmark**: .agents/skills/gstack/benchmark/SKILL.md
 - **brand-deals**: .claude/skills/brand-deals/SKILL.md | .agents/skills/brand-deals/SKILL.md
+- **business-model-analysis**: .claude/skills/business-model-analysis/SKILL.md
 - **canary**: .agents/skills/gstack/canary/SKILL.md
 - **careful**: .agents/skills/gstack/careful/SKILL.md
 - **codex**: .agents/skills/gstack/codex/SKILL.md

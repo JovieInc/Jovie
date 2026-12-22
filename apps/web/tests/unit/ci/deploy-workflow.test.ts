@@ -158,7 +158,7 @@ afterAll(() => {
 function getSentryStatsRequests(action: string): string[] {
   return (
     action.match(
-      /STATS_RESPONSE=\$\(sentry_read_json[\s\S]*?"https:\/\/sentry\.io\/api\/0\/organizations\/\$SENTRY_ORG\/events-stats\/"\)/g
+      /STATS_RESPONSE=\$\(sentry_read_json[\s\S]*?"https:\/\/sentry\.io\/api\/0\/organizations\/\$SENTRY_ORG\/events-timeseries\/"\)/g
     ) ?? []
   );
 }
@@ -254,7 +254,7 @@ describe('source PR path-output reachability contract', () => {
     // cannot take the docs-only exit. ci-fast additionally keys only
     // off the authoritative Path Changes conclusion, including docs-only PRs.
     expect(detectStep).toContain(
-      'if ! echo "$CHANGED_FILES" | grep -q -E \'^(\\.github/|CHANGELOG\\.md$|docs/playbooks/[^/]+\\.playbook\\.md$)\''
+      'if ! grep -q -E \'^(\\.github/|CHANGELOG\\.md$|docs/playbooks/[^/]+\\.playbook\\.md$)\' <<<"$CHANGED_FILES"'
     );
     expect(
       detectStep.lastIndexOf('echo "has_code_changes=true"')
@@ -576,7 +576,7 @@ describe('deploy workflow Vercel env resolution', () => {
 
     expect(classifierJob).toContain('timeout-minutes: 3');
     expect(classifierJob).toContain(
-      'uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'
+      'uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
     );
     expect(classifierJob).toContain("node-version: '24'");
     // biome-ignore format: exact-diff/fail-closed contract stays compact for the integration-train cap
@@ -800,7 +800,7 @@ describe('deploy workflow Vercel env resolution', () => {
     );
     expect(finalCurrentIndex).toBeGreaterThan(performanceIndex);
     expect(finalCurrentStep).toContain(
-      "steps.performance-gate.outcome == 'success'"
+      "steps.performance-gate.outcome == 'success' && steps.public-profile-performance-gate.outcome == 'success'"
     );
     expect(performanceStep).toContain(
       'PRODUCTION_DEPLOYMENT_URL_B64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}'
@@ -1583,7 +1583,7 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
     expect(verifier).toContain('vcrrForceStable=true');
     expect(verifier).toContain('vcrrForceCanary=true');
     expect(promoteJob).toContain(
-      'steps.stage-production.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype'
+      'steps.stage-production.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.public-profile-performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype'
     );
     expect(promoteJob).toContain(
       'steps.verify-production.outputs.failure_subtype || steps.journey-gate.outputs.failure_subtype'
@@ -1661,14 +1661,9 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
     expect(aliasGate).not.toContain('continue-on-error: true');
     expect(aliasGate).toContain('args+=(--route-id "$route")');
     const promoteJob = getJobBlock(releaseWorkflow, 'promote-production');
-    const stagedPerformanceGate = getStepBlock(
+    const stagedPublicProfileGate = getStepBlock(
       promoteJob,
-      'Prove canonical navigation budgets on exact staged build'
-    );
-    expect(stagedPerformanceGate).toContain('--base-url "$deployment_url"');
-    const stagedPublicProfileGate = stagedPerformanceGate.slice(
-      stagedPerformanceGate.indexOf('public_profile_budget_lane() {'),
-      stagedPerformanceGate.indexOf('entry_route_lighthouse_lane() {')
+      'Prove public-profile alias budgets on exact staged build'
     );
     expect(stagedPublicProfileGate).toContain(
       'scripts/lib/alias-gate-certified-routes.mjs'
@@ -1972,30 +1967,17 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
 });
 
 describe('unit-test runner capacity', () => {
-  it('uses five-way hosted capacity while fixed runners are quarantined', () => {
+  it('selects heartbeat-gated fixed or hosted unit capacity per route', () => {
     const workflow = readCiWorkflowShellSource(workflowPath);
     const routeJob = getJobBlock(workflow, 'ci-unit-runner-route');
     const unitJob = getJobBlock(workflow, 'ci-unit-tests');
 
-    expect(routeJob).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
-    expect(routeJob).toContain('ref: main');
-    expect(routeJob).toContain('continue-on-error: true');
-    expect(routeJob).toContain("runner_class='hosted'");
-    expect(routeJob).toContain('.github/scripts/query-runner-heartbeat.sh');
-    expect(routeJob).toContain('[ "$HEARTBEAT_HEALTH" = \'up\' ]');
-    expect(routeJob).toContain('fixed|hosted');
-    expect(routeJob).not.toContain('runner: ${{ steps.route.outputs.runner }}');
-    expect(routeJob).not.toContain('secrets.');
-    expect(unitJob).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
-    expect(unitJob).not.toContain('runs-on: jovie-runner');
-    expect(unitJob).not.toContain('ci-unit-runner-route');
-    expect(unitJob).not.toContain('vars.CI_UNIT_RUNNER');
-    expect(unitJob).toContain('max-parallel: 120');
-    expect(unitJob).toContain(
-      'Do not artificially\n      # serialize unit shards'
-    );
-    expect(unitJob).toContain('all five named');
-    expect(unitJob).toContain('warm-canary receipts');
+    expect(routeJob).toContain('unit-runner-warm-canary-gate.mjs');
+    expect(routeJob).toContain('[ "$WARM_GATE" = \'open\' ]');
+    expect(unitJob).toContain("runner_class == 'fixed' && 'jovie-runner'");
+    expect(unitJob).toContain('ci-unit-runner-route');
+    expect(unitJob).toContain('unit_max_parallel');
+    expect(unitJob).toContain('unit-runner-route-policy.json');
     expect(unitJob).toContain('run: echo "run_full_ci=true"');
     expect(unitJob).not.toContain(
       "github.event_name == 'merge_group' && needs.ci-path-changes.outputs.run_test == 'true'"
@@ -2071,7 +2053,7 @@ describe('iOS stage contract', () => {
     // Hosted macOS stays the fallback; an idle self-hosted Mac runs the fast
     // gate in a cancellable child run, never for release regressions.
     expect(iosWorkflow).toContain(
-      `runs-on: \${{ inputs.mac-child && fromJSON('["self-hosted","macOS","ARM64","jovie-mac"]') || 'macos-26' }}`
+      `runs-on: \${{ inputs.mac-child && fromJSON('["self-hosted","macOS","ARM64","jovie-mac"]') || 'xcode-27' }}`
     );
     expect(iosWorkflow).toContain(
       'uses: ./.github/workflows/mac-lane-route.yml'
@@ -4851,7 +4833,12 @@ describe('production promotion exact-artifact contract', () => {
     expect(statsRequests[2]).toContain(
       '--data-urlencode "query=event.type:error environment:vercel-production release:$CANDIDATE_RELEASE"'
     );
-    expect(sentryAction).not.toContain('events-stats/?project=');
+    for (const request of statsRequests) {
+      expect(request).toContain('--data-urlencode "dataset=errors"');
+      expect(request).toContain('--data-urlencode "yAxis=count()"');
+    }
+    // Sentry retired events-stats with HTTP 410; it must not come back.
+    expect(sentryAction).not.toContain('events-stats');
     expect(sentryAction).not.toContain('SENTRY_ORG:\n        required: true');
   });
 

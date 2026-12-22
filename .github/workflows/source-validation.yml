@@ -2,7 +2,7 @@ name: Source Validation
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one read-only run lookup per job reuses the exact-head proof.
-# github-token-budget: 253 calls/run - mutually exclusive cleanup <=211 or 37 metadata workers <=222, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
+# github-token-budget: 271 calls/run - mutually exclusive cleanup <=211 or 40 metadata workers <=240, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
 # removal-trigger: Remove the lookup when body-dependent decisions leave Source Validation or GitHub stops re-running pull_request workflows on metadata-only edits.
 on:
   pull_request:
@@ -21,12 +21,13 @@ concurrency:
   queue: max
 env:
   # Read-only Cloudflare R2 Turbo cache (infra/turbo-cache). The RO token cannot
-  # write, so PR code can read main's artifacts but never poison them. Fork PRs
-  # receive no secrets and stay local-only. setup-node-pnpm probes the Worker.
+  # write, so PR code can read main's artifacts but never poison them. PR code
+  # never receives the signing key either (JOV-17604): an HMAC key that can
+  # verify can also forge. Fork PRs receive no secrets and stay local-only.
+  # setup-node-pnpm probes the Worker.
   CF_TURBO_URL: ${{ secrets.CF_TURBO_CACHE_URL }}
   CF_TURBO_ROLE: ro
   CF_TURBO_TOKEN: ${{ secrets.CF_TURBO_CACHE_RO_TOKEN }}
-  CF_TURBO_SIGNATURE_KEY: ${{ secrets.CF_TURBO_SIGNATURE_KEY }}
 jobs:
   cancel-superseded:
     name: Source Validation / cancel superseded heads
@@ -61,7 +62,7 @@ jobs:
       - name: Setup cancellation client runtime
         id: runtime
         if: ${{ steps.prime.outcome == 'success' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .source-validation-client/.nvmrc
       # Fork/Dependabot tokens cannot write Actions; source checks still run.
@@ -207,7 +208,7 @@ jobs:
       - &quota-runtime
         name: Setup the quota client runtime
         if: ${{ (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .source-validation-client/.nvmrc
       # A PR body/title edit or a label change (fleet bots relabel every PR) re-runs this workflow at an unchanged head and
@@ -664,7 +665,7 @@ jobs:
         uses: ./.github/actions/prime-node-toolcache
       - name: Setup workflow download runtime
         if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       # Same main-written, sha256-verified download cache as ci-fast; read-only.
@@ -678,7 +679,7 @@ jobs:
             pinned-downloads-${{ runner.os }}-${{ runner.arch }}-
       - name: Set up Go for source-pinned actionlint
         if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.26.10'
           cache: false
@@ -989,11 +990,13 @@ jobs:
       # private thoughts and chat conversations out of this public repo). The
       # offensive-word and private-term lists live in JovieInc/Ops
       # jovie-private/privacy/, read with a contents:read Jovie Bot token.
-      # Fork PRs get no secrets, so they run the public rules only.
+      # Fork PRs and Dependabot-triggered runs get no Actions secrets, so they
+      # run the public rules only (an empty key failed the mint and kept every
+      # pure Dependabot PR's PR Ready red, JOV-17523).
       - name: Mint private privacy-list read token
         id: privacy-lists-token
-        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -1001,7 +1004,7 @@ jobs:
           repositories: Ops
           permission-contents: read
       - name: Checkout private privacy lists
-        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork
+        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: JovieInc/Ops
@@ -1013,8 +1016,8 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true'
         env:
           TARGET_BASE_REF: ${{ github.base_ref }}
-          JOVIE_PRIVATE_DIR: ${{ !github.event.pull_request.head.repo.fork && format('{0}/ops-private/jovie-private', github.workspace) || '' }}
-          PRIVACY_LINT_REQUIRE_PRIVATE: ${{ !github.event.pull_request.head.repo.fork }}
+          JOVIE_PRIVATE_DIR: ${{ !github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]' && format('{0}/ops-private/jovie-private', github.workspace) || '' }}
+          PRIVACY_LINT_REQUIRE_PRIVATE: ${{ !github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]' }}
         run: |
           set -euo pipefail
           base_sha="$(git merge-base "origin/$TARGET_BASE_REF" HEAD)"
@@ -1033,14 +1036,14 @@ jobs:
       - name: Mint dependency review read token
         id: dependency-review-token
         if: steps.reuse.outputs.reuse != 'true' && (github.event.pull_request.user.login != 'dependabot[bot]' || github.event.pull_request.base.ref != 'main')
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
           permission-contents: read
       - name: Review added and upgraded dependencies
         if: steps.reuse.outputs.reuse != 'true' && (github.event.pull_request.user.login != 'dependabot[bot]' || github.event.pull_request.base.ref != 'main')
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           repo-token: ${{ steps.dependency-review-token.outputs.token }}
           config-file: ./.github/dependency-review-config.yml
@@ -1340,6 +1343,11 @@ jobs:
           - {shard: 'remaining-2/3', role: parity, parity_group: remaining, parity_shard: '2/3'}
           - {shard: 'remaining-3/3', role: parity, parity_group: remaining, parity_shard: '3/3'}
           - {shard: contracts, role: parity}
+          # JOV-17595: PR twins of ci-typecheck-ovie, ci-build-ovie,
+          # ci-promptfoo-evals and ci-golden-eval-set, selected by mq-parity-scope.
+          - {shard: ovie-typecheck, role: parity, parity_group: ovie-typecheck}
+          - {shard: ovie-build, role: parity, parity_group: ovie-build}
+          - {shard: evals, role: parity, parity_group: evals}
     steps:
       - *quota-client
       - *quota-prime
@@ -1431,6 +1439,8 @@ jobs:
               printf '%s\n' \
                 "console.log('typecheck=false')" \
                 "console.log('remaining=false')" \
+                "console.log('ovie=false')" \
+                "console.log('evals=false')" \
                 >"$tool_root/scripts/ci/mq-parity-scope.mjs"
             fi
           fi
@@ -1544,6 +1554,45 @@ jobs:
           CI_FAST_LANE_BASE: ${{ needs.source-base.outputs.sha }}
           TURBO_SCM_BASE: ${{ steps.scope.outputs.base }}
         run: node scripts/ci-fast-lanes.mjs
+      # JOV-17595: the queue's Ovie typecheck/build and deterministic eval
+      # jobs (ci.yml) run the same commands here first, so these families can
+      # no longer fail for the first time in the merge queue.
+      - name: Setup Node.js and pnpm for Ovie and eval parity
+        if: steps.reuse.outputs.reuse != 'true' && (((matrix.parity_group == 'ovie-typecheck' || matrix.parity_group == 'ovie-build') && steps.mq-parity.outputs.ovie == 'true') || (matrix.parity_group == 'evals' && steps.mq-parity.outputs.evals == 'true'))
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          save_package_cache: 'false'
+          skip_browser_download: 'true'
+      - name: Typecheck independent Ovie app (ci-typecheck-ovie twin)
+        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.ovie == 'true' && matrix.parity_group == 'ovie-typecheck' && hashFiles('apps/ovie/package.json') != ''
+        run: pnpm --filter @jovie/ovie typecheck
+      - name: Build independent Ovie app (ci-build-ovie twin)
+        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.ovie == 'true' && matrix.parity_group == 'ovie-build' && hashFiles('apps/ovie/package.json') != ''
+        run: |
+          set -euo pipefail
+          export TURBO_ENGINE_READ_ONLY=1
+          NEXT_IGNORE_TYPECHECK=1 pnpm --filter @jovie/ovie build
+          test -f apps/ovie/.next/BUILD_ID
+          test -f apps/ovie/.next/standalone/apps/ovie/server.js
+          test ! -d apps/ovie/.next/standalone/apps/docs/app
+        env:
+          NEXT_PUBLIC_APP_URL: http://localhost:3105
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3105
+      - name: Run deterministic evals (ci-promptfoo-evals and ci-golden-eval-set twin)
+        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.evals == 'true' && matrix.parity_group == 'evals'
+        env:
+          JOVIE_RUN_LIVE_EVALS: '0'
+          JOVIE_RUN_LIVE_HTTP_EVALS: '0'
+          JOVIE_RUN_LIVE_HTTP_RATE_LIMIT_EVALS: '0'
+          JOVIE_RUN_LIVE_HTTP_MODEL_ERROR_EVALS: '0'
+          PROMPTFOO_DISABLE_TELEMETRY: '1'
+          PROMPTFOO_DISABLE_UPDATE: '1'
+          PROMPTFOO_NO_TESTCASE_ASSERT_WARNING: '1'
+        run: |
+          set -euo pipefail
+          pnpm --filter @jovie/web run evals:validate
+          pnpm run evals
+          pnpm run evals:golden
       - name: Load quarantined unit tests
         id: quarantine
         if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
@@ -1991,7 +2040,7 @@ jobs:
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ (always() && github.event_name == 'pull_request') && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ always() && github.event_name == 'pull_request' }}
         with:
           node-version-file: .nvmrc

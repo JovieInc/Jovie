@@ -84,6 +84,10 @@ export const stories = [
     'dashboard-releases-releasefilterdropdown--keyboard-focus',
   ],
   [
+    'dashboard/organisms/SettingsAnalyticsSection.tsx',
+    'dashboard-settings-settingsanalyticssection--default',
+  ],
+  [
     'dashboard/organisms/SettingsTouringSection.tsx',
     'dashboard-organisms-settingstouringsection-states--partial',
   ],
@@ -98,6 +102,10 @@ export const stories = [
   [
     'dashboard/organisms/socials-form/VerificationModal.tsx',
     'dashboard-organisms-socialsform-verificationmodal--error-dns-not-found',
+  ],
+  [
+    'dashboard/tasks/TaskDataTable.tsx',
+    'dashboard-tasks-taskdatatable--multiline-task-rows',
   ],
   [
     'dashboard/tasks/TaskDescriptionHelper.tsx',
@@ -158,6 +166,15 @@ export const stories = [
 
 // Stories outside components/features, keyed by repository path.
 export const pageStories = [
+  // The analytics settings page reads its self-visit filter from usePlanGate.
+  [
+    'apps/web/app/app/(shell)/settings/analytics/page.tsx',
+    'dashboard-settings-settingsanalyticssection--default',
+  ],
+  [
+    'apps/web/lib/queries/usePlanGate.ts',
+    'dashboard-settings-settingsanalyticssection--default',
+  ],
   [
     'apps/web/components/molecules/filters/TableFilterDropdown.tsx',
     'molecules-filters-tablefilterdropdown--keyboard-focus',
@@ -280,6 +297,16 @@ export const certConsumerStories = [
   [
     'dashboard/tasks/TasksPageClient.stories.tsx',
     'features-dashboard-tasks-taskspageclient--keyboard-status-filter',
+  ],
+
+  // JOV-17843: the linked release panel with its message, retry and close.
+  [
+    'dashboard/tasks/TaskReleasePanel.stories.tsx',
+    'features-dashboard-tasks-taskreleasepanel--error-loading-release',
+  ],
+  [
+    'dashboard/tasks/TaskReleasePanel.tsx',
+    'features-dashboard-tasks-taskreleasepanel--error-loading-release',
   ],
 ];
 

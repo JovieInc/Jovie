@@ -15,6 +15,14 @@ import type { PublicRelease } from '../releases/types';
 
 const YEAR_HEADER_THRESHOLD = 15;
 
+/**
+ * Source size for the 44px row cover. A fixed width makes `next/image` emit
+ * two candidates (64px at 1x, 128px at 2x). `fill` with `sizes='44px'` lists
+ * every configured width up to 2880px, which was over half of the HTML on a
+ * large catalog (JOV-17681).
+ */
+const RELEASE_COVER_IMAGE_PX = 64;
+
 function formatReleaseType(type: string): string {
   switch (type) {
     case 'single':
@@ -160,7 +168,7 @@ export function ReleasesView({
                   is_latest: index === 0,
                 })
               }
-              className='group flex min-h-16 items-center gap-3 border-t border-subtle px-4 py-2.5 first:border-t-0 transition-colors duration-subtle hover:bg-on-media/3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+              className='profile-release-row group flex min-h-16 items-center gap-3 border-t border-subtle px-4 py-2.5 first:border-t-0 transition-colors duration-subtle hover:bg-on-media/3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
             >
               <ViewTransition
                 name={releaseCoverTransitionName(release.slug)}
@@ -173,11 +181,11 @@ export function ReleasesView({
                   <ImageWithFallback
                     src={release.artworkUrl}
                     alt=''
-                    fill
-                    sizes='44px'
+                    width={RELEASE_COVER_IMAGE_PX}
+                    height={RELEASE_COVER_IMAGE_PX}
                     loading='lazy'
                     fetchPriority='low'
-                    className={ARTWORK_FIT_CLASSNAME}
+                    className={`h-full w-full ${ARTWORK_FIT_CLASSNAME}`}
                     fallbackVariant='release'
                   />
                 </ArtworkFrame>

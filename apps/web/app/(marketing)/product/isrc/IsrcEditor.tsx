@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { DrawerEditableTextField } from '@/components/molecules/drawer/DrawerEditableTextField';
 import { ISRC_FIXTURE } from '@/data/isrcCopy';
+import { PRODUCT_PAGE_COPY } from '@/data/marketing/productPageCopy';
 import {
   compactEditableIsrc,
   normalizeEditableIsrc,
@@ -24,7 +25,9 @@ export function IsrcEditor() {
           {ISRC_FIXTURE.releaseTitle}
         </p>
         <div className='flex items-center justify-between gap-6'>
-          <span className='text-xs text-secondary-token'>Primary</span>
+          <span className='text-xs text-secondary-token'>
+            {PRODUCT_PAGE_COPY.isrcEditor.primaryLabel}
+          </span>
           <div className='min-w-0 flex-1'>
             <DrawerEditableTextField
               label='ISRC'

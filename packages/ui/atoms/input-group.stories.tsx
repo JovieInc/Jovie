@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { AtSign } from 'lucide-react';
 import { Input } from './input';
 import { InputGroup } from './input-group';
 
@@ -14,9 +15,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   render: () => (
     <InputGroup className='w-72'>
-      <span data-slot='icon' aria-hidden='true'>
-        @
-      </span>
+      <AtSign data-slot='icon' aria-hidden='true' />
       <Input aria-label='Profile handle' placeholder='artist' />
     </InputGroup>
   ),

@@ -1,0 +1,122 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Summer
+# necessary-trust-boundary: The doctrine loop runs in JovieInc/ci, but the facts that trigger it (model-family moves, merged postmortems) land only on Jovie main. This hop reads those two paths from the pushed commits and sends repository_dispatch to JovieInc/ci with a jovie-bot token scoped to that one repo. It never writes to Jovie, merges, deploys or publishes.
+# removal-trigger: Remove when a company event relay (Summer webhook intake) forwards Jovie push events to the JovieInc/ci doctrine loop directly.
+# Doctrine loop emitters (JOV-17471, JovieInc/ci canon/DOCTRINE-LOOP.md).
+# Event-driven, no timer: a push to main that moves a model family's latest in
+# ops/registry/capacity.json sends repository_dispatch model-released to
+# JovieInc/ci (one per family); a push that merges a postmortem with
+# failure_classes sends retro-batch with the doctrine class ids. The ci Doctrine
+# Loop workflow then opens or updates its doctrine-loop issue.
+# A failed dispatch fails this run, so a missed event is a red run with an owner,
+# never a silent skip.
+# github-token-budget: 0 calls/run - dispatches use a short-lived jovie-bot token scoped to JovieInc/ci, never github.token
+name: Doctrine Loop Emit
+on:
+  push:
+    branches: [main]
+    paths:
+      - ops/registry/capacity.json
+      - docs/postmortems/*.md
+permissions:
+  contents: read
+concurrency:
+  group: doctrine-loop-emit-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  emit:
+    name: Emit doctrine-loop events
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          # sparse-closure: .nvmrc packages/api-client
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            packages/api-client
+            scripts/lib/doctrine-loop-emit.mjs
+            scripts/postmortem-linkage-check.mjs
+          sparse-checkout-cone-mode: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - name: Fetch the push's parent tree
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: git fetch --no-tags --depth=1 origin "$BEFORE"
+      - name: Plan dispatches
+        id: plan
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          node scripts/lib/doctrine-loop-emit.mjs --before "$BEFORE" --after "$AFTER" > "$RUNNER_TEMP/dispatches.jsonl"
+          cat "$RUNNER_TEMP/dispatches.jsonl"
+          echo "count=$(wc -l < "$RUNNER_TEMP/dispatches.jsonl" | tr -d ' ')" >> "$GITHUB_OUTPUT"
+      - name: Mint short-lived jovie-bot token for JovieInc/ci
+        if: steps.plan.outputs.count != '0'
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          owner: JovieInc
+          repositories: ci
+          permission-contents: write
+      - name: Send repository_dispatch to JovieInc/ci
+        if: steps.plan.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          n=0
+          while IFS= read -r body; do
+            n=$((n + 1))
+            printf '%s' "$body" > "$RUNNER_TEMP/dispatch-$n.json"
+            node packages/api-client/cli.ts gh --priority report -- api --method POST repos/JovieInc/ci/dispatches --input "$RUNNER_TEMP/dispatch-$n.json"
+          done < "$RUNNER_TEMP/dispatches.jsonl"
+
+  # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this
+  # workflow's repair issue and the next green resolves it.
+  report-outcome:
+    name: Report outcome
+    needs: [emit]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .nvmrc packages/api-client
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .github/actions/report-outcome
+            .nvmrc
+            packages/api-client
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-retry.mjs
+            scripts/lib/remediation-incident-groups.mjs
+            scripts/lib/remediation-recurrence.mjs
+            scripts/lib/remediation-resolution.mjs
+            scripts/lib/remediation-signal.mjs
+            scripts/lib/workflow-outcome-proof.mjs
+            scripts/remediation-signal-intake.mjs
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

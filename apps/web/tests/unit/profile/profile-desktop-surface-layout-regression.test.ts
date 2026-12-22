@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 // flex-1 (and even default flex-shrink with min-h-0) squeezed the grid box
 // to the pane's viewport height, and the taller Events column then painted
 // past the box over the footer branding — white venue ink directly behind
-// the "Made with Jovie" glyphs, which the image-contrast detector correctly
+// the "Powered by Jovie" glyphs, which the image-contrast detector correctly
 // flagged. The branding keeps its short-content bottom-of-fold pinning via
 // mt-auto instead of the overview's stretch.
 const SURFACE_SOURCE = resolve(
@@ -30,7 +30,7 @@ describe('ProfileDesktopSurface layout contract', () => {
 
   // Same JOV-11623 failure on the Music tab: a flex-1 + min-h-0 listen grid
   // shrank to the pane height and the DSP column's "Listen on" links painted
-  // below "Made with Jovie" (viewport sweep, claimed profile 1200-1440px).
+  // below "Powered by Jovie" (viewport sweep, claimed profile 1200-1440px).
   it('sizes the listen grid to its content', () => {
     const source = readFileSync(SURFACE_SOURCE, 'utf8');
     const listenGrid = source.match(
@@ -70,8 +70,10 @@ describe('ProfileDesktopSurface layout contract', () => {
 
     expect(source).toContain('visibleReleases.slice(0, 3)');
     expect(source).not.toContain('visibleReleases.slice(0, 4)');
-    expect(source).toContain('upcomingTourDates.slice(0, 2)');
-    expect(source).not.toContain('upcomingTourDates.slice(0, 5)');
+    // JOV-17262: the identity caption now shares the center column, so the
+    // Home Events preview shows the next date and View Events opens the rest.
+    expect(source).toContain('upcomingTourDates.slice(0, 1)');
+    expect(source).not.toContain('upcomingTourDates.slice(0, 2)');
     expect(source).toContain('flex min-h-14 items-center rounded-2xl');
     expect(source).not.toContain('flex min-h-30 items-center rounded-2xl');
 

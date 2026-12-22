@@ -132,6 +132,7 @@ export function run({
     const tree = mergeTreeOid(git, baseRef);
     const changed = changedFiles(baseRef, tree);
     const merged = measure(changed, file => git(['show', `${tree}:${file}`]));
+    if (combinedOnly) count = Object.keys(merged).length;
     combinedFails = compare(merged, baseline).map(
       fail => `merged tree: ${fail}`
     );

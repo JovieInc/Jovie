@@ -24,6 +24,7 @@ const TIMES = {
 };
 
 /** Only fixed labels and finite numeric values can enter the bounded receipt.
+ * Sharded runs repeat each label: work adds up, memory is the largest heap.
  * @param {string} output
  */
 export function parseWebTestTypecheckMetrics(output) {
@@ -42,7 +43,14 @@ export function parseWebTestTypecheckMetrics(output) {
     const metric = label === 'Memory used' && unit === 'K' ? 'memoryK' : key;
     const value = Number(raw) * (unit === 's' ? 1000 : 1);
     if (metric && Number.isFinite(value) && value <= Number.MAX_SAFE_INTEGER) {
-      metrics[metric] = value;
+      const prior = metrics[metric];
+      const next =
+        prior === undefined
+          ? value
+          : metric === 'memoryK'
+            ? Math.max(prior, value)
+            : prior + value;
+      if (next <= Number.MAX_SAFE_INTEGER) metrics[metric] = next;
     }
   }
   return metrics;

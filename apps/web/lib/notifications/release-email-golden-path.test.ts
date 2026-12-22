@@ -137,13 +137,15 @@ vi.mock('@/lib/db', async () => {
           if (table !== schema.dsp.fanReleaseNotifications) return [];
           state.updates.push(set);
           // Mirror the status guards in the crons' WHERE clauses: recovery
-          // only touches stuck 'sending' rows, a claim only 'pending' rows.
-          const from =
-            set.status === 'pending'
-              ? 'sending'
-              : set.status === 'sending'
-                ? 'pending'
-                : null;
+          // (a pending-or-failed CASE by channel) only touches stuck
+          // 'sending' rows, a claim only 'pending' rows.
+          const isRecovery =
+            set.status === 'pending' || typeof set.status !== 'string';
+          const from = isRecovery
+            ? 'sending'
+            : set.status === 'sending'
+              ? 'pending'
+              : null;
           const rows = state.outbox.filter(
             row => from === null || row.status === from
           );
@@ -193,8 +195,8 @@ vi.mock('@/lib/notifications/reputation', () => ({
   recordSend: vi.fn(),
 }));
 vi.mock('@/lib/notifications/quota', () => ({
-  checkQuota: vi.fn().mockResolvedValue({ allowed: true }),
-  incrementQuota: vi.fn(),
+  reserveEmailQuota: vi.fn().mockResolvedValue({ allowed: true }),
+  releaseEmailQuota: vi.fn(),
   reserveTrialFanEmail: vi.fn().mockResolvedValue(false),
   // The cap's SQL is proven on real Postgres in release-email-cap.test.ts.
   reserveIncludedReleaseEmail: vi.fn(async () => {

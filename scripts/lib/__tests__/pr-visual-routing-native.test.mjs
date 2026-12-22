@@ -10,6 +10,7 @@ import { SCREEN_REGISTRY } from '../../invariants/screen-registry.mjs';
 test('iOS telemetry and its unit suites leave real native views subject to capture', () => {
   const files = [
     'apps/ios/Jovie/Core/Observability/Observability.swift',
+    'apps/ios/Jovie/Core/Observability/ObservabilityTypes.swift',
     'apps/ios/JovieTests/AppStateTests.swift',
     'apps/ios/JovieTests/MobileChatContentParserTests.swift',
     'apps/ios/JovieTests/ObservabilityTests.swift',
@@ -240,6 +241,14 @@ test('native test-target sources render nothing, app Swift stays gated', () => {
       { file, reason: 'unsupported-surface' },
     ]);
   }
+});
+
+test('the app shell drawer captures with the shell screen (JOV-17735)', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/AppShell/AppShellLeftDrawer.swift',
+  ]);
+  assert.deepEqual(result.nativeScreens, ['ios-shell']);
+  assert.deepEqual(result.missingCoverage ?? [], []);
 });
 
 test('iOS app Swift selects native screenshots without starting browser capture', () => {

@@ -854,8 +854,8 @@ describe('ProfileDesktopSurface', () => {
         screen.getByRole('link', { name: 'Tickets for The Echo on Sep 23' })
       ).toHaveAttribute('href', 'https://tickets.example.com/tour');
       expect(
-        screen.getByRole('link', { name: 'Tickets for The Wiltern on Sep 25' })
-      ).toHaveAttribute('href', 'https://tickets.example.com/tour');
+        screen.queryAllByRole('link', { name: /^Tickets for The Wiltern/ })
+      ).toHaveLength(activeMode === 'tour' ? 1 : 0);
     }
   );
 
@@ -1090,7 +1090,7 @@ describe('ProfileDesktopSurface', () => {
 
     const branding = screen.getByTestId('profile-jovie-branding');
     expect(
-      within(branding).getByRole('link', { name: /Made with Jovie/i })
+      within(branding).getByRole('link', { name: /Powered by Jovie/i })
     ).toHaveAttribute(
       'href',
       `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`

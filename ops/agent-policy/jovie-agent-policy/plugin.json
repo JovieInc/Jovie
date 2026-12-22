@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "jovie-agent-policy",
+  "displayName": "Jovie Agent Policy",
+  "version": "0.1.0",
+  "description": "Company-wide agent tool-call policy as portable Agent Plugins 1.1 hooks. Deny-only, shadow mode by default. Advisory: CI, branch protection and server-side controls remain authoritative.",
+  "author": {
+    "name": "Jovie",
+    "url": "https://jov.ie"
+  },
+  "repository": "https://github.com/JovieInc/Jovie",
+  "license": "UNLICENSED",
+  "keywords": ["policy", "hooks", "guardrails"]
+}

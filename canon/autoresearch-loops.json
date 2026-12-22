@@ -1,6 +1,6 @@
 {
   "$schema": "jovie.autoresearch-loops/v1",
-  "note": "Improvement loops on key metrics (autoresearch recipe: one editable scope, a frozen evaluator, one scalar metric, keep or reset). Program: docs/evals/autoresearch/PROGRAM.md. Trial ends 2026-12-20.",
+  "note": "Improvement loops on key metrics (autoresearch recipe: one editable scope, a frozen evaluator, one scalar metric, keep or reset). Program: docs/evals/autoresearch/PROGRAM.md. Controller: scripts/ovie-factory/goal-loop.mts runs every loop with a controller block; the patch proposal is its only model step. Trial ends 2026-12-20.",
   "trial": {
     "endsOn": "2026-12-20",
     "expandWhen": "two or more loops ship a kept gain on their hidden set: add two more loops",
@@ -39,7 +39,23 @@
         "apps/web/lib/music-resolver/",
         "scripts/smart-link-eval/fixtures/recordings.json"
       ],
-      "holdoutRule": "the worker never opens holdout cases; the hidden set is checked once per session, and a fresh unseen sample is recorded before the Dec 20 verdict"
+      "holdoutRule": "the worker never opens holdout cases; the hidden set is checked once per session, and a fresh unseen sample is recorded before the Dec 20 verdict",
+      "controller": {
+        "evaluate": "node scripts/smart-link-eval/run.mjs --offline --split=dev --json",
+        "hidden": "node scripts/smart-link-eval/run.mjs --offline --split=holdout --json",
+        "objective": "metrics.identityAccuracy",
+        "direction": "up",
+        "noRegress": [
+          "metrics.inputRecognized",
+          "metrics.negativesRejected",
+          "metrics.unsupportedRejected",
+          "metrics.providers.*.precision",
+          "metrics.providers.*.recall",
+          "metrics.outage.*"
+        ],
+        "zero": ["metrics.wrongArtist"],
+        "noise": 0
+      }
     },
     {
       "id": "merge-queue-time",

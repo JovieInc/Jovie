@@ -454,3 +454,33 @@ export async function getRetentionStats(retentionDays?: number) {
   });
   return result;
 }
+
+/** Bounds one run; the next day continues where this one stopped. */
+const PIXEL_IP_MAX_BATCHES = 50;
+const PIXEL_IP_MAX_AGE_HOURS = 48;
+
+/**
+ * Removes raw visitor IPs from pixel events once ad platform forwarding is
+ * long complete. `ip_hash` stays for analytics and deduplication. Runs daily
+ * inside `/api/cron/daily-maintenance`.
+ */
+export async function purgeOldPixelIps(): Promise<{ purged: number }> {
+  let purged = 0;
+  for (let batch = 0; batch < PIXEL_IP_MAX_BATCHES; batch += 1) {
+    // PostgreSQL has no LIMIT in UPDATE, so pick the rows in a subquery.
+    const result = await db.execute(
+      drizzleSql`UPDATE pixel_events
+        SET client_ip = NULL
+        WHERE id IN (
+          SELECT id FROM pixel_events
+          WHERE client_ip IS NOT NULL
+            AND created_at < NOW() - INTERVAL '1 hour' * ${PIXEL_IP_MAX_AGE_HOURS}
+          LIMIT ${BATCH_SIZE}
+        )`
+    );
+    const count = result.rowCount ?? 0;
+    purged += count;
+    if (count < BATCH_SIZE) break;
+  }
+  return { purged };
+}

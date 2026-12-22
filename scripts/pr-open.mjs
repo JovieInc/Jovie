@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { shipIntent } from './lib/auto-ready-provenance.mjs';
+import { capGate, capVia } from './lib/open-pr-cap.mjs';
+import { createAndRecheck } from './lib/pr-open-create.mjs';
 import { parsePrOpenArgv as parse } from './lib/pr-open-parse.mjs';
 import {
   confirmStackParent,
@@ -353,7 +355,7 @@ export function diffGates(
 }
 
 const PR_FIELDS =
-  'number,title,body,labels,headRefName,headRefOid,baseRefName,baseRefOid,url,changedFiles,closingIssuesReferences';
+  'number,title,body,labels,headRefName,headRefOid,baseRefName,baseRefOid,url,changedFiles,closingIssuesReferences,isDraft';
 
 const prViewArgs = number => [
   'pr',
@@ -543,9 +545,11 @@ export async function main(
     diagnose = console.error,
     pause = ms => new Promise(resolve => setTimeout(resolve, ms)),
     record = recordPublication,
+    cap = capVia(github),
   } = {}
 ) {
   const a = parse(argv);
+  const capped = subject => capGate(cap, subject, a.repo, { record, log });
   if (a.priorityError) {
     log(`FAIL  priority: ${a.priorityError}`);
     return 2;
@@ -563,7 +567,7 @@ export async function main(
   };
   if (!['draft', 'check', 'open', 'update'].includes(a.cmd)) {
     log(
-      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park); --stack-on N for draft child stacks; --failing-log PATH reads Vitest red evidence'
+      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park); --stack-on N for draft child stacks; --linear-key JOV-N names the claimed issue when the branch and title do not; --failing-log PATH reads Vitest red evidence'
     );
     return 2;
   }
@@ -764,9 +768,17 @@ export async function main(
           'target: PR changed during preparation; run update again'
         );
       await refreshBodyChecks(a.repo, pr, body, title, { github, pause, log });
-      return pr.baseRefName && pr.baseRefName !== 'main'
-        ? 0
-        : armShipping(github, a, String(a.number), log);
+      if (pr.baseRefName && pr.baseRefName !== 'main') return 0;
+      const subject = {
+        number: pr.number,
+        title,
+        body,
+        labels,
+        branch: pr.headRefName,
+        files: files.map(f => f.filename),
+      };
+      if (a.ready && current.isDraft !== false && capped(subject)) return 75;
+      return armShipping(github, a, String(a.number), log);
     }
     const { automaticPriority, priority: capacityPriority } =
       publicationPriority({
@@ -784,7 +796,7 @@ export async function main(
       noRepairReserve: a.noRepairReserve === true,
     });
     const wip = wipGateWithClaim(
-      { ...a, capacityPriority },
+      { ...a, capacityPriority, prTitle: title },
       git(['branch', '--show-current']).stdout.trim(),
       files.map(f => f.filename),
       body,
@@ -803,27 +815,31 @@ export async function main(
       const keepDraft =
         a.base !== 'main' ||
         keepPublicationDraft({ body, branch, title, labels });
-      const made = github(
-        a.repo,
-        [
-          'pr',
-          'create',
-          '--head',
-          branch,
-          '--repo',
-          REPOSITORY,
-          '--base',
-          a.base,
-          '--title',
+      if (
+        !keepDraft &&
+        capped({
           title,
-          '--body-file',
+          body,
+          labels,
+          branch,
+          files: files.map(f => f.filename),
+        })
+      )
+        return 75;
+      const { made, recheck } = createAndRecheck(
+        a,
+        {
+          branch,
+          title,
           bodyFile,
-          ...(a.draft || keepDraft ? ['--draft'] : []),
-          ...labels.flatMap(l => ['--label', l]),
-        ],
-        { once: true, priority: capacityPriority }
+          draft: a.draft || keepDraft,
+          labels,
+          priority: capacityPriority,
+          claim: wip.claim,
+        },
+        { execute, github, log, record }
       );
-      log((made.stdout || made.stderr).trim());
+      if (recheck.duplicate) return 3;
       const url = made.stdout.trim().split('\n').pop();
       const stackStatus = maybeFinalizeStackChild(
         github,
@@ -839,7 +855,10 @@ export async function main(
         !a.stackOn &&
         body.includes(PR_URL_PLACEHOLDER)
       ) {
-        writeFileSync(bodyFile, body.replaceAll(PR_URL_PLACEHOLDER, url));
+        writeFileSync(
+          bodyFile,
+          withSessionMarker(wip.publishBody).replaceAll(PR_URL_PLACEHOLDER, url)
+        );
         const edited = github(a.repo, [
           'pr',
           'edit',

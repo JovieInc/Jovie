@@ -43,6 +43,7 @@ import factory_visibility  # noqa: E402  (factory adoption evidence projection)
 import factory_intake  # noqa: E402  (fleet-improvement signals -> agent-ready issues)
 import factory_signals  # noqa: E402  (recurring-alarm adapter)
 import linear_sync, urgent_sla, work_lane, claim_admission  # noqa: E402  (local Linear mirror and outbox status; Urgent SLA; per-lane measure; JOV-17144)
+import claim_ratchet  # noqa: E402  (JOV-17473: duplicate-key PRs and over-budget repair heads only shrink)
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import atomic_write_text  # noqa: E402
@@ -656,6 +657,7 @@ def observe(host, lane, codex, now: float | None = None) -> dict:
         # Per-lane queue age, throughput and blocked count (Tim 2026-11-22): a stuck lane shows up here.
         "laneMetrics": work_lane.view(state),
         **claim_admission.doctor_observation(state, now),
+        **claim_ratchet.observe(state, now, fetch_remote=not os.environ.get("LANES_SELFTEST")),
         "publicFeed": read_json(state / "public-feed-sizes.json", {}),
         "installLag": {key: read_json(state / "update.json", {}).get(key) for key in ("behindS", "behindCommit", "error", "at")},
         "linearAppCredential": _linear_app_credential(lane),
@@ -1352,6 +1354,7 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
             "no Gem host-local automation receipt is being watched")
     alerts.update(integration_probes.alerts(probed, obs.get("now") or time.time()))
     alerts.update(throughput_sentinel.judge(obs))
+    alerts.update(claim_ratchet.judge(obs))
     alerts.update(health_checks.judge(obs))
     # Closed loop, last hop: Validating issues owing an `outcome` receipt wait on the outcome
     # lane. Its daily budget exhausted (or the drain gone silent) with owed receipts older than
@@ -1488,6 +1491,8 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
         alerts["disk-low"] = f"lanes disk {obs['diskFreePct']}% free ({_lowest_mount(obs)}); worktrees and installs will start failing"
     if headroom_line := repo_headroom.alert_line(obs.get("repoHeadroom")):
         alerts["repo-headroom-low"] = headroom_line
+    if critical_line := repo_headroom.critical_line(obs.get("repoHeadroom")):
+        alerts["repo-headroom-critical"] = critical_line
     held_since = (previous or {}).get("diskHeldSince")
     if disk_held(obs) and isinstance(held_since, (int, float)) and obs["now"] - held_since >= DISK_HELD_S:
         top = obs.get("diskTop") or (previous or {}).get("diskTop") or []
@@ -1594,7 +1599,7 @@ def condition_receipts(alerts: dict[str, str], previous: dict, obs: dict, host_n
     now = float(obs["now"])
     # Report freshness measures delivery lag from completed observation.
     observed_at = float(obs.get("observationCompletedAt") or now)
-    critical = ("tick-error", "linear-down", "spawn-exit", "no-landing", "disk-critical", "delivery-stalled", "install-lag-refused")
+    critical = ("tick-error", "linear-down", "spawn-exit", "no-landing", "disk-critical", "delivery-stalled", "install-lag-refused", "repo-headroom-critical")
     actions = {
         "tick-error": "retry-dispatch-tick",
         "linear-down": "retry-linear-read-and-publish-independent-receipt",
@@ -1949,7 +1954,7 @@ class Tracker:
             return self.filer.rollup_upsert(stable, stable, text)
         try:
             priority = 1 if (key.startswith(("provider-idle:", "provider-down:", "pr-inventory-unavailable:", "production-deploy:")) or key in (
-                "linear-down", "spawn-exit", "tick-error", "delivery-stalled")) and key not in P1_KEYS else 2
+                "linear-down", "spawn-exit", "tick-error", "delivery-stalled", "repo-headroom-critical")) and key not in P1_KEYS else 2
             team = self._team()
             triage = next(s["id"] for s in team["states"]["nodes"] if s["name"] == "Triage")
             labels = [l["id"] for l in team["labels"]["nodes"] if l["name"] == "symphony"]
@@ -1982,6 +1987,11 @@ class Tracker:
 
     def flush(self) -> None:
         self.filer.publish_if_dirty()  # one batched rollup publish per tick (JOV-14452)
+
+    def duplicate_settled(self, issue_id: str, key: str) -> bool:
+        if doctor_keys.stable_of(key)[1] or self.filer.is_rollup(issue_id):
+            return False
+        return self.filer.duplicate_settled(issue_id)
 
     def contradict_invariant(self, event: dict) -> None:
         doctor_filer.contradict_liveness(self.linear, event)  # extracted (JOV-14452 size budget)
@@ -2030,6 +2040,7 @@ class Tracker:
 
 
 ALERT_ISSUE_GRACE_S = 15 * 60
+DUPLICATE_RECHECK_S = 3600
 
 
 def alert_issue_gaps(alerts: dict, issues: dict, now: float, grace_s: int = ALERT_ISSUE_GRACE_S) -> dict[str, str]:
@@ -2065,10 +2076,16 @@ def reconcile(alerts: dict[str, str], previous: dict, tracker: Tracker | None, n
         stable = doctor_keys.normalize(key)
         hysteresis[stable] = {"absentTicks": 0, "lastSeenAt": now}
         entry = doctor_keys.owner_entry(key, issues)
+        settled_duplicate = False
         if entry and entry.get("closedAt") is None and entry.get("id") and not entry.get("pendingAction"):
-            issues.setdefault(key, {"id": entry["id"], "closedAt": None})  # variant fold: one owner
-            continue  # still open
-        if entry and entry.get("id") and (entry.get("pendingAction") or entry.get("closedAt") is not None):
+            owner = issues.setdefault(key, {"id": entry["id"], "closedAt": None})  # variant fold: one owner
+            recheck = getattr(tracker, "duplicate_settled", None)
+            if recheck and now - (owner.get("duplicateCheckedAt") or 0) >= DUPLICATE_RECHECK_S:
+                owner["duplicateCheckedAt"] = now
+                settled_duplicate = recheck(entry["id"], key) is True  # JOV-17839: nobody is working it
+            if not settled_duplicate:
+                continue  # still open
+        if entry and entry.get("id") and (settled_duplicate or entry.get("pendingAction") or entry.get("closedAt") is not None):
             # Reuse the owner across every refire (JOV-14452): reopen, never twin or refile.
             if tracker and tracker.reopen(entry["id"], text, key) is True:
                 issues[key] = {"id": entry["id"], "closedAt": None}
@@ -2257,7 +2274,7 @@ def status_feed(host, lane, obs: dict, alerts: dict, tick: dict, previous: dict 
             "throughput": throughput, "throughputError": obs.get("mergedAttributionError"),
             "shippingAttribution": attribution,
             "sentinel": {key: (obs.get("sentinel") or {}).get(key) for key in
-                         ("pushes1h", "idleExits1h", "releaseFlow", "growth", "repos")},
+                         ("pushes1h", "idleExits1h", "releaseFlow", "growth", "repos", "buildCaches")},
             "mergeThroughput": obs.get("mergeThroughput"),
             "mergeThroughputError": obs.get("mergeThroughputError"),
             "mergedWindow": obs.get("mergedWindow"),

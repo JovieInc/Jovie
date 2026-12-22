@@ -34,4 +34,14 @@ Read in this order:
 14. [`MERGE_QUEUE_STEWARD.md`](./MERGE_QUEUE_STEWARD.md) — merge-queue steward playbook: targets, proven-culprit
    triage, flake handling and failure-class guards. Mechanics stay in `.github/MERGE_QUEUE.md`.
 
+15. [`RELEASE_LOOP.md`](./RELEASE_LOOP.md) — always be shipping, releasing and distributing: locked
+   roadmap, smallest slice, release and certify gates, ratchet, distribution. Contract in
+   `release-loop.json`; eval runner `packages/jovie-cli/scripts/release-gate.mjs`.
+
+16. [`ENTITLEMENTS.md`](./ENTITLEMENTS.md) — who gets each feature, free and paid limits, where and how it is
+   gated: the decision tree every feature runs, one verdict (`lib/entitlements/verdict.ts`) and per-surface paywall rules.
+
+17. [`BUSINESS_MODELS.md`](./BUSINESS_MODELS.md) — how we judge a business model, ICP, offer or capability: structure vs
+   operator choices, the seven-step decision tree and the default-alive projection method (`scripts/competitor-registry/projection.mjs`).
+
 Operational files (`CLAUDE.md`, `.claude/rules/*`, `docs/*`, skills, scripts, workflows) implement this canon. If they conflict, update the lower-level file or escalate to Tim.

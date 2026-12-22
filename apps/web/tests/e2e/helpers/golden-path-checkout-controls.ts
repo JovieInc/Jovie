@@ -8,6 +8,7 @@ import {
 } from '../utils/prod-cert-steps';
 import type { GoldenPathBillingContext } from './golden-path-billing';
 import { prepareCertifiedCheckout } from './golden-path-checkout-fixture';
+import { readMoneyUser } from './golden-path-money-user';
 import { expectFreeTasksGate } from './golden-path-tasks-gate';
 import { expectHostedCardDecline, submitCardPayment } from './hosted-checkout';
 import { readOriginalCheckoutDecline } from './original-checkout-proof';
@@ -80,9 +81,10 @@ export async function completeCertifiedCheckoutControls(
           subscription: null,
         });
         const sql = neon(context.databaseUrl);
-        const [free] =
-          await sql`SELECT is_pro AS "isPro", plan FROM users WHERE id=${appUserId}`;
-        expect(free).toMatchObject({ isPro: false, plan: 'free' });
+        expect(await readMoneyUser(sql, appUserId)).toMatchObject({
+          isPro: false,
+          plan: 'free',
+        });
       });
     } catch (error) {
       errors.push(error);

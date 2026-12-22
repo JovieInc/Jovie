@@ -112,7 +112,7 @@ test.describe('public profile browser admission', () => {
       // Scoped: the armed desktop shell's no-morph paint also renders the
       // banner, so page-level locators resolve duplicates.
       await expect(compactShell.getByTestId('claim-banner-copy')).toContainText(
-        'Your profile is ready. Claim it to turn on release emails.'
+        'Your profile is ready. Claim it to start editing.'
       );
       await expect(
         compactShell.getByTestId('claim-banner-cta')
@@ -168,7 +168,7 @@ test.describe('public profile browser admission', () => {
     await expect(banner).toBeVisible();
     const assertClaimIntent = async (mode: string) => {
       await expect(banner.getByTestId('claim-banner-copy')).toContainText(
-        'Your profile is ready. Claim it to turn on release emails.'
+        'Your profile is ready. Claim it to start editing.'
       );
       await expect(banner.getByTestId('claim-banner-cta')).toHaveAttribute(
         'href',
@@ -188,11 +188,12 @@ test.describe('public profile browser admission', () => {
     };
     await assertClaimIntent('profile');
 
+    // Desktop destinations are shareable links; compact keeps buttons.
     const surface = page.getByTestId('profile-desktop-surface');
     const nav = surface.getByRole('navigation', { name: 'Profile Navigation' });
-    await nav.getByRole('button', { name: 'Events', exact: true }).click();
+    await nav.getByRole('link', { name: 'Events', exact: true }).click();
     await assertClaimIntent('tour');
-    await nav.getByRole('button', { name: 'Home', exact: true }).click();
+    await nav.getByRole('link', { name: 'Home', exact: true }).click();
     await assertClaimIntent('profile');
     await captureStill(
       page,
@@ -361,7 +362,7 @@ test.describe('public profile browser admission', () => {
     const nav = chrome.getByRole('navigation', { name: 'Profile Navigation' });
     for (const label of ['Home', 'Music', 'Events', 'About']) {
       await expect(
-        nav.getByRole('button', { name: label, exact: true })
+        nav.getByRole('link', { name: label, exact: true })
       ).toBeVisible();
     }
     await expect(
@@ -515,7 +516,9 @@ test.describe('public profile browser admission', () => {
       }
       await captureStill(page, testInfo, `${fixture.id}.png`);
       if (fixture.width === 1512) {
-        const music = page.getByRole('button', { name: 'Music', exact: true });
+        const music = page
+          .getByRole('navigation', { name: 'Profile Navigation' })
+          .getByRole('link', { name: 'Music', exact: true });
         await music.click();
         await expect(music).toHaveAttribute('aria-current', 'page');
         const menu = page.getByRole('button', { name: 'Menu', exact: true });
@@ -584,7 +587,8 @@ test.describe('public profile browser admission', () => {
       const navigation = surface.getByRole('navigation', {
         name: 'Profile Navigation',
       });
-      const eventsButton = navigation.getByRole('button', {
+      const destinationRole = layout === 'desktop' ? 'link' : 'button';
+      const eventsButton = navigation.getByRole(destinationRole, {
         name: 'Events',
         exact: true,
       });
@@ -605,7 +609,7 @@ test.describe('public profile browser admission', () => {
 
       await expect(eventsButton).toBeVisible();
       await expect(
-        navigation.getByRole('button', { name: 'Shows', exact: true })
+        navigation.getByRole(destinationRole, { name: 'Shows', exact: true })
       ).toHaveCount(0);
       if (layout === 'compact') {
         await expect(eventsButton).toHaveAttribute('aria-label', 'Events');
@@ -925,8 +929,11 @@ test.describe('public profile browser admission', () => {
     expect((await auditPublicProfileLayout(page)).violations).toEqual([]);
 
     await page.getByTestId('profile-header').evaluate(header => {
+      // The caption row is flex, so a wide header must also refuse to shrink
+      // or the row absorbs it and nothing escapes.
       header.style.width = '200%';
       header.style.maxWidth = 'none';
+      header.style.flexShrink = '0';
     });
     expect(
       (await auditPublicProfileLayout(page)).violations.map(

@@ -15,6 +15,13 @@ export const HOSTED_RUNNER_RAM_MB = 16 * 1024;
 /** Per-process V8 heap ceiling for web typecheck / web-tests / web-stories. */
 export const MAX_WEB_TYPECHECK_HEAP_MB = 8192;
 
+/**
+ * A cold web-tests program needs ~9.4 GB (JOV-16698), above the heap ceiling;
+ * two serialized shards measure ~6.7 GB each. Never drop below this to save
+ * wall time.
+ */
+export const MIN_WEB_TEST_TYPECHECK_SHARDS = 2;
+
 /** Vitest CI shard: max-old-space-size per fork (ci.yml unit tests). */
 export const MAX_VITEST_FORK_HEAP_MB = 3072;
 

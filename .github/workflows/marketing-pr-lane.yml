@@ -1,0 +1,95 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# necessary-trust-boundary: pull_request_target runs trusted base policy that reads a PR's changed-file list and labels the PR; no PR code is checked out.
+# removal-trigger: Remove when GitHub merge queue supports path-scoped queues or native priority by changed paths and the jump-policy pin drops the marketing tier.
+name: Marketing PR Lane
+# github-token-budget: 6 calls/run - up to 3 file-list pages, label add or remove on a marketing PR, plus one Green Enroll dispatch
+
+# Tim 2026-12-19: homepage and marketing parts ship through their own lane and
+# do not wait behind everything else. This classifier labels a PR
+# marketing-fast-track when every changed file is on a marketing surface
+# (scripts/lib/marketing-fast-track.mjs) and removes the label when a push adds
+# anything else. Merge Queue Green Enroll (scripts/lib/compounding-queue-jump.mjs)
+# admits labeled PRs with jump: true, behind security jumps only. Every
+# required check still gates the merge, and production deploys from main.
+
+# The paths filter keeps unrelated PRs from starting a run. A PR that keeps
+# touching a marketing path re-runs on every push, so a push that adds a
+# non-marketing file removes the label.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+    branches: [main]
+    paths:
+      - 'apps/web/app/(marketing)/**'
+      - 'apps/web/app/(home)/**'
+      - 'apps/web/components/marketing/**'
+      - 'apps/web/data/marketing/**'
+      - 'apps/web/components/homepage/**'
+      - 'apps/web/tests/components/marketing/**'
+      - 'apps/web/tests/fixtures/marketing/**'
+      - 'apps/web/tests/unit/marketing/**'
+      - 'docs/marketing/**'
+
+permissions: {}
+
+concurrency:
+  group: marketing-pr-lane-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  classify:
+    name: Classify marketing PR
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout trusted lane policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: false
+          # sparse-closure: .nvmrc
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            packages/api-client/cache.ts
+            packages/api-client/cli.ts
+            packages/api-client/client.ts
+            packages/api-client/contract.ts
+            packages/api-client/gh.ts
+            packages/api-client/github.ts
+            packages/api-client/headers.ts
+            packages/api-client/policy.ts
+            packages/api-client/providers.json
+            packages/api-client/store.ts
+            packages/api-client/types.ts
+            scripts/lib/marketing-fast-track.mjs
+            scripts/marketing-pr-lane.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Label the marketing lane
+        id: classify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/marketing-pr-lane.mjs classify
+
+      # Labels written with GITHUB_TOKEN emit no labeled event, so wake Green
+      # Enroll's per-PR path directly. It still admits only a green, unheld head.
+      - name: Wake Green Enroll for a ready marketing PR
+        if: steps.classify.outputs.jump == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node packages/api-client/cli.ts gh --priority merge -- workflow run merge-queue-green-enroll.yml -R "$GITHUB_REPOSITORY" -f pr_number="$PR_NUMBER"

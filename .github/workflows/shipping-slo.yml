@@ -1,5 +1,5 @@
 name: Shipping SLO Ratchet
-# github-token-budget: 105 calls/run - four completed workflow windows, one staging window and at most 100 staging job lists
+# github-token-budget: 118 calls/run - 105 SLO calls plus 13 captain snapshot publication calls (the sprint scoreboard rides the same snapshot PR)
 # clock-class: upstream-advisory
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Devin
@@ -25,10 +25,18 @@ name: Shipping SLO Ratchet
 # docs/metrics/stage-timings-latest.json (summary embedded in the slo block).
 
 on:
+  # watcher: trigger=daily point-in-time totals have no change event; share the SLO clock
+  #   calls/day=2 Doppler + 7 SQL + 11 read-only resolver gate CLI calls + 13 GitHub + up to 16 Linear on failure; same per manual run
+  #   cost=0: existing runner and services, no model or paid API
+  #   stop=Fleet retires captain charters breaker=fail once, upsert one Fleet issue, wait until tomorrow
   schedule:
     - cron: '13 7 * * *' # daily, offset from the other nightly measurements
   workflow_dispatch:
     inputs:
+      captain_baselines_only:
+        description: Collect only the captain baselines and sprint scoreboard from trusted main
+        type: boolean
+        default: false
       days:
         description: 'Lookback window for collection (default: 21)'
         required: false
@@ -45,7 +53,167 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # JOV-17766: the resolver release gate (canon/RELEASE_LOOP.md) on main's CLI.
+  # Its receipt feeds the sprint scoreboard; no receipt leaves the row unknown.
+  resolver-gate:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.captain_baselines_only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.15.9
+      - name: Build the CLI from the lockfile
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts --filter @jovie/cli
+          pnpm --filter @jovie/cli build
+      - name: Run the release gate
+        env:
+          RECEIPT: ${{ runner.temp }}/resolver-receipt.json
+        run: |
+          set -euo pipefail
+          # A failing verdict is a reading; only a missing receipt fails the job.
+          node packages/jovie-cli/scripts/release-gate.mjs \
+            --bin packages/jovie-cli/dist/cli.js --out "$RECEIPT" > /dev/null || [ -s "$RECEIPT" ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resolver-receipt
+          path: ${{ runner.temp }}/resolver-receipt.json
+          if-no-files-found: error
+          retention-days: 7
+
+  captain-baselines:
+    needs: resolver-gate
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.captain_baselines_only) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: node --test scripts/db/captain-baselines.test.mjs scripts/metrics/sprint-scoreboard.contract.test.mjs
+      - name: Refuse overlapping snapshot PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pending=$(node packages/api-client/cli.ts gh --priority report --once -- pr list \
+            --base main --state open --search 'head:bot/captain-baselines-' \
+            --json headRefName --jq '[.[] | select(.headRefName | startswith("bot/captain-baselines-"))] | length')
+          [[ "$pending" == 0 ]] || { echo "::error::Resolve the existing captain snapshot before collecting another."; exit 1; }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: ./.github/actions/setup-doppler
+      - name: Read reviewed aggregate projections only
+        timeout-minutes: 4
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          doppler run --project jovie-web --config prd --only-secrets=DATABASE_URL \
+            --no-fallback -- env -u DOPPLER_TOKEN node scripts/db/captain-baselines.mjs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: resolver-receipt
+          merge-multiple: true
+          path: ${{ runner.temp }}/resolver
+      - name: Write the sprint scoreboard
+        timeout-minutes: 2
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          doppler run --project jovie-web --config prd --only-secrets=DATABASE_URL \
+            --no-fallback -- env -u DOPPLER_TOKEN node scripts/metrics/sprint-scoreboard.mjs \
+            --resolver-receipt "$RUNNER_TEMP/resolver/resolver-receipt.json"
+      - id: bot
+        if: hashFiles('scripts/db/captain-baselines/*.sql') != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+      - name: Publish through protected snapshot PR
+        if: steps.bot.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+        run: |
+          set -euo pipefail
+          branch="bot/captain-baselines-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git add docs/metrics/captain-baselines-{latest.json,ledger.ndjson} docs/metrics/sprint-scoreboard-{latest.json,ledger.ndjson}
+          git config user.name 'jovie-bot[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore(metrics): refresh captain baselines and sprint scoreboard'
+          node packages/api-client/cli.ts gh --priority report --once -- auth setup-git
+          git push origin "$branch"
+          url=$(node packages/api-client/cli.ts gh --priority report --once -- pr create --base main --head "$branch" --label data-exception \
+            --title 'chore(metrics): refresh captain baselines and sprint scoreboard' \
+            --body "Refs JOV-17323, JOV-17324, JOV-17325, JOV-17326, JOV-17766. Aggregate snapshot for charter readers from ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}.
+
+          <!-- customer-changelog/v1 {\"releaseWorthy\":false} -->
+
+          ## Locked areas
+
+          Locking PR: #29254
+
+          ## Blast radius
+
+          - What could break: charter readers could read a snapshot inconsistent with the ledger. Absent metrics remain unknown.
+          - Proof: node --test scripts/db/captain-baselines.test.mjs scripts/metrics/sprint-scoreboard.contract.test.mjs checks row rejection, the source and timestamp contract, and ledger consistency before publication.")
+          python3 scripts/shipping_origin.py emit-automation \
+            --pr "${url##*/}" --head-sha "$(git rev-parse HEAD)" --linear-issue JOV-17323
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.bot.outcome == 'success'
+        with:
+          name: ${{ inputs.captain_baselines_only && 'shipping-origin-v1' || 'captain-origin' }}
+          path: ${{ runner.temp }}/shipping-origin/*.json
+          if-no-files-found: error
+
+  captain-failure:
+    needs: [resolver-gate, captain-baselines]
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # One snapshot PR carries both, so a failed snapshot job leaves both
+      # stale; a failed resolver gate leaves only the scoreboard row unknown.
+      - if: needs.captain-baselines.result == 'failure'
+        run: node scripts/db/captain-baselines.mjs alert
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+      - run: node scripts/metrics/sprint-scoreboard.mjs alert
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+
   golden-path-gates:
+    if: ${{ !inputs.captain_baselines_only }}
     name: Golden Path gate ratchets (JOV-17307)
     runs-on: ubuntu-24.04
     timeout-minutes: 6
@@ -57,7 +225,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - name: Compare completed runs and executed staging jobs against measured floors
@@ -66,6 +234,8 @@ jobs:
         run: node scripts/ci/golden-path-gates.mts
 
   measure:
+    needs: captain-baselines
+    if: ${{ !cancelled() && !inputs.captain_baselines_only }}
     name: Measure shipping SLOs and evaluate ratchet
     runs-on: ubuntu-latest
     # Measured on recent green runs: ~8-11 min escape/capacity/queue collection,
@@ -85,7 +255,7 @@ jobs:
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0
         with:
           node-version-file: .nvmrc
       - name: Setup pnpm
@@ -95,7 +265,7 @@ jobs:
 
       - name: Generate Jovie Bot token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -104,7 +274,7 @@ jobs:
         id: stage-read-token
         # Optional: without it the LogYourBody stage source records unavailable.
         continue-on-error: true
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -359,6 +529,13 @@ jobs:
             --head-sha "$(git rev-parse HEAD)" --linear-issue JOV-6783
 
 
+      - name: Include the daily captain snapshot receipt
+        if: ${{ always() && github.event_name == 'schedule' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: captain-origin
+          merge-multiple: true
+          path: ${{ runner.temp }}/shipping-origin
       - name: Retain immutable origin payload
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

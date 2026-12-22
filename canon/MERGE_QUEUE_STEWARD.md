@@ -3,7 +3,7 @@
 Status: Canon
 Inherits: [`ENGINEERING.md`](./ENGINEERING.md)
 Owner: Summer
-Last updated: 2026-11-11
+Last updated: 2026-12-18
 Source: merge-queue steward session 2026-10-31 (gbrain `ops/merge-queue-steward-2026-10-31`)
 
 The merge queue is Jovie's shipping bottleneck when merge groups fail, not when CI is slow.
@@ -22,6 +22,19 @@ This file owns the steward's decisions.
 | Merge-group CI success | >= 80% of the last 16 completed `CI` merge_group runs, cancelled excluded | `gh run list --event merge_group --workflow CI --limit 40` |
 | Merges | >= 8 per hour | `gh pr list --state merged --search "merged:<from>..<to> base:main"` (plain `--state merged` undercounts) |
 | Queue head | never stuck > 45 min | GraphQL `mergeQueue.entries` position 1 |
+| Ruleset parity | Merge Queue Ruleset Verify green on its latest `main` run; a red run is a steward page, not backlog | `gh run list --workflow merge-queue-ruleset-verify.yml --limit 1` |
+
+### Split measures (JOV-17606)
+
+Under HEADGREEN a failed workflow is not a failed PR, so never quote one number for "the queue failed".
+`docs/metrics/merge-queue-speed-latest.json` carries a `split` block, and its digest rides the slo
+block to Summer and Ovie. It keeps these apart: failed merge-group workflows, failed ruleset-required
+gates, actual ejections by GitHub's removal reason (merges excluded), invalidated speculative work
+(job-minutes on cancelled groups) and failure signatures (a lower and upper bound, not a diagnosis).
+It also carries time to land from first and from final admission, green-to-queue latency, merges per
+hour over 6 h, 24 h, 7 d and backlogged time, and the north star: **verified merges per 1,000
+merge-group runner-minutes**, read with time to land and escaped regressions. Any measure whose
+evidence is incomplete is `null`, never zero. Measurement only: nothing reads it as a gate.
 
 `max_entries_to_build` stays at 4. The binding limit is hosted runner concurrency (about 60 jobs;
 a group runs about 47). Raising it starves groups. It is not a tuning knob (#24003).
@@ -146,3 +159,5 @@ Green Enroll cannot clear the label.
 
 - 2026-10-31: created from the merge-queue steward session (Summer owns).
 - 2026-11-11: revert first, diagnose second (audit finding 3); invariant 1 excepts culprit reverts.
+- 2026-12-18: ruleset parity is a steward target; live drifted for a week with the verify red and unowned (JOV-17597).
+- 2026-12-19: split queue measures and the verified-merges-per-1,000-runner-minutes north star (JOV-17606).

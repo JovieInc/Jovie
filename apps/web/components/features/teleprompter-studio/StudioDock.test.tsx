@@ -42,6 +42,29 @@ describe('StudioDock', () => {
     expect(props.onToggleLight).toHaveBeenCalled();
   });
 
+  it('names every control in words and in reading order, icons or not', () => {
+    const props = renderDock({ voiceEnabled: true, takeCount: 2 });
+
+    const controls = screen.getAllByRole('button');
+    expect(
+      controls.map(
+        control => control.getAttribute('aria-label') ?? control.textContent
+      )
+    ).toEqual([
+      'Speed',
+      'Grid',
+      'Peek',
+      'Start recording',
+      'Light',
+      'Voice',
+      'Takes 2',
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Voice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Takes 2' }));
+    expect(props.onToggleVoice).toHaveBeenCalledOnce();
+    expect(props.onToggleTakes).toHaveBeenCalledOnce();
+  });
+
   it('labels the record button for an answer and hides voice when unsupported', () => {
     renderDock({ between: true });
 

@@ -1,0 +1,137 @@
+# github-token-budget: 25 calls/run - one gate read and one open-PR read per due flag, at most a few due flags a day, plus PR creation
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# necessary-trust-boundary: Release flags expire by doctrine (canon/RELEASE_LOOP.md, Flags) and no GitHub event fires when a date passes. This hop runs the deterministic codemod in scripts/release-flag-sweep.mjs from trusted main and, under the Jovie Bot app token, pushes only release-flag-removal/* branches and opens their PRs; repair and paydown jobs go through the shared remediation intake. It never merges, deploys or edits another branch.
+# removal-trigger: Remove when release flags live in a flag service that deletes expired flags and opens the code cleanup itself.
+name: Release Flag Sweep
+
+# JOV-17470. Opens the removal PR (declaration, ledger entry, call sites and
+# dead branches) for each release flag that served one value to everyone for
+# 7 days or passed its expiry with a green gate, and one repair job for an
+# expired flag with a red gate or a removal the codemod cannot prove. Keeps one
+# paydown job open while legacy flags remain. Policy:
+# scripts/lib/release-flags.mjs and scripts/lib/release-flag-removal.mjs.
+# No clock here (JOV-INV-042 freezes GitHub crons): the Gem lanes clock fires
+# repository_dispatch clock_release_flag_sweep daily. A clock event applies;
+# manual dispatch is a dry-run unless apply=true.
+
+on:
+  repository_dispatch:
+    types: [clock_release_flag_sweep]
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Open removal PRs and repair jobs (false keeps this a dry-run)'
+        required: false
+        default: 'false'
+
+permissions: {}
+
+concurrency:
+  group: release-flag-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    name: Remove stale release flags
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Generate Jovie Bot token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 1
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          skip_browser_download: 'true'
+
+      - name: Plan and sweep
+        env:
+          APPLY: ${{ github.event_name == 'repository_dispatch' && 'true' || inputs.apply }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git config user.name 'jovie-bot[bot]'
+          git config user.email 'jovie-bot[bot]@users.noreply.github.com'
+          flags=()
+          if [ "$APPLY" = 'true' ]; then flags+=(--apply); fi
+          node scripts/release-flag-sweep.mjs --report release-flag-sweep.json "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: File repair and paydown jobs
+        if: ${{ github.event_name == 'repository_dispatch' || inputs.apply == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          REMEDIATION_MODE: monitor
+          REMEDIATION_SOURCE: release-flag-sweep.yml
+          REMEDIATION_CONCLUSION: failure
+          REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REMEDIATION_FAIL_OPEN: '1'
+        run: |
+          set -euo pipefail
+          jq -c '[.repairs[], (.paydown // empty)][]' release-flag-sweep.json | while read -r item; do
+            REMEDIATION_FINGERPRINT="$(printf '%s' "$item" | jq -r .fingerprint)"
+            REMEDIATION_DETAIL="$(printf '%s' "$item" | jq -r .detail)"
+            export REMEDIATION_FINGERPRINT REMEDIATION_DETAIL
+            node scripts/remediation-signal-intake.mjs || true
+          done
+
+      - name: Upload sweep report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-flag-sweep
+          path: release-flag-sweep.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this
+  # workflow's repair issue and the next green resolves it.
+  report-outcome:
+    name: Report outcome
+    needs: [sweep]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .nvmrc packages/api-client
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .github/actions/report-outcome
+            .nvmrc
+            packages/api-client
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-retry.mjs
+            scripts/lib/remediation-incident-groups.mjs
+            scripts/lib/remediation-recurrence.mjs
+            scripts/lib/remediation-resolution.mjs
+            scripts/lib/remediation-signal.mjs
+            scripts/lib/workflow-outcome-proof.mjs
+            scripts/remediation-signal-intake.mjs
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
