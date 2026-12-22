@@ -21,11 +21,18 @@ const adminStoryRoutes = new Map([
     'apps/web/components/features/admin/ProductEvidenceContent.tsx',
     'admin-product-evidence-content--observed',
   ],
-  ...[
+  [
     'apps/web/app/app/(shell)/admin/people/page.tsx',
+    'admin-tables-contacts--tagged-view',
+  ],
+  [
     'apps/web/components/features/admin/contacts-table/AdminContactsTable.tsx',
+    'admin-tables-contacts--tagged-view',
+  ],
+  [
     'apps/web/components/features/admin/contacts-table/AdminContactsTable.states.tsx',
-  ].map(file => [file, 'admin-tables-contacts--tagged-view']),
+    'admin-tables-contacts--tagged-view',
+  ],
   [
     'apps/web/components/features/admin/contacts-table/ContactsTableFilters.tsx',
     'features-admin-contactstablefilters--tag-selected',
