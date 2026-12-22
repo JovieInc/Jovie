@@ -1482,6 +1482,7 @@
   "tests/unit/e2e/auth-helper.test.ts",
   "tests/unit/e2e/authed-axe-surface-manifest.test.ts",
   "tests/unit/e2e/better-auth-account-canary.test.ts",
+  "tests/unit/e2e/golden-path-app-main.test.ts",
   "tests/unit/e2e/golden-path-keyframes-errors.test.ts",
   "tests/unit/e2e/golden-path-local-auth.test.ts",
   "tests/unit/e2e/golden-path-tasks-gate.test.ts",
