@@ -50,6 +50,19 @@ test('share access, client address and mobile account answers are non-rendering'
   for (const file of files) assert.ok(existsSync(file), file);
 });
 
+test('cover ownership, address purge and spend rule are non-rendering', () => {
+  const files = [
+    'apps/web/app/api/chat/album-art/apply/route.ts',
+    'apps/web/app/api/chat/album-art/create-release-and-apply/route.ts',
+    'apps/web/app/api/cron/purge-pixel-ips/route.ts',
+    'apps/web/lib/ovie/spend-preflight.ts',
+    'apps/web/lib/analytics/data-retention.ts',
+    'apps/web/lib/services/album-art/apply.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), SKIPPED);
+  for (const file of files) assert.ok(existsSync(file), file);
+});
+
 test('a drop surface next to its access code still requires capture', () => {
   const plan = routeChangedFiles([
     'apps/web/lib/library-share/access.ts',
