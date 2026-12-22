@@ -10,6 +10,7 @@ export const MARKETING_ASSET_KINDS = [
   'editorial-cover',
   'whats-new-art',
   'release-artwork',
+  'retargeting-creative',
 ] as const;
 
 export type MarketingAssetKind = (typeof MARKETING_ASSET_KINDS)[number];
@@ -31,6 +32,8 @@ export const MARKETING_ASSET_POLICY: Readonly<
   'editorial-cover': { aspect: 2.4, minWidth: 2400, minHeight: 1000 },
   'whats-new-art': { aspect: null, minWidth: 1200, minHeight: 630 },
   'release-artwork': { aspect: 1, minWidth: 1500, minHeight: 1500 },
+  /** One package renders 1:1, 4:5, 9:16 and 1.91:1; the renderer pins each size. */
+  'retargeting-creative': { aspect: null, minWidth: 1080, minHeight: 628 },
 };
 
 /** Largest accepted upload; matches the 4.5 MB-free direct-to-blob budget. */
