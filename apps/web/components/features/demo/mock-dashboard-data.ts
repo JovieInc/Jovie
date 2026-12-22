@@ -171,11 +171,18 @@ const FOUNDER_DEMO_PROFILE = buildDemoProfileFromPersona(
   'demo-founder-profile'
 );
 
+/** Demo pages are public, so none of them waits on ownership proof. */
+function demoProfiles(
+  profile: CreatorProfile
+): Pick<DashboardData, 'creatorProfiles' | 'selectedProfile'> {
+  const selectedProfile = { ...profile, proofPending: false };
+  return { creatorProfiles: [selectedProfile], selectedProfile };
+}
+
 /** Default dashboard data using the internal Calvin Harris demo persona. */
 export const DEMO_DASHBOARD_DATA: DashboardData = {
   user: { id: 'demo-user-001' },
-  creatorProfiles: [DEMO_PROFILE],
-  selectedProfile: DEMO_PROFILE,
+  ...demoProfiles(DEMO_PROFILE),
   needsOnboarding: false,
   sidebarCollapsed: false,
   hasSocialLinks: true,
@@ -208,15 +215,13 @@ export function buildDemoDashboardData(
   const profile = buildDemoProfile(creator);
   return {
     ...DEMO_DASHBOARD_DATA,
-    creatorProfiles: [profile],
-    selectedProfile: profile,
+    ...demoProfiles(profile),
   };
 }
 
 export const FOUNDER_DEMO_DASHBOARD_DATA: DashboardData = {
   ...DEMO_DASHBOARD_DATA,
-  creatorProfiles: [FOUNDER_DEMO_PROFILE],
-  selectedProfile: FOUNDER_DEMO_PROFILE,
+  ...demoProfiles(FOUNDER_DEMO_PROFILE),
   tippingStats: {
     ...DEMO_DASHBOARD_DATA.tippingStats,
     tipClicks: 624,

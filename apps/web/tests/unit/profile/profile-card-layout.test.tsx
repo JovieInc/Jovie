@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   profileCardLayout,
+  resolveCardAvatarUrl,
   truncateText,
 } from '@/lib/profile/profile-card-layout';
+
+function findImgSrcs(node: unknown): string[] {
+  if (!node || typeof node !== 'object') return [];
+  if (Array.isArray(node)) return node.flatMap(findImgSrcs);
+  const el = node as { type?: unknown; props?: Record<string, unknown> };
+  const own = el.type === 'img' ? [String(el.props?.src)] : [];
+  return [...own, ...findImgSrcs(el.props?.children)];
+}
 
 describe('truncateText', () => {
   it('returns string unchanged when within limit', () => {
@@ -11,6 +20,24 @@ describe('truncateText', () => {
 
   it('truncates with ellipsis when over limit', () => {
     expect(truncateText('a very long name here', 10)).toBe('a very lo…');
+  });
+});
+
+describe('resolveCardAvatarUrl', () => {
+  it('keeps absolute http(s) URLs', () => {
+    expect(resolveCardAvatarUrl('https://cdn.example.com/a.png')).toBe(
+      'https://cdn.example.com/a.png'
+    );
+    expect(resolveCardAvatarUrl('http://cdn.example.com/a.png')).toBe(
+      'http://cdn.example.com/a.png'
+    );
+  });
+
+  it('rejects relative, protocol-relative and empty values', () => {
+    expect(resolveCardAvatarUrl('/avatars/default-user.png')).toBeNull();
+    expect(resolveCardAvatarUrl('//cdn.example.com/a.png')).toBeNull();
+    expect(resolveCardAvatarUrl('')).toBeNull();
+    expect(resolveCardAvatarUrl(null)).toBeNull();
   });
 });
 
@@ -45,6 +72,23 @@ describe('profileCardLayout', () => {
     const noAvatar = { ...baseData, avatarUrl: null };
     const result = profileCardLayout(noAvatar, { width: 1080, height: 1080 });
     expect(result).toBeTruthy();
+  });
+
+  it('renders an img for absolute avatar URLs', () => {
+    const result = profileCardLayout(baseData, { width: 1080, height: 1080 });
+    expect(findImgSrcs(result)).toEqual(['https://example.com/avatar.jpg']);
+  });
+
+  it('falls back to the letter avatar for relative avatar paths', () => {
+    const relative = { ...baseData, avatarUrl: '/avatars/default-user.png' };
+    const result = profileCardLayout(relative, { width: 1080, height: 1080 });
+    expect(findImgSrcs(result)).toEqual([]);
+  });
+
+  it('does not render the avatar for non-public profiles', () => {
+    const hidden = { ...baseData, isPublic: false };
+    const result = profileCardLayout(hidden, { width: 1080, height: 1080 });
+    expect(findImgSrcs(result)).toEqual([]);
   });
 
   it('handles long name with truncation', () => {

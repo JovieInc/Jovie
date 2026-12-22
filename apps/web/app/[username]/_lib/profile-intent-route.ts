@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { BASE_URL } from '@/constants/app';
 import { buildViewMetadata } from '@/features/profile/views/metadata';
 import type { ProfileViewKey } from '@/features/profile/views/registry';
-import { convertCreatorProfileToArtist } from '@/types/db';
+import { toPublicArtist } from '@/lib/profile/public-profile-settings';
 import { getProfileAndLinks } from './public-profile-loader';
 
 export interface ProfileIntentRouteProps {
@@ -22,7 +22,7 @@ export function createProfileIntentMetadata(view: ProfileViewKey) {
       return {};
     }
 
-    const artist = convertCreatorProfileToArtist(result.profile);
+    const artist = toPublicArtist(result.profile);
     return buildViewMetadata(view, {
       artistName: artist.name,
       artistHandle: artist.handle,
@@ -38,7 +38,7 @@ export async function loadProfileIntentContext(username: string) {
   }
 
   return {
-    artist: convertCreatorProfileToArtist(result.profile),
+    artist: toPublicArtist(result.profile),
     result,
   };
 }
