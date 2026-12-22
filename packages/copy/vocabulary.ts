@@ -30,10 +30,10 @@ export const LAUNCH_VOCABULARY_RULE: CopyRule = {
 };
 
 /** Outreach in Tim's name is one person writing to another, never a badge. */
-export const MADE_WITH_JOVIE_RULE: CopyRule = {
-  // Tim, 2026-12-21 (JOV-17768): no "made with Jovie" in outreach. The product
+export const BADGE_ATTRIBUTION_RULE: CopyRule = {
+  // Tim, 2026-12-21 (JOV-17768): no badge credit in outreach. The product
   // footer badge speaks in jovie-product-ui and is not affected.
-  id: 'made-with-jovie',
+  id: 'badge-attribution',
   category: 'slop',
   severity: 'block',
   registers: ['founder-tim'],
@@ -45,5 +45,5 @@ export const MADE_WITH_JOVIE_RULE: CopyRule = {
 /** House vocabulary rules, spread into COPY_RULES. */
 export const VOCABULARY_RULES: readonly CopyRule[] = [
   LAUNCH_VOCABULARY_RULE,
-  MADE_WITH_JOVIE_RULE,
+  BADGE_ATTRIBUTION_RULE,
 ];

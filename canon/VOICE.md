@@ -159,8 +159,9 @@ The number one metric for outreach in Tim's name is a simulated yes (Tim,
   Thursday?") and soft asks ("Let me know") fail.
 - **Fewer words win.** 90 body words at most, URLs excluded.
 - **Sourced or cut.** Every number must come from a public, sourced fact about
-  the recipient. Never "made with Jovie" or other badge copy (rule
-  `made-with-jovie`). The founder-tim floor and house style apply.
+  the recipient. No badge credit such as "powered by Jovie" in a personal
+  message (rule `badge-attribution`). The founder-tim floor and house style
+  apply.
 - **Simulate the recipient.** A persona built only from that person's public,
   sourced facts reads the message five times, each in a different moment, on a
   model family other than the writer's. Four yeses pass. Anything but an
@@ -266,7 +267,7 @@ humans; they do not create it.
 
 | Date | Change | Source |
 |---|---|---|
-| 2026-12-21 | Added the outreach simulated-yes gate: one binary ask, 90 words, sourced numbers only, no badge copy, cross-family recipient simulation (4 of 5), three rewrites then drop. | Tim White (JOV-17768) |
+| 2026-12-21 | Added the outreach simulated-yes gate: one binary ask, 90 words, sourced numbers only, no badge credit, cross-family recipient simulation (4 of 5), three rewrites then drop. | Tim White (JOV-17768) |
 | 2026-09-03 | EVENT: Tim owns public narrative. Block model-authorship, AI-alibi, and model-blamed reception copy; Astra remains opt-in. | Tim lock `no-astra-comms-dick-v1` (JOV-5977) |
 | 2026-09-25 | Became the single copy canon. Added the floor, registers, stakes tiers, send authority, landing pipeline, and `@jovie/copy` as the only executable rule set. Em dashes banned everywhere. Retired Slop Gate. | Tim White |
 | 2026-07-17 | Created as domain canon under `/canon`. | Tim White |

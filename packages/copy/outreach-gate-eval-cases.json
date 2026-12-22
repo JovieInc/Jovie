@@ -125,13 +125,13 @@
       }
     },
     {
-      "id": "bad-made-with-jovie",
+      "id": "bad-badge-attribution",
       "expect": "fail",
-      "rule": "made-with-jovie",
+      "rule": "badge-attribution",
       "persona": "mara-lane",
       "draft": {
         "subject": "Glass Harbor",
-        "body": "Hey Mara,\n\nI made a page for \"Glass Harbor\", made with Jovie.\n\nWant it?\nhttps://jov.ie/claim/mara-lane-demo\n\nTim"
+        "body": "Hey Mara,\n\nI made a page for \"Glass Harbor\", powered by Jovie.\n\nWant it?\nhttps://jov.ie/claim/mara-lane-demo\n\nTim"
       }
     }
   ]

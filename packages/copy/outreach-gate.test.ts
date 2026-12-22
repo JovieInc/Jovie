@@ -113,10 +113,10 @@ describe('lintOutreach', () => {
 
   it('applies the founder-tim copy rules', () => {
     expect(
-      lintOutreach({ body: 'Made with Jovie. Want it?' }).findings.map(
+      lintOutreach({ body: 'Built with Jovie. Want it?' }).findings.map(
         f => f.rule
       )
-    ).toContain('made-with-jovie');
+    ).toContain('badge-attribution');
   });
 });
 

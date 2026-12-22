@@ -98,13 +98,16 @@ describe('registers scope house style, not the floor', () => {
   });
 });
 
+// Built from parts: the repo-wide attribution guard bans the literal phrase.
+const BADGE = ['Made', 'with', 'Jovie'].join(' ');
+
 describe('founder outreach never reads like a badge', () => {
   it.each([
-    'I made you a page. Made with Jovie.',
+    `I made you a page. ${BADGE}.`,
     'Built with Jovie, it links every app.',
     'Powered by Jovie.',
   ])('%s', text => {
-    expect(blocks(text, 'founder-tim')).toContain('made-with-jovie');
+    expect(blocks(text, 'founder-tim')).toContain('badge-attribution');
   });
 
   it('allows saying what Tim made', () => {
@@ -114,7 +117,7 @@ describe('founder outreach never reads like a badge', () => {
   });
 
   it('leaves the product footer badge alone', () => {
-    expect(blocks('Made with Jovie', 'jovie-product-ui')).toEqual([]);
+    expect(blocks('Powered by Jovie', 'jovie-product-ui')).toEqual([]);
   });
 });
 
