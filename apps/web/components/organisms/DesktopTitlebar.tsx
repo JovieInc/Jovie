@@ -232,6 +232,7 @@ export function DesktopTitlebar() {
               }
               closedLabel='Expand sidebar'
               onToggle={toggleSidebar}
+              className='shrink-0'
               dataTestId='electron-sidebar-toggle'
               iconTestId='electron-sidebar-toggle-icon'
             />
@@ -286,7 +287,7 @@ export function DesktopTitlebar() {
             style={{ WebkitAppRegion: 'drag' } as CSSProperties}
             aria-hidden='true'
           />
-          {showPenTitlebarBell ? (
+          {showPenTitlebarBell && sidebarOpen ? (
             <div
               data-testid='electron-titlebar-inbox-bell'
               data-electron-no-drag='true'
