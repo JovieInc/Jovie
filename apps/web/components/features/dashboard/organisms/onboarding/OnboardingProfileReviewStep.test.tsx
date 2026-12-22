@@ -38,6 +38,13 @@ function renderStep(
 }
 
 describe('OnboardingProfileReviewStep', () => {
+  it('shows the full bio even when a single word fills the column', () => {
+    const bio = 'a'.repeat(512);
+    renderStep({ enrichedProfile: { ...enrichedProfile, bio } });
+    expect(screen.getByText(bio)).toHaveClass('wrap-anywhere');
+    expect(screen.getByText(bio)).not.toHaveClass('line-clamp-3');
+  });
+
   it('keeps the display-name control focusable when opening the editor by keyboard', async () => {
     renderStep();
     const user = userEvent.setup();

@@ -48,10 +48,10 @@ describe('SmartLinkArtworkCard', () => {
 });
 
 describe('SmartLinkPoweredByFooter', () => {
-  it('links Made with Jovie to the claim flow with via-Jovie attribution', () => {
+  it('links Powered by Jovie to the claim flow with via-Jovie attribution', () => {
     render(<SmartLinkPoweredByFooter />);
     expect(
-      screen.getByRole('link', { name: /Made with Jovie/i })
+      screen.getByRole('link', { name: /Powered by Jovie/i })
     ).toHaveAttribute(
       'href',
       `${getClaimProfileIntent().href}&utm_source=via_jovie&utm_medium=footer&utm_campaign=via-jovie-footer`
@@ -130,7 +130,7 @@ describe('SmartLinkPoweredByFooter', () => {
       expect(link.className).toContain('before:h-11');
       expect(link.className).toContain('before:min-w-11');
     }
-    const brand = screen.getByRole('link', { name: /Made with Jovie/i });
+    const brand = screen.getByRole('link', { name: /Powered by Jovie/i });
     const report = screen.getByRole('link', { name: 'Report' });
     expect(brand.className).toContain('text-sm');
     expect(report.className).toContain('text-xs');
@@ -163,7 +163,7 @@ describe('SmartLink page states', () => {
         <SmartLinkPoweredByFooter />
       </>
     );
-    const brand = screen.getByRole('link', { name: /Made with Jovie/i });
+    const brand = screen.getByRole('link', { name: /Powered by Jovie/i });
     expect(brand).toHaveClass(
       'text-(--color-smart-link-footer-text)',
       'hover:text-(--color-smart-link-footer-text-hover)'
@@ -210,7 +210,7 @@ describe('SmartLink page states', () => {
     expect(artist).toHaveFocus();
     await user.tab();
     expect(
-      screen.getByRole('link', { name: /Made with Jovie/i })
+      screen.getByRole('link', { name: /Powered by Jovie/i })
     ).toHaveFocus();
     await expectNoA11yViolations(container);
   });

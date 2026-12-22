@@ -6,6 +6,7 @@ import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { validateControllerHopChanges } from './invariants/controller-hop-contract.mjs';
+import { snapshotRetentionErrors } from './lib/drizzle-snapshot-retention.mjs';
 import {
   collectLfsBlobs,
   collectSnapshotBudget,
@@ -601,6 +602,7 @@ export function evaluateRepoHygiene({
     ...validateRepoHealthRollout(rollout),
     ...findOrphanReviewImages({ root, trackedPaths }),
     ...plainLfsBlobErrors(lfsBlobs),
+    ...snapshotRetentionErrors({ addedPaths, trackedPaths }),
   ];
   const candidateFindings = [];
   const added = [...new Set(addedPaths.map(normalizePath))];

@@ -44,6 +44,11 @@
           "auth": { "enum": ["none", "required"] },
           "route": { "type": "string" },
           "story": { "type": "string" },
+          "pairNote": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Why this design and the production capture are not a fair pair. While set, the Pen match issue tells agents not to change production to match it. Remove it in the PR that fixes the pair."
+          },
           "sectionSelector": { "type": "string" },
           "mockupSelector": { "type": "string" }
         }

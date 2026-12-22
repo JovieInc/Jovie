@@ -107,7 +107,6 @@ Source of truth: `apps/web/vercel.json`. The Vercel project's Root Directory is 
 | `/api/cron/queue-tick` | `*/30 * * * *` | Every 30 minutes: shared fail-safe drain for interview, ingestion, workflow-run and merch queues. Enqueue sites kick individual queues at insert time; per-queue routes remain callable. Replaces five direct schedules, including the voice-pipeline no-op, while preserving the zero-user polling cost cut. |
 | `/api/cron/daily-maintenance` | `0 0 * * *` | Daily at midnight UTC |
 | `/api/cron/generate-insights` | `0 5 * * *` | Daily at 05:00 UTC |
-| `/api/cron/purge-pixel-ips` | `0 3 * * *` | Daily at 03:00 UTC |
 | `/api/cron/generate-playlist` | `0 6 * * *` | Daily at 06:00 UTC |
 | `/api/cron/process-pre-saves` | `0 2 * * *` | Daily at 02:00 UTC |
 | `/api/cron/monitor-metadata-submissions` | `0 * * * *` | Hourly |
@@ -148,6 +147,7 @@ Source of truth: `apps/web/vercel.json`. The Vercel project's Root Directory is 
 | 18 | founderWelcome | Every invocation | Files one `outbound` founder welcome card per admitted /start visitor with a claimed profile, and sends a welcome email only where that person's own card is approved and its recipient and words still match. Cards never default or expire into a send. One admitted-visitor query and one KV read per visitor; no new schedule. |
 | 19 | testAccountCleanup | UTC hours 1, 7, 13, 19 (`minute < 30`) | Removes agent test accounts whose lease (`test_account_leases`, created only by `POST /api/internal/test-accounts`) has expired or was released, and closes those leases. Never touches an account without an open expired lease that predates it, a customer (`account_class` null), a subscriber or an account with founder-review uploads. Counts the older dogfood-tmp and prodcert-run families read only. One `[test-account-cleanup] run` log line per run; a failed run logs `[test-account-cleanup] failed` and opens or comments on one Linear `repair` issue. A few indexed queries per run; no new schedule. |
 | 20 | shippedFixDeployStamp | Every invocation | JOV-12766 release event: `recordShippedFixDeploys()` sets each shipped fix's deploy time idempotently (`setIfAbsent`). Moved here from the production boot hook, where every cold-started function POSTed the stamp route and cold-started it in turn (8,623 stamp requests and equal database writes on 2026-12-09). Four idempotent writes per run; no new schedule. |
+| 21 | storedSizeChecks | Every invocation | Reads the stored size of account videos uploaded since their upload URL was issued, deletes any over the upload limit, and drops each check once its URL has expired. One Redis read and at most 200 storage reads per run; no new schedule. |
 
 Source: `apps/web/app/api/cron/frequent/route.ts`
 
@@ -182,7 +182,7 @@ These have their own Vercel schedule OR exist as callable endpoints (also invoke
 | Route | maxDuration | Description | Also called by |
 |-------|-------------|-------------|----------------|
 | `/api/cron/generate-insights` | 300s | AI insights for eligible Pro/Founding/Growth profiles with sufficient click data | — |
-| `/api/cron/purge-pixel-ips` | 60s | NULLs `client_ip` from pixel events >48h old (privacy); retains `ip_hash` | — |
+| `/api/cron/purge-pixel-ips` | 60s | NULLs `client_ip` from pixel events >48h old (privacy); retains `ip_hash` (not scheduled directly; file kept as admin escape hatch) | `daily-maintenance` |
 | `/api/cron/generate-playlist` | 300s (default) | Daily AI playlist generation for admin review | — |
 | `/api/cron/process-pre-saves` | 300s (default) | Processes pending Spotify pre-saves where release date has passed; up to 500/run | — |
 | `/api/cron/cleanup-sms-intents` | 60s | Marks expired SMS subscribe intents and hard-deletes rows >24h old (no longer scheduled directly — called via `daily-maintenance` sub-job; file kept as admin escape hatch) | `daily-maintenance` |

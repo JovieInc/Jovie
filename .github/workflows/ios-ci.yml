@@ -63,11 +63,20 @@ jobs:
       supersede-key: ${{ inputs.concurrency-key }}
 
   test:
-    name: ${{ inputs.full-regression && 'Full Simulator Regression' || 'Fast Unit + Coverage' }}
+    name: ${{ inputs.full-regression && format('Full Simulator Regression {0}/2', matrix.shard) || 'Fast Unit + Coverage' }}
     needs: [mac]
     if: ${{ !cancelled() && (inputs.mac-child || needs.mac.result == 'skipped' || needs.mac.outputs.run_hosted == 'true') }}
     runs-on: ${{ inputs.mac-child && fromJSON('["self-hosted","macOS","ARM64","jovie-mac"]') || 'xcode-27' }}
     timeout-minutes: ${{ inputs.full-regression && 55 || 18 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # The full regression runs on two hosted Macs so each half stays under
+        # the unchanged 2040s xcodebuild cap (JOV-17735). Shard 1 runs the
+        # identifiers in full-regression-shard-1.txt; shard 2 runs every other
+        # UI test, read from source, so a new or renamed test runs in shard 2.
+        # Fast lane: 0.
+        shard: ${{ fromJSON(inputs.full-regression && '[1, 2]' || '[0]') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -93,6 +102,7 @@ jobs:
           node --test apps/ios/scripts/write-configuration.test.mjs \
           apps/ios/scripts/capture-screenshots.test.mjs \
           apps/ios/scripts/run-xcodebuild.test.mjs \
+          apps/ios/scripts/full-regression-shards.test.mjs \
           apps/ios/scripts/validate-wallet-release-env.test.mjs \
           apps/ios/scripts/validate-testflight-env.test.mjs \
           apps/ios/scripts/validate-testflight-artifact.test.mjs \
@@ -193,7 +203,7 @@ jobs:
         if: ${{ always() && !cancelled() && hashFiles('artifacts/ios-ci/swiftpm-cache-receipt.json') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: swiftpm-cache-receipt-${{ inputs.checkout-ref || github.sha }}-${{ github.run_attempt }}
+          name: swiftpm-cache-receipt-${{ inputs.checkout-ref || github.sha }}-${{ github.run_attempt }}${{ matrix.shard != 0 && format('-shard{0}', matrix.shard) || '' }}
           path: artifacts/ios-ci/swiftpm-cache-receipt.json
           if-no-files-found: error
           retention-days: 14
@@ -235,7 +245,7 @@ jobs:
         if: ${{ always() && hashFiles('artifacts/macos-native-tests/**/*.xcresult/**') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: macos-native-tests-${{ inputs.checkout-ref || github.sha }}-${{ github.run_attempt }}
+          name: macos-native-tests-${{ inputs.checkout-ref || github.sha }}-${{ github.run_attempt }}${{ matrix.shard != 0 && format('-shard{0}', matrix.shard) || '' }}
           path: artifacts/macos-native-tests/*.xcresult
           if-no-files-found: error
           retention-days: 5
@@ -277,10 +287,19 @@ jobs:
           JOVIE_IOS_RESET_SIMULATOR: "0"
           JOVIE_IOS_XCODEBUILD_TIMEOUT_SECONDS: "2040"
           JOVIE_IOS_XCODEBUILD_FINALIZATION_TIMEOUT_SECONDS: "180"
-        run: bash apps/ios/scripts/run-xcodebuild.sh test -derivedDataPath .build/ios-ci
+          JOVIE_IOS_FULL_REGRESSION_SHARD: ${{ matrix.shard }}
+        run: |
+          selection_file="$RUNNER_TEMP/full-regression-shard-$JOVIE_IOS_FULL_REGRESSION_SHARD.txt"
+          node apps/ios/scripts/full-regression-shard-selection.mjs "$JOVIE_IOS_FULL_REGRESSION_SHARD" >"$selection_file"
+          selection_args=()
+          while IFS= read -r identifier; do
+            selection_args+=("-only-testing:$identifier")
+          done <"$selection_file"
+          echo "Full regression shard $JOVIE_IOS_FULL_REGRESSION_SHARD/2: -only-testing x${#selection_args[@]}"
+          bash apps/ios/scripts/run-xcodebuild.sh test -derivedDataPath .build/ios-ci "${selection_args[@]}"
 
       - name: Capture simulator screenshots
-        if: ${{ inputs.full-regression }}
+        if: ${{ inputs.full-regression && matrix.shard == 1 }}
         timeout-minutes: 15
         env:
           IOS_SCREENSHOT_DERIVED_DATA: .build/ios-ci
@@ -290,7 +309,7 @@ jobs:
         run: bash apps/ios/scripts/capture-screenshots.sh
 
       - name: Upload simulator screenshots
-        if: ${{ inputs.full-regression }}
+        if: ${{ inputs.full-regression && matrix.shard == 1 }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-screenshots-${{ inputs.checkout-ref || github.sha }}-${{ github.run_attempt }}

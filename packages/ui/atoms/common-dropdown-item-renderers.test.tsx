@@ -15,6 +15,10 @@ describe('CommonDropdownItemLabel', () => {
   it('renders a compact single-line label', () => {
     render(<CommonDropdownItemLabel label='Edit profile' />);
     expect(screen.getByText('Edit profile')).toHaveClass('truncate');
+    expect(screen.getByText('Edit profile')).toHaveAttribute(
+      'title',
+      'Edit profile'
+    );
   });
 
   it('renders structured secondary context', () => {

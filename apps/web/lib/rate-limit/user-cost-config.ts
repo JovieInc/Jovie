@@ -82,4 +82,33 @@ export const USER_COST_RATE_LIMITERS = {
     window: '1 m',
     prefix: 'ai_chat_retouch_burst',
   } satisfies RateLimitConfig,
+
+  /**
+   * Ship now: admit 30 daily teleprompter upload intents per account and 100
+   * per client IP. Re-evaluate when: legitimate admission denials are observed
+   * in telemetry. Then: adjust both ceilings together without enabling Redis
+   * fallback.
+   */
+  teleprompterUploadUser: {
+    name: 'Teleprompter Upload (User)',
+    limit: 30,
+    window: '1 d',
+    prefix: 'teleprompter_upload_user',
+    analytics: false,
+    algorithm: 'fixed-window',
+    trafficClass: 'authenticated',
+    requireRedis: true,
+  } satisfies RateLimitConfig,
+
+  /** Cross-account ceiling paired with teleprompterUploadUser above. */
+  teleprompterUploadIp: {
+    name: 'Teleprompter Upload (IP)',
+    limit: 100,
+    window: '1 d',
+    prefix: 'teleprompter_upload_ip',
+    analytics: false,
+    algorithm: 'fixed-window',
+    trafficClass: 'anonymous',
+    requireRedis: true,
+  } satisfies RateLimitConfig,
 };

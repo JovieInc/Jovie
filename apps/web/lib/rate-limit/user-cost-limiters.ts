@@ -36,6 +36,18 @@ export const aiChatRetouchBurstLimiter = createRateLimiter(
   { requireRedis: true }
 );
 
+/** One durable intent per admitted teleprompter upload. */
+export const teleprompterUploadUserLimiter = createRateLimiter(
+  RATE_LIMITERS.teleprompterUploadUser,
+  { requireRedis: true }
+);
+
+/** Cross-account issuance ceiling for one client network identity. */
+export const teleprompterUploadIpLimiter = createRateLimiter(
+  RATE_LIMITERS.teleprompterUploadIp,
+  { requireRedis: true }
+);
+
 /**
  * Consume one unit of `limiter` for `userId`. Returns null when allowed, or a
  * 429 (503 when a fail-closed backend is down) JSON response with the

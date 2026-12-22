@@ -140,4 +140,36 @@ describe('DashboardDataContext', () => {
     expect(fences).toContain('profile-switch');
     unsubscribe();
   });
+
+  it.each([
+    ['ignores the loading shell stand-in', true, 'profile-1', []],
+    ['fences a real loss of the profile', false, null, ['profile-switch']],
+  ] as const)(
+    '%s when it reports no profile (JOV-17681)',
+    (_name, isPlaceholder, expectedProfileId, expectedFences) => {
+      applyCacheScope({
+        userId: 'user-a',
+        sessionId: 'sess-a',
+        profileId: 'profile-1',
+        ready: true,
+      });
+      const fences: string[] = [];
+      const unsubscribe = subscribeCacheFence(event => {
+        fences.push(event.reason);
+      });
+
+      fastRender(
+        <DashboardDataProvider
+          value={baseDashboardData}
+          isPlaceholder={isPlaceholder}
+        >
+          <ProfileCompletionProbe />
+        </DashboardDataProvider>
+      );
+
+      expect(getCacheScope().profileId).toBe(expectedProfileId);
+      expect(fences).toEqual(expectedFences);
+      unsubscribe();
+    }
+  );
 });
