@@ -395,8 +395,8 @@ export const DATA_CLASSES: DataClass[] = [
     ],
     retention:
       'Event tables delete after the analytics retention window (default ' +
-      '90d) via data-retention cron; pixel IPs are additionally purged by the ' +
-      'purge-pixel-ips cron.',
+      '90d) via data-retention cron; raw pixel IPs are removed after 48h ' +
+      'by the daily-maintenance cron.',
     deletion: ['retention-cron', 'fk-cascade'],
     export: ['admin-export'],
     vendors: ['Meta/Google/TikTok (forwarded pixel events)'],

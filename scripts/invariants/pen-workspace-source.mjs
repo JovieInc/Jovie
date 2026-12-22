@@ -28,9 +28,16 @@ function listFiles(dir) {
   return all.sort();
 }
 
+/** Every .pen file under `dir`, without the `._` metadata files macOS adds. */
+export function penFiles(dir) {
+  return listFiles(dir).filter(
+    path => path.endsWith('.pen') && !basename(path).startsWith('._')
+  );
+}
+
 /** The .pen file named `wanted` under `dir`, else the first one, else null. */
 export function locatePen(dir, wanted) {
-  const all = listFiles(dir).filter(path => path.endsWith('.pen'));
+  const all = penFiles(dir);
   return all.find(path => basename(path) === wanted) ?? all[0] ?? null;
 }
 

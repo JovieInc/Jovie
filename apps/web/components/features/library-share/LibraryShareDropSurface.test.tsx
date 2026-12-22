@@ -49,6 +49,21 @@ describe('web-171 library share drop source contract', () => {
     );
   });
 
+  it('keeps the gate up until the server sends the contents', () => {
+    const locked = { ...WEB171_DROP_VIEW, requiresPassphrase: true };
+    const { rerender } = render(
+      <LibraryShareDropSurface
+        view={{ ...locked, assets: [] }}
+        initialUnlocked={false}
+      />
+    );
+    expect(screen.getByTestId('library-share-passphrase-gate')).toBeVisible();
+
+    rerender(<LibraryShareDropSurface view={locked} initialUnlocked />);
+    expect(screen.queryByTestId('library-share-passphrase-gate')).toBeNull();
+    expect(screen.getByTestId('library-share-drop-surface')).toBeVisible();
+  });
+
   it('renders the exact production unlocked body', () => {
     render(<LibraryShareDropSurface view={WEB171_DROP_VIEW} initialUnlocked />);
 

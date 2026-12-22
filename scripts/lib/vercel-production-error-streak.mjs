@@ -15,6 +15,7 @@ import { hashCredential } from '../../packages/api-client/store.ts';
  *   vercelToken?: string,
  *   nowMs?: number,
  *   projectId?: string,
+ *   teamId?: string,
  * }} context
  */
 export async function observeVercelProductionErrorStreak(
@@ -27,6 +28,7 @@ export async function observeVercelProductionErrorStreak(
     vercelToken = '',
     nowMs = Date.now(),
     projectId = '',
+    teamId = process.env.VERCEL_ORG_ID ?? '',
   } = context;
   const streakTarget = Number(receipt.streak ?? 3);
   const resolvedProjectId =
@@ -42,7 +44,8 @@ export async function observeVercelProductionErrorStreak(
     target: 'production',
     limit: '25',
   });
-  const deploymentsUrl = `https://${spec.hosts[0]}${spec.pathPrefix ?? ''}v6/deployments?${query}`;
+  if (teamId) query.set('teamId', String(teamId));
+  const deploymentsUrl = `https://${spec.hosts[0]}/v6/deployments?${query}`;
   const client = createApiClient({
     provider: 'vercel',
     credential: hashCredential('vercel', authToken),
@@ -70,7 +73,16 @@ export async function observeVercelProductionErrorStreak(
         reason: `vercel-deployments-http-${error.status}`,
       };
     }
-    return { ok: false, reason: 'vercel-deployments-transport' };
+    return {
+      ok: false,
+      reason:
+        error instanceof ApiError
+          ? `vercel-deployments-${error.kind}`
+          : 'vercel-deployments-transport',
+    };
+  }
+  if (response.status >= 400) {
+    return { ok: false, reason: `vercel-deployments-http-${response.status}` };
   }
 
   /** @type {{ deployments?: Array<Record<string, unknown>> }} */

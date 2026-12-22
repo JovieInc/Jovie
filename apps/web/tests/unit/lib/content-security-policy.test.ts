@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getCspMediaSrcDomains } from '@/constants/platforms/cdn-domains';
 import {
   buildContentSecurityPolicy,
   buildContentSecurityPolicyReportOnly,
@@ -78,6 +79,24 @@ describe('buildContentSecurityPolicy', () => {
         'ie.jov.jovie:',
       ])
     );
+  });
+
+  it('plays in-memory media without opening script, connect or default (JOV-17833)', () => {
+    const csp = buildContentSecurityPolicy({
+      nonce: 'test-nonce',
+      isDev: false,
+      enableToolbar: false,
+    });
+
+    expect(findDirective(csp, 'media-src')?.split(' ')).toEqual([
+      'media-src',
+      "'self'",
+      'blob:',
+      ...getCspMediaSrcDomains(),
+    ]);
+    for (const directive of ['default-src', 'script-src', 'connect-src']) {
+      expect(findDirective(csp, directive)?.split(' ')).not.toContain('blob:');
+    }
   });
 
   it('includes vercel.com in connect-src from canonical registry', () => {

@@ -601,6 +601,9 @@ jobs:
     needs: [deploy-staging]
     if: ${{ always() && inputs.release_mode == 'staging' && needs.deploy-staging.result == 'success' }}
     uses: ./.github/workflows/canary-health-gate.yml
+    permissions:
+      contents: read
+      id-token: write
     with:
       # Verify the exact deployment produced by deploy-staging instead of the
       # shared staging alias. Merge-queue traffic can retarget staging.jov.ie
@@ -611,7 +614,6 @@ jobs:
       commit_sha: ${{ inputs.expected_sha }}
     secrets:
       VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
@@ -852,7 +854,7 @@ jobs:
       # workflow and planned past its hourly limit, so a quota deferral here failed releases closed.
       - name: Mint read-only Jovie Bot token for release reads
         id: read-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -943,7 +945,7 @@ jobs:
       # verify so GitHub || still matches the stage → performance → promote →
       # verify chain when preflight deferred. A late block still surfaces when
       # those earlier subtypes are empty.
-      failure_subtype: ${{ steps.domain-guard.outputs.failure_subtype || steps.journey-preflight.outputs.failure_subtype || steps.stage-production.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype || steps.journey-gate.outputs.failure_subtype }}
+      failure_subtype: ${{ steps.domain-guard.outputs.failure_subtype || steps.journey-preflight.outputs.failure_subtype || steps.stage-production.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.public-profile-performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype || steps.journey-gate.outputs.failure_subtype }}
       production_deployment_id: ${{ steps.stage-production.outputs.production_deployment_id }}
       production_deployment_url_b64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
       previous_production_deployment_id: ${{ steps.promote.outputs.previous_production_deployment_id }}
@@ -1051,18 +1053,11 @@ jobs:
             exit 1
           fi
           inspect_file="$gate_dir/inspect.json"
-          build_info_file="$gate_dir/build-info.json"
           if ! ./node_modules/.bin/vercel inspect jov.ie --format=json --scope "$VERCEL_ORG_ID" >"$inspect_file"; then
             echo "::error::vercel inspect jov.ie failed; live production deployment id is unresolved."
             : >"$inspect_file"
           fi
-          if ! curl --fail --silent --show-error \
-            --connect-timeout 5 --max-time 15 --retry 2 --retry-all-errors \
-            https://jov.ie/api/health/build-info >"$build_info_file"; then
-            echo "::error::Canonical production build-info is unavailable."
-            : >"$build_info_file"
-          fi
-          base_sha="$(node "$gate_tools/scripts/promotion-gate-ci.mjs" resolve-base --inspect "$inspect_file" --build-info "$build_info_file")"
+          base_sha="$(node "$gate_tools/scripts/promotion-gate-ci.mjs" resolve-base --inspect "$inspect_file" --build-info-url https://jov.ie/api/health/build-info)"
           node "$gate_tools/scripts/promotion-gate-ci.mjs" range --base "$base_sha" --candidate "$CANDIDATE_SHA" --out "$gate_dir/range.json"
           # Wait 0: fail immediately when evidence is idle/missing/red.
           # Defer only while Golden Path for this candidate is still in flight.
@@ -1430,7 +1425,6 @@ jobs:
         env:
           EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
           PRODUCTION_DEPLOYMENT_URL_B64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
-          RELEASE_BROWSER_TRAFFIC_DEPLOYMENT_ID: ${{ steps.stage-production.outputs.production_deployment_id }}
           PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
           PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
@@ -1471,12 +1465,8 @@ jobs:
 
           cd apps/web
 
-          # Lead-time: the three budget families below are independent reads of
-          # the same immutable staged deployment, so they run as two concurrent
-          # lanes (authenticated routes -> entry-route Lighthouse, and the
-          # public-profile alias budgets) instead of one ~10 min serial chain.
-          # Every guard keeps its own budgets, run counts and fail-closed
-          # handling; the step still fails unless every lane exits 0.
+          # Authenticated routes, then entry-route Lighthouse. The public-profile
+          # suite is the next step, never beside this one (JOV-17681).
           authenticated_budget_lane() {
           if [ "$auth_performance_configured" = "true" ]; then
             auth_state="$RUNNER_TEMP/uas-performance-auth-${GITHUB_RUN_ID}.json"
@@ -1530,7 +1520,64 @@ jobs:
 
           }
 
-          public_profile_budget_lane() {
+          entry_route_lighthouse_lane() {
+          # Throttled-mobile LCP for the artist entry routes (/start, /claim and
+          # the claim-link landing). The Playwright guard above is unthrottled
+          # and warm, so it passed /start at 1.3s while Lighthouse mobile read
+          # 8.4s on production (2026-10-25). Budgets: apps/web/
+          # performance-entry-budgets.json. ratchet: JOV-9611 - LCP is
+          # report-only for promotion (same-build samples vary ~4x; Tim
+          # 2026-10-28): per-route samples go to the job summary and an
+          # over-budget median warns. CLS and measurement errors still fail.
+          if ! CI=true pnpm exec tsx scripts/lighthouse-entry-gate.ts \
+            --base-url "$deployment_url" \
+            --runs 3 \
+            --lcp-report-only; then
+            fail_performance_gate "Throttled-mobile entry-route CLS or measurement failed on the exact staged build."
+          fi
+          }
+
+          if ! ( authenticated_budget_lane && entry_route_lighthouse_lane ); then
+            fail_performance_gate "Exact staged-build authenticated or entry-route budgets failed."
+          fi
+          echo "performance_status=passed" >> "$GITHUB_OUTPUT"
+
+      # JOV-17681: starts only after the suite above has finished, because two
+      # timed browsers on one runner slow each other down. It runs and reports
+      # even when that suite failed; either failure blocks promotion.
+      - name: Prove public-profile alias budgets on exact staged build
+        id: public-profile-performance-gate
+        if: ${{ !cancelled() && steps.performance-gate.outcome != 'skipped' }}
+        timeout-minutes: 20
+        env:
+          EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
+          PRODUCTION_DEPLOYMENT_URL_B64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
+          RELEASE_BROWSER_TRAFFIC_DEPLOYMENT_ID: ${{ steps.stage-production.outputs.production_deployment_id }}
+          PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          set -euo pipefail
+
+          trap '[ "$?" -eq 0 ] || echo "failure_subtype=exact_build_performance_failed" >> "$GITHUB_OUTPUT"' EXIT
+          fail_performance_gate() {
+            echo "::error::$1"
+            exit 1
+          }
+
+          if [ -z "${PLAYWRIGHT_VERCEL_BYPASS_SECRET:-}" ]; then
+            fail_performance_gate "Protected-origin credentials are required before production promotion."
+          fi
+          deployment_url="$(
+            printf '%s' "$PRODUCTION_DEPLOYMENT_URL_B64" | base64 --decode
+          )" || fail_performance_gate "Exact staged deployment URL is malformed."
+          if [[ ! "$deployment_url" =~ ^https://jovie-[a-z0-9-]+-jovie\.vercel\.app$ ]]; then
+            fail_performance_gate "Exact staged deployment URL is missing or invalid."
+          fi
+          export EXPECTED_VERCEL_DEPLOYMENT_ORIGIN="$deployment_url"
+          export EXPECTED_VERCEL_ENVIRONMENT=production
+
+          cd apps/web
+
           # Staging policy is independent from the canonical production-alias
           # policy below. Only exact immutable staged-build executions count
           # here; a production streak can never graduate staging. Its own
@@ -1543,8 +1590,7 @@ jobs:
           # a current certification in the Ovie ledger; every other route warns
           # and is tracked on one Linear perf ticket. An unreadable ledger
           # certifies nothing.
-          local routes ledger split certification blocking warning
-          routes='public-profile-listen public-profile-music public-profile-releases public-profile-tip public-profile-tour public-profile-subscribe'
+          routes='public-profile-listen public-profile-music public-profile-subscribe public-profile-tip public-profile-tour public-profile-releases'
           ledger=''
           ledger_detail='DOPPLER_TOKEN unset'
           ledger_source=''
@@ -1586,11 +1632,7 @@ jobs:
               --sha "${EXPECTED_COMMIT_SHA:-}" ||
               echo "Certification-ledger P1 not filed; see the intake output above."
           fi
-          source "$GITHUB_WORKSPACE/scripts/lib/alias-budget-groups.sh"
           staged_alias_guard() {
-            run_alias_budget_groups staged_alias_group "$@"
-          }
-          staged_alias_group() {
             local args=()
             for route in "$@"; do args+=(--route-id "$route"); done
             export RELEASE_BROWSER_TRAFFIC_RECEIPT_PATH="$RUNNER_TEMP/alias-browser-traffic.ndjson"
@@ -1619,49 +1661,10 @@ jobs:
               fail_performance_gate "Exact staged-build public-profile alias budgets failed on certified pages (${blocking})."
             fi
           fi
-
-          }
-
-          entry_route_lighthouse_lane() {
-          # Throttled-mobile LCP for the artist entry routes (/start, /claim and
-          # the claim-link landing). The Playwright guard above is unthrottled
-          # and warm, so it passed /start at 1.3s while Lighthouse mobile read
-          # 8.4s on production (2026-10-25). Budgets: apps/web/
-          # performance-entry-budgets.json. ratchet: JOV-9611 - LCP is
-          # report-only for promotion (same-build samples vary ~4x; Tim
-          # 2026-10-28): per-route samples go to the job summary and an
-          # over-budget median warns. CLS and measurement errors still fail.
-          if ! CI=true pnpm exec tsx scripts/lighthouse-entry-gate.ts \
-            --base-url "$deployment_url" \
-            --runs 3 \
-            --lcp-report-only; then
-            fail_performance_gate "Throttled-mobile entry-route CLS or measurement failed on the exact staged build."
-          fi
-          }
-
-          lane_dir="$(mktemp -d)"
-          ( authenticated_budget_lane && entry_route_lighthouse_lane ) \
-            > "$lane_dir/authenticated-and-entry.log" 2>&1 &
-          authenticated_lane_pid=$!
-          ( public_profile_budget_lane ) > "$lane_dir/public-profile.log" 2>&1 &
-          public_lane_pid=$!
-          authenticated_lane_status=0
-          public_lane_status=0
-          wait "$authenticated_lane_pid" || authenticated_lane_status=$?
-          wait "$public_lane_pid" || public_lane_status=$?
-          for lane_log in authenticated-and-entry public-profile; do
-            echo "::group::exact-build performance lane: $lane_log"
-            cat "$lane_dir/$lane_log.log"
-            echo "::endgroup::"
-          done
-          rm -rf "$lane_dir"
-          if [ "$authenticated_lane_status" -ne 0 ] || [ "$public_lane_status" -ne 0 ]; then
-            fail_performance_gate "Exact staged-build performance lane failed (authenticated/entry exit $authenticated_lane_status, public-profile exit $public_lane_status)."
-          fi
           echo "performance_status=passed" >> "$GITHUB_OUTPUT"
 
       - name: Preserve candidate alias browser traffic receipt
-        if: ${{ always() && steps.performance-gate.outcome != 'skipped' }}
+        if: ${{ always() && steps.public-profile-performance-gate.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: alias-browser-traffic-candidate-${{ inputs.expected_sha }}-${{ github.run_attempt }}
@@ -1671,7 +1674,7 @@ jobs:
 
       - name: Recheck main immediately before production promotion
         id: final-current
-        if: ${{ steps.mutation-head.outputs.is_current == 'true' && ((inputs.full_runtime_proof && steps.performance-gate.outcome == 'success') || (!inputs.full_runtime_proof && steps.performance-gate.outcome == 'skipped')) }}
+        if: ${{ steps.mutation-head.outputs.is_current == 'true' && ((inputs.full_runtime_proof && steps.performance-gate.outcome == 'success' && steps.public-profile-performance-gate.outcome == 'success') || (!inputs.full_runtime_proof && steps.performance-gate.outcome == 'skipped' && steps.public-profile-performance-gate.outcome == 'skipped')) }}
         env:
           GH_TOKEN: ${{ github.token }}
           MAIN_LINEAGE_TRANSPORT: git
@@ -1703,7 +1706,7 @@ jobs:
       - name: Mint read-only Jovie Bot token for release reads
         id: read-token
         if: ${{ steps.final-current.outputs.is_current == 'true' }}
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -1771,18 +1774,12 @@ jobs:
             exit 1
           fi
           inspect_file="$gate_dir/inspect.json"
-          build_info_file="$gate_dir/build-info.json"
           if ! ./node_modules/.bin/vercel inspect jov.ie --format=json --scope "$VERCEL_ORG_ID" >"$inspect_file"; then
             echo "::error::vercel inspect jov.ie failed; live production deployment id is unresolved."
             : >"$inspect_file"
           fi
-          if ! curl --fail --silent --show-error \
-            --connect-timeout 5 --max-time 15 --retry 2 --retry-all-errors \
-            https://jov.ie/api/health/build-info >"$build_info_file"; then
-            echo "::error::Canonical production build-info is unavailable."
-            : >"$build_info_file"
-          fi
-          base_sha="$(node "$gate_tools/scripts/promotion-gate-ci.mjs" resolve-base --inspect "$inspect_file" --build-info "$build_info_file")"
+          base_sha="$(node "$gate_tools/scripts/promotion-gate-ci.mjs" resolve-base --inspect "$inspect_file" --build-info-url https://jov.ie/api/health/build-info)"
+          echo "live_production_sha=$base_sha" >> "$GITHUB_OUTPUT"
           node "$gate_tools/scripts/promotion-gate-ci.mjs" range --base "$base_sha" --candidate "$CANDIDATE_SHA" --out "$gate_dir/range.json"
           # Golden Path runs beside main CI (golden-path.yml, JOV-16161). When the range
           # needs journeys and its run is still in flight, wait up to 15 minutes for it.
@@ -1824,6 +1821,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_MAIN_SHA: ${{ inputs.expected_sha }}
+          # The earlier recheck skips its no-rollback check when build-info is
+          # unreadable; the gate may recover that read, so bind it here too.
+          LIVE_PRODUCTION_SHA: ${{ steps.journey-gate.outputs.live_production_sha }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           PRODUCTION_DEPLOYMENT_ID: ${{ steps.stage-production.outputs.production_deployment_id }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -2012,7 +2012,7 @@ jobs:
             .github/actions/prime-node-toolcache
             .nvmrc
       - uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false

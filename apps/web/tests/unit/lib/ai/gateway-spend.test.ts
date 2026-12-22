@@ -14,13 +14,17 @@ vi.mock('@/lib/db', () => ({
   db: { update: vi.fn(() => ({ set: mockSet })) },
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mockCaptureError }));
+vi.mock('@/lib/redis', () => ({ getRedis: vi.fn(() => null) }));
 vi.mock('@ai-sdk/gateway', () => ({ createGateway: vi.fn() }));
 
 import {
   AI_GATEWAY_DAILY_SPEND_ALERT_USD,
   formatGatewaySpendNotes,
+  GatewayDailyCapExceededError,
   getDailyGatewaySpend,
   recordDailyGatewaySpend,
+  reserveGatewayInferenceSpend,
+  withGatewaySpendGuard,
 } from '@/lib/ai/gateway-spend';
 
 const NOW = new Date('2026-09-26T00:05:00.000Z');
@@ -170,5 +174,70 @@ describe('AI Gateway daily spend', () => {
   it('does not alert under budget', async () => {
     await recordDailyGatewaySpend(NOW, reporter({ cost: 1, inputTokens: 2 }));
     expect(mockCaptureError).not.toHaveBeenCalled();
+  });
+
+  it('skips gateway inference reservation when Redis is unavailable outside production', async () => {
+    await expect(
+      reserveGatewayInferenceSpend(0.01, NOW)
+    ).resolves.toBeUndefined();
+  });
+});
+
+describe('reserveGatewayInferenceSpend', () => {
+  it('throws when Redis denies the reservation', async () => {
+    const evalMock = vi.fn(async () => [0, 24.5]);
+    const { getRedis } = await import('@/lib/redis');
+    vi.mocked(getRedis).mockReturnValue({ eval: evalMock } as never);
+
+    await expect(reserveGatewayInferenceSpend(1, NOW)).rejects.toBeInstanceOf(
+      GatewayDailyCapExceededError
+    );
+    expect(evalMock).toHaveBeenCalled();
+  });
+});
+
+describe('withGatewaySpendGuard', () => {
+  class ClassModel {
+    readonly modelId = 'test/model';
+    readonly generated = vi.fn();
+    get provider() {
+      return 'gateway';
+    }
+    async doGenerate(_options: never) {
+      this.generated();
+      return 'generated';
+    }
+    async doStream(_options: never) {
+      return 'streamed';
+    }
+  }
+
+  it('keeps class getters and inherited properties of the wrapped model', async () => {
+    const { getRedis } = await import('@/lib/redis');
+    vi.mocked(getRedis).mockReturnValue(null);
+    const inherited = Object.create(new ClassModel()) as ClassModel;
+    const guarded = withGatewaySpendGuard(inherited);
+
+    expect(guarded.modelId).toBe('test/model');
+    expect(guarded.provider).toBe('gateway');
+    await expect(guarded.doGenerate(undefined as never)).resolves.toBe(
+      'generated'
+    );
+    await expect(guarded.doStream(undefined as never)).resolves.toBe(
+      'streamed'
+    );
+  });
+
+  it('does not call the model once the daily cap is reached', async () => {
+    const { getRedis } = await import('@/lib/redis');
+    vi.mocked(getRedis).mockReturnValue({
+      eval: vi.fn(async () => [0, 25]),
+    } as never);
+    const model = new ClassModel();
+
+    await expect(
+      withGatewaySpendGuard(model).doGenerate(undefined as never)
+    ).rejects.toBeInstanceOf(GatewayDailyCapExceededError);
+    expect(model.generated).not.toHaveBeenCalled();
   });
 });

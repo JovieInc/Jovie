@@ -184,6 +184,11 @@ function repository({
       if (query.includes('mergeQueue(branch')) {
         return { repository: { mergeQueue: { entries: { nodes: [] } } } };
       }
+      // JOV-17672 lane snapshot read before enqueue: no other lane activity.
+      const lanePage = { pageInfo: { hasNextPage: false }, nodes: [] };
+      if (query.includes('pullRequests(states:OPEN'))
+        return { repository: { pullRequests: lanePage } };
+      if (query.includes('search(query:$q')) return { search: lanePage };
       state.prReads += 1;
       if (state.prReads <= gatewayFailures) {
         throw Object.assign(new Error('<!DOCTYPE html>'), { status: 504 });

@@ -6,6 +6,8 @@ merge_group counter: tracked regular files only (modes 100644 and 100755), so sy
 submodules are skipped. One `git ls-tree` per tick, local and read-only. The alert opens the
 usual "Symphony doctor: repo-headroom-low" issue in Triage, where Summer routes a prune of
 dead or regenerable bytes (docs/ci/repository-health.md), never a raise of the budget.
+Under 5% free, "repo-headroom-critical" fires as well, on its own urgent issue, so a low
+alert someone already folded into other work can't hide the last stretch (JOV-17839).
 """
 from __future__ import annotations
 
@@ -15,6 +17,7 @@ from pathlib import Path
 
 LIMITS_PATH = "scripts/lib/repo-hygiene-limits.mjs"
 HEADROOM_MIN_RATIO = 0.2
+HEADROOM_CRITICAL_RATIO = 0.05  # the 95% shrink-now line in repo-hygiene-limits.mjs
 REGULAR_MODES = frozenset({"100644", "100755"})
 _MIB = 1024 * 1024
 _BUDGET_RE = re.compile(r"maxTrackedBytes:\s*(\d+)\s*\*\s*MiB\b")
@@ -54,18 +57,24 @@ def measure(repo: Path, ref: str = "origin/main", run=subprocess.run) -> dict:
     return {"bytes": tracked_bytes(tree.stdout), "budget": budget, "ref": ref}
 
 
-def alert_line(observed: dict | None) -> str | None:
-    """One-line cause while free space is under HEADROOM_MIN_RATIO of the budget, else None."""
+def alert_line(observed: dict | None, ratio: float = HEADROOM_MIN_RATIO) -> str | None:
+    """One-line cause while free space is under `ratio` of the budget, else None."""
     if not isinstance(observed, dict) or observed.get("error"):
         return None
     used, budget = observed.get("bytes"), observed.get("budget")
     if not isinstance(used, int) or not isinstance(budget, int) or budget <= 0:
         return None
     free = budget - used
-    if free >= budget * HEADROOM_MIN_RATIO:
+    if free >= budget * ratio:
         return None
     floor = int(budget * (1 - HEADROOM_MIN_RATIO))
     return (f"{observed.get('ref', 'origin/main')} tracks {used} of {budget} budget bytes "
             f"({used / budget * 100:.2f}% used, {free / budget * 100:.2f}% free, under the "
-            f"{HEADROOM_MIN_RATIO:.0%} headroom line); Summer: route a prune of dead or regenerable "
+            f"{ratio:.0%} headroom line); Summer: route a prune of dead or regenerable "
             f"bytes down to {floor} (docs/ci/repository-health.md), never a budget raise")
+
+
+def critical_line(observed: dict | None) -> str | None:
+    """The urgent alert's cause while free space is under HEADROOM_CRITICAL_RATIO, else None."""
+    line = alert_line(observed, HEADROOM_CRITICAL_RATIO)
+    return f"PRs stop merging when this budget is full: {line}" if line else None

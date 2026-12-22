@@ -38,9 +38,11 @@ export interface ProfileCompletenessFields {
   onboardingCompletedAt: Date | null;
   /**
    * A free-admission page waiting for ownership proof is private by design:
-   * the artist is not incomplete and keeps using the product.
+   * the artist is not incomplete and keeps using the product. Required, so a
+   * caller that forgets it fails to compile instead of sending every newly
+   * admitted artist back to onboarding.
    */
-  proofPending?: boolean;
+  proofPending: boolean;
 }
 
 export function isProfileComplete(profile: ProfileCompletenessFields): boolean {
@@ -50,7 +52,7 @@ export function isProfileComplete(profile: ProfileCompletenessFields): boolean {
     Boolean(profile.displayName?.trim()) &&
     (profile.isPublic !== false ||
       profile.ownerPublicationChoice === false ||
-      profile.proofPending === true) &&
+      profile.proofPending) &&
     Boolean(profile.onboardingCompletedAt)
   );
 }

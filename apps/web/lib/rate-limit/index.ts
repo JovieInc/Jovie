@@ -201,6 +201,8 @@ export {
   aiChatVoicePromoLimiter,
   limitChatToolUse,
   limitUserOr429,
+  teleprompterUploadIpLimiter,
+  teleprompterUploadUserLimiter,
   userAiGenerationLimiter,
   userPaidEnrichmentLimiter,
   userUploadsLimiter,

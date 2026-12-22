@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { INTEGRATIONS_PAGE_COPY } from '@/data/marketing/integrationsPageCopy';
 import { getConnectorDefinitions } from '@/lib/connectors/registry';
 import { applyRootTitleTemplate } from '@/lib/seo/document-title';
 
@@ -54,5 +55,20 @@ describe('public integrations projection', () => {
     render(<IntegrationsDirectoryPage />);
     present(/Account connections are currently unavailable/);
     expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+  });
+  it('renders its page copy from the data layer', () => {
+    expect(INTEGRATIONS_PAGE_COPY.title).toBe('Integrations');
+    expect(INTEGRATIONS_PAGE_COPY.manageLink).toBe('Manage integrations');
+    render(<IntegrationsDirectoryPage />);
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: INTEGRATIONS_PAGE_COPY.title,
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByText(INTEGRATIONS_PAGE_COPY.intro)).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: INTEGRATIONS_PAGE_COPY.manageLink })
+    ).toBeInTheDocument();
   });
 });

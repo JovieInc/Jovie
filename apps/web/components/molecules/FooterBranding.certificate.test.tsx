@@ -35,7 +35,7 @@ describe('FooterBranding certificate', () => {
       </div>
     );
     expect(
-      screen.getByRole('link', { name: 'Made with Jovie' })
+      screen.getByRole('link', { name: 'Powered by Jovie' })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

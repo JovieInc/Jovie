@@ -16,6 +16,17 @@
  * Marketing-only PRs (marketing-fast-track.mjs, Tim 2026-12-19) sort after
  * security and CI pin bumps and jump regardless of the hourly cap, but never
  * over a queued security jump. Every required check still gates the merge.
+ *
+ * The hourly budget is an append-only ledger, not a counter (formal model
+ * scripts/formal/models/queue-jump-budget.tla.ts). Each jump appends one
+ * commit status (JUMP_EVENT_CONTEXT) on the main commit of the moment BEFORE
+ * its enqueue, then reads the ledger back: a capped jump goes ahead only when
+ * fewer than MAX_JUMPED charges, of any kind, came before its own (lower
+ * status id) within the hour before it. Exempt jumps (security, pins,
+ * marketing fast-track, reverts, forced main-red jumps) are charged too but
+ * never refused. The old counter
+ * lived on main's current SHA, so every merge reset it, two runs overwrote
+ * each other's count, and a crash after the enqueue left the jump uncharged.
  */
 
 import { isCiPinBumpPr } from './ci-pin-bump.mjs';
@@ -32,7 +43,7 @@ export const MARKETING_LABEL = 'priority:marketing';
 export const COMPOUNDING_LABEL = 'compounding';
 export const PROD_BLOCKING_LABEL = 'prod-blocking';
 export const REVERT_LABEL = 'main-red-revert';
-export const JUMP_BUDGET_CONTEXT = 'jovie-compounding-jump-window/v1';
+export const JUMP_EVENT_CONTEXT = 'jovie-compounding-jump-event/v2';
 
 /** Max authorized `jump: true` admissions per rolling window. */
 export const MAX_JUMPED = 2;
@@ -118,48 +129,75 @@ export function normalizeQueueEntries(entries) {
 }
 
 /**
- * @param {{ description?: string | null }} status
- * @param {number} nowMs
+ * @param {object} pr
+ * @param {boolean} [forceJump]
+ * @returns {'capped' | 'exempt'}
  */
-export function readJumpBudgetFromStatus(status, nowMs = Date.now()) {
-  if (!status?.description) {
-    return { count: 0, windowStartMs: nowMs };
-  }
-  const match = /^(\d+)\/(\d+)@(\d+)$/.exec(String(status.description).trim());
-  if (!match) return { count: 0, windowStartMs: nowMs };
-  const count = Number(match[1]);
-  const windowStartMs = Number(match[3]);
-  if (
-    !Number.isFinite(count) ||
-    !Number.isFinite(windowStartMs) ||
-    nowMs - windowStartMs >= JUMP_BATCH_S * 1000
-  ) {
-    return { count: 0, windowStartMs: nowMs };
-  }
-  return { count, windowStartMs };
+export function jumpKind(pr, forceJump = false) {
+  return forceJump ||
+    isSecurityJumpPr(pr) ||
+    isCiPinBumpPr(pr) ||
+    isMarketingJumpPr(pr) ||
+    hasLabel(pr, REVERT_LABEL)
+    ? 'exempt'
+    : 'capped';
 }
 
-export function jumpBudgetDescription(count, windowStartMs) {
-  return `${count}/${MAX_JUMPED}@${windowStartMs}`;
+export function jumpEventDescription(prNumber, kind) {
+  return `jump #${prNumber} ${kind}`;
 }
 
-export function nextJumpBudget(budget, jumped, nowMs = Date.now()) {
-  const base = readJumpBudgetFromStatus(
-    jumped
-      ? {
-          description: jumpBudgetDescription(
-            budget.count,
-            budget.windowStartMs || nowMs
-          ),
-        }
-      : { description: null },
-    nowMs
+/**
+ * One ledger status, or null. Time is the server's `created_at`; order is the
+ * server-assigned status id.
+ *
+ * @param {{ id?: number; context?: string; description?: string | null; created_at?: string }} status
+ */
+export function parseJumpEvent(status) {
+  if (status?.context !== JUMP_EVENT_CONTEXT) return null;
+  const match = /^jump #(\d+) (capped|exempt)$/.exec(
+    String(status.description ?? '').trim()
   );
-  if (!jumped) return base;
+  const atMs = Date.parse(status.created_at ?? '');
+  if (!match || !Number.isSafeInteger(status.id) || !Number.isFinite(atMs)) {
+    return null;
+  }
+  return { id: status.id, atMs, pr: Number(match[1]), kind: match[2] };
+}
+
+/** Ledger events, deduplicated by id (one status may be read twice), by id. */
+function jumpEvents(statuses) {
+  const byId = new Map();
+  for (const status of statuses ?? []) {
+    const event = parseJumpEvent(status);
+    if (event) byId.set(event.id, event);
+  }
+  return [...byId.values()].sort((a, b) => a.id - b.id);
+}
+
+/** Charges in the rolling hour before `nowMs` (the pre-check before a charge). */
+export function jumpBudgetFromEvents(statuses, nowMs = Date.now()) {
+  const since = nowMs - JUMP_BATCH_S * 1000;
   return {
-    count: base.count + 1,
-    windowStartMs: base.windowStartMs || nowMs,
+    count: jumpEvents(statuses).filter(event => event.atMs > since).length,
   };
+}
+
+/**
+ * Whether the charge with id `ownId` may jump. Depends only on the events
+ * before it, so every reader of the same ledger reaches the same answer; a
+ * charge that cannot be read back holds no ticket.
+ */
+export function jumpTicketGranted(statuses, ownId) {
+  const events = jumpEvents(statuses);
+  const own = events.find(event => event.id === ownId);
+  if (!own) return false;
+  if (own.kind === 'exempt') return true;
+  const since = own.atMs - JUMP_BATCH_S * 1000;
+  const before = events.filter(
+    event => event.id < own.id && event.atMs > since
+  ).length;
+  return before < MAX_JUMPED;
 }
 
 /**

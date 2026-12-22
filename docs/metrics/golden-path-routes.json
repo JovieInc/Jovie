@@ -1,0 +1,73 @@
+{
+  "schema": "jovie.golden-path-routes/v1",
+  "source": "Steps: GOLDEN_PATH_STEPS in apps/web/lib/ovie/certifications/golden-path-status.ts. Routes: scripts/funnel-judge/steps.mjs, PROD_CERT_STEP_CHECKS and the prod-cert specs (prod-cert-start-chat, smoke-prod-auth, prod-cert-checkout-entry, golden-path-paid-checkout).",
+  "steps": {
+    "outreach": {
+      "pages": ["/[username]"],
+      "apis": ["GET /[username]/opengraph-image"],
+      "lab": {
+        "path": "/{handle}"
+      }
+    },
+    "claim-landing": {
+      "pages": ["/[username]"],
+      "apis": [],
+      "lab": {
+        "path": "/{handle}?claim=1"
+      }
+    },
+    "start": {
+      "pages": ["/start"],
+      "apis": ["POST /api/onboarding/conversation"],
+      "lab": {
+        "path": "/start?handle={handle}"
+      }
+    },
+    "qualify-chat": {
+      "pages": ["/start"],
+      "apis": ["POST /api/chat"],
+      "lab": {
+        "path": "/start?handle={handle}",
+        "type": "textarea, [contenteditable=true], input[type=text]"
+      }
+    },
+    "profile-reveal": {
+      "pages": ["/start"],
+      "apis": ["POST /api/chat"],
+      "lab": null,
+      "labBlocker": "reveal follows a chat turn behind Turnstile; needs test-mode capture"
+    },
+    "claim-decision": {
+      "pages": ["/signup"],
+      "apis": ["POST /api/onboarding/claim"],
+      "lab": {
+        "path": "/signup",
+        "type": "input[type=email]"
+      }
+    },
+    "upgrade": {
+      "pages": ["/onboarding/checkout"],
+      "apis": ["POST /api/stripe/checkout"],
+      "lab": null,
+      "labBlocker": "signed-in test session required"
+    },
+    "hosted-test-checkout": {
+      "pages": ["/billing/success"],
+      "apis": ["POST /api/stripe/webhooks"],
+      "lab": null,
+      "labBlocker": "Stripe-hosted page plus signed-in test session required"
+    },
+    "paid-value": {
+      "pages": ["/billing/success", "/app/tasks"],
+      "apis": ["GET /api/billing/status"],
+      "lab": null,
+      "labBlocker": "paid test account required"
+    },
+    "first-use": {
+      "pages": ["/app/tasks", "/app/chat"],
+      "apis": ["POST /api/chat"],
+      "lab": null,
+      "labBlocker": "paid test account required"
+    }
+  }
+}

@@ -22,6 +22,7 @@ export interface LibraryShareDropPublicView {
   readonly message: string | null;
   readonly layout: LibraryShareDropLayout;
   readonly downloadsEnabled: boolean;
+  /** Until the passphrase is proven, `assets` is empty and `message` is null. */
   readonly requiresPassphrase: boolean;
   readonly isExpired: boolean;
   readonly artistName: string;

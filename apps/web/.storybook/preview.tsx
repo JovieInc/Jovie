@@ -8,6 +8,7 @@ import React from 'react';
 // decorator, so the barrel would bind every receipt to all of @jovie/ui.
 import { FeedbackProvider as ToastProvider } from '../components/feedback/FeedbackProvider';
 import { STORYBOOK_A11Y_PARAMETERS } from '../lib/a11y-gates/wcag-22-aa.ts';
+import { contentFixture } from '../lib/agent-os/design-taste-jury/content-fixture';
 import {
   WHATS_NEW_CONTRACT_VERSION,
   WHATS_NEW_PATH,
@@ -314,6 +315,42 @@ const preview: Preview = {
             </ThemeProvider>
           </NuqsTestingAdapter>
         </QueryClientProvider>
+      );
+    },
+    (Story, context) => {
+      const state = new URLSearchParams(location.search).get('content');
+      if (state !== 'long' && state !== 'max' && state !== 'missing-media')
+        return <Story />;
+      const fixture = contentFixture(state);
+      const args = { ...context.args };
+      for (const key of [
+        'children',
+        'label',
+        'name',
+        'title',
+        'placeholder',
+        'description',
+      ]) {
+        if (typeof args[key] === 'string')
+          args[key] = key === 'description' ? fixture.bio : fixture.artist;
+      }
+      if (typeof args.href === 'string') args.href = fixture.url;
+      if (context.title === 'UI/Atoms/Badge')
+        args.children = fixture.followers.toLocaleString('en-US');
+      if (context.title === 'shadcn/Link') args.children = fixture.url;
+      for (const key of ['count', 'total', 'followers']) {
+        if (typeof args[key] === 'number') args[key] = fixture.followers;
+      }
+      if (state === 'missing-media' && 'src' in args) args.src = undefined;
+      return (
+        <>
+          <style>
+            {
+              '.sb-main-centered #storybook-root { min-width: 0; max-width: 100%; }'
+            }
+          </style>
+          <Story args={args} />
+        </>
       );
     },
   ],

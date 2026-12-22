@@ -3,12 +3,18 @@ description: Capy and Cursor agents ship routine work without asking; only the s
 alwaysApply: true
 ---
 
+<!-- Generated from JovieInc/ci@ee1b78c989cd474ed47a844dc21ba98fa0f0526b canon/rules/capy-autonomy.md by scripts/rules-sync.mjs. Do not edit: change the canon in JovieInc/ci and regenerate. -->
+
 # Capy autonomy
 
 Applies to every Capy agent and captain working in this repo (Capy reads
-`.cursor/rules/`), and to Cursor agents. [AGENTS.md](../../AGENTS.md) and
-[canon/FLEET.md](../../canon/FLEET.md#routine-writes) stay the authority. This
-file lists which steps are routine, so agents do them instead of asking.
+`.capy/rules/` and `.cursor/rules/`), and to Cursor agents.
+[AGENTS.md](../../AGENTS.md) and the
+[Fleet authority policy](https://github.com/JovieInc/ci/blob/main/canon/FLEET-AUTHORITY.md)
+stay the authority. This file lists which steps are routine, so agents do them
+instead of asking.
+Routine writes are also listed in
+[canon/FLEET.md](../../canon/FLEET.md#routine-writes).
 
 ## Do these without asking
 
@@ -16,16 +22,20 @@ Never stop to ask Tim, or end a turn on "should I…?", for any of these:
 
 - Create branches, commit, and push to your own branch.
 - Open draft PRs, edit titles and bodies, add labels and comments, and resolve
-  review threads. Write PR text through `pnpm pr:open` and `pnpm pr:comment`.
+  review threads.
+  Write PR text through `pnpm pr:open` and `pnpm pr:comment`.
 - Rerun failed CI, fix the cause, and push again.
-- Mark a PR ready once its exact head is green and request squash auto-merge
-  (`pnpm pr:open` does both). Never ask Tim to review or approve a PR.
+- Mark a PR ready once its exact head is green and let the repo's merge path
+  (native merge queue, or squash auto-merge where there is no queue) merge it.
+  Never ask Tim to review or approve a PR.
+  `pnpm pr:open` marks ready and requests squash auto-merge.
 - Write Linear issues, sub-issues, comments, status, labels, and assignment.
 - Run work on Capy cloud machines by default. Use Gem, then the paired Macs
   (Capy Settings → Devices), only for work that needs that machine, such as
-  native builds and simulators.
-- Install the repo's locked packages and Playwright's pinned Chromium in the
-  workspace.
+  native builds and simulators. On a Mac, keep keep-awake on and work local to
+  the Mac.
+- Install the repo's locked packages in the workspace, and Playwright's pinned
+  Chromium where the repo uses Playwright.
 - Make correctness calls yourself: pick what a frontier lab would do, and note
   the choice in the PR. When a detail is unspecified, take the reasonable
   default and keep going.
@@ -39,25 +49,27 @@ Ask Tim first, or don't do it:
 
 - **Outbound:** anything sent to customers or anyone outside the company,
   including from Tim's mailbox.
-- **Secrets:** never print, log, commit, decrypt, or show a credential value
-  (to Tim, a model, chat, PR text or Linear). Setting one is routine, not a
-  stop: OIDC first where the provider offers it; otherwise pipe it CLI to CLI
-  (`doppler secrets get NAME --plain | gh secret set NAME`, `vercel env add`)
-  so the value is never shown. Dependabot and fork PR runs get no credential;
-  the merge queue runs the gate. Never ask Tim to set or paste a secret an
-  agent can set; ask only for a sign-in only he can do, as one named step
-  (JovieInc/ci `canon/SECRETS.md`).
+- **Secrets:** never read a secret's value, print, commit, create, or rotate
+  credentials or keys. Wiring an existing secret into Vercel or Doppler config
+  with the CLI, without reading or printing its value, is routine, not a stop.
 - **Production data:** no edits or deletes. Use test accounts.
+- **Live runtime:** don't change host pins or deployment bindings, and don't
+  restart a live controller, as part of source work.
 - **Money:** no spend beyond already-purchased limits. Keep "Ask before Capy
   credits" on, and never move work to paid cloud machines when included usage
   runs out.
 - **Checks:** never skip, disable, quarantine, or loosen a test, gate, required
   check, or branch protection to get green. Fix the cause.
 - **Private designs:** Pen files, private design exports, private notes, and
-  chat transcripts never enter this public repo.
+  chat transcripts never enter git.
 - **Rae's Pen frames:** don't edit, move, or overwrite them.
 - **Taste:** taste never blocks shipping. Ship the most defensible call that
   follows the approved design system, and send new design direction to Tim
   async, with renders.
 
 Required checks gate every merge. Nothing in this file bypasses them.
+
+Particle-1 keeps the hold on private repository access until the retention
+review in Jovie's
+[Mac commissioning runbook](https://github.com/JovieInc/Jovie/blob/main/docs/runbooks/capy-particle-1-mac-commissioning.md)
+clears.

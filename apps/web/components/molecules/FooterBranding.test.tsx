@@ -17,12 +17,12 @@ describe('FooterBranding', () => {
         />
       );
 
-      const link = screen.getByRole('link', { name: 'Made with Jovie' });
+      const link = screen.getByRole('link', { name: 'Powered by Jovie' });
       expect(link).toHaveAttribute(
         'href',
         `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=test-artist`
       );
-      expect(link).toHaveTextContent('Made with Jovie');
+      expect(link).toHaveTextContent('Powered by Jovie');
       expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
       expect(screen.getAllByRole('link')).toHaveLength(1);
     }
@@ -34,13 +34,15 @@ describe('FooterBranding', () => {
 
     await user.tab();
 
-    expect(screen.getByRole('link', { name: 'Made with Jovie' })).toHaveFocus();
+    expect(
+      screen.getByRole('link', { name: 'Powered by Jovie' })
+    ).toHaveFocus();
   });
 
   it('gives the brand link a real 44px hit box', () => {
     render(<FooterBranding mark='brand' showCTA={false} />);
 
-    const link = screen.getByRole('link', { name: 'Made with Jovie' });
+    const link = screen.getByRole('link', { name: 'Powered by Jovie' });
     // Real box (axe's target-size cannot see before: pseudo hit areas).
     expect(link).toHaveClass('min-h-11');
     expect(link.className).not.toContain('before:h-11');
@@ -50,7 +52,7 @@ describe('FooterBranding', () => {
     render(<FooterBranding mark='brand' />);
 
     expect(
-      screen.getByRole('link', { name: 'Made with Jovie' })
+      screen.getByRole('link', { name: 'Powered by Jovie' })
     ).toHaveAttribute('href', getClaimProfileIntent().href);
     expect(
       screen.getByRole('link', { name: 'Claim your handle' })
@@ -67,7 +69,7 @@ describe('FooterBranding', () => {
     );
 
     expect(
-      screen.getByRole('link', { name: 'Made with Jovie' })
+      screen.getByRole('link', { name: 'Powered by Jovie' })
     ).toHaveAttribute(
       'href',
       `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=test-artist`
@@ -86,7 +88,7 @@ describe('FooterBranding', () => {
     expect(
       screen.getByRole('link', { name: 'Powered by Jovie Home' })
     ).toHaveAttribute('href', '/');
-    expect(screen.queryByText('Made with Jovie')).not.toBeInTheDocument();
+    expect(screen.queryByText('Powered by Jovie')).not.toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Claim your handle' })
     ).toHaveAttribute('href', '/start');
@@ -100,7 +102,7 @@ describe('FooterBranding', () => {
       expect(
         screen.getByRole('link', { name: 'Powered by Jovie Home' })
       ).toHaveAttribute('href', '/');
-      expect(screen.queryByText('Made with Jovie')).not.toBeInTheDocument();
+      expect(screen.queryByText('Powered by Jovie')).not.toBeInTheDocument();
       expect(screen.getAllByRole('link')).toHaveLength(1);
       if (mark === 'text') {
         expect(screen.getByRole('link')).toHaveTextContent(
