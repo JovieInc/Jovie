@@ -38,3 +38,9 @@ export const publicProfilePacEventLimiter = createRateLimiter(
   RATE_LIMITERS.publicProfilePacEvent,
   { requireRedis: true }
 );
+
+/** Library drop passphrase unlocks; fails closed without Redis. */
+export const libraryDropUnlockLimiter = createRateLimiter(
+  RATE_LIMITERS.libraryDropUnlock,
+  { requireRedis: true }
+);

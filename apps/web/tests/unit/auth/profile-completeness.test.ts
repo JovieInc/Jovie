@@ -12,6 +12,7 @@ function makeProfile(
     usernameNormalized: 'tim',
     displayName: 'Tim White',
     isPublic: true,
+    proofPending: false,
     onboardingCompletedAt: new Date('2026-03-19T17:56:33.757Z'),
     ...overrides,
   };
