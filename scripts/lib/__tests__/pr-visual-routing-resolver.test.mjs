@@ -76,10 +76,8 @@ test('the Work loader and its client are captured only when their page story shi
     'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
     'apps/web/app/app/(shell)/library/page.tsx',
   ];
-  const plan = routeChangedFiles([
-    ...pageFiles,
-    'apps/web/components/features/library/LibraryPage.stories.tsx',
-  ]);
+  const story = 'apps/web/components/features/library/LibraryPage.stories.tsx';
+  const plan = routeChangedFiles([...pageFiles, story]);
   assert.deepEqual(plan.routes, [
     '/iframe.html?id=features-library-librarypage--private-takes-arrived&viewMode=story',
   ]);
@@ -88,5 +86,14 @@ test('the Work loader and its client are captured only when their page story shi
   assert.deepEqual(
     routeChangedFiles(pageFiles).missingCoverage,
     pageFiles.map(file => ({ file, reason: 'unsupported-surface' }))
+  );
+
+  const unknown = [
+    'apps/web/app/app/(shell)/unmapped/page.tsx',
+    'apps/web/components/features/library/Unmapped.tsx',
+  ];
+  assert.deepEqual(
+    routeChangedFiles([...pageFiles, story, ...unknown]).missingCoverage,
+    unknown.map(file => ({ file, reason: 'unsupported-surface' }))
   );
 });

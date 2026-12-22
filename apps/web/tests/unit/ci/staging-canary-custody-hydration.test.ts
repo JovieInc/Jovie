@@ -25,17 +25,21 @@ type Job = {
   env?: Record<string, string>;
   steps: Step[];
 };
-const workflow = parseYaml(
-  readCiWorkflowShellSource(
-    resolve(
-      import.meta.dirname,
-      '../../../../../.github/workflows/postdeploy-probes.yml'
-    )
-  )
-) as { jobs: Record<string, Job> };
-const preview = workflow.jobs['preview-certification']!;
-const previewTarget = workflow.jobs['preview-certification-target']!;
-const auth = workflow.jobs['auth-smoke']!;
+const loadJobs = (name: string) =>
+  (
+    parseYaml(
+      readCiWorkflowShellSource(
+        resolve(
+          import.meta.dirname,
+          `../../../../../.github/workflows/${name}.yml`
+        )
+      )
+    ) as { jobs: Record<string, Job> }
+  ).jobs;
+const staging = loadJobs('staging-checkout-certification');
+const preview = staging['preview-certification']!;
+const previewTarget = staging['preview-certification-target']!;
+const auth = loadJobs('postdeploy-probes')['auth-smoke']!;
 const journey = preview.steps.find(step => step.id === 'preview-journey')!;
 const productionUrl = 'postgresql://ep-production-pooler.example.test/db';
 const stagingUrl = 'postgresql://ep-staging.example.test/db';

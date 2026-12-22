@@ -84,7 +84,7 @@ describe('GET /api/creator', () => {
       isClaimed: true,
       isFeatured: false,
       marketingOptOut: false,
-      settings: {},
+      settings: { heroRoleLabel: 'DJ', internalNote: 'private' },
       theme: {},
       socialLinks: [],
     });
@@ -100,5 +100,6 @@ describe('GET /api/creator', () => {
 
     expect(response.status).toBe(200);
     expect(data.username).toBe('testcreator');
+    expect(data.settings).toEqual({ heroRoleLabel: 'DJ' });
   });
 });

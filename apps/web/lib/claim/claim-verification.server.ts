@@ -14,6 +14,7 @@ import { logger } from '@/lib/utils/logger';
 import {
   buildClaimVerificationRequest,
   type ClaimVerificationRecord,
+  isClaimVerificationOpen,
   markClaimVerificationPaid,
   readClaimVerification,
   requiresClaimVerification,
@@ -243,12 +244,13 @@ export async function requestClaimVerification(input: {
   ) {
     return existing;
   }
-  // A free admission for the same artist as an unpaid awaiting request becomes
-  // proof-only: private until verified, open for review now.
+  // An admission for the same artist as an open request becomes proof-only:
+  // private until verified, open for review now. A payment already recorded
+  // stays, so a paying artist is not left without a way to prove ownership.
   if (
     existing &&
     existing.spotifyArtistId === input.spotifyArtistId &&
-    existing.status === 'awaiting_payment' &&
+    isClaimVerificationOpen(existing) &&
     input.proofOnly &&
     !existing.proofOnly
   ) {
@@ -256,7 +258,7 @@ export async function requestClaimVerification(input: {
       ...existing,
       status: 'pending_verification',
       proofOnly: true,
-      proofCode: generateProofCode(),
+      proofCode: existing.proofCode ?? generateProofCode(),
     };
     await db
       .update(creatorProfiles)
@@ -265,12 +267,16 @@ export async function requestClaimVerification(input: {
         updatedAt: new Date(),
       })
       .where(eq(creatorProfiles.id, input.profileId));
-    await fileClaimVerificationCard({
-      profileId: input.profileId,
-      handle: row.handle,
-      record: merged,
-      requesterEmail: await readRequesterEmail(input.profileId),
-    });
+    if (isReachHold(merged)) {
+      await queueClaimReachRecheck(input.profileId, input.spotifyArtistId);
+    } else {
+      await fileClaimVerificationCard({
+        profileId: input.profileId,
+        handle: row.handle,
+        record: merged,
+        requesterEmail: await readRequesterEmail(input.profileId),
+      });
+    }
     return merged;
   }
   if (existing && existing.spotifyArtistId === input.spotifyArtistId) {

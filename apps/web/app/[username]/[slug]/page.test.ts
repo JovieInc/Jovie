@@ -20,12 +20,16 @@ const hoisted = vi.hoisted(() => ({
   resolveOpaqueInternalProfileUsername: vi.fn(),
   getArtistEntitySameAs: vi.fn(),
   ReleaseLandingPage: vi.fn(() => null),
+  PreserveSearchRedirect: vi.fn(() => null),
 }));
 
 // Exercise the real route and ContentPageBody transformation without importing
 // client presentation trees that this server-component unit never renders.
 vi.mock('@/app/[username]/[slug]/PreferredDspRedirect', () => ({
   PreferredDspRedirect: () => null,
+}));
+vi.mock('@/app/[username]/[slug]/PreserveSearchRedirect', () => ({
+  PreserveSearchRedirect: hoisted.PreserveSearchRedirect,
 }));
 vi.mock('@/app/r/[slug]/ReleaseLandingPage', () => ({
   ReleaseLandingPage: hoisted.ReleaseLandingPage,
@@ -329,29 +333,26 @@ describe('superseded base slug route resolution', () => {
     return Page({ params: Promise.resolve({ username: 'tim', slug }) });
   }
 
-  it.each([
-    [{}, '/tim/album/song'],
-    [
-      { dsp: 'spotify', tag: ['a b', 'x&y'], empty: '' },
-      '/tim/album/song?dsp=spotify&tag=a+b&tag=x%26y&empty=',
-    ],
-  ])(
-    'redirects a short track URL on the server with query %j',
-    async (query, location) => {
-      hoisted.getContentBySlug.mockResolvedValue({
-        type: 'track',
-        releaseSlug: 'album',
-        slug: 'song',
-      });
-      const { default: Page } = await import('./page');
-      await expect(
-        Page({
-          params: Promise.resolve({ username: 'tim', slug: 'song' }),
-          searchParams: Promise.resolve(query),
-        })
-      ).rejects.toThrow(`redirect:${location}`);
-    }
-  );
+  function expectClientHop(element: unknown, href: string) {
+    const hop = element as { type: unknown; props: { href: string } };
+    expect(hop.type).toBe(hoisted.PreserveSearchRedirect);
+    expect(hop.props.href).toBe(href);
+  }
+
+  it('hands a short track URL to the query-preserving hop without touching the request', async () => {
+    hoisted.getContentBySlug.mockResolvedValue({
+      type: 'track',
+      releaseSlug: 'album',
+      slug: 'song',
+    });
+    const { default: Page } = await import('./page');
+    // On-demand ISR throws on any searchParams read, so this getter throws too.
+    const params = Promise.resolve({ username: 'tim', slug: 'song' });
+    const props = Object.defineProperty({ params }, 'searchParams', {
+      get: () => expect.unreachable('DYNAMIC_SERVER_USAGE'),
+    });
+    expectClientHop(await Page(props), '/tim/album/song');
+  });
 
   it('308s /tim/take-me-over to /tim/take-me-over-2 when the resolver finds the single published sibling', async () => {
     hoisted.findRedirectByOldSlug.mockResolvedValue({
@@ -375,9 +376,8 @@ describe('superseded base slug route resolution', () => {
       currentSlug: 'take-me-over-with-tim-white',
     });
 
-    await expect(loadPage('take-me-over')).rejects.toThrow(
-      'redirect:/tim/take-me-over-with-tim-white'
-    );
+    const hop = await loadPage('take-me-over');
+    expectClientHop(hop, '/tim/take-me-over-with-tim-white');
   });
 
   it('advertises the release canonical for the redirect page', async () => {
@@ -407,9 +407,8 @@ describe('superseded base slug route resolution', () => {
     hoisted.getContentBySlug.mockResolvedValue(trackFallback);
     hoisted.findRedirectByOldSlug.mockResolvedValue(alias);
 
-    await expect(loadPage('take-me-over')).rejects.toThrow(
-      'redirect:/tim/all-this-noise-ep/take-me-over'
-    );
+    const hop = await loadPage('take-me-over');
+    expectClientHop(hop, '/tim/all-this-noise-ep/take-me-over');
   });
 
   it('falls through to the placeholder lookup / 404 when the resolver declines (seaside-heights, multi-candidate)', async () => {
