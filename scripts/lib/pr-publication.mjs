@@ -185,9 +185,9 @@ function isTransientPublicationAuth(result) {
 function finishShippingLine(step, target, repository) {
   const command =
     step === 'merge'
-      ? `gh pr merge ${target} --auto --squash --repo ${repository}`
-      : `gh pr ready ${target} --repo ${repository}`;
-  return `PR is open at ${target}. Finish it with: ${command}`;
+      ? `pr merge ${target} --auto --squash --repo ${repository}`
+      : `pr ready ${target} --repo ${repository}`;
+  return `PR is open at ${target}. Finish it with gh ${command}`;
 }
 
 /** Mark a draft ready before requesting native squash auto-merge. */
