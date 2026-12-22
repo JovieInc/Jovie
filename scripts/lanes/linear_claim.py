@@ -12,6 +12,12 @@ come from one search for the key, whose items carry their bodies.
 
 api-budget: github-user-graphql 12/hr - pr-open admit and recheck, one light open-PR read (<=3 pages) plus one newest-30 read each
 api-budget: github-search 12/hr - pr-open admit and recheck, one search each per keyed publication
+api-budget: github-user-core 12/hr - pr-open admit and recheck, only when a GraphQL read fails: one REST open-PR list (<=3 pages)
+
+Some cloud sessions are refused GitHub GraphQL outright, so every keyed publication deferred there.
+When either GraphQL read fails, the REST pull list stands in for both: it carries branches, titles
+and every body. The search still runs. If the REST list fails too, or fills all its pages, the
+inventory is unknown and the publication defers, exactly as before.
 """
 from __future__ import annotations
 
@@ -33,6 +39,13 @@ LIGHT_QUERY = ("query($endCursor:String){repository(owner:\"%s\",name:\"%s\"){pu
 RECENT_LIMIT = 30
 RECENT_QUERY = (f'query{{repository(owner:"{REPO_OWNER}",name:"{REPO_NAME}"){{pullRequests(states:OPEN,'
                 f"first:{RECENT_LIMIT},orderBy:{{field:CREATED_AT,direction:DESC}}){{nodes{{number body}}}}}}}}")
+
+# REST fallback: the open pull list, newest first, with the fields the light query and the recent
+# bodies read give. A third full page means more PRs than one read covers: unknown, not empty.
+REST_PAGE_SIZE = 100
+REST_MAX_PAGES = 3
+REST_JQ = (".[] | {number, title, headRefName: .head.ref, baseRefName: .base.ref, "
+           "createdAt: .created_at, body} | tojson")
 
 
 def linear_key_of(pr: dict) -> str | None:
@@ -113,13 +126,33 @@ def holder_inventory(key: str, run_gh=None) -> list[dict] | None:
     found = _rows(run_gh(["api", "-X", "GET", "search/issues", "-f",
                           f'q=repo:{REPO_OWNER}/{REPO_NAME} is:pr is:open "{key}"',
                           "--jq", ".items[] | {number, body} | tojson"], priority="report"))
-    recent = _rows(run_gh(["api", "graphql", "-f", f"query={RECENT_QUERY}",
-                           "--jq", ".data.repository.pullRequests.nodes[] | tojson"], priority="report"))
+    recent = None if light is None else _rows(run_gh(
+        ["api", "graphql", "-f", f"query={RECENT_QUERY}",
+         "--jq", ".data.repository.pullRequests.nodes[] | tojson"], priority="report"))
+    if light is None or recent is None:
+        light = rest_inventory(run_gh)
+        recent = light
     if light is None or found is None or recent is None:
         return None
     bodies = {row.get("number"): row.get("body") for row in recent if row.get("body")}
     bodies.update({row.get("number"): row.get("body") for row in found if row.get("body")})
     return [{**row, "body": bodies.get(row.get("number"))} for row in light]
+
+
+def rest_inventory(run_gh) -> list[dict] | None:
+    """Every open PR from the REST pull list, with bodies: the stand-in when GraphQL is refused.
+    None when a page fails or the last allowed page is full, so the caller still defers."""
+    rows: list[dict] = []
+    for page in range(1, REST_MAX_PAGES + 1):
+        batch = _rows(run_gh(["api", "-X", "GET", f"repos/{REPO_OWNER}/{REPO_NAME}/pulls",
+                              "-f", "state=open", "-f", f"per_page={REST_PAGE_SIZE}", "-f", f"page={page}",
+                              "--jq", REST_JQ], priority="report"))
+        if batch is None:
+            return None
+        rows.extend(batch)
+        if len(batch) < REST_PAGE_SIZE:
+            return rows
+    return None
 
 
 def context(key: str | None, branch: str | None, base: str | None, read=None) -> dict:
