@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
-import { LIBRARY_SHARE_DROP_ACCESS_TTL_MS } from '@/lib/library-share/access';
+import { LIBRARY_SHARE_DROP_ACCESS_TTL_MS } from '@/lib/library-share/access-cookie';
 import { LIBRARY_SHARE_DROP_COOKIE } from '@/lib/library-share/constants';
 import { unlockLibraryShareDrop } from '@/lib/library-share/service';
 import {

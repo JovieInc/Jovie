@@ -30,7 +30,7 @@ const meta = {
   title: 'Public/Routes/LibraryShareDrop States',
   component: LibraryShareDropSurface,
   parameters: { layout: 'fullscreen' },
-  args: { view: WEB171_DROP_VIEW },
+  args: { view: WEB171_DROP_VIEW, initialUnlocked: true },
 } satisfies Meta<typeof LibraryShareDropSurface>;
 
 export default meta;

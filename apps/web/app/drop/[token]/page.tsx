@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { LibraryShareDropSurface } from '@/components/features/library-share/LibraryShareDropSurface';
 import { PublicPageShell } from '@/components/site/PublicPageShell';
-import { LIBRARY_SHARE_DROP_COOKIE } from '@/lib/library-share/constants';
+import { hasLibraryShareDropAccess } from '@/lib/library-share/access';
 import { buildLibraryShareDropPublicView } from '@/lib/library-share/service';
 
 export const runtime = 'nodejs';
@@ -13,19 +12,11 @@ interface DropPageProps {
   readonly params: Promise<{ token: string }>;
 }
 
-async function loadView(token: string) {
-  const cookieStore = await cookies();
-  return buildLibraryShareDropPublicView(
-    token,
-    cookieStore.get(LIBRARY_SHARE_DROP_COOKIE)?.value
-  );
-}
-
 export async function generateMetadata({
   params,
 }: DropPageProps): Promise<Metadata> {
   const { token } = await params;
-  const view = await loadView(token);
+  const view = await buildLibraryShareDropPublicView(token);
 
   if (!view) {
     return {
@@ -62,11 +53,15 @@ export async function generateMetadata({
 
 export default async function LibraryShareDropPage({ params }: DropPageProps) {
   const { token } = await params;
-  const view = await loadView(token);
+  const view = await buildLibraryShareDropPublicView(token);
 
   if (!view) {
     notFound();
   }
+
+  const initialUnlocked = view.requiresPassphrase
+    ? await hasLibraryShareDropAccess(token)
+    : true;
 
   return (
     <PublicPageShell
@@ -74,7 +69,7 @@ export default async function LibraryShareDropPage({ params }: DropPageProps) {
       logoSize='xs'
       mainClassName='bg-(--linear-bg-page)'
     >
-      <LibraryShareDropSurface view={view} />
+      <LibraryShareDropSurface view={view} initialUnlocked={initialUnlocked} />
     </PublicPageShell>
   );
 }

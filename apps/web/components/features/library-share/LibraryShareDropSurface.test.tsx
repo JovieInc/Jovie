@@ -19,7 +19,7 @@ describe('web-171 library share drop source contract', () => {
       title: release.title,
       artistName: artist.displayName,
       artistHandle: artist.handle,
-      isLocked: false,
+      requiresPassphrase: false,
       isExpired: false,
     });
     expect(WEB171_DROP_VIEW.assets).toEqual([
@@ -37,6 +37,7 @@ describe('web-171 library share drop source contract', () => {
     render(
       <LibraryShareDropSurface
         view={{ ...WEB171_DROP_VIEW, isExpired: true }}
+        initialUnlocked
       />
     );
 
@@ -49,7 +50,7 @@ describe('web-171 library share drop source contract', () => {
   });
 
   it('renders the exact production unlocked body', () => {
-    render(<LibraryShareDropSurface view={WEB171_DROP_VIEW} />);
+    render(<LibraryShareDropSurface view={WEB171_DROP_VIEW} initialUnlocked />);
 
     expect(screen.getByTestId('library-share-drop-surface')).toBeVisible();
     expect(
@@ -79,6 +80,7 @@ describe('web-171 library share drop source contract', () => {
             },
           ],
         }}
+        initialUnlocked
       />
     );
 
@@ -116,10 +118,8 @@ describe('web-171 library share drop source contract', () => {
       'utf8'
     );
 
-    expect(route).toContain('buildLibraryShareDropPublicView(');
-    expect(route).toContain(
-      'cookieStore.get(LIBRARY_SHARE_DROP_COOKIE)?.value'
-    );
+    expect(route).toContain('buildLibraryShareDropPublicView(token)');
+    expect(route).toContain('hasLibraryShareDropAccess(token)');
     expect(route).toContain('<LibraryShareDropSurface');
     expect(story).toContain('component: LibraryShareDropSurface');
     expect(story).toContain("registryId: 'web-171-drop--[token]'");

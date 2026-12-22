@@ -4,6 +4,7 @@ const h = vi.hoisted(() => ({
   drop: {} as Record<string, unknown>,
   assetReads: vi.fn(),
   limit: vi.fn(),
+  cookie: undefined as string | undefined,
 }));
 
 const SECRET_ASSET = {
@@ -40,12 +41,19 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: () => (h.cookie === undefined ? undefined : { value: h.cookie }),
+  }),
+}));
+
 vi.mock('@/lib/rate-limit/public-anonymous-limiters', () => ({
   libraryDropUnlockLimiter: { limit: h.limit },
 }));
 
 import { NextRequest } from 'next/server';
 import { POST } from '@/app/api/library/share-drops/[token]/unlock/route';
+import { hasLibraryShareDropAccess } from '@/lib/library-share/access';
 import { LIBRARY_SHARE_DROP_COOKIE } from '@/lib/library-share/constants';
 import { hashLibrarySharePassphrase } from '@/lib/library-share/passphrase';
 import { buildLibraryShareDropPublicView } from '@/lib/library-share/service';
@@ -63,6 +71,7 @@ const unlock = (passphrase: string, token = TOKEN) =>
 
 describe('a passphrase drop stays closed until the server has checked it', () => {
   beforeEach(() => {
+    h.cookie = undefined;
     h.assetReads.mockClear();
     h.limit.mockReset().mockResolvedValue({
       success: true,
@@ -86,9 +95,11 @@ describe('a passphrase drop stays closed until the server has checked it', () =>
     ['the token from the link itself', TOKEN],
     ['a made-up signature', `${'0'.repeat(64)}.${Date.now() + 1e6}`],
   ])('sends no contents with %s', async (_name, cookie) => {
-    const view = await buildLibraryShareDropPublicView(TOKEN, cookie);
+    h.cookie = cookie;
+    const view = await buildLibraryShareDropPublicView(TOKEN);
 
-    expect(view).toMatchObject({ isLocked: true, assets: [], message: null });
+    expect(view).toMatchObject({ assets: [], message: null });
+    await expect(hasLibraryShareDropAccess(TOKEN)).resolves.toBe(false);
     expect(JSON.stringify(view)).not.toMatch(/private/i);
     expect(h.assetReads).not.toHaveBeenCalled();
   });
@@ -99,18 +110,19 @@ describe('a passphrase drop stays closed until the server has checked it', () =>
 
     expect(response.status).toBe(200);
     expect(cookie).not.toContain(TOKEN);
-    await expect(
-      buildLibraryShareDropPublicView(TOKEN, cookie)
-    ).resolves.toMatchObject({
-      isLocked: false,
-      message: 'private message',
-      assets: [{ title: 'Private title' }],
-    });
+    h.cookie = cookie;
+    await expect(hasLibraryShareDropAccess(TOKEN)).resolves.toBe(true);
+    await expect(buildLibraryShareDropPublicView(TOKEN)).resolves.toMatchObject(
+      {
+        message: 'private message',
+        assets: [{ title: 'Private title' }],
+      }
+    );
 
     h.drop.passphraseHash = hashLibrarySharePassphrase('changed');
-    await expect(
-      buildLibraryShareDropPublicView(TOKEN, cookie)
-    ).resolves.toMatchObject({ isLocked: true });
+    await expect(buildLibraryShareDropPublicView(TOKEN)).resolves.toMatchObject(
+      { assets: [] }
+    );
   });
 
   it('sets no cookie for a wrong passphrase or once tries run out', async () => {
@@ -132,7 +144,7 @@ describe('a passphrase drop stays closed until the server has checked it', () =>
   it('opens a drop that has no passphrase', async () => {
     h.drop.passphraseHash = null;
     await expect(buildLibraryShareDropPublicView(TOKEN)).resolves.toMatchObject(
-      { isLocked: false, assets: [{ title: 'Private title' }] }
+      { assets: [{ title: 'Private title' }] }
     );
   });
 });

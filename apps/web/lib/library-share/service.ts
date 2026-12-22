@@ -14,8 +14,8 @@ import {
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import {
   createLibraryShareDropAccessCookieValue,
-  verifyLibraryShareDropAccessCookieValue,
-} from './access';
+  hasLibraryShareDropCookieFor,
+} from './access-cookie';
 import { LIBRARY_SHARE_DROP_ROUTE_PREFIX } from './constants';
 import {
   hashLibrarySharePassphrase,
@@ -235,8 +235,7 @@ export async function getLibraryShareDropByToken(token: string): Promise<{
  * still locked never loads its assets or message.
  */
 export async function buildLibraryShareDropPublicView(
-  token: string,
-  accessCookie?: string | null
+  token: string
 ): Promise<LibraryShareDropPublicView | null> {
   const record = await getLibraryShareDropRecord(token);
   if (!record) return null;
@@ -245,11 +244,7 @@ export async function buildLibraryShareDropPublicView(
   const { passphraseHash } = record.drop;
   const isLocked =
     passphraseHash !== null &&
-    !verifyLibraryShareDropAccessCookieValue(
-      record.drop.token,
-      passphraseHash,
-      accessCookie
-    );
+    !(await hasLibraryShareDropCookieFor(record.drop.token, passphraseHash));
   const assets =
     expired || isLocked
       ? []
@@ -261,7 +256,7 @@ export async function buildLibraryShareDropPublicView(
     message: isLocked ? null : record.drop.message,
     layout: record.drop.layout,
     downloadsEnabled: record.drop.downloadsEnabled,
-    isLocked,
+    requiresPassphrase: passphraseHash !== null,
     isExpired: expired || !record.drop.isActive,
     artistName: record.artistName,
     artistHandle: record.artistHandle,
