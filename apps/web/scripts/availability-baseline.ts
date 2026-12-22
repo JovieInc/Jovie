@@ -7,8 +7,9 @@
  *   pnpm --filter @jovie/web exec tsx scripts/availability-baseline.ts \
  *     --served-build <sha from https://jov.ie/api/version> --out <path>
  *
- * The output lists every door that served build can reach. Doors are only
- * ever added to it by the certification exit (a certified door moves in).
+ * The output lists every door that served build can reach. It is cut once:
+ * afterwards the baseline only shrinks from lib/availability/day-zero.ts, and
+ * a certified door is exposed by its certification evidence, not by growth.
  */
 import { writeFileSync } from 'node:fs';
 import { collectDoors } from '@/lib/availability/doors';
