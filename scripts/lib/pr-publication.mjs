@@ -155,6 +155,41 @@ export function keepPublicationDraft({ body, branch, title, labels }) {
   );
 }
 
+/** One call plus at most two retries. JOV-17881. */
+const ARM_SHIPPING_AUTH_RETRIES = 2;
+
+function shippingFailureText(result) {
+  return (result?.stderr || result?.stdout || 'request failed').toString();
+}
+
+/**
+ * A missing credential on the publication proxy. Anything else, including
+ * Bad credentials, 403, 429, exit 75, and a refused merge, fails closed.
+ */
+function isTransientPublicationAuth(result) {
+  if (!result || result.status === 0 || result.status === 75) return false;
+  const text = shippingFailureText(result);
+  if (
+    text.includes('Bad credentials') ||
+    /\b403\b/.test(text) ||
+    /\b429\b/.test(text) ||
+    /not mergeable|refused to merge|merge refused/i.test(text)
+  )
+    return false;
+  return (
+    text.includes('401 Unauthorized') &&
+    text.includes('Requires authentication')
+  );
+}
+
+function finishShippingLine(step, target, repository) {
+  const command =
+    step === 'merge'
+      ? `gh pr merge ${target} --auto --squash --repo ${repository}`
+      : `gh pr ready ${target} --repo ${repository}`;
+  return `PR is open at ${target}. Finish it with: ${command}`;
+}
+
 /** Mark a draft ready before requesting native squash auto-merge. */
 export function armShipping(
   github,
@@ -167,12 +202,21 @@ export function armShipping(
   if (a.ready) steps.push(['pr', 'ready', target]);
   if (a.autoMerge) steps.push(['pr', 'merge', target, '--auto', '--squash']);
   for (const step of steps) {
-    const r = github(a.repo, [...step, '--repo', repository]);
-    if (r.status !== 0) {
-      log(
-        `FAIL  ${step[1]}: ${(r.stderr || r.stdout || 'request failed').toString().trim()}`
-      );
-      return 1;
+    let result;
+    let attempt = 0;
+    for (;;) {
+      result = github(a.repo, [...step, '--repo', repository]);
+      attempt += 1;
+      if (result.status === 0) break;
+      log(`FAIL  ${step[1]}: ${shippingFailureText(result).trim()}`);
+      if (
+        !isTransientPublicationAuth(result) ||
+        attempt > ARM_SHIPPING_AUTH_RETRIES
+      ) {
+        if (isTransientPublicationAuth(result))
+          log(finishShippingLine(step[1], target, repository));
+        return 1;
+      }
     }
     log(`armed ${step[1]} for ${target}`);
   }
