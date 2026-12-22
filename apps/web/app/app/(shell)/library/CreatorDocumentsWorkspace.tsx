@@ -318,19 +318,19 @@ function DocumentEditor({
       aria-label='Private Creator Document'
       className='@container flex min-h-0 min-w-0 flex-1 flex-col'
     >
-      <header className='flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-subtle px-3 py-1.5 @min-[700px]:px-5'>
+      <header className='flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-subtle px-3 py-1.5 @2xl:px-5'>
         <Button
           type='button'
           variant='ghost'
           size='sm'
           aria-label='Back To Documents'
-          className='shrink-0 @min-[760px]/documents:hidden'
+          className='shrink-0 @3xl/documents:hidden'
           onClick={onClose}
         >
           <ChevronLeft aria-hidden='true' className='size-4' />
         </Button>
         <div className='flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1'>
-          <div className='hidden min-w-0 flex-1 items-center gap-2 @min-[700px]:flex'>
+          <div className='hidden min-w-0 flex-1 items-center gap-2 @2xl:flex'>
             <FileText
               aria-hidden='true'
               className='size-4 shrink-0 text-tertiary-token'
@@ -341,7 +341,7 @@ function DocumentEditor({
           </div>
           <span
             aria-live='polite'
-            className='min-w-0 flex-1 text-xs text-secondary-token @min-[700px]:max-w-64 @min-[700px]:flex-none'
+            className='min-w-0 flex-1 text-xs text-secondary-token @2xl:max-w-64 @2xl:flex-none'
           >
             {editorStatusLabel(status, isDirty)}
           </span>
@@ -365,12 +365,12 @@ function DocumentEditor({
           ) : null}
         </div>
       </header>
-      <div className='grid min-h-0 min-w-0 flex-1 overflow-auto @min-[700px]:grid-cols-[minmax(0,1fr)_minmax(13rem,24%)] @min-[700px]:overflow-hidden'>
+      <div className='min-h-0 min-w-0 flex-1 overflow-auto @2xl:flex @2xl:overflow-hidden'>
         <section
           aria-label='Document Editor'
-          className='min-w-0 @min-[700px]:overflow-auto'
+          className='min-w-0 @2xl:flex-1 @2xl:overflow-auto'
         >
-          <div className='mx-auto flex w-full max-w-[76ch] flex-col gap-3 px-5 py-8 @min-[700px]:px-9 @min-[700px]:py-12'>
+          <div className='mx-auto flex w-full max-w-prose-canonical flex-col gap-3 px-5 py-8 @2xl:px-9 @2xl:py-12'>
             <input
               ref={onTitleMount}
               aria-label='Document Title'
@@ -381,7 +381,7 @@ function DocumentEditor({
                 setIsDirty(true);
                 setStatus('idle');
               }}
-              className='w-full bg-transparent text-[1.75rem] leading-tight font-semibold tracking-tight text-primary-token outline-none @min-[700px]:text-[2rem] focus-visible:outline-2 focus-visible:outline-offset-2'
+              className='w-full bg-transparent text-2xl leading-tight font-semibold tracking-tight text-primary-token outline-none @2xl:text-3xl focus-visible:outline-2 focus-visible:outline-offset-2'
             />
             {Number.isFinite(updatedDate.getTime()) ? (
               <p className='text-xs text-tertiary-token'>
@@ -407,7 +407,7 @@ function DocumentEditor({
         </section>
         <aside
           aria-label='Document Properties'
-          className='min-w-0 space-y-4 border-t border-subtle px-5 py-4 @min-[700px]:overflow-auto @min-[700px]:border-t-0 @min-[700px]:pr-7 @min-[700px]:pl-1 @min-[700px]:pt-10'
+          className='min-w-0 space-y-4 border-t border-subtle px-5 py-4 @2xl:w-64 @2xl:shrink-0 @2xl:overflow-auto @2xl:border-t-0 @2xl:pr-7 @2xl:pl-1 @2xl:pt-10'
         >
           <h2 className='truncate text-xs font-medium text-secondary-token'>
             Properties
@@ -451,7 +451,7 @@ function DocumentEditor({
                   setClaimText(event.target.value);
                 }}
                 placeholder='One factual statement from this exact script revision'
-                className='min-h-20 resize-y rounded-md border border-subtle bg-surface-1 p-2 text-sm'
+                className='min-h-20 resize-y rounded-md border border-subtle bg-surface-1 p-2 text-base sm:text-sm'
               />
               <div className='grid grid-cols-2 gap-2'>
                 <select
@@ -464,7 +464,7 @@ function DocumentEditor({
                     setClaimKind(nextKind);
                     if (nextKind === 'fact') setEvidenceState('supported');
                   }}
-                  className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
+                  className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
                 >
                   <option value='fact'>Fact</option>
                   <option value='inference'>Inference</option>
@@ -481,7 +481,7 @@ function DocumentEditor({
                       event.target.value as typeof evidenceState
                     );
                   }}
-                  className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
+                  className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
                 >
                   <option value='supported'>Supported</option>
                   {claimKind === 'fact' ? null : (
@@ -501,7 +501,7 @@ function DocumentEditor({
                   setSourceRecordId(event.target.value);
                 }}
                 placeholder='Private memory source record ID'
-                className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
+                className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
               />
               <div className='flex flex-wrap gap-2'>
                 <Button
@@ -835,7 +835,7 @@ export function CreatorDocumentsWorkspace({
       <div className='flex min-h-0 min-w-0 flex-1'>
         <aside
           aria-label='Documents List'
-          className={`min-w-0 flex-1 overflow-auto @min-[760px]/documents:block @min-[760px]/documents:w-[clamp(16rem,30cqw,24rem)] @min-[760px]/documents:flex-none @min-[760px]/documents:border-r @min-[760px]/documents:border-subtle ${selected ? 'hidden' : ''}`}
+          className={`min-w-0 flex-1 overflow-auto @3xl/documents:block @3xl/documents:w-64 @5xl/documents:w-80 @7xl/documents:w-96 @3xl/documents:flex-none @3xl/documents:border-r @3xl/documents:border-subtle ${selected ? 'hidden' : ''}`}
         >
           <div className='flex min-w-0 flex-col'>
             {listStatus === 'error' ? (
@@ -879,7 +879,7 @@ export function CreatorDocumentsWorkspace({
                   <Plus className='h-4 w-4' aria-hidden='true' /> Save Idea
                 </Button>
               </div>
-              <p className='px-4 pt-3 pb-2 text-xs text-secondary-token'>
+              <p className='px-4 pt-3 pb-2 text-xs text-pretty text-secondary-token'>
                 Private until you approve one exact script revision.
               </p>
             </div>
@@ -911,7 +911,7 @@ export function CreatorDocumentsWorkspace({
                     setBody(event.target.value);
                   }}
                   placeholder='Dump the thought here. Research comes later.'
-                  className='min-h-28 resize-y rounded-md border border-subtle bg-surface-1 p-3 text-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2'
+                  className='min-h-28 resize-y rounded-md border border-subtle bg-surface-1 p-3 text-base sm:text-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2'
                 />
                 <div className='flex items-center gap-3'>
                   <Button
@@ -958,7 +958,7 @@ export function CreatorDocumentsWorkspace({
           </div>
         </aside>
         {panel || (
-          <div className='hidden flex-1 place-items-center p-6 text-sm text-secondary-token @min-[760px]/documents:grid'>
+          <div className='hidden flex-1 place-items-center p-6 text-sm text-secondary-token @3xl/documents:grid'>
             Select a document to start editing.
           </div>
         )}

@@ -43,19 +43,19 @@ export function CreatorDocumentList({
               onClick={() => onSelect(document.id)}
               className='flex w-full min-w-0 justify-start text-left [&>span]:w-full'
             >
-              <span className='grid w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-2'>
+              <span className='flex w-full min-w-0 items-center gap-2'>
                 {document.isVoiceAndBrand ? (
                   <Pin
-                    className='size-4 text-secondary-token'
+                    className='size-4 shrink-0 text-secondary-token'
                     aria-hidden='true'
                   />
                 ) : (
                   <FileText
-                    className='size-4 text-tertiary-token'
+                    className='size-4 shrink-0 text-tertiary-token'
                     aria-hidden='true'
                   />
                 )}
-                <span className='grid min-w-0'>
+                <span className='grid min-w-0 flex-1'>
                   <span className='truncate text-sm font-medium text-primary-token'>
                     {document.title}
                   </span>
@@ -65,7 +65,7 @@ export function CreatorDocumentList({
                       : capitalizeFirst(document.kind)}
                   </span>
                 </span>
-                <span className='text-xs tabular-nums text-secondary-token'>
+                <span className='shrink-0 text-xs tabular-nums text-secondary-token'>
                   R{document.currentRevision}
                 </span>
               </span>
