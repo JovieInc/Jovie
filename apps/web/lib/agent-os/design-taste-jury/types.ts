@@ -36,7 +36,11 @@ export interface DesignTasteSurfaceBenchmark {
   readonly galleryReferences: readonly DesignTasteBenchmarkReference[];
 }
 
+export const CONTENT_STATES = ['long', 'max', 'missing-media'] as const;
+export type ContentState = (typeof CONTENT_STATES)[number];
+
 export interface DesignTasteCapturePlanEntry {
+  readonly contentStates: readonly ContentState[];
   readonly scenarioId: string;
   readonly reason: string;
   readonly captureStyle: DesignTasteJuryCaptureStyle;

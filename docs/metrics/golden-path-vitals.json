@@ -1,0 +1,107 @@
+{
+  "source": "lab: Playwright headless Chromium 148.0.7778.96, local production build of main 3b4105398a (standalone server.js, no DATABASE_URL, PUBLIC_NOAUTH_SMOKE=1 fixture profile)",
+  "fieldData": "Vercel Speed Insights field data is the preferred source but is unreadable on the current plan (observability query returned 402 payment_required: Speed Insights Plus required); @vercel/speed-insights is not installed in apps/web. Swap source to field p75 once it is available.",
+  "method": "7 cold runs per step, median and nearest-rank p75; LCP is the last largest-contentful-paint candidate once none has appeared for 5000 ms and the network has been idle 1000 ms (a run that has not settled by 45000 ms, or that gains a candidate after input, fails); INP is the longest event-timing interaction (>=16 ms, 0 when none) after one scripted click (Tab when the target is not clickable) and keypress; requests: same-origin GET and HEAD only; everything else aborted",
+  "setup": {
+    "chromium": "148.0.7778.96",
+    "runs": 7,
+    "handle": "unfazed",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2,
+      "isMobile": true,
+      "hasTouch": true
+    },
+    "throttle": {
+      "cpuRate": 4,
+      "latencyMs": 150,
+      "downloadBps": 209715.2,
+      "uploadBps": 96000
+    },
+    "settle": {
+      "quietMs": 5000,
+      "networkQuietMs": 1000,
+      "maxWaitMs": 45000
+    },
+    "requests": "same-origin GET and HEAD only; everything else aborted"
+  },
+  "handleNote": "unfazed is the built-in fixture profile served without storage on a fixture runtime (PUBLIC_NOAUTH_SMOKE=1, never VERCEL_ENV=production), so the lab needs no database and writes nothing",
+  "measuredAt": "2026-12-19T18:33:21.595Z",
+  "rebaseline": "Re-measured 2026-12-19 after the JOV-17656 review changed the method: input now waits for LCP to settle (5 s with no new candidate plus 1 s network idle, else the run fails) instead of a fixed 2 s, and the lab aborts every off-origin or non-GET request. Against the 17:37Z fixed-wait baseline, LCP p75 rose on outreach (6148 -> 6380) and claim-landing (6164 -> 6352), so the old wait could input before the final candidate; start, qualify-chat and claim-decision moved within 60 ms. The check now requires the same setup, so the old baseline is not comparable.",
+  "reproducibility": "a repeat 7-run check at 18:42Z on the same build passed every row: LCP p75 within 20 ms on claim-landing, start, qualify-chat and claim-decision, outreach 6764 (+384 ms, inside the 10% band); INP p75 within 16 ms (start 40 -> 56, qualify-chat 80 -> 96), inside minMs.inp 32",
+  "noise": {
+    "ratio": 0.1,
+    "minMs": {
+      "lcp": 100,
+      "inp": 32
+    }
+  },
+  "steps": {
+    "outreach": {
+      "lcp": {
+        "median": 6344,
+        "p75": 6380
+      },
+      "inp": {
+        "median": 24,
+        "p75": 24
+      }
+    },
+    "claim-landing": {
+      "lcp": {
+        "median": 6344,
+        "p75": 6352
+      },
+      "inp": {
+        "median": 24,
+        "p75": 32
+      }
+    },
+    "start": {
+      "lcp": {
+        "median": 1544,
+        "p75": 1568
+      },
+      "inp": {
+        "median": 40,
+        "p75": 40
+      }
+    },
+    "qualify-chat": {
+      "lcp": {
+        "median": 1544,
+        "p75": 1564
+      },
+      "inp": {
+        "median": 64,
+        "p75": 80
+      }
+    },
+    "profile-reveal": {
+      "blocked": "reveal follows a chat turn behind Turnstile; needs test-mode capture"
+    },
+    "claim-decision": {
+      "lcp": {
+        "median": 1300,
+        "p75": 1324
+      },
+      "inp": {
+        "median": 32,
+        "p75": 40
+      }
+    },
+    "upgrade": {
+      "blocked": "signed-in test session required"
+    },
+    "hosted-test-checkout": {
+      "blocked": "Stripe-hosted page plus signed-in test session required"
+    },
+    "paid-value": {
+      "blocked": "paid test account required"
+    },
+    "first-use": {
+      "blocked": "paid test account required"
+    }
+  }
+}

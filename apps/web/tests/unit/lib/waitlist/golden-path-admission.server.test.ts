@@ -28,6 +28,13 @@ vi.mock('@/lib/waitlist/cohort-learnings', () => ({
 }));
 
 import {
+  type ConeEvidence,
+  evaluateAcquisitionEligibility,
+  OUTREACH_ONLY_REQUIREMENT_IDS,
+  REVENUE_CONE_REQUIREMENTS,
+  SIGNUP_ADMISSION_REQUIREMENT_IDS,
+} from '@/lib/acquisition/eligibility';
+import {
   decideGoldenPathAdmissionForArtist,
   readGoldenPathTurnContext,
   resetGoldenPathAdmissionCaches,
@@ -146,5 +153,94 @@ describe('golden-path admission server reads', () => {
     await readGoldenPathTurnContext();
     await readGoldenPathTurnContext();
     expect(mocks.learnings).toHaveBeenCalledTimes(1);
+  });
+
+  describe('signup checks only (Tim, 2026-12-22: open signups)', () => {
+    const now = new Date();
+    const outreachOnly = new Set<string>(OUTREACH_ONLY_REQUIREMENT_IDS);
+    function receipt(
+      requirement: ConeEvidence['requirement'],
+      status: ConeEvidence['status'] = 'green'
+    ): ConeEvidence {
+      return {
+        detail: 'ok',
+        maxAgeMs: 24 * 60 * 60_000,
+        observedAt: new Date(now.getTime() - 60_000).toISOString(),
+        ref: null,
+        requirement,
+        source: `test:${requirement}`,
+        status,
+      };
+    }
+    // Today's production shape: the 7 outreach-only receipts are missing.
+    const signupOnly = () =>
+      REVENUE_CONE_REQUIREMENTS.filter(item => !outreachOnly.has(item.id)).map(
+        item => receipt(item.id)
+      );
+
+    it('admits a new artist when the safety checks pass and the other 7 do not', async () => {
+      const report = evaluateAcquisitionEligibility({
+        evidence: signupOnly(),
+        now,
+      });
+      expect(report.eligible).toBe(false);
+      mocks.readCached.mockResolvedValue(report);
+      expect(await decideGoldenPathAdmissionForArtist(artist)).toEqual({
+        admit: true,
+        reason: 'admit_resolved_artist',
+      });
+    });
+
+    it.each(SIGNUP_ADMISSION_REQUIREMENT_IDS)(
+      'keeps the artist on the waitlist when %s fails',
+      async id => {
+        mocks.readCached.mockResolvedValue(
+          evaluateAcquisitionEligibility({
+            evidence: [
+              ...signupOnly().filter(item => item.requirement !== id),
+              receipt(id, 'red'),
+            ],
+            now,
+          })
+        );
+        expect(await decideGoldenPathAdmissionForArtist(artist)).toEqual({
+          admit: false,
+          reason: 'hold_golden_path_not_green',
+        });
+      }
+    );
+
+    it('still applies every hold on top of green signup checks', async () => {
+      mocks.readCached.mockResolvedValue(
+        evaluateAcquisitionEligibility({ evidence: signupOnly(), now })
+      );
+      mocks.settings.mockResolvedValue({ ...roomy, autoAcceptedToday: 10 });
+      expect((await decideGoldenPathAdmissionForArtist(artist)).reason).toBe(
+        'hold_capacity_full'
+      );
+      mocks.settings.mockResolvedValue({ ...roomy, autoAcceptEnabled: false });
+      expect((await decideGoldenPathAdmissionForArtist(artist)).reason).toBe(
+        'hold_auto_accept_disabled'
+      );
+      mocks.settings.mockResolvedValue(roomy);
+      mocks.bugReports.mockResolvedValue([{ open: 10 }]);
+      expect((await decideGoldenPathAdmissionForArtist(artist)).reason).toBe(
+        'hold_support_load'
+      );
+      mocks.bugReports.mockResolvedValue([{ open: 0 }]);
+      mocks.learnings.mockResolvedValue(3);
+      resetGoldenPathAdmissionCaches();
+      expect((await decideGoldenPathAdmissionForArtist(artist)).reason).toBe(
+        'hold_open_learnings'
+      );
+      expect(
+        (
+          await decideGoldenPathAdmissionForArtist({
+            spotifyArtistId: null,
+            reach: 3_200,
+          })
+        ).reason
+      ).toBe('hold_identity_unresolved');
+    });
   });
 });

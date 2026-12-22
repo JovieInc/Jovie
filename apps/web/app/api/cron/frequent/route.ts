@@ -296,11 +296,11 @@ export async function GET(request: Request) {
       settings = await resetBudgetIfNeeded(settings);
 
       const keywords = await db.select().from(discoveryKeywords);
-      discoveryResult = await runDiscovery(settings, keywords);
+      discoveryResult = await runDiscovery(settings, keywords, 'scheduled');
 
       // Health warning: zero results across all queries
       if (
-        discoveryResult.queriesUsed > 0 &&
+        discoveryResult.queriesAnswered > 0 &&
         discoveryResult.newLeadsFound === 0 &&
         discoveryResult.candidatesProcessed === 0
       ) {

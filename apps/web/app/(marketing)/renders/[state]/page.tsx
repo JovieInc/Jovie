@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { RENDERS_COPY } from '@/data/marketing/rendersCopy';
 import { HOMEPAGE_PROFILE_SHOWCASE_STATES } from '@/features/home/homepage-profile-preview-fixture';
 import type { ProfileShowcaseStateId } from '@/features/profile/contracts';
 import {
@@ -35,9 +36,12 @@ export default async function MarketingRenderPage({
       <div className='flex min-h-screen items-center justify-center bg-black dark:bg-black text-white dark:text-white'>
         <div className='text-center'>
           <h1 className='text-2xl font-semibold line-clamp-2'>
-            Unknown State:{stateId}
+            {RENDERS_COPY.state.unknownStatePrefix}
+            {stateId}
           </h1>
-          <p className='mt-4 text-white/60'>Available states:</p>
+          <p className='mt-4 text-white/60'>
+            {RENDERS_COPY.state.availableStates}
+          </p>
           <ul className='mt-2 space-y-1 text-sm text-white/40'>
             {VALID_STATES.map(s => (
               <li key={s}>

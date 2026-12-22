@@ -13,6 +13,7 @@ import {
   summarize,
 } from '../merge-queue-speed.mjs';
 import './merge-queue-speed-health.cases.mjs';
+import './merge-queue-split.cases.mjs';
 
 const NOW = Date.UTC(2026, 9, 31, 24, 0, 0);
 const at = minutesAgo => new Date(NOW - minutesAgo * 60_000).toISOString();

@@ -19,9 +19,9 @@ import {
   type EntityMentionContext,
   linkEntityMentions,
 } from '@/lib/profile/entity-mentions';
+import { toPublicArtist } from '@/lib/profile/public-profile-settings';
 import { resolveSpotifyArtistIdentity } from '@/lib/spotify/artist-id';
 import { logger } from '@/lib/utils/logger';
-import { convertCreatorProfileToArtist } from '@/types/db';
 import { getProfileAndLinks } from '../_lib/public-profile-loader';
 
 export const dynamic = 'force-dynamic';
@@ -89,7 +89,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {};
   }
 
-  const artist = convertCreatorProfileToArtist(result.profile);
+  const artist = toPublicArtist(result.profile);
   return buildViewMetadata('about', {
     artistName: artist.name,
     artistHandle: artist.handle,
@@ -113,7 +113,7 @@ export default async function AboutPage({ params }: Props) {
     notFound();
   }
 
-  const artist = convertCreatorProfileToArtist(result.profile);
+  const artist = toPublicArtist(result.profile);
   const profile = result.profile;
   const profileSettings =
     (profile.settings as Record<string, unknown> | null) ?? {};

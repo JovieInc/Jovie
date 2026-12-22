@@ -350,6 +350,7 @@ apps/web/lib/a11y/overlay-interaction-lock.ts
 apps/web/lib/accounts/account-class.ts
 apps/web/lib/accounts/dogfood-account.ts
 apps/web/lib/accounts/internal-account.ts
+apps/web/lib/accounts/internal-stripe-customers.server.ts
 apps/web/lib/accounts/request-account-class.server.ts
 apps/web/lib/acquisition/activation-receipt.ts
 apps/web/lib/acquisition/agent-intent.ts
@@ -365,8 +366,12 @@ apps/web/lib/acquisition/synthetic-traffic.ts
 apps/web/lib/activity/dashboard-feed.ts
 apps/web/lib/activity/jovie-work-feed.ts
 apps/web/lib/admin/assets.ts
+apps/web/lib/admin/costs.ts
 apps/web/lib/admin/effective-admin.ts
+apps/web/lib/admin/format.ts
+apps/web/lib/admin/hud-metric-derivations.ts
 apps/web/lib/admin/impersonation.ts
+apps/web/lib/admin/mercury-metrics.ts
 apps/web/lib/admin/mfa-seed.ts
 apps/web/lib/admin/mfa.ts
 apps/web/lib/admin/middleware.ts
@@ -374,6 +379,8 @@ apps/web/lib/admin/organic-waitlist.ts
 apps/web/lib/admin/releases.ts
 apps/web/lib/admin/role-cache.ts
 apps/web/lib/admin/roles.ts
+apps/web/lib/admin/sentry-metrics.ts
+apps/web/lib/admin/stripe-metrics.ts
 apps/web/lib/admin/waitlist.ts
 apps/web/lib/agent-acquisition/artist-input.ts
 apps/web/lib/agent-acquisition/artist-resolution.ts
@@ -406,6 +413,7 @@ apps/web/lib/agent/site-llms-guidance.ts
 apps/web/lib/ai/credit-failover.ts
 apps/web/lib/ai/gateway-availability.ts
 apps/web/lib/ai/gateway-errors.ts
+apps/web/lib/ai/gateway-spend.ts
 apps/web/lib/ai/receipt.ts
 apps/web/lib/ai/routing.json
 apps/web/lib/ai/routing.ts
@@ -912,6 +920,7 @@ apps/web/lib/email/utils.ts
 apps/web/lib/entitlements/automatic-links.ts
 apps/web/lib/entitlements/billing-status-cache-generation.ts
 apps/web/lib/entitlements/creator-plan.ts
+apps/web/lib/entitlements/delivery.ts
 apps/web/lib/entitlements/demand-signal.ts
 apps/web/lib/entitlements/effective-plan.ts
 apps/web/lib/entitlements/registry.ts
@@ -967,6 +976,7 @@ apps/web/lib/http/headers.ts
 apps/web/lib/http/parse-json.ts
 apps/web/lib/http/server-fetch.ts
 apps/web/lib/hud/linear-actions.ts
+apps/web/lib/hud/source-trust.ts
 apps/web/lib/identity/publish.ts
 apps/web/lib/identity/store.ts
 apps/web/lib/ids/branded.ts
@@ -1120,6 +1130,7 @@ apps/web/lib/music-resolver/catalog-names.ts
 apps/web/lib/music-resolver/catalog-upc-sources.ts
 apps/web/lib/music-resolver/catalog-url.ts
 apps/web/lib/music-resolver/in-house-contracts.ts
+apps/web/lib/music-resolver/in-house-result.ts
 apps/web/lib/music-resolver/in-house-sources.ts
 apps/web/lib/music-resolver/in-house.ts
 apps/web/lib/music-resolver/match-confidence.ts
@@ -1144,6 +1155,7 @@ apps/web/lib/notifications/client.ts
 apps/web/lib/notifications/config.ts
 apps/web/lib/notifications/domain.ts
 apps/web/lib/notifications/email-otp.ts
+apps/web/lib/notifications/email-quota-counters.ts
 apps/web/lib/notifications/management-token.ts
 apps/web/lib/notifications/otp-service.ts
 apps/web/lib/notifications/preferences.ts
@@ -1157,6 +1169,7 @@ apps/web/lib/notifications/quota.ts
 apps/web/lib/notifications/release-email-cap.ts
 apps/web/lib/notifications/reputation.ts
 apps/web/lib/notifications/response.ts
+apps/web/lib/notifications/sender-eligibility.ts
 apps/web/lib/notifications/sender-policy.ts
 apps/web/lib/notifications/service.ts
 apps/web/lib/notifications/sms-consent-shared.ts
@@ -1184,6 +1197,7 @@ apps/web/lib/onboarding/presence-build/seed.ts
 apps/web/lib/onboarding/presence-build/tool-events.ts
 apps/web/lib/onboarding/presence-build/types.ts
 apps/web/lib/onboarding/spotify-import-retry.ts
+apps/web/lib/outbound/audience-effect-policy.ts
 apps/web/lib/outbound/cold-claim-invites.ts
 apps/web/lib/ovie/certifications/types.ts
 apps/web/lib/ovie/decision-card-copy.ts
@@ -1588,6 +1602,7 @@ apps/web/lib/utils/email.ts
 apps/web/lib/utils/errors.ts
 apps/web/lib/utils/format-number.ts
 apps/web/lib/utils/gravatar.ts
+apps/web/lib/utils/ip-extraction.ts
 apps/web/lib/utils/keyboard.ts
 apps/web/lib/utils/logger.ts
 apps/web/lib/utils/ltv.ts

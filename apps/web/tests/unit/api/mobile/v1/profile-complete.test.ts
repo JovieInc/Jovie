@@ -16,12 +16,17 @@ const hoisted = vi.hoisted(() => {
   }
 
   return {
+    activateTrialMock: vi.fn(),
     captureErrorMock: vi.fn(),
     completeMobileProfileMock: vi.fn(),
     CompletionError,
     getMobileSessionUserIdMock: vi.fn(),
   };
 });
+
+vi.mock('@/app/onboarding/actions/activate-trial', () => ({
+  activateTrial: hoisted.activateTrialMock,
+}));
 
 vi.mock('@/lib/error-tracking', () => ({
   captureError: hoisted.captureErrorMock,
@@ -87,6 +92,10 @@ describe('POST /api/mobile/v1/profile/complete', () => {
       userId: 'app-user-uuid',
       username: 'tim',
     });
+    // Pricing and the terms promise every new account this trial.
+    expect(hoisted.activateTrialMock).toHaveBeenCalledExactlyOnceWith(
+      'app-user-uuid'
+    );
     await expect(response.json()).resolves.toEqual({
       displayName: 'Tim White',
       profileId: 'profile-uuid',
@@ -106,6 +115,7 @@ describe('POST /api/mobile/v1/profile/complete', () => {
     const response = await POST(makeRequest());
 
     expect(response.status).toBe(409);
+    expect(hoisted.activateTrialMock).not.toHaveBeenCalled();
     await expect(response.json()).resolves.toEqual({
       code: 'handle_taken',
       error: 'That handle is already taken.',

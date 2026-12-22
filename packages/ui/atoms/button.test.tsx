@@ -18,6 +18,12 @@ function readButtonSources(): string {
 }
 
 describe('Button', () => {
+  it('exposes the full morph label when space runs out', () => {
+    const label = 'Save changes to the complete catalog';
+    render(<Button pendingPresentation='morph'>{label}</Button>);
+    expect(screen.getByTitle(label)).toHaveTextContent(label);
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });

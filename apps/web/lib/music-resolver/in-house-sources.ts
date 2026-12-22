@@ -371,7 +371,7 @@ export function createDefaultInHouseSources(
         : null;
     },
     async searchTracks(artist, title, territory = 'US') {
-      const term = `${artist} ${title}`;
+      const term = `${artist} ${title}`.trim();
       const [applePayload, deezerPayloadOutcome] = await Promise.all([
         readJson(
           `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=8&country=${territory.toLowerCase()}`
