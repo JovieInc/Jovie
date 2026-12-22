@@ -118,7 +118,7 @@ const SIGNIN_CAPTURE_FILE =
 const OPERATOR_SURFACE_FILE =
   /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
-  /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/(?:layout|loading)\.[cm]?[jt]sx?)$/i;
+  /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|cached|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/(?:layout|loading)\.[cm]?[jt]sx?)$/i;
 // Co-located certification declarations are data for the DS gates; the
 // component beside them carries the pixels.
 const CERTIFICATION_DATA_FILE = /^apps\/web\/.*\.(?:cert|screen)\.json$/;
@@ -247,6 +247,7 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/components/organisms/AppShellFrame.tsx',
       'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
       'apps/web/app/app/(shell)/DashboardShellContent.tsx',
+      'apps/web/app/app/(shell)/DashboardShellPrivacyBoundary.tsx',
       'apps/web/app/app/(shell)/app-shell-route-context.tsx',
       'apps/web/app/app/(shell)/dashboard/DashboardDataContext.tsx',
       'apps/web/app/app/(shell)/dashboard/actions.ts',
