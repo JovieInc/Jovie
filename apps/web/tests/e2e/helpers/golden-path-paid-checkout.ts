@@ -6,6 +6,8 @@ import {
   certStepBlocked,
   recordCertCapabilities,
 } from '../utils/prod-cert-steps';
+import { captureBranch, captureFreeReturn } from './flow-storyboard';
+import { expectAppMain } from './golden-path-app-main';
 import type { GoldenPathBillingContext } from './golden-path-billing';
 import { prepareCertifiedCheckout } from './golden-path-checkout-fixture';
 import { prepareGoldenPathEmailOtp } from './golden-path-preview';
@@ -108,6 +110,7 @@ export async function completeCertifiedPaidJourney(
     const prepared = await prepareCertifiedCheckout(context);
     fixture = prepared;
     const { origin, stripeClient, priceId, expectOwnedContext } = prepared;
+    await captureFreeReturn(page);
     const checkout = await step(
       'checkout',
       'cone-checkout-launches-owned-context',
@@ -207,6 +210,7 @@ export async function completeCertifiedPaidJourney(
         plan: 'pro',
         stripeSubscriptionId: ids.subscriptionId,
       });
+      await captureBranch(page, 'first-paid');
     });
     await step('checkout', 'cone-checkout-retry-idempotent', async () => {
       const payload = JSON.stringify(proof.event);
@@ -235,6 +239,7 @@ export async function completeCertifiedPaidJourney(
       });
     });
     returningContext = await browser.newContext({
+      colorScheme: 'dark',
       baseURL: origin,
       storageState: { cookies: [], origins: [] },
     });
@@ -245,6 +250,7 @@ export async function completeCertifiedPaidJourney(
         entryPath: '/signin',
       });
       try {
+        await captureBranch(freshPage, 'returning-signin');
         const signedIn = await auth.submit();
         expect(signedIn.betterAuthUserId).toBe(betterAuthUserId);
         await freshPage.waitForURL(url => !url.pathname.startsWith('/signin'));
@@ -263,9 +269,13 @@ export async function completeCertifiedPaidJourney(
     const workspace = paidTasksWorkspace(freshPage);
     await step('onboarding', 'cone-activation-immediate-value', async () => {
       await freshPage.goto(`${origin}${APP_ROUTES.TASKS}`);
-      await expect(workspace).toBeVisible({
-        timeout: 30_000,
-      });
+      try {
+        await expect(workspace).toBeVisible({
+          timeout: 30_000,
+        });
+      } finally {
+        await captureBranch(freshPage, 'returning-paid');
+      }
       await expect(
         freshPage.getByTestId('tasks-upgrade-interstitial')
       ).toHaveCount(0);
@@ -313,7 +323,7 @@ export async function completeCertifiedPaidJourney(
         expect(new URL(freshPage.url()).pathname).not.toMatch(
           /signin|onboarding|checkout/
         );
-        await expect(freshPage.locator('main')).toBeVisible();
+        await expectAppMain(freshPage);
         await expectOwnedContext();
       }
     );

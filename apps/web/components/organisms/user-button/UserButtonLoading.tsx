@@ -6,6 +6,10 @@ import {
   SHELL_RAIL_ICON_BOX,
   SHELL_RAIL_STAGE,
 } from '@/components/shell/rail-motion';
+import {
+  SIDEBAR_ENTRY_ICON_SLOT_CLASS,
+  SIDEBAR_ENTRY_ROW_CLASS,
+} from '@/components/shell/sidebar-optical';
 import { cn } from '@/lib/utils';
 import { Icon } from '../../atoms/Icon';
 import { Avatar } from '../../molecules/Avatar/Avatar';
@@ -150,15 +154,25 @@ export function getFooterAccountTriggerProps({
       .filter(Boolean)
       .join(' · '),
     'data-sidebar-footer-trigger': '',
+    'data-sidebar-account': '',
     'data-communicating': Boolean(footerStatus.label) || undefined,
-    className: 'sidebar-footer-account',
+    className: cn('sidebar-footer-account', SIDEBAR_ENTRY_ROW_CLASS, 'grid'),
     children: (
-      <span className='sidebar-footer-identity' aria-hidden='true'>
-        <span className='sidebar-footer-mark inline-flex'>
-          <Avatar src={userImageUrl} alt='' name={displayName} size='xs' />
+      <>
+        <span
+          className={cn(SIDEBAR_ENTRY_ICON_SLOT_CLASS, 'col-start-1')}
+          aria-hidden='true'
+        >
+          <span
+            className='sidebar-footer-mark inline-flex'
+            data-seam=''
+            aria-hidden='true'
+          >
+            <Avatar src={userImageUrl} alt='' name={displayName} size='xs' />
+          </span>
         </span>
         {dockStatus?.badges}
-      </span>
+      </>
     ),
   };
 }

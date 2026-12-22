@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EntitySidebarShell } from '@/components/molecules/drawer/EntitySidebarShell';
+import { RAIL_WIDTH_WIDE } from '@/components/molecules/drawer/entityRailConfig';
 import {
   RichTextEditor,
   type RichTextEditorChange,
@@ -370,7 +371,7 @@ function DocumentEditor({
   return (
     <EntitySidebarShell
       isOpen
-      width={480}
+      width={RAIL_WIDTH_WIDE}
       ariaLabel='Private creator document'
       title='Document'
       onClose={onClose}

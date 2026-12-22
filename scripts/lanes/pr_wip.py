@@ -11,6 +11,7 @@ the cap. Unknown observations permit only the existing bounded path, never more 
 
 api-budget: github-user-graphql 12/hr - CLI report/admit/expire, one paginated open-PR read (<=5 pages) per run
 api-budget: github-search 12/hr - admit --session, one search call per pr-open of a per-session producer
+api-budget: github-search 12/hr - admit/recheck --marketing-surface, one claim-key holder search per publication
 api-budget: github-user-core 20/hr - expire --apply closes at most maxClosesPerTick PRs per run
 """
 from __future__ import annotations
@@ -27,6 +28,9 @@ from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+import linear_claim  # noqa: E402  (linear_claim: JOV-INV-052)
+import post_create_recheck  # noqa: E402  (claim-key holder reads + post-create recheck; size-500)
+from post_create_recheck import claim_key_conflict as _claim_key_conflict, recheck, safe_inventory  # noqa: E402,F401
 POLICY_PATH = Path(os.environ.get("LANES_PR_WIP_POLICY", HERE / "pr-wip-policy.json"))
 # Parked, not the producer's to land: human holds plus repair-exhausted, escalated and queue-poisoned PRs.
 HOLD_LABELS = frozenset({"hold", "gated", "incident", "queue-deferred", "lane-fix-exhausted", "lane-fix-escalating", "queue-poison"})
@@ -115,14 +119,20 @@ def _oldest_first(prs: list[dict]) -> list[int]:
     return [pr["number"] for pr in sorted(prs, key=lambda pr: _epoch(pr.get("createdAt")) or 0)]
 
 
+_SAME = object()
+
+
 def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, capacity: dict | None = None,
-          session_prs: list[dict] | None = None) -> dict:
+          session_prs: list[dict] | None = None, claim_key: str | None = None,
+          marketing_surface: bool = False, linear: dict | None = None, claim_prs=_SAME) -> dict:
     """Prospective admission; actual calls reserve quota at the shared client.
 
     Refuses `wip-cap` when the producer's unheld open PRs (or, for a per-session producer
     with a known session, that session's) fill the cap; `landFirst` names them oldest
-    first. Capacity exhaustion wins over the cap. An unreadable inventory fails open with
-    `wipKnown: false` so the caller can say so; it never invents a count.
+    first. Capacity exhaustion wins over the cap. An unreadable inventory fails open for the
+    WIP count with `wipKnown: false` so the caller can say so; it never invents a count. A claim
+    (Linear key or marketing claim key) never fails open: an unreadable holder read refuses with
+    a retryable `*-unverified` reason (`claim_prs`, default `prs`, holds the claim-key holders).
     """
     policy = load_policy() if policy is None else policy
     capacity = capacity or {"allowed": True, "known": False, "reason": "capacity-unknown", "unknown": ["quota", "ci"]}
@@ -132,7 +142,25 @@ def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, 
         scope, cap, counted = "session", session_cap(policy), [pr for pr in session_prs if not held(pr)]
     decision = {**capacity, "producer": producer, "used": None if mine is None else len(mine),
                 "cap": cap_for(producer, policy), "reservation": "at-request", "wipScope": scope,
-                "wipUsed": None if counted is None else len(counted), "wipCap": cap, "wipKnown": counted is not None}
+                "wipUsed": None if counted is None else len(counted), "wipCap": cap, "wipKnown": counted is not None,
+                "claimKey": claim_key, "linearKey": (linear or {}).get("key")}
+    if linear is not None and capacity.get("allowed") is not False and \
+            (refused := linear_claim.refusal(producer, policy, **linear)):
+        return {**decision, **refused}
+    if marketing_surface and claim_key and capacity.get("allowed") is not False:
+        holders = prs if claim_prs is _SAME else claim_prs
+        if holders is None:
+            decision.update(allowed=False, reason="claim-key-unverified",
+                            nextAction="the open-PR inventory was unreadable; retry once GitHub answers")
+            return decision
+        conflict = _claim_key_conflict(holders, claim_key)
+        if conflict:
+            decision.update(allowed=False, reason="claim-key-conflict", landFirst=conflict[:10],
+                            nextAction="land or hand off the open PR on this claim key, then retry")
+            return decision
+        decision.update(allowed=True, reason="claim-key-admit", wipScope="claim-key",
+                        wipCap=None, cap=None, wipUsed=0)
+        return decision
     if capacity.get("allowed") is not False and cap is not None and counted is not None and len(counted) >= cap:
         decision.update(allowed=False, reason="wip-cap", capacityReason=capacity.get("reason"), landFirst=_oldest_first(counted)[:10],
                         nextAction="land, repair or hand off (label lane-fix-escalating) these PRs, then retry")
@@ -356,7 +384,7 @@ EXPIRY_COMMENT = ("🤖 pr-wip: closing this idle PR ({why}). Policy: `scripts/l
 OPEN_PRS_QUERY = ("query($endCursor:String){repository(owner:\"JovieInc\",name:\"Jovie\"){pullRequests("
                   "states:OPEN,first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{number "
                   "headRefName isDraft mergeStateStatus isInMergeQueue createdAt updatedAt "
-                  "labels(first:20){nodes{name}} commits(last:1){nodes{commit{committedDate}}}}}}}")
+                  "labels(first:20){nodes{name}} body commits(last:1){nodes{commit{committedDate}}}}}}}")
 
 
 def fetch_open_prs(run_gh=None) -> list[dict] | None:
@@ -396,14 +424,6 @@ def fetch_session_prs(session: str, run_gh=None) -> list[dict] | None:
         return None
 
 
-def safe_inventory(read) -> list[dict] | None:
-    """`read()` open PRs, or None when unreadable (admission fails open; in-flight fails closed elsewhere)."""
-    try:
-        return read() or None
-    except Exception:  # noqa: BLE001
-        return None
-
-
 def close_pr(number: int, body: str, run_gh=None) -> bool:
     """Close with a comment through the budgeted client; the branch is never deleted."""
     if run_gh is None:
@@ -432,9 +452,16 @@ def main(argv: list[str] | None = None) -> int:
     gate.add_argument("--priority", choices=("default", "repair"), default="default")
     gate.add_argument("--session", default=os.environ.get("AGENT_SESSION_ID") or os.environ.get("CLAUDE_CODE_SESSION_ID")
                       or os.environ.get("CODEX_SESSION_ID") or "")
+    gate.add_argument("--claim-key", default="")
+    gate.add_argument("--marketing-surface", action="store_true")
+    gate.add_argument("--linear-key", default=None)  # pr-open's claim key; empty means none found
+    gate.add_argument("--base", default=None)  # the new PR's base branch: a stack shares one key
+    post_create_recheck.add_parser(sub)  # after gh pr create: close this PR if an older one holds its key
     run = sub.add_parser("expire")
     run.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
+    if args.cmd == "recheck":
+        return post_create_recheck.main(args)
     policy, now = load_policy(), time.time()
     if args.cmd == "admit":
         producer = producer_of(args.branch)
@@ -443,9 +470,15 @@ def main(argv: list[str] | None = None) -> int:
         prs = None if exempt or capacity.get("allowed") is False else safe_inventory(fetch_open_prs)
         sessions = (fetch_session_prs(args.session) if args.session and per_session(producer, policy)
                     and capacity.get("allowed") is not False else None)
-        decision = admit(prs, producer, policy, capacity=capacity, session_prs=sessions)
+        claim_key = str(args.claim_key or "").strip() or None
+        claim_prs = post_create_recheck.claim_key_holders(claim_key, bool(args.marketing_surface), capacity)
+        decision = admit(prs, producer, policy, capacity=capacity, session_prs=sessions, claim_key=claim_key,
+                         claim_prs=claim_prs,
+                         marketing_surface=bool(args.marketing_surface), linear=None if args.linear_key is None or
+                         capacity.get("allowed") is False else linear_claim.context(
+                             (args.linear_key or "").strip().upper() or None, args.branch, args.base))
         print(json.dumps(decision))
-        return 0 if decision["allowed"] else 3 if decision["reason"] == "wip-cap" else 75
+        return 0 if decision["allowed"] else 3 if decision["reason"] in ("wip-cap", *linear_claim.REFUSED) else 75
     prs = fetch_open_prs()
     if prs is None:
         print(json.dumps({"error": "open-prs-unreadable"}))

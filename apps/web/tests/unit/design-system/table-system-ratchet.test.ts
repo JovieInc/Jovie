@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/design-system/table-system.baseline.json","semantic":"exact-match","reason":"Not migrated: table-system-ratchet.test.ts fails on a stale entry (staleBaseline must be empty). Can fail a combined head."}
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { RELEASE_FIXTURE_CAPTURE_FILES } from './fixtures/release-fixture-capture-files.mjs';
+import { UNMAPPED_SURFACE } from './fixtures/unrouted-paths.mjs';
 
 // Changed files that map to a rendered page the capture can open: global
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
@@ -8,6 +10,7 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 test('captures public pricing when either feature copy source changes', () => {
   for (const file of [
+    'apps/web/lib/billing/offer-truth.ts',
     'apps/web/lib/billing/public-pricing-features.ts',
     'apps/web/lib/entitlements/registry.ts',
   ]) {
@@ -31,14 +34,12 @@ test('public metadata cache paths preserve the release OG capture route', () => 
     'apps/web/lib/cache/index.ts',
     'apps/web/lib/cache/tags.ts',
     'apps/web/lib/featured-creators.ts',
+    'apps/web/lib/share/og-image-metadata.ts',
   ];
-  const releaseImage = 'apps/web/app/[username]/[slug]/opengraph-image.tsx';
-  const originalRoute = routeChangedFiles([releaseImage]);
+  const ogImage = 'apps/web/app/[username]/[slug]/opengraph-image/route.tsx';
+  const originalRoute = routeChangedFiles([ogImage]);
   assert.equal(originalRoute.shouldReview, true);
-  assert.deepEqual(
-    routeChangedFiles([...cacheFiles, releaseImage]),
-    originalRoute
-  );
+  assert.deepEqual(routeChangedFiles([...cacheFiles, ogImage]), originalRoute);
 
   const unknown = 'apps/web/app/api/share/story/new-image/route.tsx';
   assert.deepEqual(
@@ -347,7 +348,7 @@ test('the dashboards list captures its own signed-in page', () => {
       review_status: 'advisory',
     }
   );
-  const neighbor = 'apps/web/components/features/views/ViewRenderer.tsx';
+  const neighbor = UNMAPPED_SURFACE; // permanently unrouted, see fixtures
   assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
     { file: neighbor, reason: 'unsupported-surface' },
   ]);
@@ -366,15 +367,7 @@ test('the marketing-page content record captures the public home', () => {
 });
 
 test('released smartlink components capture the reserved release fixture', () => {
-  const files = [
-    'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
-    'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
-    'apps/web/app/r/[slug]/ReleaseLandingPage.states.stories.tsx',
-    'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
-    'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
-    'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
-    'apps/web/lib/growth/loop-links.ts',
-  ];
+  const files = RELEASE_FIXTURE_CAPTURE_FILES;
   for (const input of [...files.map(file => [file]), files]) {
     assert.deepEqual(routeChangedFiles(input), {
       shouldReview: true,

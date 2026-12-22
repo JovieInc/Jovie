@@ -26,6 +26,14 @@
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/47256924858/job/144786424454 records the fixture as server-rendered on demand. Its colocated route test verifies production denial even with fixture flags and no admin request in the admitted fixture.",
       "expiresOn": "2026-12-18"
     },
+    "/renders/surfaces/homepage-round-2": {
+      "owner": "@itstimwhite",
+      "reason": "The homepage round-2 section stack render fixture admits only in CI/E2E via the same runtime gate as other /renders surfaces; it must stay server-rendered on demand.",
+      "issue": "JOV-17142",
+      "removalCondition": "Remove once the protected route snapshot records dynamic for this fixture or the surface moves under an existing admitted /renders prefix.",
+      "evidence": "Colocated route test mirrors founder-funnel production denial; preview at /renders/surfaces/homepage-round-2 for marketing section QA.",
+      "expiresOn": "2026-12-18"
+    },
     "/l/[code]": {
       "owner": "@itstimwhite",
       "reason": "Unclaimed Jovie Link reader and claim pages look up the short code and click/principal state on every request; static or ISR would serve stale or empty link state.",
@@ -48,6 +56,22 @@
       "issue": "JOV-7244",
       "removalCondition": "Remove after the compare hub prerender shrinks (dedupe RSC payload or slim sections) and the route entry is re-baselined at or below the prior 52520-byte budget on main.",
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48141349343/job/147743539860 measured /compare prerender HTML at 62323 bytes versus the recorded 52520 on main.",
+      "expiresOn": "2026-12-31"
+    },
+    "/cli": {
+      "owner": "@jovie-marketing",
+      "reason": "JOV-16541 adds split-screenshot hero layout, terminal demo chrome, and install copy on /cli; static prerender HTML grows about 6.8 KB versus the prior CLI landing shell.",
+      "issue": "JOV-16541",
+      "removalCondition": "Shrink /cli prerender payload or re-baseline with route-render-modes --write once HTML is at or below the pre-launch byte budget.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48249250301/job/148115267350 measured /cli prerender at 94065 bytes versus 87296 recorded on main.",
+      "expiresOn": "2026-12-31"
+    },
+    "/developers": {
+      "owner": "@itstimwhite",
+      "reason": "Added the bounded developer changelog section (#developer-changelog, capped at 6 entries) on /developers so API and agent-tool updates live with developers instead of leaking onto the artist-facing /changelog.",
+      "issue": "JOV-17173",
+      "removalCondition": "Remove once /developers prerender HTML is re-baselined on main or slimmed below 77896 bytes.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48396401094/job/148633881229 measured /developers prerender HTML at 80704 bytes versus the recorded 73800 on main.",
       "expiresOn": "2026-12-31"
     }
   },
@@ -168,7 +192,6 @@
     "/app/dashboard/tipping": "dynamic",
     "/app/dashboard/tour-dates": "dynamic",
     "/app/earnings": "dynamic",
-    "/app/feature-flags": "dynamic",
     "/app/insights": "dynamic",
     "/app/jovie-work": "dynamic",
     "/app/library": "dynamic",
@@ -182,6 +205,7 @@
     "/app/releases/[releaseId]/tasks": "dynamic",
     "/app/settings": "dynamic",
     "/app/settings/account": "dynamic",
+    "/app/settings/notifications": "dynamic",
     "/app/settings/admin": "dynamic",
     "/app/settings/analytics": "dynamic",
     "/app/settings/artist-profile": "dynamic",
@@ -233,7 +257,7 @@
     "/changelog/whats-new.json": "static",
     "/claim": "dynamic",
     "/claim/agent/[draftId]": "dynamic",
-    "/cli": "static html=87296",
+    "/cli": "static html=94065",
     "/compare": "static html=62323",
     "/compare/[slug]": "param-prerender",
     "/content-preview/[versionId]": "dynamic",
@@ -244,13 +268,11 @@
     "/demo/founder-video": "static html=36505",
     "/demo/onboarding": "static html=33161",
     "/demo/showcase/[surface]": "dynamic",
-    "/demo/video": "static html=33035",
-    "/demovideo": "static html=32548",
     "/desktop-auth": "dynamic",
     "/dev/hero-shell": "static html=27315",
     "/dev/root-not-found-probe": "static html=21253",
     "/dev/smart-links": "static html=25094",
-    "/developers": "static html=73800",
+    "/developers": "static html=80704",
     "/developers/agents": "static html=72591",
     "/developers/agents/offers.json": "static",
     "/download": "static html=99263",
@@ -318,6 +340,7 @@
     "/renders/profile-admission": "dynamic",
     "/renders/surfaces/[surface]": "dynamic",
     "/renders/surfaces/founder-funnel": "dynamic",
+    "/renders/surfaces/homepage-round-2": "dynamic",
     "/report": "dynamic",
     "/robots.txt": "static",
     "/sandbox": "static html=21440",

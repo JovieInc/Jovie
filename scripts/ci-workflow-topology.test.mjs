@@ -6,9 +6,41 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { load as yamlLoad } from 'js-yaml';
-import { buildTopology, findCycle, syncTopology, validateTopology } from './ci-workflow-topology.mjs';
+import { buildTopology, findCycle, serializeTopology, syncTopology, validateTopology } from './ci-workflow-topology.mjs';
 import { scan as scanAiReviewBoundary } from './company-guards/ai-review-boundary.mjs';
-import { evaluateIf, jobName, loadPolicy, loadWorkflows, parityClock, requiredContexts, validateQueueParity } from './lib/queue-parity.mjs';
+import { validateE2eMatrixTopology } from './invariants/e2e-matrix-topology.mjs';
+import { E2E_MATRIX_SHARD_COUNT } from './lib/e2e-matrix-topology.mjs';
+import { evaluateIf, GAP_BASELINE, gapRatchetErrors, jobName, loadPolicy, loadWorkflows, parityClock, requiredContexts, validateQueueParity } from './lib/queue-parity.mjs';
+
+test('both release controllers cover every permission requested by the reusable release workflow', () => {
+  /** @typedef {{permissions?: Record<string, string>, jobs: Record<string, {uses?: string, permissions?: Record<string, string>}>}} ReleaseWorkflow */
+  const readWorkflow = (file) => /** @type {ReleaseWorkflow} */ (yamlLoad(fs.readFileSync(`.github/workflows/${file}`, 'utf8')));
+  const reusable = readWorkflow('production-release.yml');
+  const rank = new Map([['none', 0], ['read', 1], ['write', 2]]);
+  const errors = [];
+  for (const file of ['staging-controller.yml', 'production-controller.yml']) {
+    const workflow = readWorkflow(file);
+    const calls = Object.entries(workflow.jobs).filter(([, job]) => job.uses === './.github/workflows/production-release.yml');
+    assert.equal(calls.length, 1, `${file} must call the reusable release workflow exactly once`);
+    const [[callerId, caller]] = calls;
+    const allowed = caller.permissions ?? workflow.permissions;
+    assert.ok(allowed && typeof allowed === 'object' && !Array.isArray(allowed), `${file}:${callerId} must have an explicit permission map`);
+    for (const [jobId, job] of Object.entries(reusable.jobs)) {
+      // An explicit job or workflow map defaults omitted scopes to none.
+      // When neither exists, the job inherits the caller's ceiling.
+      const requested = job.permissions ?? reusable.permissions ?? {};
+      assert.ok(typeof requested === 'object' && !Array.isArray(requested), `production-release.yml:${jobId} must not use a blanket permission grant`);
+      for (const [scope, level] of Object.entries(requested)) {
+        const ceiling = allowed[scope] ?? 'none';
+        const requestedRank = rank.get(level);
+        const allowedRank = rank.get(ceiling);
+        assert.ok(requestedRank !== undefined && allowedRank !== undefined, `Invalid ${scope} permission in release workflow`);
+        if (requestedRank > allowedRank) errors.push(`${file}:${callerId} allows ${scope}: ${ceiling}; production-release.yml:${jobId} requests ${scope}: ${level}`);
+      }
+    }
+  }
+  assert.deepEqual(errors, []);
+});
 
 test('Pen drafts share one editor across runs and retain pending frame jobs', () => {
   const workflow = /** @type {{jobs: {draft: {concurrency: unknown, strategy: {'max-parallel': number}}}, concurrency: {group: string}}} */ (yamlLoad(fs.readFileSync('.github/workflows/pen-draft.yml', 'utf8')));
@@ -22,6 +54,10 @@ test('Pen drafts share one editor across runs and retain pending frame jobs', ()
   assert.match(workflow.concurrency.group, /github\.sha/);
   // Each PR push plans only its own changes, so it must not replace a queued push.
   assert.match(workflow.concurrency.group, /github\.event\.pull_request\.head\.sha/);
+});
+
+test('e2e full matrix topology stays within shard wall-budget contract', () => {
+  assert.deepEqual(validateE2eMatrixTopology(), []);
 });
 
 test('full matrix timeouts preserve artifact scanning and fail the test step', {
@@ -47,7 +83,7 @@ test('full matrix timeouts preserve artifact scanning and fail the test step', {
     fs.mkdirSync(path.join(root, 'apps/web'), { recursive: true });
     fs.writeFileSync(path.join(root, 'pnpm'), '#!/bin/bash\nprintf "<%s>\\n" "$@"\nexec sleep 60\n', { mode: 0o755 });
     const cases = [
-      { filter: '', expectedArg: '--shard=2/4', temp: 'shard' },
+      { filter: '', expectedArg: `--shard=2/${E2E_MATRIX_SHARD_COUNT}`, temp: 'shard' },
       { filter: 'tests/e2e/diagnostic.spec.ts', expectedArg: 'tests/e2e/diagnostic.spec.ts', temp: 'filtered' },
     ];
     for (const { filter, expectedArg, temp } of cases) {
@@ -211,39 +247,34 @@ test('release opportunity requires one staging completion path and rejects paral
   assert.match(validateTopology(topology).errors.join('\n'), /exactly one Production Controller opportunity through completed staging/);
 });
 
-test('committed workflow DAG stays synchronized with the workflows', () => {
+test('workflow DAG is valid for the repository', () => {
   assert.deepEqual(syncTopology().errors, []);
 });
 
-test('generator detects missing and stale DAGs, refreshes deterministically, and preserves output on invalid workflows', t => {
+test('the DAG is derived, not committed, and serializes deterministically from the workflows', t => {
+  assert.equal(fs.existsSync(new URL('../.github/workflow-topology.gen.yml', import.meta.url)), false,
+    'workflow-topology.gen.yml is derived on demand (pnpm ci:topology:print); committing it reintroduces merge conflicts');
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'topology-sync-'));
   t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
   const workflows = path.join(fixture, '.github/workflows');
   fs.cpSync(new URL('../.github/workflows', import.meta.url), workflows, { recursive: true });
   fs.copyFileSync(new URL('../.github/runner-pin-allowlist.json', import.meta.url), path.join(fixture, '.github/runner-pin-allowlist.json'));
-  const output = path.join(fixture, '.github/workflow-topology.gen.yml');
-  const stale = /generated workflow DAG is stale/;
-  assert.match(syncTopology(fixture).errors.join('\n'), stale);
-  assert.equal(fs.existsSync(output), false, 'check mode must not write');
-  assert.deepEqual(syncTopology(fixture, true).errors, []);
-  const initial = fs.readFileSync(output, 'utf8');
-  assert.deepEqual(syncTopology(fixture).errors, []);
-  assert.deepEqual(syncTopology(fixture, true).errors, []);
-  assert.equal(fs.readFileSync(output, 'utf8'), initial);
+  const print = () => {
+    const result = syncTopology(fixture);
+    assert.deepEqual(result.errors, []);
+    return serializeTopology(result.topology, result.normalPrCheckRecords);
+  };
+  const initial = print();
+  assert.equal(print(), initial);
+  assert.equal(fs.existsSync(path.join(fixture, '.github/workflow-topology.gen.yml')), false, 'validation must not write');
 
   const controller = path.join(workflows, 'production-controller.yml');
   const source = fs.readFileSync(controller, 'utf8');
   fs.writeFileSync(controller, source + '\n  topology-regression:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: "true"\n');
-  assert.match(syncTopology(fixture).errors.join('\n'), stale);
-  assert.equal(fs.readFileSync(output, 'utf8'), initial, 'stale check must not rewrite');
-  assert.deepEqual(syncTopology(fixture, true).errors, []);
-  assert.deepEqual(syncTopology(fixture).errors, []);
-  const updated = fs.readFileSync(output, 'utf8');
-  assert.notEqual(updated, initial);
+  assert.notEqual(print(), initial);
 
   fs.copyFileSync(controller, path.join(workflows, 'duplicate-controller.yml'));
-  assert.match(syncTopology(fixture, true).errors.join('\n'), /workflow names must be present and unique/);
-  assert.equal(fs.readFileSync(output, 'utf8'), updated, 'invalid topology must not replace the last valid DAG');
+  assert.match(syncTopology(fixture).errors.join('\n'), /workflow names must be present and unique/);
 });
 
 test('AI review stays advisory: blocking reviewers fail the boundary scan', t => {
@@ -298,7 +329,7 @@ test('trigger budget: always-skipped hops start no run of their own', () => {
 // queue re-checks the combined head; it is not where a PR's own checks first run.
 test('every merge_group-required job has a required PR twin or a dated exemption, and PR-only inputs stay off the queue', () => {
   const policy = loadPolicy();
-  const result = validateQueueParity({ workflows: loadWorkflows(), contexts: requiredContexts(), policy });
+  const result = validateQueueParity({ workflows: loadWorkflows(), contexts: requiredContexts(), policy, gapBaseline: GAP_BASELINE });
   assert.deepEqual(result.errors, []);
   assert.ok(result.queueRequired.includes('ci.yml#ci-merge-group-ready'));
   assert.ok(result.prRequired.includes('source-validation.yml#ready'));
@@ -356,6 +387,20 @@ test('queue parity rejects queue-only jobs, missing commands, PR-only inputs on 
   assert.match(check(base).concat(validateQueueParity({ workflows, contexts: ['PR Ready', 'Gone'], policy: base, asOf: new Date('2026-11-15T00:00:00Z') }).errors.join('\n')), /"Gone" has no producing job on pull_request/);
   assert.equal(parityClock(base, {}).toISOString(), '2026-11-01T00:00:00.000Z');
   assert.ok(parityClock(base, { CALENDAR_DEADLINE_SCAN: '1' }) instanceof Date);
+});
+
+test('queue-only gap families only shrink (JOV-17595)', () => {
+  const gap = job => ({ job, kind: 'gap', reason: 'Runs only in the queue today; a PR job should run it.', createdOn: '2026-12-18', expiresOn: '2027-03-01' });
+  const baseline = ['ci.yml#e2e', 'ci.yml#visual'];
+  assert.deepEqual(gapRatchetErrors({ exemptions: [gap('ci.yml#e2e'), gap('ci.yml#visual')] }, baseline), []);
+  assert.match(gapRatchetErrors({ exemptions: [gap('ci.yml#e2e'), gap('ci.yml#visual'), gap('ci.yml#lighthouse')] }, baseline).join('\n'),
+    /ci\.yml#lighthouse: new queue-only "gap" exemption/);
+  assert.match(gapRatchetErrors({ exemptions: [gap('ci.yml#e2e')] }, baseline).join('\n'),
+    /ci\.yml#visual: gap is closed; remove it from GAP_BASELINE/);
+  const combined = { ...gap('ci.yml#admission'), kind: 'combined-head' };
+  assert.deepEqual(gapRatchetErrors({ exemptions: [gap('ci.yml#e2e'), gap('ci.yml#visual'), combined] }, baseline), [], 'combined-head entries are not queue-only families');
+  assert.ok(Object.isFrozen(GAP_BASELINE));
+  assert.ok(GAP_BASELINE.length <= 18, 'baseline seeded at 18 on 2026-12-18 and never grows');
 });
 
 test('queue parity matches shared commands with quotes, backslashes and extra spaces as written', () => {

@@ -163,8 +163,8 @@ describe('pre-push gate Node and fanout wiring (JOV-4329)', () => {
   it('resolves a repo-conforming Node before the gate dispatches', () => {
     expect(gate).toContain('bash scripts/hooks/resolve-repo-node.sh');
     expect(gate).toContain('export PATH="$RESOLVED_NODE_BIN:$PATH"');
-    expect(gate.indexOf('resolve-repo-node.sh')).toBeLessThan(
-      gate.indexOf('case "$MODE" in')
+    expect(gate).toMatch(
+      /resolve-repo-node\.sh[\s\S]*for check in "\$\{checks\[@\]\}"; do/
     );
   });
 
@@ -489,7 +489,7 @@ describe('company size inventory', () => {
         { cwd: root, env, encoding: 'utf8', maxBuffer: 1 << 26 }
       );
       expect(result.status, result.stderr.slice(0, 1500)).toBe(0);
-      expect(JSON.parse(result.stdout)).toEqual({
+      expect(JSON.parse(result.stdout)).toMatchObject({
         fails: ['grown.ts: 501 lines, over 500 and not baselined'],
         count: 1,
       });

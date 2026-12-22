@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { MarketingContainer } from '@/components/marketing/MarketingContainer';
+import { PRODUCT_PAGE_COPY } from '@/data/marketing/productPageCopy';
 import { PRODUCT_EXPLORE_GROUPS } from '@/data/productExploreLinks';
 
 /**
@@ -18,7 +19,7 @@ export function ProductExploreLinks() {
           id='product-explore-heading'
           className='truncate text-balance text-sm font-medium text-secondary-token'
         >
-          Explore
+          {PRODUCT_PAGE_COPY.explore.heading}
         </h2>
         <div className='mt-6 grid gap-10 sm:grid-cols-2'>
           {PRODUCT_EXPLORE_GROUPS.map(group => (

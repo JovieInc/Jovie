@@ -369,6 +369,36 @@ export async function claimPendingJobs(
 }
 
 /**
+ * Only the current lease holder may finish a job: the row must still be
+ * processing under the claim this worker made. The claim increments
+ * `attempts`, so it doubles as the fencing token: a worker whose job was
+ * requeued as stuck (and maybe re-claimed) can no longer move it. Formal
+ * model: scripts/formal/models/job-lease.tla.ts.
+ */
+function heldByClaim(
+  job: Pick<typeof ingestionJobs.$inferSelect, 'id' | 'attempts'>
+) {
+  return and(
+    eq(ingestionJobs.id, job.id),
+    eq(ingestionJobs.status, 'processing'),
+    eq(ingestionJobs.attempts, job.attempts)
+  );
+}
+
+function warnIfLeaseLost(
+  written: readonly unknown[],
+  job: Pick<typeof ingestionJobs.$inferSelect, 'id' | 'attempts'>,
+  outcome: string
+) {
+  if (written.length > 0) return;
+  logger.warn('Ingestion job outcome dropped: lease no longer held', {
+    jobId: job.id,
+    attempt: job.attempts,
+    outcome,
+  });
+}
+
+/**
  * Mark a job as failed with optional retry scheduling.
  */
 export async function failJob(
@@ -394,7 +424,7 @@ export async function failJob(
       backoffMs,
     });
 
-    await tx
+    const written = await tx
       .update(ingestionJobs)
       .set({
         status: 'pending',
@@ -403,7 +433,9 @@ export async function failJob(
         runAt: nextRunAt,
         updatedAt: new Date(),
       })
-      .where(eq(ingestionJobs.id, job.id));
+      .where(heldByClaim(job))
+      .returning({ id: ingestionJobs.id });
+    warnIfLeaseLost(written, job, 'retry');
   } else {
     logger.warn('Job failed permanently', {
       jobId: job.id,
@@ -412,14 +444,16 @@ export async function failJob(
       error,
     });
 
-    await tx
+    const written = await tx
       .update(ingestionJobs)
       .set({
         status: 'failed',
         error,
         updatedAt: new Date(),
       })
-      .where(eq(ingestionJobs.id, job.id));
+      .where(heldByClaim(job))
+      .returning({ id: ingestionJobs.id });
+    warnIfLeaseLost(written, job, 'failed');
   }
 }
 
@@ -430,14 +464,16 @@ export async function succeedJob(
   tx: DbOrTransaction,
   job: typeof ingestionJobs.$inferSelect
 ): Promise<void> {
-  await tx
+  const written = await tx
     .update(ingestionJobs)
     .set({
       status: 'succeeded',
       error: null,
       updatedAt: new Date(),
     })
-    .where(eq(ingestionJobs.id, job.id));
+    .where(heldByClaim(job))
+    .returning({ id: ingestionJobs.id });
+  warnIfLeaseLost(written, job, 'succeeded');
 }
 
 /**

@@ -35,8 +35,8 @@ hold_script="${GH_API_HOLD_SCRIPT:-$(cd "$(dirname "$0")" && pwd)/gh-api-hold.sh
 transport="${MAIN_LINEAGE_TRANSPORT:-rest}"
 live="${LIVE_PRODUCTION_SHA:-}"
 # LIVE_PRODUCTION_BUILD_INFO_URL: resolve the live SHA from build-info. An
-# unreadable live SHA leaves the check off here; the journey gate fails closed
-# on the same unreadable build-info before any promotion.
+# unreadable live SHA leaves the check off here; the journey gate resolves it
+# within its own bound or blocks, and promotion rechecks against that SHA.
 if [ -z "$live" ] && [ -n "${LIVE_PRODUCTION_BUILD_INFO_URL:-}" ]; then
   live="$(curl --fail --silent --connect-timeout 5 --max-time 15 --retry 2 --retry-all-errors \
     "$LIVE_PRODUCTION_BUILD_INFO_URL" 2>/dev/null | jq -r '.commitSha // empty' 2>/dev/null || true)"

@@ -23,8 +23,15 @@ const state = vi.hoisted(() => {
     async findByIsrc(isrc) {
       return rows.find(row => row.isrc === isrc) ?? null;
     },
-    async findByProviderKey(providerKey) {
-      return rows.find(row => row.providerKey === providerKey) ?? null;
+    async findByUpc(upc) {
+      return rows.find(row => row.upc === upc) ?? null;
+    },
+    async findByProviderKeys(keys) {
+      return (
+        rows.find(
+          row => row.providerKey !== null && keys.includes(row.providerKey)
+        ) ?? null
+      );
     },
     async findCanonical() {
       return canonical;
@@ -202,6 +209,33 @@ describe('POST /api/links', () => {
     const response = await post({ query: TRACK });
     expect(response.status).toBe(200);
     expect((await get()).status).toBe(405);
+  });
+
+  it('rejects form-encoded bodies with 415 before resolving', async () => {
+    const response = await POST(
+      new NextRequest('https://jov.ie/api/links', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: `url=${encodeURIComponent(TRACK)}`,
+      })
+    );
+    expect(response.status).toBe(415);
+    expect(state.resolveCalls).toBe(0);
+    expect(state.rows).toHaveLength(0);
+  });
+
+  it.each([
+    ['missing query', {}],
+    ['blank query', { query: '   ' }],
+    ['query over 300 characters', { query: 'x'.repeat(301) }],
+    ['unknown extra field', { query: TRACK, unexpected: true }],
+  ])('rejects %s before resolving or storing', async (_label, body) => {
+    const response = await post(body);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: 'UNSUPPORTED_INPUT' });
+    expect(state.resolveCalls).toBe(0);
+    expect(state.rows).toHaveLength(0);
   });
 
   it('keeps creating when the shared limiter is down and reports it', async () => {

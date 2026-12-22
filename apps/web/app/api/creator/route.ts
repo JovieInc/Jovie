@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { captureError } from '@/lib/error-tracking';
+import { toPublicProfileSettings } from '@/lib/profile/public-profile-settings';
+import { readProfilePublished } from '@/lib/profile/publication-read';
 import { shouldHideTestProfileFromDirectUrl } from '@/lib/profile/test-profile-policy';
 import { getProfileWithLinks as getCreatorProfileWithLinks } from '@/lib/services/profile';
+import {
+  isPrivateLaunchFixtureHandle,
+  PRIVATE_LAUNCH_FIXTURE,
+} from '@/lib/synthetic/private-launch-fixture.ts';
 import { logger } from '@/lib/utils/logger';
 
 export const revalidate = 3600;
@@ -44,10 +50,17 @@ export async function GET(
       );
     }
 
-    const profile = await getCreatorProfileWithLinks(username);
+    const [published, profile] = await Promise.all([
+      readProfilePublished(username.toLowerCase(), { denyRunScoped: true }),
+      isPrivateLaunchFixtureHandle(username)
+        ? Promise.resolve(null)
+        : getCreatorProfileWithLinks(username),
+    ]);
 
     if (
+      !published ||
       !profile?.isPublic ||
+      profile.id === PRIVATE_LAUNCH_FIXTURE.profileId ||
       shouldHideTestProfileFromDirectUrl({
         handle: username,
         ownerEmail: profile.userEmail,
@@ -78,7 +91,7 @@ export async function GET(
         isClaimed: Boolean(profile.isClaimed),
         isFeatured: Boolean(profile.isFeatured),
         marketingOptOut: Boolean(profile.marketingOptOut),
-        settings: profile.settings,
+        settings: toPublicProfileSettings(profile.settings),
         theme: profile.theme,
         socialLinks: (profile.socialLinks ?? []).map(link => ({
           id: link.id,

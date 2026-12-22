@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"scripts/invariants/art-direction/hero-scroll.baseline.json","semantic":"exact-match","reason":"Not migrated: id-set ratchet (art-direction/ratchet.mjs); resolved ids must be deleted in the same tree. Can fail a combined head."}
 /**
  * Hero scroll stays native. Fail on wheel/touch preventDefault and on a
  * pinned dead zone (position fixed or sticky plus touch-action: none).

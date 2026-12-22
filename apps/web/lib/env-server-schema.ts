@@ -9,6 +9,7 @@ import {
   ovieSummerEveDeploymentOriginSchema,
   ovieSummerEveExpectedDeploymentIdSchema,
 } from './ovie/summer-eve-pin-schema';
+import { base64WebhookSecretSchema } from './security/webhook-secret-encoding';
 import {
   getDatabaseUrlErrorMessage,
   isDatabaseUrlValid,
@@ -108,8 +109,10 @@ export const ServerEnvSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   RESEND_FROM_EMAIL: z.string().email().optional(),
   RESEND_REPLY_TO_EMAIL: z.string().email().optional(),
-  RESEND_WEBHOOK_SECRET: z.string().optional(),
-  RESEND_INBOUND_WEBHOOK_SECRET: z.string().optional(),
+  // Svix secrets (optionally `whsec_`-prefixed base64). A value that is not
+  // canonical base64 decodes short and silently weakens signature checks.
+  RESEND_WEBHOOK_SECRET: base64WebhookSecretSchema.optional(),
+  RESEND_INBOUND_WEBHOOK_SECRET: base64WebhookSecretSchema.optional(),
   // Read-capable key for received-email bodies (RESEND_API_KEY is send-only).
   RESEND_RECEIVING_API_KEY: z.string().optional(),
   // JOV-9779 release-email canary: the only scope the audience-delivery
@@ -388,6 +391,17 @@ export const ServerEnvSchema = z.object({
 
   // AgentOS workflows are compile-ready but runtime-disabled by default.
   AGENT_OS_WORKFLOWS_ENABLED: z.enum(['true', 'false']).optional(),
+  // JOV-17528: Linear reasoning-job webhooks start a durable workflow run.
+  REASONING_JOB_WORKFLOW_ENABLED: z.enum(['true', 'false']).optional(),
+  // HMAC key lane hosts sign reasoning host-activity reads and results with.
+  REASONING_HOST_ACTIVITY_SECRET: z.string().min(32).optional(),
+
+  /**
+   * Fleet run ledger write token for hosts without OIDC (lanes, paired Macs),
+   * JOV-17527. Unset keeps the shared-token path closed; GitHub Actions and
+   * Summer authenticate by OIDC instead.
+   */
+  FLEET_LEDGER_TOKEN: z.string().min(32).optional(),
 
   /**
    * Creator Financial Health hard kill switch (JOV-4621). 'true'/'1' forces
@@ -718,6 +732,9 @@ export const ENV_KEYS = [
   'LANGFUSE_BASE_URL',
   'JOVIE_ENABLE_LANGFUSE',
   'AGENT_OS_WORKFLOWS_ENABLED',
+  'REASONING_JOB_WORKFLOW_ENABLED',
+  'REASONING_HOST_ACTIVITY_SECRET',
+  'FLEET_LEDGER_TOKEN',
   'FINANCE_DISABLE',
   'EVE_CORE_CHAT_MODE',
   'EVE_CORE_CHAT_URL',

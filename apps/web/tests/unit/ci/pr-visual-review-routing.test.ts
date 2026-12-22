@@ -81,6 +81,18 @@ function fixture(
       );
     }
   }
+  // Routing now shares the repo's one import closure, so the fixture carries
+  // the two library modules it resolves rather than a private copy.
+  for (const file of [
+    'component-import-closure.mjs',
+    'rendering-reachability.mjs',
+  ]) {
+    mkdirSync(join(source, 'scripts/lib'), { recursive: true });
+    copyFileSync(
+      join(repoRoot, 'scripts/lib', file),
+      join(source, 'scripts/lib', file)
+    );
+  }
   write(source, uiPath, 'export const Hero = "original";\n');
   git(source, 'add', '.');
   git(source, 'commit', '-m', 'base fixture');
@@ -196,7 +208,8 @@ describe('visual routing before dependency setup', () => {
     expect(sourceRestore).toBeDefined();
     expect(restore.with).toEqual(sourceRestore?.with);
     expect(restore.uses).toBe(sourceRestore?.uses);
-    expect(restore.uses).toMatch(/^actions\/cache\/restore@[0-9a-f]{40}$/);
+    expect(restore.uses).toBe('./.github/actions/ci-workspace-setup');
+    expect(restore.with?.cache_mode).toBe('restore');
     expect(
       steps.some(candidate =>
         /actions\/cache(?:\/save)?@/.test(candidate.uses ?? '')
@@ -272,7 +285,6 @@ describe('visual routing before dependency setup', () => {
         'Build web app for deterministic capture',
         'Start production server',
         'Capture routed surfaces',
-        'Certify marketing route DOM invariants',
         'Capture exact marketing routes (marketing-routes.spec.ts)',
       ]) {
         expect(evaluateCondition(step(name).if, context), name).toBe(hasRoutes);

@@ -29,6 +29,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pr_event_queries import linear_issue, RETIREMENT_QUERY
+import claim_order  # noqa: E402  (pure lane-claim reads; size-500)
+from gh_read_policy import gh_read_only  # noqa: E402  (read-token routing policy; size-500)
 import cloud_lane  # noqa: E402  (JOV-10357 draft-only origin check; leaf module, no runner import)
 import disk_guard  # noqa: E402
 import lifecycle, pr_wip, repair_order, repair_win  # noqa: E402  (pr_wip: per-producer WIP census; repair_order: fair claims)
@@ -128,25 +130,6 @@ RUN_FAILURES = (
 
 
 READ_TOKEN_ENV = "GH_READ_TOKEN"
-READ_VERBS = {("pr", "view"), ("pr", "list"), ("issue", "list"), ("run", "list"), ("run", "view")}
-
-
-def gh_read_only(args: list[str]) -> bool:
-    """A gh call that only reads: no write verb, no non-GET method, no GraphQL mutation."""
-    if len(args) < 3 or args[0] != "gh":
-        return False
-    if (args[1], args[2]) in READ_VERBS:
-        return True
-    if args[1] != "api":
-        return False
-    for flag, value in zip(args, args[1:]):
-        if flag in ("-X", "--method") and value.upper() != "GET":
-            return False
-    if args[2] == "graphql":
-        return not any("mutation" in arg for arg in args)
-    # A field (-f/-F) without an explicit GET turns gh api into a POST.
-    explicit_get = any(f in ("-X", "--method") for f in args)
-    return explicit_get or not any(f in ("-f", "-F", "--field", "--raw-field", "--input") for f in args)
 
 
 def run(args: list[str], timeout: int = 120):
@@ -448,16 +431,18 @@ def stale_fix_labels(pr: dict, labels: set) -> list[str]:
     return stale
 
 
-HEAD_CHECKS_QUERY = """query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){
-pullRequest(number:$number){commits(last:1){nodes{commit{committedDate statusCheckRollup{contexts(first:100){nodes{__typename
-... on CheckRun{name conclusion startedAt completedAt} ... on StatusContext{context state createdAt}}}}}}}}}}"""
+HEAD_CHECKS_QUERY = """query($owner:String!,$name:String!,$number:Int!,$after:String){repository(owner:$owner,name:$name){
+pullRequest(number:$number){commits(last:1){nodes{commit{oid committedDate statusCheckRollup{contexts(first:100,after:$after){
+totalCount pageInfo{hasNextPage endCursor} nodes{__typename
+... on CheckRun{id name conclusion startedAt completedAt} ... on StatusContext{id context state createdAt}}}}}}}}}}"""
 RED_CHECK_STATES, NON_REQUIRED_CHECKS = red_repair.RED_CHECK_STATES, red_repair.NON_REQUIRED_CHECKS
 
 
-def read_head_rollup(number: int, sh=run):
-    """One GraphQL read of the head check rollup. Callers own True, False, and None."""
+def read_head_rollup(number: int, sh=run, *, after=None):
+    """One GraphQL page of the head check rollup."""
     owner, name = REPO.split("/", 1)
-    return sh(["gh", "api", "graphql", "-f", f"query={HEAD_CHECKS_QUERY}", "-F", f"owner={owner}", "-F", f"name={name}", "-F", f"number={number}"])
+    cursor = ["-f", f"after={after}"] if after is not None else []
+    return sh(["gh", "api", "graphql", "-f", f"query={HEAD_CHECKS_QUERY}", "-F", f"owner={owner}", "-F", f"name={name}", "-F", f"number={number}", *cursor])
 
 
 def head_checks(number: int, sh=run) -> tuple[dict | None, str | None]:
@@ -476,35 +461,6 @@ def head_red(number: int, sh=run) -> bool | None:
     red_repair.failing_checks: cancelled-superseded and tied runs are not red). None: unreadable."""
     failing, _ = head_checks(number, sh)
     return None if failing is None else bool(failing)
-
-
-def head_settled_green(number: int, sh=run) -> bool:
-    """True only when every required check on this head passed and at least one succeeded.
-
-    Pending, failed, cancelled, or unreadable is not green. The next check
-    completion is the event that asks again; this does not sleep or poll.
-    """
-    read = read_head_rollup(number, sh)
-    try:
-        commits = json.loads(read.stdout)["data"]["repository"]["pullRequest"]["commits"]["nodes"]
-        nodes = ((commits[0]["commit"].get("statusCheckRollup") or {}).get("contexts") or {})["nodes"]
-    except (ValueError, KeyError, IndexError, TypeError):
-        return False
-    if read.returncode or not isinstance(nodes, list) or not nodes:
-        return False
-    latest: dict = {}
-    for node in nodes:
-        if not isinstance(node, dict):
-            continue
-        key = node.get("name") or node.get("context")
-        at = node.get("completedAt") or node.get("startedAt") or node.get("createdAt") or ""
-        state = str(node.get("conclusion") or node.get("state") or "").upper()
-        if key and str(key).lower() in NON_REQUIRED_CHECKS:
-            continue
-        if key and (key not in latest or at >= latest[key][0]):
-            latest[key] = (at, state)
-    states = [state for _, state in latest.values()]
-    return "SUCCESS" in states and all(state in PASSING_CHECK_STATES for state in states)
 
 
 def red_label_justified(number: int, pr: dict, sh=run, gates: dict | None = None, now: float | None = None) -> bool:
@@ -552,9 +508,9 @@ def clear_stale_queue_poison(number: int, pr: dict, now: float, sh=run) -> bool:
 
 
 def bot_hold_outlived(applier: str | None, labeled_at: str | None, sha: str | None, sh=run) -> bool:
-    """A bot's lane-fix-red applied before this head first existed, with no failure-hold receipt on it."""
+    """A trusted bot's lane-fix-red applied before this head's first observed check suite."""
     first = head_first_seen(sha, sh) if applier in FAILURE_HOLD_WRITERS and labeled_at else None
-    return bool(first and labeled_at < first and _hold_receipt_logins(sha, FAILURE_HOLD_CONTEXT, sh) == set())
+    return bool(first and labeled_at < first)
 
 
 def wake_green_enroll(number: int, sh=run) -> bool:
@@ -665,21 +621,32 @@ def claim_active(number: int, sha: str | None, sh=run, now: float | None = None,
         lines = [line for row in page if isinstance(row.get("body"), str)
                  and row["body"].startswith("🤖 lane claim ") for line in row["body"].splitlines()]
     else:
-        listed = sh(["gh", "api", "--paginate", path,
-                     "--jq", ".[] | select(.body | startswith(\"🤖 lane claim \")) | .body"], timeout=timeout)
-        if listed.returncode != 0:
+        rows = _claim_comments(path, sh, timeout)
+        if rows is None:
             return True
-        lines = (listed.stdout or "").splitlines()
-    for line in lines:
-        fields = dict(part.split("=", 1) for part in line.split()[3:] if "=" in part)
-        try:
-            age = now - datetime.fromisoformat(fields.get("at", "").replace("Z", "+00:00")).timestamp()
-        except ValueError:
-            continue
-        if fields.get("sha") == sha and fields.get("kind") in kinds \
-                and fields.get("host") != exclude_host and age < CLAIM_TTL_S:
-            return True
-    return False
+        lines = [line for row in rows for line in row["body"].splitlines()]
+    return claim_order.live_claim(lines, sha, kinds, exclude_host, now, CLAIM_TTL_S)
+
+
+def _claim_comments(path: str, sh, timeout: float) -> list[dict] | None:
+    """Lane claim comments at `path` as `{id, body}` rows, oldest first; None when unreadable."""
+    listed = sh(["gh", "api", "--paginate", path,
+                 "--jq", f'.[] | select(.body | startswith("{claim_order.CLAIM_PREFIX}")) | {{id, body}} | tojson'],
+                timeout=timeout)
+    if getattr(listed, "returncode", 1) != 0:
+        return None
+    return claim_order.comment_rows(listed.stdout)
+
+
+def claim_standing(number: int, sha: str, nonce: str, kinds, *, host: str, cap: int | None = None,
+                   sh=run, now: float | None = None, timeout: float = 30) -> tuple[bool, str, int | None]:
+    """After posting claim `nonce`: whether it holds, why, and its comment id; the earliest live
+    claim wins (claim_order.standing). Unreadable evidence never holds."""
+    rows = _claim_comments(f"repos/{REPO}/issues/{number}/comments?per_page=100", sh, timeout)
+    if rows is None:
+        return False, "claim-unverified", None
+    return claim_order.standing(rows, sha, nonce, kinds, host=host, cap=cap,
+                                now=time.time() if now is None else now, ttl_s=CLAIM_TTL_S)
 
 
 def terminal_signal(pr: dict) -> bool:
@@ -1229,6 +1196,8 @@ def relay(event: str, payload: dict, sh=run, disabled: set[str] | None = None) -
             continue
         pr = json.loads(viewed.stdout or "{}")
         if sha and pr.get("headRefOid") != sha:
+            if kind == "green":
+                stale_enroll_labels.report_candidates(number, pr, "event-head-changed")
             continue  # a newer head is already running CI; its own events speak for it
         # Only a success for this exact head. A red event can still show a lagging
         # CLEAN, and a missing sha is not evidence the required checks passed.
@@ -1389,6 +1358,8 @@ def label_backlog(sh=run, disabled: set[str] | None = None, kinds=("conflict", "
     if "conflict" in kinds and any(pr.get("mergeable") == "UNKNOWN" for pr in prs) and settle_s:
         time.sleep(settle_s)
         prs = list_open(sh) or prs
+    if len(prs) >= 300:
+        print("stale-label-roster at-cap=300; older targets may not have been evaluated")
     by_number = {pr["number"]: pr for pr in prs}
     added = []
     for number, kind in backlog_targets(prs, disabled, kinds):
@@ -1400,7 +1371,10 @@ def label_backlog(sh=run, disabled: set[str] | None = None, kinds=("conflict", "
     wakes = 0
     for pr in prs:
         number = pr.get("number")
-        if not isinstance(number, int) or (not pr.get("isDraft") and wakes >= SWEEP_ENROLL_WAKES):
+        if not isinstance(number, int):
+            continue
+        if not pr.get("isDraft") and wakes >= SWEEP_ENROLL_WAKES:
+            stale_enroll_labels.report_candidates(number, pr, "wake-cap")
             continue  # past the cap the label stays, so every clear keeps its wake
         enroll_wake = False
         if clear_stale_lane_fix_red(number, pr, sh):
@@ -1859,8 +1833,8 @@ def claim_event_pr(host, lane, name: str, prs: list[dict], now: float | None = N
         if PREFIX + EXHAUSTED in {label.lower() for label in label_names(pr)}:
             # The linked receipt above is durable before the old exhaustion marker is consumed.
             consume(lane, pr, [EXHAUSTED])
-        lane.post_claim(pr["number"], pr["headRefOid"], "fix")
-        return pr
+        if lane.post_claim(pr["number"], pr["headRefOid"], "fix") is not False:  # False: budget spent (JOV-INV-052)
+            return pr
     return None
 
 

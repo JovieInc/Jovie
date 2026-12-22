@@ -43,14 +43,19 @@ describe('app render fixture routing', () => {
     expect(plan.missingCoverage).toBeUndefined();
   });
 
-  it('routes Markdoc and Streamdown to the populated chat fixture', () => {
+  it('routes chat markup and merch replay, but not outcome scoring, to the fixture', () => {
     expect(
       routeChangedFiles([
         'apps/web/lib/chat/markdoc.ts',
+        'apps/web/lib/chat/tool-output-cap.ts',
+        'apps/web/lib/eval/turn-outcome.ts',
         'apps/web/lib/markdown/streamdown-config.ts',
+        'apps/web/lib/merch/design-preview.ts',
       ])
-    ).toMatchObject({
+    ).toEqual({
+      shouldReview: true,
       routes: ['/renders/surfaces/chat-tool-result'],
+      reason: 'ui-change',
       review_status: 'advisory',
     });
   });
@@ -111,9 +116,12 @@ describe('app render fixture routing', () => {
     const costsFiles = [
       'apps/web/components/features/admin/CompanyBurnLedger.stories.tsx',
       'apps/web/app/app/(shell)/admin/costs/CompanyBurnLedger.tsx',
+      'apps/web/app/app/(shell)/admin/costs/CostToDeliver.tsx',
       'apps/web/app/app/(shell)/admin/costs/page.tsx',
       'apps/web/lib/ovie/cost-ledger/company-burn.server.ts',
       'apps/web/lib/ovie/cost-ledger/company-burn.ts',
+      'apps/web/lib/ovie/cost-ledger/provider-delivery.fixture.ts',
+      'apps/web/lib/ovie/cost-ledger/provider-delivery.ts',
     ];
     for (const file of costsFiles) {
       const result = routeChangedFiles([file]);
@@ -237,8 +245,6 @@ describe('app render fixture routing', () => {
       'apps/web/lib/library/share-targets.ts',
       '/renders/surfaces/library-catalog',
     ],
-    ['apps/web/lib/utm/placement-tree.ts', '/renders/surfaces/library-work'],
-    ['apps/web/lib/utm/share-menu-items.ts', '/renders/surfaces/library-work'],
     [
       'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
       '/renders/surfaces/metadata-agent',
@@ -290,6 +296,7 @@ describe('app render fixture routing', () => {
         '/renders/surfaces/presence-connections',
         '/renders/surfaces/referral-link',
         '/renders/surfaces/settings-connectors',
+        '/renders/surfaces/task-recording-takes',
       ]);
     }
   );
@@ -331,6 +338,7 @@ describe('app render fixture routing', () => {
   // PR #27157 failed the gate: Work page source had no producer. The Work
   // fixture renders the real LibrarySurface with the inspector's Files tab.
   it.each([
+    'apps/web/app/api/library/approval-status/route.ts',
     'apps/web/app/app/(shell)/library/LibrarySurface.tsx',
     'apps/web/app/app/(shell)/library/LibraryImportMenu.tsx',
     'apps/web/app/app/(shell)/library/library-text-search.ts',

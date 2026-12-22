@@ -1,18 +1,33 @@
 import 'server-only';
 
-import { matchArtistCredits, sameCatalogName, sameUpc } from './catalog-names';
+import {
+  matchArtistCredits,
+  normalizeCatalogName,
+  sameCatalogName,
+  sameUpc,
+} from './catalog-names';
+import {
+  artistUrlIdentity,
+  UnsupportedCatalogSourceError,
+} from './catalog-url';
 import {
   type ArtistCandidate,
   type CatalogAlbum,
   type CatalogTrack,
-  type InHouseEntityKind,
   type InHouseQuery,
   type InHouseResolution,
   type InHouseSources,
-  type ResolutionCandidate,
-  type ResolvedArtistMetadata,
   type ResolvedDspLink,
 } from './in-house-contracts';
+import {
+  empty,
+  finish,
+  linkFromCatalog,
+  linksFromTracks,
+  territoryOf,
+} from './in-house-result';
+import { AUTO_MATCH_CONFIDENCE, scoreCatalogMatch } from './match-confidence';
+import { assessTrackSearch, scoreTrackSearch } from './track-name-match';
 
 export { normalizeCatalogName, sameCatalogName } from './catalog-names';
 export type {
@@ -40,106 +55,6 @@ export { PROVENANCE_CONFIDENCE } from './in-house-contracts';
  * link aggregator is not called: its terms restrict use to build a competing
  * aggregation service.
  */
-
-function territoryOf(query: { readonly territory?: string }): string {
-  return query.territory ?? 'US';
-}
-
-function empty(
-  kind: InHouseEntityKind,
-  status: InHouseResolution['status'],
-  candidateCount = 0
-): InHouseResolution {
-  return {
-    status,
-    kind,
-    title: null,
-    artist: null,
-    isrc: null,
-    upc: null,
-    mbid: null,
-    links: [],
-    candidates: [],
-    confidence: 0,
-    provenance: {},
-    candidateCount,
-  };
-}
-
-function finish(
-  kind: InHouseEntityKind,
-  status: InHouseResolution['status'],
-  entity: {
-    readonly title: string | null;
-    readonly artist: string | null;
-    readonly isrc: string | null;
-    readonly upc: string | null;
-    readonly mbid: string | null;
-    readonly artistMetadata?: ResolvedArtistMetadata;
-  },
-  links: readonly ResolvedDspLink[],
-  candidates: readonly ResolutionCandidate[] = []
-): InHouseResolution {
-  const byProvider = new Map<string, ResolvedDspLink>();
-  for (const link of links) {
-    const current = byProvider.get(link.provider);
-    if (!current || link.confidence > current.confidence) {
-      byProvider.set(link.provider, link);
-    }
-  }
-  const unique = [...byProvider.values()].sort((a, b) =>
-    a.provider.localeCompare(b.provider)
-  );
-  const confidence = unique.reduce(
-    (max, link) => Math.max(max, link.confidence),
-    0
-  );
-  return {
-    status:
-      unique.length === 0 &&
-      status === 'resolved' &&
-      !(kind === 'artist' && entity.mbid)
-        ? 'no_match'
-        : status,
-    kind,
-    title: entity.title,
-    artist: entity.artist,
-    isrc: entity.isrc,
-    upc: entity.upc,
-    mbid: entity.mbid,
-    links: unique,
-    candidates,
-    confidence,
-    provenance: Object.fromEntries(
-      unique.map(link => [link.provider, link.provenance])
-    ),
-    candidateCount: Math.max(candidates.length, unique.length),
-    ...(entity.artistMetadata ? { artistMetadata: entity.artistMetadata } : {}),
-  };
-}
-
-function linkFromCatalog(item: {
-  readonly provider: string;
-  readonly url: string;
-  readonly provenance: string;
-  readonly confidence: number;
-}): ResolvedDspLink {
-  return {
-    provider: item.provider,
-    url: item.url,
-    provenance: item.provenance,
-    confidence: item.confidence,
-  };
-}
-
-function linksFromTracks(tracks: readonly CatalogTrack[]): ResolvedDspLink[] {
-  return tracks.map(track => ({
-    provider: track.provider,
-    url: track.url,
-    provenance: track.provenance,
-    confidence: track.confidence,
-  }));
-}
 
 async function fanOutIsrc(
   sources: InHouseSources,
@@ -205,14 +120,68 @@ async function resolveTrack(
       links
     );
   }
-  const hits = await sources.searchTracks(query.artist, query.title, territory);
-  const credited = hits.flatMap(hit => {
-    const match = matchArtistCredits(query.artist, hit.artist, hit.artists);
-    return match ? [{ hit, match }] : [];
-  });
-  const matched = credited.filter(({ hit }) =>
-    sameCatalogName(hit.title, query.title)
+  if ('text' in query) return resolveTrackText(query.text, sources, territory);
+  return resolveTrackName(
+    query,
+    await sources.searchTracks(query.artist, query.title, territory),
+    sources,
+    territory
   );
+}
+
+const TEXT_CANDIDATE_LIMIT = 8;
+
+/**
+ * Free text names no artist, so it only resolves when every hit that spells
+ * the query as "title artist" or "artist title" is one song; otherwise every
+ * hit is a candidate to choose from.
+ */
+async function resolveTrackText(
+  text: string,
+  sources: InHouseSources,
+  territory: string
+): Promise<InHouseResolution> {
+  const hits = await sources.searchTracks('', text, territory);
+  if (hits.length === 0) return empty('track', 'no_match');
+  const wanted = normalizeCatalogName(text);
+  const spelled = new Map<string, { artist: string; title: string }>();
+  for (const hit of hits) {
+    const title = normalizeCatalogName(hit.title);
+    const artist = normalizeCatalogName(hit.artist);
+    if (`${title} ${artist}` === wanted || `${artist} ${title}` === wanted)
+      spelled.set(`${artist}\u0000${title}`, {
+        artist: hit.artist,
+        title: hit.title,
+      });
+  }
+  const [only] = spelled.values();
+  if (spelled.size === 1 && only) {
+    const resolved = await resolveTrackName(only, hits, sources, territory);
+    if (resolved.status === 'resolved') return resolved;
+  }
+  const seen = new Set<string>();
+  const candidates = hits
+    .filter(hit => !seen.has(hit.url) && Boolean(seen.add(hit.url)))
+    .slice(0, TEXT_CANDIDATE_LIMIT)
+    .map(hit => ({ title: hit.title, artist: hit.artist, url: hit.url }));
+  return finish(
+    'track',
+    'ambiguous',
+    { title: null, artist: null, isrc: null, upc: null, mbid: null },
+    [],
+    candidates
+  );
+}
+
+async function resolveTrackName(
+  query: { readonly artist: string; readonly title: string },
+  hits: readonly CatalogTrack[],
+  sources: InHouseSources,
+  territory: string
+): Promise<InHouseResolution> {
+  const match = assessTrackSearch(query, hits);
+  if (match.candidates.length === 0)
+    return empty('track', 'no_match', hits.length);
   const subject = {
     title: query.title,
     artist: query.artist,
@@ -220,49 +189,38 @@ async function resolveTrack(
     upc: null,
     mbid: null,
   };
-  const candidatesOf = (items: readonly CatalogTrack[]) =>
-    items.map(hit => ({ title: hit.title, artist: hit.artist, url: hit.url }));
-  if (matched.length === 0) {
-    if (credited.length === 0) return empty('track', 'no_match', hits.length);
-    return finish(
-      'track',
-      'ambiguous',
-      subject,
-      [],
-      candidatesOf(credited.map(item => item.hit))
-    );
-  }
-  const exact = matched.map(item => item.hit);
-  const isrcs = new Set(
-    exact.flatMap(hit => (hit.isrc ? [hit.isrc.toUpperCase()] : []))
-  );
-  if (isrcs.size > 1) {
-    return finish('track', 'ambiguous', subject, [], candidatesOf(exact));
-  }
-  const isrc = [...isrcs][0] ?? null;
-  const links = isrc
-    ? await fanOutIsrc(sources, isrc, territory, linksFromTracks(exact))
-    : linksFromTracks(exact);
-  // A collaborator-only credit is weaker than a full credit match: it needs an
-  // ISRC that a second provider independently confirms.
-  const creditOnly = matched.every(item => item.match === 'credit');
-  if (
-    creditOnly &&
-    (!isrc || new Set(links.map(link => link.provider)).size < 2)
-  ) {
-    return finish('track', 'ambiguous', subject, [], candidatesOf(exact));
-  }
+  const scored = await scoreTrackSearch(query, match, sources, territory);
+  if (!scored)
+    return finish('track', 'ambiguous', subject, [], match.candidates);
   return finish(
     'track',
     'resolved',
     {
-      title: exact[0]?.title ?? query.title,
-      artist: exact[0]?.artist ?? query.artist,
-      isrc,
-      upc: exact.find(hit => hit.upc)?.upc ?? null,
+      title: scored.anchor.title,
+      artist: scored.anchor.artist,
+      isrc: scored.isrc,
+      upc: scored.anchor.upc,
       mbid: null,
     },
-    links
+    scored.links,
+    [],
+    scored.confidence
+  );
+}
+
+/** Every provider album that reports this exact UPC. */
+async function albumsForUpc(
+  sources: InHouseSources,
+  upc: string,
+  territory: string
+): Promise<CatalogAlbum[]> {
+  const found = sources.albumsByUpc
+    ? await sources.albumsByUpc(upc, territory)
+    : [await sources.albumByUpc(upc, territory)];
+  // A source that reports a different UPC for the record never counts.
+  return found.filter(
+    (album): album is CatalogAlbum =>
+      album !== null && (!album.upc || sameUpc(album.upc, upc))
   );
 }
 
@@ -271,14 +229,7 @@ async function resolveAlbum(
   sources: InHouseSources
 ): Promise<InHouseResolution> {
   if ('upc' in query) {
-    const found = sources.albumsByUpc
-      ? await sources.albumsByUpc(query.upc, territoryOf(query))
-      : [await sources.albumByUpc(query.upc, territoryOf(query))];
-    // A source that reports a different UPC for the record never counts.
-    const albums = found.filter(
-      (album): album is CatalogAlbum =>
-        album !== null && (!album.upc || sameUpc(album.upc, query.upc))
-    );
+    const albums = await albumsForUpc(sources, query.upc, territoryOf(query));
     const first = albums[0];
     if (!first) return empty('album', 'no_match');
     return finish(
@@ -297,6 +248,13 @@ async function resolveAlbum(
   if ('url' in query) {
     const album = await sources.albumByUrl(query.url, query.territory);
     if (!album) return empty('album', 'no_match');
+    // The pasted album stays the link for its own provider; the UPC finds the
+    // same release on the others, as an ISRC does for a track URL.
+    const siblings = album.upc
+      ? (await albumsForUpc(sources, album.upc, territoryOf(query))).filter(
+          sibling => sibling.provider !== album.provider
+        )
+      : [];
     return finish(
       'album',
       'resolved',
@@ -314,6 +272,7 @@ async function resolveAlbum(
           provenance: album.provenance,
           confidence: album.confidence,
         },
+        ...siblings.map(linkFromCatalog),
       ]
     );
   }
@@ -326,8 +285,8 @@ async function resolveAlbum(
     const match = matchArtistCredits(query.artist, hit.artist, hit.artists);
     return match ? [{ hit, match }] : [];
   });
-  const matched = credited.filter(({ hit }) =>
-    sameCatalogName(hit.title, query.title)
+  const matched = credited.filter(
+    ({ hit }) => scoreCatalogMatch('album', query, hit).rejectReason === null
   );
   const subject = {
     title: query.title,
@@ -372,7 +331,9 @@ async function resolveAlbum(
   const byUpc =
     knownUpc && sources.albumsByUpc
       ? (await sources.albumsByUpc(knownUpc, territoryOf(query))).filter(
-          album => !album.upc || sameUpc(album.upc, knownUpc)
+          album =>
+            (!album.upc || sameUpc(album.upc, knownUpc)) &&
+            scoreCatalogMatch('album', query, album).rejectReason === null
         )
       : [];
   const evidenced = [
@@ -390,6 +351,17 @@ async function resolveAlbum(
     ...(corroborated ? evidenced : []),
     ...exact.filter(hit => hit.provider === 'apple_music' || !hit.upc),
   ];
+  const best = exact[0];
+  const confidence = best
+    ? scoreCatalogMatch(
+        'album',
+        { ...query, upc: corroborated ? knownUpc : null },
+        best,
+        corroborated ? 2 : 1
+      ).confidence
+    : 0;
+  if (confidence < AUTO_MATCH_CONFIDENCE)
+    return finish('album', 'ambiguous', subject, [], candidatesOf(exact));
   return finish(
     'album',
     'resolved',
@@ -400,7 +372,13 @@ async function resolveAlbum(
       upc: knownUpc,
       mbid: null,
     },
-    links.map(linkFromCatalog)
+    links.map(link =>
+      linkFromCatalog(
+        link.provenance === 'exact_name' ? { ...link, confidence } : link
+      )
+    ),
+    [],
+    confidence
   );
 }
 
@@ -514,31 +492,6 @@ function artistChoices(
   );
 }
 
-/** Only provider artist identifiers prove equivalence; a matching name cannot. */
-function artistUrlIdentity(value: string): string {
-  try {
-    const url = new URL(value);
-    if (['itunes.apple.com', 'music.apple.com'].includes(url.hostname)) {
-      const id = /^\/[a-z]{2}\/artist\/(?:[^/]+\/)?(?:id)?(\d+)\/?$/.exec(
-        url.pathname
-      )?.[1];
-      if (id) return `apple_music:${id}`;
-    }
-    if (url.hostname === 'open.spotify.com') {
-      const artistPath = url.pathname.replace(/^\/intl-([a-z]{2})\//, '/');
-      const id = /^\/artist\/([A-Za-z0-9]{22})\/?$/.exec(artistPath)?.[1];
-      if (id) return `spotify:${id}`;
-    }
-    if (url.hostname === 'www.deezer.com' || url.hostname === 'deezer.com') {
-      const id = /^\/(?:[a-z]{2}\/)?artist\/(\d+)\/?$/.exec(url.pathname)?.[1];
-      if (id) return `deezer:${id}`;
-    }
-    return `${url.origin}${url.pathname.replace(/\/$/, '')}`;
-  } catch {
-    return value;
-  }
-}
-
 async function loadDefaultSources(): Promise<InHouseSources> {
   const { createDefaultInHouseSources } = await import('./in-house-sources');
   return createDefaultInHouseSources();
@@ -551,10 +504,22 @@ export async function resolveInHouse(
   const kind = query.kind;
   try {
     const active = sources ?? (await loadDefaultSources());
-    if (query.kind === 'track') return await resolveTrack(query, active);
-    if (query.kind === 'album') return await resolveAlbum(query, active);
-    return await resolveArtist(query, active);
-  } catch {
-    return empty(kind, 'upstream_error');
+    const resolution =
+      query.kind === 'track'
+        ? await resolveTrack(query, active)
+        : query.kind === 'album'
+          ? await resolveAlbum(query, active)
+          : await resolveArtist(query, active);
+    return resolution.status === 'no_match' && active.health?.degraded()
+      ? { ...resolution, status: 'upstream_error' }
+      : resolution;
+  } catch (error) {
+    // An unimplemented DSP verifier is unsupported input, not an outage.
+    return empty(
+      kind,
+      error instanceof UnsupportedCatalogSourceError
+        ? 'unsupported'
+        : 'upstream_error'
+    );
   }
 }

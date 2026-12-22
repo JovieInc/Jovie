@@ -6,6 +6,17 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures the homepage claim handle field through its hero story', () => {
+    const result = routeChangedFiles([
+      'apps/web/components/features/home/claim-handle/ClaimHandleForm.tsx',
+    ]);
+
+    expect(result.missingCoverage).toBeUndefined();
+    expect(result.routes).toEqual([
+      '/iframe.html?id=marketing-forms-claimhandleform--hero&viewMode=story',
+    ]);
+  });
+
   it('captures artwork rights changes through the release checklist face review', () => {
     const tasks = 'apps/web/app/app/(shell)/releases/[releaseId]/tasks';
     const result = routeChangedFiles([
@@ -264,12 +275,18 @@ describe('rendered visual evidence', () => {
       'app/app/(shell)/admin/inbox/page.tsx',
       'components/features/admin/hud/OvieInbox.stories.tsx',
       'components/features/admin/hud/OvieInbox.tsx',
+      'components/features/admin/hud/OvieInboxBody.tsx',
+      'components/features/admin/hud/OvieInboxMarkdownImage.tsx',
       'components/features/admin/hud/useOvieInboxDecisions.ts',
+      'components/jovie/components/ChatMarkdown.tsx',
       'lib/hud/linear-actions.ts',
       'lib/ovie/discuss-decision.ts',
       'lib/ovie/inbox-decision-request.ts',
       'lib/ovie/inbox.server.ts',
       'lib/ovie/inbox.ts',
+      'lib/ovie/linear-ask.ts',
+      'lib/ovie/linear-inbox-body.fixtures.ts',
+      'lib/ovie/linear-inbox-body.ts',
       'lib/ovie/read-operator-asks.ts',
       'lib/ovie/summer-cards.server.ts',
     ].map(file => `apps/web/${file}`);

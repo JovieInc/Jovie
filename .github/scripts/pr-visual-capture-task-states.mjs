@@ -5,17 +5,28 @@ import {
 
 const visible = locator => locator.filter({ visible: true }).first();
 // Existing reserved Tasks fixture; no recording or external-agent row is needed.
-const TASK_TITLE = "Approve single artwork for 'Neon Skyline'";
+export const TASKS_CAPTURE_FIXTURE_TITLE =
+  "Approve single artwork for 'Neon Skyline'";
 const STUDIO_TITLE = 'Task recording preview';
+// TeleprompterStudioHost.test.tsx sends this exact detail to the real Host, so a
+// value the Host rejects fails there before it times out a capture.
+export const RECORDING_HOST_CAPTURE_CONTEXT = {
+  profileId: '00000000-0000-4000-8000-000000000102',
+  kind: 'promo',
+  title: STUDIO_TITLE,
+  script: 'A display-only script preview.',
+  showcaseVariant: 'direct',
+  source: 'chat_proposal',
+};
 
 async function preparePopulatedTasks(page, timeout) {
   const workspace = visible(
     page.locator(
-      '[data-testid="tasks-workspace"][data-interactive-ready="true"]'
+      '#main-content [data-testid="tasks-workspace"][data-interactive-ready="true"]'
     )
   );
   await workspace.waitFor({ state: 'visible', timeout });
-  const has = page.getByText(TASK_TITLE, { exact: true });
+  const has = page.getByText(TASKS_CAPTURE_FIXTURE_TITLE, { exact: true });
   const row = visible(
     workspace
       .getByRole('row')
@@ -24,14 +35,14 @@ async function preparePopulatedTasks(page, timeout) {
   );
   await row.waitFor({ state: 'visible', timeout });
   await row.click({ timeout });
-  const title = visible(page.getByLabel(/^Task title$/i));
+  const title = visible(workspace.getByLabel(/^Task title$/i));
   await title.waitFor({ state: 'visible', timeout });
-  if ((await title.inputValue()) !== TASK_TITLE)
+  if ((await title.inputValue()) !== TASKS_CAPTURE_FIXTURE_TITLE)
     throw new Error('Selected task detail did not match its populated row');
   await title.scrollIntoViewIfNeeded();
   return {
     state: 'tasks-populated-detail',
-    selectedTask: TASK_TITLE,
+    selectedTask: TASKS_CAPTURE_FIXTURE_TITLE,
     presentationOnly: true,
   };
 }
@@ -54,7 +65,7 @@ async function prepareRecordingHost(page, timeout) {
     });
     return route.abort();
   });
-  await page.evaluate(title => {
+  await page.evaluate(detail => {
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
       value: {
@@ -70,18 +81,9 @@ async function prepareRecordingHost(page, timeout) {
       },
     });
     globalThis.dispatchEvent(
-      new CustomEvent('jovie:teleprompter-start', {
-        detail: {
-          profileId: '00000000-0000-4000-8000-000000000102',
-          kind: 'promo',
-          title,
-          script: 'A display-only script preview.',
-          showcaseVariant: 'direct',
-          source: 'task_recording',
-        },
-      })
+      new CustomEvent('jovie:teleprompter-start', { detail })
     );
-  }, STUDIO_TITLE);
+  }, RECORDING_HOST_CAPTURE_CONTEXT);
   const studio = visible(
     page.getByRole('dialog', { name: `Record ${STUDIO_TITLE}`, exact: true })
   );
@@ -108,7 +110,7 @@ async function prepareRecordingHost(page, timeout) {
   return {
     state: 'recording-host-camera-denied',
     title: STUDIO_TITLE,
-    source: 'task_recording',
+    source: RECORDING_HOST_CAPTURE_CONTEXT.source,
     camera: 'denied',
     recordingEnabled: false,
     blockedMutations,
@@ -128,14 +130,14 @@ export function hasTaskStateCapture(route, observed) {
   if (route === TASKS_CAPTURE_ROUTE)
     return (
       observed?.state === 'tasks-populated-detail' &&
-      observed.selectedTask === TASK_TITLE &&
+      observed.selectedTask === TASKS_CAPTURE_FIXTURE_TITLE &&
       observed.presentationOnly === true
     );
   if (route === RECORDING_HOST_CAPTURE_ROUTE)
     return (
       observed?.state === 'recording-host-camera-denied' &&
       observed.title === STUDIO_TITLE &&
-      observed.source === 'task_recording' &&
+      observed.source === RECORDING_HOST_CAPTURE_CONTEXT.source &&
       observed.camera === 'denied' &&
       observed.recordingEnabled === false &&
       Array.isArray(observed.blockedMutations) &&

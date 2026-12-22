@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The visible label is the fixed word Back; no caller text is rendered (ariaLabel only names the control), so there is no long content to wrap."
+  }
+}

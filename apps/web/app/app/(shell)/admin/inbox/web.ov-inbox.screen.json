@@ -1,0 +1,7 @@
+{
+  "id": "web.ov-inbox",
+  "platform": "web",
+  "owner": "ovie-ops-shell",
+  "sources": ["apps/web/app/app/(shell)/admin/inbox/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

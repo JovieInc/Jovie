@@ -25,17 +25,21 @@ type Job = {
   env?: Record<string, string>;
   steps: Step[];
 };
-const workflow = parseYaml(
-  readCiWorkflowShellSource(
-    resolve(
-      import.meta.dirname,
-      '../../../../../.github/workflows/postdeploy-probes.yml'
-    )
-  )
-) as { jobs: Record<string, Job> };
-const preview = workflow.jobs['preview-certification']!;
-const previewTarget = workflow.jobs['preview-certification-target']!;
-const auth = workflow.jobs['auth-smoke']!;
+const loadJobs = (name: string) =>
+  (
+    parseYaml(
+      readCiWorkflowShellSource(
+        resolve(
+          import.meta.dirname,
+          `../../../../../.github/workflows/${name}.yml`
+        )
+      )
+    ) as { jobs: Record<string, Job> }
+  ).jobs;
+const staging = loadJobs('staging-checkout-certification');
+const preview = staging['preview-certification']!;
+const previewTarget = staging['preview-certification-target']!;
+const auth = loadJobs('postdeploy-probes')['auth-smoke']!;
 const journey = preview.steps.find(step => step.id === 'preview-journey')!;
 const productionUrl = 'postgresql://ep-production-pooler.example.test/db';
 const stagingUrl = 'postgresql://ep-staging.example.test/db';
@@ -149,8 +153,12 @@ describe('same-build Preview harness custody', () => {
     expect(preview.env?.STAGING_DOPPLER_TOKEN).toBeUndefined();
   });
 
-  it('discards the production connection before loading only the isolated staging DB', () => {
-    const env = journeyEnvironment(runnerTemp);
+  it('discards the production connection before loading the isolated staging DB and OTP key', () => {
+    const env = {
+      ...journeyEnvironment(runnerTemp),
+      BETTER_AUTH_SECRET: 'discard',
+      BETTER_AUTH_SECRETS: 'discard',
+    };
     const run = vi.fn().mockReturnValue({ status: 0 });
     expect(
       runStagingCanary(
@@ -167,7 +175,7 @@ describe('same-build Preview harness custody', () => {
       'jovie-web',
       '--config',
       'stg',
-      '--only-secrets=DATABASE_URL',
+      '--only-secrets=DATABASE_URL,BETTER_AUTH_SECRET',
       '--no-fallback',
       '--',
       'env',
@@ -176,6 +184,8 @@ describe('same-build Preview harness custody', () => {
     expect(options.env.DOPPLER_TOKEN).toBe('fixture-staging-token');
     expect(options.env.PROD_DATABASE_HOST).toBe('ep-production.example.test');
     expect(options.env.DATABASE_URL).toBeUndefined();
+    expect(options.env.BETTER_AUTH_SECRET).toBeUndefined();
+    expect(options.env.BETTER_AUTH_SECRETS).toBeUndefined();
     expect(options.env.STAGING_DOPPLER_TOKEN).toBeUndefined();
     expect(env.DATABASE_URL).toBe(productionUrl);
   });

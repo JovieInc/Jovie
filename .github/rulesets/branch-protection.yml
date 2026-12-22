@@ -132,6 +132,11 @@ rules:
         # mechanical codemods opt out with the `big-pr` label.
         - context: 'PR Size Guard'
 
+        # check-vercel-function-size: prebuilt Vercel artifact must stay under
+        # the 250 MB per-function limit before merge (JOV-7973). CI admission
+        # change — requires review from a human CI owner, not Grok-only.
+        - context: 'check-vercel-function-size'
+
         # Company Guards: shared company guard suite (size baselines, etc. from
         # JovieInc/ci canon). Runs on pull_request, merge_group and push, so it
         # reports on queue entries and never starves them.
@@ -156,15 +161,15 @@ rules:
       # tuning, .github/MERGE_QUEUE.md "Tuning log").
       min_entries_to_merge: 1
       max_entries_to_merge: 10
-      # Live build concurrency, synced 2026-10-29 (8). Group CI spends repo
-      # GITHUB_TOKEN quota, so change
-      # this file and the live ruleset together; lower live values remain
-      # supported for rollback.
+      # Build concurrency 4 (live 2026-10-31, JOV-10096; re-decided 2026-12-18,
+      # JOV-17597): hosted runner concurrency binds, and a group now runs ~100
+      # jobs. Change this file and the live ruleset together; lower live values
+      # remain supported for rollback.
       max_entries_to_build: 4
       min_entries_to_merge_wait_minutes: 0
-      # 30 minutes (live ruleset readback 2026-10-29): merge-group CI p95 is
-      # ~24 min end to end; a stuck check ejects after 30 minutes instead of
-      # holding the queue head for an hour.
+      # 30 minutes (re-decided 2026-12-18, JOV-17597): non-cancelled merge_group
+      # CI p95 is 16.1 min and max 19.3 min (196 runs); 15 sat at the p95 and
+      # ejected healthy groups. A stuck check still ejects after 30 minutes.
       check_response_timeout_minutes: 30
 
   # Dormant rules are intentionally absent from this applied payload:

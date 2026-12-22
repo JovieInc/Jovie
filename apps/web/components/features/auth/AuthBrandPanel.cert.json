@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "AuthBrandPanel renders one static product frame and an optional headline block and takes no collection; the detector matched 'releases' in the frame's scenario id. Hidden text is the TextHidden story."
+  }
+}

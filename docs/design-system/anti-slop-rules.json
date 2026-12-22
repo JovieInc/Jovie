@@ -140,14 +140,18 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-005",
-        "evidence": ["scripts/design-frontend-skill-check.mjs"],
+        "evidence": [
+          "scripts/design-frontend-skill-check.mjs",
+          "apps/web/scripts/audit-marketing-css.mjs",
+          "scripts/design-frontend-skill-check.test.mjs"
+        ],
         "wiredIn": [
           {
             "file": ".github/workflows/source-validation.yml",
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen."
+        "coverageNote": "FS-005 remains enforced on changed UI lines. The separate post-main --marketing-css scan shadows literal px/rem declarations (including shorthand, assuming a 16px root) across marketing stylesheets. Neither measures rendered text."
       }
     },
     {
@@ -607,7 +611,7 @@
     {
       "id": "ASR-021",
       "title": "No emoji or symbol on a colored square",
-      "statement": "Decorative icons stay unboxed; semantic color goes on the title text, not an icon tile.",
+      "statement": "Decorative icons stay unboxed; semantic color goes on the title text, not an icon tile. Exception: a spec-grid tile in the precision language may hold one glyph from the DS icon set on the tile's own neutral surface, with no coloured wrapper behind the glyph.",
       "rationale": "Reads as consumer-grade AI slop.",
       "source": {
         "by": "Tim White",
@@ -1452,11 +1456,16 @@
       },
       "scope": ["marketing", "pen"],
       "severity": "warn",
-      "tier": "principle",
+      "tier": "lint",
       "enforcement": {
-        "kind": "human",
-        "status": "planned",
-        "check": "planned static: full-width border-top/border-bottom separators on marketing sections must use the shared fade rule token"
+        "kind": "static",
+        "status": "shadow",
+        "check": "scripts/design-frontend-skill-check.mjs --marketing-css",
+        "evidence": [
+          "apps/web/scripts/audit-marketing-css.mjs",
+          "scripts/design-frontend-skill-check.test.mjs"
+        ],
+        "coverageNote": "Source-only: hard 1px horizontal borders on the shared footer and baseband selectors and their fade token. Other section lines, Pen and the final rendered falloff remain judgment calls."
       }
     },
     {
@@ -1728,7 +1737,7 @@
     {
       "id": "ASR-059",
       "title": "Editorial cards are full-bleed 2.40:1 frames",
-      "statement": "An editorial card on a marketing page is 2.40:1 with the one canonical media radius (--radius-lg, 12px), never fully rounded or pill-shaped, and its photo or video fills the card edge to edge: no border, stroke, padding, mat or inner frame. Each marketing page declares the visual language it leans into: precision, cinematic or mixed.",
+      "statement": "An editorial card on a marketing page is 2.40:1 with a media radius scaled to its size (DESIGN.md lock 4; Tim, 2026-12-14), never fully rounded or pill-shaped, and its photo or video fills the card edge to edge: no border, stroke, padding, mat or inner frame. Each marketing page declares the visual language it leans into: precision, cinematic or mixed.",
       "rationale": "Tim's through line: pages move between precision product and cinematic lifestyle, and the cinematic frame is the card itself, Apple style.",
       "source": {
         "by": "Tim White",
@@ -1756,7 +1765,7 @@
       "enforcement": {
         "kind": "static+vision",
         "status": "planned",
-        "check": "planned: rendered card check (aspect 2.40 plus or minus 2%, every corner radius equals --radius-lg and is below 25% of the short side, image box equals card box, no border or padding) beside ASR-057 in design-rules-guards, plus a vision judge that the render matches the page's declared language; seeded eval cases"
+        "check": "planned: rendered card check (aspect 2.40 plus or minus 2%, every corner radius comes from the radius scale, shrinks with the card and is below 25% of the short side, image box equals card box, no border or padding) beside ASR-057 in design-rules-guards, plus a vision judge that the render matches the page's declared language; seeded eval cases"
       }
     },
     {
@@ -1802,7 +1811,7 @@
     {
       "id": "ASR-061",
       "title": "Product shots are live code, composed and lit",
-      "statement": "Product UI on marketing pages is built in code from the real app components with fixture data, never screenshots, so drift stays minimal. Pen designs the frame, crop and lighting around those live components; code renders them. A precision-language product shot is cropped to the part that tells the story, set on one plane in a composed frame at the canonical media radius, and lit by one art-directed light source (key, rim or falloff); phones keep device corners, chrome stays muted, there is no fake 3D and the data is truthful. Photos and art live in file storage so they can be swapped without a deploy, with the taste lint run at upload. Any shot that truly cannot be code is flagged and labelled CONCEPT. A full-screen screenshot, an empty view or an unpolished state fails.",
+      "statement": "Product UI on marketing pages is built in code from the real app components with fixture data, never screenshots, so drift stays minimal. Pen designs the frame, crop and lighting around those live components; code renders them. A precision-language product shot is cropped to the part that tells the story, set on one plane in a composed frame at a media radius scaled to its size, and lit by one art-directed light source (key, rim or falloff); phones keep device corners, chrome stays muted, there is no fake 3D and the data is truthful. Photos and art live in file storage so they can be swapped without a deploy, with the taste lint run at upload. Any shot that truly cannot be code is flagged and labelled CONCEPT. A full-screen screenshot, an empty view or an unpolished state fails.",
       "rationale": "Linear and Raycast sell precision by showing a small, lit, perfect slice of the product, not the whole window.",
       "source": {
         "by": "Tim White",
@@ -1991,6 +2000,28 @@
         "kind": "human+vision",
         "status": "planned",
         "check": "Flag a visible lens-facing bare sole only when it is clearly in front of the head."
+      }
+    },
+    {
+      "id": "ASR-069",
+      "title": "Floating-UI accent is baked, real and one per page",
+      "statement": "Tilt, perspective and exploded layers are allowed only for the floating-UI accent: a real capture of Jovie UI placed in 3D, lit like product photography and rendered offline to an image or loop. One per page at most. Core product shots stay flat and truthful, and the runtime still ships images and CSS.",
+      "rationale": "Tim wants high-end product photography of the real UI as an accent; keeping it baked and rare protects the truthful-screenshot rule and the WebGL default.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "call, relayed to the content pipeline thread",
+        "quote": "take like an, a UI part and then you know float it in 3D space and stuff. Like all that kind of like cool high end cinematic... product photography"
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "planned",
+        "check": "planned: media gate flags tilted or perspective media outside the accent slot, and more than one accent per page (JOV-16603, JOV-16604)",
+        "evidence": [],
+        "coverageNote": "Lands as a ratchet: only new media is checked; existing assets are scored in the JOV-16603 baseline and none tilt today."
       }
     }
   ],

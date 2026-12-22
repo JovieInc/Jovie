@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "A static glyph with no failure path. The detector matched the --color-error token used for the urgent bars.",
+    "long-content": "Labels come from a fixed five-entry map and render only inside the SVG title; no caller text is drawn."
+  }
+}

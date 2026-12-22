@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { PlainButton } from '@jovie/ui';
 import { QueryClientContext } from '@tanstack/react-query';
 import {
   Calendar,
@@ -133,11 +133,7 @@ function ChatRailContextIcon({
   return <Music2 className='h-3.5 w-3.5' />;
 }
 
-/**
- * Shared title + meta copy block for chat rail context cards. Label lines,
- * not paragraph bodies — rendered as block spans so editorial card surfaces
- * keep a single subheading paragraph (editorial-card-max-v1).
- */
+// Keep title and metadata on separate lines within the editorial card.
 function ChatContextCardCopy({
   title,
   meta,
@@ -150,10 +146,24 @@ function ChatContextCardCopy({
   );
 }
 
-/**
- * Single shared dismiss affordance for chat rail context cards — one
- * Button-family CTA per editorial surface (editorial-card-max-v1).
- */
+function ChatContextControl({
+  children,
+  className,
+  label,
+  onClick,
+}: Readonly<{
+  children: ReactNode;
+  className: string;
+  label?: string;
+  onClick: () => void;
+}>) {
+  return (
+    <PlainButton className={className} aria-label={label} onClick={onClick}>
+      {children}
+    </PlainButton>
+  );
+}
+
 function ChatContextDismissControl({
   label,
   focusKey,
@@ -166,16 +176,16 @@ function ChatContextDismissControl({
   className?: string;
 }>) {
   return (
-    <Button
-      type='button'
-      variant='ghost'
-      size='icon'
-      aria-label={label}
+    <ChatContextControl
+      label={label}
       onClick={() => onDismiss(focusKey)}
-      className={cn('system-b-chat-entity-context-dismiss', className)}
+      className={cn(
+        'system-b-chat-entity-context-dismiss relative inline-flex size-9 items-center justify-center rounded-full text-tertiary-token hover:bg-interactive-hover hover:text-primary-token before:absolute before:-inset-1',
+        className
+      )}
     >
-      <X className='h-3.5 w-3.5' />
-    </Button>
+      <X aria-hidden='true' className='h-3.5 w-3.5' />
+    </ChatContextControl>
   );
 }
 
@@ -188,7 +198,7 @@ function ChatProfileContextCard({
   profile: ChatProfileContextSummary | null | undefined;
   target: ChatRailContextTarget;
   onDismiss: (focusKey: string) => void;
-  onOpenProfilePreview?: () => void;
+  onOpenProfilePreview: () => void;
 }>) {
   const title =
     profile?.displayName?.trim() ||
@@ -211,10 +221,9 @@ function ChatProfileContextCard({
       data-context-kind='profile'
       className='system-b-chat-entity-context-card group flex w-full items-stretch'
     >
-      <button
-        type='button'
-        className='flex min-w-0 flex-1 items-center gap-0 border-0 bg-transparent p-0 text-left'
-        onClick={() => onOpenProfilePreview?.()}
+      <ChatContextControl
+        className='flex min-w-0 flex-1 items-center text-left'
+        onClick={onOpenProfilePreview}
       >
         <EntityHeaderThumbnail
           variant='person'
@@ -224,7 +233,7 @@ function ChatProfileContextCard({
           alt=''
         />
         <ChatContextCardCopy title={title} meta={meta} />
-      </button>
+      </ChatContextControl>
       <ChatContextDismissControl
         label='Dismiss Profile Context'
         focusKey={target.focusKey}
@@ -285,7 +294,7 @@ function ChatEntityContextCard({
 }: Readonly<{
   target: ChatRailContextTarget;
   onDismiss: (focusKey: string) => void;
-  onOpenProfilePreview?: () => void;
+  onOpenProfilePreview: () => void;
   profileSpotifyArtistId?: string | null;
 }>) {
   const title = resolveChatRailContextLabel(target.kind, target.label);
@@ -296,41 +305,8 @@ function ChatEntityContextCard({
 
   const dismissLabel = `Dismiss ${contextKindLabel(target.kind)} context`;
 
-  if (opensProfilePreview) {
-    return (
-      <div
-        data-testid='chat-rail-context-card'
-        data-context-kind={target.kind}
-        className='system-b-chat-entity-context-card group flex w-full items-stretch'
-      >
-        <button
-          type='button'
-          className='flex min-w-0 flex-1 items-center gap-0 border-0 bg-transparent p-0 text-left'
-          onClick={() => onOpenProfilePreview?.()}
-        >
-          <div className='system-b-chat-entity-context-icon'>
-            <ChatRailContextIcon kind={target.kind} />
-          </div>
-          <ChatContextCardCopy
-            title={title}
-            meta={`${contextKindLabel(target.kind)} Context`}
-          />
-        </button>
-        <ChatContextDismissControl
-          label={dismissLabel}
-          focusKey={target.focusKey}
-          onDismiss={onDismiss}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div
-      data-testid='chat-rail-context-card'
-      data-context-kind={target.kind}
-      className='system-b-chat-entity-context-card group'
-    >
+  const content = (
+    <>
       <div className='system-b-chat-entity-context-icon'>
         <ChatRailContextIcon kind={target.kind} />
       </div>
@@ -338,6 +314,28 @@ function ChatEntityContextCard({
         title={title}
         meta={`${contextKindLabel(target.kind)} Context`}
       />
+    </>
+  );
+
+  return (
+    <div
+      data-testid='chat-rail-context-card'
+      data-context-kind={target.kind}
+      className={cn(
+        'system-b-chat-entity-context-card group',
+        opensProfilePreview && 'flex w-full items-stretch'
+      )}
+    >
+      {opensProfilePreview ? (
+        <ChatContextControl
+          className='flex min-w-0 flex-1 items-center text-left'
+          onClick={onOpenProfilePreview}
+        >
+          {content}
+        </ChatContextControl>
+      ) : (
+        content
+      )}
       <ChatContextDismissControl
         label={dismissLabel}
         focusKey={target.focusKey}
@@ -487,7 +485,7 @@ function ChatRailContextCards({
   profileId?: string | null;
   profileSpotifyArtistId?: string | null;
   onDismiss: (focusKey: string) => void;
-  onOpenProfilePreview?: () => void;
+  onOpenProfilePreview: () => void;
 }>) {
   if (targets.length === 0) {
     return null;
@@ -535,16 +533,66 @@ function ChatRailContextCards({
   );
 }
 
+function ChatEntityLoading({ message }: Readonly<{ message: string }>) {
+  return (
+    <DrawerSection
+      sectionKind='facts'
+      title='Details'
+      collapsible={false}
+      surface='card'
+    >
+      <div role='status'>
+        <span className='sr-only'>{message}</span>
+        <div
+          className='h-4 w-28 rounded skeleton motion-reduce:animate-none'
+          aria-hidden='true'
+        />
+      </div>
+    </DrawerSection>
+  );
+}
+
+function ChatEntityUnavailable({
+  entity,
+  isError,
+  isOffline,
+}: Readonly<{
+  entity: string;
+  isError: boolean;
+  isOffline: boolean;
+}>) {
+  return (
+    <DrawerSection
+      sectionKind='details'
+      title='Details'
+      collapsible={false}
+      surface='card'
+    >
+      <div role='status'>
+        {isOffline
+          ? 'You’re offline. Details will load when you reconnect.'
+          : isError
+            ? `Couldn’t load this ${entity}.`
+            : `No ${entity} found for this profile.`}
+      </div>
+    </DrawerSection>
+  );
+}
+
 function ChatReleaseEntityPanel({
   release,
   label,
   loading,
+  isError,
+  isOffline,
   threadTitle,
   onClose,
 }: Readonly<{
   release: ReleaseViewModel | null;
   label?: string | null;
   loading: boolean;
+  isError: boolean;
+  isOffline: boolean;
   threadTitle?: string | null;
   onClose: () => void;
 }>) {
@@ -555,9 +603,7 @@ function ChatReleaseEntityPanel({
   const releaseDate = formatReleaseDate(release?.releaseDate);
   const visibleProviders = release?.providers.filter(provider => provider.url);
   const hasMedia =
-    Boolean(release?.artworkUrl) ||
-    Boolean(release?.previewUrl) ||
-    Boolean(visibleProviders && visibleProviders.length > 0);
+    Boolean(release?.previewUrl) || Boolean(visibleProviders?.length);
   const shouldShowReleaseTasksSection =
     isTasksWorkspaceGateLoading || canAccessTasksWorkspace || showTasksUpgrade;
   const panelTitle = release?.title ?? label ?? 'Release';
@@ -639,20 +685,7 @@ function ChatReleaseEntityPanel({
         }
       >
         {loading ? (
-          <DrawerSection
-            sectionKind='facts'
-            title='Details'
-            collapsible={false}
-            surface='card'
-          >
-            <div role='status' aria-live='polite' className='space-y-3'>
-              <span className='sr-only'>Loading release…</span>
-              <div
-                className='h-4 w-28 rounded skeleton motion-reduce:animate-none'
-                aria-hidden='true'
-              />
-            </div>
-          </DrawerSection>
+          <ChatEntityLoading message='Loading release…' />
         ) : release ? (
           <>
             <DrawerSection
@@ -662,16 +695,13 @@ function ChatReleaseEntityPanel({
               surface='card'
             >
               <div className='flex flex-wrap gap-1'>
-                <button
-                  type='button'
-                  onClick={() =>
-                    router.push(buildReleaseTasksRoute(release.id))
-                  }
+                <Link
+                  href={buildReleaseTasksRoute(release.id)}
                   className='system-b-chat-entity-action-link'
                 >
                   <CheckSquare className='h-3.5 w-3.5 text-tertiary-token' />{' '}
                   Tasks
-                </button>
+                </Link>
                 {release.smartLinkPath ? (
                   <Link
                     href={release.smartLinkPath}
@@ -698,6 +728,7 @@ function ChatReleaseEntityPanel({
                         Preview
                       </div>
                       <audio
+                        aria-label={`Preview of ${panelTitle}`}
                         controls
                         src={release.previewUrl}
                         className='h-8 w-full'
@@ -719,7 +750,7 @@ function ChatReleaseEntityPanel({
                           <ProviderIcon
                             provider={provider.key as ProviderKey}
                             className='h-3.5 w-3.5 shrink-0'
-                            aria-label={provider.label}
+                            aria-hidden='true'
                           />
                           <span className='min-w-0 flex-1 truncate'>
                             {provider.label}
@@ -791,14 +822,11 @@ function ChatReleaseEntityPanel({
             ) : null}
           </>
         ) : (
-          <DrawerSection
-            sectionKind='details'
-            title='Details'
-            collapsible={false}
-            surface='card'
-          >
-            This release is not available in the current profile.
-          </DrawerSection>
+          <ChatEntityUnavailable
+            entity='release'
+            isError={isError}
+            isOffline={isOffline}
+          />
         )}
       </EntitySidebarShell>
     </TableContextMenu>
@@ -816,16 +844,20 @@ function ChatReleaseEntityPanelLoader({
   threadTitle?: string | null;
   onClose: () => void;
 }>) {
-  const { data: release = null, isLoading } = useReleaseEntityQuery(
-    profileId,
-    target.id
-  );
+  const {
+    data: release = null,
+    isLoading,
+    isError,
+    fetchStatus,
+  } = useReleaseEntityQuery(profileId, target.id);
 
   return (
     <ChatReleaseEntityPanel
       release={release}
       label={target.label}
       loading={isLoading}
+      isError={isError}
+      isOffline={fetchStatus === 'paused'}
       threadTitle={threadTitle}
       onClose={onClose}
     />
@@ -841,7 +873,7 @@ function ChatContactEntityPanelLoader({
   profileId: string;
   onClose: () => void;
 }>) {
-  const { data, isLoading } = useContactsQuery(profileId);
+  const { data, isLoading, isError, fetchStatus } = useContactsQuery(profileId);
   const contact: DashboardContact | null =
     (data ?? []).find(c => c.id === target.id) ?? null;
   const title =
@@ -884,20 +916,7 @@ function ChatContactEntityPanelLoader({
       }
     >
       {isLoading ? (
-        <DrawerSection
-          sectionKind='facts'
-          title='Details'
-          collapsible={false}
-          surface='card'
-        >
-          <div
-            role='status'
-            aria-live='polite'
-            className='h-4 w-28 rounded skeleton motion-reduce:animate-none'
-          >
-            <span className='sr-only'>Loading contact…</span>
-          </div>
-        </DrawerSection>
+        <ChatEntityLoading message='Loading contact…' />
       ) : contact ? (
         <>
           <DrawerSection
@@ -907,6 +926,11 @@ function ChatContactEntityPanelLoader({
             surface='card'
           >
             <div className='system-b-chat-contact-details'>
+              {!contact.email && !contact.phone ? (
+                <span className='text-tertiary-token'>
+                  No contact methods available.
+                </span>
+              ) : null}
               {contact.email ? (
                 <a
                   href={`mailto:${contact.email}`}
@@ -941,14 +965,11 @@ function ChatContactEntityPanelLoader({
           ) : null}
         </>
       ) : (
-        <DrawerSection
-          sectionKind='details'
-          title='Details'
-          collapsible={false}
-          surface='card'
-        >
-          This contact is not available in the current profile.
-        </DrawerSection>
+        <ChatEntityUnavailable
+          entity='contact'
+          isError={isError}
+          isOffline={fetchStatus === 'paused'}
+        />
       )}
     </EntitySidebarShell>
   );
@@ -963,7 +984,7 @@ function ChatTourDateEntityPanelLoader({
   profileId: string;
   onClose: () => void;
 }>) {
-  const { data, isLoading } = useEventsQuery(profileId);
+  const { data, isLoading, isError, fetchStatus } = useEventsQuery(profileId);
   const event: EventRecord | null =
     (data ?? []).find(e => e.id === target.id) ?? null;
   const eventDate = formatReleaseDate(event?.eventDate);
@@ -1023,20 +1044,7 @@ function ChatTourDateEntityPanelLoader({
       }
     >
       {isLoading ? (
-        <DrawerSection
-          sectionKind='facts'
-          title='Details'
-          collapsible={false}
-          surface='card'
-        >
-          <div
-            role='status'
-            aria-live='polite'
-            className='h-4 w-28 rounded skeleton motion-reduce:animate-none'
-          >
-            <span className='sr-only'>Loading tour date…</span>
-          </div>
-        </DrawerSection>
+        <ChatEntityLoading message='Loading tour date…' />
       ) : event ? (
         <>
           <DrawerSection
@@ -1079,14 +1087,11 @@ function ChatTourDateEntityPanelLoader({
           </DrawerSection>
         </>
       ) : (
-        <DrawerSection
-          sectionKind='details'
-          title='Details'
-          collapsible={false}
-          surface='card'
-        >
-          This tour date is not available in the current profile.
-        </DrawerSection>
+        <ChatEntityUnavailable
+          entity='tour date'
+          isError={isError}
+          isOffline={fetchStatus === 'paused'}
+        />
       )}
     </EntitySidebarShell>
   );
@@ -1106,8 +1111,7 @@ export function ChatEntityRightPanelHost({
   // Nullable so the host also renders outside a QueryClientProvider (tests).
   const queryClient = useContext(QueryClientContext);
 
-  // Warm the panel data caches up front so clicking an entity chip opens a
-  // fully-painted panel — never a loading state on drawer open (JOV-3800).
+  // Prefetch panel data when the profile is known (JOV-3800).
   useEffect(() => {
     if (!enableChatEntityPanels || !profileId || !queryClient) return;
     prefetchChatEntityPanelData(queryClient, profileId);
@@ -1163,11 +1167,7 @@ export function ChatEntityRightPanelHost({
       }
     }
 
-    // Keep the profile drawer mounted so its initial opening and interrupted
-    // exit retain content, focus and scroll. The shared frame collapses its
-    // padding for a closed profile-only rail, eliminating ghost allocation.
-    // Host class is a full-height flex column (no card chrome) so the LIVE
-    // phone preview stays clipped to the rail below the shell header (JOV-3958).
+    // Keep the preview mounted so it retains focus and scroll during rail transitions.
     const liveProfilePreview = enablePreviewPanel ? (
       <ErrorBoundary fallback={null}>
         <div
@@ -1183,6 +1183,7 @@ export function ChatEntityRightPanelHost({
     if (contextCards && entityPanel) {
       return (
         <aside
+          aria-label='Chat Context'
           className={cn(CHAT_ENTITY_RIGHT_PANEL_SHELL_CLASSNAME, 'flex-col')}
           data-testid='chat-rail-context-and-entity-panel'
         >
@@ -1208,6 +1209,7 @@ export function ChatEntityRightPanelHost({
     if (contextCards && liveProfilePreview) {
       return (
         <aside
+          aria-label='Chat Context'
           className={cn(CHAT_ENTITY_RIGHT_PANEL_SHELL_CLASSNAME, 'flex-col')}
           data-testid='chat-rail-context-and-profile-preview'
         >
@@ -1226,18 +1228,13 @@ export function ChatEntityRightPanelHost({
     if (contextCards) {
       return (
         <aside
+          aria-label='Chat Context'
           className={cn(CHAT_ENTITY_RIGHT_PANEL_SHELL_CLASSNAME, 'flex-col')}
           data-testid='chat-rail-context-only-panel'
         >
           {contextCards}
         </aside>
       );
-    }
-
-    if (target) {
-      // Flag off, no profileId, or unsupported kind: keep the rail empty
-      // (don't fall through to the profile preview while a target is active).
-      return null;
     }
 
     return null;

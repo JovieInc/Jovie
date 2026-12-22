@@ -16,6 +16,29 @@ import { MemoryLedgerStore } from './store.ts';
 const quiet = () => undefined;
 
 describe('gh through the ledger', () => {
+  it.each([0, 1])(
+    'honors a %i ms retry budget even with zero jitter',
+    async maxWaitMs => {
+      const clock = new FakeClock();
+      let calls = 0;
+      const result = await runGh(['api', 'repos/o/r/pulls'], {
+        store: new MemoryLedgerStore(),
+        credential: 'zero-jitter',
+        now: clock.read,
+        sleep: clock.sleep,
+        random: () => 0,
+        maxWaitMs,
+        log: quiet,
+        run: async () =>
+          ++calls === 1
+            ? { code: 1, stdout: '', stderr: 'gh: unavailable (HTTP 503)' }
+            : { code: 0, stdout: '[]', stderr: '' },
+      });
+      expect(calls).toBe(maxWaitMs === 0 ? 1 : 2);
+      expect(result.deferred).toBe(maxWaitMs === 0);
+    }
+  );
+
   it('backs off free probes on secondary limits even when the core header is zero', async () => {
     const clock = new FakeClock();
     const store = new MemoryLedgerStore();

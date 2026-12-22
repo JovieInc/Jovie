@@ -182,6 +182,45 @@ The enforcement lives in `apps/web/scripts/vercel-protected-origin.cjs`,
 `.github/workflows/production-release.yml`, and
 `.github/workflows/production-controller.yml`.
 
+## Staging Checkout certification
+
+The Stripe TEST webhook has one fixed URL on `staging.jov.ie`, so the
+claim-to-paid journey can only prove the build staging serves at that moment.
+`staging-checkout-certification.yml` runs the paid and controls journeys as soon
+as Staging Controller finishes a deploy, before the next build takes the alias.
+It never changes the alias. If a newer build already has it, both journeys skip.
+
+Each track uploads `staging-checkout-evidence-<sha>-<track>` with a receipt that
+names the release SHA, deployment, origin and harness commit. After promotion,
+Post-Deploy Probes reads it through `scripts/lib/staging-checkout-evidence.mjs`
+and accepts it only when all four match. Missing evidence stays blocked, never
+passed ([JOV-11623](https://linear.app/jovie/issue/JOV-11623)).
+
+## Staging public share previews
+
+Profile and named-release pages publish absolute `og:image` and `twitter:image`
+URLs on the configured public profile origin. Their existing `/opengraph-image`
+paths still accept legacy Next.js hash queries. Keep them as route handlers:
+file-convention metadata can point at a protected Vercel hostname or leak a
+release card into a child or not-found page.
+
+The staging receipt runs `staging-public-unfurls.mjs` on `/tim` and `/tim/sober`
+after the exact staging alias is verified. It checks the full commit SHA and
+Vercel deployment ID before and after the anonymous requests. It fetches both
+literal image tags without rewriting URLs, following redirects, or sending
+cookies or bypass credentials. Both tags must point to the exact staging image
+path, have nonempty alt text, and return HTTP 200 PNGs at 1200×630. Failure is
+advisory and does not roll back the staging alias.
+
+For manual verification, repeat the literal-tag checks as ordinary curl,
+Facebook, X, Slack, and iMessage-style clients. Record the exact SHA and
+deployment ID, status and redirects, final MIME, bytes, dimensions, time to
+headers, and alt text. Cropping a PNG is not proof of a posted client preview.
+Short links (`/l/{code}`) can use stored HTTPS provider artwork instead of a
+Jovie-generated card. Use an existing verified staging code; if none is
+available, report live coverage as unavailable and rely on the short-link
+and smart-link metadata tests without treating them as staging proof.
+
 ## Google connector provisioning
 
 [JOV-16127](https://linear.app/jovie/issue/JOV-16127) tracks provisioning the
@@ -286,3 +325,31 @@ assertion matches, and a valid exact authorized response.
 **Re-evaluate when.** Vercel changes its deployment-protection response contract
 or Lighthouse CI changes its report/assertion schema. Then update the fixtures
 and this contract before accepting new production evidence.
+
+## Canonical-host shadow comparison
+
+The controller records `canonical-host-shadow.json` in the canonical browser
+traffic artifact, including after a browser budget miss. The shadow step reuses
+the existing runner and does not feed the browser gate's status.
+The probe makes at most six direct HTTPS requests to `jov.ie` without following
+redirects or using credentials.
+The payment observation is the first-party tip return without a checkout
+session; it neither calls Stripe nor proves checkout. The OAuth observation
+only checks that a denied callback returns to the canonical auth error route.
+
+Use `comparison` and the two verdicts together: a browser `warn` still means
+a budget miss, and missing/transport evidence is not a pass. `agree` compares
+verdicts, not coverage; one SSR route and six HTTP observations cannot prove
+browser performance across six routes. Inspect probe-pass/browser-fail rows
+before proposing any gate replacement. The canonical `listen` browser miss
+in run [48284671611](https://github.com/JovieInc/Jovie/actions/runs/48284671611)
+(1095.9 ms against 1000 ms) is a regression fixture for that gap.
+
+`traffic` validates the canonical browser receipt by SHA, expected deployment
+ID, host and route population. The canonical count is the no-shadow baseline
+for that run; `canonicalWithShadowRequests` adds the observed probe attempts.
+`candidateArtifact` identifies the same-run, same-attempt immutable browser
+receipt on high lanes. When pairing, match the expected deployment ID and SHA
+and take the request count for the immutable candidate's `targetHost`. A rerun
+can lack matching candidate evidence. These counts are HTTP observations, not
+billed Edge Requests.

@@ -6,7 +6,7 @@ and routes through its Tracker like every other doctor alert; nothing here owns 
 
 Alarms (each names its stage and carries its evidence):
   throughput-no-push:<repo>:<lane>   demand > 0, seats configured, zero lane pushes for 60 min
-  throughput-queue-no-merge          merge queue > 0, zero merges in the last 60 min with the current
+  throughput-queue-no-merge          (JOV-INV-051) merge queue > 0, zero merges in the last 60 min with the current
                                      entries past the merge SLO (or unknown), or ejection churn without a landing
   throughput-queue-unmergeable      an UNMERGEABLE queue entry the sweep could not dequeue (it dequeues, comments and
                                      routes to lane-fix-conflict after 10 min; #23519 stalled the queue 3h)
@@ -44,6 +44,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from atomic_state import atomic_write_text
+from ci_pin_backstop import backstop_ci_pin_wake
 
 IDLE_LOG = "idle-exits.jsonl"
 IDLE_LOG_KEEP_S = 2 * 3600
@@ -248,15 +249,13 @@ QUEUE_STARVED_S = 600          # depth <= 1 with CLEAN unqueued PRs for longer t
 # merged 2 min later while the previous merge was 108 min old).
 QUEUE_STALL_P50_MIN = 30.0
 QUEUE_STARVED_DEPTH = 1
-# Dwell SLOs (p95 seconds a PR sits in one supply state before it moves). CLEAN-unqueued is the one
-# Green Enroll owns: one 10-minute backstop sweep plus its 200 s budget.
+# Dwell SLOs (p95 seconds in each supply state). CLEAN-unqueued: Green Enroll plus backstop.
 SUPPLY_DWELL_SLO_S = {"CLEAN-unqueued": 900, "DIRTY": 6 * 3600, "BLOCKED": 12 * 3600}
 SUPPLY_DWELL_MIN_PRS = 3
 ADMIT_STATES = frozenset({"CLEAN", "HAS_HOOKS", "UNSTABLE"})
 BACKSTOP_ENROLL_AFTER_S, BACKSTOP_ENROLL_EVERY_S = 600, 600
 BACKSTOP_FILE, ENROLL_WORKFLOW = "green-enroll-backstop.json", "merge-queue-green-enroll.yml"
 REARM_CONTEXT = "jovie-queue-victim-rearm/v1"  # scripts/merge-group-victim-rearm.mjs
-
 
 def _pct(values: list, q: float):
     values = sorted(values)
@@ -276,7 +275,7 @@ def _supply_blockers() -> frozenset:
 SUPPLY_QUERY = """query($owner:String!,$repo:String!,$after:String){repository(owner:$owner,name:$repo){
 mergeQueue(branch:"main"){entries{totalCount}}
 pullRequests(states:OPEN,first:100,after:$after,baseRefName:"main"){pageInfo{hasNextPage endCursor}
-nodes{number isDraft isInMergeQueue isCrossRepository mergeStateStatus createdAt headRefOid labels(first:30){nodes{name}}}}}}"""
+nodes{number isDraft isInMergeQueue isCrossRepository mergeStateStatus createdAt headRefName headRefOid labels(first:30){nodes{name}}}}}}"""
 
 
 def sample_supply_flow(state: Path, now: float, run=None, repo: str = REPO) -> tuple[dict | None, str | None]:
@@ -333,7 +332,8 @@ def sample_supply_flow(state: Path, now: float, run=None, repo: str = REPO) -> t
             before = previous.get(str(node["number"])) or {}
             same = before.get("bucket") == bucket and before.get("head") == node.get("headRefOid")
             since = before["since"] if same and isinstance(before.get("since"), (int, float)) else now
-            prs[str(node["number"])] = {"bucket": bucket, "head": node.get("headRefOid"), "since": since}
+            prs[str(node["number"])] = {"bucket": bucket, "head": node.get("headRefOid"),
+                                          "headRef": node.get("headRefName"), "since": since}
             dwell.setdefault(bucket, []).append(now - since)
             if bucket == "queued" and before.get("bucket") == "CLEAN-unqueued" and before.get("head") == node.get("headRefOid"):
                 left_clean.append(now - before["since"])
@@ -399,11 +399,12 @@ def remediation_liveness(state: Path, supply: dict | None, now: float, run=None,
 
 
 def backstop_enroll(state: Path, supply: dict | None, now: float, run=None, repo: str = REPO) -> dict | None:
-    """Lanes-tick backstop for a lost Green Enroll wake (JOV-INV-042 keeps admission off cron, so the
-    clock lives here): when a CLEAN unqueued PR has waited BACKSTOP_ENROLL_AFTER_S, dispatch the
-    workflow's roster sweep, at most once per BACKSTOP_ENROLL_EVERY_S. Returns the receipt."""
+    """Lost-wake backstop: ci-pin jump wake, then roster sweep after BACKSTOP_ENROLL_AFTER_S."""
     if not supply or not isinstance(supply.get("observedAt"), (int, float)) or now - supply["observedAt"] > 900:
         return None
+    run = run or _budgeted_gh
+    if (ci_pin := backstop_ci_pin_wake(supply, now, run, repo)):
+        return ci_pin
     waits = [now - row["since"] for row in (supply.get("prs") or {}).values()
              if row.get("bucket") == "CLEAN-unqueued" and isinstance(row.get("since"), (int, float))]
     if not waits or max(waits) < BACKSTOP_ENROLL_AFTER_S:
@@ -415,7 +416,6 @@ def backstop_enroll(state: Path, supply: dict | None, now: float, run=None, repo
         last = {}
     if isinstance(last.get("at"), (int, float)) and 0 <= now - last["at"] < BACKSTOP_ENROLL_EVERY_S:
         return last
-    run = run or _budgeted_gh
     try:
         done = run(["workflow", "run", ENROLL_WORKFLOW, "-R", repo, "--ref", "main"], capture_output=True, text=True, timeout=60)
         receipt = {"at": now, "waiting": len(waits), "oldestS": round(max(waits)), "ok": done.returncode == 0,
@@ -595,8 +595,7 @@ def growth_bounds(state: Path, limits: dict) -> list[dict]:
     return out
 
 
-def observe(state: Path, now: float, receipts: list[dict], limits: dict, run=None,
-            fetch_remote: bool = True) -> dict:
+def observe(state: Path, now: float, receipts: list[dict], limits: dict, run=None, fetch_remote: bool = True) -> dict:
     queue_unmergeable = None
     if fetch_remote:
         try:
@@ -625,7 +624,7 @@ def observe(state: Path, now: float, receipts: list[dict], limits: dict, run=Non
             breaker = _breaker.sweep(state, run or _budgeted_gh, now)
         except Exception as error:  # noqa: BLE001
             breaker = {"tripped": [], "reblocked": [], "errors": [f"{type(error).__name__}: {error}"[:160]]}
-    return {"queueBreaker": breaker, "queueUnmergeable": queue_unmergeable, "pushes1h": pushes_by_lane(receipts, now), "claimErrors30m": claim_errors_by_lane(receipts, now),
+    return {**__import__("build_cache_metric").observe(state, now, run, fetch_remote), "openPrCap": __import__("open_pr_cap_metric").read_row(state), "queueBreaker": breaker, "queueUnmergeable": queue_unmergeable, "pushes1h": pushes_by_lane(receipts, now), "claimErrors30m": claim_errors_by_lane(receipts, now),
             "idleExits1h": dict(Counter(row["reason"] for row in exits)),
             "idleExitsByProvider1h": {name: dict(Counter(r["reason"] for r in exits if r.get("provider") == name))
                                       for name in sorted({r.get("provider") for r in exits if r.get("provider")})},
@@ -774,8 +773,9 @@ def judge(obs: dict) -> dict[str, str]:
             alerts["throughput-idle-dominant"] = (
                 f"stage claim: {count}/{total} worker idle exits in the last hour were '{reason}' "
                 f"({round(100 * count / total)}%) while work is waiting; all reasons: {_top(exits, 5)}")
-    # 6. Backlog-scaled limits.
-    for row in sentinel.get("growth") or []:
+    alerts.update(__import__("open_pr_cap_metric").alerts(sentinel.get("openPrCap"), obs["now"]))  # 6. JOV-17524 cap
+    alerts.update(__import__("build_cache_metric").alerts(sentinel.get("buildCaches"), obs["now"]))  # 6b. JOV-17651
+    for row in sentinel.get("growth") or []:  # 7. Backlog-scaled limits.
         if row.get("fraction") is not None and row["fraction"] >= GROWTH_ALARM_FRACTION:
             alerts[f"growth-bound:{row['id']}"] = (
                 f"{row['id']} at {round(100 * row['fraction'])}% of its limit ({row['used']}/{row['limit']} {row['unit']}); "

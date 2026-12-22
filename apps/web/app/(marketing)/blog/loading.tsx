@@ -1,4 +1,19 @@
 import { MarketingContainer } from '@/components/marketing';
+import { BlogSkeletonBars } from './components/BlogSkeletonBars';
+
+const FEATURED_POST_BARS = [
+  'h-3 w-24 skeleton motion-reduce:animate-none rounded',
+  'h-7 w-3/4 skeleton motion-reduce:animate-none rounded',
+  'h-4 w-full skeleton motion-reduce:animate-none rounded',
+  'h-4 w-2/3 skeleton motion-reduce:animate-none rounded',
+] as const;
+
+const POST_CARD_BARS = [
+  'h-3 w-20 skeleton motion-reduce:animate-none rounded',
+  'h-6 w-4/5 skeleton motion-reduce:animate-none rounded',
+  'h-4 w-full skeleton motion-reduce:animate-none rounded',
+  'h-4 w-3/4 skeleton motion-reduce:animate-none rounded',
+] as const;
 
 /**
  * Loading skeleton for the blog index page.
@@ -25,12 +40,7 @@ export default function BlogIndexLoading() {
         {/* Featured post */}
         <div className='mb-10 space-y-4'>
           <div className='aspect-[2/1] w-full rounded-xl skeleton motion-reduce:animate-none' />
-          <div className='space-y-2'>
-            <div className='h-3 w-24 skeleton motion-reduce:animate-none rounded' />
-            <div className='h-7 w-3/4 skeleton motion-reduce:animate-none rounded' />
-            <div className='h-4 w-full skeleton motion-reduce:animate-none rounded' />
-            <div className='h-4 w-2/3 skeleton motion-reduce:animate-none rounded' />
-          </div>
+          <BlogSkeletonBars className='space-y-2' bars={FEATURED_POST_BARS} />
         </div>
 
         {/* Remaining posts 2-column grid */}
@@ -39,12 +49,7 @@ export default function BlogIndexLoading() {
             key => (
               <div key={key} className='space-y-4'>
                 <div className='aspect-[2/1] w-full rounded-xl skeleton motion-reduce:animate-none' />
-                <div className='space-y-2'>
-                  <div className='h-3 w-20 skeleton motion-reduce:animate-none rounded' />
-                  <div className='h-6 w-4/5 skeleton motion-reduce:animate-none rounded' />
-                  <div className='h-4 w-full skeleton motion-reduce:animate-none rounded' />
-                  <div className='h-4 w-3/4 skeleton motion-reduce:animate-none rounded' />
-                </div>
+                <BlogSkeletonBars className='space-y-2' bars={POST_CARD_BARS} />
               </div>
             )
           )}

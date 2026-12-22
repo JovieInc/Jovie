@@ -6,6 +6,10 @@ import {
 } from '@/lib/images/config';
 import { validateMagicBytes } from '@/lib/images/validate-magic-bytes';
 import {
+  limitUserOr429,
+  userUploadsLimiter,
+} from '@/lib/rate-limit/user-cost-limiters';
+import {
   NO_STORE_HEADERS,
   PROCESSING_TIMEOUT_MS,
   UPLOAD_ERROR_CODES,
@@ -35,6 +39,8 @@ export async function POST(request: Request) {
   if (!userId) {
     return errorResponse('Unauthorized', UPLOAD_ERROR_CODES.UNAUTHORIZED, 401);
   }
+  const limited = await limitUserOr429(userUploadsLimiter, userId);
+  if (limited) return limited;
 
   const contentType = request.headers.get('content-type');
   if (!contentType?.startsWith('multipart/form-data')) {

@@ -1,4 +1,5 @@
 name: Shipping SLO Ratchet
+# github-token-budget: 118 calls/run - 105 SLO calls plus 13 captain snapshot publication calls (the sprint scoreboard rides the same snapshot PR)
 # clock-class: upstream-advisory
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Devin
@@ -24,10 +25,18 @@ name: Shipping SLO Ratchet
 # docs/metrics/stage-timings-latest.json (summary embedded in the slo block).
 
 on:
+  # watcher: trigger=daily point-in-time totals have no change event; share the SLO clock
+  #   calls/day=2 Doppler + 7 SQL + 11 read-only resolver gate CLI calls + 13 GitHub + up to 16 Linear on failure; same per manual run
+  #   cost=0: existing runner and services, no model or paid API
+  #   stop=Fleet retires captain charters breaker=fail once, upsert one Fleet issue, wait until tomorrow
   schedule:
     - cron: '13 7 * * *' # daily, offset from the other nightly measurements
   workflow_dispatch:
     inputs:
+      captain_baselines_only:
+        description: Collect only the captain baselines and sprint scoreboard from trusted main
+        type: boolean
+        default: false
       days:
         description: 'Lookback window for collection (default: 21)'
         required: false
@@ -44,11 +53,194 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # JOV-17766: the resolver release gate (canon/RELEASE_LOOP.md) on main's CLI.
+  # Its receipt feeds the sprint scoreboard; no receipt leaves the row unknown.
+  resolver-gate:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.captain_baselines_only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.15.9
+      - name: Build the CLI from the lockfile
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts --filter @jovie/cli
+          pnpm --filter @jovie/cli build
+      - name: Run the release gate
+        env:
+          RECEIPT: ${{ runner.temp }}/resolver-receipt.json
+        run: |
+          set -euo pipefail
+          # A failing verdict is a reading; only a missing receipt fails the job.
+          node packages/jovie-cli/scripts/release-gate.mjs \
+            --bin packages/jovie-cli/dist/cli.js --out "$RECEIPT" > /dev/null || [ -s "$RECEIPT" ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resolver-receipt
+          path: ${{ runner.temp }}/resolver-receipt.json
+          if-no-files-found: error
+          retention-days: 7
+
+  captain-baselines:
+    needs: resolver-gate
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.captain_baselines_only) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: node --test scripts/db/captain-baselines.test.mjs scripts/metrics/sprint-scoreboard.contract.test.mjs
+      - name: Refuse overlapping snapshot PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pending=$(node packages/api-client/cli.ts gh --priority report --once -- pr list \
+            --base main --state open --search 'head:bot/captain-baselines-' \
+            --json headRefName --jq '[.[] | select(.headRefName | startswith("bot/captain-baselines-"))] | length')
+          [[ "$pending" == 0 ]] || { echo "::error::Resolve the existing captain snapshot before collecting another."; exit 1; }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: ./.github/actions/setup-doppler
+      - name: Read reviewed aggregate projections only
+        timeout-minutes: 4
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          doppler run --project jovie-web --config prd --only-secrets=DATABASE_URL \
+            --no-fallback -- env -u DOPPLER_TOKEN node scripts/db/captain-baselines.mjs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: resolver-receipt
+          merge-multiple: true
+          path: ${{ runner.temp }}/resolver
+      - name: Write the sprint scoreboard
+        timeout-minutes: 2
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          doppler run --project jovie-web --config prd --only-secrets=DATABASE_URL \
+            --no-fallback -- env -u DOPPLER_TOKEN node scripts/metrics/sprint-scoreboard.mjs \
+            --resolver-receipt "$RUNNER_TEMP/resolver/resolver-receipt.json"
+      - id: bot
+        if: hashFiles('scripts/db/captain-baselines/*.sql') != ''
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+      - name: Publish through protected snapshot PR
+        if: steps.bot.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+        run: |
+          set -euo pipefail
+          branch="bot/captain-baselines-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git add docs/metrics/captain-baselines-{latest.json,ledger.ndjson} docs/metrics/sprint-scoreboard-{latest.json,ledger.ndjson}
+          git config user.name 'jovie-bot[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore(metrics): refresh captain baselines and sprint scoreboard'
+          node packages/api-client/cli.ts gh --priority report --once -- auth setup-git
+          git push origin "$branch"
+          url=$(node packages/api-client/cli.ts gh --priority report --once -- pr create --base main --head "$branch" --label data-exception \
+            --title 'chore(metrics): refresh captain baselines and sprint scoreboard' \
+            --body "Refs JOV-17323, JOV-17324, JOV-17325, JOV-17326, JOV-17766. Aggregate snapshot for charter readers from ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}.
+
+          <!-- customer-changelog/v1 {\"releaseWorthy\":false} -->
+
+          ## Locked areas
+
+          Locking PR: #29254
+
+          ## Blast radius
+
+          - What could break: charter readers could read a snapshot inconsistent with the ledger. Absent metrics remain unknown.
+          - Proof: node --test scripts/db/captain-baselines.test.mjs scripts/metrics/sprint-scoreboard.contract.test.mjs checks row rejection, the source and timestamp contract, and ledger consistency before publication.")
+          python3 scripts/shipping_origin.py emit-automation \
+            --pr "${url##*/}" --head-sha "$(git rev-parse HEAD)" --linear-issue JOV-17323
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.bot.outcome == 'success'
+        with:
+          name: ${{ inputs.captain_baselines_only && 'shipping-origin-v1' || 'captain-origin' }}
+          path: ${{ runner.temp }}/shipping-origin/*.json
+          if-no-files-found: error
+
+  captain-failure:
+    needs: [resolver-gate, captain-baselines]
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # One snapshot PR carries both, so a failed snapshot job leaves both
+      # stale; a failed resolver gate leaves only the scoreboard row unknown.
+      - if: needs.captain-baselines.result == 'failure'
+        run: node scripts/db/captain-baselines.mjs alert
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+      - run: node scripts/metrics/sprint-scoreboard.mjs alert
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+
+  golden-path-gates:
+    if: ${{ !inputs.captain_baselines_only }}
+    name: Golden Path gate ratchets (JOV-17307)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Compare completed runs and executed staging jobs against measured floors
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/golden-path-gates.mts
+
   measure:
+    needs: captain-baselines
+    if: ${{ !cancelled() && !inputs.captain_baselines_only }}
     name: Measure shipping SLOs and evaluate ratchet
     runs-on: ubuntu-latest
-    # ~8 min SLO collection + ~6 min 29-day stage backfill (GraphQL, batched).
-    timeout-minutes: 35
+    # Measured on recent green runs: ~8-11 min escape/capacity/queue collection,
+    # then ~18-22 min SLO collection + 29-day stage backfill (GraphQL, batched).
+    timeout-minutes: 50
     permissions:
       contents: read
     env:
@@ -66,6 +258,10 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
         with:
           node-version-file: .nvmrc
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.15.9
 
       - name: Generate Jovie Bot token
         id: app-token
@@ -120,6 +316,38 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: node scripts/merge-queue-speed.mjs --hours 24 --max-jobs 200 >> "$GITHUB_STEP_SUMMARY" || true
 
+      - name: Verify queue-ejection collector contract
+        run: node --test scripts/lib/__tests__/queue-ejection-ledger.test.mjs
+
+      # Recurring queue-ejection signature ledger (TIM-239): failed
+      # merge-group receipts grouped into classes (failing check x workflow x
+      # path-class). Advisory like its sibling measures: a deferral writes an
+      # unknown snapshot (never zero) instead of failing the SLO run. Budget
+      # guard inside: reads stop under the 1,500-core-call reserve. Read-only
+      # on the queue: ejection issues are read, nothing is dequeued/enqueued.
+      - name: Measure queue ejection signatures
+        id: queue-ejection
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          pnpm -s metrics:queue-ejection collect --days 14 \
+            --write --json "$RUNNER_TEMP/queue-ejection.json" \
+            --stage-events "$RUNNER_TEMP/queue-ejection-stage-events.ndjson" || true
+          RECURRING=$(jq -er '.queue_ejection_recurring_class_count | numbers' "$RUNNER_TEMP/queue-ejection.json" 2>/dev/null || true)
+          echo "recurring=$RECURRING" >> "$GITHUB_OUTPUT"
+
+      - name: Publish queue-ejection stage events
+        # stage-manifest source queue-ejection-ledger (kind: events, artifact).
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: queue-ejection-ledger
+          path: ${{ runner.temp }}/queue-ejection-stage-events.ndjson
+          retention-days: 28
+          if-no-files-found: ignore
+
       - name: Measure and evaluate
         id: slo
         env:
@@ -127,6 +355,7 @@ jobs:
           STAGE_GH_TOKEN: ${{ steps.stage-read-token.outputs.token }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           GH_REPO: ${{ github.repository }}
+          QUEUE_EJECTION_SNAPSHOT_PATH: ${{ runner.temp }}/queue-ejection.json
           DAYS: ${{ github.event.inputs.days || '21' }}
           WORKFLOWS: ${{ github.event.inputs.workflows || 'ci.yml,source-validation.yml' }}
         run: |
@@ -183,6 +412,7 @@ jobs:
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
           git switch -c "$BRANCH"
           git add docs/metrics/shipping-slo-latest.json docs/metrics/blog-publish-latency-latest.json docs/metrics/stage-timings-latest.json
+          git add docs/metrics/queue-ejection-latest.json docs/metrics/queue-ejection-ledger.ndjson 2>/dev/null || true
           [ ! -f docs/metrics/merge-queue-speed-latest.json ] || git add docs/metrics/merge-queue-speed-latest.json
           git add docs/metrics/review-escapes-latest.json 2>/dev/null || true
           git add docs/metrics/merge-to-live-latest.json 2>/dev/null || true
@@ -234,6 +464,17 @@ jobs:
             --report "$REPORT" --repo "${{ github.repository }}" \
             --run-url "$RUN_URL" \
             --receipt "$RUNNER_TEMP/shipping-slo-intake.json"
+
+      # One deduped Linear issue per recurring class (threshold: distinct PRs),
+      # fingerprint-upserted so a recurrence updates instead of refiling.
+      # Capped per run; the rest recur on the next scheduled collection.
+      - name: File recurring queue-ejection issues
+        if: ${{ always() && steps.queue-ejection.outputs.recurring != '0' && steps.queue-ejection.outputs.recurring != '' }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+        run: |
+          pnpm -s metrics:queue-ejection file-issues \
+            --snapshot "$RUNNER_TEMP/queue-ejection.json" || true
 
       - name: Preserve shipping SLO delivery receipt
         if: ${{ always() }}
@@ -288,6 +529,13 @@ jobs:
             --head-sha "$(git rev-parse HEAD)" --linear-issue JOV-6783
 
 
+      - name: Include the daily captain snapshot receipt
+        if: ${{ always() && github.event_name == 'schedule' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: captain-origin
+          merge-multiple: true
+          path: ${{ runner.temp }}/shipping-origin
       - name: Retain immutable origin payload
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -313,7 +561,7 @@ jobs:
   # workflow's repair issue and the next green resolves it.
   report-outcome:
     name: Report outcome
-    needs: [measure]
+    needs: [measure, golden-path-gates]
     if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

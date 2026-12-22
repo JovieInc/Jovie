@@ -55,7 +55,13 @@ export async function fixStatusMismatch(
   };
 
   if (!expectedIsPro) {
-    const result = await updateUserBillingStatus({ ...base, isPro: false });
+    // Keyed to this subscription, so the writer first checks whether another
+    // live subscription of the customer still grants access.
+    const result = await updateUserBillingStatus({
+      ...base,
+      isPro: false,
+      expectedSubscriptionId: subscription.id,
+    });
     return { success: result.success, error: result.error };
   }
 

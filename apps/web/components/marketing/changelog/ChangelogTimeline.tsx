@@ -6,6 +6,7 @@ import { CircleMinus, Sparkles, Star, TrendingUp, Wrench } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useRef, useState } from 'react';
+import { PRODUCT_UPDATES_STATUS_COPY } from '@/data/marketing/productUpdatesCopy';
 import type {
   ChangelogInlineNode,
   ChangelogRelease,
@@ -266,7 +267,9 @@ export function ChangelogTimeline({
   if (releases.length === 0) {
     return (
       <div data-reduced-motion='static'>
-        <p className='text-secondary-token'>No updates yet. Check back soon!</p>
+        <p className='text-secondary-token'>
+          {PRODUCT_UPDATES_STATUS_COPY.noUpdatesYet}
+        </p>
       </div>
     );
   }

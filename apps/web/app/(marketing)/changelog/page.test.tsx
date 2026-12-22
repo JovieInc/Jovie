@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CHANGELOG_COPY } from '@/data/marketing/changelogCopy';
 import type { ChangelogParseResult } from '@/lib/changelog-parser';
 import { applyRootTitleTemplate } from '@/lib/seo/document-title';
 
@@ -199,10 +200,36 @@ describe('public changelog page', () => {
     );
   });
 
+  it('renders its page heading from the data layer', async () => {
+    expect(CHANGELOG_COPY.archive.title).toBe('Changelog');
+    render(await ChangelogPage());
+
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: CHANGELOG_COPY.archive.title,
+      })
+    ).toBeVisible();
+  });
+
   it('renders no CTA band of its own (one canonical footer everywhere)', async () => {
     render(await ChangelogPage());
 
     expect(screen.queryAllByTestId('marketing-footer-cta')).toHaveLength(0);
     expect(footerCtaProps).toEqual([]);
+  });
+
+  it('keeps engineering release links inside the collapsed archive disclosure', async () => {
+    const { container } = render(await ChangelogPage());
+
+    const details = container.querySelector('details.changelog-archive');
+    expect(details).not.toBeNull();
+    expect(details?.hasAttribute('open')).toBe(false);
+    expect(
+      screen.getByRole('navigation', {
+        name: 'Technical Release Log',
+        hidden: true,
+      })
+    ).toBeInTheDocument();
   });
 });

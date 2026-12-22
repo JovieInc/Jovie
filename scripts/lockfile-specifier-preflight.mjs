@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { appendFileSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
 const DEPENDENCY_SECTIONS = [
@@ -6,6 +7,19 @@ const DEPENDENCY_SECTIONS = [
   'devDependencies',
   'optionalDependencies',
 ];
+const EXACT_VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
+const DECLARED_VERSION = /^[~^]?(\d+)\.(\d+)\.(\d+)$/;
+
+function shadowsUpgrade(override, declared) {
+  const pin = EXACT_VERSION.exec(String(override));
+  const wanted = DECLARED_VERSION.exec(String(declared));
+  if (!pin || !wanted) return false;
+  for (let index = 1; index <= 3; index++) {
+    const delta = Number(wanted[index]) - Number(pin[index]);
+    if (delta !== 0) return delta > 0;
+  }
+  return false;
+}
 
 function yamlScalar(value) {
   const trimmed = value.trim();
@@ -61,10 +75,9 @@ export function parseImporterSpecifiers(lockfile) {
   return importers;
 }
 
-function workspacePackagePaths(root) {
+function workspacePackagePaths(root, workspace) {
   const included = new Set(['.']);
   const excluded = new Set();
-  const workspace = readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8');
   for (const match of workspace.matchAll(/^\s*-\s*['"]([^'"]+)['"]\s*$/gm)) {
     const raw = match[1];
     const negated = raw.startsWith('!');
@@ -99,6 +112,46 @@ function workspacePackagePaths(root) {
   return [...included].sort();
 }
 
+function readWorkspaceInputs(root) {
+  const workspace = readFileSync(join(root, 'pnpm-workspace.yaml'));
+  const manifests = workspacePackagePaths(root, workspace.toString('utf8')).map(
+    path => ({ path, bytes: readFileSync(join(root, path, 'package.json')) })
+  );
+  return { workspace, manifests };
+}
+
+export function readLockfileProofInputs(root) {
+  const { workspace, manifests } = readWorkspaceInputs(root);
+  const lockfile = readFileSync(join(root, 'pnpm-lock.yaml'));
+  const checker = readFileSync(new URL(import.meta.url));
+  /** @param {Buffer} value */
+  const digest = value => createHash('sha256').update(value).digest('hex');
+  const key = createHash('sha256')
+    .update(
+      JSON.stringify([
+        'jovie-lockfile-proof/v1',
+        process.version,
+        process.platform,
+        process.arch,
+        digest(checker),
+        digest(workspace),
+        digest(lockfile),
+        manifests.map(({ path, bytes }) => [path, digest(bytes)]),
+      ])
+    )
+    .digest('hex');
+  return {
+    key,
+    lockfile: lockfile.toString('utf8'),
+    manifestByPath: new Map(
+      manifests.map(({ path, bytes }) => [
+        path,
+        JSON.parse(bytes.toString('utf8')),
+      ])
+    ),
+  };
+}
+
 export function compareWorkspaceSpecifiers({
   root,
   manifestByPath = undefined,
@@ -107,11 +160,9 @@ export function compareWorkspaceSpecifiers({
   const manifests =
     manifestByPath ??
     new Map(
-      workspacePackagePaths(root).map(packagePath => [
-        packagePath,
-        JSON.parse(
-          readFileSync(join(root, packagePath, 'package.json'), 'utf8')
-        ),
+      readWorkspaceInputs(root).manifests.map(({ path, bytes }) => [
+        path,
+        JSON.parse(bytes.toString('utf8')),
       ])
     );
   const importers = parseImporterSpecifiers(lockfile);
@@ -147,6 +198,14 @@ export function compareWorkspaceSpecifiers({
             expected: effectiveExpected,
             actual,
           });
+        } else if (shadowsUpgrade(overrides[name], expected)) {
+          mismatches.push({
+            packagePath,
+            key,
+            expected,
+            actual: overrides[name],
+            shadowedBy: 'pnpm.overrides',
+          });
         }
       }
     }
@@ -157,19 +216,21 @@ export function compareWorkspaceSpecifiers({
 export function formatMismatches(mismatches) {
   return [
     'Lockfile importer specifier preflight failed:',
-    ...mismatches.map(
-      ({ packagePath, key, expected, actual }) =>
-        `- ${packagePath}: ${key} (manifest=${JSON.stringify(expected)}, lockfile=${JSON.stringify(actual)})`
+    ...mismatches.map(({ packagePath, key, expected, actual, shadowedBy }) =>
+      shadowedBy
+        ? `- ${packagePath}: ${key} (manifest=${JSON.stringify(expected)} is held back by root ${shadowedBy}=${JSON.stringify(actual)}; raise the override)`
+        : `- ${packagePath}: ${key} (manifest=${JSON.stringify(expected)}, lockfile=${JSON.stringify(actual)})`
     ),
   ].join('\n');
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const root = resolve(process.env.JOVIE_REPO_ROOT ?? process.cwd());
-  const mismatches = compareWorkspaceSpecifiers({
-    root,
-    lockfile: readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8'),
-  });
+  const inputs = readLockfileProofInputs(root);
+  if (process.argv.includes('--github-proof') && process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `lockfile_key=${inputs.key}\n`);
+  }
+  const mismatches = compareWorkspaceSpecifiers({ root, ...inputs });
   if (mismatches.length) {
     console.error(formatMismatches(mismatches));
     process.exitCode = 1;

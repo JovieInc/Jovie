@@ -50,16 +50,38 @@ const nodeEnvironmentFiles: string[] = JSON.parse(
 );
 // Escape glob syntax such as `(marketing)` and `[username]` so each entry
 // matches exactly its own file or directory.
+const escapeEnvironmentGlob = (entry: string) =>
+  entry.replace(/[()[\]{}*?!+@|]/g, '\\$&');
+
 const nodeEnvironmentGlobs = nodeEnvironmentFiles.map(entry => {
-  const literal = entry.replace(/[()[\]{}*?!+@|]/g, '\\$&');
+  const literal = escapeEnvironmentGlob(entry);
   return entry.endsWith('/') ? `${literal}**/*.test.ts` : literal;
 });
 
-// Two projects over one file set. Both extend the root config below (setup
-// files, aliases, excludes, timeouts); the node project narrows to the listed
-// files and the jsdom project takes the rest, so root selection is unchanged.
-// `--shard` partitions resolved files (DurationShardSequencer below), so each
-// file still lands in exactly one CI shard.
+// DOM tests that pass under happy-dom avoid full jsdom startup; everything
+// else stays on jsdom (axe, canvas, layout-sensitive assertions, etc.).
+const happyDomEnvironmentFiles: string[] = JSON.parse(
+  fs.readFileSync(
+    path.resolve(realRoot, 'tests/happy-dom-environment-files.json'),
+    'utf8'
+  )
+);
+const happyDomEnvironmentGlobs = happyDomEnvironmentFiles.flatMap(entry => {
+  const literal = escapeEnvironmentGlob(entry);
+  if (entry.endsWith('/')) {
+    return [`${literal}**/*.test.tsx`];
+  }
+  return [entry];
+});
+const jsdomEnvironmentExclude = [
+  ...nodeEnvironmentGlobs,
+  ...happyDomEnvironmentGlobs,
+];
+
+// Three projects over one file set. Both extend the root config below (setup
+// files, aliases, excludes, timeouts); node and happy-dom narrow to manifests;
+// jsdom takes the rest. `--shard` partitions resolved files
+// (DurationShardSequencer below), so each file lands in exactly one CI shard.
 const environmentProjects: TestProjectInlineConfiguration[] = [
   {
     extends: true,
@@ -72,9 +94,17 @@ const environmentProjects: TestProjectInlineConfiguration[] = [
   {
     extends: true,
     test: {
+      name: 'happy-dom',
+      environment: 'happy-dom',
+      include: happyDomEnvironmentGlobs,
+    },
+  },
+  {
+    extends: true,
+    test: {
       name: 'jsdom',
       environment: 'jsdom',
-      exclude: nodeEnvironmentGlobs,
+      exclude: jsdomEnvironmentExclude,
     },
   },
 ];

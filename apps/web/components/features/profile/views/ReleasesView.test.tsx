@@ -1,0 +1,130 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import type { PublicRelease } from '../releases/types';
+import { ReleasesView } from './ReleasesView';
+
+const track = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics', () => ({ track }));
+
+const releases: PublicRelease[] = [
+  {
+    id: 'release-1',
+    title: 'Never Say A Word',
+    slug: 'never-say-a-word',
+    releaseType: 'single',
+    releaseDate: '2026-03-10T00:00:00.000Z',
+    revealDate: null,
+    artworkUrl: '/images/avatars/tim-white.jpg',
+    artistNames: ['Tim White', 'Cosmic Gate'],
+  },
+  {
+    id: 'release-2',
+    title: 'The Deep End',
+    slug: 'the-deep-end',
+    releaseType: 'music_video',
+    releaseDate: '2025-03-10T00:00:00.000Z',
+    revealDate: null,
+    artworkUrl: null,
+    artistNames: ['Tim White'],
+  },
+];
+
+describe('ReleasesView certificate', () => {
+  beforeEach(() => track.mockClear());
+
+  function renderView(overrides: PublicRelease[] = releases) {
+    return render(
+      <ReleasesView
+        releases={overrides}
+        artistId='artist-1'
+        artistHandle='timwhite'
+        artistName='Tim White'
+      />
+    );
+  }
+
+  it('tracks a release click with the row context', async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await user.click(screen.getByRole('link', { name: /Never Say A Word/ }));
+
+    expect(track).toHaveBeenCalledWith(
+      'release_click',
+      expect.objectContaining({
+        release_slug: 'never-say-a-word',
+        current_route_tab: 'music',
+        is_latest: true,
+      })
+    );
+  });
+
+  it('links every row to its smart link and marks the latest', () => {
+    renderView();
+
+    expect(
+      screen.getByRole('link', { name: /Never Say A Word/ })
+    ).toHaveAttribute('href', '/timwhite/never-say-a-word');
+    expect(screen.getByText('Latest')).toBeInTheDocument();
+    expect(screen.getByText('Video')).toBeInTheDocument();
+  });
+
+  it('offers only thumbnail-sized sources for the 44px row covers', () => {
+    const { container } = renderView();
+
+    const cover = container.querySelector('img');
+    const candidates = (cover?.getAttribute('srcset') ?? '')
+      .split(', ')
+      .map(candidate => Number(/[?&]w=(\d+)/.exec(candidate)?.[1]));
+    expect(candidates).toHaveLength(2);
+    expect(candidates[0]).toBeGreaterThanOrEqual(44);
+    expect(candidates[1]).toBeGreaterThanOrEqual(88);
+    expect(Math.max(...candidates)).toBeLessThanOrEqual(256);
+    expect(cover).toHaveAttribute('loading', 'lazy');
+    expect(cover).toHaveClass('h-full', 'w-full', 'object-contain');
+  });
+
+  it('keeps every release in the document while off-screen rows skip rendering', () => {
+    const catalog = Array.from({ length: 132 }, (_, index) => ({
+      ...releases[0]!,
+      id: `release-${index}`,
+      slug: `release-${index}`,
+      title: `Release ${index}`,
+    }));
+    renderView(catalog);
+
+    const rows = screen.getAllByRole('link');
+    expect(rows).toHaveLength(132);
+    for (const row of rows) {
+      expect(row).toHaveClass('profile-release-row');
+    }
+    const css = readFileSync(
+      join(import.meta.dirname, '../../../../styles/design-system.css'),
+      'utf8'
+    );
+    const rule = /^\.profile-release-row \{([^}]*)\}/m.exec(css)?.[1];
+    expect(rule).toContain('content-visibility: auto');
+    expect(rule).toContain('contain-intrinsic-block-size: auto 2.75rem');
+  });
+
+  it('has no axe violations with a populated list', async () => {
+    const { container } = renderView();
+    await expectNoA11yViolations(container);
+  });
+
+  it('has no axe violations with no releases', async () => {
+    const { container } = render(
+      <ReleasesView
+        releases={[]}
+        artistId='artist-1'
+        artistHandle='timwhite'
+        artistName='Tim White'
+      />
+    );
+    await expectNoA11yViolations(container);
+  });
+});

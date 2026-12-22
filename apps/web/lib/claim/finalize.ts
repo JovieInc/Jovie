@@ -2,7 +2,7 @@ import { resolveNewAccountClass } from '@/lib/accounts/internal-account';
 import { readRequestAccountClassHeader } from '@/lib/accounts/request-account-class.server';
 import 'server-only';
 
-import { and, eq, isNull, ne, or } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq, isNull, ne, or } from 'drizzle-orm';
 import type { DbOrTransaction } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import {
@@ -18,6 +18,7 @@ import {
   isUnclaimedStructuredCreditProfile,
   markStructuredCreditProfileClaimed,
 } from '@/lib/profile/unclaimed-artist-profile';
+import { isPrivateLaunchFixture } from '@/lib/synthetic/private-launch-fixture.ts';
 
 type ClaimOperationSource =
   | 'token_backed_onboarding'
@@ -60,7 +61,13 @@ async function getClaimTargetProfile(
     .for('update')
     .limit(1);
 
-  if (!profile) {
+  if (
+    !profile ||
+    isPrivateLaunchFixture(
+      profile,
+      profile.settings?.isSyntheticTestProfile === true
+    )
+  ) {
     throw new Error('[CLAIM_NOT_FOUND] Profile not found');
   }
 
@@ -96,6 +103,36 @@ function assertTokenBackedClaimAuthorization(
       '[PROFILE_CONFLICT] This synthetic profile identity cannot be claimed.'
     );
   }
+}
+
+/**
+ * One claim decision per user at a time. ensureNoClaimedProfileConflict's
+ * FOR UPDATE only locks rows that already exist, so under READ COMMITTED two
+ * concurrent claims of two different profiles by one user both saw "no
+ * claimed profile" and both committed. The key is shared with the chat
+ * onboarding claim (lib/onboarding/claim-profile.ts), so every claim path
+ * serializes on it. Lock order: Spotify identity, then this, then profile rows.
+ * Modelled in scripts/formal/models/profile-claim.tla.ts.
+ */
+export async function lockUserProfileClaims(
+  tx: DbOrTransaction,
+  userId: string
+): Promise<void> {
+  await tx.execute(
+    drizzleSql`SELECT pg_advisory_xact_lock(hashtext('jovie:onboarding-profile-owner'), hashtext(${userId}))`
+  );
+}
+
+/**
+ * Onboarding never moves a user's lifecycle status backwards: an active user
+ * stays active and a banned or suspended user stays blocked (the same rule as
+ * lib/waitlist/approval.ts preserveTerminalOrActive). Evaluated against the
+ * row being updated, so a racing write cannot be overwritten with a stale read.
+ */
+function onboardingStatusSql(target: 'onboarding_incomplete' | 'active') {
+  return target === 'active'
+    ? drizzleSql`CASE WHEN ${users.userStatus} IN ('suspended', 'banned') THEN ${users.userStatus} ELSE 'active'::user_status_lifecycle END`
+    : drizzleSql`CASE WHEN ${users.userStatus} IN ('active', 'suspended', 'banned') THEN ${users.userStatus} ELSE 'onboarding_incomplete'::user_status_lifecycle END`;
 }
 
 async function ensureNoClaimedProfileConflict(
@@ -156,7 +193,7 @@ async function upsertUserActiveProfile(
     .update(users)
     .set({
       activeProfileId: profileId,
-      userStatus: 'onboarding_incomplete',
+      userStatus: onboardingStatusSql('onboarding_incomplete'),
       updatedAt: new Date(),
     })
     .where(eq(users.id, userId));
@@ -186,7 +223,7 @@ export async function ensureOnboardingUserRow(
       target: users.clerkId,
       set: {
         ...(params.userEmail ? { email: params.userEmail } : {}),
-        userStatus: 'onboarding_incomplete',
+        userStatus: onboardingStatusSql('onboarding_incomplete'),
         updatedAt: now,
       },
     })
@@ -208,6 +245,7 @@ export async function reservePrebuiltProfileForUser(
     displayName: string;
   }
 ): Promise<{ profileId: string; username: string; status: 'updated' }> {
+  await lockUserProfileClaims(tx, params.userId);
   const profile = await getClaimTargetProfile(tx, params.creatorProfileId);
   const expectedUsername = params.expectedUsername.toLowerCase();
 
@@ -280,6 +318,7 @@ export async function claimPrebuiltProfileForUser(
     publish?: boolean;
   }
 ): Promise<{ profileId: string; username: string; status: 'updated' }> {
+  await lockUserProfileClaims(tx, params.userId);
   const profile = await getClaimTargetProfile(tx, params.creatorProfileId);
   const expectedUsername = params.expectedUsername.toLowerCase();
   const now = new Date();
@@ -371,6 +410,9 @@ export async function claimPrebuiltProfileForUser(
     throw new Error('[PROFILE_CONFLICT] This profile is no longer available.');
   }
 
+  // The profile row (locked above) is the source of truth. A leftover owner
+  // row from an earlier owner (e.g. a waitlist re-approval that unclaimed the
+  // profile) must move to the new owner: switchActiveProfile trusts it.
   await tx
     .insert(userProfileClaims)
     .values({
@@ -379,7 +421,10 @@ export async function claimPrebuiltProfileForUser(
       role: 'owner',
       claimedAt: now,
     })
-    .onConflictDoNothing();
+    .onConflictDoUpdate({
+      target: [userProfileClaims.creatorProfileId, userProfileClaims.role],
+      set: { userId: params.userId, claimedAt: now },
+    });
 
   await tx.insert(profileOwnershipLog).values({
     creatorProfileId: profile.id,
@@ -393,9 +438,9 @@ export async function claimPrebuiltProfileForUser(
     .update(users)
     .set({
       activeProfileId: profile.id,
-      userStatus: params.finalizeOnboarding
-        ? 'active'
-        : 'onboarding_incomplete',
+      userStatus: onboardingStatusSql(
+        params.finalizeOnboarding ? 'active' : 'onboarding_incomplete'
+      ),
       updatedAt: now,
     })
     .where(eq(users.id, params.userId));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FREE_LINKS_PER_MONTH } from './contract';
 import { createSmartLink } from './create-link';
+import { providerKeysForLink } from './parse-input';
 import type {
   CanonicalRelease,
   CreateLinkInput,
@@ -58,8 +59,15 @@ function durableBacking() {
       async findByIsrc(isrc) {
         return rows.find(row => row.isrc === isrc) ?? null;
       },
-      async findByProviderKey(providerKey) {
-        return rows.find(row => row.providerKey === providerKey) ?? null;
+      async findByUpc(upc) {
+        return rows.find(row => row.upc === upc) ?? null;
+      },
+      async findByProviderKeys(keys) {
+        return (
+          rows.find(row =>
+            providerKeysForLink(row).some(key => keys.includes(key))
+          ) ?? null
+        );
       },
       async findCanonical() {
         return canonical;
@@ -113,6 +121,14 @@ function fixtureResolver(calls: { n: number }): SmartLinkResolver {
       return { ok: true, value: release() };
     },
     async resolveIsrc() {
+      calls.n += 1;
+      return { ok: true, value: release() };
+    },
+    async resolveAlbumUrl() {
+      calls.n += 1;
+      return { ok: true, value: release() };
+    },
+    async resolveAlbumUpc() {
       calls.n += 1;
       return { ok: true, value: release() };
     },
@@ -206,6 +222,7 @@ describe('JOV-7663 create → canonical read → reuse → session persistence',
       title: 'Creep',
       artist: 'Radiohead',
       artworkUrl: null,
+      providers: [],
     });
     const calls = { n: 0 };
     const result = await createSmartLink(

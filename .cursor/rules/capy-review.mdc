@@ -1,0 +1,13 @@
+---
+description: Capy code review credit rule (Tim, 2026-12-18)
+alwaysApply: true
+---
+
+# Capy review credits
+
+Applies to every Capy captain, crew and swarm lane opening or readying a PR in this repo. Full rule: [docs/agents/capy-review.md](../../docs/agents/capy-review.md).
+
+- When you open a PR or mark it ready, run `node scripts/capy-review-gate.mjs --base origin/main --credits <remaining>`. Request a review only if it prints `"review": true`: comment `@capy review` on the PR as the machine's GitHub identity. Never on a timer, never on every push.
+- Read the remaining credits from the ledger (`capy-review-credits.json` in the project Drive) before each review, and subtract the printed `cost` after it. At 0, or less than the cost, skip, post "Capy review skipped: credits used up until Jan 8" on the PR, and let the required checks decide.
+- Never add balance, turn on auto-reload, or switch on "Continue on paid credits". No top-up, no overage.
+- A Capy review is advisory. It never replaces or weakens a required check, and a skipped review blocks nothing.

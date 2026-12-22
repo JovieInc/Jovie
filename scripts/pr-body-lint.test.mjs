@@ -209,6 +209,12 @@ function diffRunner(command, args) {
   if (command === 'git' && args[0] === 'ls-remote')
     return okText(`${'c'.repeat(40)}\trefs/heads/fixture/source\n`);
   if (command === 'git' && args[0] === 'log') return okText('chore: fixture');
+  // Admission and the post-create recheck fail closed on an unreadable claim
+  // inventory, so the fake answers with a real decision.
+  if (command === 'python3' && args[0] === 'scripts/lanes/pr_wip.py')
+    return args[1] === 'recheck'
+      ? ok({ known: true, duplicate: false })
+      : ok({ allowed: true, known: true, reason: 'within-capacity' });
   return args.includes('--plan') ? ok({ applicable: false }) : okText('');
 }
 
@@ -238,6 +244,7 @@ test('open --ready --auto-merge arms ready and squash only after the gates pass'
             : okText('');
         },
         diagnose: () => {},
+        cap: () => ({ allowed: true, count: 0, cap: 20 }),
       }
     );
     assert.equal(code, 0);
@@ -274,6 +281,7 @@ test('a failed ready step fails the run after publication', async () => {
             ? okText('https://github.com/JovieInc/Jovie/pull/42\n')
             : { status: 1, stdout: '', stderr: 'not a draft' },
         diagnose: () => {},
+        cap: () => ({ allowed: true, count: 0, cap: 20 }),
       }
     );
     assert.equal(code, 1);
@@ -314,7 +322,8 @@ test('update --auto-merge arms squash after the body edit lands', async () => {
       if (args[0] === 'pr' && args[1] === 'view') return ok(pr);
       if (args.some(a => a.includes('/files?')))
         return ok([[file('apps/web/lib/target/own.test.ts', 'added')]]);
-      if (args[0] === 'run') return ok([]);
+      if (args[0] === 'api' && args[1].includes('status=failure'))
+        return ok({ workflow_runs: [] });
       if (args.includes('PATCH')) return okText('');
       if (args[0] === 'pr' && args[1] === 'merge') return okText('');
       if (args[0] === 'api')

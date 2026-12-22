@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The card is a fixed status message and renders no collection.",
+    "long-content": "The card copy is fixed and takes no user text, so no content can overflow.",
+    "offline": "The card makes no network request; it only links to the homepage or posts a form.",
+    "permission-denied": "The card has no permission state; it is itself the unavailable state."
+  }
+}

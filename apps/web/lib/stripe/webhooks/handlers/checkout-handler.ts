@@ -9,8 +9,10 @@
  * 1. Extract user ID from session metadata (clerk_user_id)
  * 2. If metadata missing, fallback to customer ID lookup
  * 3. Retrieve the subscription from Stripe API
- * 4. Process subscription to update user billing status
- * 5. Invalidate billing cache
+ * 4. Cancel it when it is the customer's second live plan subscription
+ *    (lib/stripe/duplicate-subscription.ts)
+ * 5. Otherwise process subscription to update user billing status
+ * 6. Invalidate billing cache
  */
 
 import type Stripe from 'stripe';
@@ -18,6 +20,7 @@ import type Stripe from 'stripe';
 import { captureCriticalError, logFallback } from '@/lib/error-tracking';
 import { extractCheckoutCorrelation } from '@/lib/stripe/checkout-correlation';
 import { stripe } from '@/lib/stripe/client';
+import { cancelIfDuplicateSubscription } from '@/lib/stripe/duplicate-subscription';
 import { withStripeRetry } from '@/lib/stripe/retry';
 
 import { BaseSubscriptionHandler } from '../base-handler';
@@ -118,6 +121,20 @@ export class CheckoutSessionHandler extends BaseSubscriptionHandler {
     const subscription = await withStripeRetry('subscriptions.retrieve', () =>
       stripe.subscriptions.retrieve(subscriptionId)
     );
+
+    // A second checkout that raced the session guard is cancelled and
+    // flagged for refund instead of activating a second billing subscription.
+    const duplicate = await cancelIfDuplicateSubscription(
+      subscription,
+      getCustomerId(subscription.customer) ?? customerId
+    );
+    if (duplicate) {
+      return {
+        success: true,
+        skipped: true,
+        reason: 'duplicate_subscription_canceled',
+      };
+    }
 
     // Process subscription and update user billing status
     const result = await this.processSubscription({

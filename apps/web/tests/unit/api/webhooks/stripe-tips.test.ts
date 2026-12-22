@@ -9,7 +9,7 @@ import {
   mockEnv,
   mockMarkNeedsReconciliation,
   mockProcessTipCompleted,
-} from './stripe-tips.test-setup.spec';
+} from './stripe-tips.test-utils';
 
 function makeRequest(body = '{}') {
   return new Request('https://example.com/api/webhooks/stripe-tips', {
@@ -338,6 +338,9 @@ describe('POST /api/webhooks/stripe-tips', () => {
         object: {
           id: 'ch_123',
           payment_intent: 'pi_refunded',
+          amount: 1000,
+          amount_refunded: 1000,
+          refunded: true,
         },
       },
     } as never);

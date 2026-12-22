@@ -8,6 +8,7 @@ import {
   Check,
   ChevronRight,
   FileCode2,
+  LifeBuoy,
   ListChecks,
   Rss,
   Terminal,
@@ -19,6 +20,8 @@ import { MarketingContainer, MarketingHero } from '@/components/marketing';
 import { ChangelogTimeline } from '@/components/marketing/changelog/ChangelogTimeline';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
+import { CHANGELOG_COPY } from '@/data/marketing/changelogCopy';
+import { PRODUCT_UPDATES_STATUS_COPY } from '@/data/marketing/productUpdatesCopy';
 import {
   changelogInlineText,
   changelogVersionLabel,
@@ -104,12 +107,14 @@ function formatShipDate(iso: string): string {
   }
 }
 
-const RESOURCE_LINKS: readonly {
+type ResourceLink = {
   readonly icon: LucideIcon;
   readonly label: string;
   readonly href: string;
   readonly sub: string;
-}[] = [
+};
+
+const TECHNICAL_RESOURCE_LINKS: readonly ResourceLink[] = [
   {
     icon: Rss,
     label: 'RSS Feed',
@@ -137,17 +142,60 @@ const RESOURCE_LINKS: readonly {
   },
 ];
 
+const DAILY_RESOURCE_LINKS: readonly ResourceLink[] = [
+  {
+    icon: ListChecks,
+    // ui-casing-allow: sentence-case navigation link
+    label: 'All updates',
+    href: APP_ROUTES.CHANGELOG,
+    sub: '/changelog',
+  },
+  {
+    icon: Rss,
+    label: 'RSS Feed',
+    href: `${APP_ROUTES.CHANGELOG}/feed.xml`,
+    sub: '/changelog/feed.xml',
+  },
+  {
+    icon: LifeBuoy,
+    label: 'Support',
+    href: APP_ROUTES.SUPPORT,
+    sub: 'Help Center and contact',
+  },
+  {
+    icon: Terminal,
+    // ui-casing-allow: sentence-case link to developer changelog
+    label: 'Developer updates',
+    href: `${APP_ROUTES.DEVELOPERS}#developer-changelog`,
+    sub: 'API and tool changes',
+  },
+];
+
+function sortReleasesNewestFirst<T extends { readonly date: string }>(
+  items: readonly T[]
+): T[] {
+  return [...items].sort((left, right) => {
+    if (left.date && right.date && left.date !== right.date) {
+      return right.date.localeCompare(left.date);
+    }
+    if (left.date && !right.date) return -1;
+    if (!left.date && right.date) return 1;
+    return 0;
+  });
+}
+
 export default async function ChangelogReleasePage({
   params,
 }: ChangelogReleasePageProps) {
   const { version } = await params;
-  const releases = await getChangelogReleases();
+  const releases = sortReleasesNewestFirst(await getChangelogReleases());
   const releaseIndex = releases.findIndex(
     candidate => candidate.version === version
   );
   const source = releaseIndex === -1 ? undefined : releases[releaseIndex];
   if (!source) notFound();
-  // Same headlines and withdrawals as /changelog.
+  const isDailyPost = source.kind === 'daily';
+  // Same headlines, withdrawals, and audience boundary as /changelog.
   const release = applyCustomerChangelogEditorialToRelease(source);
 
   const isLatest = releaseIndex === 0;
@@ -155,6 +203,9 @@ export default async function ChangelogReleasePage({
   const newerRelease =
     releaseIndex > 0 ? releases[releaseIndex - 1] : undefined;
   const hasRemovals = release.sections.removed.length > 0;
+  const resourceLinks = isDailyPost
+    ? DAILY_RESOURCE_LINKS
+    : TECHNICAL_RESOURCE_LINKS;
   const updateCount = Object.values(release.sections).reduce(
     (total, entries) => total + entries.length,
     0
@@ -190,7 +241,7 @@ export default async function ChangelogReleasePage({
           className='hero-glow pointer-events-none absolute inset-0'
         />
         <MarketingHero variant='left' className='relative z-10'>
-          <nav aria-label='Breadcrumb'>
+          <nav aria-label={CHANGELOG_COPY.release.breadcrumbLabel}>
             <ol className='flex flex-wrap items-center gap-2 font-mono text-app'>
               <li>
                 <Link
@@ -218,12 +269,12 @@ export default async function ChangelogReleasePage({
             <div className='flex flex-col items-start gap-2'>
               {isLatest && (
                 <span className='rounded-full bg-success-subtle px-3 py-1 font-mono text-app font-semibold tracking-wide text-success'>
-                  Current
+                  {CHANGELOG_COPY.release.currentBadge}
                 </span>
               )}
-              {!hasRemovals && (
+              {!isDailyPost && !hasRemovals && (
                 <span className='rounded-full border border-strong px-3 py-1 font-mono text-app font-medium tracking-wide text-secondary-token'>
-                  No breaking changes
+                  {CHANGELOG_COPY.release.noBreakingChangesBadge}
                 </span>
               )}
             </div>
@@ -254,7 +305,7 @@ export default async function ChangelogReleasePage({
         <div className='border-t border-subtle pt-14'>
           {updateCount === 0 && release !== source ? (
             <p role='status' className='text-secondary-token'>
-              This update is no longer published.
+              {PRODUCT_UPDATES_STATUS_COPY.updateUnpublished}
             </p>
           ) : (
             <ChangelogTimeline releases={[release]} showEntryHeader={false} />
@@ -270,7 +321,7 @@ export default async function ChangelogReleasePage({
             Resources for this release
           </h2>
           <ul className='mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4'>
-            {RESOURCE_LINKS.map(resource => (
+            {resourceLinks.map(resource => (
               <li key={resource.href}>
                 <Link
                   href={resource.href}
@@ -299,8 +350,7 @@ export default async function ChangelogReleasePage({
         </section>
 
         <nav
-          // ui-casing-allow: aria label, not visible UI copy
-          aria-label='Release navigation'
+          aria-label={CHANGELOG_COPY.release.navigationLabel}
           className='mt-18 grid gap-5 sm:grid-cols-2'
         >
           <div className='border-t border-subtle pt-6'>
@@ -315,8 +365,8 @@ export default async function ChangelogReleasePage({
                   href={`/changelog/${encodeURIComponent(olderRelease.version)}`}
                   className='mt-2 inline-block font-mono text-sm font-medium text-accent underline-offset-4 transition-colors duration-subtle hover:underline'
                 >
-                  {/* ui-casing-allow: semantic version string */}v
-                  {olderRelease.version}
+                  {/* ui-casing-allow: semantic version or date-key string */}
+                  {changelogVersionLabel(olderRelease.version)}
                 </Link>
                 {olderRelease.date && (
                   <p className='mt-2 text-xs text-quaternary-token'>
@@ -326,7 +376,7 @@ export default async function ChangelogReleasePage({
               </>
             ) : (
               <p className='mt-2 text-xs text-quaternary-token'>
-                This is the earliest public release.
+                {CHANGELOG_COPY.release.earliestRelease}
               </p>
             )}
           </div>
@@ -342,8 +392,8 @@ export default async function ChangelogReleasePage({
                   href={`/changelog/${encodeURIComponent(newerRelease.version)}`}
                   className='mt-2 inline-block font-mono text-sm font-medium text-accent underline-offset-4 transition-colors duration-subtle hover:underline'
                 >
-                  {/* ui-casing-allow: semantic version string */}v
-                  {newerRelease.version}
+                  {/* ui-casing-allow: semantic version or date-key string */}
+                  {changelogVersionLabel(newerRelease.version)}
                 </Link>
                 {newerRelease.date && (
                   <p className='mt-2 text-xs text-quaternary-token'>

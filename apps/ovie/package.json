@@ -2,7 +2,7 @@
   "name": "@jovie/ovie",
   "private": true,
   "engines": {
-    "node": ">=24.22.3 <25"
+    "node": ">=24.24.0 <25"
   },
   "scripts": {
     "dev": "node scripts/routes.mjs && next dev --port 3105",
@@ -25,7 +25,7 @@
     "tailwindcss": "^4.3.5",
     "autoprefixer": "^10.6.2",
     "@statsig/statsig-node-core": "^0.24.0",
-    "workflow": "4.8.16"
+    "workflow": "5.13.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

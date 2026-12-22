@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The skeletons are the loading frame and take no data; the only .map draws three fixed placeholder cards (`[1, 2, 3].map`), and the detector matched the word list in the Contacts comment and the items-center class.",
+    "offline": "The skeletons paint while a settings route loads and never fetch or submit, so connectivity cannot reach them; the detector matched the loading and skeleton wording."
+  }
+}

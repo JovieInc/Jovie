@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The skeleton is the drawer's loading frame and takes no data; its .map calls draw a fixed four-tab row and contentRows placeholder rows (`contentRowIds.map`), so there is no collection that could be empty.",
+    "offline": "The skeleton paints while a drawer's details load and never fetches or submits, so connectivity cannot reach it; the detector matched the Skeleton atom and the Loading details label."
+  }
+}

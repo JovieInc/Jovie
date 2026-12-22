@@ -33,12 +33,34 @@ const WORKFLOWS = /^\.github\/(?:workflows|actions)\//;
 /** @type {readonly Guard[]} */
 export const SOURCE_VALIDATION_GUARDS = Object.freeze([
   {
+    id: 'ci-test-hermeticity',
+    name: 'hermetic script-test inputs (+ guard fixtures)',
+    command:
+      'node scripts/ci-test-hermeticity.mjs --base "origin/{base}" && node --test scripts/ci-test-hermeticity.test.mjs',
+    when: /^(?:scripts\/|\.github\/(?:scripts\/|workflows\/source-validation\.yml$))/,
+    covers: ['ci-test-hermeticity.mjs', 'scripts/ci-test-hermeticity.test.mjs'],
+  },
+  {
     id: 'web-eslint',
     name: 'changed web ESLint (including hook dependencies)',
     command:
       'ESLINT_CHANGED_BASE="origin/{base}" pnpm --filter @jovie/web run lint:eslint:changed',
     when: /^apps\/web\/.+\.tsx?$/,
     covers: ['pnpm --filter @jovie/web run lint:eslint:changed'],
+  },
+  {
+    id: 'extension',
+    name: 'Chrome extension and contract checks',
+    command:
+      'pnpm --filter @jovie/extension-contracts typecheck && pnpm --filter @jovie/extension typecheck && pnpm --filter @jovie/extension lint && pnpm --filter @jovie/extension build && pnpm --filter @jovie/extension test',
+    when: /^(?:apps\/extension|packages\/extension-contracts)\//,
+    covers: [
+      'pnpm --filter @jovie/extension-contracts typecheck',
+      'pnpm --filter @jovie/extension typecheck',
+      'pnpm --filter @jovie/extension lint',
+      'pnpm --filter @jovie/extension build',
+      'pnpm --filter @jovie/extension test',
+    ],
   },
   {
     id: 'wf:refs',
@@ -75,6 +97,14 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     workflow: 'pr-fleet-rules.yml',
   },
   {
+    id: 'wf:cascade-filter',
+    name: 'workflow_run cascade filters',
+    command:
+      'node scripts/workflow-run-cascade-guard.mjs && node --test scripts/workflow-run-cascade-guard.test.mjs',
+    when: /^(?:\.github\/workflows\/|canon\/workflow-run-filter-allowlist\.json$|scripts\/workflow-run-cascade-guard\.|package\.json$)/,
+    covers: ['scripts/workflow-run-cascade-guard.mjs'],
+  },
+  {
     id: 'wf:control-tests',
     name: 'workflow topology + runner-pin tests',
     command:
@@ -83,8 +113,8 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['scripts/ci-workflow-topology.test.mjs'],
   },
   {
-    // Also enforces runner pins (workflow-runner-pin-check) and a fresh
-    // .github/workflow-topology.gen.yml.
+    // Also enforces runner pins (workflow-runner-pin-check). The DAG itself is
+    // derived, never committed (`pnpm ci:topology:print`).
     id: 'wf:topology',
     name: 'workflow topology + runner pins',
     command: 'node scripts/ci-workflow-topology.mjs',
@@ -108,10 +138,10 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
   },
   {
     id: 'duplicate-literals',
-    name: 'no copied owner values (prices, names, retention, limits)',
+    name: 'no copied owner values or marketing sections (prices, names, retention, limits, copy)',
     command:
       'node scripts/invariants/duplicate-literals.mjs && node scripts/invariants/offer-claims/check.mjs && node scripts/invariants/validate.mjs',
-    when: /^apps\/(?:web|docs)\/(?:app|components|data|content|lib)\/|^scripts\/invariants\/offer-claims\//,
+    when: /^apps\/(?:web|docs)\/(?:app|components|data|content|lib)\/|^scripts\/invariants\/(?:offer-claims\/|duplicate-literals|marketing-duplication|fixtures\/marketing-duplication\/)/,
     covers: ['scripts/invariants/duplicate-literals.mjs'],
   },
   {
@@ -120,13 +150,6 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     command: 'node scripts/lockfile-specifier-preflight.mjs',
     when: /(?:^|\/)package\.json$|pnpm-lock\.yaml$/,
     covers: ['scripts/lockfile-specifier-preflight.mjs'],
-  },
-  {
-    id: 'agent-context',
-    name: 'agent-context size and contracts',
-    command: 'node --run agent-context:check',
-    when: /^(?:CLAUDE\.md|AGENTS\.md|\.claude\/|docs\/agent-context|canon\/)/,
-    covers: ['agent-context:check'],
   },
   {
     id: 'release-incident',
@@ -160,7 +183,7 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     id: 'screen-registration',
     name: 'screen registration gate',
     command: 'pnpm screen-registration-gate',
-    when: /^(?:apps\/web\/(?:app|components)\/|scripts\/invariants\/screen-)/,
+    when: /^(?:apps\/web\/(?:app|components)\/|scripts\/invariants\/screen-)|^apps\/.*\.screen\.json$/,
     covers: ['pnpm screen-registration-gate'],
   },
   {
@@ -218,11 +241,20 @@ export const NOT_LOCAL = Object.freeze([
     match: 'source-guard-action-snapshot',
     reason: 'CI merged-source transaction',
   },
+  {
+    match: 'source-generation-preserve',
+    reason:
+      'same-shard $RUNNER_TEMP generation cache with a reinstall fallback; its regression suite covers capture/restore and every fallback path locally',
+  },
   { match: 'node --input-type=module', reason: 'CI merged-source transaction' },
   {
     match: 'agent-context/merge-budget',
     reason:
       'needs the merged tree; agent-context guard covers the size locally',
+  },
+  {
+    match: 'node --run agent-context:check',
+    reason: 'covered by the shared, path-scoped agent-context source guard',
   },
   { match: 'agent-context:test', reason: 'coverage-gated unit run, CI only' },
   {
@@ -242,7 +274,7 @@ export const NOT_LOCAL = Object.freeze([
   {
     match: '$scan_dir/brand-scrub.py',
     reason:
-      'The workflow scans the committed PR diff with the base scrubber. Git fixtures exercise the real step locally.',
+      'CI scans the committed PR diff with the base scrubber; preflight:changed scans changed docs with the working-tree scrubber (scripts/lib/preflight-brand-scrub.mjs).',
   },
   { match: 'run-actionlint', reason: 'actionlint binary is CI-installed' },
   {

@@ -19,7 +19,11 @@ import {
   SCRIPT_CONTRACT_VITEST_TESTS,
   selectSourceGuards,
 } from '../../ci-fast-lanes.mjs';
-import { buildControlTestCommands } from '../../run-affected-tests.mjs';
+import {
+  buildAffectedTestPlan,
+  buildControlTestCommands,
+  buildSelectedTestCommands,
+} from '../../run-affected-tests.mjs';
 import {
   collectCiCommands,
   expandPackageScripts,
@@ -35,6 +39,18 @@ const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const EXCEPTIONS = { ...RUNNER_ONLY_EXCEPTIONS, ...KNOWN_RED_ORPHANS };
 
 describe('scripts test inventory guard', () => {
+  it('executes discovered contracts in the affected runner', () => {
+    const file =
+      'scripts/lib/__tests__/script-contract-discovery.contract.test.mjs';
+    const commands = buildSelectedTestCommands(
+      buildAffectedTestPlan([file]),
+      '1'
+    );
+    expect(commands.flatMap(([, args]) => args)).toContain(
+      file.slice('scripts/'.length)
+    );
+  });
+
   it('selects and expands future automation-liveness splits in the existing lane', () => {
     const future =
       'scripts/lib/__tests__/automation-liveness-future-split.test.mjs';
@@ -86,6 +102,14 @@ describe('scripts test inventory guard', () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it('resolves test paths under scripts/ for a command that changes into scripts/', () => {
+    const test = 'scripts/formal/run-models.test.mjs';
+    const map = text =>
+      mapTestReferences([{ source: 'guard', text }], [test]).get(test).size;
+    expect(map('cd scripts && node --test formal/run-models.test.mjs')).toBe(1);
+    expect(map('node --test formal/run-models.test.mjs')).toBe(0);
   });
 
   it('runs the inventory in source validation control commands before queue admission', () => {
@@ -180,7 +204,7 @@ describe('scripts test inventory guard', () => {
     // Name the orphans first: CI failure summaries truncate the diff.
     expect(
       orphans,
-      `Unwired: ${orphans.join(', ')}. Wire each file into a ci-fast lane (SCRIPT_CONTRACT_NODE_TESTS / SCRIPT_CONTRACT_VITEST_TESTS in scripts/ci-fast-lanes.mjs) or delete it if obsolete.`
+      `Unwired: ${orphans.join(', ')}. Name ordinary contracts *.contract.test.mjs or wire a dedicated CI lane.`
     ).toEqual([]);
   });
 
@@ -318,6 +342,57 @@ describe('command resolution', () => {
     expect(refs.get('scripts/lib/__tests__/rel.test.mjs')?.size).toBe(1);
     expect(refs.get('scripts/gate-ladder/typed.test.ts')?.size).toBe(1);
     expect(refs.get('scripts/never.test.mjs')?.size).toBe(0);
+  });
+
+  it('preserves ordered references for fixed, directory, and recursive globs', () => {
+    const files = [
+      'scripts/lib/__tests__/fixture-b.test.mjs',
+      'scripts/nested/fixture-a.test.mjs',
+      'scripts/lib/__tests__/fixture-a.test.mjs',
+      'scripts/nested/deeper/fixture-a.test.mjs',
+      'scripts/lib/__tests__/fixture-outside.spec.mjs',
+      'root-fixture-a.test.mjs',
+    ];
+    const refs = mapTestReferences(
+      [
+        {
+          source: 'fixed-directory',
+          text: 'node --test scripts/lib/__tests__/fixture-*.test.mjs',
+        },
+        {
+          source: 'recursive',
+          text: 'node --test scripts/**/fixture-a.test.mjs',
+        },
+        {
+          source: 'wild-directory',
+          text: 'node --test scripts/*/fixture-a.test.mjs',
+        },
+        {
+          source: 'root-directory',
+          text: 'node --test root-fixture-*.test.mjs',
+        },
+      ],
+      files
+    );
+
+    expect([...refs.keys()]).toEqual(files);
+    expect([...refs.get('scripts/lib/__tests__/fixture-a.test.mjs')]).toEqual([
+      'fixed-directory',
+      'recursive',
+    ]);
+    expect([...refs.get('scripts/nested/fixture-a.test.mjs')]).toEqual([
+      'recursive',
+      'wild-directory',
+    ]);
+    expect([...refs.get('scripts/nested/deeper/fixture-a.test.mjs')]).toEqual([
+      'recursive',
+    ]);
+    expect([...refs.get('scripts/lib/__tests__/fixture-b.test.mjs')]).toEqual([
+      'fixed-directory',
+    ]);
+    expect([...refs.get('root-fixture-a.test.mjs')]).toEqual([
+      'root-directory',
+    ]);
   });
 
   it('does not treat relative paths outside a scripts-root Vitest run as scripts tests', () => {

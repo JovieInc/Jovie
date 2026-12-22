@@ -1,136 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  anonymous,
+  memory,
+  ORIGIN,
+  release,
+  resolver,
+  TRACK,
+} from '@/tests/helpers/smart-link-mvp';
+import {
   assertNeutralToolResult,
   FREE_LINKS_PER_MONTH,
   MAKE_LINK_ANNOTATIONS,
 } from './contract';
 import { createSmartLink } from './create-link';
 import type {
-  CanonicalRelease,
   CreateLinkInput,
-  LinkActor,
   NewStoredLink,
-  ResolvedRelease,
   SmartLinkResolver,
-  SmartLinkStore,
 } from './types';
-
-const ORIGIN = 'https://jov.ie';
-const TRACK = 'https://open.spotify.com/track/70LcF31zb1H0PyJoS1Sx1r';
-
-function release(overrides: Partial<ResolvedRelease> = {}): ResolvedRelease {
-  return {
-    title: 'Creep',
-    artist: 'Radiohead',
-    artworkUrl: null,
-    isrc: 'GBAYE9200070',
-    upc: null,
-    providerKey: 'spotify:70LcF31zb1H0PyJoS1Sx1r',
-    providers: [
-      {
-        key: 'spotify',
-        label: 'Spotify',
-        url: TRACK,
-      },
-    ],
-    ...overrides,
-  };
-}
-
-function memory() {
-  const rows: NewStoredLink[] = [];
-  let canonical: CanonicalRelease | null = null;
-  const used = (hash: string, month: Date) =>
-    rows.filter(
-      row =>
-        row.anonymousSubjectHash === hash &&
-        row.anonymousMonth?.getTime() === month.getTime()
-    ).length;
-  const store: SmartLinkStore = {
-    async findByIsrc(isrc) {
-      return rows.find(row => row.isrc === isrc) ?? null;
-    },
-    async findByProviderKey(providerKey) {
-      return rows.find(row => row.providerKey === providerKey) ?? null;
-    },
-    async findCanonical() {
-      return canonical;
-    },
-    async countAnonymousInMonth(subjectHash, month) {
-      return used(subjectHash, month);
-    },
-    async insertWithQuota(row) {
-      if (
-        rows.some(
-          existing =>
-            existing.code === row.code ||
-            (row.isrc !== null && existing.isrc === row.isrc) ||
-            (row.providerKey !== null &&
-              existing.providerKey === row.providerKey)
-        )
-      ) {
-        return 'conflict';
-      }
-      if (row.anonymousSubjectHash) {
-        if (!row.anonymousMonth) throw new Error('Missing quota month');
-        if (
-          used(row.anonymousSubjectHash, row.anonymousMonth) >=
-          FREE_LINKS_PER_MONTH
-        )
-          return 'conflict';
-      }
-      rows.push(row);
-      return row;
-    },
-  };
-  return {
-    store,
-    rows,
-    setCanonical(value: CanonicalRelease | null) {
-      canonical = value;
-    },
-  };
-}
-
-function resolver(calls: { n: number }): SmartLinkResolver {
-  return {
-    async resolveTrackUrl() {
-      calls.n += 1;
-      return { ok: true, value: release() };
-    },
-    async resolveIsrc() {
-      calls.n += 1;
-      return { ok: true, value: release() };
-    },
-    async searchTracks() {
-      calls.n += 1;
-      return { ok: true, value: [] };
-    },
-    async resolveArtist() {
-      calls.n += 1;
-      return {
-        ok: true,
-        value: {
-          status: 'choices',
-          candidates: [
-            {
-              id: 'artist:spotify:4Z8W4fKeB5YxbusRsdQVPb',
-              name: 'Radiohead',
-              artist: null,
-              url: 'https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb',
-              artworkUrl: null,
-            },
-          ],
-        },
-      };
-    },
-  };
-}
-
-const anonymous: LinkActor = {
-  userId: null,
-  anonymousSubjectHash: 'abc123',
-};
 
 function createRecording(
   number: number,
@@ -339,6 +226,102 @@ describe('createSmartLink', () => {
     expect(db.rows).toHaveLength(0);
   });
 
+  it('searches a plain song name that is not an artist (name-query-needs-choice)', async () => {
+    const db = memory();
+    const searched: string[] = [];
+    const result = await createSmartLink({
+      query: 'never gonna give you up rick astley',
+      origin: ORIGIN,
+      actor: anonymous,
+      store: db.store,
+      resolver: {
+        ...resolver({ n: 0 }),
+        async resolveArtist() {
+          return { ok: false, code: 'NOT_FOUND', retryable: false };
+        },
+        async searchTracks(query) {
+          searched.push(query);
+          return {
+            ok: true,
+            value: [
+              {
+                id: 'a',
+                name: 'Never Gonna Give You Up',
+                artist: 'Rick Astley',
+                url: 'https://open.spotify.com/track/4PTG3Z6ehGkBFwjybzWkR8',
+                artworkUrl: null,
+              },
+              {
+                id: 'b',
+                name: 'Never Gonna Give You Up (2022 Remaster)',
+                artist: 'Rick Astley',
+                url: 'https://music.apple.com/us/song/1624945512',
+                artworkUrl: null,
+              },
+            ],
+          };
+        },
+      },
+      allocateCode: () => 'abcd2345',
+    });
+    expect(searched).toEqual(['never gonna give you up rick astley']);
+    expect(result.status).toBe('needs_choice');
+    expect(db.rows).toHaveLength(0);
+  });
+
+  it('creates the exact recording a plain song name spells out', async () => {
+    const db = memory();
+    const url = 'https://open.spotify.com/track/4PTG3Z6ehGkBFwjybzWkR8';
+    const result = await createSmartLink({
+      query: 'Never Gonna Give You Up Rick Astley',
+      kind: 'track',
+      origin: ORIGIN,
+      actor: anonymous,
+      store: db.store,
+      resolver: {
+        ...resolver({ n: 0 }),
+        async searchTracks() {
+          return {
+            ok: true,
+            value: [
+              {
+                id: url,
+                name: 'Never Gonna Give You Up',
+                artist: 'Rick Astley',
+                url,
+                artworkUrl: null,
+              },
+            ],
+          };
+        },
+      },
+      allocateCode: () => 'abcd2345',
+    });
+    expect(result.status).toBe('created');
+    expect(db.rows).toHaveLength(1);
+  });
+
+  it('keeps an explicit artist kind from falling back to a song search', async () => {
+    const db = memory();
+    const calls = { n: 0 };
+    const result = await createSmartLink({
+      query: 'nobody by this name',
+      kind: 'artist',
+      origin: ORIGIN,
+      actor: anonymous,
+      store: db.store,
+      resolver: {
+        ...resolver(calls),
+        async resolveArtist() {
+          return { ok: false, code: 'NOT_FOUND', retryable: false };
+        },
+      },
+      allocateCode: () => 'abcd2345',
+    });
+    expect(result).toMatchObject({ status: 'not_found', code: 'NOT_FOUND' });
+    expect(calls.n).toBe(0);
+  });
+
   it('asks for a choice on an artist name and does not insert', async () => {
     const db = memory();
     const calls = { n: 0 };
@@ -363,6 +346,7 @@ describe('createSmartLink', () => {
       title: 'Creep',
       artist: 'Radiohead',
       artworkUrl: null,
+      providers: [],
     });
     const result = await createSmartLink({
       query: 'GBAYE9200070',
@@ -406,30 +390,44 @@ describe('createSmartLink', () => {
     expect(db.rows[0]?.anonymousMonth).toBeNull();
   });
 
-  it.each([
-    ['soundcloud', 'https://soundcloud.com/artist/song'],
-    ['bandcamp', 'https://artist.bandcamp.com/track/song'],
-  ] as const)(
+  it.each(['soundcloud', 'bandcamp'] as const)(
     'does not promise idempotency for unkeyed %s recordings',
-    async (key, url) => {
+    async key => {
       const db = memory();
-      const resolveTrackUrl = vi
-        .fn<SmartLinkResolver['resolveTrackUrl']>()
-        .mockResolvedValue({
-          ok: true,
-          value: release({
-            isrc: null,
-            providerKey: null,
-            providers: [{ key, label: key, url }],
-          }),
-        });
+      const url = `https://${key}.example/artist/song`;
       let code = 0;
       const input: CreateLinkInput = {
-        query: url,
+        query: 'Someone - Else',
         origin: ORIGIN,
         actor: anonymous,
         store: db.store,
-        resolver: { ...resolver({ n: 0 }), resolveTrackUrl },
+        resolver: {
+          ...resolver({ n: 0 }),
+          async searchTracks() {
+            return {
+              ok: true,
+              value: [
+                {
+                  id: url,
+                  name: 'Else',
+                  artist: 'Someone',
+                  url,
+                  artworkUrl: null,
+                },
+              ],
+            };
+          },
+          async resolveTrackUrl() {
+            return {
+              ok: true,
+              value: release({
+                isrc: null,
+                providerKey: null,
+                providers: [{ key, label: key, url }],
+              }),
+            };
+          },
+        },
         allocateCode: () => `unkeyed${++code}`,
       };
       const first = await createSmartLink(input);
@@ -440,7 +438,6 @@ describe('createSmartLink', () => {
       expect(
         db.rows.every(row => row.isrc === null && row.providerKey === null)
       ).toBe(true);
-      expect(resolveTrackUrl).toHaveBeenCalledTimes(2);
       expect(MAKE_LINK_ANNOTATIONS.idempotentHint).toBe(false);
     }
   );

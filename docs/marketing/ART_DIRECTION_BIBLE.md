@@ -38,11 +38,14 @@ This file keeps only the rules that touch the product and the page.
    focus ICP, DJs who vlog and make tour and YouTube content. General page
    headlines stay ICP-agnostic.
 9. **Editorial cards:** an editorial card on a marketing page is 2.40:1 with
-   the one canonical media radius, `--radius-lg` (12 px), and the photo or
+   a media radius that scales with the asset's size, taken from the radius
+   scale: the smaller the asset, the smaller the radius (DESIGN.md lock 4;
+   Tim, 2026-12-14). The photo or
    video runs full bleed inside it, Apple style. The image is the card: no
    border, stroke, padding, mat or inner frame (Tim, 2026-12-05: "full bleed
    cards ... no borders, really, just frame"). Never round an image fully or
-   into a pill; it reads as a button (Tim, 2026-12-05: "I wouldn't go rounded
+   into a pill; it reads as a button. People avatars are the one exception and
+   stay circles (Tim, 2026-12-14) (Tim, 2026-12-05: "I wouldn't go rounded
    full on the image like that because it's confusing"). Every frame, card
    and screenshot uses the same radius; phones keep their device corners.
    Stills first; video later. ASR-059.
@@ -65,7 +68,7 @@ This file keeps only the rules that touch the product and the page.
     The precision language still shows the product the way Linear and Raycast
     do: cropped to the part that tells the story, set on one plane in a
     composed frame and lit on purpose (one light source, a key, a rim, a
-    falloff), at the one 12 px media radius. Phones keep device corners,
+    falloff), at a media radius scaled to its size. Phones keep device corners,
     chrome stays muted, no fake 3D, and the data is truthful. Photos and art
     live in file storage so they can be swapped without a deploy, with the
     taste lint run at upload. Any shot that truly can't be code is flagged and

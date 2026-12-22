@@ -9,9 +9,11 @@ import {
   hasAdminCredentials,
 } from '../helpers/auth';
 import {
+  assertNoForeignImportResidue,
   selectGoldenPathArtist,
   teardownGoldenPathRun,
 } from './helpers/claim-dogfood-fixtures';
+import { captureBranch, finishStoryboard } from './helpers/flow-storyboard';
 import { completeGoldenPathBillingJourney } from './helpers/golden-path-billing';
 import { completeCertifiedCheckoutControls } from './helpers/golden-path-checkout-controls';
 import {
@@ -28,6 +30,7 @@ import {
 import { observeHomeNavigation } from './helpers/golden-path-home-navigation';
 import {
   expectDisplacedGreetingIsRed,
+  installHomeInsight,
   measureHomeGreetingPlacement,
   openHomeWelcome,
 } from './helpers/golden-path-home-welcome';
@@ -97,21 +100,6 @@ const IS_REQUIRED_GOLDEN_PATH = process.env.GOLDEN_PATH_REQUIRED === '1';
  * greeting and composer alone.
  */
 async function verifyHomeWelcome(page: Page) {
-  const insight = {
-    id: 'home-tip-fixture',
-    insightType: 'tip_hotspot',
-    category: 'revenue',
-    priority: 'high',
-    title: '27 tip link clicks, zero tips completed',
-    description: '',
-    actionSuggestion: 'Close the conversion gap.',
-    confidence: '0.90',
-    status: 'active',
-    periodStart: new Date(Date.now() - 86_400_000).toISOString(),
-    periodEnd: new Date().toISOString(),
-    createdAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
-  };
   let chatPosts = 0;
   const watchPosts = (request: import('@playwright/test').Request) => {
     if (
@@ -121,17 +109,7 @@ async function verifyHomeWelcome(page: Page) {
       chatPosts++;
   };
   page.on('request', watchPosts);
-  await page.route('**/api/insights/summary', route =>
-    route
-      .fulfill({
-        json: {
-          insights: [insight],
-          totalActive: 1,
-          lastGeneratedAt: new Date().toISOString(),
-        },
-      })
-      .catch(() => {})
-  );
+  const insight = await installHomeInsight(page);
   const heading = page.getByTestId('chat-empty-state-greeting-text');
   const input = page.getByRole('textbox', {
     name: 'Chat message input',
@@ -319,6 +297,7 @@ async function exerciseGoogleProviderRecovery(page: Page): Promise<void> {
   await expect(page.locator('[data-auth-shell-hydrated="true"]')).toBeVisible({
     timeout: 30_000,
   });
+  await captureBranch(page, 'signup');
   const signupOrigin = new URL(page.url()).origin;
   let errorReturn: string | null = null;
 
@@ -409,6 +388,7 @@ async function exerciseGoogleProviderRecovery(page: Page): Promise<void> {
     .toContainText('Something went wrong with sign-up. Please try again.', {
       timeout: 30_000,
     });
+  await captureBranch(page, 'provider-error');
   const savedIntent = await page.evaluate(() =>
     sessionStorage.getItem('jovie_plan_intent')
   );
@@ -429,6 +409,7 @@ async function exerciseGoogleProviderRecovery(page: Page): Promise<void> {
   await expect(page.locator('[data-auth-shell-hydrated="true"]')).toBeVisible({
     timeout: 30_000,
   });
+  await captureBranch(page, 'free-signup');
   const fallbackIntent = await page.evaluate(() =>
     sessionStorage.getItem('jovie_plan_intent')
   );
@@ -615,6 +596,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   const input = page.locator('[aria-label="Chat message input" i]');
   await expect(input).toBeVisible({ timeout: 30_000 });
   await expect(input).toBeEditable({ timeout: 60_000 });
+  await captureBranch(page, 'new-empty');
   const sendButton = page.getByRole('button', { name: 'Send message' });
   const sendChatMessage = async (text: string) => {
     await fillControlledInputUntilEnabled(input, sendButton, text);
@@ -666,6 +648,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   ).toBe(0);
   expect(new URL(page.url()).pathname).not.toBe('/onboarding/checkout');
   await captureKeyframe(page, 'catalog-preview');
+  await captureBranch(page, 'catalog');
 
   const handleResponse = await sendChatMessage('Set my profile handle');
   expect(handleResponse.headers()['x-onboarding-fallback']).toMatch(/^handle:/);
@@ -679,6 +662,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   });
   const confirmHandle = handleCard.getByTestId('onboarding-confirm-handle');
   await expect(confirmHandle).toBeEnabled({ timeout: 30_000 });
+  await captureBranch(page, 'claim-handle');
   const [confirmedHandleResponse] = await Promise.all([
     page.waitForResponse(
       candidate =>
@@ -821,6 +805,8 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
 
   // Fresh browser — no inherited auth state
   test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ colorScheme: 'dark' });
+  test.afterEach(() => finishStoryboard());
 
   // Teardown: release only the bindings of identities this run created. The
   // CI Neon branch is shared with smoke lanes that skip this journey.
@@ -919,6 +905,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       timeout: 20_000,
     });
     await captureKeyframe(page, 'home');
+    await captureBranch(page, 'landing');
 
     // STEP 2: Start the canonical anonymous chat journey
     const randomSuffix = Math.random().toString(36).slice(2, 8);
@@ -1089,6 +1076,13 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     // JOV-9758 / JOV-9771: the real onboarding import must land without a
     // manual Spotify sync. In Preview, leave the browser on the automatic
     // offer so the journey can prove its first impression before navigating.
+    if (previewCertification) {
+      await assertNoForeignImportResidue(
+        sql,
+        TEST_SPOTIFY_ARTIST.id,
+        profileId
+      );
+    }
     await expect
       .poll(
         async () => {
@@ -1244,6 +1238,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       WHERE username_normalized = ${uniqueHandle.toLowerCase()}
     `;
     const fanContext = await browser.newContext({
+      colorScheme: 'dark',
       storageState: { cookies: [], origins: [] },
     });
     const fanPage = await fanContext.newPage();
@@ -1311,6 +1306,11 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
         timeout: 180_000,
         intervals: [5_000, 10_000, 20_000],
       });
+      await captureBranch(
+        fanPage,
+        'fan-release',
+        `/${uniqueHandle}/${String(importedRelease?.slug)}`
+      );
       if (process.env.GOLDEN_PATH_KEYFRAME_DIR) {
         await captureKeyframe(fanPage, 'release-page');
         await fanPage.goto(`/${uniqueHandle}`, {

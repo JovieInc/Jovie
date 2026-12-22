@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The tracker returns null; a refused beacon falls back to the tracking mutation and nothing is shown to the visitor, so there is no error state to render. ProfileViewTracker.certificate.test.tsx asserts the fallback and an axe-clean page.",
+    "offline": "Offline the browser refuses the sendBeacon and the tracker hands the view to the tracking mutation without rendering anything; ProfileViewTracker.certificate.test.tsx covers that path, and the story shows the chrome-free mount."
+  }
+}

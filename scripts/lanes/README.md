@@ -27,17 +27,18 @@ The harness, not the model, owns:
 | Execution attempts: stable action phases fence boundary replay. The dual-format reader supports immutable candidate ownership and terminal recovery; its incompatible writer remains disabled pending verified reader/writer readiness. Enabled recovery publishes only the reserved winner and seals unknown boundaries without another attempt or grant | `execution_attempt.py` |
 | One open PR per issue: branch or `linear-issue-id` marker; an unreadable PR list claims nothing | `in_flight_issues()` |
 | Per-agent WIP cap (Tim 2026-11-22, finish before starting; supersedes the 2026-10-12 no-ceiling rule): a lane whose unheld open PRs fill its `pr-wip-policy.json` cap takes no new issue (`wip-cap`, with the PRs to land first) and spends its seats on repairs, which never consult the cap; `claude/` is capped on the lane's own dated PRs. Quota and CI capacity still gate first | `new_issue_budget()`, `pr_wip.admit()` |
+| Claim-key admission (JOV-17144): **Admit by claim key. Size each sub-lane from live idle seats. Gate a publish only on a conflict on the same claim key.** Marketing and design code sub-lanes use `live_idle_seats()` instead of a static Todo depth; `priority_admission` skips a candidate when another issue already holds its claim key; `pr-open` embeds `<!-- work-claim-key:… -->` and marketing-surface publishes bypass producer `wip-cap` unless another open PR owns the same key. Homepage composition (`HomepageEditorial.tsx`, `(home)/`) is one key; other homepage/marketing section components are separate keys (`lane_claim_key.py`) | `claim_admission.py`, `priority_admission.py`, `pr_wip.admit()`, doctor `claim-admission` |
 | Workstreams: one classifier for intake and backlog (`ws:<key>` label override, else ordered rules); exact normalized-title duplicates admit only the oldest (`duplicate-candidate:<JOV>`); order = explicit Urgent → dispatch-next in the admitted pool → tier (aged or CI/Symphony-throughput) → aged priority → workstream rank → age | `workstreams.py`, `pool_rejections()`, `admission_order()` |
 | File-overlap admission: declared paths, then the workstream map, are compared with the cached open-PR inventory and In Progress lane tasks; hot control-plane and duplicate migration-number collisions wait, shared/generated files sequence, other overlaps flag | `file_overlap.py`, `overlap_inventory()` |
 | Hotspot admission (JOV-7708): an issue whose predicted touch set (named file paths, else its workstream area; Symphony-throughput = the lanes harness) hits a hotspot an open, non-parked PR holds waits as `hotspot-held:<path>#<pr>`. Hotspots = a static seed (lanes harness, `code-flags.ts`, command/product-truth registries, `node-environment-files.json`, `destructive-red-drift.baseline.json`) plus any file two open PRs touch; an unreadable file list admits ungated | `pool_rejections()`, `hotspot_holds()`, `open_hotspot_holds()` |
 | Sweep (every 30 min per lane): retire only explicitly labeled duplicates after live head, hold and queue revalidation; preserve unlabelled stale drafts | `sweep_lane_prs()` |
-| Generated-file conflicts: merge main, restore its generated copies (including cleanly merged outputs), run each file's canonical regenerator (`pnpm install --lockfile-only` for `pnpm-lock.yaml`, `pnpm ci:topology:write` for `.github/workflow-topology.gen.yml`, `node scripts/agent-context/rule-scopes.mjs --write` for `scripts/agent-context/rule-scopes.json`), push; after resolving source conflicts, reuse the same regeneration helper | `resolve_generated_conflict()`, `regenerate_merged_generated()`, `remediation.GENERATED_RESOLVERS` |
+| Generated-file conflicts: merge main, restore its generated copies (including cleanly merged outputs), run each file's canonical regenerator (`pnpm install --lockfile-only` for `pnpm-lock.yaml`; a retired generated file in `RETIRED_GENERATED` takes main's deletion), push; after resolving source conflicts, reuse the same regeneration helper | `resolve_generated_conflict()`, `regenerate_merged_generated()`, `remediation.GENERATED_RESOLVERS` |
 | Shell `&&` conflicts: when every hunk is only an `&&` chain, keep base order and append head-only prefixes; `node --test` and vitest paths follow the same rule | `resolve_and_chain_conflict()`, `fix_red_classes.resolve_and_chain_text()` |
 | Quoted-list conflicts: when every hunk is only `'path',` or `"path",` entries, keep main's order and append head-only lines; double-quoted rows are then sorted so JSON path registries stay lexicographic. Any other hunk stays for the model | `resolve_additive_list_conflict()`, `fix_red_classes.resolve_additive_quoted_list_text()` |
 | Identifier-list conflicts: when every hunk is one comma-separated line of slugs, keep main's order and append head-only tokens; any other hunk stays for the model. The repair mutation budget is the class list plus the model dispatch, so a new class still runs | `resolve_identifier_list_conflict()`, `fix_red_classes.merge_additive_identifier_list()`, `conflict_resolvers()` |
 | Awaited destructure conflicts: when every hunk starts with `const { names } = await expr;` for the same expression, keep main's names then head-only names and union the trailing statements. Aliases, a changed expression, or any other hunk stay for the model | `resolve_additive_list_conflict()`, `fix_red_source_edits.resolve_complementary_destructure_text()` |
 | Liveness quota conflicts: when every hunk is the quota-deferral union in `github-json-read.mjs` or `automation-liveness.mjs`, keep the rate-limit classifier short-circuit and the spent-budget deferral. Any other hunk stays for the model | `resolve_additive_list_conflict()`, `fix_red_liveness_quota.resolve_liveness_quota_text()` |
-| Certification JSON conflicts: component waivers that only add rows are written as their union, sorted by component path as the certificate gate requires. Screen debt that only drops rows keeps main's remaining order and drops either side's removals. A changed value stays unresolved | `resolve_additive_list_conflict()`, `resolve_additive_certificate_waivers()`, `resolve_subtractive_screen_debt()` |
+| Certification JSON conflicts: a co-located `<Component>.cert.json` merges three-way: gates as a set in criteria order, waivers per state. Screen debt that only drops rows keeps main's remaining order and drops either side's removals. A changed value stays unresolved | `resolve_additive_list_conflict()`, `resolve_cert_declaration()`, `resolve_subtractive_screen_debt()` |
 | Slot locks that die with their holder | `Locked` |
 | Worktree from `origin/main`: a pre-installed pool slot when one is ready (`worktreeSource: pool` on the receipt), else fresh; shared-store hardlink install; background refill; afterwards an idle, clean checkout with fresh origin publication proof is recycled into the pool (`verdict: recycled` in `worktree-removals.jsonl`) or removed. Busy, dirty, unpublished or unverified source is preserved with a cleanup receipt; its branch is deleted only after successful checkout retirement | `run_issue()`, `worktree_pool.take()`, `remove_worktree()`, `worktree_pool.recycle()` |
 | GBrain context pack in the prompt, plus the repo contract | `context_pack()`, `render_prompt()` |
@@ -282,6 +283,34 @@ before those duplicate leaf repairs. Explicit Urgent, revenue-protection, and
 red/unblock work stay ahead of the guard. An unbounded guard, or one already in
 progress, releases a single proof leaf and holds the rest
 (`orderLeverageFirst` in `scripts/backlog-orchestrator/leverage-first-ordering.mjs`).
+
+## Remediation lane, independent verification and the shipping scale gate (JOV-17524)
+
+Tim, 2026-12-18: "make sure that the verification and the remediation are independent from shipping.
+So if you only want to be shipping 8 lanes at a time, that's fine. That doesn't mean you can't be
+remediating 300 lanes at a time."
+
+- **Remediation is its own pool.** Repair seats (`effective`), the hosted PR Remediation Swarm and the
+  per-PR repair ladder below are never capped by shipping. Only intake seats (`intakeEffective`, new
+  issues) share the shipping cap. Rebases go through the serialized worker (JOV-17522), not here.
+- **Verification is independent of the fixer.** `remediation_verify.py` runs in Lane Fix Relay's
+  `verify-remediation` job when a repaired PR's Source Validation finishes. For the newest
+  `lane claim kind=fix sha=<H0>` whose head has moved to H1, the required checks that were red on H0
+  must have passed on H1 (GitHub's own run for the push), with no other required red and no conflict.
+  A cancelled proof run is re-requested. The verdict is a `🤖 remediation verdict` comment written with
+  the workflow `GITHUB_TOKEN` (author `github-actions`). No fixer writes with that identity, the gate
+  counts only that author, and a claim from the verifier's own host is refused.
+- **Gate to scale shipping back up.** `shipping_scale_gate.py` publishes three conditions: open
+  non-draft PRs at most 40; at least 80% of the last 16 completed CI merge groups green (cancelled
+  excluded) and the queue head at position 1 for no more than 45 min; at least 10 PRs verified landed
+  or repaired in 24 h with zero silent skips. A silent skip is a stuck PR (red, conflicting, dequeued or
+  stale) for 2 h on its current head with no handoff label and no claim, receipt or verdict. The gate
+  opens when all three hold and closes once any one has failed for 2 h. Until it is open, autoscale
+  caps the host's total intake at 8 seats (`intakeBlockers: shipping-scale-gate`). A missing, stale
+  or unreadable gate reads closed. The owner host's tick refreshes `shipping-scale-gate.json` every
+  15 min in a detached child; `autoscale.public_block()` carries it to the HUD and the lanes feed.
+  `python3 scripts/lanes/shipping_scale_gate.py readout` prints the live readout from anywhere, and
+  `LANES_SHIPPING_SCALE_GATE=0` stops the refresh. With no fresh file the cap stays at 8.
 
 ## Event queue (JOV-6672)
 
@@ -961,6 +990,22 @@ Needs-human, obsolete and ladder-exhausted share one PR comment marked
 Escalating, ladder-exhausted and surfaced PRs count toward the terminal cap (`slots × 4`)
 via `lane-fix-escalating` / `lane-fix-exhausted`.
 
+The existing `gem:lanes-tick` runs escalation reconciliation when due (by default every
+1,800 seconds). The six-hour progress window uses the newest timestamp from the exact current
+head commit, pending escalation, or rung for that head. Labels, comments, and other heads do
+not restart it. `updatedAt` is a fallback only when the head is valid and those timestamps are
+unavailable. A failed labeled-PR read does not advance the reconcile stamp; missing head
+identity, unreadable commit data, or a nonempty commit list that does not contain the head
+leaves that PR untouched and records the reason in the stamp.
+
+For a reconciliation repair, verify red/green with the existing
+`lanes-selftest-changed-tests` guard and `scripts/tests/test_escalation_reconcile.py`. To close
+the runtime ticket, match the installed Gem bundle digest/source revision and the PR's current
+head to the action in `runs/escalation-reconcile.jsonl`. For a bot-touched stalled head,
+require `progressAgeS` with a current-head `progressSource` (not `updatedAt`) and the applied
+`disposition` within one due interval of eligibility. The next ordinary reconcile stamp must
+confirm no repeat or error.
+
 Non-PR intake files one Linear issue immediately (JOV-13077, Tim 2026-11-19: Linear is the
 single source of truth): one issue per fingerprint, labeled `remediation`, `agent-ready` and
 `ws:ci` / `ws:release-deploy` / `ws:reliability`, created through the deterministic-UUID
@@ -1148,7 +1193,8 @@ The same files run inside `update()` before a release is installed anywhere.
 ### Production continuity clock (JOV-6909)
 
 Gem's existing minute tick checks the fixed `production-continuity.yml` workflow
-at most once every five minutes. When its latest invocation is overdue and no
+every 30 minutes as a backstop. Only repository dispatches count: main pushes
+and controller completions check drift, not availability. When overdue and no
 active run is observed, it requests that existing workflow on `main`. A separate
 in-progress lookup catches runs outside the recent 30-run window; the workflow's
 existing concurrency group serializes a race with GitHub's native schedule.
@@ -1161,7 +1207,16 @@ state records the budget before network calls, and an uncertain POST backs off
 15 minutes. Unreadable state and API errors never reset that budget or invent a
 successful observation. Inspect `continuity-clock.json` and `tick.json` in the
 existing lane state directory; the Sentry deadman remains authoritative when
-there are no accepted observations. There are no new credentials or timers.
+there are no accepted observations.
+
+JOV-17345 cutover: bind `CONTINUITY_DISPATCH_TOKEN` (repository dispatch only
+for JovieInc/Jovie) on prod-liveness. Confirm a page dispatch and a terminal
+production deployment both reach the hosted probe before deleting the temporary
+GitHub cron and setting `github_cron=False`. Verify the next lanes dispatch.
+Provision cron-hub STATE and matching task secrets before switching either
+Worker. Verify authenticated dispatch, `last_cron_at` and mesh `lastSweepAt`.
+Enable each hub task with removal of its native trigger, never both clocks.
+Restore the native trigger with hub dispatch disabled if freshness regresses.
 
 Adopt-first decision: **compose** the existing Gem/systemd clock, GitHub Actions
 workflow and Sentry monitor. Native schedule alone repeatedly omitted hours of

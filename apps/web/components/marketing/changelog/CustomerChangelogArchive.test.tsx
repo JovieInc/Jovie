@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { PRODUCT_UPDATES_STATUS_COPY } from '@/data/marketing/productUpdatesCopy';
 import { parseChangelog } from '@/lib/changelog-parser';
 import {
   type CustomerChangelogMonthGroup,
@@ -28,6 +29,7 @@ const MONTHS: readonly CustomerChangelogMonthGroup[] = [
         date: '2026-08-16',
         summary: 'See the buyer, budget, and source.',
         category: 'new',
+        audience: 'artists',
         capabilities: ['inbox'],
         surfaces: [],
         availability: 'ga',
@@ -53,6 +55,7 @@ const MONTHS: readonly CustomerChangelogMonthGroup[] = [
         date: '2026-07-21',
         summary: 'Customer sessions can still leave.',
         category: 'fixed',
+        audience: 'artists',
         capabilities: [],
         surfaces: [],
         availability: 'ga',
@@ -88,6 +91,7 @@ function buildMonthFixture(
           date: `${monthKey}-02`,
           summary: `Fixture outcome ${index + 1}.`,
           category: 'improved',
+          audience: 'artists',
           capabilities: [],
           surfaces: [],
           availability: 'ga',
@@ -422,6 +426,9 @@ describe('CustomerChangelogArchive', () => {
     expect(
       container.querySelector('#published-june-withdrawn')
     ).toHaveTextContent('This update is no longer published.');
+    expect(PRODUCT_UPDATES_STATUS_COPY.updateUnpublished).toBe(
+      'This update is no longer published.'
+    );
     expect(container.querySelector('#published-june-withdrawn')).toHaveClass(
       'target:block'
     );
@@ -517,6 +524,9 @@ describe('CustomerChangelogArchive', () => {
     render(<CustomerChangelogArchive months={[]} />);
 
     expect(screen.getByText('No updates yet. Check back soon!')).toBeVisible();
+    expect(PRODUCT_UPDATES_STATUS_COPY.noUpdatesYet).toBe(
+      'No updates yet. Check back soon!'
+    );
     expect(
       screen.queryByRole('button', { name: 'Load earlier updates' })
     ).not.toBeInTheDocument();

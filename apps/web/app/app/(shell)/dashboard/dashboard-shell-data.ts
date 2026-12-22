@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isProofBlockingPublication } from '@/lib/claim/claim-verification';
 import type { CreatorProfile } from '@/lib/db/schema/profiles';
 import type {
   DashboardData,
@@ -32,6 +33,8 @@ function projectProfile(profile: CreatorProfile) {
     careerHighlights: profile.careerHighlights,
     targetPlaylists: profile.targetPlaylists,
     isPublic: profile.isPublic,
+    ownerPublicationChoice: profile.ownerPublicationChoice,
+    proofPending: isProofBlockingPublication(profile.settings),
     isVerified: profile.isVerified,
     isFeatured: profile.isFeatured,
     marketingOptOut: profile.marketingOptOut,

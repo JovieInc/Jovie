@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/lib/seo/ratchet-baseline.json","semantic":"unreviewed"}
 /**
  * SEO/AEO Ratchet Guardrail (JOV-11044)
  *

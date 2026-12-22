@@ -12,9 +12,6 @@ const {
   mockDbSelect,
   mockDbUpdate,
   mockDbInsert,
-  mockExtractClientIP,
-  mockLoggerWarn,
-  mockLoggerError,
   mockCaptureError,
   mockMaterializeClaimedOnboardingProfile,
   mockSubmitWaitlistAccessRequest,
@@ -29,9 +26,6 @@ const {
   mockDbSelect: vi.fn(),
   mockDbUpdate: vi.fn(),
   mockDbInsert: vi.fn(),
-  mockExtractClientIP: vi.fn().mockReturnValue('127.0.0.1'),
-  mockLoggerWarn: vi.fn(),
-  mockLoggerError: vi.fn(),
   mockCaptureError: vi.fn().mockResolvedValue(undefined),
   mockMaterializeClaimedOnboardingProfile: vi.fn(),
   mockSubmitWaitlistAccessRequest: vi.fn(),
@@ -76,6 +70,14 @@ vi.mock('@/lib/waitlist/settings', () => ({
 vi.mock('@/lib/onboarding/session', () => ({
   getCurrentOnboardingSessionId: mockGetCurrentOnboardingSessionId,
   clearOnboardingSessionCookie: mockClearOnboardingSessionCookie,
+}));
+
+vi.mock('@/app/onboarding/actions/activate-trial', () => ({
+  activateTrial: vi.fn().mockResolvedValue(true),
+}));
+
+vi.mock('@/lib/onboarding/finished-interview.server', () => ({
+  findUnfinishedOnboardingConversation: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock('@/lib/onboarding/claim-profile', () => ({
@@ -126,27 +128,20 @@ vi.mock('drizzle-orm', () => ({
   isNull: vi.fn((col: unknown) => ({ isNull: col })),
 }));
 
-vi.mock('@/lib/utils/ip-extraction', () => ({
-  extractClientIPFromRequest: mockExtractClientIP,
-}));
-
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    warn: mockLoggerWarn,
-    error: mockLoggerError,
-  },
-}));
-
 vi.mock('@/lib/error-tracking', () => ({
   captureError: mockCaptureError,
 }));
 
 import { POST } from '@/app/api/onboarding/claim/route';
+import { logger } from '@/lib/utils/logger';
+
+const loggerWarn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+const loggerError = vi.spyOn(logger, 'error').mockImplementation(() => {});
 
 function makeRequest(): Request {
   return new Request('http://localhost/api/onboarding/claim', {
     method: 'POST',
-    headers: { 'user-agent': 'test-agent/1.0' },
+    headers: { 'user-agent': 'test-agent/1.0', 'x-real-ip': '203.0.113.10' },
   });
 }
 
@@ -400,7 +395,6 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
       userStatus: 'waitlist_pending',
     });
     mockGetCurrentOnboardingSessionId.mockResolvedValue('sess_abc123');
-    mockExtractClientIP.mockReturnValue('10.0.0.1');
     mockMaterializeClaimedOnboardingProfile.mockResolvedValue({
       profileId: null,
       handle: null,
@@ -490,6 +484,40 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
     expect(mockClearOnboardingSessionCookie).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the waitlist gate on the recovered-claim retry even when the interview said instant_access', async () => {
+    mockIsWaitlistGateEnabled.mockResolvedValue(true);
+    setupRecoveredClaim(
+      'conv_gate_recovery',
+      instantAccessDecisionMessageRows()
+    );
+    mockMaterializeClaimedOnboardingProfile.mockResolvedValue({
+      profileId: 'profile_reserved',
+      handle: 'coolartist',
+      status: 'created',
+    });
+
+    const res = await POST(makeRequest());
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({
+      claimed: 0,
+      alreadyClaimed: true,
+      conversationId: 'conv_gate_recovery',
+      waitlist: { entryId: 'entry-1', status: 'waitlisted' },
+    });
+    // The gate is account access, not admission: the retry must not publish
+    // the page or unlock checkout just because the model proposed instant_access.
+    expect(body).not.toHaveProperty('readyForCheckout');
+    expect(mockMaterializeClaimedOnboardingProfile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        conversationId: 'conv_gate_recovery',
+        visibility: 'reserved',
+        waitlistEntryId: 'entry-1',
+      })
+    );
+  });
+
   it('recovers an approved handoff and materializes checkout after a response is lost', async () => {
     setupRecoveredClaim(
       'conv_approved_recovery',
@@ -550,13 +578,16 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
       expect.objectContaining({ userId: appUserId })
     );
     expect(mockDbInsert.mock.results[0]?.value.values).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: appUserId, newValue: appUserId })
+      expect.objectContaining({
+        userId: appUserId,
+        newValue: appUserId,
+        ipAddress: '203.0.113.10',
+        userAgent: 'test-agent/1.0',
+      })
     );
     expect(mockMaterializeClaimedOnboardingProfile).toHaveBeenCalledWith(
       expect.objectContaining({ userId: appUserId })
     );
-    // ip/ua passed via extract
-    expect(mockExtractClientIP).toHaveBeenCalled();
   });
 
   it('completes the claim when best-effort replay linking fails', async () => {
@@ -1058,7 +1089,7 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
     expect(res.status).toBe(409);
     const json = await res.json();
     expect(json.errorCode).toBe('SESSION_ALREADY_CLAIMED');
-    expect(mockLoggerWarn).toHaveBeenCalled();
+    expect(loggerWarn).toHaveBeenCalled();
   });
 
   it('returns 500 and captures on unexpected error', async () => {
@@ -1071,7 +1102,7 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
       expect.any(Error),
       expect.objectContaining({ route: '/api/onboarding/claim' })
     );
-    expect(mockLoggerError).toHaveBeenCalled();
+    expect(loggerError).toHaveBeenCalled();
   });
 });
 

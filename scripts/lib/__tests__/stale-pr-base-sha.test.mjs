@@ -1,7 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { load as yamlLoad } from 'js-yaml';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
 
@@ -135,15 +142,38 @@ function changedFiles(cwd, base, head) {
 }
 
 describe('exact-head coverage diff base (ci.yml)', () => {
-  // The base is resolved in the fetch step so its blob prefetch replays the
-  // ratchet's real diff; later steps consume steps.coverage-base.outputs.sha.
-  const RESOLVE_STEP = 'Fetch base-branch history';
+  // The base is resolved offline right after the retried base-history fetch,
+  // so the blob prefetch replays the ratchet's real diff; later steps consume
+  // steps.coverage-base.outputs.sha.
+  const FETCH_STEP = 'Fetch base-branch history';
+  const RESOLVE_STEP = 'Resolve exact coverage diff base';
   const JOB = 'ci-exact-head-coverage';
+
+  /** Replays the git-retry fetch exactly as ci.yml declares its args. */
+  /** @param {string} cwd @param {string} baseBranch */
+  function runFetch(cwd, baseBranch) {
+    const fetch = /** @type {any} */ (
+      yamlLoad(readFileSync(join(WORKFLOWS, 'ci.yml'), 'utf8'))
+    ).jobs[JOB].steps.find(
+      (/** @type {{ name?: string }} */ candidate) =>
+        candidate.name === FETCH_STEP
+    );
+    expect(fetch.uses).toMatch(
+      /^JovieInc\/ci\/actions\/git-retry@[a-f0-9]{40}$/
+    );
+    const args = String(fetch.with.args)
+      .trim()
+      .split('\n')
+      .map(arg =>
+        arg.replaceAll("${{ github.base_ref || 'main' }}", baseBranch)
+      );
+    spawnSync('git', args, { cwd, encoding: 'utf8' });
+  }
 
   /** @param {ReturnType<typeof staleBaseRepo>} repo @param {Record<string, string>} env */
   function runResolve(repo, env) {
+    runFetch(repo.clone, env.BASE_BRANCH ?? 'main');
     return runStep(stepRunScript('ci.yml', RESOLVE_STEP, JOB), repo.clone, {
-      GH_TOKEN: 'test-token',
       EVENT_NAME: 'pull_request',
       EXPECTED_HEAD: repo.head,
       MERGE_GROUP_BASE: '',
@@ -286,6 +316,34 @@ describe('PR visual review routing base (pr-visual-review.yml)', () => {
 describe('repository docs ratchet base (repository-docs-shadow.yml)', () => {
   const FILE = 'repository-docs-shadow.yml';
   const RESOLVE_STEP = 'Resolve merge-ref base parent';
+
+  it('triggers only for the complete projection input set, with manual replay', () => {
+    const root = resolve(WORKFLOWS, '../..');
+    const registry = JSON.parse(
+      readFileSync(join(root, 'repository-docs.json'), 'utf8')
+    );
+    const paths = [
+      'repository-docs.json',
+      ...registry.entrypoints,
+      ...registry.sources.map(item => item.path),
+      ...registry.imports.map(item => item.destination),
+      registry.output,
+      '.github/scripts/repository-docs-ratchet.sh',
+      `.github/workflows/${FILE}`,
+      'scripts/lib/__tests__/stale-pr-base-sha.test.mjs',
+    ].sort();
+    const { on: triggers } =
+      /** @type {{on: {pull_request: {paths: string[]}, push: {paths: string[], branches: string[]}}}} */ (
+        yamlLoad(workflow(FILE))
+      );
+
+    expect([...triggers.pull_request.paths].sort()).toEqual(paths);
+    expect([...triggers.push.paths].sort()).toEqual(paths);
+    expect(triggers.push.branches).toEqual(['main']);
+    expect(triggers).toHaveProperty('workflow_dispatch');
+    for (const path of paths)
+      expect(lstatSync(join(root, path)).isFile()).toBe(true);
+  });
 
   it('ratchets against the merge-ref base parent, not the event base SHA', () => {
     expect(workflow(FILE)).not.toContain('github.event.pull_request.base.sha');

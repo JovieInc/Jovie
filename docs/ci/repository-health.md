@@ -162,8 +162,8 @@ the previous headroom). A hash audit found three identical groups
 `admin-growth-ingest-desktop`, `pricing-dark` / `pricing-light`, and
 `signin-dark` / `signup-dark`); each filename is still requested by a live
 `toHaveScreenshot`, so deleting one would drop a route or theme tripwire.
-The four wide public-profile baselines are the flag-on
-`PROFILE_DESKTOP_SURFACE_ENABLED` comparisons and the visual-QA coverage
+The four wide public-profile baselines are the desktop-surface
+comparisons and the visual-QA coverage
 entry for that surface. No unreferenced file remained. Resulting tree: 112
 files (~8.2 MiB of the unchanged 12 MiB `maxSnapshotBytes` budget).
 
@@ -310,3 +310,5 @@ scheduled refresh writes the new outreach and ingest baselines.
 - An `lfs_upload_glob` dispatch of `visual-regression.yml` now runs in its own concurrency group; before this it shared `visual-regression-baseline-refresh` and cancelled a running baseline refresh.
 - `apps/web/public/demo/jovie-demo.mp4` (1.9 MiB, the `/demo/jovie-demo.mp4` fallback when `DEMO_VIDEO_URL` is unset) moved to LFS in the same change, after main grew 2 MiB while it was queued. Every lfs-pull step above pulls `apps/web/screenshot-catalog/current/*.png,apps/web/public/**`, so the video arrives with the catalog. Tracked bytes on the branch: 79.82%.
 - 2026-11-28: main grew 2.2 MiB more while the change was queued, so the served marketing art that only renders by string path went to LFS as well: the full-page demo profile mock, the phone bezel (`device-bezels/*.png`), the release covers (`img/releases/*.jpg`) and the page heroes (`images/hero/*.webp`), 2.4 MiB together. The pulls now take `apps/web/public/**`, so any later public LFS file arrives without a workflow edit, and `storybook-host.yml` pulls before its build. Tracked bytes on the branch: 78.90%.
+
+2026-12-22 hygiene pass (ratchet, JOV-17401): main was 207,617,264 of 207,618,048 bytes (784 bytes headroom) with 22 drizzle snapshots (cap 3), so the merge queue ejected every PR that grew the tree (#29453, 207,618,263 bytes). Pruned drizzle snapshots 0183-0186 and 0189-0203 (19 files, about 24.2 MB) per the JOV-6671 rule. Kept the newest (`0204`), plus `0187` and `0188`, which `library-version-stacks-migration.test.ts` reads by name. `drizzle-kit generate` reports no schema changes and `drizzle-kit check` passes both before and after. SQL and `_journal.json` stay. Budget unchanged.

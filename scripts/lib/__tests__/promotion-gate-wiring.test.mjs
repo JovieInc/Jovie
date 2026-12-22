@@ -1,9 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  chmodSync,
-  copyFileSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -11,7 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { load as yamlLoad } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import {
@@ -19,8 +16,14 @@ import {
   stripeModeFromKey,
 } from '../journey-evidence-builder.mjs';
 import { evaluatePromotion } from '../promotion-journey-evidence.mjs';
-import { commissioned } from './fixtures/golden-path-commissioning.mjs';
 import { runJourneyGate } from './fixtures/promotion-gate-cli.mjs';
+import {
+  copyRepoFiles,
+  DEPLOYMENT,
+  LIVE_BASE,
+  runTrustedGate,
+  toolingPaths,
+} from './fixtures/trusted-gate-step.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
 const yaml = f =>
@@ -277,135 +280,17 @@ describe('workflow wiring', () => {
 });
 
 const OLD_CANDIDATE = 'e806124e86032850ab67ceeffacb0b399e488495';
+const OLD_CLI_SHA256 =
+  '27ec52f425c2685d5f50d1fbaa74d5ca3f5b40eba620a7aab605e8c41716feee';
 const CURRENT_MAIN = 'ce8fb43d5d9e89e3226ed1de5cad1bab16f4e087';
-// sha256 of scripts/promotion-gate-ci.mjs as it ships (JOV-16161 evidence wait).
+// sha256 of scripts/promotion-gate-ci.mjs as it ships (JOV-17681 bounded build-info read).
 const CURRENT_CLI_SHA256 =
-  '6fcf45729a8c6bce803ef66eb0360fb3dc4d9d8acb42a45ccccf47a004b6233b';
-const LIVE_BASE = 'c'.repeat(40);
-const DEPLOYMENT = 'dpl_7Gu4wr3uUeGn8jkVhWFBq4Z6n5Xa';
+  '125186a3b78f55381e00374097e8a13017a6bc3175ad8ab045ae32dbca1a8e5c';
 const OLD_USAGE = 'usage: promotion-gate-ci.mjs range|fetch-evidence ...';
 const OLD_CLI = readFileSync(
   join(root, 'scripts/lib/__tests__/fixtures/promotion-gate-ci.e806124.mjs'),
   'utf8'
 );
-
-function toolingPaths() {
-  const step = yaml('production-release.yml').jobs[
-    'promote-production'
-  ].steps.find(s => s.name === 'Checkout trusted promotion gate tooling');
-  return step.with['sparse-checkout']
-    .trim()
-    .split('\n')
-    .map(line => line.trim())
-    .filter(Boolean);
-}
-
-function copyRepoFiles(dest, paths) {
-  for (const rel of paths) {
-    const target = join(dest, rel);
-    mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(join(root, rel), target);
-  }
-}
-
-function writeExecutable(path, body) {
-  writeFileSync(path, body);
-  chmodSync(path, 0o755);
-}
-
-/**
- * Runs the promote job's journey-gate shell. Vercel, curl, git, and gh are
- * local stand-ins so the proof does not touch production or GitHub.
- */
-function runTrustedGate(candidateCli, candidateSha) {
-  const workspace = mkdtempSync(
-    join(realpathSync(tmpdir()), 'promo-gate-step-')
-  );
-  const paths = toolingPaths();
-  copyRepoFiles(workspace, paths);
-  writeFileSync(join(workspace, 'scripts/promotion-gate-ci.mjs'), candidateCli);
-  copyRepoFiles(join(workspace, 'promotion-gate-tooling'), paths);
-  writeFileSync(
-    join(
-      workspace,
-      'promotion-gate-tooling/.github/ci-harness/golden-path-commissioning.json'
-    ),
-    JSON.stringify(commissioned)
-  );
-  const bin = join(workspace, '.proof-bin');
-  const inspectFile = join(workspace, 'proof-inspect.json');
-  const buildInfoFile = join(workspace, 'proof-build-info.json');
-  mkdirSync(bin, { recursive: true });
-  writeFileSync(
-    inspectFile,
-    JSON.stringify({
-      id: DEPLOYMENT,
-      url: 'jovie-abc.vercel.app',
-      readyState: 'READY',
-      target: 'production',
-      meta: { githubCommitSha: 'd'.repeat(40) },
-    })
-  );
-  writeFileSync(
-    buildInfoFile,
-    JSON.stringify({
-      commitSha: LIVE_BASE,
-      deploymentId: DEPLOYMENT,
-      environment: 'production',
-    })
-  );
-  writeExecutable(
-    join(bin, 'git'),
-    '#!/bin/sh\ncase " $* " in\n  *" diff "*) printf \'%s\\n\' \'apps/web/lib/auth/session.ts\' ;;\nesac\nexit 0\n'
-  );
-  writeExecutable(
-    join(bin, 'gh'),
-    "#!/bin/sh\necho 'proof gh unavailable' >&2\nexit 1\n"
-  );
-  writeExecutable(join(bin, 'curl'), `#!/bin/sh\ncat '${buildInfoFile}'\n`);
-  const vercelDir = join(workspace, 'node_modules/.bin');
-  mkdirSync(vercelDir, { recursive: true });
-  writeExecutable(
-    join(vercelDir, 'vercel'),
-    `#!/bin/sh\ncat '${inspectFile}'\n`
-  );
-  const runnerTemp = join(workspace, 'runner-temp');
-  const githubOutput = join(workspace, 'github-output.txt');
-  mkdirSync(runnerTemp);
-  const gateStep = yaml('production-release.yml').jobs[
-    'promote-production'
-  ].steps.find(s => s.id === 'journey-gate');
-  const result = spawnSync('bash', ['-euo', 'pipefail', '-c', gateStep.run], {
-    cwd: workspace,
-    encoding: 'utf8',
-    env: {
-      PATH: `${bin}:${process.env.PATH ?? ''}`,
-      HOME: workspace,
-      GITHUB_WORKSPACE: workspace,
-      RUNNER_TEMP: runnerTemp,
-      GITHUB_OUTPUT: githubOutput,
-      CANDIDATE_SHA: candidateSha,
-      PROMOTION_JOURNEY_OVERRIDE: '',
-      VERCEL_ORG_ID: 'team_proof',
-      VERCEL_TOKEN: 'unused',
-      VERCEL_PROJECT_ID: 'unused',
-      REPO: 'JovieInc/Jovie',
-      GH_TOKEN: 'proof-token',
-      GITHUB_TOKEN: '',
-    },
-  });
-  const read = rel =>
-    readFileSync(join(runnerTemp, 'journey-gate', rel), 'utf8');
-  return {
-    status: result.status,
-    stdout: result.stdout,
-    stderr: result.stderr,
-    output: readFileSync(githubOutput, 'utf8'),
-    range: JSON.parse(read('range.json')),
-    decision: JSON.parse(read('decision.json')),
-    cleanup: () => rmSync(workspace, { recursive: true, force: true }),
-  };
-}
 
 function resolveBase(script, cwd) {
   const dir = mkdtempSync(join(tmpdir(), 'promo-resolve-'));
@@ -438,18 +323,11 @@ function resolveBase(script, cwd) {
 }
 
 describe('trusted gate tooling grades older and current candidates', () => {
-  const shown = spawnSync(
-    'git',
-    ['show', `${OLD_CANDIDATE}:scripts/promotion-gate-ci.mjs`],
-    { maxBuffer: 256 * 1024 * 1024, cwd: root, encoding: 'utf8' }
-  );
-
-  it.skipIf(shown.status !== 0)(
-    'keeps the e806124 CLI fixture identical to that commit',
-    () => {
-      expect(shown.stdout).toBe(OLD_CLI);
-    }
-  );
+  it('keeps the e806124 CLI fixture identical to that commit', () => {
+    expect(createHash('sha256').update(OLD_CLI).digest('hex')).toBe(
+      OLD_CLI_SHA256
+    );
+  });
 
   it('keeps the frozen e806124 CLI outside scripts typecheck', () => {
     const tsconfig = readFileSync(join(root, 'scripts/tsconfig.json'), 'utf8');

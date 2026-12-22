@@ -5,6 +5,7 @@ import {
   hasAdminCredentials,
   setTestAuthBypassSession,
 } from '../helpers/auth';
+import { adminSnapshotOptions } from './utils/admin-snapshot-privacy';
 import {
   ADMIN_MOBILE_SNAPSHOT_SURFACES,
   ADMIN_RENDER_SURFACES,
@@ -472,7 +473,8 @@ test.describe('admin visual regression', () => {
         allowCopy: CAPTURE_ALLOWED_COPY[surface.id],
       });
       await expect(locator).toHaveScreenshot(
-        getAdminDesktopSnapshotName(surface)
+        getAdminDesktopSnapshotName(surface),
+        adminSnapshotOptions(locator)
       );
     });
   }
@@ -486,7 +488,8 @@ test.describe('admin visual regression', () => {
         allowCopy: CAPTURE_ALLOWED_COPY[surface.id],
       });
       await expect(locator).toHaveScreenshot(
-        `${surface.snapshotSlug}-mobile.png`
+        `${surface.snapshotSlug}-mobile.png`,
+        adminSnapshotOptions(locator)
       );
     });
   }

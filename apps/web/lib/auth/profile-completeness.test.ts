@@ -7,6 +7,7 @@ const complete = {
   displayName: 'Artist',
   isPublic: true,
   onboardingCompletedAt: new Date('2026-10-01T00:00:00.000Z'),
+  proofPending: false,
 };
 
 describe('isProfileComplete', () => {
@@ -27,6 +28,25 @@ describe('isProfileComplete', () => {
         ...complete,
         isPublic: false,
         proofPending: true,
+        onboardingCompletedAt: null,
+      })
+    ).toBe(false);
+  });
+  it('can finish onboarding privately only with an explicit private choice or existing proof hold', () => {
+    const profile = { ...complete, isPublic: false };
+    expect(
+      isProfileComplete({ ...profile, ownerPublicationChoice: false })
+    ).toBe(true);
+    expect(
+      isProfileComplete({ ...profile, ownerPublicationChoice: null })
+    ).toBe(false);
+    expect(
+      isProfileComplete({ ...profile, ownerPublicationChoice: true })
+    ).toBe(false);
+    expect(
+      isProfileComplete({
+        ...profile,
+        ownerPublicationChoice: false,
         onboardingCompletedAt: null,
       })
     ).toBe(false);

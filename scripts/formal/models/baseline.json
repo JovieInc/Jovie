@@ -1,0 +1,1225 @@
+{
+  "$schema-comment": "Expected TLA-ts results per case, and the app source each model mirrors. scripts/formal/run-models.mjs fails on any change: a new violation, a fixed debt that still says violation, or a probe that stopped finding its bug. On a PR (--changed) it runs only the models whose model file or mirrored sources changed.",
+  "tool": "tla@0.0.22",
+  "models": {
+    "billing-webhook-ordering.tla.ts": {
+      "sources": [
+        "apps/web/lib/stripe/customer-sync/update-status.ts",
+        "apps/web/lib/stripe/webhooks/handlers/",
+        "apps/web/lib/billing/reconciliation/",
+        "apps/web/lib/stripe/customer-sync/billing-update-guards.ts"
+      ]
+    },
+    "signup-provisioning.tla.ts": {
+      "sources": [
+        "apps/web/lib/auth/provision.ts",
+        "apps/web/lib/auth/gate.ts",
+        "apps/web/lib/auth/adopt-existing-user.ts"
+      ]
+    },
+    "billing-lifecycle.tla.ts": {
+      "sources": [
+        "apps/web/lib/stripe/webhooks/handlers/charge-handler.ts",
+        "apps/web/lib/stripe/webhooks/handlers/checkout-handler.ts",
+        "apps/web/lib/stripe/duplicate-subscription.ts",
+        "apps/web/lib/stripe/subscription-cancel.ts",
+        "apps/web/lib/stripe/customer-sync/update-status.ts",
+        "apps/web/lib/db/billing-status.ts",
+        "apps/web/lib/stripe/plan-change.ts",
+        "apps/web/app/api/stripe/cancel/route.ts",
+        "apps/web/app/api/account/delete/route.ts",
+        "apps/web/lib/billing/reconciliation/stale-customers.ts",
+        "apps/web/lib/billing/reconciliation/live-subscription-sweep.ts",
+        "apps/web/lib/stripe/plan-change-schedule.ts",
+        "apps/web/lib/stripe/customer-sync/billing-update-guards.ts"
+      ]
+    },
+    "entitlement-cache.tla.ts": {
+      "sources": [
+        "apps/web/app/api/billing/status/route.ts",
+        "apps/web/lib/entitlements/billing-status-cache-generation.ts",
+        "apps/web/lib/entitlements/tasks-gate.ts",
+        "apps/web/lib/stripe/webhooks/utils.ts",
+        "apps/web/lib/billing/status-cache.ts"
+      ]
+    },
+    "profile-claim.tla.ts": {
+      "sources": [
+        "apps/web/lib/profile/spotify-profile-identity.ts",
+        "apps/web/lib/claim/finalize.ts",
+        "apps/web/lib/agent-acquisition/draft-claim.server.ts",
+        "apps/web/lib/agent-acquisition/draft-reservation.server.ts",
+        "apps/web/lib/onboarding/claim-profile.ts",
+        "apps/web/app/onboarding/actions/connect-spotify.ts",
+        "apps/web/app/app/(shell)/dashboard/releases/actions.ts",
+        "apps/web/app/onboarding/actions/enrich-profile.ts",
+        "apps/web/lib/dsp-enrichment/jobs/musicfetch-enrichment.ts",
+        "apps/web/lib/ingestion/flows/social-platform-flow.ts"
+      ]
+    },
+    "merch-order.tla.ts": {
+      "sources": [
+        "apps/web/lib/merch/orders.ts",
+        "apps/web/app/api/webhooks/stripe-merch/route.ts",
+        "apps/web/lib/merch/order-state.ts",
+        "apps/web/lib/merch/order-refunds.ts"
+      ]
+    },
+    "refund-ordering.tla.ts": {
+      "sources": [
+        "apps/web/app/api/webhooks/stripe-tips/route.ts",
+        "apps/web/lib/referrals/service.ts",
+        "apps/web/lib/referrals/commission-reversals.ts"
+      ]
+    },
+    "fan-notification-send.tla.ts": {
+      "sources": [
+        "apps/web/app/api/cron/send-release-notifications/route.ts",
+        "apps/web/lib/notifications/service.ts",
+        "apps/web/lib/notifications/quota.ts",
+        "apps/web/app/api/cron/send-release-notifications/notification-rows.ts",
+        "apps/web/lib/notifications/email-quota-counters.ts",
+        "apps/web/lib/notifications/sender-eligibility.ts",
+        "apps/web/lib/db/schema/notification-subscription-sql.ts"
+      ]
+    },
+    "job-lease.tla.ts": {
+      "sources": [
+        "apps/web/lib/ingestion/scheduler.ts",
+        "apps/web/app/api/cron/process-workflow-runs/route.ts",
+        "apps/web/lib/connectors/workflows/execute-approved-action.ts"
+      ]
+    },
+    "approval-inbox.tla.ts": {
+      "sources": [
+        "apps/web/lib/approvals/queue.ts",
+        "apps/web/lib/approvals/queue-store.server.ts",
+        "apps/web/lib/approvals/decide.server.ts",
+        "apps/web/lib/ovie/inbox.server.ts"
+      ]
+    },
+    "pr-admission.tla.ts": {
+      "sources": [
+        "scripts/lanes/pr_wip.py",
+        "scripts/lanes/linear_claim.py",
+        "scripts/lib/pr-wip-gate.mjs",
+        "scripts/lanes/repair_budget.py",
+        "scripts/lanes/pr_events.py",
+        "scripts/lanes/lane_runner.py",
+        "scripts/lanes/claim_order.py",
+        "scripts/lanes/lane_claim_post.py",
+        "scripts/lanes/post_create_recheck.py",
+        "scripts/lib/pr-open-create.mjs"
+      ]
+    },
+    "fleet-lease.tla.ts": {
+      "sources": [
+        "scripts/lanes/fleet_ledger.py",
+        "scripts/lanes/fleet_claims.py"
+      ]
+    },
+    "queue-jump-budget.tla.ts": {
+      "sources": [
+        ".github/workflows/merge-queue-green-enroll.yml",
+        "scripts/lib/compounding-queue-jump.mjs"
+      ]
+    },
+    "circuit-breaker.tla.ts": {
+      "sources": [
+        "scripts/ovie-factory/circuit-breaker.mts",
+        "scripts/ovie-factory/linear-incident.mts"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "billing-two-subs",
+      "model": "billing-webhook-ordering.tla.ts",
+      "constants": {
+        "ALLOW_CONCURRENT": true,
+        "STRICT_TS": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "billing-one-sub-shared-seconds",
+      "model": "billing-webhook-ordering.tla.ts",
+      "constants": {
+        "ALLOW_CONCURRENT": false,
+        "STRICT_TS": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "billing-probe-without-retain",
+      "model": "billing-webhook-ordering.tla.ts",
+      "constants": {
+        "ALLOW_CONCURRENT": true,
+        "STRICT_TS": true,
+        "RETAIN_FROM_LIVE": false
+      },
+      "expect": "violation",
+      "invariant": "noPaidLockout",
+      "kind": "probe",
+      "note": "The pre-JOV-17550 behaviour. Keeps the model able to find the lockout."
+    },
+    {
+      "id": "signup-verified-unlinked-row",
+      "model": "signup-provisioning.tla.ts",
+      "constants": {
+        "CLERK_ERA_ROW": true,
+        "VERIFIED": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "signup-no-existing-row",
+      "model": "signup-provisioning.tla.ts",
+      "constants": {
+        "CLERK_ERA_ROW": false,
+        "VERIFIED": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "signup-unverified-unlinked-row",
+      "model": "signup-provisioning.tla.ts",
+      "constants": {
+        "CLERK_ERA_ROW": true,
+        "VERIFIED": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "signup-unverified-unlinked-row-probe-unguarded-adoption",
+      "model": "signup-provisioning.tla.ts",
+      "constants": {
+        "CLERK_ERA_ROW": true,
+        "VERIFIED": false,
+        "GATE_ADOPT_GUARD": false
+      },
+      "expect": "violation",
+      "invariant": "noAccountTakeover",
+      "kind": "probe",
+      "note": "Pre-JOV-17551 gate: adopts by email alone."
+    },
+    {
+      "id": "signup-stale-row-of-other-user",
+      "model": "signup-provisioning.tla.ts",
+      "constants": {
+        "CLERK_ERA_ROW": false,
+        "VERIFIED": true,
+        "STALE_ROW_OF_Y": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "signup-stale-row-of-other-user-probe-unguarded-adoption",
+      "model": "signup-provisioning.tla.ts",
+      "constants": {
+        "CLERK_ERA_ROW": false,
+        "VERIFIED": true,
+        "STALE_ROW_OF_Y": true,
+        "GATE_ADOPT_GUARD": false
+      },
+      "expect": "violation",
+      "invariant": "noAccountTakeover",
+      "kind": "probe",
+      "note": "Pre-JOV-17551 gate: adopts by email alone."
+    },
+    {
+      "id": "lifecycle-refund-dispute",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "refund"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lifecycle-account-delete",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "delete"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lifecycle-duplicate-checkout",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "duplicate"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lifecycle-upgrade-over-downgrade",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "plan"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lifecycle-probe-reversal-retry-skips-cancel",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "refund",
+        "REVERSAL_CANCEL_FIX": false
+      },
+      "expect": "violation",
+      "invariant": "reversedSubscriptionEnds",
+      "kind": "probe",
+      "note": "Before the fix a Stripe redelivery after a failed cancel (duplicate_event), or a stale reversal, returned without cancelling the refunded or disputed subscription."
+    },
+    {
+      "id": "lifecycle-probe-delete-without-cancel",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "delete",
+        "DELETE_CANCEL_FIX": false
+      },
+      "expect": "violation",
+      "invariant": "deletedUserBillingRecoverable",
+      "kind": "probe",
+      "note": "Before the fix account deletion nulled the Stripe ids without cancelling, so nothing could find the live subscription again."
+    },
+    {
+      "id": "lifecycle-probe-regrant-deleted-user",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "delete",
+        "DELETED_GUARD_FIX": false
+      },
+      "expect": "violation",
+      "invariant": "deletedUserNeverRegranted",
+      "kind": "probe",
+      "note": "Before the fix a renewal webhook for a subscription that outlived deletion wrote Pro back onto the deleted row."
+    },
+    {
+      "id": "lifecycle-probe-duplicate-subscription",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "duplicate",
+        "DUPLICATE_GUARD_FIX": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveSubscription",
+      "kind": "probe",
+      "note": "Before the fix two checkout sessions opened before either completed both stayed live and billing."
+    },
+    {
+      "id": "lifecycle-probe-cancel-one-of-two",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "duplicate",
+        "CANCEL_ALL_FIX": false
+      },
+      "expect": "violation",
+      "invariant": "cancelStopsAllBilling",
+      "kind": "probe",
+      "note": "Before the fix the user's cancel ended only users.stripeSubscriptionId and left a second live subscription renewing."
+    },
+    {
+      "id": "lifecycle-probe-upgrade-keeps-downgrade-schedule",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "plan",
+        "RELEASE_SCHEDULE_FIX": false
+      },
+      "expect": "violation",
+      "invariant": "planMatchesLastChoice",
+      "kind": "probe",
+      "note": "Before the fix an immediate upgrade left a pending downgrade schedule attached, which moved the customer back down at period end."
+    },
+    {
+      "id": "entitlement-cache-fenced",
+      "model": "entitlement-cache.tla.ts",
+      "constants": {
+        "FENCED": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "entitlement-cache-probe-unfenced",
+      "model": "entitlement-cache.tla.ts",
+      "constants": {
+        "FENCED": false
+      },
+      "expect": "violation",
+      "invariant": "cachedEntitlementNotOlderThanInvalidatedWrite",
+      "kind": "probe",
+      "note": "Before the generation fence: a GET that read the billing row before a webhook write SET its old snapshot after the webhook's DEL, and the outage fallback (status route, Tasks gate) served it for up to an hour."
+    },
+    {
+      "id": "entitlement-cache-probe-generation-read-first",
+      "model": "entitlement-cache.tla.ts",
+      "constants": {
+        "FENCED": true,
+        "GEN_BEFORE_ENTRY": true
+      },
+      "expect": "violation",
+      "invariant": "cachedEntitlementNotOlderThanInvalidatedWrite",
+      "kind": "probe",
+      "note": "Reading the generation before (or in parallel with) the snapshot lets a bump land between the two reads; readCurrentCachedBillingStatus reads the snapshot first."
+    },
+    {
+      "id": "profile-claim-spotify-locked-writers",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "spotify",
+        "UNLOCKED_WRITER": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "profile-claim-spotify-unlocked-writer",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "spotify",
+        "UNLOCKED_WRITER": true
+      },
+      "expect": "violation",
+      "invariant": "atMostOneProfilePerSpotifyArtist",
+      "kind": "debt",
+      "issue": "JOV-17616",
+      "note": "No unique index on creator_profiles.spotify_id. releases/actions.ts connectSpotifyArtist, onboarding enrich-profile.ts, musicfetch-enrichment.ts applyDspUpdates and social-platform-flow.ts insert set spotify_id without the identity lock. Fix: take assertSpotifyProfileIdentityAvailable in each, then add the unique index after a duplicate audit."
+    },
+    {
+      "id": "profile-claim-user-two-claims",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "user",
+        "USER_LOCK": true,
+        "STALE_OWNER_ROW": true,
+        "OWNER_UPSERT": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "profile-claim-user-probe-no-user-lock",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "user",
+        "USER_LOCK": false,
+        "STALE_OWNER_ROW": false,
+        "OWNER_UPSERT": true
+      },
+      "expect": "violation",
+      "invariant": "claimFlowsGiveAUserOneClaimedProfile",
+      "kind": "probe",
+      "note": "Before lockUserProfileClaims: ensureNoClaimedProfileConflict's FOR UPDATE locks existing rows only, so two concurrent claims by one user both committed."
+    },
+    {
+      "id": "profile-claim-user-probe-owner-row-do-nothing",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "user",
+        "USER_LOCK": true,
+        "STALE_OWNER_ROW": true,
+        "OWNER_UPSERT": false
+      },
+      "expect": "violation",
+      "invariant": "ownerClaimRowMatchesProfileOwner",
+      "kind": "probe",
+      "note": "Before the upsert: onConflictDoNothing kept an earlier owner's user_profile_claims row, which switchActiveProfile trusts."
+    },
+    {
+      "id": "profile-claim-draft-slow-claim-takeover",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "draft",
+        "SPOTIFY_LOCK": true,
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "profile-claim-draft-probe-no-spotify-lock",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "draft",
+        "SPOTIFY_LOCK": false,
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "violation",
+      "invariant": "atMostOneProfilePerDraft",
+      "kind": "probe",
+      "note": "Not a bug today: a claim that outlives its 5-minute reservation plus a takeover is stopped by the Spotify identity lock and recheck. Keeps the model able to see it if that lock is removed."
+    },
+    {
+      "id": "profile-claim-status-banned",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "status",
+        "PRESERVE": true,
+        "INITIAL_STATUS": "banned"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "profile-claim-status-active",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "status",
+        "PRESERVE": true,
+        "INITIAL_STATUS": "active"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "profile-claim-status-probe-unconditional",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "status",
+        "PRESERVE": false,
+        "INITIAL_STATUS": "banned"
+      },
+      "expect": "violation",
+      "invariant": "statusNeverRegresses",
+      "kind": "probe",
+      "note": "Before onboardingStatusSql: claim, reserve and the onboarding upsert wrote user_status unconditionally, lifting a ban (and demoting active users)."
+    },
+    {
+      "id": "merch-refund-races",
+      "model": "merch-order.tla.ts",
+      "constants": {},
+      "expect": "pass"
+    },
+    {
+      "id": "merch-probe-unguarded-order-writes",
+      "model": "merch-order.tla.ts",
+      "constants": {
+        "GUARDED_ORDER_WRITES": false
+      },
+      "expect": "violation",
+      "invariant": "refundIsFinal",
+      "kind": "probe",
+      "note": "Pre-fix: fulfillment, the paid write and the worker's failure path wrote the order by id only, so a refunded order went back to hold and shipped on retry."
+    },
+    {
+      "id": "merch-probe-refund-lookup-by-intent-only",
+      "model": "merch-order.tla.ts",
+      "constants": {
+        "REFUND_LOOKUP_BY_METADATA": false
+      },
+      "expect": "violation",
+      "invariant": "fullRefundAlwaysRecorded",
+      "kind": "probe",
+      "note": "Pre-fix: a refund handled before checkout completion found no order by payment intent and was acknowledged and lost."
+    },
+    {
+      "id": "merch-probe-no-stale-job-reclaim",
+      "model": "merch-order.tla.ts",
+      "constants": {
+        "RECLAIM_STALE_JOBS": false
+      },
+      "expect": "violation",
+      "invariant": "noStrandedPaidOrder",
+      "kind": "probe",
+      "note": "Pre-fix: a job left running by a crashed worker was never claimed again."
+    },
+    {
+      "id": "merch-probe-job-before-paid",
+      "model": "merch-order.tla.ts",
+      "constants": {
+        "JOB_AFTER_PAID": false
+      },
+      "expect": "violation",
+      "invariant": "paidOrderHasLedgerAndPayment",
+      "kind": "probe",
+      "note": "Pre-fix: the job row was inserted before the order was paid; a worker could hold the order and the completion retry then skipped it."
+    },
+    {
+      "id": "refund-tips",
+      "model": "refund-ordering.tla.ts",
+      "constants": {
+        "FLOW": "tips"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "refund-referral",
+      "model": "refund-ordering.tla.ts",
+      "constants": {
+        "FLOW": "referral"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "refund-tips-probe-refund-dropped",
+      "model": "refund-ordering.tla.ts",
+      "constants": {
+        "FLOW": "tips",
+        "DURABLE_REFUND": false
+      },
+      "expect": "violation",
+      "invariant": "refundedTipNeverShownCompleted",
+      "kind": "probe",
+      "note": "Pre-fix: charge.refunded before checkout.session.completed updated no row; the tip stayed completed."
+    },
+    {
+      "id": "refund-tips-probe-partial-as-full",
+      "model": "refund-ordering.tla.ts",
+      "constants": {
+        "FLOW": "tips",
+        "PARTIAL_AWARE": false
+      },
+      "expect": "violation",
+      "invariant": "partialRefundNotRecordedAsFull",
+      "kind": "probe",
+      "note": "Pre-fix: any charge.refunded, partial included, marked the tip refunded."
+    },
+    {
+      "id": "refund-referral-probe-reversal-dropped",
+      "model": "refund-ordering.tla.ts",
+      "constants": {
+        "FLOW": "referral",
+        "DURABLE_REFUND": false
+      },
+      "expect": "violation",
+      "invariant": "noPayableCommissionForRefundedInvoice",
+      "kind": "probe",
+      "note": "Pre-fix: a refund before invoice.paid cancelled nothing; the later commission stayed payable."
+    },
+    {
+      "id": "refund-referral-probe-unguarded-activation",
+      "model": "refund-ordering.tla.ts",
+      "constants": {
+        "FLOW": "referral",
+        "GUARDED_ACTIVATION": false
+      },
+      "expect": "violation",
+      "invariant": "churnedReferralStaysChurned",
+      "kind": "probe",
+      "note": "Pre-fix: activateReferral selected the pending referral, then updated by id only, resurrecting a referral churned in between."
+    },
+    {
+      "id": "fan-send-email-crash-and-overlap",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "email",
+        "LIVE_BEYOND_LEASE": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fan-send-email-sender-outlives-lease",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "email",
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fan-send-sms-crash-and-overlap",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "sms",
+        "LIVE_BEYOND_LEASE": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fan-send-sms-sender-outlives-lease",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "sms",
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fan-send-quota-two-fans-cap-one",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "email",
+        "ROWS": 2,
+        "QUOTA_CAP": 1,
+        "MAX_CLAIMS": 2
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fan-send-probe-no-idempotency-key",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "email",
+        "IDEMPOTENCY_KEY": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneMessagePerFan",
+      "kind": "probe",
+      "note": "Before: a crash between the provider send and the status write left the row in sending; recovery re-sent the email with no idempotency key."
+    },
+    {
+      "id": "fan-send-probe-sms-requeued",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "sms",
+        "SMS_RECOVERY_FAILS": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneMessagePerFan",
+      "kind": "probe",
+      "note": "Before: a stuck SMS row went back to pending and the fan was texted again (Twilio has no idempotency key)."
+    },
+    {
+      "id": "fan-send-probe-unfenced-status-writes",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "email",
+        "FENCED_WRITES": false
+      },
+      "expect": "violation",
+      "invariant": "staleClaimNeverOverwrites",
+      "kind": "probe",
+      "note": "Before: status writes were WHERE id only, so an overlapping run's pre-claim cancel landed on a row another sender had claimed (or already sent), and the holder's write then overwrote that cancel."
+    },
+    {
+      "id": "fan-send-probe-check-then-increment-quota",
+      "model": "fan-notification-send.tla.ts",
+      "constants": {
+        "CHANNEL": "email",
+        "ROWS": 2,
+        "QUOTA_CAP": 1,
+        "MAX_CLAIMS": 2,
+        "ATOMIC_QUOTA": false
+      },
+      "expect": "violation",
+      "invariant": "quotaCapHolds",
+      "kind": "probe",
+      "note": "Before: checkQuota read the counter and incrementQuota ran after the send, so concurrent sends passed the daily cap."
+    },
+    {
+      "id": "lease-ingestion-fenced-zombie",
+      "model": "job-lease.tla.ts",
+      "constants": {
+        "MODE": "ingestion",
+        "FENCED": true,
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lease-ingestion-fenced-platform-bound",
+      "model": "job-lease.tla.ts",
+      "constants": {
+        "MODE": "ingestion",
+        "FENCED": true,
+        "LIVE_BEYOND_LEASE": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lease-ingestion-probe-unfenced",
+      "model": "job-lease.tla.ts",
+      "constants": {
+        "MODE": "ingestion",
+        "FENCED": false,
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "violation",
+      "invariant": "onlyLeaseHolderFinishes",
+      "kind": "probe",
+      "note": "Pre-fix failJob/succeedJob wrote WHERE id only: a worker whose job was requeued as stuck and re-claimed overwrote the new holder's state."
+    },
+    {
+      "id": "lease-workflow-platform-bound",
+      "model": "job-lease.tla.ts",
+      "constants": {
+        "MODE": "workflow",
+        "FENCED": false,
+        "LIVE_BEYOND_LEASE": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lease-workflow-probe-zombie-past-lease",
+      "model": "job-lease.tla.ts",
+      "constants": {
+        "MODE": "workflow",
+        "FENCED": false,
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "violation",
+      "invariant": "onlyLeaseHolderFinishes",
+      "kind": "probe",
+      "note": "Not reachable today: maxDuration (300 s) is below the 10-minute lease, so only a crashed worker's run is re-claimed. Keeps the model able to find the stale completion if a worker could outlive its lease; the fix is a claimedAt fence in the completion CAS."
+    },
+    {
+      "id": "inbox-fixed",
+      "model": "approval-inbox.tla.ts",
+      "constants": {},
+      "expect": "pass"
+    },
+    {
+      "id": "inbox-mirror-without-close-cas",
+      "model": "approval-inbox.tla.ts",
+      "constants": {
+        "CAS_LEASE": false
+      },
+      "expect": "pass",
+      "note": "Once source-decided closes mirror, no current caller is lease-gated; the CAS guard protects future lease-gated callers."
+    },
+    {
+      "id": "inbox-probe-ghost-card",
+      "model": "approval-inbox.tla.ts",
+      "constants": {
+        "MIRROR": false
+      },
+      "expect": "violation",
+      "invariant": "noGhostCard",
+      "kind": "probe",
+      "note": "Pre-fix recordSourceAction (no holder) and decideApproval's post-source recordAction were lease-gated: under another session's lease they returned 'claimed' and left the decided card open in the Inbox."
+    },
+    {
+      "id": "inbox-probe-close-without-lease-cas",
+      "model": "approval-inbox.tla.ts",
+      "constants": {
+        "MIRROR": false,
+        "CAS_LEASE": false,
+        "CRASH": false
+      },
+      "expect": "violation",
+      "invariant": "noGatedCloseUnderOthersLease",
+      "kind": "probe",
+      "note": "Pre-fix close() checked only state = 'open'; the lease check was an earlier read, so a claim landing between them was overridden."
+    },
+    {
+      "id": "inbox-debt-lease-outlived",
+      "model": "approval-inbox.tla.ts",
+      "constants": {
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "violation",
+      "invariant": "noSourceDecisionUnderOthersLease",
+      "kind": "debt",
+      "issue": "JOV-17617",
+      "note": "decideApproval does not fence decideSummerCard with its 120 s lease (route maxDuration defaults to 300 s); a slow request lets a second session claim and decide concurrently. Summer's CAS still keeps one decision."
+    },
+    {
+      "id": "inbox-debt-expired-masks-decision",
+      "model": "approval-inbox.tla.ts",
+      "constants": {
+        "CHECK_RECORDED": true
+      },
+      "expect": "violation",
+      "invariant": "queueRecordsSourceDecision",
+      "kind": "debt",
+      "issue": "JOV-17617",
+      "note": "A refill (or a crash between the two stores) closes the item as expired before the mirror; the queue audit loses the decision and decideApproval answers approval_changed for a decision that landed."
+    },
+    {
+      "id": "pr-open-key-in-body-only",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "KEY_IN_BODY_ONLY": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "pr-open-key-in-branch",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "KEY_IN_BODY_ONLY": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "pr-open-empty-repo",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "EMPTY_REPO": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "pr-open-probe-unreadable-admits",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "FAIL_CLOSED_PY": false
+      },
+      "expect": "violation",
+      "invariant": "noAdmitOnUnknown",
+      "kind": "probe",
+      "note": "Pre-fix pr_wip.admit: prs=None (exempt producer or timed-out read) admitted a marketing claim key."
+    },
+    {
+      "id": "pr-open-probe-crash-admits",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "FAIL_CLOSED_GATE": false
+      },
+      "expect": "violation",
+      "invariant": "noAdmitOnUnknown",
+      "kind": "probe",
+      "note": "Pre-fix pr-wip-gate.mjs: any exit but 3 or 75 admitted, skipping the Linear-key claim."
+    },
+    {
+      "id": "pr-open-probe-empty-repo-unverified",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "EMPTY_REPO": true,
+        "EMPTY_IS_UNKNOWN": true
+      },
+      "expect": "violation",
+      "invariant": "readableInventoryNeverUnverified",
+      "kind": "probe",
+      "note": "Pre-fix safe_inventory turned a readable [] into None; with claims failing closed that wedges an empty repo."
+    },
+    {
+      "id": "pr-open-probe-no-recheck",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "KEY_IN_BODY_ONLY": false,
+        "POST_CREATE_RECHECK": false
+      },
+      "expect": "violation",
+      "invariant": "oneOpenPrPerKey",
+      "kind": "probe",
+      "note": "Admission reads, then gh pr create acts: two publications that both read no holder both create."
+    },
+    {
+      "id": "pr-open-probe-search-lag",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "KEY_IN_BODY_ONLY": true,
+        "RECENT_BODIES": false
+      },
+      "expect": "violation",
+      "invariant": "oneOpenPrPerKey",
+      "kind": "probe",
+      "note": "Without the newest-30 body read, a PR whose key is only in its body marker is invisible until search indexes it."
+    },
+    {
+      "id": "pr-open-recheck-gives-up",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "pr-open",
+        "RECHECK_GIVES_UP": true
+      },
+      "expect": "violation",
+      "invariant": "oneOpenPrPerKey",
+      "kind": "debt",
+      "issue": "JOV-17620",
+      "note": "postCreateRecheck retries 3 times, then leaves the PR open and reports it; a duplicate created in the same moment can stay open."
+    },
+    {
+      "id": "fix-claim-reread",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "fix-claim"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fix-claim-probe-no-reread",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "fix-claim",
+        "REREAD_WINNER": false
+      },
+      "expect": "violation",
+      "invariant": "oneFixerPerHead",
+      "kind": "probe",
+      "note": "Pre-fix post_claim: two hosts that both read no claim both post and both fix."
+    },
+    {
+      "id": "fix-claim-probe-failed-post-claims",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "fix-claim",
+        "REREAD_WINNER": false,
+        "POST_CHECKED": false
+      },
+      "expect": "violation",
+      "invariant": "unknownNeverClaims",
+      "kind": "probe",
+      "note": "Pre-fix post_claim ignored a failed gh pr comment and the host fixed with no visible claim (the re-read alone also catches it)."
+    },
+    {
+      "id": "fix-claim-probe-cap-race",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "fix-claim",
+        "CAP_IN_REREAD": false
+      },
+      "expect": "violation",
+      "invariant": "fixAttemptsWithinBudget",
+      "kind": "probe",
+      "note": "Counting before posting: a host whose count went stale overruns the per-head budget."
+    },
+    {
+      "id": "fix-claim-probe-unreadable-count-admits",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "fix-claim",
+        "CAP_IN_REREAD": false,
+        "UNREADABLE_COUNT_REFUSES": false
+      },
+      "expect": "violation",
+      "invariant": "fixAttemptsWithinBudget",
+      "kind": "probe",
+      "note": "Pre-fix refuse_claim read an unreadable count as 0 (the re-read budget check also catches it)."
+    },
+    {
+      "id": "fix-claim-ttl-without-heartbeat",
+      "model": "pr-admission.tla.ts",
+      "constants": {
+        "MODE": "fix-claim",
+        "LIVE_BEYOND_TTL": true
+      },
+      "expect": "violation",
+      "invariant": "oneFixerPerHead",
+      "kind": "debt",
+      "issue": "JOV-17620",
+      "note": "CLAIM_TTL_S is 3600 s and nothing renews a claim, but an agent run may take 5400 s (LANES_AGENT_TIMEOUT_S)."
+    },
+    {
+      "id": "fleet-lease-distinct-agents",
+      "model": "fleet-lease.tla.ts",
+      "constants": {},
+      "expect": "pass"
+    },
+    {
+      "id": "fleet-lease-same-name-restart",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "SAME_NAME": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "fleet-lease-probe-no-sidecar-lock",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "SIDECAR_LOCK": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveHolder",
+      "kind": "probe",
+      "note": "Pre-fix: claim locked the data inode, heartbeat renamed a new inode in and release unlinked without a lock."
+    },
+    {
+      "id": "fleet-lease-probe-no-epoch-token",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "SAME_NAME": true,
+        "EPOCH_TOKEN": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveHolder",
+      "kind": "probe",
+      "note": "Pre-fix: the agent name was the only identity, so a lapsed session renewed its successor's lease."
+    },
+    {
+      "id": "fleet-lease-same-name-live-claim-shares",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "SAME_NAME": true,
+        "RECLAIM_ONLY_AFTER_EXPIRY": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveHolder",
+      "kind": "debt",
+      "issue": "JOV-17619",
+      "note": "A tokenless same-agent claim while live refreshes and shares the lease (kept for CLI compatibility); sessions sharing one --agent name both hold it."
+    },
+    {
+      "id": "fleet-lease-lane-ignores-external-lease",
+      "model": "fleet-lease.tla.ts",
+      "constants": {
+        "LANE_ACTOR": true
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveHolder",
+      "kind": "debt",
+      "issue": "JOV-17619",
+      "note": "Lanes skip issues under a live external claim but write none themselves, and external_claim never checks the lanes' run leases."
+    },
+    {
+      "id": "jump-events-two-runs-crash-exempt",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {},
+      "expect": "pass"
+    },
+    {
+      "id": "jump-events-one-run-four-attempts",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "ATTEMPTS_A": 4,
+        "TWO_RUNS": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "jump-probe-counter-on-main-sha",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LEDGER": "counter-on-main",
+        "CHARGE": "before",
+        "TWO_RUNS": false,
+        "CRASH": false,
+        "EXEMPT": false,
+        "ATTEMPTS_A": 3,
+        "T_MAX": 2,
+        "WINDOW": 3
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "probe",
+      "note": "Pre-fix ledger: the count/max@start status lived on main's current SHA, so every merge moved main to a SHA with no status and the count restarted (cap was MAX_JUMPED per main commit, not per hour)."
+    },
+    {
+      "id": "jump-probe-counter-lost-update",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LEDGER": "counter-durable",
+        "CHARGE": "before",
+        "TWO_RUNS": true,
+        "CRASH": false,
+        "EXEMPT": false,
+        "MERGES": false,
+        "T_MAX": 0,
+        "WINDOW": 3
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "probe",
+      "note": "Pre-fix: two enroll runs (per-PR concurrency groups) read-modify-wrote the same counter status; both read the same count and one charge was lost."
+    },
+    {
+      "id": "jump-probe-charge-after-enqueue",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LEDGER": "counter-durable",
+        "CHARGE": "after",
+        "TWO_RUNS": false,
+        "CRASH": true,
+        "EXEMPT": false,
+        "MERGES": false,
+        "ATTEMPTS_A": 3,
+        "T_MAX": 0,
+        "WINDOW": 3
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "probe",
+      "note": "Pre-fix: the budget status was written after enqueuePullRequest; a runner lost between them left the jump uncharged."
+    },
+    {
+      "id": "jump-probe-fixed-window",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LEDGER": "counter-durable",
+        "CHARGE": "before",
+        "TWO_RUNS": false,
+        "CRASH": false,
+        "EXEMPT": false,
+        "MERGES": false,
+        "ATTEMPTS_A": 4,
+        "T_MAX": 3,
+        "WINDOW": 2
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "probe",
+      "note": "Pre-fix: readJumpBudgetFromStatus reset the count once the fixed window aged out, so MAX_JUMPED jumps just before the reset and MAX_JUMPED just after fell inside one rolling hour."
+    },
+    {
+      "id": "jump-debt-lagged-status-read",
+      "model": "queue-jump-budget.tla.ts",
+      "constants": {
+        "LAGGED_READ": true
+      },
+      "expect": "violation",
+      "invariant": "atMostMaxJumpsPerHour",
+      "kind": "debt",
+      "issue": "JOV-17621",
+      "note": "The ticket read-back assumes GitHub's status list shows every earlier charge; a read that trails a concurrent run's accepted write lets both take the last jump. Needs a compare-and-set store or a settle-delay re-read."
+    },
+    {
+      "id": "breaker-fixed",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {},
+      "expect": "pass"
+    },
+    {
+      "id": "breaker-probe-exact-sha-deploy",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "EXACT_SHA": true
+      },
+      "expect": "violation",
+      "invariant": "mergedDeployedRepairResumes",
+      "kind": "probe",
+      "note": "Pre-fix apply(): deployed needed e.sha === the repair's merge SHA, but a deploy ships a later main HEAD, so the flow never resumed."
+    },
+    {
+      "id": "breaker-probe-sort-by-clock",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "ORDER_AT": true
+      },
+      "expect": "violation",
+      "invariant": "mergedDeployedRepairResumes",
+      "kind": "probe",
+      "note": "Pre-fix reduce() re-sorted by each recorder's `at`; a deploy stamped by a clock behind the merge's sorted before repair_merged and was ignored."
+    },
+    {
+      "id": "breaker-probe-glued-torn-row",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "NEWLINE_GUARD": false
+      },
+      "expect": "violation",
+      "invariant": "failureNeverDropped",
+      "kind": "probe",
+      "note": "Pre-fix record() appended after a torn row with no newline; the next event (a failure) was glued onto it and silently skipped by readLedger."
+    },
+    {
+      "id": "breaker-probe-racing-act-runs",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "IDEMPOTENT": false
+      },
+      "expect": "violation",
+      "invariant": "oneRepairPerTrip",
+      "kind": "probe",
+      "note": "Pre-fix fileOrComment searched by title then created; two act runs both missed and both filed a repair issue."
+    },
+    {
+      "id": "breaker-debt-unwired",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "WIRED": false
+      },
+      "expect": "violation",
+      "invariant": "failureNeverDropped",
+      "kind": "debt",
+      "issue": "JOV-17618",
+      "note": "No runner, CI job or trip source in jovie, ci or summer-config records failures/merges/deploys/probes or calls gate; only canon/RELEASE_LOOP.md, the CLI and its tests mention it."
+    },
+    {
+      "id": "breaker-debt-per-host-ledger",
+      "model": "circuit-breaker.tla.ts",
+      "constants": {
+        "SHARED_LEDGER": false
+      },
+      "expect": "violation",
+      "invariant": "noRunAgainstKnownFailure",
+      "kind": "debt",
+      "issue": "JOV-17618",
+      "note": "ledgerPath() defaults to <LANES_STATE>/runs/circuit-breaker.jsonl on each host; a failure recorded on one host never gates runs on another."
+    }
+  ]
+}

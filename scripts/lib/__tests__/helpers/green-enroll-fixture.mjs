@@ -89,6 +89,92 @@ export const current = number => ({
   timelineItems: { nodes: [] },
 });
 
+export const blockedGreen = (extra = {}) => ({
+  1: { mergeStateStatus: 'BLOCKED', ...extra },
+});
+export const requiredGreenWake = {
+  eventName: 'workflow_run',
+  payload: {
+    workflow_run: {
+      event: 'pull_request',
+      conclusion: 'success',
+      head_sha: sha,
+      head_branch: 'codex/jov-8817',
+      pull_requests: [{ number: 1 }],
+    },
+  },
+};
+export async function withFetch(run) {
+  const previous = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (...args) => {
+    calls.push(args);
+    return new Response(null, { status: 204 });
+  };
+  try {
+    return { result: await run(), calls };
+  } finally {
+    globalThis.fetch = previous;
+  }
+}
+
+export const [paginatedReady, ...paginatedOtherRequired] = greenSourceChecks;
+export const fullFirstPage = [
+  ...greenSourceChecks,
+  ...Array.from({ length: 100 - greenSourceChecks.length }, (_, index) => ({
+    ...paginatedReady,
+    databaseId: 1000 + index,
+    name: `Optional check ${index}`,
+  })),
+];
+export const laterReady = {
+  ...paginatedReady,
+  databaseId: 2000,
+  startedAt: '2026-11-14T03:49:00Z',
+  completedAt: '2026-11-14T03:50:00Z',
+};
+
+/** @param {{ totalCount?: number, endCursor?: string | null, pageInfo?: null }} options */
+export function sourcePage(nodes, options = {}) {
+  const { totalCount = 101, endCursor = null, ...overrides } = options;
+  return {
+    oid: sha,
+    statusCheckRollup: {
+      contexts: {
+        nodes,
+        totalCount,
+        pageInfo: { hasNextPage: endCursor !== null, endCursor },
+        ...overrides,
+      },
+    },
+  };
+}
+
+export async function paginatedBlockedWake(readPage, options = {}) {
+  const cursors = [];
+  const { result, calls } = await withFetch(() =>
+    fixture({
+      ...requiredGreenWake,
+      env: { RECHECK_TOKEN: 'ghs_test' },
+      overrides: blockedGreen(),
+      readSourceEvidence: after => {
+        cursors.push(after);
+        return readPage(after);
+      },
+      ...options,
+    })
+  );
+  return { result, calls, cursors };
+}
+
+export function healthyAdmissionResources() {
+  const bucket = {
+    remaining: 500,
+    reset: Math.floor(Date.now() / 1000) + 3600,
+  };
+  return JSON.stringify({ core: bucket, graphql: bucket });
+}
+
 export async function fixture(
   /** @type {any} */ {
     roster = [candidate(1)],
@@ -107,10 +193,18 @@ export async function fixture(
     beforeStatusResponse,
     labelRemovalError,
     afterStatusWrite,
+    // Jump ledger (formal model queue-jump-budget): statuses per commit, main's
+    // commits inside the window, and the commits just before it.
+    statusesByRef,
+    mainCommitsInWindow = [],
+    mainCommitsBeforeWindow = [],
+    ledgerTruncated = false,
     readCurrentSnapshot,
     effectSink,
     env = {},
     queueEntries = [],
+    queuePages,
+    laneSnapshot = { open: [], closed: [] },
     files = [{ filename: 'apps/web/page.tsx' }],
     requiredRules = sourceRules,
     readSourceEvidence = () => ({
@@ -131,12 +225,18 @@ export async function fixture(
   const warnings = [];
   const notices = [];
   const statusWrites = [];
+  /** Statuses the fixture stored, newest first per ref (append-only, like GitHub). */
+  const storedStatuses = [];
   const inventories = [];
   const gets = [];
   const mainReads = [];
   const labelRemovals = [];
+  const queueReads = [];
+  const laneReads = [];
   const effects = {
     labelRemovals,
+    queueReads,
+    laneReads,
     mainReads,
     reads,
     mutations,
@@ -189,8 +289,21 @@ export async function fixture(
         listCommitStatusesForRef: Symbol('statuses.list'),
         createCommitStatus: async receipt => {
           statusWrites.push(receipt);
-          if (afterStatusWrite) await afterStatusWrite(receipt);
-          return statusWrites.length;
+          const data = {
+            id: 10_000 + statusWrites.length,
+            created_at: new Date().toISOString(),
+            context: receipt.context,
+            description: receipt.description,
+            state: receipt.state,
+          };
+          storedStatuses.unshift({ ref: receipt.sha, data });
+          if (afterStatusWrite) {
+            await afterStatusWrite(receipt, {
+              store: (ref, status) =>
+                storedStatuses.unshift({ ref, data: status }),
+            });
+          }
+          return { data };
         },
       },
     },
@@ -202,8 +315,18 @@ export async function fixture(
       if (endpoint === github.rest.pulls.listFiles) return files;
       if (endpoint === github.rest.repos.listCommitStatusesForRef) {
         if (beforeStatusResponse) await beforeStatusResponse();
-        return statuses;
+        const base = statusesByRef
+          ? (statusesByRef[params.ref] ?? [])
+          : statuses;
+        const written = storedStatuses
+          .filter(entry => entry.ref === params.ref)
+          .map(entry => entry.data)
+          .filter(status =>
+            status.context.startsWith('jovie-compounding-jump')
+          );
+        return [...written, ...base];
       }
+
       inventories.push(endpoint);
       if (endpoint === github.rest.repos.listPullRequestsAssociatedWithCommit) {
         assert.deepEqual(params, {
@@ -230,14 +353,82 @@ export async function fixture(
         return {
           repository: {
             ref: { branchProtectionRule: null },
-            object: await readSourceEvidence(),
+            object: await readSourceEvidence(params.after),
+          },
+        };
+      }
+      if (query.includes('query JumpLedgerCommits(')) {
+        // Newest first: the hour's commits, then the ones before the window.
+        const fresh = new Date().toISOString();
+        const inWindow = mainCommitsInWindow.map(c => ({
+          oid: c.sha,
+          committedDate: fresh,
+        }));
+        if (ledgerTruncated) {
+          inWindow.push(
+            ...Array.from({ length: 101 }, (_, i) => ({
+              oid: `pad${i}`,
+              committedDate: fresh,
+            }))
+          );
+        }
+        return {
+          repository: {
+            ref: {
+              target: {
+                oid: currentMainSha,
+                recent: {
+                  nodes: [
+                    ...inWindow,
+                    ...mainCommitsBeforeWindow.map(c => ({
+                      oid: c.sha,
+                      committedDate: '2000-01-01T00:00:00Z',
+                    })),
+                  ].slice(0, 111),
+                },
+              },
+            },
           },
         };
       }
       if (query.includes('mergeQueue(branch')) {
+        queueReads.push(params.after ?? null);
+        if (!queuePages) {
+          return {
+            repository: { mergeQueue: { entries: { nodes: queueEntries } } },
+          };
+        }
+        const index = Number(params.after ?? 0);
+        const nodes = queuePages[index] ?? [];
+        const hasNextPage = index + 1 < queuePages.length;
         return {
-          repository: { mergeQueue: { entries: { nodes: queueEntries } } },
+          repository: {
+            mergeQueue: {
+              entries: {
+                pageInfo: {
+                  hasNextPage,
+                  endCursor: hasNextPage ? String(index + 1) : null,
+                },
+                nodes,
+              },
+            },
+          },
         };
+      }
+      // JOV-17672 lane snapshot: open PRs, then PRs closed in the last 24h.
+      const laneConnection = nodes => ({
+        pageInfo: { hasNextPage: false, endCursor: null },
+        nodes: structuredClone(nodes),
+      });
+      if (query.includes('pullRequests(states:OPEN')) {
+        laneReads.push('open');
+        return {
+          repository: { pullRequests: laneConnection(laneSnapshot.open) },
+        };
+      }
+      if (query.includes('search(query:$q')) {
+        laneReads.push('closed');
+        return { search: laneConnection(laneSnapshot.closed) };
       }
       if (query.includes('dequeuePullRequest')) {
         mutations.push({ ...params, dequeue: true });
@@ -277,6 +468,7 @@ export async function fixture(
         FAILURE_HOLD_RECEIPT: failureReceipt,
         ADMISSION_RECOVERY_RECEIPT: admissionRecoveryReceipt,
         MERGE_STATE_RETRY_MS: '0',
+        ADMISSION_RESOURCES: healthyAdmissionResources(),
         ...env,
       },
     },

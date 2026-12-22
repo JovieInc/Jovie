@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { CHANGELOG_COPY } from '@/data/marketing/changelogCopy';
 import type { ChangelogRelease } from '@/lib/changelog-parser';
 import { resolveCustomerChangelogHero } from '@/lib/customer-changelog';
 import { applyRootTitleTemplate } from '@/lib/seo/document-title';
@@ -14,6 +15,29 @@ const mocks = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({
   notFound: mocks.notFound,
 }));
+
+const editorial = vi.hoisted(() => ({ withdrawn: new Set<string>() }));
+
+vi.mock('@/lib/customer-changelog', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('@/lib/customer-changelog')>();
+  return {
+    ...actual,
+    applyCustomerChangelogEditorialToRelease: (release: ChangelogRelease) =>
+      editorial.withdrawn.has(release.version)
+        ? {
+            ...release,
+            sections: {
+              featured: [],
+              added: [],
+              changed: [],
+              fixed: [],
+              removed: [],
+            },
+          }
+        : actual.applyCustomerChangelogEditorialToRelease(release),
+  };
+});
 
 const RELEASES: readonly ChangelogRelease[] = [
   {
@@ -166,6 +190,101 @@ describe('ChangelogReleasePage', () => {
       ...container.querySelectorAll('script[type="application/ld+json"]'),
     ].map(node => JSON.parse(node.textContent ?? '{}')['@type']);
     expect(types).toEqual(['Article', 'BreadcrumbList']);
+  });
+
+  it('keeps daily artist date pages free of developer badges and fake v-prefixes', async () => {
+    const prevReleases = [...RELEASES];
+    const dailyA: ChangelogRelease = {
+      version: '2026-12-04',
+      kind: 'daily',
+      date: '2026-12-04',
+      summary: 'Menus close one layer at a time.',
+      sections: {
+        featured: [],
+        added: [],
+        changed: [],
+        fixed: ['Menus close one layer at a time: Escape closes the menu.'],
+        removed: [],
+      },
+    };
+    const dailyB: ChangelogRelease = {
+      version: '2026-12-09',
+      kind: 'daily',
+      date: '2026-12-09',
+      summary: 'Old waitlist links open profile claim.',
+      sections: {
+        featured: [],
+        added: ['Old waitlist links open profile claim: Opens profile claim.'],
+        changed: [],
+        fixed: [],
+        removed: [],
+      },
+    };
+    // Intentionally out of order to prove chronological sorting on neighbors.
+    (RELEASES as ChangelogRelease[]).splice(0, RELEASES.length, dailyA, dailyB);
+    try {
+      await renderVersion('2026-12-04');
+      expect(screen.queryByText('No breaking changes')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: /OpenAPI Contract/ })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: /Developer updates/ })
+      ).toHaveAttribute('href', '/developers#developer-changelog');
+      // 2026-12-09 is newer than 2026-12-04 and renders without a fake "v" prefix.
+      expect(screen.getByRole('link', { name: '2026-12-09' })).toHaveAttribute(
+        'href',
+        '/changelog/2026-12-09'
+      );
+      expect(screen.queryByText('v2026-12-09')).not.toBeInTheDocument();
+    } finally {
+      (RELEASES as ChangelogRelease[]).splice(
+        0,
+        RELEASES.length,
+        ...prevReleases
+      );
+    }
+  });
+
+  it('renders release chrome copy from the data layer', async () => {
+    expect(CHANGELOG_COPY.release).toEqual({
+      breadcrumbLabel: 'Breadcrumb',
+      currentBadge: 'Current',
+      noBreakingChangesBadge: 'No breaking changes',
+      navigationLabel: 'Release navigation',
+      earliestRelease: 'This is the earliest public release.',
+    });
+    await renderVersion('26.9.0');
+
+    expect(
+      screen.getByRole('navigation', {
+        name: CHANGELOG_COPY.release.breadcrumbLabel,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('navigation', {
+        name: CHANGELOG_COPY.release.navigationLabel,
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByText(CHANGELOG_COPY.release.currentBadge)).toBeVisible();
+    expect(
+      screen.getByText(CHANGELOG_COPY.release.noBreakingChangesBadge)
+    ).toBeVisible();
+  });
+
+  it('replaces a fully withdrawn release with the unpublished notice', async () => {
+    editorial.withdrawn.add('26.8.0');
+    try {
+      await renderVersion('26.8.0');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'This update is no longer published.'
+      );
+      expect(
+        screen.queryByText('Composer keeps drafts per thread.')
+      ).not.toBeInTheDocument();
+    } finally {
+      editorial.withdrawn.clear();
+    }
   });
 
   it('calls notFound for unknown versions', async () => {

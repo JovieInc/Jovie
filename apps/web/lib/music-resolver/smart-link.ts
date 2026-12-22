@@ -22,7 +22,8 @@ export type SmartLinkCreationQuery =
       readonly source: 'track_query';
       readonly artist: string;
       readonly title: string;
-    };
+    }
+  | { readonly source: 'track_text'; readonly text: string };
 
 export interface SmartLinkProvider {
   readonly key: string;
@@ -56,6 +57,7 @@ export type SmartLinkCreationResult =
       readonly status: 'not_found';
       readonly retryable: false;
     }
+  | { readonly status: 'unsupported'; readonly retryable: false }
   | {
       readonly status: 'upstream_failure';
       readonly retryable: true;
@@ -77,12 +79,17 @@ function toQuery(input: SmartLinkCreationQuery): InHouseQuery {
       return { kind: 'artist', url: input.url };
     case 'track_query':
       return { kind: 'track', artist: input.artist, title: input.title };
+    case 'track_text':
+      return { kind: 'track', text: input.text };
   }
 }
 
 function fromResolution(resolved: InHouseResolution): SmartLinkCreationResult {
   if (resolved.status === 'upstream_error') {
     return { status: 'upstream_failure', retryable: true };
+  }
+  if (resolved.status === 'unsupported') {
+    return { status: 'unsupported', retryable: false };
   }
   if (resolved.status === 'ambiguous') {
     return {

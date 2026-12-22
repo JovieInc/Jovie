@@ -9,8 +9,55 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { admissionBudget, hasProofBudget } from '../merge-group-budget.mjs';
 import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
+
+describe('merge group admission budget', () => {
+  const now = Date.UTC(2026, 11, 15, 12);
+  const reset = now / 1000 + 120;
+  const resources = {
+    core: { remaining: 32, reset },
+    graphql: { remaining: 16, reset },
+  };
+
+  it('requires fresh headroom across both resources for all eight builds', () => {
+    expect(admissionBudget(resources, now, 8).available).toBe(true);
+    for (const graphql of [
+      undefined,
+      { remaining: 15, reset },
+      { remaining: '16', reset },
+      { remaining: 16, reset: now / 1000 },
+    ]) {
+      expect(admissionBudget({ ...resources, graphql }, now, 8).available).toBe(
+        false
+      );
+    }
+  });
+
+  it('switches off a dry installation immediately and bounds the last token by the shared deadline', async () => {
+    const sleep = vi.fn();
+    const options = {
+      token: 'app',
+      env: { ADMISSION_APP_TOKEN: 'app' },
+      now: () => now,
+    };
+    const request = vi.fn(async () => ({
+      data: { resources: { ...resources, core: { remaining: 0, reset } } },
+    }));
+    const ready = ms => hasProofBudget(request, options, now + ms, sleep);
+    expect(await ready(590_000)).toBe(false);
+    expect(request).toHaveBeenCalledWith(
+      '/rate_limit',
+      expect.objectContaining({ token: 'app', deadlineMs: now + 5000 })
+    );
+    options.token = 'repo';
+    expect(await ready(120_000)).toBe(false);
+    expect(sleep).not.toHaveBeenCalled();
+    expect(await ready(590_000)).toBe(true);
+    expect(sleep).toHaveBeenCalledExactlyOnceWith(121_000);
+  });
+});
 
 // Every repo workflow shares one GITHUB_TOKEN REST bucket (5,000 calls/h per
 // repo), and merge-group rebuilds multiply each call. This ledger is the
@@ -51,6 +98,14 @@ const LEDGER = {
     kind: 'off',
     greenGroupCalls: 0,
   },
+  'ci-unit-runner-route/Verify immutable warm-canary receipts': {
+    kind: 'off',
+    greenGroupCalls: 0,
+  },
+  'ci-unit-tests/Fetch merge-group turbo SCM base': {
+    kind: 'git-auth',
+    greenGroupCalls: 0,
+  },
   'ci-merge-group-admission/Require live queue membership and external admission checks':
     // scripts/lib/merge-group-admission.mjs (machinery) owns this budget.
     { kind: 'owned', greenGroupCalls: 0 },
@@ -77,6 +132,8 @@ const LEDGER = {
     kind: 'same-tree-proof',
     greenGroupCalls: 0,
   },
+  'ci-product-lane-receipt/Compare exact-source lockfile proof with combined execution':
+    { kind: 'off', greenGroupCalls: 0 },
   'ci-fast-remaining-shards/Start base-branch history fetch': {
     kind: 'git-auth',
     greenGroupCalls: 0,
@@ -134,6 +191,14 @@ const LEDGER = {
     greenGroupCalls: 0,
   },
   'ci-exact-head-coverage/Fetch base-branch history': {
+    kind: 'git-auth',
+    greenGroupCalls: 0,
+  },
+  'ci-exact-head-coverage-shard/Prefetch coverage diff blobs': {
+    kind: 'git-auth',
+    greenGroupCalls: 0,
+  },
+  'ci-exact-head-coverage/Prefetch coverage diff blobs': {
     kind: 'git-auth',
     greenGroupCalls: 0,
   },
@@ -196,6 +261,8 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
     const offGates = {
       'ci-merge-group-workspace/Compare verified constituent dependency digests':
         "vars.DEPENDENCY_PARITY_ENFORCED == 'true'",
+      'ci-product-lane-receipt/Compare exact-source lockfile proof with combined execution':
+        "vars.MERGE_GROUP_LOCKFILE_PROOF_COMPARE == 'true'",
       'main-queue-provenance/Resolve exact queue provenance once':
         "github.event_name == 'push'",
       'main-release-ready/Resolve sealed product-lane release routing':
@@ -208,8 +275,8 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
       "github.event_name == 'pull_request'"
     );
     expect(CI.jobs['ci-slop-guard'].if).not.toContain("'merge_group'");
-    expect(CI.jobs['ci-unit-runner-route'].if).toBe(
-      "github.event_name == 'workflow_dispatch'"
+    expect(String(CI.jobs['ci-unit-runner-route'].if)).toContain(
+      "github.event_name == 'merge_group'"
     );
     // Golden Path runs in its own workflow (push to main and dispatch), so
     // a merge group never starts it (JOV-16161).
@@ -231,6 +298,20 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
   it('uses the token only for git in git-auth shell steps', () => {
     for (const { key, step } of tokenSteps()) {
       if (LEDGER[key]?.kind !== 'git-auth') continue;
+      if (
+        String(step.uses ?? '').startsWith('JovieInc/ci/actions/git-retry@')
+      ) {
+        expect(Object.keys(step.with ?? {}).sort(), key).toEqual([
+          'args',
+          'budget-seconds',
+          'stage',
+          'token',
+        ]);
+        expect(String(step.with.args).split('\n')[0], key).toMatch(
+          /^(?:-c|fetch|diff)$/
+        );
+        continue;
+      }
       const run = String(step.run ?? '').trim();
       if (run === 'node scripts/ci-fast-lanes.mjs') continue;
       const script = /^bash (\.github\/scripts\/[\w-]+\.sh)$/.exec(run);

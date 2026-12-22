@@ -200,5 +200,21 @@
   ],
   "gatewayUsdPerDayMax": {
     "oidc:jovie-eve-shadow": 0.9
+  },
+  "successorPolicy": {
+    "status": "confirmed-design-only",
+    "confirmedAt": "2026-12-09",
+    "confirmation": "Tim approved the +5% blended per-token cost cap on 2026-12-09; fail closed above the cap or when pricing is missing.",
+    "rule": "Switch only to a clear successor with blended input/output cost at or below the current cost plus the confirmed 5% maximum.",
+    "coveredModelFamilies": ["zai:glm-flash", "deepseek:flash"],
+    "modelFamilyMap": "ops/registry/capacity.json#modelFamilies.families",
+    "maxBlendedDeltaPercent": 5,
+    "pricingCheckRequired": true,
+    "missingOrFailedPricingAction": "refuse-and-flag",
+    "overLimitAction": "refuse-and-flag",
+    "flagTo": "Tim",
+    "activation": "inactive-until-event-consumer-is-approved",
+    "trigger": "authenticated model-catalog-change or provider-deprecation event only; no cron; no polling",
+    "policyModule": "ops/models/successor-policy.ts"
   }
 }

@@ -16,12 +16,16 @@ import type {
 } from './types';
 
 function failure(
-  code: 'NOT_FOUND' | 'BUDGET_EXHAUSTED' | 'UPSTREAM_FAILURE'
+  code:
+    | 'NOT_FOUND'
+    | 'UNSUPPORTED_INPUT'
+    | 'BUDGET_EXHAUSTED'
+    | 'UPSTREAM_FAILURE'
 ): ResolveResult<never> {
   return {
     ok: false,
     code,
-    retryable: code !== 'NOT_FOUND',
+    retryable: code !== 'NOT_FOUND' && code !== 'UNSUPPORTED_INPUT',
   };
 }
 
@@ -71,6 +75,7 @@ function mapResolved(
   fallbackUrl?: string
 ): ResolveResult<ResolvedRelease> {
   if (result.status === 'upstream_failure') return failure('UPSTREAM_FAILURE');
+  if (result.status === 'unsupported') return failure('UNSUPPORTED_INPUT');
   if (result.status === 'not_found') return failure('NOT_FOUND');
   if (result.status === 'choices') return failure('NOT_FOUND');
   const release = releaseFromResolved(result, fallbackUrl);
@@ -95,16 +100,27 @@ export function createSmartLinkResolver(): SmartLinkResolver {
         await resolveSmartLinkCreation({ source: 'isrc', isrc })
       );
     },
+    async resolveAlbumUrl(url) {
+      return mapResolved(
+        await resolveSmartLinkCreation({ source: 'album_url', url }),
+        url
+      );
+    },
+    async resolveAlbumUpc(upc) {
+      return mapResolved(
+        await resolveSmartLinkCreation({ source: 'album_upc', upc })
+      );
+    },
     async searchTracks(query) {
       const split = splitArtistTitle(query);
-      if (!split) return { ok: true, value: [] };
-      const result = await resolveSmartLinkCreation({
-        source: 'track_query',
-        artist: split.artist,
-        title: split.title,
-      });
+      const result = await resolveSmartLinkCreation(
+        split
+          ? { source: 'track_query', artist: split.artist, title: split.title }
+          : { source: 'track_text', text: query.trim() }
+      );
       if (result.status === 'upstream_failure')
         return failure('UPSTREAM_FAILURE');
+      if (result.status === 'unsupported') return failure('UNSUPPORTED_INPUT');
       if (result.status === 'not_found') return { ok: true, value: [] };
       if (result.status === 'choices') {
         return { ok: true, value: candidatesFromChoices(result) };
@@ -116,8 +132,8 @@ export function createSmartLinkResolver(): SmartLinkResolver {
         value: [
           {
             id: primary.url,
-            name: result.title ?? split.title,
-            artist: result.artist ?? split.artist,
+            name: result.title ?? split?.title ?? query.trim(),
+            artist: result.artist ?? split?.artist ?? null,
             url: primary.url,
             artworkUrl: null,
           },
@@ -133,6 +149,7 @@ export function createSmartLinkResolver(): SmartLinkResolver {
       const result = await resolveSmartLinkCreation(source);
       if (result.status === 'upstream_failure')
         return failure('UPSTREAM_FAILURE');
+      if (result.status === 'unsupported') return failure('UNSUPPORTED_INPUT');
       if (result.status === 'not_found') return failure('NOT_FOUND');
       if (result.status === 'choices') {
         return {
