@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import {
+  uiTestClasses as selectionClasses,
+  shardTwo,
+} from './full-regression-shard-selection.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const iosDir = path.resolve(scriptDir, '..');
@@ -55,20 +60,60 @@ test('every shard 1 identifier names a real target, class or test', () => {
   }
 });
 
-test('shard 2 skips exactly the shard 1 list, so nothing is dropped', () => {
+test('shards 1 and 2 run every test exactly once, both by -only-testing', () => {
+  const classes = uiTestClasses();
+  const runs = new Map();
+  const count = id => runs.set(id, (runs.get(id) ?? 0) + 1);
+  for (const id of [...shardOne, ...shardTwo(shardOne, selectionClasses())]) {
+    const [target, className, method] = id.split('/');
+    if (target === 'JovieTests') {
+      count('JovieTests');
+    } else if (method) {
+      count(`${className}/${method}`);
+    } else {
+      for (const name of classes.get(className)) count(`${className}/${name}`);
+    }
+  }
+  const expected = ['JovieTests'];
+  for (const [className, methods] of classes) {
+    for (const name of methods) expected.push(`${className}/${name}`);
+  }
+  assert.deepEqual([...runs.keys()].sort(), expected.sort(), 'nothing dropped');
+  for (const [id, times] of runs)
+    assert.equal(times, 1, `${id} runs ${times}x`);
+
   assert.match(
     workflow,
     /shard: \$\{\{ fromJSON\(inputs\.full-regression && '\[1, 2\]' \|\| '\[0\]'\) \}\}/
   );
-  assert.match(workflow, /selection_flag=-only-testing/);
   assert.match(
     workflow,
-    /if \[\[ "\$JOVIE_IOS_FULL_REGRESSION_SHARD" == "2" \]\]; then\n\s+selection_flag=-skip-testing/
+    /full-regression-shard-selection\.mjs "\$JOVIE_IOS_FULL_REGRESSION_SHARD"/
   );
-  assert.match(workflow, /full-regression-shard-1\.txt/);
+  assert.match(workflow, /selection_args\+=\("-only-testing:\$identifier"\)/);
+  assert.doesNotMatch(workflow, /-skip-testing/);
   assert.match(workflow, /fail-fast: false/);
-  // The scheme still tests both bundles, so shard 2's complement is the rest.
-  assert.match(scheme, /BlueprintName = "JovieTests"/);
-  assert.match(scheme, /BlueprintName = "JovieUITests"/);
+  // The scheme tests exactly these two bundles, so the shards cover the suite.
+  const bundles = [...scheme.matchAll(/BlueprintName = "(\w+Tests)"/g)].map(
+    m => m[1]
+  );
+  assert.deepEqual([...new Set(bundles)].sort(), [
+    'JovieTests',
+    'JovieUITests',
+  ]);
   assert.doesNotMatch(scheme, /skipped = "YES"/);
+});
+
+test('the selection script prints each shard and rejects any other', () => {
+  const run = shard =>
+    spawnSync(
+      process.execPath,
+      [path.join(scriptDir, 'full-regression-shard-selection.mjs'), shard],
+      {
+        encoding: 'utf8',
+      }
+    );
+  assert.deepEqual(run('1').stdout.trim().split('\n'), shardOne);
+  assert.deepEqual(run('2').stdout.trim().split('\n'), shardTwo());
+  assert.notEqual(run('3').status, 0);
 });

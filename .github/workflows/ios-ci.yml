@@ -73,8 +73,9 @@ jobs:
       matrix:
         # The full regression runs on two hosted Macs so each half stays under
         # the unchanged 2040s xcodebuild cap (JOV-17735). Shard 1 runs the
-        # identifiers in full-regression-shard-1.txt; shard 2 skips exactly
-        # those, so a new or renamed test always runs in shard 2. Fast lane: 0.
+        # identifiers in full-regression-shard-1.txt; shard 2 runs every other
+        # UI test, read from source, so a new or renamed test runs in shard 2.
+        # Fast lane: 0.
         shard: ${{ fromJSON(inputs.full-regression && '[1, 2]' || '[0]') }}
 
     steps:
@@ -288,15 +289,13 @@ jobs:
           JOVIE_IOS_XCODEBUILD_FINALIZATION_TIMEOUT_SECONDS: "180"
           JOVIE_IOS_FULL_REGRESSION_SHARD: ${{ matrix.shard }}
         run: |
-          selection_flag=-only-testing
-          if [[ "$JOVIE_IOS_FULL_REGRESSION_SHARD" == "2" ]]; then
-            selection_flag=-skip-testing
-          fi
+          selection_file="$RUNNER_TEMP/full-regression-shard-$JOVIE_IOS_FULL_REGRESSION_SHARD.txt"
+          node apps/ios/scripts/full-regression-shard-selection.mjs "$JOVIE_IOS_FULL_REGRESSION_SHARD" >"$selection_file"
           selection_args=()
           while IFS= read -r identifier; do
-            selection_args+=("$selection_flag:$identifier")
-          done < <(grep -vE '^[[:space:]]*(#|$)' apps/ios/scripts/full-regression-shard-1.txt)
-          echo "Full regression shard $JOVIE_IOS_FULL_REGRESSION_SHARD/2: $selection_flag x${#selection_args[@]}"
+            selection_args+=("-only-testing:$identifier")
+          done <"$selection_file"
+          echo "Full regression shard $JOVIE_IOS_FULL_REGRESSION_SHARD/2: -only-testing x${#selection_args[@]}"
           bash apps/ios/scripts/run-xcodebuild.sh test -derivedDataPath .build/ios-ci "${selection_args[@]}"
 
       - name: Capture simulator screenshots
