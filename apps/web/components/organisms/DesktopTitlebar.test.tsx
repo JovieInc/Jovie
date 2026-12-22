@@ -20,6 +20,9 @@ vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   useDashboardData: () => ({
     inboxNavigation: { state: 'empty', pendingCount: 0 },
   }),
+  useOptionalDashboardData: () => ({
+    inboxNavigation: { state: 'empty', pendingCount: 0 },
+  }),
 }));
 
 vi.mock('../../../../packages/ui/atoms/tooltip-shortcut', () => ({
