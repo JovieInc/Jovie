@@ -74,7 +74,7 @@ describe('UtmBuilderDialog', () => {
         initialValues={{
           utm_source: 'newsletter',
           utm_medium: 'email',
-          utm_campaign: 'spring-drop',
+          utm_campaign: 'spring-launch',
           utm_content: 'header',
         }}
       />
@@ -85,7 +85,7 @@ describe('UtmBuilderDialog', () => {
     expect(screen.getByLabelText(/source/i)).toHaveValue('newsletter');
     expect(
       screen.getByText(
-        'https://jov.ie/you?utm_source=newsletter&utm_medium=email&utm_campaign=spring-drop&utm_content=header'
+        'https://jov.ie/you?utm_source=newsletter&utm_medium=email&utm_campaign=spring-launch&utm_content=header'
       )
     ).toBeInTheDocument();
     expect(
