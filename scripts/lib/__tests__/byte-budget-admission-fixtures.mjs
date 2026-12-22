@@ -1,11 +1,86 @@
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-export function hideBlobSizes() {
-  return (cmd, args, opts) => {
-    if (args.includes('fetch')) return '';
-    const out = execFileSync(cmd, args, opts);
-    if (!args.includes('ls-tree')) return out;
-    return String(out).replace(/ +\d+\t/g, ' -\t');
+function git(cwd, args) {
+  return execFileSync('git', ['-C', cwd, ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1' },
+  });
+}
+
+/**
+ * A real blobless clone. `git ls-tree -l` prints BAD for missing blobs, which
+ * is not a size. The full worktree is only for the API-size stub.
+ */
+export function bloblessCheckout() {
+  const root = mkdtempSync(join(tmpdir(), 'byte-budget-blobless-'));
+  const src = join(root, 'src.git');
+  const work = join(root, 'work');
+  const dst = join(root, 'dst');
+  execFileSync('git', ['init', '-q', '-b', 'main', '--bare', src]);
+  execFileSync('git', ['-C', src, 'config', 'uploadpack.allowFilter', 'true']);
+  execFileSync('git', ['clone', '-q', src, work]);
+  git(work, ['config', 'user.email', 'budget@example.invalid']);
+  git(work, ['config', 'user.name', 'Budget']);
+  writeFileSync(join(work, 'keep.txt'), 'base');
+  git(work, ['add', 'keep.txt']);
+  git(work, ['-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', 'base']);
+  const baseSha = git(work, ['rev-parse', 'HEAD']).trim();
+  git(work, ['checkout', '-q', '-b', 'pr']);
+  writeFileSync(join(work, 'add.txt'), 'hello');
+  git(work, ['add', 'add.txt']);
+  git(work, ['-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', 'add']);
+  const headSha = git(work, ['rev-parse', 'HEAD']).trim();
+  git(work, [
+    'push',
+    '-q',
+    'origin',
+    'HEAD:refs/heads/pr',
+    `${baseSha}:refs/heads/main`,
+  ]);
+  execFileSync('git', [
+    'clone',
+    '-q',
+    '--filter=blob:none',
+    '--no-checkout',
+    `file://${src}`,
+    dst,
+  ]);
+  git(dst, [
+    'fetch',
+    '-q',
+    '--filter=blob:none',
+    'origin',
+    'refs/heads/pr:refs/heads/pr',
+  ]);
+  const merged = git(dst, [
+    'merge-tree',
+    '--write-tree',
+    '--no-messages',
+    '-X',
+    'find-renames=100%',
+    `--merge-base=${baseSha}`,
+    baseSha,
+    headSha,
+  ])
+    .trim()
+    .split('\n')[0];
+  return {
+    root,
+    cwd: dst,
+    work,
+    baseSha,
+    headSha,
+    bloblessSizesAreBad: git(dst, [
+      'ls-tree',
+      '-r',
+      '-l',
+      '-z',
+      merged,
+    ]).includes('BAD'),
+    git: args => git(work, args),
   };
 }
 

@@ -25,6 +25,11 @@ function gitText(cwd, execFile, args) {
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
       timeout: TIMEOUT_MS,
+      env: {
+        ...process.env,
+        GIT_TERMINAL_PROMPT: '0',
+        GIT_NO_LAZY_FETCH: '1',
+      },
     })
   );
 }
@@ -82,7 +87,7 @@ export function measureWithGh({
     treeSha = mergedTreeSha({ baseSha, git, headSha, mergeBaseSha });
     if (treeSha === null) return { readable: false, reason: 'merge-conflict' };
     listing = parseGitLsTree(
-      git(['ls-tree', '-r', '-t', '-l', '-z', treeSha]),
+      git(['ls-tree', '-r', '-t', '-z', treeSha]),
       treeSha
     ).tree;
   } catch {
@@ -160,7 +165,14 @@ export function suppressByteBudgetRearms(decisions, io) {
   });
 }
 
-export function rearmBudgetIo({ repository, runId, cwd, token, gh, execFile }) {
+export function rearmBudgetIo({
+  repository,
+  runId,
+  cwd,
+  token,
+  gh,
+  execFile = undefined,
+}) {
   return {
     isBudgetFailure() {
       const jobs = JSON.parse(

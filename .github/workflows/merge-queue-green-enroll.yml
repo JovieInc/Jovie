@@ -259,6 +259,7 @@ jobs:
             scripts/lib/byte-budget-admission.mjs
             scripts/lib/projected-tree-budget.mjs
             scripts/lib/merge-group-member-policy.mjs
+            scripts/lib/skill-pack-review-gate.mjs
             scripts/lib/pr-size-exclusions.mjs
             scripts/lib/pr-size-guard-policy.mjs
             scripts/lib/repo-hygiene-limits.mjs
@@ -1680,6 +1681,7 @@ jobs:
             scripts/lib/byte-budget-rearm.mjs
             scripts/lib/projected-tree-budget.mjs
             scripts/lib/merge-group-member-policy.mjs
+            scripts/lib/skill-pack-review-gate.mjs
             scripts/lib/pr-size-exclusions.mjs
             scripts/lib/pr-size-guard-policy.mjs
             scripts/lib/repo-hygiene-limits.mjs

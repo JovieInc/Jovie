@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -18,7 +17,7 @@ import {
 } from '../byte-budget-rearm.mjs';
 import { HYGIENE_LIMITS } from '../repo-hygiene-limits.mjs';
 import {
-  hideBlobSizes,
+  bloblessCheckout,
   localGithub,
 } from './byte-budget-admission-fixtures.mjs';
 
@@ -249,52 +248,64 @@ describe('byte-budget admission hold', () => {
     ).toBe('tree-truncated');
   });
 
-  it('fills blob sizes the partial clone cannot see, and never holds a shrink', async () => {
-    const cwd = mkdtempSync(join(tmpdir(), 'byte-budget-'));
-    const git = args =>
-      execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' });
+  it('fills blob sizes a blobless checkout cannot see, and never holds a shrink', async () => {
+    const checkout = bloblessCheckout();
+    const fetchAlreadyPresent = (cmd, args, opts) => {
+      if (args.includes('fetch')) return '';
+      return execFileSync(cmd, args, opts);
+    };
     try {
-      git(['init', '-q', '-b', 'main']);
-      git(['config', 'user.email', 'budget@example.invalid']);
-      git(['config', 'user.name', 'Budget']);
-      writeFileSync(join(cwd, 'keep.txt'), 'base');
-      git(['add', 'keep.txt']);
-      git(['-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', 'base']);
-      const baseSha = git(['rev-parse', 'HEAD']).trim();
-      git(['checkout', '-q', '-b', 'pr']);
-      writeFileSync(join(cwd, 'add.txt'), 'hello');
-      git(['add', 'add.txt']);
-      git(['-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', 'add']);
-      const headSha = git(['rev-parse', 'HEAD']).trim();
+      expect(checkout.bloblessSizesAreBad).toBe(true);
       const added = await measureAdmission({
-        ...localGithub(git, baseSha, headSha),
-        cwd,
+        ...localGithub(checkout.git, checkout.baseSha, checkout.headSha),
+        cwd: checkout.cwd,
         token: 'present',
-        baseSha,
-        headSha,
-        execFile: hideBlobSizes(),
+        baseSha: checkout.baseSha,
+        headSha: checkout.headSha,
+        execFile: fetchAlreadyPresent,
         maxTrackedBytes: 8,
       });
       expect(added).toMatchObject({ readable: true, bytes: 9, delta: 5 });
       expect(decideByteBudgetAdmission(added).action).toBe('block');
-      writeFileSync(join(cwd, 'keep.txt'), '');
-      git(['add', 'keep.txt']);
-      git(['rm', '-q', 'add.txt']);
-      git(['-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', 'shrink']);
-      const shrunkSha = git(['rev-parse', 'HEAD']).trim();
+      writeFileSync(join(checkout.work, 'keep.txt'), '');
+      checkout.git(['add', 'keep.txt']);
+      checkout.git(['rm', '-q', 'add.txt']);
+      checkout.git([
+        '-c',
+        'core.hooksPath=/dev/null',
+        'commit',
+        '-q',
+        '-m',
+        'shrink',
+      ]);
+      const shrunkSha = checkout.git(['rev-parse', 'HEAD']).trim();
+      checkout.git(['push', '-q', 'origin', 'HEAD:refs/heads/pr']);
+      execFileSync(
+        'git',
+        [
+          '-C',
+          checkout.cwd,
+          'fetch',
+          '-q',
+          '--filter=blob:none',
+          'origin',
+          'refs/heads/pr:refs/heads/pr',
+        ],
+        { encoding: 'utf8' }
+      );
       const shrunk = await measureAdmission({
-        ...localGithub(git, baseSha, shrunkSha),
-        cwd,
+        ...localGithub(checkout.git, checkout.baseSha, shrunkSha),
+        cwd: checkout.cwd,
         token: 'present',
-        baseSha,
+        baseSha: checkout.baseSha,
         headSha: shrunkSha,
-        execFile: hideBlobSizes(),
+        execFile: fetchAlreadyPresent,
         maxTrackedBytes: 1,
       });
       expect(shrunk.delta).toBeLessThan(0);
       expect(decideByteBudgetAdmission(shrunk).reason).toBe('shrinks-tree');
     } finally {
-      rmSync(cwd, { recursive: true, force: true });
+      rmSync(checkout.root, { recursive: true, force: true });
     }
   });
 
@@ -305,11 +316,12 @@ describe('byte-budget admission hold', () => {
       token,
       shas: [HEAD, BASE, '9'.repeat(40)],
       execFile: () => {
-        const error = new Error(
-          `git -c http.extraheader=AUTHORIZATION: basic ${token} failed`
+        throw Object.assign(
+          new Error(
+            `git -c http.extraheader=AUTHORIZATION: basic ${token} failed`
+          ),
+          { killed: false }
         );
-        error.killed = false;
-        throw error;
       },
     });
     expect(verdict).toEqual({ ok: false, reason: 'fetch-failed' });

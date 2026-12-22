@@ -205,10 +205,32 @@ function gitIn(cwd, execFile) {
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
       timeout: FETCH_TIMEOUT_MS,
+      env: {
+        ...process.env,
+        GIT_TERMINAL_PROMPT: '0',
+        GIT_NO_LAZY_FETCH: '1',
+      },
     });
 }
 
-/** Fetch the commits merge-tree needs. Never returns a message that can carry the token. */
+/**
+ * @typedef {(
+ *   file: string,
+ *   args: readonly string[],
+ *   options?: object,
+ * ) => string} GitText
+ */
+
+/**
+ * Fetch the commits merge-tree needs. Never returns a message that can carry the token.
+ * @param {{
+ *   cwd: string,
+ *   token: string,
+ *   shas: readonly string[],
+ *   execFile?: GitText,
+ *   timeoutMs?: number,
+ * }} input
+ */
 export function fetchCommitObjects({
   cwd,
   token,
@@ -301,6 +323,17 @@ function withDeadline(promise, ms) {
 /**
  * Project current main plus the PR head. A failed fetch, truncated tree, or
  * missing blob size is unreadable — the caller must not treat that as over budget.
+ * @param {{
+ *   github: object,
+ *   owner: string,
+ *   repo: string,
+ *   cwd: string,
+ *   token: string,
+ *   baseSha: string,
+ *   headSha: string,
+ *   execFile?: GitText,
+ *   maxTrackedBytes?: number,
+ * }} input
  */
 export async function measureAdmission({
   github,
@@ -349,7 +382,7 @@ export async function measureAdmission({
     treeSha = mergedTreeSha({ baseSha, git, headSha, mergeBaseSha });
     if (treeSha === null) return { readable: false, reason: 'merge-conflict' };
     listing = parseGitLsTree(
-      git(['ls-tree', '-r', '-t', '-l', '-z', treeSha]),
+      git(['ls-tree', '-r', '-t', '-z', treeSha]),
       treeSha
     ).tree;
   } catch {
