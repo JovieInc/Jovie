@@ -15,7 +15,8 @@
       "viewport": 1440,
       "mode": "dark",
       "route": "/",
-      "status": "active"
+      "status": "active",
+      "pairNote": "Reference only until Tim picks the homepage target. Do not change production to match this design."
     },
     {
       "sectionId": "signup-signin/signin",

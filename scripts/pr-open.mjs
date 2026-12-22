@@ -23,10 +23,11 @@ import {
   publicationPriority,
   publishHead,
   recordPublication,
+  waitsForLane,
 } from './lib/pr-publication.mjs';
 import { wipGateWithClaim, withSessionMarker } from './lib/pr-wip-gate.mjs';
 import { CUSTOMER_MARKER, isRepairPr } from './lib/preflight-changed.mjs';
-import { requiresWin } from './lib/wins-ledger.mjs';
+import { requiresWin, winEvidenceLines } from './lib/wins-ledger.mjs';
 import { gate, PR_URL_PLACEHOLDER } from './pr-body-lint.mjs';
 import { isLockedArea, section } from './pr-fleet-rules.mjs';
 
@@ -217,7 +218,7 @@ export function draftBody({
             .toLowerCase()
         }`,
         line,
-        `- Verify: ${verifyLink || prUrl}`,
+        ...winEvidenceLines({ verify: verifyLink || prUrl, metric }),
         ...(perMerge ? ['- Per-merge: yes'] : []),
         ...(metricAfter === undefined ? ['- Pending: yes'] : []),
       ].join('\n')
@@ -550,8 +551,8 @@ export async function main(
 ) {
   const a = parse(argv);
   const capped = subject => capGate(cap, subject, a.repo, { record, log });
-  if (a.priorityError) {
-    log(`FAIL  priority: ${a.priorityError}`);
+  if (a.flagError) {
+    log(`FAIL  ${a.flagError}`);
     return 2;
   }
   const git = (args, options = {}) => {
@@ -567,7 +568,7 @@ export async function main(
   };
   if (!['draft', 'check', 'open', 'update'].includes(a.cmd)) {
     log(
-      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park); --stack-on N for draft child stacks; --linear-key JOV-N names the claimed issue when the branch and title do not; --failing-log PATH reads Vitest red evidence'
+      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park; --wait-for-lane opens an over-limit PR as a draft that ships when its lane has room); --stack-on N for draft child stacks; --linear-key JOV-N names the claimed issue when the branch and title do not; --failing-log PATH reads Vitest red evidence'
     );
     return 2;
   }
@@ -815,7 +816,7 @@ export async function main(
       const keepDraft =
         a.base !== 'main' ||
         keepPublicationDraft({ body, branch, title, labels });
-      if (
+      const overLimit =
         !keepDraft &&
         capped({
           title,
@@ -823,16 +824,15 @@ export async function main(
           labels,
           branch,
           files: files.map(f => f.filename),
-        })
-      )
-        return 75;
+        });
+      if (overLimit && !waitsForLane(a, log)) return 75;
       const { made, recheck } = createAndRecheck(
         a,
         {
           branch,
           title,
           bodyFile,
-          draft: a.draft || keepDraft,
+          draft: a.draft || keepDraft || overLimit,
           labels,
           priority: capacityPriority,
           claim: wip.claim,
@@ -873,6 +873,7 @@ export async function main(
       if (
         made.status === 0 &&
         !keepDraft &&
+        !overLimit &&
         armShipping(
           github,
           { ...a, ready: a.draft || a.ready, autoMerge: true },
