@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { type StudioTake, StudioTakesSheet } from './StudioTakesSheet';
@@ -59,6 +59,23 @@ describe('StudioTakesSheet', () => {
     expect(props.onToggleKept).toHaveBeenCalledWith('take_1');
     expect(props.onRetry).toHaveBeenCalledWith('take_2');
     expect(props.onDone).toHaveBeenCalled();
+  });
+
+  it('keeps the whole question readable to assistive tech beside a working action', () => {
+    const question =
+      'What were you feeling the night you wrote it, driving home with the windows down?';
+    const props = renderSheet({
+      takes: [{ ...takes[1], question, status: 'saved' }],
+    });
+    const row = within(screen.getByRole('listitem'));
+
+    expect(
+      row.getByRole('button', {
+        name: name => name.endsWith(`Answer · ${question}`),
+      })
+    ).toBeInTheDocument();
+    fireEvent.click(row.getByRole('button', { name: 'Mark Keeper' }));
+    expect(props.onToggleKept).toHaveBeenCalledWith('take_2');
   });
 
   it('passes axe with takes, with failed takes, and empty', async () => {

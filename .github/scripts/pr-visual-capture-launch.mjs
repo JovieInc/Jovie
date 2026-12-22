@@ -111,6 +111,16 @@ const TAKE_STATES = [
   },
 ];
 
+function isInside(inner, outer) {
+  const slack = 1;
+  return (
+    inner.x >= outer.x - slack &&
+    inner.y >= outer.y - slack &&
+    inner.x + inner.width <= outer.x + outer.width + slack &&
+    inner.y + inner.height <= outer.y + outer.height + slack
+  );
+}
+
 /** Actual source component with explicit state inputs; never a media receipt. */
 async function prepareTakes(page, timeout) {
   await page
@@ -118,6 +128,11 @@ async function prepareTakes(page, timeout) {
     .waitFor({ state: 'visible', timeout });
   const sheet = page.getByTestId('teleprompter-studio-takes');
   await sheet.waitFor({ state: 'visible', timeout });
+  if (
+    !isInside(await sheet.boundingBox(), { x: 0, y: 0, ...page.viewportSize() })
+  )
+    throw new Error('Takes sheet is cut off by the screen edge');
+  const list = await sheet.getByRole('list').boundingBox();
   for (const { take, detail, name, enabled, pressed } of TAKE_STATES) {
     const row = sheet.getByRole('listitem').filter({ hasText: take });
     await row
@@ -130,6 +145,8 @@ async function prepareTakes(page, timeout) {
       (await control.getAttribute('aria-pressed')) !== pressed
     )
       throw new Error(`Incorrect take decision control state: ${take}`);
+    if (!isInside(await control.boundingBox(), list))
+      throw new Error(`${take} pushes ${name} out of view`);
   }
   const unsaved = sheet.getByRole('listitem').filter({ hasText: 'Take 4' });
   if (await unsaved.getByRole('button', { name: /Keeper/ }).count())

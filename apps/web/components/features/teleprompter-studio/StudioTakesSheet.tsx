@@ -50,12 +50,8 @@ export function StudioTakesSheet({
   return (
     <section
       aria-label='Takes'
-      style={{
-        top: 'calc(var(--studio-ring-width) + 10px)',
-        right: 'calc(var(--studio-ring-width) + 10px)',
-        bottom: 'calc(var(--studio-ring-width) + 10px)',
-      }}
-      className='absolute flex w-full max-w-sm flex-col gap-4 rounded-(--system-b-radius-panel) border border-default bg-surface-1 p-4 text-primary-token shadow-xl'
+      style={{ inset: 'calc(var(--studio-ring-width) + 10px)' }}
+      className='absolute ml-auto flex max-w-sm flex-col gap-4 rounded-(--system-b-radius-panel) border border-default bg-surface-1 p-4 text-primary-token shadow-xl'
       data-testid='teleprompter-studio-takes'
     >
       <header className='grid gap-1'>
@@ -78,41 +74,44 @@ export function StudioTakesSheet({
         </video>
       ) : null}
 
-      <ul className='grid min-h-0 flex-1 content-start gap-1 overflow-y-auto'>
+      <ul className='grid min-h-0 flex-1 grid-cols-1 content-start gap-1 overflow-y-auto'>
         {takes.map(take => (
           <li
             key={take.id}
             className={cn(
-              'flex items-center justify-between gap-3 rounded-xl p-2',
+              'flex flex-wrap items-center justify-end gap-x-3 gap-y-1 rounded-xl p-2',
               take.id === selected?.id && 'bg-surface-2'
             )}
           >
             <Button
               variant='ghost'
               onClick={() => setSelectedId(take.id)}
-              className='min-w-0 flex-col items-start'
+              className='min-w-0 grow basis-32 flex-col items-start'
             >
-              <span className='block text-sm font-medium'>
-                Take {take.number}{' '}
-                <span className='text-tertiary-token tabular-nums'>
-                  {formatTakeDuration(take.durationMs)}
+              <span className='grid grid-cols-1 text-left'>
+                <span className='text-sm font-medium'>
+                  Take {take.number}{' '}
+                  <span className='text-tertiary-token tabular-nums'>
+                    {formatTakeDuration(take.durationMs)}
+                  </span>
                 </span>
-              </span>
-              <span
-                className={cn(
-                  'block truncate text-app',
-                  take.status === 'failed'
-                    ? 'text-error-text'
-                    : 'text-tertiary-token'
-                )}
-              >
-                {takeDetail(take)}
+                <span
+                  className={cn(
+                    'truncate text-app',
+                    take.status === 'failed'
+                      ? 'text-error-text'
+                      : 'text-tertiary-token'
+                  )}
+                >
+                  {takeDetail(take)}
+                </span>
               </span>
             </Button>
             {take.status === 'failed' ? (
               <Button
                 variant='secondary'
                 size='sm'
+                className='shrink-0'
                 onClick={() => onRetry(take.id)}
               >
                 <RotateCw className='mr-1.5 size-3.5' aria-hidden='true' />
@@ -122,6 +121,7 @@ export function StudioTakesSheet({
               <Button
                 variant={take.kept ? 'primary' : 'secondary'}
                 size='sm'
+                className='shrink-0'
                 aria-pressed={take.kept}
                 disabled={take.status !== 'saved'}
                 onClick={() => onToggleKept(take.id)}
