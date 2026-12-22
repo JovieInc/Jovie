@@ -6,14 +6,19 @@
  *
  *   node pen-golden-path-sync.mjs [--force] [--dry-run]
  *
- * Archive = the named .pen files plus the asset folders they resolve against
- * (fonts, images, assets), never the 3 GB workspace. Upload goes to a private
+ * Archive = the library and the live canvas, each with the asset folders it
+ * resolves against (fonts, images, assets), never the 3 GB workspace. Paths in
+ * the archive are relative to home, so the two files keep their distance from
+ * each other and a relative library import still resolves. It reads what is
+ * saved on disk: unsaved edits in an open canvas are not in the archive, and
+ * no .pen file is ever written. Upload goes to a private
  * R2 bucket under an unguessable key kept only in the state dir; the
  * jovie-pen-files Worker serves that one key. Receipt with a timestamp per
  * stage and the archive sha256: <state>/receipt.json (+ ledger.jsonl).
  * Kill switch: touch <state>/disabled.
  *
- * Env overrides: PEN_SYNC_WORKSPACE, PEN_SYNC_STATE, PEN_SYNC_BUCKET.
+ * Env overrides: PEN_SYNC_WORKSPACE, PEN_SYNC_LIVE_DIR, PEN_SYNC_STATE,
+ * PEN_SYNC_BUCKET.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
@@ -27,12 +32,17 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// The manifest's penFile.name. The homepage frame UfvR8 is in no saved .pen
-// file yet; add its file here once it is saved (then locatePen needs a per-frame file).
+// The library most Golden Path frames still live in (their manifest penFile).
 export const PEN_FILES = ['Jovie Design Studio — canonical.lib.pen'];
+// The live canvas, canonical since 2026-12-05 (pen-workspace-locks.json,
+// profile jovie-canonical). It sits in its own folder, not the workspace.
+export const LIVE_PEN_FILES = ['jovie-homepage-live.pen'];
+export const WORKSPACE_DIR = 'Documents/Jovie/Jovie Marketing Workspace';
+export const LIVE_DIR =
+  'Documents/Codex/2026-12-02/ope/work/Jovie-profile-current';
 export const ASSET_DIRS = ['fonts', 'images', 'assets'];
 export const BUCKET = 'jovie-pen-golden-path';
 
@@ -85,10 +95,14 @@ const defaultRun = (cmd, args, opts = {}) =>
   execFileSync(cmd, args, { stdio: ['ignore', 'inherit', 'inherit'], ...opts });
 
 /**
- * @param {{ workspace: string, state: string, bucket?: string, force?: boolean, dryRun?: boolean, run?: typeof defaultRun, now?: () => Date }} o
+ * `live` is the folder of the live canvas and `base` the folder archive paths
+ * are relative to; both default to the workspace-only archive.
+ * @param {{ workspace: string, live?: string, base?: string, state: string, bucket?: string, force?: boolean, dryRun?: boolean, run?: typeof defaultRun, now?: () => Date }} o
  */
 export function sync({
   workspace,
+  live,
+  base = workspace,
   state,
   bucket = BUCKET,
   force = false,
@@ -118,12 +132,19 @@ export function sync({
   stamp('start');
   if (existsSync(join(state, 'disabled'))) return finish('disabled');
 
-  const files = archiveFiles(workspace);
-  const print = fingerprint(workspace, files);
+  const from = (dir, names) =>
+    archiveFiles(dir, names).map(rel => relative(base, join(dir, rel)));
+  const files = [
+    ...from(workspace, PEN_FILES),
+    ...(live ? from(live, LIVE_PEN_FILES) : []),
+  ].sort();
+  const print = fingerprint(base, files);
   receipt.fingerprint = print;
   receipt.fileCount = files.length;
   receipt.penFiles = Object.fromEntries(
-    PEN_FILES.map(name => [name, sha256(readFileSync(join(workspace, name)))])
+    files
+      .filter(rel => rel.endsWith('.pen'))
+      .map(rel => [basename(rel), sha256(readFileSync(join(base, rel)))])
   );
   stamp('detected');
   const prior = existsSync(join(state, 'fingerprint'))
@@ -134,7 +155,11 @@ export function sync({
   const list = join(state, 'files.txt');
   writeFileSync(list, `${files.join('\n')}\n`);
   const archive = join(state, 'workspace.tar.gz');
-  run('tar', ['-czf', archive, '-C', workspace, '-T', list]);
+  // COPYFILE_DISABLE keeps macOS tar from adding a `._` file beside each real
+  // one, which readers have opened as the design (JOV-16531).
+  run('tar', ['-czf', archive, '-C', base, '-T', list], {
+    env: { ...process.env, COPYFILE_DISABLE: '1' },
+  });
   const bytes = readFileSync(archive);
   receipt.archiveSha256 = sha256(bytes);
   receipt.archiveBytes = bytes.length;
@@ -171,21 +196,23 @@ export function sync({
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
   const workspace =
-    process.env.PEN_SYNC_WORKSPACE ??
-    join(homedir(), 'Documents/Jovie/Jovie Marketing Workspace');
+    process.env.PEN_SYNC_WORKSPACE ?? join(homedir(), WORKSPACE_DIR);
+  const live = process.env.PEN_SYNC_LIVE_DIR ?? join(homedir(), LIVE_DIR);
   const state =
     process.env.PEN_SYNC_STATE ??
     join(homedir(), '.local/state/pen-golden-path-sync');
   try {
     const r = sync({
       workspace,
+      live,
+      base: homedir(),
       state,
       bucket: process.env.PEN_SYNC_BUCKET ?? BUCKET,
       force: argv.includes('--force'),
       dryRun: argv.includes('--dry-run'),
     });
     process.stdout.write(
-      `pen-golden-path-sync: ${r.result} ${r.archiveSha256 ?? ''}\n`
+      `pen-golden-path-sync: ${r.result} ${r.archiveSha256 ?? ''} ${Object.keys(r.penFiles ?? {}).join(', ')}\n`
     );
   } catch (error) {
     process.stderr.write(
