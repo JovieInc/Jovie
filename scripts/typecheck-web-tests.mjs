@@ -15,6 +15,7 @@ import {
   withWebTestTypecheckDiagnostics,
 } from './lib/web-test-typecheck-diagnostics.mjs';
 import { shardedTscRunner } from './lib/web-test-typecheck-shards.mjs';
+import { TYPECHECK_COMPILER_ENTRYPOINT } from './typecheck-compiler.mjs';
 import {
   evaluateTypecheckBaseline,
   isJavaScriptHeapExhaustion,
@@ -48,7 +49,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // Observation only: preserve the compiler result and shrink-only verdict.
   const runShards = shardedTscRunner({
     shardCount: webTestTypecheckShardCount(),
-    runTsc: runTscProject,
+    runTsc: options =>
+      runTscProject({
+        ...options,
+        tscEntrypoint: TYPECHECK_COMPILER_ENTRYPOINT,
+      }),
     isFatal: isJavaScriptHeapExhaustion,
   });
   const runTsc =

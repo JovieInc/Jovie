@@ -308,4 +308,20 @@ describe('ci-typecheck-telemetry', () => {
     );
     expect(result.status).toBe('pass');
   });
+
+  it('keeps the slowest sampled native CI timings at least 1.5x under their ceilings (JOV-8258)', () => {
+    // Slowest per-row checkMs across merge-group runs of Dec 22 2026
+    // (51106170901 for web and ovie, 51108218506 for the rest).
+    const slowest = {
+      '@jovie/web': 6174,
+      '@jovie/ovie': 2708,
+      [OTHER_PACKAGES_KEY]: 2382,
+    };
+    const { packages } = resolveCeilings(loadRatchetConfig());
+    for (const [name, checkMs] of Object.entries(slowest)) {
+      expect(packages[name].checkMs, name).toBeGreaterThanOrEqual(
+        checkMs * 1.5
+      );
+    }
+  });
 });

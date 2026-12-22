@@ -18,6 +18,14 @@ import {
 } from './SidebarDock';
 import { Tooltip } from './Tooltip';
 
+// Cards load through the app's own loader, as they do in the build. See
+// SidebarDock.suspense.test.tsx for the frame before a card arrives.
+vi.mock('next/dynamic', async () => {
+  const appDynamic = await import('next/dist/shared/lib/app-dynamic');
+  const loader = appDynamic.default as unknown as { default?: unknown };
+  return { default: loader.default ?? loader };
+});
+
 // Expose the Next Link contract without starting a router in jsdom.
 vi.mock('next/link', () => ({
   default: forwardRef<

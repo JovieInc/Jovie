@@ -711,6 +711,7 @@ vi.mock('@/components/organisms/release-sidebar', () => ({
   ReleaseSidebar: () => null,
 }));
 
+import { preloadRichTextEditor } from '@/components/organisms/RichTextEditor.lazy';
 import { HeaderSearchSurfaceFromContext } from '@/components/shell/HeaderSearchSurfaceFromContext';
 import {
   HeaderActionsProvider,
@@ -799,6 +800,9 @@ function getLatestTableProps() {
       }
     | undefined;
 }
+
+// The page warms the editor before a person can open a task.
+await preloadRichTextEditor();
 
 describe('TasksPageClient', () => {
   beforeEach(() => {
