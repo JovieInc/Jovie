@@ -855,6 +855,7 @@
   "packages/auth-routing/auth-routing.test.ts": 669,
   "packages/auth-routing/index.ts": 856,
   "packages/brand/font/construction.py": 608,
+  "packages/copy/rules.ts": 528,
   "packages/jovie-cli/scripts/chaos-blackbox.mjs": 801,
   "packages/jovie-cli/scripts/npm-publish-workflow.test.ts": 806,
   "packages/jovie-cli/scripts/pack-dry.ts": 592,
