@@ -29,10 +29,6 @@ vi.mock('@/lib/env-server', () => ({
 vi.mock('@/lib/stripe/client', () => ({
   stripe: { webhooks: { constructEvent: mocks.constructEvent } },
 }));
-vi.mock('@/lib/stripe/webhooks', () => ({
-  getStripeObjectId: () => 'obj_1',
-  stripeTimestampToDate: (seconds: number) => new Date(seconds * 1000),
-}));
 vi.mock('@/lib/stripe/webhooks/process-event', () => ({
   processStripeWebhookEvent: mocks.processBilling,
 }));
@@ -40,9 +36,6 @@ vi.mock('@/lib/merch/orders', () => ({
   handleMerchCheckoutCompleted: mocks.merchCheckout,
   handleMerchCheckoutPaymentFailed: vi.fn(),
   handleMerchChargeRefunded: vi.fn(),
-}));
-vi.mock('@/lib/services/tips/process-tip-completed', () => ({
-  processTipCompleted: vi.fn(),
 }));
 vi.mock('@/lib/db', () => ({ db: { update: mocks.dbUpdate } }));
 vi.mock('@/lib/ingestion/session', () => ({
@@ -66,12 +59,6 @@ vi.mock('@/lib/ingestion/session', () => ({
     }),
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureCriticalError: vi.fn() }));
-vi.mock('@/lib/observability/revenue-spine', () => ({
-  captureRevenueSpineFailure: vi.fn(),
-}));
-vi.mock('@/lib/utils/logger', () => ({
-  logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
-}));
 
 import { POST as billing } from '@/app/api/stripe/webhooks/route';
 import { POST as connect } from '@/app/api/webhooks/stripe-connect/route';
