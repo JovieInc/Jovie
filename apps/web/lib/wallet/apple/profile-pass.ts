@@ -115,6 +115,8 @@ export async function isAppleWalletProfilePassAvailable(
       displayName: profile.displayName,
       isPublic: profile.isPublic,
       onboardingCompletedAt: profile.onboardingCompletedAt,
+      // The pass opens the public page, so it waits for proof.
+      proofPending: false,
     })
   ) {
     return false;
