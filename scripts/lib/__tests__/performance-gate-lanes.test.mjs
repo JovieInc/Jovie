@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { collectAliasGraduation } from '../public-profile-alias-graduation.mjs';
 
 // The exact staged-build performance gate is two steps on one runner:
 // authenticated routes then entry-route Lighthouse, and the public-profile
@@ -264,4 +265,76 @@ describe('exact-build performance gate suites', () => {
       expect(result.stdout).toContain('::error::');
     });
   }
+});
+
+describe('public-profile graduation evidence', () => {
+  it.each([
+    [
+      'its own step',
+      [
+        'Prove canonical navigation budgets on exact staged build',
+        'Prove public-profile alias budgets on exact staged build',
+      ],
+      5,
+    ],
+    [
+      'the shared step used before JOV-17681',
+      ['Prove canonical navigation budgets on exact staged build'],
+      4,
+    ],
+  ])('reads staging alias samples from %s', async (_, names, stepNumber) => {
+    const at = '2026-10-20T01:00:00Z';
+    const { receipt, inventoryText } = await collectAliasGraduation({
+      since: '2026-10-19T00:00:00Z',
+      cutoff: '2026-10-21T00:00:00Z',
+      nextReviewAt: '2026-10-28T00:00:00Z',
+      trackingIssue: 'JOV-8338',
+      request: (path, json) => {
+        if (json === false) return '';
+        if (path.includes('/workflows/'))
+          return [
+            {
+              total_count: 1,
+              workflow_runs: [
+                {
+                  id: 1,
+                  run_attempt: 1,
+                  head_sha: 'a'.repeat(40),
+                  created_at: at,
+                  updated_at: at,
+                  status: 'completed',
+                  conclusion: 'failure',
+                  path: '.github/workflows/production-controller.yml',
+                },
+              ],
+            },
+          ];
+        return [
+          {
+            total_count: 1,
+            jobs: [
+              {
+                id: 10,
+                name: 'Production Release / Promote to Production',
+                status: 'completed',
+                conclusion: 'failure',
+                completed_at: at,
+                steps: names.map((name, index) => ({
+                  name,
+                  number: index + 4,
+                  status: 'completed',
+                  conclusion: 'success',
+                  started_at: at,
+                  completed_at: at,
+                })),
+              },
+            ],
+          },
+        ];
+      },
+    });
+    expect(receipt.windows.staging.selectedJobIds).toEqual([10]);
+    expect(receipt.windows.staging).not.toHaveProperty('previousStep');
+    expect(JSON.parse(inventoryText).staging.stepNumber).toBe(stepNumber);
+  });
 });
