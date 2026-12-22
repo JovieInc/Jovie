@@ -250,12 +250,13 @@ export function createApprovalQueue(options: {
           continue;
         }
         // A decision in flight changes its source before it records the
-        // answer here; expiring under that lease would lose the answer.
-        if (isLeasedByOther(item, undefined, now)) continue;
+        // answer here; the lease guard rides in the close itself, so a claim
+        // taken after `before` was read still keeps the item open.
         const expired = await store.close(
           item.id,
           { state: 'expired', decision: null, decidedVia: null, decidedAt: at },
-          []
+          [],
+          { holder: null, now: at }
         );
         if (expired) closed += 1;
       }

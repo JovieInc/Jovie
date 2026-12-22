@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import type { ApprovalDecision } from '@/lib/approvals/contract';
 import type { ProducedApproval } from '@/lib/approvals/queue-types';
-import { isNeedsTimLabel } from './needs-tim-labels.mjs';
+import { isNeedsTimBinaryLabel } from './needs-tim-labels.mjs';
 
-export { NEEDS_TIM_LABELS } from './needs-tim-labels.mjs';
+export { NEEDS_TIM_BINARY_LABELS } from './needs-tim-labels.mjs';
 export const LINEAR_NEEDS_TIM_ITEM_TYPE = 'ov.linear.needs-tim';
 /** Most open asks the producer reads; the founder queue is never this deep. */
 export const NEEDS_TIM_LIMIT = 50;
@@ -90,12 +90,13 @@ export function isNeedsTimIssueEvent(payload: LinearIssueEvent): boolean {
   const teamKey = data?.team?.key;
   if (teamKey && teamKey !== 'JOV') return false;
   const labelled =
-    data?.labels?.some(label => isNeedsTimLabel(label.name)) === true;
+    data?.labels?.some(label => isNeedsTimBinaryLabel(label.name)) === true;
   return labelled || Array.isArray(payload.updatedFrom?.labelIds);
 }
 
+/** Only a marker that ends the comment counts, so a quoted one never does. */
 const DECISION_MARKER =
-  /<!-- jovie-approval:([a-f0-9]{32}):(approve|reject) -->/u;
+  /<!-- jovie-approval:([a-f0-9]{32}):(approve|reject) -->\s*$/u;
 
 export interface NeedsTimIssueState {
   readonly identifier: string;
@@ -125,7 +126,9 @@ export type NeedsTimDecisionPlan =
 /** The Linear comment that carries an Inbox decision onto the issue. */
 export function needsTimDecisionComment(input: NeedsTimDecisionInput): string {
   const answer = input.decision === 'approve' ? 'Accepted' : 'Declined';
-  const note = input.note ? `\n\n> ${input.note.replace(/\n/gu, '\n> ')}` : '';
+  const note = input.note
+    ? `\n\n> ${input.note.replace(/</gu, '&lt;').replace(/\n/gu, '\n> ')}`
+    : '';
   return `${answer} in the Jovie Inbox.${note}\n\n<!-- jovie-approval:${input.revision}:${input.decision} -->`;
 }
 
@@ -148,7 +151,7 @@ export function planNeedsTimDecision(
     .find(match => match?.[1] === input.revision)?.[2];
   if (written && written !== input.decision) return { kind: 'conflict' };
   const labelIds = issue.labels
-    .filter(item => isNeedsTimLabel(item.name))
+    .filter(item => isNeedsTimBinaryLabel(item.name))
     .map(item => item.id);
   if (labelIds.length === 0) return { kind: written ? 'duplicate' : 'closed' };
   if (issue.stateType === 'completed' || issue.stateType === 'canceled') {

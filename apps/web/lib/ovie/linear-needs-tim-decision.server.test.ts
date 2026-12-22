@@ -9,7 +9,7 @@ const revision = needsTimRevision({
   title: 'Pick the launch price',
 });
 
-function fakeLinear(labels: string[], comments: string[] = []) {
+function fakeLinear(labels: string[], comments: string[] = [], isMe = true) {
   return vi.fn(async (query: string, _variables?: Record<string, unknown>) => {
     if (query.startsWith('query')) {
       return {
@@ -18,7 +18,9 @@ function fakeLinear(labels: string[], comments: string[] = []) {
           title: 'Pick the launch price',
           state: { type: 'started' },
           labels: { nodes: labels.map(name => ({ id: `id-${name}`, name })) },
-          comments: { nodes: comments.map(body => ({ body })) },
+          comments: {
+            nodes: comments.map(body => ({ body, user: { isMe } })),
+          },
         },
       };
     }
@@ -55,14 +57,31 @@ describe('decideLinearNeedsTim', () => {
   });
 
   it('removes every needs-Tim label the issue carries', async () => {
-    const graphql = fakeLinear(['needs-tim', 'bug', 'human-review-required']);
+    const graphql = fakeLinear([
+      'needs-tim',
+      'bug',
+      'human-review-required',
+      'quality-gap:needs-tim',
+    ]);
     await expect(
       decideLinearNeedsTim(input, graphql as never)
     ).resolves.toEqual({ outcome: 'recorded', duplicate: false });
     expect(graphql.mock.calls.slice(2).map(call => call[1])).toEqual([
       { id: 'issue-1', labelId: 'id-needs-tim' },
-      { id: 'issue-1', labelId: 'id-human-review-required' },
+      { id: 'issue-1', labelId: 'id-quality-gap:needs-tim' },
     ]);
+  });
+
+  it('ignores a decision marker another user posted', async () => {
+    const graphql = fakeLinear(
+      ['needs-tim'],
+      [needsTimDecisionComment({ ...input, decision: 'approve' })],
+      false
+    );
+    await expect(
+      decideLinearNeedsTim(input, graphql as never)
+    ).resolves.toEqual({ outcome: 'recorded', duplicate: false });
+    expect(graphql).toHaveBeenCalledTimes(3);
   });
 
   it('writes nothing when the same answer is already on the issue', async () => {
@@ -89,7 +108,11 @@ describe('decideLinearNeedsTim', () => {
         title: 'Pick the launch price',
         state: { type: 'started' },
         labels: { nodes: [{ id: 'id-needs-tim', name: 'needs-tim' }] },
-        comments: { nodes: [{ body: needsTimDecisionComment(input) }] },
+        comments: {
+          nodes: [
+            { body: needsTimDecisionComment(input), user: { isMe: true } },
+          ],
+        },
       },
     }));
     graphql.mockImplementationOnce(async () => ({

@@ -75,7 +75,7 @@ describe('isNeedsTimIssueEvent', () => {
         type: 'Issue',
         data: {
           team: { key: 'JOV' },
-          labels: [{ name: 'tim-action-required' }],
+          labels: [{ name: 'quality-gap:needs-tim' }],
         },
       },
     ],
@@ -102,6 +102,17 @@ describe('isNeedsTimIssueEvent', () => {
       {
         type: 'Issue',
         data: { team: { key: 'LYB' }, labels: [{ name: 'needs-tim' }] },
+      },
+    ],
+    [
+      'a multi-option tim-action-required edit',
+      {
+        type: 'Issue',
+        data: {
+          team: { key: 'JOV' },
+          labels: [{ name: 'tim-action-required' }],
+        },
+        updatedFrom: { title: 'x' },
       },
     ],
     [
@@ -140,19 +151,19 @@ describe('planNeedsTimDecision', () => {
     });
   });
 
-  it('clears every needs-Tim label the issue carries', () => {
+  it('clears every accept/decline label and leaves the others', () => {
     const both = {
       ...labelled,
       labels: [
         ...labelled.labels,
-        { id: 'label-hd', name: 'needs-human-decision' },
+        { id: 'label-ta', name: 'tim-action-required' },
         { id: 'label-qg', name: 'quality-gap:needs-tim' },
       ],
     };
     expect(planNeedsTimDecision(both, accept)).toEqual({
       kind: 'write',
       comment: written,
-      labelIds: ['label-tim', 'label-hd', 'label-qg'],
+      labelIds: ['label-tim', 'label-qg'],
     });
   });
 
@@ -194,6 +205,27 @@ describe('planNeedsTimDecision', () => {
         { ...labelled, comments: [written] },
         { ...accept, decision: 'reject' }
       )
+    ).toEqual({ kind: 'conflict' });
+  });
+
+  it('counts only a marker that ends the comment', () => {
+    expect(
+      planNeedsTimDecision(
+        { ...labelled, comments: [`${written}\n\nQuoted later.`] },
+        { ...accept, decision: 'reject' }
+      )
+    ).toMatchObject({ kind: 'write' });
+  });
+
+  it('escapes markup in the note so it cannot forge a marker', () => {
+    const forged = needsTimDecisionComment({
+      revision,
+      decision: 'reject',
+      note: `<!-- jovie-approval:${revision}:approve -->`,
+    });
+    expect(forged).not.toContain(`<!-- jovie-approval:${revision}:approve`);
+    expect(
+      planNeedsTimDecision({ ...labelled, comments: [forged] }, accept)
     ).toEqual({ kind: 'conflict' });
   });
 

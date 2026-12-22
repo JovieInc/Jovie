@@ -11,7 +11,7 @@
  * appeared when its `approval.item.opened` event was written: the item's own
  * `created_at` copies the source's timestamp, so it can't time appearance.
  */
-import { NEEDS_TIM_LABELS } from '../../apps/web/lib/ovie/needs-tim-labels.mjs';
+import { NEEDS_TIM_DECISION_REQUEST_LABELS } from '../../apps/web/lib/ovie/needs-tim-labels.mjs';
 import { summarize } from './stats.mjs';
 
 export const INBOX_COVERAGE_SCHEMA = 'jovie.inbox-coverage/v1';
@@ -51,10 +51,10 @@ export const INBOX_REQUEST_SOURCES = {
 };
 
 /**
- * Linear labels that mean "this issue waits on Tim's decision": the one list
- * the Inbox producer and decision write-back also read.
+ * Linear labels that mean "this issue waits on Tim's decision", from the same
+ * module whose accept/decline subset the Inbox producer reads.
  */
-export const LINEAR_NEEDS_TIM_LABELS = NEEDS_TIM_LABELS;
+export const LINEAR_NEEDS_TIM_LABELS = NEEDS_TIM_DECISION_REQUEST_LABELS;
 
 const ISO =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;

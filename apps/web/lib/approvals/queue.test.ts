@@ -139,6 +139,30 @@ describe('approval queue: producers and dedupe', () => {
     expect(memory.items.get(item!.id)?.state).toBe('decided');
   });
 
+  it('keeps a dropped item when the decision claims it after the refill read', async () => {
+    const { queue, source, memory } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const [item] = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    // The refill has read its open items; the decision claims and changes
+    // the source while the producer's read is in flight.
+    source.produce.mockImplementationOnce(async () => {
+      await queue.claim(item!.id, 'decide-1', 60_000);
+      return [];
+    });
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    expect(memory.items.get(item!.id)).toMatchObject({
+      state: 'open',
+      claimedBy: 'decide-1',
+    });
+    const outcome = await queue.recordAction({
+      itemId: item!.id,
+      decision: 'approve',
+      via: 'app',
+      holder: 'decide-1',
+    });
+    expect(outcome.outcome).toBe('recorded');
+  });
+
   it('expires a dropped item once its decision lease lapses', async () => {
     const { queue, source, memory, advance } = setup([ask('a')]);
     await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });

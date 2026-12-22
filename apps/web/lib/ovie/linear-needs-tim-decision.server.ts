@@ -21,7 +21,10 @@ interface IssueQuery {
       }>;
     };
     readonly comments: {
-      readonly nodes: ReadonlyArray<{ readonly body: string }>;
+      readonly nodes: ReadonlyArray<{
+        readonly body: string;
+        readonly user: { readonly isMe: boolean } | null;
+      }>;
     };
   } | null;
 }
@@ -32,7 +35,7 @@ const ISSUE_QUERY = `query NeedsTimDecision($id: String!) {
     title
     state { type }
     labels { nodes { id name } }
-    comments(first: 100) { nodes { body } }
+    comments(first: 100) { nodes { body user { isMe } } }
   }
 }`;
 
@@ -47,7 +50,10 @@ async function readIssue(
     title: issue.title,
     stateType: issue.state?.type ?? null,
     labels: issue.labels.nodes,
-    comments: issue.comments.nodes.map(comment => comment.body),
+    // Only this integration's own comments can carry its decision marker.
+    comments: issue.comments.nodes
+      .filter(comment => comment.user?.isMe === true)
+      .map(comment => comment.body),
   };
 }
 
