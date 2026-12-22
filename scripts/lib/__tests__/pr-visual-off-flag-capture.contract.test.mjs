@@ -17,6 +17,7 @@ import {
   readOffFlagSides,
 } from '../../../.github/scripts/pr-visual-off-flag-capture.mjs';
 import { LIMIT, lineCount } from '../../company-guards/size.mjs';
+import { CODE_FLAGS_PATH as LEDGER_CODE_FLAGS_PATH } from '../release-flags.mjs';
 
 const REPO = join(import.meta.dirname, '../../..');
 const fixture = name =>
@@ -280,6 +281,7 @@ describe('must still capture', () => {
 describe('guardrails', () => {
   it('does not list code-flags.ts as non-rendering', () => {
     expect(NON_RENDERING_FILES.has(CODE_FLAGS_PATH)).toBe(false);
+    expect(CODE_FLAGS_PATH).toBe(LEDGER_CODE_FLAGS_PATH);
   });
 
   it('keeps the router at the 500-line limit', () => {

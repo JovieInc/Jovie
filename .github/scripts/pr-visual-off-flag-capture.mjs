@@ -3,15 +3,15 @@
 // objects differ solely by one or more such keys. Comments inside the object
 // may come with them. Anything else, including an unreadable side, still needs
 // a capture. Other files in the same pull request are not judged here.
+//
+// scripts/lib/release-flags.mjs drops leftover lines and overwrites duplicate
+// keys, and it sits outside the visual router's import closure, so this
+// module owns the comparison.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  CODE_FLAGS_PATH,
-  parseBooleanObject,
-} from '../../scripts/lib/release-flags.mjs';
 
-export { CODE_FLAGS_PATH };
+export const CODE_FLAGS_PATH = 'apps/web/lib/flags/code-flags.ts';
 
 const DECLARATION = 'export const CODE_FLAGS';
 const SHA = /^[0-9a-f]{40}$/u;
@@ -48,44 +48,48 @@ function objectSpan(source) {
   return null;
 }
 
-/** Fail closed unless every object line is a unique literal boolean key. */
+/**
+ * @typedef {{
+ *   ok: boolean,
+ *   reason: string,
+ *   flags: Map<string, boolean>,
+ *   outside: string,
+ * }} StrictCodeFlags
+ */
+
+/**
+ * Fail closed unless every object line is a unique literal boolean key.
+ * @param {string | null | undefined} source
+ * @returns {StrictCodeFlags}
+ */
 export function strictCodeFlags(source) {
+  /** @param {string} reason @returns {StrictCodeFlags} */
+  const reject = reason => ({
+    ok: false,
+    reason,
+    flags: new Map(),
+    outside: '',
+  });
   if (typeof source !== 'string' || source.length === 0) {
-    return { ok: false, reason: 'unreadable' };
+    return reject('unreadable');
   }
-  let parsed;
-  try {
-    parsed = parseBooleanObject(source, DECLARATION);
-  } catch {
-    return { ok: false, reason: 'unparseable' };
-  }
-  if (parsed.spreads.length > 0) return { ok: false, reason: 'spread' };
   const span = objectSpan(source);
-  if (!span) return { ok: false, reason: 'unparseable' };
+  if (!span) return reject('unparseable');
   const flags = new Map();
   for (const line of span.masked
     .slice(span.interiorStart, span.interiorEnd)
     .split('\n')) {
     if (/^\s*$/u.test(line)) continue;
-    if (/^\s*\.\.\./u.test(line)) return { ok: false, reason: 'spread' };
-    if (/\[[^\]]*\]\s*:/u.test(line)) {
-      return { ok: false, reason: 'computed-key' };
-    }
+    if (/^\s*\.\.\./u.test(line)) return reject('spread');
+    if (/\[[^\]]*\]\s*:/u.test(line)) return reject('computed-key');
     const entry = line.match(FLAG_LINE);
-    if (!entry) return { ok: false, reason: 'unparseable' };
-    if (flags.has(entry[1])) return { ok: false, reason: 'duplicate-key' };
+    if (!entry) return reject('unparseable');
+    if (flags.has(entry[1])) return reject('duplicate-key');
     flags.set(entry[1], entry[2] === 'true');
-  }
-  if (flags.size !== parsed.flags.size) {
-    return { ok: false, reason: 'unparseable' };
-  }
-  for (const [name, value] of flags) {
-    if (parsed.flags.get(name) !== value) {
-      return { ok: false, reason: 'unparseable' };
-    }
   }
   return {
     ok: true,
+    reason: '',
     flags,
     outside:
       source.slice(0, span.interiorStart) + source.slice(span.interiorEnd),
@@ -93,6 +97,11 @@ export function strictCodeFlags(source) {
 }
 
 /**
+ * @param {{
+ *   baseText?: string | null,
+ *   headText?: string | null,
+ *   mergeBaseReadable?: boolean,
+ * }} [input]
  * @returns {{ exempt: boolean, reason: string, added?: string[] }}
  */
 export function offFlagCaptureVerdict({
@@ -143,6 +152,12 @@ export function offFlagCaptureVerdict({
  * Read merge-base and head CODE_FLAGS. CI sets BASE_SHA to the live base tip
  * and MERGE_BASE_AVAILABLE before the router runs. A missing or unsafe side
  * is not a readable merge base.
+ * @param {string} root
+ * @param {NodeJS.ProcessEnv} [env]
+ * @param {{
+ *   exec?: (file: string, args: readonly string[], options: { cwd: string, encoding: 'utf8' }) => string,
+ *   read?: (path: string, encoding: 'utf8') => string,
+ * }} [io]
  */
 export function readOffFlagSides(root, env = process.env, io = {}) {
   if (env.MERGE_BASE_AVAILABLE !== 'true') {
@@ -172,7 +187,23 @@ export function readOffFlagSides(root, env = process.env, io = {}) {
   }
 }
 
-/** Drop the flags file only when the verdict exempts it. Other paths stay. */
+/**
+ * Drop the flags file only when the verdict exempts it. Other paths stay.
+ * @param {readonly string[]} files
+ * @param {{
+ *   root?: string | null,
+ *   sides?: {
+ *     baseText?: string | null,
+ *     headText?: string | null,
+ *     mergeBaseReadable?: boolean,
+ *   } | null,
+ *   env?: NodeJS.ProcessEnv,
+ *   io?: {
+ *     exec?: (file: string, args: readonly string[], options: { cwd: string, encoding: 'utf8' }) => string,
+ *     read?: (path: string, encoding: 'utf8') => string,
+ *   },
+ * }} [options]
+ */
 export function exemptOffFlagFile(
   files,
   { root = null, sides = null, env = process.env, io } = {}
