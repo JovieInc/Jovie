@@ -21,6 +21,7 @@ import {
   NOT_REUSED,
   PREPARE_MERGED,
   PRESERVE_MERGED,
+  QUEUE_TWIN_ROWS,
   REMAINING_TWIN,
   SETUP_MERGED_BROWSERS,
   SETUP_MERGED_DEPS,
@@ -147,6 +148,13 @@ export function normalizeParallelMigration(workflow, options = {}) {
       assert.equal(setup.length, 1);
       assert.equal(setup[0].if, "matrix.lane != 'workflows'");
       delete setup[0].if;
+      const cleanupRuntime = result.jobs['cancel-superseded'].steps.find(step =>
+        step.uses?.startsWith('actions/setup-node@')
+      );
+      assert.match(
+        String(cleanupRuntime?.uses),
+        /^actions\/setup-node@[a-f0-9]{40}$/
+      );
       for (const expected of [
         {
           name: 'Prime workflow download runtime',
@@ -156,7 +164,7 @@ export function normalizeParallelMigration(workflow, options = {}) {
         {
           name: 'Setup workflow download runtime',
           if: "matrix.lane == 'workflows'",
-          uses: 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1',
+          uses: cleanupRuntime?.uses,
           with: { 'node-version-file': '.nvmrc' },
         },
       ]) {
@@ -242,6 +250,11 @@ export function normalizeParallelMigration(workflow, options = {}) {
           }))
         ),
         { shard: 'contracts', role: 'parity' },
+        ...(unit.strategy?.matrix?.include?.some(
+          row => row.parity_group === 'evals'
+        )
+          ? QUEUE_TWIN_ROWS
+          : []),
       ],
     },
   });

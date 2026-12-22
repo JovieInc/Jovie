@@ -77,12 +77,18 @@ export function CommonDropdownItemLabel({
   // Caching these text spans costs more initial JS than their render work.
   'use no memo';
   if (!description) {
-    return <span className='min-w-0 flex-1 truncate'>{label}</span>;
+    return (
+      <span className='min-w-0 flex-1 truncate' title={label}>
+        {label}
+      </span>
+    );
   }
 
   return (
     <span className='flex min-w-0 flex-1 flex-col gap-0.5 text-start'>
-      <span className='truncate'>{label}</span>
+      <span className='truncate' title={label}>
+        {label}
+      </span>
       <span className={MENU_ITEM_DESCRIPTION_BASE}>{description}</span>
     </span>
   );

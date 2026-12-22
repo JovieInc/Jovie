@@ -258,6 +258,19 @@
       "notes": "Check runway with scripts/credentials-spend-check.mjs; a priced call passes priceUsd."
     },
     {
+      "id": "elevenlabs-tts",
+      "provider": "elevenlabs",
+      "label": "ElevenLabs API",
+      "limit": null,
+      "unit": "usd",
+      "window": "day",
+      "scope": "per API key for chat voice promo and clone tools",
+      "basis": "spend",
+      "source": "packages/api-client/providers.json pricing.dailyCapUsd",
+      "consumers": ["apps/web lib/ai/tools voice promo and clone"],
+      "notes": "Priced outbound calls via api-client; UTC-day hard cap in Redis ledger."
+    },
+    {
       "id": "cloudflare-api",
       "provider": "cloudflare",
       "label": "Cloudflare API",
@@ -325,6 +338,21 @@
       "ledger": { "provider": "hyperagent", "resource": "requests" },
       "consumers": ["hyperagent_lane.py", "jovie-research --mode deep"],
       "notes": "Gap: spend and rate unknown; the research router enforces per-source daily caps."
+    },
+    {
+      "id": "capy-api",
+      "provider": "capy",
+      "label": "Capy public API",
+      "limit": null,
+      "unit": "requests",
+      "window": "unknown",
+      "scope": "per API key",
+      "basis": "unmeasured",
+      "source": "429 capy/RateLimited responses; no budget headers documented",
+      "live": null,
+      "ledger": { "provider": "capy", "resource": "requests" },
+      "consumers": ["scripts/ovie-factory/captain-watchdog-run.mts"],
+      "notes": "Gap: limit unpublished. The captain watchdog job makes about 30 requests an hour (10 thread reads, 10 message-page reads, up to 10 sends)."
     },
     {
       "id": "model-providers",

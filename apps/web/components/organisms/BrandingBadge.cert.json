@@ -9,6 +9,6 @@
     "forced-caps"
   ],
   "waivers": {
-    "long-content": "BrandingBadge takes no props and always draws the fixed line 'Made with Jovie', so no caller text can grow; the detector matched the text-xs class."
+    "long-content": "BrandingBadge takes no props and always draws the fixed line 'Powered by Jovie', so no caller text can grow; the detector matched the text-xs class."
   }
 }

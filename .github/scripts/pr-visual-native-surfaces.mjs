@@ -89,7 +89,11 @@ export const nativeVisualSurfaces = {
     attachment: 'pr-visual-vlog-collaboration',
   },
   'ios-shell': {
-    files: ['AppShell/AppShellTabBar.swift', 'AppShell/AppShellView.swift'],
+    files: [
+      'AppShell/AppShellLeftDrawer.swift',
+      'AppShell/AppShellTabBar.swift',
+      'AppShell/AppShellView.swift',
+    ],
     test: 'PRVisualUITests/testShell',
     attachment: 'pr-visual-shell',
   },

@@ -3,6 +3,10 @@ import { type Browser, expect, type Page } from '@playwright/test';
 import type Stripe from 'stripe';
 import { prepareBetterAuthEmailOtp } from '../../helpers/auth';
 import {
+  endPublishedTrial,
+  readMoneyUser as readMoneyUserRow,
+} from './golden-path-money-user';
+import {
   createCheckoutSession,
   createSignedStripeWebhook,
   deleteRunOwnedStripeCustomer,
@@ -13,17 +17,6 @@ import {
   materializeTestCheckoutCompletion,
   postStripeWebhook,
 } from './stripe-helpers';
-
-interface MoneyUserRow {
-  id: string;
-  betterAuthUserId: string;
-  email: string;
-  isPro: boolean;
-  plan: string;
-  stripeCustomerId: string | null;
-  stripeSubscriptionId: string | null;
-  stripePriceId: string | null;
-}
 
 export interface GoldenPathBillingContext {
   readonly appUserId: string;
@@ -71,21 +64,7 @@ export async function completeGoldenPathBillingJourney({
   let revokedContext: Awaited<ReturnType<typeof browser.newContext>> | null =
     null;
 
-  const readMoneyUser = async (): Promise<MoneyUserRow | null> => {
-    const [user] = await sql`
-      SELECT id,
-             better_auth_user_id AS "betterAuthUserId",
-             email,
-             is_pro AS "isPro",
-             plan,
-             stripe_customer_id AS "stripeCustomerId",
-             stripe_subscription_id AS "stripeSubscriptionId",
-             stripe_price_id AS "stripePriceId"
-      FROM users
-      WHERE id = ${appUserId}
-    `;
-    return (user as MoneyUserRow | undefined) ?? null;
-  };
+  const readMoneyUser = () => readMoneyUserRow(sql, appUserId);
 
   const readJourneyContext = async () => {
     const [context] = await sql`
@@ -134,6 +113,7 @@ export async function completeGoldenPathBillingJourney({
   };
 
   try {
+    await endPublishedTrial(sql, { appUserId, betterAuthUserId });
     const freshUser = await readMoneyUser();
     expect(freshUser).not.toBeNull();
     expect(freshUser).toMatchObject({

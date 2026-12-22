@@ -79,13 +79,6 @@ export const ARTIST_VISIBILITY_SHARE_PROMPT = {
 
 export const ARTIST_VISIBILITY_ACTIVATION_STEPS = [
   {
-    key: 'notify',
-    title: 'Release emails',
-    description:
-      'When a new release reaches Spotify, Jovie emails your verified subscribers.',
-    status: 'On for your next release',
-  },
-  {
     key: 'prerelease',
     title: 'Pre-release pages',
     description:

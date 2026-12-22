@@ -201,16 +201,14 @@ function approvalCard(
 }
 
 /**
- * Tim's standing rule (iMessage to Summer, 2026-11-01 04:33Z, verbatim): "Hold until we have capital
- * for it. Never trigger spend without my approval when the bank balance can't cover it AND anything
- * higher priorities. I must approve unless cash is abundant." A pre-authorized envelope therefore only
- * spends autonomously when cash is abundant: Mercury balance is at least ABUNDANT_MIN_BALANCE_USD, covers
- * ABUNDANT_RUNWAY_MONTHS of the 30-day burn, and the exposure is at most ABUNDANT_MAX_SHARE of the balance. Unknown cash is never
- * abundant, so an unreadable bank always routes to Tim.
+ * Founder spend rule: a person approves spend unless cash is abundant. Summer
+ * spends on its own only when the bank balance covers ABUNDANT_RUNWAY_MONTHS
+ * of the 30-day burn and the exposure is at most ABUNDANT_MAX_SHARE of it.
+ * Unknown is never abundant, so an unreadable bank always goes to Tim.
  */
 export const ABUNDANT_RUNWAY_MONTHS = 12;
 export const ABUNDANT_MAX_SHARE = 0.02;
-/** Burn runs on Tim's personal cards today, so Mercury burn reads near zero; abundance also needs a real floor. */
+/** Measured burn can be too low, so a small balance is never abundant. */
 export const ABUNDANT_MIN_BALANCE_USD = 25_000;
 export type CashPosition = {
   balanceUsd: number;

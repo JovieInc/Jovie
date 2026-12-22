@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   DELIVERY_CONTROLLER_COVERAGE_ARGS,
+  DERIVED_SCRIPT_CONTRACTS,
   SCRIPT_CONTRACT_VITEST_TESTS,
   STRUCTURAL_PYTHON_REGRESSION_COMMANDS,
 } from './ci-fast-lanes.mjs';
@@ -307,6 +308,14 @@ const PLAYWRIGHT_SENTRY_ISOLATION_LANE = new Set([
   ...PLAYWRIGHT_SENTRY_ISOLATION_INPUTS,
   ...AFFECTED_TEST_SELECTOR_MANIFEST,
 ]);
+function manifestTests(manifest) {
+  return [...manifest].filter(file => file.endsWith('.test.mjs'));
+}
+function libraryTests(manifest) {
+  return manifestTests(manifest).filter(file =>
+    file.startsWith('scripts/lib/__tests__/')
+  );
+}
 const SUMMER_COMMISSIONING_PRIMARY_INPUTS = new Set([
   'scripts/summer-commissioning/architecture-freshness-registry.json',
   'scripts/summer-commissioning/capability-access-registry.json',
@@ -337,11 +346,11 @@ const CAPABILITY_BENCHMARK_PRIMARY_INPUTS = new Set([
   'scripts/capability-benchmark/decision-routing-benchmark.json',
   'scripts/capability-benchmark/computer-use-decision.jsonl',
   'scripts/capability-benchmark/computer-use-decision.mjs',
+  'scripts/capability-benchmark/capability-benchmark.test.mjs',
   'scripts/capability-benchmark/computer-use-decision.test.mjs',
   'scripts/capability-benchmark/capability-reconciliation.mjs',
   'scripts/capability-benchmark/capability-reconciliation.test.mjs',
   'scripts/capability-benchmark/capability-benchmark.mjs',
-  'scripts/capability-benchmark/capability-benchmark.test.mjs',
   'docs/operations/CAPABILITY_BENCHMARK.md',
 ]);
 const CAPABILITY_BENCHMARK_LANE = new Set([
@@ -349,26 +358,18 @@ const CAPABILITY_BENCHMARK_LANE = new Set([
   'scripts/ci-fast-lanes.mjs',
   ...AFFECTED_TEST_SELECTOR_MANIFEST,
 ]);
-const CAPABILITY_BENCHMARK_NODE_TESTS = [
-  'scripts/capability-benchmark/capability-benchmark.test.mjs',
-  'scripts/capability-benchmark/computer-use-decision.test.mjs',
-  'scripts/capability-benchmark/capability-reconciliation.test.mjs',
-];
-const SUMMER_COMMISSIONING_NODE_TESTS = [
-  'scripts/summer-commissioning/company-registry.test.mjs',
-  'scripts/summer-commissioning/project-creation-policy.test.mjs',
-  'scripts/summer-commissioning/canonical-registry.test.mjs',
-  'scripts/summer-commissioning/commissioning.test.mjs',
-  'scripts/summer-commissioning/contracts.test.mjs',
-  'scripts/summer-commissioning/product-quality-governor.test.mjs',
-  'scripts/summer-commissioning/receipt-trust.test.mjs',
-];
+const CAPABILITY_BENCHMARK_NODE_TESTS = manifestTests(
+  CAPABILITY_BENCHMARK_PRIMARY_INPUTS
+);
+const SUMMER_COMMISSIONING_NODE_TESTS = manifestTests(
+  SUMMER_COMMISSIONING_PRIMARY_INPUTS
+);
 const SENTRY_AUTOFIX_RECURRENCE_PRIMARY_INPUTS = new Set([
   '.github/workflows/sentry-autofix-recurrence.yml',
   'scripts/sentry-autofix-recurrence.mjs',
   'scripts/lib/sentry-validation-observation.mjs',
-  'scripts/lib/__tests__/sentry-validation-observation.test.mjs',
   'scripts/lib/__tests__/sentry-autofix-recurrence.test.mjs',
+  'scripts/lib/__tests__/sentry-validation-observation.test.mjs',
   'scripts/lib/__tests__/sentry-autofix-workflow-contract.test.mjs',
 ]);
 const SENTRY_AUTOFIX_RECURRENCE_LANE = new Set([
@@ -376,12 +377,9 @@ const SENTRY_AUTOFIX_RECURRENCE_LANE = new Set([
   ...AFFECTED_TEST_SELECTOR_MANIFEST,
   'scripts/tests/test_agent_workflow_hygiene.py',
 ]);
-const SENTRY_AUTOFIX_RECURRENCE_SCRIPT_TESTS = [
-  'scripts/lib/__tests__/sentry-autofix-recurrence.test.mjs',
-  'scripts/lib/__tests__/sentry-validation-observation.test.mjs',
-  'scripts/lib/__tests__/sentry-autofix-workflow-contract.test.mjs',
-  'scripts/lib/__tests__/automation-verify.test.mjs',
-];
+const SENTRY_AUTOFIX_RECURRENCE_SCRIPT_TESTS = manifestTests(
+  SENTRY_AUTOFIX_RECURRENCE_LANE
+);
 const SENTRY_AUTOFIX_RECURRENCE_PYTHON_TESTS = [
   'scripts/tests/test_agent_workflow_hygiene.py',
 ];
@@ -395,10 +393,9 @@ const SAFE_PR_REMEDIATION_LANE = new Set([
   ...SAFE_PR_REMEDIATION_PRIMARY_INPUTS,
   ...AFFECTED_TEST_SELECTOR_MANIFEST,
 ]);
-const SAFE_PR_REMEDIATION_SCRIPT_TESTS = [
-  'scripts/lib/__tests__/safe-pr-remediation.test.mjs',
-  'scripts/lib/__tests__/automation-verify.test.mjs',
-];
+const SAFE_PR_REMEDIATION_SCRIPT_TESTS = manifestTests(
+  SAFE_PR_REMEDIATION_LANE
+);
 const SAFE_PR_REMEDIATION_NODE_TESTS = ['scripts/typecheck-scripts.mjs'];
 const ROLLING_CI_FX_CACHE_GC_PRIMARY_INPUTS = new Set([
   '.github/workflows/actions-cache-gc.yml',
@@ -446,13 +443,9 @@ const CI_UI_DRIFT_GUARDRAIL_INPUTS = new Set([
   'scripts/run-affected-tests.mjs',
   'scripts/setup.sh',
 ]);
-const CI_UI_DRIFT_GUARDRAIL_SCRIPT_TESTS = [
-  'scripts/lib/__tests__/automation-verify.test.mjs',
-  'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
-  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
-  'scripts/lib/__tests__/pre-push-gate.test.mjs',
-  'scripts/lib/__tests__/setup-worktree-health.test.mjs',
-];
+const CI_UI_DRIFT_GUARDRAIL_SCRIPT_TESTS = libraryTests(
+  CI_UI_DRIFT_GUARDRAIL_INPUTS
+);
 const CI_UI_DRIFT_GUARDRAIL_NODE_TESTS = [
   'apps/desktop/scripts/desktop-shell-contract.test.mjs',
   'scripts/hooks/pre-push-gate.test.mjs',
@@ -714,9 +707,9 @@ const MERGE_QUEUE_CONTROLLER_INPUTS = new Set([
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
   'scripts/lib/__tests__/merge-queue-backend.test.mjs',
   'scripts/lib/__tests__/merge-queue-guard.test.mjs',
+  'scripts/lib/__tests__/ownerless-recovery-policy.test.mjs',
   'scripts/lib/__tests__/pre-land-changelog.test.mjs',
   'scripts/lib/__tests__/pr-check-failures.test.mjs',
-  'scripts/lib/__tests__/ownerless-recovery-policy.test.mjs',
   'scripts/lib/ownerless-recovery-policy.mjs',
   'scripts/lib/pr-check-failures.mjs',
   'scripts/lib/upsert-pr-comment.sh',
@@ -725,15 +718,8 @@ const MERGE_QUEUE_CONTROLLER_INPUTS = new Set([
   'scripts/tests/test_gh_retry.py',
 ]);
 const MERGE_QUEUE_CONTROLLER_SCRIPT_TESTS = [
-  'scripts/lib/__tests__/automation-verify.test.mjs',
-  'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
-  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
-  'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
-  'scripts/lib/__tests__/merge-queue-backend.test.mjs',
-  'scripts/lib/__tests__/merge-queue-guard.test.mjs',
-  'scripts/lib/__tests__/ownerless-recovery-policy.test.mjs',
-  'scripts/lib/__tests__/pre-land-changelog.test.mjs',
-  'scripts/lib/__tests__/pr-check-failures.test.mjs',
+  ...AFFECTED_TEST_SELECTOR_TESTS,
+  ...libraryTests(MERGE_QUEUE_CONTROLLER_INPUTS),
 ];
 const OWNERLESS_RECOVERY_COVERAGE_INPUTS = new Set([
   'scripts/lib/ownerless-recovery-policy.mjs',
@@ -902,13 +888,7 @@ const NO_UNATTENDED_RED_PYTHON_TESTS = [
 const NO_UNATTENDED_RED_PYTEST_TESTS = [
   'scripts/tests/test_agent_workflow_hygiene.py',
 ];
-const NO_UNATTENDED_RED_SCRIPT_TESTS = [
-  'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
-  'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
-  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
-  'scripts/lib/__tests__/automation-verify.test.mjs',
-  'scripts/lib/__tests__/ownerless-recovery-policy.test.mjs',
-];
+const NO_UNATTENDED_RED_SCRIPT_TESTS = libraryTests(NO_UNATTENDED_RED_LANE);
 const RETOUCH_PROMPT_SOURCES = [
   'components/features/admin/system-map/AdminSystemMapSkillsTab.tsx',
   'lib/services/retouching/style.ts',
@@ -958,9 +938,6 @@ const PR_SIZE_GUARD_MANIFEST = new Set([
   'scripts/lib/pr-size-guard-policy.mjs',
   'scripts/lib/__tests__/pr-size-guard-policy.test.mjs',
 ]);
-const PR_SIZE_GUARD_TESTS = [
-  'scripts/lib/__tests__/pr-size-guard-policy.test.mjs',
-];
 const GOLDEN_PATH_SMOKE_CONTRACT_CORE = new Set([
   'apps/web/tests/e2e/golden-path.spec.ts',
   'apps/web/tests/unit/ci/deploy-workflow.test.ts',
@@ -1269,6 +1246,14 @@ const MAIN_RED_EJECT_PLUMBING_TESTS = [
 export function buildAffectedTestPlan(changedFiles, options) {
   const files = unique(changedFiles.filter(Boolean));
   const plan = planAffectedTests(files, options);
+  const affected = test =>
+    files.some(file => DERIVED_SCRIPT_CONTRACTS.inputs.get(test).has(file));
+  const node = DERIVED_SCRIPT_CONTRACTS.node.filter(affected);
+  const vitest = DERIVED_SCRIPT_CONTRACTS.vitest.filter(affected);
+  if (node.length || vitest.length) {
+    if (plan.mode === 'none') plan.mode = 'selected';
+    plan.derivedContracts = { node, vitest };
+  }
   const lanePythonCoverage = files.some(file =>
     LANE_PYTHON_COVERAGE_INPUTS.has(file)
   );
@@ -2377,7 +2362,7 @@ function planAffectedTests(
       ? AFFECTED_TEST_SELECTOR_TESTS
       : []),
     ...(isExactPrSizeGuard || isExactPrSizeGuardWithSelector
-      ? PR_SIZE_GUARD_TESTS
+      ? manifestTests(PR_SIZE_GUARD_MANIFEST)
       : []),
     ...(isExactGoldenPathSmokeContractRepair
       ? GOLDEN_PATH_SMOKE_CONTRACT_SCRIPT_TESTS
@@ -3066,16 +3051,20 @@ export function buildSelectedTestCommands(
       ],
     ]);
   }
-  if ((plan.nodeTests || []).length > 0) {
+  const nodeTests = unique([
+    ...(plan.nodeTests ?? []),
+    ...(plan.derivedContracts?.node ?? []),
+  ]);
+  if (nodeTests.length > 0) {
     const companyTest =
       'scripts/summer-commissioning/company-registry.test.mjs';
-    if (plan.nodeTests.includes(companyTest))
+    if (nodeTests.includes(companyTest))
       commands.push(buildCompanyRegistryTestCommand());
     const projectTest =
       'scripts/summer-commissioning/project-creation-policy.test.mjs';
-    if (plan.nodeTests.includes(projectTest))
+    if (nodeTests.includes(projectTest))
       commands.push(buildProjectCreationTestCommand());
-    const otherTests = plan.nodeTests.filter(
+    const otherTests = nodeTests.filter(
       file => file !== companyTest && file !== projectTest
     );
     if (otherTests.length > 0)
@@ -3084,7 +3073,11 @@ export function buildSelectedTestCommands(
         [...(plan.nodeTestArgs || []), '--test', ...otherTests],
       ]);
   }
-  if (plan.scriptVitestTests.length > 0) {
+  const scriptTests = unique([
+    ...plan.scriptVitestTests,
+    ...(plan.derivedContracts?.vitest ?? []),
+  ]);
+  if (scriptTests.length > 0) {
     commands.push([
       'pnpm',
       [
@@ -3095,7 +3088,7 @@ export function buildSelectedTestCommands(
         '--config',
         'vitest.config.mts',
         'run',
-        ...plan.scriptVitestTests.map(file => file.replace(/^scripts\//, '')),
+        ...scriptTests.map(file => file.replace(/^scripts\//, '')),
         '--maxWorkers',
         maxWorkers,
         ...(plan.scriptVitestCoverageArgs || []),

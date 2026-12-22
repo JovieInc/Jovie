@@ -1,18 +1,10 @@
 import assert from 'node:assert/strict';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { SURFACE_IDS } from '../lib/prod-cert.mjs';
+import { FIXTURE_SURFACES, fixtureRoot } from './pen-golden-path.fixture.mjs';
 import {
-  BRIEF_DIR,
   designedFrames,
   EXPORT_KEY_FILE,
   exportCacheKey,
@@ -25,38 +17,6 @@ import {
   runGoldenPathPen,
   validateGoldenPathManifest,
 } from './pen-golden-path.mjs';
-
-const FIXTURE_SURFACES = ['signup-signin', 'checkout'];
-
-function fixtureRoot() {
-  const root = mkdtempSync(join(tmpdir(), 'pen-gp-'));
-  mkdirSync(join(root, 'docs/pen-stills/golden-path'), { recursive: true });
-  mkdirSync(join(root, BRIEF_DIR), { recursive: true });
-  writeFileSync(join(root, BRIEF_DIR, 'request-access.md'), '# Brief\n');
-  const frame = (sectionId, penNodeId, route) => ({
-    sectionId,
-    penNodeId,
-    fileHash: null,
-    stillPath: `docs/pen-stills/golden-path/${sectionId.replace('/', '.')}.png`,
-    viewport: 1440,
-    mode: 'dark',
-    route,
-    status: 'active',
-  });
-  writeFileSync(
-    join(root, MANIFEST),
-    JSON.stringify({
-      schema: 'pen-still-manifest/v1',
-      penFile: { name: 'canonical.lib.pen' },
-      frames: [
-        frame('signup-signin/signin', 'oaz9c', '/signin'),
-        frame('signup-signin/request-access', 'pending-no-design', '/waitlist'),
-        frame('checkout/pricing', 'hLRZB', '/pricing'),
-      ],
-    })
-  );
-  return root;
-}
 
 test('the committed Golden Path manifest lists every certified surface and passes closed-loop validation', () => {
   assert.deepEqual([...GOLDEN_PATH_SURFACES], [...SURFACE_IDS]);

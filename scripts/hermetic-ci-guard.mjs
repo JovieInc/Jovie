@@ -13,6 +13,7 @@
  *   unpinned      a workflow uses a floating action ref or installs a floating tool
  *   runner-image  a job runs on a floating runner image (`*-latest`)
  *   runner-tools  a job runs a toolchain it never provisioned
+ *   image-shell   a workflow or shell script relies on one coreutils build's output
  *   shared-state  a test writes a fixed /tmp path, or a runner turns isolation off
  *   seeds         a test draws unseeded randomness
  *
@@ -161,6 +162,19 @@ export function runnerImageIn(text) {
   );
 }
 
+// A `date` format with a field width on %N. GNU coreutils zero-pads the
+// nanoseconds before truncating; uutils coreutils (ubuntu-26.04, which
+// ubuntu-latest now resolves to) drops the leading zeros first, so
+// `date +%s%3N` at .001s prints 100. JOV-17596: that turned ~10% of merge
+// group admissions red with "invalid admission start".
+const WIDTH_NANOS = /\bdate\b[^\n|;&)]*%[-_0^#]?\d+N/gu;
+const SHELL_SCRIPT = /\.(?:sh|bash)$/u;
+
+/** `date` calls whose output differs between coreutils builds. */
+export function imageShellIn(text) {
+  return count(stripYamlComments(text), WIDTH_NANOS);
+}
+
 // A toolchain a job runs, and the step that provisions a pinned version of it.
 // The runner image also ships these, at whatever version it has that week.
 const TOOLCHAINS = [
@@ -249,6 +263,12 @@ export const RULES = Object.freeze({
     fix: 'Provision the toolchain in the same job at a pinned version (actions/setup-node or ./.github/actions/setup-node-pnpm, actions/setup-python, actions/setup-go). Linters and scanners (shellcheck, actionlint, gitleaks, yq, ...) come from a pinned, checksum-verified install by absolute path, never from the runner image.',
     count: (path, text) => (WORKFLOW.test(path) ? runnerToolsIn(text) : 0),
   },
+  'image-shell': {
+    what: "a workflow or shell script relies on one coreutils build's output",
+    fix: "Take sub-second timestamps from the toolchain, not `date`: node -p 'Date.now()' for epoch ms, node -p 'new Date().toISOString()' for ISO time. GNU and uutils coreutils format %3N differently.",
+    count: (path, text) =>
+      WORKFLOW.test(path) || SHELL_SCRIPT.test(path) ? imageShellIn(text) : 0,
+  },
   'shared-state': {
     what: 'a test writes a fixed /tmp path, or a runner turns isolation off',
     fix: 'Give each test its own directory (mkdtemp, tmp_path) and keep per-file isolation on in the runner. State shared between tests makes the verdict depend on order, shard and retry.',
@@ -273,7 +293,10 @@ export const RULES = Object.freeze({
 const SKIPPED = /(?:^|\/)(?:node_modules|\.agents|\.claude\/skills)\//u;
 const SCANNED = path =>
   !SKIPPED.test(path) &&
-  (language(path) !== null || WORKFLOW.test(path) || RUNNER_CONFIG.test(path));
+  (language(path) !== null ||
+    WORKFLOW.test(path) ||
+    RUNNER_CONFIG.test(path) ||
+    SHELL_SCRIPT.test(path));
 
 /** @returns {Record<string, Record<string, number>>} rule -> file -> count */
 export function scan(root, files) {

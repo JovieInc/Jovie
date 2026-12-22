@@ -1,0 +1,91 @@
+{
+  "source": "Sentry organization issues API, project jovie-web",
+  "setup": {
+    "project": "jovie-web",
+    "environments": ["vercel-production", "production"],
+    "query": "is:unresolved",
+    "statsPeriod": "90d",
+    "attribution": "route-pattern/v2"
+  },
+  "environmentNote": "vercel-production is the production tag since JOV-16055 (Dec 18, 2026); production is the legacy tag before it and ages out of the window",
+  "window": "unresolved issues last seen in the trailing 90d",
+  "attribution": "an issue counts under a step when its culprit, else its latest event transaction tag, URL tag or a sibling error transaction in the same trace, matches one of the step routes in docs/metrics/golden-path-routes.json as a route pattern ([username] = any single non-static segment; query, trailing slash and route groups ignored)",
+  "overlap": "per-step counts overlap: steps that share a route count the same issue (profile-reveal maps the same routes as qualify-chat, so it is not an independent signal); total counts each issue once",
+  "measuredAt": "2026-12-19T18:19:09.954Z",
+  "rebaseline": "Re-measured 2026-12-19 after route-pattern/v2 attribution (JOV-17656 review): 9 -> 12 unique issues. JOVIE-WEB-11V (middleware GET on /dualipa) now counts under outreach and claim-landing by its URL; JOVIE-WEB-11M and JOVIE-WEB-11B (empty culprits) count under hosted-test-checkout by a sibling POST /api/stripe/webhooks error in the same trace. No issue left the count.",
+  "attributedBy": {
+    "JOVIE-WEB-11V": {
+      "source": "url",
+      "values": ["https://jovie-fbinhkexa-jovie.vercel.app/dualipa"]
+    },
+    "JOVIE-WEB-11M": {
+      "source": "trace",
+      "values": ["POST /api/stripe/webhooks"]
+    },
+    "JOVIE-WEB-11B": {
+      "source": "trace",
+      "values": ["POST /api/stripe/webhooks"]
+    }
+  },
+  "total": 12,
+  "steps": {
+    "outreach": {
+      "open": 2,
+      "issues": ["JOVIE-WEB-11V", "JOVIE-WEB-XK"]
+    },
+    "claim-landing": {
+      "open": 1,
+      "issues": ["JOVIE-WEB-11V"]
+    },
+    "start": {
+      "open": 1,
+      "issues": ["JOVIE-WEB-X7"]
+    },
+    "qualify-chat": {
+      "open": 5,
+      "issues": [
+        "JOVIE-WEB-10X",
+        "JOVIE-WEB-113",
+        "JOVIE-WEB-119",
+        "JOVIE-WEB-120",
+        "JOVIE-WEB-X7"
+      ]
+    },
+    "profile-reveal": {
+      "open": 5,
+      "issues": [
+        "JOVIE-WEB-10X",
+        "JOVIE-WEB-113",
+        "JOVIE-WEB-119",
+        "JOVIE-WEB-120",
+        "JOVIE-WEB-X7"
+      ]
+    },
+    "claim-decision": {
+      "open": 1,
+      "issues": ["JOVIE-WEB-Q2"]
+    },
+    "upgrade": {
+      "open": 0,
+      "issues": []
+    },
+    "hosted-test-checkout": {
+      "open": 3,
+      "issues": ["JOVIE-WEB-11B", "JOVIE-WEB-11M", "JOVIE-WEB-11N"]
+    },
+    "paid-value": {
+      "open": 0,
+      "issues": []
+    },
+    "first-use": {
+      "open": 5,
+      "issues": [
+        "JOVIE-WEB-10G",
+        "JOVIE-WEB-10X",
+        "JOVIE-WEB-113",
+        "JOVIE-WEB-119",
+        "JOVIE-WEB-120"
+      ]
+    }
+  }
+}

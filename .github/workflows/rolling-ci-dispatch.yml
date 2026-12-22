@@ -114,12 +114,13 @@ jobs:
             scripts/invariants/ios-web-no-scroll-jank.mjs
             scripts/invariants/latency-sensitive-execution-paths.mjs
             scripts/invariants/latency-sensitive-execution-allowlist.json
+            scripts/formal/models/baseline.json
             scripts/invariants/overlay-layer-contract.mjs
             scripts/lib/upsert-pr-comment.sh
           sparse-checkout-cone-mode: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
 
@@ -644,6 +645,7 @@ jobs:
             scripts/invariants/ios-web-no-scroll-jank.mjs
             scripts/invariants/latency-sensitive-execution-paths.mjs
             scripts/invariants/latency-sensitive-execution-allowlist.json
+            scripts/formal/models/baseline.json
             scripts/invariants/overlay-layer-contract.mjs
           sparse-checkout-cone-mode: false
       - name: Download immutable patch artifact
@@ -692,7 +694,7 @@ jobs:
         with:
           version: 9.15.9
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: pnpm
@@ -849,7 +851,7 @@ jobs:
             --output "$RUNNER_TEMP/hosted-repair/acceptance.json"
       - name: Generate Jovie-only short-lived writer token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.SYMPHONY_APP_ID }}
           private-key: ${{ secrets.SYMPHONY_APP_PRIVATE_KEY }}
@@ -957,6 +959,7 @@ jobs:
             scripts/invariants/ios-web-no-scroll-jank.mjs
             scripts/invariants/latency-sensitive-execution-paths.mjs
             scripts/invariants/latency-sensitive-execution-allowlist.json
+            scripts/formal/models/baseline.json
             scripts/invariants/registry.mjs
             scripts/design-conformance-paths.mjs
             scripts/lib/blog-content-ci.mjs
@@ -972,7 +975,7 @@ jobs:
             scripts/version-fanout-guard.mjs
           sparse-checkout-cone-mode: false
       - name: Setup Node.js for trusted policy
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - name: Discover provider-bound FX write receipts
@@ -1036,7 +1039,7 @@ jobs:
       - name: Generate existing Jovie Bot native-finisher token
         if: steps.authorize.outputs.eligible == 'true'
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.SYMPHONY_APP_ID }}
           private-key: ${{ secrets.SYMPHONY_APP_PRIVATE_KEY }}
@@ -1132,6 +1135,7 @@ jobs:
             scripts/invariants/ios-web-no-scroll-jank.mjs
             scripts/invariants/latency-sensitive-execution-paths.mjs
             scripts/invariants/latency-sensitive-execution-allowlist.json
+            scripts/formal/models/baseline.json
             scripts/invariants/overlay-layer-contract.mjs
             scripts/lib/upsert-pr-comment.sh
           sparse-checkout-cone-mode: false

@@ -21,6 +21,24 @@ export const MQ_PARITY_TOOLS = 'Resolve MQ parity tools for older source heads';
 export const MQ_PARITY_SCOPE = 'Select MQ parity scope';
 export const TYPECHECK_TWIN = 'Run typecheck lane parity';
 export const REMAINING_TWIN = 'Run remaining lane parity';
+/** JOV-17595: PR twins of the queue's Ovie and deterministic eval jobs. */
+export const QUEUE_TWIN_SETUP =
+  'Setup Node.js and pnpm for Ovie and eval parity';
+export const OVIE_TYPECHECK_TWIN =
+  'Typecheck independent Ovie app (ci-typecheck-ovie twin)';
+export const OVIE_BUILD_TWIN =
+  'Build independent Ovie app (ci-build-ovie twin)';
+export const EVALS_TWIN =
+  'Run deterministic evals (ci-promptfoo-evals and ci-golden-eval-set twin)';
+export const QUEUE_TWIN_STEPS = [
+  QUEUE_TWIN_SETUP,
+  OVIE_TYPECHECK_TWIN,
+  OVIE_BUILD_TWIN,
+  EVALS_TWIN,
+];
+export const QUEUE_TWIN_ROWS = ['ovie-typecheck', 'ovie-build', 'evals'].map(
+  group => ({ shard: group, role: 'parity', parity_group: group })
+);
 /** Retired Aff contracts twin; strip from origin/main baseline comparisons. */
 export const SCRIPTS_TYPECHECK_TWIN = 'Run scripts typecheck twin';
 export const TWIN_TSC_HOUR = 'Resolve parity tsc cache hour';

@@ -23,6 +23,10 @@
       "required": [],
       "optional": "On Vercel, OIDC authenticates the AI Gateway when the static key is unset (lib/ai/gateway-availability.ts)."
     },
+    "AI_GATEWAY_DAILY_HARD_CAP_USD": {
+      "required": [],
+      "optional": "Spend-cap override; UTC-day hard cap in USD for Gateway inference reservations, defaults to providers.json."
+    },
     "ALBUM_ART_GENERATION_BURST_LIMIT": {
       "required": [],
       "optional": "Rate-limit override; defaults to 2 (lib/rate-limit/config.ts)."
@@ -124,10 +128,7 @@
       "optional": "Local-dev fallback only; production and preview authenticate Vercel Blob through OIDC plus BLOB_STORE_ID (lib/blob-config.ts)."
     },
     "BLOB_STORE_ID": { "required": ["production", "preview"] },
-    "BLOB_WEBHOOK_PUBLIC_KEY": {
-      "required": [],
-      "optional": "Declared in the env schema; not read by deployed runtime code."
-    },
+    "BLOB_WEBHOOK_PUBLIC_KEY": { "required": ["production", "preview"] },
     "BULK_PRESS_PHOTO_IMPORT_EVIDENCE_OVERRIDE": {
       "required": [],
       "optional": "Manual evidence override; unset means the real activation evidence is collected."
@@ -302,6 +303,10 @@
       "required": [],
       "optional": "Voice clone and voice promo tools fail closed with a not-configured result when unset."
     },
+    "ELEVENLABS_DAILY_HARD_CAP_USD": {
+      "required": [],
+      "optional": "Spend-cap override; UTC-day hard cap in USD for ElevenLabs tool spend, defaults to providers.json."
+    },
     "ELEVENLABS_WEBHOOK_SECRET": {
       "required": [],
       "optional": "Voice-pipeline webhook rejects requests when unset (fail closed); the voice feature is not on a core path."
@@ -345,6 +350,10 @@
     "FIRST_SALE_TEXT_LIVE": {
       "required": [],
       "optional": "Unset is dry-run: the first-sale webhook logs but does not text (lib/merch/first-sale-text.ts)."
+    },
+    "FLEET_LEDGER_TOKEN": {
+      "required": [],
+      "optional": "Shared write token for the fleet run ledger from hosts without OIDC; unset closes that path and GitHub Actions/Summer use OIDC (lib/fleet-ledger/caller.server.ts)."
     },
     "FLAGS_SECRET": {
       "required": [],
@@ -845,6 +854,14 @@
     "PUBLIC_NOAUTH_SMOKE": {
       "required": [],
       "optional": "Smoke-test switch, ignored on secure Vercel deployments; off when unset."
+    },
+    "REASONING_HOST_ACTIVITY_SECRET": {
+      "required": [],
+      "optional": "Reasoning host-activity bridge answers 503 when unset (app/api/internal/reasoning-jobs/activity/route.ts); internal automation only."
+    },
+    "REASONING_JOB_WORKFLOW_ENABLED": {
+      "required": [],
+      "optional": "Feature flag; unset keeps Linear reasoning-job webhooks from starting the durable workflow (lib/reasoning-jobs/start.server.ts)."
     },
     "REDIS_URL": {
       "required": [],

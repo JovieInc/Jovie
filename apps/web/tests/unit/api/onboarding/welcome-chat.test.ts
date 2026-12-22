@@ -290,6 +290,10 @@ describe('POST /api/onboarding/welcome-chat', () => {
     expect(response.status).toBe(201);
     expect(payload.presenceBuildRunId).toBeNull();
     expect(mockSeedOnboardingPresenceBuild).not.toHaveBeenCalled();
+    expect(mockGetAppFlagValue).toHaveBeenCalledWith(
+      'ONBOARDING_WOW_TASK_QUEUE',
+      { userId: 'db_user_123' }
+    );
   });
 
   it('adopts the claimed anonymous conversation onto the active profile', async () => {

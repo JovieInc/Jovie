@@ -32,12 +32,12 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           ref: ${{ github.event.merge_group.head_sha }}
-          fetch-depth: 1
-          filter: blob:none
-          persist-credentials: false
+          base: ${{ github.event.merge_group.base_sha }}
+          depth: '1'
+          hydrate: scripts/env-contract/contract.json
       - name: Verify checkout
         run: test -f .github/actions/setup-node-pnpm/action.yml
       - uses: ./.github/actions/setup-node-pnpm
@@ -48,12 +48,12 @@ jobs:
         timeout-minutes: 3
         env:
           BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          GIT_NO_LAZY_FETCH: '1'
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA"
           node scripts/env-contract/store-check.mjs --base "$BASE_SHA"
       - name: Pull env (preview)
         timeout-minutes: 10
@@ -155,7 +155,7 @@ jobs:
       - name: Prime Node toolcache (no GitHub API manifest call)
         uses: ./.github/actions/prime-node-toolcache
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
       # Env contract (store half): a key this PR newly requires must be set in

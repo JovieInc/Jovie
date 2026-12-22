@@ -32,7 +32,10 @@ bottleneck stops only the product it belongs to.
 
 Each surface (CLI, MCP server, Claude plugin, apps, growth loops) has its own gates and
 its own circuit breaker (JOV-16646): the first failure pauses runs on that flow only,
-one repair job is opened, and runs resume after it merges. Allocation is deterministic
+one repair job is opened, and runs resume after the fix merges, deploys where it tripped
+and one probe passes. The breaker is code, not a runbook:
+`scripts/ovie-factory/circuit-breaker.mts` (`gate <surface>` before a run, `record` for
+trips and repairs, `act` files the one repair issue). Allocation is deterministic
 and learns: agent time goes to the surface whose next missed metric unlocks the most,
 measured by what each fix actually moved.
 

@@ -21,7 +21,22 @@ reports.
   3 retries per failure episode, and Tim is alerted once after 2 runs that
   didn't recover it.
 
-## Each run
+## GitHub runner
+
+`captain-watchdog-run.mts` does all of this in code, and the hourly
+`.github/workflows/captain-watchdog.yml` job runs it with no model calls. It
+reads threads through the Capy public API, decides with `captain-watchdog.mts`,
+sends retries and steers, files alerts, and posts the roll-up. State lives in
+the Actions cache. The job stays off until the `CAPY_API_KEY` repo secret holds
+a `read_write` service-user key. Once its first runs are green, disable the
+Capy automation; this runbook remains the fallback.
+
+The public API returns no failure text, so the runner never retries: a failed
+captain gets an alert after two runs instead. It also can't see CI waits.
+`captain-watchdog-run.test.mts` replays every run of the LLM automation from
+Dec 18 and checks that the code takes the same actions.
+
+## Each run (Capy automation fallback)
 
 1. Read `scripts/ovie-factory/captain-watchdog.gather.execute` and pass its full
    contents, unchanged, as one `execute` program. It writes
