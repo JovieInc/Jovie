@@ -74,6 +74,8 @@ const contact: AdminContactRow = {
   handle: 'ari',
   avatarUrl: null,
   sources: ['profile', 'user'],
+  tags: [],
+  network: false,
   certifiedAt: '2026-02-01T00:00:00.000Z',
   stageAt: '2026-03-01T00:00:00.000Z',
   activityAt: '2026-03-02T00:00:00.000Z',
@@ -116,6 +118,8 @@ function renderTable(
     page: 1,
     pageSize: 50,
     stage: null,
+    tag: null,
+    tagOptions: [],
     search: '',
     metrics,
     ...overrides,
@@ -187,6 +191,44 @@ describe('AdminContactsTable', () => {
       '?view=contacts&q=missing&stage=paying'
     );
     expect(screen.getByText('Showing 0–0 of 0')).toBeVisible();
+  });
+
+  it('filters by tag, resetting stage and pagination', async () => {
+    const user = userEvent.setup();
+    renderTable({
+      stage: 'paying',
+      page: 2,
+      tagOptions: [
+        { tag: 'fundraising', count: 3 },
+        { tag: 'bookface', count: 2 },
+      ],
+    });
+    await user.click(screen.getByRole('combobox', { name: 'Filter By Tag' }));
+    await user.click(screen.getByRole('option', { name: 'fundraising (3)' }));
+    expect(mockPush).toHaveBeenCalledWith('?view=contacts&tag=fundraising');
+  });
+
+  it('keeps the tag across pages and steps through network people without customer evidence', async () => {
+    const angel: AdminContactRow = {
+      ...contact,
+      dedupeKey: 'handle:synthetic-angel',
+      displayName: 'Synthetic Angel',
+      email: null,
+      handle: 'synthetic-angel',
+      tags: ['fundraising', 'bookface'],
+      network: true,
+    };
+    renderTable({ rows: [angel], total: 120, tag: 'fundraising' });
+    expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute(
+      'href',
+      '?view=contacts&tag=fundraising&page=2'
+    );
+    fireEvent.click(screen.getByText('Synthetic Angel'));
+    const panel = await screen.findByTestId('admin-contact-detail-panel');
+    expect(panel).toHaveTextContent('fundraising');
+    expect(panel).toHaveTextContent('bookface');
+    expect(panel).not.toHaveTextContent('Loading discovered evidence');
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('clears the stage filter without losing the search term', async () => {
