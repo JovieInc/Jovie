@@ -170,6 +170,11 @@ describe('ShellReleaseRow title priority', () => {
       </ul>
     );
     const row = screen.getByRole('listitem', { name: release.title });
+    expect(
+      row.querySelector('.truncate span')?.closest('[title]')
+    ).toHaveAttribute('title', release.title);
+    const credit = screen.getByTestId('shell-release-subtitle');
+    expect(credit).toHaveAttribute('title', credit.textContent);
     const smartLink = screen.getByRole('link', {
       name: `Open smart link for ${release.title}`,
     });
