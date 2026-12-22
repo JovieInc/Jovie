@@ -172,7 +172,7 @@ LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_facto
               "scripts/tests/test_continuity_clock.py",
               "scripts/tests/test_worktree_sweep.py", "scripts/tests/test_service_census.py",
               "scripts/tests/test_worktree_pool.py", "scripts/tests/test_worktree_pool_bootstrap.py", "scripts/tests/test_release_receipt.py",
-              "scripts/tests/test_checkout_capacity.py",
+              "scripts/tests/test_checkout_capacity.py", "scripts/tests/test_checkout_claim_permit.py", "scripts/tests/test_cloud_lane_reservation.py", "scripts/tests/test_dispatch_visibility.py",
               "scripts/tests/test_design_gate.py",
               "scripts/tests/test_file_overlap.py",
               "scripts/tests/test_remediation.py", "scripts/tests/test_revert_first.py", "scripts/tests/test_repair_order.py", "scripts/tests/test_autoscale.py", "scripts/tests/test_pr_wip.py",
