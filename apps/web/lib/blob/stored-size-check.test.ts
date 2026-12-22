@@ -73,13 +73,16 @@ describe('stored size checks', () => {
     h.del.mockResolvedValue(undefined);
   });
 
-  it('keeps a file at the limit and stops checking it', async () => {
+  it('keeps a file at the limit and rechecks until its URL expires', async () => {
     await schedule(OPEN);
     await expect(runStoredSizeChecks(NOW)).resolves.toEqual({
       checked: 1,
       removed: 0,
     });
     expect(h.head).toHaveBeenCalledWith(PATHNAME, {});
+    expect(queue.size).toBe(1);
+
+    await runStoredSizeChecks(new Date(OPEN + 60 * 60_000));
     expect(h.del).not.toHaveBeenCalled();
     expect(queue.size).toBe(0);
   });

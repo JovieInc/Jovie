@@ -40,22 +40,20 @@ export async function scheduleStoredSizeCheck(input: {
   });
 }
 
-/** `done` is true once the pathname needs no further checks. */
-async function checkStoredSize(
+/** Returns true when the file was over the limit and has been deleted. */
+async function removeIfOversized(
   pathname: string,
-  maximumSizeInBytes: number,
-  uploadClosed: boolean
-): Promise<{ done: boolean; removed: boolean }> {
+  maximumSizeInBytes: number
+): Promise<boolean> {
   const stored = await readStoredSize(pathname);
-  if (!stored) return { done: uploadClosed, removed: false };
+  if (!stored) return false;
   if (stored.size === null) throw new Error('stored-size-unconfirmed');
-  if (stored.size <= maximumSizeInBytes) return { done: true, removed: false };
+  if (stored.size <= maximumSizeInBytes) return false;
   await del(pathname, getBlobCommandOptions());
   await captureWarning('Removed an oversized upload', undefined, {
     maximumSizeInBytes,
   });
-  // The URL can be used again until it expires, so keep checking until then.
-  return { done: uploadClosed, removed: true };
+  return true;
 }
 
 export async function runStoredSizeChecks(
@@ -85,13 +83,13 @@ export async function runStoredSizeChecks(
       checks.slice(i, i + CONCURRENCY).map(async ({ member, closesAt }) => {
         const separator = member.indexOf(':');
         try {
-          const result = await checkStoredSize(
+          const wasRemoved = await removeIfOversized(
             member.slice(separator + 1),
-            Number(member.slice(0, separator)),
-            closesAt <= now.getTime()
+            Number(member.slice(0, separator))
           );
-          if (result.done) finished.push(member);
-          if (result.removed) removed += 1;
+          if (wasRemoved) removed += 1;
+          // The URL can be used until it expires, so keep checking until then.
+          if (closesAt <= now.getTime()) finished.push(member);
         } catch (error) {
           failures.push(error);
         }
