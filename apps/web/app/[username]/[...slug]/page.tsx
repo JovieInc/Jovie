@@ -29,9 +29,6 @@ interface CatchAllPageProps {
     readonly username: string;
     readonly slug: string[];
   }>;
-  readonly searchParams?: Promise<
-    Record<string, string | string[] | undefined>
-  >;
 }
 
 interface ProfileModeAliasRequest {
@@ -87,7 +84,6 @@ export async function generateMetadata({
 
 export default async function CatchAllPage({
   params,
-  searchParams,
 }: Readonly<CatchAllPageProps>) {
   const { username, slug } = await params;
   const aliasRequest = getAliasRequest(slug);
@@ -119,7 +115,6 @@ export default async function CatchAllPage({
   );
   return (
     <ContentSmartLinkPage
-      searchParams={searchParams}
       params={Promise.resolve({
         username: decision.creatorUsername,
         slug: aliasRequest.aliasSlug,

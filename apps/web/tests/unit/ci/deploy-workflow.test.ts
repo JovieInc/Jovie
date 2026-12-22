@@ -800,7 +800,7 @@ describe('deploy workflow Vercel env resolution', () => {
     );
     expect(finalCurrentIndex).toBeGreaterThan(performanceIndex);
     expect(finalCurrentStep).toContain(
-      "steps.performance-gate.outcome == 'success'"
+      "steps.performance-gate.outcome == 'success' && steps.public-profile-performance-gate.outcome == 'success'"
     );
     expect(performanceStep).toContain(
       'PRODUCTION_DEPLOYMENT_URL_B64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}'
@@ -1583,7 +1583,7 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
     expect(verifier).toContain('vcrrForceStable=true');
     expect(verifier).toContain('vcrrForceCanary=true');
     expect(promoteJob).toContain(
-      'steps.stage-production.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype'
+      'steps.stage-production.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.public-profile-performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype'
     );
     expect(promoteJob).toContain(
       'steps.verify-production.outputs.failure_subtype || steps.journey-gate.outputs.failure_subtype'
@@ -1661,14 +1661,9 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
     expect(aliasGate).not.toContain('continue-on-error: true');
     expect(aliasGate).toContain('args+=(--route-id "$route")');
     const promoteJob = getJobBlock(releaseWorkflow, 'promote-production');
-    const stagedPerformanceGate = getStepBlock(
+    const stagedPublicProfileGate = getStepBlock(
       promoteJob,
-      'Prove canonical navigation budgets on exact staged build'
-    );
-    expect(stagedPerformanceGate).toContain('--base-url "$deployment_url"');
-    const stagedPublicProfileGate = stagedPerformanceGate.slice(
-      stagedPerformanceGate.indexOf('public_profile_budget_lane() {'),
-      stagedPerformanceGate.indexOf('entry_route_lighthouse_lane() {')
+      'Prove public-profile alias budgets on exact staged build'
     );
     expect(stagedPublicProfileGate).toContain(
       'scripts/lib/alias-gate-certified-routes.mjs'

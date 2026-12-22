@@ -80,7 +80,7 @@ export function snapshot(results, timestamp = new Date().toISOString()) {
   return output;
 }
 
-function query(sql) {
+export function query(sql) {
   const { DATABASE_URL, PATH } = process.env;
   requireSafe(DATABASE_URL);
   const args = buildPsqlArgs(

@@ -3709,7 +3709,17 @@ ${selectedGateScript}`,
       'pr-size-guard.yml',
       'pr-targets-main.yml',
       'private-data-guard.yml',
+      'runner-heartbeat.yml',
     ]);
+    // JOV-17653: the per-candidate heartbeat is a secretless no-op probe.
+    const heartbeatSource = readFileSync(
+      resolve(REPO_ROOT, '.github/workflows/runner-heartbeat.yml'),
+      'utf8'
+    );
+    expect(heartbeatSource).not.toMatch(
+      /secrets\.[A-Z0-9_]+|secrets:\s*inherit|actions\/checkout/
+    );
+    expect(heartbeatSource).toContain('permissions:\n  contents: read\n');
     const shadowSource = readFileSync(
       resolve(REPO_ROOT, '.github/workflows/merge-group-proof-shadow.yml'),
       'utf8'
@@ -4793,7 +4803,7 @@ describe('merge-queue green enroll scan window and failure hold', () => {
     expect(ENROLL).toContain('automaticRemovalsOnHead < REENROLL_MAX_REMOVALS');
     expect(ENROLL).toContain('actor { __typename login }');
     expect(ENROLL).toContain('failurePolicy.countAutomaticQueueRemovals(');
-    expect(ENROLL).toContain('failurePolicy.isAutomaticQueueRemoval(');
+    expect(ENROLL).toContain('reenrollPolicy.isRetryableQueueRemoval(');
     expect(ENROLL).toContain('failurePolicy.automaticEjectionReenrollment(');
     expect(ENROLL).toContain('!humanDequeued');
     expect(ENROLL).not.toMatch(/^\s{2}schedule:/m);

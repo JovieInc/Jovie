@@ -11,6 +11,7 @@
  * - Trial analytics: persist trial events after billing reconciliation
  * - LogYourBody MRR source read: every day (RevenueCat provider receipt)
  * - Cleanup SMS subscribe intents: every day (folded from standalone cron per JOV-1901)
+ * - Purge raw pixel IPs older than 48h: every day
  * - Waitlist auto-accept: every day when enabled
  * - Onboarding script self-improvement: every day (JOV-3806)
  * - Data retention: Sundays only (heavy operation)
@@ -18,6 +19,7 @@
  * - AI crawler analytics sync: every day (Cloudflare GraphQL, GH-12748)
  * - Release outcome reconciliation: every day (bounded 30-day snapshots)
  * - Founder-review upload lease cleanup: every day (private Blob orphans)
+ * - Teleprompter upload intent cleanup: every day (private Blob orphans)
  * - AI Gateway spend: every day (admin Costs row + >$5/day alert)
  * - Legacy claim sweep: every day when CLAIM_LEGACY_PROOF_SWEEP is on
  * - CRM network metric: every day on production (count-only, read-only)
@@ -31,7 +33,10 @@
 import { NextResponse } from 'next/server';
 import { purgeExpiredAgentDrafts } from '@/lib/agent-acquisition/draft-purge.server';
 import { recordDailyGatewaySpend } from '@/lib/ai/gateway-spend';
-import { runDataRetentionCleanup } from '@/lib/analytics/data-retention';
+import {
+  purgeOldPixelIps,
+  runDataRetentionCleanup,
+} from '@/lib/analytics/data-retention';
 import { reconcileTrialAnalytics } from '@/lib/billing/trial-analytics.server';
 import { runLegacyClaimVerificationSweep } from '@/lib/claim/legacy-verification.server';
 import { verifyCronRequest } from '@/lib/cron/auth';
@@ -52,6 +57,7 @@ import { getLybDailyMrr } from '@/lib/ovie/lyb-mrr.server';
 import { runProfileSearchMonitoring } from '@/lib/profile-search/runner';
 import { runDesignPartnerAutopilotSubJob } from '@/lib/release-to-revenue/autostart';
 import { reconcileReleaseWorkflowRunOutcomes } from '@/lib/release-to-revenue/outcome-reconciliation';
+import { cleanupExpiredTeleprompterUploadIntents } from '@/lib/teleprompter/takes/upload-intents';
 import { logger } from '@/lib/utils/logger';
 import {
   assertWaitlistAdmissionHealthy,
@@ -161,6 +167,9 @@ export async function GET(request: Request) {
     cleanupSmsIntents
   );
 
+  // 4b. Raw visitor IPs leave pixel events after 48 hours
+  results.purgePixelIps = await runSubJob('purgePixelIps', purgeOldPixelIps);
+
   // 5. Waitlist auto-accept — no-op unless enabled by admin settings
   results.waitlistAutoAccept = await runSubJob(
     'waitlistAutoAccept',
@@ -237,6 +246,20 @@ export async function GET(request: Request) {
       if (summary.failed > 0) {
         throw new Error(
           `${summary.failed} founder-review upload lease${summary.failed === 1 ? '' : 's'} quarantined for manual cleanup`
+        );
+      }
+      return summary;
+    }
+  );
+
+  // 11b. Expired teleprompter uploads that never reached a saved sidecar.
+  results.teleprompterUploadIntents = await runSubJob(
+    'teleprompterUploadIntents',
+    async () => {
+      const summary = await cleanupExpiredTeleprompterUploadIntents();
+      if (summary.failed > 0) {
+        throw new Error(
+          `${summary.failed} teleprompter upload intent cleanup${summary.failed === 1 ? '' : 's'} failed`
         );
       }
       return summary;

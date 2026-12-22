@@ -29,4 +29,5 @@ export const GUARDRAIL_OPERATIONS_TESTS = Object.freeze([
   'scripts/skill-evals/skill-evals.test.mjs',
   'scripts/agent-web-contract.test.mjs',
   'scripts/dev-loop-contract.test.mjs',
+  'scripts/repo-hygiene-guard.test.mjs',
 ]);

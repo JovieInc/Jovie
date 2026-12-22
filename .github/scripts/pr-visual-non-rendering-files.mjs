@@ -149,6 +149,9 @@ export const NON_RENDERING_FILES = new Set([
   // Welcome chat returns the owned thread as JSON. Its route and onboarding
   // journey check the return, while the chat components remain capture inputs.
   'apps/web/app/api/onboarding/welcome-chat/route.ts',
+  // JOV-17837: the presence-build tick returns JSON. The chat page that polls it
+  // stays a capture input; presence-build.test.ts covers the route.
+  'apps/web/app/api/onboarding/presence-build/route.ts',
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
   'apps/web/lib/onboarding/script-aggregation.ts',
@@ -269,6 +272,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/leads/buyer-signals.ts',
   'apps/web/lib/leads/public-link-observation.ts',
   'apps/web/lib/leads/public-link-page-parsers.ts',
+  // JOV-17822: the lead search calls the provider and records its quota outage
+  // on the server; it renders nothing. search-quota-outage.test.ts covers it.
+  'apps/web/lib/leads/discovery.ts',
+  'apps/web/lib/leads/google-cse.ts',
+  'apps/web/lib/leads/search-quota-pause.ts',
   'apps/web/lib/privacy/data-classes.ts',
   'apps/web/lib/db/client/connection.ts',
   'apps/web/lib/db/client/schema-db.ts',

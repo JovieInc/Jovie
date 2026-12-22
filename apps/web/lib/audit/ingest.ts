@@ -16,6 +16,7 @@ import { headers } from 'next/headers';
 import { getDb } from '@/lib/db';
 import { ingestAuditLogs } from '@/lib/db/schema/audit';
 import { captureError, captureWarning } from '@/lib/error-tracking';
+import { extractClientIP } from '@/lib/utils/ip-extraction';
 
 // ============================================================================
 // Types
@@ -82,27 +83,9 @@ export async function getRequestContext(): Promise<{
   const headersList = await headers();
   const userAgent = headersList.get('user-agent');
 
-  // Use the rate-limit utility to get IP
-  // We need to create a mock Request for the utility
-  const ip = await getClientIPFromHeaders(headersList);
+  const ip = extractClientIP(headersList);
 
   return { ip, userAgent };
-}
-
-/**
- * Extract client IP from headers directly.
- */
-async function getClientIPFromHeaders(headersList: Headers): Promise<string> {
-  // Priority: CF > Vercel > Real IP > Forwarded
-  const cfConnectingIp = headersList.get('cf-connecting-ip');
-  const xForwardedFor = headersList.get('x-forwarded-for');
-  const xRealIp = headersList.get('x-real-ip');
-
-  if (cfConnectingIp) return cfConnectingIp;
-  if (xRealIp) return xRealIp;
-  if (xForwardedFor) return xForwardedFor.split(',')[0].trim();
-
-  return 'unknown';
 }
 
 /**

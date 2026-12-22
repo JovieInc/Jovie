@@ -1,12 +1,18 @@
 #!/usr/bin/env node
 // CI glue for the pre-promotion journey gate (extends promotion-journey-gate.mjs).
-//   resolve-base --inspect inspect.json --build-info build-info.json
+//   resolve-base --inspect inspect.json
+//                (--build-info-url https://... | --build-info build-info.json)
 //     Prints the live production SHA. `vercel inspect --format=json` has no
 //     commit field (printJson is id/url/readyState/target plus builds). The
 //     SHA comes from https://jov.ie/api/health/build-info and is accepted
 //     only when that deploymentId is the READY production inspect id.
 //     An unresolved SHA prints nothing and a ::error:: reason; the range
 //     grader then fail-closes. Exit 0 so the gate still records the block.
+//     --build-info-url reads the receipt here. The performance gate spends the
+//     runner's per-IP firewall allowance (600 /api/ requests per fixed 600 s
+//     window) minutes earlier, so a 429 is retried until that window must have
+//     reset (JOV-17681). A 5xx or transport failure gets a shorter bound. Any
+//     other answer, including a 200 that is not a usable receipt, is final.
 //   range --base <deployedSha> --candidate <sha> --out range.json
 //     Grades the full deployed..candidate range. Any failure to resolve the
 //     base or the changed paths writes an unknown (fail-closed) artifact.
@@ -39,6 +45,9 @@ export const EVIDENCE_LIST_PAGE = 100;
 export const GOLDEN_PATH_WORKFLOW = 'golden-path.yml';
 export const EVIDENCE_POLL_MS = 30_000;
 export const MAX_EVIDENCE_WAIT_SECONDS = 15 * 60;
+export const RATE_LIMIT_WAIT_MS = 630_000;
+export const TRANSIENT_WAIT_MS = 60_000;
+export const BUILD_INFO_MAX_PAUSE_MS = 30_000;
 
 function jsonObject(text) {
   try {
@@ -121,6 +130,76 @@ export function bindLiveProductionSha({ inspect, buildInfo }) {
       reason: 'production build-info environment is not production',
     };
   return { sha, reason: '' };
+}
+
+/** One build-info read. `failure` is empty only for a 2xx answer. */
+export function readBuildInfoOnce(url, spawn = spawnSync) {
+  const r = spawn(
+    'curl',
+    [
+      '--fail',
+      '--silent',
+      '--connect-timeout',
+      '5',
+      '--max-time',
+      '15',
+      '--write-out',
+      '%{stderr}%{http_code} %header{x-vercel-mitigated}',
+      url,
+    ],
+    { encoding: 'utf8' }
+  );
+  if (r.status === 0)
+    return { body: String(r.stdout ?? ''), failure: '', waitMs: 0 };
+  // Exit 22 is --fail's HTTP error. Anything else never got a whole answer.
+  if (r.status !== 22)
+    return {
+      body: '',
+      failure: `no complete HTTP response (curl exit ${r.status})`,
+      waitMs: TRANSIENT_WAIT_MS,
+    };
+  const [status = '', mitigated = ''] = String(r.stderr ?? '')
+    .trim()
+    .split(/\s+/);
+  let waitMs = 0;
+  if (status === '429' && mitigated !== 'challenge')
+    waitMs = RATE_LIMIT_WAIT_MS;
+  else if (status.startsWith('5')) waitMs = TRANSIENT_WAIT_MS;
+  return {
+    body: '',
+    failure: `HTTP ${status}${mitigated ? ` (x-vercel-mitigated: ${mitigated})` : ''}`,
+    waitMs,
+  };
+}
+
+/** Retries only a failure that time can clear, for at most that failure's bound. */
+export async function awaitBuildInfo({
+  read,
+  sleep = ms => new Promise(done => setTimeout(done, ms)),
+  now = () => Date.now(),
+  log = message => console.error(message),
+}) {
+  const startedAt = now();
+  for (let attempt = 1; ; attempt += 1) {
+    const { body, failure, waitMs } = read();
+    if (!failure) return { body, reason: '' };
+    const elapsed = now() - startedAt;
+    const left = waitMs - elapsed;
+    if (left <= 0)
+      return {
+        body: '',
+        reason: `production build-info is unavailable: ${failure} after ${attempt} read${attempt === 1 ? '' : 's'} in ${Math.round(elapsed / 1000)}s`,
+      };
+    const pause = Math.min(
+      1000 * 2 ** (attempt - 1),
+      BUILD_INFO_MAX_PAUSE_MS,
+      left
+    );
+    log(
+      `::notice::production build-info read ${attempt} failed: ${failure}; retrying in ${Math.ceil(pause / 1000)}s, ${Math.ceil(left / 1000)}s of the wait left.`
+    );
+    await sleep(pause);
+  }
 }
 
 export function buildGitFetchInvocation(base, candidate, env = process.env) {
@@ -300,8 +379,13 @@ export async function main(argv) {
     o[argv[i].replace(/^--/, '')] = argv[i + 1];
   if (sub === 'resolve-base') {
     const inspect = projectInspectDeployment(readText(o.inspect));
-    const buildInfo = jsonObject(readText(o['build-info']));
-    const bound = bindLiveProductionSha({ inspect, buildInfo });
+    const url = o['build-info-url'];
+    const receipt = url
+      ? await awaitBuildInfo({ read: () => readBuildInfoOnce(url) })
+      : { body: readText(o['build-info']), reason: '' };
+    const bound = receipt.reason
+      ? { sha: '', reason: receipt.reason }
+      : bindLiveProductionSha({ inspect, buildInfo: jsonObject(receipt.body) });
     if (!bound.sha) console.error(`::error::${bound.reason}`);
     else console.error(`live production ${bound.sha} deployment ${inspect.id}`);
     if (bound.sha) console.log(bound.sha);

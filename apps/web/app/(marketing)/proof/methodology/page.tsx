@@ -4,6 +4,7 @@ import { MarketingContainer } from '@/components/marketing';
 import { ProofMethodology } from '@/components/marketing/proof/ProofMethodology';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
+import { PROOF_METHODOLOGY_PAGE_COPY } from '@/data/marketing/proofMethodologyPageCopy';
 import { marketingOgImage } from '@/data/marketingOgCards';
 import { PROOF_METHODOLOGY_COPY } from '@/data/proofMethodologyCopy';
 import { listProofStats } from '@/lib/proof-stats/registry';
@@ -57,8 +58,7 @@ export default function ProofMethodologyPage() {
         {TITLE}
       </h1>
       <p className='mt-6 text-lg leading-relaxed text-secondary-token text-pretty'>
-        Every number on Jovie comes from one list. This page is generated from
-        that list.
+        {PROOF_METHODOLOGY_PAGE_COPY.lede}
       </p>
       <ProofMethodology className='mt-16' stats={listProofStats()} />
       <div className='mt-16 border-t border-subtle pt-8'>

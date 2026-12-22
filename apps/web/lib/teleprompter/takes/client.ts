@@ -39,25 +39,27 @@ export async function uploadTeleprompterTake(params: {
   readonly blob: Blob;
   readonly metadata: Omit<
     SaveTeleprompterTakeInput,
-    'contentType' | 'byteSize'
+    'uploadIntentId' | 'takeId' | 'contentType' | 'byteSize'
   >;
 }): Promise<TeleprompterTakeSummary> {
   const contentType = resolveTakeContentType(params.blob.type);
-  // Storage is keyed by the app user, which only the server knows.
-  const query = new URLSearchParams({
-    takeId: params.metadata.takeId,
-    contentType,
-  });
-  const { pathname } = await readJson<{ pathname: string }>(
-    await fetch(`${TELEPROMPTER_TAKE_UPLOAD_TOKEN_PATH}?${query}`)
-  );
+  // The server creates and reserves the one-time storage intent and take id.
+  const query = new URLSearchParams({ contentType });
+  const { uploadIntentId, takeId, pathname } = await readJson<{
+    uploadIntentId: string;
+    takeId: string;
+    pathname: string;
+  }>(await fetch(`${TELEPROMPTER_TAKE_UPLOAD_TOKEN_PATH}?${query}`));
+  const handleUploadUrl = `${TELEPROMPTER_TAKE_UPLOAD_TOKEN_PATH}?uploadIntentId=${encodeURIComponent(uploadIntentId)}`;
   await uploadPresigned(pathname, params.blob, {
     access: 'private',
-    handleUploadUrl: TELEPROMPTER_TAKE_UPLOAD_TOKEN_PATH,
+    handleUploadUrl,
     contentType,
   });
   const body: SaveTeleprompterTakeInput = {
     ...params.metadata,
+    uploadIntentId,
+    takeId,
     contentType,
     byteSize: params.blob.size,
   };

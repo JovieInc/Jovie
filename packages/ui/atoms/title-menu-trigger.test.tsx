@@ -17,6 +17,9 @@ describe('TitleMenuTrigger', () => {
     render(<TitleMenuTrigger label={'Tour Budget '.repeat(20)} />);
     const trigger = screen.getByRole('button');
     expect(trigger).toHaveClass('max-w-full', 'pe-3');
+    expect(
+      screen.getByTitle('Tour Budget '.repeat(20).trim())
+    ).toHaveTextContent('Tour Budget');
     expect(trigger).not.toHaveClass('px-1.5');
     expect(trigger.className).toContain('focus-visible:ring-inset');
     expect(trigger.className).not.toMatch(/(^|\s)-m[xl]-/);

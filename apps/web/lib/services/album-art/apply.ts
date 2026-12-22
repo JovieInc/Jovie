@@ -10,7 +10,6 @@ import {
 } from '@/lib/blob-config';
 import { invalidateReleaseCaches } from '@/lib/cache/releases';
 import { db } from '@/lib/db';
-import { users } from '@/lib/db/schema/auth';
 import { discogReleases } from '@/lib/db/schema/content';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { generateUniqueSlug } from '@/lib/discography/slug';
@@ -37,20 +36,18 @@ function buildOriginalArtworkFields(
 
 async function getOwnedProfile(params: {
   readonly profileId: string;
-  readonly clerkUserId: string;
+  readonly appUserId: string;
 }) {
   const [profile] = await db
     .select({
       id: creatorProfiles.id,
       userId: creatorProfiles.userId,
-      clerkId: users.clerkId,
     })
     .from(creatorProfiles)
-    .innerJoin(users, eq(users.id, creatorProfiles.userId))
     .where(eq(creatorProfiles.id, params.profileId))
     .limit(1);
 
-  if (profile?.clerkId !== params.clerkUserId) {
+  if (profile?.userId !== params.appUserId) {
     throw new Error('Profile not found');
   }
 
@@ -153,7 +150,7 @@ function buildGeneratedArtworkMetadata(params: {
 }
 
 export async function applyGeneratedAlbumArt(params: {
-  readonly clerkUserId: string;
+  readonly appUserId: string;
   readonly profileId: string;
   readonly releaseId: string;
   readonly generationId: string;
@@ -165,7 +162,7 @@ export async function applyGeneratedAlbumArt(params: {
 }> {
   const profile = await getOwnedProfile({
     profileId: params.profileId,
-    clerkUserId: params.clerkUserId,
+    appUserId: params.appUserId,
   });
   const [release] = await db
     .select({
@@ -207,7 +204,7 @@ export async function applyGeneratedAlbumArt(params: {
     })
     .where(eq(discogReleases.id, params.releaseId));
 
-  invalidateReleaseCaches(params.clerkUserId, profile.id);
+  invalidateReleaseCaches(params.appUserId, profile.id);
 
   return {
     releaseId: params.releaseId,
@@ -217,7 +214,7 @@ export async function applyGeneratedAlbumArt(params: {
 }
 
 export async function createReleaseAndApplyGeneratedAlbumArt(params: {
-  readonly clerkUserId: string;
+  readonly appUserId: string;
   readonly profileId: string;
   readonly title: string;
   readonly releaseType:
@@ -234,7 +231,7 @@ export async function createReleaseAndApplyGeneratedAlbumArt(params: {
 }) {
   const profile = await getOwnedProfile({
     profileId: params.profileId,
-    clerkUserId: params.clerkUserId,
+    appUserId: params.appUserId,
   });
   const parsedDate = params.releaseDate ? new Date(params.releaseDate) : null;
   const slug = await generateUniqueSlug(
@@ -280,7 +277,7 @@ export async function createReleaseAndApplyGeneratedAlbumArt(params: {
     throw error;
   }
 
-  invalidateReleaseCaches(params.clerkUserId, profile.id);
+  invalidateReleaseCaches(params.appUserId, profile.id);
 
   return {
     releaseId: release.id,
