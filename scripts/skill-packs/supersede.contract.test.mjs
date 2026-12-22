@@ -190,5 +190,6 @@ test('the bump PR opens with the measured win Fleet Rules requires', t => {
   assert.deepEqual(winSectionErrors(body), []);
   const [metric] = parseWinSection(body).metrics;
   assert.deepEqual([metric.before, metric.after], [2, 0]);
+  assert.match(body.split('\n## Win\n')[1], /^- Probe: \S.*$/m);
   assert.doesNotMatch(body, /\{[A-Z_]+\}/);
 });
