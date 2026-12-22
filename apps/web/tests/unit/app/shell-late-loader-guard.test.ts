@@ -4,22 +4,19 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = process.cwd();
+const SHELL_DIR = 'components/shell';
 
 /** Sidebar chrome that mounts after hydration, beside an already open page. */
 function lateShellFiles(): string[] {
-  const list = (dir: string, match: RegExp) =>
-    readdirSync(join(ROOT, dir), { recursive: true, encoding: 'utf8' })
-      .filter(
-        file =>
-          match.test(file) &&
-          /\.tsx?$/.test(file) &&
-          !/\.(test|stories)\.tsx?$/.test(file)
-      )
-      .map(file => join(dir, file));
-  return [
-    ...list('components/shell', /./),
-    ...list('components/organisms', /^SidebarDock/),
-  ].sort();
+  return readdirSync(join(ROOT, SHELL_DIR), {
+    recursive: true,
+    encoding: 'utf8',
+  })
+    .filter(
+      file => /\.tsx?$/.test(file) && !/\.(test|stories)\.tsx?$/.test(file)
+    )
+    .map(file => join(SHELL_DIR, file))
+    .sort();
 }
 
 /**

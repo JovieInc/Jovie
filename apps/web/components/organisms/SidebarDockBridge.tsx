@@ -47,12 +47,10 @@ const OFloatingComposer = dynamic(
   { ssr: false }
 );
 
-const DesktopUpdateControl = dynamic(
-  () =>
-    import('./desktop-update/DesktopUpdateControl').then(mod => ({
-      default: mod.DesktopUpdateControl,
-    })),
-  { loading: () => null }
+const DesktopUpdateControl = dynamic(() =>
+  import('./desktop-update/DesktopUpdateControl').then(mod => ({
+    default: mod.DesktopUpdateControl,
+  }))
 );
 
 /** Status the dock needs before the control's chunk is in. */
