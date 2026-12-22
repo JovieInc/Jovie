@@ -2,33 +2,16 @@ import { createHash } from 'node:crypto';
 import { stripVTControlCharacters } from 'node:util';
 import {
   attachEvidenceToOpenIssue,
-  findLinearLabelId,
   remediationKey,
   upsertLinearIssueByTitleFingerprint,
 } from './linear-issue-intake.mjs';
+import { repairLabelIds } from './queue-critical-repairs.mjs';
 import { INCIDENT_GROUPS } from './remediation-incident-groups.mjs';
 
 export { INCIDENT_GROUPS } from './remediation-incident-groups.mjs';
 
 export const GREEN_MARKER = '<!-- remediation-green -->';
-/** Lanes claim only this label, so a red signal must carry it to get worked. */
-export const AGENT_READY_LABEL = 'agent-ready';
-
-/**
- * Repairs for the automation that keeps the merge queue moving are claimed
- * before any other code (JOV-17305). On 2026-12-22 Main Red Eject's repair
- * (JOV-16268) sat in Todo behind 72 other remediation items while its crash
- * left a failing PR at the queue head for two hours. `lane:speed` is the
- * lanes' existing claim-first label (scripts/lanes/work_lane.py): admitted
- * like Urgent, outside the code target, never displaced or demoted.
- */
-export const CLAIM_FIRST_LABEL = 'lane:speed';
-export const QUEUE_CRITICAL_FINGERPRINTS = new Set([
-  'workflow-main-red-eject',
-  'workflow-merge-queue-stall-guard',
-  'workflow-merge-queue-ruleset-verify',
-  'workflow-merge-queue-green-enroll',
-]);
+export { AGENT_READY_LABEL } from './queue-critical-repairs.mjs';
 
 export const POSTDEPLOY_QUOTA_FINGERPRINT =
   'github-quota-deferred-postdeploy-probes';
@@ -481,14 +464,6 @@ export async function fileRemediationSignal({
       fetchImpl,
     });
   }
-  // A missing ready label must not drop the P0 itself.
-  const ready = apiKey
-    ? await findLinearLabelId({ name: AGENT_READY_LABEL, apiKey, fetchImpl })
-    : { ok: false };
-  const first =
-    apiKey && QUEUE_CRITICAL_FINGERPRINTS.has(fingerprint)
-      ? await findLinearLabelId({ name: CLAIM_FIRST_LABEL, apiKey, fetchImpl })
-      : { ok: false };
   return upsertLinearIssueByTitleFingerprint({
     fingerprint,
     title: remediationTitle(fingerprint),
@@ -500,9 +475,7 @@ export async function fileRemediationSignal({
     }),
     priority: fingerprint === POSTDEPLOY_QUOTA_FINGERPRINT ? 3 : 1,
     createStateName: 'Todo',
-    keepLabelIds: [ready, first]
-      .filter(label => label.ok && label.id)
-      .map(label => label.id),
+    keepLabelIds: await repairLabelIds({ fingerprint, apiKey, fetchImpl }),
     reopenTerminal: true,
     preserveOpenState: Boolean(redBinding),
     apiKey,

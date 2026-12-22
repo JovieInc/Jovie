@@ -8,7 +8,6 @@ import {
   AGENT_READY_LABEL,
   applyRemediationDecision,
   applyRemediationDecisionWithRetry,
-  CLAIM_FIRST_LABEL,
   decideAuthSmokeSignal,
   decideLoginSignal,
   decideMonitorSignal,
@@ -168,16 +167,9 @@ function linearStub(issueNodes) {
     calls.push(payload);
     const reply = data => new Response(JSON.stringify({ data }));
     if (payload.query.includes('FindTeamLabel')) {
-      const byName = {
-        [AGENT_READY_LABEL]: 'lbl-ready',
-        [CLAIM_FIRST_LABEL]: 'lbl-speed',
-      };
-      const id = byName[payload.variables?.name];
       return reply({
         team: {
-          labels: {
-            nodes: id ? [{ id, name: payload.variables.name }] : [],
-          },
+          labels: { nodes: [{ id: 'lbl-ready', name: AGENT_READY_LABEL }] },
         },
       });
     }
@@ -203,10 +195,6 @@ function linearStub(issueNodes) {
               {
                 id: 'lbl-quota',
                 name: 'remediation:github-quota-deferred-postdeploy-probes',
-              },
-              {
-                id: 'lbl-mre',
-                name: 'remediation:workflow-main-red-eject',
               },
             ],
           },
@@ -263,35 +251,6 @@ describe('red remediation is agent-ready', () => {
     expect(create.variables.description).toContain(
       'https://github.com/JovieInc/Jovie/actions/runs/1'
     );
-  });
-
-  it('files a queue-critical repair with the claim-first lane label (JOV-17305)', async () => {
-    clearRemediationLabelCache();
-    const run = linearStub([]);
-    const result = await applyRemediationDecision(
-      { action: 'red', fingerprint: 'workflow-main-red-eject' },
-      { ...context(run), source: 'main-red-eject.yml' }
-    );
-    expect(result).toMatchObject({ ok: true });
-    const create = run.calls.find(call => call.query.includes('issueCreate'));
-    expect(create.variables.labelIds).toEqual(
-      expect.arrayContaining(['lbl-ready', 'lbl-speed'])
-    );
-  });
-
-  it('keeps other repairs in the ordinary remediation lane', async () => {
-    clearRemediationLabelCache();
-    const run = linearStub([]);
-    await applyRemediationDecision(red, context(run));
-    const create = run.calls.find(call => call.query.includes('issueCreate'));
-    expect(create.variables.labelIds).not.toContain('lbl-speed');
-    expect(
-      run.calls.some(
-        call =>
-          call.query.includes('FindTeamLabel') &&
-          call.variables?.name === CLAIM_FIRST_LABEL
-      )
-    ).toBe(false);
   });
 
   it('re-adds agent-ready when a closed signal reopens into Backlog', async () => {
