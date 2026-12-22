@@ -366,6 +366,7 @@ describe('dashboard shell profile payload capture', () => {
   it.each([
     'DashboardShellContent.tsx',
     'app-shell-route-context.tsx',
+    'dashboard/DashboardDataContext.tsx',
     'dashboard/actions.ts',
     'dashboard/actions/dashboard-data.ts',
     'dashboard/dashboard-shell-data.ts',

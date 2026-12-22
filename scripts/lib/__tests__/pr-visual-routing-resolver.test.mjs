@@ -98,14 +98,10 @@ test('the Work loader and its client are captured only when their page story shi
   );
 });
 
-test('the shell data boundary and session identity capture the loaded shell', () => {
+test('the shell privacy boundary and session identity capture the loaded shell', () => {
   for (const { file, routes } of [
     {
       file: 'apps/web/app/app/(shell)/DashboardShellPrivacyBoundary.tsx',
-      routes: ['/app/chat', '/app/tasks'],
-    },
-    {
-      file: 'apps/web/app/app/(shell)/dashboard/DashboardDataContext.tsx',
       routes: ['/app/chat', '/app/tasks'],
     },
     { file: 'apps/web/lib/auth/cached.ts', routes: ['/app/chat'] },

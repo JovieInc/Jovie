@@ -323,6 +323,10 @@ describe('GET /api/cron/daily-maintenance', () => {
     expect(mockAutostartDesignPartnerAutopilot).toHaveBeenCalledTimes(1);
     expect(data.results.founderReviewUploadLeases.success).toBe(true);
     expect(mockCleanupFounderReviewUploadLeases).toHaveBeenCalledTimes(1);
+    expect(data.results.teleprompterUploadIntents).toMatchObject({
+      success: true,
+      data: { scanned: 0, deleted: 0, failed: 0 },
+    });
     expect(data.results.aiGatewaySpend).toEqual({
       success: true,
       data: {
