@@ -346,6 +346,10 @@
       "required": [],
       "optional": "Unset is dry-run: the first-sale webhook logs but does not text (lib/merch/first-sale-text.ts)."
     },
+    "FLEET_LEDGER_TOKEN": {
+      "required": [],
+      "optional": "Shared write token for the fleet run ledger from hosts without OIDC; unset closes that path and GitHub Actions/Summer use OIDC (lib/fleet-ledger/caller.server.ts)."
+    },
     "FLAGS_SECRET": {
       "required": [],
       "optional": "Vercel Toolbar flags discovery endpoint; the toolbar cannot list flags when unset, app flag evaluation is unaffected."

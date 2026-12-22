@@ -240,6 +240,11 @@ vi.mock('@/lib/waitlist/signup', () => ({
 import { completeOnboarding } from '@/app/onboarding/actions';
 import { APP_ROUTES } from '@/constants/routes';
 
+/** The profile-setup result the mocks resolve to by default. */
+function profileResult(status: 'created' | 'updated') {
+  return { username: 'artist', status, profileId: 'profile-123' };
+}
+
 describe('completeOnboarding', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -292,31 +297,15 @@ describe('completeOnboarding', () => {
     mockEnsureOnboardingUserRow.mockResolvedValue({ id: 'db-user-123' });
     mockFetchExistingUser.mockResolvedValue(null);
     mockFetchExistingProfile.mockResolvedValue(null);
-    mockClaimPrebuiltProfileForUser.mockResolvedValue({
-      username: 'artist',
-      status: 'updated',
-      profileId: 'profile-123',
-    });
-    mockCreateUserAndProfile.mockResolvedValue({
-      username: 'artist',
-      status: 'created',
-      profileId: 'profile-123',
-    });
-    mockCreateProfileForExistingUser.mockResolvedValue({
-      username: 'artist',
-      status: 'created',
-      profileId: 'profile-123',
-    });
-    mockUpdateExistingProfile.mockResolvedValue({
-      username: 'artist',
-      status: 'updated',
-      profileId: 'profile-123',
-    });
-    mockReservePrebuiltProfileForUser.mockResolvedValue({
-      username: 'artist',
-      status: 'updated',
-      profileId: 'profile-123',
-    });
+    mockClaimPrebuiltProfileForUser.mockResolvedValue(profileResult('updated'));
+    mockCreateUserAndProfile.mockResolvedValue(profileResult('created'));
+    mockCreateProfileForExistingUser.mockResolvedValue(
+      profileResult('created')
+    );
+    mockUpdateExistingProfile.mockResolvedValue(profileResult('updated'));
+    mockReservePrebuiltProfileForUser.mockResolvedValue(
+      profileResult('updated')
+    );
     mockDeactivateOrphanedProfiles.mockResolvedValue(undefined);
     mockProfileIsPublishable.mockReturnValue(false);
   });
@@ -589,6 +578,8 @@ describe('completeOnboarding', () => {
         },
         update: vi.fn(),
         insert: vi.fn(),
+        // Per-user claim lock (lockUserProfileClaims).
+        execute: async () => undefined,
       };
       mockReadPendingClaimContext.mockImplementation(
         context.readPendingClaimContext
@@ -679,8 +670,11 @@ describe('completeOnboarding', () => {
         values: () =>
           Object.assign(Promise.resolve(), {
             onConflictDoNothing: async () => undefined,
+            onConflictDoUpdate: async () => undefined,
           }),
       })),
+      // Per-user claim lock (lockUserProfileClaims).
+      execute: async () => undefined,
     };
     mockClaimPrebuiltProfileForUser.mockImplementation((_tx, params) =>
       realFinalize.claimPrebuiltProfileForUser(

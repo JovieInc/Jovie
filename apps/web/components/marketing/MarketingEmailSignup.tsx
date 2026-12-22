@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { ChangelogEmailSignup } from '@/app/(marketing)/changelog/ChangelogEmailSignup';
+import { PRODUCT_UPDATES_STATUS_COPY } from '@/data/marketing/productUpdatesCopy';
 import { isEditorialFooterCtaPath } from '@/lib/marketing/editorial-content-routes';
 
 const SIGNUP_PAGES = new Set([
@@ -44,7 +45,7 @@ const PRODUCT_UPDATES_COPY = {
   successDescription:
     'Confirm your subscription to receive Jovie product updates.',
   subscribedHeading: 'Product updates',
-  subscribedDescription: 'This email already receives Jovie product updates.',
+  subscribedDescription: PRODUCT_UPDATES_STATUS_COPY.alreadySubscribed,
 } as const;
 
 export function MarketingEmailSignupSection({

@@ -6,6 +6,8 @@ import {
   MarketingHero,
   MarketingPageShell,
 } from '@/components/marketing';
+import { MarketingStepStrip } from '@/components/marketing/MarketingStepStrip';
+import { MarketingTextSectionHeading } from '@/components/marketing/MarketingTextSectionHeading';
 import { MarketingCtaSection } from '@/components/site/MarketingCtaSection';
 import { APP_ROUTES, PUBLIC_ENTRY_HREF } from '@/constants/routes';
 import { YOUTUBE_THUMBNAILS_COPY as copy } from '@/data/youtubeThumbnailsCopy';
@@ -53,36 +55,18 @@ export function YoutubeThumbnailsLanding() {
           data-marketing-variant='3-step-strip'
         >
           <MarketingContainer width='page'>
-            <div className='mx-auto max-w-3xl text-center'>
-              <p className='homepage-section-eyebrow'>
-                {copy.workflow.eyebrow}
-              </p>
-              <h2
-                id='approval-loop-heading'
-                className='mt-3 text-balance text-2xl font-semibold tracking-tight sm:text-3xl line-clamp-2'
-              >
-                {copy.workflow.title}
-              </h2>
-              <p className='mt-3 text-pretty leading-7 text-secondary-token'>
-                {copy.workflow.body}
-              </p>
-            </div>
-            <div className='mt-12 grid gap-8 md:grid-cols-3'>
-              {copy.workflow.steps.map((step, index) => (
-                <article
-                  key={step.title}
-                  className='border-t border-subtle pt-5'
-                >
-                  <p className='font-mono text-xs text-tertiary-token'>
-                    0{index + 1}
-                  </p>
-                  <h3 className='mt-3 text-lg font-medium'>{step.title}</h3>
-                  <p className='mt-2 text-sm leading-6 text-secondary-token'>
-                    {step.description}
-                  </p>
-                </article>
-              ))}
-            </div>
+            <MarketingTextSectionHeading
+              align='center'
+              body={copy.workflow.body}
+              eyebrow={copy.workflow.eyebrow}
+              title={copy.workflow.title}
+              titleId='approval-loop-heading'
+            />
+            <MarketingStepStrip
+              stepLabel={index => <>0{index + 1}</>}
+              stepTitleClassName='mt-3 text-lg font-medium'
+              steps={copy.workflow.steps}
+            />
           </MarketingContainer>
         </section>
 
@@ -94,18 +78,13 @@ export function YoutubeThumbnailsLanding() {
           data-marketing-variant='two-column-text'
         >
           <MarketingContainer width='page'>
-            <div className='mx-auto max-w-3xl'>
-              <p className='homepage-section-eyebrow'>
-                {copy.safeguards.eyebrow}
-              </p>
-              <h2
-                id='thumbnail-safeguards-heading'
-                className='mt-3 text-balance text-2xl font-semibold tracking-tight sm:text-3xl line-clamp-2'
-              >
-                {copy.safeguards.title}
-              </h2>
+            <MarketingTextSectionHeading
+              eyebrow={copy.safeguards.eyebrow}
+              title={copy.safeguards.title}
+              titleId='thumbnail-safeguards-heading'
+            >
               <MarketingFeatureGrid items={copy.safeguards.items} />
-            </div>
+            </MarketingTextSectionHeading>
           </MarketingContainer>
         </section>
 
@@ -117,19 +96,13 @@ export function YoutubeThumbnailsLanding() {
           data-marketing-owner='apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx'
         >
           <MarketingContainer width='page'>
-            <div className='mx-auto max-w-3xl text-center'>
-              <p className='homepage-section-eyebrow'>
-                {copy.included.eyebrow}
-              </p>
-              <h2
-                id='youtube-thumbnails-included-heading'
-                className='mt-3 text-balance text-2xl font-semibold tracking-tight sm:text-3xl line-clamp-2'
-              >
-                {copy.included.title}
-              </h2>
-              <p className='mt-3 text-pretty leading-7 text-secondary-token'>
-                {copy.included.body}
-              </p>
+            <MarketingTextSectionHeading
+              align='center'
+              body={copy.included.body}
+              eyebrow={copy.included.eyebrow}
+              title={copy.included.title}
+              titleId='youtube-thumbnails-included-heading'
+            >
               <div className='mt-8 flex justify-center'>
                 <Button asChild variant='primary' size='md'>
                   <Link
@@ -140,7 +113,7 @@ export function YoutubeThumbnailsLanding() {
                   </Link>
                 </Button>
               </div>
-            </div>
+            </MarketingTextSectionHeading>
           </MarketingContainer>
         </MarketingCtaSection>
       </div>

@@ -17,6 +17,7 @@ vi.mock('@/lib/db/schema/auth', () => ({
     clerkId: 'clerkId',
     isPro: 'isPro',
     stripeCustomerId: 'stripeCustomerId',
+    deletedAt: 'deletedAt',
   },
 }));
 

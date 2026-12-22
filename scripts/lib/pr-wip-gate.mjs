@@ -39,6 +39,22 @@ export function wipAdmission(
   } catch {
     decision = null;
   }
+  const decided =
+    decision !== null &&
+    typeof decision === 'object' &&
+    ((result.status === 0 && decision.allowed !== false) ||
+      ((result.status === 3 || result.status === 75) &&
+        decision.allowed === false));
+  // A claim (Linear key, or a marketing claim key) has no later enforcer, so admission that
+  // crashed or answered garbage never admits it: a retryable refusal, not an open door
+  // (pr-admission.tla.ts probe pr-open-crash-admits). Capacity alone keeps its bounded
+  // request gate below.
+  if (!decided && (linearKey !== undefined || (marketingSurface && claimKey)))
+    return {
+      allowed: false,
+      reason: 'admission-unverified',
+      message: `admission-unverified: the claim check did not answer (${(result.stderr || 'no decision').toString().trim().slice(0, 160)}); retry once it does.`,
+    };
   if (
     (result.status === 3 || result.status === 75) &&
     decision?.allowed === false
@@ -161,5 +177,99 @@ export function wipGateWithClaim(
     branch,
     { execute, log, record }
   );
-  return { ...gate, publishBody: stampLinearKey(claim.body, linearKey) };
+  return {
+    ...gate,
+    publishBody: stampLinearKey(claim.body, linearKey),
+    claim: {
+      linearKey,
+      claimKey: claim.claimKey,
+      marketingSurface: claim.marketingSurface,
+    },
+  };
+}
+
+const REPOSITORY = 'JovieInc/Jovie';
+
+/**
+ * After the PR is created: admission read the holders, then the create acted, so two publications
+ * that both read no holder both create. Each re-reads; the later PR (higher number) on the same
+ * Linear key or marketing claim key closes itself, so every racer keeps the same one. The branch
+ * stays. An unreadable recheck retries, then reports (it never closes on a guess).
+ * @param {{ repo: string, branch: string, base?: string, linearKey?: string, claimKey?: string | null, marketingSurface?: boolean }} a
+ */
+export function postCreateRecheck(
+  a,
+  made,
+  { execute, github, log, record },
+  attempts = 3
+) {
+  const number = Number(/\/pull\/(\d+)/.exec(made?.stdout ?? '')?.[1]);
+  const marketing = Boolean(a.marketingSurface && a.claimKey);
+  if (made?.status !== 0 || !number || (!a.linearKey && !marketing))
+    return { checked: false };
+  const args = [
+    'scripts/lanes/pr_wip.py',
+    'recheck',
+    '--pr',
+    String(number),
+    '--branch',
+    a.branch,
+  ];
+  if (a.base) args.push('--base', a.base);
+  if (a.linearKey) args.push('--linear-key', a.linearKey);
+  if (marketing) args.push('--claim-key', a.claimKey, '--marketing-surface');
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const result = execute('python3', args, { cwd: a.repo });
+    let verdict = null;
+    try {
+      verdict = JSON.parse((result.stdout || '').trim().split('\n').pop());
+    } catch {
+      verdict = null;
+    }
+    if (result.status === 0 && verdict?.known === true) {
+      record({ cmd: 'post-create-recheck', pr: number, duplicate: false });
+      return { checked: true, duplicate: false };
+    }
+    if (
+      result.status === 3 &&
+      verdict?.duplicate === true &&
+      Number.isInteger(verdict.duplicateOf)
+    ) {
+      const survivor = verdict.duplicateOf;
+      const closed = github(
+        a.repo,
+        [
+          'pr',
+          'close',
+          String(number),
+          '--repo',
+          REPOSITORY,
+          '--comment',
+          `🤖 pr-open: closing as a duplicate of #${survivor}, which already holds \`${verdict.key ?? a.linearKey ?? a.claimKey}\` (one open PR per claim, JOV-17473). Both were admitted at the same moment; the older PR stays. The branch \`${a.branch}\` is kept: land or hand off #${survivor}, or move this work onto it.`,
+        ],
+        { once: true }
+      );
+      record({
+        cmd: 'post-create-recheck',
+        pr: number,
+        duplicate: true,
+        duplicateOf: survivor,
+        closed: closed.status === 0,
+      });
+      log(
+        `FAIL  duplicate: #${number} raced #${survivor} for the same claim and ${closed.status === 0 ? 'was closed' : 'could not be closed; close it by hand'}.`
+      );
+      return {
+        checked: true,
+        duplicate: true,
+        duplicateOf: survivor,
+        closed: closed.status === 0,
+      };
+    }
+  }
+  record({ cmd: 'post-create-recheck', pr: number, unverified: true });
+  log(
+    `FAIL  post-create claim recheck could not read the holders of #${number}'s claim; it stays open and may duplicate a PR opened at the same moment.`
+  );
+  return { checked: false, unverified: true };
 }

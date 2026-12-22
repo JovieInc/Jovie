@@ -183,7 +183,7 @@
       "audienceMembers": 1
     },
     "apps/web/lib/auth/gate.ts": {
-      "users": 2
+      "users": 1
     },
     "apps/web/lib/auth/provision.ts": {
       "users": 2

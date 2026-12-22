@@ -29,6 +29,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pr_event_queries import linear_issue, RETIREMENT_QUERY
+import claim_order  # noqa: E402  (pure lane-claim reads; size-500)
+from gh_read_policy import gh_read_only  # noqa: E402  (read-token routing policy; size-500)
 import cloud_lane  # noqa: E402  (JOV-10357 draft-only origin check; leaf module, no runner import)
 import disk_guard  # noqa: E402
 import lifecycle, pr_wip, repair_order, repair_win  # noqa: E402  (pr_wip: per-producer WIP census; repair_order: fair claims)
@@ -128,25 +130,6 @@ RUN_FAILURES = (
 
 
 READ_TOKEN_ENV = "GH_READ_TOKEN"
-READ_VERBS = {("pr", "view"), ("pr", "list"), ("issue", "list"), ("run", "list"), ("run", "view")}
-
-
-def gh_read_only(args: list[str]) -> bool:
-    """A gh call that only reads: no write verb, no non-GET method, no GraphQL mutation."""
-    if len(args) < 3 or args[0] != "gh":
-        return False
-    if (args[1], args[2]) in READ_VERBS:
-        return True
-    if args[1] != "api":
-        return False
-    for flag, value in zip(args, args[1:]):
-        if flag in ("-X", "--method") and value.upper() != "GET":
-            return False
-    if args[2] == "graphql":
-        return not any("mutation" in arg for arg in args)
-    # A field (-f/-F) without an explicit GET turns gh api into a POST.
-    explicit_get = any(f in ("-X", "--method") for f in args)
-    return explicit_get or not any(f in ("-f", "-F", "--field", "--raw-field", "--input") for f in args)
 
 
 def run(args: list[str], timeout: int = 120):
@@ -638,21 +621,32 @@ def claim_active(number: int, sha: str | None, sh=run, now: float | None = None,
         lines = [line for row in page if isinstance(row.get("body"), str)
                  and row["body"].startswith("🤖 lane claim ") for line in row["body"].splitlines()]
     else:
-        listed = sh(["gh", "api", "--paginate", path,
-                     "--jq", ".[] | select(.body | startswith(\"🤖 lane claim \")) | .body"], timeout=timeout)
-        if listed.returncode != 0:
+        rows = _claim_comments(path, sh, timeout)
+        if rows is None:
             return True
-        lines = (listed.stdout or "").splitlines()
-    for line in lines:
-        fields = dict(part.split("=", 1) for part in line.split()[3:] if "=" in part)
-        try:
-            age = now - datetime.fromisoformat(fields.get("at", "").replace("Z", "+00:00")).timestamp()
-        except ValueError:
-            continue
-        if fields.get("sha") == sha and fields.get("kind") in kinds \
-                and fields.get("host") != exclude_host and age < CLAIM_TTL_S:
-            return True
-    return False
+        lines = [line for row in rows for line in row["body"].splitlines()]
+    return claim_order.live_claim(lines, sha, kinds, exclude_host, now, CLAIM_TTL_S)
+
+
+def _claim_comments(path: str, sh, timeout: float) -> list[dict] | None:
+    """Lane claim comments at `path` as `{id, body}` rows, oldest first; None when unreadable."""
+    listed = sh(["gh", "api", "--paginate", path,
+                 "--jq", f'.[] | select(.body | startswith("{claim_order.CLAIM_PREFIX}")) | {{id, body}} | tojson'],
+                timeout=timeout)
+    if getattr(listed, "returncode", 1) != 0:
+        return None
+    return claim_order.comment_rows(listed.stdout)
+
+
+def claim_standing(number: int, sha: str, nonce: str, kinds, *, host: str, cap: int | None = None,
+                   sh=run, now: float | None = None, timeout: float = 30) -> tuple[bool, str, int | None]:
+    """After posting claim `nonce`: whether it holds, why, and its comment id; the earliest live
+    claim wins (claim_order.standing). Unreadable evidence never holds."""
+    rows = _claim_comments(f"repos/{REPO}/issues/{number}/comments?per_page=100", sh, timeout)
+    if rows is None:
+        return False, "claim-unverified", None
+    return claim_order.standing(rows, sha, nonce, kinds, host=host, cap=cap,
+                                now=time.time() if now is None else now, ttl_s=CLAIM_TTL_S)
 
 
 def terminal_signal(pr: dict) -> bool:
