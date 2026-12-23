@@ -46,7 +46,7 @@ import {
 } from './pr-visual-presence-route.mjs';
 import {
   applyCapturePlacement,
-  captureRoutesForFile,
+  hasCaptureRoute,
 } from './pr-visual-reachability-routes.mjs';
 import {
   RECORDING_HOST_CAPTURE_FILES,
@@ -356,7 +356,7 @@ export function routeChangedFiles(
         PUBLIC_CARD_CAPTURE_FILE.test(file) ||
         AUTHENTICATED_SHELL_CAPTURE_FILE.test(file) ||
         /(^|\/)DESIGN\.md$/.test(file) ||
-        Boolean(captureRoutesForFile(file)?.routes?.length))
+        hasCaptureRoute(file))
   );
   if (changed.length === 0)
     return {

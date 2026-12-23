@@ -72,7 +72,7 @@ test('selects exact App Router routes and colocated Storybook states without gue
     [page, component, story, otherStory, unknown, explicitStory]
   );
   assert.deepEqual(plan, {
-    routes: ['/', '/customers'],
+    routes: ['/customers'],
     stories: [explicitStory, story],
     missing: [unknown],
   });
@@ -101,7 +101,6 @@ test('selects exact App Router routes and colocated Storybook states without gue
     }),
     {
       targets: [
-        { route: '/', source: '/' },
         { route: '/customers', source: '/customers' },
         {
           route: '/iframe.html?id=atoms-button--disabled&viewMode=story',

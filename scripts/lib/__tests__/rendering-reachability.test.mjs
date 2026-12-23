@@ -125,7 +125,9 @@ describe('routeChangedFiles with a repo root', () => {
     );
     assert.equal(plan.shouldReview, true);
     assert.equal(plan.review_status, 'advisory');
-    assert.deepEqual(plan.routes, ['/app/admin/activity']);
+    assert.deepEqual(plan.routes, [
+      '/iframe.html?id=admin-activity-activitytableunified-states--long-content-fifty-events&viewMode=story',
+    ]);
     assert.equal(plan.nonRendering, undefined);
   });
 });

@@ -158,13 +158,19 @@ export function applyCapturePlacement(file, routes, missingCoverage) {
   }
   const placement = captureRoutesForFile(file);
   if (!placement) return false;
-  if (placement.routes?.length) {
+  if ('routes' in placement && placement.routes.length) {
     for (const route of placement.routes) routes.add(route);
     return true;
   }
-  if (placement.gap)
+  if ('gap' in placement)
     missingCoverage.push({ file, reason: 'unsupported-surface' });
   return true;
+}
+
+/** True when the graph can photograph `file` on a servable screen. */
+export function hasCaptureRoute(file) {
+  const placement = captureRoutesForFile(file);
+  return Boolean(placement && 'routes' in placement && placement.routes.length);
 }
 
 /**
