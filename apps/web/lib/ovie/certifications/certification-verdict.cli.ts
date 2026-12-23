@@ -6,16 +6,16 @@
  *   --json           print the verdicts as JSON
  */
 import { readFileSync } from 'node:fs';
-import { CERTIFICATION_SPECS } from '@/lib/certification/spec';
+import { CERTIFICATION_SPECS } from './certification-spec';
 import {
   certificationVerdict,
   formatCertificationVerdict,
-} from '@/lib/certification/verdict';
+} from './certification-verdict';
 import {
   type ProdGoldenPathLedger,
   parseProdGoldenPathLedger,
   readProdGoldenPathLedger,
-} from '@/lib/ovie/certifications/prod-golden-path-ledger';
+} from './prod-golden-path-ledger';
 
 function flag(name: string): string | null {
   const i = process.argv.indexOf(name);

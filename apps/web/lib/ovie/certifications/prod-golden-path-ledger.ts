@@ -9,16 +9,16 @@ import {
   type CertificationRecordBackend,
   mutateCertificationRecord,
 } from '@/lib/agent-os/certification-cas';
-import type { CertificationRatchetedBars } from '@/lib/certification/spec';
-import {
-  hasValidCertificationFields,
-  withCertifiedBars,
-} from '@/lib/certification/verdict';
 import {
   type CertEvidence,
   isCertEvidence,
   surfaceEvidenceProblem,
 } from '../../../../../scripts/lib/prod-cert-evidence.mjs';
+import type { CertificationRatchetedBars } from './certification-spec';
+import {
+  hasValidCertificationFields,
+  withCertifiedBars,
+} from './certification-verdict';
 import type { CertificationPacketFile } from './packet-files.server';
 import {
   isFutureDated,

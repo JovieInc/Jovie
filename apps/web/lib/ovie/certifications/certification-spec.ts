@@ -1,4 +1,4 @@
-import type { ProdGoldenPathSurfaceId } from '@/lib/ovie/certifications/prod-golden-path-ledger';
+import type { ProdGoldenPathSurfaceId } from './prod-golden-path-ledger';
 
 /**
  * Certification specs (JOV-17789, parent JOV-17787). Every door names its

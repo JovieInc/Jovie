@@ -1,14 +1,4 @@
 import {
-  isProdGoldenPathCheckWindows,
-  type ProdGoldenPathCheckRun,
-  surfaceCheckWindows,
-} from '@/lib/ovie/certifications/prod-golden-path-check-runs';
-import type {
-  ProdGoldenPathLedger,
-  ProdGoldenPathSurfaceId,
-  ProdGoldenPathSurfaceRecord,
-} from '@/lib/ovie/certifications/prod-golden-path-ledger';
-import {
   CERTIFICATION_RATCHET,
   type CertificationBars,
   type CertificationOutcome,
@@ -16,7 +6,17 @@ import {
   type CertificationSpec,
   certificationSpec,
   certificationSpecForSurface,
-} from './spec';
+} from './certification-spec';
+import {
+  isProdGoldenPathCheckWindows,
+  type ProdGoldenPathCheckRun,
+  surfaceCheckWindows,
+} from './prod-golden-path-check-runs';
+import type {
+  ProdGoldenPathLedger,
+  ProdGoldenPathSurfaceId,
+  ProdGoldenPathSurfaceRecord,
+} from './prod-golden-path-ledger';
 
 /**
  * Certification verdict math (JOV-17789): success window and streak, p95 per

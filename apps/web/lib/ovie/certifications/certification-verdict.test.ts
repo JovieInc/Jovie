@@ -1,20 +1,13 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { ProdGoldenPathCheckRun } from '@/lib/ovie/certifications/prod-golden-path-check-runs';
-import type {
-  ProdGoldenPathLedger,
-  ProdGoldenPathReceipt,
-  ProdGoldenPathStatus,
-  ProdGoldenPathSurfaceRecord,
-} from '@/lib/ovie/certifications/prod-golden-path-ledger';
-import { EXPECTED_BROWSER_CHECKS } from '../../../../scripts/lib/prod-cert-probes.mjs';
+import { EXPECTED_BROWSER_CHECKS } from '../../../../../scripts/lib/prod-cert-probes.mjs';
 import {
   CERTIFICATION_SPECS,
   type CertificationSpec,
   certificationSpec,
   DEFAULT_CERTIFICATION_BARS,
-} from './spec';
+} from './certification-spec';
 import {
   certificationVerdict,
   effectiveBars,
@@ -22,7 +15,14 @@ import {
   p95,
   ratchetCertificationBars,
   stepSuccess,
-} from './verdict';
+} from './certification-verdict';
+import type { ProdGoldenPathCheckRun } from './prod-golden-path-check-runs';
+import type {
+  ProdGoldenPathLedger,
+  ProdGoldenPathReceipt,
+  ProdGoldenPathStatus,
+  ProdGoldenPathSurfaceRecord,
+} from './prod-golden-path-ledger';
 
 const SHA = 'a'.repeat(40);
 
@@ -272,7 +272,7 @@ describe('CERTIFICATION_SPECS', () => {
   ]
     .map(f =>
       readFileSync(
-        path.resolve(__dirname, '../../../../scripts/lib', f),
+        path.resolve(__dirname, '../../../../../scripts/lib', f),
         'utf8'
       )
     )
