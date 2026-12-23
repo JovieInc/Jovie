@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { coverage } from './pr-visual-router-coverage.mjs';
+import { coverage, targets } from './pr-visual-router-coverage.mjs';
 
 const reach = {
   homeFiles: new Set(['home.tsx']),
@@ -29,4 +29,9 @@ test('counts each way a file can miss its screen', () => {
 test('the real router still blocks a component nothing places', () => {
   const orphan = 'apps/web/components/features/zz-orphan/ZzOrphan.tsx';
   assert.equal(coverage([orphan], reach).unplaced, 1);
+});
+
+test('the skipped limit grows with the app, the others do not', () => {
+  assert.equal(targets(8690).skippedOnScreen, 521);
+  assert.equal(targets(20000).unplaced, targets(8690).unplaced);
 });
