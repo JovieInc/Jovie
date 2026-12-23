@@ -73,11 +73,13 @@ import {
   useReleaseRightPanelTableMeta,
 } from '../useReleaseRightPanelTableMeta';
 import { releaseStatusToShell } from './release-adapters';
+import { orderReleasesForList } from './release-list-order';
 import {
   type ShellReleaseColumn,
   ShellReleaseRow,
   type ShellReleaseSyncStatus,
 } from './ShellReleaseRow';
+import { useShellReleaseHiddenColumns } from './ShellReleaseRowCells';
 import { useInitialListPaintGate } from './useInitialListPaintGate';
 import { useReleasesToolbar } from './useReleasesToolbar';
 
@@ -510,7 +512,10 @@ export function ShellReleasesView({
     [refreshingReleaseId, isRescanningIsrc, editingRelease?.id]
   );
 
-  const visibleReleases = useMemo(() => applyPills(rows, pills), [rows, pills]);
+  const visibleReleases = useMemo(
+    () => orderReleasesForList(applyPills(rows, pills)),
+    [rows, pills]
+  );
 
   const handleSelect = useCallback(
     (release: ReleaseViewModel) => {
@@ -945,13 +950,14 @@ export function ShellReleasesView({
     setPills([]);
   }, []);
 
-  const { hiddenColumns } = useReleasesToolbar({
+  const { hiddenColumns: menuHiddenColumns } = useReleasesToolbar({
     releaseCount: rows.length,
     canCreateManualReleases,
     isSyncing,
     onSyncSpotify: syncAction,
     onCreateManual: handleNewRelease,
   });
+  const hiddenColumns = useShellReleaseHiddenColumns(rows, menuHiddenColumns);
 
   useReleaseRightPanelTableMeta({
     rows,

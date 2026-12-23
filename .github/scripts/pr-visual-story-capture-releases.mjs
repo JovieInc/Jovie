@@ -39,6 +39,15 @@ const RELEASE_STORIES = [
       'lib/release-planning/moment-display.ts',
     ],
   ],
+  // The release task panel paints the shared overdue rule on an old release.
+  [
+    'dashboard-releasetasks-releasetaskchecklist--old-release',
+    [
+      'components/features/dashboard/release-tasks/ReleaseTaskChecklist.stories.tsx',
+      'components/features/dashboard/release-tasks/ReleaseTaskChecklist.tsx',
+      'lib/tasks/task-due-date.ts',
+    ],
+  ],
   // An upcoming release paints the shared date label in its narrowest column.
   ['dashboard-releases-shellreleaserow--upcoming', ['lib/format-drop-date.ts']],
   // An unknown share token: the page falls through to this boundary.

@@ -176,9 +176,11 @@ describe('canonical contacts page', () => {
 
   // Async server components nested under Suspense don't resolve under RTL;
   // resolve the inner workspace the way release-tasks-page.test.tsx does.
-  async function resolveAudienceWorkspace() {
+  async function resolveAudienceWorkspace(
+    searchParams: Record<string, string> = { tab: 'audience', list: 'all' }
+  ) {
     const tree = await ContactsPage({
-      searchParams: Promise.resolve({ tab: 'audience' }),
+      searchParams: Promise.resolve(searchParams),
     });
     type ChildElement<Child> = ReactElement<{ children: Child }>;
     type ServerElement = ReactElement<

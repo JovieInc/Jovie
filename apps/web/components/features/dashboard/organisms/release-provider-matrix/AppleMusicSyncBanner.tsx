@@ -12,11 +12,11 @@
  * flashing a loading banner on every page visit.
  */
 
-import { CardContent, IconButton } from '@jovie/ui';
+import { IconButton } from '@jovie/ui';
 import { useEffect, useMemo } from 'react';
 
 import { Icon } from '@/components/atoms/Icon';
-import { DrawerButton, DrawerSurfaceCard } from '@/components/molecules/drawer';
+import { DrawerButton } from '@/components/molecules/drawer';
 import { DspProviderIcon } from '@/features/dashboard/atoms/DspProviderIcon';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import {
@@ -184,23 +184,21 @@ export function AppleMusicSyncBanner({
 
   if (syncState === 'no_match') {
     return (
-      <DrawerSurfaceCard variant='card' className={className}>
-        <CardContent>
-          <div className='flex items-center gap-3'>
-            <div className='system-b-release-provider-banner--apple system-b-release-provider-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-full'>
-              <DspProviderIcon provider='apple_music' size='md' />
-            </div>
-            <div className='min-w-0 flex-1'>
-              <p className='text-app font-caption text-primary-token'>
-                No Apple Music match found
-              </p>
-              <p className='mt-0.5 text-2xs text-secondary-token'>
-                We couldn&apos;t confidently match your artist yet.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </DrawerSurfaceCard>
+      <div
+        className={cn(
+          'system-b-release-provider-banner--apple flex min-h-9 min-w-0 items-center gap-2 text-app',
+          className
+        )}
+        data-testid='apple-music-sync-banner'
+      >
+        <DspProviderIcon provider='apple_music' size='sm' />
+        <span className='shrink-0 text-primary-token'>
+          No Apple Music match found
+        </span>
+        <span className='min-w-0 truncate text-tertiary-token'>
+          We couldn’t confidently match your artist yet.
+        </span>
+      </div>
     );
   }
 
@@ -209,78 +207,68 @@ export function AppleMusicSyncBanner({
   const externalArtistUrl = match.externalArtistUrl ?? undefined;
 
   return (
-    <DrawerSurfaceCard variant='card' className={className}>
-      <CardContent>
-        <div className='flex items-center gap-3'>
-          <div className='system-b-release-provider-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-full'>
-            <DspProviderIcon provider='apple_music' size='md' />
-          </div>
-
-          <div className='flex-1 min-w-0'>
-            <div className='flex items-center gap-2'>
-              <span className='min-w-0 truncate text-app font-caption text-primary-token'>
-                {match.externalArtistName}
-              </span>
-              {externalArtistUrl && (
-                <IconButton
-                  size='lg'
-                  variant='inline'
-                  type='button'
-                  aria-label='View On Apple Music'
-                  onClick={() =>
-                    globalThis.open(
-                      externalArtistUrl,
-                      '_blank',
-                      'noopener,noreferrer'
-                    )
-                  }
-                >
-                  <Icon name='ExternalLink' className='h-3 w-3' />
-                </IconButton>
-              )}
-            </div>
-            <p className='mt-0.5 text-2xs text-secondary-token'>
-              Confirm to link your Apple Music releases.
-            </p>
-          </div>
-
-          <div className='flex shrink-0 items-center gap-1.5'>
-            <DrawerButton
-              tone='ghost'
-              onClick={() =>
-                rejectMutation.mutate({ matchId: match.id, profileId })
-              }
-              disabled={rejectMutation.isPending || confirmMutation.isPending}
-            >
-              {rejectMutation.isPending &&
-              rejectMutation.variables?.matchId === match.id
-                ? 'Dismissing...'
-                : 'Dismiss'}
-            </DrawerButton>
-            <DrawerButton
-              tone='primary'
-              onClick={() =>
-                confirmMutation.mutate({ matchId: match.id, profileId })
-              }
-              disabled={confirmMutation.isPending || rejectMutation.isPending}
-            >
-              {confirmMutation.isPending &&
-              confirmMutation.variables?.matchId === match.id ? (
-                <>
-                  <Icon
-                    name='Loader2'
-                    className='mr-1 h-3 w-3 animate-spin'
-                    aria-hidden='true'
-                  />
-                  Confirming...
-                </>
-              ) : (
-                'Confirm'
-              )}
-            </DrawerButton>
-          </div>
-        </div>
-      </CardContent>
-    </DrawerSurfaceCard>
+    <div
+      className={cn(
+        'system-b-release-provider-banner--apple flex min-h-9 min-w-0 items-center gap-2 text-app',
+        className
+      )}
+      data-testid='apple-music-sync-banner'
+    >
+      <DspProviderIcon provider='apple_music' size='sm' />
+      <span className='min-w-0 max-w-48 shrink truncate text-primary-token'>
+        {match.externalArtistName}
+      </span>
+      {externalArtistUrl && (
+        <IconButton
+          size='lg'
+          variant='inline'
+          type='button'
+          aria-label='View On Apple Music'
+          onClick={() =>
+            globalThis.open(externalArtistUrl, '_blank', 'noopener,noreferrer')
+          }
+        >
+          <Icon name='ExternalLink' className='h-3 w-3' />
+        </IconButton>
+      )}
+      <span className='min-w-0 flex-1 truncate text-tertiary-token'>
+        Confirm to link your Apple Music releases.
+      </span>
+      <div className='flex shrink-0 items-center gap-1.5'>
+        <DrawerButton
+          tone='ghost'
+          onClick={() =>
+            rejectMutation.mutate({ matchId: match.id, profileId })
+          }
+          disabled={rejectMutation.isPending || confirmMutation.isPending}
+        >
+          {rejectMutation.isPending &&
+          rejectMutation.variables?.matchId === match.id
+            ? 'Dismissing...'
+            : 'Dismiss'}
+        </DrawerButton>
+        <DrawerButton
+          tone='primary'
+          onClick={() =>
+            confirmMutation.mutate({ matchId: match.id, profileId })
+          }
+          disabled={confirmMutation.isPending || rejectMutation.isPending}
+        >
+          {confirmMutation.isPending &&
+          confirmMutation.variables?.matchId === match.id ? (
+            <>
+              <Icon
+                name='Loader2'
+                className='mr-1 h-3 w-3 animate-spin'
+                aria-hidden='true'
+              />
+              Confirming...
+            </>
+          ) : (
+            'Confirm'
+          )}
+        </DrawerButton>
+      </div>
+    </div>
   );
 }
