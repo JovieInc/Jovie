@@ -34,8 +34,12 @@ function failure(status: number, code: string) {
 }
 
 describe('private take storage', () => {
-  const fetchMock = vi.fn<(request: Request) => Promise<Response>>();
-  const sent = (index = 0) => fetchMock.mock.calls[index]?.[0] as Request;
+  const fetchMock =
+    vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
+  const sent = (index = 0) => {
+    const [url, init] = fetchMock.mock.calls[index] ?? ['', {}];
+    return new Request(url, init);
+  };
 
   beforeEach(() => {
     Object.assign(env, SETTINGS);
@@ -215,6 +219,17 @@ describe('private take storage', () => {
     await expect(readTakeRecord(KEY)).rejects.toBeInstanceOf(TakeStorageError);
   });
 
+  it('sends every write as a URL and a string, so its length is kept', async () => {
+    fetchMock.mockImplementation(async () => new Response('<R></R>'));
+    await putTakeRecord(KEY, '{"a":1}');
+    await completeTakeUpload(KEY, 'id-1', []);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [url, init] of fetchMock.mock.calls) {
+      expect(typeof url).toBe('string');
+      expect(typeof init.body).toBe('string');
+    }
+  });
+
   it('reads the stored size of exactly one key', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response(null, { headers: { 'content-length': '20' } })
@@ -247,13 +262,11 @@ describe('private take storage', () => {
     fetchMock.mockImplementation(async () => new Response(null));
     await deleteTakeObjects(keys);
     expect(
-      fetchMock.mock.calls.map(([request]) => new URL(request.url).pathname)
-    ).toEqual(keys.map(key => `/takes/${key}`));
+      fetchMock.mock.calls.map(([url]) => new URL(url).pathname).sort()
+    ).toEqual(keys.map(key => `/takes/${key}`).sort());
 
-    fetchMock.mockImplementation(async request =>
-      request.url.endsWith('-3')
-        ? failure(403, 'AccessDenied')
-        : new Response(null)
+    fetchMock.mockImplementation(async url =>
+      url.endsWith('-3') ? failure(403, 'AccessDenied') : new Response(null)
     );
     await expect(deleteTakeObjects(keys)).rejects.toMatchObject({
       status: 403,

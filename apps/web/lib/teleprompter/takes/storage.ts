@@ -13,6 +13,7 @@ import { takeStorageOrigin } from './storage-origin';
  */
 const REQUEST_TIMEOUT_MS = 20_000;
 const REQUEST_RETRIES = 2;
+const RETRY_BASE_DELAY_MS = 50;
 const DELETE_CONCURRENCY = 10;
 /** R2 allows 10,000 parts and returns at most 1,000 per page. */
 const PART_LIST_MAX_PAGES = 10;
@@ -67,7 +68,6 @@ function openStorage() {
       secretAccessKey,
       service: 's3',
       region: 'auto',
-      retries: REQUEST_RETRIES,
     }),
     url(key: string, query: Record<string, string> = {}): string {
       const url = new URL(`${endpoint}/${bucket}${key ? `/${key}` : ''}`);
@@ -121,7 +121,13 @@ function xmlInteger(xml: string, tag: string): number | null {
   return text && /^\d+$/.test(text) ? Number(text) : null;
 }
 
-/** Runs one request. Anything but a success throws with the storage code. */
+/**
+ * Runs one request. Anything but a success throws with the storage code.
+ *
+ * The signed request is sent as a URL and a string body, never as a Request.
+ * Next's fetch rebuilds a Request around a stream, which drops the length, and
+ * storage refuses a write without one (411).
+ */
 async function request(
   operation: string,
   method: string,
@@ -133,19 +139,30 @@ async function request(
   }
 ): Promise<Response> {
   const storage = openStorage();
-  const response = await storage.client.fetch(
-    storage.url(target.key, target.query),
-    {
+  const url = storage.url(target.key, target.query);
+  const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  for (let attempt = 0; ; attempt += 1) {
+    const signed = await storage.client.sign(url, {
       method,
       headers: target.headers,
       body: target.body,
+    });
+    const response = await fetch(signed.url, {
+      method,
+      headers: signed.headers,
+      body: target.body,
       cache: 'no-store',
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal,
+    });
+    if (response.ok) return response;
+    const code = xmlText(await response.text(), 'Code') ?? 'unknown';
+    const retryable = response.status >= 500 || response.status === 429;
+    if (!retryable || attempt >= REQUEST_RETRIES) {
+      throw new TakeStorageError(operation, response.status, code);
     }
-  );
-  if (response.ok) return response;
-  const code = xmlText(await response.text(), 'Code') ?? 'unknown';
-  throw new TakeStorageError(operation, response.status, code);
+    const delay = Math.random() * RETRY_BASE_DELAY_MS * 2 ** attempt;
+    await new Promise(resolve => setTimeout(resolve, delay));
+  }
 }
 
 /**
