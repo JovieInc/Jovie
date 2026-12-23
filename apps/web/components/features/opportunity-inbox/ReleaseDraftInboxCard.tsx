@@ -9,6 +9,7 @@ import type { ReleaseDraftInboxItem } from '@/lib/approvals/release-draft-item';
 import {
   RELEASE_DRAFT_SEND_CONFIRMATION,
   type ReleaseDraftStep,
+  releaseDraftSendStatusText,
   releaseDraftSteps,
 } from '@/lib/approvals/release-draft-steps';
 
@@ -31,7 +32,9 @@ async function postDecision(
   item: ReleaseDraftInboxItem,
   decision: Decision
 ): Promise<
-  { readonly ok: true } | { readonly ok: false; readonly message: string }
+  | { readonly ok: true }
+  | { readonly ok: false; readonly message: string }
+  | { readonly ok: false; readonly unclear: true }
 > {
   const response = await fetch(`/api/approvals/${item.id}/decision`, {
     method: 'POST',
@@ -46,6 +49,8 @@ async function postDecision(
     }),
   });
   if (response.ok) return { ok: true };
+  // The send may have started before the server failed or timed out.
+  if (response.status >= 500) return { ok: false, unclear: true };
   const body = (await response.json().catch(() => null)) as {
     readonly error?: string;
     readonly reason?: string;
@@ -70,9 +75,19 @@ export function ReleaseDraftInboxCard({ item }: ReleaseDraftInboxCardProps) {
   const router = useRouter();
   const [pending, setPending] = useState<Decision | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [mayBeSending, setMayBeSending] = useState(false);
   const { payload } = item;
   const isText = payload.channel === 'sms';
   const actions = releaseDraftSteps(payload.hold);
+  const send =
+    item.send ?? (mayBeSending ? ({ kind: 'sending' } as const) : null);
+
+  const unclearSend = () => {
+    setMayBeSending(true);
+    toast.error(
+      'Your text may still be sending. It goes out once, so there is no need to approve it again.'
+    );
+  };
 
   const decide = async (decision: Decision) => {
     setPending(decision);
@@ -80,12 +95,21 @@ export function ReleaseDraftInboxCard({ item }: ReleaseDraftInboxCardProps) {
       const result = await postDecision(item, decision);
       if (result.ok) {
         toast.success(decision === 'accept' ? 'Approved.' : 'Draft rejected.');
-      } else {
+      } else if ('message' in result) {
         toast.error(result.message);
+      } else if (decision === 'accept' && isText) {
+        unclearSend();
+      } else {
+        toast.error("Couldn't save your answer. Try again.");
       }
       router.refresh();
     } catch {
-      toast.error("Couldn't save your answer. Try again.");
+      if (decision === 'accept' && isText) {
+        unclearSend();
+        router.refresh();
+      } else {
+        toast.error("Couldn't save your answer. Try again.");
+      }
     } finally {
       setPending(null);
     }
@@ -156,7 +180,15 @@ export function ReleaseDraftInboxCard({ item }: ReleaseDraftInboxCardProps) {
           {fact}
         </p>
       ))}
-      {payload.hold ? (
+      {send ? (
+        <p
+          role='status'
+          className='m-0 rounded-xl bg-surface-1 px-4 py-3 text-xs text-secondary-token'
+          data-testid='release-draft-send'
+        >
+          {releaseDraftSendStatusText(send)}
+        </p>
+      ) : payload.hold ? (
         <p
           role='status'
           className='m-0 rounded-xl bg-warning-subtle px-4 py-3 text-xs text-warning-text'
@@ -166,7 +198,9 @@ export function ReleaseDraftInboxCard({ item }: ReleaseDraftInboxCardProps) {
           {payload.hold.reason}
         </p>
       ) : null}
-      <div className='flex flex-wrap gap-2'>{actions.map(renderStep)}</div>
+      {send ? null : (
+        <div className='flex flex-wrap gap-2'>{actions.map(renderStep)}</div>
+      )}
       {isText ? (
         <ConfirmDialog
           open={confirmOpen}

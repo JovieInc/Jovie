@@ -10,13 +10,19 @@
 
 import { z } from 'zod';
 
-import { RELEASE_DRAFT_HOLD_CODES } from './release-draft-steps';
+import {
+  RELEASE_DRAFT_HOLD_CODES,
+  type ReleaseDraftSendState,
+} from './release-draft-steps';
 
 export {
   RELEASE_DRAFT_HOLD_CODES,
   RELEASE_DRAFT_SEND_CONFIRMATION,
   type ReleaseDraftHoldCode,
+  type ReleaseDraftSendState,
   type ReleaseDraftStep,
+  releaseDraftSendState,
+  releaseDraftSendStatusText,
   releaseDraftSteps,
 } from './release-draft-steps';
 
@@ -51,6 +57,8 @@ export interface ReleaseDraftInboxItem {
   readonly title: string;
   readonly facts: readonly string[];
   readonly payload: ReleaseDraftPayload;
+  /** Set once the draft was answered: the card shows the send, not a retry. */
+  readonly send: Exclude<ReleaseDraftSendState, { kind: 'unsent' }> | null;
 }
 
 export function releaseDraftSourceRef(runId: string, draftId: string): string {

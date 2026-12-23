@@ -39,3 +39,64 @@ export function releaseDraftSteps(
       return ['reject'];
   }
 }
+
+/** Where a fan text stands once the artist approved it. */
+export type ReleaseDraftSendState =
+  | { readonly kind: 'unsent' }
+  | { readonly kind: 'sending' }
+  | { readonly kind: 'sent'; readonly sent: number }
+  | {
+      readonly kind: 'stopped';
+      readonly sent: number;
+      readonly attempted: number;
+    }
+  | { readonly kind: 'rejected' };
+
+/**
+ * Reads the send from the draft itself. An approved draft may be part way
+ * through its send, so it is never offered for approval again.
+ */
+export function releaseDraftSendState(draft: {
+  readonly status: string;
+  readonly delivery?: {
+    readonly acceptedRecipients: number;
+    readonly attemptedRecipients: number;
+  };
+}): ReleaseDraftSendState {
+  const sent = draft.delivery?.acceptedRecipients ?? 0;
+  switch (draft.status) {
+    case 'pending':
+      return { kind: 'unsent' };
+    case 'approved':
+      return { kind: 'sending' };
+    case 'dispatched':
+      return { kind: 'sent', sent };
+    case 'rejected':
+      return { kind: 'rejected' };
+    default:
+      return {
+        kind: 'stopped',
+        sent,
+        attempted: draft.delivery?.attemptedRecipients ?? sent,
+      };
+  }
+}
+
+function fans(count: number): string {
+  return `${count.toLocaleString('en-US')} ${count === 1 ? 'fan' : 'fans'}`;
+}
+
+export function releaseDraftSendStatusText(
+  state: Exclude<ReleaseDraftSendState, { kind: 'unsent' }>
+): string {
+  switch (state.kind) {
+    case 'sending':
+      return 'Sending… It goes out once, so there is no need to approve it again.';
+    case 'sent':
+      return `Sent to ${fans(state.sent)}.`;
+    case 'stopped':
+      return `Sending stopped after ${fans(state.sent)} of ${state.attempted.toLocaleString('en-US')}. It will not be sent again from here.`;
+    case 'rejected':
+      return 'This draft was rejected, so nothing was sent.';
+  }
+}

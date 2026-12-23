@@ -17,6 +17,7 @@ export const textDraft: ReleaseDraftInboxItem = {
     hold: null,
     editHref: '/app/releases',
   },
+  send: null,
 };
 
 export const heldPost: ReleaseDraftInboxItem = {
@@ -43,6 +44,7 @@ export const heldPost: ReleaseDraftInboxItem = {
     },
     editHref: '/app/releases',
   },
+  send: null,
 };
 
 export const draftedBeforeChecks: ReleaseDraftInboxItem = {
@@ -60,4 +62,22 @@ export const draftedBeforeChecks: ReleaseDraftInboxItem = {
       source: 'precheck',
     },
   },
+};
+
+export const sendingText: ReleaseDraftInboxItem = {
+  ...textDraft,
+  id: '00000000-0000-4000-8000-000000000104',
+  send: { kind: 'sending' },
+};
+
+export const sentText: ReleaseDraftInboxItem = {
+  ...textDraft,
+  id: '00000000-0000-4000-8000-000000000105',
+  send: { kind: 'sent', sent: 1212 },
+};
+
+export const stoppedText: ReleaseDraftInboxItem = {
+  ...textDraft,
+  id: '00000000-0000-4000-8000-000000000106',
+  send: { kind: 'stopped', sent: 380, attempted: 1212 },
 };

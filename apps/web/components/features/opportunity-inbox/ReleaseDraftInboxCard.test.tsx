@@ -44,6 +44,7 @@ function item(
       editHref: '/app/releases',
       ...overrides,
     },
+    send: null,
   };
 }
 
@@ -202,5 +203,55 @@ describe('ReleaseDraftInboxCard', () => {
       revision: REVISION,
       content: null,
     });
+  });
+
+  it.each([
+    [
+      { kind: 'sending' },
+      'Sending… It goes out once, so there is no need to approve it again.',
+    ],
+    [{ kind: 'sent', sent: 1212 }, 'Sent to 1,212 fans.'],
+    [
+      { kind: 'stopped', sent: 1, attempted: 40 },
+      'Sending stopped after 1 fan of 40. It will not be sent again from here.',
+    ],
+  ] as const)(
+    'shows an answered send as %o with no steps',
+    async (send, text) => {
+      const { container } = render(
+        <ReleaseDraftInboxCard item={{ ...item(), send }} />
+      );
+      expect(screen.getByTestId('release-draft-send')).toHaveTextContent(text);
+      expect(buttonNames(container)).toEqual([]);
+      await expectNoA11yViolations(container);
+    }
+  );
+
+  it.each([
+    ['a server error', () => respond(504, {})],
+    [
+      'a dropped connection',
+      () =>
+        vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch')),
+    ],
+  ])('never offers a retry after %s on a fan text', async (_label, mock) => {
+    const user = userEvent.setup();
+    const fetchMock = mock();
+    const { container } = render(<ReleaseDraftInboxCard item={item()} />);
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Send Text' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('release-draft-send')).toHaveTextContent(
+        'Sending…'
+      )
+    );
+    expect(buttonNames(container)).toEqual([]);
+    expect(hoisted.error).toHaveBeenCalledWith(
+      'Your text may still be sending. It goes out once, so there is no need to approve it again.'
+    );
+    expect(hoisted.error).not.toHaveBeenCalledWith(
+      "Couldn't save your answer. Try again."
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

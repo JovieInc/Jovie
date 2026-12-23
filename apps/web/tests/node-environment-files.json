@@ -190,6 +190,7 @@
   "lib/approvals/queue-standards.test.ts",
   "lib/approvals/queue.test.ts",
   "lib/approvals/release-draft-decision.test.ts",
+  "lib/approvals/release-draft-inbox.server.test.ts",
   "lib/approvals/release-draft-producer.test.ts",
   "lib/approvals/release-draft.test.ts",
   "lib/artboards/homepage-hero.test.ts",

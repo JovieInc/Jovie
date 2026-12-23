@@ -17,9 +17,10 @@ import {
 
 /**
  * Drafts written before approvals checked links and release dates are never
- * offered for approval; the artist can only reject them.
+ * offered for approval; the artist can only reject them. The cutoff is when
+ * JovieInc/Jovie#29519 merged those checks.
  */
-export const RELEASE_DRAFT_CHECKS_STARTED_AT = '2026-12-24T00:00:00.000Z';
+export const RELEASE_DRAFT_CHECKS_STARTED_AT = '2026-12-23T03:30:01.000Z';
 
 export function isDraftedBeforeChecks(
   draft: Pick<ReleaseDistributionDraft, 'createdAt'>

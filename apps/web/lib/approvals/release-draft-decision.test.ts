@@ -12,6 +12,11 @@ const harness = vi.hoisted(() => ({
   draft: null as ReleaseDistributionDraft | null,
   approve: vi.fn(),
   reject: vi.fn(),
+  recordSourceAction: vi.fn(),
+}));
+
+vi.mock('./queue.server', () => ({
+  approvalQueue: { recordSourceAction: harness.recordSourceAction },
 }));
 
 vi.mock('@/lib/release-to-revenue/distribution-drafts', () => ({
@@ -21,9 +26,11 @@ vi.mock('@/lib/release-to-revenue/distribution-drafts', () => ({
   rejectDistributionDraft: harness.reject,
 }));
 
-const { decideReleaseDraftAtSource } = await import(
-  './release-draft-decision.server'
-);
+const {
+  closeInboxItemForReleasesPageDecision,
+  decideReleaseDraftAtSource,
+  refuseApprovalDraftedBeforeChecks,
+} = await import('./release-draft-decision.server');
 
 function decide(decision: 'approve' | 'reject') {
   return decideReleaseDraftAtSource({
@@ -84,6 +91,59 @@ describe('release draft decision', () => {
     await expect(decide('approve')).resolves.toEqual({ outcome: 'conflict' });
   });
 
+  it.each(['approved', 'dispatched', 'failed', 'undeliverable'] as const)(
+    'never re-sends a draft already %s',
+    async status => {
+      harness.draft = fixtureDraft({ status });
+      await expect(decide('approve')).resolves.toEqual({
+        outcome: 'recorded',
+        duplicate: true,
+      });
+      expect(harness.approve).not.toHaveBeenCalled();
+    }
+  );
+
+  it('refuses to reject a draft that was approved', async () => {
+    harness.draft = fixtureDraft({ status: 'approved' });
+    await expect(decide('reject')).resolves.toEqual({ outcome: 'conflict' });
+    expect(harness.reject).not.toHaveBeenCalled();
+  });
+
+  it('sends once when a second approve lands while the first is sending', async () => {
+    let finish: (value: { ok: true }) => void = () => undefined;
+    harness.approve.mockImplementation(() => {
+      harness.draft = fixtureDraft({ status: 'approved' });
+      return new Promise(resolve => {
+        finish = resolve;
+      });
+    });
+    const first = decide('approve');
+    await vi.waitFor(() => expect(harness.approve).toHaveBeenCalledTimes(1));
+    await expect(decide('approve')).resolves.toEqual({
+      outcome: 'recorded',
+      duplicate: true,
+    });
+    finish({ ok: true });
+    await expect(first).resolves.toEqual({
+      outcome: 'recorded',
+      duplicate: false,
+    });
+    expect(harness.approve).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not send again when the artist retries after a timed-out send', async () => {
+    harness.approve.mockImplementation(async () => {
+      harness.draft = fixtureDraft({ status: 'approved' });
+      throw new Error('function timed out');
+    });
+    await expect(decide('approve')).rejects.toThrow('function timed out');
+    await expect(decide('approve')).resolves.toEqual({
+      outcome: 'recorded',
+      duplicate: true,
+    });
+    expect(harness.approve).toHaveBeenCalledTimes(1);
+  });
+
   it('never approves a draft written before the checks', async () => {
     harness.draft = fixtureDraft({ createdAt: '2026-12-20T09:00:00.000Z' });
     await expect(decide('approve')).resolves.toEqual({
@@ -104,5 +164,30 @@ describe('release draft decision', () => {
     ).resolves.toEqual({ outcome: 'closed' });
     harness.draft = null;
     await expect(decide('approve')).resolves.toEqual({ outcome: 'closed' });
+  });
+
+  it('refuses a releases-page approve of a draft written before the checks', async () => {
+    const input = { runId: RUN, draftId: 'sms-1', userId: ARTIST };
+    harness.draft = fixtureDraft({ createdAt: '2026-12-20T09:00:00.000Z' });
+    await expect(refuseApprovalDraftedBeforeChecks(input)).resolves.toBe(
+      'drafted-before-checks'
+    );
+    harness.draft = fixtureDraft();
+    await expect(refuseApprovalDraftedBeforeChecks(input)).resolves.toBeNull();
+  });
+
+  it('closes the inbox item as decided after a releases-page answer', async () => {
+    await closeInboxItemForReleasesPageDecision('reject')({
+      runId: RUN,
+      draftId: 'sms-1',
+      userId: ARTIST,
+    });
+    expect(harness.recordSourceAction).toHaveBeenCalledWith({
+      identity: { workspace: 'customer', recipientUserId: ARTIST },
+      source: 'release-draft',
+      sourceRef: `${RUN}:sms-1`,
+      decision: 'reject',
+      via: 'web',
+    });
   });
 });

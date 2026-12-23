@@ -5,6 +5,9 @@ import { ReleaseDraftInboxCard } from './ReleaseDraftInboxCard';
 import {
   draftedBeforeChecks,
   heldPost,
+  sendingText,
+  sentText,
+  stoppedText,
   textDraft,
 } from './release-draft-inbox-fixtures';
 
@@ -36,6 +39,15 @@ export const HeldBrokenLink: Story = { args: { item: heldPost } };
 export const DraftedBeforeChecks: Story = {
   args: { item: draftedBeforeChecks },
 };
+
+/** Approved and still going out: nothing to approve again. */
+export const Sending: Story = { args: { item: sendingText } };
+
+/** The send finished before the item closed. */
+export const Sent: Story = { args: { item: sentText } };
+
+/** The send stopped part way: no retry from the inbox. */
+export const SendStopped: Story = { args: { item: stoppedText } };
 
 /** The explicit send step before a fan text goes out. */
 export const SendConfirm: Story = {
