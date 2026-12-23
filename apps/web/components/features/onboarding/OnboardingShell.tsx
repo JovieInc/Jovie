@@ -115,6 +115,10 @@ export function OnboardingShell({
     setClaimTrigger(current => current + 1);
   }, []);
 
+  const retryClaim = useCallback(() => {
+    setClaimTrigger(current => current + 1);
+  }, []);
+
   const handleTurnstileToken = useCallback((token: string) => {
     setTurnstileToken(token);
     setTurnstileInstruction(null);
@@ -238,6 +242,7 @@ export function OnboardingShell({
   return (
     <SidebarProvider defaultOpen={false}>
       <OnboardingClaimHandoffProvider
+        onRetryClaim={retryClaim}
         status={
           hasSavedWaitlistRequest && claimTrigger === 0
             ? 'waitlist-saved'

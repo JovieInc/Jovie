@@ -20,10 +20,10 @@ import {
 } from '@/lib/onboarding/claim-side-effects';
 import {
   createWaitlistReceiptOrThrow,
+  hasWaitlistIntakeIdentity,
   WaitlistIntakeRequiredError,
   WaitlistPersistenceError,
 } from '@/lib/onboarding/claim-waitlist-receipt';
-import { deriveClaimedOnboardingStateFromMessageRows } from '@/lib/onboarding/claimed-state';
 import { findUnfinishedOnboardingConversation } from '@/lib/onboarding/finished-interview.server';
 import { isOnboardingOwnershipError } from '@/lib/onboarding/ownership-gate';
 import type { PostKeepEnrichmentNotes } from '@/lib/onboarding/post-keep-enrichment-notes';
@@ -35,6 +35,7 @@ import { SpotifyProfileIdentityConflictError } from '@/lib/profile/spotify-profi
 import { extractClientIPFromRequest } from '@/lib/utils/ip-extraction';
 import { logger } from '@/lib/utils/logger';
 import type { WaitlistAccessRequestResult } from '@/lib/waitlist/access-request';
+import { AdmissionUndecidedError } from '@/lib/waitlist/golden-path-admission';
 import { requiresProofBeforePublic } from '@/lib/waitlist/golden-path-admission.server';
 import {
   isWaitlistApprovedStatus,
@@ -55,13 +56,6 @@ function profilePayload(
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function hasDurablePublicArtistIdentity(
-  rows: readonly { toolCalls: unknown }[]
-): boolean {
-  const state = deriveClaimedOnboardingStateFromMessageRows(rows);
-  return Boolean(state.socialLinks[0] ?? state.artist?.url);
 }
 
 /**
@@ -108,6 +102,8 @@ interface ClaimHandoff {
   /** Admitted by the golden path, page private until ownership is proven. */
   readonly proofPending?: boolean;
   readonly handleReservationFailed?: boolean;
+  /** The signup checks gave no answer; nothing was recorded, so retry. */
+  readonly admissionPending?: boolean;
 }
 
 const EMPTY_CLAIM_HANDOFF: ClaimHandoff = {
@@ -170,6 +166,17 @@ async function resolveClaimHandoff(params: {
         waitlist: null,
         waitlistIntakeRequired: true,
       };
+    }
+    if (error instanceof AdmissionUndecidedError) {
+      await captureError(
+        'Onboarding claim undecided: no signup checks',
+        error,
+        {
+          route: '/api/onboarding/claim',
+          method: 'POST',
+        }
+      );
+      return { ...EMPTY_CLAIM_HANDOFF, admissionPending: true };
     }
     throw error;
   }
@@ -254,6 +261,7 @@ function claimHandoffPayload(
     ...(handoff.waitlistIntakeRequired ? { waitlistIntakeRequired: true } : {}),
     ...profilePayload(handoff.profile),
     ...(handoff.proofPending ? { proofPending: true } : {}),
+    ...(handoff.admissionPending ? { admissionPending: true } : {}),
     ...(readyForCheckout ? { readyForCheckout: true } : {}),
   };
 }
@@ -400,7 +408,10 @@ export async function POST(req: Request) {
         const terminalKind = deriveTerminalDecisionKind(messageRows);
         const mustWaitlist =
           !alreadyApproved && (accessControlled || terminalKind === 'waitlist');
-        if (mustWaitlist && !hasDurablePublicArtistIdentity(messageRows)) {
+        if (
+          mustWaitlist &&
+          !hasWaitlistIntakeIdentity({ messageRows, enrichment })
+        ) {
           return NextResponse.json({
             claimed: 0,
             conversationId: alreadyClaimed.id,
@@ -425,7 +436,8 @@ export async function POST(req: Request) {
         if (
           terminalKind &&
           !handoff.profileError &&
-          !handoff.handleReservationFailed
+          !handoff.handleReservationFailed &&
+          !handoff.admissionPending
         )
           await clearOnboardingSessionCookie();
         return NextResponse.json(
@@ -454,7 +466,10 @@ export async function POST(req: Request) {
         !alreadyApproved && (accessControlled || terminalKind === 'waitlist');
 
       // Do not consume the anonymous transcript until a public artist identity exists (JOV-5001).
-      if (mustWaitlist && !hasDurablePublicArtistIdentity(messageRows)) {
+      if (
+        mustWaitlist &&
+        !hasWaitlistIntakeIdentity({ messageRows, enrichment })
+      ) {
         return NextResponse.json({
           claimed: 0,
           waitlistIntakeRequired: true,
@@ -495,7 +510,10 @@ export async function POST(req: Request) {
           );
         }
 
-        if (mustWaitlist && !hasDurablePublicArtistIdentity(messageRows)) {
+        if (
+          mustWaitlist &&
+          !hasWaitlistIntakeIdentity({ messageRows, enrichment })
+        ) {
           return NextResponse.json({
             claimed: 0,
             conversationId: primary.id,
@@ -515,7 +533,7 @@ export async function POST(req: Request) {
               enrichment,
             })
           : EMPTY_CLAIM_HANDOFF;
-        if (terminalKind && !handoff.profileError)
+        if (terminalKind && !handoff.profileError && !handoff.admissionPending)
           await clearOnboardingSessionCookie();
         return NextResponse.json(
           {
@@ -592,7 +610,8 @@ export async function POST(req: Request) {
       if (
         terminalKind &&
         !handoff.profileError &&
-        !handoff.handleReservationFailed
+        !handoff.handleReservationFailed &&
+        !handoff.admissionPending
       )
         await clearOnboardingSessionCookie();
 

@@ -199,19 +199,6 @@ export async function register() {
       musicResolverCutoverReceipt()
     );
 
-    if (!isLocalTestRuntime() && process.env.CI !== 'true') {
-      // Agnost AI analytics (Vercel AI SDK spans via OpenTelemetry).
-      // Lazy import keeps OTel out of Edge bundles; init failure must not block boot.
-      try {
-        const { initAgnostTelemetry } = await import(
-          '@/lib/observability/agnost'
-        );
-        await initAgnostTelemetry();
-      } catch (error) {
-        console.warn('[STARTUP] Agnost telemetry bootstrap failed:', error);
-      }
-    }
-
     // Skip Sentry server SDK and startup validation in local/dev and CI.
     // CI public-route jobs boot production builds for smoke/a11y/Lighthouse, and
     // the server SDK adds no signal there while increasing startup fragility.

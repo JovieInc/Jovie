@@ -17,6 +17,7 @@ import {
   REFERRAL_LINK_CAPTURE_ROUTE,
   SETTINGS_CONNECTORS_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
+import { KIT_ARTBOARD_FIXTURE } from './pr-visual-kit-artboard.mjs';
 import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
 import {
   APPROVED_PHOTOS_CAPTURE_ROUTE,
@@ -403,6 +404,8 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
     );
     return { state: 'library-approved-photos', presentationOnly: true };
   }
+  if (route === KIT_ARTBOARD_FIXTURE.route)
+    return KIT_ARTBOARD_FIXTURE.prepare(page, timeout);
   if (route === METADATA_AGENT_CAPTURE_ROUTE)
     return prepareMetadataAgent(page, timeout);
   if (route === REFERRAL_LINK_CAPTURE_ROUTE)
@@ -430,6 +433,8 @@ export function hasAppFixtureCaptureState(route, observed) {
       observed?.state === 'library-approved-photos' &&
       observed.presentationOnly === true
     );
+  if (route === KIT_ARTBOARD_FIXTURE.route)
+    return KIT_ARTBOARD_FIXTURE.hasState(observed);
   if (route === FOUNDER_FUNNEL_CAPTURE_ROUTE)
     return (
       observed?.state === 'founder-funnel-loaded' &&

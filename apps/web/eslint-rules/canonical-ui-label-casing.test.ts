@@ -24,8 +24,16 @@ const ruleTester = new RuleTester({
 
 const filename = '/project/apps/web/components/example/Example.tsx';
 
+const pricingFilename =
+  '/project/apps/web/components/organisms/PricingRecipeBody.tsx';
+
 ruleTester.run('canonical-ui-label-casing', rule, {
   valid: [
+    {
+      // Marketing headings use sentence case (JOV-17938).
+      filename: pricingFilename,
+      code: `<h2>Compare all features</h2>`,
+    },
     {
       filename,
       code: `<Button>Copy Profile Link</Button>`,
@@ -114,6 +122,11 @@ ruleTester.run('canonical-ui-label-casing', rule, {
   ],
 
   invalid: [
+    {
+      filename: pricingFilename,
+      code: `<h2>Compare All Features</h2>`,
+      errors: [{ messageId: 'useSentenceCase' }],
+    },
     {
       filename,
       code: `<Button>copy profile link</Button>`,

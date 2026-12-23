@@ -89,15 +89,15 @@ export interface OnboardingTurnState {
   sessionId: string;
   /** DB-backed controlled-access state resolved once by the request handler. */
   accessControlled: boolean;
+  /** Verified account on the request: copy never asks to sign up. */
+  signedIn?: boolean;
   /** Golden-path verdict for this turn; null holds the artist (fail closed). */
   goldenPathVerdict?: GoldenPathVerdict | null;
   goldenPathHold?: GoldenPathAdmissionReason | null;
   /** Set when confirmSpotifyArtist is called. */
   spotifyArtistId: string | null;
-  /**
-   * First public profile link the visitor gave (propose_social_link). Under
-   * limited access it qualifies non-artists for Reserve (Tim 2026-09-29).
-   */
+  /** First public profile link given (propose_social_link); qualifies
+   * non-artists for Reserve under limited access (Tim 2026-09-29). */
   publicProfileUrl: string | null;
   /** Set after confirmSpotifyArtist enrichment. */
   spotifyArtistName: string | null;
