@@ -55,6 +55,34 @@ It is for steering future work, not approving today's release.
   track pages center the action in the approved Pen reel. The action follows
   the chosen service. With one service, show just the action; with no provider
   choice, leave the existing consent or destination alone.
+- Dec 23, 2026 · Every product screen: use the least interface the job needs, so
+  people stay in flow and face fewer decisions. Show only what the current
+  decision needs; a screen never exists just to be full of data. One set of
+  table primitives and one inbox pattern everywhere. Extends
+  [taste sheet](TASTE.md) rules 2, 3 and 25 and the
+  [subtraction principle](DETAILS.md#subtraction-principle).
+- Dec 23, 2026 · Tasks: one proper table with sticky separator headers, not
+  separate lists. `UnifiedTable` and `GroupedTableBody` already own this. Make
+  the Add button a quiet plus.
+- Dec 23, 2026 · Tasks with an item open: the table can compact to the left, with
+  the item beside it in two panes. Alternative: double-click opens it full. Open
+  conflict: taste sheet rule 16 and [shell IA](shell-ia.md) say the right panel
+  floats and never narrows the route. This needs a founder call.
+- Dec 23, 2026 · Inbox: make the list column a little more compact, almost an
+  extension of the sidebar, then one canvas. The two sides should not carry equal
+  weight; the open item leads.
+- Dec 23, 2026 · Media controls, picking photos: put Keep and Pass side by side on
+  the right. Give the main content area visible rounded corners; its edge is too
+  subtle now. Compact the sync status, with three stacked service icons and
+  "+11 more" in place of "All 14 services".
+- Dec 23, 2026 · Profile and About: do not let album art drive the layout. It
+  clashes with the palette, and covers are never tinted (rule 21). Work without
+  music needs a layout too. Let people hide a photo or a single song.
+- Dec 23, 2026 · About with almost nothing filled in: undecided, it looks a little
+  odd. The Spotify element makes it look like a Spotify page.
+- Dec 23, 2026 · Action buttons for watchable media, such as on a link page: say
+  "Watch", not "Play", so the verb names the media. The global media player can
+  say "Play".
 
 <!-- Append public-safe product notes here. The encoding PR removes each bullet
      after linking its original commit and line to the ledger or existing ASR. -->
