@@ -103,7 +103,7 @@ export function ArtistProfileContent({
             <SettingsPanel
               title='Identity'
               description='Display name, username, image, and place details fans see.'
-              bodyClassName='space-y-4 px-4 py-4 sm:px-5'
+              bodyClassName='space-y-4'
             >
               <Skeleton className='h-12 w-12' rounded='full' />
               {[0, 1, 2, 3, 4, 5].map(index => (
@@ -113,7 +113,7 @@ export function ArtistProfileContent({
             <SettingsPanel
               title='Payments'
               description='Let fans support you directly from your profile.'
-              bodyClassName='space-y-3 px-4 py-4 sm:px-5'
+              bodyClassName='space-y-3'
             >
               <Skeleton className='h-6 w-28' rounded='full' />
               <Skeleton className='h-4 w-full' rounded='md' />
@@ -174,7 +174,6 @@ export function ArtistProfileContent({
           <SettingsPanel
             title='Artist rules'
             description='Confirmed rules guide every draft. Memory can suggest a rule, but it cannot activate one.'
-            bodyClassName='px-4 py-4 sm:px-5'
           >
             <div id='artist-rules'>
               <ArtistRulesSheet

@@ -38,8 +38,7 @@ const SESSION_SKELETON_KEYS = Array.from(
   { length: SESSION_PREVIEW_ROWS },
   (_, index) => `session-skeleton-${index}`
 );
-const SESSION_ROW_CLASS =
-  'flex h-16 items-center justify-between gap-3 px-4 sm:px-5';
+const SESSION_ROW_CLASS = 'flex h-16 items-center justify-between gap-3';
 
 /**
  * Fixed geometry for every state (loading, error, empty, loaded) so the list
@@ -58,7 +57,7 @@ function SessionsFrame({
   return (
     <div data-testid='session-management-frame'>
       {actions ? (
-        <div className='flex h-8 items-center justify-between gap-2 px-4 sm:px-5'>
+        <div className='flex h-8 items-center justify-between gap-2'>
           {actions}
         </div>
       ) : null}
@@ -229,7 +228,7 @@ export function SessionManagementCard({
       <SessionsFrame reserveListHeight={false}>
         <div
           role='alert'
-          className='flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5'
+          className='flex flex-wrap items-center justify-between gap-3 py-4'
         >
           <p className='text-app text-secondary-token'>{sessionsError}</p>
           {requiresSignIn ? (

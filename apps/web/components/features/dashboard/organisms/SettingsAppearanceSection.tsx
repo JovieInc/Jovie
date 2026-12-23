@@ -108,7 +108,7 @@ export function SettingsAppearanceSection() {
     <SettingsPanel
       title='Appearance'
       description='Theme and contrast preferences for your workspace.'
-      bodyClassName='space-y-4 px-4 py-4 sm:px-5'
+      bodyClassName='space-y-4'
     >
       <div className='grid gap-1.5 sm:grid-cols-3'>
         {THEME_OPTIONS.map(option => {
