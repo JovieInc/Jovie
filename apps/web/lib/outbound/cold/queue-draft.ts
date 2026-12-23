@@ -1,8 +1,12 @@
-import { lintCopy } from '@jovie/copy';
+import { lintOutreach } from '@jovie/copy';
 import type { OutboundTarget } from '../approval';
 import type { OutboundCopy } from '../types';
 import { type ColdComplianceContext, checkColdCompliance } from './compliance';
-import { type ColdArtifactFacts, composeColdSequence } from './draft';
+import {
+  type ColdArtifactFacts,
+  coldDraftFacts,
+  composeColdSequence,
+} from './draft';
 
 /** Read-only inputs, bound to the exact profile and recipient being reviewed. */
 export interface ColdQueueDraftContext {
@@ -52,9 +56,10 @@ export function coldQueueDraft(
       : null);
   if (
     !copy ||
-    lintCopy(`${copy.subject ?? ''}\n\n${copy.body}`, {
-      register: 'founder-tim',
-    }).blocking.length
+    !lintOutreach(
+      { subject: copy.subject ?? '', body: copy.body },
+      { facts: coldDraftFacts(facts) }
+    ).ok
   )
     return null;
   return checkColdCompliance(

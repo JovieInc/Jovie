@@ -29,6 +29,10 @@ import {
 } from './contract';
 import { approvalItemType, defaultApprovalItemType } from './item-types';
 import {
+  type ApprovalSourceCloseInput,
+  closeOpenItemForSource,
+} from './queue-source-close';
+import {
   APPROVAL_LEASE_MS,
   type ApprovalActionOutcome,
   type ApprovalClose,
@@ -249,10 +253,14 @@ export function createApprovalQueue(options: {
         if (item.source !== producer.source || pending.has(item.sourceRef)) {
           continue;
         }
+        // A decision in flight changes its source before it records the
+        // answer here; the lease guard rides in the close itself, so a claim
+        // taken after `before` was read still keeps the item open.
         const expired = await store.close(
           item.id,
           { state: 'expired', decision: null, decidedVia: null, decidedAt: at },
-          []
+          [],
+          { holder: null, now: at }
         );
         if (expired) closed += 1;
       }
@@ -470,6 +478,8 @@ export function createApprovalQueue(options: {
     release,
     recordAction,
     recordSourceAction,
+    closeForSource: (input: ApprovalSourceCloseInput) =>
+      closeOpenItemForSource(store, clock(), input),
   };
 }
 

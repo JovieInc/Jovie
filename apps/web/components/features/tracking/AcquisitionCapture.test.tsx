@@ -160,6 +160,17 @@ describe('AcquisitionCapture', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
   });
 
+  it('reads a denied response so the request does not stay open', async () => {
+    const denied = new Response('Too Many Requests', { status: 429 });
+    vi.mocked(fetch).mockResolvedValue(denied);
+    consent.rememberAcquisitionId.mockClear();
+
+    render(<AcquisitionCapture />);
+
+    await waitFor(() => expect(denied.bodyUsed).toBe(true));
+    expect(consent.rememberAcquisitionId).not.toHaveBeenCalled();
+  });
+
   it('swallows a failed acquisition request without remembering an identity', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     consent.rememberAcquisitionId.mockClear();

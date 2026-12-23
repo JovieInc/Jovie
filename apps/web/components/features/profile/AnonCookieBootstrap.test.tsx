@@ -83,6 +83,17 @@ describe('AnonCookieBootstrap', () => {
     expect(onVariantResolved).not.toHaveBeenCalled();
   });
 
+  it('reads a denied response so the request does not stay open', async () => {
+    const denied = new Response('Too Many Requests', { status: 429 });
+    const onResolved = vi.fn();
+    mockFetch(() => Promise.resolve(denied));
+
+    render(<AnonCookieBootstrap onResolved={onResolved} />);
+
+    await waitFor(() => expect(onResolved).toHaveBeenCalledTimes(1));
+    expect(denied.bodyUsed).toBe(true);
+  });
+
   it('settles resolution when the fetch rejects', async () => {
     const onResolved = vi.fn();
     mockFetch(() => Promise.reject(new Error('network down')));
