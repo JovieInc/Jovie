@@ -10,8 +10,11 @@ const MAC_SIGNIN_HANDBACK_RECOVERY = 'mac-signin-handback-recovery';
 const MAC_SIGNIN_HANDBACK_FILE =
   'apps/web/app/(auth)/auth/macos/complete/page.tsx';
 
-const CHECKOUT_CLIENT_FILE =
-  'apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx';
+const CHECKOUT_FILES = new Set(
+  ['OnboardingCheckoutClient.tsx', 'checkout-copy.ts'].map(
+    name => `apps/web/app/onboarding/checkout/${name}`
+  )
+);
 
 const WAITLIST_SEARCH_ROUTE = '/renders/onboarding/waitlist-artist-search';
 const WAITLIST_SEARCH_FILE =
@@ -81,7 +84,7 @@ export function onboardingCaptureRoutes(file) {
     return [MAC_SIGNIN_HANDBACK_CAPTURE_ROUTE];
   if (file === 'apps/web/app/(auth)/auth/native-return/page.tsx')
     return ['/auth/native-return'];
-  if (file === CHECKOUT_CLIENT_FILE) return [ONBOARDING_CHECKOUT_CAPTURE_ROUTE];
+  if (CHECKOUT_FILES.has(file)) return [ONBOARDING_CHECKOUT_CAPTURE_ROUTE];
   if (WAITLIST_SEARCH_FILE.test(file)) return [WAITLIST_SEARCH_ROUTE];
   if (WAITLIST_RECEIPT_FILES.has(file)) return [WAITLIST_RECEIPT_ROUTE];
   const component =

@@ -164,6 +164,11 @@ test('captures the actual onboarding checkout offer and requires rendered state 
   ]);
   assert.deepEqual(result.routes, [route]);
   assert.equal(result.missingCoverage, undefined);
+  const copy = routeChangedFiles([
+    'apps/web/app/onboarding/checkout/checkout-copy.ts',
+  ]);
+  assert.deepEqual(copy.routes, [route]);
+  assert.equal(copy.missingCoverage, undefined);
   assert.equal(hasOnboardingCaptureState(route, undefined), false);
   assert.equal(
     hasOnboardingCaptureState(route, {
