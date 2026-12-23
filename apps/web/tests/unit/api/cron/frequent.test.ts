@@ -84,6 +84,14 @@ vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
 vi.mock('@/lib/founder-welcome/server', () => ({
   founderWelcomeJob: vi.fn(async () => ({ filed: 0 })),
 }));
+vi.mock('@/lib/customer-voice/handoff-retry.server', () => ({
+  customerVoiceHandoffRetryCronJob: vi.fn(async () => ({
+    skipped: true,
+    reason: 'test-mock',
+    summerCalls: 0,
+    alertCalls: 0,
+  })),
+}));
 
 vi.mock(
   '@/lib/connectors/workflows/reconcile-orphaned-approved-actions',
@@ -320,6 +328,10 @@ describe('GET /api/cron/frequent', () => {
     expect(body.results.canaryReceiptFreshness).toMatchObject({
       success: false,
       error: expect.stringContaining('auth-signup-onboarding (stale)'),
+    });
+    expect(body.results.customerVoiceHandoff).toMatchObject({
+      success: true,
+      data: { skipped: true, reason: 'test-mock' },
     });
     expect(mockCaptureError).toHaveBeenCalledWith(
       'Frequent cron: canaryReceiptFreshness failed',

@@ -80,4 +80,27 @@ describe('customer voice delivery to Summer', () => {
     expect(mocks.updateFeedback).toHaveBeenCalledTimes(1);
     expect(mocks.fetchSummerShadow).not.toHaveBeenCalled();
   });
+
+  it('does not treat an unknown 200 as accepted', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    mocks.fetchSummerShadow.mockResolvedValue(
+      Response.json({ result: { status: 'queued' } })
+    );
+
+    await expect(captureCustomerVoice(input)).resolves.toBeNull();
+    expect(mocks.fetchSummerShadow).toHaveBeenCalledOnce();
+    expect(mocks.captureError).toHaveBeenCalledOnce();
+  });
+
+  it('records a duplicate suppression without reporting a capture failure', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    mocks.fetchSummerShadow.mockResolvedValue(
+      Response.json({ result: { status: 'suppressed', code: 'duplicate' } })
+    );
+
+    await expect(captureCustomerVoice(input)).resolves.toEqual({
+      id: input.feedbackItemId,
+    });
+    expect(mocks.captureError).not.toHaveBeenCalled();
+  });
 });

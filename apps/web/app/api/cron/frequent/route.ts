@@ -13,6 +13,7 @@
  * - Summer company-state reconciliation: every invocation
  * - Proof stats (public counts) refresh + freshness withdrawal: hourly
  * - Agent test-account cleanup (expired leases only): 01, 07, 13, 19 UTC
+ * - Customer-voice handoff retry: one Summer call only when 45s remain
  *
  * Each sub-job has its own try-catch, so one failure never blocks the rest.
  */
@@ -39,6 +40,7 @@ import {
 import { reconcileOrphanedAcceptedActions } from '@/lib/connectors/workflows/reconcile-orphaned-approved-actions';
 import { verifyCronRequest } from '@/lib/cron/auth';
 import { getOutreachBatchSize } from '@/lib/cron/outreach-batch-size';
+import { customerVoiceHandoffRetryCronJob } from '@/lib/customer-voice/handoff-retry.server';
 import { db, withRetry } from '@/lib/db';
 import {
   discoveryKeywords,
@@ -433,6 +435,19 @@ export async function GET(request: Request) {
       const refreshResult = await runScheduledRefreshes({ provider: null });
       return refreshResult as unknown as Record<string, unknown>;
     }
+  );
+
+  // JOV-17913: one saved customer-voice handoff per run. The runner skips the
+  // Summer call unless this shared 60s job can still afford a 45s request.
+  const handoffBudgetMs = 60_000;
+  results.customerVoiceHandoff = await runSubJob(
+    'customerVoiceHandoff',
+    async () => ({
+      ...(await customerVoiceHandoffRetryCronJob({
+        now: new Date(),
+        remainingMs: Math.max(0, handoffBudgetMs - (Date.now() - startTime)),
+      })),
+    })
   );
 
   // 9. Fallback ingestion job processing — drains up to 2 jobs if the
