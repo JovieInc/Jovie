@@ -6,11 +6,11 @@
  *   --json           print the verdicts as JSON
  */
 import { readFileSync } from 'node:fs';
+import { CERTIFICATION_SPECS } from '@/lib/certification/spec';
 import {
-  CERTIFICATION_SPECS,
   certificationVerdict,
   formatCertificationVerdict,
-} from '@/lib/certification/spec';
+} from '@/lib/certification/verdict';
 import {
   type ProdGoldenPathLedger,
   parseProdGoldenPathLedger,

@@ -1,26 +1,28 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { ProdGoldenPathCheckRun } from '@/lib/ovie/certifications/prod-golden-path-check-runs';
 import type {
   ProdGoldenPathLedger,
   ProdGoldenPathReceipt,
   ProdGoldenPathStatus,
   ProdGoldenPathSurfaceRecord,
 } from '@/lib/ovie/certifications/prod-golden-path-ledger';
-import type { ProdGoldenPathCheckRun } from '@/lib/ovie/certifications/prod-golden-path-window';
 import { EXPECTED_BROWSER_CHECKS } from '../../../../scripts/lib/prod-cert-probes.mjs';
 import {
   CERTIFICATION_SPECS,
   type CertificationSpec,
   certificationSpec,
-  certificationVerdict,
   DEFAULT_CERTIFICATION_BARS,
+} from './spec';
+import {
+  certificationVerdict,
   effectiveBars,
   evaluateCertification,
   p95,
   ratchetCertificationBars,
   stepSuccess,
-} from './spec';
+} from './verdict';
 
 const SHA = 'a'.repeat(40);
 
@@ -75,19 +77,19 @@ describe('stepSuccess', () => {
     );
   });
 
-  it('fails a second miss inside the window', () => {
+  it('fails a second miss inside the last 20 runs', () => {
     const result = stepSuccess(runs('pfpfpppppppppppppppp'), bars);
     expect(result).toMatchObject({ outcome: 'fail', passes: 18 });
   });
 
-  it('resets the streak on a red latest run, even with a short window', () => {
+  it('resets the streak on a red latest run, even with fewer than 20 runs', () => {
     expect(stepSuccess(runs('pppf'), bars)).toMatchObject({
       outcome: 'fail',
       reason: expect.stringContaining('streak reset'),
     });
   });
 
-  it('fails a full window whose last 3 are not all green', () => {
+  it('fails 20 runs whose last 3 are not all green', () => {
     expect(stepSuccess(runs('pppppppppppppppppfpp'), bars).outcome).toBe(
       'fail'
     );
@@ -99,7 +101,7 @@ describe('stepSuccess', () => {
     );
   });
 
-  it('is inconclusive while the window is incomplete or empty', () => {
+  it('is inconclusive with fewer than 20 runs or none', () => {
     expect(stepSuccess(runs('ppp'), bars)).toMatchObject({
       outcome: 'inconclusive',
       reason: '3 of 20 runs',

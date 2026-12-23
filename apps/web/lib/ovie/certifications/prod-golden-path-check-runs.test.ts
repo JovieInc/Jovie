@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { ProdGoldenPathReceipt } from './prod-golden-path-ledger';
 import {
   CHECK_WINDOW_LIMIT,
   isProdGoldenPathCheckWindows,
   nextCheckWindows,
   surfaceCheckWindows,
-} from './prod-golden-path-window';
+} from './prod-golden-path-check-runs';
+import type { ProdGoldenPathReceipt } from './prod-golden-path-ledger';
 
 const SHA = 'a'.repeat(40);
 const SHA2 = 'b'.repeat(40);
@@ -52,7 +52,7 @@ function receipt(
   };
 }
 
-describe('prod golden-path check windows', () => {
+describe('prod golden-path check runs', () => {
   it('records exercised checks with their duration and skips skipped ones', () => {
     const windows = nextCheckWindows(undefined, receipt(0));
     expect(windows).toEqual({
@@ -105,7 +105,7 @@ describe('prod golden-path check windows', () => {
     expect(isProdGoldenPathCheckWindows(windows)).toBe(true);
   });
 
-  it('seeds one run per check for records written before the window', () => {
+  it('seeds one run per check for records written before JOV-17789', () => {
     const latest = receipt(0);
     expect(surfaceCheckWindows({ latest })['first-reply']).toHaveLength(1);
   });
