@@ -26,7 +26,6 @@
     "work": "App: Work: mac phone: canvas-app--work",
     "audience": "App: Audience: mac phone: canvas-app--audience",
     "library": "App: Library: mac phone: canvas-app--library",
-    "library-empty": "App: Library, empty: mac phone: features-library-librarypage--empty-library",
     "calendar": "App: Calendar: mac phone: canvas-app--calendar",
     "settings": "App: Settings, account: mac phone: canvas-app--settings",
     "smart-link": "Public: Smart link: mac phone: features-demo-demoreleaselandingsurface--default",
