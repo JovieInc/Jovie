@@ -134,6 +134,7 @@ import { TaskWorkspaceHeaderBar } from './TaskWorkspaceHeaderBar';
 import { TaskWorkspaceLoadingRows } from './TaskWorkspaceLoadingRows';
 import {
   buildTaskActionMenuItems,
+  REOPENED_TASK_STATUS,
   TASK_ASSIGNEE_OPTIONS,
   TASK_PRIORITY_OPTIONS,
   TASK_STATUS_OPTIONS,
@@ -685,7 +686,7 @@ function TaskDocumentPanel({
                 type='button'
                 onClick={onClose}
                 aria-label='Close Task'
-                className='inline-flex h-7 w-7 items-center justify-center rounded-full text-tertiary-token transition-colors duration-subtle hover:bg-surface-2 hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                className='relative inline-flex h-7 w-7 items-center justify-center rounded-full before:absolute before:left-1/2 before:top-1/2 before:size-10 before:-translate-x-1/2 before:-translate-y-1/2 text-tertiary-token transition-colors duration-subtle hover:bg-surface-2 hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
               >
                 <X className='h-4 w-4' aria-hidden='true' />
               </button>
@@ -812,7 +813,10 @@ function TaskDocumentPanel({
               type='button'
               size='sm'
               onClick={() =>
-                onUpdateStatus(task.id, isClosed ? 'todo' : 'done')
+                onUpdateStatus(
+                  task.id,
+                  isClosed ? REOPENED_TASK_STATUS : 'done'
+                )
               }
             >
               {isClosed ? 'Reopen Task' : 'Mark Done'}
@@ -2284,7 +2288,7 @@ export function TasksPageClient() {
                     ? 'lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)] xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]'
                     : 'lg:grid-cols-1'
                   : selectedTask && showTaskDocumentPane
-                    ? 'lg:grid-cols-[minmax(0,1fr)_minmax(22rem,27rem)]'
+                    ? 'lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)] xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]'
                     : 'lg:grid-cols-1'
               )}
             >
@@ -2303,7 +2307,7 @@ export function TasksPageClient() {
                     className='flex h-full min-h-0 flex-col overflow-hidden'
                     data-testid='mobile-task-list'
                   >
-                    <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(var(--space-8)+env(safe-area-inset-bottom))]'>
+                    <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain pb-10'>
                       {mobileTaskContent}
                     </div>
                   </div>

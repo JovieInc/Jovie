@@ -942,7 +942,7 @@ describe('TasksPageClient', () => {
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
     expect(screen.getByTestId('task-floating-panel')).toBeInTheDocument();
     expect(screen.getByTestId('task-list-pane').parentElement).toHaveClass(
-      'lg:grid-cols-[minmax(0,1fr)_minmax(22rem,27rem)]'
+      'lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)]'
     );
   });
 
