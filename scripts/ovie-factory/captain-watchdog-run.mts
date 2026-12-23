@@ -106,13 +106,15 @@ type LinearIssue = {
   title: string;
   priority: number;
   state: { type: string };
-  comments?: { nodes: { body: string }[] };
 };
 
-const claimedByOther = (issue: LinearIssue, captain: string) => {
+type RelatedIssue = LinearIssue & { comments?: { nodes: { body: string }[] } };
+
+const claimedByOther = (issue: RelatedIssue, captain: string) => {
   const claim = issue.comments?.nodes
     .map(c => /^captain=(\w+)/i.exec(c.body ?? '')?.[1])
-    .findLast(Boolean);
+    .filter(Boolean)
+    .at(-1);
   return Boolean(claim) && claim?.toLowerCase() !== captain.toLowerCase();
 };
 
@@ -125,8 +127,8 @@ export async function charterOf(
   if (!id) return { open: 0, next: null, movedAt: null };
   const { issue } = await client.graphql<{
     issue: LinearIssue & {
-      relations: { nodes: { type: string; relatedIssue: LinearIssue }[] };
-      inverseRelations: { nodes: { type: string; issue: LinearIssue }[] };
+      relations: { nodes: { type: string; relatedIssue: RelatedIssue }[] };
+      inverseRelations: { nodes: { type: string; issue: RelatedIssue }[] };
       comments: { nodes: { body: string; createdAt: string }[] };
     };
   }>(
