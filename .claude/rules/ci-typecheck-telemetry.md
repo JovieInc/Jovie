@@ -14,7 +14,8 @@ On each typecheck job:
 
 - **wallTimeMs** — `typecheck` lane wall clock
 - **peakRssKb** — `/usr/bin/time` maximum process RSS from the same invocation
-- **instantiations** / **checkMs** — summed extended diagnostics from affected compiler tasks. When only web tests run, use their diagnostic receipt and timing. Reused or skipped work is not a measurement.
+- **checkMs** — summed extended diagnostics from affected compiler tasks in the timed lane. When only web tests run, use their diagnostic receipt and timing. Reused or skipped work is not a measurement.
+- **instantiations** — a second pass over the same tasks with one checker (`WORK_COUNT_ARGS`), after every timed lane ended. The timed lanes split files between parallel checkers that each redo shared types, so their count moves by about 20% when an unrelated edit reorders the files (JOV-17914). Never judge or re-base instantiations from the timed lane. A failed count, or a package without one, fails the lane.
 
 Artifacts: GitHub Actions artifact `ci-typecheck-telemetry-*` (latest JSON + up to 200 observations restored within Actions cache scope).
 

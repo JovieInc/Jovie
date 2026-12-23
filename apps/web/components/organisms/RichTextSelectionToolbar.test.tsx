@@ -73,6 +73,37 @@ describe('SelectionToolbar', () => {
     expect(editor.isActive('link')).toBe(false);
   });
 
+  it.each([
+    ['Text style', 'Heading 2', 'heading'],
+    ['List style', 'Task List', 'taskList'],
+    ['More formatting', 'Block Quote', 'blockquote'],
+  ])('applies %s > %s and closes the panel', (panel, action, node) => {
+    openToolbar();
+    const trigger = screen.getByRole('button', { name: panel });
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: action }));
+    expect(editor.isActive(node)).toBe(true);
+    expect(screen.queryByRole('button', { name: action })).toBeNull();
+  });
+
+  it('moves focus along the toolbar with the arrow, Home and End keys', () => {
+    openToolbar(vi.fn());
+    const first = screen.getByRole('button', { name: 'Text style' });
+    const last = screen.getByRole('button', { name: 'Ask Jovie' });
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(screen.getByRole('button', { name: 'List style' })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'End' });
+    expect(last).toHaveFocus();
+    fireEvent.keyDown(last, { key: 'ArrowRight' });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first, { key: 'ArrowLeft' });
+    expect(last).toHaveFocus();
+    fireEvent.keyDown(last, { key: 'Home' });
+    expect(first).toHaveFocus();
+  });
+
   it('offers Ask Jovie only when a handler is given', () => {
     const onAskJovie = vi.fn();
     const view = openToolbar();
