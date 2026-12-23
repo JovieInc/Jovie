@@ -1,6 +1,7 @@
 import {
   and,
   sql as drizzleSql,
+  eq,
   inArray,
   isNotNull,
   isNull,
@@ -9,6 +10,7 @@ import {
   notExists,
   type SQL,
 } from 'drizzle-orm';
+import { readClaimVerification } from '@/lib/claim/claim-verification';
 import type { TransactionType } from '@/lib/db/client/types';
 import { agentVisibilityDrafts } from '@/lib/db/schema/agent-drafts';
 import { users } from '@/lib/db/schema/auth';
@@ -59,11 +61,23 @@ import {
  * that existed before it. Removed accounts close their lease (`removed`);
  * expired leases that never got an account close as `unused`. The older
  * families only sweep accounts that no lease covers.
+ *
+ * A leased account that was admitted leaves a "Verify artist claim" card in
+ * the Ovie inbox, and nobody can decide that card once its profile is gone.
+ * So the card is closed first, outside the delete transaction. An account
+ * whose card could not be closed is skipped, reported and tried again on the
+ * next run.
  */
 
 export interface DogfoodTmpCleanupDb {
   /** Runs inside one system-actor (forced-RLS aware) transaction. */
   atomic<T>(fn: (tx: TransactionType) => Promise<T>): Promise<T>;
+}
+
+/** One leased test account's artist claim, whose review card must close. */
+export interface LeasedClaimCard {
+  readonly profileId: string;
+  readonly reopenCount: number;
 }
 
 export interface DogfoodTmpCleanupReport {
@@ -74,6 +88,8 @@ export interface DogfoodTmpCleanupReport {
   readonly skippedNotEphemeral: number;
   readonly skippedBilling: number;
   readonly skippedUploads: number;
+  /** Leased accounts kept because their claim card did not close. */
+  readonly skippedOpenClaimCard?: number;
   readonly removed: number;
   /** Redacted: the tmp id only, never the base local part or domain. */
   readonly sample: readonly string[];
@@ -192,6 +208,106 @@ const FAMILIES: Record<TestAccountCleanupFamily, FamilyRules> = {
   },
 };
 
+/** The accounts one sweep would remove, and why the others are left alone. */
+async function matchAccounts(
+  tx: TransactionType,
+  family: FamilyRules,
+  guard: SQL | undefined,
+  now: Date
+) {
+  const rows = await tx
+    .select({
+      id: users.id,
+      email: users.email,
+      createdAt: users.createdAt,
+      betterAuthUserId: users.betterAuthUserId,
+      subscriptionId: users.stripeSubscriptionId,
+    })
+    .from(users)
+    .where(guard);
+
+  // A separate builder query, not a correlated `sql` subquery: Drizzle
+  // drops table qualifiers inside `sql` fields of a single-table select, so
+  // `users.id` there resolved to `feedback_items.id` and nothing was skipped.
+  const uploaders =
+    rows.length === 0
+      ? []
+      : await tx
+          .selectDistinct({ userId: feedbackItems.userId })
+          .from(feedbackItems)
+          .where(
+            and(
+              inArray(
+                feedbackItems.userId,
+                rows.map(row => row.id)
+              ),
+              inArray(feedbackItems.source, [
+                FOUNDER_REVIEW_SOURCE,
+                FOUNDER_REVIEW_UPLOAD_LEASE_SOURCE,
+              ])
+            )
+          );
+  const withUploads = new Set(uploaders.map(row => row.userId));
+
+  let skippedNotEphemeral = 0;
+  let skippedBilling = 0;
+  let skippedUploads = 0;
+  const matched: (typeof rows)[number][] = [];
+  for (const row of rows) {
+    const email = row.email?.trim().toLowerCase() ?? '';
+    if (!family.isExpired(email, row.createdAt, now)) {
+      skippedNotEphemeral++;
+    } else if (row.subscriptionId) {
+      skippedBilling++;
+    } else if (withUploads.has(row.id)) {
+      skippedUploads++;
+    } else {
+      matched.push({ ...row, email });
+    }
+  }
+  return { rows, matched, skippedNotEphemeral, skippedBilling, skippedUploads };
+}
+
+/**
+ * Close the claim card of every account the `leased` sweep is about to
+ * remove, and return the accounts that are ready to go. The claim is read
+ * right before its card closes, because a payment can reopen it as a new
+ * round with a new card.
+ */
+async function closeLeasedClaimCards(
+  db: DogfoodTmpCleanupDb,
+  match: (
+    tx: TransactionType
+  ) => Promise<{ readonly matched: readonly { readonly id: string }[] }>,
+  closeClaimCard: ((card: LeasedClaimCard) => Promise<void>) | undefined
+): Promise<ReadonlySet<string>> {
+  const { matched } = await db.atomic(match);
+  const ready = new Set<string>();
+  for (const { id } of matched) {
+    const profiles = await db.atomic(tx =>
+      tx
+        .select({
+          profileId: creatorProfiles.id,
+          settings: creatorProfiles.settings,
+        })
+        .from(creatorProfiles)
+        .where(eq(creatorProfiles.userId, id))
+    );
+    const cards = profiles.flatMap(({ profileId, settings }) => {
+      const claim = readClaimVerification(settings);
+      return claim ? [{ profileId, reopenCount: claim.reopenCount ?? 0 }] : [];
+    });
+    if (cards.length > 0 && !closeClaimCard) continue;
+    try {
+      for (const card of cards) await closeClaimCard?.(card);
+      ready.add(id);
+    } catch {
+      // Kept and counted as `skippedOpenClaimCard`; the next run retries.
+    }
+  }
+  return ready;
+}
+
 export async function runDogfoodTmpCleanup(
   db: DogfoodTmpCleanupDb,
   options: {
@@ -202,6 +318,12 @@ export async function runDogfoodTmpCleanup(
     sampleSize?: number;
     /** Return every matched account (redacted) with its rule. Read only. */
     inventory?: boolean;
+    /**
+     * Closes a leased account's claim card before its profile is deleted
+     * (family `leased`, apply only). A rejection, or no closer at all, keeps
+     * the account.
+     */
+    closeClaimCard?: (card: LeasedClaimCard) => Promise<void>;
     /** Runs after commit with the removed profiles' handles (cache busting). */
     afterRemoval?: (handles: readonly string[]) => Promise<void>;
   }
@@ -226,59 +348,29 @@ export async function runDogfoodTmpCleanup(
     family.extraGuard?.(now)
   );
 
+  const closesClaimCards = options.apply && familyName === 'leased';
+  const readyToRemove = closesClaimCards
+    ? await closeLeasedClaimCards(
+        db,
+        tx => matchAccounts(tx, family, guard, now),
+        options.closeClaimCard
+      )
+    : null;
+
   const handles: string[] = [];
   const report = await db.atomic(async tx => {
     handles.length = 0;
-    const rows = await tx
-      .select({
-        id: users.id,
-        email: users.email,
-        createdAt: users.createdAt,
-        betterAuthUserId: users.betterAuthUserId,
-        subscriptionId: users.stripeSubscriptionId,
-      })
-      .from(users)
-      .where(guard);
-
-    // A separate builder query, not a correlated `sql` subquery: Drizzle
-    // drops table qualifiers inside `sql` fields of a single-table select, so
-    // `users.id` there resolved to `feedback_items.id` and nothing was skipped.
-    const uploaders =
-      rows.length === 0
-        ? []
-        : await tx
-            .selectDistinct({ userId: feedbackItems.userId })
-            .from(feedbackItems)
-            .where(
-              and(
-                inArray(
-                  feedbackItems.userId,
-                  rows.map(row => row.id)
-                ),
-                inArray(feedbackItems.source, [
-                  FOUNDER_REVIEW_SOURCE,
-                  FOUNDER_REVIEW_UPLOAD_LEASE_SOURCE,
-                ])
-              )
-            );
-    const withUploads = new Set(uploaders.map(row => row.userId));
-
-    let skippedNotEphemeral = 0;
-    let skippedBilling = 0;
-    let skippedUploads = 0;
-    const matched: (typeof rows)[number][] = [];
-    for (const row of rows) {
-      const email = row.email?.trim().toLowerCase() ?? '';
-      if (!family.isExpired(email, row.createdAt, now)) {
-        skippedNotEphemeral++;
-      } else if (row.subscriptionId) {
-        skippedBilling++;
-      } else if (withUploads.has(row.id)) {
-        skippedUploads++;
-      } else {
-        matched.push({ ...row, email });
-      }
-    }
+    const {
+      rows,
+      matched: eligible,
+      skippedNotEphemeral,
+      skippedBilling,
+      skippedUploads,
+    } = await matchAccounts(tx, family, guard, now);
+    const matched = readyToRemove
+      ? eligible.filter(row => readyToRemove.has(row.id))
+      : eligible;
+    const skippedOpenClaimCard = eligible.length - matched.length;
 
     let removed = 0;
     let leasesClosed = 0;
@@ -404,7 +496,7 @@ export async function runDogfoodTmpCleanup(
       sample: matched
         .slice(0, options.sampleSize ?? 10)
         .map(row => family.redact(row.email ?? '')),
-      ...(familyName === 'leased' && options.apply ? { leasesClosed } : {}),
+      ...(closesClaimCards ? { leasesClosed, skippedOpenClaimCard } : {}),
       ...(options.inventory
         ? {
             inventory: matched.map(row => ({
