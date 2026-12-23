@@ -12,6 +12,7 @@ import {
   requireTasksWorkspaceAccess,
 } from '@/lib/entitlements/tasks-gate';
 import { captureError } from '@/lib/error-tracking';
+import { visibleTaskCondition } from '@/lib/release-tasks/launch-task-visibility';
 import { isReleaseOut } from '@/lib/release-tasks/release-state';
 import type { ReleaseTaskView } from '@/lib/release-tasks/types';
 import { buildPlaybookStepRows } from '@/lib/tasks/playbooks/instantiate';
@@ -189,7 +190,8 @@ export async function getReleaseTasks(
       and(
         eq(tasks.releaseId, releaseId),
         eq(tasks.creatorProfileId, profileId),
-        isNull(tasks.deletedAt)
+        isNull(tasks.deletedAt),
+        visibleTaskCondition()
       )
     )
     .orderBy(tasks.position);
@@ -356,7 +358,8 @@ export async function getReleaseTaskSummary(
       and(
         eq(tasks.creatorProfileId, profileId),
         isNull(tasks.deletedAt),
-        drizzleSql`${tasks.releaseId} IS NOT NULL`
+        drizzleSql`${tasks.releaseId} IS NOT NULL`,
+        visibleTaskCondition()
       )
     )
     .groupBy(tasks.releaseId);
