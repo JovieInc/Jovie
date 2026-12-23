@@ -127,6 +127,21 @@ export function nativeArgs(args, { composite = false } = {}) {
   return composite ? out : [...out, '--incremental', 'false'];
 }
 
+/**
+ * Native flags for a repeatable work count (JOV-17914). The checker splits
+ * files between parallel workers, each of which redoes shared types, so the
+ * default count moves by about 20% when an unrelated edit reorders the files.
+ * One worker counts every type once. `--composite false` drops the restored
+ * buildinfo of a composite project, whose warm count would be 0.
+ */
+export const WORK_COUNT_ARGS = Object.freeze([
+  '--extendedDiagnostics',
+  '--checkers',
+  '1',
+  '--composite',
+  'false',
+]);
+
 export function nativeEnvironment(env = process.env) {
   return Object.fromEntries(
     PASSTHROUGH_ENV.filter(name => env[name] !== undefined).map(name => [
@@ -185,13 +200,18 @@ export async function compilerCommand(
 ) {
   const args = withoutSeparators(forwardedArgs);
   if (selectedCompiler(env) === 'native') {
-    const composite = isComposite(projectPath(args, cwd));
+    const composite =
+      args[args.indexOf('--composite') + 1] !== 'false' &&
+      isComposite(projectPath(args, cwd));
     return {
       command: await resolveNativeBinary(env),
       args: nativeArgs(args, { composite }),
       env: nativeEnvironment(env),
     };
   }
+  // TypeScript 6 has one checker and rejects the flag that asks for it.
+  const checkers = args.indexOf('--checkers');
+  if (checkers >= 0) args.splice(checkers, 2);
   return {
     command: process.execPath,
     args: [resolve(ROOT, 'node_modules/typescript/bin/tsc'), ...args],

@@ -1,5 +1,6 @@
 /** Opt-in observations; the compiler result remains the baseline gate's input. */
 import { statSync } from 'node:fs';
+import { WORK_COUNT_ARGS } from '../typecheck-compiler.mjs';
 
 export const WEB_TEST_BUILDINFO = 'apps/web/.cache/tsbuildinfo-tests';
 export const WEB_TEST_DIAGNOSTICS_PREFIX = '[web-test-typecheck:diagnostics] ';
@@ -84,7 +85,7 @@ function buildInfoState(file, stat) {
 /**
  * @param {typeof import('../typecheck-scripts.mjs').runTscProject} runTsc
  * @param {string | null} buildInfoFile Null for a non-default project override.
- * @param {{ stat?: typeof statSync, write?: (line: string) => void }} [options]
+ * @param {{ stat?: typeof statSync, write?: (line: string) => void, workCount?: boolean }} [options]
  * @returns {typeof import('../typecheck-scripts.mjs').runTscProject}
  */
 export function withWebTestTypecheckDiagnostics(
@@ -114,7 +115,7 @@ export function withWebTestTypecheckDiagnostics(
       ...compilerOptions,
       extraArgs: [
         ...(compilerOptions.extraArgs ?? []),
-        '--extendedDiagnostics',
+        ...(options.workCount ? WORK_COUNT_ARGS : ['--extendedDiagnostics']),
       ],
     });
     report('after', result.output);
