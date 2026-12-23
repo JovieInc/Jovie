@@ -3,10 +3,10 @@ import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 
 test('the import graph photographs a file on a screen that reaches it', () => {
-  const file = 'apps/web/components/features/admin/ActivityTableUnified.tsx';
+  const file = 'apps/web/components/features/admin/leads/LeadPipelineKpis.tsx';
   assert.deepEqual(routeChangedFiles([file]), {
     shouldReview: true,
-    routes: ['/app/admin/activity'],
+    routes: ['/app/admin/growth'],
     reason: 'ui-change',
     review_status: 'advisory',
   });

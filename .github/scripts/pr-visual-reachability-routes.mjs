@@ -13,6 +13,7 @@ import { createImportClosureReader } from '../../scripts/lib/component-import-cl
 import { renderingRoots } from '../../scripts/lib/rendering-reachability.mjs';
 import { buildAppRouteIndex } from './pr-visual-capture-first-party-status.mjs';
 import { colocatedStoryRoute } from './pr-visual-colocated-story.mjs';
+import { CODE_FLAGS_PATH } from './pr-visual-off-flag-capture.mjs';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
 const HOME_PAGE = 'apps/web/app/(home)/page.tsx';
@@ -139,16 +140,22 @@ function allowed(urls, file, homeFiles) {
 }
 
 /**
- * Where to photograph `file`, or null when this checkout has no opinion
- * (a synthetic path the tests invent). `routes` is at most one screen.
- * `gap` is a renderable file no servable screen reaches. `skip` is a
- * non-screen file: do not mark it `unsupported-surface` and do not invent a URL.
+ * Place `file` from the import graph. A file with its own colocated story
+ * keeps that story, and the flag ledger is left for the off-flag rule.
+ * Returns false when this checkout has no opinion.
  *
  * @param {string} file
- * @param {string} [root]
- * @returns {{ routes: string[] } | { gap: true } | { skip: true } | null}
+ * @param {Set<string>} routes
+ * @param {{ file: string, reason: string }[]} missingCoverage
+ * @returns {boolean}
  */
 export function applyCapturePlacement(file, routes, missingCoverage) {
+  if (file === CODE_FLAGS_PATH) return false;
+  const ownStory = colocatedStoryRoute(file);
+  if (ownStory) {
+    routes.add(ownStory);
+    return true;
+  }
   const placement = captureRoutesForFile(file);
   if (!placement) return false;
   if (placement.routes?.length) {
@@ -160,6 +167,16 @@ export function applyCapturePlacement(file, routes, missingCoverage) {
   return true;
 }
 
+/**
+ * Where to photograph `file`, or null when this checkout has no opinion
+ * (a synthetic path the tests invent). `routes` is at most one screen.
+ * `gap` is a renderable file no servable screen reaches. `skip` is a
+ * non-screen file: do not mark it `unsupported-surface` and do not invent a URL.
+ *
+ * @param {string} file
+ * @param {string} [root]
+ * @returns {{ routes: string[] } | { gap: true } | { skip: true } | null}
+ */
 export function captureRoutesForFile(file, root = REPO_ROOT) {
   if (!file || !existsSync(path.join(root, file))) return null;
   const index = indexFor(root);
