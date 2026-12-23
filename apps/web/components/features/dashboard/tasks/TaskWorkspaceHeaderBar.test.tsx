@@ -67,6 +67,7 @@ describe('TaskWorkspaceHeaderBar tab scrolling (JOV-17886)', () => {
         <TaskWorkspaceHeaderBar
           mode={mode}
           draftTitle=''
+          taskCount={12}
           subviews={[
             { id: 'all', label: 'All', count: 12 },
             { id: 'jovie', label: 'Assigned To Jovie', count: 7 },
