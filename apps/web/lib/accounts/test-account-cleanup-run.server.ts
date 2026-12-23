@@ -7,10 +7,10 @@ import { linearGraphql } from '@/lib/ovie/linear-coordination-live';
 import {
   type DogfoodTmpCleanupDb,
   type DogfoodTmpCleanupReport,
-  type LeasedClaimCard,
   runDogfoodTmpCleanup,
 } from './dogfood-tmp-cleanup';
 import { closeLeasedClaimCard } from './leased-claim-card.server';
+import type { LeasedClaimCard } from './leased-claim-cards';
 import {
   type RevokeEndedTestAccountGrantsReport,
   revokeEndedTestAccountGrants,

@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { captureError } from '@/lib/error-tracking';
-import type { LeasedClaimCard } from './dogfood-tmp-cleanup';
+import type { LeasedClaimCard } from './leased-claim-cards';
 
 const CLOSED_BY = 'system:test-account-cleanup';
 

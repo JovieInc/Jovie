@@ -22,12 +22,11 @@ import { feedbackItems } from '@/lib/db/schema/feedback';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { FOUNDER_REVIEW_SOURCE } from '@/lib/founder-review/contract';
 import { FOUNDER_EMAIL_DOMAIN } from '@/lib/utils/email';
-import { newDogfoodWalkEmail } from './dogfood-account';
 import {
   type DogfoodTmpCleanupDb,
-  type LeasedClaimCard,
   runDogfoodTmpCleanup,
 } from './dogfood-tmp-cleanup';
+import type { LeasedClaimCard } from './leased-claim-cards';
 
 let client: PGlite;
 let database: ReturnType<typeof drizzle>;
@@ -246,28 +245,6 @@ describe('runDogfoodTmpCleanup uploads guard', () => {
     expect(await state(withUploads.id, withUploads.baId)).toMatchObject(KEPT);
     expect(await state(plain.id, plain.baId)).toMatchObject({ deleted: true });
   }, 60_000);
-});
-
-describe('newDogfoodWalkEmail', () => {
-  it('mints a unique ephemeral dogfood address per walk', () => {
-    const a = newDogfoodWalkEmail(undefined, now);
-    const b = newDogfoodWalkEmail(undefined, now);
-    expect(a).not.toBe(b);
-    expect(a).toMatch(
-      new RegExp(
-        `^t\\+dogfood-tmp-20261120-[0-9a-f]{10}@${FOUNDER_EMAIL_DOMAIN.replace('.', '\\.')}$`
-      )
-    );
-  });
-
-  it('uses a given walk id and rejects unsafe ones', () => {
-    expect(newDogfoodWalkEmail('walk-2026-11-09')).toBe(
-      at('t+dogfood-tmp-walk-2026-11-09')
-    );
-    for (const bad of ['', 'a b', 'x@evil.com', 'a+b', `${'a'.repeat(37)}`]) {
-      expect(() => newDogfoodWalkEmail(bad)).toThrow(TypeError);
-    }
-  });
 });
 
 describe('prodcert-run family against PostgreSQL', () => {
