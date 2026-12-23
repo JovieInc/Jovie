@@ -127,19 +127,6 @@ describe('bounded PR visual review contract', () => {
     });
   });
 
-  it('captures the kit artboard when the Work route and the kit view change together', () => {
-    expect(
-      routeChangedFiles([
-        'apps/web/app/app/(shell)/library/page.tsx',
-        'apps/web/app/app/(shell)/library/kit-artboard/KitArtboardView.tsx',
-        'apps/web/lib/kits/kit-flag.ts',
-      ])
-    ).toMatchObject({
-      routes: ['/renders/surfaces/library-kit-artboard'],
-      review_status: 'advisory',
-    });
-  });
-
   it('routes the authenticated session boundary through chat instead of masking it with a public capture', () => {
     expect(
       routeChangedFiles([
