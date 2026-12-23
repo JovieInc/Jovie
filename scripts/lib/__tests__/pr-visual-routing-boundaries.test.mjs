@@ -335,17 +335,14 @@ test('a successful empty-shell artifact cannot satisfy a populated-chat requirem
   }
 });
 
-function externalPage({
-  missingAgent = false,
-  working = false,
-  overflow = false,
-} = {}) {
+function externalPage({ missingAgent = false, working = false } = {}) {
   const actions = [];
   const locator = path => ({
     filter: () => locator(path),
     first: () => locator(path),
     or: () => locator(path),
     getByTestId: id => locator(`${path}/${id}`),
+    locator: selector => locator(`${path}/${selector}`),
     getByRole: (role, options) =>
       locator(`${path}/${role}:${String(options?.name ?? '')}`),
     getByText: text => locator(`${path}/${String(text)}`),
@@ -353,7 +350,7 @@ function externalPage({
       if (missingAgent && path.endsWith('/Agent'))
         throw new Error('Agent label missing');
     },
-    isVisible: async () => !overflow,
+    isVisible: async () => true,
     click: async () => actions.push(path),
     scrollIntoViewIfNeeded: async () => {},
     count: async () => (working ? 1 : 0),
@@ -391,14 +388,17 @@ test('external-assignee routing keeps the task and release renderers distinct', 
   );
 });
 
-test('actual All task consumers must show Agent and Not Started without a working claim', async () => {
+test('the chosen task panel must show Agent and Not Started without a working claim', async () => {
   const fixture = externalPage();
   const observed = await prepareExternalCapture(fixture.page, externalRoute);
   assert.equal(observed.state, 'task-external-assignee');
   assert.equal(observed.assignee, 'Agent');
   assert.equal(observed.execution, 'not-started');
   assert.equal(fixture.actions.length, 1);
-  assert.match(fixture.actions[0], /tab:/);
+  assert.match(
+    fixture.actions[0],
+    /task-line-row-.*\/Prepare the release script$/
+  );
   await assert.rejects(
     prepareExternalCapture(
       externalPage({ missingAgent: true }).page,
@@ -410,14 +410,6 @@ test('actual All task consumers must show Agent and Not Started without a workin
     prepareExternalCapture(externalPage({ working: true }).page, externalRoute),
     /Assignment alone/
   );
-});
-
-test('narrow task headers select All through the existing overflow menu', async () => {
-  const fixture = externalPage({ overflow: true });
-  await prepareExternalCapture(fixture.page, externalRoute);
-  assert.equal(fixture.actions.length, 2);
-  assert.match(fixture.actions[0], /More tabs/);
-  assert.match(fixture.actions[1], /menuitemradio:/);
 });
 
 test('release badge presentation is read-only and does not imply task execution', async () => {
