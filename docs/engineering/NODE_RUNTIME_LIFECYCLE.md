@@ -21,7 +21,7 @@ The daily freshness updater takes patch checksums from Node.js itself. The isola
 
 ## Promotion rings
 
-1. **Compatibility:** the candidate must be Active LTS and pass three consecutive weekly runs spanning at least 14 days. The workflow then opens one idempotent promotion issue automatically.
+1. **Compatibility:** the candidate must be Active LTS and pass three consecutive weekly runs spanning at least 14 days. The workflow reports readiness in its run summary; it does not open an issue.
 2. **Preview:** a pin-change PR updates `.nvmrc`, `.node-version`, engines, runner prerequisites, and the runner image checksum together. CI must produce an immutable preview build and smoke it before any production default changes.
 3. **Production:** the normal native merge queue proves the exact combined head. The production controller stages that exact build, runs health checks, and only then promotes it.
 
