@@ -95,6 +95,43 @@ export function sanitizeTaskDueAt(
   return due;
 }
 
+function toLocalDateOnly(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+export interface OverdueCandidate {
+  readonly status: string;
+  readonly dueAt: TaskDateInput;
+}
+
+/**
+ * One overdue rule for every surface: an open task whose sanitized due day
+ * is before today. Historical dues that `sanitizeTaskDueAt` drops never count.
+ */
+export function isTaskOverdue(
+  task: OverdueCandidate,
+  options?: { readonly now?: Date }
+): boolean {
+  if (task.status === 'done' || task.status === 'cancelled') return false;
+  const now = options?.now ?? new Date();
+  const due = sanitizeTaskDueAt(task.dueAt, { now });
+  if (!due) return false;
+  return due.toISOString().slice(0, 10) < toLocalDateOnly(now);
+}
+
+export function countOverdueTasks(
+  tasks: Iterable<OverdueCandidate>,
+  options?: { readonly now?: Date }
+): number {
+  let total = 0;
+  for (const task of tasks) {
+    if (isTaskOverdue(task, options)) total++;
+  }
+  return total;
+}
+
 /** Safe ISO string for DueChip — handles Date objects and ISO strings. */
 export function toDueIso(dueAt: TaskDateInput): string | null {
   const due = parseTaskDate(dueAt);
