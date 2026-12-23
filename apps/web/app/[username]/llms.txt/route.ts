@@ -6,6 +6,11 @@ import {
   publicWorkUrl,
 } from '@/lib/agent/public-work-links';
 import {
+  getDspDisplayName,
+  getRegistryEntry,
+  normalizePlatformKey,
+} from '@/lib/dsp-registry';
+import {
   isPublicProfileIndexable,
   PUBLIC_PROFILE_DISCOVERY_EXCLUSION_HEADERS,
 } from '@/lib/profile/public-profile-indexing-policy';
@@ -154,22 +159,9 @@ export async function GET(_req: Request, { params }: RouteParams) {
   const isClaimed = profile.is_claimed === true;
   const hasUpcomingTour = await profileHasUpcomingTour(profile.id);
 
-  const DSP_PLATFORM_NAMES: Record<string, string> = {
-    spotify: 'Spotify',
-    apple_music: 'Apple Music',
-    youtube: 'YouTube',
-    soundcloud: 'SoundCloud',
-    deezer: 'Deezer',
-    tidal: 'Tidal',
-    bandcamp: 'Bandcamp',
-    audiomack: 'Audiomack',
-  };
-  const SOCIAL_PLATFORM_NAMES: Record<string, string> = {
-    instagram: 'Instagram',
+  const SOCIAL_ONLY_NAMES: Record<string, string> = {
     twitter: 'Twitter / X',
-    tiktok: 'TikTok',
     facebook: 'Facebook',
-    youtube: 'YouTube',
     threads: 'Threads',
   };
 
@@ -177,18 +169,26 @@ export async function GET(_req: Request, { params }: RouteParams) {
   const socialLines: string[] = [];
   const otherLinks: typeof links = [];
   const listedUrls = new Set<string>();
+  const linkSection = (platform: string): 'dsp' | 'social' | null => {
+    const key = normalizePlatformKey(platform);
+    const entry = key ? getRegistryEntry(key) : undefined;
+    if (entry?.category === 'streaming') return 'dsp';
+    if (entry?.category === 'video' || SOCIAL_ONLY_NAMES[platform]) {
+      return 'social';
+    }
+    if (entry) return 'dsp';
+    return null;
+  };
   const appendLink = (platform: string, value: string | null | undefined) => {
     const url = publicWorkUrl(value);
     if (!url || listedUrls.has(url.href)) return;
-    const dspName = Object.hasOwn(DSP_PLATFORM_NAMES, platform)
-      ? DSP_PLATFORM_NAMES[platform]
-      : undefined;
-    const socialName = Object.hasOwn(SOCIAL_PLATFORM_NAMES, platform)
-      ? SOCIAL_PLATFORM_NAMES[platform]
-      : undefined;
-    if (dspName) dspLines.push(`- **${dspName}**: ${url.href}`);
-    else if (socialName) socialLines.push(`- **${socialName}**: ${url.href}`);
-    else return;
+    const section = linkSection(platform);
+    if (!section) return;
+    const name =
+      getDspDisplayName(platform) ?? SOCIAL_ONLY_NAMES[platform] ?? platform;
+    const line = `- **${name}**: ${url.href}`;
+    if (section === 'dsp') dspLines.push(line);
+    else socialLines.push(line);
     listedUrls.add(url.href);
   };
 
@@ -198,10 +198,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
   appendLink('youtube', profile.youtube_url);
   for (const link of links) {
     const platform = link.platform?.trim().toLowerCase() ?? '';
-    if (
-      Object.hasOwn(DSP_PLATFORM_NAMES, platform) ||
-      Object.hasOwn(SOCIAL_PLATFORM_NAMES, platform)
-    ) {
+    if (linkSection(platform)) {
       appendLink(platform, link.url);
     } else {
       otherLinks.push(link);
