@@ -1,7 +1,6 @@
 """Real-Git regression tests for deterministic generated-conflict repair."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import subprocess
@@ -205,33 +204,8 @@ class LockfileConflictTest(unittest.TestCase):
             self.assertIn('"id":"main"', merged)
             self.assertNotIn("<<<<<<<", merged)
 
-    def test_repository_source_map_conflict_regenerates_from_both_sources(self):
-        path = "docs/REPOSITORY_SOURCES.md"
-        generator = "scripts/repository_docs.py"
-        registry = json.dumps({
-            "schemaVersion": 1, "repository": "JovieInc/fixture", "output": path,
-            "entrypoints": ["package.json"], "imports": [],
-            "sources": [{"path": name, "purpose": "fixture source"}
-                        for name in ("a.ts", "package.json")],
-        })
-        with tempfile.TemporaryDirectory() as tmp:
-            origin, work = self.repo(Path(tmp), {
-                path: "pr\n", generator: (ROOT / generator).read_text(),
-                "repository-docs.json": registry, "package.json": '{"name":"branch"}\n',
-            }, main_changes={path: "main\n", "a.ts": "main\n"})
-            ok, calls = self.run_resolve(work)
-            self.assertTrue(ok)
-            command = ["python3", generator, "--write"]
-            self.assertEqual(calls.count(command), 1)
-            restored = ["git", "checkout", "origin/main", "--", path]
-            self.assertLess(calls.index(restored), calls.index(command))
-            pushed = self.git("show", f"devin/jov-1-20260927:{path}", cwd=origin)
-            self.assertEqual(pushed, (work / path).read_text().strip())
-            for source in (b"main\n", b'{"name":"branch"}\n'):
-                self.assertIn(hashlib.sha256(source).hexdigest(), pushed)
-            self.assertNotIn("<<<<<<<", pushed)
-            checked = subprocess.run(["python3", generator], cwd=work, capture_output=True, text=True)
-            self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+    def test_repository_source_map_is_not_a_generated_conflict(self):
+        self.assertNotIn("docs/REPOSITORY_SOURCES.md", lane.remediation.RESOLVABLE_CONFLICT_FILES)
 
     def test_scoped_rules_have_no_generated_record(self):
         # Rule scopes are derived from each rule's own frontmatter; no shared record to regenerate.

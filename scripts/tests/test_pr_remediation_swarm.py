@@ -1,8 +1,11 @@
+import contextlib
+import io
 import json
 import re
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "swarm"))
@@ -61,7 +64,10 @@ class SwarmPolicyTest(unittest.TestCase):
         plan, c = self._gate(red, False, "API rate limit exceeded for installation\n::error::x")
         self.assertEqual((plan["fix"], c["claim"], c["rerun"]), ("rerun-failed-jobs", 1, 1))
         plan, c = self._gate(red, False, "stale; run python3 scripts/repository_docs.py --write\n::error::x")
-        self.assertEqual((plan["action"], plan["regen"], c["claim"]), ("regen", swarm.REGEN[0][2], 1))
+        self.assertNotIn("regen", plan)
+        with patch.object(swarm, "REGEN", (("fixture", re.compile("refresh fixture"), "fixture"),)):
+            plan, c = self._gate(red, False, "refresh fixture\n::error::x")
+            self.assertEqual((plan["action"], plan["regen"], c["claim"]), ("regen", "fixture", 1))
 
     def test_alias_review_owner_handoff_never_claims_or_reruns(self):
         error = ('Error: public-profile alias graduation review was due 2026-11-07T06:00:00Z '
@@ -169,7 +175,6 @@ class SwarmPolicyTest(unittest.TestCase):
             swarm.gh_json = original
 
     def test_model_context_is_the_error_plus_the_named_files_and_bounded(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "scripts").mkdir()
             (Path(d) / "scripts/foo.mjs").write_text("x" * 40_000)
@@ -186,10 +191,9 @@ class SwarmPolicyTest(unittest.TestCase):
         self.assertTrue(swarm.concrete_error("AssertionError: expected 1\n--- tail ---\nx"))
         self.assertFalse(swarm.concrete_error(""))
         regen = "python3 scripts/repository_docs.py --write"
-        self.assertEqual(next(c for _, p, c in swarm.REGEN if p.search(f"docs are stale; run {regen}")), regen)
+        self.assertFalse(any(p.search(f"docs are stale; run {regen}") for _, p, _ in swarm.REGEN))
 
     def test_summary_reports_gate_skip_rate_and_alarms_on_cost_per_greened(self):
-        import contextlib, io, tempfile
         rows = [{"outcome": "skipped", "reason": "no-failing-checks", "calls": 3},
                 {"outcome": "skipped", "reason": "no-concrete-error", "calls": 4},
                 {"outcome": "gave-up", "model": "m", "costUsd": 0.2, "calls": 9},
@@ -225,7 +229,6 @@ class SwarmPolicyTest(unittest.TestCase):
             swarm.gh = original
 
     def test_smoke_fails_loudly_on_an_empty_log_and_passes_on_a_real_one(self):
-        import contextlib, io
         saved = (swarm.gh_json, swarm.fetch_job_log, swarm.gh_version)
         swarm.gh_version = lambda: "2.93.0"
         def jsons(args, **kw):
@@ -248,7 +251,6 @@ class SwarmPolicyTest(unittest.TestCase):
         # 2026-10-29 run 40936622218: at this repo's run rate the 20 newest completed runs can all be
         # skipped/cancelled event handlers, so the old 20-run window gave up while a readable log was
         # one run deeper. The scan must reach it without weakening the loud failure.
-        import contextlib, io
         saved = (swarm.gh_json, swarm.fetch_job_log, swarm.gh_version)
         swarm.gh_version = lambda: "2.103.2"
         skipped = [{"id": i, "conclusion": "skipped"} for i in range(40, 20, -1)]  # 20 newest, all skipped
@@ -270,7 +272,6 @@ class SwarmPolicyTest(unittest.TestCase):
             swarm.gh_json, swarm.fetch_job_log, swarm.gh_version = saved
 
     def test_smoke_starved_scan_still_fails_loudly_with_diagnostics(self):
-        import contextlib, io
         saved = (swarm.gh_json, swarm.fetch_job_log, swarm.gh_version)
         swarm.gh_version = lambda: "2.103.2"
         def jsons(args, **kw):
@@ -296,7 +297,6 @@ class SwarmPolicyTest(unittest.TestCase):
         # Controlled crowdout fixture for the CURRENT 50-run main selector:
         # 33 skipped + 16 cancelled + one success with only skipped jobs. The
         # readable failure exists outside that firehose, inside a filtered list.
-        import contextlib, io
         saved = (swarm.gh_json, swarm.fetch_job_log, swarm.gh_version)
         swarm.gh_version = lambda: "2.93.0"
         starved = ([{"id": 100 - i, "conclusion": "skipped"} for i in range(33)]
@@ -332,7 +332,6 @@ class SwarmPolicyTest(unittest.TestCase):
     def test_smoke_reads_all_jobs_of_a_run_not_just_the_first_ten(self):
         # Matrix-heavy runs can open with ten skipped lanes; a first-10-jobs page misses the only
         # smokable job. The scan must page every job of a candidate run.
-        import contextlib, io, re
         saved = (swarm.gh_json, swarm.fetch_job_log, swarm.gh_version)
         swarm.gh_version = lambda: "2.93.0"
         jobs = [{"id": 900 + i, "name": f"lane {i}", "conclusion": "skipped"} for i in range(10)]
@@ -358,7 +357,6 @@ class SwarmPolicyTest(unittest.TestCase):
     def test_smoke_still_fails_loudly_when_the_fetch_path_is_actually_broken(self):
         # Widening the candidate pool must not weaken the canary: eligible jobs whose log fetch fails
         # with a real error still exit 1, now with a self-describing scan summary in the error line.
-        import contextlib, io
         saved = (swarm.gh_json, swarm.fetch_job_log, swarm.gh_version)
         swarm.gh_version = lambda: "2.93.0"
 
@@ -385,7 +383,6 @@ class SwarmPolicyTest(unittest.TestCase):
             swarm.gh_json, swarm.fetch_job_log, swarm.gh_version = saved
 
     def test_smoke_caps_log_fetch_attempts_at_six(self):
-        import contextlib, io
         saved = (swarm.gh_json, swarm.fetch_job_log, swarm.gh_version)
         swarm.gh_version = lambda: "2.93.0"
         fetches = []
@@ -413,7 +410,6 @@ class SwarmPolicyTest(unittest.TestCase):
 
     def test_smoke_reports_unverified_and_fails_when_nothing_is_smokable(self):
         # An absent subject never proves the log path; retain main fail-closed behavior.
-        import contextlib, io
         saved = (swarm.gh_json, swarm.fetch_job_log, swarm.gh_version)
         swarm.gh_version = lambda: "2.93.0"
         swarm.gh_json = lambda args, **kw: {"workflow_runs": []}
@@ -427,7 +423,6 @@ class SwarmPolicyTest(unittest.TestCase):
             swarm.gh_json, swarm.fetch_job_log, swarm.gh_version = saved
 
     def test_smoke_caps_two_lists_and_forty_job_reads_without_evidence(self):
-        import contextlib, io
         saved = (swarm.gh_json, swarm.fetch_job_log, swarm.gh_version)
         seen = []
         swarm.gh_version = lambda: "2.103.3"
@@ -453,7 +448,6 @@ class SwarmPolicyTest(unittest.TestCase):
             swarm.gh_json, swarm.fetch_job_log, swarm.gh_version = saved
 
     def test_smoke_deduplicates_a_run_that_moves_between_conclusion_lists(self):
-        import contextlib, io
         saved = (swarm.gh_json, swarm.fetch_job_log, swarm.gh_version)
         jobs = []
         swarm.gh_version = lambda: "2.103.3"
@@ -476,7 +470,6 @@ class SwarmPolicyTest(unittest.TestCase):
             swarm.gh_json, swarm.fetch_job_log, swarm.gh_version = saved
 
     def test_smoke_rejects_ineligible_runs_even_if_the_filtered_api_returns_them(self):
-        import contextlib, io
         saved = (swarm.gh_json, swarm.fetch_job_log, swarm.gh_version)
         swarm.gh_version = lambda: "2.103.3"
         def jsons(args, **kw):

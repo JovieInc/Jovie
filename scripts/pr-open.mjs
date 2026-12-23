@@ -22,6 +22,7 @@ import {
   keepPublicationDraft,
   publicationPriority,
   publishHead,
+  pullNumberFromCreatedLink,
   recordPublication,
   waitsForLane,
 } from './lib/pr-publication.mjs';
@@ -862,7 +863,7 @@ export async function main(
         const edited = github(a.repo, [
           'pr',
           'edit',
-          url,
+          pullNumberFromCreatedLink(url),
           '--repo',
           REPOSITORY,
           '--body-file',
@@ -877,7 +878,7 @@ export async function main(
         armShipping(
           github,
           { ...a, ready: a.draft || a.ready, autoMerge: true },
-          url,
+          pullNumberFromCreatedLink(url),
           log
         )
       )
