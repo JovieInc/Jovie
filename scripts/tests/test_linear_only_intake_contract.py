@@ -26,6 +26,40 @@ def step(text: str, name: str) -> str:
     tail = text.split(marker, 1)[1]
     return tail.split("\n      - name:", 1)[0]
 
+# GitHub Issues is off for this repository, so these calls can only fail. Reads,
+# labels and pull request comments also use the issues API and stay allowed.
+ISSUE_FILING = re.compile(
+    r"\bissue\s+(?:create|edit|close|reopen|comment)\b"
+    r"|\bissues\.(?:create|update)\s*\("
+    r"|\b(?:createIssue|updateIssue)\b"
+    r"|(?:POST|--method post)\b[^\n]*/issues[\"'\s]"
+)
+# JOVI-585 removes this one with the paused lane's own change (JOV-17933).
+KNOWN_ISSUE_FILERS = {"workflows/visual-regression.yml"}
+
+def files_github_issues(text: str) -> bool:
+    live = [
+        part
+        for part in re.split(r"^(?=\s+- [a-z]+:)", text, flags=re.MULTILINE)
+        if RETIRED not in part
+    ]
+    code = "\n".join(
+        line for part in live for line in part.splitlines()
+        if not line.lstrip().startswith("#")
+    )
+    return ISSUE_FILING.search(code) is not None
+
+def test_no_workflow_files_a_github_issue() -> None:
+    github = ROOT / ".github"
+    paths = [*github.glob("workflows/*.y*ml"), *github.glob("actions/**/action.y*ml")]
+    assert len(paths) > 50
+    filers = {
+        path.relative_to(github).as_posix()
+        for path in paths
+        if files_github_issues(read(path))
+    }
+    assert filers == KNOWN_ISSUE_FILERS
+
 def test_retired_github_issue_dispatchers_stay_deleted() -> None:
     for name in ("github-ai-dispatcher.yml", "github-ai-orchestrator.yml", "agent-tick.yml"):
         assert not (WF / name).exists(), name
