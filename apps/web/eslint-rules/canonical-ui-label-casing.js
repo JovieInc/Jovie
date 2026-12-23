@@ -30,6 +30,7 @@ const {
   isSentenceCase,
   isTitleCase,
   isToastCall,
+  isMarketingSurfaceFile,
   isUiScopedFile,
   toCanonicalSentenceCase,
   toCanonicalTitleCase,
@@ -125,6 +126,9 @@ module.exports = {
     if (!isUiScopedFile(filename)) {
       return {};
     }
+    const headingCasing = isMarketingSurfaceFile(filename)
+      ? 'sentence'
+      : 'title';
 
     return {
       JSXElement(node) {
@@ -134,10 +138,20 @@ module.exports = {
         const staticChildren = collectStaticTextChildren(node.children);
         if (staticChildren.length === 0) return;
 
-        if (
-          TITLE_CASE_COMPONENTS.has(componentName) ||
-          HEADING_ELEMENTS.has(componentName)
-        ) {
+        if (HEADING_ELEMENTS.has(componentName)) {
+          for (const child of staticChildren) {
+            reportCasingViolation(
+              context,
+              child.node,
+              child.value,
+              headingCasing,
+              `<${componentName}>`
+            );
+          }
+          return;
+        }
+
+        if (TITLE_CASE_COMPONENTS.has(componentName)) {
           for (const child of staticChildren) {
             reportCasingViolation(
               context,

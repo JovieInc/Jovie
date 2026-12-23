@@ -125,7 +125,11 @@ export default function PricingPage() {
         </script>
       }
       plans={
-        <MarketingPricingPlans mode='expanded' variant='tier-cards-neutral' />
+        <MarketingPricingPlans
+          mode='expanded'
+          variant='tier-cards-recommended'
+          contactPlans='line'
+        />
       }
       auditOffer={<VisibilityAuditOffer />}
       comparisonChart={<PricingComparisonChart />}

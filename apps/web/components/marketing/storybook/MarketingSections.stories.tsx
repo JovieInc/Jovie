@@ -293,14 +293,18 @@ export const pricing: Story = {
     docs: {
       description: {
         story:
-          'Canonical section.pricing story for `/pricing`: the shared renderer in its equal-weight `tier-cards-neutral` variant.',
+          'Canonical section.pricing story for `/pricing`: the shared renderer in its `tier-cards-recommended` variant: two cards, the paid plan accented, Enterprise as one roster contact line.',
       },
     },
   },
   render: () => (
     <SectionFrame sectionId='pricing'>
       <MarketingContainer width='page' className='py-16'>
-        <MarketingPricingPlans mode='expanded' variant='tier-cards-neutral' />
+        <MarketingPricingPlans
+          mode='expanded'
+          variant='tier-cards-recommended'
+          contactPlans='line'
+        />
       </MarketingContainer>
     </SectionFrame>
   ),
