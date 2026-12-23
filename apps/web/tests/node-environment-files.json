@@ -884,6 +884,7 @@
   "scripts/linear-compare/owned-output-directory.test.ts",
   "scripts/lint-motion-css.test.mjs",
   "scripts/lint-ui-feel.test.mjs",
+  "scripts/live-checkout-probe.test.ts",
   "scripts/marketing-factory/",
   "scripts/migration-ledger.test.ts",
   "scripts/mobile-overflow-guard.test.ts",
