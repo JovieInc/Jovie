@@ -53,6 +53,12 @@ ORDER BY a.created_at;
 SELECT auto_accepted_today, auto_accept_daily_limit FROM waitlist_settings;
 ```
 
+An admitted run files one card in the Ovie inbox titled "Verify artist claim:
+<artist>". Reject it by hand soon after the run, before the cleanup job removes
+the test account. Never approve it: approving links the artist to the test
+account and publishes the test page. Rejecting refunds nothing, because nothing
+was paid.
+
 What a real artist goes through that this run does not: the bot check on
 `/start` runs in Cloudflare's test mode, sign-in codes have a higher request
 limit, the code is read from the database instead of an inbox, the cookie
