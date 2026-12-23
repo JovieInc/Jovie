@@ -236,6 +236,9 @@ export function getTaskCategoryLabel(
   return capitalizeFirst(trimmed);
 }
 
+/** Where Reopen Task sends a done or cancelled task. */
+export const REOPENED_TASK_STATUS = 'todo' satisfies TaskStatus;
+
 export function isTaskClosed(task: Pick<TaskView, 'status'>): boolean {
   return task.status === 'done' || task.status === 'cancelled';
 }

@@ -134,7 +134,6 @@ import { TaskWorkspaceHeaderBar } from './TaskWorkspaceHeaderBar';
 import { TaskWorkspaceLoadingRows } from './TaskWorkspaceLoadingRows';
 import {
   buildTaskActionMenuItems,
-  REOPENED_TASK_STATUS,
   TASK_ASSIGNEE_OPTIONS,
   TASK_PRIORITY_OPTIONS,
   TASK_STATUS_OPTIONS,
@@ -148,6 +147,7 @@ import {
   getTaskStatusVisual,
   getTaskWhenLabel,
   isTaskClosed,
+  REOPENED_TASK_STATUS,
   TASK_STATUS_LABEL_CLASSNAME,
 } from './task-presentation';
 

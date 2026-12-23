@@ -7,9 +7,6 @@ import type {
   TaskView,
 } from '@/lib/tasks/types';
 
-/** Where Reopen Task sends a done or cancelled task. */
-export const REOPENED_TASK_STATUS = 'todo' satisfies TaskStatus;
-
 export const TASK_STATUS_OPTIONS = [
   ['backlog', 'Backlog'],
   ['todo', 'Todo'],
