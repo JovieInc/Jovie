@@ -2,8 +2,9 @@
  * Shared layout for every Jovie email builder (JOV-17955).
  *
  * One column, small logo top left, one sentence-case heading, short body,
- * one pill button and a quiet footer. Colours live only in EMAIL_THEME; email
- * builders compose these helpers and never write their own colours or chrome.
+ * one pill button and a quiet footer. Colours come from EMAIL_THEME, which
+ * reads the design tokens; builders compose these helpers and never write their
+ * own colours or chrome.
  *
  * Helpers take raw text and escape it. Parameters named `html` take markup
  * that the caller already built from escaped values or other helpers.

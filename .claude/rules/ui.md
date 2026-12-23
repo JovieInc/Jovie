@@ -491,9 +491,9 @@ absent.
 
 ### Email: One Layout, One Button (JOV-17955)
 
-- Every email builder composes `apps/web/lib/email/layout.ts` (`renderEmailLayout` plus its helpers). No builder writes its own HTML chrome, inline styles or colours; colours live only in `apps/web/lib/email/theme.ts`.
+- Every email builder composes `apps/web/lib/email/layout.ts` (`renderEmailLayout` plus its helpers). No builder writes its own HTML chrome, inline styles or colours; `apps/web/lib/email/theme.ts` picks every colour from the canonical design tokens (`apps/web/design/tokens.json`), so no email file holds a hex literal.
 - One sentence-case heading, one pill button (black on light, white on dark), quiet footer. Fan email uses `sender: { kind: 'artist' }`, which adds the single "Powered by Jovie" line.
-- Guard: `apps/web/tests/unit/lib/email/email-layout-guard.test.ts`. A new builder joins `email-builder-cases.ts` with a demo-artist render.
+- Guard: `apps/web/tests/unit/lib/email/email-layout-guard.test.ts`. A new builder joins the case list in that test with a demo-artist build.
 
 ### Copy Is the Message, Never the Brief
 
