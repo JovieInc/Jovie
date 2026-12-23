@@ -1,3 +1,4 @@
+{SUMMARY}
 ## Summary
 
 Before: the run detected content changes in these admitted upstream skill or reference packs.
@@ -6,7 +7,7 @@ After: each pack carries its configured upstream revision (default branch or sta
 
 {PACKS}
 
-How: `node scripts/skill-packs/freshness.mjs --apply`, run by the daily Node Runtime Freshness workflow ({RUN_URL}). Only packs that merged with no conflict and no risky upstream addition move; the run's receipt artifact `skill-pack-freshness` lists every changed file, held pack and catalog discovery. New skill names are classified through the existing repair workflow before activation; Markdown reference imports do not install plugin hooks or change application dependencies.
+How: `node scripts/skill-packs/freshness.mjs --apply`, run once a week by the Node Runtime Freshness workflow ({RUN_URL}). Only packs that merged with no conflict and no risky upstream addition move; the run's receipt artifact `skill-pack-freshness` lists every changed file, held pack and catalog discovery. New skill names are classified through the existing repair workflow before activation; Markdown reference imports do not install plugin hooks or change application dependencies.
 
 Refs JOV-17022.
 
@@ -25,10 +26,10 @@ Leave this PR for independent review. Attach the approval or a receipt for its e
 - Class: third-party skill drift
 - Existing: scripts/skill-packs/freshness.mjs (risk scan and merge), scripts/skill-governance-guard.mjs
 - Enforced at: node-runtime-freshness.yml skill-packs job, then PR CI
-- Heals: the next daily run moves the pack again; a pack that cannot move fails the job and opens a repair issue
+- Heals: the next weekly run moves the pack again; a pack that cannot move fails the job and opens a repair issue
 - Status: NOW
 - Simulation: n/a
-- Encoded in: scripts/skill-packs/freshness.test.mjs
+- Encoded in: scripts/skill-packs/freshness.test.mjs, scripts/skill-packs/summary.contract.test.mjs
 
 ## Blast radius
 
