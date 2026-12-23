@@ -5,7 +5,7 @@ export function registerAudienceStoryRoutes(storyRoutes) {
   const audienceOverviewRoute =
     '/iframe.html?id=features-dashboard-audience-audienceoverview--twenty-people&viewMode=story';
   for (const file of [
-    'apps/web/app/app/(shell)/dashboard/audience/audience-data.ts',
+    'apps/web/app/app/(shell)/dashboard/audience/audience-overview-data.ts',
     'apps/web/components/features/dashboard/audience/AudienceOverview.fixtures.ts',
     'apps/web/lib/audience/overview.ts',
   ]) {

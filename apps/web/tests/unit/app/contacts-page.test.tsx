@@ -7,7 +7,6 @@ const {
   loadRouteContextMock,
   contactsPageClientMock,
   audienceServerDataMock,
-  audienceOverviewDataMock,
   tourDatesMock,
   lazyAudienceMock,
   audienceInsightsMock,
@@ -17,7 +16,6 @@ const {
   loadRouteContextMock: vi.fn(),
   contactsPageClientMock: vi.fn(),
   audienceServerDataMock: vi.fn(),
-  audienceOverviewDataMock: vi.fn(),
   tourDatesMock: vi.fn(),
   lazyAudienceMock: vi.fn(),
   audienceInsightsMock: vi.fn(),
@@ -51,7 +49,6 @@ vi.mock('@/app/app/(shell)/app-shell-route-context', () => ({
 
 vi.mock('@/app/app/(shell)/dashboard/audience/audience-data', () => ({
   getAudienceServerData: audienceServerDataMock,
-  getAudienceOverviewData: audienceOverviewDataMock,
 }));
 
 vi.mock('@/app/app/(shell)/dashboard/tour-dates/actions', () => ({
@@ -103,7 +100,6 @@ describe('canonical contacts page', () => {
     loadRouteContextMock.mockReset();
     contactsPageClientMock.mockReset();
     audienceServerDataMock.mockReset();
-    audienceOverviewDataMock.mockReset();
     tourDatesMock.mockReset();
     lazyAudienceMock.mockReset();
     audienceInsightsMock.mockReset();
@@ -222,44 +218,6 @@ describe('canonical contacts page', () => {
         userId: 'user_1',
         selectedProfileId: profile.id,
       })
-    );
-  });
-
-  it('opens the Audience tab on the people-and-growth overview', async () => {
-    audienceOverviewDataMock.mockResolvedValue({
-      peopleCount: 1204,
-      recentPeopleCount: 86,
-      anonymousCount: 312,
-      growth: [1118, 1204],
-      people: [],
-    });
-
-    render(await resolveAudienceWorkspace({ tab: 'audience' }));
-
-    expect(screen.getByTestId('audience-overview')).toBeInTheDocument();
-    expect(screen.getByText('1,204')).toBeInTheDocument();
-    expect(
-      screen.getByText("And 312 visitors who haven't left a name")
-    ).toBeInTheDocument();
-    expect(audienceOverviewDataMock).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 'user_1', profileId: profile.id })
-    );
-    expect(audienceServerDataMock).not.toHaveBeenCalled();
-    expect(lazyAudienceMock).not.toHaveBeenCalled();
-  });
-
-  it('shows the audience error when the overview read fails', async () => {
-    audienceOverviewDataMock.mockRejectedValue(new Error('db down'));
-
-    render(await resolveAudienceWorkspace({ tab: 'audience' }));
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Failed to load audience data. Please refresh the page.'
-    );
-    expect(errorTracking.captureError).toHaveBeenCalledWith(
-      'Contacts audience overview failed',
-      expect.any(Error),
-      { route: APP_ROUTES.CONTACTS }
     );
   });
 

@@ -29,10 +29,8 @@ import {
   loadAppShellRouteContext,
   requireAppShellDashboardUserId,
 } from '../app-shell-route-context';
-import {
-  getAudienceOverviewData,
-  getAudienceServerData,
-} from '../dashboard/audience/audience-data';
+import { getAudienceServerData } from '../dashboard/audience/audience-data';
+import { getAudienceOverviewData } from '../dashboard/audience/audience-overview-data';
 import { loadContactsListForPrefetch } from '../dashboard/contacts/actions';
 import { loadUpcomingTourDates } from '../dashboard/tour-dates/actions';
 import { ContactsPageClient } from './ContactsPageClient';
