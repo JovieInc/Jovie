@@ -1,3 +1,4 @@
+// @coverage-via apps/web/tests/unit/library-share/LibraryShareDropCreator.test.tsx
 'use client';
 
 import { Button } from '@jovie/ui';

@@ -1,3 +1,4 @@
+// @coverage-via apps/web/tests/components/features/release/ReleaseAudioAssetPanel.test.tsx
 'use client';
 
 import { Button, ProgressBar } from '@jovie/ui';

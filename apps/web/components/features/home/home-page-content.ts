@@ -128,7 +128,7 @@ export const HOME_PAGE_ARTIST = {
 export const HOME_HERO_CONTENT: HomeHeroContent = {
   eyebrow: 'Built for artists',
   title: 'The link your music deserves.',
-  body: 'Streams, launches, tips, bookings, and fan capture in a single page.',
+  body: 'Streams, launches, tips, bookings, and signups in a single page.',
   vanityUrl: 'jov.ie/you',
   primaryCtaLabel: 'Claim your profile',
   heroStateId: 'catalog',
