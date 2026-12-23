@@ -489,6 +489,12 @@ absent.
 - Rendered counterpart: `tests/e2e/marketing-noise-budget.spec.ts` (text-layer budget, icon tiles, "Step N") with deliberate-red cases for the vision critic.
 - **Imagery and hero frames pass the taste critic before done** (`scripts/vision/taste-critic.mjs`, any agent: [TASTE_LIBRARY](../../docs/design-system/TASTE_LIBRARY.md#retrieval-critic)). A `kill` or `fix` is fixed at the source, never shipped.
 
+### Email: One Layout, One Button (JOV-17955)
+
+- Every email builder composes `apps/web/lib/email/layout.ts` (`renderEmailLayout` plus its helpers). No builder writes its own HTML chrome, inline styles or colours; colours live only in `apps/web/lib/email/theme.ts`.
+- One sentence-case heading, one pill button (black on light, white on dark), quiet footer. Fan email uses `sender: { kind: 'artist' }`, which adds the single "Powered by Jovie" line.
+- Guard: `apps/web/tests/unit/lib/email/email-layout-guard.test.ts`. A new builder joins `email-builder-cases.ts` with a demo-artist render.
+
 ### Copy Is the Message, Never the Brief
 
 Reject AI instructions, editing rules, and unfinished text in every user-visible string, including metadata, accessibility labels, emails, errors, empty states, and demos. Use the copy system.

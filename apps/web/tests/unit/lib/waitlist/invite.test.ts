@@ -37,13 +37,21 @@ describe('waitlist email route contracts', () => {
       dedupKey: 'invite-test',
       token: 'secure-token',
     };
-    const approvedHtml =
-      '<p>Hi Test Creator,</p><p>You\'re off the waitlist! Your Jovie profile is ready.</p><p><a href="https://jovie.test/waitlist/invite?token=secure-token">Finish signup</a></p><p><small>If you didn\'t request this, you can ignore this email.</small></p>';
+    const approvedCopy = [
+      '>Hi Test Creator,</p>',
+      ">You're off the waitlist! Your Jovie profile is ready.</p>",
+      'href="https://jovie.test/waitlist/invite?token=secure-token"',
+      '>Finish signup</a>',
+      ">If you didn't request this, you can ignore this email.</p>",
+    ];
     expect(NO_PROFILE_INVITE_COPY_APPROVED).toBe(false);
     for (const hasProfile of [true, false, undefined]) {
       const result = buildWaitlistInviteEmail({ ...base, hasProfile });
       expect(result.message.subject).toBe("You're off the waitlist!");
-      expect(result.message.html).toBe(approvedHtml);
+      for (const fragment of approvedCopy) {
+        expect(result.message.html).toContain(fragment);
+      }
+      expect(result.message.html).not.toContain('Set up your profile');
     }
   });
 
