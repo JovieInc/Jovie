@@ -113,12 +113,8 @@ describe('bounded PR visual review contract', () => {
   it('does not treat App Router (shell) catalog pages as chat chrome', () => {
     expect(
       routeChangedFiles(['apps/web/app/app/(shell)/library/page.tsx'])
-    ).toMatchObject({
-      routes: ['/app/library'],
-      review_status: 'advisory',
-    });
+    ).toMatchObject({ routes: ['/app/library'], review_status: 'advisory' });
   });
-
   it('captures Approved Photos when the Work route and its photo view change together', () => {
     expect(
       routeChangedFiles([
