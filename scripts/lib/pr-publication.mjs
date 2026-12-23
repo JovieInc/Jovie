@@ -178,3 +178,13 @@ export function armShipping(
   }
   return 0;
 }
+
+/** Over the open-PR limit: open as a draft that ships on green, or refuse (JOV-17728). */
+export function waitsForLane(options, log) {
+  log(
+    options.waitForLane
+      ? 'Opening as a draft: the green-source controller readies it once it is green and its lane has room.'
+      : 'If only the limit holds this PR, rerun with --wait-for-lane. Do not use --park: nothing releases a park.'
+  );
+  return options.waitForLane === true;
+}
