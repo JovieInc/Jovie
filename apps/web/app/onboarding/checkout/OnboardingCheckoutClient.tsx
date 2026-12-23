@@ -169,10 +169,7 @@ function ProfilePreviewCard({
           </div>
 
           <div className='w-full border-t border-subtle pt-3'>
-            <div
-              className='flex items-center justify-between'
-              data-testid='checkout-branding-row'
-            >
+            <div className='flex items-center justify-between'>
               <span className='text-app text-secondary-token'>
                 Jovie branding
               </span>

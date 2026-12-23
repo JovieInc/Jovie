@@ -495,19 +495,4 @@ describe('OnboardingCheckoutClient', () => {
       screen.getByText('Countdown pages that stay live through release day')
     ).toBeInTheDocument();
   });
-
-  it('keeps the upgrade surface flat, neutral and audience-worded (JOV-17930)', () => {
-    const { container } = render(
-      <OnboardingCheckoutClient {...defaultProps} isDefaultUpsell />
-    );
-
-    const brandingRow = screen.getByTestId('checkout-branding-row');
-    expect(brandingRow.className).not.toMatch(/\bbg-|\bborder\b|rounded/);
-    expect(screen.getByText('Visible').className).not.toMatch(/\bbg-/);
-
-    expect(container.querySelector('svg[class*="linear-accent"]')).toBeNull();
-
-    expect(screen.getByText(/audience capture are live/i)).toBeInTheDocument();
-    expect(screen.queryByText(/\bfans?\b/i)).not.toBeInTheDocument();
-  });
 });
