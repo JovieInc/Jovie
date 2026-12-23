@@ -58,7 +58,7 @@ describe('admin page header dedupe (JOV-3527)', () => {
   it('keeps SettingsPanel section titles on the quiet app scale', () => {
     const source = read(SETTINGS_PANEL);
 
-    expect(source).toContain('text-app font-[540]');
+    expect(source).toContain('text-xs font-normal text-tertiary-token');
     expect(source).not.toMatch(/\btext-(lg|xl|2xl|3xl)\b/);
     expect(source).not.toMatch(/uppercase/);
   });

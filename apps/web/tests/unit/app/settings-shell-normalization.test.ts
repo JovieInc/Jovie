@@ -200,7 +200,7 @@ describe('settings shell normalization', () => {
 
     const layoutSource = readFileSync(SETTINGS_LAYOUT, 'utf8');
     expect(layoutSource).toContain(
-      "className='mx-auto min-w-0 w-full max-w-(--app-shell-content-max-form) space-y-6'"
+      "className='mx-auto min-w-0 w-full max-w-(--app-shell-content-max-settings) space-y-6'"
     );
 
     for (const route of REQUIRED_SHARED_SETTINGS_ROUTES) {

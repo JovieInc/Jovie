@@ -217,9 +217,9 @@ describe('SettingsBillingSection', () => {
     expect(
       screen.getByRole('button', { name: /manage in stripe/i })
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /manage in stripe/i }).closest('.px-4')
-    ).toHaveClass('sm:px-5');
+    const manage = screen.getByRole('button', { name: /manage in stripe/i });
+    expect(manage.closest('[data-settings-panel-body]')).not.toBeNull();
+    expect(manage.closest('.px-4')).toBeNull();
   });
 
   it('opens the billing portal for users who still have a Stripe customer record', () => {

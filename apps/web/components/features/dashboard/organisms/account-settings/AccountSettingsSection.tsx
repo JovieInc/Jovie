@@ -110,7 +110,7 @@ export function AccountSettingsSection({
 
   return (
     <div className='space-y-4' data-testid='account-settings-section'>
-      <SettingsPanel title='Signed In As' bodyClassName='px-4 py-4 sm:px-5'>
+      <SettingsPanel title='Signed In As'>
         <AccountIdentitySummary />
       </SettingsPanel>
       {/* Production renders before the client session loads. Holding the
