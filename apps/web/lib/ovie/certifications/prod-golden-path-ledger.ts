@@ -10,6 +10,14 @@ import {
   mutateCertificationRecord,
 } from '@/lib/agent-os/certification-cas';
 import {
+  type CertificationRatchetedBars,
+  certificationSpecForSurface,
+  effectiveBars,
+  evaluateCertification,
+  isCertificationRatchetedBars,
+  ratchetCertificationBars,
+} from '@/lib/certification/spec';
+import {
   type CertEvidence,
   isCertEvidence,
   surfaceEvidenceProblem,
@@ -26,6 +34,12 @@ import {
   type ProdGoldenPathPassRef,
 } from './prod-golden-path-carry';
 import { runtimeState, summarize } from './prod-golden-path-projection';
+import {
+  isProdGoldenPathCheckWindows,
+  nextCheckWindows,
+  type ProdGoldenPathCheckWindows,
+  surfaceCheckWindows,
+} from './prod-golden-path-window';
 import type { OvieCertificationDomainId } from './types';
 
 export type { ProdGoldenPathRuntimeState } from './prod-golden-path-projection';
@@ -159,6 +173,10 @@ export interface ProdGoldenPathSurfaceRecord {
     readonly status: ProdGoldenPathStatus;
     readonly endedAt: string;
   }[];
+  /** JOV-17789 per-check rolling window; absent on older records. */
+  readonly checkWindows?: ProdGoldenPathCheckWindows | null;
+  /** JOV-17789 bars this door earned by certifying; they only tighten. */
+  readonly certifiedBars?: CertificationRatchetedBars | null;
 }
 
 export interface ProdGoldenPathLedger {
@@ -289,6 +307,14 @@ export function parseProdGoldenPathLedger(raw: unknown): ProdGoldenPathLedger {
         record.lastPassed === undefined ||
         record.lastPassed === null ||
         isProdGoldenPathLastPassed(record.lastPassed)
+      ) ||
+      !(
+        record.checkWindows == null ||
+        isProdGoldenPathCheckWindows(record.checkWindows)
+      ) ||
+      !(
+        record.certifiedBars == null ||
+        isCertificationRatchetedBars(record.certifiedBars)
       )
     ) {
       throw new ProdGoldenPathPersistenceError(
@@ -380,14 +406,25 @@ export async function recordProdGoldenPathRun(input: {
       const stale: ProdGoldenPathSurfaceId[] = [];
       for (const receipt of input.receipts) {
         const existing = surfaces[receipt.surface];
+        const checkWindows = nextCheckWindows(
+          existing ? surfaceCheckWindows(existing) : undefined,
+          receipt
+        );
         if (
           existing &&
           Date.parse(receipt.endedAt) <= Date.parse(existing.latest.endedAt)
         ) {
+          // An older receipt (a parallel walk) still counts as a run.
+          surfaces[receipt.surface] = withCertifiedBars({
+            ...existing,
+            checkWindows,
+          });
           stale.push(receipt.surface);
           continue;
         }
-        surfaces[receipt.surface] = {
+        surfaces[receipt.surface] = withCertifiedBars({
+          checkWindows,
+          certifiedBars: existing?.certifiedBars ?? null,
           latest: receipt,
           lastPassedSha:
             receipt.status === 'passed'
@@ -402,10 +439,10 @@ export async function recordProdGoldenPathRun(input: {
               endedAt: receipt.endedAt,
             },
           ].slice(-HISTORY_LIMIT),
-        };
+        });
         recorded.push(receipt.surface);
       }
-      if (recorded.length === 0) {
+      if (recorded.length === 0 && stale.length === 0) {
         return { ledger, result: { recorded, stale } };
       }
       return {
@@ -414,6 +451,23 @@ export async function recordProdGoldenPathRun(input: {
       };
     },
   });
+}
+
+/** Ratchet a door's bars when the updated record certifies (JOV-17789). */
+function withCertifiedBars(
+  record: ProdGoldenPathSurfaceRecord
+): ProdGoldenPathSurfaceRecord {
+  const spec = certificationSpecForSurface(record.latest.surface);
+  if (!spec) return record;
+  const verdict = evaluateCertification(spec, record);
+  if (!verdict.certified) return record;
+  return {
+    ...record,
+    certifiedBars: ratchetCertificationBars(
+      effectiveBars(spec.bars, record.certifiedBars),
+      verdict
+    ),
+  };
 }
 
 const EVIDENCE_STATUS = {
