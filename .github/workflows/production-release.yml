@@ -854,7 +854,7 @@ jobs:
       # workflow and planned past its hourly limit, so a quota deferral here failed releases closed.
       - name: Mint read-only Jovie Bot token for release reads
         id: read-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -1706,7 +1706,7 @@ jobs:
       - name: Mint read-only Jovie Bot token for release reads
         id: read-token
         if: ${{ steps.final-current.outputs.is_current == 'true' }}
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -2012,7 +2012,7 @@ jobs:
             .github/actions/prime-node-toolcache
             .nvmrc
       - uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false

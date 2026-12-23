@@ -115,9 +115,7 @@ export function classifySourceDocs(input, { root = DEFAULT_ROOT } = {}) {
       ...Object.values(freshness.documentReviews).flatMap(item =>
         (item.sources ?? []).map(source => source.path)
       ),
-      ...(freshness.freshnessMarkers ?? [])
-        .filter(item => !item.gardeningOnly)
-        .flatMap(item => item.files ?? []),
+      'docs/REPOSITORY_SOURCES.md',
       ...(repositoryDocs.entrypoints ?? []),
       repositoryDocs.output,
       ...repositoryDocs.sources.map(item => item.path),

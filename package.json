@@ -124,7 +124,8 @@
       "mermaid": "11.16.1",
       "katex": "0.18.2",
       "builder-util-runtime": "9.7.0",
-      "@workflow/core>nanoid": "5.1.16"
+      "@workflow/core>nanoid": "5.1.16",
+      "probe-image-size@<=7.4.0": "7.5.0"
     },
     "patchedDependencies": {
       "@better-auth/oauth-provider@1.7.6": "patches/@better-auth__oauth-provider@1.7.6.patch",
@@ -188,6 +189,7 @@
     "auth:redirect-uris": "tsx scripts/auth-redirect-uris.ts",
     "check:summer-eve-pin": "tsx scripts/check-summer-eve-pin.ts",
     "factory:truth-sync": "pnpm --filter @jovie/web exec tsx scripts/factory-truth-sync.ts",
+    "availability:baseline": "pnpm --filter @jovie/web exec tsx scripts/availability-baseline.ts",
     "factory:calibrate-judges": "pnpm --filter @jovie/web exec tsx scripts/marketing-factory/judge-calibration.ts",
     "proof:dogfood": "pnpm --filter @jovie/web exec tsx scripts/proof-dogfood-receipts.ts",
     "factory:run": "pnpm --filter @jovie/web exec tsx scripts/marketing-factory/run.ts",
@@ -317,7 +319,6 @@
     "agent-context:test": "node --test --experimental-test-coverage --test-coverage-include=\"scripts/agent-context/{check,grade,prompt,merge-budget,prove-agents-split,first-attempt-invariants,retired-mcp-guard}.mjs\" --test-coverage-include=\".agents/skills/gstack/scripts/resolvers/voice.mjs\" --test-coverage-lines=95 --test-coverage-functions=95 --test-coverage-branches=90 scripts/agent-context/check.test.mjs scripts/agent-context/agents-split-gate.test.mjs scripts/agent-context/retired-mcp-guard.test.mjs && node --test scripts/agent-context/first-attempt-invariants.test.mjs",
     "doc:freshness:check": "node scripts/doc-freshness-lint.mjs",
     "doc:freshness:test": "vitest --root scripts --config vitest.config.mts run lib/__tests__/doc-freshness.test.mjs",
-    "doc:gardening:run": "node scripts/doc-gardening-agent.mjs",
     "qa:swarm:list": "node scripts/qa-swarm/cli.mjs list",
     "qa:swarm:propose": "node scripts/qa-swarm/cli.mjs propose",
     "qa:swarm:test": "vitest --root scripts --config vitest.config.mts run lib/__tests__/qa-swarm.test.mjs",
@@ -438,6 +439,7 @@
     "copy:check": "tsx packages/copy/cli.ts check",
     "copy:landing": "tsx apps/web/scripts/copy-landing.ts",
     "copy:judge": "doppler run --project jovie-web --config dev -- tsx packages/copy/cli.ts judge",
+    "copy:outreach-eval": "doppler run --project jovie-web --config dev -- tsx packages/copy/cli.ts outreach-eval",
     "test:certification-inventory": "node --test scripts/certification-inventory/inventory.test.mjs",
     "desktop:performance": "pnpm --filter @jovie/desktop run performance",
     "desktop:performance:cert": "pnpm --filter @jovie/desktop run performance:cert"
@@ -456,6 +458,7 @@
     "knip": "^6.44.2",
     "lint-staged": "^17.5.1",
     "playwright": "1.60.0",
+    "tsrs": "7.1.0",
     "tsx": "^4.23.15",
     "turbo": "^2.11.10",
     "typescript": "^6.0.3",

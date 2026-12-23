@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import { createSelectSchema } from 'drizzle-zod';
 import { describe, expect, it } from 'vitest';
 import { appUserIdFilter } from '@/lib/auth/app-user-id';
-import { selectUserSchema } from '@/lib/db/schema/auth';
+import { users } from '@/lib/db/schema/auth';
 
 const WEB_ROOT = resolve(process.cwd());
 
@@ -44,7 +45,7 @@ function readWebSource(relativePath: string): string {
 
 describe('post-Better Auth app user ID contract', () => {
   it('accepts a linked post-cutover user without a legacy Clerk ID', () => {
-    const postBaUser = selectUserSchema
+    const postBaUser = createSelectSchema(users)
       .pick({
         id: true,
         clerkId: true,

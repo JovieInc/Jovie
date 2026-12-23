@@ -68,6 +68,26 @@ describe('Workers AI routing in the shared AI layer', () => {
     expect(routeCallProvider(args, {})).toBe(args);
   });
 
+  it('keeps background calls with image input on the Gateway (Workers drops images)', () => {
+    const args = [
+      {
+        model: gatewayModel('zai/glm-5.3-flash'),
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'judge this' },
+              { type: 'image', image: new Uint8Array([1]) },
+            ],
+          },
+        ],
+        experimental_telemetry: { functionId: 'kit-shot-check' },
+      },
+    ] as const;
+
+    expect(routeCallProvider(args, {})).toBe(args);
+  });
+
   it('leaves calls alone when Workers AI is not configured', () => {
     envState.WORKERS_AI_TOKEN = undefined;
     const args = [

@@ -84,6 +84,7 @@ jobs:
             scripts/lib/ci-vitest-heap.mjs
             scripts/ci-vitest-max-workers.mjs
             scripts/lib/ci-test-topology-budget.mjs
+            scripts/lib/typecheck-compiler-choice.mjs
             scripts/lib/web-test-selectors.mjs
             scripts/lib/ci-vitest-workers.mjs
             scripts/lib/ci-test-topology-guard.ratchet.json
@@ -120,7 +121,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
 
@@ -615,6 +616,7 @@ jobs:
             scripts/lib/ci-vitest-heap.mjs
             scripts/ci-vitest-max-workers.mjs
             scripts/lib/ci-test-topology-budget.mjs
+            scripts/lib/typecheck-compiler-choice.mjs
             scripts/lib/web-test-selectors.mjs
             scripts/lib/ci-vitest-workers.mjs
             scripts/lib/ci-test-topology-guard.ratchet.json
@@ -694,7 +696,7 @@ jobs:
         with:
           version: 9.15.9
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: pnpm
@@ -851,7 +853,7 @@ jobs:
             --output "$RUNNER_TEMP/hosted-repair/acceptance.json"
       - name: Generate Jovie-only short-lived writer token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.SYMPHONY_APP_ID }}
           private-key: ${{ secrets.SYMPHONY_APP_PRIVATE_KEY }}
@@ -930,6 +932,7 @@ jobs:
             scripts/lib/ci-vitest-heap.mjs
             scripts/ci-vitest-max-workers.mjs
             scripts/lib/ci-test-topology-budget.mjs
+            scripts/lib/typecheck-compiler-choice.mjs
             scripts/lib/web-test-selectors.mjs
             scripts/lib/ci-vitest-workers.mjs
             scripts/lib/ci-test-topology-guard.ratchet.json
@@ -975,7 +978,7 @@ jobs:
             scripts/version-fanout-guard.mjs
           sparse-checkout-cone-mode: false
       - name: Setup Node.js for trusted policy
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - name: Discover provider-bound FX write receipts
@@ -1039,7 +1042,7 @@ jobs:
       - name: Generate existing Jovie Bot native-finisher token
         if: steps.authorize.outputs.eligible == 'true'
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.SYMPHONY_APP_ID }}
           private-key: ${{ secrets.SYMPHONY_APP_PRIVATE_KEY }}
@@ -1105,6 +1108,7 @@ jobs:
             scripts/lib/ci-vitest-heap.mjs
             scripts/ci-vitest-max-workers.mjs
             scripts/lib/ci-test-topology-budget.mjs
+            scripts/lib/typecheck-compiler-choice.mjs
             scripts/lib/web-test-selectors.mjs
             scripts/lib/ci-vitest-workers.mjs
             scripts/lib/ci-test-topology-guard.ratchet.json

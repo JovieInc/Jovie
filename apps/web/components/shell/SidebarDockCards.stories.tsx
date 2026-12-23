@@ -2,9 +2,12 @@ import '../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fn } from 'storybook/test';
 import { DesktopUpdateControl } from '@/components/organisms/desktop-update/DesktopUpdateControl';
-import { BREAKPOINTS, useBreakpoint } from '@/hooks/useBreakpoint';
 import type { DesktopUpdateControlState } from '@/lib/desktop/desktop-update-control-state';
-import { DockUpdateCard, DockWhatsNewCard } from './SidebarDockCards';
+import {
+  DockInstallCard,
+  DockUpdateCard,
+  DockWhatsNewCard,
+} from './SidebarDockCards';
 
 /** The update slot, filled with the desktop app's one update control. */
 const control = (state: DesktopUpdateControlState) => (
@@ -64,67 +67,7 @@ export const WhatsNew: Story = {
   ),
 };
 
-/** A title-only update keeps its CTA and dismiss target in the shared slot. */
-export const PartialEditorialCopy: Story = {
-  render: () => (
-    <DockWhatsNewCard
-      penRail
-      title='Your latest releases'
-      onOpen={fn()}
-      onDismiss={fn()}
-    />
-  ),
-};
-
-function ResponsiveEditorialFixture() {
-  const penRail = useBreakpoint('lg');
-  return (
-    <div className='w-(--app-shell-sidebar-width) px-2'>
-      <DockWhatsNewCard
-        penRail={penRail}
-        title='Start from an old waitlist link'
-        deck='When signups are open, the link takes you to artist profile claim.'
-        onOpen={fn()}
-        onDismiss={fn()}
-      />
-    </div>
-  );
-}
-
-export const TwoLineEditorialCopy: Story = {
-  render: () => <ResponsiveEditorialFixture />,
-  play: async ({ canvas }) => {
-    const card = canvas.getByRole('region', { name: "What's New" });
-    await document.fonts.ready;
-    const desktop = matchMedia(`(min-width: ${BREAKPOINTS.lg}px)`).matches;
-    if (desktop) {
-      const deck = canvas.getByText(/When signups are open/);
-      const lineHeight = Number.parseFloat(getComputedStyle(deck).lineHeight);
-      await expect(deck.clientHeight).toBeGreaterThanOrEqual(2 * lineHeight);
-      await expect(deck.scrollHeight).toBeLessThanOrEqual(deck.clientHeight);
-    } else {
-      await expect(canvas.queryByText(/When signups are open/)).toBeNull();
-    }
-    const frame = card.getBoundingClientRect();
-    const labels = desktop
-      ? [
-          canvas.getByText('What’s new', { exact: true }),
-          canvas.getByRole('heading'),
-          canvas.getByText(/When signups are open/),
-          canvas.getByText('Read update'),
-        ]
-      : [canvas.getByText('Start from an old waitlist link', { exact: true })];
-    for (const text of labels) {
-      const range = document.createRange();
-      range.selectNodeContents(text);
-      for (const rect of range.getClientRects()) {
-        await expect(rect.bottom).toBeLessThanOrEqual(frame.bottom);
-        await expect(rect.right).toBeLessThanOrEqual(frame.right);
-      }
-    }
-  },
-};
-/** A long release title truncates before the trailing arrow. */
+/** A long release title truncates to one line before its action. */
 export const LongContentWhatsNew: Story = {
   render: () => (
     <DockWhatsNewCard
@@ -133,6 +76,40 @@ export const LongContentWhatsNew: Story = {
       onDismiss={fn()}
     />
   ),
+};
+/** A dismissable ready update. */
+export const UpdateReadyDismissable: Story = {
+  args: {
+    children: control({ kind: 'ready', version: '2' }),
+    onDismiss: fn(),
+  },
+};
+export const Install: Story = {
+  render: () => <DockInstallCard onInstall={fn()} onDismiss={fn()} />,
+};
+/** iOS has no install prompt: the line says how, and dismiss is the action. */
+export const PartialInstallIOS: Story = {
+  render: () => <DockInstallCard isIOS onInstall={fn()} onDismiss={fn()} />,
+};
+/** Every card stays one line on the sidebar surface: no fill, no border. */
+export const OneLineOnSidebarSurface: Story = {
+  render: () => (
+    <DockWhatsNewCard
+      title='Start from an old waitlist link'
+      onOpen={fn()}
+      onDismiss={fn()}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole('region', { name: "What's New" });
+    const style = getComputedStyle(card);
+    await expect(style.backgroundImage).toBe('none');
+    await expect(style.borderTopWidth).toBe('0px');
+    await expect(card.getBoundingClientRect().height).toBeLessThanOrEqual(36);
+    await expect(
+      canvas.getByRole('link', { name: /Read update/ })
+    ).toHaveAttribute('href', '/changelog');
+  },
 };
 export const Stacked: Story = {
   render: args => (

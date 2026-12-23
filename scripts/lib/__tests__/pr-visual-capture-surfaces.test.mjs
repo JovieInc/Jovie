@@ -1,6 +1,10 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { prepareLaunchCapture } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { loadNonRenderingFiles } from '../../../.github/scripts/pr-visual-non-rendering-files.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('Contacts surface route', () => {
@@ -294,6 +298,21 @@ describe('launch presentation producers', () => {
     });
   });
 
+  it('skips listed database schemas but still reports a new one (JOV-17895)', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/lib/db/schema/analytics.ts',
+        'apps/web/lib/db/schema/content.ts',
+        'apps/web/lib/db/schema/youtube-library.ts',
+      ])
+    ).toMatchObject({ shouldReview: false, review_status: 'skipped' });
+    const unknown = 'apps/web/lib/db/schema/unreviewed.ts';
+    expect(routeChangedFiles([unknown])).toMatchObject({
+      review_status: 'unavailable',
+      missingCoverage: [{ file: unknown, reason: 'unsupported-surface' }],
+    });
+  });
+
   it.each(['/app/settings/account', '/app/tasks?capture=recording-prepared'])(
     'rejects an empty shell PNG for %s and accepts only its observed presentation state',
     async route => {
@@ -377,5 +396,45 @@ describe('dashboard shell profile payload capture', () => {
       reason: 'ui-change',
       review_status: 'advisory',
     });
+  });
+});
+
+describe('non-rendering area lists', () => {
+  it('keeps paths out of the shared loader', () => {
+    const loader = readFileSync(
+      join(
+        import.meta.dirname,
+        '../../../.github/scripts/pr-visual-non-rendering-files.mjs'
+      ),
+      'utf8'
+    );
+    expect(loader).not.toMatch(/['"](?:apps|packages)\//);
+  });
+
+  it('discovers every sibling list and rejects a malformed one', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'non-rendering-'));
+    const area = (name, source) =>
+      writeFileSync(
+        join(directory, `pr-visual-non-rendering-${name}.mjs`),
+        source
+      );
+    try {
+      await expect(loadNonRenderingFiles(directory)).rejects.toThrow(
+        'No non-rendering area lists'
+      );
+      area('one', "export const ONE = ['a.ts', 'b.ts'];");
+      area('two', "export const TWO = new Set(['b.ts', 'c.ts']);");
+      expect([...(await loadNonRenderingFiles(directory))]).toEqual([
+        'a.ts',
+        'b.ts',
+        'c.ts',
+      ]);
+      area('typo', "export const TYPO = 'd.ts';");
+      await expect(loadNonRenderingFiles(directory)).rejects.toThrow(
+        'TYPO must be a list of paths'
+      );
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });

@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { Suspense } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserButtonProps } from '@/components/organisms/user-button/types';
 import { APP_ROUTES } from '@/constants/routes';
@@ -12,6 +13,14 @@ import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
 import { OPresenceProvider } from './o-presence/OPresenceProvider';
 import { PageComposerHost } from './o-presence/PageComposerHost';
 import { SidebarDockBridge } from './SidebarDockBridge';
+
+// The app build aliases next/dynamic to this loader, which suspends. Outside a
+// build it is the Pages Router loader, which never does.
+vi.mock('next/dynamic', async () => {
+  const appDynamic = await import('next/dist/shared/lib/app-dynamic');
+  const loader = appDynamic.default as unknown as { default?: unknown };
+  return { default: loader.default ?? loader };
+});
 
 const mocks = vi.hoisted(() => ({
   stop: vi.fn(),
@@ -86,6 +95,34 @@ beforeEach(() => {
   uninstallDesktopUpdateBridge();
   mocks.track.activeTrackId = null;
   mocks.track.trackTitle = null;
+});
+
+// Runs first: the update control's chunk loads once per file, and only its
+// first load can hide the page.
+it('keeps the open page visible while a late desktop update loads', async () => {
+  const { emit } = installDesktopUpdateBridge({ state: 'not-available' });
+  render(
+    <Suspense fallback={<p>Loading workspace</p>}>
+      <SidebarDockBridge {...props} />
+      <button type='button'>Open page</button>
+    </Suspense>
+  );
+  await screen.findByRole('link', releaseLink);
+  act(() =>
+    emit({
+      state: 'available',
+      version: '2',
+      releaseDate: null,
+      notesUrl: '/changelog',
+    })
+  );
+  expect(screen.getByText('Open page')).toBeVisible();
+  expect(screen.queryByText('Loading workspace')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Download update' })).toBeNull();
+  expect(
+    await screen.findByRole('button', { name: 'Download update' })
+  ).toBeVisible();
+  expect(screen.getByText('Open page')).toBeVisible();
 });
 
 it.each([true, false])(
@@ -189,7 +226,7 @@ describe('PWA install within the shared dock', () => {
     expect(screen.queryByRole('button', { name: 'Install' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: "Dismiss what's new" }));
     await screen.findByRole('button', { name: 'Install' });
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss Prompt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss install' }));
     expect(localStorage.getItem('jv_pwa_dismissed')).toBeTruthy();
     first.unmount();
     render(<SidebarDockBridge {...props} />);

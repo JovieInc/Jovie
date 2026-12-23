@@ -29,6 +29,6 @@ export const RtlProfileFooter: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText('Made with Jovie')).toBeVisible();
+    await expect(canvas.getByText('Powered by Jovie')).toBeVisible();
   },
 };

@@ -46,6 +46,7 @@ import {
   verifyJump,
 } from './lib/main-red-eject.mjs';
 import { resolveFailingHead } from './lib/main-red-eject-failing-head.mjs';
+import { dwellStart } from './lib/main-red-eject-group-failure.mjs';
 import {
   remediateUnrevertable,
   unattributedPlan,
@@ -445,7 +446,24 @@ async function enqueueWithJump(number) {
 
 // ---- incident --------------------------------------------------------------
 
+/**
+ * Records are best-effort: a failed incident write (2026-12-22: repository
+ * Issues disabled, HTTP 410) must never stop the queue action that follows it.
+ * The failure stays visible: an error annotation now and a red run at exit.
+ */
 async function incident(key, title, body) {
+  try {
+    return await writeIncident(key, title, body);
+  } catch (error) {
+    console.error(
+      `::error::incident-unrecorded: ${key}: ${String(error?.message ?? error).slice(0, 300)}`
+    );
+    process.exitCode = 1;
+    return null;
+  }
+}
+
+async function writeIncident(key, title, body) {
   const found = await openIncidents({ api, gh, repo: REPO, key });
   const existing = found.find(i => readMarker(i.body)?.key === key);
   const text = `${marker({ key })}\n${body}`;
@@ -681,8 +699,7 @@ export async function stuckHead({ doApply = false, now = Date.now() } = {}) {
         repo: REPO,
       })),
     };
-  // GitHub exposes no state-change time. A PR comment carries the first
-  // sighting across runs, scoped to the queue entry and source commit.
+  // Dwell starts at the head group's red PR Ready or our first-sighting comment.
   const { queueEntryId, headRefOid } = head;
   if (!queueEntryId || !headRefOid)
     return { stuck: false, reason: 'missing-queue-head-identity' };
@@ -691,9 +708,9 @@ export async function stuckHead({ doApply = false, now = Date.now() } = {}) {
     'poll'
   );
   const since = unmergeableObservation(comments, head, now);
-  const firstSeen = since ? { [head.number]: since } : {};
+  const firstSeen = await dwellStart(api, REPO, head, now, since);
   const verdict = detectStuckHead(entries, firstSeen, now);
-  if (verdict.observe && doApply) {
+  if (!since && !verdict.stuck && doApply) {
     const observation = marker({
       queueEntryId,
       headRefOid,
@@ -786,12 +803,13 @@ export async function alertFailure() {
   const run = `https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID ?? ''}`;
   const text = `Main Red Eject failed (${process.env.GITHUB_EVENT_NAME ?? 'unknown'}): ${run}. The queue head is not being watched until it recovers.`;
   const out = { alerted: [] };
-  try {
-    await incident('ejector-failed', 'Main Red Eject workflow failing', text);
-    out.alerted.push('incident');
-  } catch (error) {
-    out.incidentError = String(error.message).slice(0, 200);
-  }
+  const recorded = await incident(
+    'ejector-failed',
+    'Main Red Eject workflow failing',
+    text
+  );
+  if (recorded === null) out.incidentError = 'incident-unrecorded';
+  else out.alerted.push('incident');
   if (process.env.SLACK_WEBHOOK_URL) {
     const res = await fetch(process.env.SLACK_WEBHOOK_URL, {
       method: 'POST',

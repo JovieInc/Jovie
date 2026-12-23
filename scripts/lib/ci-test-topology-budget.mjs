@@ -16,11 +16,17 @@ export const HOSTED_RUNNER_RAM_MB = 16 * 1024;
 export const MAX_WEB_TYPECHECK_HEAP_MB = 8192;
 
 /**
- * A cold web-tests program needs ~9.4 GB (JOV-16698), above the heap ceiling;
- * two serialized shards measure ~6.7 GB each. Never drop below this to save
- * wall time.
+ * A cold TypeScript 6 web-tests program needs ~9.4 GB (JOV-16698), above the
+ * heap ceiling; two serialized shards measure ~6.7 GB each. Never drop below
+ * this to save wall time.
  */
 export const MIN_WEB_TEST_TYPECHECK_SHARDS = 2;
+
+/**
+ * The native checker runs the web-tests graph as one program (JOV-17652):
+ * shards only re-parse shared declarations and roughly double the wall time.
+ */
+export const MAX_NATIVE_WEB_TEST_TYPECHECK_SHARDS = 1;
 
 /** Vitest CI shard: max-old-space-size per fork (ci.yml unit tests). */
 export const MAX_VITEST_FORK_HEAP_MB = 3072;

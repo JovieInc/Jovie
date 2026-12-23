@@ -1,8 +1,6 @@
-<!--
-spec-version: 1.4.0
-doc-freshness: docs/marketing/AGENT_GUIDE.md
--->
 # Marketing Agent Guide
+
+Read the [taste sheet](../design-system/TASTE.md) first. Where this guide disagrees, the taste sheet wins.
 
 > **You are an autonomous agent about to generate a Jovie marketing page.**
 > Read `DESIGN.md` first; it is the higher design authority. This is the sole
@@ -12,7 +10,7 @@ doc-freshness: docs/marketing/AGENT_GUIDE.md
 > `COMPOSITION_RULES.md`) are optional commentary. Copy generation follows the
 > typed contract below.
 
-spec-version: 1.4.0 · registry: `apps/web/data/marketing/index.ts`.
+spec: [`MARKETING_SPEC_VERSION`](../../apps/web/data/marketing/spec.ts) · registry: `apps/web/data/marketing/index.ts`.
 
 ## Founder direction
 
@@ -576,7 +574,6 @@ template. Common failures:
 | `manifest glob-count < floor (26)` | Route-group rename went unmapped | Add the missing `(marketing)/*` routes |
 | `section anchor #section-{id} missing from SECTION_CATALOG.md` | Docs⇔registry anchor parity drift | Add the H2/H3 anchor to the catalog |
 | `recipe anchor #recipe-{id} missing from RECIPE_CATALOG.md` | Docs⇔registry anchor parity drift | Add the H2/H3 anchor to the catalog |
-| `ARCHITECTURE.md spec-version marker drift` | Spec-doc version drift (E13) | Update the `spec-version:` marker |
 | `decision table not total for brief (...)` | RECIPE_DECISION_TABLE missing a catch-all | Add a catch-all entry |
 | `artist-lp recipe has a problem/agitation arc beat` | Creator R9 violation | Remove the problem/agitation beat |
 | `[composition-root]` | Mounted route has zero or multiple production `main` roots | Restore one layout-owned `main`; do not hide a nested root with metadata |
@@ -623,15 +620,14 @@ registry sections.
 ## When the spec version bumps
 
 `MARKETING_SPEC_VERSION` lives in `apps/web/data/marketing/spec.ts` (and is
-re-exported by `composition.ts`), echoed into docs via the `spec-version:`
-freshness marker. When it bumps:
+re-exported by `composition.ts`). When it bumps:
 1. Read `ARCHITECTURE.md` §Lifecycle + §Extension Rules.
 2. If minor (addition): add the new section/recipe/variant + a golden-fixture
    brief that exercises it + the docs anchor.
 3. If major (removal/deprecation): add lifecycle fields (`status: 'deprecated'`,
    `deprecatedSince`, `replacedBy`); update the canon precedence table; schedule
    the canon-deletion PR (smoke-lane class).
-4. Update the `spec-version:` marker in every docs/marketing/*.md header.
+4. Review the affected catalog and examples against the changed spec.
 
 ## Claude Design synchronization
 

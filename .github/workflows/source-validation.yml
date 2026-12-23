@@ -62,7 +62,7 @@ jobs:
       - name: Setup cancellation client runtime
         id: runtime
         if: ${{ steps.prime.outcome == 'success' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .source-validation-client/.nvmrc
       # Fork/Dependabot tokens cannot write Actions; source checks still run.
@@ -157,12 +157,20 @@ jobs:
           base_ref="refs/heads/$TARGET_BASE_REF"
           head_ref="refs/pull/$PR_NUMBER/head"
           git check-ref-format "$base_ref" || fail 'the target branch is invalid'
-          refs="$(git ls-remote --exit-code --refs -- "$SOURCE_REPOSITORY_URL" "$base_ref" "$head_ref")" || fail 'the live source/base refs are unavailable'
-          awk -v base="$base_ref" -v head="$head_ref" 'NF != 2 || ($2 != base && $2 != head) { exit 1 }' <<<"$refs" || fail 'the ref advertisement is malformed'
-          base_sha="$(awk -v ref="$base_ref" '$2 == ref { print $1 }' <<<"$refs")"
-          live_head="$(awk -v ref="$head_ref" '$2 == ref { print $1 }' <<<"$refs")"
-          [[ "$base_sha" =~ ^[0-9a-f]{40}$ && "$base_sha" != 0000000000000000000000000000000000000000 ]] || fail 'the live base is missing or ambiguous'
-          [[ "$live_head" == "$SOURCE_HEAD_SHA" ]] || fail 'the live PR head no longer matches this run'
+          # GitHub can advertise refs/pull/N/head seconds after the push event.
+          # Read both refs together, at most five times, until the exact head
+          # appears; a replaced head never appears and fails on the last read.
+          for delay in 2 4 8 12 0; do
+            refs="$(git ls-remote --exit-code --refs -- "$SOURCE_REPOSITORY_URL" "$base_ref" "$head_ref")" || fail 'the live source/base refs are unavailable'
+            awk -v base="$base_ref" -v head="$head_ref" 'NF != 2 || ($2 != base && $2 != head) { exit 1 }' <<<"$refs" || fail 'the ref advertisement is malformed'
+            base_sha="$(awk -v ref="$base_ref" '$2 == ref { print $1 }' <<<"$refs")"
+            live_head="$(awk -v ref="$head_ref" '$2 == ref { print $1 }' <<<"$refs")"
+            [[ "$base_sha" =~ ^[0-9a-f]{40}$ && "$base_sha" != 0000000000000000000000000000000000000000 ]] || fail 'the live base is missing or ambiguous'
+            [[ "$live_head" != "$SOURCE_HEAD_SHA" ]] || break
+            (( delay > 0 )) || fail "the live PR head no longer matches this run (advertised: ${live_head:-none})"
+            echo "PR head ref advertises ${live_head:-none}, not $SOURCE_HEAD_SHA; reading again."
+            sleep "$delay"
+          done
           printf 'sha=%s\n' "$base_sha" >> "$GITHUB_OUTPUT"
           echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA."
   deterministic:
@@ -208,7 +216,7 @@ jobs:
       - &quota-runtime
         name: Setup the quota client runtime
         if: ${{ (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .source-validation-client/.nvmrc
       # A PR body/title edit or a label change (fleet bots relabel every PR) re-runs this workflow at an unchanged head and
@@ -665,7 +673,7 @@ jobs:
         uses: ./.github/actions/prime-node-toolcache
       - name: Setup workflow download runtime
         if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       # Same main-written, sha256-verified download cache as ci-fast; read-only.
@@ -679,7 +687,7 @@ jobs:
             pinned-downloads-${{ runner.os }}-${{ runner.arch }}-
       - name: Set up Go for source-pinned actionlint
         if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.26.10'
           cache: false
@@ -996,7 +1004,7 @@ jobs:
       - name: Mint private privacy-list read token
         id: privacy-lists-token
         if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]'
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -1036,14 +1044,14 @@ jobs:
       - name: Mint dependency review read token
         id: dependency-review-token
         if: steps.reuse.outputs.reuse != 'true' && (github.event.pull_request.user.login != 'dependabot[bot]' || github.event.pull_request.base.ref != 'main')
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
           permission-contents: read
       - name: Review added and upgraded dependencies
         if: steps.reuse.outputs.reuse != 'true' && (github.event.pull_request.user.login != 'dependabot[bot]' || github.event.pull_request.base.ref != 'main')
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           repo-token: ${{ steps.dependency-review-token.outputs.token }}
           config-file: ./.github/dependency-review-config.yml
@@ -2040,7 +2048,7 @@ jobs:
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ (always() && github.event_name == 'pull_request') && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ always() && github.event_name == 'pull_request' }}
         with:
           node-version-file: .nvmrc

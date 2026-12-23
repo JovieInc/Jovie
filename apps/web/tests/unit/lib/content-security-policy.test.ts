@@ -1,4 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const env = vi.hoisted((): { TELEPROMPTER_R2_ENDPOINT?: string } => ({}));
+vi.mock('@/lib/env-server', () => ({ env }));
+
+import { getCspMediaSrcDomains } from '@/constants/platforms/cdn-domains';
 import {
   buildContentSecurityPolicy,
   buildContentSecurityPolicyReportOnly,
@@ -78,6 +83,40 @@ describe('buildContentSecurityPolicy', () => {
         'ie.jov.jovie:',
       ])
     );
+  });
+
+  it('plays in-memory media without opening script, connect or default (JOV-17833)', () => {
+    const csp = buildContentSecurityPolicy({
+      nonce: 'test-nonce',
+      isDev: false,
+      enableToolbar: false,
+    });
+
+    expect(findDirective(csp, 'media-src')?.split(' ')).toEqual([
+      'media-src',
+      "'self'",
+      'blob:',
+      ...getCspMediaSrcDomains(),
+    ]);
+    for (const directive of ['default-src', 'script-src', 'connect-src']) {
+      expect(findDirective(csp, directive)?.split(' ')).not.toContain('blob:');
+    }
+  });
+
+  it('lets takes upload to and play from their own storage host only (JOV-17833)', () => {
+    const build = () =>
+      buildContentSecurityPolicy({ nonce: 'test-nonce', isDev: false });
+    const without = build();
+    const host = 'https://account.r2.cloudflarestorage.com';
+    env.TELEPROMPTER_R2_ENDPOINT = `${host}/jovie-takes-prod`;
+    const withTakes = build();
+    delete env.TELEPROMPTER_R2_ENDPOINT;
+
+    expect(without).not.toContain('r2.cloudflarestorage.com');
+    for (const directive of ['connect-src', 'media-src']) {
+      expect(findDirective(withTakes, directive)?.split(' ')).toContain(host);
+    }
+    expect(withTakes.replaceAll(` ${host}`, '')).toBe(without);
   });
 
   it('includes vercel.com in connect-src from canonical registry', () => {

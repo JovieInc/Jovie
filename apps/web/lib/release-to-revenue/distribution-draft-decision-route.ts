@@ -5,11 +5,15 @@ import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import type { DecideDistributionDraftResult } from '@/lib/release-to-revenue/distribution-drafts';
 import { logger } from '@/lib/utils/logger';
 
-type DecideDistributionDraftFn = (input: {
+interface DistributionDraftDecisionInput {
   readonly runId: string;
   readonly draftId: string;
   readonly userId: string;
-}) => Promise<DecideDistributionDraftResult>;
+}
+
+type DecideDistributionDraftFn = (
+  input: DistributionDraftDecisionInput
+) => Promise<DecideDistributionDraftResult>;
 
 function statusForDecideCode(
   code: Extract<DecideDistributionDraftResult, { ok: false }>['code']
@@ -18,7 +22,7 @@ function statusForDecideCode(
     return 404;
   }
 
-  if (code === 'already-decided') {
+  if (code === 'already-decided' || code === 'held') {
     return 409;
   }
 
@@ -31,25 +35,57 @@ export async function handleDistributionDraftDecision(input: {
   readonly decide: DecideDistributionDraftFn;
   readonly route: string;
   readonly actionLabel: 'approve' | 'reject';
+  /** An error code when this decision is not allowed for the draft. */
+  readonly refuse?: (
+    input: DistributionDraftDecisionInput
+  ) => Promise<string | null>;
+  /** Runs after a recorded decision; a failure here never fails the answer. */
+  readonly onDecided?: (input: DistributionDraftDecisionInput) => Promise<void>;
 }) {
   const { userId, error } = await requireAuth();
   if (error) {
     return error;
   }
 
+  const decisionInput = {
+    runId: input.runId,
+    draftId: input.draftId,
+    userId,
+  };
+
   try {
-    const result = await input.decide({
-      runId: input.runId,
-      draftId: input.draftId,
-      userId,
-    });
+    const refusal = await input.refuse?.(decisionInput);
+    if (refusal) {
+      return NextResponse.json(
+        { error: refusal },
+        { status: 409, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const result = await input.decide(decisionInput);
 
     if (!result.ok) {
       return NextResponse.json(
-        { error: result.code },
+        result.code === 'held'
+          ? {
+              error: result.code,
+              reason: result.hold.reason,
+              draft: result.draft,
+              runStatus: result.runStatus,
+            }
+          : { error: result.code },
         { status: statusForDecideCode(result.code), headers: NO_STORE_HEADERS }
       );
     }
+
+    await input
+      .onDecided?.(decisionInput)
+      .catch(error =>
+        logger.warn(
+          `[release-to-revenue/drafts/${input.actionLabel}] inbox close failed`,
+          error
+        )
+      );
 
     return NextResponse.json(
       {

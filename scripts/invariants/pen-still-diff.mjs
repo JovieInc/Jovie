@@ -43,14 +43,18 @@ for (const [index, frame] of (manifest.frames ?? []).entries()) { const label = 
 if (!frame || typeof frame !== 'object') { errors.push(`${label} must be an object`); continue; }
 for (const key of ['sectionId', 'penNodeId', 'stillPath']) {
 if (typeof frame[key] !== 'string' || frame[key].length === 0)
-errors.push(`${label}.${key} is required`); } if (frame.viewport !== 1440 && frame.viewport !== 390)
-errors.push(`${label}.viewport must be 1440 or 390`); if (frame.mode !== 'dark' && frame.mode !== 'light')
+errors.push(`${label}.${key} is required`); } if (![1440, 430, 390].includes(frame.viewport))
+errors.push(`${label}.viewport must be 1440, 430 or 390`); if (frame.mode !== 'dark' && frame.mode !== 'light')
 errors.push(`${label}.mode must be dark or light`); if (!['active', 'parked', 'fork'].includes(frame.status))
 errors.push(`${label}.status must be active, parked, or fork`);
 if (frame.auth !== undefined && frame.auth !== 'none' && frame.auth !== 'required')
 errors.push(`${label}.auth must be none or required`);
 if (frame.penFile !== undefined && (typeof frame.penFile !== 'string' || frame.penFile.length === 0))
 errors.push(`${label}.penFile must be a non-empty string`);
+if (frame.comparable !== undefined && typeof frame.comparable !== 'boolean')
+errors.push(`${label}.comparable must be true or false`);
+if (frame.comparable === false && !frame.pairNote)
+errors.push(`${label}.comparable false needs a pairNote saying why`);
 if (frame.fileHash != null && typeof frame.fileHash !== 'string')
 errors.push(`${label}.fileHash must be a string or null`);
 const id = JSON.stringify([frame.route ?? null, frame.story ?? null, frame.sectionId, frame.mode, frame.viewport]);
@@ -96,6 +100,8 @@ export async function evaluateManifest(manifest, options = {}) { const root = op
 const { active, excluded } = selectFrames(manifest);
 /** @type {FrameResult[]} */
 const frames = []; for (const frame of active) {
+if (frame.comparable === false) { frames.push({ ...frameId(frame), verdict: 'not-comparable',
+reason: frame.pairNote }); continue; }
 const stillPath = resolve(root, frame.stillPath); if (!existsSync(stillPath)) { frames.push({ ...frameId(frame),
 verdict: 'waiting', reason: 'canonical-still-missing', }); continue; } try { const actualHash = createHash('sha256')
 .update(readFileSync(stillPath)) .digest('hex');
@@ -121,6 +127,8 @@ if (
 ) {
   frames.push({ ...frameId(frame), verdict: 'waiting',
     reason: 'capture-redirected-off-route' }); continue; }
+if (captured.stateMissing) { frames.push({ ...frameId(frame), verdict: 'waiting',
+  reason: 'capture-state-missing' }); continue; }
 // Pair like with like: the Pen still's text bands and mockup box are
 // pixel-derived, so the render's must be too. DOM geometry counts
 // different things (h1/h2/h3/p elements vs painted glyph bands; a
@@ -157,7 +165,7 @@ const disconnected = session.browser; session.browser = undefined; await disconn
 if (!session.browser) session.browser = await launchBrowser();
 return captureSurfacePng(session.browser, { url,
 viewport: frame.viewport, mode: frame.mode, selector: frame.sectionSelector,
-mockupSelector: frame.mockupSelector, expectedPath: new URL(url).pathname,
+mockupSelector: frame.mockupSelector, stateSelector: frame.stateSelector, reducedMotion: 'reduce', expectedPath: new URL(url).pathname,
 ...(frame.auth === 'required' && authState ? { storageState: authState } : {}), });
 } }); } finally { await session.browser?.close(); }
 }

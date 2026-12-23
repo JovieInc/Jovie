@@ -1,3 +1,4 @@
+// @coverage-via apps/web/tests/components/features/release/ReleaseAudioAssetPanel.test.tsx
 'use client';
 
 import { Button, ProgressBar } from '@jovie/ui';
@@ -274,7 +275,7 @@ export function ReleaseAudioAssetPanel({
 
       setSnippet(body.snippet);
       onSnippetSaved?.(body.snippet);
-      toast.success('Snippet saved for promo drops');
+      toast.success('Snippet saved for promos');
     },
     [localPreviewUrl, onSnippetSaved, releaseId]
   );

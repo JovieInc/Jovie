@@ -514,6 +514,8 @@
 }
 
 .profile-desktop-surface {
+  /* One content container for chrome, columns and footer (JOV-17937). */
+  --profile-desktop-content-max: 1200px;
   height: min(780px, calc(100dvh - 48px));
   min-height: 0;
   flex: 1 1 auto;
@@ -1032,7 +1034,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     [data-testid="profile-compact-surface"][data-mode="profile"]
       [data-testid="profile-home-rail"]
   ) {
-    /* Content-sized: a growing rail pushed "Made with Jovie" to the bottom
+    /* Content-sized: a growing rail pushed "Powered by Jovie" to the bottom
        and left a dead gap above it. */
     flex: 0 1 auto;
     justify-content: flex-start;
@@ -2660,8 +2662,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 
 /* One brand footer per profile (walk 2026-11-09): from md up, where the
    "Jovie · Claim yours" footer renders under the card, it already carries the
-   Jovie mark, so the in-card "Made with Jovie" line steps aside instead of
-   stacking a second brand footer above it. Phones keep "Made with Jovie"
+   Jovie mark, so the in-card "Powered by Jovie" line steps aside instead of
+   stacking a second brand footer above it. Phones keep "Powered by Jovie"
    (the claim footer is md+ only). */
 @media (min-width: 768px) {
   .profile-viewport:has([data-testid="profile-claim-footer"])

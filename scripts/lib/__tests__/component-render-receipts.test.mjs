@@ -323,6 +323,8 @@ describe('render input refresh eligibility', () => {
     const save = report.steps.find(
       step => step.name === 'Save story retry checkpoint'
     );
+    // A step ahead of the checkpoint that fails would skip saving it.
+    assert.match(report.steps[0].uses, /^actions\/checkout@/);
     assert.equal(restore.with.key, save.with.key);
     assert.equal(restore.with.path, save.with.path);
     assert.match(restore.if, /ref_name == 'main'/);

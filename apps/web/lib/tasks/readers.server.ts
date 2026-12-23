@@ -130,6 +130,8 @@ const taskViewSelection = {
   agentError: tasks.agentError,
   releaseId: tasks.releaseId,
   releaseTitle: discogReleases.title,
+  releaseDate: discogReleases.releaseDate,
+  releaseArtworkUrl: discogReleases.artworkUrl,
   parentTaskId: tasks.parentTaskId,
   category: tasks.category,
   dueAt: tasks.dueAt,

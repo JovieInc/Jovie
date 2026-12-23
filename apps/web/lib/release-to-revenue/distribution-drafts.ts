@@ -1,156 +1,33 @@
 import 'server-only';
 
-import { and, eq, isNotNull, like } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { recordWorkflowRunOutcome } from '@/lib/connectors/workflows/outcome-attribution';
 import { db } from '@/lib/db';
 import { workflowRuns } from '@/lib/db/schema/connectors';
-import { merchGenerationBatches } from '@/lib/db/schema/merch';
-import { publicEnv } from '@/lib/env-public';
+import { captureError } from '@/lib/error-tracking';
 import {
   computeDraftPayloadDigest,
   deliverApprovedDistributionDraft,
 } from '@/lib/release-to-revenue/distribution-delivery';
-import { RELEASE_AUTOPILOT_MERCH_COMMAND } from '@/lib/services/release-autopilot/types';
 import { logger } from '@/lib/utils/logger';
+import { findDraftHold } from './draft-readiness';
 import type {
+  DistributionDraftHold,
   ReleaseDistributionDraft,
   ReleaseDistributionDrafts,
   ReleaseToRevenueRunStepOutputs,
-  ResolvedDesignPartnerConfig,
 } from './types';
 import { RELEASE_TO_REVENUE_WORKFLOW_KIND } from './types';
 
-const RELEASE_ID_PROMPT_PREFIX = 'release_id:';
 const SOCIAL_POST_COUNT = 3;
-
-function releasePromptPrefix(releaseId: string): string {
-  return `${RELEASE_ID_PROMPT_PREFIX}${releaseId}`;
-}
-
-function buildAbsoluteUrl(path: string): string {
-  const base = publicEnv.NEXT_PUBLIC_PROFILE_URL.replace(/\/$/, '');
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  return `${base}${normalizedPath}`;
-}
-
-export async function resolveMerchDropLink(input: {
-  readonly creatorUsername: string;
-  readonly creatorProfileId: string;
-  readonly releaseId: string | null;
-}): Promise<string | null> {
-  // Fall back to the creator's merch landing without a DB lookup when we can't
-  // owner-scope the release batch query (no release id, or no owning creator).
-  if (!input.releaseId || !input.creatorProfileId) {
-    return buildAbsoluteUrl(`/${input.creatorUsername}/merch`);
-  }
-
-  const [batch] = await db
-    .select({
-      merchCardId: merchGenerationBatches.selectedMerchCardId,
-    })
-    .from(merchGenerationBatches)
-    .where(
-      and(
-        eq(merchGenerationBatches.creatorProfileId, input.creatorProfileId),
-        eq(merchGenerationBatches.command, RELEASE_AUTOPILOT_MERCH_COMMAND),
-        like(
-          merchGenerationBatches.prompt,
-          `${releasePromptPrefix(input.releaseId)}%`
-        ),
-        isNotNull(merchGenerationBatches.selectedMerchCardId)
-      )
-    )
-    .limit(1);
-
-  if (batch?.merchCardId) {
-    return buildAbsoluteUrl(
-      `/${input.creatorUsername}/merch/${batch.merchCardId}`
-    );
-  }
-
-  return buildAbsoluteUrl(`/${input.creatorUsername}/merch`);
-}
-
-export function buildDistributionDrafts(input: {
-  readonly releaseTitle: string;
-  readonly releaseLink: string;
-  readonly merchDropLink: string | null;
-  readonly platform: ResolvedDesignPartnerConfig['socialAccount']['platform'];
-  readonly createdAt?: string;
-}): ReleaseDistributionDrafts {
-  const createdAt = input.createdAt ?? new Date().toISOString();
-  const merchLine = input.merchDropLink
-    ? `Shop the drop: ${input.merchDropLink}`
-    : 'Merch drop link is still being prepared.';
-
-  const socialBodies = [
-    `New music is live. "${input.releaseTitle}" is out now. Listen: ${input.releaseLink}`,
-    `"${input.releaseTitle}" merch is ready. ${merchLine}`,
-    `Tap in for "${input.releaseTitle}". ${input.releaseLink}`,
-  ] as const;
-
-  const variants = ['announcement', 'merch_teaser', 'listen_cta'] as const;
-
-  const socialPosts: ReleaseDistributionDraft[] = socialBodies.map(
-    (body, index) => ({
-      id: crypto.randomUUID(),
-      channel: 'social_post',
-      platform: input.platform,
-      variant: variants[index],
-      body,
-      status: 'pending',
-      createdAt,
-    })
-  );
-
-  const smsDraft: ReleaseDistributionDraft = {
-    id: crypto.randomUUID(),
-    channel: 'sms',
-    platform: 'sms',
-    variant: 'sms_blast',
-    body: `"${input.releaseTitle}" is out now. Listen: ${input.releaseLink}. ${merchLine}`,
-    status: 'pending',
-    createdAt,
-  };
-
-  return {
-    releaseLink: input.releaseLink,
-    merchDropLink: input.merchDropLink,
-    items: [...socialPosts, smsDraft],
-  };
-}
-
-export async function generateDistributionDraftsForRun(input: {
-  readonly stepOutputs: ReleaseToRevenueRunStepOutputs;
-}): Promise<ReleaseDistributionDrafts> {
-  const { release, designPartner } = input.stepOutputs;
-  const releasePath =
-    release.smartLinkPath ??
-    (release.slug
-      ? `/${designPartner.creatorUsername}/${release.slug}`
-      : `/${designPartner.creatorUsername}`);
-  const releaseLink = buildAbsoluteUrl(releasePath);
-  const merchDropLink = await resolveMerchDropLink({
-    creatorUsername: designPartner.creatorUsername,
-    creatorProfileId: designPartner.creatorProfileId,
-    releaseId: input.stepOutputs.releaseId,
-  });
-
-  return buildDistributionDrafts({
-    releaseTitle: release.title,
-    releaseLink,
-    merchDropLink,
-    platform: designPartner.socialAccount.platform,
-    createdAt: input.stepOutputs.triggeredAt,
-  });
-}
+const MAX_SAVE_ATTEMPTS = 10;
 
 function isTerminalDraftStatus(
   status: ReleaseDistributionDraft['status']
 ): boolean {
-  // `approved` is persisted but non-terminal: it means the provider attempt
-  // has not settled (e.g. crash between approval and dispatch). The run stays
-  // in waiting_for_approval until a retry resolves the delivery outcome.
+  // `approved` is persisted but non-terminal: one approval claimed the send and
+  // no result is recorded. It is never sent again, so the run stays in
+  // waiting_for_approval with the draft's hold saying why.
   return (
     status === 'rejected' ||
     status === 'dispatched' ||
@@ -185,14 +62,17 @@ function hasVerifiedDispatchedDraft(
   );
 }
 
+interface OwnedRun {
+  readonly id: string;
+  readonly userId: string;
+  readonly status: WorkflowRunStatus;
+  readonly stepOutputs: ReleaseToRevenueRunStepOutputs;
+}
+
 async function loadOwnedRun(input: {
   readonly runId: string;
   readonly userId: string;
-}): Promise<{
-  readonly id: string;
-  readonly status: WorkflowRunStatus;
-  readonly stepOutputs: ReleaseToRevenueRunStepOutputs;
-} | null> {
+}): Promise<OwnedRun | null> {
   const [run] = await db
     .select({
       id: workflowRuns.id,
@@ -215,6 +95,7 @@ async function loadOwnedRun(input: {
 
   return {
     id: run.id,
+    userId: input.userId,
     status: run.status as WorkflowRunStatus,
     stepOutputs: run.stepOutputs as ReleaseToRevenueRunStepOutputs,
   };
@@ -269,6 +150,13 @@ export type DecideDistributionDraftResult =
     }
   | {
       readonly ok: false;
+      readonly code: 'held';
+      readonly hold: DistributionDraftHold;
+      readonly draft: ReleaseDistributionDraft;
+      readonly runStatus: WorkflowRunStatus;
+    }
+  | {
+      readonly ok: false;
       readonly code:
         | 'not-found'
         | 'draft-not-found'
@@ -283,12 +171,17 @@ type WorkflowRunStatus =
   | 'completed'
   | 'failed';
 
+/**
+ * Save the outputs only if the run still holds exactly what they were computed
+ * from. Returns false, with nothing written, when anything changed since.
+ */
 async function persistStepOutputs(input: {
-  readonly runId: string;
+  readonly run: OwnedRun;
   readonly stepOutputs: ReleaseToRevenueRunStepOutputs;
   readonly nextRunStatus: WorkflowRunStatus;
-}): Promise<void> {
-  await db
+}): Promise<boolean> {
+  const { run } = input;
+  const saved = await db
     .update(workflowRuns)
     .set({
       stepOutputs: input.stepOutputs,
@@ -298,112 +191,201 @@ async function persistStepOutputs(input: {
         ? { currentStep: 'completed' }
         : {}),
     })
-    .where(eq(workflowRuns.id, input.runId));
+    .where(
+      and(
+        eq(workflowRuns.id, run.id),
+        eq(workflowRuns.stepOutputs, run.stepOutputs)
+      )
+    )
+    .returning({ id: workflowRuns.id });
+  if (saved.length === 0) {
+    return false;
+  }
 
   if (
     input.nextRunStatus === 'completed' &&
     hasVerifiedDispatchedDraft(input.stepOutputs.distributionDrafts)
   ) {
     try {
-      await recordWorkflowRunOutcome(input.runId);
+      await recordWorkflowRunOutcome(run.id);
     } catch (err) {
       logger.error(
         '[release-to-revenue] failed to record workflow run outcome',
-        { runId: input.runId, err }
+        { runId: run.id, err }
       );
     }
   }
+  return true;
 }
 
-function buildApprovedDraft(
+type MoveDraftResult =
+  | { readonly moved: true; readonly run: OwnedRun }
+  | {
+      readonly moved: false;
+      readonly current: ReleaseDistributionDraft | undefined;
+    };
+
+/**
+ * Replace one draft only while it is still in the `from` status, so of any
+ * number of decisions racing on a draft exactly one gets through. A change
+ * elsewhere in the run is read again and kept.
+ */
+async function moveDraft(input: {
+  readonly run: OwnedRun;
+  readonly from: ReleaseDistributionDraft['status'];
+  readonly to: ReleaseDistributionDraft;
+}): Promise<MoveDraftResult> {
+  const { from, to } = input;
+  let run: OwnedRun | null = input.run;
+
+  for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
+    const current = run?.stepOutputs.distributionDrafts?.items.find(
+      item => item.id === to.id
+    );
+    const stepOutputs =
+      run && current?.status === from
+        ? updateDraftInStepOutputs(run.stepOutputs, to.id, () => to)
+        : null;
+    if (!run || !stepOutputs) {
+      return { moved: false, current };
+    }
+
+    const status = allDraftsTerminal(stepOutputs.distributionDrafts)
+      ? 'completed'
+      : 'waiting_for_approval';
+    if (await persistStepOutputs({ run, stepOutputs, nextRunStatus: status })) {
+      return { moved: true, run: { ...run, status, stepOutputs } };
+    }
+    run = await loadOwnedRun({ runId: run.id, userId: run.userId });
+  }
+
+  throw new Error('Release run kept changing; the draft was not saved');
+}
+
+function unconfirmedSendHold(startedAt: string): DistributionDraftHold {
+  return {
+    code: 'send-unconfirmed',
+    reason:
+      'Sending started, but we have no record of how it ended. It may have gone out, so it will not be sent again.',
+    checkedAt: startedAt,
+  };
+}
+
+/** The answer for a draft whose send was claimed and has no recorded result. */
+function unconfirmedSend(
+  claimed: ReleaseDistributionDraft
+): DecideDistributionDraftResult {
+  const hold =
+    claimed.hold ??
+    unconfirmedSendHold(claimed.decidedAt ?? new Date().toISOString());
+  return {
+    ok: false,
+    code: 'held',
+    hold,
+    draft: { ...claimed, hold },
+    runStatus: 'waiting_for_approval',
+  };
+}
+
+/** The answer when another decision on the draft got there first. */
+function lostDecision(
+  current: ReleaseDistributionDraft | undefined
+): DecideDistributionDraftResult {
+  return current?.status === 'approved'
+    ? unconfirmedSend(current)
+    : { ok: false, code: 'already-decided' };
+}
+
+/**
+ * The claim on a send. It carries the unconfirmed hold from the start, so a
+ * process that dies mid-send leaves the truth behind without anyone returning.
+ */
+function buildClaimedDraft(
   draft: ReleaseDistributionDraft,
   runId: string
 ): ReleaseDistributionDraft {
+  const decidedAt = new Date().toISOString();
   return {
     ...draft,
     status: 'approved',
-    decidedAt: new Date().toISOString(),
+    decidedAt,
     payloadDigest: computeDraftPayloadDigest(draft.body),
     idempotencyKey: `${runId}:${draft.id}`,
+    hold: unconfirmedSendHold(decidedAt),
   };
 }
 
-type DistributionDraftDecision = 'approve' | 'reject';
-
 /**
- * Attempt provider delivery for an approved draft and persist the settled
- * state. `dispatched` is only written with provider-acceptance evidence;
- * otherwise the draft lands in `failed`/`undeliverable` with the reason.
+ * Attempt provider delivery for a draft this approval claimed and persist the
+ * settled state. `dispatched` is only written with provider-acceptance
+ * evidence; otherwise the draft lands in `failed`/`undeliverable` with the
+ * reason. If delivery or the save breaks, the claim stays and nothing is resent.
  */
 async function dispatchAndPersist(input: {
-  readonly runId: string;
-  readonly draftId: string;
-  readonly run: NonNullable<Awaited<ReturnType<typeof loadOwnedRun>>>;
-  readonly approvedDraft: ReleaseDistributionDraft;
+  readonly run: OwnedRun;
+  readonly claimed: ReleaseDistributionDraft;
 }): Promise<DecideDistributionDraftResult> {
-  const { runId, draftId, run, approvedDraft } = input;
+  const { run, claimed } = input;
+  const runId = run.id;
 
-  const result = await deliverApprovedDistributionDraft({
-    draft: approvedDraft,
-    stepOutputs: run.stepOutputs,
-    runId,
-  });
+  try {
+    const result = await deliverApprovedDistributionDraft({
+      draft: claimed,
+      stepOutputs: run.stepOutputs,
+      runId,
+    });
 
-  logger.info('[release-to-revenue] distribution draft delivery settled', {
-    draftId,
-    runId,
-    channel: approvedDraft.channel,
-    platform: approvedDraft.platform,
-    status: result.status,
-    deliveryState: result.delivery.state,
-  });
+    logger.info('[release-to-revenue] distribution draft delivery settled', {
+      draftId: claimed.id,
+      runId,
+      channel: claimed.channel,
+      platform: claimed.platform,
+      status: result.status,
+      deliveryState: result.delivery.state,
+    });
 
-  const settledDraft: ReleaseDistributionDraft = {
-    ...approvedDraft,
-    status: result.status,
-    delivery: result.delivery,
-    ...(result.status === 'dispatched'
-      ? {
-          dispatchedAt: result.delivery.acceptedAt ?? new Date().toISOString(),
-        }
-      : {}),
-  };
+    const { hold, ...approved } = claimed;
+    const settled: ReleaseDistributionDraft = {
+      ...approved,
+      status: result.status,
+      delivery: result.delivery,
+      ...(result.status === 'dispatched'
+        ? {
+            dispatchedAt:
+              result.delivery.acceptedAt ?? new Date().toISOString(),
+          }
+        : {}),
+      // A timed-out text may still have reached the fan.
+      ...(result.delivery.retryable ? { hold } : {}),
+    };
 
-  const nextStepOutputs = updateDraftInStepOutputs(
-    run.stepOutputs,
-    draftId,
-    () => settledDraft
-  );
-  if (!nextStepOutputs) {
-    return { ok: false, code: 'draft-not-found' };
+    const move = await moveDraft({ run, from: 'approved', to: settled });
+    return move.moved
+      ? { ok: true, draft: settled, runStatus: move.run.status }
+      : lostDecision(move.current);
+  } catch (err) {
+    await captureError('release-to-revenue draft send is unconfirmed', err, {
+      runId,
+      draftId: claimed.id,
+    });
+    return unconfirmedSend(claimed);
   }
-
-  const nextRunStatus = allDraftsTerminal(nextStepOutputs.distributionDrafts)
-    ? 'completed'
-    : 'waiting_for_approval';
-
-  await persistStepOutputs({
-    runId,
-    stepOutputs: nextStepOutputs,
-    nextRunStatus,
-  });
-
-  return { ok: true, draft: settledDraft, runStatus: nextRunStatus };
 }
 
 async function decideDistributionDraft(input: {
   readonly runId: string;
   readonly draftId: string;
   readonly userId: string;
-  readonly decision: DistributionDraftDecision;
+  readonly decision: 'approve' | 'reject';
 }): Promise<DecideDistributionDraftResult> {
   const run = await loadOwnedRun(input);
   if (!run) {
     return { ok: false, code: 'not-found' };
   }
 
-  const drafts = run.stepOutputs.distributionDrafts;
-  const draft = drafts?.items.find(item => item.id === input.draftId);
+  const draft = run.stepOutputs.distributionDrafts?.items.find(
+    item => item.id === input.draftId
+  );
   if (!draft) {
     return { ok: false, code: 'draft-not-found' };
   }
@@ -412,83 +394,68 @@ async function decideDistributionDraft(input: {
     if (draft.status === 'rejected') {
       return { ok: true, draft, runStatus: run.status };
     }
-    if (draft.status !== 'pending') {
-      return { ok: false, code: 'already-decided' };
-    }
 
-    const rejectedDraft: ReleaseDistributionDraft = {
+    const rejected: ReleaseDistributionDraft = {
       ...draft,
       status: 'rejected',
       decidedAt: new Date().toISOString(),
     };
-    const nextStepOutputs = updateDraftInStepOutputs(
-      run.stepOutputs,
-      input.draftId,
-      () => rejectedDraft
-    );
-    if (!nextStepOutputs) {
-      return { ok: false, code: 'draft-not-found' };
-    }
-
-    const nextRunStatus = allDraftsTerminal(nextStepOutputs.distributionDrafts)
-      ? 'completed'
-      : 'waiting_for_approval';
-
-    await persistStepOutputs({
-      runId: input.runId,
-      stepOutputs: nextStepOutputs,
-      nextRunStatus,
-    });
-
-    return { ok: true, draft: rejectedDraft, runStatus: nextRunStatus };
+    const move = await moveDraft({ run, from: 'pending', to: rejected });
+    return move.moved
+      ? { ok: true, draft: rejected, runStatus: move.run.status }
+      : { ok: false, code: 'already-decided' };
   }
 
   // approve
   if (draft.status === 'dispatched') {
     return { ok: true, draft, runStatus: run.status };
   }
-
-  if (draft.status === 'approved') {
-    // Approval was persisted but the provider attempt never settled (crash or
-    // retry). Re-attempt delivery under the same idempotency key.
-    return dispatchAndPersist({
-      runId: input.runId,
-      draftId: input.draftId,
-      run,
-      approvedDraft: draft,
-    });
-  }
-
   if (draft.status !== 'pending') {
-    // failed/undeliverable are terminal: no auto-retry, so a provider that may
-    // have accepted a timed-out send is never double-posted.
-    return { ok: false, code: 'already-decided' };
+    return lostDecision(draft);
   }
 
-  const approvedDraft = buildApprovedDraft(draft, input.runId);
-  const approvedStepOutputs = updateDraftInStepOutputs(
-    run.stepOutputs,
-    input.draftId,
-    () => approvedDraft
-  );
-  if (!approvedStepOutputs) {
-    return { ok: false, code: 'draft-not-found' };
+  const hold = await findDraftHold({ draft, stepOutputs: run.stepOutputs });
+
+  // The check can take seconds, so decide on the run as it is now.
+  const currentRun = await loadOwnedRun(input);
+  if (!currentRun) {
+    return { ok: false, code: 'not-found' };
   }
 
-  // Persist the approved intent (payload digest + idempotency key) BEFORE the
-  // provider call, so a crash mid-send leaves a replayable approved record.
-  await persistStepOutputs({
-    runId: input.runId,
-    stepOutputs: approvedStepOutputs,
-    nextRunStatus: 'waiting_for_approval',
-  });
+  if (hold) {
+    const held: ReleaseDistributionDraft = { ...draft, hold };
+    const move = await moveDraft({
+      run: currentRun,
+      from: 'pending',
+      to: held,
+    });
+    if (!move.moved) {
+      return lostDecision(move.current);
+    }
+    logger.info('[release-to-revenue] distribution draft held', {
+      draftId: draft.id,
+      runId: input.runId,
+      code: hold.code,
+    });
+    return {
+      ok: false,
+      code: 'held',
+      hold,
+      draft: held,
+      runStatus: move.run.status,
+    };
+  }
 
-  return dispatchAndPersist({
-    runId: input.runId,
-    draftId: input.draftId,
-    run,
-    approvedDraft,
+  // Only the approval that wins this claim may reach a provider.
+  const claimed = buildClaimedDraft(draft, input.runId);
+  const claim = await moveDraft({
+    run: currentRun,
+    from: 'pending',
+    to: claimed,
   });
+  return claim.moved
+    ? dispatchAndPersist({ run: claim.run, claimed })
+    : lostDecision(claim.current);
 }
 
 export async function approveDistributionDraft(input: {

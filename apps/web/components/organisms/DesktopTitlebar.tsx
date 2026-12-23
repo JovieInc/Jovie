@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { useContext, useEffect } from 'react';
-import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import { useOptionalDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { RailToggleButton } from '@/components/atoms/RailToggleButton';
 import { SidebarContext } from '@/components/organisms/sidebar/context';
 import { SidebarInboxLink } from '@/components/shell/SidebarInboxLink';
@@ -151,7 +151,7 @@ export function DesktopTitlebar() {
   const isDesktop = useIsElectronRuntime();
   const pathname = usePathname();
   const sidebarOverride = useShellSidebarOverride();
-  const { inboxNavigation } = useDashboardData();
+  const inboxNavigation = useOptionalDashboardData()?.inboxNavigation;
   // useContext (not useSidebar) so this is safe outside SidebarProvider (e.g. demo shell)
   const sidebarCtx = useContext(SidebarContext);
   const isDemoRoute = isDemoRoutePath(pathname);
@@ -232,6 +232,7 @@ export function DesktopTitlebar() {
               }
               closedLabel='Expand sidebar'
               onToggle={toggleSidebar}
+              className='shrink-0'
               dataTestId='electron-sidebar-toggle'
               iconTestId='electron-sidebar-toggle-icon'
             />
@@ -286,7 +287,7 @@ export function DesktopTitlebar() {
             style={{ WebkitAppRegion: 'drag' } as CSSProperties}
             aria-hidden='true'
           />
-          {showPenTitlebarBell ? (
+          {showPenTitlebarBell && sidebarOpen ? (
             <div
               data-testid='electron-titlebar-inbox-bell'
               data-electron-no-drag='true'

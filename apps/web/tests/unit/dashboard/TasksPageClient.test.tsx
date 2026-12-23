@@ -7,6 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TASK_DATA_TABLE_MULTILINE_CELL_CONTENT_CLASSNAME } from '@/components/features/dashboard/tasks/TaskDataTable';
 import { APP_ROUTES } from '@/constants/routes';
 import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
+import {
+  mockHelperTask,
+  mockJovieTask,
+  mockPitchTask,
+  mockTask,
+  mockTaskTwo,
+} from './tasks-page-client-fixtures';
 
 const {
   mockRouterPush,
@@ -151,106 +158,6 @@ vi.mock('@jovie/ui', async () => {
     TooltipShortcut: ({ children }: { children: React.ReactNode }) => children,
   };
 });
-
-const mockTask = {
-  id: 'task-1',
-  taskNumber: 1,
-  creatorProfileId: 'profile-1',
-  title:
-    'Upload final master to distributor with long metadata review and delivery notes',
-  description: 'Document the release handoff and delivery checklist.',
-  status: 'done',
-  priority: 'high',
-  assigneeKind: 'human',
-  assigneeUserId: null,
-  agentType: null,
-  agentStatus: 'approved',
-  agentInput: null,
-  agentOutput: null,
-  agentError: null,
-  dueAt: null,
-  releaseId: 'release-1',
-  releaseTitle: 'QA Release',
-  parentTaskId: null,
-  category: null,
-  scheduledFor: null,
-  startedAt: null,
-  completedAt: new Date('2026-04-01T00:00:00.000Z'),
-  position: 0,
-  sourceTemplateId: null,
-  metadata: null,
-  mutationVersion: 7,
-  createdAt: new Date('2026-04-01T00:00:00.000Z'),
-  updatedAt: new Date('2026-04-01T00:00:00.000Z'),
-} as const;
-
-const mockTaskTwo = {
-  ...mockTask,
-  id: 'task-2',
-  taskNumber: 2,
-  title: 'Confirm final DSP delivery checklist',
-  description: 'Follow up on delivery status and confirm provider approval.',
-  status: 'in_progress',
-  agentStatus: 'drafting',
-  priority: 'medium',
-} as const satisfies TaskView;
-
-const mockJovieTask = {
-  ...mockTask,
-  id: 'task-jovie',
-  taskNumber: 3,
-  title: 'Review release plan in Jovie',
-  description: 'Let Jovie review release positioning.',
-  status: 'todo',
-  agentStatus: 'queued',
-  priority: 'low',
-  assigneeKind: 'jovie',
-  releaseId: null,
-  releaseTitle: null,
-} as const;
-
-const mockPitchTask = {
-  ...mockTask,
-  id: 'task-pitch',
-  taskNumber: 4,
-  title: 'Pitch to Spotify editorial playlists',
-  status: 'todo',
-  agentStatus: 'queued',
-} as const satisfies TaskView;
-
-const mockTaskDescriptionHelper = {
-  title: 'Press Release',
-  intro: [
-    'Start drafting your press release here, or tag @Jovie and ask her to draft a first pass for you.',
-  ],
-  bullets: [
-    'What is being announced',
-    'Why this release matters now',
-    'Release date and key context',
-  ],
-  links: [
-    {
-      label: 'UnitedMasters Promote Tab',
-      href: 'https://support.unitedmasters.com/hc/en-us/articles/4407142673299-How-do-I-promote-my-music-using-UnitedMasters',
-    },
-  ],
-  footer: 'Keep it tight. One page is enough.',
-} as const;
-
-const mockHelperTask = {
-  ...mockTask,
-  id: 'task-helper',
-  taskNumber: 3,
-  title: 'Draft press release',
-  description: null,
-  status: 'todo',
-  priority: 'medium',
-  category: 'Press',
-  sourceTemplateId: 'template-press-release',
-  metadata: {
-    descriptionHelper: mockTaskDescriptionHelper,
-  },
-} as const;
 
 const mockCreateTask = vi.fn();
 const mockDeleteTask = vi.fn();
@@ -711,6 +618,7 @@ vi.mock('@/components/organisms/release-sidebar', () => ({
   ReleaseSidebar: () => null,
 }));
 
+import { preloadRichTextEditor } from '@/components/organisms/RichTextEditor.lazy';
 import { HeaderSearchSurfaceFromContext } from '@/components/shell/HeaderSearchSurfaceFromContext';
 import {
   HeaderActionsProvider,
@@ -800,6 +708,9 @@ function getLatestTableProps() {
     | undefined;
 }
 
+// The page warms the editor before a person can open a task.
+await preloadRichTextEditor();
+
 describe('TasksPageClient', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -861,6 +772,24 @@ describe('TasksPageClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Set Up Release' }));
 
     expect(mockRouterPush).toHaveBeenCalledWith(APP_ROUTES.RELEASES);
+  });
+
+  it('says Jovie has the work instead of calling the list empty', () => {
+    mockTasksData = [mockJovieTask];
+    mockListQueryData = [mockJovieTask];
+
+    renderPage();
+
+    expect(
+      screen.queryByText('Your task list is empty')
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Jovie has 1 task in hand.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'See Jovie Tasks' }));
+
+    expect(
+      screen.queryByText('Nothing Needs You Right Now')
+    ).not.toBeInTheDocument();
   });
 
   it('keeps release detail loading disabled until a release context is opened', () => {

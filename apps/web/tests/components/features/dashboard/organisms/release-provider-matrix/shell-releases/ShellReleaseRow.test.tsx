@@ -72,7 +72,7 @@ function fakeRelease(
 }
 
 describe('ShellReleaseRow audio affordance', () => {
-  it('renders multi-artist credits through the canonical conjunction formatter', () => {
+  it('shows only the kind, never repeating the artist credits (JOV-17987)', () => {
     render(
       <ShellReleaseRow
         release={fakeRelease({
@@ -85,11 +85,11 @@ describe('ShellReleaseRow audio affordance', () => {
       />
     );
 
-    // ds-cert:credit-format: the release row never joins artist names
-    // locally — "Vigel and Tim White", matching the release drawer.
-    expect(
-      screen.getByText('Vigel and Tim White · Single')
-    ).toBeInTheDocument();
+    // Credits live in the entity popover and drawer, not on every row.
+    expect(screen.getByTestId('shell-release-subtitle').textContent).toBe(
+      'Single'
+    );
+    expect(screen.queryByText(/Vigel/)).toBeNull();
   });
 
   it('opens a focused smart link and keeps row keyboard activation separate', async () => {
@@ -203,8 +203,10 @@ describe('ShellReleaseRow audio affordance', () => {
     expect(title).toHaveClass('truncate', 'min-w-0');
     expect(title).not.toHaveClass('inline-flex');
     const titleLink = title.parentElement;
-    const subtitle = screen.getByText('Bahamas · Single');
+    const subtitle = screen.getByTestId('shell-release-subtitle');
     expect(titleLink).toHaveClass('font-caption', 'leading-none');
+    // 14px titles on a phone, the 12px app size from md up (JOV-17987).
+    expect(titleLink).toHaveClass('max-md:text-sm', 'md:text-app');
     expect(subtitle).toHaveClass('truncate', 'leading-none', 'shrink-9999');
     expect(subtitle.parentElement).toBe(titleLink?.parentElement);
     expect(subtitle.parentElement).toHaveClass('flex', 'items-center');
@@ -422,9 +424,9 @@ describe('ShellReleaseRow enrichment', () => {
       />
     );
 
-    expect(screen.getByTestId('shell-release-subtitle')).toHaveTextContent(
-      'Bahamas · Album'
-    );
+    const subtitle = screen.getByTestId('shell-release-subtitle');
+    expect(subtitle).toHaveTextContent('Album');
+    expect(subtitle).not.toHaveTextContent('Bahamas');
   });
 
   it('falls back to a Single badge for unmapped release types', () => {
@@ -442,9 +444,9 @@ describe('ShellReleaseRow enrichment', () => {
       />
     );
 
-    expect(screen.getByTestId('shell-release-subtitle')).toHaveTextContent(
-      'Bahamas · Single'
-    );
+    const subtitle = screen.getByTestId('shell-release-subtitle');
+    expect(subtitle).toHaveTextContent('Single');
+    expect(subtitle).not.toHaveTextContent('Bahamas');
   });
 
   it('omits the inline sync status and agent pulse when idle', () => {
@@ -549,7 +551,7 @@ describe('ShellReleaseRow weekly streams metric', () => {
     expect(cell.textContent).toContain('/wk');
   });
 
-  it('renders a placeholder when no weekly data exists', () => {
+  it('renders an empty slot when no weekly data exists', () => {
     render(
       <ShellReleaseRow
         release={fakeRelease({
@@ -563,11 +565,10 @@ describe('ShellReleaseRow weekly streams metric', () => {
     );
 
     const cell = screen.getByTestId('shell-release-weekly-streams');
-    expect(cell.textContent).toContain('—');
-    expect(cell.textContent).not.toContain('/wk');
+    expect(cell.textContent).toBe('');
   });
 
-  it('treats a zero count as no data (quiet placeholder, not a noisy zero)', () => {
+  it('treats a zero count as no data (empty slot, not a noisy zero)', () => {
     render(
       <ShellReleaseRow
         release={fakeRelease({
@@ -580,9 +581,9 @@ describe('ShellReleaseRow weekly streams metric', () => {
       />
     );
 
-    expect(
-      screen.getByTestId('shell-release-weekly-streams').textContent
-    ).toContain('—');
+    expect(screen.getByTestId('shell-release-weekly-streams').textContent).toBe(
+      ''
+    );
   });
 
   it('always renders the fixed-width cell so states cannot shift layout', () => {

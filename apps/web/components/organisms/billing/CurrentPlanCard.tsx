@@ -54,8 +54,8 @@ export function CurrentPlanCard({
               </div>
               <p className='mt-1 text-app leading-[18px] text-secondary-token'>
                 {isPro
-                  ? 'Full access to release notifications, deeper analytics, and fan growth tools.'
-                  : 'Upgrade to unlock release notifications, advanced analytics, and more.'}
+                  ? 'Full access to pre-release pages, deeper analytics, and fan growth tools.'
+                  : 'Upgrade to unlock pre-release pages, advanced analytics, and more.'}
               </p>
             </div>
           </div>

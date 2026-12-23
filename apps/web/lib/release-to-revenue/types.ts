@@ -78,6 +78,23 @@ export interface DistributionDeliveryEvidence {
   readonly retryable?: boolean;
 }
 
+/**
+ * Why an approval sent nothing and left the draft waiting. `send-unconfirmed`
+ * is the exception: sending started and its result is not known, so the draft
+ * is never sent again.
+ */
+export interface DistributionDraftHold {
+  readonly code:
+    | 'link-broken'
+    | 'link-unchecked'
+    | 'timing-out-of-date'
+    | 'release-missing'
+    | 'send-unconfirmed';
+  /** Plain words for the artist. */
+  readonly reason: string;
+  readonly checkedAt: string;
+}
+
 export type DistributionDraftVariant =
   | 'announcement'
   | 'merch_teaser'
@@ -100,6 +117,11 @@ export interface ReleaseDistributionDraft {
   readonly idempotencyKey?: string;
   /** Provider dispatch evidence; absent on drafts never attempted. */
   readonly delivery?: DistributionDeliveryEvidence;
+  /**
+   * Set when the last approval was held, and while a send has no recorded
+   * result; cleared once the result is known.
+   */
+  readonly hold?: DistributionDraftHold;
 }
 
 export interface ReleaseDistributionDrafts {

@@ -3,10 +3,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES,
-  HOMEPAGE_PROFILE_PREVIEW_RELEASES,
-} from '@/components/features/home/homepage-profile-preview-fixture';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import {
@@ -15,8 +11,9 @@ import {
 } from '@/tests/fixtures/profile-destinations';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { registerDesktopCaptionTests } from '@/tests/utils/profile-desktop-caption';
+import { registerDesktopHomeGridTests } from '@/tests/utils/profile-desktop-home-grid';
 import type { PublicContact } from '@/types/contacts';
-import type { Artist, LegacySocialLink } from '@/types/db';
+import type { Artist } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
 import {
   PROFILE_LISTEN_DESKTOP_GRID_CLASSNAME,
@@ -242,6 +239,7 @@ describe('ProfileDesktopSurface', () => {
     }
   );
   registerDesktopCaptionTests(renderDesktopSurface, artist);
+  registerDesktopHomeGridTests(renderDesktopSurface, upcomingShowFixture);
   it('keeps social destinations out of the Music listening actions', () => {
     mockGetCanonicalProfileDSPs.mockReturnValue([
       SPOTIFY_PROFILE_DSP,
@@ -474,16 +472,12 @@ describe('ProfileDesktopSurface', () => {
     expect(
       screen.queryByTestId('mock-desktop-alerts-cta')
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId('profile-desktop-home-overview')).toHaveAttribute(
-      'data-side-rail-enabled',
-      'false'
-    );
-    expect(screen.getByTestId('profile-desktop-side-rail')).toHaveClass(
-      'hidden'
-    );
-    expect(screen.getByTestId('profile-desktop-main-content')).toHaveClass(
-      '[@media(min-width:1180px)]:contents'
-    );
+    expect(
+      screen.queryByTestId('profile-desktop-alerts-card')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('profile-desktop-support')
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId('profile-desktop-surface')).toBeInTheDocument();
   });
 
@@ -923,9 +917,14 @@ describe('ProfileDesktopSurface', () => {
       />
     );
 
-    const releaseLink = screen.getByRole('link', { name: /Training Season/ });
-    expect(releaseLink).toHaveAttribute('href', '/timwhite/training-season');
-    expect(within(releaseLink).queryByRole('button')).not.toBeInTheDocument();
+    const lead = screen.getByTestId('profile-desktop-lead-release');
+    expect(
+      within(lead).getByRole('link', { name: 'Training Season' })
+    ).toHaveAttribute('href', '/timwhite/training-season');
+    expect(
+      within(lead).getByRole('link', { name: 'Listen to Training Season' })
+    ).toHaveAttribute('href', '/timwhite/training-season');
+    expect(within(lead).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('keeps portaled overlays closed while overlays are disabled (JOV-6452)', () => {
@@ -1090,7 +1089,7 @@ describe('ProfileDesktopSurface', () => {
 
     const branding = screen.getByTestId('profile-jovie-branding');
     expect(
-      within(branding).getByRole('link', { name: /Made with Jovie/i })
+      within(branding).getByRole('link', { name: /Powered by Jovie/i })
     ).toHaveAttribute(
       'href',
       `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`
@@ -1120,65 +1119,6 @@ describe('ProfileDesktopSurface', () => {
     );
 
     expect(screen.queryByTestId('profile-jovie-branding')).toBeNull();
-  });
-
-  it('locks the canonical D9kdx home grid (JOV-11623)', () => {
-    const onDrawerViewChange = vi.fn();
-    render(
-      <ProfileDesktopSurface
-        artist={artist}
-        socialLinks={[
-          {
-            id: 'venmo-1',
-            platform: 'venmo',
-            url: 'https://venmo.com/timwhite',
-          } as LegacySocialLink,
-        ]}
-        contacts={contacts}
-        photoDownloadSizes={[]}
-        tourDates={[upcomingShowFixture]}
-        drawerOpen={false}
-        drawerView='menu'
-        activeMode='profile'
-        onModeSelect={vi.fn()}
-        onDrawerOpenChange={vi.fn()}
-        onDrawerViewChange={onDrawerViewChange}
-        onOpenMenu={vi.fn()}
-        onPlayClick={vi.fn()}
-        profileHref='/timwhite'
-        showPayButton
-        releases={[...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES]}
-        latestRelease={HOMEPAGE_PROFILE_PREVIEW_RELEASES.live}
-      />
-    );
-
-    expect(screen.getByTestId('profile-desktop-surface')).toHaveAttribute(
-      'data-mode',
-      'profile'
-    );
-    const overview = screen.getByTestId('profile-desktop-home-overview');
-    expect(overview).toHaveClass(
-      '[@media(min-width:1180px)]:grid-cols-[minmax(420px,520px)_minmax(0,1fr)_320px]'
-    );
-    expect(screen.getByTestId('profile-desktop-side-rail')).toHaveClass(
-      '[@media(min-width:1180px)]:col-start-3 content-start' // rows not stretched
-    );
-
-    const secondary = screen.getByTestId('profile-desktop-secondary-grid');
-    expect(secondary).toHaveClass('grid-cols-1', 'min-w-0'); // 1440px overlap
-    const work = within(secondary).getByText('Selected work');
-    const events = within(secondary).getByText('Events');
-    expect(
-      work.compareDocumentPosition(events) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    expect(
-      within(secondary).getByRole('button', { name: 'View all' })
-    ).toBeInTheDocument();
-    expect(work.closest('section')?.querySelectorAll('a')).toHaveLength(3);
-    expect(screen.getByTestId('profile-desktop-payments-card')).toBeVisible();
-    expect(screen.getByText('Send support directly.')).toBeVisible();
-    screen.getByTestId('profile-desktop-open-payments').click();
-    expect(onDrawerViewChange).toHaveBeenCalledWith('pay');
   });
 
   it('omits the D9kdx Payments card when no pay destination exists', () => {

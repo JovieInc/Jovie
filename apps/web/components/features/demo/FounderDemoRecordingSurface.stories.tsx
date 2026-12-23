@@ -5,7 +5,7 @@ const meta = {
   title: 'Features/Demo/FounderDemoRecordingSurface',
   component: FounderDemoRecordingSurface,
   parameters: {
-    layout: 'centered',
+    layout: 'fullscreen',
   },
 } satisfies Meta<typeof FounderDemoRecordingSurface>;
 

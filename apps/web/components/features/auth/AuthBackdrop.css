@@ -1,28 +1,31 @@
-/* Pen odZZY page glow, dialed for Pen oaz9c cert geometry. The column frame
-   is mockup-less; a hot accent wash reads as a one-sided mockup against that
-   still (SSIM 0.811 / mockupPass false on cert 44920620242). Keep the same
-   corner placements with softer mixes so the page stays atmospheric without
-   crossing the still-diff mockup floor. */
+/* Pen odZZY ("Route /signin — page · 1440 · canonical column") full-bleed
+   gradient, vignette and contrast scrim at the frame's own strength. Pen radial
+   sizes are frame-relative diameters, so each CSS ellipse radius is half. */
 .auth-backdrop-glow {
   background-image:
     radial-gradient(
       ellipse 19% 12% at 82% 12%,
-      color-mix(in oklab, var(--color-text-primary-token) 4%, transparent),
+      color-mix(in oklab, var(--color-text-primary-token) 20%, transparent),
       transparent
     ),
     radial-gradient(
-      ellipse 80% 24% at 118% -8%,
-      color-mix(in oklab, var(--color-accent) 10%, transparent),
+      ellipse 102.5% 31% at 118% -8%,
+      var(--color-accent),
       transparent
     ),
     radial-gradient(
-      ellipse 50% 18% at 86% 10%,
-      color-mix(in oklab, var(--color-accent) 7%, transparent),
+      ellipse 70% 25% at 86% 10%,
+      color-mix(in oklab, var(--color-accent) 62%, transparent),
       transparent
     ),
     radial-gradient(
-      ellipse 45% 22% at -8% 116%,
-      color-mix(in oklab, var(--color-accent) 6%, transparent),
+      ellipse 62.5% 33% at -8% 116%,
+      color-mix(in oklab, var(--color-accent) 52%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 60% 50% at 50% 50%,
+      color-mix(in oklab, var(--color-bg-surface-1) 12%, transparent),
       transparent
     );
 }
@@ -36,7 +39,7 @@
     ),
     radial-gradient(
       ellipse 57.5% 67.5% at 50% 46%,
-      transparent 45%,
-      color-mix(in oklab, var(--color-bg-base) 85%, transparent)
+      transparent 55%,
+      color-mix(in oklab, var(--color-bg-base) 70%, transparent)
     );
 }

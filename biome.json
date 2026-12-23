@@ -39,6 +39,7 @@
       "!packages/action-contracts/generated/**",
       "!**/*.a11y-red.tsx",
       "!scripts/invariants/fixtures/done-sprint-invariants/**",
+      "!scripts/__fixtures__/typecheck-compiler/**",
       "!scripts/invariants/icp-language/baseline.json",
       "!scripts/invariants/icp-language/config.json"
     ]
@@ -200,6 +201,23 @@
           "a11y": {
             "noNoninteractiveElementInteractions": "off",
             "useAltText": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/lib/db/schema/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "drizzle-zod": "Schema files load on every cold start. Build the validation schema where it is used (JOV-17895)."
+                }
+              }
+            }
           }
         }
       }

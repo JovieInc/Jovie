@@ -6,6 +6,7 @@
  * the offer removes the sentence everywhere at once.
  */
 
+import { isSwitchedOff } from '@/lib/entitlements/delivery';
 import { formatAmount, formatAmountNoCents } from '@/lib/utils/format-number';
 import { OFFER, type Offer } from './offer';
 
@@ -43,7 +44,7 @@ const DEFS: readonly ClaimDef[] = [
     id: 'price.free',
     appliesTo: () => true,
     render: () =>
-      'Your Jovie profile stays free forever. Downgrading restores Jovie branding and keeps audience capture.',
+      'Your Jovie profile stays free forever and keeps audience capture.',
   },
   {
     id: 'price.pro',
@@ -79,7 +80,7 @@ const DEFS: readonly ClaimDef[] = [
   },
   {
     id: 'trial.includes_fan_emails',
-    appliesTo: trialOn,
+    appliesTo: o => trialOn(o) && !isSwitchedOff('canSendNotifications'),
     render: o =>
       `The trial includes up to ${o.trial.fanEmailAllowance} fan emails.`,
   },

@@ -58,7 +58,7 @@ jobs:
             .github/scripts/staging-release-source.mjs
             .nvmrc
       - uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
       - name: Bind the completed staging run to its release SHA
@@ -89,7 +89,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
       - name: Resolve the authenticated same-build Preview
@@ -124,7 +124,7 @@ jobs:
             packages/api-client
             scripts/lib/verify-staging-alias-for-cert.mjs
       - uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
       - name: Verify exact staging Preview build-info for Checkout
@@ -474,6 +474,7 @@ jobs:
             scripts/lib/linear-issue-evidence.mjs
             scripts/lib/linear-issue-intake.mjs
             scripts/lib/linear-retry.mjs
+            scripts/lib/queue-critical-repairs.mjs
             scripts/lib/remediation-incident-groups.mjs
             scripts/lib/remediation-recurrence.mjs
             scripts/lib/remediation-resolution.mjs
