@@ -27,7 +27,7 @@ import {
   getPublicProfileCanaryStatus,
 } from '@/lib/admin/ops-queries';
 import { runBillingSyncRemediation } from '@/lib/billing/sync-remediation';
-import { storedSizeCheckCronJob } from '@/lib/blob/stored-size-check';
+import { uploadCleanupCronJobs } from '@/lib/blob/upload-cleanup-cron';
 import {
   assertCanaryReceiptsFresh,
   CanaryReceiptFreshnessError,
@@ -194,7 +194,7 @@ export async function GET(request: Request) {
       : { success: true, skipped: true };
   results.proofStats = await proofStatsCronJob(minute, runSubJob);
   results.shippedFixDeployStamp = await shippedFixDeployStampCronJob(runSubJob);
-  results.storedSizeChecks = await storedSizeCheckCronJob(runSubJob);
+  Object.assign(results, await uploadCleanupCronJobs(runSubJob));
   // JOV-7880: product truth every run; shipping and Linear hourly. Reads use the snapshot.
   results.companyState = await runSubJob('companyState', async () => {
     const snapshot = await refreshCompanyStateCache(new Date(), undefined, {
