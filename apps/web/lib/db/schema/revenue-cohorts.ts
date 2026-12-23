@@ -10,7 +10,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import { creatorProfiles } from './profiles';
 
@@ -126,7 +125,3 @@ export const artistRevenueCohorts = pgTable(
 export type ArtistRevenueCohortRow = typeof artistRevenueCohorts.$inferSelect;
 export type NewArtistRevenueCohortRow =
   typeof artistRevenueCohorts.$inferInsert;
-export const insertArtistRevenueCohortSchema =
-  createInsertSchema(artistRevenueCohorts);
-export const selectArtistRevenueCohortSchema =
-  createSelectSchema(artistRevenueCohorts);

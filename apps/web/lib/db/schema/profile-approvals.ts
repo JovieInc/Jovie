@@ -6,7 +6,6 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import {
   profileApprovalEventEnum,
@@ -84,19 +83,6 @@ export const profileApprovalEvents = pgTable(
       table.creatorProfileId
     ),
   })
-);
-
-export const insertProfileActionApprovalSchema = createInsertSchema(
-  profileActionApprovals
-);
-export const selectProfileActionApprovalSchema = createSelectSchema(
-  profileActionApprovals
-);
-export const insertProfileApprovalEventSchema = createInsertSchema(
-  profileApprovalEvents
-);
-export const selectProfileApprovalEventSchema = createSelectSchema(
-  profileApprovalEvents
 );
 
 export type ProfileActionApproval = typeof profileActionApprovals.$inferSelect;

@@ -9,7 +9,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import { creatorProfiles } from './profiles';
 
@@ -152,19 +151,6 @@ export const libraryRightsholderEvidence = pgTable(
       table.evidenceClass
     ),
   ]
-);
-
-export const insertLibraryPresenceFindingSchema = createInsertSchema(
-  libraryPresenceFindings
-);
-export const selectLibraryPresenceFindingSchema = createSelectSchema(
-  libraryPresenceFindings
-);
-export const insertLibraryRightsholderEvidenceSchema = createInsertSchema(
-  libraryRightsholderEvidence
-);
-export const selectLibraryRightsholderEvidenceSchema = createSelectSchema(
-  libraryRightsholderEvidence
 );
 
 export type LibraryPresenceFinding =

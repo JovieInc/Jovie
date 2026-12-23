@@ -9,7 +9,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { discogReleases } from './content';
 import { creatorProfiles } from './profiles';
 
@@ -85,17 +84,6 @@ export const libraryShareDropItems = pgTable(
       'library_share_drop_items_drop_release_unique'
     ).on(table.dropId, table.releaseId),
   })
-);
-
-export const insertLibraryShareDropSchema =
-  createInsertSchema(libraryShareDrops);
-export const selectLibraryShareDropSchema =
-  createSelectSchema(libraryShareDrops);
-export const insertLibraryShareDropItemSchema = createInsertSchema(
-  libraryShareDropItems
-);
-export const selectLibraryShareDropItemSchema = createSelectSchema(
-  libraryShareDropItems
 );
 
 export type LibraryShareDrop = typeof libraryShareDrops.$inferSelect;
