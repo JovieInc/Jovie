@@ -1,10 +1,20 @@
-/** node scripts/invariants/segment-language/check.mjs [--write-baseline] */
+// @queue-drift-baseline {"baseline":"scripts/invariants/segment-language/baseline.gen.json","semantic":"shrink-only","id":"segment-language","check":"node scripts/invariants/segment-language/check.mjs","tighten":"node scripts/invariants/segment-language/check.mjs --tighten"}
+// Segment-language guard (JOV-9679). In-app string literals that use music
+// segment words must come from the tagged registry
+// (apps/web/lib/creator/segment-registry.ts). Existing hits ratchet per file
+// and term: a file may never gain hits, removing one passes without a
+// baseline edit, and `--tighten` lowers entries afterwards.
+//   node scripts/invariants/segment-language/check.mjs [--write-baseline|--tighten]
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  announceShrink,
+  compareToBaseline,
+  tightenBaseline,
+} from '../../lib/shrink-only-baseline.mjs';
 import { extractCopyTexts } from '../icp-language/match.mjs';
-import { ancestorJson, evaluateRatchet } from '../icp-language/ratchet.mjs';
 
 export const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 export const BASELINE_RELATIVE =
@@ -82,69 +92,78 @@ export function scanSegmentLanguage(
 ) {
   const files = [];
   for (const root of config.roots) walk(join(repoRoot, root), files);
-  const samples = new Map();
+  files.sort();
+  const counts = {};
   for (const abs of files) {
     const rel = relative(repoRoot, abs).split('\\').join('/');
     if (config.exemptPrefixes.some(p => rel.startsWith(p))) continue;
     const found = violationsInSource(readFileSync(abs, 'utf8'), rel, config);
-    for (const [id, sample] of found) samples.set(id, sample);
+    const perTerm = {};
+    for (const id of found.keys()) {
+      const term = id.slice(0, id.indexOf(':'));
+      perTerm[term] = (perTerm[term] ?? 0) + 1;
+    }
+    if (Object.keys(perTerm).length > 0) {
+      counts[rel] = Object.fromEntries(
+        Object.entries(perTerm).sort(([a], [b]) => (a < b ? -1 : 1))
+      );
+    }
   }
-  return { ids: [...samples.keys()].sort(), samples, files: files.length };
+  return { counts, files: files.length };
 }
 
-export function readBaseline(repoRoot = REPO_ROOT) {
-  const parsed = JSON.parse(
-    readFileSync(join(repoRoot, BASELINE_RELATIVE), 'utf8')
+const total = counts =>
+  Object.values(counts).reduce(
+    (sum, perTerm) => sum + Object.values(perTerm).reduce((a, b) => a + b, 0),
+    0
   );
-  if (!Array.isArray(parsed.ids) || typeof parsed.count !== 'number') {
-    throw new Error(`${BASELINE_RELATIVE} must have count and ids`);
-  }
-  return parsed;
+
+export function readBaseline(repoRoot = REPO_ROOT) {
+  return JSON.parse(readFileSync(join(repoRoot, BASELINE_RELATIVE), 'utf8'));
 }
 
 export function checkSegmentLanguage(repoRoot = REPO_ROOT, options = {}) {
   const scanned =
     options.scanned ?? scanSegmentLanguage(repoRoot, options.config);
-  const failures = [];
   const recorded = options.recorded ?? readBaseline(repoRoot);
-  if (recorded.count !== recorded.ids.length) {
-    failures.push(
-      `baseline count ${recorded.count} does not match ${recorded.ids.length} ids`
-    );
-  }
-  const ancestor =
-    options.ancestor ?? ancestorJson(repoRoot, BASELINE_RELATIVE);
-  if (!ancestor.ok) failures.push(ancestor.error);
-  else {
-    failures.push(
-      ...evaluateRatchet({
-        current: scanned.ids,
-        recorded: recorded.ids,
-        ancestor: ancestor.ancestor?.ids ?? null,
-      })
-    );
-  }
-  return { failures, count: scanned.ids.length, samples: scanned.samples };
+  const { growth, shrink } = compareToBaseline(scanned.counts, recorded);
+  const failures = growth.map(
+    ({ path: [file, term], count, baseline }) =>
+      `${file}: ${count} untagged "${term}" string(s), baseline ${baseline}. Move segment copy into the tagged registry or make it neutral.`
+  );
+  return { failures, shrink, count: total(scanned.counts) };
+}
+
+function writeBaseline(counts) {
+  writeFileSync(
+    join(REPO_ROOT, BASELINE_RELATIVE),
+    `${JSON.stringify(counts, null, 2)}\n`
+  );
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (process.argv.includes('--write-baseline')) {
-    const { ids } = scanSegmentLanguage();
-    writeFileSync(
-      join(REPO_ROOT, BASELINE_RELATIVE),
-      `${JSON.stringify({ schema: 'jovie.segment-language-baseline/v1', count: ids.length, ids }, null, 2)}\n`
-    );
+    const { counts } = scanSegmentLanguage();
+    writeBaseline(counts);
     process.stdout.write(
-      `segment-language: wrote baseline count ${ids.length}\n`
+      `segment-language: wrote baseline count ${total(counts)}\n`
+    );
+  } else if (process.argv.includes('--tighten')) {
+    const { counts } = scanSegmentLanguage();
+    const { baseline, tightened } = tightenBaseline(counts, readBaseline());
+    if (tightened.length > 0) writeBaseline(baseline);
+    process.stdout.write(
+      `segment-language: tightened ${tightened.length} entries\n`
     );
   }
   const result = checkSegmentLanguage();
   if (result.failures.length > 0) {
     process.stderr.write(
-      `Segment words in in-app copy must come from the tagged registry (apps/web/lib/creator/segment-registry.ts).\n${result.failures.join('\n\n')}\n`
+      `Segment words in in-app copy must come from the tagged registry (apps/web/lib/creator/segment-registry.ts).\n${result.failures.join('\n')}\n`
     );
     process.exitCode = 1;
   } else {
+    announceShrink('segment-language', result.shrink);
     process.stdout.write(
       `segment-language: ok (${result.count} baselined, shrink-only)\n`
     );

@@ -569,9 +569,9 @@ export const SOURCE_GUARDS = Object.freeze([
     // the tagged registry; the recorded violation set only shrinks.
     id: 'segment-language',
     command:
-      'node scripts/invariants/segment-language/check.mjs && node --test --test-isolation=none scripts/invariants/segment-language/segment-language.test.mjs',
+      'node scripts/invariants/segment-language/check.mjs && node --test scripts/invariants/segment-language/segment-language.test.mjs',
     inputs:
-      /^(?:apps\/web\/(?:components\/(?:jovie|features\/dashboard)\/|app\/app\/|lib\/(?:chat|notifications|insights|creator)\/)|scripts\/invariants\/(?:segment-language\/|icp-language\/(?:match|ratchet)\.mjs$)|scripts\/ci-fast-lanes\.mjs$)/u,
+      /^(?:apps\/web\/(?:components\/(?:jovie|features\/dashboard)\/|app\/app\/|lib\/(?:chat|notifications|insights|creator)\/)|scripts\/invariants\/(?:segment-language\/|icp-language\/match\.mjs$)|scripts\/lib\/shrink-only-baseline\.mjs$|scripts\/ci-fast-lanes\.mjs$)/u,
     prOnly: false,
   }),
   Object.freeze({

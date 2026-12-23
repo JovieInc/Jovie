@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { selectSourceGuards } from '../../ci-fast-lanes.mjs';
 import {
   checkSegmentLanguage,
   loadConfig,
@@ -48,43 +49,61 @@ test('deliberate red: a new untagged segment string fails the ratchet', () => {
   const scanned = scanSegmentLanguage();
   const recorded = readBaseline();
   const planted = {
-    ids: [
-      ...scanned.ids,
-      'release:apps/web/components/jovie/Planted.tsx:deadbeef00',
-    ],
-    samples: new Map(),
-    files: scanned.files,
+    ...scanned,
+    counts: {
+      ...scanned.counts,
+      'apps/web/components/jovie/Planted.tsx': { release: 1 },
+    },
   };
   const result = checkSegmentLanguage(undefined, {
     scanned: planted,
     recorded,
-    ancestor: { ok: true, ancestor: recorded },
   });
-  assert.ok(result.failures.length > 0, 'a new violation must fail');
-  assert.match(result.failures.join('\n'), /Planted\.tsx/u);
+  assert.equal(result.failures.length, 1);
+  assert.match(result.failures[0], /Planted\.tsx: 1 untagged "release"/u);
 });
 
-test('resolved violations must be removed from the baseline (shrink-only)', () => {
+test('an extra hit in a baselined file fails', () => {
   const scanned = scanSegmentLanguage();
-  const recorded = readBaseline();
-  const stale = {
-    ...recorded,
-    ids: [...recorded.ids, 'artist:apps/web/lib/chat/Gone.ts:0000000000'],
-    count: recorded.ids.length + 1,
+  const [file, perTerm] = Object.entries(scanned.counts)[0];
+  const [term, count] = Object.entries(perTerm)[0];
+  const grown = {
+    ...scanned,
+    counts: { ...scanned.counts, [file]: { ...perTerm, [term]: count + 1 } },
   };
   const result = checkSegmentLanguage(undefined, {
-    scanned,
-    recorded: stale,
-    ancestor: { ok: true, ancestor: recorded },
+    scanned: grown,
+    recorded: readBaseline(),
   });
-  assert.ok(result.failures.length > 0);
+  assert.equal(result.failures.length, 1);
+});
+
+test('a resolved hit passes without a baseline edit (shrink-only)', () => {
+  const scanned = scanSegmentLanguage();
+  const recorded = {
+    ...readBaseline(),
+    'apps/web/lib/chat/Gone.ts': { artist: 2 },
+  };
+  const result = checkSegmentLanguage(undefined, { scanned, recorded });
+  assert.deepEqual(result.failures, []);
+  assert.equal(result.shrink.length, 1);
 });
 
 test('live tree matches its baseline', () => {
-  const recorded = readBaseline();
-  const result = checkSegmentLanguage(undefined, {
-    recorded,
-    ancestor: { ok: true, ancestor: recorded },
-  });
+  const result = checkSegmentLanguage();
   assert.deepEqual(result.failures, []);
+  assert.deepEqual(result.shrink, []);
+});
+
+test('CI selects the guard for shared parsing and ratchet changes', () => {
+  for (const path of [
+    'scripts/invariants/icp-language/match.mjs',
+    'scripts/lib/shrink-only-baseline.mjs',
+    'apps/web/components/jovie/JovieChat.tsx',
+  ]) {
+    for (const event of ['pull_request', 'merge_group', 'push']) {
+      const ids = selectSourceGuards(event, [path]).map(guard => guard.id);
+      assert.ok(ids.includes('segment-language'), `${event} ${path}`);
+    }
+  }
 });
