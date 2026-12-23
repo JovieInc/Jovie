@@ -59,6 +59,8 @@ const row: TaskView = {
   agentError: null,
   releaseId: null,
   releaseTitle: null,
+  releaseDate: null,
+  releaseArtworkUrl: null,
   parentTaskId: null,
   category: null,
   dueAt: null,
