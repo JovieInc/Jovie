@@ -7,7 +7,6 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import { referralCommissionStatusEnum, referralStatusEnum } from './enums';
 
@@ -117,18 +116,6 @@ export const referralCommissionReversals = pgTable(
     reversedAt: timestamp('reversed_at').defaultNow().notNull(),
   }
 );
-
-// Schema validations
-export const insertReferralCodeSchema = createInsertSchema(referralCodes);
-export const selectReferralCodeSchema = createSelectSchema(referralCodes);
-
-export const insertReferralSchema = createInsertSchema(referrals);
-export const selectReferralSchema = createSelectSchema(referrals);
-
-export const insertReferralCommissionSchema =
-  createInsertSchema(referralCommissions);
-export const selectReferralCommissionSchema =
-  createSelectSchema(referralCommissions);
 
 // Types
 export type ReferralCode = typeof referralCodes.$inferSelect;

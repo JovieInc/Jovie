@@ -21,6 +21,7 @@ const mergeTailwindClasses = extendTailwindMerge({
             'app',
             'mid',
             'base',
+            'display',
             validators.isTshirtSize,
             validators.isArbitraryVariableLength,
             validators.isArbitraryLength,

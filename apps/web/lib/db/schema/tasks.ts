@@ -10,7 +10,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { chatConversations } from './chat';
 import { discogReleases } from './content';
 import {
@@ -110,9 +109,6 @@ export const tasks = pgTable(
       .where(drizzleSql`deleted_at IS NULL`),
   })
 );
-
-export const insertTaskSchema = createInsertSchema(tasks);
-export const selectTaskSchema = createSelectSchema(tasks);
 
 export type Task = typeof tasks.$inferSelect;
 export type NewTask = typeof tasks.$inferInsert;

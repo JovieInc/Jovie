@@ -31,7 +31,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import {
   codingAgentCostSourceEnum,
   codingAgentOutcomeEnum,
@@ -124,5 +123,3 @@ export const codingAgentRuns = pgTable(
 
 export type CodingAgentRun = typeof codingAgentRuns.$inferSelect;
 export type NewCodingAgentRun = typeof codingAgentRuns.$inferInsert;
-export const insertCodingAgentRunSchema = createInsertSchema(codingAgentRuns);
-export const selectCodingAgentRunSchema = createSelectSchema(codingAgentRuns);

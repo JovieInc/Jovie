@@ -108,6 +108,21 @@ describe('tasks table story registration', () => {
   });
 });
 
+describe('founder demo story registration', () => {
+  it('captures the recording surface story for the component', () => {
+    const file = `${FEATURES}/demo/FounderDemoRecordingSurface.tsx`;
+    const id = 'features-demo-founderdemorecordingsurface--default';
+    expect(
+      declaredStoryIds(
+        `${FEATURES}/demo/FounderDemoRecordingSurface.stories.tsx`
+      )
+    ).toContain(id);
+    const result = routeChangedFiles([file]);
+    expect(result.missingCoverage).toBeUndefined();
+    expect(result.routes).toEqual([`/iframe.html?id=${id}&viewMode=story`]);
+  });
+});
+
 describe('tasks toolbar story registration', () => {
   it('captures the scrolling assignment tabs beside the live tasks page', () => {
     const base = `${FEATURES}/dashboard/tasks/TaskWorkspaceHeaderBar`;

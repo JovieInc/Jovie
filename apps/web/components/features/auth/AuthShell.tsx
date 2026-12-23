@@ -5,18 +5,17 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
-import { AuthProviderButtonSlot } from '@/features/auth/AuthProviderButtons';
+import {
+  AuthEmailMethodButton,
+  AuthEmailStepBackButton,
+  AuthProviderButtonSlot,
+} from '@/features/auth/AuthProviderButtons';
 import { useCompactOnboardingAuthNavCta } from '@/features/auth/useCompactOnboardingAuthNavCta';
 import {
   getAuthStartErrorMessage,
   useCompactOnboardingAuthOauthCta,
 } from '@/features/auth/useCompactOnboardingAuthOauthCta';
-import { track } from '@/lib/analytics';
 import { trackFunnelStep } from '@/lib/analytics/signup-funnel-client';
-import {
-  AUTH_OFFER_SHELL_CONTEXT,
-  AUTH_OFFER_SHELL_EVENTS,
-} from '@/lib/auth/auth-offer-optimization';
 import {
   getAuthShellCallbackUrl,
   getAuthShellErrorCallbackUrl,
@@ -53,6 +52,8 @@ import { logger } from '@/lib/utils/logger';
 import { preserveAuthTouchOwnership } from './constants';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
 import { GoogleOneTap } from './GoogleOneTap';
+import { useAuthEmailStep } from './useAuthEmailStep';
+import { useAuthOfferTracking } from './useAuthOfferTracking';
 
 export type { AuthShellAccessKind, AuthShellIntent, AuthShellMode };
 
@@ -180,16 +181,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
     : APP_ROUTES.DASHBOARD;
   const handoff = readAuthOfferHandoff(searchParams);
   const offerSummary = resolveAuthOfferSummary({ handoff });
-  const trackOfferAuthStarted = useCallback(() => {
-    const current = readAuthOfferHandoff(searchParams);
-    if (!current) return;
-    track(AUTH_OFFER_SHELL_EVENTS.AUTH_STARTED, {
-      ...AUTH_OFFER_SHELL_CONTEXT,
-      plan: current.plan,
-      interval: current.interval,
-      hasArtist: Boolean(current.artist),
-    });
-  }, [searchParams]);
+  const trackOfferAuthStarted = useAuthOfferTracking(searchParams);
   const handleOtpStepChange = useCallback(
     (active: boolean) => {
       if (active) trackOfferAuthStarted();
@@ -227,15 +219,6 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
   useEffect(() => {
     persistAuthOfferFromSearchParams(searchParams);
     setHasHydrated(true);
-    const current = readAuthOfferHandoff(searchParams);
-    const summary = resolveAuthOfferSummary({ handoff: current });
-    if (!current || !summary) return;
-    track(AUTH_OFFER_SHELL_EVENTS.EXPOSURE, {
-      ...AUTH_OFFER_SHELL_CONTEXT,
-      plan: current.plan,
-      interval: current.interval,
-      hasArtist: Boolean(current.artist),
-    });
   }, [searchParams]);
 
   useEffect(() => {
@@ -535,6 +518,11 @@ function AuthOAuthStartSurface({
 }>) {
   const hasProviders = providers.length > 0;
   const providersBusy = !interactive || Boolean(pendingProvider);
+  const { bindMethod, bindFormSlot, ...emailStep } = useAuthEmailStep({
+    separate: isPageSurface && hasProviders,
+    initialEmailAddress,
+    onOtpStepChange,
+  });
   // Page + marketing captures stay centered (Pen oaz9c). Compact onboarding
   // Keep→auth left-aligns with StatusShell / waitlist so Reserve is one column.
   // Overlay densify (isPageSurface) is independent of this text alignment.
@@ -565,7 +553,7 @@ function AuthOAuthStartSurface({
           </div>
         ) : null}
 
-        {hasProviders ? (
+        {hasProviders && emailStep.showMethods ? (
           <fieldset
             data-auth-provider-slots
             className={cn(
@@ -585,20 +573,32 @@ function AuthOAuthStartSurface({
                 onClick={() => onProviderSelect(provider)}
               />
             ))}
+            {emailStep.separate ? (
+              <AuthEmailMethodButton
+                buttonRef={bindMethod}
+                disabled={providersBusy}
+                onClick={emailStep.openStep}
+              />
+            ) : null}
           </fieldset>
         ) : null}
 
-        <div data-auth-email-form-slot>
-          {hasProviders ? <AuthMethodDivider /> : null}
-          <EmailCodeAuthForm
-            mode={mode}
-            redirectUrl={redirectUrl}
-            initialEmailAddress={initialEmailAddress}
-            onOtpStepChange={onOtpStepChange}
-            align={align}
-            acceptChatCta={acceptChatCta}
-          />
-        </div>
+        {emailStep.showEmailForm ? (
+          <div data-auth-email-form-slot ref={bindFormSlot}>
+            {emailStep.showBack ? (
+              <AuthEmailStepBackButton onClick={emailStep.closeStep} />
+            ) : null}
+            {hasProviders && !emailStep.separate ? <AuthMethodDivider /> : null}
+            <EmailCodeAuthForm
+              mode={mode}
+              redirectUrl={redirectUrl}
+              initialEmailAddress={initialEmailAddress}
+              onOtpStepChange={emailStep.handleOtpStepChange}
+              align={align}
+              acceptChatCta={acceptChatCta}
+            />
+          </div>
+        ) : null}
 
         <div
           data-auth-oauth-error-slot
@@ -668,18 +668,21 @@ function AuthModeSwitchLink({
   return (
     <div
       data-auth-mode-switch
-      className={cn(
-        'flex flex-col text-app text-secondary-token',
+      // Not cn(): it drops text-app before a colour (JOV-17923).
+      className={`flex flex-col text-app text-secondary-token ${
         // Compact column: more air after Send so secondary nav does not crowd
         // the primary CTA; page stays tight under the centered stack.
         align === 'left'
           ? 'mt-3 items-start text-left'
           : 'mt-1 items-center text-center'
-      )}
+      }`}
     >
       {isSignUp ? (
-        <span>
-          Have an account?{' '}
+        <span
+          data-auth-mode-switch-prompt
+          className='inline-flex items-baseline gap-1 text-app'
+        >
+          Have an account?
           {forceHardNavigation ? (
             <a
               href={oppositeModeUrl}

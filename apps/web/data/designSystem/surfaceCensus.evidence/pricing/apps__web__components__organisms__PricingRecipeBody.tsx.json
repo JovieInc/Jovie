@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/organisms/PricingRecipeBody.tsx",
-  "sha256": "3c6ad0e5bb45773641afae1f3f64b30a8aa094741c0f19ba6e1d9d35893c7292",
-  "at": "2026-12-10T06:31:56.522Z",
-  "ref": "TIM-207: dark local /pricing Chromium at 390x844, 1440x900 and 3440x1440; real comparison selector and CTA destinations; optical-spine evidence in Captain Drive JOVI-43/TIM-207/pricing-comparison. Pen reference unavailable."
+  "sha256": "e50c73b89a2f32c94fd6dc7bb11a80cf17563b4099c7947836b26bf0231a181e",
+  "at": "2026-12-23T04:14:11.370Z",
+  "ref": "JOV-17938: /pricing two cards (paid accented, roster line), no hero CTAs, no hard lines, sentence-case headings; verified local dark render at 390 and 1440 plus PricingRecipeBody/MarketingPricingPlans unit tests"
 }

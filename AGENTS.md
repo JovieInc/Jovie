@@ -30,6 +30,8 @@ For user-facing output, state the mission and audience, run `pnpm output:check` 
 - Set `JOVIE_AGENT_PROFILE` before edits; query gbrain before architecture (max 5).
 - Record missed, misrouted, or misleading skills with the `skill-papercut` skill.
 - Verify in source; ship via PR with `pnpm preflight:changed` and `pnpm pr:open` only.
+- **Capy threads:** set `AGENT_SESSION_ID` to your real thread code (such as `JOVI-123`) for every `pnpm pr:open`, so your PRs count against your thread's limit, not the shared one.
+- A draft is not a hold: an unparked green draft ships by itself. Park it with `--park` or `<!-- jovie-auto-ready: park -->`.
 - **Stacked PRs:** root with `pnpm pr:open open` on `main`; each child with `pnpm pr:open open --stack-on <parent-pr>` (stays draft until parent lands). Restack with `pnpm pr:stack restack`; after parent merge use `pnpm pr:stack unstack --child <pr>` or wait for unstack automation. Details: [pr-stacking](.claude/rules/pr-stacking.md).
 - Before publication follow `docs/PR_FLOW.md`: coherent draft ([workflow](docs/agents/workflow.md)).
 - Finish line: after UI changes run `pnpm eyes:check` and put its `--pr-note` receipt in the PR body (advisory; `--review` only after approved synthetic-screenshot egress).

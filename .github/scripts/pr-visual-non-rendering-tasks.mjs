@@ -1,5 +1,7 @@
 // Task, recording and teleprompter data and server actions.
 export const TASKS_FILES = [
+  'apps/web/app/api/internal/teleprompter-takes/usage/route.ts',
+  'apps/web/app/api/teleprompter/takes/[takeId]/media/route.ts',
   'apps/web/app/api/teleprompter/takes/[takeId]/route.ts',
   'apps/web/app/api/teleprompter/takes/upload-token/route.ts',
   'apps/web/app/app/(shell)/dashboard/releases/catalog-task-actions.ts',
@@ -45,4 +47,5 @@ export const TASKS_FILES = [
   'apps/web/lib/tasks/types.ts',
   'apps/web/lib/teleprompter/takes/route-error.ts',
   'apps/web/lib/teleprompter/takes/server.ts',
+  'apps/web/lib/teleprompter/takes/usage.ts',
 ];

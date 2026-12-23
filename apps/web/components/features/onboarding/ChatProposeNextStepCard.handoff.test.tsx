@@ -1,6 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OnboardingClaimHandoffProvider } from '@/hooks/useOnboardingClaimHandoff';
+import {
+  POST_KEEP_ENRICHMENT_STORAGE_KEY,
+  readPostKeepEnrichmentNotes,
+} from '@/lib/onboarding/post-keep-enrichment-notes';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   ChatProposeNextStepCard,
@@ -60,7 +64,7 @@ describe('ChatProposeNextStepCard claim handoff (ONB-36/38/40/44/46)', () => {
     ['no-op' as ClaimStatus, /reply below so we can finish/i, false],
     [
       'intake-required' as ClaimStatus,
-      /name your artist or paste a spotify link/i,
+      /add the link to your instagram or tiktok profile/i,
       false,
     ],
     ['error' as ClaimStatus, /couldn't save your request/i, true],
@@ -155,10 +159,51 @@ describe('ChatProposeNextStepCard claim handoff (ONB-36/38/40/44/46)', () => {
     expect(screen.queryByText(/reply below so we can finish/i)).toBeNull();
     const handoff = screen.getByTestId('onboarding-claim-handoff-copy');
     expect(handoff).toHaveTextContent(
-      /name your artist or paste a spotify link/i
+      /add the link to your instagram or tiktok profile/i
     );
+    expect(
+      screen.getByTestId('onboarding-intake-link-form')
+    ).toBeInTheDocument();
     expect(handoff).toHaveAttribute('data-claim-status', 'intake-required');
     expect(handoff.getAttribute('role')).toBeNull();
+    await expectNoA11yViolations(container);
+  });
+
+  it('gives a signed-in no-Spotify request a link box that retries the save (JOV-17919)', async () => {
+    globalThis.sessionStorage.removeItem(POST_KEEP_ENRICHMENT_STORAGE_KEY);
+    const onRetryClaim = vi.fn();
+    const { container } = render(
+      <OnboardingClaimHandoffProvider
+        status='intake-required'
+        onRetryClaim={onRetryClaim}
+      >
+        <ChatProposeNextStepCard
+          payload={payload('waitlist')}
+          claimHandle='dogfoodtestartist'
+        />
+      </OnboardingClaimHandoffProvider>
+    );
+
+    expect(screen.queryByText(/sign up/i)).toBeNull();
+    const input = screen.getByTestId('onboarding-intake-social-url');
+    const save = screen.getByTestId('onboarding-intake-social-url-save');
+
+    fireEvent.change(input, { target: { value: 'https://example.com/me' } });
+    fireEvent.click(save);
+    expect(onRetryClaim).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('Use an Instagram or TikTok profile link.')
+    ).toBeInTheDocument();
+
+    fireEvent.change(input, {
+      target: { value: 'https://www.tiktok.com/@dogfood' },
+    });
+    fireEvent.click(save);
+    expect(onRetryClaim).toHaveBeenCalledTimes(1);
+    expect(readPostKeepEnrichmentNotes()).toMatchObject({
+      platform: 'tiktok',
+      socialUrl: 'https://www.tiktok.com/@dogfood',
+    });
     await expectNoA11yViolations(container);
   });
 

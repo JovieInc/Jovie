@@ -59,6 +59,7 @@
   --app-shell-content-max-wide: 84rem;
   --app-shell-content-max-reading: 56rem;
   --app-shell-content-max-form: 50rem;
+  --app-shell-content-max-settings: 35rem;
   --profile-shell-max-width: 430px;
   --profile-desktop-max-width: 1280px;
   --profile-desktop-min-height: 720px;
@@ -514,6 +515,8 @@
 }
 
 .profile-desktop-surface {
+  /* One content container for chrome, columns and footer (JOV-17937). */
+  --profile-desktop-content-max: 1200px;
   height: min(780px, calc(100dvh - 48px));
   min-height: 0;
   flex: 1 1 auto;

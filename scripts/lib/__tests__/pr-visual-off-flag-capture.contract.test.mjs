@@ -43,18 +43,6 @@ const PR_29389_FILES = fixture('pr-29389-files.txt')
   .split('\n')
   .filter(Boolean);
 
-const STILL_CAPTURED = [
-  'apps/web/app/api/kits/artboard/route.ts',
-  'apps/web/app/api/kits/elements/purpose/route.ts',
-  'apps/web/app/api/kits/elements/route.ts',
-  'apps/web/app/api/kits/make-canon/route.ts',
-  'apps/web/app/api/kits/route.ts',
-  'apps/web/lib/kits/kit-artboard.server.ts',
-  'apps/web/lib/kits/kit-elements.server.ts',
-  'apps/web/lib/kits/kit-flag.ts',
-  'apps/web/lib/kits/kit-route-access.ts',
-];
-
 function asksForCapture(headText, extra) {
   const routed = routeChangedFiles([CODE_FLAGS_PATH], {
     offFlagSides: sides(headText, extra),
@@ -139,15 +127,23 @@ describe('new off code flags', () => {
   });
 
   it('drops only code-flags.ts from the jovie#29389 file list', () => {
+    // Compare against the same files with the rule off, so non-rendering
+    // lists that later cover the kit files do not change what this proves.
+    const missing = routed =>
+      (routed.missingCoverage ?? []).map(item => item.file);
+    const withoutRule = routeChangedFiles(PR_29389_FILES, {
+      root: REPO,
+      offFlagSides: { mergeBaseReadable: false },
+    });
     const routed = routeChangedFiles(PR_29389_FILES, {
       root: REPO,
       offFlagSides: sides(head29389),
     });
-    expect(routed.missingCoverage.map(item => item.file)).toEqual(
-      STILL_CAPTURED
+    expect(missing(withoutRule)).toContain(CODE_FLAGS_PATH);
+    expect(missing(routed)).toEqual(
+      missing(withoutRule).filter(file => file !== CODE_FLAGS_PATH)
     );
-    expect(routed.shouldReview).toBe(true);
-    expect(routed.review_status).toBe('unavailable');
+    expect(routed.routes).toEqual(withoutRule.routes);
   });
 });
 

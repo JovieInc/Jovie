@@ -7,7 +7,7 @@ function FeatureCardGrid() {
     <div className='mx-auto grid max-w-[1200px] grid-cols-1 gap-6 px-6 py-12 sm:grid-cols-2 lg:grid-cols-3'>
       <FeatureCard
         title='Plan releases'
-        description='Map your campaign — pre-saves, editorial pitch, social rollout, day-of amplification — on a single calendar.'
+        description='Map your campaign — pre-saves, editorial pitch, social posts, day-of amplification — on a single calendar.'
         icon={<Layers className='h-5 w-5' />}
         accent='green'
         metric='6-week runway'

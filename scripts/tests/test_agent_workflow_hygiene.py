@@ -105,7 +105,6 @@ HOSTED_API_ONLY_PR_CONTROLLERS = (
 
 HOSTED_BACKGROUND_CONTROLLER_JOBS = (
     ("agent-harness-health-report.yml", "report"),
-    ("doc-gardening-agent.yml", "garden"),
     ("neon-scheduled-cleanup.yml", "scheduled-cleanup"),
     ("observability-issue.yml", "sync-issue"),
     ("sentry-autofix-recurrence.yml", "recurrence"),

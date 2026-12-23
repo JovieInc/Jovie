@@ -89,6 +89,9 @@ export function ProfileAdmissionFixtureClient({
             longName={searchParams.get('name') === 'long'}
             longTitles={searchParams.get('titles') === 'long'}
             preview={searchParams.get('layout') === 'preview'}
+            releases={(['one', 'none'] as const).find(
+              count => count === searchParams.get('releases')
+            )}
             state={searchParams.get('state')}
             tourDates={searchParams.get('events') === 'empty' ? [] : undefined}
             utilities={

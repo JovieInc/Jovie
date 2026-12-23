@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { PR_URL_PLACEHOLDER } from '../pr-body-lint.mjs';
+import { pullNumberFromCreatedLink } from './pr-publication.mjs';
 import {
   applyStackContractToChild,
   assertStackPublicationAllowed,
@@ -119,8 +120,8 @@ export function stackPublicationBody(raw, a, pr) {
  */
 export function finalizeStackChildPr(github, repo, a, { body, bodyFile, url }) {
   if (!a.stackOn || !url) return 0;
-  const childNumber = Number(url.match(/\/pull\/(\d+)\s*$/)?.[1]);
-  if (!childNumber) throw new Error('stack: unable to parse created PR number');
+  const created = pullNumberFromCreatedLink(url);
+  const childNumber = Number(created);
   const stackedBody = applyStackContractToChild({
     github,
     cwd: repo,
@@ -136,7 +137,7 @@ export function finalizeStackChildPr(github, repo, a, { body, bodyFile, url }) {
   const stackedEdit = github(repo, [
     'pr',
     'edit',
-    url,
+    created,
     '--repo',
     REPOSITORY,
     '--body-file',

@@ -151,16 +151,25 @@ export async function addSuppression(
       createdBy: options?.createdBy,
     };
 
-    const [result] = await db
-      .insert(emailSuppressions)
-      .values(values)
-      .onConflictDoNothing({
-        target: [emailSuppressions.emailHash, emailSuppressions.reason],
-      })
-      .returning({ id: emailSuppressions.id });
+    const target = [emailSuppressions.emailHash, emailSuppressions.reason];
+    const insert = db.insert(emailSuppressions).values(values);
+    // A repeat with a later expiry renews the block. A permanent row (NULL
+    // expiry) never matches the comparison, so it is never shortened.
+    const [result] = await (options?.expiresAt
+      ? insert.onConflictDoUpdate({
+          target,
+          set: {
+            expiresAt: values.expiresAt,
+            sourceEventId: values.sourceEventId,
+            metadata: values.metadata,
+          },
+          setWhere: lt(emailSuppressions.expiresAt, options.expiresAt),
+        })
+      : insert.onConflictDoNothing({ target })
+    ).returning({ id: emailSuppressions.id });
 
     if (!result) {
-      // Row already exists (conflict)
+      // Row already exists and needed no renewal
       return { success: true, alreadyExists: true };
     }
 

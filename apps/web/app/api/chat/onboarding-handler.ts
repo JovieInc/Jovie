@@ -730,6 +730,8 @@ export async function tryHandleAnonymousOnboardingChat(
     messages: serverToolHistory,
   });
 
+  onboardingState.signedIn = verifiedAppUserId !== null;
+
   // JOV-7134: confirm real Spotify id from message metadata before streaming.
   const serverArtistConfirmation = await confirmSelectedArtist(
     uiMessages,

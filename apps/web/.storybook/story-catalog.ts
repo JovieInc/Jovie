@@ -18,8 +18,16 @@ export const FULL_CATALOG_STORIES = [
   },
   '../app/claim/ClaimArtistSearch.stories.tsx',
   {
+    directory: '../app/drop',
+    files: '[[]token[]]/not-found.stories.tsx',
+  },
+  {
     directory: '../app/app',
     files: '[(]shell[)]/chat/ChatEntityRightPanelHost.stories.tsx',
+  },
+  {
+    directory: '../app/app',
+    files: '[(]shell[)]/library/kit-artboard/KitArtboard.stories.tsx',
   },
   // packages/ui atoms — highest-reuse surface; must enter Storybook
   // (Phase 2 visual-testing coverage; see docs/VISUAL_TESTING_POLICY.md).
