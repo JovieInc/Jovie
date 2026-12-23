@@ -332,10 +332,6 @@ export const certConsumerStories = [
     'dashboard/organisms/DashboardAudienceClient.stories.tsx',
     'dashboard-organisms-dashboardaudienceclient--keyboard-segments',
   ],
-  [
-    'dashboard/tasks/TasksPageClient.stories.tsx',
-    'features-dashboard-tasks-taskspageclient--keyboard-status-filter',
-  ],
 
   // JOV-17843: the linked release panel with its message, retry and close.
   [
@@ -345,6 +341,12 @@ export const certConsumerStories = [
   [
     'dashboard/tasks/TaskReleasePanel.tsx',
     'features-dashboard-tasks-taskreleasepanel--error-loading-release',
+  ],
+
+  // JOV-17988: 80 open tasks folded across old releases on the Tasks page.
+  [
+    'dashboard/tasks/TasksPageClient.stories.tsx',
+    'features-dashboard-tasks-taskspageclient--eighty-open-across-old-releases',
   ],
 
   // JOV-17988: the toolbar with a four-digit open count beside its actions.
@@ -364,5 +366,4 @@ export const unlandedStories = {
   'features-smartlinks-smartlinkclaimview-states--long-content-names': '#28609',
   'tracking-consentbanner-states--long-content-page': '#28609',
   'dashboard-organisms-dashboardaudienceclient--keyboard-segments': '#28692',
-  'features-dashboard-tasks-taskspageclient--keyboard-status-filter': '#28692',
 };
