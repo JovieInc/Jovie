@@ -95,6 +95,10 @@ describe('ReleaseAudioAssetPanel', () => {
     expect(
       screen.getByLabelText('Upload audio for Take Me Over')
     ).toBeInTheDocument();
+    // Idle feedback reserves no space, so no gap opens under the dropzone.
+    const feedback = screen.getByTestId('release-audio-upload-feedback');
+    expect(feedback).not.toHaveClass('pt-1.5');
+    expect(feedback).not.toHaveClass('min-h-12');
   });
 
   it('renders waveform editor when preview audio exists', async () => {
