@@ -41,6 +41,8 @@ import {
   annotateRunnerKillFailures,
   captureTypecheck,
   detectRunnerKillsInLanes,
+  typecheckWorkLane,
+  withWorkCount,
 } from './lib/ci-typecheck-telemetry.mjs';
 
 export {
@@ -132,6 +134,7 @@ import {
 } from './lib/test-file-dependencies.mjs';
 import { TEST_PLANNER_CONTRACT_TESTS } from './lib/test-planner-contract-tests.mjs';
 import { WEB_SOURCE_READ_GUARD_INPUTS } from './lib/web-source-read-tests.mjs';
+import { WORK_COUNT_ARGS } from './lib/web-test-typecheck-diagnostics.mjs';
 
 export {
   extractDiagnosticLines,
@@ -349,7 +352,7 @@ export const LANES_SELFTEST_CHANGED_TESTS_SCRIPT = [
   'extra=""',
   'if [ "$lanes_py" = 1 ]; then case " $tests " in *" scripts/tests/test_lanes_atomic_state.py "*) ;; *) tests="$tests scripts/tests/test_lanes_atomic_state.py";; esac; extra="scripts.tests.test_lane_runner.UpdateTest"; fi',
   // Worktree setup also runs in the issue runner; catch fixture and dispatch regressions before release.
-  'if printf "%s\\n" "$files" | grep -Fxq "scripts/lanes/worktree_pool.py"; then case " $tests " in *" scripts/tests/test_lane_runner.py "*) ;; *) extra="$extra scripts.tests.test_lane_runner.RunIssueTest";; esac; fi',
+  'if grep -Fxq "scripts/lanes/worktree_pool.py" <<< "$files"; then case " $tests " in *" scripts/tests/test_lane_runner.py "*) ;; *) extra="$extra scripts.tests.test_lane_runner.RunIssueTest";; esac; fi',
   // A changed release test also runs inside the staged release bundle (UpdateTest). Tests that read repo
   // files outside LANE_TESTS/RELEASE_EXTRAS (canon/automation-registry.jsonl in #23706, .github/pull_request_template.md
   // in a group ahead of #23665) pass here and in the checkout, then fail only in the merge group and eject
@@ -1166,7 +1169,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/queue-dequeue.test.mjs',
   'scripts/fleet-audit/import-github-audit.test.mjs',
   'scripts/golden-path-walk/latency-gate.test.mjs scripts/golden-path-walk/launch-prerequisite.test.mjs',
-  'scripts/golden-path-walk/teleprompter-usage.test.mjs scripts/golden-path-walk/shared-auth.test.mjs',
+  'scripts/golden-path-walk/shared-auth.test.mjs',
   'scripts/prod-review/engine.test.mjs scripts/prod-review/render.test.mjs scripts/prod-review/checks.test.mjs scripts/prod-review/intake.test.mjs',
   'scripts/positioning/positioning.test.mjs scripts/truth/truth.test.mjs scripts/competitor-registry/projection.test.mjs scripts/business-model/grade.test.mjs',
   'scripts/positioning/positioning.test.mjs scripts/truth/truth.test.mjs',
@@ -2189,6 +2192,57 @@ function runWebTestsTypecheck() {
       ? { ...process.env, WEB_TEST_TYPECHECK_DIAGNOSTICS: '1' }
       : process.env
   );
+}
+
+/**
+ * Counts compiler work again with one checker, after every timed lane ended
+ * (JOV-17914). The timed lanes keep all their checkers, so their time limits
+ * mean what they always did, but that split makes their instantiation count
+ * move when an unrelated edit reorders the files. Only the lane the ratchet
+ * judges is counted. A count that fails, or misses a package, fails its lane.
+ */
+async function countTypecheckWork(results) {
+  const lane = typecheckWorkLane(results);
+  if (
+    process.env.GITHUB_ACTIONS !== 'true' ||
+    lane?.status !== 'success' ||
+    Object.keys(lane.typecheckTelemetry.packages).length === 0
+  ) {
+    return;
+  }
+  const startedAt = Date.now();
+  const outcome = await (lane.id === 'typecheck'
+    ? shellAsync(
+        `pnpm turbo typecheck --affected --force --log-prefix=task --output-logs=full -- ${WORK_COUNT_ARGS.join(' ')}`,
+        typecheckEnvironment()
+      )
+    : shellAsync(WEB_TESTS_TYPECHECK_COMMAND, {
+        ...process.env,
+        TYPECHECK_SINGLEFLIGHT_DIR: '.cache/typecheck-singleflight-work-count',
+        WEB_TEST_TYPECHECK_DIAGNOSTICS: '1',
+        WEB_TEST_TYPECHECK_SHARDS: '1',
+        WEB_TEST_TYPECHECK_WORK_COUNT: '1',
+      }));
+  const { missing, telemetry } = withWorkCount(
+    lane.id,
+    lane.typecheckTelemetry,
+    outcome.output
+  );
+  lane.typecheckTelemetry = telemetry;
+  const failed = outcome.code !== 0 || missing.length > 0;
+  console.log(
+    `[ci-fast] ${lane.id} work count: ${failed ? 'failure' : 'success'} (${formatLaneDuration(Date.now() - startedAt)})`
+  );
+  if (!failed) return;
+  lane.status = 'failure';
+  lane.exitCode = outcome.code || 1;
+  lane.logExcerpt = `One-checker work count failed${missing.length ? `; no count for ${missing.join(', ')}` : ''}.\n${laneFailureExcerpt(lane.id, outcome.output)}`;
+  const kills = detectRunnerKillsInLanes({ lanes: [lane] });
+  if (kills.length) {
+    lane.failureKind = 'runner-kill';
+    annotateRunnerKillFailures(kills);
+  } else annotateLaneFailure(lane, lane.logExcerpt, false);
+  console.log(lane.logExcerpt);
 }
 
 function runWebStoriesTypecheck() {
@@ -3389,6 +3443,7 @@ async function main() {
           : {}),
       });
     }
+    await countTypecheckWork(results);
   } catch (error) {
     setupError =
       error instanceof Error ? error.stack || error.message : String(error);

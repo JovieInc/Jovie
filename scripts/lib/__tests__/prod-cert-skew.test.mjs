@@ -92,6 +92,7 @@ describe('JOV-9854 deploy-skew attribution', () => {
       'apps/web/tests/e2e/helpers/golden-path-cone.ts',
       'apps/web/tests/e2e/helpers/golden-path-paid-checkout.ts',
       'apps/web/tests/e2e/helpers/golden-path-checkout-controls.ts',
+      'apps/web/scripts/live-checkout-probe.ts',
     ];
     const declaredBySurface = new Map();
     const walkedSteps = new Set();

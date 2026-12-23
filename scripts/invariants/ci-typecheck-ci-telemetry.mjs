@@ -34,6 +34,12 @@ function main() {
   ) {
     errors.push('ci-fast-lanes must capture extended diagnostics and peak RSS');
   }
+  if (
+    !ciFast.includes('await countTypecheckWork(results)') ||
+    !ciFast.includes("${WORK_COUNT_ARGS.join(' ')}")
+  ) {
+    errors.push('ci-fast-lanes must count instantiations with one checker');
+  }
   if (!ciFast.includes("failureKind: 'runner-kill'")) {
     errors.push('ci-fast-lanes must classify runner-kill lane failures');
   }

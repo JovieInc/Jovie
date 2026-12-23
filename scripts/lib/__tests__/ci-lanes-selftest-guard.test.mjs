@@ -8,10 +8,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   LANES_SELFTEST_CHANGED_TESTS_SCRIPT,
+  SOURCE_GUARDS,
   selectSourceGuards,
 } from '../../ci-fast-lanes.mjs';
 
@@ -95,7 +96,12 @@ describe('lanes release self-test env at PR time', () => {
 
   function run(
     testBody,
-    { listed = true, scenario = 'ancestor', worktreePoolChange = false } = {}
+    {
+      laterFiles = [],
+      listed = true,
+      scenario = 'ancestor',
+      worktreePoolChange = false,
+    } = {}
   ) {
     const dir = mkdtempSync(join(tmpdir(), 'lanes-selftest-guard-'));
     try {
@@ -145,6 +151,10 @@ class ReleaseImportClosureTest(unittest.TestCase):
           join(work, 'scripts/lanes/worktree_pool.py'),
           '# changed worktree setup\n'
         );
+      for (const file of laterFiles) {
+        mkdirSync(join(work, dirname(file)), { recursive: true });
+        writeFileSync(join(work, file), '');
+      }
       git(work, 'add', '-A');
       git(work, 'commit', '-q', '-m', 'pr');
       const head = git(work, 'rev-parse', 'HEAD').trim();
@@ -330,6 +340,32 @@ class Probe(unittest.TestCase):
     });
     expect(status).not.toBe(0);
     expect(output).toContain('synthetic worktree fixture drift');
+  });
+
+  // JOV-17934: `printf | grep -q` under pipefail read a match as no match when
+  // grep closed the pipe first, so the guard passed without running these tests.
+  it('finds a pool change ahead of a change list larger than the pipe buffer', () => {
+    const laterFiles = Array.from(
+      { length: 1000 },
+      (_, i) =>
+        `scripts/zz-later/${'x'.repeat(80)}-${String(i).padStart(4, '0')}.txt`
+    );
+    expect(laterFiles.join('\n').length).toBeGreaterThan(96 * 1024);
+    const { status, output } = run(probe('pass'), {
+      laterFiles,
+      worktreePoolChange: true,
+    });
+    expect(output).toContain('scripts.tests.test_lane_runner.RunIssueTest');
+    expect(output).toContain('synthetic worktree fixture drift');
+    expect(status).not.toBe(0);
+  });
+
+  it('never pipes into an early-exit grep in a source guard that sets pipefail', () => {
+    const piped = SOURCE_GUARDS.filter(
+      ({ command }) =>
+        command.includes('pipefail') && /\|\s*grep\s+-\w*q/.test(command)
+    ).map(guard => guard.id);
+    expect(piped).toEqual([]);
   });
 
   it('ignores tests the release self-test does not run', () => {

@@ -258,6 +258,22 @@ describe('submitWaitlistAccessRequest evidence', () => {
     }
   );
 
+  it('saves nothing for a caller that can retry when the readiness read is missing', async () => {
+    readCachedAcquisitionEligibility.mockResolvedValue(null);
+    const { submitWaitlistAccessRequest } = await import(
+      '@/lib/waitlist/access-request'
+    );
+    await expect(
+      submitWaitlistAccessRequest({
+        ...baseInput,
+        goldenPathAdmission: { admit: true, reason: 'admit_resolved_artist' },
+        deferWhenUndecided: true,
+      })
+    ).rejects.toMatchObject({ name: 'AdmissionUndecidedError' });
+    expect(withSystemIngestionSession).not.toHaveBeenCalled();
+    expect(insertedEntries).toHaveLength(0);
+  });
+
   it('records an admitted join only after a reserved approval', async () => {
     getWaitlistSettings.mockResolvedValue({
       gateEnabled: true,
