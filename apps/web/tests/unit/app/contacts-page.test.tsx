@@ -7,6 +7,7 @@ const {
   loadRouteContextMock,
   contactsPageClientMock,
   audienceServerDataMock,
+  audienceOverviewDataMock,
   tourDatesMock,
   lazyAudienceMock,
   audienceInsightsMock,
@@ -16,6 +17,7 @@ const {
   loadRouteContextMock: vi.fn(),
   contactsPageClientMock: vi.fn(),
   audienceServerDataMock: vi.fn(),
+  audienceOverviewDataMock: vi.fn(),
   tourDatesMock: vi.fn(),
   lazyAudienceMock: vi.fn(),
   audienceInsightsMock: vi.fn(),
@@ -49,6 +51,16 @@ vi.mock('@/app/app/(shell)/app-shell-route-context', () => ({
 
 vi.mock('@/app/app/(shell)/dashboard/audience/audience-data', () => ({
   getAudienceServerData: audienceServerDataMock,
+}));
+
+vi.mock('@/app/app/(shell)/dashboard/audience/audience-overview-data', () => ({
+  getAudienceOverviewData: audienceOverviewDataMock,
+}));
+
+vi.mock('@/components/features/dashboard/audience/AudienceOverview', () => ({
+  AudienceOverview: (props: { readonly peopleCount: number }) => (
+    <div>Audience overview: {props.peopleCount}</div>
+  ),
 }));
 
 vi.mock('@/app/app/(shell)/dashboard/tour-dates/actions', () => ({
@@ -100,6 +112,7 @@ describe('canonical contacts page', () => {
     loadRouteContextMock.mockReset();
     contactsPageClientMock.mockReset();
     audienceServerDataMock.mockReset();
+    audienceOverviewDataMock.mockReset();
     tourDatesMock.mockReset();
     lazyAudienceMock.mockReset();
     audienceInsightsMock.mockReset();
@@ -176,9 +189,11 @@ describe('canonical contacts page', () => {
 
   // Async server components nested under Suspense don't resolve under RTL;
   // resolve the inner workspace the way release-tasks-page.test.tsx does.
-  async function resolveAudienceWorkspace() {
+  async function resolveAudienceWorkspace(
+    searchParams: Record<string, string> = { tab: 'audience', list: 'all' }
+  ) {
     const tree = await ContactsPage({
-      searchParams: Promise.resolve({ tab: 'audience' }),
+      searchParams: Promise.resolve(searchParams),
     });
     type ChildElement<Child> = ReactElement<{ children: Child }>;
     type ServerElement = ReactElement<
@@ -216,6 +231,40 @@ describe('canonical contacts page', () => {
         userId: 'user_1',
         selectedProfileId: profile.id,
       })
+    );
+  });
+
+  it('opens the Audience tab on the people-and-growth overview', async () => {
+    audienceOverviewDataMock.mockResolvedValue({
+      peopleCount: 1204,
+      recentPeopleCount: 86,
+      anonymousCount: 312,
+      growth: [1118, 1204],
+      people: [],
+    });
+
+    render(await resolveAudienceWorkspace({ tab: 'audience' }));
+
+    expect(screen.getByText('Audience overview: 1204')).toBeInTheDocument();
+    expect(audienceOverviewDataMock).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'user_1', profileId: profile.id })
+    );
+    expect(audienceServerDataMock).not.toHaveBeenCalled();
+    expect(lazyAudienceMock).not.toHaveBeenCalled();
+  });
+
+  it('shows the audience error when the overview read fails', async () => {
+    audienceOverviewDataMock.mockRejectedValue(new Error('db down'));
+
+    render(await resolveAudienceWorkspace({ tab: 'audience' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Failed to load audience data. Please refresh the page.'
+    );
+    expect(errorTracking.captureError).toHaveBeenCalledWith(
+      'Contacts audience overview failed',
+      expect.any(Error),
+      { route: APP_ROUTES.CONTACTS }
     );
   });
 
