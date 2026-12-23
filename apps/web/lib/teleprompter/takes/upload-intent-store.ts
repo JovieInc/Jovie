@@ -1,9 +1,12 @@
 import 'server-only';
 
 import type { Redis } from '@upstash/redis';
-import { z } from 'zod';
 import {
-  BIND_UPLOAD_TOKEN_EXPIRY_SCRIPT,
+  type TeleprompterUploadIntent,
+  TeleprompterUploadIntentSchema,
+} from './upload-intent-schema';
+import {
+  BIND_UPLOAD_SCRIPT,
   CLAIM_EXPIRED_UPLOAD_INTENTS_SCRIPT,
   FINALIZE_EXPIRED_UPLOAD_INTENT_SCRIPT,
   FINALIZE_UPLOAD_INTENT_SCRIPT,
@@ -12,36 +15,6 @@ import {
   RELEASE_UPLOAD_INTENT_SCRIPT,
   RESERVE_UPLOAD_INTENT_SCRIPT,
 } from './upload-intent-scripts';
-
-const IntentStatusSchema = z.enum([
-  'pending',
-  'issued',
-  'uploaded',
-  'consumed',
-  'deleted',
-  'cleaning',
-]);
-
-export const TeleprompterUploadIntentSchema = z.object({
-  id: z.string().uuid(),
-  ownerId: z.string().min(1),
-  ownerKey: z.string().length(64),
-  takeId: z.string().uuid(),
-  pathname: z.string().min(1),
-  contentType: z.enum(['video/webm', 'video/mp4']),
-  status: IntentStatusSchema,
-  accountedBytes: z.number().int().nonnegative(),
-  actualBytes: z.number().int().positive().optional(),
-  createdAt: z.number().int().nonnegative(),
-  updatedAt: z.number().int().nonnegative(),
-  expiresAt: z.number().int().positive(),
-  issuedAt: z.number().int().nonnegative().optional(),
-  cleanupFromStatus: IntentStatusSchema.optional(),
-});
-
-export type TeleprompterUploadIntent = z.infer<
-  typeof TeleprompterUploadIntentSchema
->;
 
 export type UploadIntentAdmission =
   | 'reserved'
@@ -67,9 +40,10 @@ export interface TeleprompterUploadIntentStore {
     readonly pathname: string;
     readonly now: number;
   }): Promise<boolean>;
-  bindTokenExpiry(input: {
+  bindUpload(input: {
     readonly id: string;
     readonly ownerId: string;
+    readonly uploadId: string;
     readonly expiresAt: number;
     readonly now: number;
   }): Promise<boolean>;
@@ -205,9 +179,10 @@ export class MemoryTeleprompterUploadIntentStore
     return true;
   }
 
-  async bindTokenExpiry(input: {
+  async bindUpload(input: {
     readonly id: string;
     readonly ownerId: string;
+    readonly uploadId: string;
     readonly expiresAt: number;
     readonly now: number;
   }) {
@@ -221,6 +196,7 @@ export class MemoryTeleprompterUploadIntentStore
     }
     this.intents.set(input.id, {
       ...intent,
+      uploadId: input.uploadId,
       expiresAt: Math.max(intent.expiresAt, input.expiresAt),
       updatedAt: input.now,
     });
@@ -390,9 +366,10 @@ export class RedisTeleprompterUploadIntentStore
     );
   }
 
-  async bindTokenExpiry(input: {
+  async bindUpload(input: {
     readonly id: string;
     readonly ownerId: string;
+    readonly uploadId: string;
     readonly expiresAt: number;
     readonly now: number;
   }) {
@@ -400,13 +377,18 @@ export class RedisTeleprompterUploadIntentStore
     if (!intent) return false;
     return (
       (await this.redis.eval<string[], number>(
-        BIND_UPLOAD_TOKEN_EXPIRY_SCRIPT,
+        BIND_UPLOAD_SCRIPT,
         [
           intentKey(input.id),
           globalExpirationsKey,
           ownerExpirationsKey(intent.ownerKey),
         ],
-        [input.ownerId, String(input.expiresAt), String(input.now)]
+        [
+          input.ownerId,
+          String(input.expiresAt),
+          String(input.now),
+          input.uploadId,
+        ]
       )) === 1
     );
   }

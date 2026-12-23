@@ -6,8 +6,8 @@ import { RECORDABLE_VIDEO_KINDS } from '../types';
  *
  * Takes are raw face-to-camera footage, so they never use the public
  * account-video path (uploadRecordableVideo). Video and a server-written
- * metadata sidecar live under one owner prefix in private Vercel Blob,
- * readable only through the owner-checked media route.
+ * metadata sidecar live under one owner prefix in a private Cloudflare R2
+ * bucket, readable only through links the owner-checked media route signs.
  */
 export const TELEPROMPTER_TAKE_SCHEMA_VERSION = 1 as const;
 export const TELEPROMPTER_TAKE_MAX_BYTES = 750 * 1024 * 1024;
@@ -28,18 +28,28 @@ export const TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS = 2 * 60 * 60 * 1000;
 export const TELEPROMPTER_TAKE_TOKEN_EXPIRY_GRACE_MS = 5 * 60 * 1000;
 export const TELEPROMPTER_TAKE_CLEANUP_BATCH_SIZE = 500;
 export const TELEPROMPTER_TAKE_LIST_MAX_PAGES = 5;
+/** Every part but the last is this size. R2 needs at least 5 MiB. */
+export const TELEPROMPTER_TAKE_PART_BYTES = 16 * 1024 * 1024;
+/** Upload links stay usable for as long as their intent holds the space. */
+export const TELEPROMPTER_TAKE_UPLOAD_LINK_TTL_MS =
+  TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS -
+  TELEPROMPTER_TAKE_TOKEN_EXPIRY_GRACE_MS;
+/** Outlasts the longest take, so seeking late in a video still works. */
+export const TELEPROMPTER_TAKE_PLAYBACK_LINK_TTL_MS =
+  TELEPROMPTER_TAKE_MAX_DURATION_MS + 10 * 60 * 1000;
 export const TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES = [
   'video/webm',
   'video/mp4',
 ] as const;
 export const TELEPROMPTER_TAKE_UPLOAD_TOKEN_PATH =
   '/api/teleprompter/takes/upload-token';
-export const TELEPROMPTER_TAKE_UPLOAD_COMPLETED_PATH =
-  '/api/webhooks/blob/teleprompter-takes';
 export const TELEPROMPTER_TAKES_PATH = '/api/teleprompter/takes';
 
 export type TeleprompterTakeContentType =
   (typeof TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES)[number];
+
+/** Every owner's takes, for counting across accounts. */
+export const TELEPROMPTER_TAKES_ROOT = 'jovie/teleprompter/takes/';
 
 const OWNER_SEGMENT = /^[A-Za-z0-9_-]{1,128}$/;
 const TAKE_ID =
@@ -53,7 +63,7 @@ export function teleprompterTakeBlobPrefix(ownerId: string): string {
   if (!OWNER_SEGMENT.test(ownerId)) {
     throw new Error('invalid-take-owner');
   }
-  return `jovie/teleprompter/takes/${ownerId}/`;
+  return `${TELEPROMPTER_TAKES_ROOT}${ownerId}/`;
 }
 
 export function teleprompterTakeExtension(
@@ -80,7 +90,7 @@ export function teleprompterTakeMetadataPath(
 }
 
 /**
- * The durable intent and upload token only authorize
+ * The durable intent and upload links only authorize
  * `<prefix>/<uuid>.<webm|mp4>`, so a client cannot write metadata, overwrite
  * another owner's take, or choose the persisted take id.
  */
@@ -129,6 +139,19 @@ export const SaveTeleprompterTakeSchema = z
 export type SaveTeleprompterTakeInput = z.infer<
   typeof SaveTeleprompterTakeSchema
 >;
+
+export const StartTeleprompterTakeUploadSchema = z
+  .object({
+    pathname: z.string().min(1),
+    byteSize: z.number().int().positive().max(TELEPROMPTER_TAKE_MAX_BYTES),
+  })
+  .strict();
+
+/** One upload link per part, in order. Each link writes only its own part. */
+export interface TeleprompterTakeUploadParts {
+  readonly partBytes: number;
+  readonly partUrls: readonly string[];
+}
 
 export const UpdateTeleprompterTakeSchema = z
   .object({ kept: z.boolean() })

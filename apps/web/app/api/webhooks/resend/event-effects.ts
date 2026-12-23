@@ -41,6 +41,9 @@ export interface ResendWebhookPayload {
     // Bounce-specific fields
     bounce?: {
       message: string;
+      // Documented values: Permanent, Transient, Undetermined
+      type?: string;
+      subType?: string;
       // Diagnostic code from receiving server
       diagnostic_code?: string;
     };
@@ -68,14 +71,22 @@ export interface ResendWebhookPayload {
  */
 function getSuppressionReason(
   eventType: ResendEventType,
-  bounceMessage?: string
+  bounce?: ResendWebhookPayload['data']['bounce']
 ): SuppressionReason | null {
   if (eventType === 'email.complained') {
     return 'spam_complaint';
   }
 
   if (eventType === 'email.bounced') {
-    // Check for soft bounce indicators in the message
+    // Only an explicit Permanent may block an address forever. Transient,
+    // Undetermined and any value Resend adds later expire with soft_bounce.
+    if (bounce?.type) {
+      return bounce.type.toLowerCase() === 'permanent'
+        ? 'hard_bounce'
+        : 'soft_bounce';
+    }
+
+    // No type: check for soft bounce indicators in the message
     const softBouncePatterns = [
       /mailbox full/i,
       /over quota/i,
@@ -88,10 +99,8 @@ function getSuppressionReason(
       /452/,
     ];
 
-    if (
-      bounceMessage &&
-      softBouncePatterns.some(pattern => pattern.test(bounceMessage))
-    ) {
+    const message = bounce?.message;
+    if (message && softBouncePatterns.some(pattern => pattern.test(message))) {
       return 'soft_bounce';
     }
 
@@ -218,7 +227,7 @@ export async function processBounceOrComplaint(
   const bounceMessage = data.bounce?.message;
   const complaintType = data.complaint?.feedback_type;
 
-  const reason = getSuppressionReason(type, bounceMessage);
+  const reason = getSuppressionReason(type, data.bounce);
   if (!reason) return;
 
   // Calculate expiry for soft bounces (30 days)

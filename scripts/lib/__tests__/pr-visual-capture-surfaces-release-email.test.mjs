@@ -20,6 +20,24 @@ describe('release email server files', () => {
   });
 });
 
+describe('email suppression visual routing', () => {
+  it('bounce handling and suppression rows draw nothing; a neighbor still needs evidence', () => {
+    const files = [
+      'apps/web/app/api/webhooks/resend/event-effects.ts',
+      'apps/web/lib/notifications/suppression.ts',
+    ];
+    expect(routeChangedFiles(files)).toMatchObject({
+      shouldReview: false,
+      reason: 'no-ui-change',
+    });
+    const file = 'apps/web/lib/notifications/SuppressionPreview.tsx';
+    expect(routeChangedFiles([...files, file])).toMatchObject({
+      shouldReview: true,
+      missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  });
+});
+
 describe('switched-off plan promises', () => {
   it('skips the switch and offer sentences; the page that lists them still paints', () => {
     const data = [

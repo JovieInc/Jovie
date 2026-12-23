@@ -2,6 +2,10 @@ import {
   FACE_APPROVALS_CAPTURE_FILES,
   FACE_APPROVALS_CAPTURE_ROUTE,
 } from './pr-visual-face-approvals.mjs';
+import {
+  isKitArtboardCaptureFile,
+  KIT_ARTBOARD_CAPTURE_ROUTE,
+} from './pr-visual-kit-artboard.mjs';
 /**
  * Work page capture: /app/library reads a database the secretless capture
  * runs without, so the Work page's own source renders the real LibrarySurface
@@ -165,6 +169,8 @@ export function workCaptureRouting(file, changedFiles = []) {
   }
   if (WORK_SHARE_MENU_FILES.has(file))
     return { route: LIBRARY_WORK_SHARE_CAPTURE_ROUTE };
+  if (isKitArtboardCaptureFile(file, changedFiles))
+    return { route: KIT_ARTBOARD_CAPTURE_ROUTE };
   const requiredState = WORK_INSPECTOR_STATES.get(file);
   if (requiredState)
     return { route: LIBRARY_WORK_CAPTURE_ROUTE, requiredState };
