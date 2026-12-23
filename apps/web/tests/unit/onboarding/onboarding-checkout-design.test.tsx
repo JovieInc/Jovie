@@ -41,11 +41,6 @@ vi.mock('@/app/onboarding/actions/upgrade-offer', () => ({
   recordOnboardingUpgradeOfferDecision: vi.fn(),
 }));
 
-vi.mock('@/lib/entitlements/registry', () => ({
-  getLimit: () => 180,
-  getEntitlements: () => ({ marketing: { displayName: 'Artist Presence' } }),
-}));
-
 import { OnboardingCheckoutClient } from '@/app/onboarding/checkout/OnboardingCheckoutClient';
 
 const props = {
