@@ -902,7 +902,8 @@ describe('TasksPageClient', () => {
     );
     expect(screen.getByTestId('task-list-pane').firstElementChild).toHaveClass(
       'mx-auto',
-      'lg:max-w-155'
+      'lg:max-w-155',
+      'lg:px-6'
     );
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
   });

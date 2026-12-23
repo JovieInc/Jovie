@@ -2095,10 +2095,10 @@ export function TasksPageClient() {
               >
                 <div
                   className={cn(
-                    'w-full px-3 pb-10 pt-4 lg:px-6 lg:pt-6',
+                    'w-full px-3 pb-10 pt-4 lg:pt-6',
                     selectedTask && isDesktopTaskLayout
-                      ? 'lg:pr-104'
-                      : 'mx-auto lg:max-w-155'
+                      ? 'lg:pl-6 lg:pr-104'
+                      : 'mx-auto lg:max-w-155 lg:px-6'
                   )}
                 >
                   {taskListContent}
