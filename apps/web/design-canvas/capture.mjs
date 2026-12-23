@@ -55,9 +55,11 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 
 const browser = await chromium.launch();
-const jobs = screens.flatMap(screen =>
-  screen.sizes.map(size => ({ ...screen, size }))
-);
+// Each line reads "group: name: sizes: story".
+const jobs = Object.entries(screens).flatMap(([id, line]) => {
+  const [group, name, on, story] = line.split(': ');
+  return on.split(' ').map(size => ({ id, group, name, story, size }));
+});
 const report = [];
 async function work() {
   for (let job = jobs.shift(); job; job = jobs.shift()) {
