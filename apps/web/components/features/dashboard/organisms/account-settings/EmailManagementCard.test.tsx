@@ -79,6 +79,7 @@ describe('EmailManagementCard', () => {
       screen.getAllByRole('button', { name: 'Make primary' })
     ).toHaveLength(1);
     await expectNoA11yViolations(container);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('keeps a typed address and focus across a parent rerender and Escape', async () => {

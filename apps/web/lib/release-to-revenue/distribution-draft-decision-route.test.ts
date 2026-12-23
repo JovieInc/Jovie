@@ -62,4 +62,65 @@ describe('handleDistributionDraftDecision', () => {
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ error: 'already-decided' });
   });
+
+  it('refuses before deciding when the guard names a reason', async () => {
+    const decide = vi.fn();
+    const response = await handleDistributionDraftDecision({
+      runId: 'run-1',
+      draftId: 'draft-1',
+      decide,
+      route: '/approve',
+      actionLabel: 'approve',
+      refuse: async () => 'drafted-before-checks',
+    });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: 'drafted-before-checks' });
+    expect(decide).not.toHaveBeenCalled();
+  });
+
+  it('closes the inbox item after a recorded decision, and never fails on it', async () => {
+    const onDecided = vi.fn().mockRejectedValue(new Error('queue down'));
+    const response = await handleDistributionDraftDecision({
+      runId: 'run-1',
+      draftId: 'draft-1',
+      decide: async () => ({
+        ok: true,
+        draft: {
+          id: 'draft-1',
+          channel: 'social_post',
+          platform: 'instagram',
+          variant: 'announcement',
+          body: 'Out now',
+          status: 'dispatched',
+          createdAt: '2026-12-27T08:00:00.000Z',
+        },
+        runStatus: 'completed',
+      }),
+      route: '/approve',
+      actionLabel: 'approve',
+      onDecided,
+    });
+
+    expect(response.status).toBe(200);
+    expect(onDecided).toHaveBeenCalledWith({
+      runId: 'run-1',
+      draftId: 'draft-1',
+      userId: 'user-1',
+    });
+  });
+
+  it('leaves the inbox item open when the answer was not recorded', async () => {
+    const onDecided = vi.fn();
+    mockRequireAuth.mockResolvedValue({ userId: 'user-1', error: null });
+    await handleDistributionDraftDecision({
+      runId: 'run-1',
+      draftId: 'draft-1',
+      decide: async () => ({ ok: false, code: 'already-decided' }),
+      route: '/approve',
+      actionLabel: 'approve',
+      onDecided,
+    });
+    expect(onDecided).not.toHaveBeenCalled();
+  });
 });

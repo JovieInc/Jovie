@@ -1,6 +1,7 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/lib/db';
+import { LAUNCH_ONLY_TEMPLATE_TITLES } from '@/lib/release-tasks/launch-task-visibility';
 import {
   clampLimit,
   getNextCursor,
@@ -92,6 +93,7 @@ describe('shared task reader query semantics', () => {
     const query = new PgDialect().sqlToQuery(where);
     expect(query.params).toEqual([
       'owned-profile',
+      ...LAUNCH_ONLY_TEMPLATE_TITLES,
       'todo',
       'high',
       'human',
@@ -104,6 +106,7 @@ describe('shared task reader query semantics', () => {
     expect(query.sql).toContain('"tasks"."deleted_at" is null');
     expect(query.sql).toContain('"tasks"."archived_at" is null');
     expect(query.sql).toContain('"tasks"."release_id" is null');
+    expect(query.sql).toContain('useful_after_release');
   });
   it('preserves the complete authoritative revision with mapped content', () => {
     expect(mapAndDedupeTaskRows([row])[0]).toMatchObject({

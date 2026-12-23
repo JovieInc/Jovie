@@ -1,4 +1,8 @@
-export type DevTestAuthPersona = 'creator' | 'creator-ready' | 'admin';
+export type DevTestAuthPersona =
+  | 'creator'
+  | 'creator-ready'
+  | 'creator-heavy'
+  | 'admin';
 
 export interface DevTestAuthActor {
   readonly persona: DevTestAuthPersona;

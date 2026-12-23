@@ -55,7 +55,8 @@ export interface DecideApprovalInput {
  * label removal for a needs-Tim ask. Callers supply the deciders, so this
  * shared core keeps no import edge into the operator tree. A source that
  * already holds this answer reports `duplicate`; one answered elsewhere
- * reports `closed`.
+ * reports `closed`. A source that checked the ask and sent nothing reports
+ * `held` with the reason; its item stays open for another answer.
  */
 export type ApprovalSourceDecider = (input: {
   readonly id: string;
@@ -66,6 +67,7 @@ export type ApprovalSourceDecider = (input: {
 }) => Promise<
   | { readonly outcome: 'recorded'; readonly duplicate: boolean }
   | { readonly outcome: 'conflict' | 'closed' | 'unsupported' }
+  | { readonly outcome: 'held'; readonly reason: string }
 >;
 
 export interface DecideApprovalSources {
@@ -97,6 +99,14 @@ export type DecideApprovalResult =
       readonly ok: false;
       readonly error: DecideApprovalError;
       readonly status: number;
+    }
+  | {
+      readonly ok: false;
+      readonly error: 'approval_held';
+      readonly status: 409;
+      /** Why nothing was sent, in words for the person. */
+      readonly reason: string;
+      readonly open: readonly QueuedApproval[];
     };
 
 const STATUS: Record<DecideApprovalError, number> = {
@@ -203,7 +213,7 @@ export async function decideApproval(
   if (!(await approvalQueue.claim(item.id, holder))) {
     return fail('approval_changed');
   }
-  let closed = false;
+  let leaseSettled = false;
   try {
     const source = await decideAtSource({
       id: item.sourceRef,
@@ -212,6 +222,19 @@ export async function decideApproval(
       decidedBy: input.actorUserId,
       note: input.note,
     });
+    if (source.outcome === 'held') {
+      // The source saved the reason on the ask; reopen it under that revision.
+      await approvalQueue.release(item.id, holder);
+      leaseSettled = true;
+      await approvalQueue.refill(input.scope, { force: true });
+      return {
+        ok: false,
+        error: 'approval_held',
+        status: 409,
+        reason: source.reason,
+        open: await approvalQueue.listOpen(input.scope),
+      };
+    }
     if (source.outcome !== 'recorded') {
       if (source.outcome === 'unsupported')
         return fail('decision_not_supported');
@@ -229,9 +252,9 @@ export async function decideApproval(
       sourceDecided: true,
     });
     if (settled.outcome !== 'recorded') return fail('approval_changed');
-    closed = true;
+    leaseSettled = true;
     return recorded(source.duplicate || settled.duplicate, settled.open);
   } finally {
-    if (!closed) await approvalQueue.release(item.id, holder);
+    if (!leaseSettled) await approvalQueue.release(item.id, holder);
   }
 }

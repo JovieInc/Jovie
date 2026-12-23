@@ -10,6 +10,7 @@ import {
   type AvailabilityBaseline,
   isGrandfathered,
 } from './baseline';
+import { isCoreDoor } from './core-doors';
 import { type DoorKey, parseDoorKey } from './doors';
 import { type CertificationLedger, UNCERTIFIED_LEDGER } from './ledger';
 
@@ -17,6 +18,8 @@ import { type CertificationLedger, UNCERTIFIED_LEDGER } from './ledger';
  * Availability resolver (JOV-17788): the one function that decides whether a
  * user can see a door.
  *
+ * - Launch/core routes (`./core-doors.ts`: sign-up, sign-in, checkout,
+ *   billing) always resolve `available` (JOV-17792).
  * - Grandfathered doors (the committed baseline) resolve `available`,
  *   whatever the certification ledger says.
  * - Any other door resolves `hidden` unless the ledger certifies it. A ledger
@@ -35,6 +38,7 @@ import { type CertificationLedger, UNCERTIFIED_LEDGER } from './ledger';
 export type AvailabilityState = 'available' | 'hidden' | 'locked';
 
 export type AvailabilityReason =
+  | 'core'
   | 'grandfathered'
   | 'certified'
   | 'not-certified'
@@ -91,7 +95,9 @@ export async function resolveAvailability(
   }
 
   let reason: AvailabilityReason;
-  if (isGrandfathered(door, ctx.baseline ?? AVAILABILITY_BASELINE)) {
+  if (isCoreDoor(door)) {
+    reason = 'core';
+  } else if (isGrandfathered(door, ctx.baseline ?? AVAILABILITY_BASELINE)) {
     reason = 'grandfathered';
   } else {
     const certified = await isCertified(ctx.ledger ?? UNCERTIFIED_LEDGER, door);

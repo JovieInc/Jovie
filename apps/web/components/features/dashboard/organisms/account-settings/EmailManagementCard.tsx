@@ -63,7 +63,7 @@ export function EmailManagementCard({ user }: EmailManagementCardProps) {
           return (
             <div
               key={email.id}
-              className='flex items-start justify-between gap-3 px-4 py-3 sm:px-5'
+              className='flex items-start justify-between gap-3 py-3'
             >
               <div className='min-w-0 flex-1'>
                 <div>
@@ -121,7 +121,7 @@ export function EmailManagementCard({ user }: EmailManagementCardProps) {
           );
         })}
 
-        <div className='px-4 py-3 sm:px-5'>
+        <div className='py-3'>
           <form
             onSubmit={pendingEmail ? handleVerifyEmail : handleStartEmailUpdate}
             className='flex flex-col gap-3 sm:flex-row sm:items-end'

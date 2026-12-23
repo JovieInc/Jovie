@@ -1253,6 +1253,51 @@ describe('TasksPageClient', () => {
     expect(mockRegisterRightPanel.mock.calls.at(-1)?.[0]).toBe(panel);
   });
 
+  it("chooses the row whose release opens, so the panel never shows another row's release", () => {
+    const otherReleaseTask = {
+      ...mockTask,
+      releaseId: 'release-2',
+      releaseTitle: 'Other Release',
+    } as const satisfies TaskView;
+    mockTasksData = [otherReleaseTask, mockTaskTwo];
+    renderPage();
+    openTask(mockTaskTwo);
+
+    const openRelease = getRowMenuItems(otherReleaseTask).find(
+      item => item.id === 'open-release'
+    );
+    expect(openRelease).toBeDefined();
+    act(() => {
+      openRelease?.onClick();
+    });
+
+    expect(mockUseReleaseEntityQuery).toHaveBeenLastCalledWith(
+      'profile-1',
+      'release-2'
+    );
+    const rowButton = (task: TaskView) =>
+      queryTaskRow(task.id)?.querySelector('button[aria-current]') ?? null;
+    expect(rowButton(otherReleaseTask)).not.toBeNull();
+    expect(rowButton(mockTaskTwo)).toBeNull();
+    expect(screen.queryByTestId('task-document-pane')).not.toBeInTheDocument();
+  });
+
+  it('closes the release panel once its row is no longer chosen', () => {
+    renderPage();
+    openTask(mockTask);
+    fireEvent.click(screen.getByRole('button', { name: 'QA Release' }));
+    expect(mockUseReleaseEntityQuery).toHaveBeenLastCalledWith(
+      'profile-1',
+      'release-1'
+    );
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(mockUseReleaseEntityQuery).toHaveBeenLastCalledWith('profile-1', '');
+    expect(mockRegisterRightPanel.mock.calls.at(-1)?.[0]).toBeNull();
+  });
+
   it.each([
     ['loading', { isLoading: true }],
     ['error', { isError: true }],

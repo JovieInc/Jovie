@@ -140,6 +140,7 @@ import {
   getTaskStatusVisual,
   TASK_STATUS_LABEL_CLASSNAME,
 } from './task-presentation';
+import { useTaskReleasePanel } from './useTaskReleasePanel';
 
 function shouldIgnoreTaskShortcut(event: KeyboardEvent): boolean {
   return (
@@ -1126,9 +1127,8 @@ export function TasksPageClient() {
     null
   );
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const [selectedReleaseId, setSelectedReleaseId] = useState<string | null>(
-    null
-  );
+  const { selectedReleaseId, openReleasePanel, closeReleasePanel } =
+    useTaskReleasePanel(selectedTaskId);
   const [editorTitle, setEditorTitle] = useState('');
   const [editorDescription, setEditorDescription] = useState('');
   const [editorDescriptionContent, setEditorDescriptionContent] =
@@ -1326,7 +1326,8 @@ export function TasksPageClient() {
     isResolvingProfile ||
     isResolvingTaskLayout ||
     (isLoading && data === undefined);
-  const showTaskListPane = isDesktopTaskLayout || !selectedTask;
+  const showTaskListPane =
+    isDesktopTaskLayout || !selectedTask || Boolean(selectedReleaseId);
   const clearFilters = useCallback(() => {
     setPills([]);
     setStatusFilter('all');
@@ -1473,19 +1474,25 @@ export function TasksPageClient() {
     selectedTask?.mutationVersion,
   ]);
 
-  // One panel at a time: opening a release replaces the open task.
+  // One panel at a time: a task's release opens in place of its task
+  // panel, and the row stays chosen so the highlight and the panel agree.
   const openReleaseSidebar = useCallback(
     (task: TaskView) => {
       if (!task.releaseId) return;
-      if (editorSaveStatus !== 'idle' && editorSaveStatus !== 'saved') {
-        toast.error('Wait for this task to save before opening its release.');
+      if (
+        selectedTaskEditorId &&
+        task.id !== selectedTaskEditorId &&
+        editorSaveStatus !== 'idle' &&
+        editorSaveStatus !== 'saved'
+      ) {
+        toast.error('Wait for this task to save before opening another task.');
         return;
       }
       setHeaderMode(current => (current === 'create' ? 'default' : current));
-      setSelectedTaskId(null);
-      setSelectedReleaseId(task.releaseId);
+      setSelectedTaskId(task.id);
+      openReleasePanel(task.id, task.releaseId);
     },
-    [editorSaveStatus]
+    [editorSaveStatus, openReleasePanel, selectedTaskEditorId]
   );
 
   const openTaskDocument = useCallback(
@@ -1500,10 +1507,10 @@ export function TasksPageClient() {
         return;
       }
       setHeaderMode(current => (current === 'create' ? 'default' : current));
-      setSelectedReleaseId(null);
+      closeReleasePanel();
       setSelectedTaskId(task.id);
     },
-    [editorSaveStatus, selectedTaskEditorId]
+    [closeReleasePanel, editorSaveStatus, selectedTaskEditorId]
   );
 
   const closeTaskDocument = useCallback(() => {
@@ -1814,7 +1821,7 @@ export function TasksPageClient() {
     };
   }, [handleCloseShortcut, handleRowNavigationShortcut]);
 
-  const closeReleaseSidebar = useCallback(() => setSelectedReleaseId(null), []);
+  const closeReleaseSidebar = closeReleasePanel;
   const releasePanelStatus = getReleasePanelStatus(selectedReleaseQuery);
   const refetchRelease = selectedReleaseQuery.refetch;
   const sidebarPanel = useMemo(() => {
@@ -1932,67 +1939,70 @@ export function TasksPageClient() {
   } else {
     taskListContent = sectionedTaskList;
   }
-  const taskDocumentPanel = selectedTask ? (
-    <TaskDocumentPanel
-      task={selectedTask}
-      title={
-        editorTaskId === selectedTask.id ? editorTitle : selectedTaskEditorTitle
-      }
-      description={
-        editorTaskId === selectedTask.id
-          ? editorDescription
-          : selectedTaskEditorDescription
-      }
-      descriptionContent={
-        editorTaskId === selectedTask.id
-          ? editorDescriptionContent
-          : selectedTaskEditorContent
-      }
-      saveStatus={editorSaveStatus}
-      onTitleChange={value => {
-        if (value === editorTitle) return;
-        editorRevisionRef.current += 1;
-        setEditorTitle(value);
-        setEditorSaveStatus('dirty');
-      }}
-      onDescriptionChange={change => {
-        if (
-          change.plainText === editorDescription &&
-          JSON.stringify(change.content) ===
-            JSON.stringify(editorDescriptionContent)
-        ) {
-          return;
+  const taskDocumentPanel =
+    selectedTask && !selectedReleaseId ? (
+      <TaskDocumentPanel
+        task={selectedTask}
+        title={
+          editorTaskId === selectedTask.id
+            ? editorTitle
+            : selectedTaskEditorTitle
         }
-        editorRevisionRef.current += 1;
-        setEditorDescription(change.plainText);
-        setEditorDescriptionContent(change.content);
-        setEditorSaveStatus('dirty');
-      }}
-      onRetrySave={() => setEditorSaveStatus('dirty')}
-      onResolveConflict={() => {
-        setEditorTitle(selectedTaskEditorTitle);
-        setEditorDescription(selectedTaskEditorDescription);
-        setEditorDescriptionContent(selectedTaskEditorContent);
-        editorExpectedMutationVersionRef.current =
-          selectedTask.mutationVersion ?? null;
-        editorRevisionRef.current += 1;
-        setEditorSaveStatus('idle');
-      }}
-      onClose={closeTaskDocument}
-      onOpenRelease={openReleaseSidebar}
-      onUpdateStatus={(taskId, status) => updateTaskField(taskId, { status })}
-      onUpdatePriority={(taskId, priority) =>
-        updateTaskField(taskId, { priority })
-      }
-      onUpdateAssignee={(taskId, assigneeKind) =>
-        updateTaskField(taskId, { assigneeKind })
-      }
-      actionItems={getTaskDetailMenuItems(selectedTask)}
-      artistName={artistName}
-      isDesktopLayout={isDesktopTaskLayout}
-      compactMetadata={isBoardMode}
-    />
-  ) : null;
+        description={
+          editorTaskId === selectedTask.id
+            ? editorDescription
+            : selectedTaskEditorDescription
+        }
+        descriptionContent={
+          editorTaskId === selectedTask.id
+            ? editorDescriptionContent
+            : selectedTaskEditorContent
+        }
+        saveStatus={editorSaveStatus}
+        onTitleChange={value => {
+          if (value === editorTitle) return;
+          editorRevisionRef.current += 1;
+          setEditorTitle(value);
+          setEditorSaveStatus('dirty');
+        }}
+        onDescriptionChange={change => {
+          if (
+            change.plainText === editorDescription &&
+            JSON.stringify(change.content) ===
+              JSON.stringify(editorDescriptionContent)
+          ) {
+            return;
+          }
+          editorRevisionRef.current += 1;
+          setEditorDescription(change.plainText);
+          setEditorDescriptionContent(change.content);
+          setEditorSaveStatus('dirty');
+        }}
+        onRetrySave={() => setEditorSaveStatus('dirty')}
+        onResolveConflict={() => {
+          setEditorTitle(selectedTaskEditorTitle);
+          setEditorDescription(selectedTaskEditorDescription);
+          setEditorDescriptionContent(selectedTaskEditorContent);
+          editorExpectedMutationVersionRef.current =
+            selectedTask.mutationVersion ?? null;
+          editorRevisionRef.current += 1;
+          setEditorSaveStatus('idle');
+        }}
+        onClose={closeTaskDocument}
+        onOpenRelease={openReleaseSidebar}
+        onUpdateStatus={(taskId, status) => updateTaskField(taskId, { status })}
+        onUpdatePriority={(taskId, priority) =>
+          updateTaskField(taskId, { priority })
+        }
+        onUpdateAssignee={(taskId, assigneeKind) =>
+          updateTaskField(taskId, { assigneeKind })
+        }
+        actionItems={getTaskDetailMenuItems(selectedTask)}
+        artistName={artistName}
+        isDesktopLayout={isDesktopTaskLayout}
+        compactMetadata={isBoardMode}
+      />
+    ) : null;
   const activeIsError = isBoardMode ? isBoardError : isError;
   const refetchActiveTasks = isBoardMode ? refetchBoard : refetch;
 
@@ -2096,7 +2106,7 @@ export function TasksPageClient() {
                 <div
                   className={cn(
                     'w-full px-3 pb-10 pt-4 lg:pt-6',
-                    selectedTask && isDesktopTaskLayout
+                    taskDocumentPanel && isDesktopTaskLayout
                       ? 'lg:pl-6 lg:pr-(--tasks-panel-clearance)'
                       : 'mx-auto lg:max-w-(--tasks-list-column-max) lg:px-6'
                   )}

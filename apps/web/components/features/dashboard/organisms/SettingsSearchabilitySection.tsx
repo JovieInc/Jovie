@@ -54,10 +54,7 @@ export function SettingsSearchabilitySection({
   });
 
   return (
-    <SettingsPanel
-      actions={<SettingsStatusPill status={saveStatus} />}
-      bodyClassName='px-4 py-4 sm:px-5'
-    >
+    <SettingsPanel actions={<SettingsStatusPill status={saveStatus} />}>
       <SettingsToggleRow
         icon={<Search className='h-4 w-4' aria-hidden />}
         title='Show in Jovie discovery'
