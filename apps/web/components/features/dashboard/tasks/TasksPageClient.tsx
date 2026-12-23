@@ -1305,6 +1305,9 @@ export function TasksPageClient() {
   const [selectedReleaseId, setSelectedReleaseId] = useState<string | null>(
     null
   );
+  const [releasePanelTaskId, setReleasePanelTaskId] = useState<string | null>(
+    null
+  );
   const [editorTitle, setEditorTitle] = useState('');
   const [editorDescription, setEditorDescription] = useState('');
   const [editorDescriptionContent, setEditorDescriptionContent] =
@@ -1679,11 +1682,26 @@ export function TasksPageClient() {
     selectedTask?.mutationVersion,
   ]);
 
-  const openReleaseSidebar = useCallback((task: TaskView) => {
-    if (task.releaseId) {
+  // The release panel belongs to the chosen row: opening a task's release
+  // also chooses that task, so the highlighted row and the panel agree.
+  const openReleaseSidebar = useCallback(
+    (task: TaskView) => {
+      if (!task.releaseId) return;
+      if (
+        selectedTaskEditorId &&
+        task.id !== selectedTaskEditorId &&
+        editorSaveStatus !== 'idle' &&
+        editorSaveStatus !== 'saved'
+      ) {
+        toast.error('Wait for this task to save before opening another task.');
+        return;
+      }
+      setSelectedTaskId(task.id);
+      setReleasePanelTaskId(task.id);
       setSelectedReleaseId(task.releaseId);
-    }
-  }, []);
+    },
+    [editorSaveStatus, selectedTaskEditorId]
+  );
 
   const openTaskDocument = useCallback(
     (task: TaskView) => {
@@ -1771,11 +1789,14 @@ export function TasksPageClient() {
     [moveTask]
   );
 
-  // Close release sidebar when the active task changes — the sidebar is only
-  // useful alongside the task that owns the release.
+  // Close the release panel once its task is no longer the chosen row,
+  // including when nothing is chosen.
   useEffect(() => {
+    if (!selectedReleaseId) return;
+    if (releasePanelTaskId === effectiveSelectedTaskId) return;
     setSelectedReleaseId(null);
-  }, [effectiveSelectedTaskId]);
+    setReleasePanelTaskId(null);
+  }, [effectiveSelectedTaskId, releasePanelTaskId, selectedReleaseId]);
 
   useEffect(() => {
     if (!selectedReleaseId || canShowTaskDocumentAlongsideReleaseSidebar) {
@@ -2043,7 +2064,10 @@ export function TasksPageClient() {
     };
   }, [handleCloseShortcut, handleRowNavigationShortcut]);
 
-  const closeReleaseSidebar = useCallback(() => setSelectedReleaseId(null), []);
+  const closeReleaseSidebar = useCallback(() => {
+    setSelectedReleaseId(null);
+    setReleasePanelTaskId(null);
+  }, []);
   const releasePanelStatus = getReleasePanelStatus(selectedReleaseQuery);
   const refetchRelease = selectedReleaseQuery.refetch;
   const sidebarPanel = useMemo(() => {

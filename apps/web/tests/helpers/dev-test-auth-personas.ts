@@ -27,6 +27,13 @@ const DEFAULT_READY_CREATOR_VENMO = 'browse-ready-user';
 const DEFAULT_READY_CREATOR_SPOTIFY_URL =
   'https://open.spotify.com/artist/4NHQUkpP4uKj7LKEMstSxN';
 
+const DEFAULT_HEAVY_CREATOR_EMAIL = 'browse-heavy+clerk_test@jov.ie';
+const DEFAULT_HEAVY_CREATOR_USERNAME = 'browse-heavy-user';
+const DEFAULT_HEAVY_CREATOR_FULL_NAME = 'Heavy Catalog Artist';
+const DEFAULT_HEAVY_CREATOR_BIO =
+  'Made-up artist with a large, old catalog for real-world screen captures.';
+const DEFAULT_HEAVY_CREATOR_VENMO = 'browse-heavy-user';
+
 const DEFAULT_ADMIN_EMAIL = 'browse-admin+clerk_test@jov.ie';
 const DEFAULT_ADMIN_USERNAME = 'browse-admin-user';
 const DEFAULT_ADMIN_FULL_NAME = 'Browse Admin';
@@ -121,6 +128,24 @@ function resolvePersonaSeedConfig(
     };
   }
 
+  if (persona === 'creator-heavy') {
+    const fullName = DEFAULT_HEAVY_CREATOR_FULL_NAME;
+    const { firstName, lastName } = splitFullName(fullName);
+
+    return {
+      persona,
+      email: DEFAULT_HEAVY_CREATOR_EMAIL,
+      username: DEFAULT_HEAVY_CREATOR_USERNAME,
+      fullName,
+      firstName,
+      lastName,
+      isAdmin: false,
+      bio: DEFAULT_HEAVY_CREATOR_BIO,
+      venmoHandle: DEFAULT_HEAVY_CREATOR_VENMO,
+      spotifyUrl: null,
+    };
+  }
+
   const fullName = DEFAULT_CREATOR_FULL_NAME;
   const { firstName, lastName } = splitFullName(fullName);
 
@@ -141,7 +166,12 @@ function resolvePersonaSeedConfig(
 export function resolveDevTestAuthPersona(
   value: string | null | undefined
 ): DevTestAuthPersona | null {
-  if (value === 'creator' || value === 'creator-ready' || value === 'admin') {
+  if (
+    value === 'creator' ||
+    value === 'creator-ready' ||
+    value === 'creator-heavy' ||
+    value === 'admin'
+  ) {
     return value;
   }
 
@@ -160,7 +190,7 @@ export async function ensureDevTestAuthPersona(
     name: config.fullName,
     userStatus: 'active',
     isAdmin: config.isAdmin,
-    ...(persona === 'creator-ready'
+    ...(persona === 'creator-ready' || persona === 'creator-heavy'
       ? { plan: 'pro' as const, isPro: true, billingUpdatedAt: new Date() }
       : {}),
   });

@@ -151,6 +151,14 @@ const DEFAULT_READY_CREATOR_VENMO = 'browse-ready-user';
 const DEFAULT_READY_CREATOR_SPOTIFY_URL =
   'https://open.spotify.com/artist/4NHQUkpP4uKj7LKEMstSxN';
 
+const DEFAULT_HEAVY_CREATOR_EMAIL =
+  DEFAULT_DEV_TEST_AUTH_EMAILS['creator-heavy'];
+const DEFAULT_HEAVY_CREATOR_USERNAME = 'browse-heavy-user';
+const DEFAULT_HEAVY_CREATOR_FULL_NAME = 'Heavy Catalog Artist';
+const DEFAULT_HEAVY_CREATOR_BIO =
+  'Made-up artist with a large, old catalog for real-world screen captures.';
+const DEFAULT_HEAVY_CREATOR_VENMO = 'browse-heavy-user';
+
 const DEFAULT_ADMIN_EMAIL = DEFAULT_DEV_TEST_AUTH_EMAILS.admin;
 const DEFAULT_ADMIN_USERNAME = 'browse-admin-user';
 const DEFAULT_ADMIN_FULL_NAME = 'Browse Admin';
@@ -202,24 +210,34 @@ function resolvePersonaSeedConfig(
   persona: DevTestAuthPersona
 ): PersonaSeedConfig {
   const isAdmin = persona === 'admin';
-  const isReady = persona === 'creator-ready';
-  const email = isAdmin
-    ? normalizeEmail(
+  const identities = {
+    admin: {
+      email: normalizeEmail(
         process.env.E2E_CLERK_ADMIN_USERNAME ?? DEFAULT_ADMIN_EMAIL
-      )
-    : isReady
-      ? DEFAULT_READY_CREATOR_EMAIL
-      : DEFAULT_CREATOR_EMAIL;
-  const username = isAdmin
-    ? DEFAULT_ADMIN_USERNAME
-    : isReady
-      ? DEFAULT_READY_CREATOR_USERNAME
-      : DEFAULT_CREATOR_USERNAME;
-  const fullName = isAdmin
-    ? DEFAULT_ADMIN_FULL_NAME
-    : isReady
-      ? DEFAULT_READY_CREATOR_FULL_NAME
-      : DEFAULT_CREATOR_FULL_NAME;
+      ),
+      username: DEFAULT_ADMIN_USERNAME,
+      fullName: DEFAULT_ADMIN_FULL_NAME,
+    },
+    'creator-ready': {
+      email: DEFAULT_READY_CREATOR_EMAIL,
+      username: DEFAULT_READY_CREATOR_USERNAME,
+      fullName: DEFAULT_READY_CREATOR_FULL_NAME,
+    },
+    'creator-heavy': {
+      email: DEFAULT_HEAVY_CREATOR_EMAIL,
+      username: DEFAULT_HEAVY_CREATOR_USERNAME,
+      fullName: DEFAULT_HEAVY_CREATOR_FULL_NAME,
+    },
+    creator: {
+      email: DEFAULT_CREATOR_EMAIL,
+      username: DEFAULT_CREATOR_USERNAME,
+      fullName: DEFAULT_CREATOR_FULL_NAME,
+    },
+  } as const satisfies Record<
+    DevTestAuthPersona,
+    { email: string; username: string; fullName: string }
+  >;
+  const { email, username, fullName } = identities[persona];
   const { firstName, lastName } = splitFullName(fullName);
   return {
     persona,
@@ -236,7 +254,12 @@ function resolvePersonaSeedConfig(
 export function parseDevTestAuthPersona(
   value: string | null | undefined
 ): DevTestAuthPersona | null {
-  if (value === 'creator' || value === 'creator-ready' || value === 'admin') {
+  if (
+    value === 'creator' ||
+    value === 'creator-ready' ||
+    value === 'creator-heavy' ||
+    value === 'admin'
+  ) {
     return value;
   }
 
@@ -501,8 +524,7 @@ async function ensurePersonaProfile(
 ) {
   const isAdminPersona = persona === 'admin';
   const isReadyCreatorPersona = persona === 'creator-ready';
-  const isIncompleteCreatorPersona =
-    persona === 'creator' && !isAdminPersona && !isReadyCreatorPersona;
+  const isIncompleteCreatorPersona = persona === 'creator';
   let bio = DEFAULT_CREATOR_BIO;
   let venmoHandle = DEFAULT_CREATOR_VENMO;
 
@@ -512,6 +534,9 @@ async function ensurePersonaProfile(
   } else if (isReadyCreatorPersona) {
     bio = DEFAULT_READY_CREATOR_BIO;
     venmoHandle = DEFAULT_READY_CREATOR_VENMO;
+  } else if (persona === 'creator-heavy') {
+    bio = DEFAULT_HEAVY_CREATOR_BIO;
+    venmoHandle = DEFAULT_HEAVY_CREATOR_VENMO;
   }
 
   const profileId = await ensureCreatorProfileRecord(db, {
@@ -547,11 +572,7 @@ async function ensurePersonaProfile(
       creatorProfileId: profileId,
       platform: 'venmo',
       platformType: 'payment',
-      url: `https://venmo.com/${
-        isReadyCreatorPersona
-          ? DEFAULT_READY_CREATOR_VENMO
-          : DEFAULT_CREATOR_VENMO
-      }`,
+      url: `https://venmo.com/${venmoHandle}`,
       displayText: 'Tip on Venmo',
       isActive: true,
       sortOrder: 1,
@@ -732,8 +753,8 @@ async function ensureDevTestAuthActorForBetterAuthUser(
     ...(persona === 'admin'
       ? { plan: 'max' as const, isPro: true, billingUpdatedAt: new Date() }
       : {}),
-    // Ready creator is the paid dashboard QA baseline for gated surfaces.
-    ...(persona === 'creator-ready'
+    // Ready and heavy creators are the paid QA baselines for gated surfaces.
+    ...(persona === 'creator-ready' || persona === 'creator-heavy'
       ? { plan: 'pro' as const, isPro: true, billingUpdatedAt: new Date() }
       : {}),
   });
