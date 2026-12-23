@@ -57,6 +57,7 @@ const {
   environment: sentryEnvironment,
   release: sentryRelease,
   pluginOptions: sentryPluginOptions,
+  turbopackAliases: sentryTurbopackAliases,
 } = getSentryBuildConfig(process.env, process.env.SENTRY_AUTH_TOKEN);
 
 const nextConfig = {
@@ -72,6 +73,7 @@ const nextConfig = {
     // tsconfig resolution and causes "Could not parse module" errors
     // for server-only files (JOV-1062, JOV-1063).
     resolveExtensions: ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.json'],
+    resolveAlias: sentryTurbopackAliases,
   },
   // React Compiler: auto-memoization to eliminate render loops and manual useMemo/useCallback
   reactCompiler: true,
