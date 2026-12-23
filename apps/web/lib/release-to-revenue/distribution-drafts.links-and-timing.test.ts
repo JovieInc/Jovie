@@ -42,10 +42,12 @@ vi.mock('@/lib/db', () => ({ db: mockDb }));
 import { lintCopy } from '@jovie/copy';
 import {
   approveDistributionDraft,
-  buildDistributionDrafts,
-  generateDistributionDraftsForRun,
   rejectDistributionDraft,
 } from './distribution-drafts';
+import {
+  buildDistributionDrafts,
+  generateDistributionDraftsForRun,
+} from './draft-generation';
 import type {
   ReleaseDistributionDraft,
   ReleaseToRevenueRunStepOutputs,

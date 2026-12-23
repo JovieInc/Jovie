@@ -66,10 +66,10 @@ vi.mock('@/lib/db', () => ({
 
 import {
   approveDistributionDraft,
-  buildDistributionDrafts,
   DISTRIBUTION_DRAFT_EXPECTED_COUNTS,
   rejectDistributionDraft,
 } from './distribution-drafts';
+import { buildDistributionDrafts } from './draft-generation';
 import type { ReleaseToRevenueRunStepOutputs } from './types';
 import { RELEASE_TO_REVENUE_WORKFLOW_KIND } from './types';
 

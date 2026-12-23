@@ -16,7 +16,7 @@ import {
   isStripeConnectChargesReady,
 } from '@/lib/stripe/connect-readiness';
 import { logger } from '@/lib/utils/logger';
-import { generateDistributionDraftsForRun } from '../distribution-drafts';
+import { generateDistributionDraftsForRun } from '../draft-generation';
 import {
   normalizeStoreListing,
   syncStoreListingForRun,

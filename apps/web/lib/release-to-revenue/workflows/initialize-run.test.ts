@@ -61,9 +61,8 @@ const { mockGenerateDistributionDraftsForRun } = vi.hoisted(() => ({
   mockGenerateDistributionDraftsForRun: vi.fn(),
 }));
 
-vi.mock('../distribution-drafts', async importOriginal => {
-  const actual =
-    await importOriginal<typeof import('../distribution-drafts')>();
+vi.mock('../draft-generation', async importOriginal => {
+  const actual = await importOriginal<typeof import('../draft-generation')>();
   return {
     ...actual,
     generateDistributionDraftsForRun: mockGenerateDistributionDraftsForRun,
