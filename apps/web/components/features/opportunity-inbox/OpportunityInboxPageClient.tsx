@@ -18,6 +18,7 @@ import { NavigationDestinationReady } from '@/components/features/dashboard/Navi
 import { JovieWorkFeed } from '@/components/features/dashboard/organisms/jovie-work-feed/JovieWorkFeed';
 import { ErrorBanner } from '@/components/features/feedback/ErrorBanner';
 import { PageShell } from '@/components/organisms/PageShell';
+import { ThreadComposer } from '@/components/shell/ThreadComposer';
 import { APP_ROUTES } from '@/constants/routes';
 import {
   EMPTY_OPPORTUNITY_INBOX_TOUR_DATES,
@@ -25,10 +26,12 @@ import {
   type OpportunityInboxTourDateItem,
 } from '@/lib/connectors/opportunity-inbox-types';
 import type { AvailableDSP } from '@/lib/dsp';
+import type { HomeReleaseLead } from '@/lib/home/home-release-types';
 import { useOpportunityInboxMutations } from '@/lib/queries/useOpportunityInboxMutations';
 import { useTourDateReviewMutations } from '@/lib/queries/useTourDateReviewMutations';
 import { cn } from '@/lib/utils';
 import { getRovingFocusIndex } from '@/lib/utils/keyboard';
+import { HomeBrief } from './HomeBrief';
 import { OpportunityInboxEmptyState } from './OpportunityInboxEmptyState';
 import { OpportunityInboxFeed } from './OpportunityInboxFeed';
 import { OpportunityInboxTourDateRow } from './OpportunityInboxTourDateRow';
@@ -74,6 +77,8 @@ export interface OpportunityInboxPageClientProps {
   readonly initialLinks?: readonly ProfileSocialLink[];
   readonly notices?: ReactNode;
   readonly survey?: ReactNode;
+  /** Server read of the release Home leads with; omitted keeps the queue-only Home. */
+  readonly releaseLead?: HomeReleaseLead;
 }
 
 function sortByStartDate(
@@ -90,6 +95,7 @@ export function OpportunityInboxPageClient({
   initialLinks = [],
   notices,
   survey,
+  releaseLead,
 }: OpportunityInboxPageClientProps) {
   const [inboxView, setInboxView] = useState(initialView);
   const [notes, setNotes] = useState('');
@@ -428,6 +434,18 @@ export function OpportunityInboxPageClient({
     hasNotes: notesOpen || Boolean(notes),
   });
   const showHomeSetup = Boolean(setup);
+  const setupIncomplete = Boolean(
+    setup &&
+      !(setup.profileComplete && setup.musicConnected && setup.linksAdded)
+  );
+  // Finished setup is not a task: the release lead takes Home over.
+  const showHomeBrief = Boolean(profileId && releaseLead && !setupIncomplete);
+  const openChatWithMessage = useCallback(
+    (text: string) => {
+      router.push(`${APP_ROUTES.CHAT}?q=${encodeURIComponent(text)}`);
+    },
+    [router]
+  );
   // Notes annotate real queue items; with nothing to review they are a stray
   // control under the tabs. Typed notes stay visible until cleared.
   const showNotes = hasReviewableItems || notes.length > 0;
@@ -482,12 +500,12 @@ export function OpportunityInboxPageClient({
           ref={inboxPageRef}
           className={cn(
             'system-b-opportunity-inbox-page',
-            showHomeSetup && 'min-h-full'
+            showHomeSetup && !showHomeBrief && 'min-h-full'
           )}
           data-testid='opportunity-inbox-content'
         >
           {notices}
-          {!showHomeSetup ? (
+          {!showHomeSetup || showHomeBrief ? (
             <>
               <div
                 className='mb-4 flex min-h-7 items-center justify-center gap-1'
@@ -572,7 +590,10 @@ export function OpportunityInboxPageClient({
               </p>
             )
           ) : null}
-          <div hidden={inboxView !== 'needs'}>
+          <div hidden={inboxView !== 'needs'} className='space-y-8'>
+            {showHomeBrief && profileId && releaseLead ? (
+              <HomeBrief profileId={profileId} releaseLead={releaseLead} />
+            ) : null}
             {pendingTourDates.length > 0 ? (
               <section
                 className='system-b-opportunity-inbox-feed'
@@ -665,7 +686,7 @@ export function OpportunityInboxPageClient({
               )
             ) : null}
 
-            {!hasReviewableItems && !inboxReadUnavailable ? (
+            {!hasReviewableItems && !inboxReadUnavailable && !showHomeBrief ? (
               <OpportunityInboxEmptyState setup={setup} />
             ) : null}
 
@@ -711,6 +732,17 @@ export function OpportunityInboxPageClient({
           {survey}
         </div>
       </div>
+      {showHomeBrief ? (
+        <div
+          className='mx-auto w-full max-w-(--system-b-opportunity-inbox-max-width) shrink-0 px-4 pb-4'
+          data-testid='home-composer'
+        >
+          <ThreadComposer
+            placeholder='Ask Jovie anything'
+            onSubmit={openChatWithMessage}
+          />
+        </div>
+      ) : null}
     </PageShell>
   );
 }

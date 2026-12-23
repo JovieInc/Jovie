@@ -101,6 +101,13 @@ vi.mock('@/lib/connectors/opportunity-inbox-data', () => ({
     mocks.loadOpportunityInboxTourDateSections,
 }));
 
+vi.mock('@/lib/home/home-release.server', () => ({
+  loadHomeReleaseLead: vi.fn(async () => ({
+    availability: 'available',
+    release: null,
+  })),
+}));
+
 vi.mock('@/lib/profile-dsps', () => ({
   getCanonicalProfileDSPs: mocks.getCanonicalProfileDSPs,
 }));

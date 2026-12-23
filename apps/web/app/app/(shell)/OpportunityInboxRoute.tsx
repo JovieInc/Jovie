@@ -9,6 +9,8 @@ import {
   loadOpportunityInboxTourDateSections,
 } from '@/lib/connectors/opportunity-inbox-data';
 import type { AvailableDSP } from '@/lib/dsp';
+import { loadHomeReleaseLead } from '@/lib/home/home-release.server';
+import type { HomeReleaseLead } from '@/lib/home/home-release-types';
 import { shouldShowPmfSurvey } from '@/lib/pmf/prompt.server';
 import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import { logger } from '@/lib/utils/logger';
@@ -92,15 +94,25 @@ export async function OpportunityInboxRoute({
   const tourDatesPromise = profileRailSeed.profileId
     ? loadOpportunityInboxTourDateSections(profileRailSeed.profileId)
     : Promise.resolve(undefined);
+  const releaseLeadPromise = profileRailSeed.profileId
+    ? loadHomeReleaseLead(profileRailSeed.profileId)
+    : Promise.resolve<HomeReleaseLead | undefined>(undefined);
 
-  const [baseInbox, initialLinks, tourDates, isAdmin, showPmfSurvey] =
-    await Promise.all([
-      inboxPromise,
-      initialLinksPromise,
-      tourDatesPromise,
-      adminPromise,
-      pmfSurveyPromise,
-    ]);
+  const [
+    baseInbox,
+    initialLinks,
+    tourDates,
+    isAdmin,
+    showPmfSurvey,
+    releaseLead,
+  ] = await Promise.all([
+    inboxPromise,
+    initialLinksPromise,
+    tourDatesPromise,
+    adminPromise,
+    pmfSurveyPromise,
+    releaseLeadPromise,
+  ]);
 
   if (!baseInbox) {
     redirect(buildAppShellSignInUrl(APP_ROUTES.DASHBOARD));
@@ -138,6 +150,7 @@ export async function OpportunityInboxRoute({
       initialView={initialView}
       initialLinks={initialLinks}
       connectedDSPs={connectedDSPs}
+      releaseLead={releaseLead}
       notices={
         isAdmin ? (
           <div className='h-24 shrink-0 px-6 py-2'>
