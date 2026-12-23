@@ -75,8 +75,6 @@ interface EmailCodeAuthFormProps {
    * whole-message email by filling this field and sending the code.
    */
   readonly acceptChatCta?: boolean;
-  /** Focus the email field on mount (the page's separate email step). */
-  readonly autoFocusEmail?: boolean;
 }
 
 // ============================================================================
@@ -91,7 +89,6 @@ export function EmailCodeAuthForm({
   onOtpStepChange,
   align = 'center',
   acceptChatCta = false,
-  autoFocusEmail = false,
 }: EmailCodeAuthFormProps) {
   const { isLoaded: isAuthLoaded, isSignedIn } = useAuthSafe();
   // Match SSR on the first client pass. Better Auth can expose a cached
@@ -118,8 +115,7 @@ export function EmailCodeAuthForm({
     const input = emailInputRef.current;
     if (input) setEmailAddress(input.value);
     setIsHydrated(true);
-    if (autoFocusEmail) input?.focus();
-  }, [autoFocusEmail]);
+  }, []);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
   const cooldownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);

@@ -518,7 +518,7 @@ function AuthOAuthStartSurface({
 }>) {
   const hasProviders = providers.length > 0;
   const providersBusy = !interactive || Boolean(pendingProvider);
-  const emailStep = useAuthEmailStep({
+  const { bindMethod, bindFormSlot, ...emailStep } = useAuthEmailStep({
     separate: isPageSurface && hasProviders,
     initialEmailAddress,
     onOtpStepChange,
@@ -575,7 +575,7 @@ function AuthOAuthStartSurface({
             ))}
             {emailStep.separate ? (
               <AuthEmailMethodButton
-                buttonRef={emailStep.methodRef}
+                buttonRef={bindMethod}
                 disabled={providersBusy}
                 onClick={emailStep.openStep}
               />
@@ -584,7 +584,7 @@ function AuthOAuthStartSurface({
         ) : null}
 
         {emailStep.showEmailForm ? (
-          <div data-auth-email-form-slot>
+          <div data-auth-email-form-slot ref={bindFormSlot}>
             {emailStep.showBack ? (
               <AuthEmailStepBackButton onClick={emailStep.closeStep} />
             ) : null}
@@ -596,7 +596,6 @@ function AuthOAuthStartSurface({
               onOtpStepChange={emailStep.handleOtpStepChange}
               align={align}
               acceptChatCta={acceptChatCta}
-              autoFocusEmail={emailStep.separate}
             />
           </div>
         ) : null}

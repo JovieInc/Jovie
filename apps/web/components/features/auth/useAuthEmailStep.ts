@@ -19,7 +19,16 @@ export function useAuthEmailStep({
 }>) {
   const [open, setOpen] = useState(Boolean(initialEmailAddress?.trim()));
   const [codeStepActive, setCodeStepActive] = useState(false);
-  const methodRef = useRef<HTMLButtonElement>(null);
+  const methodNode = useRef<HTMLButtonElement | null>(null);
+  const formSlotNode = useRef<HTMLDivElement | null>(null);
+  // Callback refs keep the returned object free of ref reads during render.
+  const bindMethod = useCallback((node: HTMLButtonElement | null) => {
+    methodNode.current = node;
+  }, []);
+  const bindFormSlot = useCallback((node: HTMLDivElement | null) => {
+    formSlotNode.current = node;
+  }, []);
+  const focusOnOpen = useRef(false);
   const returnFocus = useRef(false);
   const handleOtpStepChange = useCallback(
     (active: boolean) => {
@@ -28,15 +37,22 @@ export function useAuthEmailStep({
     },
     [onOtpStepChange]
   );
-  const openStep = useCallback(() => setOpen(true), []);
+  const openStep = useCallback(() => {
+    focusOnOpen.current = true;
+    setOpen(true);
+  }, []);
   const closeStep = useCallback(() => {
     returnFocus.current = true;
     setOpen(false);
   }, []);
   useEffect(() => {
-    if (open || !returnFocus.current) return;
-    returnFocus.current = false;
-    methodRef.current?.focus();
+    if (open && focusOnOpen.current) {
+      focusOnOpen.current = false;
+      formSlotNode.current?.querySelector('input')?.focus();
+    } else if (!open && returnFocus.current) {
+      returnFocus.current = false;
+      methodNode.current?.focus();
+    }
   }, [open]);
 
   return {
@@ -44,7 +60,8 @@ export function useAuthEmailStep({
     showMethods: !separate || !open,
     showEmailForm: !separate || open,
     showBack: separate && !codeStepActive,
-    methodRef,
+    bindMethod,
+    bindFormSlot,
     openStep,
     closeStep,
     handleOtpStepChange,
