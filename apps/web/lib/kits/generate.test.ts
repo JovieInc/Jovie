@@ -25,7 +25,7 @@ import {
   type KitShotImageProvenance,
 } from './generate';
 import {
-  gatewayKitJudge,
+  gatewayKitJudgeOnce,
   type KitVerdict,
   violationsFromKitVerdict,
 } from './kit-check';
@@ -397,7 +397,7 @@ describe('Gateway adapters (mocked)', () => {
       sha256: sha(n),
       url: `https://blob.example/${n}.png`,
     }));
-    const verdict = await gatewayKitJudge({
+    const verdict = await gatewayKitJudgeOnce({
       image,
       elements: kit.elements,
       refs,
