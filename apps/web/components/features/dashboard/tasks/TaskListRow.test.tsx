@@ -1,9 +1,15 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  createDemoTask,
+  DEMO_JOVIE,
+  DEMO_TASKS_NOW,
+  DEMO_YOURS,
+} from '@/lib/tasks/fixtures/task-sections';
 import type { TaskView } from '@/lib/tasks/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { TaskListRow } from './TaskListRow';
+import { TaskLineRow, TaskListRow } from './TaskListRow';
 
 const task: TaskView = {
   id: 'task-1',
@@ -85,5 +91,64 @@ describe('TaskListRow', () => {
 
     render(<TaskListRow task={task} onOpenRelease={vi.fn()} />);
     expect(screen.getByText('J-12')).toBeInTheDocument();
+  });
+});
+
+describe('TaskLineRow', () => {
+  it('is one line: circle, title, what it belongs to and when', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    const { container } = render(
+      <TaskLineRow
+        task={DEMO_YOURS[0]!}
+        variant='yours'
+        onOpen={onOpen}
+        now={DEMO_TASKS_NOW}
+      />
+    );
+
+    const row = screen.getByTestId('task-line-row-yours-pitch');
+    expect(row).toHaveClass('h-9');
+    expect(row).toHaveTextContent(
+      'Approve the pitch for First FrostFirst FrostToday'
+    );
+    expect(row).not.toHaveTextContent(/J-\d/);
+    expect(row.querySelector('[style*="background"]')).toBeNull();
+
+    await user.click(
+      screen.getByRole('button', { name: /Approve the pitch for First Frost/ })
+    );
+    expect(onOpen).toHaveBeenCalledWith(DEMO_YOURS[0]);
+    await expectNoA11yViolations(container);
+  });
+
+  it('says what Jovie is doing instead of a due pill', () => {
+    render(
+      <TaskLineRow
+        task={DEMO_JOVIE[0]!}
+        variant='jovie'
+        onOpen={vi.fn()}
+        now={DEMO_TASKS_NOW}
+      />
+    );
+
+    expect(screen.getByTestId('task-line-row-jovie-tidal')).toHaveTextContent(
+      'Finding Night Ferry on TidalWorking on it'
+    );
+  });
+
+  it('truncates a very long title instead of wrapping', () => {
+    const title = 'Confirm the Copenhagen set time '.repeat(10).trim();
+    render(
+      <TaskLineRow
+        task={createDemoTask({ id: 'long', title, category: 'show' })}
+        variant='yours'
+        onOpen={vi.fn()}
+        now={DEMO_TASKS_NOW}
+      />
+    );
+
+    expect(screen.getByText(title)).toHaveClass('truncate');
+    expect(screen.getByText('Show')).toHaveClass('truncate');
   });
 });
