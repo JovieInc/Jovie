@@ -105,9 +105,9 @@ describe('MusicBrainz 503 retry budget', () => {
     expect(
       musicBrainzRetryWaitMs({ attempt: 0, elapsedMs: 0, retryAfterMs: 6_000 })
     ).toBe(6_000);
-    expect(
-      musicBrainzRetryWaitMs({ attempt: 0, elapsedMs: 0 })
-    ).toBeGreaterThanOrEqual(MUSICBRAINZ_MIN_INTERVAL_MS);
+    expect(musicBrainzRetryWaitMs({ attempt: 0, elapsedMs: 0 })).toBe(
+      MUSICBRAINZ_MIN_INTERVAL_MS
+    );
     expect(
       musicBrainzRetryWaitMs({
         attempt: 0,

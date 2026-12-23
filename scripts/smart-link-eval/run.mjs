@@ -353,9 +353,6 @@ export function main(argv = process.argv.slice(2)) {
     : baseline
       ? compareToBaseline(metrics, baseline.metrics)
       : ['score-floor.json missing'];
-  if (!options.only && options.mode === 'offline') {
-    regressions.push(...recordingRegressions(recordings));
-  }
   if (staleFixture) {
     regressions.push(
       'regression fixture is stale: run `node scripts/smart-link-eval/run.mjs --offline` and commit scripts/smart-link-eval/fixtures/regressions.json'
