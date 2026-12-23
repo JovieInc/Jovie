@@ -20,7 +20,7 @@ import { buildManifest } from '../../../scripts/artist-launch-contract.mjs';
 
 const BASELINE_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../lib/availability/availability-baseline.gen.json'
+  '../data/availability/availability-baseline.gen.json'
 );
 
 function readCommitted(): string | null {

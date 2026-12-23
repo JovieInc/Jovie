@@ -279,7 +279,7 @@
         "note": "resolveAvailability() is the one decision (JOV-17788): doors in the generated baseline are grandfathered and stay available, any other door is hidden until the certification ledger certifies it, unknown doors fail closed, and entitlements apply on top. Regenerate the baseline with pnpm availability:baseline --write; never edit it by hand."
       },
       "derived": [
-        "apps/web/lib/availability/availability-baseline.gen.json",
+        "apps/web/data/availability/availability-baseline.gen.json",
         "apps/web/lib/availability/provider.ts",
         "apps/web/lib/availability/server.ts"
       ]

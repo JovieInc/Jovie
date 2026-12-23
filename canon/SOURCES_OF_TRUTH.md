@@ -26,7 +26,7 @@ Machine-readable map: [`sources-of-truth.json`](./sources-of-truth.json). Rule f
 | Automations (crons, workflows, lanes clocks) | file | `canon/automation-registry.jsonl` | `docs/CRON_REGISTRY.md`<br>`vercel.json`<br>`apps/web/vercel.json` | - |
 | Design tokens | file | `apps/web/design/tokens.json` | `design.tokens.json`<br>`canon/DESIGN.md` | - |
 | Marketing copy, nav and footer | record | `apps/web/lib/content-records/registry.ts` (moves to #23595) | `apps/web/lib/content-records/marketing-page.ts`<br>`apps/web/data/product-truth/claims.ts` | - |
-| Whether a user can see a door (capability, route, nav item) | file | `apps/web/lib/availability/resolve.ts` | `apps/web/lib/availability/availability-baseline.gen.json`<br>`apps/web/lib/availability/provider.ts`<br>`apps/web/lib/availability/server.ts` | - |
+| Whether a user can see a door (capability, route, nav item) | file | `apps/web/lib/availability/resolve.ts` | `apps/web/data/availability/availability-baseline.gen.json`<br>`apps/web/lib/availability/provider.ts`<br>`apps/web/lib/availability/server.ts` | - |
 | Positioning lines per surface (one-liner, what-we-build, deck title, heroes, bios) | file | `canon/positioning-variants.json` | `scripts/positioning/rank.mjs` | live experiment results (content-record experiment funnel, Statsig), recorded in gbrain experiments/* |
 | Growth tactics learned from outside sources (registry agents pull from) | file | `canon/growth-tactics.jsonl` | `docs/growth/TACTICS.md` | - |
 | Product claims and proof | file | `apps/web/data/product-truth/claims.ts` | `apps/web/data/product-truth/registry.ts`<br>`apps/web/data/product-truth/claim-digest.gen.json` | - |

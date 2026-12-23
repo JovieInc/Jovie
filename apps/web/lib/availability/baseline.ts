@@ -1,5 +1,5 @@
-// @queue-drift-baseline {"baseline":"apps/web/lib/availability/availability-baseline.gen.json","semantic":"combine-safe"}
-import committedBaseline from './availability-baseline.gen.json';
+// @queue-drift-baseline {"baseline":"apps/web/data/availability/availability-baseline.gen.json","semantic":"combine-safe"}
+import committedBaseline from '@/data/availability/availability-baseline.gen.json';
 import type { DoorKey } from './doors';
 
 /**
