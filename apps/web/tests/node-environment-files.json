@@ -463,6 +463,7 @@
   "lib/investors/update-store.test.ts",
   "lib/investors/yc-deck.test.ts",
   "lib/kits/element-manifest.test.ts",
+  "lib/kits/generate.test.ts",
   "lib/kits/import-purpose.test.ts",
   "lib/kits/kit-blob.server.test.ts",
   "lib/kits/kits.test.ts",
