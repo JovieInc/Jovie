@@ -355,7 +355,8 @@ Gaps closed after the first week (no PR may sit unowned):
   Age closes a PR only through the old-PR rule (JOV-INV-011 v5, Tim 2026-11-22): at 7 days
   an agent PR gets one last repair try (`last-repair-try` + `lane-fix-stale`, main merged in),
   and at 10 days it is closed and its Linear issue goes back to Backlog
-  (`scripts/summer/pr-age-rule.mjs`, policy `ageRule` in `pr-wip-policy.json`). Exhaustion alone
+  (`scripts/summer/pr-age-rule.mjs`, policy `ageRule` in `pr-wip-policy.json`). A PR that just
+  left the merge queue or lost auto-merge gets one 24h window first (`dropGraceHours`). Exhaustion alone
   never closes a PR. Parked work is requeued instead (JOV-7708): an agent-owned PR
   carrying `lane-fix-exhausted` or `queue-poison` for more than 48h (measured from the label's
   latest `labeled` event) sends its issue to Todo + `agent-ready` with a rebuild-from-main note,
