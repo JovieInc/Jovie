@@ -1064,17 +1064,21 @@
       "required": [],
       "optional": "Declared in the env schema; not read by deployed runtime code."
     },
-    "TELEPROMPTER_BLOB_READ_WRITE_TOKEN": {
+    "TELEPROMPTER_R2_ACCESS_KEY_ID": {
       "required": [],
-      "optional": "Local-dev fallback only; deployments reach the private takes store through OIDC plus TELEPROMPTER_BLOB_STORE_ID (lib/teleprompter/takes/private-storage.ts)."
+      "optional": "Studio takes refuse to upload while any TELEPROMPTER_R2_* setting is missing; recording still works (lib/teleprompter/takes/storage.ts)."
     },
-    "TELEPROMPTER_BLOB_STORE_ID": {
+    "TELEPROMPTER_R2_BUCKET": {
       "required": [],
-      "optional": "Studio takes refuse to upload when the private takes store is unset; recording still works (lib/teleprompter/takes/private-storage.ts)."
+      "optional": "Studio takes refuse to upload while any TELEPROMPTER_R2_* setting is missing; recording still works (lib/teleprompter/takes/storage.ts)."
     },
-    "TELEPROMPTER_BLOB_WEBHOOK_PUBLIC_KEY": {
+    "TELEPROMPTER_R2_ENDPOINT": {
       "required": [],
-      "optional": "Studio takes refuse to upload when unset; it verifies the private takes store's upload callbacks (lib/teleprompter/takes/private-storage.ts)."
+      "optional": "Studio takes refuse to upload while any TELEPROMPTER_R2_* setting is missing; recording still works (lib/teleprompter/takes/storage.ts)."
+    },
+    "TELEPROMPTER_R2_SECRET_ACCESS_KEY": {
+      "required": [],
+      "optional": "Studio takes refuse to upload while any TELEPROMPTER_R2_* setting is missing; recording still works (lib/teleprompter/takes/storage.ts)."
     },
     "TEST_CLERK_USER_ID": {
       "required": [],

@@ -141,6 +141,29 @@ Public key used by `handleUploadPresigned` (client-upload token routes) to
 verify Blob upload-completed webhook signatures. Required on any environment
 serving the presigned upload routes; provisioned as a project env var.
 
+## Studio Takes Storage (Cloudflare R2)
+
+Studio takes are private recordings, so they live in their own Cloudflare R2
+bucket, never in Vercel Blob. Production and staging each have a bucket and a
+key that reaches only that bucket. While any of these is missing, saving a take
+is refused with `take-storage-not-configured` and the takes list is empty.
+Set them on the Vercel project (Production, and Preview for staging).
+
+### `TELEPROMPTER_R2_ENDPOINT`
+
+`https://<account ID>.r2.cloudflarestorage.com`. The page security policy
+allows this host for take uploads and playback.
+
+### `TELEPROMPTER_R2_BUCKET`
+
+Bucket name: `jovie-takes-prod` or `jovie-takes-staging`. The bucket must stay
+private: no `r2.dev` address and no custom domain.
+
+### `TELEPROMPTER_R2_ACCESS_KEY_ID` and `TELEPROMPTER_R2_SECRET_ACCESS_KEY`
+
+Account API token limited to Object Read & Write on that one bucket. Mark both
+Sensitive.
+
 ### `HELICONE_GATEWAY_BASE_URL`
 
 Optional override for the Vercel AI Gateway base URL. Set this to your Helicone

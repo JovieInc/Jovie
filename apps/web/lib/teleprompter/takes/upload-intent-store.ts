@@ -3,7 +3,7 @@ import 'server-only';
 import type { Redis } from '@upstash/redis';
 import { z } from 'zod';
 import {
-  BIND_UPLOAD_TOKEN_EXPIRY_SCRIPT,
+  BIND_UPLOAD_SCRIPT,
   CLAIM_EXPIRED_UPLOAD_INTENTS_SCRIPT,
   FINALIZE_EXPIRED_UPLOAD_INTENT_SCRIPT,
   FINALIZE_UPLOAD_INTENT_SCRIPT,
@@ -36,6 +36,8 @@ export const TeleprompterUploadIntentSchema = z.object({
   updatedAt: z.number().int().nonnegative(),
   expiresAt: z.number().int().positive(),
   issuedAt: z.number().int().nonnegative().optional(),
+  /** Storage's id for the unfinished upload, needed to finish or discard it. */
+  uploadId: z.string().min(1).optional(),
   cleanupFromStatus: IntentStatusSchema.optional(),
 });
 
@@ -67,9 +69,10 @@ export interface TeleprompterUploadIntentStore {
     readonly pathname: string;
     readonly now: number;
   }): Promise<boolean>;
-  bindTokenExpiry(input: {
+  bindUpload(input: {
     readonly id: string;
     readonly ownerId: string;
+    readonly uploadId: string;
     readonly expiresAt: number;
     readonly now: number;
   }): Promise<boolean>;
@@ -205,9 +208,10 @@ export class MemoryTeleprompterUploadIntentStore
     return true;
   }
 
-  async bindTokenExpiry(input: {
+  async bindUpload(input: {
     readonly id: string;
     readonly ownerId: string;
+    readonly uploadId: string;
     readonly expiresAt: number;
     readonly now: number;
   }) {
@@ -221,6 +225,7 @@ export class MemoryTeleprompterUploadIntentStore
     }
     this.intents.set(input.id, {
       ...intent,
+      uploadId: input.uploadId,
       expiresAt: Math.max(intent.expiresAt, input.expiresAt),
       updatedAt: input.now,
     });
@@ -390,9 +395,10 @@ export class RedisTeleprompterUploadIntentStore
     );
   }
 
-  async bindTokenExpiry(input: {
+  async bindUpload(input: {
     readonly id: string;
     readonly ownerId: string;
+    readonly uploadId: string;
     readonly expiresAt: number;
     readonly now: number;
   }) {
@@ -400,13 +406,18 @@ export class RedisTeleprompterUploadIntentStore
     if (!intent) return false;
     return (
       (await this.redis.eval<string[], number>(
-        BIND_UPLOAD_TOKEN_EXPIRY_SCRIPT,
+        BIND_UPLOAD_SCRIPT,
         [
           intentKey(input.id),
           globalExpirationsKey,
           ownerExpirationsKey(intent.ownerKey),
         ],
-        [input.ownerId, String(input.expiresAt), String(input.now)]
+        [
+          input.ownerId,
+          String(input.expiresAt),
+          String(input.now),
+          input.uploadId,
+        ]
       )) === 1
     );
   }

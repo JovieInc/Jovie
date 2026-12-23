@@ -45,7 +45,7 @@ async function removeIfOversized(
   pathname: string,
   maximumSizeInBytes: number
 ): Promise<boolean> {
-  const stored = await readStoredSize(pathname, getBlobCommandOptions());
+  const stored = await readStoredSize(pathname);
   if (!stored) return false;
   if (stored.size === null) throw new Error('stored-size-unconfirmed');
   if (stored.size <= maximumSizeInBytes) return false;
