@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { and, desc, sql as drizzleSql, eq, like } from 'drizzle-orm';
-import { z } from 'zod';
 import { db } from '@/lib/db';
 import { ovieOperatingKv } from '@/lib/db/schema/ovie';
 import {
@@ -12,13 +11,17 @@ import {
 } from './summer-card-decision-policy';
 import { summerCardId, summerCardPayloadDigest } from './summer-card-digest';
 import {
+  type StoredCard,
+  storedCardSchema,
+  toCard,
+} from './summer-card-record';
+import {
   effectiveSummerCardDeadline,
   isFreshSummerBuyerScreenshot,
   SUMMER_CARD_DEFAULT_DECIDER,
   SUMMER_CARD_MAX_FEEDBACK,
   type SummerCard,
   type SummerCardInput,
-  summerBuyerScreenshotSchema,
   summerCardDecisionContract,
 } from './summer-cards';
 
@@ -30,56 +33,7 @@ const KEY_PREFIX = 'summer-card:';
 /** A lost compare-and-set re-reads the card this many times. */
 const CARD_WRITE_ATTEMPTS = 3;
 
-const storedCardSchema = z.object({
-  id: z.string(),
-  idempotencyKey: z.string(),
-  payloadDigest: z.string(),
-  kind: z.enum(['outbound', 'spend', 'taste', 'decision']),
-  product: z.enum(['jov', 'lyb', 'company']),
-  title: z.string(),
-  body: z.string(),
-  recommendation: z.string(),
-  defaultIfSilent: z.string().nullable(),
-  recipient: z.string().nullable(),
-  amountUsd: z.number().nullable(),
-  preflightReceiptId: z.string().nullable().default(null),
-  evidence: z.array(z.string()),
-  facts: z.array(z.string()).default([]),
-  buyerScreenshot: summerBuyerScreenshotSchema.optional(),
-  status: z.enum(['pending', 'approved', 'rejected']),
-  comment: z.string().nullable(),
-  decidedBy: z.string().nullable(),
-  createdAt: z.string(),
-  decidedAt: z.string().nullable(),
-  nativeDecisionRevision: z.string().optional(),
-  // Deadline contract fields; rows filed before it parse with legacy defaults.
-  decideBy: z.string().nullable().default(null),
-  defaultDecision: z.enum(['approve', 'reject', 'none']).default('reject'),
-  resolution: z.enum(['founder', 'default']).nullable().default(null),
-  feedback: z
-    .array(z.object({ comment: z.string(), at: z.string() }))
-    .default([]),
-  feedbackAt: z.string().nullable().default(null),
-});
-
-type StoredCard = z.infer<typeof storedCardSchema>;
 type StoredCardRow = { readonly card: StoredCard; readonly raw: unknown };
-
-function toCard(stored: StoredCard): SummerCard {
-  const {
-    payloadDigest: _digest,
-    decidedBy: _decidedBy,
-    nativeDecisionRevision: _nativeDecisionRevision,
-    ...card
-  } = stored;
-  return {
-    ...card,
-    decideBy: effectiveSummerCardDeadline(stored),
-    // Cards decided before the contract were decided by the founder.
-    resolution:
-      stored.resolution ?? (stored.status === 'pending' ? null : 'founder'),
-  };
-}
 
 /** The parsed card plus the raw JSON the compare-and-set must match. */
 async function readStoredRow(id: string): Promise<StoredCardRow | null> {

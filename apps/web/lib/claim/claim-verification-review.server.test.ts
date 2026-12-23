@@ -106,10 +106,8 @@ vi.mock('@/lib/stripe/claim-rejection-refund', () => ({
 }));
 vi.mock('@/lib/utils/logger', () => ({ logger: { info: vi.fn() } }));
 
-import {
-  buildClaimVerificationRequest,
-  markClaimVerificationPaid,
-} from './claim-verification';
+import { markClaimVerificationPaid } from './claim-payment';
+import { buildClaimVerificationRequest } from './claim-verification';
 import {
   decideClaimVerification,
   fileClaimVerificationCard,

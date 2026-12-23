@@ -315,6 +315,7 @@
   "lib/chatgpt/directory/mcp.test.ts",
   "lib/claim/artist-offer-claim.test.ts",
   "lib/claim/attribution.test.ts",
+  "lib/claim/claim-payment-card.server.test.ts",
   "lib/claim/claim-verification-review.server.test.ts",
   "lib/claim/claim-verification.server.test.ts",
   "lib/claim/claim-verification.test.ts",

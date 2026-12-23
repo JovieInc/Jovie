@@ -24,6 +24,13 @@ import {
 import { refundFirstMonthAndCancel } from '@/lib/stripe/claim-rejection-refund';
 import { logger } from '@/lib/utils/logger';
 import {
+  ClaimDecisionLeaseLostError,
+  holdsDecisionLease,
+  paymentUnchanged,
+  releaseClaimDecision,
+  reserveClaimDecision,
+} from './claim-decision-lease.server';
+import {
   CLAIM_VERIFICATION_CARD_PREFIX,
   CLAIM_VERIFICATION_SETTINGS_KEY,
   type ClaimVerificationDecision,
@@ -49,6 +56,8 @@ export function profileIdFromClaimCardKey(key: string): string | null {
     ? key.slice(CLAIM_VERIFICATION_CARD_PREFIX.length).split('.')[0] || null
     : null;
 }
+
+const NOTHING_TO_REFUND = 'there is nothing to refund.';
 
 function httpsOnly(url: string): string | null {
   return url.startsWith('https://') ? url : null;
@@ -87,7 +96,7 @@ export async function fileClaimVerificationCard(input: {
         ? [
             `@${input.handle} was admitted free and asked to link ${artist} (${record.reach.value.toLocaleString('en-US')} Spotify followers). Their page is private until you approve.`,
             `Account email: ${input.requesterEmail ?? 'unknown'}. Requested ${record.requestedAt}. Nothing was paid.`,
-            'Approve links the artist and publishes the page. Reject keeps the page private; there is nothing to refund.',
+            `Approve links the artist and publishes the page. Reject keeps the page private; ${NOTHING_TO_REFUND}`,
           ]
         : [
             `@${input.handle} paid $12 and asked to link ${artist} (${record.reach.value.toLocaleString('en-US')} Spotify followers, threshold ${record.reach.threshold.toLocaleString('en-US')}).`,
@@ -101,7 +110,7 @@ export async function fileClaimVerificationCard(input: {
                 ]
               : []),
             record.paymentReversedAt
-              ? `That payment was refunded or disputed ${record.paymentReversedAt}. Approve links the artist to their profile. Reject leaves the artist unlinked; there is nothing left to refund.`
+              ? `That payment was refunded or disputed ${record.paymentReversedAt}. Approve links the artist to their profile. Reject leaves the artist unlinked; ${NOTHING_TO_REFUND}`
               : 'Approve links the artist to their profile. Reject refunds the first month and cancels the subscription.',
           ]
       ).join('\n'),
@@ -186,26 +195,6 @@ export type ClaimVerificationDecisionResult =
   /** Another decision holds the claim right now; nothing was changed. */
   | { readonly outcome: 'in_progress' };
 
-/**
- * A decision reserves the claim before any side effect (Stripe refund, identity
- * link), so approve and reject can never both run. A decision that crashes
- * mid-flight frees the claim after this long.
- */
-export const CLAIM_DECISION_LEASE_MS = 10 * 60 * 1000;
-const DECISION_LEASE_KEY = 'decisionLease';
-
-const claimStatusSql = drizzleSql`${creatorProfiles.settings}->${CLAIM_VERIFICATION_SETTINGS_KEY}->>'status'`;
-const claimLeaseSql = drizzleSql`${creatorProfiles.settings}->${CLAIM_VERIFICATION_SETTINGS_KEY}->${DECISION_LEASE_KEY}`;
-
-function holdsDecisionLease(leaseId: string) {
-  return drizzleSql`${claimLeaseSql}->>'id' = ${leaseId}`;
-}
-
-/** False once the artist pays mid-decision, so that payment is never lost. */
-function paymentUnchanged(paidAt: string | null) {
-  return drizzleSql`${creatorProfiles.settings}->${CLAIM_VERIFICATION_SETTINGS_KEY}->>'paidAt' IS NOT DISTINCT FROM ${paidAt}::text`;
-}
-
 /** The live subscription, else the ended one the claim payment started. */
 function refundableSubscriptionId(
   liveSubscriptionId: string | null,
@@ -213,83 +202,6 @@ function refundableSubscriptionId(
 ): string | null {
   if (liveSubscriptionId) return liveSubscriptionId;
   return record.paymentReversedAt ? null : (record.paidSubscriptionId ?? null);
-}
-
-/** Settings with the transient lease removed, so it never reaches a record. */
-function withoutDecisionLease(settings: unknown): Record<string, unknown> {
-  const base =
-    settings && typeof settings === 'object' && !Array.isArray(settings)
-      ? (settings as Record<string, unknown>)
-      : {};
-  const raw = base[CLAIM_VERIFICATION_SETTINGS_KEY];
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
-  const { [DECISION_LEASE_KEY]: _lease, ...record } = raw as Record<
-    string,
-    unknown
-  >;
-  return { ...base, [CLAIM_VERIFICATION_SETTINGS_KEY]: record };
-}
-
-/**
- * Atomically reserve a pending claim for one decision. Returns the settings as
- * locked (fresh, not a stale snapshot), or null when the claim is no longer
- * pending or another live decision holds it.
- */
-async function reserveClaimDecision(input: {
-  readonly profileId: string;
-  readonly leaseId: string;
-  readonly now: Date;
-}): Promise<Record<string, unknown> | null> {
-  const staleBefore = new Date(
-    input.now.getTime() - CLAIM_DECISION_LEASE_MS
-  ).toISOString();
-  const lease = JSON.stringify({
-    id: input.leaseId,
-    at: input.now.toISOString(),
-  });
-  const [row] = await db
-    .update(creatorProfiles)
-    .set({
-      settings: drizzleSql`jsonb_set(${creatorProfiles.settings}, ARRAY[${CLAIM_VERIFICATION_SETTINGS_KEY}, ${DECISION_LEASE_KEY}]::text[], ${lease}::jsonb)`,
-    })
-    .where(
-      and(
-        eq(creatorProfiles.id, input.profileId),
-        drizzleSql`${claimStatusSql} = 'pending_verification'`,
-        drizzleSql`(${claimLeaseSql} IS NULL OR (${claimLeaseSql}->>'at')::timestamptz < ${staleBefore}::timestamptz)`
-      )
-    )
-    .returning({ settings: creatorProfiles.settings });
-  return row ? withoutDecisionLease(row.settings) : null;
-}
-
-/** Free the claim after a decision that changed nothing, so it can be retried. */
-async function releaseClaimDecision(
-  profileId: string,
-  leaseId: string
-): Promise<void> {
-  try {
-    await db
-      .update(creatorProfiles)
-      .set({
-        settings: drizzleSql`${creatorProfiles.settings} #- ARRAY[${CLAIM_VERIFICATION_SETTINGS_KEY}, ${DECISION_LEASE_KEY}]::text[]`,
-      })
-      .where(
-        and(eq(creatorProfiles.id, profileId), holdsDecisionLease(leaseId))
-      );
-  } catch (error) {
-    // The lease expires on its own; a retry works after CLAIM_DECISION_LEASE_MS.
-    await captureError('Claim decision lease release failed', error, {
-      route: 'lib/claim/claim-verification-review.server',
-    });
-  }
-}
-
-class ClaimDecisionLeaseLostError extends Error {
-  constructor() {
-    super('Claim decision lease lost before the decision was recorded');
-    this.name = 'ClaimDecisionLeaseLostError';
-  }
 }
 
 /**

@@ -49,16 +49,9 @@ vi.mock('@/lib/ingestion/session', () => ({
 vi.mock('@/lib/approvals/queue.server', () => ({
   approvalQueue: { refill: h.refill, closeForSource: vi.fn() },
 }));
-vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
-vi.mock('@/lib/acquisition/artist-offer-funnel.server', () => ({
-  recordArtistOfferStage: vi.fn(),
-}));
 vi.mock('@/lib/cache/profile', () => ({ invalidateProfileCache: vi.fn() }));
 vi.mock('@/lib/discography/spotify-import', () => ({
   syncReleasesFromSpotify: vi.fn(),
-}));
-vi.mock('./reach-recheck-queue.server', () => ({
-  queueClaimReachRecheck: vi.fn(),
 }));
 vi.mock('@/lib/stripe/claim-rejection-refund', () => ({
   refundFirstMonthAndCancel: h.refund,
@@ -210,7 +203,7 @@ describe('an admitted artist who pays while their claim waits', () => {
   it('stops promising a refund once the payment was refunded', async () => {
     await pay('sub_1');
     await refundArrives('sub_1');
-    expect((await card())?.body).toContain('nothing left to refund');
+    expect((await card())?.body).toContain('there is nothing to refund');
     // A late copy of the refunded payment does not count as a new one.
     await expect(pay('sub_1')).resolves.toBe(0);
     await setSubscription(null);

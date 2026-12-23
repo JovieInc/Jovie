@@ -12,11 +12,13 @@ import { scheduleAfter } from '@/lib/next/schedule-after';
 import { isSpotifyAvailable, spotifyClient } from '@/lib/spotify';
 import { logger } from '@/lib/utils/logger';
 import {
+  markClaimPaymentReversed,
+  markClaimVerificationPaid,
+} from './claim-payment';
+import {
   buildClaimVerificationRequest,
   type ClaimVerificationRecord,
   isClaimVerificationOpen,
-  markClaimPaymentReversed,
-  markClaimVerificationPaid,
   readClaimVerification,
   requiresClaimVerification,
   withClaimVerification,

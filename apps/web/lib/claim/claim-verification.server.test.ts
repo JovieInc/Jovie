@@ -445,8 +445,7 @@ describe('claim verification persistence', () => {
       'pending-verification',
       paidAt
     );
-    expect(mocks.fileCard).toHaveBeenCalledTimes(1);
-    expect(mocks.fileCard).toHaveBeenCalledWith({
+    expect(mocks.fileCard).toHaveBeenCalledExactlyOnceWith({
       profileId: 'p1',
       handle: 'requester',
       requesterEmail: null,
