@@ -212,19 +212,37 @@ describe('provider resilience', () => {
     assert.equal(rebuilt.expected.providers.deezer.status, 'unverified');
   });
 
-  it('keeps the case when MusicBrainz is down, losing only its links', async () => {
+  it('keeps the case when MusicBrainz misses, losing only its links', async () => {
     const { case: rebuilt } = await rebuildCase(
       positive('deezer', 'https://www.deezer.com/track/999000001'),
       DATE,
       stubs({
         musicBrainz: async () => {
-          throw new Error('provider kept refusing (429/503)');
+          throw new Error('musicbrainz timeout');
         },
       })
     );
     assert.equal(rebuilt.input, deezerRow.url);
     assert.equal(rebuilt.expected.identity.confirmedBy, undefined);
     assert.equal(rebuilt.expected.providers.youtube.status, 'unverified');
+  });
+
+  it('fails loudly when MusicBrainz keeps refusing instead of recording a 503', async () => {
+    await assert.rejects(
+      () =>
+        rebuildCase(
+          positive('deezer', 'https://www.deezer.com/track/999000001'),
+          DATE,
+          stubs({
+            musicBrainz: async () => {
+              throw new Error(
+                'https://musicbrainz.org/ws/2/recording/1: provider kept refusing (429/503)'
+              );
+            },
+          })
+        ),
+      /kept refusing \(429\/503\)/
+    );
   });
 });
 
