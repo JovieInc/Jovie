@@ -5,6 +5,7 @@ import { readMeasuredDashboardCount } from '@/lib/analytics/evidence-receipt';
 import { CANONICAL_METRICS } from '@/lib/analytics/metrics';
 import { useDashboardAnalyticsQuery, useReleasesQuery } from '@/lib/queries';
 import { useTasksQuery } from '@/lib/queries/useTasksQuery';
+import { OPEN_TASK_STATUS } from '@/lib/tasks/task-board';
 import type { TaskAgentStatus, TaskView } from '@/lib/tasks/types';
 import {
   buildHomeStats,
@@ -49,7 +50,7 @@ export type HomeCatalogState =
 export function useHomeCatalog(profileId: string): HomeCatalogState {
   const releases = useReleasesQuery(profileId);
   const waiting = useTasksQuery(profileId, {
-    status: 'todo',
+    status: OPEN_TASK_STATUS,
     assigneeKind: 'human',
     limit: HOME_ROW_LIMIT,
   });
