@@ -139,6 +139,7 @@ test('test-account lease and cleanup files have no rendered surface', () => {
     'apps/web/app/api/internal/test-accounts/route.ts',
     'apps/web/lib/accounts/dogfood-tmp-cleanup.ts',
     'apps/web/lib/accounts/test-account-cleanup-run.server.ts',
+    'apps/web/lib/accounts/test-account-lease-access.ts',
     'apps/web/lib/accounts/test-account-lease-client.ts',
     'apps/web/lib/accounts/test-account-lease.ts',
     'apps/web/lib/api/cron-bearer-access.ts',
