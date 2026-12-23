@@ -146,7 +146,7 @@ export function review(
         Date.parse(p.at) > Date.parse(captain.startedAt)
     )
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  const lastRed = proofs.findLastIndex(p => p.exit !== 0);
+  const lastRed = proofs.map(p => p.exit !== 0).lastIndexOf(true);
   const green = proofs.slice(lastRed + 1);
   const held =
     green.length > 1 &&

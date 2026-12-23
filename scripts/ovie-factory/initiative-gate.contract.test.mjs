@@ -1,17 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  admit,
-  type Captain,
-  command,
-  type Initiative,
-  type Proof,
-  type Running,
-  review,
-} from './initiative-gate.mts';
+import { admit, command, review } from './initiative-gate.mts';
 
 const now = '2026-12-23T21:00:00Z';
-const body = (over: Record<string, string> = {}) =>
+const body = (over = {}) =>
   Object.entries({
     Outcome: 'The picture check photographs the right screen.',
     Check: '```sh\nnode check.mjs\n```',
@@ -24,17 +16,13 @@ const body = (over: Record<string, string> = {}) =>
     .filter(([, text]) => text)
     .map(([name, text]) => `## ${name}\n\n${text}`)
     .join('\n\n');
-const proof = (
-  exit: number,
-  at: string,
-  model = 'openai/gpt-6.2-sol'
-): Proof => ({
+const proof = (exit, at, model = 'openai/gpt-6.2-sol') => ({
   exit,
   at,
   model,
   sha: at,
 });
-const it = (over: Partial<Initiative> = {}): Initiative => ({
+const it = (over = {}) => ({
   id: 'I-14',
   status: 'Active',
   content: body(),
@@ -42,7 +30,7 @@ const it = (over: Partial<Initiative> = {}): Initiative => ({
   proofs: [proof(1, now)],
   ...over,
 });
-const other: Running = {
+const other = {
   id: 'I-20',
   owns: ['apps/ios/'],
   startedAt: '2026-12-20T00:00:00Z',
@@ -53,7 +41,8 @@ test('a complete initiative whose check is red starts', () => {
 });
 
 test('each way an initiative can be unready is refused with its reason', () => {
-  const cases: [Partial<Initiative>, string][] = [
+  /** @type {[object, string][]} */
+  const cases = [
     [{ content: '' }, 'missing: Check'],
     [{ content: body({ Check: '' }) }, 'missing: Check'],
     [{ content: body({ Check: 'Tim likes it' }) }, 'Check is not one command'],
@@ -105,7 +94,7 @@ test('caps and shared paths make it wait, never start', () => {
 });
 
 test('5,000 new initiatives at once start one captain', () => {
-  const running: Running[] = [];
+  const running = [];
   for (let n = 0; n < 5000; n++) {
     const next = it({
       id: `I-${n}`,
@@ -117,7 +106,7 @@ test('5,000 new initiatives at once start one captain', () => {
   assert.equal(running.length, 1);
 });
 
-const captain = (over: Partial<Captain> = {}): Captain => ({
+const captain = (over = {}) => ({
   model: 'xai/grok-4.7',
   startedAt: '2026-12-23T20:00:00Z',
   lastMovementAt: '2026-12-23T23:00:00Z',
@@ -133,7 +122,7 @@ const green = [
 ];
 
 test('closes only on two green checks, an hour apart, by another model family', () => {
-  const act = (proofs: Proof[], over = {}) =>
+  const act = (proofs, over = {}) =>
     review(it({ proofs }), captain(over), later).action;
   assert.equal(act(green), 'close');
   assert.equal(act([green[0]]), 'continue');
@@ -147,7 +136,7 @@ test('closes only on two green checks, an hour apart, by another model family', 
 });
 
 test('every bad ending returns the initiative with a reason', () => {
-  const end = (over: Partial<Captain>, at = later, proofs: Proof[] = []) =>
+  const end = (over, at = later, proofs = []) =>
     review(it({ proofs }), captain(over), at);
   assert.deepEqual(end({ chargedDollars: 21.61 }, later, green).reasons, [
     'charged $21.61',
