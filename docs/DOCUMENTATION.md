@@ -67,6 +67,7 @@ These bindings detect when a source review must happen; they do not mechanically
 prove every sentence true, certify runtime, or renew a harness exception.
 Historical sections and live facts still require their dated/runtime evidence.
 H-EX-03 no longer covers committed freshness stamps. CI derives that evidence.
-Tim renewed it to 2027-01-05 only for the 31 owner and source qualification
-findings listed in JOV-7354. Qualification does not block, and findings outside
-that list are not covered.
+Tim renewed it to 2027-01-05 only for the owner and source qualification
+findings listed in JOV-7354. The invalid source on `.claude/rules/code-style.md`
+is closed; 30 findings remain. Qualification does not block, and findings
+outside that list are not covered.
