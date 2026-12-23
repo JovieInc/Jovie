@@ -204,6 +204,70 @@ describe('typecheck lane overlap policy', () => {
   );
 });
 
+describe('typecheck work count', () => {
+  it.each([
+    { name: 'records the one-checker count', count: 'ok', status: 0 },
+    { name: 'fails when the count run fails', count: 'exit', status: 1 },
+    { name: 'fails when a package has no count', count: 'empty', status: 1 },
+  ])('$name', ({ count, status }) => {
+    const repo = mkdtempSync(join(tmpdir(), 'ci-fast-work-count-'));
+    const binDir = join(repo, 'bin');
+    try {
+      mkdirSync(binDir);
+      // The timed run reports 130, the one-checker run 80.
+      writeFileSync(
+        join(binDir, 'pnpm'),
+        `#!/bin/sh
+case "$*" in
+  *"turbo typecheck"*"--checkers 1"*)
+    [ ${count} = exit ] && exit 2
+    [ ${count} = empty ] && exit 0
+    echo "@jovie/web:typecheck: Instantiations: 80"
+    echo "@jovie/web:typecheck: Check time: 9s" ;;
+  *"turbo typecheck"*)
+    echo "@jovie/web:typecheck: Instantiations: 130"
+    echo "@jovie/web:typecheck: Check time: 1s" ;;
+esac
+`
+      );
+      chmodSync(join(binDir, 'pnpm'), 0o755);
+      const result = spawnSync(
+        process.execPath,
+        [resolve(REPO_ROOT, 'scripts/ci-fast-lanes.mjs')],
+        {
+          cwd: repo,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            CI_FAST_LANE_GROUP: 'typecheck',
+            CI_FAST_LANES_OUT: join(repo, 'out.json'),
+            CI_FAST_ONLY_STRUCTURAL: 'false',
+            GITHUB_ACTIONS: 'true',
+            GITHUB_EVENT_NAME: 'workflow_dispatch',
+            PATH: `${binDir}:${process.env.PATH}`,
+          },
+        }
+      );
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(status);
+      const [lane] = JSON.parse(
+        readFileSync(join(repo, 'out.json'), 'utf8')
+      ).lanes;
+      expect(lane).toMatchObject({
+        id: 'typecheck',
+        status: status ? 'failure' : 'success',
+      });
+      if (status) expect(lane.logExcerpt).toContain('work count failed');
+      else {
+        expect(lane.typecheckTelemetry.packages).toEqual({
+          '@jovie/web': { instantiations: 80, checkMs: 1000 },
+        });
+      }
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('lane process reporting', () => {
   it('names the signal that killed a lane instead of reporting code 1', () => {
     expect(

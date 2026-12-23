@@ -1,7 +1,3 @@
-<!--
-spec-version: 1.5.0
-doc-freshness: docs/marketing/DESIGN_INVARIANTS.md
--->
 # Marketing design invariants
 
 Owner: Jovie marketing/design owner; change authority: Tim White. Effective: 2026-09-13.
@@ -404,8 +400,8 @@ another task supplies no design requirement or action authority here.
 - **Scope:** marketing page sections, generated and art-directed imagery, and
   image-generation prompt templates. Real product captures stay unrecolored.
 - **Requirement:** one primary color per image, never mixed. Each page section
-  gets exactly one accent, chosen per section and image from Scene Palette v1:
-  Ion `#3FAFF3`, Ultra `#A789F0`, or Pulse `#EB6AC6`. Never blend those hues in
+  gets exactly one accent, chosen per section and image from [Scene Palette v1](../../apps/web/data/marketing/imageColorPolicy.ts):
+  Ion, Ultra, or Pulse. Never blend those hues in
   the same image. A gradient's key color is that section's accent hue; other
   tones are only neutral black falloff. Fades and light reveals are strongly
   asymmetric: a lit wedge, and the rest to black. Prompt templates name the

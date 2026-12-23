@@ -59,7 +59,7 @@ describe('/l/[code]/claim', () => {
     });
     expect(rendered).toBeTruthy();
     expect(page.metadata).toMatchObject({
-      title: 'Claim this Jovie link',
+      title: 'Claim your artist profile',
       robots: { index: false, follow: false },
     });
   });

@@ -13,6 +13,7 @@ import {
   handleMerchCheckoutPaymentFailed,
 } from '@/lib/merch/orders';
 import { stripe } from '@/lib/stripe/client';
+import { openStripeLedgerRow } from '@/lib/stripe/webhooks/event-ledger';
 import {
   markStripeEventFinished,
   readStripeWebhookBody,
@@ -31,18 +32,13 @@ import {
   reconciledAtOnSuccess,
   reconciledStatusOnSuccess,
 } from '@/lib/stripe/webhooks/reconciliation';
-import {
-  getStripeObjectId,
-  stripeTimestampToDate,
-} from '@/lib/stripe/webhooks/utils';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
 
-async function claimStripeWebhookEvent(params: {
-  readonly eventId: string;
-  readonly webhookRecordId: string;
-}): Promise<boolean> {
+async function claimStripeWebhookEvent(
+  webhookRecordId: string
+): Promise<boolean> {
   const now = new Date();
   const staleBefore = new Date(now.getTime() - MERCH_STALE_PROCESSING_CLAIM_MS);
   const [claimed] = await withSystemIngestionSession(tx =>
@@ -51,8 +47,7 @@ async function claimStripeWebhookEvent(params: {
       .set({ processingStartedAt: now })
       .where(
         and(
-          eq(stripeWebhookEvents.id, params.webhookRecordId),
-          eq(stripeWebhookEvents.stripeEventId, params.eventId),
+          eq(stripeWebhookEvents.id, webhookRecordId),
           isNull(stripeWebhookEvents.processedAt),
           drizzleSql`(${stripeWebhookEvents.processingStartedAt} IS NULL OR ${stripeWebhookEvents.processingStartedAt} < ${staleBefore})`
         )
@@ -135,54 +130,19 @@ export async function POST(request: NextRequest) {
     );
     if (repeated) return repeated;
 
-    const [insertedRecord] = await withSystemIngestionSession(tx =>
-      tx
-        .insert(stripeWebhookEvents)
-        .values({
-          stripeEventId: event.id,
-          type: event.type,
-          stripeObjectId: getStripeObjectId(event),
-          stripeCreatedAt: stripeTimestampToDate(event.created),
-          payload: event as unknown as Record<string, unknown>,
-        })
-        .onConflictDoNothing()
-        .returning({ id: stripeWebhookEvents.id })
+    const { id: webhookRecordId, finished } = await openStripeLedgerRow(
+      'merch',
+      event
     );
-
-    let webhookRecordId: string;
-    if (insertedRecord) {
-      webhookRecordId = insertedRecord.id;
-    } else {
-      const [existingEvent] = await withSystemIngestionSession(tx =>
-        tx
-          .select({
-            id: stripeWebhookEvents.id,
-            processedAt: stripeWebhookEvents.processedAt,
-          })
-          .from(stripeWebhookEvents)
-          .where(eq(stripeWebhookEvents.stripeEventId, event.id))
-          .limit(1)
+    if (finished) {
+      await markStripeEventFinished('/api/webhooks/stripe-merch', event.id);
+      return NextResponse.json(
+        { received: true },
+        { headers: NO_STORE_HEADERS }
       );
-
-      if (!existingEvent) {
-        throw new Error(
-          'Stripe merch webhook record disappeared after conflict'
-        );
-      }
-      if (existingEvent.processedAt) {
-        await markStripeEventFinished('/api/webhooks/stripe-merch', event.id);
-        return NextResponse.json(
-          { received: true },
-          { headers: NO_STORE_HEADERS }
-        );
-      }
-      webhookRecordId = existingEvent.id;
     }
 
-    const claimAcquired = await claimStripeWebhookEvent({
-      eventId: event.id,
-      webhookRecordId,
-    });
+    const claimAcquired = await claimStripeWebhookEvent(webhookRecordId);
     if (!claimAcquired) {
       // Another worker holds the lease and has not finished. A 200 here makes
       // Stripe stop retrying, which leaves the row unprocessed if that worker
@@ -207,6 +167,7 @@ export async function POST(request: NextRequest) {
           .update(stripeWebhookEvents)
           .set({
             processedAt,
+            processedBy: 'merch',
             processingStartedAt: null,
             reconciliationStatus: reconciledStatusOnSuccess,
             reconciledAt: reconciledAtOnSuccess(processedAt),

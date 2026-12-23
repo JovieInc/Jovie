@@ -5,6 +5,7 @@ import {
   type ApprovalContent,
   type ApprovalDecision,
   type ApprovalDecisionVerb,
+  type ApprovalSource,
   approvalActionFromVerb,
   approvalDecisionForAction,
   isValidApprovalContent,
@@ -26,8 +27,8 @@ import { dbApprovalQueueStore } from './queue-store.server';
  * scope only comes from a founder session (`mobileApprovalAccess`, the
  * founder-confirmation rule of JOV-16877), so a relayed write never reaches
  * here. The decision is applied by the source's own authority (Summer's
- * compare-and-set for Summer cards, JOV-16908; the profile approval lock for
- * creator approvals), then recorded on the queue item. The item's closed
+ * compare-and-set for Summer cards, JOV-16908; the Linear label for needs-Tim
+ * asks; the profile approval lock for creator approvals), then recorded on the queue item. The item's closed
  * event is the append-only audit line: who, which answer, via what, with any
  * content, note and trace.
  *
@@ -49,15 +50,19 @@ export interface DecideApprovalInput {
 }
 
 /**
- * Records a founder decision on the Summer card behind an item. The caller
- * supplies it (Summer's own authority, JOV-16908), so this shared core keeps
- * no import edge into the operator tree.
+ * Applies a founder decision at the item's source by that source's own
+ * authority: Summer's compare-and-set (JOV-16908), or the Linear comment and
+ * label removal for a needs-Tim ask. Callers supply the deciders, so this
+ * shared core keeps no import edge into the operator tree. A source that
+ * already holds this answer reports `duplicate`; one answered elsewhere
+ * reports `closed`.
  */
-export type SummerSourceDecider = (input: {
+export type ApprovalSourceDecider = (input: {
   readonly id: string;
   readonly revision: string;
   readonly decision: ApprovalDecision;
   readonly decidedBy: string;
+  readonly note: string | null;
 }) => Promise<
   | { readonly outcome: 'recorded'; readonly duplicate: boolean }
   | { readonly outcome: 'conflict' | 'closed' | 'unsupported' }
@@ -65,7 +70,9 @@ export type SummerSourceDecider = (input: {
 
 export interface DecideApprovalSources {
   readonly isSupported: (item: QueuedApproval) => boolean;
-  readonly decideSummerCard: SummerSourceDecider;
+  readonly deciders: Readonly<
+    Partial<Record<ApprovalSource, ApprovalSourceDecider>>
+  >;
 }
 
 export type DecideApprovalError =
@@ -109,7 +116,7 @@ function fail(error: DecideApprovalError): DecideApprovalResult {
 
 export async function decideApproval(
   input: DecideApprovalInput,
-  { isSupported, decideSummerCard }: DecideApprovalSources
+  { isSupported, deciders }: DecideApprovalSources
 ): Promise<DecideApprovalResult> {
   const action = approvalActionFromVerb(input.verb);
   const item = await dbApprovalQueueStore.get(input.itemId);
@@ -190,17 +197,20 @@ export async function decideApproval(
     return fail('approval_closed');
   }
 
+  const decideAtSource = deciders[item.source];
+  if (!decideAtSource) return fail('decision_not_supported');
   const holder = crypto.randomUUID();
   if (!(await approvalQueue.claim(item.id, holder))) {
     return fail('approval_changed');
   }
   let closed = false;
   try {
-    const source = await decideSummerCard({
+    const source = await decideAtSource({
       id: item.sourceRef,
       revision: input.revision,
       decision,
       decidedBy: input.actorUserId,
+      note: input.note,
     });
     if (source.outcome !== 'recorded') {
       if (source.outcome === 'unsupported')

@@ -94,8 +94,8 @@ vi.mock('@/lib/proof-stats/publish.server', () => ({
   refreshProofStats: mockRefreshProofStats,
 }));
 
-vi.mock('@/lib/ovie/summer-cards.server', () => ({
-  applySummerCardDefaults: mockApplySummerCardDefaults,
+vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
+  settleSummerCards: mockApplySummerCardDefaults,
 }));
 
 vi.mock('@/lib/founder-welcome/server', () => ({
