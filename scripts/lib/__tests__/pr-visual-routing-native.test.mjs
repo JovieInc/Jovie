@@ -142,6 +142,7 @@ test('test-account lease and cleanup files have no rendered surface', () => {
     'apps/web/lib/accounts/test-account-lease-access.ts',
     'apps/web/lib/accounts/test-account-lease-client.ts',
     'apps/web/lib/accounts/test-account-lease.ts',
+    'apps/web/lib/api/cron-bearer-access.ts',
     'apps/web/lib/cron/outreach-batch-size.ts',
     'apps/web/lib/db/schema/test-account-leases.ts',
     'apps/web/lib/privacy/data-classes.ts',

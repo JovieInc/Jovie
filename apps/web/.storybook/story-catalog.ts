@@ -25,6 +25,10 @@ export const FULL_CATALOG_STORIES = [
     directory: '../app/app',
     files: '[(]shell[)]/chat/ChatEntityRightPanelHost.stories.tsx',
   },
+  {
+    directory: '../app/app',
+    files: '[(]shell[)]/library/kit-artboard/KitArtboard.stories.tsx',
+  },
   // packages/ui atoms — highest-reuse surface; must enter Storybook
   // (Phase 2 visual-testing coverage; see docs/VISUAL_TESTING_POLICY.md).
   '../../../packages/ui/**/*.stories.@(js|jsx|ts|tsx|mdx)',

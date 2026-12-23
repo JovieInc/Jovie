@@ -30,6 +30,9 @@ const ApprovedPhotosRenderFixture = dynamic(() =>
     mod => mod.ApprovedPhotosRenderFixture
   )
 );
+const KitArtboardRenderFixture = dynamic(() =>
+  import('./KitArtboardRenderFixture').then(mod => mod.KitArtboardRenderFixture)
+);
 const MetadataAgentRenderFixture = dynamic(() =>
   import('./MetadataAgentRenderFixture').then(
     mod => mod.MetadataAgentRenderFixture
@@ -68,6 +71,7 @@ export function AppRenderSurface({
     return <ApprovedPhotosRenderFixture />;
   if (surfaceId === 'library-documents')
     return <LibraryDocumentsRenderFixture />;
+  if (surfaceId === 'library-kit-artboard') return <KitArtboardRenderFixture />;
   if (surfaceId === 'library-work') return <LibraryWorkRenderFixture />;
   if (surfaceId === 'library-catalog') return <LibraryCatalogRenderFixture />;
   if (surfaceId === 'metadata-agent') return <MetadataAgentRenderFixture />;

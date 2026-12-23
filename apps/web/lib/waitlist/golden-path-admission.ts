@@ -43,6 +43,17 @@ export interface GoldenPathAdmissionDecision {
 }
 
 /**
+ * The signup checks gave no answer (timed out, errored or unreadable). Nobody
+ * is admitted and no hold is recorded: the claim stays open and is retried.
+ */
+export class AdmissionUndecidedError extends Error {
+  constructor() {
+    super('Signup checks gave no answer; admission is undecided');
+    this.name = 'AdmissionUndecidedError';
+  }
+}
+
+/**
  * Order matters and every branch fails closed:
  * identity first (nothing is admitted without it), then identity safety
  * (high-profile artists keep the verification path), then the golden path.
