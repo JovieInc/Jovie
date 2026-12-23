@@ -9,10 +9,28 @@ import { DashboardDataProvider } from '@/app/app/(shell)/dashboard/DashboardData
 import { SidebarProvider } from '@/components/organisms/sidebar';
 import { APP_ROUTES } from '@/constants/routes';
 import { userSettingsNavigation } from '@/features/dashboard/dashboard-nav/config';
+import { AvailabilitySnapshotProvider } from '@/lib/availability/AvailabilitySnapshotProvider';
+import type { AvailabilitySnapshot } from '@/lib/availability/doors';
 import { AppFlagProvider } from '@/lib/flags/client';
 import { APP_FLAG_DEFAULTS } from '@/lib/flags/contracts';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SettingsNavGroup, SettingsNavigation } from './SettingsSidebarNav';
+
+const hiddenBaselineDoors = vi.hoisted(() => new Set<string>());
+vi.mock('@/lib/availability/baseline', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('@/lib/availability/baseline')>();
+  const doors = new Proxy(actual.AVAILABILITY_BASELINE.doors, {
+    getOwnPropertyDescriptor: (target, key) =>
+      hiddenBaselineDoors.has(String(key))
+        ? undefined
+        : Reflect.getOwnPropertyDescriptor(target, key),
+  });
+  return {
+    ...actual,
+    AVAILABILITY_BASELINE: { ...actual.AVAILABILITY_BASELINE, doors },
+  };
+});
 
 const signOutMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('@/hooks/useJovieAuth', async importOriginal => ({
@@ -49,9 +67,11 @@ const dashboardData = {
 function renderNav({
   stripeConnectEnabled = APP_FLAG_DEFAULTS.STRIPE_CONNECT_ENABLED,
   artistName,
+  availability = {},
 }: {
   stripeConnectEnabled?: boolean;
   artistName?: string;
+  availability?: AvailabilitySnapshot;
 } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -79,10 +99,12 @@ function renderNav({
         >
           <TooltipProvider>
             <SidebarProvider>
-              <SettingsNavigation
-                pathname={APP_ROUTES.SETTINGS_ACCOUNT}
-                section='settings'
-              />
+              <AvailabilitySnapshotProvider snapshot={availability}>
+                <SettingsNavigation
+                  pathname={APP_ROUTES.SETTINGS_ACCOUNT}
+                  section='settings'
+                />
+              </AvailabilitySnapshotProvider>
             </SidebarProvider>
           </TooltipProvider>
         </DashboardDataProvider>
@@ -92,6 +114,22 @@ function renderNav({
 }
 
 describe('SettingsNavigation', () => {
+  it('omits a hidden settings door until the snapshot certifies it (JOV-17792)', () => {
+    const item = userSettingsNavigation.find(entry => entry.id !== 'account');
+    if (!item) throw new Error('expected a second personal settings item');
+    const door = `nav:settings-user:${item.id}`;
+    hiddenBaselineDoors.add(door);
+    try {
+      const { unmount } = renderNav();
+      expect(screen.queryByRole('link', { name: item.name })).toBeNull();
+      unmount();
+      renderNav({ availability: { [door]: true } });
+      expect(screen.getByRole('link', { name: item.name })).toBeInTheDocument();
+    } finally {
+      hiddenBaselineDoors.delete(door);
+    }
+  });
+
   it('preserves the standalone group import for existing navigation consumers', () => {
     render(
       <TooltipProvider>

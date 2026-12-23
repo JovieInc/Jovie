@@ -5,9 +5,26 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { Paperclip } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AvailabilitySnapshotProvider } from '@/lib/availability/AvailabilitySnapshotProvider';
 import type { AlbumArtCapability } from '@/lib/chat/album-art-capability';
 
 import { SlashCommandMenu } from './SlashCommandMenu';
+
+const hiddenBaselineDoors = vi.hoisted(() => new Set<string>());
+vi.mock('@/lib/availability/baseline', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('@/lib/availability/baseline')>();
+  const doors = new Proxy(actual.AVAILABILITY_BASELINE.doors, {
+    getOwnPropertyDescriptor: (target, key) =>
+      hiddenBaselineDoors.has(String(key))
+        ? undefined
+        : Reflect.getOwnPropertyDescriptor(target, key),
+  });
+  return {
+    ...actual,
+    AVAILABILITY_BASELINE: { ...actual.AVAILABILITY_BASELINE, doors },
+  };
+});
 
 const { mockUseReleasesQuery, mockUseChatCapabilitiesQuery } = vi.hoisted(
   () => ({
@@ -52,6 +69,40 @@ beforeEach(() => {
     data: null,
     isLoading: false,
     isError: false,
+  });
+});
+
+describe('SlashCommandMenu availability (JOV-17792)', () => {
+  const door = 'command:proposeAvatarUpload';
+  const menu = (
+    <SlashCommandMenu
+      state={{ status: 'root', query: 'photo', startIdx: 0, selectedIndex: 0 }}
+      profileId='profile-test'
+      onSelectSkill={vi.fn()}
+      onSelectEntity={vi.fn()}
+      onSetSelected={vi.fn()}
+      onMoveSelected={vi.fn()}
+      onClose={vi.fn()}
+    />
+  );
+
+  it('omits a hidden skill and shows it once the snapshot certifies it', () => {
+    hiddenBaselineDoors.add(door);
+    try {
+      const { unmount } = render(withProviders(menu));
+      expect(screen.queryByText('Change profile photo')).toBeNull();
+      unmount();
+      render(
+        withProviders(
+          <AvailabilitySnapshotProvider snapshot={{ [door]: true }}>
+            {menu}
+          </AvailabilitySnapshotProvider>
+        )
+      );
+      expect(screen.getByText('Change profile photo')).toBeInTheDocument();
+    } finally {
+      hiddenBaselineDoors.delete(door);
+    }
   });
 });
 

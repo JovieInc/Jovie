@@ -48,7 +48,6 @@ import {
   VALIDATION_LIFECYCLE_COVERAGE_COMMAND,
   webCiContractTestsCommand,
 } from '../../ci-fast-lanes.mjs';
-import { PRODUCT_SOURCE_GUARDS } from '../product-source-guards.mjs';
 import { WEB_SOURCE_READ_GUARD_INPUTS } from '../web-source-read-tests.mjs';
 
 it('selects capacity behavior and coverage on collector, fixture and registry changes', () => {
@@ -2307,6 +2306,7 @@ describe('source-read guard selection', () => {
     [
       'apps/web/app/(marketing)/download/page.tsx',
       [
+        'door-registration',
         'shared-shell-client-imports',
         'artist-launch-contract',
         'outcome-coverage',
@@ -2354,18 +2354,9 @@ describe('source-read guard selection', () => {
     const picked = selected('pull_request', [path]).filter(
       id => id !== 'art-direction' || guards.includes(id)
     );
-    const doorRegistration = PRODUCT_SOURCE_GUARDS.find(
-      guard => guard.id === 'door-registration'
-    );
     expect(picked).toEqual([
       ...(path.startsWith('apps/web/')
-        ? [
-            'launch-core-flag-ratchet',
-            ...(doorRegistration.inputs.test(path)
-              ? ['door-registration']
-              : []),
-            'release-flags',
-          ]
+        ? ['launch-core-flag-ratchet', 'release-flags']
         : []),
       ...guards,
       ...apiGuard(path),

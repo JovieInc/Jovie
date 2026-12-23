@@ -147,13 +147,11 @@ export function useSlashItems(
   const isRoot = state.status === 'root';
   const isEntity = state.status === 'entity';
   const query = state.status === 'closed' ? '' : state.query;
-
   const { data: releaseData, isLoading: releaseLoading } =
     useReleasesQuery(profileId);
-
   const { data: eventData, isLoading: eventLoading } =
     useEventsQuery(profileId);
-
+  const doorVisibility = useDoorVisibility();
   const artistSearch = useArtistSearchQuery({ limit: 8, minQueryLength: 1 });
   const artistSearchSearch = artistSearch.search;
   const artistQueryNeeded = isRoot || (isEntity && state.kind === 'artist');
@@ -166,7 +164,6 @@ export function useSlashItems(
   // picker instances. Ranked above the per-kind source results so the menu
   // opens populated with the creator's world even before Spotify responds.
   const { recents } = useEntityRecents(profileId);
-  const doorVisibility = useDoorVisibility();
 
   // Claimed-self + catalog collaborators with Spotify ids (JOV-3717).
   // Cold-start: empty artist menu still shows "You" + credits before recents.

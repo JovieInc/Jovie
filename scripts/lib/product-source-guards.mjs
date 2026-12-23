@@ -57,17 +57,6 @@ export const PRODUCT_SOURCE_GUARDS = Object.freeze([
     prOnly: true,
   }),
   Object.freeze({
-    // Door registration (JOV-17792): a new route, nav item or command needs a
-    // door-registry entry (it ships hidden until certified); the availability
-    // baseline only shrinks; launch/core routes can never be registered.
-    id: 'door-registration',
-    command:
-      'node scripts/company-guards/door-registration-check.mjs && pnpm --filter @jovie/web exec vitest run --retry=0 tests/unit/ci/door-registration-check.test.ts',
-    inputs:
-      /^(?:apps\/web\/(?:app\/(?:.+\/)?page\.[cm]?[jt]sx?$|data\/availability\/|lib\/availability\/|lib\/app-shell\/sidebar-ia\.ts$|lib\/commands\/registry\.ts$|components\/features\/dashboard\/dashboard-nav\/config\.ts$|tests\/unit\/ci\/door-registration-check\.test\.ts$)|scripts\/(?:company-guards\/door-registration-check|lib\/product-source-guards)\.mjs$)/u,
-    prOnly: true,
-  }),
-  Object.freeze({
     // Release-flag lifecycle (JOV-17470, canon/RELEASE_LOOP.md Flags): every flag in
     // code has a ledger entry; a release flag without owner, expiry or hold class
     // fails; legacy only shrinks; live release flags run their tests on and off.
@@ -76,6 +65,17 @@ export const PRODUCT_SOURCE_GUARDS = Object.freeze([
     command: `node ${shellQuote(fileURLToPath(new URL('../release-flags-check.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('../release-flags-check.mjs', import.meta.url)))} --both-paths`,
     inputs:
       /^(?:apps\/web\/|canon\/release-flags\.json$|scripts\/(?:release-flags-check|lib\/release-flags|lib\/__tests__\/release-flags\.test|lib\/product-source-guards)\.mjs$)/u,
+    prOnly: true,
+  }),
+  Object.freeze({
+    // Door registration (JOV-17792): a new route, nav item or command needs a
+    // door-registry entry (it ships hidden until certified); the availability
+    // baseline only shrinks; launch/core routes can never be registered.
+    id: 'door-registration',
+    command:
+      'node scripts/company-guards/door-registration-check.mjs && pnpm --filter @jovie/web exec vitest run --retry=0 tests/unit/ci/door-registration-check.test.ts',
+    inputs:
+      /^(?:apps\/web\/(?:app\/(?:.+\/)?page\.[cm]?[jt]sx?$|data\/availability\/|lib\/availability\/|lib\/app-shell\/sidebar-ia\.ts$|lib\/commands\/registry\.ts$|components\/features\/dashboard\/dashboard-nav\/config\.ts$|tests\/unit\/ci\/door-registration-check\.test\.ts$)|scripts\/(?:company-guards\/door-registration-check|lib\/product-source-guards)\.mjs$)/u,
     prOnly: true,
   }),
   Object.freeze({
