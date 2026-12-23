@@ -1,60 +1,40 @@
 'use client';
 
 /**
- * Canonical bottom tab bar for the public profile compact surface.
+ * Canonical tab strip for the public profile compact surface.
  *
- * This is the single implementation of the profile bottom tab bar.
- * Visibility is driven by the route config's `showBottomTabBar` field —
- * callers decide whether to render this component based on that flag.
- * There is no `pathname.includes()` branching inside this file.
+ * The strip sits in the page under the identity header and above the first
+ * card, and sticks to the top of the scroll region while the page scrolls
+ * (Pen D9kdx; Tim, Dec 22, JOV-17936). It replaced the floating bottom dock,
+ * so there is no bottom reservation and no fixed layer over the content.
+ * Visibility is driven by the route config's `showBottomTabBar` field;
+ * callers decide whether to render it. Component and test ids keep their
+ * historical names so route manifests and specs stay stable.
  *
  * Spec: docs/public-profile-surface-spec.md §2
- * Constants: apps/web/lib/profile/nav-constants.ts
  *
- * Destinations (JOV-6198 shared contract):
- *   1. Home   (mode: profile) — House icon
- *   2. Music  (mode: listen)  — Music2 icon
- *   3. Events (mode: tour)    — CalendarDays icon
- *   4. About  (mode: about)   — UserRound icon
- * Get updates is an action, not a destination. Presentation owns icons only.
+ * Destinations (JOV-6198 shared contract), shown as words:
+ *   1. Home   (mode: profile)
+ *   2. Music  (mode: listen)
+ *   3. Events (mode: tour), only when the profile has events
+ *   4. About  (mode: about)
+ * Get updates is an action, not a destination.
  *
- * Liquid glass (Tim direction 2026-09-26, after Linear's disciplined take):
- * the bar owns the single backdrop-filter; one shared "lens" indicator slides
- * between tabs on a spring and stretches slightly along the travel axis. The
- * lens animates transform only, driven by motion values (no React re-render
- * and no layout reads per frame). Press feedback is CSS-only (:active on the
- * full hit cell compresses the glyph, released on a linear() spring), so it
- * works for touch and pointer without JS. Reduced motion snaps and never
- * scales. This glyph press is a deliberate founder exception to the ui.md
- * "tabs must not scale" default: the 44px hit cell itself never scales.
+ * The strip is clear at rest so it reads as part of the page, and takes a
+ * flat scrim with a hairline only while it is stuck over scrolled content.
+ *
+ * One flat lens slides between tabs on a spring (transform only, driven by
+ * motion values). Buttons never fake 3D, so the strip and the lens carry no
+ * sheen, rim or bevel. Reduced motion snaps.
  */
 
 import { PlainButton } from '@jovie/ui';
-import {
-  CalendarDays,
-  House,
-  type LucideIcon,
-  Music2,
-  UserRound,
-} from 'lucide-react';
 import { motion, useSpring, useTransform, useVelocity } from 'motion/react';
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
-import { TAB_BAR_INTERNAL_SAFE_AREA_PADDING } from '@/lib/profile/nav-constants';
-import {
-  type BottomTabKey,
-  getPermittedPublicProfileNavigation,
-} from '@/lib/profile/route-config';
+import { getPermittedPublicProfileNavigation } from '@/lib/profile/route-config';
 import { cn } from '@/lib/utils';
 import type { ProfilePrimaryTab } from '../contracts';
-import { syncProfileNavGlassFallback } from './profile-glass-fallback';
-
-const TAB_ICONS: Readonly<Record<BottomTabKey, LucideIcon>> = {
-  profile: House,
-  listen: Music2,
-  tour: CalendarDays,
-  about: UserRound,
-};
 
 /**
  * Lens travel spring. Damping ratio ~0.8: quick, a hint of overshoot, no
@@ -80,17 +60,17 @@ const LENS_MIN_SQUASH_Y = 0.92;
 // Lens indicator
 // ---------------------------------------------------------------------------
 
-interface LiquidGlassLensProps {
+interface TabStripLensProps {
   readonly activeIndex: number;
   readonly columnCount: number;
   readonly reducedMotion: boolean;
 }
 
-function LiquidGlassLens({
+function TabStripLens({
   activeIndex,
   columnCount,
   reducedMotion,
-}: LiquidGlassLensProps) {
+}: TabStripLensProps) {
   const isVisible = activeIndex >= 0;
   const wasVisible = useRef(isVisible);
 
@@ -129,7 +109,7 @@ function LiquidGlassLens({
   return (
     <motion.span
       aria-hidden='true'
-      className='profile-liquid-glass-nav__lens'
+      className='profile-tab-strip__lens'
       data-testid='profile-bottom-nav-indicator'
       data-active-index={isVisible ? activeIndex : undefined}
       data-visible={isVisible ? 'true' : 'false'}
@@ -140,6 +120,79 @@ function LiquidGlassLens({
         scaleY: reducedMotion ? 1 : scaleY,
       }}
     />
+  );
+}
+
+/**
+ * True while the strip is stuck under the top chrome. A 1px probe sits just
+ * above the strip, inside it, so it leaves the scrollport (inset by the
+ * sticky offset) exactly when the strip starts sticking.
+ */
+function useStuckToScrollTop(
+  probeRef: RefObject<HTMLSpanElement | null>
+): boolean {
+  const [isStuck, setIsStuck] = useState(false);
+
+  useEffect(() => {
+    const probe = probeRef.current;
+    if (!probe || typeof IntersectionObserver === 'undefined') return;
+    const root = probe.closest<HTMLElement>(
+      '[data-testid="profile-content-scroll"]'
+    );
+    const strip = probe.parentElement;
+    const stickyTop = strip
+      ? Number.parseFloat(getComputedStyle(strip).top) || 0
+      : 0;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        const rootTop = entry.rootBounds?.top ?? 0;
+        setIsStuck(
+          !entry.isIntersecting && entry.boundingClientRect.top < rootTop
+        );
+      },
+      { root, rootMargin: `${-Math.round(stickyTop)}px 0px 0px 0px` }
+    );
+    observer.observe(probe);
+    return () => observer.disconnect();
+  }, [probeRef]);
+
+  return isStuck;
+}
+
+// ---------------------------------------------------------------------------
+// Tab cell
+// ---------------------------------------------------------------------------
+
+interface TabStripItemProps {
+  readonly label: string;
+  readonly isActive: boolean;
+  readonly onSelect: () => void;
+}
+
+/** One destination: its visible word on a full-height 44px cell. */
+function TabStripItem({ label, isActive, onSelect }: TabStripItemProps) {
+  return (
+    <PlainButton
+      type='button'
+      onClick={onSelect}
+      className={cn(
+        'profile-tab-strip__item relative flex h-full min-w-0 touch-manipulation items-center justify-center rounded-full px-2 text-center text-app transition-colors duration-subtle ease-subtle',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
+        isActive ? 'text-on-media' : 'text-on-media/60 hover:text-on-media/80'
+      )}
+      aria-current={isActive ? 'page' : undefined}
+      aria-label={label}
+    >
+      <span
+        className={cn(
+          'profile-tab-strip__label truncate',
+          isActive ? 'font-semibold' : 'font-medium'
+        )}
+      >
+        {label}
+      </span>
+    </PlainButton>
   );
 }
 
@@ -175,9 +228,6 @@ export interface BottomTabBarProps {
 
   /** Optional extra className applied to the outermost wrapper. */
   readonly className?: string;
-
-  /** Rendered directly above the nav and moves with it (proof claim bar). */
-  readonly aboveNav?: ReactNode;
 }
 
 // ---------------------------------------------------------------------------
@@ -185,14 +235,8 @@ export interface BottomTabBarProps {
 // ---------------------------------------------------------------------------
 
 /**
- * Bottom tab bar for the public profile compact surface.
- *
- * Safe-area padding is applied inside the bar (`pb-[max(env(safe-area-inset-bottom),10px)]`).
- * Content rendered above this bar must reserve `--profile-bottom-nav-height`
- * — see `CONTENT_SAFE_AREA_BOTTOM_PADDING` in `lib/profile/nav-constants.ts`.
- *
- * The visible treatment stays compact. The full grid cell is interactive, so
- * touch geometry does not require a visible 44px button around every glyph.
+ * Tab strip for the public profile compact surface. Every cell is a full 44px
+ * hit target with its label visible.
  */
 export function BottomTabBar({
   activeTab,
@@ -202,94 +246,55 @@ export function BottomTabBar({
   onTabSelect,
   showAlertsTab: _showAlertsTab = true,
   className,
-  aboveNav,
 }: BottomTabBarProps) {
   const visibleTabs = getPermittedPublicProfileNavigation().filter(
     tab => tab.id !== 'tour' || hasTourDates
   );
   const columnCount = visibleTabs.length;
   const reducedMotion = useReducedMotion();
-  const navRef = useRef<HTMLElement>(null);
-
-  useLayoutEffect(() => {
-    const nav = navRef.current;
-    if (!nav) return;
-    return syncProfileNavGlassFallback(nav);
-  }, []);
+  const probeRef = useRef<HTMLSpanElement>(null);
+  const isStuck = useStuckToScrollTop(probeRef);
   const activeIndex = isMenuOpen
     ? -1
     : visibleTabs.findIndex(tab => tab.id === activeTab);
 
   return (
     <div
-      className={cn(
-        'profile-floating-tab-bar shrink-0 pt-2',
-        TAB_BAR_INTERNAL_SAFE_AREA_PADDING,
-        className
-      )}
+      className={cn('profile-tab-strip shrink-0', className)}
       data-testid='profile-tab-bar'
+      data-stuck={isStuck ? 'true' : 'false'}
     >
-      {aboveNav}
+      <span
+        ref={probeRef}
+        aria-hidden='true'
+        className='profile-tab-strip__probe'
+      />
       <nav
-        ref={navRef}
         aria-label='Profile Navigation'
         data-testid='profile-bottom-nav'
-        className='profile-liquid-glass-nav h-8 rounded-full border px-px'
+        className='profile-tab-strip__nav'
       >
         <div
-          className='profile-liquid-glass-nav__grid relative -my-1.5 grid h-11 items-center'
+          className='profile-tab-strip__grid relative grid h-11 items-center'
           style={{
             gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
           }}
         >
-          <LiquidGlassLens
+          <TabStripLens
             activeIndex={activeIndex}
             columnCount={columnCount}
             reducedMotion={reducedMotion}
           />
           {visibleTabs.map(tab => {
-            const Icon = TAB_ICONS[tab.id];
-            // Active when the tab's mode matches and the menu is not open
             const isActive = !isMenuOpen && tab.id === activeTab;
 
             return (
-              <PlainButton
+              <TabStripItem
                 key={tab.id}
-                type='button'
-                onClick={() => onTabSelect(tab.id)}
-                className={cn(
-                  'profile-liquid-glass-nav__item relative flex h-full min-w-0 touch-manipulation items-center justify-center rounded-full text-center transition-colors duration-subtle ease-subtle',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
-                  isActive
-                    ? 'text-on-media'
-                    : 'text-on-media/40 hover:text-on-media/62'
-                )}
-                // aria-current="page" marks the active tab for screen readers
-                aria-current={isActive ? 'page' : undefined}
-                aria-label={tab.label}
-              >
-                <span
-                  className={cn(
-                    'profile-liquid-glass-nav__label sr-only',
-                    isActive ? 'font-semibold' : 'font-medium'
-                  )}
-                >
-                  {tab.label}
-                </span>
-                <span
-                  className='profile-liquid-glass-nav__glyph'
-                  aria-hidden='true'
-                >
-                  <Icon
-                    className={cn(
-                      'profile-liquid-glass-nav__icon h-4 w-4 shrink-0 transition-[color,stroke-width] duration-subtle',
-                      isActive ? 'text-on-media' : 'text-on-media/52'
-                    )}
-                    strokeWidth={isActive ? 2.35 : 1.8}
-                    aria-hidden='true'
-                  />
-                </span>
-              </PlainButton>
+                label={tab.label}
+                isActive={isActive}
+                onSelect={() => onTabSelect(tab.id)}
+              />
             );
           })}
         </div>

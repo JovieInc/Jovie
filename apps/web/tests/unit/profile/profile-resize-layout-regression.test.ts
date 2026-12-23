@@ -37,13 +37,15 @@ describe('jov.ie/tim resize regressions', () => {
     expect(railRule.slice(0, 300)).not.toMatch(/flex:\s*1 1 0%;/);
   });
 
-  it('reserves the dock plus the 44px claim bar and its 12px gap', () => {
-    expect(CSS).toMatch(
-      /:root:has\(\[data-testid="profile-proof-claim-bar"\]\)[\s\S]{0,260}56px/
+  it('renders the claim line in the page, with no dock reservation for it (JOV-17936)', () => {
+    expect(CSS).not.toMatch(
+      /:root:has\(\[data-testid="profile-proof-claim-bar"\]\)/
     );
-    expect(
-      read('components/features/profile/templates/ProfileCompactSurface.tsx')
-    ).toContain('pointer-events-auto mb-3 md:hidden');
+    const surface = read(
+      'components/features/profile/templates/ProfileCompactSurface.tsx'
+    );
+    expect(surface).not.toContain('pointer-events-auto mb-3 md:hidden');
+    expect(surface).not.toContain('aboveNav');
   });
 
   it('draws the featured card accent as one hue of light, not a wash', () => {

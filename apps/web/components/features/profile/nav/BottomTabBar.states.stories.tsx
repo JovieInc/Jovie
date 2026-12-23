@@ -3,12 +3,12 @@ import { fn } from 'storybook/test';
 import { BottomTabBar } from './BottomTabBar';
 
 /**
- * Rendered states of the profile bottom tab bar. The default stories live in
+ * Rendered states of the profile tab strip. The default stories live in
  * BottomTabBar.stories.tsx.
  */
-const DockFrame: Decorator = function DockFrame(Story) {
+const StripFrame: Decorator = function StripFrame(Story) {
   return (
-    <div className='flex min-h-svh items-end justify-center bg-surface-0 px-4'>
+    <div className='flex min-h-svh items-start justify-center bg-surface-0 px-4 pt-6'>
       <div className='w-full max-w-sm'>
         <Story />
       </div>
@@ -28,7 +28,7 @@ const meta = {
   title: 'Profile/Navigation/BottomTabBar/States',
   component: BottomTabBar,
   parameters: { layout: 'fullscreen' },
-  decorators: [DockFrame],
+  decorators: [StripFrame],
   args: {
     activeTab: 'profile',
     hasTourDates: false,
@@ -48,20 +48,25 @@ export const PartialNoActiveDestination: Story = {
   args: { isMenuOpen: true },
 };
 
-/** Long content: a long claim bar rendered above the nav. */
-export const LongContentAboveNav: Story = {
-  args: {
-    activeTab: 'about',
-    aboveNav: (
-      <p className='px-4 pb-2 text-center text-xs text-secondary-token'>
-        Is this your profile? Claim it to edit your links, see who is listening
-        and turn on alerts for every new release.
-      </p>
-    ),
-  },
+const NarrowFrame: Decorator = function NarrowFrame(Story) {
+  return (
+    <div className='mx-auto w-70'>
+      <Story />
+    </div>
+  );
 };
 
-/** Right-to-left: the bar in an Arabic document direction. */
+/**
+ * Long content: all four words, the 600-weight active label included, in a
+ * 280px column, narrower than the 320px phone floor. Labels truncate inside
+ * their 44px cells instead of wrapping or overlapping.
+ */
+export const LongContentNarrowColumn: Story = {
+  args: { activeTab: 'tour', hasTourDates: true },
+  decorators: [NarrowFrame],
+};
+
+/** Right-to-left: the strip in an Arabic document direction. */
 export const RtlArabicDocument: Story = {
   args: { activeTab: 'listen' },
   decorators: [RtlFrame],

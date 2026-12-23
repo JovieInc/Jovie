@@ -780,11 +780,11 @@ test.describe('Public Profile Mock Home Release Card Layout @smoke @critical', (
         ).toBeGreaterThanOrEqual(layout.hero.bottom - 1);
       }
 
-      // Fully visible above the bottom tab bar inside the profile shell — no
-      // clipping, no scrolling needed for the primary content. (The demo
-      // phone frame itself can extend past the browser viewport — that is
-      // the showcase page's own presentation, so containment is asserted
-      // against the shell and tab bar, not the window.)
+      // JOV-17936: the card starts on the first screen, inside the profile
+      // shell and under the tab strip; it sizes to its content, so a tall
+      // cover may continue below the fold and the page scrolls to it.
+      // The demo phone frame can extend past the browser viewport, so
+      // containment is asserted against the shell, not the window.
       const shell = await page.evaluate(() => {
         const el = document.querySelector<HTMLElement>(
           '[data-testid="profile-compact-surface"]'
@@ -795,19 +795,19 @@ test.describe('Public Profile Mock Home Release Card Layout @smoke @critical', (
       });
       if (shell) {
         expect(
-          layout.pac.bottom,
-          `${viewport.label} featured card should stay inside the profile shell`
-        ).toBeLessThanOrEqual(shell.bottom + 1);
+          layout.pac.top,
+          `${viewport.label} featured card should start inside the profile shell`
+        ).toBeGreaterThanOrEqual(shell.top - 1);
         expect(
           layout.pac.top,
-          `${viewport.label} featured card should stay inside the profile shell`
-        ).toBeGreaterThanOrEqual(shell.top - 1);
+          `${viewport.label} featured card should start on the first screen`
+        ).toBeLessThan(shell.bottom);
       }
       if (layout.tabBar) {
         expect(
-          layout.pac.bottom,
-          `${viewport.label} featured card should clear the bottom tab bar`
-        ).toBeLessThanOrEqual(layout.tabBar.top + 1);
+          layout.tabBar.top,
+          `${viewport.label} the tab strip should sit above the featured card`
+        ).toBeLessThanOrEqual(layout.pac.top);
       }
 
       // Stability: the card's bounding box must not move once rendered.
