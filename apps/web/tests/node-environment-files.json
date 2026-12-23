@@ -390,6 +390,8 @@
   "lib/customer-changelog.test.ts",
   "lib/customer-voice/capture.server.test.ts",
   "lib/customer-voice/classify.test.ts",
+  "lib/customer-voice/handoff-retry.query.test.ts",
+  "lib/customer-voice/handoff-retry.selection.test.ts",
   "lib/customer-voice/handoff-retry.test.ts",
   "lib/customer-voice/reply.server.test.ts",
   "lib/customer-voice/signature.test.ts",

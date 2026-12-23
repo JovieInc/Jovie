@@ -10,6 +10,7 @@ import { logger } from '@/lib/utils/logger';
 import {
   ALERT_CALL_BUDGET_MS,
   CLAIM_LEASE_MS,
+  type HandoffAcceptanceRecord,
   type HandoffCandidate,
   type HandoffClaim,
   type HandoffRetryState,
@@ -61,7 +62,8 @@ export async function customerVoiceHandoffRetryCronJob(input: {
     newToken: randomUUID,
     listCandidates: () => listHandoffCandidates(input.now),
     claim: (id, claim) => claimHandoff(id, claim, input.now),
-    commit: (id, token, retry) => commitHandoff(id, token, retry, input.now),
+    commit: (id, token, retry, acceptance) =>
+      commitHandoff(id, token, retry, input.now, acceptance),
     sendToSummer: sendSavedBody,
     sendAlert: sendUnconfirmedDeliveryAlert,
   });
@@ -75,7 +77,9 @@ export async function customerVoiceHandoffRetryCronJob(input: {
   return { ...receipt };
 }
 
-async function listHandoffCandidates(now: Date): Promise<HandoffCandidate[]> {
+export async function listHandoffCandidates(
+  now: Date
+): Promise<HandoffCandidate[]> {
   const cutoff = new Date(now.getTime() - LOOKBACK_MS);
   const rows = await db
     .select({
@@ -89,7 +93,10 @@ async function listHandoffCandidates(now: Date): Promise<HandoffCandidate[]> {
     .where(
       and(
         drizzleSql`${feedbackItems.context}->'customerVoice'->>'handoffEligible' = 'true'`,
-        drizzleSql`${feedbackItems.updatedAt} >= ${cutoff}`
+        drizzleSql`${feedbackItems.updatedAt} >= ${cutoff}`,
+        drizzleSql`coalesce(${feedbackItems.context}->'customerVoice'->>'test', 'false') <> 'true'`,
+        drizzleSql`${feedbackItems.context}->'customerVoice'->'retry'->>'acceptedStatus' IS NULL`,
+        drizzleSql`${feedbackItems.context}->'customerVoice'->'retry'->'alert'->>'sentAt' IS NULL`
       )
     )
     .orderBy(feedbackItems.updatedAt)
@@ -100,16 +107,28 @@ async function listHandoffCandidates(now: Date): Promise<HandoffCandidate[]> {
   });
 }
 
-async function claimHandoff(
+export async function claimHandoff(
   id: string,
   claim: HandoffClaim,
   now: Date
 ): Promise<HandoffCandidate | null> {
   const staleBefore = new Date(now.getTime() - CLAIM_LEASE_MS).toISOString();
+  // jsonb_set does not create a missing parent. A listed row can lack retry
+  // (the marker is set, the attempt object is not), and that path alerts.
   const [row] = await db
     .update(feedbackItems)
     .set({
-      context: drizzleSql`jsonb_set(${feedbackItems.context}, '{customerVoice,retry,claim}', ${JSON.stringify(claim)}::jsonb, true)`,
+      context: drizzleSql`jsonb_set(
+        jsonb_set(
+          ${feedbackItems.context},
+          '{customerVoice,retry}',
+          coalesce(${feedbackItems.context}->'customerVoice'->'retry', '{}'::jsonb),
+          true
+        ),
+        '{customerVoice,retry,claim}',
+        ${JSON.stringify(claim)}::jsonb,
+        true
+      )`,
       updatedAt: now,
     })
     .where(
@@ -152,16 +171,31 @@ async function claimHandoff(
   );
 }
 
-async function commitHandoff(
+export async function commitHandoff(
   id: string,
   token: string,
   retry: HandoffRetryState,
-  now: Date
+  now: Date,
+  acceptance?: HandoffAcceptanceRecord
 ): Promise<boolean> {
+  const voicePatch = {
+    ...(acceptance?.code ? { code: acceptance.code } : {}),
+    ...(acceptance?.delivery ? { delivery: acceptance.delivery } : {}),
+    retry,
+  };
+  const stages = acceptance?.stages ?? {};
   const [row] = await db
     .update(feedbackItems)
     .set({
-      context: drizzleSql`jsonb_set(${feedbackItems.context}, '{customerVoice,retry}', ${JSON.stringify(retry)}::jsonb, true)`,
+      context: acceptance
+        ? drizzleSql`jsonb_set(
+            ${feedbackItems.context},
+            '{customerVoice}',
+            (coalesce(${feedbackItems.context}->'customerVoice', '{}'::jsonb) || ${JSON.stringify(voicePatch)}::jsonb)
+              || jsonb_build_object('stages', ${JSON.stringify(stages)}::jsonb || coalesce(${feedbackItems.context}->'customerVoice'->'stages', '{}'::jsonb)),
+            true
+          )`
+        : drizzleSql`jsonb_set(${feedbackItems.context}, '{customerVoice,retry}', ${JSON.stringify(retry)}::jsonb, true)`,
       updatedAt: now,
     })
     .where(

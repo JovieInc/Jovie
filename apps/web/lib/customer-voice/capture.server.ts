@@ -297,12 +297,16 @@ async function notifySummer(
   // Record the attempt before the call. A lost reply still has an id, a
   // Pacific day, and the exact body to resend. summer_accepted is not written
   // here: a rejected or unknown answer must not look accepted.
-  await writeContext(
-    id,
-    { handoffEligible: true, retry },
-    undefined,
-    attemptedAt
-  );
+  try {
+    await writeContext(
+      id,
+      { handoffEligible: true, retry },
+      undefined,
+      attemptedAt
+    );
+  } catch (error) {
+    await captureError('Customer voice handoff marker failed', error, { id });
+  }
   const response = await fetchSummerShadow('/ovie/v1/customer-voice/events', {
     method: 'POST',
     body: requestBody,

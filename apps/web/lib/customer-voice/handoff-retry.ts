@@ -132,6 +132,15 @@ export type HandoffRunReceipt = {
   readonly alertCalls: number;
 };
 
+/** Fields the first Summer attempt writes beside retry. A resend copies them. */
+export type HandoffAcceptanceRecord = {
+  readonly code?: string;
+  readonly delivery?: string;
+  readonly stages: Partial<
+    Record<'summer_accepted' | 'pinged' | 'digested', string>
+  >;
+};
+
 export type HandoffRetryDeps = {
   readonly now: Date;
   readonly remainingMs: number;
@@ -145,7 +154,8 @@ export type HandoffRetryDeps = {
   readonly commit: (
     id: string,
     token: string,
-    retry: HandoffRetryState
+    retry: HandoffRetryState,
+    acceptance?: HandoffAcceptanceRecord
   ) => Promise<boolean>;
   readonly sendToSummer: (body: string) => Promise<SummerHttpResult>;
   readonly sendAlert: (

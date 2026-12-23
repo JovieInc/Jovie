@@ -1,8 +1,10 @@
 import {
   assertAlertDoesNotLeak,
   buildUnconfirmedDeliveryAlert,
+  type ClassifiedSummerAnswer,
   classifySummerAnswer,
   decideHandoffAction,
+  type HandoffAcceptanceRecord,
   type HandoffCandidate,
   type HandoffClaim,
   type HandoffDecision,
@@ -46,15 +48,13 @@ export async function runCustomerVoiceHandoffRetry(
         decision: Exclude<HandoffDecision, { kind: 'skip' }>;
       } => item.decision.kind !== 'skip'
     )
-    .sort((left, right) =>
-      (
-        left.candidate.customerVoice.retry?.lastAttemptAt ??
-        left.candidate.capturedAt
-      ).localeCompare(
-        right.candidate.customerVoice.retry?.lastAttemptAt ??
-          right.candidate.capturedAt
-      )
-    );
+    .sort((left, right) => {
+      const byKind =
+        (left.decision.kind === 'resend' ? 0 : 1) -
+        (right.decision.kind === 'resend' ? 0 : 1);
+      if (byKind !== 0) return byKind;
+      return dueStamp(left.candidate).localeCompare(dueStamp(right.candidate));
+    });
   const picked = due[0];
   if (!picked) {
     const blocked = candidates.some(candidate => {
@@ -133,7 +133,12 @@ async function resendClaimed(
       acceptedAt: deps.now.toISOString(),
       claim: null,
     };
-    await deps.commit(candidate.id, claim.token, accepted);
+    await deps.commit(
+      candidate.id,
+      claim.token,
+      accepted,
+      acceptanceRecord(answer, deps.now)
+    );
     return {
       action: 'accepted',
       reason: answer.status,
@@ -205,6 +210,7 @@ async function alertClaimed(
   } catch {
     await deps.commit(candidate.id, claim.token, {
       ...stopped,
+      lastAttemptAt: deps.now.toISOString(),
       claim: null,
       alert: {
         attempts: stopped.alert.attempts + 1,
@@ -228,6 +234,7 @@ async function alertClaimed(
   const sent = result.success === true;
   const next: HandoffRetryState = {
     ...stopped,
+    ...(sent ? {} : { lastAttemptAt: deps.now.toISOString() }),
     claim: null,
     alert: sent
       ? { attempts: stopped.alert.attempts, sentAt: deps.now.toISOString() }
@@ -243,6 +250,29 @@ async function alertClaimed(
     id: candidate.id,
     summerCalls,
     alertCalls: 1,
+  };
+}
+
+function dueStamp(candidate: HandoffCandidate): string {
+  return candidate.customerVoice.retry?.lastAttemptAt ?? candidate.capturedAt;
+}
+
+function acceptanceRecord(
+  answer: Extract<ClassifiedSummerAnswer, { kind: 'accepted' }>,
+  at: Date
+): HandoffAcceptanceRecord {
+  const stages: HandoffAcceptanceRecord['stages'] = {
+    summer_accepted: at.toISOString(),
+  };
+  if (answer.status === 'pinged' && answer.pingedAt) {
+    stages.pinged = answer.pingedAt;
+  } else if (answer.status === 'digested') {
+    stages.digested = at.toISOString();
+  }
+  return {
+    ...(answer.code ? { code: answer.code } : {}),
+    ...(answer.delivery ? { delivery: answer.delivery } : {}),
+    stages,
   };
 }
 

@@ -1,6 +1,7 @@
 import {
   beginHandoffAttempt,
   CLAIM_LEASE_MS,
+  type HandoffAcceptanceRecord,
   type HandoffCandidate,
   type HandoffClaim,
   type HandoffRetryState,
@@ -55,6 +56,7 @@ export function harness(initial: readonly HandoffCandidate[]) {
     bodies: [] as string[],
     emails: [] as UnconfirmedAlertEmail[],
   };
+  const acceptances: HandoffAcceptanceRecord[] = [];
   let summerImpl = async (): Promise<SummerHttpResult> => ({
     httpOk: false,
     httpStatus: 500,
@@ -88,6 +90,7 @@ export function harness(initial: readonly HandoffCandidate[]) {
   return {
     calls,
     rows,
+    acceptances,
     setSummer(impl: () => Promise<SummerHttpResult>) {
       summerImpl = impl;
     },
@@ -130,10 +133,16 @@ export function harness(initial: readonly HandoffCandidate[]) {
             : { ...beginHandoffAttempt(now, ''), requestBody: '', claim };
           return structuredClone(writeRetry(id, retry));
         },
-        commit: async (id: string, token: string, retry: HandoffRetryState) => {
+        commit: async (
+          id: string,
+          token: string,
+          retry: HandoffRetryState,
+          acceptance?: HandoffAcceptanceRecord
+        ) => {
           const current = row(id);
           if (current.customerVoice.retry?.claim?.token !== token) return false;
           writeRetry(id, retry);
+          if (acceptance) acceptances.push(acceptance);
           return true;
         },
         sendToSummer: async (body: string) => {
