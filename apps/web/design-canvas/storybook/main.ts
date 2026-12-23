@@ -8,8 +8,14 @@ import base from '../../.storybook/main';
 const config: StorybookConfig = {
   ...base,
   stories: [
+    // The workflow puts coming/AppScreens.stories.tsx.txt here once the
+    // changes in coming/prs.json are merged into its checkout.
+    './*.stories.tsx',
     '../../.storybook/stories/download-page.stories.tsx',
     '../../.storybook/stories/onboarding-checkout-surface.stories.tsx',
+    '../../components/features/demo/DemoReleaseLandingSurface.stories.tsx',
+    '../../components/features/demo/DemoReleasePresaveSurface.stories.tsx',
+    '../../components/homepage/v3/HeroProduct.stories.tsx',
     '../../.storybook/stories/release-plan-page.stories.tsx',
     '../../components/homepage/HomepageEditorial.stories.tsx',
     '../../components/organisms/PricingRecipeBody.stories.tsx',

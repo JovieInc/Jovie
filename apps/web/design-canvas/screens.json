@@ -1,5 +1,8 @@
 {
-  "sizes": { "mac": [1470, 920], "phone": [390, 844] },
+  "sizes": {
+    "mac": [1470, 920],
+    "phone": [390, 844]
+  },
   "screens": [
     {
       "id": "homepage",
@@ -103,7 +106,7 @@
       "id": "home",
       "name": "Home",
       "group": "App",
-      "story": "dashboard-opportunity-inbox-page-client--with-cards",
+      "story": "canvas-app--home",
       "sizes": ["mac", "phone"]
     },
     {
@@ -131,28 +134,28 @@
       "id": "tasks",
       "name": "Tasks",
       "group": "App",
-      "story": "features-dashboard-tasks-taskspageclient--default",
+      "story": "canvas-app--tasks",
       "sizes": ["mac", "phone"]
     },
     {
       "id": "work",
       "name": "Work",
       "group": "App",
-      "story": "dashboard-releases-shell-releases-view--spotify-connection",
+      "story": "canvas-app--work",
       "sizes": ["mac", "phone"]
     },
     {
       "id": "audience",
       "name": "Audience",
       "group": "App",
-      "story": "dashboard-organisms-dashboardaudienceworkspace--members",
+      "story": "canvas-app--audience",
       "sizes": ["mac", "phone"]
     },
     {
       "id": "library",
       "name": "Library",
       "group": "App",
-      "story": "features-library-librarypage--private-takes-arrived",
+      "story": "canvas-app--library",
       "sizes": ["mac", "phone"]
     },
     {
@@ -166,7 +169,7 @@
       "id": "calendar",
       "name": "Calendar",
       "group": "App",
-      "story": "features-releases-releasecalendar--full-plan",
+      "story": "canvas-app--calendar",
       "sizes": ["mac", "phone"]
     },
     {
@@ -180,22 +183,22 @@
       "id": "settings",
       "name": "Settings, account",
       "group": "App",
-      "story": "organisms-accountdashboard--default",
+      "story": "canvas-app--settings",
       "sizes": ["mac", "phone"]
     },
     {
-      "id": "shell",
-      "name": "App frame",
-      "group": "App",
-      "story": "organisms-appshellframe--default",
+      "id": "smart-link",
+      "name": "Smart link",
+      "group": "Public",
+      "story": "features-demo-demoreleaselandingsurface--default",
       "sizes": ["mac", "phone"]
     },
     {
-      "id": "sidebar",
-      "name": "Sidebar",
-      "group": "App",
-      "story": "organisms-unifiedsidebar--composed-chats",
-      "sizes": ["mac"]
+      "id": "presave",
+      "name": "Smart link before release",
+      "group": "Public",
+      "story": "features-demo-demoreleasepresavesurface--default",
+      "sizes": ["mac", "phone"]
     }
   ]
 }

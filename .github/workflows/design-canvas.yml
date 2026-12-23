@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
       - uses: ./.github/actions/setup-node-pnpm
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
@@ -33,6 +35,19 @@ jobs:
           system_deps: 'true'
           visual_baselines: 'false'
           product_screenshots: 'false'
+      # Shows what is coming, not only what is live: each listed pull request is
+      # merged into this checkout. Nothing here is pushed.
+      - name: Bring in the design changes in review
+        run: |
+          git config user.name canvas
+          git config user.email canvas@users.noreply.github.com
+          git fetch --no-tags origin main
+          git merge -q --no-edit origin/main
+          for n in $(node -p "require('./apps/web/design-canvas/coming/prs.json').pulls.join(' ')"); do
+            git fetch --no-tags origin "pull/$n/head"
+            if git merge -q --no-edit -X theirs FETCH_HEAD; then echo "in: $n"; else echo "::warning::left out: $n"; git merge --abort; fi
+          done
+          cp apps/web/design-canvas/coming/AppScreens.stories.tsx.txt apps/web/design-canvas/storybook/AppScreens.stories.tsx
       # Some served pictures live in Git LFS.
       - name: Pull served images (Git LFS)
         uses: ./.github/actions/lfs-pull
@@ -44,6 +59,8 @@ jobs:
       - name: Photograph and check
         working-directory: apps/web
         run: node design-canvas/capture.mjs --site "$RUNNER_TEMP/canvas-site" --out "$RUNNER_TEMP/canvas-out"
+      - name: Keep the built screens with the pictures
+        run: cp -R "$RUNNER_TEMP/canvas-site" "$RUNNER_TEMP/canvas-out/site"
       - name: Keep pictures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
