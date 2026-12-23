@@ -1,5 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { test as base, expect, type Page } from '@playwright/test';
+import { openAuthEmailStep } from '../helpers/auth-email-step';
+import { scaleAuthText } from './utils/auth-text-scale';
 
 const test = base.extend<{
   authTargetWriteFence: void;
@@ -58,7 +60,7 @@ const test = base.extend<{
 test.use({ serviceWorkers: 'block' });
 
 const controls =
-  '[data-auth-provider-slot], [data-auth-shell-back], [aria-label="Go to homepage"], [data-auth-mode-switch] a, [data-auth-email-code-step] button';
+  '[data-auth-provider-slot], [data-auth-email-method], [data-auth-email-back], [data-auth-shell-back], [aria-label="Go to homepage"], [data-auth-mode-switch] a, [data-auth-email-code-step] button';
 
 async function geometry(page: Page) {
   return page.locator(controls).evaluateAll(elements =>
@@ -668,7 +670,7 @@ for (const width of [320, 390, 768, 1440]) {
       page,
     }, testInfo) => {
       for (const scale of [1, 2]) {
-        for (const step of ['email', 'code']) {
+        for (const step of ['methods', 'email', 'code']) {
           await page.goto(
             '/iframe.html?id=auth-authshell--claim-targets&viewMode=story'
           );
@@ -684,6 +686,9 @@ for (const width of [320, 390, 768, 1440]) {
             document.fonts.add(await face.load());
             await document.fonts.ready;
           });
+          // Pen odZZY (JOV-17935): the page lists email as a method row
+          // that opens its own step.
+          if (step !== 'methods') await openAuthEmailStep(page);
           if (step === 'code') {
             // Presentation fixture through Storybook's existing API seam; no emails sent.
             await page.evaluate(() =>
@@ -710,22 +715,7 @@ for (const width of [320, 390, 768, 1440]) {
             expect(await change.boundingBox()).toEqual(before);
           }
           // Text-only scaling keeps layout spacing fixed, including pixel-based text tokens.
-          await page.evaluate(scale => {
-            const styles = [
-              ...document.querySelectorAll<HTMLElement>('[data-auth-shell] *'),
-            ].map(
-              element =>
-                [
-                  element,
-                  getComputedStyle(element).fontSize,
-                  getComputedStyle(element).lineHeight,
-                ] as const
-            );
-            for (const [element, size, lineHeight] of styles) {
-              element.style.fontSize = `${Number.parseFloat(size) * scale}px`;
-              element.style.lineHeight = `${Number.parseFloat(lineHeight) * scale}px`;
-            }
-          }, scale);
+          await scaleAuthText(page, scale);
           const screenshotPath = testInfo.outputPath(`${step}-${scale}x.png`);
           await page.screenshot({ path: screenshotPath, fullPage: true });
           await testInfo.attach(`${step}-${scale}x.png`, {

@@ -1,4 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
+import {
+  AUTH_EMAIL_METHOD_SELECTOR,
+  openAuthEmailStep,
+} from '../helpers/auth-email-step';
 import { SMOKE_TIMEOUTS, waitForHydration } from './utils/smoke-test-utils';
 
 /**
@@ -69,8 +73,12 @@ async function assertNoFrontDoorConfigErrors(page: Page) {
 }
 
 async function assertIntentionalEmailAuthSurface(page: Page) {
-  // Production intentionally renders an email/identifier input alongside SSO.
+  // Production intentionally offers email beside SSO: full pages open it as
+  // its own step from a third method row (Pen odZZY, JOV-17935).
   // Password must stay disabled — email OTP is the supported credential path.
+  const emailMethod = page.locator(AUTH_EMAIL_METHOD_SELECTOR);
+  const separateStep = (await emailMethod.count()) > 0;
+  await openAuthEmailStep(page, 15_000);
   await expect(
     page.locator(EMAIL_IDENTIFIER_INPUT_SELECTOR),
     'Email/identifier input should render on the intentional email auth surface'
@@ -83,6 +91,10 @@ async function assertIntentionalEmailAuthSurface(page: Page) {
     page.locator('input[name="password"]'),
     'No Clerk password input may render — email OTP is the supported credential path'
   ).toHaveCount(0);
+  if (separateStep) {
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(emailMethod).toBeVisible();
+  }
 }
 
 async function assertClosedSignupWaitlist(page: Page) {
@@ -120,7 +132,10 @@ async function assertActiveAuthSurfaceContract(page: Page) {
     'Auth shell should expose provider controls'
   ).toBeVisible();
   await expect(
-    page.locator('[data-auth-email-form-slot]'),
+    page
+      .locator(AUTH_EMAIL_METHOD_SELECTOR)
+      .or(page.locator('[data-auth-email-form-slot]'))
+      .first(),
     'Auth shell should expose the passwordless email flow'
   ).toBeVisible();
   await expect(
