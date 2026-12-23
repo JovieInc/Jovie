@@ -611,6 +611,28 @@ describe('ShellReleasesView', () => {
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(2);
   });
 
+  it('hides the clicks column until a loaded release has clicks (JOV-17928)', () => {
+    const { container } = renderShell([
+      fakeRelease({ id: '1', title: 'Lost in the Light' }),
+      fakeRelease({ id: '2', title: 'Take Me Over' }),
+    ]);
+    expect(
+      screen.queryAllByTestId('shell-release-weekly-streams')
+    ).toHaveLength(0);
+
+    renderShell(
+      [
+        fakeRelease({ id: '1', title: 'Lost in the Light', weeklyStreams: 9 }),
+        fakeRelease({ id: '2', title: 'Take Me Over' }),
+      ],
+      {},
+      { container }
+    );
+    expect(screen.getAllByTestId('shell-release-weekly-streams')).toHaveLength(
+      2
+    );
+  });
+
   it('keeps the release list axe list-clean through the real context-menu path', () => {
     // The default suite mock wraps rows in a div; the production
     // ContextMenuPrimitive.Trigger asChild renders the row host directly, so

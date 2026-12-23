@@ -78,6 +78,7 @@ import {
   ShellReleaseRow,
   type ShellReleaseSyncStatus,
 } from './ShellReleaseRow';
+import { useShellReleaseHiddenColumns } from './ShellReleaseRowCells';
 import { useInitialListPaintGate } from './useInitialListPaintGate';
 import { useReleasesToolbar } from './useReleasesToolbar';
 
@@ -945,13 +946,14 @@ export function ShellReleasesView({
     setPills([]);
   }, []);
 
-  const { hiddenColumns } = useReleasesToolbar({
+  const { hiddenColumns: menuHiddenColumns } = useReleasesToolbar({
     releaseCount: rows.length,
     canCreateManualReleases,
     isSyncing,
     onSyncSpotify: syncAction,
     onCreateManual: handleNewRelease,
   });
+  const hiddenColumns = useShellReleaseHiddenColumns(rows, menuHiddenColumns);
 
   useReleaseRightPanelTableMeta({
     rows,

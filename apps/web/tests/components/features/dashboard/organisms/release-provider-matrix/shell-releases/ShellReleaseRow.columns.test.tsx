@@ -162,3 +162,30 @@ describe('ShellReleaseRow Display menu columns', () => {
     expect(screen.queryByText('Live')).toBeNull();
   });
 });
+
+describe('ShellReleaseRow quiet status and date (JOV-17928)', () => {
+  it('renders status as a dot plus text and the date as plain text', () => {
+    render(
+      <ul>
+        <ShellReleaseRow
+          release={fakeRelease({
+            id: 'r-quiet',
+            title: 'Quiet Row',
+            releaseDate: '2020-01-01',
+          })}
+          isSelected={false}
+          onSelect={() => undefined}
+        />
+      </ul>
+    );
+    const status = screen.getByText('Live');
+    const cell = status.closest('[data-status-cell]');
+    expect(cell?.getAttribute('data-status-cell')).toBe('positive');
+    expect(cell?.className).not.toMatch(/\b(?:border|rounded|bg-)/);
+
+    const date = screen.getByTestId('shell-release-date');
+    expect(date.textContent).toMatch(/ago$/);
+    expect(date.className).not.toMatch(/\b(?:border|rounded|bg-)/);
+    expect(date.querySelector('svg')).toBeNull();
+  });
+});

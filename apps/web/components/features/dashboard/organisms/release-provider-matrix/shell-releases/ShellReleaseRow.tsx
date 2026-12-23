@@ -33,12 +33,10 @@ import {
 } from '@/components/organisms/table/table.styles';
 import { AgentPulse } from '@/components/shell/AgentPulse';
 import { ArtworkThumb } from '@/components/shell/ArtworkThumb';
-import { DropDateChip } from '@/components/shell/DropDateChip';
 import {
   EntityHoverLink,
   type EntityPopoverData,
 } from '@/components/shell/EntityPopover';
-import { StatusBadge } from '@/components/shell/StatusBadge';
 import { formatReleaseArtistLine } from '@/lib/discography/formatting';
 import type { ReleaseType, ReleaseViewModel } from '@/lib/discography/types';
 import { dropDateMeta } from '@/lib/format-drop-date';
@@ -47,6 +45,10 @@ import { prefetchReleaseTracks } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 import { ReleaseClicksSparkline } from './ReleaseClicksSparkline';
 import { releaseStatusToShell } from './release-adapters';
+import {
+  ShellReleaseDateText,
+  ShellReleaseStatusCell,
+} from './ShellReleaseRowCells';
 import { SHELL_RELEASE_ART_SLOT_PX } from './shell-release-row-tokens';
 
 export type ShellReleaseColumn = 'status' | 'clicks' | 'released';
@@ -458,7 +460,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
 
       {hiddenColumns?.has('status') ? null : (
         <div className='hidden w-24 shrink-0 items-center justify-start @lg:inline-flex'>
-          <StatusBadge status={status} />
+          <ShellReleaseStatusCell status={status} />
         </div>
       )}
 
@@ -471,7 +473,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
 
       {hiddenColumns?.has('released') ? null : dropMeta ? (
         <div className='hidden w-28 shrink-0 items-center justify-end @3xl:inline-flex'>
-          <DropDateChip tone={dropMeta.tone} label={dropMeta.label} />
+          <ShellReleaseDateText tone={dropMeta.tone} label={dropMeta.label} />
         </div>
       ) : (
         <span className='hidden w-28 shrink-0 @3xl:block' aria-hidden='true' />
