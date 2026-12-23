@@ -643,6 +643,8 @@
   "lib/ovie/ship-policy.test.ts",
   "lib/ovie/spend-preflight.test.ts",
   "lib/ovie/summer-card-digest.test.ts",
+  "lib/ovie/summer-card-filing.guard.test.ts",
+  "lib/ovie/summer-card-filing.server.test.ts",
   "lib/ovie/summer-cards-client-boundary.test.ts",
   "lib/ovie/summer-cards.native-decision.server.test.ts",
   "lib/ovie/summer-cards.server.test.ts",
