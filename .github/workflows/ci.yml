@@ -1295,7 +1295,13 @@ jobs:
         with:
           node-version: '24'
       - name: Unit tests (comparison, binding logic, adoption guard)
-        run: node --test scripts/invariants/pen-diff-lib.test.mjs scripts/visual-baseline-adopt.test.mjs
+        run: node --test scripts/invariants/pen-diff-lib.test.mjs scripts/visual-baseline-adopt.test.mjs scripts/design/looks-right.test.mjs
+      # JOV-17939: every screen has a looks-right verdict next to works. Reads
+      # pen-bindings.json and looks-right.baseline.json only (no browser).
+      # Fails on a new screen with no approved design, a screen that stopped
+      # matching, or a baseline that grew; existing baseline screens pass.
+      - name: Looks-right ratchet (new screens need an approved design)
+        run: node scripts/design/looks-right.mjs check --base "origin/${{ github.base_ref }}"
       - name: Binding policy (unbound routes, stale approval)
         id: policy
         run: node scripts/invariants/pen-diff.mjs --policy-only --base "origin/${{ github.base_ref }}"
