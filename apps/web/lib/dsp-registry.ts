@@ -160,9 +160,6 @@ const URL_ONLY_STREAMING_DSP_INPUTS: readonly CompactDspInput[] =
  *
  * To add a new DSP:
  * 1. Add an entry here — that's it. All derived lists update automatically.
- *
- * Shrink tests/lib/dsp/provider-walk-baseline.json in the same PR that
- * closes a recorded gap (JOV-18005). The walk fails if that gap remains.
  */
 export const DSP_REGISTRY: readonly DspRegistryEntry[] = [
   // ─── Major Streaming DSPs ──────────────────────────────────────────────
