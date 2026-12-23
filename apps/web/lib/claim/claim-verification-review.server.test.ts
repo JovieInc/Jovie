@@ -182,7 +182,9 @@ describe('claim verification review', () => {
           'https://open.spotify.com/artist/06HL4z0CvFAxyc27GXpf02',
           'https://jov.ie/requester',
         ],
-      })
+      }),
+      expect.any(Date),
+      { revisePending: true }
     );
     const body = mocks.submitCard.mock.calls[0]?.[0]?.body as string;
     expect(body).toContain('2,400,000 Spotify followers');

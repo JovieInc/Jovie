@@ -449,6 +449,7 @@ describe('claim verification persistence', () => {
     expect(mocks.fileCard).toHaveBeenCalledWith({
       profileId: 'p1',
       handle: 'requester',
+      requesterEmail: null,
       record: expect.objectContaining({
         status: 'pending_verification',
         acquisitionId: 'journey-1',
