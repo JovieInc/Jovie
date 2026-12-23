@@ -230,7 +230,8 @@
     margin-top: 3rem;
   }
 
-  .hv3-shot__phone {
+  .hv3-shot__phone,
+  .hv3-shot__phone-base {
     right: auto;
     left: 50%;
     width: min(72vw, 18.75rem);

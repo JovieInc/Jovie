@@ -180,8 +180,10 @@
 }
 
 /* The phone shows the top of the page (cover, title, listen links) down to
-   the stage's foot, where it falls off into the black. */
-.hv3-shot__phone {
+   the stage's foot, where it falls off into the black. The unmasked base
+   under it keeps the Mac screen from showing through that fall-off. */
+.hv3-shot__phone,
+.hv3-shot__phone-base {
   top: calc(var(--hv3-shot-top) - 0.625rem);
   right: 7.5%;
   bottom: 0;
@@ -189,6 +191,11 @@
   width: min(24%, 18.75rem);
   /* 30px */
   border-radius: calc(var(--radius-3xl) + var(--radius-sm) - var(--radius-xs));
+}
+
+.hv3-shot__phone-base {
+  position: absolute;
+  background: var(--hv3-shade);
 }
 
 .hv3-shot .hv3-capture.imagery-stage__img {

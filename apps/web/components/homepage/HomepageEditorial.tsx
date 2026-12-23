@@ -174,6 +174,7 @@ export function HomepageStoryHero({
             sizes='(min-width: 768px) 77vw, 1px'
           />
         </div>
+        <div aria-hidden className='hv3-shot__phone-base' />
         <div className='hv3-shot__phone'>
           <RealCapture capture='releasePage' decorative priority />
         </div>
