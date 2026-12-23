@@ -1,0 +1,201 @@
+{
+  "sizes": { "mac": [1470, 920], "phone": [390, 844] },
+  "screens": [
+    {
+      "id": "homepage",
+      "name": "Homepage",
+      "group": "Marketing",
+      "story": "marketing-homepageeditorial--hero",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "pricing",
+      "name": "Pricing",
+      "group": "Marketing",
+      "story": "marketing-recipes-pricingproduction--pricing",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "download",
+      "name": "Download",
+      "group": "Marketing",
+      "story": "marketing-pages-download--default",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "profile-home",
+      "name": "Profile page, computer",
+      "group": "Public",
+      "story": "profile-profiledesktopsurface--home",
+      "sizes": ["mac"]
+    },
+    {
+      "id": "profile-phone",
+      "name": "Profile page, phone",
+      "group": "Public",
+      "story": "profile-profilecompacttemplate--profile",
+      "sizes": ["phone"]
+    },
+    {
+      "id": "profile-new",
+      "name": "Profile page, new",
+      "group": "Public",
+      "story": "profile-profilecompacttemplate--empty-new-profile",
+      "sizes": ["phone"]
+    },
+    {
+      "id": "profile-claimed",
+      "name": "Profile page, claimed",
+      "group": "Public",
+      "story": "profile-publicprofilefixture--claimed",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "sign-in",
+      "name": "Log in",
+      "group": "Setup",
+      "story": "auth-authlayout--splash-b",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "setup-chat",
+      "name": "Setup, today",
+      "group": "Setup",
+      "story": "features-onboarding-onboardingchat--default",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "setup-search",
+      "name": "Setup, who are you",
+      "group": "Setup",
+      "story": "features-dashboard-onboarding-onboardingv2steps--spotify-search",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "setup-confirm",
+      "name": "Setup, is this you",
+      "group": "Setup",
+      "story": "features-dashboard-onboarding-onboardingv2steps--artist-confirm",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "setup-upgrade",
+      "name": "Setup, plan",
+      "group": "Setup",
+      "story": "features-dashboard-onboarding-onboardingv2steps--upgrade",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "setup-ready",
+      "name": "Setup, page is live",
+      "group": "Setup",
+      "story": "features-dashboard-onboarding-onboardingv2steps--profile-ready",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "checkout",
+      "name": "Checkout",
+      "group": "Setup",
+      "story": "pages-onboarding-checkout-surface--live-profile-with-catalog",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "home",
+      "name": "Home",
+      "group": "App",
+      "story": "dashboard-opportunity-inbox-page-client--with-cards",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "home-new",
+      "name": "Home, brand new",
+      "group": "App",
+      "story": "dashboard-opportunity-inbox-page-client--first-run",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "chat",
+      "name": "Chat, new",
+      "group": "App",
+      "story": "jovie-joviechat--empty-just-ask",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "chat-open",
+      "name": "Chat, long",
+      "group": "App",
+      "story": "jovie-joviechat--long-content",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "tasks",
+      "name": "Tasks",
+      "group": "App",
+      "story": "features-dashboard-tasks-taskspageclient--default",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "work",
+      "name": "Work",
+      "group": "App",
+      "story": "dashboard-releases-shell-releases-view--spotify-connection",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "audience",
+      "name": "Audience",
+      "group": "App",
+      "story": "dashboard-organisms-dashboardaudienceworkspace--members",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "library",
+      "name": "Library",
+      "group": "App",
+      "story": "features-library-librarypage--private-takes-arrived",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "library-empty",
+      "name": "Library, empty",
+      "group": "App",
+      "story": "features-library-librarypage--empty-library",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "calendar",
+      "name": "Calendar",
+      "group": "App",
+      "story": "features-releases-releasecalendar--full-plan",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "release-plan",
+      "name": "Release plan, empty",
+      "group": "App",
+      "story": "pages-dashboard-release-plan--empty",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "settings",
+      "name": "Settings, account",
+      "group": "App",
+      "story": "organisms-accountdashboard--default",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "shell",
+      "name": "App frame",
+      "group": "App",
+      "story": "organisms-appshellframe--default",
+      "sizes": ["mac", "phone"]
+    },
+    {
+      "id": "sidebar",
+      "name": "Sidebar",
+      "group": "App",
+      "story": "organisms-unifiedsidebar--composed-chats",
+      "sizes": ["mac"]
+    }
+  ]
+}
