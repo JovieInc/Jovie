@@ -301,6 +301,19 @@
   margin-top: 1.75rem;
 }
 
+/* One real picture: the release's streaming links, cropped to content. */
+.hv3-links {
+  position: relative;
+  overflow: hidden;
+  /* The 772×474 capture at 480px wide. */
+  width: 30rem;
+  height: 18.4375rem;
+  margin: 4rem auto 0;
+  border-radius: calc(var(--radius-lg) + var(--radius-xs));
+  background: var(--hv3-shell);
+  box-shadow: var(--hv3-cast);
+}
+
 .hv3-captions {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

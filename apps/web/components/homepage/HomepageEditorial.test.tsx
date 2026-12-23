@@ -132,16 +132,24 @@ describe('HomepageEditorial chapters', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('renders the releases chapter with its captions and no repeat of the hero shot', async () => {
+  it('renders the releases chapter with one new picture and no repeat of the hero shot', async () => {
     const { container } = render(<HomepageReleasesChapter />);
 
     expect(
       screen.getByRole('heading', { level: 2, name: COPY.releases.headline })
     ).toBeInTheDocument();
     // Three captions under the h2. JOV-16563: the hero already shows the
-    // release page, so this chapter does not repeat the catalog or the page.
+    // release page, so this chapter shows the release's streaming links
+    // instead of repeating the catalog or the page.
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(3);
-    expect(container.querySelectorAll('[data-real-capture]')).toHaveLength(0);
+    expect(
+      screen.getByRole('img', { name: COPY.releases.linksLabel })
+    ).toBeInTheDocument();
+    expect(
+      [...container.querySelectorAll('[data-real-capture]')].map(node =>
+        node.getAttribute('data-real-capture')
+      )
+    ).toEqual(['releaseLinks']);
     await expectNoA11yViolations(container);
   });
 

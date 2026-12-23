@@ -37,6 +37,7 @@ describe('RealCapture', () => {
     // sidebar, so the hero uses the launch-tasks capture instead.
     expect(Object.keys(HOMEPAGE_REAL_CAPTURES).sort()).toEqual([
       'profile',
+      'releaseLinks',
       'releasePage',
       'releaseTasks',
     ]);

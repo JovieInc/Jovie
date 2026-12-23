@@ -223,6 +223,13 @@
     display: none;
   }
 
+  /* The links capture at the 358px box of a 390 phone. */
+  .hv3-links {
+    width: min(22.375rem, calc(100% - 2rem));
+    height: 13.75rem;
+    margin-top: 3rem;
+  }
+
   .hv3-shot__phone {
     right: auto;
     left: 50%;

@@ -234,8 +234,9 @@ export function HomepageProfileChapter({
 }
 
 /**
- * Releases: the headline and what each release page carries. The hero
- * already shows the release page, so this chapter does not repeat it.
+ * Releases: the headline, one real picture of a release's streaming links,
+ * and what each release page carries. The hero already shows the release
+ * page, so this chapter does not repeat it.
  */
 export function HomepageReleasesChapter({
   copy = HOMEPAGE_EDITORIAL_COPY.releases,
@@ -258,6 +259,13 @@ export function HomepageReleasesChapter({
       <div className='hv3-centered'>
         <h2 className='hv3-statement text-balance'>{lines(copy.headline)}</h2>
         <p className='hv3-lede hv3-lede--center'>{copy.body}</p>
+      </div>
+      <div
+        className='hv3-links hv3-edge'
+        role='img'
+        aria-label={COPY.releases.linksLabel}
+      >
+        <RealCapture capture='releaseLinks' decorative sizes='30rem' />
       </div>
       <div className='hv3-captions'>
         <div>

@@ -36,6 +36,10 @@ export const HOMEPAGE_REAL_CAPTURES = {
     'release-presave-mobile',
     'The release page for The Deep End on a phone, with every place to listen.'
   ),
+  releaseLinks: capture(
+    'dashboard-release-sidebar-platforms-desktop',
+    'A release in Jovie with its streaming links: Spotify, Apple Music, YouTube Music, Amazon Music and Tidal.'
+  ),
   profile: capture(
     'template-profile-live-mobile',
     'A Jovie profile on a phone: your name at jov.ie/you, Get Updates, and your latest release.'
