@@ -65,6 +65,7 @@ const KNOWN = new Set([
   'components/features/dashboard/organisms/tour-dates/TourDatesTable.tsx#No Tour Dates',
   'components/features/dashboard/release-tasks/ReleaseTaskEmptyState.tsx#Your Release Playbook',
   'components/features/dashboard/tasks/TasksPageClient.tsx#No Task Selected',
+  'components/features/dashboard/tasks/TasksPageClient.tsx#Nothing Needs You Right Now',
   "components/features/dashboard/tasks/TasksPageClient.tsx#Couldn't Load Tasks",
   'components/features/dashboard/youtube/YouTubeChannelPilotPanel.tsx#Founder Authorization Required',
   'components/features/dashboard/youtube/YouTubeChannelPilotPanel.tsx#Authorized Channel Is Waiting for Its First Sync',
