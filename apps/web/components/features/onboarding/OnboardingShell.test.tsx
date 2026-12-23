@@ -2,7 +2,10 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useOnboardingClaimHandoffStatus } from '@/hooks/useOnboardingClaimHandoff';
+import {
+  useOnboardingClaimHandoffStatus,
+  useOnboardingClaimRetry,
+} from '@/hooks/useOnboardingClaimHandoff';
 import { OnboardingShell } from './OnboardingShell';
 
 vi.mock('@/components/organisms/AppShellFrame', () => ({
@@ -53,6 +56,7 @@ vi.mock('@/components/features/onboarding/OnboardingChat', () => ({
     } & NonNullable<typeof chatProps.current>
   ) => {
     const handoffStatus = useOnboardingClaimHandoffStatus();
+    const retryClaim = useOnboardingClaimRetry();
     chatProps.current = props;
     const { headerOverlay, onProfileBuilderChange, turnstilePanel } = props;
     useEffect(() => {
@@ -68,6 +72,9 @@ vi.mock('@/components/features/onboarding/OnboardingChat', () => ({
           data-header-overlay={headerOverlay ? 'true' : 'false'}
         />
         {turnstilePanel}
+        <button type='button' onClick={retryClaim}>
+          Mock Save Request
+        </button>
       </>
     );
   },
@@ -453,6 +460,13 @@ describe('OnboardingShell status', () => {
     expect(claimState.trigger).toBe(1);
     await openOptions();
     expect(screen.getByRole('menuitem', { name: 'Sign in' })).toBeVisible();
+  });
+
+  it('re-runs the claim when the signed-in card saves a missing link (JOV-17919)', () => {
+    render(<OnboardingShell sessionLabel='anonymous' />);
+    expect(claimState.trigger).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Mock Save Request' }));
+    expect(claimState.trigger).toBe(1);
   });
 
   it('restores owned history without redirecting and retries the existing claim after a genuine turn', () => {

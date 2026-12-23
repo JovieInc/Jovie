@@ -11,7 +11,7 @@ const meta = {
   },
   decorators: [
     Story => (
-      <div className='w-[22rem] bg-surface-0 p-4 text-primary-token'>
+      <div className='w-80 bg-surface-0 p-4 text-primary-token'>
         <p className='text-mid leading-7'>
           To save your request, add the link to your Instagram or TikTok
           profile.
