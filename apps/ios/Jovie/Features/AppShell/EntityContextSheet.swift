@@ -41,30 +41,6 @@ struct EntityContextItem: Identifiable, Equatable, Hashable, Sendable {
   }
 }
 
-enum EntityContextStats {
-  struct Snapshot: Equatable, Sendable {
-    let visits: String
-    let attachedMerch: String
-    let retargeting: String
-    let topPlatform: String
-  }
-
-  /// Stable placeholder stats until asset-graph pages are wired to mobile.
-  static func snapshot(for item: EntityContextItem) -> Snapshot {
-    // Deterministic pseudo-stats from id so the sheet never layout-shifts on
-    // open and unit tests can assert stable strings.
-    let seed = abs(item.entityID.hashValue)
-    let visits = (seed % 900) + 100
-    let merch = seed % 5
-    return Snapshot(
-      visits: "\(visits)",
-      attachedMerch: "\(merch)",
-      retargeting: merch > 0 ? "On" : "Off",
-      topPlatform: ["Spotify", "Instagram", "TikTok", "YouTube"][seed % 4]
-    )
-  }
-}
-
 struct EntityContextSheet: View {
   let item: EntityContextItem
   let onEditInChat: (String) -> Void
@@ -85,17 +61,12 @@ struct EntityContextSheet: View {
     _isPublic = State(initialValue: isPublicInitially)
   }
 
-  private var stats: EntityContextStats.Snapshot {
-    EntityContextStats.snapshot(for: item)
-  }
-
   var body: some View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: JovieSpacing.xLarge) {
           header
           visibilityRow
-          statsGrid
           actions
         }
         .padding(JovieSpacing.xLarge)
@@ -176,38 +147,6 @@ struct EntityContextSheet: View {
     .background(JovieColor.surface1, in: RoundedRectangle(cornerRadius: JovieRadius.large, style: .continuous))
   }
 
-  private var statsGrid: some View {
-    LazyVGrid(
-      columns: [
-        GridItem(.flexible(), spacing: JovieSpacing.medium),
-        GridItem(.flexible(), spacing: JovieSpacing.medium),
-      ],
-      spacing: JovieSpacing.medium
-    ) {
-      statTile(title: "Visits", value: stats.visits)
-      statTile(title: "Merch", value: stats.attachedMerch)
-      statTile(title: "Retargeting", value: stats.retargeting)
-      statTile(title: "Top Platform", value: stats.topPlatform)
-    }
-    .accessibilityIdentifier("entity-sheet-stats")
-  }
-
-  private func statTile(title: String, value: String) -> some View {
-    VStack(alignment: .leading, spacing: JovieSpacing.xSmall) {
-      Text(title)
-        .font(JovieFont.body(size: 12, weight: .medium))
-        .foregroundStyle(JovieColor.textTertiary)
-      Text(value)
-        .font(JovieFont.body(size: 18, weight: .semibold))
-        .foregroundStyle(JovieColor.textPrimary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-    }
-    .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-    .padding(JovieSpacing.medium)
-    .background(JovieColor.surface1, in: RoundedRectangle(cornerRadius: JovieRadius.large, style: .continuous))
-  }
-
   private var actions: some View {
     VStack(spacing: JovieSpacing.medium) {
       Button {
@@ -255,15 +194,6 @@ struct AppShellRightRail: View {
           .font(JovieFont.body(size: 18, weight: .semibold))
           .foregroundStyle(JovieColor.textPrimary)
           .accessibilityIdentifier("entity-sheet-title")
-
-        let stats = EntityContextStats.snapshot(for: item)
-        VStack(alignment: .leading, spacing: JovieSpacing.small) {
-          Text("Visits \(stats.visits)")
-          Text("Merch \(stats.attachedMerch)")
-        }
-        .font(JovieFont.body(size: 15))
-        .foregroundStyle(JovieColor.textSecondary)
-        .accessibilityIdentifier("entity-sheet-stats")
 
         Button("Edit in chat") {
           onEditInChat("Tell me more about \(item.label).")

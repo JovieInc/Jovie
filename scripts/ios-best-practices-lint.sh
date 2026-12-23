@@ -87,6 +87,13 @@ scan '(^|[^A-Za-z0-9_.])print\(' 'no-print' \
 scan '(^|[^A-Za-z0-9_])try!' 'no-force-try' \
   'try! crashes the whole app on any thrown error. Use try? or do/catch.'
 
+# 7. Sample content on a real launch reads as the person's own data. Keep every
+#    use in one *Fixtures.swift that returns nothing for live sign-in. Never
+#    derive a shown value from a hash.
+scan '(\.(preview|previewAssets|storefrontReleaseAssets)([^A-Za-z0-9_]|$)|entityID\.hashValue)' 'no-sample-data-in-app' \
+  'Sample or hash-derived content can reach a real user here. Return it from *Fixtures.swift, gated on the launch mode, or show an honest empty state.' \
+  'Fixtures\.swift$'
+
 echo ""
 if [[ "$violations" -gt 0 ]]; then
   echo "iOS best-practices lint: ${violations} violation(s) found."
