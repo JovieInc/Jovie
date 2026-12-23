@@ -229,6 +229,7 @@
   "lib/auth/signup-admission.golden-path.test.ts",
   "lib/auth/signup-admission.open-signup.test.ts",
   "lib/auth/signup-admission.test.ts",
+  "lib/availability/",
   "lib/billing/commerce/",
   "lib/billing/offer-truth.test.ts",
   "lib/billing/offer/offer.test.ts",
