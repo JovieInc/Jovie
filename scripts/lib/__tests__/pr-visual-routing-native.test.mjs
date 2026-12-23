@@ -262,8 +262,23 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.deepEqual(result.routes, []);
   assert.deepEqual(result.nativeScreens, [
     'ios-library',
+    'ios-library-item',
+    'ios-library-no-catalog',
     'ios-library-photos',
     'ios-shell',
+  ]);
+  assert.equal(result.missingCoverage, undefined);
+});
+
+test('JOV-17976: Work without samples and the entity rail each show their screen', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/App/LaunchFixtures.swift',
+    'apps/ios/Jovie/App/RootView.swift',
+    'apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift',
+  ]);
+  assert.deepEqual(result.nativeScreens, [
+    'ios-entity-rail',
+    'ios-library-no-catalog',
   ]);
   assert.equal(result.missingCoverage, undefined);
 });
