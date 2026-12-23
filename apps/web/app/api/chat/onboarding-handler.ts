@@ -725,11 +725,12 @@ export async function tryHandleAnonymousOnboardingChat(
     sessionId,
     turnCount,
     accessControlled,
-    signedIn: verifiedAppUserId !== null,
     goldenPathVerdict: goldenPath.verdict,
     goldenPathHold: goldenPath.holdReason,
     messages: serverToolHistory,
   });
+
+  onboardingState.signedIn = verifiedAppUserId !== null;
 
   // JOV-7134: confirm real Spotify id from message metadata before streaming.
   const serverArtistConfirmation = await confirmSelectedArtist(

@@ -89,17 +89,15 @@ export interface OnboardingTurnState {
   sessionId: string;
   /** DB-backed controlled-access state resolved once by the request handler. */
   accessControlled: boolean;
-  /** The request carries a verified account, so copy never asks to sign up. */
+  /** Verified account on the request: copy never asks to sign up. */
   signedIn?: boolean;
   /** Golden-path verdict for this turn; null holds the artist (fail closed). */
   goldenPathVerdict?: GoldenPathVerdict | null;
   goldenPathHold?: GoldenPathAdmissionReason | null;
   /** Set when confirmSpotifyArtist is called. */
   spotifyArtistId: string | null;
-  /**
-   * First public profile link the visitor gave (propose_social_link). Under
-   * limited access it qualifies non-artists for Reserve (Tim 2026-09-29).
-   */
+  /** First public profile link given (propose_social_link); qualifies
+   * non-artists for Reserve under limited access (Tim 2026-09-29). */
   publicProfileUrl: string | null;
   /** Set after confirmSpotifyArtist enrichment. */
   spotifyArtistName: string | null;
@@ -224,7 +222,6 @@ export function createOnboardingTurnState(input: {
   sessionId: string;
   turnCount: number;
   accessControlled?: boolean;
-  signedIn?: boolean;
   goldenPathVerdict?: GoldenPathVerdict | null;
   goldenPathHold?: GoldenPathAdmissionReason | null;
   messages?: readonly UIMessage[];
@@ -232,7 +229,6 @@ export function createOnboardingTurnState(input: {
   const state: OnboardingTurnState = {
     sessionId: input.sessionId,
     accessControlled: input.accessControlled ?? false,
-    signedIn: input.signedIn ?? false,
     goldenPathVerdict: input.goldenPathVerdict ?? null,
     goldenPathHold: input.goldenPathHold ?? null,
     spotifyArtistId: null,

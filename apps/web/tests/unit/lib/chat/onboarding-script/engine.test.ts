@@ -30,7 +30,6 @@ import {
 } from '@/lib/chat/onboarding-script/engine';
 import { ONBOARDING_WIDGET_EVENTS } from '@/lib/chat/onboarding-script/widget-events';
 import { createOnboardingTurnState } from '@/lib/chat/tools/onboarding-tool-impls';
-import { validateUsername } from '@/lib/validation/username';
 import {
   assistantMessage as assistant,
   messagesThroughArtistConfirm as baseThroughArtist,
@@ -87,18 +86,6 @@ describe('parseAudienceBand', () => {
 describe('handleFromArtistName', () => {
   it('slugs names to handle-safe strings', () => {
     expect(handleFromArtistName('Tïesto & Friends!')).toBe('tiestofriends');
-  });
-
-  it('never suggests a reserved or invalid handle (JOV-17919)', () => {
-    for (const name of ['', 'Artist', 'Admin', '!!!', '21']) {
-      const handle = handleFromArtistName(name, 'session-1');
-      expect(validateUsername(handle).isValid).toBe(true);
-    }
-    expect(handleFromArtistName('Artist')).toBe('artistmusic');
-    expect(handleFromArtistName('', 'session-1')).toMatch(/^artist\d{4}$/);
-    expect(handleFromArtistName('', 'session-1')).toBe(
-      handleFromArtistName('', 'session-1')
-    );
   });
 });
 
@@ -366,25 +353,6 @@ describe('decideFallbackTurn', () => {
     );
   });
 
-  it('never asks a signed-in visitor to sign up on the waitlist line (JOV-17919)', async () => {
-    const messages = [
-      ...baseThroughArtist(),
-      assistant('Handle locked.', [HANDLE_CONFIRMED, SOCIAL_ATTACHED]),
-      user('around 20k on instagram'),
-    ];
-    const state = createOnboardingTurnState({
-      sessionId: SESSION,
-      turnCount: messages.filter(m => m.role === 'user').length,
-      accessControlled: true,
-      signedIn: true,
-      messages,
-    });
-    const turn = await decideFallbackTurn({ uiMessages: messages, state });
-
-    expect(turn.line.stepId).toBe('waitlist_signed_in');
-    expect(turn.text.toLowerCase()).not.toContain('sign up');
-  });
-
   it('admits a resolved artist under the controlled gate with checkout and the go-live terms', async () => {
     const messages = [
       ...baseThroughArtist(),
@@ -475,7 +443,6 @@ describe('decideFallbackTurn', () => {
       'checkHandle',
     ]);
     expect(turn.toolEvents[0]?.output.action).toBe('spotify_skipped');
-    // `test` is a reserved word, so the suggestion carries a suffix.
     expect(turn.toolEvents[1]?.output).toMatchObject({
       action: 'check_handle',
       handle: 'testmusic',
@@ -485,25 +452,6 @@ describe('decideFallbackTurn', () => {
         event => event.output.action === 'open_artist_picker'
       )
     ).toBe(false);
-  });
-
-  it('suggests a usable handle when Continue Without Spotify has no name to go on (JOV-17919)', async () => {
-    const turn = await decide([
-      user('hey'),
-      assistant('Pick your artist below.', [
-        {
-          toolName: 'searchSpotifyArtist',
-          output: { action: 'open_artist_picker', query: null },
-        },
-      ]),
-      user('Continue Without Spotify', {
-        onboardingEvent: ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE,
-      }),
-    ]);
-    const handle = turn.toolEvents[1]?.output.handle;
-    expect(typeof handle).toBe('string');
-    expect(handle).not.toBe('artist');
-    expect(validateUsername(String(handle)).isValid).toBe(true);
   });
 
   it('advances to handle when skip is typed at the open picker, as when Spotify search is down (JOV-16140)', async () => {

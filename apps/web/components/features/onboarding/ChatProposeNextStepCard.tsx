@@ -7,17 +7,13 @@ import { useEffect, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { AuthShell } from '@/features/auth';
 import { useAuthSafe, useCanRenderClerkUi } from '@/hooks/useClerkSafe';
-import {
-  useOnboardingClaimHandoffStatus,
-  useOnboardingClaimRetry,
-} from '@/hooks/useOnboardingClaimHandoff';
+import { useOnboardingClaimHandoffStatus } from '@/hooks/useOnboardingClaimHandoff';
 import { track } from '@/lib/analytics';
 import type { AudienceBand } from '@/lib/chat/tools/onboarding-signals';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
 import {
   isAllowedEnrichmentSocialUrl,
   type PostKeepSocialPlatform,
-  socialPlatformForUrl,
   writePostKeepEnrichmentNotes,
 } from '@/lib/onboarding/post-keep-enrichment-notes';
 import {
@@ -28,6 +24,7 @@ import {
   type SocialPlatformNote,
   signedInHandoffCopy,
 } from './chatProposeNextStepCardModel';
+import { OnboardingIntakeLinkForm } from './OnboardingIntakeLinkForm';
 import { usePostKeepEnrichmentCtaBridge } from './usePostKeepEnrichmentCtaBridge';
 
 /**
@@ -325,69 +322,6 @@ function PostKeepEnrichmentChips() {
   );
 }
 
-/**
- * Signed-in waitlist requests need one public link before the claim can save
- * them (JOV-17919). The box sits under the line that asks for it, and saving
- * re-runs the claim with the link instead of leaving the card with no action.
- */
-function SignedInIntakeLinkForm() {
-  const retryClaim = useOnboardingClaimRetry();
-  const [urlDraft, setUrlDraft] = useState(
-    () => initialEnrichmentChipState().urlDraft
-  );
-  const [invalidHint, setInvalidHint] = useState<string | null>(null);
-
-  const saveLink = () => {
-    const trimmed = urlDraft.trim();
-    const platform = trimmed ? socialPlatformForUrl(trimmed) : null;
-    if (!platform) {
-      setInvalidHint('Use an Instagram or TikTok profile link.');
-      return;
-    }
-    writePostKeepEnrichmentNotes({ platform, socialUrl: trimmed });
-    setInvalidHint(null);
-    retryClaim();
-  };
-
-  return (
-    <form
-      className='mt-3 space-y-2'
-      data-testid='onboarding-intake-link-form'
-      onSubmit={event => {
-        event.preventDefault();
-        saveLink();
-      }}
-    >
-      <Input
-        inputSize='sm'
-        type='url'
-        inputMode='url'
-        autoComplete='url'
-        name='onboarding-intake-social-url'
-        label='Profile Link'
-        placeholder='https://www.instagram.com/you'
-        value={urlDraft}
-        {...(invalidHint
-          ? { validationState: 'invalid' as const, helpText: invalidHint }
-          : {})}
-        data-testid='onboarding-intake-social-url'
-        data-1p-ignore
-        onChange={event => {
-          setUrlDraft(event.target.value);
-          if (invalidHint) setInvalidHint(null);
-        }}
-      />
-      <Button
-        type='submit'
-        size='sm'
-        data-testid='onboarding-intake-social-url-save'
-      >
-        Save Request
-      </Button>
-    </form>
-  );
-}
-
 export function ChatProposeNextStepCard({
   payload,
   claimHandle,
@@ -454,7 +388,7 @@ export function ChatProposeNextStepCard({
             {signedInHandoffCopy('waitlist', claimHandoffStatus)}
           </p>
           {claimHandoffStatus === 'intake-required' ? (
-            <SignedInIntakeLinkForm />
+            <OnboardingIntakeLinkForm />
           ) : null}
           {claimHandoffStatus === 'waitlist-saved' ? (
             <Button asChild variant='ghost' size='sm'>
@@ -519,7 +453,7 @@ export function ChatProposeNextStepCard({
           {signedInHandoffCopy('instant_access', claimHandoffStatus)}
         </p>
         {claimHandoffStatus === 'intake-required' ? (
-          <SignedInIntakeLinkForm />
+          <OnboardingIntakeLinkForm />
         ) : null}
       </div>
     );
