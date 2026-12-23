@@ -145,21 +145,14 @@ export function checkScreen({ marketing, phone }) {
     const control = el.matches(
       'button, a, input, textarea, select, kbd, [role="button"], [role="switch"], [role="checkbox"]'
     );
-    if (!control && b.width > 180) {
+    if (!control && b.width > 180)
       if (sides.length === 4 && b.height > 40)
         add('Box with a drawn border', el);
-      else if (sides.length && sides.length < 4)
-        add('Hard divider line', el, sides.join(' ').toLowerCase());
-    }
-    if (
-      !control &&
-      b.width > 180 &&
-      b.height <= 1.5 &&
-      b.height > 0 &&
-      rgba(s.backgroundColor)[3] > 0.03
-    ) {
-      add('Hard divider line', el);
-    }
+      else if (
+        (sides.length && sides.length < 4) ||
+        (b.height > 0 && b.height <= 1.5 && rgba(s.backgroundColor)[3] > 0.03)
+      )
+        add('Hard divider line', el);
     if (
       el.matches('button, a') &&
       // On a phone profile the two buttons fill the row, one at each edge.
@@ -172,6 +165,18 @@ export function checkScreen({ marketing, phone }) {
       )
     )
       add('Action button on the left', el);
+    // Approve, Reject and Undo are last on their row, with no data beside them.
+    if (/^(approve|reject|undo)$/i.test(control ? el.textContent.trim() : '')) {
+      let row = el;
+      while (row.offsetWidth < 280 && row !== document.body)
+        row = row.parentElement;
+      const r = row.getBoundingClientRect();
+      for (const q of row.querySelectorAll('svg, img, time, small, span')) {
+        const x = q.getBoundingClientRect();
+        if (r.height < 96 && x.width && x.left > r.left + r.width * 0.6)
+          if (!q.closest('button')) add('Data beside Approve and Reject', q);
+      }
+    }
     if (/inset/.test(s.boxShadow) && control)
       add('Button with an inner highlight', el);
     if (/gradient/.test(s.backgroundImage)) {

@@ -5,14 +5,7 @@
  *
  *   node design-canvas/capture.mjs --site <storybook-out> --out <dir>
  */
-import {
-  createReadStream,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import fs from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
@@ -22,7 +15,7 @@ const arg = name => process.argv[process.argv.indexOf(`--${name}`) + 1];
 const site = path.resolve(arg('site'));
 const out = path.resolve(arg('out'));
 const { sizes, screens } = JSON.parse(
-  readFileSync(new URL('./screens.json', import.meta.url), 'utf8')
+  fs.readFileSync(new URL('./screens.json', import.meta.url), 'utf8')
 );
 const TYPES = {
   '.html': 'text/html',
@@ -34,20 +27,19 @@ const TYPES = {
   '.jpg': 'image/jpeg',
 };
 
-mkdirSync(out, { recursive: true });
+fs.mkdirSync(out, { recursive: true });
 const server = createServer((req, res) => {
   const file = path.join(
     site,
     path.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname))
   );
-  if (!file.startsWith(site) || !existsSync(file) || !statSync(file).isFile()) {
-    res.writeHead(404).end();
-    return;
-  }
+  const stat = fs.statSync(file, { throwIfNoEntry: false });
+  if (!file.startsWith(site) || !stat?.isFile())
+    return res.writeHead(404).end();
   res.writeHead(200, {
     'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream',
   });
-  createReadStream(file).pipe(res);
+  fs.createReadStream(file).pipe(res);
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -113,7 +105,8 @@ await Promise.all(Array.from({ length: 4 }, work));
 await browser.close();
 server.close();
 report.sort((a, b) => a.id.localeCompare(b.id) || a.size.localeCompare(b.size));
-writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
+const json = JSON.stringify(report, null, 1);
+fs.writeFileSync(path.join(out, 'report.json'), json);
 const passed = report.filter(row => !row.failed && !row.findings.length).length;
 console.log(
   `${report.length} pictures, ${passed} pass every rule, ${report.filter(row => row.failed).length} did not open`
