@@ -37,6 +37,7 @@ import { logger } from '@/lib/utils/logger';
 import type { WaitlistAccessRequestResult } from '@/lib/waitlist/access-request';
 import { AdmissionUndecidedError } from '@/lib/waitlist/golden-path-admission';
 import { requiresProofBeforePublic } from '@/lib/waitlist/golden-path-admission.server';
+import { canReconsiderHeldAccount } from '@/lib/waitlist/held-admission';
 import {
   isWaitlistApprovedStatus,
   isWaitlistPendingStatus,
@@ -276,9 +277,10 @@ function claimHandoffPayload(
 /**
  * An artist approved or paid after their receipt comes back with no session
  * cookie. Their interview is already finished and theirs, so complete it
- * instead of waiting for one more chat message.
+ * instead of waiting for one more chat message. An artist our own checks held
+ * is decided again here; if they are still held, nothing changes for them.
  */
-async function claimForAdmittedReturn(params: {
+async function claimForReturningArtist(params: {
   readonly appUserId: string;
   readonly ipAddress: string | null;
   readonly userAgent: string | null;
@@ -286,11 +288,17 @@ async function claimForAdmittedReturn(params: {
 }): Promise<NextResponse> {
   const nothingToClaim = NextResponse.json({ claimed: 0 });
   const dbUser = await getDbUser(params.appUserId);
-  if (!isWaitlistApprovedUserStatus(dbUser?.userStatus)) return nothingToClaim;
+  const pending = dbUser?.userStatus === 'waitlist_pending';
+  if (!pending && !isWaitlistApprovedUserStatus(dbUser?.userStatus)) {
+    return nothingToClaim;
+  }
   const conversation = await findUnfinishedOnboardingConversation(
     params.appUserId
   );
   if (!conversation) return nothingToClaim;
+  if (pending && !(await canReconsiderHeldAccount(params.appUserId))) {
+    return nothingToClaim;
+  }
   const messageRows = await loadConversationMessageRows(conversation.id);
   const terminalKind = deriveTerminalDecisionKind(messageRows);
   if (!terminalKind) return nothingToClaim;
@@ -299,8 +307,9 @@ async function claimForAdmittedReturn(params: {
     ...params,
     conversationId: conversation.id,
     messageRows,
-    mustWaitlist: false,
+    mustWaitlist: pending,
   });
+  if (pending && handoff.waitlist) return nothingToClaim;
   return NextResponse.json(
     {
       claimed: 0,
@@ -355,7 +364,7 @@ export async function POST(req: Request) {
 
     const ipAddress = extractClientIPFromRequest(req);
     const userAgent = req.headers.get('user-agent') ?? null;
-    const admittedReturn = {
+    const returningArtist = {
       appUserId: userId,
       ipAddress,
       userAgent,
@@ -366,7 +375,7 @@ export async function POST(req: Request) {
     if (!sessionId) {
       // No anonymous session to claim: a no-op unless the account was admitted
       // after its session was used up, so the client can always call this.
-      return await claimForAdmittedReturn(admittedReturn);
+      return await claimForReturningArtist(returningArtist);
     }
 
     await linkClaimReplaysBestEffort(sessionId, userId);
@@ -457,7 +466,7 @@ export async function POST(req: Request) {
 
       // Nothing to claim — clear the cookie so future visits start fresh.
       await clearOnboardingSessionCookie();
-      return await claimForAdmittedReturn(admittedReturn);
+      return await claimForReturningArtist(returningArtist);
     }
 
     const [primary, ...others] = candidates;
