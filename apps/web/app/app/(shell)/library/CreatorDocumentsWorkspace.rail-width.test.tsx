@@ -18,14 +18,14 @@ it('keeps selection, editor and properties in distinct accessible regions', () =
       initialDocuments={[document]}
     />
   );
-  const list = screen.getByRole('complementary', { name: 'Documents List' });
+  const list = screen.getByRole('region', { name: 'Documents List' });
   const row = within(list).getByRole('button', { name: /A durable idea/ });
   fireEvent.click(row);
   expect(row).toHaveAttribute('aria-pressed', 'true');
   const editor = screen.getByRole('region', {
     name: 'Private Creator Document',
   });
-  const properties = within(editor).getByRole('complementary', {
+  const properties = within(editor).getByRole('region', {
     name: 'Document Properties',
   });
   expect(within(editor).getByLabelText('Document Title')).toHaveValue(

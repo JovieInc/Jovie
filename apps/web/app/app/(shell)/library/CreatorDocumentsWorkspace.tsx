@@ -405,7 +405,7 @@ function DocumentEditor({
             />
           </div>
         </section>
-        <aside
+        <section
           aria-label='Document Properties'
           className='min-w-0 space-y-4 border-t border-subtle px-5 py-4 @2xl:w-64 @2xl:shrink-0 @2xl:overflow-auto @2xl:border-t-0 @2xl:pr-7 @2xl:pl-1 @2xl:pt-10'
         >
@@ -529,7 +529,7 @@ function DocumentEditor({
               </p>
             </fieldset>
           ) : null}
-        </aside>
+        </section>
       </div>
     </section>
   );
@@ -833,7 +833,7 @@ export function CreatorDocumentsWorkspace({
       className='@container/documents flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
     >
       <div className='flex min-h-0 min-w-0 flex-1'>
-        <aside
+        <section
           aria-label='Documents List'
           className={`min-w-0 flex-1 overflow-auto @3xl/documents:block @3xl/documents:w-64 @5xl/documents:w-80 @7xl/documents:w-96 @3xl/documents:flex-none @3xl/documents:border-r @3xl/documents:border-subtle ${selected ? 'hidden' : ''}`}
         >
@@ -956,7 +956,7 @@ export function CreatorDocumentsWorkspace({
               </Button>
             ) : null}
           </div>
-        </aside>
+        </section>
         {panel || (
           <div className='hidden flex-1 place-items-center p-6 text-sm text-secondary-token @3xl/documents:grid'>
             Select a document to start editing.
