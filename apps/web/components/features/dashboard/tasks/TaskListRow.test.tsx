@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { TaskView } from '@/lib/tasks/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { TaskListRow } from './TaskListRow';
+import { TaskLineRow, TaskListRow } from './TaskListRow';
 
 const task: TaskView = {
   id: 'task-1',
@@ -85,5 +85,52 @@ describe('TaskListRow', () => {
 
     render(<TaskListRow task={task} onOpenRelease={vi.fn()} />);
     expect(screen.getByText('J-12')).toBeInTheDocument();
+  });
+});
+
+describe('TaskLineRow', () => {
+  const now = new Date(2026, 11, 23, 12);
+
+  it('shows circle, title, what it belongs to and when on one line', async () => {
+    const { container } = render(
+      <TaskLineRow
+        task={{ ...task, dueAt: new Date(2026, 11, 23, 9) }}
+        now={now}
+      />
+    );
+
+    expect(screen.getByText(task.title)).toHaveClass('truncate');
+    expect(
+      screen.getByTestId('task-line-row-context-task-1')
+    ).toHaveTextContent('QA Release');
+    expect(screen.getByText('Today')).toBeInTheDocument();
+    expect(screen.queryByText('J-12')).toBeNull();
+    expect(screen.queryByText('High')).toBeNull();
+    expect(screen.queryByText(/^Due /)).toBeNull();
+    await expectNoA11yViolations(container);
+  });
+
+  it('says what Jovie is doing on an open Jovie task', () => {
+    render(
+      <TaskLineRow
+        task={{ ...task, assigneeKind: 'jovie', agentStatus: 'drafting' }}
+        now={now}
+      />
+    );
+
+    expect(
+      screen.getByTestId('task-line-row-context-task-1')
+    ).toHaveTextContent('Working on it');
+  });
+
+  it('drops the due label once a task is done', () => {
+    render(
+      <TaskLineRow
+        task={{ ...task, status: 'done', dueAt: new Date(2026, 11, 24) }}
+        now={now}
+      />
+    );
+
+    expect(screen.queryByText('Tomorrow')).toBeNull();
   });
 });

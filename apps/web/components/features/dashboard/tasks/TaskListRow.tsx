@@ -4,7 +4,10 @@
 import { PlainButton, UserAvatar } from '@jovie/ui';
 import { Layers, Sparkles, Tag } from 'lucide-react';
 import { memo, type ReactNode } from 'react';
-import { TaskProjectionListRow } from '@/components/organisms/table';
+import {
+  ShellListRowFrame,
+  TaskProjectionListRow,
+} from '@/components/organisms/table';
 import { DueChip } from '@/components/shell/DueChip';
 import { toDueIso } from '@/lib/tasks/task-due-date';
 import type { TaskView } from '@/lib/tasks/types';
@@ -13,9 +16,12 @@ import { cn } from '@/lib/utils';
 import {
   getTaskAssigneeVisual,
   getTaskCategoryLabel,
+  getTaskContextLabel,
   getTaskPriorityVisual,
   getTaskStageVisual,
+  getTaskWhenLabel,
   isTaskAgentWorking,
+  isTaskClosed,
   TASK_STATUS_LABEL_CLASSNAME,
 } from './task-presentation';
 
@@ -239,5 +245,99 @@ export const TaskListRow = memo(function TaskListRow({
       }
       actionSlot={actionSlot}
     />
+  );
+});
+
+interface TaskLineRowBodyProps {
+  readonly task: TaskView;
+  readonly actionSlot?: ReactNode;
+  /** Reference time for the due label; defaults to render time. */
+  readonly now?: Date;
+}
+
+/**
+ * One task as one line: circle, title, what it belongs to, when. Below `sm`
+ * the context drops under the title so phone rows stay readable. Status,
+ * priority and the task number live in the task panel, not here.
+ */
+export function TaskLineRowBody({
+  task,
+  actionSlot,
+  now,
+}: Readonly<TaskLineRowBodyProps>) {
+  const stage = getTaskStageVisual(task.status, task.agentStatus);
+  const StageIcon = stage.icon;
+  const closed = isTaskClosed(task);
+  const context = getTaskContextLabel(task);
+  const when = closed ? null : getTaskWhenLabel(task.dueAt, now);
+
+  return (
+    <>
+      <span
+        className={cn(
+          'flex h-5 w-5 shrink-0 items-center justify-center',
+          closed ? 'text-tertiary-token' : 'text-secondary-token'
+        )}
+        title={stage.label}
+      >
+        <StageIcon
+          aria-hidden='true'
+          className={cn(
+            'h-3.5 w-3.5',
+            task.status === 'done' && 'fill-current'
+          )}
+        />
+        <span className='sr-only'>{stage.label}</span>
+      </span>
+      <span className='flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2'>
+        <span
+          className={cn(
+            'min-w-0 truncate text-app leading-tight',
+            closed ? 'text-secondary-token' : 'text-primary-token'
+          )}
+        >
+          {task.title}
+        </span>
+        {context ? (
+          <span
+            data-testid={`task-line-row-context-${task.id}`}
+            className='min-w-0 truncate text-3xs leading-tight text-tertiary-token sm:max-w-1/2 sm:shrink-0 sm:text-app'
+          >
+            {context}
+          </span>
+        ) : null}
+      </span>
+      {when ? (
+        <span className='shrink-0 text-3xs leading-tight text-tertiary-token sm:text-app'>
+          {when}
+        </span>
+      ) : null}
+      {actionSlot ? (
+        <span className='flex shrink-0 items-center'>{actionSlot}</span>
+      ) : null}
+    </>
+  );
+}
+
+interface TaskLineRowProps extends TaskLineRowBodyProps {
+  readonly isSelected?: boolean;
+}
+
+/** Table-cell host for {@link TaskLineRowBody}; the table row owns clicks. */
+export const TaskLineRow = memo(function TaskLineRow({
+  task,
+  actionSlot,
+  isSelected = false,
+  now,
+}: Readonly<TaskLineRowProps>) {
+  return (
+    <ShellListRowFrame
+      data-testid={`task-line-row-${task.id}`}
+      isSelected={isSelected}
+      interaction='none'
+      className='group/row flex h-full w-full items-center gap-2.5 px-3 py-1'
+    >
+      <TaskLineRowBody task={task} actionSlot={actionSlot} now={now} />
+    </ShellListRowFrame>
   );
 });

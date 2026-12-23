@@ -1,9 +1,11 @@
 import { Circle, CircleDashed, type LucideIcon, XCircle } from 'lucide-react';
+import { sanitizeTaskDueAt } from '@/lib/tasks/task-due-date';
 import type {
   TaskAgentStatus,
   TaskAssigneeKind,
   TaskPriority,
   TaskStatus,
+  TaskView,
 } from '@/lib/tasks/types';
 import type { AccentPaletteName } from '@/lib/ui/accent-palette';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
@@ -232,6 +234,73 @@ export function getTaskCategoryLabel(
   const trimmed = category?.trim();
   if (!trimmed) return null;
   return capitalizeFirst(trimmed);
+}
+
+export function isTaskClosed(task: Pick<TaskView, 'status'>): boolean {
+  return task.status === 'done' || task.status === 'cancelled';
+}
+
+const JOVIE_AGENT_STATUS_PHRASE: Partial<Record<TaskAgentStatus, string>> = {
+  queued: 'Starting soon',
+  drafting: 'Working on it',
+  awaiting_review: 'Waiting for you',
+  failed: 'Needs a look',
+};
+
+/**
+ * The quiet second column of a task line: what Jovie is doing right now for
+ * an open Jovie task, otherwise what the task belongs to (its release, then
+ * its category).
+ */
+export function getTaskContextLabel(
+  task: Pick<
+    TaskView,
+    'assigneeKind' | 'status' | 'agentStatus' | 'releaseTitle' | 'category'
+  >
+): string | null {
+  if (task.assigneeKind === 'jovie' && !isTaskClosed(task)) {
+    const phrase = JOVIE_AGENT_STATUS_PHRASE[task.agentStatus];
+    if (phrase) return phrase;
+  }
+  return task.releaseTitle?.trim() || getTaskCategoryLabel(task.category);
+}
+
+const MS_PER_DAY = 86_400_000;
+
+function startOfLocalDay(date: Date): number {
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate()
+  ).getTime();
+}
+
+/**
+ * When a task is due, in words: Today, Tomorrow, Yesterday, a weekday for
+ * the coming week, otherwise a short date. Null when there is no actionable
+ * due date.
+ */
+export function getTaskWhenLabel(
+  dueAt: Date | string | null | undefined,
+  now: Date = new Date()
+): string | null {
+  const due = sanitizeTaskDueAt(dueAt, { now });
+  if (!due) return null;
+
+  const days = Math.round(
+    (startOfLocalDay(due) - startOfLocalDay(now)) / MS_PER_DAY
+  );
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  if (days === -1) return 'Yesterday';
+  if (days > 1 && days < 7) {
+    return due.toLocaleDateString('en-US', { weekday: 'long' });
+  }
+  return due.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    ...(due.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+  });
 }
 
 export type ReleasePanelStatus = 'loading' | 'error' | 'empty';

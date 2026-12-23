@@ -8,13 +8,6 @@ const BASE_ARGS: HeaderBarProps = {
   mode: 'default',
   draftTitle: '',
   taskCount: 12,
-  subviews: [
-    { id: 'all', label: 'All', count: 12 },
-    { id: 'mine', label: 'Mine', count: 5 },
-    { id: 'jovie', label: 'Jovie', count: 7 },
-  ],
-  activeSubview: 'all',
-  onSubviewChange: () => {},
   onDraftTitleChange: () => {},
   onCancelCreate: () => {},
   onSubmitCreate: event => event.preventDefault(),
@@ -54,9 +47,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Empty: no subviews yet, so the bar shows the task count alone. */
-export const EmptySubviews: Story = {
-  args: { subviews: [], taskCount: 0 },
+/** Empty: no open tasks, so the bar shows the page name alone. */
+export const EmptyNoOpenTasks: Story = {
+  args: { taskCount: 0 },
 };
 
 /** Partial: task navigation shown with only the next task available. */
@@ -69,29 +62,10 @@ export const PartialNavigation: Story = {
   },
 };
 
-/** Subviews with the tasks page's own labels and the selection held in state. */
-function AssignmentSubviewsHarness(args: HeaderBarProps) {
-  const [activeSubview, setActiveSubview] = useState(args.activeSubview);
-  return (
-    <TaskWorkspaceHeaderBar
-      {...args}
-      activeSubview={activeSubview}
-      onSubviewChange={setActiveSubview}
-    />
-  );
-}
-
-/** Long content: the tabs are wider than a phone, so they scroll. */
-export const LongContentAssignmentSubviews: Story = {
+/** Long content: a phone-width bar with a large open count beside the name. */
+export const LongContentPhoneWidth: Story = {
   parameters: { layout: 'fullscreen' },
-  args: {
-    subviews: [
-      { id: 'all', label: 'All', count: 12 },
-      { id: 'mine', label: 'Assigned To Me', count: 5 },
-      { id: 'jovie', label: 'Assigned To Jovie', count: 7 },
-    ],
-  },
-  render: AssignmentSubviewsHarness,
+  args: { taskCount: 1240 },
 };
 
 /** Long content: a long draft title in create mode. */
@@ -110,15 +84,8 @@ export const PendingCreate: Story = {
   render: CreateModeHarness,
 };
 
-/** Right-to-left: Arabic subview labels in an Arabic document direction. */
-export const RtlArabicSubviews: Story = {
-  args: {
-    subviews: [
-      { id: 'all', label: 'الكل', count: 12 },
-      { id: 'mine', label: 'مهامي', count: 5 },
-      { id: 'jovie', label: 'جوفي', count: 7 },
-    ],
-  },
+/** Right-to-left: the bar in an Arabic document direction. */
+export const RtlArabic: Story = {
   decorators: [
     function RtlDirection(StoryComponent) {
       return (

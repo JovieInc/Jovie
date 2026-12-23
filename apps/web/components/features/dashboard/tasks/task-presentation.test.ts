@@ -3,10 +3,13 @@ import {
   getReleasePanelStatus,
   getTaskAssigneeVisual,
   getTaskCategoryLabel,
+  getTaskContextLabel,
   getTaskPriorityVisual,
   getTaskStageVisual,
   getTaskStatusVisual,
+  getTaskWhenLabel,
   isTaskAgentWorking,
+  isTaskClosed,
 } from './task-presentation';
 
 describe('task-presentation', () => {
@@ -127,5 +130,54 @@ describe('task-presentation', () => {
     expect(getReleasePanelStatus({ isError: false, isLoading: false })).toBe(
       'empty'
     );
+  });
+});
+
+describe('task line labels', () => {
+  const now = new Date(2026, 11, 23, 12);
+
+  it('writes due dates as words for the coming week', () => {
+    expect(getTaskWhenLabel(new Date(2026, 11, 23, 8), now)).toBe('Today');
+    expect(getTaskWhenLabel(new Date(2026, 11, 24), now)).toBe('Tomorrow');
+    expect(getTaskWhenLabel(new Date(2026, 11, 22), now)).toBe('Yesterday');
+    expect(getTaskWhenLabel(new Date(2026, 11, 25), now)).toBe('Friday');
+    expect(getTaskWhenLabel(new Date(2027, 0, 16), now)).toBe('Jan 16, 2027');
+    expect(getTaskWhenLabel(new Date(2026, 11, 2), now)).toBe('Dec 2');
+    expect(getTaskWhenLabel(null, now)).toBeNull();
+  });
+
+  it('drops due dates too far past to act on', () => {
+    expect(getTaskWhenLabel(new Date(2025, 0, 1), now)).toBeNull();
+  });
+
+  it('describes open Jovie work, then falls back to what a task belongs to', () => {
+    const base = {
+      assigneeKind: 'jovie',
+      status: 'in_progress',
+      agentStatus: 'awaiting_review',
+      releaseTitle: 'First Frost',
+      category: 'press',
+    } as const;
+
+    expect(getTaskContextLabel(base)).toBe('Waiting for you');
+    expect(getTaskContextLabel({ ...base, agentStatus: 'idle' })).toBe(
+      'First Frost'
+    );
+    expect(getTaskContextLabel({ ...base, status: 'done' })).toBe(
+      'First Frost'
+    );
+    expect(
+      getTaskContextLabel({
+        ...base,
+        assigneeKind: 'human',
+        releaseTitle: null,
+      })
+    ).toBe('Press');
+  });
+
+  it('treats done and cancelled tasks as closed', () => {
+    expect(isTaskClosed({ status: 'done' })).toBe(true);
+    expect(isTaskClosed({ status: 'cancelled' })).toBe(true);
+    expect(isTaskClosed({ status: 'todo' })).toBe(false);
   });
 });

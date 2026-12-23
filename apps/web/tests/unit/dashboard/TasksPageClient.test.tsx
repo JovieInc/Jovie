@@ -307,6 +307,17 @@ function createMockTaskBoardResult(
   };
 }
 
+function getSectionRowIds(section: 'yours' | 'jovie' | 'done') {
+  return within(screen.getByTestId(`task-section-${section}`))
+    .getByTestId('tasks-table')
+    .getAttribute('data-row-ids')
+    ?.split(',');
+}
+
+function showDoneTasks() {
+  fireEvent.click(screen.getByTestId('task-done-toggle'));
+}
+
 function openTask(task: TaskView = mockTaskTwo) {
   act(() => {
     getLatestTableProps()?.onRowClick?.(task);
@@ -645,6 +656,7 @@ vi.mock('@/components/organisms/table', () => ({
     minWidth?: string;
     containerClassName?: string;
     isLoading?: boolean;
+    data?: ReadonlyArray<{ id: string }>;
   }) => {
     mockUnifiedTable(props);
     return (
@@ -653,6 +665,7 @@ vi.mock('@/components/organisms/table', () => ({
         data-min-width={props.minWidth ?? ''}
         data-container-class-name={props.containerClassName ?? ''}
         data-loading={props.isLoading ? 'true' : 'false'}
+        data-row-ids={(props.data ?? []).map(row => row.id).join(',')}
       />
     );
   },
@@ -717,7 +730,6 @@ import {
   HeaderActionsProvider,
   useOptionalHeaderActions,
 } from '@/contexts/HeaderActionsContext';
-import { segmentedAccessibleName } from '@/tests/utils/accessible-name';
 
 const { TasksPageClient } = await import(
   '@/components/features/dashboard/tasks/TasksPageClient'
@@ -899,17 +911,11 @@ describe('TasksPageClient', () => {
     );
   });
 
-  it('keeps the assignee chip on a board filtered to Jovie', () => {
+  it('keeps the assignee chip on a board that shows both owners', () => {
     mockViewMode = 'board';
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
     renderPage();
-
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    );
 
     expect(screen.getByTestId('tasks-board')).toHaveAttribute(
       'data-show-assignee-chip',
@@ -917,56 +923,31 @@ describe('TasksPageClient', () => {
     );
   });
 
-  it('uses board data for subview counts when the list query is not loaded', () => {
+  it('uses board data for the open count when the list query is not loaded', () => {
     mockViewMode = 'board';
     mockListQueryData = undefined;
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
     renderPage();
 
-    expect(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Me', '2'),
-      })
-    ).toHaveAttribute('aria-selected', 'true');
-    expect(
-      screen.getByRole('tab', { name: segmentedAccessibleName('All', '3') })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    ).toBeInTheDocument();
-
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    );
-
+    expect(screen.getByText('2 open')).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(
       screen.getByTestId('mock-board-card-task-jovie')
     ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId('mock-board-card-task-1')
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId('mock-board-card-task-2')
-    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('mock-board-card-task-2')).toBeInTheDocument();
   });
 
-  it('renders an empty task document shell on desktop list mode before selection', () => {
+  it('shows no task panel on desktop list mode before selection', () => {
     renderPage();
 
-    expect(screen.getByTestId('task-document-pane')).toBeVisible();
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
-    expect(screen.getByTestId('task-document-empty-state')).toHaveTextContent(
-      'Choose a task from the list to view its details.'
-    );
-    expect(
-      screen.queryByText('Pick A Task From The List To See What It Needs.')
-    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('task-document-pane')).toHaveClass('hidden');
+    expect(screen.queryByTestId('task-floating-panel')).not.toBeInTheDocument();
+    expect(screen.queryByText('No Task Selected')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
+    expect(screen.getByTestId('task-list-pane').parentElement).toHaveClass(
+      'lg:grid-cols-1'
+    );
   });
 
   it('submits board moves through the move mutation', () => {
@@ -982,46 +963,55 @@ describe('TasksPageClient', () => {
     );
   });
 
-  it('filters desktop tasks through the assignee subview tabs', () => {
+  it('splits desktop tasks into Yours and Jovie is doing instead of tabs', () => {
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
     renderPage();
 
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Me', '2'),
-      })
-    ).toHaveAttribute('aria-selected', 'true');
-    expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
-      'task-2',
-      'task-1',
-    ]);
+      within(screen.getByTestId('task-section-yours')).getByText('Yours')
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('task-section-jovie')).getByText(
+        'Jovie is doing'
+      )
+    ).toBeInTheDocument();
+    expect(getSectionRowIds('yours')).toEqual(['task-2']);
+    expect(getSectionRowIds('jovie')).toEqual(['task-jovie']);
+    expect(screen.queryByTestId('task-section-done')).not.toBeInTheDocument();
+  });
 
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
+  it('keeps done tasks behind one quiet line that opens them', () => {
+    mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
+
+    renderPage();
+
+    const toggle = screen.getByTestId('task-done-toggle');
+    expect(toggle).toHaveTextContent('1 done');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    showDoneTasks();
+
+    expect(getSectionRowIds('done')).toEqual(['task-1']);
+    expect(screen.getByTestId('task-done-toggle')).toHaveTextContent(
+      'Hide done'
     );
+  });
 
-    const tableProps = mockUnifiedTable.mock.calls.at(-1)?.[0] as
-      | {
-          readonly data?: ReadonlyArray<typeof mockTask>;
-        }
-      | undefined;
+  it('omits the Yours section when only Jovie has open tasks', () => {
+    mockTasksData = [mockTask, mockJovieTask];
 
-    expect(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    ).toHaveAttribute('aria-selected', 'true');
-    expect(tableProps?.data?.map(task => task.id)).toEqual(['task-jovie']);
+    renderPage();
+
+    expect(screen.queryByTestId('task-section-yours')).not.toBeInTheDocument();
+    expect(getSectionRowIds('jovie')).toEqual(['task-jovie']);
   });
 
   it('keeps canonical desktop unselected until the user opens a task', () => {
     renderPage();
 
-    expect(screen.getByTestId('task-document-pane')).toBeInTheDocument();
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
+    expect(screen.queryByTestId('task-floating-panel')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
 
     act(() => {
@@ -1029,9 +1019,32 @@ describe('TasksPageClient', () => {
     });
 
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
+    expect(screen.getByTestId('task-floating-panel')).toBeInTheDocument();
     expect(screen.getByTestId('task-list-pane').parentElement).toHaveClass(
-      'lg:grid-cols-[minmax(24rem,28rem)_minmax(0,1fr)]'
+      'lg:grid-cols-[minmax(0,1fr)_minmax(22rem,27rem)]'
     );
+  });
+
+  it('keeps the panel open on a task after it is marked done', () => {
+    const view = renderPage();
+    openTask();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mark Done' }));
+    expect(mockUpdateTask).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        taskId: 'task-2',
+        data: expect.objectContaining({ status: 'done' }),
+      }),
+      expect.anything()
+    );
+
+    mockTasksData = [mockTask, { ...mockTaskTwo, status: 'done' }];
+    rerenderPage(view);
+
+    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
+    expect(
+      screen.getByRole('button', { name: 'Reopen Task' })
+    ).toBeInTheDocument();
   });
 
   it('lets the shared table row own task interaction state', () => {
@@ -1047,68 +1060,6 @@ describe('TasksPageClient', () => {
     });
 
     expect(getLatestTableProps()?.isRowSelected?.(mockTaskTwo, 0)).toBe(true);
-  });
-
-  it('resets the canonical detail selection when subview filters exclude the selected task', () => {
-    mockTasksData = [mockTaskTwo, mockJovieTask];
-
-    renderPage();
-
-    act(() => {
-      getLatestTableProps()?.onRowClick?.(mockTaskTwo);
-    });
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
-
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    );
-
-    expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
-    expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
-      'task-jovie',
-    ]);
-  });
-
-  it('keeps all assignee subviews wired in the canonical workspace', () => {
-    mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
-
-    renderPage();
-
-    expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
-      'task-2',
-      'task-1',
-    ]);
-
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Me', '2'),
-      })
-    );
-    expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
-      'task-2',
-      'task-1',
-    ]);
-
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    );
-    expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
-      'task-jovie',
-    ]);
-
-    fireEvent.mouseDown(
-      screen.getByRole('tab', { name: segmentedAccessibleName('All', '3') })
-    );
-    expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
-      'task-jovie',
-      'task-2',
-      'task-1',
-    ]);
   });
 
   it('renders the task title editor as a textarea for wrapping document headings', () => {
@@ -1181,8 +1132,10 @@ describe('TasksPageClient', () => {
 
   it('renders separate list and document scroll regions on desktop', () => {
     renderPage();
+    openTask();
 
     expect(screen.getByTestId('task-list-pane')).toBeInTheDocument();
+    expect(screen.getByTestId('task-sections')).toHaveClass('overflow-y-auto');
     expect(
       screen.getByTestId('task-document-scroll-region')
     ).toBeInTheDocument();
@@ -1195,9 +1148,10 @@ describe('TasksPageClient', () => {
       'data-min-width',
       '100%'
     );
+    // Sections share one scroll region, so each section table sizes to its rows.
     expect(screen.getByTestId('tasks-table')).toHaveAttribute(
       'data-container-class-name',
-      'h-full overflow-y-auto overflow-x-hidden pb-2 pt-0.5'
+      'h-auto overflow-visible pb-0 pt-0'
     );
   });
 
@@ -1304,7 +1258,9 @@ describe('TasksPageClient', () => {
     renderPage();
     openTask();
 
-    fireEvent.click(screen.getByRole('button', { name: 'QA Release' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open Release QA Release' })
+    );
 
     expect(mockUseReleaseEntityQuery).toHaveBeenLastCalledWith(
       'profile-1',
@@ -1318,7 +1274,9 @@ describe('TasksPageClient', () => {
     const view = renderPage();
     openTask();
 
-    fireEvent.click(screen.getByRole('button', { name: 'QA Release' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open Release QA Release' })
+    );
 
     expect(mockUseReleaseEntityQuery).toHaveBeenLastCalledWith(
       'profile-1',
@@ -1344,7 +1302,9 @@ describe('TasksPageClient', () => {
 
       renderPage();
       openTask();
-      fireEvent.click(screen.getByRole('button', { name: 'QA Release' }));
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Open Release QA Release' })
+      );
       const rightPanel = mockRegisterRightPanel.mock.calls.at(-1)?.[0];
       render(rightPanel as React.ReactElement);
 
@@ -1728,6 +1688,7 @@ describe('TasksPageClient', () => {
     mockTasksData = [manualTask, mockTask];
 
     renderPage();
+    showDoneTasks();
     openTask(manualTask);
 
     expect(
@@ -1843,6 +1804,7 @@ describe('TasksPageClient', () => {
   });
 
   it('renders previous and next task navigation controls', () => {
+    mockTasksData = [mockTaskTwo, mockJovieTask];
     renderPage();
     openTask();
 
@@ -2060,16 +2022,19 @@ describe('TasksPageClient', () => {
     expect(mockDeleteTask).not.toHaveBeenCalled();
   });
 
-  it('supports j and k keyboard navigation across visible tasks', () => {
+  it('supports j and k keyboard navigation across visible tasks in section order', () => {
+    mockTasksData = [mockTask, mockJovieTask, mockTaskTwo];
     renderPage();
 
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'j' });
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
 
     fireEvent.keyDown(window, { key: 'j' });
-    expect(screen.getByLabelText('Task Title')).toHaveValue(mockTask.title);
+    expect(screen.getByLabelText('Task Title')).toHaveValue(
+      mockJovieTask.title
+    );
 
     fireEvent.keyDown(window, { key: 'k' });
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
@@ -2258,7 +2223,7 @@ describe('TasksPageClient', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
 
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
+    expect(screen.queryByTestId('task-floating-panel')).not.toBeInTheDocument();
   });
 
   it('keeps task keyboard navigation out of text editors', () => {
@@ -2297,7 +2262,7 @@ describe('TasksPageClient', () => {
     renderPage();
 
     expect(
-      within(screen.getByTestId('mobile-task-list')).getByText('Assigned To Me')
+      within(screen.getByTestId('mobile-task-list')).getByText('Yours')
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('combobox', { name: 'Filter Tasks' })
@@ -2311,60 +2276,57 @@ describe('TasksPageClient', () => {
     expect(screen.getByLabelText('Task Title')).toBeInTheDocument();
   });
 
-  it('filters mobile task scopes without opening a detail pane', () => {
+  it('splits mobile tasks into sections and opens done ones from one line', () => {
     mockIsXlUp = false;
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
     renderPage();
 
-    fireEvent.mouseDown(
-      screen.getByRole('tab', { name: segmentedAccessibleName('All', '3') })
-    );
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('mobile-task-row')).toHaveLength(2);
+    expect(
+      within(screen.getByRole('region', { name: 'Yours' })).getByText(
+        mockTaskTwo.title
+      )
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Jovie is doing' })).getByText(
+        mockJovieTask.title
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(mockTask.title)).not.toBeInTheDocument();
+
+    showDoneTasks();
 
     expect(screen.getAllByTestId('mobile-task-row')).toHaveLength(3);
-
-    fireEvent.click(
-      screen.getByRole('button', { name: segmentedAccessibleName('Open', '2') })
-    );
-    expect(screen.getAllByTestId('mobile-task-row')).toHaveLength(2);
-    expect(screen.getByText(mockTaskTwo.title)).toBeInTheDocument();
-    expect(screen.getByText(mockJovieTask.title)).toBeInTheDocument();
-    expect(screen.queryByText(mockTask.title)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: segmentedAccessibleName('Closed', '1'),
-      })
-    );
-    expect(screen.getAllByTestId('mobile-task-row')).toHaveLength(1);
     expect(screen.getByText(mockTask.title)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
   });
 
-  it('keeps mobile assignee subviews and detail layout disjoint in the canonical workspace', () => {
+  it('opens a mobile task as its own page with Back at the top left', () => {
     mockIsXlUp = false;
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
     renderPage();
 
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
+    fireEvent.click(
+      within(
+        screen.getByRole('region', { name: 'Jovie is doing' })
+      ).getByTestId('mobile-task-row')
     );
-
-    expect(screen.getAllByTestId('mobile-task-row')).toHaveLength(1);
-    expect(screen.getByText(mockJovieTask.title)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('mobile-task-row'));
 
     expect(screen.getByLabelText('Task Title')).toHaveValue(
       mockJovieTask.title
     );
     expect(screen.getByTestId('task-list-pane')).toHaveClass('hidden');
     expect(screen.getByTestId('task-document-pane')).toHaveClass('flex');
+    const back = screen.getByRole('button', { name: 'Back To Task List' });
+    expect(back).toHaveTextContent('Back');
+    expect(
+      screen.getByTestId('task-document-pane').querySelector('button')
+    ).toBe(back);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back To Task List' }));
+    fireEvent.click(back);
 
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
     expect(screen.getByTestId('mobile-task-list')).toBeInTheDocument();
