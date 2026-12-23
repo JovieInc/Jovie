@@ -40,15 +40,18 @@
     },
     ".claude/rules/code-style.md": {
       "owner": "@itstimwhite",
-      "claim": "The Prior-Art Gate projects canonical capability sourcing and IA policy; the existing internal reviewer is advisory.",
+      "claim": "The Prior-Art Gate projects canonical capability sourcing and IA policy. There is no AI PR reviewer: the shadow review kernel was retired 2026-10-28, and a future reviewer must beat the escape replay set before adoption.",
       "sources": [
         {
           "path": "canon/ENGINEERING.md",
           "section": "## Capability sourcing and IA integration"
         },
         {
-          "path": ".github/workflows/README.md",
-          "section": "## Internal PR Review (advisory)"
+          "path": "docs/evaluations/agentrun-reusable-workflows.md",
+          "section": "## Current-state map (source-backed)"
+        },
+        {
+          "path": "docs/metrics/review-replay-cases.jsonl"
         }
       ]
     },
