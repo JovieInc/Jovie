@@ -564,6 +564,17 @@ export const SOURCE_GUARDS = Object.freeze([
     prOnly: false,
   }),
   Object.freeze({
+    // Tim 2026-10-28 (JOV-9679): never give one creator type another type's
+    // advice, features or vocabulary. Segment words in in-app copy come from
+    // the tagged registry; the recorded violation set only shrinks.
+    id: 'segment-language',
+    command:
+      'node scripts/invariants/segment-language/check.mjs && node --test --test-isolation=none scripts/invariants/segment-language/segment-language.test.mjs',
+    inputs:
+      /^(?:apps\/web\/(?:components\/(?:jovie|features\/dashboard)\/|app\/app\/|lib\/(?:chat|notifications|insights|creator)\/)|scripts\/invariants\/(?:segment-language\/|icp-language\/(?:match|ratchet)\.mjs$)|scripts\/ci-fast-lanes\.mjs$)/u,
+    prOnly: false,
+  }),
+  Object.freeze({
     // Registry, prose drift, spelling; policy: docs/design-system/anti-slop-rules.json.
     id: 'anti-slop',
     command: `node scripts/anti-slop/run.mjs validate && node scripts/anti-slop/brand-name.mjs && node scripts/anti-slop/attribution-copy.mjs && node scripts/anti-slop/dead-doc-paths.mjs && node scripts/anti-slop/design-rule-homes.mjs && node --test --test-concurrency=1 --test-isolation=none scripts/anti-slop/anti-slop.test.mjs scripts/anti-slop/rsi-prevention/contract.test.mjs scripts/anti-slop/docs-first.test.mjs scripts/anti-slop/dead-doc-paths.test.mjs scripts/anti-slop/design-rule-homes.test.mjs scripts/anti-slop/surface-literals.test.mjs scripts/anti-slop/founder-feedback.test.mjs scripts/anti-slop/attribution-copy.test.mjs`,

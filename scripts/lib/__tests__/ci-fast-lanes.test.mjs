@@ -2423,6 +2423,7 @@ describe('source-read guard selection', () => {
       'synthetic-canary-liveness',
       'playbook-authoring',
       'icp-language',
+      'segment-language',
       'anti-slop',
       'external-api-guard',
       'domain-write-guard',
@@ -2435,6 +2436,16 @@ describe('source-read guard selection', () => {
     expect(selected('pull_request', null)).toEqual(all);
     expect(selected('pull_request', [])).toEqual(all);
     expect(selected('merge_group', null)).toEqual(failClosed);
+  });
+  it('selects segment-language for shared parsing and ratchet changes', () => {
+    for (const path of [
+      'scripts/invariants/icp-language/match.mjs',
+      'scripts/invariants/icp-language/ratchet.mjs',
+    ]) {
+      for (const event of ['pull_request', 'merge_group', 'push']) {
+        expect(selected(event, [path])).toContain('segment-language');
+      }
+    }
   });
   it('points every guard at a test file that exists', () => {
     for (const guard of SOURCE_GUARDS) {
@@ -2533,6 +2544,21 @@ describe('source-read guard selection', () => {
             join(
               REPO_ROOT,
               'scripts/invariants/icp-language/icp-language.test.mjs'
+            ),
+            'utf8'
+          )
+        ).toContain("from 'node:test'");
+        continue;
+      }
+      if (guard.id === 'segment-language') {
+        expect(guard.command).toContain(
+          'node scripts/invariants/segment-language/check.mjs'
+        );
+        expect(
+          readFileSync(
+            join(
+              REPO_ROOT,
+              'scripts/invariants/segment-language/segment-language.test.mjs'
             ),
             'utf8'
           )
