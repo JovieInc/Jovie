@@ -5,7 +5,7 @@
  *   --ledger <file>  read a ledger JSON export instead of the database
  *   --json           print the verdicts as JSON
  */
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { CERTIFICATION_SPECS } from './certification-spec';
 import {
   certificationVerdict,
@@ -24,7 +24,7 @@ function flag(name: string): string | null {
 
 async function loadLedger(): Promise<ProdGoldenPathLedger | null> {
   const file = flag('--ledger');
-  if (file) return parseProdGoldenPathLedger(readFileSync(file, 'utf8'));
+  if (file) return parseProdGoldenPathLedger(await readFile(file, 'utf8'));
   const { postgresRecordBackend } = await import(
     '@/lib/ovie/mcp/postgres-backend'
   );
