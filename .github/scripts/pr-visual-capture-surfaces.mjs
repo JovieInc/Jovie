@@ -145,6 +145,7 @@ const TASKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/tasks/TasksRoute.tsx',
   'apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx',
   'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
+  'apps/web/components/features/dashboard/tasks/useTaskReleasePanel.ts',
   'apps/web/lib/entitlements/tasks-gate.ts',
   'apps/web/lib/queries/keys.ts',
   'apps/web/lib/queries/task-mutation-cache.ts',
