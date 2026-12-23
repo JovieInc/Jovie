@@ -56,5 +56,14 @@
     "maxClosesPerTick": 10
   },
   "perSession": ["claude"],
-  "perSessionCap": 3
+  "perSessionCap": 3,
+  "threadCapsAbout": "JOV-17878: every Capy thread opens on capy/, so one shared cap let a few parked drafts block all of them. A thread names itself with AGENT_SESSION_ID (its Capy thread code), which pr-open stamps as the agent-session marker. perThread limits one thread; unmarked is the shared limit for PRs and openers with no valid thread code; overall limits every unheld capy/ PR and applies to all openers. Drafts parked on purpose count toward overall only.",
+  "threadCaps": {
+    "capy": {
+      "idPattern": "JOVI-[1-9][0-9]*",
+      "perThread": 3,
+      "unmarked": 6,
+      "overall": 40
+    }
+  }
 }

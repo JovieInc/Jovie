@@ -1,7 +1,3 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { collect } from '../../merge-queue-speed.mjs';
 import {
@@ -12,6 +8,7 @@ import {
   successByWindow,
   summarize,
 } from '../merge-queue-speed.mjs';
+import './merge-queue-speed-cli.cases.mjs';
 import './merge-queue-speed-health.cases.mjs';
 import './merge-queue-split.cases.mjs';
 
@@ -440,58 +437,4 @@ it('publishes complete bounded collections and forwards pagination and the 24h c
   expect(
     digestBlock(s, { now: NOW, collectionId: 'current/2' })
   ).not.toBeNull();
-});
-
-it('the real CLI writes a fresh receipt bound to its workflow run and attempt', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'queue-speed-cli-'));
-  try {
-    const preload = join(dir, 'api-fixture.mjs');
-    writeFileSync(
-      preload,
-      `import cp from 'node:child_process';
-import {syncBuiltinESMExports} from 'node:module';
-cp.execFileSync = (command,args) => {
- if (!args[0].endsWith('/packages/api-client/cli.ts') || !args.includes('--priority') || !args.includes('report')) throw new Error('unexpected command');
- return args.includes('graphql') ? JSON.stringify({data:{search:{nodes:[],pageInfo:{hasNextPage:false}}}}) : JSON.stringify({workflow_runs:[]});
-};
-syncBuiltinESMExports();`
-    );
-    const out = join(dir, 'snapshot.json');
-    const output = execFileSync(
-      process.execPath,
-      [
-        '--import',
-        preload,
-        resolve(import.meta.dirname, '../../merge-queue-speed.mjs'),
-        '--out',
-        out,
-        '--hours',
-        '3',
-      ],
-      {
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          GITHUB_RUN_ID: 'fixture-run',
-          GITHUB_RUN_ATTEMPT: '2',
-        },
-      }
-    );
-    const summary = JSON.parse(readFileSync(out, 'utf8'));
-    expect(summary.collection).toMatchObject({
-      status: 'collected',
-      collectionId: 'fixture-run/2',
-      mergedPrsComplete: true,
-      groupRunsComplete: true,
-    });
-    expect(output).toContain('Merge-queue speed (3h)');
-    expect(
-      digestBlock(summary, { now: Date.now(), collectionId: 'fixture-run/2' })
-    ).not.toBeNull();
-    expect(
-      digestBlock(summary, { now: Date.now(), collectionId: 'fixture-run/3' })
-    ).toBeNull();
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
 });

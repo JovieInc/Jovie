@@ -23,16 +23,8 @@
 | elevated | `#1A1B1E` | `#FFFFFF` |
 | floating | `#232427` | `#FFFFFF` |
 
-**Accents — exactly 6**
-
-| Role | Hex | Maps from |
-|---|---|---|
-| ion | `#11AFFF` | focus = ion (lighter blue; not `#1F7BF5`) |
-| ultra | `#8E56F5` | |
-| pulse | `#F52BB5` | |
-| mint | `#3FFA8B` | aqua → mint |
-| orange | `#FF7800` | gold → orange |
-| red | `#F72A36` | flare → red |
+**Accents:** See the [ZiaWI color source](../../apps/web/design/ziawi-color-sot.json) for values.
+Focus maps to ion; aqua, gold and flare map to mint, orange and red.
 
 **ActionButton:** visible height 28, weight 510, radius 999. Mobile: 44px
 tap target wrapping the 28px visible pill. Not 32-in-44 and not density-32
@@ -82,13 +74,13 @@ extension of the input.
 
 | Token | Lock | React before this PR | Status |
 |---|---|---|---|
-| `--noir-ion-ion` / `--color-accent` dark | `#11AFFF` | `#11AFFF` then remapped to `#1F7BF5` | **Lock** (KEEP restores `#11AFFF`) |
-| `--color-border-focus` (both modes) | ion `#11AFFF` | `#2563ff` then `#1F7BF5` | **Lock** |
+| `--noir-ion-ion` / `--color-accent` dark | ion | ion then remapped to `#1F7BF5` | **Lock** (KEEP restores ion) |
+| `--color-border-focus` (both modes) | ion | `#2563ff` then `#1F7BF5` | **Lock** |
 | `--noir-ion-ultra` / pulse / mint / orange / red | lock hexes | `#A982FF` / `#FF48D2` / `#39E58C` / `#FFC857` / `#FF677D` | **Lock** |
 | aqua / gold / flare | alias mint / orange / red | distinct 7th–9th hues | **Lock** |
-| Light `--color-accent` | ion `#11AFFF` | `#7170FF` then `#1F7BF5` | **Lock** |
+| Light `--color-accent` | ion | `#7170FF` then `#1F7BF5` | **Lock** |
 | `--linear-accent-blue` | retired → `--color-accent-blue` ion | was `#2563ff` | **Resolved** (Drift T1.2 unify-ion) |
-| Scene `uiAnchor` | product UI hex `#11AFFF` | old `#11AFFF` family | **Lock** (scene refs stay) |
+| Scene `uiAnchor` | product ion | old ion family | **Lock** (scene refs stay) |
 | Brand-kit `PALETTE.feature` | 6 accents | 7 hues including Aqua | **Lock** |
 
 ### ActionButton + controls
@@ -115,22 +107,22 @@ extension of the input.
 
 1. Color SoT is Pen node ZiaWI (`ziawi-color-sot-v1`). React OKLCH / CSS /
    `tokens.json` project it; no parallel React-only color root.
-2. Product focus → ion `#11AFFF` (Tim KEEP 2026-09-10); not `#1F7BF5`,
+2. Product focus → ion (Tim KEEP 2026-09-10); not `#1F7BF5`,
    not `#2563ff` (`:root` / `:root.dark`, `--linear-border-focus`,
    `--linear-row-selected`).
-3. Six accents: ion `#11AFFF`; ultra/pulse/mint/orange/red stay lock hexes;
+3. Use the six ZiaWI accents;
    aqua/gold/flare remain same-hex aliases.
 4. Five-surface ladder; `--noir-ion-panel` removed; `--linear-panel-bg`
    remaps to card `#131417`.
 5. ActionButton / product CTAs: 28 visible, 510, radius 999; mobile 44 hit
    wrapping the 28px pill.
-6. Fail-closed tests lock ZiaWI `#11AFFF` focus/ion and 28 visible / 44 mobile hit.
+6. Fail-closed tests lock ZiaWI focus/ion and 28 visible / 44 mobile hit.
 
 ## Tim KEEP conflicts (not picked)
 
 - **C1** Aug-22 palette-core-accents vs noir-ion — **resolved** Drift T1.2
   unify-ion: `--linear-accent*` / `--linear-info*` / btn+pricing accent defs
-  deleted; consumers use System B ion `#11AFFF`. Homepage not rewritten.
+  deleted; consumers use System B ion. Homepage not rewritten.
 - **C3** homepage JOV-5092 vs #17055 / `#17156` HOLD — homepage not rewritten.
 - **C4** full dual-token architecture — `linear-tokens.css` not deleted.
   Wholesale namespace collapse is blocked on Tim.

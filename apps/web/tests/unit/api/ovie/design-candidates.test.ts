@@ -18,8 +18,10 @@ vi.mock('@/lib/blob/get-with-retry', () => ({
   getBlobWithRetry: hoisted.get,
 }));
 vi.mock('@/lib/blob-config', () => ({ getBlobCommandOptions: () => ({}) }));
+vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
+  fileSummerCard: hoisted.submit,
+}));
 vi.mock('@/lib/ovie/summer-cards.server', () => ({
-  submitSummerCard: hoisted.submit,
   getSummerCard: hoisted.getCard,
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));

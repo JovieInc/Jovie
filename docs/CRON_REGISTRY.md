@@ -104,7 +104,7 @@ Source of truth: `apps/web/vercel.json`. The Vercel project's Root Directory is 
 | Cron Path | Schedule | Frequency |
 |-----------|----------|-----------|
 | `/api/cron/frequent` | `*/30 * * * *` | Every 30 minutes (cut 2026-10-29 from `*/15 * * * *`: zero-user cost cut) |
-| `/api/cron/queue-tick` | `*/30 * * * *` | Every 30 minutes: shared fail-safe drain for interview, ingestion, workflow-run and merch queues. Enqueue sites kick individual queues at insert time; per-queue routes remain callable. Replaces five direct schedules, including the voice-pipeline no-op, while preserving the zero-user polling cost cut. |
+| `/api/cron/queue-tick` | `*/30 * * * *` | Every 30 minutes: shared fail-safe drain for interview, ingestion, workflow-run and merch queues. Enqueue sites kick individual queues at insert time; per-queue routes remain callable. A failing queue makes the tick return 500 and is reported to Sentry by name (`queue-tick:<queue>`). Replaces five direct schedules, including the voice-pipeline no-op, while preserving the zero-user polling cost cut. |
 | `/api/cron/daily-maintenance` | `0 0 * * *` | Daily at midnight UTC |
 | `/api/cron/generate-insights` | `0 5 * * *` | Daily at 05:00 UTC |
 | `/api/cron/generate-playlist` | `0 6 * * *` | Daily at 06:00 UTC |
