@@ -168,10 +168,34 @@ describe('EmptyState (canonical molecule API)', () => {
       'data-content-state',
       'error'
     );
-    expect(heading.className).toContain('text-secondary-token');
+    expect(heading.className).toContain('text-primary-token');
+    expect(heading.className).not.toContain('text-error');
     expect(screen.getByTestId('error-icon').parentElement?.className).toContain(
       'text-error'
     );
+  });
+
+  it('gives the default heading the primary weight and keeps help text quiet', () => {
+    render(
+      <EmptyState
+        heading='Bring in your releases'
+        description='Jovie finds them on every service, with covers and credits.'
+        action={{ label: 'Find My Music', onClick: () => {} }}
+      />
+    );
+
+    const heading = screen.getByRole('heading', {
+      name: 'Bring in your releases',
+    });
+    expect(heading).toHaveClass('text-lg', 'font-normal', 'text-primary-token');
+    expect(
+      screen.getByText(
+        'Jovie finds them on every service, with covers and credits.'
+      )
+    ).toHaveClass('text-tertiary-token');
+    expect(
+      screen.getByRole('button', { name: 'Find My Music' })
+    ).toHaveAttribute('data-variant', 'primary');
   });
 
   it('exposes a stable props surface for consumers', () => {
