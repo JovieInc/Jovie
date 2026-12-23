@@ -155,7 +155,13 @@ vi.mock('@/lib/analytics/tracking-token', () => ({
 vi.mock('@/lib/env-server', () => ({
   env: new Proxy(
     {},
-    { get: (_target, key: string) => (key === 'NODE_ENV' ? 'test' : undefined) }
+    {
+      get: (_target, key: string) => {
+        if (key === 'NODE_ENV') return 'test';
+        if (key === 'JOVIE_FACEBOOK_PIXEL_ID') return 'jovie-fb-pixel';
+        return undefined;
+      },
+    }
   ),
 }));
 
@@ -186,7 +192,12 @@ vi.mock('@/features/tracking/JoviePixel', () => ({
   JoviePixel: () => createElement('noscript', null, 'jovie-pixel'),
 }));
 vi.mock('@/features/tracking/MetaPixel', () => ({
-  MetaPixel: () => createElement('noscript', null, 'meta-pixel'),
+  MetaPixel: ({ pixelIds }: { pixelIds: readonly string[] }) =>
+    createElement(
+      'noscript',
+      { 'data-meta-pixel-ids': pixelIds.join(',') },
+      'meta-pixel'
+    ),
 }));
 vi.mock('@/features/tracking/SignupFunnelBeacon', () => ({
   SignupFunnelBeacon: () => createElement('noscript', null, 'signup-beacon'),
@@ -366,6 +377,41 @@ describe('public profile page route behavior (JOV-5778)', () => {
       );
     }
   );
+
+  it('loads only the artist Meta pixel on a non-Jovie artist page', async () => {
+    getProfileAndLinksMock.mockResolvedValue({
+      ...OK_RESULT,
+      creatorMetaPixelId: 'artist-pixel',
+    });
+
+    const html = await renderArtistPageContent('testartist');
+
+    expect(html).toContain('data-meta-pixel-ids="artist-pixel"');
+    expect(html).not.toContain('jovie-fb-pixel');
+  });
+
+  it('loads no Jovie Meta pixel on a non-Jovie page without an artist pixel', async () => {
+    const html = await renderArtistPageContent('testartist');
+
+    expect(html).toContain('data-meta-pixel-ids=""');
+    expect(html).not.toContain('jovie-fb-pixel');
+  });
+
+  it('keeps the Jovie Meta pixel on a Jovie-owned handle', async () => {
+    getProfileAndLinksMock.mockResolvedValue({
+      ...OK_RESULT,
+      profile: {
+        ...OK_RESULT.profile!,
+        username: 'tim',
+        username_normalized: 'tim',
+      },
+      creatorMetaPixelId: 'artist-pixel',
+    });
+
+    const html = await renderArtistPageContent('tim');
+
+    expect(html).toContain('data-meta-pixel-ids="artist-pixel,jovie-fb-pixel"');
+  });
 
   it('rejects usernames that fail the handle pattern with 404', async () => {
     await expect(executeArtistPage('not a handle!')).rejects.toThrow(
