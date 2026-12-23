@@ -8,7 +8,7 @@ import base from '../../.storybook/main';
 const config: StorybookConfig = {
   ...base,
   stories: [
-    // The workflow puts coming/AppScreens.stories.tsx.txt here once the
+    // The workflow puts coming/AppScreens.stories.tsx.tmpl here once the
     // changes in coming/prs.json are merged into its checkout.
     './*.stories.tsx',
     '../../.storybook/stories/download-page.stories.tsx',

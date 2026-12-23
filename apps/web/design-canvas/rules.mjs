@@ -128,7 +128,7 @@ export function checkScreen({ marketing, phone }) {
         /\b(example|your name|lorem|placeholder)\b/i.test(text) &&
         text.length < 80
       ) {
-        add('Example text in marketing', el);
+        add('Stand-in words in marketing', el);
       }
       if (
         marketing &&

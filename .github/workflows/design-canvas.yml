@@ -47,7 +47,7 @@ jobs:
             git fetch --no-tags origin "pull/$n/head"
             if git merge -q --no-edit -X theirs FETCH_HEAD; then echo "in: $n"; else echo "::warning::left out: $n"; git merge --abort; fi
           done
-          cp apps/web/design-canvas/coming/AppScreens.stories.tsx.txt apps/web/design-canvas/storybook/AppScreens.stories.tsx
+          cp apps/web/design-canvas/coming/AppScreens.stories.tsx.tmpl apps/web/design-canvas/storybook/AppScreens.stories.tsx
       # Some served pictures live in Git LFS.
       - name: Pull served images (Git LFS)
         uses: ./.github/actions/lfs-pull
