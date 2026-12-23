@@ -219,7 +219,9 @@ export function TaskWorkspaceHeaderBar({
         start={toolbarStart}
         end={toolbarEnd}
         className='h-(--app-shell-header-height) min-h-(--app-shell-header-height) max-sm:px-4'
-        startClassName='overflow-visible'
+        startClassName={
+          mode === 'create' ? 'overflow-visible' : 'overflow-y-hidden'
+        }
         endClassName='gap-0.5'
       />
     </div>

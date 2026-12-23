@@ -69,6 +69,31 @@ export const PartialNavigation: Story = {
   },
 };
 
+/** Subviews with the tasks page's own labels and the selection held in state. */
+function AssignmentSubviewsHarness(args: HeaderBarProps) {
+  const [activeSubview, setActiveSubview] = useState(args.activeSubview);
+  return (
+    <TaskWorkspaceHeaderBar
+      {...args}
+      activeSubview={activeSubview}
+      onSubviewChange={setActiveSubview}
+    />
+  );
+}
+
+/** Long content: the tabs are wider than a phone, so they scroll. */
+export const LongContentAssignmentSubviews: Story = {
+  parameters: { layout: 'fullscreen' },
+  args: {
+    subviews: [
+      { id: 'all', label: 'All', count: 12 },
+      { id: 'mine', label: 'Assigned To Me', count: 5 },
+      { id: 'jovie', label: 'Assigned To Jovie', count: 7 },
+    ],
+  },
+  render: AssignmentSubviewsHarness,
+};
+
 /** Long content: a long draft title in create mode. */
 export const LongContentDraftTitle: Story = {
   args: {
