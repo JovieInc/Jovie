@@ -799,6 +799,7 @@
   "lib/teleprompter/takes/server.test.ts",
   "lib/teleprompter/takes/storage.test.ts",
   "lib/teleprompter/takes/upload-intent-store.test.ts",
+  "lib/teleprompter/takes/upload-intents-cleanup.test.ts",
   "lib/teleprompter/takes/upload-intents.test.ts",
   "lib/theme/route-policy.test.ts",
   "lib/tour-dates/active-profile.test.ts",

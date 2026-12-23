@@ -29,8 +29,8 @@ import {
   requireTakeStorage,
   signTakePartUploads,
 } from './storage';
+import { MemoryTeleprompterUploadIntentStore } from './upload-intent-memory-store';
 import {
-  MemoryTeleprompterUploadIntentStore,
   RedisTeleprompterUploadIntentStore,
   type TeleprompterUploadIntent,
   type TeleprompterUploadIntentStore,

@@ -19,18 +19,15 @@ import {
   TELEPROMPTER_TAKE_PART_BYTES,
   TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS,
   TELEPROMPTER_TAKE_UPLOAD_LINK_TTL_MS,
-  teleprompterTakeMetadataPath,
 } from './contract';
 import { TeleprompterTakeError } from './errors';
-import { MemoryTeleprompterUploadIntentStore } from './upload-intent-store';
+import { MemoryTeleprompterUploadIntentStore } from './upload-intent-memory-store';
 import {
-  cleanupExpiredTeleprompterUploadIntents,
   consumeTeleprompterUploadIntent,
   createTeleprompterUploadIntent,
   issueTeleprompterUploadIntent,
   loadTeleprompterUploadIntentForSave,
   markTeleprompterUploadStored,
-  readTeleprompterUploadIntent,
   releaseTeleprompterUploadIntent,
   resetTeleprompterUploadIntentsForTests,
   startTeleprompterTakeUpload,
@@ -122,21 +119,6 @@ describe('teleprompter upload intents', () => {
         now: NOW,
       });
     }
-  });
-
-  it('leaves expired uploads alone while takes have no bucket', async () => {
-    await issuedIntent();
-    const expired = later(TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS + 1);
-    storage.isTakeStorageConfigured.mockReturnValue(false);
-    expect(
-      await cleanupExpiredTeleprompterUploadIntents({ now: expired })
-    ).toEqual({ scanned: 0, deleted: 0, failed: 0 });
-    expect(storage.deleteTakeObjects).not.toHaveBeenCalled();
-
-    storage.isTakeStorageConfigured.mockReturnValue(true);
-    expect(
-      await cleanupExpiredTeleprompterUploadIntents({ now: expired })
-    ).toEqual({ scanned: 1, deleted: 1, failed: 0 });
   });
 
   it('hashes upload identities after normalizing case and whitespace', () => {
@@ -447,109 +429,5 @@ describe('teleprompter upload intents', () => {
       }),
       'upload-intent-release-failed'
     );
-  });
-
-  it('keeps an upload reserved until its links have expired', async () => {
-    // Started late, so the links outlive the time the intent began with.
-    const lateBy = 60 * 60 * 1000;
-    await startedUpload(later(lateBy));
-
-    await expect(
-      cleanupExpiredTeleprompterUploadIntents({
-        now: later(lateBy + TELEPROMPTER_TAKE_UPLOAD_LINK_TTL_MS),
-      })
-    ).resolves.toEqual({ scanned: 0, deleted: 0, failed: 0 });
-    await expect(
-      cleanupExpiredTeleprompterUploadIntents({
-        now: later(lateBy + TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS + 1),
-      })
-    ).resolves.toEqual({ scanned: 1, deleted: 1, failed: 0 });
-  });
-
-  it('stops an unfinished upload before deleting its files', async () => {
-    const { intent } = await startedUpload();
-    const expired = later(TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS + 1);
-
-    await cleanupExpiredTeleprompterUploadIntents({ now: expired });
-    expect(storage.abortTakeUpload).toHaveBeenCalledWith(
-      intent.pathname,
-      UPLOAD_ID
-    );
-    expect(storage.abortTakeUpload.mock.invocationCallOrder[0]).toBeLessThan(
-      storage.deleteTakeObjects.mock.invocationCallOrder[0] ?? 0
-    );
-  });
-
-  it('keeps the intent for a retry when the upload cannot be stopped', async () => {
-    const { intent } = await startedUpload();
-    storage.abortTakeUpload.mockRejectedValueOnce(new Error('timeout'));
-    const expired = later(TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS + 1);
-
-    await expect(
-      cleanupExpiredTeleprompterUploadIntents({ now: expired })
-    ).resolves.toEqual({ scanned: 1, deleted: 0, failed: 1 });
-    expect(storage.deleteTakeObjects).not.toHaveBeenCalled();
-    await expect(
-      readTeleprompterUploadIntent(intent.uploadIntentId)
-    ).resolves.toMatchObject({ status: 'cleaning', uploadId: UPLOAD_ID });
-
-    const nextRun = new Date(expired.getTime() + 16 * 60 * 1000);
-    await expect(
-      cleanupExpiredTeleprompterUploadIntents({ now: nextRun })
-    ).resolves.toEqual({ scanned: 1, deleted: 1, failed: 0 });
-  });
-
-  it('deletes both files of an expired upload and frees its slot', async () => {
-    const intents = [];
-    for (let i = 0; i < TELEPROMPTER_TAKE_MAX_PENDING_UPLOADS; i += 1) {
-      intents.push(
-        await createTeleprompterUploadIntent({
-          ownerId: OWNER,
-          contentType: 'video/webm',
-          now: NOW,
-        })
-      );
-    }
-    const expired = later(TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS + 1);
-
-    await expect(
-      cleanupExpiredTeleprompterUploadIntents({ ownerId: OWNER, now: expired })
-    ).resolves.toEqual({
-      scanned: TELEPROMPTER_TAKE_MAX_PENDING_UPLOADS,
-      deleted: TELEPROMPTER_TAKE_MAX_PENDING_UPLOADS,
-      failed: 0,
-    });
-    // Never started, so there is no upload to stop.
-    expect(storage.abortTakeUpload).not.toHaveBeenCalled();
-    expect(storage.deleteTakeObjects).toHaveBeenCalledWith([
-      intents[0]?.pathname,
-      teleprompterTakeMetadataPath(OWNER, intents[0]?.takeId ?? ''),
-    ]);
-    await expect(
-      createTeleprompterUploadIntent({
-        ownerId: OWNER,
-        contentType: 'video/webm',
-        now: expired,
-      })
-    ).resolves.toMatchObject({ pathname: expect.any(String) });
-  });
-
-  it('keeps quota counted when deleting an expired upload fails', async () => {
-    await createTeleprompterUploadIntent({
-      ownerId: OWNER,
-      contentType: 'video/webm',
-      now: NOW,
-    });
-    storage.deleteTakeObjects.mockRejectedValueOnce(
-      new Error('storage unavailable')
-    );
-    const expired = later(TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS + 1);
-
-    await expect(
-      cleanupExpiredTeleprompterUploadIntents({ now: expired })
-    ).resolves.toEqual({ scanned: 1, deleted: 0, failed: 1 });
-    await expect(
-      cleanupExpiredTeleprompterUploadIntents({ now: expired })
-    ).resolves.toEqual({ scanned: 0, deleted: 0, failed: 0 });
   });
 });
