@@ -155,6 +155,22 @@ export function keepPublicationDraft({ body, branch, title, labels }) {
   );
 }
 
+/**
+ * gh on these machines is logged in only to GH_HOST. A github.com link makes
+ * gh use that host and 401. Callers pass this number, never the link.
+ * @param {string} link last line printed by `gh pr create`
+ */
+export function pullNumberFromCreatedLink(link) {
+  const number = String(link ?? '')
+    .trim()
+    .match(/\/pull\/([1-9]\d*)\s*$/)?.[1];
+  if (!number)
+    throw new Error(
+      'publication: created PR link has no pull number; refusing to pass it to gh'
+    );
+  return number;
+}
+
 /** Mark a draft ready before requesting native squash auto-merge. */
 export function armShipping(
   github,
