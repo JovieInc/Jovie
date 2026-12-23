@@ -15,6 +15,8 @@ import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { PublicProfileUtilities } from './PublicProfileUtilities';
 
 export interface PublicProfileFixtureProps {
+  /** Catalog size: the full fixture, a single release, or none (JOV-17936). */
+  readonly catalog?: 'full' | 'one' | 'none';
   readonly displayName?: string;
   /** Turns fan capture on so the desktop Get-updates/Payments rail mounts. */
   readonly fanCapture?: boolean;
@@ -36,6 +38,7 @@ export interface PublicProfileFixtureProps {
  * desktop/mobile ownership contract without depending on a database row.
  */
 export function PublicProfileFixture({
+  catalog = 'full',
   displayName,
   fanCapture = false,
   longTitles = false,
@@ -53,6 +56,10 @@ export function PublicProfileFixture({
       (longName ? 'The Extraordinary Midnight Radio Orchestra' : 'Unfazed'),
     handle: 'unfazed',
   };
+  const catalogReleases = HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES.slice(
+    0,
+    catalog === 'none' ? 0 : catalog === 'one' ? 1 : undefined
+  );
 
   const profile = (
     <ProfileCompactTemplate
@@ -62,14 +69,16 @@ export function PublicProfileFixture({
       contacts={[...HOMEPAGE_PROFILE_PREVIEW_CONTACTS]}
       showPayButton
       allowFanCapture={fanCapture}
-      latestRelease={HOMEPAGE_PROFILE_PREVIEW_RELEASES.live}
+      latestRelease={
+        catalog === 'none' ? null : HOMEPAGE_PROFILE_PREVIEW_RELEASES.live
+      }
       profileSettings={{ showOldReleases: true }}
       genres={artist.genres ?? []}
       photoDownloadSizes={[]}
       pressPhotos={[]}
       allowPhotoDownloads={false}
       tourDates={[...tourDates]}
-      releases={HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES.map(release =>
+      releases={catalogReleases.map(release =>
         longTitles
           ? {
               ...release,

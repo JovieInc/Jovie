@@ -82,6 +82,13 @@ export function ProfileAdmissionFixtureClient({
       {['public', 'preview'].includes(searchParams.get('layout') ?? '') ? (
         <div className='h-dvh w-full' data-testid='marketing-render-surface'>
           <PublicProfileFixture
+            catalog={
+              searchParams.get('catalog') === 'one'
+                ? 'one'
+                : searchParams.get('catalog') === 'none'
+                  ? 'none'
+                  : 'full'
+            }
             displayName={
               searchParams.get('name') === 'unmarked' ? 'UNMARKED' : undefined
             }

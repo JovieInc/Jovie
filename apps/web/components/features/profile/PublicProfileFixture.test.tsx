@@ -187,4 +187,18 @@ describe('PublicProfileFixture', () => {
       true
     );
   });
+  it('trims the catalog to one release or none on request (JOV-17936)', () => {
+    const { rerender } = render(<PublicProfileFixture catalog='one' />);
+    const titles = () =>
+      screen
+        .getByTestId('profile-template')
+        .getAttribute('data-release-titles');
+    expect(titles()?.split('|')).toHaveLength(1);
+
+    rerender(<PublicProfileFixture catalog='none' />);
+    expect(titles()).toBe('');
+
+    rerender(<PublicProfileFixture />);
+    expect(titles()?.split('|').length).toBeGreaterThan(1);
+  });
 });
