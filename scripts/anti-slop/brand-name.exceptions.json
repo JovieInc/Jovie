@@ -65,6 +65,11 @@
       "file": "apps/web/lib/leads/buyer-signal-rules.ts",
       "match": "export const JOVIE_HOSTS = ['jov.ie', 'jovie.com'];",
       "reason": "Exact existing machine host compatibility list in buyer-signal-rules.ts; preserve its classification behavior. This is not a prose claim about the public product domain, and adjacent domain copy remains checked."
+    },
+    {
+      "file": "canon/design-rulebook.jsonl",
+      "match": "The brand is Jovie and the domain is jov.ie. Flag Jovy, Jovee, Jovei, Jovvie, Jovies, J0vie, jovie.com or jovie.io, and wrong casing in prose. Real names such as Bon Jovi are preserved. Jovi is otherwise allowed only where the occurrence names the agent (Summer Jovi, Jovi coach, Jovi Technology Inc). jovie.com in copy is correct only when it disambiguates the unrelated childcare company.",
+      "reason": "Exact ASR-036 statement, projected unchanged from docs/design-system/anti-slop-rules.json by scripts/design/rulebook.mjs. It must name the misspellings and domains it forbids; the rest of the file stays scanned."
     }
   ]
 }
