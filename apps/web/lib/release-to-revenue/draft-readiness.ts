@@ -19,17 +19,16 @@ export const NEW_RELEASE_WINDOW_DAYS = 14;
  */
 export type ReleaseTiming = 'upcoming' | 'new' | 'anytime';
 
-export interface ReleaseTimingFacts {
-  readonly timing: ReleaseTiming;
-  readonly releaseDate: Date | null;
-}
+export type ReleaseTimingFacts =
+  | { readonly timing: 'upcoming' | 'new'; readonly releaseDate: Date }
+  | { readonly timing: 'anytime'; readonly releaseDate: Date | null };
 
 const SAYS_NEW = /\b(?:out now|is live|new music|just (?:released|dropped))\b/i;
 const SAYS_UPCOMING = /\b(?:coming soon|almost here)\b/i;
 const SAYS_LISTEN = /\blisten\b/i;
 
 export function resolveReleaseTiming(
-  releaseDate: string | null | undefined,
+  releaseDate: Date | string | null | undefined,
   now: Date
 ): ReleaseTimingFacts {
   const date = releaseDate ? new Date(releaseDate) : null;
@@ -82,7 +81,7 @@ function findTimingProblem(
 
   if (timing === 'upcoming') {
     if (!SAYS_NEW.test(words) && !SAYS_LISTEN.test(words)) return null;
-    return `This draft says "${title}" is out, but its release date is ${formatDate(releaseDate!)}.`;
+    return `This draft says "${title}" is out, but its release date is ${formatDate(releaseDate)}.`;
   }
 
   if (SAYS_UPCOMING.test(words)) {
