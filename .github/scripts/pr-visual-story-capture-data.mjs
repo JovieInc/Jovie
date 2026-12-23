@@ -314,10 +314,10 @@ export const certConsumerStories = [
     'features-dashboard-tasks-taskreleasepanel--error-loading-release',
   ],
 
-  // JOV-17886: assignment tabs wider than a phone, scrolling in the toolbar.
+  // JOV-17988: the toolbar with a four-digit open count beside its actions.
   [
     'dashboard/tasks/TaskWorkspaceHeaderBar.states.stories.tsx',
-    'features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-assignment-subviews',
+    'features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-large-count',
   ],
 ];
 
