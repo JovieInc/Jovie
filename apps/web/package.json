@@ -336,6 +336,7 @@
     "@vercel/oidc": "4.0.9",
     "@vercel/toolbar": "^0.2.7",
     "ai": "7.0.173",
+    "aws4fetch": "1.0.20",
     "better-auth": "1.7.25",
     "chart.js": "4.6.1",
     "class-variance-authority": "^0.7.1",
