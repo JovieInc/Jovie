@@ -28,7 +28,6 @@
     "library": "App: Library: mac phone: canvas-app--library",
     "library-empty": "App: Library, empty: mac phone: features-library-librarypage--empty-library",
     "calendar": "App: Calendar: mac phone: canvas-app--calendar",
-    "release-plan": "App: Release plan, empty: mac phone: pages-dashboard-release-plan--empty",
     "settings": "App: Settings, account: mac phone: canvas-app--settings",
     "smart-link": "Public: Smart link: mac phone: features-demo-demoreleaselandingsurface--default",
     "presave": "Public: Smart link before release: mac phone: features-demo-demoreleasepresavesurface--default"

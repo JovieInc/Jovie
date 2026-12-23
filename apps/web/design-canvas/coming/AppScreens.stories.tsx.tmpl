@@ -23,7 +23,6 @@ import {
 import { buildTaskSections } from '@/lib/tasks/task-sections';
 
 const PROFILE_ID = FOUNDER_DEMO_DASHBOARD_DATA.selectedProfile?.id ?? '';
-const NO_TAKES = () => Promise.resolve([]);
 
 /** The real signed-in shell around one real screen, with sample data. */
 function InShell({ children }: Readonly<{ children: ReactNode }>) {
@@ -66,7 +65,7 @@ function TasksScreen() {
 }
 
 function LibraryScreen() {
-  const [takes] = useState(NO_TAKES);
+  const [takes] = useState(() => Promise.resolve([]));
   return (
     <LibraryPageClient
       creatorProfileId={PROFILE_ID}

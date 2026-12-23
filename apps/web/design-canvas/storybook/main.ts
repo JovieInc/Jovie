@@ -16,7 +16,6 @@ const config: StorybookConfig = {
     '../../components/features/demo/DemoReleaseLandingSurface.stories.tsx',
     '../../components/features/demo/DemoReleasePresaveSurface.stories.tsx',
     '../../components/homepage/v3/HeroProduct.stories.tsx',
-    '../../.storybook/stories/release-plan-page.stories.tsx',
     '../../components/homepage/HomepageEditorial.stories.tsx',
     '../../components/organisms/PricingRecipeBody.stories.tsx',
     '../../components/features/auth/AuthLayout.stories.tsx',

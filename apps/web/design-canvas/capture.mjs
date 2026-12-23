@@ -77,13 +77,7 @@ async function work() {
       if (response.status() === 404)
         missing.push(new URL(response.url()).pathname);
     });
-    const row = {
-      id: job.id,
-      name: job.name,
-      group: job.group,
-      size: job.size,
-      story: job.story,
-    };
+    const row = { ...job };
     try {
       await page.goto(`${base}/iframe.html?viewMode=story&id=${job.story}`, {
         waitUntil: 'load',
