@@ -55,7 +55,7 @@ function CalendarSubscribeRow({
   };
 
   return (
-    <SettingsPanel>
+    <SettingsPanel bodyClassName='px-4 py-4 sm:px-5'>
       <SettingsActionRow
         icon={<Calendar className='h-4 w-4' aria-hidden />}
         title='Subscribe URL'

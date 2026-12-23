@@ -66,8 +66,7 @@ describe('TouringContent', () => {
       'profile-1'
     );
     const copyButton = screen.getByRole('button', { name: 'Copy link' });
-    expect(copyButton.closest('[data-settings-panel-body]')).not.toBeNull();
-    expect(copyButton.closest('.px-4')).toBeNull();
+    expect(copyButton.closest('.px-4')).toHaveClass('py-4', 'sm:px-5');
     fireEvent.click(copyButton);
 
     await waitFor(() => {
