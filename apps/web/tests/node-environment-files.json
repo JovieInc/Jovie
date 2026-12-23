@@ -685,6 +685,7 @@
   "lib/presentation/quantity.test.ts",
   "lib/printful/client.test.ts",
   "lib/profile-facts/profile-facts.test.ts",
+  "lib/profile-meta-pixel.test.ts",
   "lib/profile-search/",
   "lib/profile-surfaces/",
   "lib/profile/artist-status-presentation.test.ts",
