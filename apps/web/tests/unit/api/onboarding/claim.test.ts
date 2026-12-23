@@ -134,6 +134,7 @@ vi.mock('@/lib/error-tracking', () => ({
 
 import { POST } from '@/app/api/onboarding/claim/route';
 import { logger } from '@/lib/utils/logger';
+import { AdmissionUndecidedError } from '@/lib/waitlist/golden-path-admission';
 
 const loggerWarn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
 const loggerError = vi.spyOn(logger, 'error').mockImplementation(() => {});
@@ -517,6 +518,40 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
       })
     );
   });
+
+  it.each(['first claim', 'retry'])(
+    'records nothing and keeps the session when the signup checks give no answer (%s)',
+    async attempt => {
+      mockIsWaitlistGateEnabled.mockResolvedValue(true);
+      mockDecideGoldenPathAdmission.mockRejectedValueOnce(
+        new AdmissionUndecidedError()
+      );
+      if (attempt === 'retry') {
+        setupRecoveredClaim('conv_1', instantAccessDecisionMessageRows());
+      } else {
+        setupDbSelectForCandidates(
+          [{ id: 'conv_1', createdAt: new Date('2026-05-01') }],
+          instantAccessDecisionMessageRows()
+        );
+        setupUpdateForPrimary(1);
+        setupInsertAudit(true);
+      }
+
+      const res = await POST(makeRequest());
+      const body = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(body).toMatchObject({
+        conversationId: 'conv_1',
+        admissionPending: true,
+      });
+      expect(body).not.toHaveProperty('waitlist');
+      expect(body).not.toHaveProperty('readyForCheckout');
+      expect(mockSubmitWaitlistAccessRequest).not.toHaveBeenCalled();
+      expect(mockMaterializeClaimedOnboardingProfile).not.toHaveBeenCalled();
+      expect(mockClearOnboardingSessionCookie).not.toHaveBeenCalled();
+    }
+  );
 
   it('recovers an approved handoff and materializes checkout after a response is lost', async () => {
     setupRecoveredClaim(

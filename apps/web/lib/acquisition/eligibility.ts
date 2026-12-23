@@ -362,7 +362,11 @@ export function signupAdmissionVerdict(
   if (rows.length > 0 && statuses.every(status => status === 'green')) {
     return 'ELIGIBLE';
   }
-  return report.verdict === 'BLOCKED' ? 'BLOCKED' : 'UNKNOWN';
+  // An outreach-only failure must not turn an unanswered signup check into a
+  // signup failure.
+  return rows.length === 0 && report.verdict === 'BLOCKED'
+    ? 'BLOCKED'
+    : 'UNKNOWN';
 }
 
 /** Fail-closed result for when the evidence could not be composed at all. */

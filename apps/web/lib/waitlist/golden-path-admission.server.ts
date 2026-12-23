@@ -2,7 +2,11 @@ import 'server-only';
 
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { signupAdmissionVerdict } from '@/lib/acquisition/eligibility';
-import { readCachedAcquisitionEligibility } from '@/lib/acquisition/eligibility.server';
+import {
+  readCachedAcquisitionEligibility,
+  readEligibilityForSignup,
+  refreshMissingEligibilityInBackground,
+} from '@/lib/acquisition/eligibility.server';
 import {
   isProofBlockingPublication,
   isRecordBlockingPublication,
@@ -18,6 +22,7 @@ import {
   MAX_OPEN_COHORT_LEARNINGS,
 } from '@/lib/waitlist/cohort-learnings';
 import {
+  AdmissionUndecidedError,
   decideGoldenPathAdmission,
   type GoldenPathAdmissionDecision,
   type GoldenPathAdmissionReason,
@@ -31,16 +36,24 @@ const THROTTLE_CACHE_MS = 60_000;
 let throttleCache: { open: boolean; expiresAt: number } | null = null;
 
 /**
- * Verdict from the cache only: an anonymous chat turn must never trigger the
- * GitHub/canary recompute. The eligibility cache is refreshed by the company
- * state producer; a miss reads as "not green". A new artist's own signup needs
- * every signup requirement green and current; the outreach-only receipts
+ * An anonymous chat turn reads the cache only: it never waits on the
+ * GitHub/canary recompute, and a miss reads as "not green" while one shared
+ * check starts in the background. A signed-in claim (`waitForChecks`) waits
+ * for that check, because its answer is recorded. A new artist's own signup
+ * needs every signup requirement green and current; the outreach-only receipts
  * (buyer eval, commerce rail) gate outbound alone (Tim, 2026-12-22).
  */
-async function readVerdict(): Promise<GoldenPathVerdict | null> {
+async function readVerdict(
+  waitForChecks: boolean
+): Promise<GoldenPathVerdict | null> {
   try {
-    const report = await readCachedAcquisitionEligibility();
-    if (!report) return null;
+    const report = waitForChecks
+      ? await readEligibilityForSignup()
+      : await readCachedAcquisitionEligibility();
+    if (!report) {
+      if (!waitForChecks) await refreshMissingEligibilityInBackground();
+      return null;
+    }
     return signupAdmissionVerdict(report);
   } catch (error) {
     await captureError('Golden path verdict unreadable for admission', error, {
@@ -104,9 +117,11 @@ export interface GoldenPathTurnContext {
  * All reads fail closed. The slot itself is reserved later, inside the waitlist
  * transaction.
  */
-export async function readGoldenPathTurnContext(): Promise<GoldenPathTurnContext> {
+export async function readGoldenPathTurnContext(
+  options: { readonly waitForChecks?: boolean } = {}
+): Promise<GoldenPathTurnContext> {
   const [verdict, capacityHold, throttleOpen] = await Promise.all([
-    readVerdict(),
+    readVerdict(options.waitForChecks === true),
     readCapacityHold(),
     isLearningsThrottleOpen(),
   ]);
@@ -115,12 +130,30 @@ export async function readGoldenPathTurnContext(): Promise<GoldenPathTurnContext
   return { verdict, holdReason };
 }
 
-/** The server-side decision used at claim time. */
-export async function decideGoldenPathAdmissionForArtist(input: {
-  readonly spotifyArtistId: string | null;
-  readonly reach: number | null;
-}): Promise<GoldenPathAdmissionDecision> {
-  const context = await readGoldenPathTurnContext();
+/**
+ * The server-side decision used at claim time. With `waitForChecks` it throws
+ * `AdmissionUndecidedError` when the signup checks gave no answer, so a slow or
+ * broken check is never recorded as a hold.
+ */
+export async function decideGoldenPathAdmissionForArtist(
+  input: {
+    readonly spotifyArtistId: string | null;
+    readonly reach: number | null;
+  },
+  options: { readonly waitForChecks?: boolean } = {}
+): Promise<GoldenPathAdmissionDecision> {
+  const identity = decideGoldenPathAdmission({
+    ...input,
+    goldenPathVerdict: 'ELIGIBLE',
+  });
+  if (!identity.admit) return identity;
+  const context = await readGoldenPathTurnContext(options);
+  if (
+    options.waitForChecks &&
+    (context.verdict === null || context.verdict === 'UNKNOWN')
+  ) {
+    throw new AdmissionUndecidedError();
+  }
   const decision = decideGoldenPathAdmission({
     ...input,
     goldenPathVerdict: context.verdict,

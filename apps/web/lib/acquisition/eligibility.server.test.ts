@@ -31,6 +31,7 @@ import type { CanaryReport } from '@/lib/canaries/public-profile';
 import { resolveHudGithubToken } from '@/lib/github/hud-token.server';
 import { serverFetch } from '@/lib/http/server-fetch';
 import type { CommerceDecisionSource } from './commerce-decision';
+import { signupAdmissionVerdict } from './eligibility';
 import {
   type AcquisitionEligibilityDeps,
   CONE_WORKFLOWS,
@@ -245,6 +246,25 @@ describe('computeAcquisitionEligibility', () => {
     expect(result.verdict).toBe('BLOCKED');
     expect(result.firstBlocker?.id).toBe('offer_checkout');
     expect(result.firstBlocker?.explanation).toContain('Step failed.');
+  });
+
+  it('keeps a signup check that got no answer undecided, even beside an outreach failure', async () => {
+    const receipt = m2Receipt(['claim']);
+    const result = await computeAcquisitionEligibility(
+      deps({
+        runRevenuePathCanary: async () => ({
+          ...receipt,
+          steps: receipt.steps.map(step =>
+            step.name === 'claim' ? { ...step, unanswered: true } : step
+          ),
+        }),
+        readWorkflowRun: async workflow =>
+          run(workflow === CONE_WORKFLOWS.buyerEval ? 'failure' : 'success'),
+      })
+    );
+    expect(result.eligible).toBe(false);
+    expect(result.verdict).toBe('BLOCKED');
+    expect(signupAdmissionVerdict(result)).toBe('UNKNOWN');
   });
 
   it('marks the live-probed requirements unknown when the probe throws', async () => {

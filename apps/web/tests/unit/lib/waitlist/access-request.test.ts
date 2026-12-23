@@ -317,6 +317,22 @@ describe('submitWaitlistAccessRequest', { timeout: 20_000 }, () => {
       expect(approveWaitlistEntryInTx).not.toHaveBeenCalled();
     });
 
+    it('saves nothing for a caller that can retry when the readiness read is missing', async () => {
+      readCachedAcquisitionEligibility.mockResolvedValue(null);
+      const { submitWaitlistAccessRequest } = await import(
+        '@/lib/waitlist/access-request'
+      );
+      await expect(
+        submitWaitlistAccessRequest({
+          ...baseInput,
+          goldenPathAdmission: admit,
+          deferWhenUndecided: true,
+        })
+      ).rejects.toMatchObject({ name: 'AdmissionUndecidedError' });
+      expect(withSystemIngestionSession).not.toHaveBeenCalled();
+      expect(insertedEntries).toHaveLength(0);
+    });
+
     it('rechecks a positive decision when a serialization retry follows readiness revocation', async () => {
       readCachedAcquisitionEligibility
         .mockResolvedValueOnce({ eligible: true, verdict: 'ELIGIBLE' })

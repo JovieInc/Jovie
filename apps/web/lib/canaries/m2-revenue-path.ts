@@ -101,6 +101,7 @@ export interface M2RevenuePathStepReceipt {
   readonly detail?: string;
   readonly evidence: readonly string[];
   readonly edgeBlock?: VercelEdgeBlockKind; // Vercel's edge answered, not the app
+  readonly unanswered?: true; // a request timed out or never got a response
 }
 
 export interface M2RevenuePathReceipt {
@@ -608,17 +609,23 @@ export async function runM2RevenuePathCanary(
   } as const;
 
   const edge = createEdgeAwareReader(); // steps run one at a time
+  let unanswered = false;
   const request = async (path: string, init: RequestInit = {}) => {
-    const response = await fetchImpl(joinUrl(baseUrl, path), {
-      redirect: 'follow',
-      ...init,
-      headers: {
-        ...headers,
-        ...init.headers,
-      },
-      signal: init.signal ?? AbortSignal.timeout(timeoutMs),
-    });
-    return edge.read(response);
+    try {
+      const response = await fetchImpl(joinUrl(baseUrl, path), {
+        redirect: 'follow',
+        ...init,
+        headers: {
+          ...headers,
+          ...init.headers,
+        },
+        signal: init.signal ?? AbortSignal.timeout(timeoutMs),
+      });
+      return await edge.read(response);
+    } catch (error) {
+      unanswered = true;
+      throw error;
+    }
   };
 
   const steps: M2RevenuePathStepReceipt[] = [];
@@ -629,6 +636,7 @@ export async function runM2RevenuePathCanary(
   ): Promise<void> => {
     const started = now();
     edge.take();
+    unanswered = false;
     let evaluation: M2StepEvaluation;
     try {
       evaluation = await run();
@@ -651,6 +659,7 @@ export async function runM2RevenuePathCanary(
       detail: tagged.detail,
       evidence: tagged.evidence,
       ...(tagged.edgeBlock ? { edgeBlock: tagged.edgeBlock } : {}),
+      ...(unanswered ? { unanswered: true as const } : {}),
     });
   };
 
