@@ -16,6 +16,7 @@ import { isReleaseOut } from '@/lib/release-tasks/release-state';
 import type { ReleaseTaskView } from '@/lib/release-tasks/types';
 import { buildPlaybookStepRows } from '@/lib/tasks/playbooks/instantiate';
 import { musicReleasePlaybookFor } from '@/lib/tasks/playbooks/music-release';
+import { sanitizeTaskDueAt } from '@/lib/tasks/task-due-date';
 import type { TaskView } from '@/lib/tasks/types';
 import { requireProfileId } from '../requireProfileId';
 import { createTask, deleteTask, updateTask } from '../tasks/task-actions';
@@ -75,7 +76,7 @@ function mapTaskToReleaseTaskView(task: TaskView): ReleaseTaskView {
     assigneeUserId: task.assigneeUserId,
     aiWorkflowId: task.agentType,
     dueDaysOffset: readMetadataNumber(task.metadata, 'dueDaysOffset'),
-    dueDate: task.dueAt,
+    dueDate: sanitizeTaskDueAt(task.dueAt),
     completedAt: task.completedAt,
     metadata: task.metadata,
     createdAt: task.createdAt,
