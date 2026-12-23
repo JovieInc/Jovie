@@ -46,6 +46,14 @@ describe('checkLink', () => {
     expect(await checkLink('https://jov.ie/tim/neon-sky')).toBe(expected);
   });
 
+  it('asks once more after a server error', async () => {
+    mockFetch
+      .mockResolvedValueOnce(new Response('busy', { status: 503 }))
+      .mockResolvedValueOnce(new Response('page', { status: 200 }));
+
+    expect(await checkLink('https://jov.ie/tim/neon-sky')).toBe('working');
+  });
+
   it('follows a redirect to the page it lands on', async () => {
     mockFetch
       .mockResolvedValueOnce(

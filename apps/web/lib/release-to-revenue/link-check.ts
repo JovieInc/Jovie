@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { publicEnv } from '@/lib/env-public';
+import { serverFetch } from '@/lib/http/server-fetch';
 import { isPrivateHostname } from '@/lib/ingestion/avatar/network-safety';
 import { isSafeExternalHttpsUrl } from '@/lib/ingestion/flows/avatar-hosting';
 import { logger } from '@/lib/utils/logger';
@@ -51,7 +52,10 @@ export async function checkLink(rawUrl: string): Promise<LinkCheckResult> {
     for (let hop = 0; hop <= LINK_CHECK_MAX_REDIRECTS; hop++) {
       if (!(await canFetch(url))) return 'unknown';
 
-      const response = await fetch(url, {
+      const response = await serverFetch(url, {
+        context: 'Draft link check',
+        timeoutMs: LINK_CHECK_TIMEOUT_MS,
+        retry: { maxRetries: 1, baseDelayMs: 250, maxDelayMs: 1_000 },
         redirect: 'manual',
         cache: 'no-store',
         signal,

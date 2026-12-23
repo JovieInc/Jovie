@@ -93,9 +93,9 @@ function buildReleaseLines(
   }
   if (timing === 'upcoming') {
     return {
-      announcement: `"${title}" is coming soon. ${link}`,
+      announcement: `"${title}" is on the way. ${link}`,
       cta: `"${title}" is almost here. ${link}`,
-      sms: `"${title}" is coming soon. ${link}`,
+      sms: `"${title}" is on the way. ${link}`,
     };
   }
   return {

@@ -64,20 +64,6 @@ vi.mock('@/lib/db', () => ({
   db: mockDb,
 }));
 
-vi.mock('@/lib/env-public', () => ({
-  publicEnv: {
-    NEXT_PUBLIC_PROFILE_URL: 'https://jov.ie',
-  },
-}));
-
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    info: vi.fn(),
-    error: vi.fn(),
-    warn: vi.fn(),
-  },
-}));
-
 import {
   approveDistributionDraft,
   buildDistributionDrafts,

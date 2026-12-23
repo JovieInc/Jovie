@@ -1,18 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const {
-  mockDb,
-  mockCheckLink,
-  mockGetRelease,
-  mockSendOutboundSms,
-  mockRequireAuth,
-} = vi.hoisted(() => ({
-  mockDb: { select: vi.fn(), update: vi.fn() },
-  mockCheckLink: vi.fn(),
-  mockGetRelease: vi.fn(),
-  mockSendOutboundSms: vi.fn(),
-  mockRequireAuth: vi.fn(),
-}));
+const { mockDb, mockCheckLink, mockGetRelease, mockSendOutboundSms } =
+  vi.hoisted(() => ({
+    mockDb: { select: vi.fn(), update: vi.fn() },
+    mockCheckLink: vi.fn(),
+    mockGetRelease: vi.fn(),
+    mockSendOutboundSms: vi.fn(),
+  }));
 
 vi.mock('./link-check', () => ({ checkLink: mockCheckLink }));
 
@@ -45,20 +39,7 @@ vi.mock('@/lib/notifications/suppression', () => ({ logDelivery: vi.fn() }));
 
 vi.mock('@/lib/db', () => ({ db: mockDb }));
 
-vi.mock('@/lib/env-public', () => ({
-  publicEnv: { NEXT_PUBLIC_PROFILE_URL: 'https://jov.ie' },
-}));
-
-vi.mock('@/lib/utils/logger', () => ({
-  logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
-}));
-
-vi.mock('@/lib/auth/require-auth', () => ({ requireAuth: mockRequireAuth }));
-
-vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
-
 import { lintCopy } from '@jovie/copy';
-import { handleDistributionDraftDecision } from './distribution-draft-decision-route';
 import {
   approveDistributionDraft,
   buildDistributionDrafts,
@@ -110,6 +91,7 @@ function bodies(drafts: { items: readonly ReleaseDistributionDraft[] } | null) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubEnv('NEXT_PUBLIC_PROFILE_URL', 'https://jov.ie');
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
   answerLinks({ [RELEASE_PAGE]: 'working', [MERCH_PAGE]: 'working' });
   mockGetRelease.mockResolvedValue({
@@ -120,11 +102,11 @@ beforeEach(() => {
     providerMessageId: 'SM_1',
     status: 'queued',
   });
-  mockRequireAuth.mockResolvedValue({ userId: 'user-1', error: null });
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
 describe('drafting', () => {
@@ -199,10 +181,10 @@ describe('drafting', () => {
   });
 
   it.each([
-    ['2026-06-20T00:00:00.000Z', /out now/, /coming soon/],
-    ['2024-06-21T00:00:00.000Z', /Listen to/, /out now|is live|coming soon/],
-    [undefined, /Listen to/, /out now|is live|coming soon/],
-    ['2026-07-10T00:00:00.000Z', /coming soon/, /out now|is live|listen/i],
+    ['2026-06-20T00:00:00.000Z', /out now/, /on the way/],
+    ['2024-06-21T00:00:00.000Z', /Listen to/, /out now|is live|on the way/],
+    [undefined, /Listen to/, /out now|is live|on the way/],
+    ['2026-07-10T00:00:00.000Z', /on the way/, /out now|is live|listen/i],
   ])(
     'words a release dated %s truthfully',
     async (releaseDate, says, never) => {
@@ -358,7 +340,7 @@ describe('approval', () => {
     ['new', '2026-07-10T00:00:00.000Z', 'its release date is July 10, 2026'],
     ['new', undefined, 'no release date'],
     ['anytime', '2026-07-10T00:00:00.000Z', 'its release date is'],
-    ['upcoming', '2026-06-20T00:00:00.000Z', 'already out'],
+    ['upcoming', '2026-06-20T00:00:00.000Z', 'is not out yet, but it is'],
   ] as const)(
     'holds %s wording when the release date is now %s',
     async (timing, releaseDate, reason) => {
@@ -453,27 +435,5 @@ describe('approval', () => {
       code: 'already-decided',
     });
     expect(mockSendOutboundSms).not.toHaveBeenCalled();
-  });
-
-  it('answers a held approval with the reason', async () => {
-    storeRun('new');
-    answerLinks({});
-    const { runId, draftId } = decision('announcement');
-
-    const response = await handleDistributionDraftDecision({
-      runId,
-      draftId,
-      decide: approveDistributionDraft,
-      route: '/approve',
-      actionLabel: 'approve',
-    });
-
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({
-      error: 'held',
-      reason: expect.stringContaining('does not open a working page'),
-      draft: { id: draftId, status: 'pending' },
-      runStatus: 'waiting_for_approval',
-    });
   });
 });

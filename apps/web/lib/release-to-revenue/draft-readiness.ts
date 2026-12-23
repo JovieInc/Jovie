@@ -24,7 +24,7 @@ export type ReleaseTimingFacts =
   | { readonly timing: 'anytime'; readonly releaseDate: Date | null };
 
 const SAYS_NEW = /\b(?:out now|is live|new music|just (?:released|dropped))\b/i;
-const SAYS_UPCOMING = /\b(?:coming soon|almost here)\b/i;
+const SAYS_UPCOMING = /\b(?:on the way|almost here)\b/i;
 const SAYS_LISTEN = /\blisten\b/i;
 
 export function resolveReleaseTiming(
@@ -85,7 +85,7 @@ function findTimingProblem(
   }
 
   if (SAYS_UPCOMING.test(words)) {
-    return `This draft says "${title}" is coming soon, but it is already out.`;
+    return `This draft says "${title}" is not out yet, but it is.`;
   }
 
   if (timing === 'anytime' && SAYS_NEW.test(words)) {
