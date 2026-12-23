@@ -3,12 +3,13 @@
 // NIGHT_DJ_HARMONY_V1: scoped WebGL exception — this hero's decorative layer
 // only. See docs/design/night-dj-harmony-v1.md and the exception record in
 // docs/performance/performance-invariants-v1.md.
-import { useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useRef } from 'react';
 import { ProductClaimHandleForm } from '@/app/(marketing)/product/ProductClaimHandleForm';
 import '@/components/marketing/artist-profile/ArtistProfileSectionShell.css';
 import { ProductScreenshotFrame } from '@/components/marketing/ProductScreenshotFrame';
 import { type HomepageCopy } from '@/data/homepageCopy';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
+import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { HomepageHeroLight } from './HomepageHeroLight';
 import './HomepageHeroCanvas.css';
 import { bindHeroCanvasScroll } from './hero-light-scroll';
@@ -83,6 +84,7 @@ export function HomepageHeroCanvas({
 }>) {
   const rootRef = useRef<HTMLElement>(null);
   const beats = headlineBeats(headline);
+  const shot = profile ? getMarketingExportImage(profile.scenarioId) : null;
 
   useEffect(() => {
     const root = rootRef.current;
@@ -144,10 +146,15 @@ export function HomepageHeroCanvas({
                 <p className='homepage-hero-canvas__support'>{supportNote}</p>
               </div>
             </div>
-            {profile ? (
+            {profile && shot ? (
               <div
                 className='homepage-hero-canvas__proof'
                 data-testid='homepage-hero-proof'
+                style={
+                  {
+                    '--hero-shot-ratio': shot.width / shot.height,
+                  } as CSSProperties
+                }
               >
                 <ProductScreenshotFrame
                   scenarioId={profile.scenarioId}

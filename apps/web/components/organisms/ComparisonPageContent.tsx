@@ -92,7 +92,7 @@ export function ComparisonPageContent({
                   <tr key={feature.name}>
                     <th
                       scope='row'
-                      className='py-3 pr-4 text-left font-normal text-secondary-token whitespace-nowrap'
+                      className='py-3 pr-4 text-left font-normal text-secondary-token'
                     >
                       {feature.name}
                       {feature.note && (

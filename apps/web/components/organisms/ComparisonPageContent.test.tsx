@@ -35,9 +35,11 @@ describe('ComparisonPageContent', () => {
     for (const columnHeader of within(table).getAllByRole('columnheader')) {
       expect(columnHeader).toHaveClass('whitespace-nowrap');
     }
-    expect(within(table).getAllByRole('rowheader')[0]).toHaveClass(
-      'whitespace-nowrap'
-    );
+    // Long feature names and notes wrap. A row that cannot wrap pushes both
+    // product columns out of view.
+    for (const rowHeader of within(table).getAllByRole('rowheader')) {
+      expect(rowHeader).not.toHaveClass('whitespace-nowrap');
+    }
     expect(
       screen.getByRole('heading', { level: 2, name: 'The Bottom Line' })
     ).toBeInTheDocument();

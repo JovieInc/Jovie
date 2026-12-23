@@ -141,7 +141,7 @@ describe('homepage hero light budget', () => {
     // Width follows the viewport height so the whole crop fits the first
     // viewport, capped at the native capture width.
     expect(wide).toMatch(
-      /\.homepage-hero-canvas__proof \{[^}]*width: min\(\s*24rem,\s*calc\(\(100svh - var\(--hero-canvas-bar\) - var\(--space-32, 8rem\)\) \* 0\.617\)\s*\)/
+      /\.homepage-hero-canvas__proof \{[^}]*width: min\(\s*24rem,\s*calc\(\s*\(100svh - var\(--hero-canvas-bar\) - var\(--space-32, 8rem\)\) \*\s*var\(--hero-shot-ratio\)\s*\)\s*\)/
     );
   });
 
