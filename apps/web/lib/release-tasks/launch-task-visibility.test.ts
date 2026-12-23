@@ -46,12 +46,12 @@ beforeAll(async () => {
   `);
   await h.client.query(
     `INSERT INTO discog_releases (id, release_date, status) VALUES
-      ('years-ago', '2014-05-12', 'released'),
+      ('years-ago', $3, 'released'),
       ('last-week', $1, 'released'),
       ('next-month', $2, 'scheduled'),
       ('no-date-released', NULL, 'released'),
       ('no-date-draft', NULL, 'draft')`,
-    [daysFromNow(-7), daysFromNow(30)]
+    [daysFromNow(-7), daysFromNow(30), daysFromNow(-12 * 365)]
   );
   await h.client.exec(`
     INSERT INTO release_task_catalog (slug, useful_after_release) VALUES
@@ -127,7 +127,7 @@ describe('visibleTaskCondition', () => {
       title: PITCH,
       releaseId: 'years-ago',
       status: 'in_progress',
-      startedAt: '2026-12-01T00:00:00.000Z',
+      startedAt: daysFromNow(-20),
     });
     await insertTask({
       id: 'd-old-pitch-edited',
