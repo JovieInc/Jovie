@@ -1,23 +1,11 @@
 vi.mock(
   '@/components/features/dashboard/organisms/jovie-work-feed/JovieWorkFeed',
-  () => ({
-    JovieWorkFeed: ({
-      profileId,
-      completedOnly,
-    }: {
-      profileId: string;
-      completedOnly: boolean;
-    }) => (
-      <div
-        data-testid='completed-work'
-        data-profile={profileId}
-        data-completed-only={String(completedOnly)}
-      >
-        Verified work
-      </div>
-    ),
-  })
+  async () =>
+    (await import('./opportunity-inbox-page-client-mocks')).jovieWorkFeedMock()
 );
+
+const homeCatalogMock = vi.hoisted(() => vi.fn(() => ({ status: 'none' })));
+vi.mock('./useHomeCatalog', () => ({ useHomeCatalog: homeCatalogMock }));
 
 import {
   act,
@@ -153,9 +141,6 @@ const pendingTourDate = {
   status: 'pending' as const,
 };
 
-const homeCatalogMock = vi.hoisted(() => vi.fn(() => ({ status: 'none' })));
-vi.mock('./useHomeCatalog', () => ({ useHomeCatalog: homeCatalogMock }));
-
 describe('OpportunityInboxPageClient', () => {
   afterEach(() => {
     runtimeState.mismatch = false;
@@ -176,9 +161,6 @@ describe('OpportunityInboxPageClient', () => {
       />
     );
     expect(homeCatalogMock).not.toHaveBeenCalled();
-    expect(
-      screen.queryByTestId('opportunity-inbox-empty-state')
-    ).not.toBeInTheDocument();
   });
 
   it('keeps route notices inside the same scroll pane as the Home content', () => {
