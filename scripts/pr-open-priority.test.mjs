@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -124,7 +130,11 @@ async function publish(extra, refusal, cap = ADMIT) {
         execute,
         record: row => receipts.push(row),
         github: (_cwd, args, options) => {
-          creates.push({ args, options });
+          const file = args[args.indexOf('--body-file') + 1];
+          const body = args.includes('--body-file')
+            ? readFileSync(file, 'utf8')
+            : '';
+          creates.push({ args, options, body });
           return ok('https://github.com/JovieInc/Jovie/pull/42');
         },
         cap,
@@ -216,6 +226,45 @@ test('the open-PR cap refuses with exit 75 before pr create, ready or auto-merge
       reason: 'open-pr-cap',
     }
   );
+});
+
+const OVER_LANE = () => ({
+  allowed: false,
+  reason: 'lane-budget',
+  count: 9,
+  cap: 8,
+  message: 'lane-budget: 9 non-draft open PRs in the shared lane (budget 8).',
+});
+
+test('a PR held only by the limit opens as a draft that still ships on green', async () => {
+  const result = await publish(['--wait-for-lane'], undefined, OVER_LANE);
+  assert.equal(result.code, 0, result.messages.join('\n'));
+  assert.deepEqual(
+    result.creates.map(call => call.args[1]),
+    ['create', 'edit'],
+    'never marked ready or armed over the limit'
+  );
+  assert.ok(result.creates[0].args.includes('--draft'));
+  const { body } = result.creates[0];
+  assert.match(body, /<!-- jovie-auto-ready: on-green -->/);
+  assert.doesNotMatch(body, /jovie-auto-ready: park/);
+});
+
+test('--wait-for-lane ships at once when the lane has room and never softens a park', async () => {
+  const room = await publish(['--wait-for-lane']);
+  assert.equal(room.code, 0, room.messages.join('\n'));
+  assert.ok(!room.creates[0].args.includes('--draft'));
+  assert.equal(room.creates.at(-1).args[1], 'merge');
+
+  const both = await publish(['--wait-for-lane', '--park']);
+  assert.equal(both.code, 2);
+  assert.deepEqual(both.creates, []);
+});
+
+test('a refusal points at --wait-for-lane, not at parking', async () => {
+  const result = await publish([], undefined, OVER_LANE);
+  assert.equal(result.code, 75);
+  assert.match(result.messages.join('\n'), /rerun with --wait-for-lane/);
 });
 
 test('parked drafts skip the open-PR cap', async () => {
