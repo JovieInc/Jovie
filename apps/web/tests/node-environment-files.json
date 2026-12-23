@@ -1637,6 +1637,7 @@
   "tests/unit/lib/chat-usage-metrics.test.ts",
   "tests/unit/lib/chat/",
   "tests/unit/lib/claim/context.test.ts",
+  "tests/unit/lib/cn-text-size-tokens.test.ts",
   "tests/unit/lib/coding-agent-runs/cost-per-landed-pr.test.ts",
   "tests/unit/lib/coding-agent-runs/cost-receipts.test.ts",
   "tests/unit/lib/commands/palette-ranking.test.ts",
