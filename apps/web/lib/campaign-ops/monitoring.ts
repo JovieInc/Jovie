@@ -164,7 +164,7 @@ export function recommendNextMoves(
     push({
       id: moveId('extend_window', campaignId),
       kind: 'extend_window',
-      title: 'Extend the drop window',
+      title: 'Extend the launch window',
       evidence: [
         `Strong conversion ${(conversionRate * 100).toFixed(2)}%`,
         `${counters.purchases} purchases already fulfilled`,
@@ -206,8 +206,7 @@ export function recommendNextMoves(
         `Campaign healthy with ${counters.purchases} purchases`,
         `${counters.optIns} new opt-ins captured`,
       ],
-      expectedImpact:
-        'Lock learnings and queue the next release or drop moment.',
+      expectedImpact: 'Lock learnings and queue the next launch.',
       confidence: 0.6,
     });
   }

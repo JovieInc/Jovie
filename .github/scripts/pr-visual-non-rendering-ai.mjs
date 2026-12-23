@@ -47,4 +47,8 @@ export const AI_BACKEND_FILES = [
   // JOV-16952: landed-PR SQL and cost receipt classification; no markup.
   'apps/web/lib/coding-agent-runs/cost-per-landed-pr.ts',
   'apps/web/lib/coding-agent-runs/cost-receipts.ts',
+  // Reference notes the chat model reads; replies capture with the chat surface.
+  'apps/web/lib/chat/knowledge/topics/playlist-strategy.md',
+  'apps/web/lib/chat/knowledge/topics/profile-optimization.md',
+  'apps/web/lib/chat/knowledge/topics/release-strategy.md',
 ];

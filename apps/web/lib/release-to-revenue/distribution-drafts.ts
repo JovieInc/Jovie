@@ -80,8 +80,8 @@ export function buildDistributionDrafts(input: {
 }): ReleaseDistributionDrafts {
   const createdAt = input.createdAt ?? new Date().toISOString();
   const merchLine = input.merchDropLink
-    ? `Shop the drop: ${input.merchDropLink}`
-    : 'Merch drop link is still being prepared.';
+    ? `Shop the launch: ${input.merchDropLink}`
+    : 'Merch link is still being prepared.';
 
   const socialBodies = [
     `New music is live. "${input.releaseTitle}" is out now. Listen: ${input.releaseLink}`,

@@ -22,7 +22,7 @@ Marquee campaigns drive full-screen sponsored recommendations to listeners who h
 
 Showcase provides banner placement on Spotify's Home feed for both new and catalog releases, running 14 days with customizable audience targeting. Both tools offer programmed audience segments including recently interested listeners (last 28 days), lapsed listeners, and casual listeners for precise fan development strategies.
 
-Campaign timing strategies vary by goal: release day launches maximize immediate impact, while 1-2 week delays capture audiences who missed initial rollouts. International staggered campaigns maintain momentum across multiple markets, with each geography receiving focused attention during optimal local timing.
+Campaign timing strategies vary by goal: release day launches maximize immediate impact, while 1-2 week delays capture audiences who missed initial launches. International staggered campaigns maintain momentum across multiple markets, with each geography receiving focused attention during optimal local timing.
 
 ## Discovery Mode and Algorithmic Optimization
 

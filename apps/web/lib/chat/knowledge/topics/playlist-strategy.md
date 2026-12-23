@@ -52,7 +52,7 @@ Consistency trumps perfection in streaming success. Maintain a regular release s
 
 Release strategy varies by career stage and artistic goals. New artists often benefit from single releases building toward EPs, while established acts might use multiple EPs leading to albums. The key is knowing what comes next before releasing what you have. Momentum dies quickly in the streaming environment, so preparation prevents missed opportunities.
 
-Consider your broader campaign timeline when scheduling releases. Align drops with festival appearances, tour announcements, press features, or other off-platform moments that amplify your music's impact. This strategic timing proves more valuable than arbitrary seasonal considerations.
+Consider your broader campaign timeline when scheduling releases. Align launches with festival appearances, tour announcements, press features, or other off-platform moments that amplify your music's impact. This strategic timing proves more valuable than arbitrary seasonal considerations.
 
 ## Building Platform Presence
 

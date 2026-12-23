@@ -19,7 +19,7 @@ Consistency trumps perfection. Waiting 4-6 weeks between releases risks audience
 Your release approach should match your career stage and goals. New artists often benefit from a series of singles leading to an EP, or multiple EPs building toward an album. Established artists might release pre-album singles to build anticipation. Even with 14 completed songs, resist rushing to album format - releasing tracks sporadically over a full year provides more opportunities for content creation, fan engagement, and playlist consideration.
 
 **Pre-Release Singles**
-Use strategic single releases to build album momentum. Target recently interested listeners (those who streamed your music in the last 28 days) with each new single. This approach can increase active streams by 40+ percentage points before your main release drops, creating a foundation of engaged listeners ready for your full project.
+Use strategic single releases to build album momentum. Target recently interested listeners (those who streamed your music in the last 28 days) with each new single. This approach can increase active streams by 40+ percentage points before your main release launches, creating a foundation of engaged listeners ready for your full project.
 
 ## Platform-Specific Strategies
 
@@ -76,10 +76,10 @@ Track metrics that matter for your specific goals. Campaign engagement strategie
 ## Key Takeaways
 
 - Submit music 4+ weeks before release and pitch to Spotify 7+ days early for maximum algorithmic inclusion
-- Prioritize consistency over perfection - regular releases maintain audience attention better than sporadic drops
+- Prioritize consistency over perfection - regular releases maintain audience attention better than sporadic ones
 - Use pre-save campaigns to generate engaged streams and capture email addresses for direct fan communication
 - Focus on music quality and authentic storytelling in playlist pitches rather than inflated metrics
 - Coordinate release timing with meaningful campaign moments rather than arbitrary seasonal patterns
-- Treat each release as part of a larger narrative, planning follow-up content before your current release drops
+- Treat each release as part of a larger narrative, planning follow-up content before your current release launches
 - Monitor engagement metrics and audience development data to inform future release strategies
 - Optimize artist profiles across all platforms with consistent branding and regular content updates
