@@ -41,6 +41,8 @@ import {
   annotateRunnerKillFailures,
   captureTypecheck,
   detectRunnerKillsInLanes,
+  typecheckWorkLane,
+  withWorkCount,
 } from './lib/ci-typecheck-telemetry.mjs';
 
 export {
@@ -132,6 +134,7 @@ import {
 } from './lib/test-file-dependencies.mjs';
 import { TEST_PLANNER_CONTRACT_TESTS } from './lib/test-planner-contract-tests.mjs';
 import { WEB_SOURCE_READ_GUARD_INPUTS } from './lib/web-source-read-tests.mjs';
+import { WORK_COUNT_ARGS } from './lib/web-test-typecheck-diagnostics.mjs';
 
 export {
   extractDiagnosticLines,
@@ -2191,6 +2194,57 @@ function runWebTestsTypecheck() {
   );
 }
 
+/**
+ * Counts compiler work again with one checker, after every timed lane ended
+ * (JOV-17914). The timed lanes keep all their checkers, so their time limits
+ * mean what they always did, but that split makes their instantiation count
+ * move when an unrelated edit reorders the files. Only the lane the ratchet
+ * judges is counted. A count that fails, or misses a package, fails its lane.
+ */
+async function countTypecheckWork(results) {
+  const lane = typecheckWorkLane(results);
+  if (
+    process.env.GITHUB_ACTIONS !== 'true' ||
+    lane?.status !== 'success' ||
+    Object.keys(lane.typecheckTelemetry.packages).length === 0
+  ) {
+    return;
+  }
+  const startedAt = Date.now();
+  const outcome = await (lane.id === 'typecheck'
+    ? shellAsync(
+        `pnpm turbo typecheck --affected --force --log-prefix=task --output-logs=full -- ${WORK_COUNT_ARGS.join(' ')}`,
+        typecheckEnvironment()
+      )
+    : shellAsync(WEB_TESTS_TYPECHECK_COMMAND, {
+        ...process.env,
+        TYPECHECK_SINGLEFLIGHT_DIR: '.cache/typecheck-singleflight-work-count',
+        WEB_TEST_TYPECHECK_DIAGNOSTICS: '1',
+        WEB_TEST_TYPECHECK_SHARDS: '1',
+        WEB_TEST_TYPECHECK_WORK_COUNT: '1',
+      }));
+  const { missing, telemetry } = withWorkCount(
+    lane.id,
+    lane.typecheckTelemetry,
+    outcome.output
+  );
+  lane.typecheckTelemetry = telemetry;
+  const failed = outcome.code !== 0 || missing.length > 0;
+  console.log(
+    `[ci-fast] ${lane.id} work count: ${failed ? 'failure' : 'success'} (${formatLaneDuration(Date.now() - startedAt)})`
+  );
+  if (!failed) return;
+  lane.status = 'failure';
+  lane.exitCode = outcome.code || 1;
+  lane.logExcerpt = `One-checker work count failed${missing.length ? `; no count for ${missing.join(', ')}` : ''}.\n${laneFailureExcerpt(lane.id, outcome.output)}`;
+  const kills = detectRunnerKillsInLanes({ lanes: [lane] });
+  if (kills.length) {
+    lane.failureKind = 'runner-kill';
+    annotateRunnerKillFailures(kills);
+  } else annotateLaneFailure(lane, lane.logExcerpt, false);
+  console.log(lane.logExcerpt);
+}
+
 function runWebStoriesTypecheck() {
   // Storybook story fixtures (*.stories.tsx) were excluded from
   // tsconfig.typecheck.json and never checked anywhere in CI — a story could
@@ -3389,6 +3443,7 @@ async function main() {
           : {}),
       });
     }
+    await countTypecheckWork(results);
   } catch (error) {
     setupError =
       error instanceof Error ? error.stack || error.message : String(error);

@@ -15,4 +15,7 @@ export const MESSAGING_FILES = [
   // The Resend send call (server-only): a send budget, no markup. The transport
   // timeout and gateway wiring unit tests prove it.
   'apps/web/lib/email/gateway/resend-transport.ts',
+  // Email suppression rows: database reads and writes, no markup. Proved by
+  // lib/notifications/suppression-renewal.test.ts (JOV-17916).
+  'apps/web/lib/notifications/suppression.ts',
 ];

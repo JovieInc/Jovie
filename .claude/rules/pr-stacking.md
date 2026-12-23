@@ -67,7 +67,7 @@ native stacks + JOV-INV-020 body contract). Do not hand-roll `gh pr create` for
 dependent layers.
 
 ```bash
-# Layer 1 — root on main (draft until ready)
+# Layer 1 — root on main (ships by itself once green; add --park to hold it)
 git switch -c feat/x-01 origin/main
 git push -u origin feat/x-01
 pnpm pr:open open --draft --title "feat: layer 1" \

@@ -18,12 +18,16 @@ export const stripeWebhookEvents = pgTable(
   'stripe_webhook_events',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    // The Stripe event id for billing, prefixed with the endpoint name for
+    // merch and tips. See lib/stripe/webhooks/event-ledger.ts.
     stripeEventId: text('stripe_event_id').notNull().unique(),
     type: text('type').notNull(),
     stripeObjectId: text('stripe_object_id'),
     userClerkId: text('user_clerk_id'),
     payload: jsonb('payload').$type<Record<string, unknown>>().default({}),
     processedAt: timestamp('processed_at'),
+    // Which endpoint finished the row. Null on rows finished before JOV-17826.
+    processedBy: text('processed_by').$type<'billing' | 'merch' | 'tips'>(),
     processingStartedAt: timestamp('processing_started_at'),
     stripeCreatedAt: timestamp('stripe_created_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),

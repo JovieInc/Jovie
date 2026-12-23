@@ -78,6 +78,18 @@ export interface DistributionDeliveryEvidence {
   readonly retryable?: boolean;
 }
 
+/** Why an approval sent nothing and left the draft waiting. */
+export interface DistributionDraftHold {
+  readonly code:
+    | 'link-broken'
+    | 'link-unchecked'
+    | 'timing-out-of-date'
+    | 'release-missing';
+  /** Plain words for the artist. */
+  readonly reason: string;
+  readonly checkedAt: string;
+}
+
 export type DistributionDraftVariant =
   | 'announcement'
   | 'merch_teaser'
@@ -100,6 +112,8 @@ export interface ReleaseDistributionDraft {
   readonly idempotencyKey?: string;
   /** Provider dispatch evidence; absent on drafts never attempted. */
   readonly delivery?: DistributionDeliveryEvidence;
+  /** Set when the last approval was held; cleared once an approval passes. */
+  readonly hold?: DistributionDraftHold;
 }
 
 export interface ReleaseDistributionDrafts {

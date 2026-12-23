@@ -1,22 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { delMock } = vi.hoisted(() => ({ delMock: vi.fn() }));
-
-vi.mock('@vercel/blob', () => ({ del: delMock }));
-vi.mock('@/lib/blob-config', () => ({
-  getBlobCommandOptions: () => ({ token: 'test-token' }),
+const storage = vi.hoisted(() => ({
+  abortTakeUpload: vi.fn(),
+  createTakeUpload: vi.fn(),
+  deleteTakeObjects: vi.fn(),
+  isTakeStorageConfigured: vi.fn(),
+  requireTakeStorage: vi.fn(),
+  signTakePartUploads: vi.fn(),
 }));
+const captureWarning = vi.hoisted(() => vi.fn());
+
+vi.mock('./storage', () => storage);
+vi.mock('@/lib/error-tracking', () => ({ captureWarning }));
 
 import {
+  TELEPROMPTER_TAKE_MAX_BYTES,
   TELEPROMPTER_TAKE_MAX_PENDING_UPLOADS,
-  TELEPROMPTER_TAKE_TOKEN_EXPIRY_GRACE_MS,
+  TELEPROMPTER_TAKE_PART_BYTES,
   TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS,
-  teleprompterTakeMetadataPath,
+  TELEPROMPTER_TAKE_UPLOAD_LINK_TTL_MS,
 } from './contract';
 import { TeleprompterTakeError } from './errors';
+import { MemoryTeleprompterUploadIntentStore } from './upload-intent-store';
 import {
-  bindTeleprompterUploadTokenExpiry,
-  cleanupExpiredTeleprompterUploadIntents,
   consumeTeleprompterUploadIntent,
   createTeleprompterUploadIntent,
   issueTeleprompterUploadIntent,
@@ -24,11 +30,13 @@ import {
   markTeleprompterUploadStored,
   releaseTeleprompterUploadIntent,
   resetTeleprompterUploadIntentsForTests,
+  startTeleprompterTakeUpload,
   teleprompterUploadIdentityKey,
 } from './upload-intents';
 
 const OWNER = 'user_owner';
 const OTHER_OWNER = 'user_other';
+const UPLOAD_ID = 'upload-1';
 const NOW = new Date('2026-12-01T12:00:00.000Z');
 
 function later(ms: number): Date {
@@ -60,11 +68,57 @@ async function issuedIntent() {
   return intent;
 }
 
+/** An intent whose upload is open in storage, with its links handed out. */
+async function startedUpload(startedAt: Date = NOW) {
+  const intent = await createTeleprompterUploadIntent({
+    ownerId: OWNER,
+    contentType: 'video/webm',
+    now: NOW,
+  });
+  const upload = await startTeleprompterTakeUpload({
+    ownerId: OWNER,
+    uploadIntentId: intent.uploadIntentId,
+    pathname: intent.pathname,
+    byteSize: TELEPROMPTER_TAKE_PART_BYTES + 1,
+    now: startedAt,
+  });
+  return { intent, upload };
+}
+
 describe('teleprompter upload intents', () => {
   beforeEach(() => {
     resetTeleprompterUploadIntentsForTests();
-    delMock.mockReset();
-    delMock.mockResolvedValue(undefined);
+    vi.resetAllMocks();
+    storage.isTakeStorageConfigured.mockReturnValue(true);
+    storage.abortTakeUpload.mockResolvedValue(undefined);
+    storage.deleteTakeObjects.mockResolvedValue(undefined);
+    storage.createTakeUpload.mockResolvedValue(UPLOAD_ID);
+    storage.signTakePartUploads.mockImplementation(
+      async ({ partCount }: { partCount: number }) =>
+        Array.from({ length: partCount }, (_, i) => `https://part.test/${i}`)
+    );
+  });
+
+  it('refuses a reservation before spending quota when takes have no bucket', async () => {
+    storage.requireTakeStorage.mockImplementationOnce(() => {
+      throw new TeleprompterTakeError('take-storage-not-configured', 503);
+    });
+    await rejectsWithCode(
+      createTeleprompterUploadIntent({
+        ownerId: OWNER,
+        contentType: 'video/webm',
+        now: NOW,
+      }),
+      'take-storage-not-configured'
+    );
+    // Every pending slot is still free.
+    for (let i = 0; i < TELEPROMPTER_TAKE_MAX_PENDING_UPLOADS; i += 1) {
+      await createTeleprompterUploadIntent({
+        ownerId: OWNER,
+        contentType: 'video/webm',
+        now: NOW,
+      });
+    }
   });
 
   it('hashes upload identities after normalizing case and whitespace', () => {
@@ -90,13 +144,7 @@ describe('teleprompter upload intents', () => {
   });
 
   it('carries one take from issue through save, consume and release', async () => {
-    const intent = await issuedIntent();
-    await bindTeleprompterUploadTokenExpiry({
-      ownerId: OWNER,
-      uploadIntentId: intent.uploadIntentId,
-      tokenValidUntil: later(60_000).getTime(),
-      now: NOW,
-    });
+    const { intent } = await startedUpload();
 
     const loaded = await loadTeleprompterUploadIntentForSave({
       ownerId: OWNER,
@@ -107,6 +155,7 @@ describe('teleprompter upload intents', () => {
     expect(loaded).toMatchObject({
       status: 'issued',
       pathname: intent.pathname,
+      uploadId: UPLOAD_ID,
     });
 
     await markTeleprompterUploadStored({
@@ -208,36 +257,101 @@ describe('teleprompter upload intents', () => {
     ).resolves.toMatchObject({ pathname: expect.any(String) });
   });
 
-  it('rejects a provider token expiry that is not a finite time', async () => {
-    const intent = await issuedIntent();
+  it('opens one upload and returns a link for each part', async () => {
+    const { intent, upload } = await startedUpload();
 
-    const error = await rejectsWithCode(
-      bindTeleprompterUploadTokenExpiry({
+    expect(storage.createTakeUpload).toHaveBeenCalledWith(
+      intent.pathname,
+      'video/webm'
+    );
+    expect(storage.signTakePartUploads).toHaveBeenCalledWith({
+      key: intent.pathname,
+      uploadId: UPLOAD_ID,
+      partCount: 2,
+      expiresInSeconds: TELEPROMPTER_TAKE_UPLOAD_LINK_TTL_MS / 1000,
+    });
+    expect(upload).toEqual({
+      partBytes: TELEPROMPTER_TAKE_PART_BYTES,
+      partUrls: ['https://part.test/0', 'https://part.test/1'],
+    });
+    await rejectsWithCode(
+      startTeleprompterTakeUpload({
         ownerId: OWNER,
         uploadIntentId: intent.uploadIntentId,
-        tokenValidUntil: Number.NaN,
+        pathname: intent.pathname,
+        byteSize: 1,
+        now: NOW,
       }),
-      'invalid-upload-token-expiry'
+      'invalid-or-consumed-upload-intent'
     );
-    expect(error.status).toBe(500);
+    expect(storage.createTakeUpload).toHaveBeenCalledTimes(1);
   });
 
-  it('fails when the token expiry cannot be bound to an issued intent', async () => {
+  it('covers the largest take with the parts it signs', async () => {
     const intent = await createTeleprompterUploadIntent({
       ownerId: OWNER,
       contentType: 'video/webm',
       now: NOW,
     });
+    const { partUrls } = await startTeleprompterTakeUpload({
+      ownerId: OWNER,
+      uploadIntentId: intent.uploadIntentId,
+      pathname: intent.pathname,
+      byteSize: TELEPROMPTER_TAKE_MAX_BYTES,
+      now: NOW,
+    });
+    expect(partUrls.length * TELEPROMPTER_TAKE_PART_BYTES).toBeGreaterThan(
+      TELEPROMPTER_TAKE_MAX_BYTES - 1
+    );
+    expect(partUrls.length).toBe(47);
+  });
 
-    await rejectsWithCode(
-      bindTeleprompterUploadTokenExpiry({
+  it('keeps the intent usable when takes have no bucket yet', async () => {
+    const intent = await createTeleprompterUploadIntent({
+      ownerId: OWNER,
+      contentType: 'video/webm',
+      now: NOW,
+    });
+    const start = () =>
+      startTeleprompterTakeUpload({
         ownerId: OWNER,
         uploadIntentId: intent.uploadIntentId,
-        tokenValidUntil: later(60_000).getTime(),
+        pathname: intent.pathname,
+        byteSize: 1,
         now: NOW,
-      }),
-      'upload-token-expiry-bind-failed'
+      });
+    storage.requireTakeStorage.mockImplementationOnce(() => {
+      throw new TeleprompterTakeError('take-storage-not-configured', 503);
+    });
+    await rejectsWithCode(start(), 'take-storage-not-configured');
+    await expect(start()).resolves.toMatchObject({
+      partUrls: [expect.any(String)],
+    });
+  });
+
+  it('stops the upload and returns no links when its id cannot be saved', async () => {
+    const bindUpload = vi
+      .spyOn(MemoryTeleprompterUploadIntentStore.prototype, 'bindUpload')
+      .mockResolvedValueOnce(false)
+      .mockRejectedValueOnce(new Error('redis unavailable'));
+
+    const refused = await rejectsWithCode(
+      startedUpload(),
+      'take-upload-bind-failed'
     );
+    expect(refused.status).toBe(500);
+    expect(storage.abortTakeUpload).toHaveBeenCalledTimes(1);
+
+    // A failed stop must not hide the reason no links were returned.
+    storage.abortTakeUpload.mockRejectedValueOnce(new Error('timeout'));
+    await rejectsWithCode(startedUpload(), 'take-upload-admission-unavailable');
+    expect(storage.abortTakeUpload).toHaveBeenLastCalledWith(
+      expect.stringContaining(OWNER),
+      UPLOAD_ID
+    );
+    expect(captureWarning).toHaveBeenCalledTimes(1);
+    expect(storage.signTakePartUploads).not.toHaveBeenCalled();
+    bindUpload.mockRestore();
   });
 
   it('refuses to save a take that does not match its intent', async () => {
@@ -315,82 +429,5 @@ describe('teleprompter upload intents', () => {
       }),
       'upload-intent-release-failed'
     );
-  });
-
-  it('keeps an issued upload reserved until the bound token expiry passes', async () => {
-    const intent = await issuedIntent();
-    const tokenValidUntil = later(TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS * 2);
-    await bindTeleprompterUploadTokenExpiry({
-      ownerId: OWNER,
-      uploadIntentId: intent.uploadIntentId,
-      tokenValidUntil: tokenValidUntil.getTime(),
-      now: NOW,
-    });
-
-    await expect(
-      cleanupExpiredTeleprompterUploadIntents({
-        now: later(TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS + 1),
-      })
-    ).resolves.toEqual({ scanned: 0, deleted: 0, failed: 0 });
-
-    const afterToken = new Date(
-      tokenValidUntil.getTime() + TELEPROMPTER_TAKE_TOKEN_EXPIRY_GRACE_MS + 1
-    );
-    await expect(
-      cleanupExpiredTeleprompterUploadIntents({ now: afterToken })
-    ).resolves.toEqual({ scanned: 1, deleted: 1, failed: 0 });
-  });
-
-  it('deletes both blobs of an expired upload and frees its slot', async () => {
-    const intents = [];
-    for (let i = 0; i < TELEPROMPTER_TAKE_MAX_PENDING_UPLOADS; i += 1) {
-      intents.push(
-        await createTeleprompterUploadIntent({
-          ownerId: OWNER,
-          contentType: 'video/webm',
-          now: NOW,
-        })
-      );
-    }
-    const expired = later(TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS + 1);
-
-    await expect(
-      cleanupExpiredTeleprompterUploadIntents({ ownerId: OWNER, now: expired })
-    ).resolves.toEqual({
-      scanned: TELEPROMPTER_TAKE_MAX_PENDING_UPLOADS,
-      deleted: TELEPROMPTER_TAKE_MAX_PENDING_UPLOADS,
-      failed: 0,
-    });
-    expect(delMock).toHaveBeenCalledWith(
-      [
-        intents[0]?.pathname,
-        teleprompterTakeMetadataPath(OWNER, intents[0]?.takeId ?? ''),
-      ],
-      { token: 'test-token' }
-    );
-    await expect(
-      createTeleprompterUploadIntent({
-        ownerId: OWNER,
-        contentType: 'video/webm',
-        now: expired,
-      })
-    ).resolves.toMatchObject({ pathname: expect.any(String) });
-  });
-
-  it('keeps quota counted when deleting an expired upload fails', async () => {
-    await createTeleprompterUploadIntent({
-      ownerId: OWNER,
-      contentType: 'video/webm',
-      now: NOW,
-    });
-    delMock.mockRejectedValueOnce(new Error('blob provider unavailable'));
-    const expired = later(TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS + 1);
-
-    await expect(
-      cleanupExpiredTeleprompterUploadIntents({ now: expired })
-    ).resolves.toEqual({ scanned: 1, deleted: 0, failed: 1 });
-    await expect(
-      cleanupExpiredTeleprompterUploadIntents({ now: expired })
-    ).resolves.toEqual({ scanned: 0, deleted: 0, failed: 0 });
   });
 });

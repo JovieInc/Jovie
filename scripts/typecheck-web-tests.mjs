@@ -62,7 +62,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
           runShards,
           tsconfig === DEFAULT_TSCONFIG_PATH
             ? resolve(ROOT, WEB_TEST_BUILDINFO)
-            : null
+            : null,
+          { workCount: process.env.WEB_TEST_TYPECHECK_WORK_COUNT === '1' }
         )
       : runShards;
   evaluateTypecheckBaseline({
