@@ -72,7 +72,7 @@ export function ReleaseDraftInboxCard({ item }: ReleaseDraftInboxCardProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { payload } = item;
   const isText = payload.channel === 'sms';
-  const steps = releaseDraftSteps(payload.hold);
+  const actions = releaseDraftSteps(payload.hold);
 
   const decide = async (decision: Decision) => {
     setPending(decision);
@@ -141,7 +141,7 @@ export function ReleaseDraftInboxCard({ item }: ReleaseDraftInboxCardProps) {
       </p>
       <h2
         id={`release-draft-${item.id}-title`}
-        className='system-b-opportunity-inbox-card-title'
+        className='system-b-opportunity-inbox-card-title text-balance'
       >
         {item.title}
       </h2>
@@ -166,7 +166,7 @@ export function ReleaseDraftInboxCard({ item }: ReleaseDraftInboxCardProps) {
           {payload.hold.reason}
         </p>
       ) : null}
-      <div className='flex flex-wrap gap-2'>{steps.map(renderStep)}</div>
+      <div className='flex flex-wrap gap-2'>{actions.map(renderStep)}</div>
       {isText ? (
         <ConfirmDialog
           open={confirmOpen}

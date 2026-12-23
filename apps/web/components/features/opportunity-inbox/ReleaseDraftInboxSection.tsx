@@ -17,7 +17,7 @@ export function ReleaseDraftInboxSection({
     >
       <h2
         id='release-drafts-label'
-        className='system-b-opportunity-inbox-section-label'
+        className='system-b-opportunity-inbox-section-label text-balance'
       >
         Release Drafts
       </h2>
