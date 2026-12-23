@@ -15,8 +15,9 @@ anything else and says what's missing.
   else is broken. Someone other than the captain writes it.
 - `## Baseline`: what the Check prints today. It must fail before the start.
 - `## Target`: the number that counts as done.
-- `## Owns`: the paths this captain may change, in backticks. Two captains
-  never hold the same path.
+- `## Owns`: the paths this captain may change, in backticks. List shared ones
+  too, such as the lockfile, the database schema or shared UI. Two captains
+  never hold the same path, and a path is free again when its captain ends.
 - `## Never`: what it may not do to get there.
 
 ## The steps
@@ -30,6 +31,10 @@ anything else and says what's missing.
 | Prove it | a model from another family runs the Check on main | 2 passes, 60 min apart |
 | Decide | `review` | continue, nudge, close or return |
 | Close | captain | initiative Completed, thread archived |
+
+Each run of the Check records the git blob id of the file that ran. Only runs
+of the version that was red before the start count, so editing the Check can't
+close anything.
 
 `return` means the captain stops, writes what it learned on the initiative, and
 the initiative goes back to Planned. A captain can't create an initiative, and

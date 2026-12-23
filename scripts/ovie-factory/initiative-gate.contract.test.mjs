@@ -21,6 +21,7 @@ const proof = (exit, at, model = 'openai/gpt-6.2-sol') => ({
   at,
   model,
   sha: at,
+  check: 'blob-1',
 });
 const it = (over = {}) => ({
   id: 'I-14',
@@ -54,6 +55,10 @@ test('each way an initiative can be unready is refused with its reason', () => {
     [{ targetDate: '2026-12-03' }, 'target date has passed'],
     [{ targetDate: '2027-03-01' }, 'target date is more than 1 day(s) out'],
     [{ proofs: [] }, 'Check has not been run'],
+    [
+      { proofs: [{ ...proof(1, now), check: undefined }] },
+      'Check version not recorded',
+    ],
     [{ proofs: [proof(0, now)] }, 'Check already passes'],
     [{ proofs: [proof(127, now)] }, 'Check is broken (exit 127)'],
   ];
@@ -116,7 +121,9 @@ const captain = (over = {}) => ({
   ...over,
 });
 const later = '2026-12-23T23:30:00Z';
+const red = proof(1, '2026-12-23T19:00:00Z');
 const green = [
+  red,
   proof(0, '2026-12-23T22:00:00Z'),
   proof(0, '2026-12-23T23:05:00Z'),
 ];
@@ -125,14 +132,21 @@ test('closes only on two green checks, an hour apart, by another model family', 
   const act = (proofs, over = {}) =>
     review(it({ proofs }), captain(over), later).action;
   assert.equal(act(green), 'close');
-  assert.equal(act([green[0]]), 'continue');
-  assert.equal(act([green[0], proof(0, '2026-12-23T22:10:00Z')]), 'continue');
+  assert.equal(act(green.slice(0, 2)), 'continue');
+  assert.equal(
+    act([...green.slice(0, 2), proof(0, '2026-12-23T22:10:00Z')]),
+    'continue'
+  );
   assert.equal(
     act(green.map(p => ({ ...p, model: 'xai/grok-5' }))),
     'continue'
   );
   assert.equal(act([...green, proof(1, '2026-12-23T23:20:00Z')]), 'continue');
   assert.equal(act(green, { startedAt: '2026-12-23T22:30:00Z' }), 'continue');
+  assert.equal(
+    act([red, ...green.slice(1).map(p => ({ ...p, check: 'edited' }))]),
+    'continue'
+  );
 });
 
 test('every bad ending returns the initiative with a reason', () => {

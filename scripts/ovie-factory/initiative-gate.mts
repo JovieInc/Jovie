@@ -8,8 +8,17 @@ import { pathToFileURL } from 'node:url';
 import defaults from './initiative-gate.json' with { type: 'json' };
 
 export type Limits = typeof defaults;
-/** Exit code of the initiative's own check: 0 met, 1 not met, else broken. */
-export type Proof = { exit: number; sha: string; at: string; model: string };
+/**
+ * One run of the initiative's own check. Exit 0 is met, 1 is not met, anything
+ * else is broken. `check` is the git blob id of the check that ran.
+ */
+export type Proof = {
+  exit: number;
+  sha: string;
+  at: string;
+  model: string;
+  check?: string;
+};
 export type Initiative = {
   id: string;
   status: string;
@@ -110,6 +119,7 @@ export function admit(
   else if (first.exit === 0) reasons.push('Check already passes');
   else if (first.exit !== 1)
     reasons.push(`Check is broken (exit ${first.exit})`);
+  else if (!first.check) reasons.push('Check version not recorded');
   if (reasons.length) return { action: 'refuse', reasons };
 
   if (running.some(r => r.id === it.id))
@@ -138,14 +148,20 @@ export function review(
   limits: Limits = defaults
 ): Verdict {
   const at = Date.parse(now);
+  const byTime = [...(it.proofs ?? [])].sort(
+    (a, b) => Date.parse(a.at) - Date.parse(b.at)
+  );
+  // The check is frozen as it was before the captain started, so editing it
+  // can't produce a pass.
+  const start = Date.parse(captain.startedAt);
+  const frozen = byTime.find(p => Date.parse(p.at) <= start)?.check;
   // Only proof from another model family, taken after the captain started.
-  const proofs = (it.proofs ?? [])
-    .filter(
-      p =>
-        family(p.model) !== family(captain.model) &&
-        Date.parse(p.at) > Date.parse(captain.startedAt)
-    )
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const proofs = byTime.filter(
+    p =>
+      p.check === frozen &&
+      family(p.model) !== family(captain.model) &&
+      Date.parse(p.at) > start
+  );
   const lastRed = proofs.map(p => p.exit !== 0).lastIndexOf(true);
   const green = proofs.slice(lastRed + 1);
   const held =
