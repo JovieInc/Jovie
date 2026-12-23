@@ -88,6 +88,9 @@ export const OVIE_DATA_FILES = [
   // Customer reply approval binds and consumes a server-side decision record.
   'apps/web/app/api/internal/ovie/customer-voice/[id]/reply/route.ts',
   'apps/web/app/api/internal/ovie/summer-cards/[id]/decision/route.ts',
+  // Fleet supersede: OIDC-authenticated JSON that settles a card and closes its
+  // inbox item, proven by summer-card-supersede.test.ts.
+  'apps/web/app/api/internal/ovie/summer-cards/[id]/supersede/route.ts',
   'apps/web/lib/customer-voice/approval-key.ts',
   'apps/web/lib/customer-voice/capture.server.ts',
   'apps/web/lib/customer-voice/reply.server.ts',
