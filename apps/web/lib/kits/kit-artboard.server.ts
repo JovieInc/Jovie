@@ -9,6 +9,7 @@ import {
   type KitBoard,
   type KitBoardEditReason,
   type KitBoardRevision,
+  type KitBoardState,
   kitBoardEditSchema,
 } from '@/lib/artboards/kit-board';
 import {
@@ -51,8 +52,8 @@ function toRevision(
     revision: row.revision,
     parentRevision: row.parentRevision,
     restoredFrom: row.restoredFrom,
-    operation: row.operation ?? null,
-    state: row.state,
+    operation: (row.operation as KitBoardRevision['operation']) ?? null,
+    state: row.state as KitBoardState,
   };
 }
 
