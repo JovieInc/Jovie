@@ -167,6 +167,26 @@ describe('performance budget browser measurements', () => {
     });
   });
 
+  it('names the page when the network never goes idle and still reports its metrics', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const observer = observeMetrics();
+    observer.emit('largest-contentful-paint', [{ startTime: 450 }]);
+    const page = Object.assign(browserPage({ metrics: observer.metrics }), {
+      url: () => 'https://jov.ie/dualipa?mode=tour',
+      waitForLoadState: vi.fn().mockRejectedValue(new Error('Timeout')),
+    });
+
+    const result = await collectBrowserMetrics(page, false, REQUIRED_METRICS);
+
+    expect(result.timingValues).toMatchObject({
+      'largest-contentful-paint': 450,
+    });
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('https://jov.ie/dualipa?mode=tour')
+    );
+    warn.mockRestore();
+  });
+
   it('accepts a declared first-input delay measured as zero', async () => {
     const observer = observeMetrics();
     observer.emit('first-input', [{ startTime: 200, processingStart: 200 }]);
