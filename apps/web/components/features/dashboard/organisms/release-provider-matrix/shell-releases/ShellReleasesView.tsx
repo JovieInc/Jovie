@@ -73,6 +73,7 @@ import {
   useReleaseRightPanelTableMeta,
 } from '../useReleaseRightPanelTableMeta';
 import { releaseStatusToShell } from './release-adapters';
+import { orderReleasesForList } from './release-list-order';
 import {
   type ShellReleaseColumn,
   ShellReleaseRow,
@@ -511,7 +512,10 @@ export function ShellReleasesView({
     [refreshingReleaseId, isRescanningIsrc, editingRelease?.id]
   );
 
-  const visibleReleases = useMemo(() => applyPills(rows, pills), [rows, pills]);
+  const visibleReleases = useMemo(
+    () => orderReleasesForList(applyPills(rows, pills)),
+    [rows, pills]
+  );
 
   const handleSelect = useCallback(
     (release: ReleaseViewModel) => {

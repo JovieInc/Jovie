@@ -58,14 +58,28 @@ describe('ShellReleaseRow', () => {
     render(
       <ul>
         <ShellReleaseRow
+          release={{ ...release, status: 'scheduled' }}
+          isSelected={false}
+          onSelect={() => undefined}
+        />
+      </ul>
+    );
+    const cell = screen.getByText('Scheduled').closest('[data-status-cell]');
+    expect(cell?.getAttribute('data-status-cell')).toBe('attention');
+  });
+
+  it('says nothing about status for a live release (JOV-17987)', () => {
+    const { container } = render(
+      <ul>
+        <ShellReleaseRow
           release={release}
           isSelected={false}
           onSelect={() => undefined}
         />
       </ul>
     );
-    const cell = screen.getByText('Live').closest('[data-status-cell]');
-    expect(cell?.getAttribute('data-status-cell')).toBe('positive');
+    expect(screen.queryByText('Live')).toBeNull();
+    expect(container.querySelector('[data-status-cell]')).toBeNull();
   });
 
   it('toggles preview playback from the scrim button without selecting the row', async () => {

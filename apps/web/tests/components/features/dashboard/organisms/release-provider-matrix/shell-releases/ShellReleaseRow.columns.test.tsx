@@ -150,6 +150,7 @@ describe('ShellReleaseRow Display menu columns', () => {
             title: 'Hide Columns',
             releaseDate: '2020-01-01',
             weeklyStreams: 12,
+            status: 'draft',
           })}
           isSelected={false}
           onSelect={() => undefined}
@@ -159,7 +160,7 @@ describe('ShellReleaseRow Display menu columns', () => {
     );
     expect(screen.queryByTestId('shell-release-weekly-streams')).toBeNull();
     expect(screen.queryByText(/ago$/)).toBeNull();
-    expect(screen.queryByText('Live')).toBeNull();
+    expect(screen.queryByText('Draft')).toBeNull();
   });
 });
 
@@ -172,15 +173,16 @@ describe('ShellReleaseRow quiet status and date (JOV-17928)', () => {
             id: 'r-quiet',
             title: 'Quiet Row',
             releaseDate: '2020-01-01',
+            status: 'draft',
           })}
           isSelected={false}
           onSelect={() => undefined}
         />
       </ul>
     );
-    const status = screen.getByText('Live');
+    const status = screen.getByText('Draft');
     const cell = status.closest('[data-status-cell]');
-    expect(cell?.getAttribute('data-status-cell')).toBe('positive');
+    expect(cell?.getAttribute('data-status-cell')).toBe('neutral');
     expect(cell?.className).not.toMatch(/\b(?:border|rounded|bg-)/);
 
     const date = screen.getByTestId('shell-release-date');

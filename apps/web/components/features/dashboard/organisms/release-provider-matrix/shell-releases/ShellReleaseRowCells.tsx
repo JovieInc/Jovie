@@ -25,6 +25,14 @@ const RELEASE_STATUS_TONE: Record<ReleaseStatus, StatusCellTone> = {
   hidden: 'neutral',
 };
 
+/**
+ * A live release is the normal case, so the row says nothing about it. Status
+ * shows only when it isn't normal: upcoming, draft, announced or hidden.
+ */
+export function isShellReleaseStatusNotable(status: ReleaseStatus): boolean {
+  return status !== 'live';
+}
+
 /** Quiet release status: the kit's dot plus text, never a pill. */
 export function ShellReleaseStatusCell({
   status,

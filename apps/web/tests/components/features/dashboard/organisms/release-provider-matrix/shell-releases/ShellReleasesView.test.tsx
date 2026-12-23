@@ -590,7 +590,7 @@ describe('ShellReleasesView', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('renders one row per release with title + artist', () => {
+  it('renders one row per release with title + kind, no artist repeat', () => {
     renderShell([
       fakeRelease({ id: '1', title: 'Lost in the Light' }),
       fakeRelease({
@@ -601,8 +601,9 @@ describe('ShellReleasesView', () => {
     ]);
     expect(screen.getByText('Lost in the Light')).toBeInTheDocument();
     expect(screen.getByText('Take Me Over')).toBeInTheDocument();
-    expect(screen.getByText(/^Bahamas · /)).toBeInTheDocument();
-    expect(screen.getByText(/^Other · /)).toBeInTheDocument();
+    expect(screen.getAllByTestId('shell-release-subtitle')).toHaveLength(2);
+    expect(screen.queryByText(/^Bahamas · /)).toBeNull();
+    expect(screen.queryByText(/^Other · /)).toBeNull();
     // List rows own real per-cell controls and keep their list owner.
     const list = screen.getByRole('list', { name: 'Releases' });
     expect(

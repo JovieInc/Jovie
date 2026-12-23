@@ -46,6 +46,7 @@ import { cn } from '@/lib/utils';
 import { ReleaseClicksSparkline } from './ReleaseClicksSparkline';
 import { releaseStatusToShell } from './release-adapters';
 import {
+  isShellReleaseStatusNotable,
   ShellReleaseDateText,
   ShellReleaseStatusCell,
 } from './ShellReleaseRowCells';
@@ -85,6 +86,12 @@ const RELEASE_TYPE_BADGE_LABEL: Record<ReleaseType, string> = {
   music_video: 'Video',
   other: 'Other',
 };
+/**
+ * Titles read at 14px on a phone and the 12px app size from `md` up
+ * (JOV-17987). Explicit pair so it wins over `typography.cellPrimary`.
+ */
+const SHELL_RELEASE_TITLE_SIZE_CLASS = 'max-md:text-sm md:text-app';
+
 export const shellReleaseRowTypography = {
   // min-h-6 keeps the title target at the 24px WCAG 2.5.8 floor inside the
   // row. EntityHoverLink centers the title within its hit area.
@@ -270,9 +277,9 @@ const SmartLinkCell = memo(function SmartLinkCell({
 
 /**
  * Weekly performance metric for the release row — smart-link click-throughs
- * from the trailing 7 days (canonical analytics metrics layer). Renders an
- * em dash when the release has no recorded weekly data, so rows without
- * analytics stay quiet instead of showing a noisy zero.
+ * from the trailing 7 days (canonical analytics metrics layer). Renders
+ * nothing inside its fixed-width slot when the release has no recorded weekly
+ * data, so the list never shows a column of dashes or noisy zeros.
  */
 const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
   weeklyStreams,
@@ -303,9 +310,7 @@ const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
             <ReleaseClicksSparkline series={series} />
           </span>
         </>
-      ) : (
-        <span className='text-2xs text-quaternary-token'>—</span>
-      )}
+      ) : null}
     </div>
   );
 });
@@ -433,6 +438,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
           entity={releaseEntity}
           className={cn(
             typography.cellPrimary,
+            SHELL_RELEASE_TITLE_SIZE_CLASS,
             'truncate min-h-6 inline-flex min-w-0 leading-none hover:no-underline'
           )}
         >
@@ -444,9 +450,9 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
             'truncate min-w-0 shrink-9999 leading-none'
           )}
           data-testid='shell-release-subtitle'
-          title={artistLabel ? `${artistLabel} · ${typeLabel}` : typeLabel}
+          title={typeLabel}
         >
-          {artistLabel ? `${artistLabel} · ${typeLabel}` : typeLabel}
+          {typeLabel}
         </span>
         {syncLabel ? (
           <span className='inline-flex shrink-0 items-center text-2xs leading-none text-accent-blue'>
@@ -460,7 +466,9 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
 
       {hiddenColumns?.has('status') ? null : (
         <div className='hidden w-24 shrink-0 items-center justify-start @lg:inline-flex'>
-          <ShellReleaseStatusCell status={status} />
+          {isShellReleaseStatusNotable(status) ? (
+            <ShellReleaseStatusCell status={status} />
+          ) : null}
         </div>
       )}
 
