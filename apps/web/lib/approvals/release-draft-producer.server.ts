@@ -2,8 +2,8 @@ import 'server-only';
 
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { listConsentedSmsRecipientPhones } from '@/lib/db/queries/analytics';
 import { db } from '@/lib/db';
+import { listConsentedSmsRecipientPhones } from '@/lib/db/queries/analytics';
 import { workflowRuns } from '@/lib/db/schema/connectors';
 import { MAX_SMS_RECIPIENTS_PER_DISPATCH } from '@/lib/release-to-revenue/distribution-delivery';
 import {
