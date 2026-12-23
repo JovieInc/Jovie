@@ -1,8 +1,4 @@
-/**
- * Design rules a rendered screen must pass before it reaches the canvas.
- * Runs inside the page, so it needs no imports and returns plain data.
- * Each finding: { rule, count, examples: [{ text, box }] }.
- */
+// Design rules a rendered screen must pass. Runs inside the page: no imports, plain data back.
 export function checkScreen({ marketing, phone }) {
   const W = innerWidth;
   const H = innerHeight;
@@ -166,6 +162,8 @@ export function checkScreen({ marketing, phone }) {
     }
     if (
       el.matches('button, a') &&
+      // On a phone profile the two buttons fill the row, one at each edge.
+      !(phone && /profile/.test(location.search)) &&
       b.height > 24 &&
       rgba(s.backgroundColor)[3] > 0.05 &&
       words.some(

@@ -14,6 +14,7 @@ tools. Internal or generated output has no exemption and must not introduce a
 parallel design system or review standard.
 Every HTML artifact carries `apps/web/public/brand/Jovie-Logo-Icon-White.svg`, faded above the first line or in a top corner, never top center.
 Every skeleton loader fades from full strength at the top to nearly gone at the bottom, built into the shared loader and following however many rows show.
+Left-aligned words put their actions on the right. The phone profile is the exception: its two buttons fill the row, one at each edge.
 
 Use the [interface rule table](../../docs/design-system/interface-rules.md) for source attribution, local decisions, and lint ownership.
 
