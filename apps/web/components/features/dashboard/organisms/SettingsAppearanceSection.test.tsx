@@ -85,6 +85,7 @@ describe('SettingsAppearanceSection', () => {
 
     expect(mocks.setTheme).toHaveBeenCalledWith('dark');
     expect(mocks.updateTheme).toHaveBeenCalledWith('dark', false);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('turns on high contrast and saves it with the current theme', async () => {

@@ -157,6 +157,7 @@ describe('SessionManagementCard', () => {
       });
     }
     expect(getDesktopWorkState()).toEqual(idleWork);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('shows an error state when the session list request fails', async () => {
