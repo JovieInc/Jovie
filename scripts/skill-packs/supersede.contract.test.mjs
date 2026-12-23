@@ -103,7 +103,8 @@ exec "${process.execPath}" "$@"
     join(root, 'git'),
     `#!/bin/bash
 case "$1" in
-  diff) echo 'pins moved' ;;
+  diff) [ "$2" = -M ] || echo 'pins moved' ;;
+  rev-parse) echo ${'c'.repeat(40)} ;;
   ls-remote) exit 2 ;;
   config|remote|switch|add|commit|push) ;;
   *) echo "Unexpected git call: $*" >&2; exit 1 ;;
@@ -146,7 +147,7 @@ esac
   };
 }
 
-test('the daily run closes every older bump PR its new one covers', t => {
+test('a new run closes every older bump PR its new one covers', t => {
   const { writes } = publish(t, {
     101: { messages: [generated('ai-sdk')] },
     102: { messages: [generated(PACKS, 50673197279)] },
@@ -190,6 +191,12 @@ test('the bump PR opens with the measured win Fleet Rules requires', t => {
   assert.deepEqual(winSectionErrors(body), []);
   const [metric] = parseWinSection(body).metrics;
   assert.deepEqual([metric.before, metric.after], [2, 0]);
+  assert.match(body, /^## For the reviewer\n[\s\S]*c{40}[\s\S]*\n## Summary\n/);
   assert.match(body.split('\n## Win\n')[1], /^- Probe: \S.*$/m);
   assert.doesNotMatch(body, /\{[A-Z_]+\}/);
+});
+
+test('the bump commit keeps new files .gitignore would drop', () => {
+  // jovie#29489 lost two admitted gstack checklists to `.agents/skills/*`.
+  assert.match(JOB, /git add -A -f -- \.agents\/skills /);
 });

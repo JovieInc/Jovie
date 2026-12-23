@@ -64,11 +64,14 @@ def test_workflow_issue_writers_are_removed_or_hard_retired() -> None:
     visual = read(WF / "pr-visual-review.yml")
     assert_writes_no_issues(visual)
     assert "github-ai-orchestrator.yml" not in visual
-    # JOV-6232 retired the paid model `review` job; only capture remains and it
-    # must not regain dispatch (actions: write) or issue-writing authority.
+    # JOV-6232 retired the paid model `review` job. Any other job may join the
+    # lane, but none may hold a write permission (issues, dispatch) or a secret.
     jobs = block(visual, 0, "jobs")
-    assert re.findall(r"^  ([A-Za-z0-9_-]+):\n", jobs, re.MULTILINE) == ["capture"]
-    assert "actions: write" not in visual
+    names = re.findall(r"^  ([A-Za-z0-9_-]+):\n", jobs, re.MULTILINE)
+    assert "capture" in names and "review" not in names
+    assert "\npermissions: {}\n" in visual
+    assert re.findall(r"^.*(?::\s*[\"']?write\b|write-all).*$", visual, re.MULTILINE) == []
+    assert re.findall(r"\bsecrets\s*[.\[]|secrets:\s*inherit", visual) == []
 
 def test_active_facades_are_linear_only_and_fail_closed() -> None:
     legacy = read(ROOT / "scripts/lib/tracker.mjs")
