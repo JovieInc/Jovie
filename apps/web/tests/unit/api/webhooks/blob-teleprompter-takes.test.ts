@@ -2,41 +2,30 @@ import { generateKeyPairSync, type KeyObject, sign } from 'node:crypto';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const blobApi = vi.hoisted(() => {
-  class BlobNotFoundError extends Error {}
-  const files = new Map<string, { size: number; body: string }>();
+const storage = vi.hoisted(() => {
+  const files = new Map<string, { size: number | null }>();
   return {
     files,
-    BlobNotFoundError,
-    head: vi.fn(async (pathname: string) => {
-      const file = files.get(pathname);
-      if (!file) throw new BlobNotFoundError('not found');
-      return { pathname, size: file.size };
+    readTakeStoredSize: vi.fn(async (key: string) => files.get(key) ?? null),
+    deleteTakeObjects: vi.fn(async (keys: readonly string[]) => {
+      for (const key of keys) files.delete(key);
     }),
-    del: vi.fn(async (target: string | string[]) => {
-      for (const pathname of [target].flat()) files.delete(pathname);
+    putTakeRecord: vi.fn(async (key: string, json: string) => {
+      files.set(key, { size: json.length });
     }),
-    put: vi.fn(async (pathname: string, body: string) => {
-      files.set(pathname, { size: body.length, body });
-      return { pathname };
-    }),
-    get: vi.fn(async () => null),
-    list: vi.fn(async () => ({ blobs: [], hasMore: false })),
-    issueSignedToken: vi.fn(async (options: Record<string, unknown>) => {
-      const validUntil = Date.now() + 60 * 60 * 1000;
-      const scope = JSON.stringify({ ...options, storeId: 'test', validUntil });
-      return {
-        delegationToken: `${Buffer.from(scope).toString('base64url')}.sig`,
-        clientSigningToken: 'client-signing-token',
-        validUntil,
-      };
-    }),
+    readTakeRecord: vi.fn(async () => null),
+    // The upload was already joined, so its stored video is what counts.
+    listTakeUploadParts: vi.fn(async () => null),
+    createTakeUpload: vi.fn(async () => 'upload-1'),
+    signTakePartUploads: vi.fn(async () => ['https://takes.test/part-1']),
+    isTakeStorageConfigured: () => true,
+    requireTakeStorage: () => ({}),
   };
 });
 const captureWarning = vi.hoisted(() => vi.fn());
 const intents = vi.hoisted(() => ({ clear: () => {} }));
 
-vi.mock('@vercel/blob', () => blobApi);
+vi.mock('@/lib/teleprompter/takes/storage', () => storage);
 vi.mock('@/lib/auth/require-auth', () => ({
   requireAuth: async () => ({ userId: 'user_1', error: null }),
 }));
@@ -85,6 +74,7 @@ import { GET, POST } from '@/app/api/teleprompter/takes/upload-token/route';
 import { POST as COMPLETED } from '@/app/api/webhooks/blob/teleprompter-takes/route';
 import { TELEPROMPTER_TAKE_MAX_BYTES } from '@/lib/teleprompter/takes/contract';
 import { saveTeleprompterTake } from '@/lib/teleprompter/takes/server';
+import { teleprompterUploadCompletion } from '@/lib/teleprompter/takes/upload-completion';
 
 const TOKEN_URL = 'https://jov.ie/api/teleprompter/takes/upload-token';
 const PART = 100 * 1024 * 1024;
@@ -94,35 +84,31 @@ interface IssuedUpload {
   readonly uploadIntentId: string;
   readonly takeId: string;
   readonly pathname: string;
-  readonly params: Record<string, string>;
+  readonly completion: { callbackUrl: string; tokenPayload: string };
 }
 
 async function issueUpload(): Promise<IssuedUpload> {
   const created = await GET(
     new NextRequest(`${TOKEN_URL}?contentType=video%2Fwebm`)
   );
-  const intent = (await created.json()) as Omit<IssuedUpload, 'params'>;
+  const intent = (await created.json()) as Omit<IssuedUpload, 'completion'>;
   const issued = await POST(
     new NextRequest(`${TOKEN_URL}?uploadIntentId=${intent.uploadIntentId}`, {
       method: 'POST',
-      body: JSON.stringify({
-        type: 'blob.generate-presigned-url',
-        payload: {
-          pathname: intent.pathname,
-          clientPayload: null,
-          multipart: true,
-        },
-      }),
+      body: JSON.stringify({ pathname: intent.pathname, byteSize: 1024 }),
     })
   );
   expect(issued.status).toBe(200);
-  const { presignedUrlPayload } = await issued.json();
-  return { ...intent, params: presignedUrlPayload.params };
+  const completion = teleprompterUploadCompletion(intent.uploadIntentId);
+  if (!completion) throw new Error('upload has no completion callback');
+  return { ...intent, completion };
 }
 
 function storeParts(upload: IssuedUpload, parts: readonly number[]) {
   const size = parts.reduce((total, part) => total + part, 0);
-  blobApi.files.set(upload.pathname, { size, body: '' });
+  storage.files.set(upload.pathname, {
+    size: Number.isNaN(size) ? null : size,
+  });
 }
 
 function completion(
@@ -136,12 +122,10 @@ function completion(
     type: 'blob.upload-completed',
     payload: {
       blob: { pathname, url: `https://blob.test/${pathname}`, etag: 'e' },
-      tokenPayload: upload.params['vercel-blob-callback-token-payload'],
+      tokenPayload: upload.completion.tokenPayload,
     },
   });
-  const callbackUrl = upload.params['vercel-blob-callback-url'];
-  if (!callbackUrl) throw new Error('upload has no completion callback');
-  return new NextRequest(callbackUrl, {
+  return new NextRequest(upload.completion.callbackUrl, {
     method: 'POST',
     headers: key
       ? {
@@ -173,7 +157,7 @@ describe('teleprompter take upload completion', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    blobApi.files.clear();
+    storage.files.clear();
     intents.clear();
     vi.stubEnv('VERCEL_ENV', 'production');
     vi.stubEnv(
@@ -183,12 +167,12 @@ describe('teleprompter take upload completion', () => {
     upload = await issueUpload();
   });
 
-  it('signs a completion callback into every upload URL', () => {
-    const callback = new URL(upload.params['vercel-blob-callback-url'] ?? '');
+  it('names the callback and the intent an upload belongs to', () => {
+    const callback = new URL(upload.completion.callbackUrl);
     expect(callback.pathname).toBe('/api/webhooks/blob/teleprompter-takes');
-    expect(
-      JSON.parse(upload.params['vercel-blob-callback-token-payload'] ?? '')
-    ).toEqual({ uploadIntentId: upload.uploadIntentId });
+    expect(JSON.parse(upload.completion.tokenPayload)).toEqual({
+      uploadIntentId: upload.uploadIntentId,
+    });
   });
 
   it('removes an upload whose parts add up to more than the limit', async () => {
@@ -198,12 +182,12 @@ describe('teleprompter take upload completion', () => {
     );
 
     expect((await COMPLETED(completion(upload))).status).toBe(200);
-    expect(blobApi.files.has(upload.pathname)).toBe(false);
+    expect(storage.files.has(upload.pathname)).toBe(false);
     expect(captureWarning).toHaveBeenCalledTimes(1);
 
     const repeat = await COMPLETED(completion(upload));
     expect(repeat.status).toBe(200);
-    expect(blobApi.del).toHaveBeenCalledTimes(1);
+    expect(storage.deleteTakeObjects).toHaveBeenCalledTimes(1);
   });
 
   it('never saves an upload that is larger than it declared', async () => {
@@ -213,15 +197,15 @@ describe('teleprompter take upload completion', () => {
       code: 'take-video-too-large',
       status: 413,
     });
-    expect(blobApi.files.size).toBe(0);
-    expect(blobApi.put).not.toHaveBeenCalled();
+    expect(storage.files.size).toBe(0);
+    expect(storage.putTakeRecord).not.toHaveBeenCalled();
   });
 
   it('keeps and saves a valid upload of exactly the limit', async () => {
     storeParts(upload, [...Array.from({ length: 7 }, () => PART), PART / 2]);
 
     expect((await COMPLETED(completion(upload))).status).toBe(200);
-    expect(blobApi.del).not.toHaveBeenCalled();
+    expect(storage.deleteTakeObjects).not.toHaveBeenCalled();
     const record = await save(upload, TELEPROMPTER_TAKE_MAX_BYTES);
     expect(record.byteSize).toBe(TELEPROMPTER_TAKE_MAX_BYTES);
   });
@@ -234,8 +218,8 @@ describe('teleprompter take upload completion', () => {
       const response = await COMPLETED(completion(upload, { key }));
       expect(response.status).toBe(401);
     }
-    expect(blobApi.head).not.toHaveBeenCalled();
-    expect(blobApi.files.has(upload.pathname)).toBe(true);
+    expect(storage.readTakeStoredSize).not.toHaveBeenCalled();
+    expect(storage.files.has(upload.pathname)).toBe(true);
   });
 
   it('only touches the file its upload was issued for', async () => {
@@ -244,8 +228,8 @@ describe('teleprompter take upload completion', () => {
 
     const response = await COMPLETED(completion(upload, { pathname }));
     expect(response.status).toBe(200);
-    expect(blobApi.del).not.toHaveBeenCalled();
-    expect(blobApi.files.has(pathname)).toBe(true);
+    expect(storage.deleteTakeObjects).not.toHaveBeenCalled();
+    expect(storage.files.has(pathname)).toBe(true);
   });
 
   it('asks for a retry, and saves nothing, when the size is unknown', async () => {
@@ -255,10 +239,12 @@ describe('teleprompter take upload completion', () => {
       code: 'take-video-size-unconfirmed',
     });
 
-    blobApi.head.mockRejectedValueOnce(new Error('storage unavailable'));
+    storage.readTakeStoredSize.mockRejectedValueOnce(
+      new Error('storage unavailable')
+    );
     expect((await COMPLETED(completion(upload))).status).toBe(500);
-    expect(blobApi.del).not.toHaveBeenCalled();
-    expect(blobApi.put).not.toHaveBeenCalled();
+    expect(storage.deleteTakeObjects).not.toHaveBeenCalled();
+    expect(storage.putTakeRecord).not.toHaveBeenCalled();
   });
 
   it('refuses any other request type', async () => {

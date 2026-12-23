@@ -1,9 +1,8 @@
 import 'server-only';
 
 import { createHash, randomUUID } from 'node:crypto';
-import { del } from '@vercel/blob';
-import { getBlobCommandOptions } from '@/lib/blob-config';
 import { env } from '@/lib/env-server';
+import { captureWarning } from '@/lib/error-tracking';
 import { getRedis } from '@/lib/redis';
 import { redisStoreEnvFrom, selectRedisStore } from '@/lib/redis-store';
 import {
@@ -11,18 +10,29 @@ import {
   TELEPROMPTER_TAKE_MAX_BYTES,
   TELEPROMPTER_TAKE_MAX_PENDING_UPLOADS,
   TELEPROMPTER_TAKE_MAX_STORED_OBJECTS,
+  TELEPROMPTER_TAKE_PART_BYTES,
   TELEPROMPTER_TAKE_STORAGE_QUOTA_BYTES,
   TELEPROMPTER_TAKE_TOKEN_EXPIRY_GRACE_MS,
   TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS,
+  TELEPROMPTER_TAKE_UPLOAD_LINK_TTL_MS,
   type TeleprompterTakeContentType,
+  type TeleprompterTakeUploadParts,
   teleprompterTakeMetadataPath,
   teleprompterTakeVideoPath,
 } from './contract';
 import { TeleprompterTakeError } from './errors';
 import {
+  abortTakeUpload,
+  createTakeUpload,
+  deleteTakeObjects,
+  isTakeStorageConfigured,
+  requireTakeStorage,
+  signTakePartUploads,
+} from './storage';
+import type { TeleprompterUploadIntent } from './upload-intent-schema';
+import {
   MemoryTeleprompterUploadIntentStore,
   RedisTeleprompterUploadIntentStore,
-  type TeleprompterUploadIntent,
   type TeleprompterUploadIntentStore,
 } from './upload-intent-store';
 
@@ -74,12 +84,16 @@ export interface CreatedTeleprompterUploadIntent {
   readonly expiresAt: string;
 }
 
-/** Atomically reserves aggregate bytes, object count, and one pending slot. */
+/**
+ * Atomically reserves aggregate bytes, object count, and one pending slot.
+ * Refuses first when takes have no private bucket to land in.
+ */
 export async function createTeleprompterUploadIntent(input: {
   readonly ownerId: string;
   readonly contentType: TeleprompterTakeContentType;
   readonly now?: Date;
 }): Promise<CreatedTeleprompterUploadIntent> {
+  requireTakeStorage();
   const now = input.now ?? new Date();
   const ownerKey = teleprompterUploadIdentityKey(input.ownerId);
   await cleanupExpiredTeleprompterUploadIntents({
@@ -133,7 +147,7 @@ export async function createTeleprompterUploadIntent(input: {
   };
 }
 
-/** Changes pending to issued exactly once and binds the token to one path. */
+/** Changes pending to issued exactly once and binds the upload to one path. */
 export async function issueTeleprompterUploadIntent(input: {
   readonly ownerId: string;
   readonly uploadIntentId: string;
@@ -157,30 +171,54 @@ export async function issueTeleprompterUploadIntent(input: {
   return intent.contentType;
 }
 
-/** Keeps quota reserved until the provider-signed token can no longer upload. */
-export async function bindTeleprompterUploadTokenExpiry(input: {
+/**
+ * Opens the upload and returns one link per part. The upload's id is saved
+ * before any link leaves the server, so cleanup can always find and stop it,
+ * and the space stays reserved until every link has expired.
+ */
+export async function startTeleprompterTakeUpload(input: {
   readonly ownerId: string;
   readonly uploadIntentId: string;
-  readonly tokenValidUntil: number;
+  readonly pathname: string;
+  readonly byteSize: number;
   readonly now?: Date;
-}): Promise<void> {
-  if (!Number.isFinite(input.tokenValidUntil)) {
-    throw new TeleprompterTakeError('invalid-upload-token-expiry', 500);
-  }
+}): Promise<TeleprompterTakeUploadParts> {
+  // Before the intent is used up, so a refusal can be retried.
+  requireTakeStorage();
   const now = input.now ?? new Date();
-  const bound = await withIntentStore(store =>
-    store.bindTokenExpiry({
-      id: input.uploadIntentId,
-      ownerId: input.ownerId,
-      expiresAt:
-        Math.floor(input.tokenValidUntil) +
-        TELEPROMPTER_TAKE_TOKEN_EXPIRY_GRACE_MS,
-      now: now.getTime(),
-    })
-  );
-  if (!bound) {
-    throw new TeleprompterTakeError('upload-token-expiry-bind-failed', 500);
+  const contentType = await issueTeleprompterUploadIntent({ ...input, now });
+  const uploadId = await createTakeUpload(input.pathname, contentType);
+  try {
+    const bound = await withIntentStore(store =>
+      store.bindUpload({
+        id: input.uploadIntentId,
+        ownerId: input.ownerId,
+        uploadId,
+        expiresAt:
+          now.getTime() +
+          TELEPROMPTER_TAKE_UPLOAD_LINK_TTL_MS +
+          TELEPROMPTER_TAKE_TOKEN_EXPIRY_GRACE_MS,
+        now: now.getTime(),
+      })
+    );
+    if (!bound) throw new TeleprompterTakeError('take-upload-bind-failed', 500);
+  } catch (error) {
+    // Nothing was written yet, and storage drops unfinished uploads by itself
+    // after seven days, so a failed stop must not hide the first error.
+    await abortTakeUpload(input.pathname, uploadId).catch(abortError =>
+      captureWarning('Could not stop an unsaved take upload', abortError)
+    );
+    throw error;
   }
+  return {
+    partBytes: TELEPROMPTER_TAKE_PART_BYTES,
+    partUrls: await signTakePartUploads({
+      key: input.pathname,
+      uploadId,
+      partCount: Math.ceil(input.byteSize / TELEPROMPTER_TAKE_PART_BYTES),
+      expiresInSeconds: TELEPROMPTER_TAKE_UPLOAD_LINK_TTL_MS / 1000,
+    }),
+  };
 }
 
 export async function readTeleprompterUploadIntent(
@@ -271,12 +309,20 @@ export async function releaseTeleprompterUploadIntent(input: {
   }
 }
 
-/** Claims a bounded batch, removes both possible blobs, then releases quota. */
+/**
+ * Claims a bounded batch, stops each unfinished upload, removes both possible
+ * files, then releases quota. The upload is stopped first: a save running at
+ * the same time then either fails to finish it, or finished it already and the
+ * delete removes the video.
+ */
 export async function cleanupExpiredTeleprompterUploadIntents(input?: {
   readonly ownerId?: string;
   readonly now?: Date;
   readonly limit?: number;
 }) {
+  // Without a bucket there is nothing to delete, and claiming would release
+  // quota for files that were never checked.
+  if (!isTakeStorageConfigured()) return { scanned: 0, deleted: 0, failed: 0 };
   const now = input?.now ?? new Date();
   const limit = Math.min(
     Math.max(input?.limit ?? TELEPROMPTER_TAKE_CLEANUP_BATCH_SIZE, 1),
@@ -303,13 +349,13 @@ export async function cleanupExpiredTeleprompterUploadIntents(input?: {
   let failed = 0;
   for (const intent of claimed) {
     try {
-      await del(
-        [
-          intent.pathname,
-          teleprompterTakeMetadataPath(intent.ownerId, intent.takeId),
-        ],
-        getBlobCommandOptions()
-      );
+      if (intent.uploadId) {
+        await abortTakeUpload(intent.pathname, intent.uploadId);
+      }
+      await deleteTakeObjects([
+        intent.pathname,
+        teleprompterTakeMetadataPath(intent.ownerId, intent.takeId),
+      ]);
       if (!(await store.finalizeExpired(intent))) {
         throw new Error('upload-intent-cleanup-finalize-failed');
       }

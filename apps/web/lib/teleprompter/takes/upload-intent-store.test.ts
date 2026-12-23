@@ -2,10 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-import {
-  MemoryTeleprompterUploadIntentStore,
-  type TeleprompterUploadIntent,
-} from './upload-intent-store';
+import type { TeleprompterUploadIntent } from './upload-intent-schema';
+import { MemoryTeleprompterUploadIntentStore } from './upload-intent-store';
 
 const OWNER = 'user_owner';
 const OWNER_KEY = 'a'.repeat(64);
@@ -109,9 +107,10 @@ describe('teleprompter upload intent accounting', () => {
       })
     ).resolves.toBe(true);
     await expect(
-      store.bindTokenExpiry({
+      store.bindUpload({
         id: INTENT_ID,
         ownerId: OWNER,
+        uploadId: 'upload-1',
         expiresAt: 20_000,
         now: 2_000,
       })
@@ -140,6 +139,7 @@ describe('teleprompter upload intent accounting', () => {
       status: 'consumed',
       accountedBytes: 100,
       expiresAt: 20_000,
+      uploadId: 'upload-1',
     });
     await expect(
       store.release({ id: INTENT_ID, ownerId: OWNER, now: 5_000 })
