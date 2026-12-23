@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { formatBiomeJson } from './lib/format-biome-json.mjs';
 import { summarize } from './lib/merge-queue-speed.mjs';
 import { summarizeSplit } from './lib/merge-queue-split.mjs';
 import { collectSplitInputs } from './lib/merge-queue-split-collect.mjs';
@@ -453,7 +454,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       : null,
   });
   const out = arg('--out', 'docs/metrics/merge-queue-speed-latest.json');
-  writeFileSync(out, `${JSON.stringify(summary, null, 2)}\n`);
+  writeFileSync(out, formatBiomeJson(summary));
   const m = s => (s === null ? 'n/a' : `${(s / 60).toFixed(1)}m`);
   const through = summary.mainMergeThroughput;
   const split = summary.split;

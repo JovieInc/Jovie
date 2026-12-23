@@ -29,6 +29,10 @@ import {
 } from './contract';
 import { approvalItemType, defaultApprovalItemType } from './item-types';
 import {
+  type ApprovalSourceCloseInput,
+  closeOpenItemForSource,
+} from './queue-source-close';
+import {
   APPROVAL_LEASE_MS,
   type ApprovalActionOutcome,
   type ApprovalClose,
@@ -474,6 +478,8 @@ export function createApprovalQueue(options: {
     release,
     recordAction,
     recordSourceAction,
+    closeForSource: (input: ApprovalSourceCloseInput) =>
+      closeOpenItemForSource(store, clock(), input),
   };
 }
 

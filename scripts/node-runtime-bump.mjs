@@ -8,7 +8,6 @@
 // A new major also needs the self-hosted runner image rebuilt on its host, so
 // it stays on the promotion path in docs/engineering/NODE_RUNTIME_LIFECYCLE.md.
 // Writes from/to/changed to GITHUB_OUTPUT when that file is set.
-import { createHash } from 'node:crypto';
 import {
   appendFileSync,
   existsSync,
@@ -66,14 +65,6 @@ export const PIN_FILES = [
   'apps/ovie/README.md',
   'skills/jovie/README.md',
 ];
-// Records that quote a pin file's whole-file SHA-256, in the order they must be
-// refreshed: a later record may fingerprint an earlier one. A doc-review hash of
-// a scoped rule's body is a human review stamp and is never refreshed here.
-const FINGERPRINT_FILES = [
-  'docs/doc-freshness-registry.json',
-  'docs/REPOSITORY_SOURCES.md',
-];
-const sha256 = text => createHash('sha256').update(text).digest('hex');
 const parse = version => {
   const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(version.trim());
   if (!match) throw new Error(`not a Node version: ${version}`);
@@ -158,7 +149,6 @@ export async function bump({ root = defaultRoot, to, latest, lookups = {} }) {
   const oldTarballSha = /^ARG NODE_LINUX_X64_SHA256=([0-9a-f]{64})$/m.exec(
     readFileSync(resolve(root, '.github/runner-image/Dockerfile'), 'utf8')
   )?.[1];
-  const hashes = new Map();
   const changed = [];
   for (const file of files) {
     const path = resolve(root, file);
@@ -167,23 +157,7 @@ export async function bump({ root = defaultRoot, to, latest, lookups = {} }) {
     if (oldTarballSha) after = after.replaceAll(oldTarballSha, tarballSha);
     if (after === before) continue;
     writeFileSync(path, after);
-    hashes.set(sha256(before), sha256(after));
     changed.push(file);
-  }
-  // Fingerprint records (docs/REPOSITORY_SOURCES.md and the like) quote the
-  // whole-file SHA-256 of a pin file; carry those forward with the edit.
-  for (const file of FINGERPRINT_FILES.filter(f =>
-    existsSync(resolve(root, f))
-  )) {
-    const path = resolve(root, file);
-    const before = readFileSync(path, 'utf8');
-    let after = before;
-    for (const [old, next] of hashes) after = after.replaceAll(old, next);
-    if (after !== before) {
-      writeFileSync(path, after);
-      hashes.set(sha256(before), sha256(after));
-      if (!changed.includes(file)) changed.push(file);
-    }
   }
   return { from, to: target, changed };
 }

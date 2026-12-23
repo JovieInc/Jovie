@@ -31,8 +31,9 @@ export function SmartLinkClaimView({
         </h1>
         <p className='text-base leading-7 text-secondary-token'>
           {title ? `${title} has a free Jovie link.` : null} Each artist on it
-          has a Jovie profile. Claim yours to own this link and your page. We
-          verify it&apos;s you before anything changes.
+          has a Jovie profile. Claim yours to edit it and collect fans&apos;
+          emails and phone numbers there. We verify it&apos;s you before
+          anything changes.
         </p>
       </header>
 

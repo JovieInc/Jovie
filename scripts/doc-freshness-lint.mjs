@@ -5,10 +5,8 @@ import {
   runDocFreshnessLint,
 } from './lib/doc-freshness.mjs';
 
-const includeGardeningOnly = process.argv.includes('--include-gardening');
-
 const registry = loadDocFreshnessRegistry();
-const result = runDocFreshnessLint(registry, { includeGardeningOnly });
+const result = runDocFreshnessLint(registry);
 
 // A qualification finding is visible but cannot change the existing gate exit.
 console.log(
@@ -18,16 +16,11 @@ console.log(
 if (result.violations.length > 0) {
   console.error('doc-freshness: found documentation drift\n');
   for (const violation of result.violations) {
-    console.error(`[${violation.kind}] ${violation.file ?? violation.id}`);
-    if (violation.target) {
+    console.error(`[${violation.kind}] ${violation.file}`);
+    if ('target' in violation) {
       console.error(`  link: ${violation.target}`);
     }
-    if (violation.expected && violation.actual) {
-      console.error(
-        `  marker: expected ${violation.expected}, actual ${violation.actual}`
-      );
-    }
-    if (violation.lineCount) {
+    if ('lineCount' in violation) {
       console.error(
         `  lines: ${violation.lineCount} (max ${violation.maxLines})`
       );

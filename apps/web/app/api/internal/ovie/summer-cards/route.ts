@@ -26,16 +26,13 @@ import {
   spendOutcomeRequestSchema,
 } from '@/lib/ovie/spend-preflight';
 import { summerCardId } from '@/lib/ovie/summer-card-digest';
+import { fileSummerCard } from '@/lib/ovie/summer-card-filing.server';
 import {
   SUMMER_CARD_MAX_BODY_BYTES,
   summerCardInputSchema,
   summerCardListQuerySchema,
 } from '@/lib/ovie/summer-cards';
-import {
-  getSummerCard,
-  listSummerCards,
-  submitSummerCard,
-} from '@/lib/ovie/summer-cards.server';
+import { getSummerCard, listSummerCards } from '@/lib/ovie/summer-cards.server';
 import { verifySummerOidcRequest } from '@/lib/ovie/summer-oidc.server';
 
 export const runtime = 'nodejs';
@@ -133,7 +130,7 @@ export async function POST(request: Request): Promise<NextResponse> {
           recorded === 'created' ? 201 : 200
         );
       }
-      const result = await submitSummerCard(receipt.operatorCard);
+      const result = await fileSummerCard(receipt.operatorCard);
       if (result.outcome === 'conflict') {
         return json({ error: 'idempotency_key_conflict' }, 409);
       }
@@ -210,7 +207,7 @@ export async function POST(request: Request): Promise<NextResponse> {
           recorded === 'created' ? 201 : 200
         );
       }
-      const result = await submitSummerCard(card);
+      const result = await fileSummerCard(card);
       if (result.outcome === 'conflict') {
         return json({ error: 'idempotency_key_conflict' }, 409);
       }
@@ -247,7 +244,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   try {
-    const result = await submitSummerCard(parsed.data);
+    const result = await fileSummerCard(parsed.data);
     if (result.outcome === 'conflict') {
       return json({ error: 'idempotency_key_conflict' }, 409);
     }

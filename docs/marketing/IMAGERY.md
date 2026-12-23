@@ -1,7 +1,3 @@
-<!--
-spec-version: 1.0.0
-doc-freshness: docs/marketing/IMAGERY.md
--->
 # Landing Imagery
 
 > Tim (2026-10-29): agents must make landing pages look like a design team

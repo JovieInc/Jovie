@@ -4,26 +4,5 @@
   },
   ".agents/skills/gstack/plan-design-review/SKILL.md": {
     "motion-minimum": 1
-  },
-  ".claude/rules/ui.md": {
-    "accent-hex": 3
-  },
-  ".claude/skills/design-system/guides/art-direction.md": {
-    "accent-hex": 1
-  },
-  "canon/MARKETING.md": {
-    "accent-hex": 3
-  },
-  "docs/DESIGN_TOKENS.md": {
-    "accent-hex": 1
-  },
-  "docs/design-system/noir-ion-ziawi-react-inventory.md": {
-    "accent-hex": 10
-  },
-  "docs/marketing/DESIGN_INVARIANTS.md": {
-    "accent-hex": 1
-  },
-  "docs/reference/design-tokens.md": {
-    "accent-hex": 1
   }
 }

@@ -367,6 +367,60 @@ describe('approval queue: claims and leases', () => {
   });
 });
 
+describe('approval queue: source closes', () => {
+  const close = {
+    state: 'expired',
+    decision: null,
+    decidedVia: 'default',
+    audit: {
+      decidedBy: 'system:summer-card-sync',
+      content: null,
+      note: 'fleet: superseded',
+      traceparent: null,
+    },
+  } as const;
+
+  it('closes the open item for a source ref with its audit line', async () => {
+    const { queue, memory } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const closed = await queue.closeForSource({
+      identity: OVIE_FOUNDER_QUEUE,
+      source: 'summer',
+      sourceRef: 'a',
+      close,
+    });
+    expect(closed).toMatchObject({
+      state: 'expired',
+      decision: null,
+      decidedVia: 'default',
+      decidedAt: new Date(T0).toISOString(),
+    });
+    expect(await queue.listOpen(OVIE_FOUNDER_QUEUE)).toEqual([]);
+    const [event] = memory.eventsOfType('approval.item.closed');
+    expect(event?.payload).toMatchObject({
+      action: 'cancel',
+      decidedVia: 'default',
+      decidedBy: 'system:summer-card-sync',
+      note: 'fleet: superseded',
+    });
+  });
+
+  it('returns null when nothing is open, and a repeat closes nothing', async () => {
+    const { queue, memory } = setup([ask('a')]);
+    const input = {
+      identity: OVIE_FOUNDER_QUEUE,
+      source: 'summer',
+      sourceRef: 'a',
+      close,
+    } as const;
+    expect(await queue.closeForSource(input)).toBeNull();
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    expect(await queue.closeForSource(input)).not.toBeNull();
+    expect(await queue.closeForSource(input)).toBeNull();
+    expect(memory.eventsOfType('approval.item.closed')).toHaveLength(1);
+  });
+});
+
 describe('approval queue: a decision and a lease (formal model approval-inbox)', () => {
   it('a source decision closes the item even while another session holds its lease', async () => {
     const { queue, source } = setup([ask('a'), ask('b')]);

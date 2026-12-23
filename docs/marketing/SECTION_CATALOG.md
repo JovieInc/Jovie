@@ -1,7 +1,3 @@
-<!--
-spec-version: 1.4.0
-doc-freshness: docs/marketing/SECTION_CATALOG.md
--->
 # Marketing Section Catalog
 
 > **This is a commentary doc.** Per-section rationale + exemplar. Normative
