@@ -45,8 +45,33 @@ export function formatAvailabilityBaseline(
   return `${JSON.stringify(baseline, null, 2)}\n`;
 }
 
+interface RawAvailabilityBaseline {
+  readonly schema: string;
+  readonly generatedBy: string;
+  readonly note: string;
+  readonly doors: Readonly<Record<string, string>>;
+}
+
+/** Reads the committed file; an unknown schema or status grandfathers nothing. */
+export function readAvailabilityBaseline(
+  raw: RawAvailabilityBaseline
+): AvailabilityBaseline {
+  const doors: Record<string, BaselineStatus> = {};
+  if (raw.schema === AVAILABILITY_BASELINE_SCHEMA) {
+    for (const [door, status] of Object.entries(raw.doors)) {
+      if (status === 'grandfathered') doors[door] = status;
+    }
+  }
+  return {
+    schema: AVAILABILITY_BASELINE_SCHEMA,
+    generatedBy: raw.generatedBy,
+    note: raw.note,
+    doors,
+  };
+}
+
 export const AVAILABILITY_BASELINE =
-  committedBaseline as unknown as AvailabilityBaseline;
+  readAvailabilityBaseline(committedBaseline);
 
 export function isGrandfathered(
   door: DoorKey,

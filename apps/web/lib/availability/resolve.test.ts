@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ENTITLEMENT_REGISTRY } from '@/lib/entitlements/registry';
-import { buildAvailabilityBaseline } from './baseline';
+import {
+  buildAvailabilityBaseline,
+  readAvailabilityBaseline,
+} from './baseline';
 import { capabilityDoor, navDoor, routeDoor } from './doors';
 import type { CertificationLedger } from './ledger';
 import { createAvailabilityProvider } from './provider';
@@ -112,6 +115,24 @@ describe('resolveAvailability', () => {
         },
       })
     ).resolves.toMatchObject({ state: 'hidden', reason: 'not-certified' });
+  });
+});
+
+describe('readAvailabilityBaseline', () => {
+  it('grandfathers nothing from an unknown schema or status', () => {
+    const door = capabilityDoor('smart-links');
+    expect(
+      readAvailabilityBaseline({
+        schema: 'jovie.availability-baseline/v0',
+        generatedBy: '',
+        note: '',
+        doors: { [door]: 'grandfathered' },
+      }).doors
+    ).toEqual({});
+    expect(
+      readAvailabilityBaseline({ ...baseline, doors: { [door]: 'certified' } })
+        .doors
+    ).toEqual({});
   });
 });
 
