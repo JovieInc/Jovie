@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from '@/components/feedback';
+import type { ReleaseDraftInboxItem } from '@/lib/approvals/release-draft-item';
 import {
   RELEASE_DRAFT_SEND_CONFIRMATION,
-  type ReleaseDraftInboxItem,
   type ReleaseDraftStep,
   releaseDraftSteps,
-} from '@/lib/approvals/release-draft-item';
+} from '@/lib/approvals/release-draft-steps';
 
 const CHANNEL_LABELS = {
   instagram: 'Instagram post',

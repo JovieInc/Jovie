@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import { OpportunityInboxPageClient } from '@/components/features/opportunity-inbox/OpportunityInboxPageClient';
-import { ReleaseDraftInboxSection } from '@/components/features/opportunity-inbox/ReleaseDraftInboxSection';
 import { PmfSurveyCard } from '@/components/features/pmf-survey/PmfSurveyCard';
 import { APP_ROUTES } from '@/constants/routes';
 import { checkIsAdmin } from '@/lib/admin/middleware';
@@ -22,6 +21,7 @@ import {
 } from './dashboard/actions';
 import { PipelineBottleneckBannerLazy } from './PipelineBottleneckBannerLazy';
 import { dismissPmfSurvey, submitPmfSurveyAnswer } from './pmf-survey-actions';
+import { ReleaseDraftInboxSectionLazy } from './ReleaseDraftInboxSectionLazy';
 
 /**
  * Resolve the selected profile plus the data needed to hydrate the profile
@@ -155,7 +155,7 @@ export async function OpportunityInboxRoute({
               <PipelineBottleneckBannerLazy isAdmin={isAdmin} />
             </div>
           ) : null}
-          <ReleaseDraftInboxSection items={releaseDrafts} />
+          <ReleaseDraftInboxSectionLazy items={releaseDrafts} />
         </>
       }
       survey={

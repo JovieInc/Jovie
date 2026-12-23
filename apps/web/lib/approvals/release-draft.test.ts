@@ -67,13 +67,10 @@ describe('release draft inbox item', () => {
       required: ['confirm'],
       properties: { confirm: { enum: ['send'] } },
     });
-    expect(isValidApprovalContent(item.requestedSchema, null)).toBe(false);
-    expect(
-      isValidApprovalContent(item.requestedSchema, { confirm: 'yes' })
-    ).toBe(false);
-    expect(
-      isValidApprovalContent(item.requestedSchema, { confirm: 'send' })
-    ).toBe(true);
+    const requested = item.requestedSchema ?? null;
+    expect(isValidApprovalContent(requested, null)).toBe(false);
+    expect(isValidApprovalContent(requested, { confirm: 'yes' })).toBe(false);
+    expect(isValidApprovalContent(requested, { confirm: 'send' })).toBe(true);
     expect(project(SOCIAL_DRAFT).requestedSchema).toBeNull();
   });
 
