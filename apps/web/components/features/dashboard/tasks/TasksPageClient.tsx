@@ -4,6 +4,7 @@ import { COPY_FALLBACKS } from '@/data/copyFallbacks';
 // @coverage-via apps/web/tests/unit/dashboard/TasksPageClient.test.tsx
 
 import {
+  Button,
   ConfirmDialog,
   DropdownMenu,
   DropdownMenuContent,
@@ -34,30 +35,23 @@ import {
 } from 'react';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { providerConfig } from '@/app/app/(shell)/dashboard/releases/config';
+import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { ReleaseTaskDueBadge } from '@/components/features/dashboard/release-tasks/ReleaseTaskDueBadge';
-import {
-  TASK_DATA_TABLE_MULTILINE_CELL_CONTENT_CLASSNAME,
-  TaskDataTable,
-} from '@/components/features/dashboard/tasks/TaskDataTable';
 import { TaskDescriptionHelper } from '@/components/features/dashboard/tasks/TaskDescriptionHelper';
-import {
-  PriorityBars,
-  TaskListRow,
-} from '@/components/features/dashboard/tasks/TaskListRow';
+import { PriorityBars } from '@/components/features/dashboard/tasks/TaskListRow';
 import { TaskRowActionMenu } from '@/components/features/dashboard/tasks/TaskRowActionMenu';
+import { TaskSectionedList } from '@/components/features/dashboard/tasks/TaskSectionedList';
 import { toast } from '@/components/feedback';
 import {
   HIDDEN_DIV_STYLES,
   useTextareaAutosize,
 } from '@/components/jovie/hooks/useTextareaAutosize';
-import { EmptyState } from '@/components/molecules/EmptyState';
 import {
   TOOLBAR_MENU_CONTENT_CLASS,
   TOOLBAR_MENU_SEPARATOR_CLASS,
   ToolbarMenuChoiceItem,
 } from '@/components/molecules/menus/ToolbarMenuPrimitives';
-import { ReleaseDueBadge } from '@/components/molecules/ReleaseDueBadge';
 import type {
   RichTextEditorChange,
   RichTextEditorHandle,
@@ -66,10 +60,7 @@ import {
   LazyRichTextEditor,
   preloadRichTextEditor,
 } from '@/components/organisms/RichTextEditor.lazy';
-import {
-  ShellListRowButton,
-  TableEmptyState,
-} from '@/components/organisms/table';
+import { TableEmptyState } from '@/components/organisms/table';
 import {
   isFormElement,
   resolveTableNavAction,
@@ -81,7 +72,6 @@ import type { FilterPill } from '@/components/shell/pill-search.types';
 import { APP_ROUTES } from '@/constants/routes';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { openChatWithPrompt } from '@/lib/chat/open-chat-with-prompt';
 import { useReleaseEntityQuery } from '@/lib/queries/useReleaseEntityQuery';
@@ -105,7 +95,6 @@ import {
   buildTaskPitchChatPrompt,
   isPitchRelatedText,
 } from '@/lib/services/pitch/targets';
-import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import {
   compareTasksByBoardOrder,
   getVisibleTaskBoardStatuses,
@@ -115,6 +104,13 @@ import {
   type TaskDescriptionHelperPayload,
 } from '@/lib/tasks/task-description-helper';
 import { readTaskDescriptionContent } from '@/lib/tasks/task-rich-text';
+import {
+  buildTaskSections,
+  flattenTaskSections,
+  formatTaskDay,
+  formatTaskWhen,
+  isTaskClosed,
+} from '@/lib/tasks/task-sections';
 import type {
   MoveTaskInput,
   TaskAssigneeKind,
@@ -127,11 +123,7 @@ import { getAccentCssVars } from '@/lib/ui/accent-palette';
 import { cn } from '@/lib/utils';
 import { TaskBoard } from './TaskBoard';
 import { TaskReleasePanel, TaskReleasePanelStatus } from './TaskReleasePanel';
-import {
-  type TaskSubviewId,
-  type TaskSubviewOption,
-  TaskWorkspaceHeaderBar,
-} from './TaskWorkspaceHeaderBar';
+import { TaskWorkspaceHeaderBar } from './TaskWorkspaceHeaderBar';
 import { TaskWorkspaceLoadingRows } from './TaskWorkspaceLoadingRows';
 import {
   buildTaskActionMenuItems,
@@ -149,8 +141,6 @@ import {
   TASK_STATUS_LABEL_CLASSNAME,
 } from './task-presentation';
 
-const columnHelper = createColumnHelper<TaskView>();
-
 function shouldIgnoreTaskShortcut(event: KeyboardEvent): boolean {
   return (
     event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey
@@ -163,22 +153,9 @@ function isTaskRowNavigationAction(
   return action === 'next' || action === 'prev';
 }
 
-const NOOP = () => {};
-const NOOP_TASK_OPEN = (_task: TaskView) => {};
-const NOOP_TASK_STATUS_UPDATE = (_taskId: string, _status: TaskStatus) => {};
-const NOOP_TASK_PRIORITY_UPDATE = (
-  _taskId: string,
-  _priority: TaskPriority
-) => {};
-const NOOP_TASK_ASSIGNEE_UPDATE = (
-  _taskId: string,
-  _assigneeKind: TaskAssigneeKind
-) => {};
-
 const TASK_WORKSPACE_PANE_CLASSNAME = 'min-h-0 overflow-hidden';
 const TASK_VIEW_MODES: Array<'board' | 'list'> = ['board', 'list'];
 
-type MobileTaskScope = 'all' | 'open' | 'done';
 type TaskEditorSaveStatus =
   | 'idle'
   | 'dirty'
@@ -186,69 +163,6 @@ type TaskEditorSaveStatus =
   | 'saved'
   | 'conflict'
   | 'error';
-
-const MOBILE_TASK_SCOPE_OPTIONS = [
-  ['all', 'All'],
-  ['open', 'Open'],
-  ['done', 'Closed'],
-] as const satisfies ReadonlyArray<readonly [MobileTaskScope, string]>;
-
-function getTaskSubviewForAssigneeFilter(
-  assigneeFilter: TaskAssigneeKind | 'all'
-): TaskSubviewId {
-  if (assigneeFilter === 'human') {
-    return 'mine';
-  }
-
-  if (assigneeFilter === 'jovie') {
-    return 'jovie';
-  }
-
-  return 'all';
-}
-
-function getAssigneeFilterForTaskSubview(
-  subview: TaskSubviewId
-): TaskAssigneeKind | 'all' {
-  if (subview === 'mine') {
-    return 'human';
-  }
-
-  if (subview === 'jovie') {
-    return 'jovie';
-  }
-
-  return 'all';
-}
-
-function isTaskClosed(task: Readonly<TaskView>): boolean {
-  return task.status === 'done' || task.status === 'cancelled';
-}
-
-function getMobileScopedTasks(
-  tasks: ReadonlyArray<TaskView>,
-  scope: MobileTaskScope
-): TaskView[] {
-  if (scope === 'open') {
-    return tasks.filter(task => !isTaskClosed(task));
-  }
-
-  if (scope === 'done') {
-    return tasks.filter(isTaskClosed);
-  }
-
-  return [...tasks];
-}
-
-function partitionTasksForMobile(tasks: ReadonlyArray<TaskView>): {
-  readonly activeTasks: TaskView[];
-  readonly completedTasks: TaskView[];
-} {
-  return {
-    activeTasks: tasks.filter(task => !isTaskClosed(task)),
-    completedTasks: tasks.filter(isTaskClosed),
-  };
-}
 
 function resolveArtistName(
   profile: Readonly<{
@@ -540,6 +454,38 @@ function findTemplateDescriptionHelper(
   );
 }
 
+const AGENT_OUTPUT_PREVIEW_KEYS = [
+  'summary',
+  'preview',
+  'text',
+  'draft',
+  'content',
+  'body',
+] as const;
+
+/** The draft Jovie produced, so the panel shows what is being approved. */
+function readAgentOutputPreview(
+  agentOutput: Readonly<Record<string, unknown>> | null
+): string | null {
+  if (!agentOutput) return null;
+  for (const key of AGENT_OUTPUT_PREVIEW_KEYS) {
+    const value = agentOutput[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+function getTaskPanelPrimaryAction(task: Readonly<TaskView>): {
+  readonly label: string;
+  readonly status: TaskStatus;
+} {
+  if (isTaskClosed(task)) return { label: 'Reopen Task', status: 'backlog' };
+  if (task.agentStatus === 'awaiting_review') {
+    return { label: 'Approve', status: 'done' };
+  }
+  return { label: 'Mark Done', status: 'done' };
+}
+
 function TaskDocumentPanel({
   task,
   title,
@@ -560,7 +506,7 @@ function TaskDocumentPanel({
   isDesktopLayout,
   compactMetadata = false,
 }: Readonly<{
-  task: TaskView | null;
+  task: TaskView;
   title: string;
   description: string;
   descriptionContent: RichTextDocument;
@@ -589,8 +535,7 @@ function TaskDocumentPanel({
       ? findTemplateDescriptionHelper(task.title, task.category)
       : null);
   const showDescriptionHelper = Boolean(
-    task &&
-      descriptionHelper &&
+    descriptionHelper &&
       description.trim() === '' &&
       !descriptionHelperDismissed
   );
@@ -616,30 +561,11 @@ function TaskDocumentPanel({
     }
   }, [description, descriptionHelper]);
 
-  if (!task) {
-    return (
-      <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-2 pb-2 pr-2 pt-2'>
-        <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
-          <div
-            className='min-h-0 flex-1 overflow-y-auto overscroll-contain'
-            data-testid='task-document-scroll-region'
-          >
-            <div className='flex min-h-full items-center justify-center px-6 py-6'>
-              <EmptyState
-                icon={<FileText className='h-4 w-4' strokeWidth={2} />}
-                heading='No Task Selected'
-                description='Choose a task from the list to view its details.'
-                className='max-w-sm py-8 [&_h3]:text-(length:--table-primary-text-size) [&_p]:text-(length:--table-primary-text-size)'
-                testId='task-document-empty-state'
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const hasRelease = Boolean(task.releaseId && task.releaseTitle);
+  const whenLabel = isTaskClosed(task) ? 'Done' : formatTaskWhen(task.dueAt);
+  const releaseDay = formatTaskDay(task.releaseDate);
+  const agentPreview = readAgentOutputPreview(task.agentOutput);
+  const primaryAction = getTaskPanelPrimaryAction(task);
 
   return (
     <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-2 pb-2 pr-2 pt-2'>
@@ -649,11 +575,68 @@ function TaskDocumentPanel({
           data-testid='task-document-scroll-region'
         >
           <div className='mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pb-6 pt-5 sm:px-5 sm:pb-7 sm:pt-6'>
+            {isDesktopLayout ? null : (
+              <button
+                type='button'
+                onClick={onClose}
+                className='-ml-2 relative inline-flex h-8 items-center gap-1.5 self-start rounded-full px-2 text-app text-secondary-token transition-colors before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 hover:text-primary-token'
+              >
+                <ArrowLeft className='h-4 w-4' aria-hidden='true' />
+                Back
+              </button>
+            )}
+            {whenLabel ? (
+              <p className='-mb-3 text-xs text-tertiary-token'>{whenLabel}</p>
+            ) : null}
             <div className='flex min-w-0 items-start gap-2'>
               <div className='min-w-0 flex-1'>
                 <TaskTitleEditor value={title} onChange={onTitleChange} />
               </div>
               <TaskRowActionMenu items={actionItems} />
+            </div>
+
+            {hasRelease ? (
+              <button
+                type='button'
+                onClick={() => onOpenRelease(task)}
+                className='-mx-1 flex min-w-0 items-center gap-3 rounded-lg p-1 text-left transition-colors hover:bg-surface-2'
+                aria-label={`Open Release ${task.releaseTitle}`}
+              >
+                <ReleaseArtworkThumb
+                  src={task.releaseArtworkUrl}
+                  alt={task.releaseTitle ?? ''}
+                  size={40}
+                />
+                <span className='min-w-0'>
+                  <span className='block truncate text-app text-primary-token'>
+                    {task.releaseTitle}
+                  </span>
+                  {releaseDay ? (
+                    <span className='block truncate text-xs text-tertiary-token'>
+                      Out {releaseDay}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+            ) : null}
+
+            {agentPreview ? (
+              <blockquote
+                className='text-app leading-relaxed text-secondary-token'
+                data-testid='task-panel-agent-preview'
+              >
+                {agentPreview}
+              </blockquote>
+            ) : null}
+
+            <div className='flex items-center gap-2'>
+              <Button
+                type='button'
+                size='sm'
+                onClick={() => onUpdateStatus(task.id, primaryAction.status)}
+              >
+                {primaryAction.label}
+              </Button>
             </div>
 
             <div
@@ -788,19 +771,9 @@ function TaskDocumentPanel({
                   </span>
                 </button>
               ) : null}
-              {isDesktopLayout ? null : (
-                <button
-                  type='button'
-                  onClick={onClose}
-                  aria-label='Back To Task List'
-                  className='inline-flex h-8 w-8 items-center justify-center rounded-full text-tertiary-token transition-colors hover:bg-surface-1 hover:text-primary-token'
-                >
-                  <ArrowLeft className='h-4 w-4' />
-                </button>
-              )}
             </div>
 
-            <div className='relative min-h-130'>
+            <div className='relative min-h-40'>
               <LazyRichTextEditor
                 key={task.id}
                 ref={descriptionEditorRef}
@@ -813,7 +786,7 @@ function TaskDocumentPanel({
                     : 'Write context, decisions, and next steps…'
                 }
                 onFocus={handleDescriptionFocus}
-                minHeight='32.5rem'
+                minHeight='10rem'
                 statusLabel={
                   saveStatus === 'saving'
                     ? 'Saving…'
@@ -986,177 +959,6 @@ function TaskErrorState({
   );
 }
 
-function MobileTaskScopeTabs({
-  scope,
-  counts,
-  onChange,
-}: Readonly<{
-  scope: MobileTaskScope;
-  counts: Readonly<Record<MobileTaskScope, number>>;
-  onChange: (scope: MobileTaskScope) => void;
-}>) {
-  return (
-    <div className='px-3 pb-1 pt-2'>
-      <div className='inline-flex rounded-full bg-surface-1 p-1'>
-        {MOBILE_TASK_SCOPE_OPTIONS.map(([value, label]) => {
-          const isActive = scope === value;
-
-          return (
-            <button
-              key={value}
-              type='button'
-              onClick={() => onChange(value)}
-              aria-pressed={isActive}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-2xs font-semibold transition-[background-color,color] duration-subtle',
-                isActive
-                  ? 'bg-[color-mix(in_oklab,var(--app-shell-content-surface)_96%,transparent)] text-primary-token shadow-[0_0_0_1px_color-mix(in_oklab,var(--app-shell-border)_72%,transparent)]'
-                  : 'text-secondary-token hover:text-primary-token'
-              )}
-            >
-              <span>{label}</span>
-              <span className='text-3xs text-tertiary-token'>
-                {counts[value]}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function MobileTaskSection({
-  title,
-  tasks,
-  selectedTaskId,
-  artistName,
-  onOpenTask,
-  onOpenRelease,
-  showAssignee,
-}: Readonly<{
-  title: string;
-  tasks: ReadonlyArray<TaskView>;
-  selectedTaskId: string | null;
-  artistName?: string | null;
-  onOpenTask: (task: TaskView) => void;
-  onOpenRelease: (task: TaskView) => void;
-  showAssignee: boolean;
-}>) {
-  if (tasks.length === 0) {
-    return null;
-  }
-
-  return (
-    <section className='px-4 pb-4'>
-      <div className='mb-2 flex items-center justify-between px-1'>
-        <h2 className='text-2xs font-semibold text-tertiary-token'>{title}</h2>
-        <span className='text-3xs text-tertiary-token'>{tasks.length}</span>
-      </div>
-      <div className='space-y-1 overflow-hidden rounded-2xl bg-[color-mix(in_oklab,var(--app-shell-content-surface)_98%,transparent)] p-1 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--app-shell-border)_65%,transparent)]'>
-        {tasks.map(task => (
-          <MobileTaskListItem
-            key={task.id}
-            task={task}
-            artistName={artistName}
-            onOpenTask={onOpenTask}
-            onOpenRelease={onOpenRelease}
-            isSelected={task.id === selectedTaskId}
-            showAssignee={showAssignee}
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function MobileTaskListItem({
-  task,
-  artistName,
-  onOpenTask,
-  onOpenRelease,
-  isSelected,
-  showAssignee,
-}: Readonly<{
-  task: TaskView;
-  artistName?: string | null;
-  onOpenTask: (task: TaskView) => void;
-  onOpenRelease: (task: TaskView) => void;
-  isSelected: boolean;
-  showAssignee: boolean;
-}>) {
-  const stage = getTaskStageVisual(task.status, task.agentStatus);
-  const priority = getTaskPriorityVisual(task.priority);
-  const assignee = getTaskAssigneeVisual(task.assigneeKind, artistName);
-  const accent = getAccentCssVars(stage.accent);
-  const priorityAccent = getAccentCssVars(priority.accent);
-  const StageIcon = stage.icon;
-
-  return (
-    <ShellListRowButton
-      onClick={() => onOpenTask(task)}
-      data-testid='mobile-task-row'
-      isSelected={isSelected}
-      className='flex w-full items-start gap-3 px-3 py-2.5 text-left'
-    >
-      <span
-        className='mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center'
-        style={{ color: accent.solid }}
-      >
-        <StageIcon
-          className={cn(
-            'h-3.5 w-3.5',
-            task.status === 'done' && 'fill-current'
-          )}
-        />
-      </span>
-
-      <span className='min-w-0 flex-1'>
-        <span className='block truncate text-sm font-semibold leading-tight text-primary-token'>
-          {task.title}
-        </span>
-        <span className='mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-3xs text-secondary-token'>
-          <span className={cn('truncate', TASK_STATUS_LABEL_CLASSNAME)}>
-            {stage.label}
-          </span>
-          <span className='text-tertiary-token'>J-{task.taskNumber}</span>
-          <span className='inline-flex items-center gap-1'>
-            <PriorityBars
-              bars={priority.bars}
-              accentColor={priorityAccent.solid}
-            />
-            <span>{priority.label}</span>
-          </span>
-          {showAssignee ? (
-            <span className='truncate'>{assignee.label}</span>
-          ) : null}
-        </span>
-        {task.releaseTitle ? (
-          <span className='mt-1.5 flex min-w-0 items-center gap-1.5 text-3xs text-tertiary-token'>
-            <Layers className='h-3 w-3 shrink-0' />
-            <span className='min-w-0 truncate'>{task.releaseTitle}</span>
-          </span>
-        ) : null}
-      </span>
-
-      <span className='mt-0.5 flex shrink-0 flex-col items-end gap-1'>
-        {task.dueAt ? (
-          <ReleaseDueBadge
-            dueDate={task.dueAt}
-            dueDaysOffset={null}
-            isCompleted={task.status === 'done' || task.status === 'cancelled'}
-          />
-        ) : null}
-        {task.releaseTitle ? (
-          <span className='text-3xs font-semibold text-tertiary-token'>
-            Release
-          </span>
-        ) : null}
-      </span>
-    </ShellListRowButton>
-  );
-}
-
 function useTaskActions({
   artistName,
   onGeneratePitch,
@@ -1304,9 +1106,6 @@ export function TasksPageClient() {
   const isDesktopTaskLayout = useBreakpoint('lg');
   const [hasResolvedResponsiveLayout, setHasResolvedResponsiveLayout] =
     useState(false);
-  const canShowTaskDocumentAlongsideReleaseSidebar = useMediaQuery(
-    '(min-width: 1720px)'
-  );
   const [headerMode, setHeaderMode] = useState<'default' | 'create'>('default');
   const [pills, setPills] = useState<FilterPill[]>([]);
   const [statusFilter, setStatusFilter] = useState<TaskStatus | 'all'>('all');
@@ -1315,8 +1114,12 @@ export function TasksPageClient() {
   );
   const [assigneeFilter, setAssigneeFilter] = useState<
     TaskAssigneeKind | 'all'
-  >('human');
-  const [mobileScope, setMobileScope] = useState<MobileTaskScope>('all');
+  >('all');
+  const [showAllYours, setShowAllYours] = useState(false);
+  const [openReleaseIds, setOpenReleaseIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  const [showDone, setShowDone] = useState(false);
   const [showCancelledColumn, setShowCancelledColumn] = useState(false);
   const [draftTitle, setDraftTitle] = useState('');
   const [taskPendingDelete, setTaskPendingDelete] = useState<TaskView | null>(
@@ -1452,26 +1255,6 @@ export function TasksPageClient() {
     };
   }, [assigneeFilter, boardData]);
   const taskSubviewBaseTasks = data?.tasks ?? boardTasks;
-  const taskSubviewOptions = useMemo<readonly TaskSubviewOption[]>(
-    () => [
-      { id: 'all', label: 'All', count: taskSubviewBaseTasks.length },
-      {
-        id: 'mine',
-        label: 'Assigned To Me',
-        count: taskSubviewBaseTasks.filter(
-          task => task.assigneeKind === 'human'
-        ).length,
-      },
-      {
-        id: 'jovie',
-        label: 'Assigned To Jovie',
-        count: taskSubviewBaseTasks.filter(
-          task => task.assigneeKind === 'jovie'
-        ).length,
-      },
-    ],
-    [taskSubviewBaseTasks]
-  );
   const tasks = useMemo(() => {
     const filtered =
       assigneeFilter === 'all'
@@ -1492,25 +1275,26 @@ export function TasksPageClient() {
   );
   const showJovieTasks = useCallback(() => {
     setAssigneeFilter('jovie');
-    setMobileScope('all');
   }, []);
-  const activeTaskSubview = getTaskSubviewForAssigneeFilter(assigneeFilter);
-  const setTaskSubview = useCallback((subview: TaskSubviewId) => {
-    setAssigneeFilter(getAssigneeFilterForTaskSubview(subview));
-    setMobileScope('all');
-  }, []);
-  const mobileScopedTasks = useMemo(
-    () => getMobileScopedTasks(tasks, mobileScope),
-    [mobileScope, tasks]
-  );
-  const visibleTasks = isDesktopTaskLayout ? tasks : mobileScopedTasks;
-  const visibleBoardTaskCount = useMemo(
+  const taskSections = useMemo(() => buildTaskSections(tasks), [tasks]);
+  const visibleTasks = useMemo(
     () =>
-      (filteredBoardData?.columns ?? [])
-        .filter(column => visibleBoardStatuses.includes(column.status))
-        .reduce((total, column) => total + column.totalCount, 0),
-    [filteredBoardData?.columns, visibleBoardStatuses]
+      flattenTaskSections(taskSections, {
+        showAllYours,
+        openReleaseIds,
+        showDone,
+      }),
+    [openReleaseIds, showAllYours, showDone, taskSections]
   );
+  const openTaskCount = tasks.length - taskSections.done.length;
+  const toggleOlderRelease = useCallback((releaseId: string) => {
+    setOpenReleaseIds(current => {
+      const next = new Set(current);
+      if (next.has(releaseId)) next.delete(releaseId);
+      else next.add(releaseId);
+      return next;
+    });
+  }, []);
   const effectiveSelectedTaskId = selectedTaskId;
   const { data: selectedTaskData } = useTaskQuery(
     effectiveSelectedTaskId,
@@ -1523,14 +1307,12 @@ export function TasksPageClient() {
     tasks.find(task => task.id === effectiveSelectedTaskId) ??
     null;
   const selectedRelease = selectedReleaseQuery.data ?? null;
-  const shouldPrioritizeRightPanel =
-    Boolean(selectedReleaseId) && !canShowTaskDocumentAlongsideReleaseSidebar;
   const artistName = resolveArtistName(selectedProfile);
   const hasFilters =
     pills.length > 0 ||
     statusFilter !== 'all' ||
     priorityFilter !== 'all' ||
-    assigneeFilter !== 'human';
+    assigneeFilter !== 'all';
   const isResolvingProfile = !profileId;
   const hasActiveTaskData = isBoardMode
     ? boardData !== undefined
@@ -1544,20 +1326,12 @@ export function TasksPageClient() {
     isResolvingProfile ||
     isResolvingTaskLayout ||
     (isLoading && data === undefined);
-  const showTaskListPane =
-    isBoardMode ||
-    isDesktopTaskLayout ||
-    !selectedTask ||
-    shouldPrioritizeRightPanel;
-  const showTaskDocumentPane =
-    !shouldPrioritizeRightPanel &&
-    ((isDesktopTaskLayout && viewMode !== 'board') || Boolean(selectedTask));
+  const showTaskListPane = isDesktopTaskLayout || !selectedTask;
   const clearFilters = useCallback(() => {
     setPills([]);
     setStatusFilter('all');
     setPriorityFilter('all');
-    setAssigneeFilter('human');
-    setMobileScope('all');
+    setAssigneeFilter('all');
   }, []);
   const openReleases = useCallback(() => {
     router.push(APP_ROUTES.RELEASES);
@@ -1570,19 +1344,6 @@ export function TasksPageClient() {
   const canSelectPrevious = selectedTaskIndex > 0;
   const canSelectNext =
     selectedTaskIndex !== -1 && selectedTaskIndex < visibleTasks.length - 1;
-  const mobileScopeCounts = useMemo(
-    () => ({
-      all: tasks.length,
-      open: tasks.filter(task => !isTaskClosed(task)).length,
-      done: tasks.filter(isTaskClosed).length,
-    }),
-    [tasks]
-  );
-  const mobileTaskSections = useMemo(
-    () => partitionTasksForMobile(mobileScopedTasks),
-    [mobileScopedTasks]
-  );
-
   const taskFilterCategories = useMemo(
     () => [
       {
@@ -1712,11 +1473,20 @@ export function TasksPageClient() {
     selectedTask?.mutationVersion,
   ]);
 
-  const openReleaseSidebar = useCallback((task: TaskView) => {
-    if (task.releaseId) {
+  // One panel at a time: opening a release replaces the open task.
+  const openReleaseSidebar = useCallback(
+    (task: TaskView) => {
+      if (!task.releaseId) return;
+      if (editorSaveStatus !== 'idle' && editorSaveStatus !== 'saved') {
+        toast.error('Wait for this task to save before opening its release.');
+        return;
+      }
+      setHeaderMode(current => (current === 'create' ? 'default' : current));
+      setSelectedTaskId(null);
       setSelectedReleaseId(task.releaseId);
-    }
-  }, []);
+    },
+    [editorSaveStatus]
+  );
 
   const openTaskDocument = useCallback(
     (task: TaskView) => {
@@ -1730,16 +1500,10 @@ export function TasksPageClient() {
         return;
       }
       setHeaderMode(current => (current === 'create' ? 'default' : current));
-      if (!canShowTaskDocumentAlongsideReleaseSidebar) {
-        setSelectedReleaseId(null);
-      }
+      setSelectedReleaseId(null);
       setSelectedTaskId(task.id);
     },
-    [
-      canShowTaskDocumentAlongsideReleaseSidebar,
-      editorSaveStatus,
-      selectedTaskEditorId,
-    ]
+    [editorSaveStatus, selectedTaskEditorId]
   );
 
   const closeTaskDocument = useCallback(() => {
@@ -1768,31 +1532,28 @@ export function TasksPageClient() {
     [router]
   );
 
-  const {
-    getTaskContextMenuItems,
-    getTaskDetailMenuItems,
-    getTaskOverflowMenuItems,
-    updateTaskField,
-  } = useTaskActions({
-    artistName,
-    onGeneratePitch: handleGenerateTaskPitch,
-    onRequestDelete: setTaskPendingDelete,
-    openReleaseSidebar,
-    openTaskDocument,
-    updateTask,
-    getExpectedMutationVersion: useCallback(
-      (taskId: string) =>
-        taskId === editorTaskId
-          ? (editorExpectedMutationVersionRef.current ?? undefined)
-          : undefined,
-      [editorTaskId]
-    ),
-    onMutationAcknowledged: useCallback((taskId: string, task: TaskView) => {
-      if (taskId === latestSelectedTaskIdRef.current) {
-        editorExpectedMutationVersionRef.current = task.mutationVersion ?? null;
-      }
-    }, []),
-  });
+  const { getTaskDetailMenuItems, getTaskOverflowMenuItems, updateTaskField } =
+    useTaskActions({
+      artistName,
+      onGeneratePitch: handleGenerateTaskPitch,
+      onRequestDelete: setTaskPendingDelete,
+      openReleaseSidebar,
+      openTaskDocument,
+      updateTask,
+      getExpectedMutationVersion: useCallback(
+        (taskId: string) =>
+          taskId === editorTaskId
+            ? (editorExpectedMutationVersionRef.current ?? undefined)
+            : undefined,
+        [editorTaskId]
+      ),
+      onMutationAcknowledged: useCallback((taskId: string, task: TaskView) => {
+        if (taskId === latestSelectedTaskIdRef.current) {
+          editorExpectedMutationVersionRef.current =
+            task.mutationVersion ?? null;
+        }
+      }, []),
+    });
   const handleMoveTask = useCallback(
     (input: MoveTaskInput) => {
       moveTask(input, {
@@ -1803,20 +1564,6 @@ export function TasksPageClient() {
     },
     [moveTask]
   );
-
-  // Close release sidebar when the active task changes — the sidebar is only
-  // useful alongside the task that owns the release.
-  useEffect(() => {
-    setSelectedReleaseId(null);
-  }, [effectiveSelectedTaskId]);
-
-  useEffect(() => {
-    if (!selectedReleaseId || canShowTaskDocumentAlongsideReleaseSidebar) {
-      return;
-    }
-
-    setHeaderMode(current => (current === 'create' ? 'default' : current));
-  }, [canShowTaskDocumentAlongsideReleaseSidebar, selectedReleaseId]);
 
   useEffect(() => {
     if (isBoardMode) {
@@ -1837,9 +1584,7 @@ export function TasksPageClient() {
       return;
     }
 
-    const hasVisibleSelection = visibleTasks.some(
-      task => task.id === selectedTaskId
-    );
+    const hasVisibleSelection = tasks.some(task => task.id === selectedTaskId);
     if (selectedTaskId === null) {
       return;
     }
@@ -1850,14 +1595,7 @@ export function TasksPageClient() {
     ) {
       setSelectedTaskId(null);
     }
-  }, [
-    editorSaveStatus,
-    isBoardMode,
-    isLoading,
-    selectedTaskId,
-    tasks,
-    visibleTasks,
-  ]);
+  }, [editorSaveStatus, isBoardMode, isLoading, selectedTaskId, tasks]);
 
   const selectTaskByIndex = useCallback(
     (index: number) => {
@@ -2108,57 +1846,29 @@ export function TasksPageClient() {
   ]);
   useRegisterRightPanel(sidebarPanel);
 
-  const showAssigneeInListRows = assigneeFilter === 'all';
-  const hideSelectedRowDue = showTaskDocumentPane && Boolean(selectedTask);
-
-  const renderTaskCell = useCallback(
-    (info: { row: { original: TaskView } }) => {
-      const isRowSelected = info.row.original.id === effectiveSelectedTaskId;
-
-      return (
-        <TaskListRow
-          task={info.row.original}
-          onOpenRelease={openReleaseSidebar}
-          artistName={artistName}
-          isSelected={isRowSelected}
-          showAssignee={showAssigneeInListRows}
-          hideDue={hideSelectedRowDue && isRowSelected}
-          actionSlot={
-            <TaskRowActionMenu
-              items={getTaskOverflowMenuItems(info.row.original)}
-              selected={isRowSelected}
-              visibility='hover'
-            />
-          }
-        />
-      );
-    },
-    [
-      artistName,
-      effectiveSelectedTaskId,
-      getTaskOverflowMenuItems,
-      openReleaseSidebar,
-      showAssigneeInListRows,
-      hideSelectedRowDue,
-    ]
+  const renderTaskRowActions = useCallback(
+    (task: TaskView) => (
+      <TaskRowActionMenu
+        items={getTaskOverflowMenuItems(task)}
+        selected={task.id === effectiveSelectedTaskId}
+        visibility='hover'
+      />
+    ),
+    [effectiveSelectedTaskId, getTaskOverflowMenuItems]
   );
-
-  const columns = useMemo(
-    () =>
-      [
-        columnHelper.accessor('taskNumber', {
-          id: 'title',
-          header: 'Tasks',
-          size: 9999,
-          cell: renderTaskCell,
-          meta: {
-            className: 'px-0',
-            cellContentClassName:
-              TASK_DATA_TABLE_MULTILINE_CELL_CONTENT_CLASSNAME,
-          },
-        }),
-      ] as ColumnDef<TaskView, unknown>[],
-    [renderTaskCell]
+  const sectionedTaskList = (
+    <TaskSectionedList
+      sections={taskSections}
+      selectedTaskId={effectiveSelectedTaskId}
+      onOpenTask={openTaskDocument}
+      renderActions={renderTaskRowActions}
+      showAllYours={showAllYours}
+      onShowAllYours={() => setShowAllYours(true)}
+      openReleaseIds={openReleaseIds}
+      onToggleRelease={toggleOlderRelease}
+      showDone={showDone}
+      onToggleDone={() => setShowDone(current => !current)}
+    />
   );
   const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -2179,29 +1889,33 @@ export function TasksPageClient() {
     }
   };
 
-  let desktopTaskPane: React.ReactNode;
-  if (
+  const taskEmptyState = (
+    <TaskEmptyState
+      hasFilters={hasFilters}
+      jovieTaskCount={jovieTaskCount}
+      onClearFilters={clearFilters}
+      onShowJovieTasks={showJovieTasks}
+      onOpenComposer={() => setHeaderMode('create')}
+      onOpenReleases={openReleases}
+    />
+  );
+  const isActiveLoading =
     isResolvingProfile ||
-    (isBoardMode ? isActiveBoardLoading : isActiveListLoading)
-  ) {
-    desktopTaskPane = <TaskWorkspaceLoadingRows />;
+    (isBoardMode ? isActiveBoardLoading : isActiveListLoading);
+
+  let taskListContent: React.ReactNode;
+  if (isActiveLoading) {
+    taskListContent = <TaskWorkspaceLoadingRows />;
   } else if (showTaskWorkbenchEmptyState) {
-    desktopTaskPane = (
+    taskListContent = isDesktopTaskLayout ? (
       <div className='flex h-full items-center justify-center px-6 py-6'>
-        <div className='w-full max-w-[26rem] px-6 py-8'>
-          <TaskEmptyState
-            hasFilters={hasFilters}
-            jovieTaskCount={jovieTaskCount}
-            onClearFilters={clearFilters}
-            onShowJovieTasks={showJovieTasks}
-            onOpenComposer={() => setHeaderMode('create')}
-            onOpenReleases={openReleases}
-          />
-        </div>
+        <div className='w-full max-w-[26rem] px-6 py-8'>{taskEmptyState}</div>
       </div>
+    ) : (
+      <div className='px-4 pt-6'>{taskEmptyState}</div>
     );
   } else if (isBoardMode) {
-    desktopTaskPane = (
+    taskListContent = (
       <TaskBoard
         board={filteredBoardData}
         visibleStatuses={visibleBoardStatuses}
@@ -2215,84 +1929,70 @@ export function TasksPageClient() {
         getTaskContextMenuItems={getTaskOverflowMenuItems}
       />
     );
-  } else if (isDesktopTaskLayout) {
-    desktopTaskPane = (
-      <TaskDataTable
-        data={visibleTasks}
-        columns={columns}
-        isLoading={isActiveListLoading}
-        getRowId={row => row.id}
-        onRowClick={row => openTaskDocument(row)}
-        isRowSelected={row => row.id === effectiveSelectedTaskId}
-        getContextMenuItems={getTaskContextMenuItems}
-        emptyState={
-          <TaskEmptyState
-            hasFilters={hasFilters}
-            jovieTaskCount={jovieTaskCount}
-            onClearFilters={clearFilters}
-            onShowJovieTasks={showJovieTasks}
-            onOpenComposer={() => setHeaderMode('create')}
-            onOpenReleases={openReleases}
-          />
+  } else {
+    taskListContent = sectionedTaskList;
+  }
+  const taskDocumentPanel = selectedTask ? (
+    <TaskDocumentPanel
+      task={selectedTask}
+      title={
+        editorTaskId === selectedTask.id ? editorTitle : selectedTaskEditorTitle
+      }
+      description={
+        editorTaskId === selectedTask.id
+          ? editorDescription
+          : selectedTaskEditorDescription
+      }
+      descriptionContent={
+        editorTaskId === selectedTask.id
+          ? editorDescriptionContent
+          : selectedTaskEditorContent
+      }
+      saveStatus={editorSaveStatus}
+      onTitleChange={value => {
+        if (value === editorTitle) return;
+        editorRevisionRef.current += 1;
+        setEditorTitle(value);
+        setEditorSaveStatus('dirty');
+      }}
+      onDescriptionChange={change => {
+        if (
+          change.plainText === editorDescription &&
+          JSON.stringify(change.content) ===
+            JSON.stringify(editorDescriptionContent)
+        ) {
+          return;
         }
-      />
-    );
-  } else {
-    desktopTaskPane = null;
-  }
-
-  let mobileTaskContent: React.ReactNode;
-  if (isResolvingProfile || isActiveListLoading) {
-    mobileTaskContent = <TaskWorkspaceLoadingRows />;
-  } else if (mobileScopedTasks.length === 0) {
-    mobileTaskContent = (
-      <div className='px-4 pt-6'>
-        <TaskEmptyState
-          hasFilters={hasFilters || mobileScope !== 'all'}
-          jovieTaskCount={jovieTaskCount}
-          onClearFilters={clearFilters}
-          onShowJovieTasks={showJovieTasks}
-          onOpenComposer={() => setHeaderMode('create')}
-          onOpenReleases={openReleases}
-        />
-      </div>
-    );
-  } else if (mobileScope === 'all') {
-    mobileTaskContent = (
-      <>
-        <MobileTaskSection
-          title='Open'
-          tasks={mobileTaskSections.activeTasks}
-          selectedTaskId={selectedTaskId}
-          artistName={artistName}
-          onOpenTask={openTaskDocument}
-          onOpenRelease={openReleaseSidebar}
-          showAssignee={assigneeFilter === 'all'}
-        />
-        <MobileTaskSection
-          title='Closed'
-          tasks={mobileTaskSections.completedTasks}
-          selectedTaskId={selectedTaskId}
-          artistName={artistName}
-          onOpenTask={openTaskDocument}
-          onOpenRelease={openReleaseSidebar}
-          showAssignee={assigneeFilter === 'all'}
-        />
-      </>
-    );
-  } else {
-    mobileTaskContent = (
-      <MobileTaskSection
-        title={mobileScope === 'open' ? 'Open' : 'Closed'}
-        tasks={mobileScopedTasks}
-        selectedTaskId={selectedTaskId}
-        artistName={artistName}
-        onOpenTask={openTaskDocument}
-        onOpenRelease={openReleaseSidebar}
-        showAssignee={assigneeFilter === 'all'}
-      />
-    );
-  }
+        editorRevisionRef.current += 1;
+        setEditorDescription(change.plainText);
+        setEditorDescriptionContent(change.content);
+        setEditorSaveStatus('dirty');
+      }}
+      onRetrySave={() => setEditorSaveStatus('dirty')}
+      onResolveConflict={() => {
+        setEditorTitle(selectedTaskEditorTitle);
+        setEditorDescription(selectedTaskEditorDescription);
+        setEditorDescriptionContent(selectedTaskEditorContent);
+        editorExpectedMutationVersionRef.current =
+          selectedTask.mutationVersion ?? null;
+        editorRevisionRef.current += 1;
+        setEditorSaveStatus('idle');
+      }}
+      onClose={closeTaskDocument}
+      onOpenRelease={openReleaseSidebar}
+      onUpdateStatus={(taskId, status) => updateTaskField(taskId, { status })}
+      onUpdatePriority={(taskId, priority) =>
+        updateTaskField(taskId, { priority })
+      }
+      onUpdateAssignee={(taskId, assigneeKind) =>
+        updateTaskField(taskId, { assigneeKind })
+      }
+      actionItems={getTaskDetailMenuItems(selectedTask)}
+      artistName={artistName}
+      isDesktopLayout={isDesktopTaskLayout}
+      compactMetadata={isBoardMode}
+    />
+  ) : null;
   const activeIsError = isBoardMode ? isBoardError : isError;
   const refetchActiveTasks = isBoardMode ? refetchBoard : refetch;
 
@@ -2316,12 +2016,7 @@ export function TasksPageClient() {
           <TaskWorkspaceHeaderBar
             mode={headerMode}
             draftTitle={draftTitle}
-            taskCount={
-              isBoardMode ? visibleBoardTaskCount : visibleTasks.length
-            }
-            subviews={taskSubviewOptions}
-            activeSubview={activeTaskSubview}
-            onSubviewChange={setTaskSubview}
+            taskCount={openTaskCount}
             onDraftTitleChange={setDraftTitle}
             onCancelCreate={() => {
               setDraftTitle('');
@@ -2347,9 +2042,7 @@ export function TasksPageClient() {
         }
       >
         <section
-          className={cn(
-            'flex min-h-0 flex-1 flex-col gap-1 overflow-hidden pb-1'
-          )}
+          className='flex min-h-0 flex-1 flex-col gap-1 overflow-hidden pb-1'
           data-testid='tasks-content-panel'
         >
           {activeIsError ? (
@@ -2358,154 +2051,73 @@ export function TasksPageClient() {
                 Promise.resolve(refetchActiveTasks()).catch(() => {});
               }}
             />
-          ) : (
+          ) : isBoardMode ? (
             <div
               className={cn(
                 'grid min-h-0 min-w-0 flex-1 grid-cols-1 overflow-hidden',
-                isBoardMode
-                  ? selectedTask
-                    ? 'lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)] xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]'
-                    : 'lg:grid-cols-1'
-                  : 'lg:grid-cols-[minmax(24rem,28rem)_minmax(0,1fr)]'
+                selectedTask
+                  ? 'lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)] xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]'
+                  : 'lg:grid-cols-1'
               )}
             >
               <div
                 data-testid='task-list-pane'
                 className={cn(
-                  'min-h-0 min-w-0',
                   TASK_WORKSPACE_PANE_CLASSNAME,
-                  viewMode !== 'board'
-                    ? 'lg:border-r lg:border-[color-mix(in_oklab,var(--app-shell-border)_74%,transparent)]'
-                    : !selectedTask && 'lg:col-span-1',
-                  showTaskListPane ? 'block' : 'hidden',
-                  !selectedTask && 'lg:max-w-none'
+                  'min-w-0',
+                  showTaskListPane ? 'block' : 'hidden'
                 )}
               >
-                {desktopTaskPane ?? (
-                  <div
-                    className='flex h-full min-h-0 flex-col overflow-hidden'
-                    data-testid='mobile-task-list'
-                  >
-                    <p className='px-4 pb-1 pt-3 text-xs text-secondary-token'>
-                      {
-                        taskSubviewOptions.find(
-                          option => option.id === activeTaskSubview
-                        )?.label
-                      }
-                    </p>
-                    <MobileTaskScopeTabs
-                      scope={mobileScope}
-                      counts={mobileScopeCounts}
-                      onChange={setMobileScope}
-                    />
-                    <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6'>
-                      {mobileTaskContent}
-                    </div>
-                  </div>
-                )}
+                {taskListContent}
               </div>
+              {taskDocumentPanel ? (
+                <div
+                  data-testid='task-document-pane'
+                  className={cn(
+                    TASK_WORKSPACE_PANE_CLASSNAME,
+                    'min-w-0 lg:flex lg:border-l lg:border-[color-mix(in_oklab,var(--app-shell-border)_74%,transparent)]',
+                    isDesktopTaskLayout ? 'hidden' : 'flex'
+                  )}
+                >
+                  {taskDocumentPanel}
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className='relative flex min-h-0 min-w-0 flex-1 overflow-hidden'>
               <div
+                data-testid='task-list-pane'
+                data-layout={selectedTask ? 'with-panel' : 'centered'}
                 className={cn(
-                  'min-h-0 min-w-0 overflow-hidden',
-                  isBoardMode
-                    ? 'lg:border-l lg:border-[color-mix(in_oklab,var(--app-shell-border)_74%,transparent)]'
-                    : '',
-                  TASK_WORKSPACE_PANE_CLASSNAME,
-                  showTaskDocumentPane
-                    ? isDesktopTaskLayout
-                      ? 'hidden lg:flex'
-                      : 'flex'
-                    : 'hidden'
+                  'min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain',
+                  showTaskListPane ? 'block' : 'hidden'
                 )}
-                data-testid='task-document-pane'
               >
-                {selectedTask ? (
-                  <TaskDocumentPanel
-                    task={selectedTask}
-                    title={
-                      editorTaskId === selectedTask.id
-                        ? editorTitle
-                        : selectedTaskEditorTitle
-                    }
-                    description={
-                      editorTaskId === selectedTask.id
-                        ? editorDescription
-                        : selectedTaskEditorDescription
-                    }
-                    descriptionContent={
-                      editorTaskId === selectedTask.id
-                        ? editorDescriptionContent
-                        : selectedTaskEditorContent
-                    }
-                    saveStatus={editorSaveStatus}
-                    onTitleChange={value => {
-                      if (value === editorTitle) return;
-                      editorRevisionRef.current += 1;
-                      setEditorTitle(value);
-                      setEditorSaveStatus('dirty');
-                    }}
-                    onDescriptionChange={change => {
-                      if (
-                        change.plainText === editorDescription &&
-                        JSON.stringify(change.content) ===
-                          JSON.stringify(editorDescriptionContent)
-                      ) {
-                        return;
-                      }
-                      editorRevisionRef.current += 1;
-                      setEditorDescription(change.plainText);
-                      setEditorDescriptionContent(change.content);
-                      setEditorSaveStatus('dirty');
-                    }}
-                    onRetrySave={() => setEditorSaveStatus('dirty')}
-                    onResolveConflict={() => {
-                      setEditorTitle(selectedTaskEditorTitle);
-                      setEditorDescription(selectedTaskEditorDescription);
-                      setEditorDescriptionContent(selectedTaskEditorContent);
-                      editorExpectedMutationVersionRef.current =
-                        selectedTask.mutationVersion ?? null;
-                      editorRevisionRef.current += 1;
-                      setEditorSaveStatus('idle');
-                    }}
-                    onClose={closeTaskDocument}
-                    onOpenRelease={openReleaseSidebar}
-                    onUpdateStatus={(taskId, status) =>
-                      updateTaskField(taskId, { status })
-                    }
-                    onUpdatePriority={(taskId, priority) =>
-                      updateTaskField(taskId, { priority })
-                    }
-                    onUpdateAssignee={(taskId, assigneeKind) =>
-                      updateTaskField(taskId, { assigneeKind })
-                    }
-                    actionItems={getTaskDetailMenuItems(selectedTask)}
-                    artistName={artistName}
-                    isDesktopLayout={isDesktopTaskLayout}
-                    compactMetadata={isBoardMode}
-                  />
-                ) : (
-                  <TaskDocumentPanel
-                    task={null}
-                    title=''
-                    description=''
-                    descriptionContent={emptyRichTextDocument}
-                    saveStatus='idle'
-                    onTitleChange={NOOP}
-                    onDescriptionChange={NOOP}
-                    onRetrySave={NOOP}
-                    onResolveConflict={NOOP}
-                    onClose={NOOP}
-                    onOpenRelease={NOOP_TASK_OPEN}
-                    onUpdateStatus={NOOP_TASK_STATUS_UPDATE}
-                    onUpdatePriority={NOOP_TASK_PRIORITY_UPDATE}
-                    onUpdateAssignee={NOOP_TASK_ASSIGNEE_UPDATE}
-                    actionItems={[]}
-                    artistName={artistName}
-                    isDesktopLayout={isDesktopTaskLayout}
-                    compactMetadata={false}
-                  />
-                )}
+                <div
+                  className={cn(
+                    'w-full px-3 pb-10 pt-4 lg:px-6 lg:pt-6',
+                    selectedTask && isDesktopTaskLayout
+                      ? 'lg:pr-104'
+                      : 'mx-auto lg:max-w-155'
+                  )}
+                >
+                  {taskListContent}
+                </div>
               </div>
+              {taskDocumentPanel ? (
+                <aside
+                  data-testid='task-document-pane'
+                  aria-label='Task'
+                  className={cn(
+                    'flex min-h-0 min-w-0 flex-col overflow-hidden',
+                    isDesktopTaskLayout
+                      ? 'absolute inset-y-2 right-2 z-10 w-96 rounded-xl border border-subtle bg-surface-1 shadow-popover'
+                      : 'flex-1'
+                  )}
+                >
+                  {taskDocumentPanel}
+                </aside>
+              ) : null}
             </div>
           )}
         </section>
