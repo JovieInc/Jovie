@@ -95,6 +95,20 @@ const PRICING_EVIDENCE = {
     'apps/web/lib/billing/offer-truth.ts:PUBLIC_CUSTOM_PRICE_LABEL + ARTIST_VISIBILITY_OFFER.enterprise',
 } as const;
 
+const PRO_TRIAL_EVIDENCE = [
+  'apps/web/lib/billing/offer/claims.ts:trial.summary',
+  'apps/web/lib/billing/offer/claims.ts:trial.no_card',
+  'apps/web/lib/billing/offer/claims.ts:trial.ends_to_free',
+];
+
+/** The trial line in the paid card; empty when the trial is off. */
+const PRO_TRIAL_COPY = claims([
+  'trial.summary',
+  'trial.no_card',
+  'trial.ends_to_free',
+]);
+const PAID_PLAN_FEATURES_LEAD = 'Everything in Free, plus';
+
 function briefSection(
   sectionId: string,
   storyBeat: string,
@@ -144,6 +158,15 @@ export function pricingPageCopyBrief(): MarketingCopyPageBrief {
         statement: 'Enterprise pricing is custom; contact sales.',
         evidence: [PRICING_EVIDENCE.enterprise],
       },
+      ...(PRO_TRIAL_COPY
+        ? [
+            {
+              id: 'pro-trial',
+              statement: PRO_TRIAL_COPY,
+              evidence: PRO_TRIAL_EVIDENCE,
+            },
+          ]
+        : []),
     ],
     outcomes: [
       {
@@ -154,8 +177,7 @@ export function pricingPageCopyBrief(): MarketingCopyPageBrief {
     actions: [
       { id: 'claim-free', statement: 'Claim my free profile.' },
       { id: 'claim-pro', statement: 'Claim your profile on Pro.' },
-      { id: 'contact-sales', statement: 'Contact sales for Enterprise.' },
-      { id: 'explore-profiles', statement: 'Explore Jovie Profiles.' },
+      { id: 'contact-sales', statement: 'Contact us about a roster.' },
     ],
     sections: [
       briefSection(
@@ -188,22 +210,21 @@ export function pricingPageCopyBrief(): MarketingCopyPageBrief {
         'the visitor can request Artist Presence access at the real price',
         'artist presence plan',
         'the artist presence plan card',
-        ['pro-price'],
+        PRO_TRIAL_COPY ? ['pro-price', 'pro-trial'] : ['pro-price'],
         3,
         [['artist presence']],
         { bodyWordLimit: 8 }
       ),
       briefSection(
-        'plan-enterprise',
+        'roster-contact',
         'offer',
-        'present the Enterprise path',
-        'teams can reach sales for custom pricing',
-        'enterprise plan',
-        'the enterprise plan card',
+        'point roster managers at a person',
+        'teams managing several artists can reach us',
+        'roster contact',
+        'one quiet line under the plan cards',
         ['enterprise-custom'],
-        3,
-        [['enterprise']],
-        { bodyWordLimit: 8 }
+        6,
+        [['roster']]
       ),
       briefSection(
         'compare',
@@ -300,13 +321,10 @@ export function pricingPageReviewedDraft(): MarketingCopyPageDraft {
         controlHeadline: 'Plans and pricing',
         headline: 'Pricing',
         body: 'Jovie profiles are free forever. Artist Presence is $12/month, self-serve.',
-        supportingText: ['Claim my free profile', 'Explore Jovie Profiles'],
         claimIds: ['free-forever', 'pro-price'],
         lineBindings: [
           ['headline', { outcome: 'choose-plan' }],
           ['body', { claims: ['free-forever', 'pro-price'] }],
-          ['supporting:0', { action: 'claim-free' }],
-          ['supporting:1', { action: 'explore-profiles' }],
         ],
       }),
       pricingSection({
@@ -338,42 +356,40 @@ export function pricingPageReviewedDraft(): MarketingCopyPageDraft {
         supportingText: [
           '$12/mo',
           PRO_CTA_LABEL,
+          ...(PRO_TRIAL_COPY ? [PRO_TRIAL_COPY] : []),
+          PAID_PLAN_FEATURES_LEAD,
           ...getPaidPlanAdditionNames(),
         ],
-        claimIds: ['pro-price'],
+        claimIds: PRO_TRIAL_COPY ? ['pro-price', 'pro-trial'] : ['pro-price'],
         lineBindings: [
           ['headline', { claim: 'pro-price' }],
           ['body', { claim: 'pro-price' }],
           ['supporting:0', { claim: 'pro-price' }],
           ['supporting:1', { action: 'claim-pro' }],
-          ...getPaidPlanAdditionNames().map(
+          ...(PRO_TRIAL_COPY
+            ? ([['supporting:2', { claim: 'pro-trial' }]] as const)
+            : []),
+          ...[PAID_PLAN_FEATURES_LEAD, ...getPaidPlanAdditionNames()].map(
             (_, index): [string, { claim: string }] => [
-              `supporting:${index + 2}`,
+              `supporting:${index + (PRO_TRIAL_COPY ? 3 : 2)}`,
               { claim: 'pro-price' },
             ]
           ),
         ],
       }),
       pricingSection({
-        sectionId: 'plan-enterprise',
-        candidateId: 'pricing-plan-enterprise-v1',
+        sectionId: 'roster-contact',
+        candidateId: 'pricing-roster-contact-v1',
         controlHeadline: 'Enterprise plan',
-        headline: 'Enterprise',
-        body: 'Scope by agreement.',
-        supportingText: ['Custom', 'Contact sales'],
+        headline: 'Managing a roster? Contact us.',
         claimIds: ['enterprise-custom'],
-        lineBindings: [
-          ['headline', { claim: 'enterprise-custom' }],
-          ['body', { claim: 'enterprise-custom' }],
-          ['supporting:0', { claim: 'enterprise-custom' }],
-          ['supporting:1', { action: 'contact-sales' }],
-        ],
+        lineBindings: [['headline', { action: 'contact-sales' }]],
       }),
       pricingSection({
         sectionId: 'compare',
         candidateId: 'pricing-compare-v1',
         controlHeadline: 'Feature comparison',
-        headline: 'Compare All Features',
+        headline: 'Compare all features',
         body: 'What each plan includes.',
         claimIds: ['free-forever'],
         lineBindings: [
@@ -385,7 +401,7 @@ export function pricingPageReviewedDraft(): MarketingCopyPageDraft {
         sectionId: 'final',
         candidateId: 'pricing-final-v1',
         controlHeadline: 'Pick a plan',
-        headline: 'Get Started',
+        headline: 'Get started',
         body: 'Artist Presence is $12/month. Claim your profile.',
         supportingText: [PRO_CTA_LABEL],
         claimIds: ['pro-price'],
