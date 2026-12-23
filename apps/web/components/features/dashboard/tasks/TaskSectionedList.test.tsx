@@ -69,7 +69,7 @@ describe('TaskSectionedList', () => {
     expect(lowSun).toHaveTextContent('Low Sun');
     expect(lowSun).toHaveTextContent('14 March 2019');
     expect(lowSun).toHaveTextContent('12 left');
-    expect(screen.getByRole('button', { name: '41 done' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: '41 Done' })).toHaveAttribute(
       'aria-expanded',
       'false'
     );
@@ -89,7 +89,7 @@ describe('TaskSectionedList', () => {
       screen.getByTestId('task-older-release-release-low-sun')
     ).toHaveAttribute('aria-expanded', 'true');
 
-    await user.click(screen.getByRole('button', { name: '41 done' }));
+    await user.click(screen.getByRole('button', { name: '41 Done' }));
     expect(rowIds()).toHaveLength(7 + 12 + 41);
   });
 
@@ -98,7 +98,7 @@ describe('TaskSectionedList', () => {
     render(<Harness tasks={createDemoManyYours(60)} />);
 
     expect(rowIds()).toHaveLength(8);
-    await user.click(screen.getByRole('button', { name: 'Show all 60' }));
+    await user.click(screen.getByRole('button', { name: 'Show All 60' }));
     expect(rowIds()).toHaveLength(60);
   });
 

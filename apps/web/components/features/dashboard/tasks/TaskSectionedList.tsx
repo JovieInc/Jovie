@@ -1,6 +1,6 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import { type ReactNode, useId } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { ShellListRowButton } from '@/components/organisms/table';
@@ -31,8 +31,6 @@ export interface TaskSectionedListProps {
 }
 
 const SECTION_HEADING_CLASSNAME = 'px-2 pb-1 text-xs text-tertiary-token';
-const QUIET_LINE_CLASSNAME =
-  'relative inline-flex h-8 items-center rounded-md px-2 text-xs text-tertiary-token transition-colors duration-subtle ease-subtle before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55';
 
 function variantForTask(task: TaskView): TaskLineRowVariant {
   if (task.status === 'done' || task.status === 'cancelled') return 'done';
@@ -189,13 +187,14 @@ export function TaskSectionedList({
         >
           <TaskRows tasks={visibleYours} variant='yours' {...rowProps} />
           {hiddenYoursCount > 0 ? (
-            <PlainButton
+            <Button
               type='button'
+              variant='ghost'
+              size='sm'
               onClick={onShowAllYours}
-              className={QUIET_LINE_CLASSNAME}
             >
-              Show all {sections.yours.length}
-            </PlainButton>
+              Show All {sections.yours.length}
+            </Button>
           ) : null}
         </TaskSection>
       ) : null}
@@ -230,15 +229,16 @@ export function TaskSectionedList({
 
       {sections.done.length > 0 ? (
         <div data-testid='task-section-done'>
-          <PlainButton
+          <Button
             type='button'
+            variant='ghost'
+            size='sm'
             onClick={onToggleDone}
             aria-expanded={showDone}
             aria-controls={doneListId}
-            className={QUIET_LINE_CLASSNAME}
           >
-            {sections.done.length} done
-          </PlainButton>
+            {sections.done.length} Done
+          </Button>
           {showDone ? (
             <div id={doneListId}>
               <TaskRows tasks={sections.done} variant='done' {...rowProps} />
