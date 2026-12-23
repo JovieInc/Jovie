@@ -1632,14 +1632,21 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
 }
 
 :where(.system-b-pricing-page .marketing-pricing-plans) {
-  max-width: 52rem;
-  margin-inline: auto;
+  justify-content: center;
   gap: var(--space-4);
 }
 
+/* Two plan columns sized by the cards, centred in the page container. */
 :where(.system-b-pricing-page .marketing-pricing-plans--compact),
 :where(.system-b-pricing-page .marketing-pricing-plans--expanded) {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 25rem));
+}
+
+@media (max-width: 700px) {
+  :where(.system-b-pricing-page .marketing-pricing-plans--compact),
+  :where(.system-b-pricing-page .marketing-pricing-plans--expanded) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 :where(.system-b-pricing-page .marketing-pricing-plan-card),

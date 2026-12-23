@@ -30,11 +30,11 @@ const {
   isSentenceCase,
   isTitleCase,
   isToastCall,
-  isMarketingSurfaceFile,
   isUiScopedFile,
   toCanonicalSentenceCase,
   toCanonicalTitleCase,
 } = require('./canonical-ui-label-casing-utils');
+const { isMarketingSurfaceFile } = require('./marketing-heading-casing');
 
 /**
  * @param {import('eslint').Rule.RuleContext} context

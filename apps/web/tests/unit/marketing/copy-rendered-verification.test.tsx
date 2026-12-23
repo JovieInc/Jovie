@@ -114,11 +114,6 @@ function pricingRenderedSurface(): RenderedCopySurface {
       comparisonChart={<div data-testid='pricing-comparison-chart' />}
     />
   );
-  const linkText = (selector: string): string[] =>
-    [...container.querySelectorAll(selector)].map(
-      element => element.textContent?.trim() ?? ''
-    );
-  const finalCtas = linkText('.system-b-pricing-actions a');
   return {
     surfaceId: 'pricing-page',
     pageId: 'pricing',
@@ -128,12 +123,10 @@ function pricingRenderedSurface(): RenderedCopySurface {
     sections: [
       {
         sectionId: 'hero',
-        lines: [
-          ...scrapedLines(container, [
-            ['headline', '#pricing-hero-heading'],
-            ['body', '.marketing-hero-subtitle'],
-          ]),
-        ],
+        lines: scrapedLines(container, [
+          ['headline', '#pricing-hero-heading'],
+          ['body', '.marketing-hero-subtitle'],
+        ]),
       },
       planCardSection(container, 'plan-free', 'free'),
       planCardSection(container, 'plan-pro', 'pro'),
@@ -152,13 +145,11 @@ function pricingRenderedSurface(): RenderedCopySurface {
       },
       {
         sectionId: 'final',
-        lines: [
-          ...scrapedLines(container, [
-            ['headline', '#pricing-get-started-heading'],
-            ['body', '.system-b-pricing-final-copy'],
-          ]),
-          renderedLine('supporting:0', finalCtas[0] ?? ''),
-        ],
+        lines: scrapedLines(container, [
+          ['headline', '#pricing-get-started-heading'],
+          ['body', '.system-b-pricing-final-copy'],
+          ['supporting:0', '.system-b-pricing-actions a'],
+        ]),
       },
     ],
   };

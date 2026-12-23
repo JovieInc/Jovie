@@ -291,10 +291,7 @@ export const pricing: Story = {
   name: 'pricing',
   parameters: {
     docs: {
-      description: {
-        story:
-          'Canonical section.pricing story for `/pricing`: the shared renderer in its `tier-cards-recommended` variant: two cards, the paid plan accented, Enterprise as one roster contact line.',
-      },
+      description: { story: 'The `/pricing` plans: two cards, paid accented.' },
     },
   },
   render: () => (

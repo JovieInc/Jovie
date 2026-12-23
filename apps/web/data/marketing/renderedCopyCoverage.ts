@@ -93,9 +93,13 @@ const PRICING_EVIDENCE = {
   proAccess: 'apps/web/lib/billing/offer-truth.ts:PRO_SELF_SERVE_TRUTH',
   enterprise:
     'apps/web/lib/billing/offer-truth.ts:PUBLIC_CUSTOM_PRICE_LABEL + ARTIST_VISIBILITY_OFFER.enterprise',
-  proTrial:
-    'apps/web/lib/billing/offer/claims.ts:trial.summary + trial.no_card + trial.ends_to_free',
 } as const;
+
+const PRO_TRIAL_EVIDENCE = [
+  'apps/web/lib/billing/offer/claims.ts:trial.summary',
+  'apps/web/lib/billing/offer/claims.ts:trial.no_card',
+  'apps/web/lib/billing/offer/claims.ts:trial.ends_to_free',
+];
 
 /** The trial line in the paid card; empty when the trial is off. */
 const PRO_TRIAL_COPY = claims([
@@ -154,11 +158,15 @@ export function pricingPageCopyBrief(): MarketingCopyPageBrief {
         statement: 'Enterprise pricing is custom; contact sales.',
         evidence: [PRICING_EVIDENCE.enterprise],
       },
-      {
-        id: 'pro-trial',
-        statement: PRO_TRIAL_COPY || 'Artist Presence has no trial.',
-        evidence: [PRICING_EVIDENCE.proTrial],
-      },
+      ...(PRO_TRIAL_COPY
+        ? [
+            {
+              id: 'pro-trial',
+              statement: PRO_TRIAL_COPY,
+              evidence: PRO_TRIAL_EVIDENCE,
+            },
+          ]
+        : []),
     ],
     outcomes: [
       {
@@ -202,7 +210,7 @@ export function pricingPageCopyBrief(): MarketingCopyPageBrief {
         'the visitor can request Artist Presence access at the real price',
         'artist presence plan',
         'the artist presence plan card',
-        ['pro-price', 'pro-trial'],
+        PRO_TRIAL_COPY ? ['pro-price', 'pro-trial'] : ['pro-price'],
         3,
         [['artist presence']],
         { bodyWordLimit: 8 }
