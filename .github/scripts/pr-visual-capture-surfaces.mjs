@@ -19,6 +19,10 @@ import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
 import { routeSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
+import {
+  isAuthenticatedChatUiChange,
+  isProfileCaptureFile,
+} from './pr-visual-chat-surface.mjs';
 import { routeColocatedStory } from './pr-visual-colocated-story.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 import { DEVELOPER_CAPTURE_ROUTES } from './pr-visual-developer-routes.mjs';
@@ -40,6 +44,10 @@ import {
   profileCaptureRoute,
   profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
+import {
+  applyCapturePlacement,
+  captureRoutesForFile,
+} from './pr-visual-reachability-routes.mjs';
 import {
   RECORDING_HOST_CAPTURE_FILES,
   RECORDING_TAKES_CAPTURE_FILES,
@@ -190,21 +198,6 @@ const CHAT_PRESENTATION_STATES = new Map([
   ['apps/web/lib/chat/message-text.ts', 'chat-populated-thread'],
   ['apps/web/lib/chat/new-chat-intent.ts', 'chat-conversation-reset'],
 ]);
-/**
- * Authenticated `/app/chat` capture is for visual chat/shell surfaces.
- * API handlers, server turn execution, and onboarding helpers share the
- * "chat" path token but are not the workspace chrome the fixture proves.
- * App Router `(shell)` is a route group, not chat chrome; real chat pages
- * under that group still match `/chat/i`.
- */
-function isAuthenticatedChatUiChange(file) {
-  if (!/chat|shell/i.test(file)) return false;
-  if (/onboarding/i.test(file)) return false;
-  if (/^apps\/web\/(app\/api\/|lib\/)/.test(file)) return false;
-  if (/\(shell\)/.test(file) && !/chat/i.test(file)) return false;
-  return true;
-}
-
 const GLOBAL_STYLE_SOURCE_FILES = new Set([
   'apps/web/app/globals.css',
   'apps/web/lib/brand/tokens.ts',
@@ -362,7 +355,8 @@ export function routeChangedFiles(
         nativeVisualSurfacesForFile(file).length > 0 ||
         PUBLIC_CARD_CAPTURE_FILE.test(file) ||
         AUTHENTICATED_SHELL_CAPTURE_FILE.test(file) ||
-        /(^|\/)DESIGN\.md$/.test(file))
+        /(^|\/)DESIGN\.md$/.test(file) ||
+        Boolean(captureRoutesForFile(file)?.routes?.length))
   );
   if (changed.length === 0)
     return {
@@ -477,17 +471,13 @@ export function routeChangedFiles(
       routes.add(CONTACTS_CAPTURE_ROUTE);
     else if (AUTHENTICATED_SHELL_CAPTURE_FILE.test(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
-    else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
-      missingCoverage.push({ file, reason: 'unsupported-surface' });
-    else if (
-      file === 'apps/web/components/molecules/FooterBranding.tsx' ||
-      /dynamic|profile|username|artist|lib\/social-icons\/|lib\/utils\/dsp-images\.ts$/i.test(
-        file
-      )
-    )
+    else if (isProfileCaptureFile(file))
       routes.add(profileCaptureRoute(file, PUBLIC_PROFILE_CAPTURE_ROUTE));
     else if (isAuthenticatedChatUiChange(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
+    else if (applyCapturePlacement(file, routes, missingCoverage)) continue;
+    else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
+      missingCoverage.push({ file, reason: 'unsupported-surface' });
     else if (!routeColocatedStory(file, { fallback, routes, missingCoverage }))
       routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
   }

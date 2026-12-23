@@ -1,0 +1,196 @@
+/**
+ * Photograph a changed file on a screen that actually imports it.
+ *
+ * Hand-written capture rules still win. This is the fallback before the
+ * homepage default and before `unsupported-surface`: a static page, then a
+ * story, then a layout's static child. The reverse index is built once from
+ * the script location. The coverage check calls the router once per file and
+ * does not pass `root`.
+ */
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { createImportClosureReader } from '../../scripts/lib/component-import-closure.mjs';
+import { renderingRoots } from '../../scripts/lib/rendering-reachability.mjs';
+import { buildAppRouteIndex } from './pr-visual-capture-first-party-status.mjs';
+import { colocatedStoryRoute } from './pr-visual-colocated-story.mjs';
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
+const HOME_PAGE = 'apps/web/app/(home)/page.tsx';
+/** One screen, not every importer: a shared module must not multiply captures. */
+const MAX_SCREENS = 1;
+const SCREEN =
+  /(?:\/(?:page|layout|template|error|global-error|not-found|loading|default)|\.stories)\.tsx$/u;
+const CONVENTION =
+  /\/(?:template|error|global-error|not-found|loading|default)\.tsx$/u;
+const RENDERABLE = /\.(?:tsx|jsx)$/u;
+const NON_SCREEN_ROOT =
+  /(?:^|\/)(?:route|opengraph-image|twitter-image|icon|apple-icon|manifest|sitemap|robots)\.(?:tsx?|jsx?|mjs|json)$/u;
+/** Intercepting routes are not route groups. Dropping them invents `/`. */
+const INTERCEPT = /\/\(\.+/u;
+
+/** @type {Map<string, ReturnType<typeof buildIndex>>} */
+const indexes = new Map();
+
+function staticPageUrl(file, serves) {
+  if (INTERCEPT.test(file) || file.includes('[')) return null;
+  const rel = file
+    .replace(/^apps\/web\/app\//u, '')
+    .replace(
+      /\/(?:page|layout|template|error|global-error|not-found|loading|default)\.tsx$/u,
+      ''
+    );
+  const parts = rel.split('/').filter(Boolean);
+  if (parts.some(segment => segment.includes('['))) return null;
+  const kept = parts.filter(
+    segment =>
+      !(segment.startsWith('(') && segment.endsWith(')')) &&
+      !segment.startsWith('@')
+  );
+  const url = `/${kept.join('/')}`.replace(/\/$/u, '') || '/';
+  return serves(url) ? url : null;
+}
+
+function rememberShortest(map, file, url) {
+  const list = map.get(file) ?? [];
+  if (!list.includes(url)) list.push(url);
+  list.sort((a, b) => a.length - b.length || a.localeCompare(b));
+  if (list.length > 8) list.length = 8;
+  map.set(file, list);
+}
+
+function buildIndex(root) {
+  const serves = buildAppRouteIndex(root);
+  const read = createImportClosureReader(root);
+  const roots = renderingRoots(root);
+  const homeFiles = new Set(read([HOME_PAGE]).files);
+  const staticPages = [];
+  const stories = [];
+  const layouts = [];
+  for (const file of roots) {
+    if (file.endsWith('.stories.tsx')) stories.push(file);
+    else if (/\/page\.tsx$/u.test(file)) {
+      const url = staticPageUrl(file, serves);
+      if (url) staticPages.push({ file, url });
+    } else if (/\/layout\.tsx$/u.test(file)) layouts.push(file);
+  }
+
+  const known = new Set(read(roots).files);
+  const screenFiles = new Set(
+    read(roots.filter(file => SCREEN.test(file))).files
+  );
+  const staticReach = new Map();
+  const storyReach = new Map();
+  const layoutReach = new Map();
+
+  for (const { file, url } of staticPages)
+    for (const reached of read([file]).files)
+      rememberShortest(staticReach, reached, url);
+
+  for (const story of stories) {
+    const url = colocatedStoryRoute(story, root);
+    if (!url) continue;
+    for (const reached of read([story]).files)
+      if (!storyReach.has(reached)) storyReach.set(reached, url);
+  }
+
+  for (const layout of layouts)
+    for (const reached of read([layout]).files) {
+      const list = layoutReach.get(reached) ?? [];
+      list.push(layout);
+      layoutReach.set(reached, list);
+    }
+
+  const layoutChildren = new Map();
+  for (const layout of layouts) {
+    const dir = layout.slice(0, layout.lastIndexOf('/') + 1);
+    const urls = [
+      ...new Set(
+        staticPages
+          .filter(page => page.file.startsWith(dir))
+          .map(page => page.url)
+      ),
+    ].sort((a, b) => a.length - b.length || a.localeCompare(b));
+    layoutChildren.set(layout, urls);
+  }
+
+  return {
+    root,
+    serves,
+    homeFiles,
+    known,
+    screenFiles,
+    staticReach,
+    storyReach,
+    layoutReach,
+    layoutChildren,
+  };
+}
+
+function indexFor(root) {
+  const cached = indexes.get(root);
+  if (cached) return cached;
+  const built = buildIndex(root);
+  indexes.set(root, built);
+  return built;
+}
+
+function allowed(urls, file, homeFiles) {
+  return (urls ?? []).filter(url => url !== '/' || homeFiles.has(file));
+}
+
+/**
+ * Where to photograph `file`, or null when this checkout has no opinion
+ * (a synthetic path the tests invent). `routes` is at most one screen.
+ * `gap` is a renderable file no servable screen reaches. `skip` is a
+ * non-screen file: do not mark it `unsupported-surface` and do not invent a URL.
+ *
+ * @param {string} file
+ * @param {string} [root]
+ * @returns {{ routes: string[] } | { gap: true } | { skip: true } | null}
+ */
+export function applyCapturePlacement(file, routes, missingCoverage) {
+  const placement = captureRoutesForFile(file);
+  if (!placement) return false;
+  if (placement.routes?.length) {
+    for (const route of placement.routes) routes.add(route);
+    return true;
+  }
+  if (placement.gap)
+    missingCoverage.push({ file, reason: 'unsupported-surface' });
+  return true;
+}
+
+export function captureRoutesForFile(file, root = REPO_ROOT) {
+  if (!file || !existsSync(path.join(root, file))) return null;
+  const index = indexFor(root);
+  if (!index.known.has(file)) return null;
+
+  const pages = allowed(index.staticReach.get(file), file, index.homeFiles);
+  if (pages.length) return { routes: pages.slice(0, MAX_SCREENS) };
+
+  const story = index.storyReach.get(file);
+  if (story) return { routes: [story] };
+
+  const layouts = [...(index.layoutReach.get(file) ?? [])].sort(
+    (a, b) => b.length - a.length
+  );
+  for (const layout of layouts) {
+    const children = allowed(
+      index.layoutChildren.get(layout),
+      file,
+      index.homeFiles
+    );
+    if (children.length) return { routes: children.slice(0, MAX_SCREENS) };
+  }
+
+  if (CONVENTION.test(file)) {
+    const url = staticPageUrl(file, index.serves);
+    if (url && (url !== '/' || index.homeFiles.has(file)))
+      return { routes: [url] };
+  }
+
+  if (RENDERABLE.test(file) && !NON_SCREEN_ROOT.test(file))
+    return { gap: true };
+  if (index.screenFiles.has(file)) return { gap: true };
+  return { skip: true };
+}
