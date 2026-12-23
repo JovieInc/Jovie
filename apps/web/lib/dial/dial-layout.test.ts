@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ACTION_HIT_PX,
   ACTION_TOP_PX,
+  centerReelOrder,
   DIAL_ICON_OPTICAL_CLASS,
   OUTER_STEP_PX,
   ROW_HIT_PX,
@@ -83,5 +84,24 @@ describe('rowIsTappable', () => {
     expect(rowIsTappable(1.6)).toBe(true);
     expect(rowIsTappable(1.61)).toBe(false);
     expect(rowIsTappable(-2)).toBe(false);
+  });
+});
+
+describe('centerReelOrder', () => {
+  const reel = (ids: string) => ids.split('').map(id => ({ id }));
+  const order = (ids: string, center: string | null) =>
+    centerReelOrder(reel(ids), center)
+      .map(option => option.id)
+      .join('');
+  it('puts the pick in the middle and deals the rest below, then above', () => {
+    expect(order('abc', 'a')).toBe('cab');
+    expect(order('abcde', 'a')).toBe('ecabd');
+    expect(order('abcde', 'd')).toBe('ebdac');
+  });
+  it('falls back to the first option and keeps small reels whole', () => {
+    expect(order('abc', null)).toBe('cab');
+    expect(order('ab', 'a')).toBe('ab');
+    expect(order('a', 'a')).toBe('a');
+    expect(centerReelOrder([], 'a')).toEqual([]);
   });
 });

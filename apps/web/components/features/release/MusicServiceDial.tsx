@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { DSP_LOGO_CONFIG, DspServiceIcon } from '@/components/atoms/DspLogo';
 import { LISTEN_COOKIE } from '@/constants/app';
+import { centerReelOrder } from '@/lib/dial/dial-layout';
 import type { ProviderKey } from '@/lib/discography/types';
 import { appendUTMParamsToUrl, type PartialUTMParams } from '@/lib/utm';
 import { ActionDial, type ActionDialOption } from './ActionDial';
@@ -14,7 +15,7 @@ export interface MusicServiceDialProvider {
 }
 
 interface MusicServiceDialProps {
-  /** Providers in display order. The caller owns ordering; the dial never reorders. */
+  /** Providers by priority. The reel centers the opening pick and deals the rest around it. */
   readonly providers: readonly MusicServiceDialProvider[];
   /**
    * Provider to start on when the fan has no saved preference (the routing
@@ -57,29 +58,35 @@ export function MusicServiceDial({
     fallbackKey
   );
   const [preferredKey, setPreferredKey] = useState<ProviderKey | null>(null);
+  // Fixed once the reel opens, so rows never move under a fan's finger.
+  const [centerKey, setCenterKey] = useState<ProviderKey | null>(fallbackKey);
 
   useLayoutEffect(() => {
     const preferred = readPreferredProvider();
     const available = providers.find(provider => provider.key === preferred);
     setPreferredKey(available?.key ?? null);
     setSelectedKey(available?.key ?? fallbackKey);
+    setCenterKey(available?.key ?? fallbackKey);
   }, [providers, fallbackKey]);
 
   const options = useMemo<ActionDialOption[]>(
     () =>
-      providers.map(provider => {
-        const logo = DSP_LOGO_CONFIG[provider.key];
-        return {
-          id: provider.key,
-          label: logo?.name ?? provider.label,
-          href: appendUTMParamsToUrl(provider.url, utmParams),
-          // Same DSP_LOGO_CONFIG glyph as SmartLinkProviderButton / listen rows.
-          icon: logo?.iconPath ? (
-            <DspServiceIcon provider={provider.key} />
-          ) : undefined,
-        };
-      }),
-    [providers, utmParams]
+      centerReelOrder(
+        providers.map(provider => {
+          const logo = DSP_LOGO_CONFIG[provider.key];
+          return {
+            id: provider.key,
+            label: logo?.name ?? provider.label,
+            href: appendUTMParamsToUrl(provider.url, utmParams),
+            // Same DSP_LOGO_CONFIG glyph as SmartLinkProviderButton / listen rows.
+            icon: logo?.iconPath ? (
+              <DspServiceIcon provider={provider.key} />
+            ) : undefined,
+          };
+        }),
+        centerKey
+      ),
+    [providers, utmParams, centerKey]
   );
 
   const handleSelect = useCallback(

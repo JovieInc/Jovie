@@ -53,6 +53,28 @@ export function rowLayout(
   return { y: sign * y, scale, opacity };
 }
 
+/**
+ * Reel order with `centerId` in the middle slot and the rest dealt around it:
+ * the next choice below, the one after above, and so on. A reel that opens on
+ * its first row has nothing above it and reads as a stack, not a wheel.
+ */
+export function centerReelOrder<T extends { readonly id: string }>(
+  options: readonly T[],
+  centerId: string | null
+): T[] {
+  const center = options.find(option => option.id === centerId) ?? options[0];
+  if (!center) return [];
+  const above: T[] = [];
+  const below: T[] = [];
+  options
+    .filter(option => option.id !== center.id)
+    .forEach((option, index) => {
+      if (index % 2 === 0) below.push(option);
+      else above.unshift(option);
+    });
+  return [...above, center, ...below];
+}
+
 export function rowIsTappable(distance: number): boolean {
   const abs = Math.abs(distance);
   return abs >= 0.5 && abs <= 1.6;

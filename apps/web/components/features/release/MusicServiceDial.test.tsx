@@ -134,7 +134,43 @@ describe('MusicServiceDial states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('offers every service in caller order with an axe-clean dial', async () => {
+  it('opens as a wheel: the pick in the middle, other services above and below', () => {
+    render(
+      <MusicServiceDial
+        providers={PROVIDERS}
+        utmParams={{}}
+        onStream={vi.fn()}
+      />
+    );
+    const offsets = Object.fromEntries(
+      screen
+        .getAllByRole('option')
+        .map(option => [
+          option.textContent,
+          option.getAttribute('data-dial-offset'),
+        ])
+    );
+    expect(offsets).toEqual({ Deezer: '-1', Spotify: '0', 'Apple Music': '1' });
+  });
+
+  it('centers a remembered service with the others around it', () => {
+    document.cookie = `${LISTEN_COOKIE}=deezer; path=/`;
+    render(
+      <MusicServiceDial
+        providers={PROVIDERS}
+        utmParams={{}}
+        onStream={vi.fn()}
+      />
+    );
+    expect(
+      screen.getAllByRole('option').map(option => option.textContent)
+    ).toEqual(['Apple Music', 'Deezer', 'Spotify']);
+    expect(
+      screen.getByRole('option', { name: 'Deezer', selected: true })
+    ).toHaveAttribute('data-dial-offset', '0');
+  });
+
+  it('offers every service around the opening pick with an axe-clean dial', async () => {
     const many = [
       ...PROVIDERS,
       { key: 'tidal' as const, label: 'TIDAL', url: 'https://tidal.com/t' },
@@ -149,7 +185,7 @@ describe('MusicServiceDial states', () => {
     );
     expect(
       screen.getAllByRole('option').map(option => option.textContent)
-    ).toEqual(['Spotify', 'Apple Music', 'Deezer', 'TIDAL', 'SoundCloud']);
+    ).toEqual(['SoundCloud', 'Deezer', 'Spotify', 'Apple Music', 'TIDAL']);
     await expectNoA11yViolations(container);
   });
 
