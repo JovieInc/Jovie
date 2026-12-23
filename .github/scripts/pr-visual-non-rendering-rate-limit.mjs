@@ -25,7 +25,7 @@ export const PER_ACCOUNT_RATE_LIMIT_FILES = [
   'apps/web/lib/teleprompter/takes/errors.ts',
   'apps/web/lib/teleprompter/takes/storage-origin.ts',
   'apps/web/lib/teleprompter/takes/storage.ts',
-  'apps/web/lib/teleprompter/takes/upload-intent-memory-store.ts',
+  'apps/web/lib/teleprompter/takes/upload-intent-schema.ts',
   'apps/web/lib/teleprompter/takes/upload-intent-scripts.ts',
   'apps/web/lib/teleprompter/takes/upload-intent-store.ts',
   'apps/web/lib/teleprompter/takes/upload-intents.ts',

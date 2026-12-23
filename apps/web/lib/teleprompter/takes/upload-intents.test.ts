@@ -21,7 +21,7 @@ import {
   TELEPROMPTER_TAKE_UPLOAD_LINK_TTL_MS,
 } from './contract';
 import { TeleprompterTakeError } from './errors';
-import { MemoryTeleprompterUploadIntentStore } from './upload-intent-memory-store';
+import { MemoryTeleprompterUploadIntentStore } from './upload-intent-store';
 import {
   consumeTeleprompterUploadIntent,
   createTeleprompterUploadIntent,

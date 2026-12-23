@@ -29,7 +29,7 @@ import {
   signTakePlayback,
   TakeStorageError,
 } from './storage';
-import type { TeleprompterUploadIntent } from './upload-intent-store';
+import type { TeleprompterUploadIntent } from './upload-intent-schema';
 import {
   consumeTeleprompterUploadIntent,
   loadTeleprompterUploadIntentForSave,

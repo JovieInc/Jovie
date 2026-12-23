@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-import { MemoryTeleprompterUploadIntentStore } from './upload-intent-memory-store';
-import type { TeleprompterUploadIntent } from './upload-intent-store';
+import type { TeleprompterUploadIntent } from './upload-intent-schema';
+import { MemoryTeleprompterUploadIntentStore } from './upload-intent-store';
 
 const OWNER = 'user_owner';
 const OWNER_KEY = 'a'.repeat(64);

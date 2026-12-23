@@ -59,10 +59,7 @@ vi.mock(
       await importOriginal<
         typeof import('@/lib/teleprompter/takes/upload-intent-store')
       >();
-    const { MemoryTeleprompterUploadIntentStore } = await import(
-      '@/lib/teleprompter/takes/upload-intent-memory-store'
-    );
-    const shared = new MemoryTeleprompterUploadIntentStore();
+    const shared = new original.MemoryTeleprompterUploadIntentStore();
     intents.clear = () => shared.clear();
     return {
       ...original,

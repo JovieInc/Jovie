@@ -29,10 +29,10 @@ import {
   requireTakeStorage,
   signTakePartUploads,
 } from './storage';
-import { MemoryTeleprompterUploadIntentStore } from './upload-intent-memory-store';
+import type { TeleprompterUploadIntent } from './upload-intent-schema';
 import {
+  MemoryTeleprompterUploadIntentStore,
   RedisTeleprompterUploadIntentStore,
-  type TeleprompterUploadIntent,
   type TeleprompterUploadIntentStore,
 } from './upload-intent-store';
 
