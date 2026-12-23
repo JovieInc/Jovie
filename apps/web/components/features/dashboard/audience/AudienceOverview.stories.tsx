@@ -39,6 +39,23 @@ export const FiveThousandPeople: Story = {
   args: makeAudienceOverview(5_000, 18_420, 412),
 };
 
+/** Right-to-left: named people inside an RTL document. */
+export const RtlDocument: Story = {
+  args: {
+    ...makeAudienceOverview(3, 12, 2),
+    people: makeAudienceOverview(3, 12, 2).people.map((person, index) => ({
+      ...person,
+      displayName: ['ليلى حداد', 'نور الهدى', 'يوسف سالم'][index] ?? null,
+      geoCity: 'عمّان',
+    })),
+  },
+  render: args => (
+    <div dir='rtl' className='flex h-screen bg-base'>
+      <AudienceOverview {...args} />
+    </div>
+  ),
+};
+
 /** Long names and places truncate on one line. */
 export const LongContent: Story = {
   args: {
