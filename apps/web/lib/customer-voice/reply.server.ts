@@ -12,11 +12,11 @@ import { feedbackItems } from '@/lib/db/schema/feedback';
 import { sendStreamEmail } from '@/lib/email/gateway';
 import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
 import { summerCardId } from '@/lib/ovie/summer-card-digest';
-import { summerCardInputSchema } from '@/lib/ovie/summer-cards';
 import {
+  fileSummerCard,
   getSummerCardApprovalEvidence,
-  submitSummerCard,
-} from '@/lib/ovie/summer-cards.server';
+} from '@/lib/ovie/summer-card-filing.server';
+import { summerCardInputSchema } from '@/lib/ovie/summer-cards';
 import {
   type CustomerVoiceContext,
   recordCustomerVoiceStage,
@@ -164,7 +164,7 @@ export async function prepareCustomerReply(
     defaultIfSilent: 'Keep the draft unsent.',
     recipient: context.replyTo,
   });
-  const result = await submitSummerCard(card, now);
+  const result = await fileSummerCard(card, now);
   return result.outcome === 'conflict'
     ? { status: 'refused', code: 'approval_invalid', httpStatus: 409 }
     : { status: 'approval_required', httpStatus: 202 };
