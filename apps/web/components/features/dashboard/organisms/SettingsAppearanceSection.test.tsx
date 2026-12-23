@@ -80,6 +80,11 @@ describe('SettingsAppearanceSection', () => {
     expect(option('system')).toHaveAttribute('aria-pressed', 'true');
     expect(option('dark')).toHaveAttribute('aria-pressed', 'false');
     await expectNoA11yViolations(container);
+    expect(screen.getByRole('group', { name: 'Theme' })).toContainElement(
+      option('light')
+    );
+    expect(option('system')).toHaveClass('bg-surface-2');
+    expect(option('system').className).not.toMatch(/accent/);
 
     await user.click(option('dark'));
 

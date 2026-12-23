@@ -316,10 +316,10 @@ describe('SessionManagementCard', () => {
 
     render(<SessionManagementCard activeSessionId='session-current' />);
 
-    expect(screen.getAllByTestId('session-row-skeleton')).toHaveLength(3);
+    expect(screen.getAllByTestId('session-row-skeleton')).toHaveLength(2);
     const frame = screen.getByTestId('session-management-frame');
-    const listClass = frame.lastElementChild?.className;
-    expect(listClass).toContain('min-h-48');
+    const listClass = frame.firstElementChild?.className;
+    expect(listClass).toContain('min-h-32');
 
     await act(async () => {
       pending.resolve({ data: [currentSession, otherSession], error: null });
@@ -328,7 +328,8 @@ describe('SessionManagementCard', () => {
 
     expect(screen.getAllByTestId('session-row')).toHaveLength(2);
     expect(
-      screen.getByTestId('session-management-frame').lastElementChild?.className
+      screen.getByTestId('session-management-frame').firstElementChild
+        ?.className
     ).toBe(listClass);
   });
 
@@ -348,8 +349,8 @@ describe('SessionManagementCard', () => {
     );
     const list = screen.getByTestId(
       'session-management-frame'
-    ).lastElementChild;
-    expect(list?.className ?? '').not.toContain('min-h-48');
+    ).firstElementChild;
+    expect(list?.className ?? '').not.toContain('min-h-32');
   });
 
   it('does not list sessions until sessionsEnabled is true', () => {
@@ -359,7 +360,7 @@ describe('SessionManagementCard', () => {
         sessionsEnabled={false}
       />
     );
-    expect(screen.getAllByTestId('session-row-skeleton')).toHaveLength(3);
+    expect(screen.getAllByTestId('session-row-skeleton')).toHaveLength(2);
     expect(listSessions).not.toHaveBeenCalled();
   });
 
@@ -368,15 +369,16 @@ describe('SessionManagementCard', () => {
     // so the card swapping in later keeps the same frame (phone CLS 0.175).
     const { unmount } = render(<SessionManagementSkeleton />);
     const skeletonFrame = screen.getByTestId('session-management-frame');
-    const skeletonListClass = skeletonFrame.lastElementChild?.className;
-    expect(screen.getAllByTestId('session-row-skeleton')).toHaveLength(3);
+    const skeletonListClass = skeletonFrame.firstElementChild?.className;
+    expect(screen.getAllByTestId('session-row-skeleton')).toHaveLength(2);
     expect(listSessions).not.toHaveBeenCalled();
     unmount();
 
     listSessions.mockReturnValue(new Promise(() => {}));
     render(<SessionManagementCard activeSessionId='session-current' />);
     expect(
-      screen.getByTestId('session-management-frame').lastElementChild?.className
+      screen.getByTestId('session-management-frame').firstElementChild
+        ?.className
     ).toBe(skeletonListClass);
   });
 
@@ -396,7 +398,7 @@ describe('SessionManagementCard', () => {
     render(<SessionManagementCard activeSessionId='session-current' />);
 
     const rows = await screen.findAllByTestId('session-row');
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('This device');
 
     await user.click(screen.getByTestId('session-show-all'));
