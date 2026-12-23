@@ -8,6 +8,10 @@
   outline-offset: -2px;
 }
 
+.page {
+  padding: 0.75rem 0 4rem;
+}
+
 .editor:focus-visible {
   outline-color: var(--color-border-focus);
 }
