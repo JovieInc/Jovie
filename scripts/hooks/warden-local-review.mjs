@@ -198,10 +198,20 @@ export async function main(mode = process.argv[2], env = process.env) {
     return observation;
   };
   let verdict;
+  // Unset means off for the commit hook only. warn and strict opt in.
+  // Push review stays on its own knob: WARDEN_PUSH_REVIEW=on still runs when
+  // this one is unset. Explicit off still disables both.
+  const commitHookOn =
+    env.WARDEN_LOCAL_REVIEW === 'warn' || env.WARDEN_LOCAL_REVIEW === 'strict';
   if (env.WARDEN_LOCAL_REVIEW === 'off')
     verdict = { review: false, reason: 'local review disabled' };
   else if (mode === 'branch' && env.WARDEN_PUSH_REVIEW !== 'on')
     verdict = { review: false, reason: 'branch review not opted in' };
+  else if (mode === 'staged' && !commitHookOn)
+    verdict = {
+      review: false,
+      reason: 'commit-hook review off by default',
+    };
   else if (env.WARDEN_TRIAGE === 'off')
     verdict = { review: true, reason: 'triage disabled' };
   else {
@@ -231,7 +241,10 @@ export async function main(mode = process.argv[2], env = process.env) {
     )
   );
   if (!verdict.review) {
-    if (env.WARDEN_LOCAL_REVIEW !== 'off')
+    if (
+      env.WARDEN_LOCAL_REVIEW !== 'off' &&
+      verdict.reason !== 'commit-hook review off by default'
+    )
       console.log(
         `[warden] free first pass: ${verdict.reason}; no model review needed.`
       );
