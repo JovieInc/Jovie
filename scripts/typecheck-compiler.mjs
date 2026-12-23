@@ -185,13 +185,18 @@ export async function compilerCommand(
 ) {
   const args = withoutSeparators(forwardedArgs);
   if (selectedCompiler(env) === 'native') {
-    const composite = isComposite(projectPath(args, cwd));
+    const composite =
+      args[args.indexOf('--composite') + 1] !== 'false' &&
+      isComposite(projectPath(args, cwd));
     return {
       command: await resolveNativeBinary(env),
       args: nativeArgs(args, { composite }),
       env: nativeEnvironment(env),
     };
   }
+  // TypeScript 6 has one checker and rejects the flag that asks for it.
+  const checkers = args.indexOf('--checkers');
+  if (checkers >= 0) args.splice(checkers, 2);
   return {
     command: process.execPath,
     args: [resolve(ROOT, 'node_modules/typescript/bin/tsc'), ...args],
