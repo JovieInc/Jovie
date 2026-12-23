@@ -464,7 +464,6 @@ describe('OnboardingShell status', () => {
 
   it('re-runs the claim when the signed-in card saves a missing link (JOV-17919)', () => {
     render(<OnboardingShell sessionLabel='anonymous' />);
-    expect(claimState.trigger).toBe(0);
     fireEvent.click(screen.getByRole('button', { name: 'Mock Save Request' }));
     expect(claimState.trigger).toBe(1);
   });

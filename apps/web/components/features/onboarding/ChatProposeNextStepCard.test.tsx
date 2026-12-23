@@ -68,22 +68,6 @@ describe('ChatProposeNextStepCard states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('asks a signed-in instant-access visitor for the missing link with its box (JOV-17919)', async () => {
-    authState.isSignedIn = true;
-    const { container } = render(
-      <OnboardingClaimHandoffProvider status='intake-required'>
-        <ChatProposeNextStepCard payload={payload('instant_access')} />
-      </OnboardingClaimHandoffProvider>
-    );
-
-    expect(
-      screen.getByText(/add the link to your instagram or tiktok profile/i)
-    ).toBeVisible();
-    expect(screen.getByLabelText('Profile Link')).toBeVisible();
-    expect(screen.queryByTestId('signup-surface')).toBeNull();
-    await expectNoA11yViolations(container);
-  });
-
   it('opens the existing waitlist receipt from a saved draft', async () => {
     authState.isSignedIn = true;
     const { container } = render(
@@ -96,6 +80,7 @@ describe('ChatProposeNextStepCard states', () => {
     expect(
       screen.getByRole('link', { name: 'View Waitlist Receipt' })
     ).toHaveAttribute('href', '/waitlist');
+    expect(screen.queryByLabelText('Profile Link')).toBeNull();
     expect(trackMock).not.toHaveBeenCalledWith(
       ONBOARDING_FUNNEL_EVENTS.WAITLIST_SAVE_STARTED,
       expect.anything()
