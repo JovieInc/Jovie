@@ -153,10 +153,12 @@ page.on('response', async r => {
     `claim ${r.status()} ${body.slice(0, 400)}`
   );
 });
-// Uploads go straight to Vercel Blob, so its failures count as the app's.
+// Uploads go straight to file storage, so its failures count as the app's.
 const watched = u =>
   u.origin === ORIGIN ||
-  /(^|\.)(vercel\.com|vercel-storage\.com)$/u.test(u.host);
+  /(^|\.)(vercel\.com|vercel-storage\.com|r2\.cloudflarestorage\.com)$/u.test(
+    u.host
+  );
 page.on('response', r => {
   const u = new URL(r.url());
   if (r.status() >= 400 && watched(u))

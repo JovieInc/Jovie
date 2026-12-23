@@ -331,6 +331,11 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
     events: ['funnel_step'],
   },
   {
+    path: 'lib/auth/otp-send-bot-check.ts',
+    invocations: 1,
+    events: ['auth_otp_bot_check'],
+  },
+  {
     path: 'lib/turnstile/onboarding-bot-check.server.ts',
     invocations: 1,
     events: ['onboarding_bot_check'],

@@ -1,6 +1,6 @@
 {
   "file": "apps/web/app/(marketing)/pricing/page.tsx",
-  "sha256": "3f2411657eff2bfdcbc34f1c4d4752dfdfab35a3956b7c7094a25cc55df36559",
-  "at": "2026-11-09T03:00:11.997Z",
-  "ref": "Carried over unchanged from the single pricing row digest 8e1f02b52a25 certified at 2026-11-09T03:00:11.997Z; that certification is described in the row's evidence.ref in surfaceCensus.json."
+  "sha256": "a43655ec9d73eda1a8b460bd8993d43aa826f72288180aa6d3defe11fed3501b",
+  "at": "2026-12-23T04:14:11.370Z",
+  "ref": "JOV-17938: /pricing two cards (paid accented, roster line), no hero CTAs, no hard lines, sentence-case headings; verified local dark render at 390 and 1440 plus PricingRecipeBody/MarketingPricingPlans unit tests"
 }

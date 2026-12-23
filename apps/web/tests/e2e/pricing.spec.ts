@@ -115,15 +115,13 @@ test.describe('Pricing Page', () => {
     await expect(page.getByTestId('marketing-pricing-plan-pro')).toContainText(
       'Start Artist Presence, $12/mo'
     );
+    await expect(page.locator('.marketing-pricing-plan-card')).toHaveCount(2);
     await expect(
       page.getByTestId('marketing-pricing-plan-enterprise')
-    ).toContainText('Enterprise');
+    ).toHaveCount(0);
     await expect(
-      page.getByTestId('marketing-pricing-plan-enterprise')
-    ).toContainText('Contact sales');
-    await expect(
-      page.getByTestId('marketing-pricing-plan-enterprise')
-    ).toContainText('Custom');
+      page.getByTestId('marketing-pricing-roster-contact')
+    ).toHaveText('Managing a roster? Contact us.');
     await expect(page.getByTestId('marketing-pricing-plan-max')).toHaveCount(0);
     await expect(page.getByTestId('marketing-pricing-plan-team')).toHaveCount(
       0
@@ -403,8 +401,8 @@ test.describe('Pricing Page', () => {
       })
     ).toHaveAttribute('href', '/claim?plan=pro');
     await expect(
-      page.getByTestId('marketing-pricing-plan-enterprise').getByRole('link', {
-        name: 'Contact sales',
+      page.getByTestId('marketing-pricing-roster-contact').getByRole('link', {
+        name: 'Contact us.',
       })
     ).toHaveAttribute('href', 'mailto:support@jov.ie');
     const pricingCardCtasAreCentered = await page
@@ -426,13 +424,13 @@ test.describe('Pricing Page', () => {
           );
         })
       );
-    expect(pricingCardCtasAreCentered).toEqual([true, true, true]);
+    expect(pricingCardCtasAreCentered).toEqual([true, true]);
     await expect(
-      page.getByRole('link', { name: 'Explore Jovie Profiles' }).first()
-    ).toBeVisible();
+      page.getByTestId('marketing-section-hero').getByRole('link')
+    ).toHaveCount(0);
 
     await expect(
-      page.getByRole('heading', { name: 'Compare All Features' })
+      page.getByRole('heading', { name: 'Compare all features' })
     ).toBeVisible();
   });
 

@@ -42,6 +42,26 @@ function deriveFullName(params: {
   return params.email.split('@')[0]?.trim() || 'Jovie user';
 }
 
+/**
+ * The public link a waitlist request is saved under: a social profile from the
+ * transcript, the confirmed Spotify artist, or the link the visitor added on
+ * the signed-in card. The claim route gates on this same answer, so the gate
+ * and the receipt writer cannot disagree (JOV-17919).
+ */
+export function hasWaitlistIntakeIdentity(params: {
+  readonly messageRows: readonly { toolCalls: unknown }[];
+  readonly enrichment: PostKeepEnrichmentNotes | null;
+}): boolean {
+  const state = deriveClaimedOnboardingStateFromMessageRows(params.messageRows);
+  return Boolean(
+    pickWaitlistPrimarySocialUrl({
+      stateSocialUrl: state.socialLinks[0],
+      artistUrl: state.artist?.url,
+      enrichment: params.enrichment,
+    })
+  );
+}
+
 async function createWaitlistReceipt(params: {
   readonly appUserId: string;
   readonly messageRows: readonly { toolCalls: unknown }[];
