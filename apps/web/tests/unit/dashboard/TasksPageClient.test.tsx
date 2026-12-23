@@ -788,7 +788,7 @@ describe('TasksPageClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'See Jovie Tasks' }));
 
     expect(
-      screen.queryByText('Nothing needs you right now')
+      screen.queryByText('Nothing Needs You Right Now')
     ).not.toBeInTheDocument();
   });
 

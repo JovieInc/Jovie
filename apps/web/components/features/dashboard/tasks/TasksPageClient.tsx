@@ -927,7 +927,7 @@ function TaskEmptyState({
   if (!hasFilters && jovieTaskCount > 0) {
     return (
       <TableEmptyState
-        heading='Nothing needs you right now'
+        heading='Nothing Needs You Right Now'
         description={
           jovieTaskCount === 1
             ? 'Jovie has 1 task in hand.'
