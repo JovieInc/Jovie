@@ -13,6 +13,10 @@ artifacts, rendered specs, approval consoles, review pages, admin tools, and ops
 tools. Internal or generated output has no exemption and must not introduce a
 parallel design system or review standard.
 
+Every HTML artifact carries the real Jovie logo from `apps/web/public/brand/`
+(`Jovie-Logo-Icon-White.svg` on dark). Fade it above the first line of a
+centered stack or put it in a top corner, never top center.
+
 Use the [interface rule table](../../docs/design-system/interface-rules.md) for source attribution, local decisions, and lint ownership.
 
 ## Entity identity
