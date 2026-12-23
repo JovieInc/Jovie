@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import {
   StatusCell,
   type StatusCellTone,
@@ -14,7 +14,9 @@ import {
   STATUS_CHIP,
 } from '@/components/shell/StatusBadge';
 import type { ReleaseViewModel } from '@/lib/discography/types';
+import { formatStreams } from '@/lib/format-streams';
 import { cn } from '@/lib/utils';
+import { ReleaseClicksSparkline } from './ReleaseClicksSparkline';
 import type { ShellReleaseColumn } from './ShellReleaseRow';
 
 const RELEASE_STATUS_TONE: Record<ReleaseStatus, StatusCellTone> = {
@@ -67,6 +69,46 @@ export function ShellReleaseDateText({
     </span>
   );
 }
+
+/**
+ * Weekly performance metric for the release row — smart-link click-throughs
+ * from the trailing 7 days (canonical analytics metrics layer). Renders
+ * nothing inside its fixed-width slot when the release has no recorded weekly
+ * data, so the list never shows a column of dashes or noisy zeros.
+ */
+export const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
+  weeklyStreams,
+  series,
+}: {
+  readonly weeklyStreams: number | null | undefined;
+  readonly series: readonly number[] | null | undefined;
+}) {
+  const hasData = typeof weeklyStreams === 'number' && weeklyStreams > 0;
+
+  return (
+    <div
+      className='hidden w-40 shrink-0 items-center justify-end gap-2 @2xl:inline-flex'
+      title={
+        hasData
+          ? `${weeklyStreams.toLocaleString()} smart-link clicks this week`
+          : 'No weekly activity recorded yet'
+      }
+      data-testid='shell-release-weekly-streams'
+    >
+      {hasData ? (
+        <>
+          <span className='whitespace-nowrap text-app tabular-nums text-primary-token'>
+            {formatStreams(weeklyStreams)}
+            <span className='text-2xs text-quaternary-token'>/wk</span>
+          </span>
+          <span className='inline-flex w-16 justify-end'>
+            <ReleaseClicksSparkline series={series} />
+          </span>
+        </>
+      ) : null}
+    </div>
+  );
+});
 
 function releaseHasWeeklyClicks(release: ReleaseViewModel): boolean {
   return typeof release.weeklyStreams === 'number' && release.weeklyStreams > 0;
