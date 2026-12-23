@@ -164,7 +164,6 @@ export function checkScreen({ marketing, phone }) {
     ) {
       add('Hard divider line', el);
     }
-    // Left-aligned words put their actions on the right.
     if (
       el.matches('button, a') &&
       b.height > 24 &&
