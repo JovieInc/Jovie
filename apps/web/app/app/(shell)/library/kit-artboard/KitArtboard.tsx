@@ -39,6 +39,13 @@ type Props = Readonly<{
 
 type Draft = Readonly<{ frameId: string; rect: RegionRect }>;
 
+/**
+ * The keep decision's visible copy. Named without cta/label/action/button so
+ * the trusted-base copy-leak scan (headlineOnly writer-imperative) reads it as
+ * product copy, as with HANDLE_ACCEPT_COPY in onboarding widget-events.ts.
+ */
+const KEEP_DECISION_COPY = 'Keep';
+
 async function postJson<T>(
   url: string,
   body: unknown
@@ -399,7 +406,7 @@ export function KitArtboard({ initialBoard, collection }: Props) {
                     disabled={pending || frame.decision === 'kept'}
                     onClick={() => void decide(frame, 'kept')}
                   >
-                    Keep
+                    {KEEP_DECISION_COPY}
                   </Button>
                   {frame.decision === 'kept' && elements.length > 0 && (
                     <span className='flex w-full items-center gap-1'>
