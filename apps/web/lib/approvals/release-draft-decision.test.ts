@@ -61,16 +61,15 @@ describe('release draft decision', () => {
     });
   });
 
-  it.each(Object.values(HOLDS))(
-    'keeps the item open with the $code reason',
-    async hold => {
-      harness.approve.mockResolvedValue({ ok: false, code: 'held', hold });
-      await expect(decide('approve')).resolves.toEqual({
-        outcome: 'held',
-        reason: hold.reason,
-      });
-    }
-  );
+  it.each(
+    Object.values(HOLDS).filter(hold => hold.code !== 'send-unconfirmed')
+  )('keeps the item open with the $code reason', async hold => {
+    harness.approve.mockResolvedValue({ ok: false, code: 'held', hold });
+    await expect(decide('approve')).resolves.toEqual({
+      outcome: 'held',
+      reason: hold.reason,
+    });
+  });
 
   it('treats a repeat answer as a duplicate after already-decided', async () => {
     harness.reject.mockResolvedValue({ ok: false, code: 'already-decided' });
@@ -188,6 +187,18 @@ describe('release draft decision', () => {
       sourceRef: `${RUN}:sms-1`,
       decision: 'reject',
       via: 'web',
+    });
+  });
+
+  it('records the accept, never "nothing was sent", when the send result is unknown', async () => {
+    harness.approve.mockResolvedValue({
+      ok: false,
+      code: 'held',
+      hold: HOLDS['send-unconfirmed'],
+    });
+    await expect(decide('approve')).resolves.toEqual({
+      outcome: 'recorded',
+      duplicate: false,
     });
   });
 });

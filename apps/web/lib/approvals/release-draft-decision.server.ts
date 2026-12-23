@@ -57,6 +57,11 @@ export const decideReleaseDraftAtSource: ApprovalSourceDecider = async ({
       : await rejectDistributionDraft(input);
   if (result.ok) return { outcome: 'recorded', duplicate: false };
   if (result.code === 'held') {
+    // Sending started (this answer's or one that won the claim) and its result
+    // is unknown, so texts may be out: the artist's accept stands.
+    if (result.hold.code === 'send-unconfirmed') {
+      return { outcome: 'recorded', duplicate: false };
+    }
     return { outcome: 'held', reason: result.hold.reason };
   }
   if (result.code === 'already-decided') {

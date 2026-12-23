@@ -15,7 +15,11 @@ import {
   type ReleaseToRevenueRunStepOutputs,
 } from '@/lib/release-to-revenue/types';
 import type { ApprovalProducer, ProducedApproval } from './queue-types';
-import { isDraftedBeforeChecks, projectReleaseDraft } from './release-draft';
+import {
+  isDraftedBeforeChecks,
+  isUnconfirmedSendToShow,
+  projectReleaseDraft,
+} from './release-draft';
 
 async function countTextableFans(
   creatorProfileId: string
@@ -60,10 +64,23 @@ export const releaseDraftProducer: ApprovalProducer = {
       // Only the artist the run was made for answers it, never a visitor.
       if (stepOutputs.designPartner?.userId !== recipientUserId) continue;
 
-      const pending =
-        stepOutputs.distributionDrafts?.items.filter(
-          draft => draft.status === 'pending'
-        ) ?? [];
+      const drafts = stepOutputs.distributionDrafts?.items ?? [];
+      // A send that may have gone out stays in view, with nothing to answer.
+      for (const draft of drafts) {
+        if (!isUnconfirmedSendToShow(draft, now)) continue;
+        asks.push(
+          projectReleaseDraft({
+            runId: run.id,
+            releaseTitle: stepOutputs.release.title,
+            draft,
+            precheckHold: null,
+            approxRecipients: null,
+            now,
+          })
+        );
+      }
+
+      const pending = drafts.filter(draft => draft.status === 'pending');
       if (pending.length === 0) continue;
 
       const needsTiming = pending.some(

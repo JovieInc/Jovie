@@ -102,7 +102,6 @@ describe('ReleaseDraftInboxCard', () => {
     ['timing-out-of-date', ['Reject', 'Edit In Releases', 'Try Again']],
     ['release-missing', ['Reject', 'Edit In Releases', 'Try Again']],
     ['drafted-before-checks', ['Reject']],
-    ['send-unconfirmed', []],
   ] as const)('shows the %s reason and its steps', async (code, steps) => {
     const { container } = render(<ReleaseDraftInboxCard item={held(code)} />);
     expect(screen.getByTestId('release-draft-hold')).toHaveTextContent(
@@ -208,8 +207,8 @@ describe('ReleaseDraftInboxCard', () => {
 
   it.each([
     [
-      { kind: 'sending' },
-      'Sending… It goes out once, so there is no need to approve it again.',
+      { kind: 'unconfirmed' },
+      'Sending started. Some texts may have gone out, so it will not be sent again.',
     ],
     [{ kind: 'sent', sent: 1212 }, 'Sent to 1,212 fans.'],
     [
@@ -243,7 +242,7 @@ describe('ReleaseDraftInboxCard', () => {
     await user.click(screen.getByRole('button', { name: 'Send Text' }));
     await waitFor(() =>
       expect(screen.getByTestId('release-draft-send')).toHaveTextContent(
-        'Sending…'
+        'Sending started. Some texts may have gone out'
       )
     );
     expect(buttonNames(container)).toEqual([]);
@@ -254,5 +253,29 @@ describe('ReleaseDraftInboxCard', () => {
       "Couldn't save your answer. Try again."
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a send with no recorded result plainly, never as nothing sent', async () => {
+    const { container } = render(
+      <ReleaseDraftInboxCard item={held('send-unconfirmed')} />
+    );
+    expect(screen.getByTestId('release-draft-send')).toHaveTextContent(
+      'Sending started. Some texts may have gone out, so it will not be sent again.'
+    );
+    expect(screen.queryByTestId('release-draft-hold')).toBeNull();
+    expect(container).not.toHaveTextContent('Nothing was sent');
+    expect(buttonNames(container)).toEqual([]);
+    await expectNoA11yViolations(container);
+  });
+
+  it('says sending started after a fan text approve', async () => {
+    const user = userEvent.setup();
+    respond(200, { action: 'accept', duplicate: false });
+    render(<ReleaseDraftInboxCard item={item()} />);
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    await user.click(screen.getByRole('button', { name: 'Send Text' }));
+    await waitFor(() =>
+      expect(hoisted.success).toHaveBeenCalledWith('Approved. Sending started.')
+    );
   });
 });

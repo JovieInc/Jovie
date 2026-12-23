@@ -64,10 +64,12 @@ export const draftedBeforeChecks: ReleaseDraftInboxItem = {
   },
 };
 
-export const sendingText: ReleaseDraftInboxItem = {
+export const unconfirmedText: ReleaseDraftInboxItem = {
   ...textDraft,
   id: '00000000-0000-4000-8000-000000000104',
-  send: { kind: 'sending' },
+  title: 'Sending started for "Fixture Song"',
+  facts: [],
+  send: { kind: 'unconfirmed' },
 };
 
 export const sentText: ReleaseDraftInboxItem = {

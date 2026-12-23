@@ -178,4 +178,28 @@ describe('release draft producer', () => {
     expect(items.every(item => item.hold?.source === 'precheck')).toBe(true);
     expect(harness.writes).toBe(0);
   });
+
+  it('keeps a send that may have gone out in view once its claim is past the lease', async () => {
+    const claimed = (checkedAt: string) =>
+      fixtureDraft({
+        status: 'approved',
+        hold: { ...HOLDS['send-unconfirmed'], checkedAt },
+      });
+
+    setRun(fixtureStepOutputs([claimed('2026-12-28T11:59:00.000Z')]));
+    expect(await payloads()).toEqual([]);
+
+    setRun(fixtureStepOutputs([claimed('2026-12-28T11:50:00.000Z')]));
+    const asks = await releaseDraftProducer.produce({ identity, now: NOW });
+    expect(asks).toHaveLength(1);
+    expect(asks[0]).toMatchObject({
+      title: 'Sending started for "Fixture Song"',
+      requestedSchema: null,
+      facts: [],
+      expiresAt: '2027-01-04T11:50:00.000Z',
+    });
+    expect(releaseDraftPayloadSchema.parse(asks[0]?.payload).hold?.code).toBe(
+      'send-unconfirmed'
+    );
+  });
 });

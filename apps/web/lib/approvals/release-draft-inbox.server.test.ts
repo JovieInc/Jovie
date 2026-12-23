@@ -71,7 +71,7 @@ describe('loadReleaseDraftInboxItems', () => {
     const items = await loadReleaseDraftInboxItems('artist-1');
     expect(items.map(item => item.send)).toEqual([
       null,
-      { kind: 'sending' },
+      { kind: 'unconfirmed' },
       { kind: 'sent', sent: 40 },
       { kind: 'stopped', sent: 3, attempted: 40 },
     ]);

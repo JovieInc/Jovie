@@ -80,7 +80,10 @@ export function ReleaseDraftInboxCard({ item }: ReleaseDraftInboxCardProps) {
   const isText = payload.channel === 'sms';
   const actions = releaseDraftSteps(payload.hold);
   const send =
-    item.send ?? (mayBeSending ? ({ kind: 'sending' } as const) : null);
+    item.send ??
+    (mayBeSending || payload.hold?.code === 'send-unconfirmed'
+      ? ({ kind: 'unconfirmed' } as const)
+      : null);
 
   const unclearSend = () => {
     setMayBeSending(true);
@@ -94,7 +97,13 @@ export function ReleaseDraftInboxCard({ item }: ReleaseDraftInboxCardProps) {
     try {
       const result = await postDecision(item, decision);
       if (result.ok) {
-        toast.success(decision === 'accept' ? 'Approved.' : 'Draft rejected.');
+        toast.success(
+          decision === 'decline'
+            ? 'Draft rejected.'
+            : isText
+              ? 'Approved. Sending started.'
+              : 'Approved.'
+        );
       } else if ('message' in result) {
         toast.error(result.message);
       } else if (decision === 'accept' && isText) {

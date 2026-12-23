@@ -7,7 +7,7 @@ import type {
   ReleaseDistributionDraft,
 } from '@/lib/release-to-revenue/types';
 import type { ApprovalRequestedSchema } from './contract';
-import type { ProducedApproval } from './queue-types';
+import { APPROVAL_LEASE_MS, type ProducedApproval } from './queue-types';
 import {
   RELEASE_DRAFT_SEND_CONFIRMATION,
   type ReleaseDraftHold,
@@ -29,6 +29,28 @@ export function isDraftedBeforeChecks(
   return (
     !Number.isFinite(createdAt) ||
     createdAt < Date.parse(RELEASE_DRAFT_CHECKS_STARTED_AT)
+  );
+}
+
+/** How long a send with no recorded result stays in the inbox. */
+const UNCONFIRMED_SEND_SHOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * A claimed send with no recorded result, shown once the claim is older than
+ * the queue lease. Sooner, the answer that claimed it still holds its item,
+ * and opening a second item for the same draft would supersede that one.
+ */
+export function isUnconfirmedSendToShow(
+  draft: Pick<ReleaseDistributionDraft, 'status' | 'hold'>,
+  now: Date
+): boolean {
+  if (draft.status !== 'approved' || draft.hold?.code !== 'send-unconfirmed') {
+    return false;
+  }
+  const claimedAt = Date.parse(draft.hold.checkedAt);
+  return (
+    !Number.isFinite(claimedAt) ||
+    now.getTime() - claimedAt >= APPROVAL_LEASE_MS.default
   );
 }
 
@@ -138,6 +160,29 @@ export function projectReleaseDraft(input: {
     hold,
     editHref: APP_ROUTES.RELEASES,
   };
+
+  const unconfirmedSend = draft.hold?.code === 'send-unconfirmed';
+  if (unconfirmedSend) {
+    const claimedAt = Date.parse(draft.hold?.checkedAt ?? '');
+    return {
+      sourceRef: releaseDraftSourceRef(runId, draft.id),
+      revision: releaseDraftRevision({ runId, draft, draftedBeforeChecks }),
+      title: `Sending started for "${releaseTitle}"`,
+      recommendation: hold?.reason ?? '',
+      facts: [],
+      risk: 'outbound',
+      screenshotUrl: null,
+      decisionDefault: null,
+      requestedSchema: null,
+      rank: 0,
+      createdAt: draft.createdAt,
+      expiresAt: new Date(
+        (Number.isFinite(claimedAt) ? claimedAt : now.getTime()) +
+          UNCONFIRMED_SEND_SHOWN_MS
+      ).toISOString(),
+      payload,
+    };
+  }
 
   return {
     sourceRef: releaseDraftSourceRef(runId, draft.id),

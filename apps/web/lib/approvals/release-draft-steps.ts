@@ -47,7 +47,7 @@ export function releaseDraftSteps(
 /** Where a fan text stands once the artist approved it. */
 export type ReleaseDraftSendState =
   | { readonly kind: 'unsent' }
-  | { readonly kind: 'sending' }
+  | { readonly kind: 'unconfirmed' }
   | { readonly kind: 'sent'; readonly sent: number }
   | {
       readonly kind: 'stopped';
@@ -57,8 +57,9 @@ export type ReleaseDraftSendState =
   | { readonly kind: 'rejected' };
 
 /**
- * Reads the send from the draft itself. An approved draft may be part way
- * through its send, so it is never offered for approval again.
+ * Reads the send from the draft itself. An approved draft has a send that
+ * started with no recorded result: some texts may be out, and it is never
+ * offered for approval again.
  */
 export function releaseDraftSendState(draft: {
   readonly status: string;
@@ -72,7 +73,7 @@ export function releaseDraftSendState(draft: {
     case 'pending':
       return { kind: 'unsent' };
     case 'approved':
-      return { kind: 'sending' };
+      return { kind: 'unconfirmed' };
     case 'dispatched':
       return { kind: 'sent', sent };
     case 'rejected':
@@ -94,8 +95,8 @@ export function releaseDraftSendStatusText(
   state: Exclude<ReleaseDraftSendState, { kind: 'unsent' }>
 ): string {
   switch (state.kind) {
-    case 'sending':
-      return 'Sending… It goes out once, so there is no need to approve it again.';
+    case 'unconfirmed':
+      return 'Sending started. Some texts may have gone out, so it will not be sent again.';
     case 'sent':
       return `Sent to ${fans(state.sent)}.`;
     case 'stopped':

@@ -5,10 +5,10 @@ import { ReleaseDraftInboxCard } from './ReleaseDraftInboxCard';
 import {
   draftedBeforeChecks,
   heldPost,
-  sendingText,
   sentText,
   stoppedText,
   textDraft,
+  unconfirmedText,
 } from './release-draft-inbox-fixtures';
 
 const meta = {
@@ -40,8 +40,8 @@ export const DraftedBeforeChecks: Story = {
   args: { item: draftedBeforeChecks },
 };
 
-/** Approved and still going out: nothing to approve again. */
-export const Sending: Story = { args: { item: sendingText } };
+/** Sending started with no recorded result: some texts may be out. */
+export const SendUnconfirmed: Story = { args: { item: unconfirmedText } };
 
 /** The send finished before the item closed. */
 export const Sent: Story = { args: { item: sentText } };
