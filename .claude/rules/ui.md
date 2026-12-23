@@ -12,14 +12,8 @@ This contract covers every rendered Jovie surface, including internal HTML
 artifacts, rendered specs, approval consoles, review pages, admin tools, and ops
 tools. Internal or generated output has no exemption and must not introduce a
 parallel design system or review standard.
-
-Every HTML artifact carries the real Jovie logo from `apps/web/public/brand/`
-(`Jovie-Logo-Icon-White.svg` on dark). Fade it above the first line of a
-centered stack or put it in a top corner, never top center.
-
-Every skeleton loader fades out from top to bottom: the first row at full
-strength, the last nearly gone. The fade lives in the shared loader and follows
-however many rows show, never drawn per screen.
+Every HTML artifact carries `apps/web/public/brand/Jovie-Logo-Icon-White.svg`, faded above the first line or in a top corner, never top center.
+Every skeleton loader fades from full strength at the top to nearly gone at the bottom, built into the shared loader and following however many rows show.
 
 Use the [interface rule table](../../docs/design-system/interface-rules.md) for source attribution, local decisions, and lint ownership.
 

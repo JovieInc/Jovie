@@ -241,7 +241,6 @@ export function checkScreen({ marketing, phone }) {
       el.matches('img, svg, video, canvas') ||
       [...el.childNodes].some(n => n.nodeType === 3 && n.data.trim())
   );
-  if (area.length < 4)
-    add('Almost nothing on the screen', document.body, `${area.length} parts`);
+  if (area.length < 4) add('Almost nothing on the screen', document.body);
   return [...found.values()].sort((a, b) => b.count - a.count);
 }
