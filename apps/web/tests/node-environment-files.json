@@ -419,6 +419,7 @@
   "lib/desktop/desktop-update-control-state.test.ts",
   "lib/desktop/mac-compatibility.test.ts",
   "lib/dial/dial-engine-keyboard.test.ts",
+  "lib/dial/dial-engine-wrap.test.ts",
   "lib/dial/dial-engine.test.ts",
   "lib/dial/dial-layout.test.ts",
   "lib/dictation/adaptive-transcriber.test.ts",

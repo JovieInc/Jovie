@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LISTEN_COOKIE } from '@/constants/app';
+import { mockActionDialMotion } from '@/tests/unit/release/ActionDial.test-helpers';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { MusicServiceDial } from './MusicServiceDial';
 
@@ -122,6 +123,111 @@ describe('MusicServiceDial', () => {
     expect(
       screen.getByRole('link', { name: 'Stream Now with Apple Music' })
     ).toBeInTheDocument();
+  });
+});
+
+const SERVICES = [
+  'spotify',
+  'apple_music',
+  'youtube_music',
+  'amazon_music',
+  'tidal',
+  'deezer',
+  'soundcloud',
+  'pandora',
+  'bandcamp',
+] as const;
+
+function services(count: number) {
+  return SERVICES.slice(0, count).map(key => ({
+    key,
+    label: key,
+    url: `https://example.com/${key}`,
+  }));
+}
+
+function offsets() {
+  return screen
+    .getAllByRole('option')
+    .map(option => Number(option.getAttribute('data-dial-offset')));
+}
+
+describe('MusicServiceDial slot wheel', () => {
+  it.each([3, 5, 9])(
+    'puts a neighbour above and below the first of %i services',
+    count => {
+      render(
+        <MusicServiceDial
+          providers={services(count)}
+          utmParams={{}}
+          onStream={vi.fn()}
+        />
+      );
+      const first = screen.getAllByRole('option')[0];
+      expect(first).toHaveAttribute('aria-selected', 'true');
+      expect(first).toHaveAttribute('data-dial-offset', '0');
+      expect(offsets()).toContain(-1);
+      expect(offsets()).toContain(1);
+    }
+  );
+
+  it.each([3, 5, 9])(
+    'keeps a neighbour on both sides of the last of %i services',
+    count => {
+      mockActionDialMotion(true);
+      render(
+        <MusicServiceDial
+          providers={services(count)}
+          utmParams={{}}
+          onStream={vi.fn()}
+        />
+      );
+      fireEvent.keyDown(screen.getByRole('listbox'), { key: 'End' });
+      expect(screen.getAllByRole('option').at(-1)).toHaveAttribute(
+        'data-dial-offset',
+        '0'
+      );
+      expect(offsets()).toContain(-1);
+      expect(offsets()).toContain(1);
+    }
+  );
+
+  it('lists services to a screen reader in a fixed order as the wheel turns', () => {
+    render(
+      <MusicServiceDial
+        providers={services(5)}
+        utmParams={{}}
+        onStream={vi.fn()}
+      />
+    );
+    const names = () =>
+      screen.getAllByRole('option').map(option => option.textContent);
+    const before = names();
+    expect(before).toHaveLength(5);
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'ArrowUp' });
+    expect(names()).toEqual(before);
+  });
+
+  it('puts the second of two services below, with nothing above', () => {
+    render(
+      <MusicServiceDial
+        providers={services(2)}
+        utmParams={{}}
+        onStream={vi.fn()}
+      />
+    );
+    expect(offsets()).toEqual([0, 1]);
+  });
+
+  it('keeps the middle row the only action', () => {
+    render(
+      <MusicServiceDial
+        providers={services(9)}
+        utmParams={{}}
+        onStream={vi.fn()}
+      />
+    );
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 });
 

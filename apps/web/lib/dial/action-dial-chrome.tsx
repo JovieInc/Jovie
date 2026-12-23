@@ -19,6 +19,11 @@ interface DialRowOption extends DialChromeOption {
   readonly label: string;
 }
 
+/** Signed items from `position` to row `index`; a wheel measures the short way round. */
+export type DialDistance = (index: number, position: number) => number;
+
+const linearDistance: DialDistance = (index, position) => index - position;
+
 /** Shared action chrome; the public release uses the Pen-centered reel. */
 export function actionDialPrimaryChrome(
   count: number,
@@ -67,6 +72,8 @@ export function ActionDialRows({
   preferredId,
   picker,
   releaseReel = false,
+  distanceOf = linearDistance,
+  fadeEdge = 2,
   rowRefs,
   onPick,
 }: Readonly<{
@@ -77,12 +84,14 @@ export function ActionDialRows({
   preferredId: string | null;
   picker: boolean;
   releaseReel?: boolean;
+  distanceOf?: DialDistance;
+  fadeEdge?: number;
   rowRefs: RefObject<Map<number, HTMLElement>>;
   onPick: (index: number, keyboardTime?: number) => void;
 }>) {
   return windowed.map(([index, option]) => {
-    const offset = index - activeIndex;
-    const layout = rowLayout(offset, !picker, releaseReel);
+    const offset = distanceOf(index, activeIndex);
+    const layout = rowLayout(offset, !picker, releaseReel, fadeEdge);
     return (
       <div
         key={option.id}
@@ -148,11 +157,13 @@ export function ActionDialIconTrack({
   windowed,
   activeIndex,
   position,
+  distanceOf = linearDistance,
   iconRefs,
 }: Readonly<{
   windowed: readonly (readonly [number, DialChromeOption])[];
   activeIndex: number;
   position: number;
+  distanceOf?: DialDistance;
   iconRefs: RefObject<Map<number, HTMLElement>>;
 }>) {
   return (
@@ -162,7 +173,7 @@ export function ActionDialIconTrack({
       data-testid='action-dial-icon-track'
     >
       {windowed.map(([index, option]) =>
-        Math.abs(index - activeIndex) <= 2 && option.icon ? (
+        Math.abs(distanceOf(index, activeIndex)) <= 2 && option.icon ? (
           <span
             key={option.id}
             ref={node => {
@@ -173,8 +184,8 @@ export function ActionDialIconTrack({
             }}
             className='absolute inset-0 flex items-center justify-center will-change-transform'
             style={{
-              transform: `translate3d(0, ${(index - position) * 100}%, 0)`,
-              opacity: Math.max(0, 1 - Math.abs(index - position)),
+              transform: `translate3d(0, ${distanceOf(index, position) * 100}%, 0)`,
+              opacity: Math.max(0, 1 - Math.abs(distanceOf(index, position))),
             }}
             data-testid={`action-dial-icon-${option.id}`}
           >
