@@ -1,7 +1,5 @@
 'use client';
 
-// @coverage-via apps/web/tests/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.columns.test.tsx
-
 import { useMemo } from 'react';
 import {
   StatusCell,

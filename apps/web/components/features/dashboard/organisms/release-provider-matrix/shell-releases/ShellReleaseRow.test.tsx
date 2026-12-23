@@ -54,6 +54,20 @@ const release: ReleaseViewModel = {
 };
 
 describe('ShellReleaseRow', () => {
+  it('renders status as the quiet kit dot plus text, not a pill (JOV-17928)', () => {
+    render(
+      <ul>
+        <ShellReleaseRow
+          release={release}
+          isSelected={false}
+          onSelect={() => undefined}
+        />
+      </ul>
+    );
+    const cell = screen.getByText('Live').closest('[data-status-cell]');
+    expect(cell?.getAttribute('data-status-cell')).toBe('positive');
+  });
+
   it('toggles preview playback from the scrim button without selecting the row', async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
