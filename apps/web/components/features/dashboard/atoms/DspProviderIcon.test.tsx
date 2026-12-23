@@ -18,12 +18,19 @@ describe('DspProviderIcon', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows the label beside a non-streaming provider fallback icon', async () => {
+  it('shows the label beside a non-streaming provider glyph', async () => {
     const { container } = render(
       <DspProviderIcon provider='genius' showLabel size='lg' />
     );
     expect(screen.getByText(PROVIDER_LABELS.genius)).toBeInTheDocument();
+    expect(container.querySelector('.lucide-circle-help')).toBeNull();
+    expect(container.querySelector('svg path')).toBeTruthy();
     await expectNoA11yViolations(container);
+  });
+
+  it('draws monogram letters for a provider with no published glyph', () => {
+    const { container } = render(<DspProviderIcon provider='bugs' />);
+    expect(container.querySelector('text')).toHaveTextContent('B');
   });
 
   it('renders every provider with its label accessibly', async () => {
