@@ -273,10 +273,10 @@ export function liveStripe(key: string | undefined): LiveCheckoutStripe {
   }
   const client = new Stripe(key);
   return {
-    retrieve: async id =>
-      (await client.checkout.sessions.retrieve(id, {
+    retrieve: async (id): Promise<LiveCheckoutSession> =>
+      client.checkout.sessions.retrieve(id, {
         expand: ['line_items.data.price'],
-      })) as unknown as LiveCheckoutSession,
+      }),
     expire: async id => {
       await client.checkout.sessions.expire(id);
     },
