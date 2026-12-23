@@ -20,6 +20,7 @@ import {
  */
 export const KIT_IMAGE_MODEL_REF_LIMITS: Readonly<Record<string, number>> = {
   'bfl/flux-3.1-image': 8,
+  'meta/muse-image-2.0': 10,
 };
 
 export const MIN_REFS_PER_SHOT = 4;
