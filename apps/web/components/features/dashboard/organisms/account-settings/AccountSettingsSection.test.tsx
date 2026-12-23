@@ -82,6 +82,12 @@ describe('AccountSettingsSection', () => {
     expect(screen.getByTestId('account-identity-email').textContent).toBe(
       'artist@example.com'
     );
+    expect(
+      screen.getByTestId('account-identity-email').parentElement
+    ).toHaveClass('flex', 'justify-between');
+    expect(screen.getByTestId('account-identity-email')).toHaveClass(
+      'text-end'
+    );
     expect(screen.getByTestId('account-identity-name').textContent).toBe(
       'Ada Artist'
     );
