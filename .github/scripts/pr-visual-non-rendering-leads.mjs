@@ -1,4 +1,4 @@
-// Lead search and scoring.
+// Lead search, scoring and cold outreach drafting.
 export const LEADS_FILES = [
   // Lead intake and batch qualification parse and score data on the server.
   'apps/web/lib/leads/buyer-signals.ts',
@@ -9,4 +9,8 @@ export const LEADS_FILES = [
   'apps/web/lib/leads/discovery.ts',
   'apps/web/lib/leads/google-cse.ts',
   'apps/web/lib/leads/search-quota-pause.ts',
+  // JOV-17768: cold-email composer and queue filter return plain-text copy, no
+  // markup; draft tests lint every step.
+  'apps/web/lib/outbound/cold/draft.ts',
+  'apps/web/lib/outbound/cold/queue-draft.ts',
 ];

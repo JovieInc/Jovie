@@ -16,7 +16,8 @@
  *
  * Architecture:
  * - This route handles signature verification and idempotency
- * - Idempotency relies on the unique constraint on stripe_event_id (not transactions)
+ * - Idempotency relies on this endpoint's own row in stripe_webhook_events,
+ *   unique on stripe_event_id (not transactions); see webhooks/event-ledger.ts
  * - Neon HTTP driver does not support transactions; operations are sequential
  * - Event processing is delegated to domain-specific handlers via getHandler()
  * - Handlers are registered in lib/stripe/webhooks/registry.ts
@@ -32,10 +33,11 @@ import { captureCriticalError } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { stripe } from '@/lib/stripe/client';
+import { stripeTimestampToDate } from '@/lib/stripe/webhooks';
 import {
-  getStripeObjectId,
-  stripeTimestampToDate,
-} from '@/lib/stripe/webhooks';
+  openStripeLedgerRow,
+  stripeEventOwner,
+} from '@/lib/stripe/webhooks/event-ledger';
 import {
   markStripeEventFinished,
   readStripeWebhookBody,
@@ -186,6 +188,16 @@ export async function POST(request: NextRequest) {
     );
     if (repeated) return repeated;
 
+    if (stripeEventOwner(event) === 'merch') {
+      // Not billing's to handle. Queue it on merch's own row, so the merch
+      // endpoint or the stored-event replay still picks it up.
+      await openStripeLedgerRow('merch', event);
+      return NextResponse.json(
+        { received: true },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
     const stripeCreatedAt = stripeTimestampToDate(event.created);
 
     // Durable webhook processing lease with idempotency via unique constraint:
@@ -200,64 +212,22 @@ export async function POST(request: NextRequest) {
     let leaseStartedAt: Date | null = null;
     let webhookRecordId: string | null = null;
     try {
-      // Attempt insert; unique constraint on stripeEventId handles duplicates
-      const [insertedRecord] = await withSystemIngestionSession(tx =>
-        tx
-          .insert(stripeWebhookEvents)
-          .values({
-            stripeEventId: event.id,
-            type: event.type,
-            stripeObjectId: getStripeObjectId(event),
-            stripeCreatedAt,
-            payload: event as unknown as Record<string, unknown>,
-          })
-          .onConflictDoNothing()
-          .returning({ id: stripeWebhookEvents.id })
-      );
-
-      if (insertedRecord) {
-        // New event — use the newly inserted record
-        webhookRecordId = insertedRecord.id;
-      } else {
-        // Conflict: event already exists — check if already processed
-        const [existingEvent] = await withSystemIngestionSession(tx =>
-          tx
-            .select({
-              id: stripeWebhookEvents.id,
-              processedAt: stripeWebhookEvents.processedAt,
-            })
-            .from(stripeWebhookEvents)
-            .where(eq(stripeWebhookEvents.stripeEventId, event.id))
-            .limit(1)
+      const ledgerRow = await openStripeLedgerRow('billing', event);
+      if (ledgerRow.finished) {
+        // Already processed — skip (idempotent)
+        await markStripeEventFinished('/api/stripe/webhooks', event.id);
+        return NextResponse.json(
+          { received: true },
+          { headers: NO_STORE_HEADERS }
         );
-
-        if (!existingEvent) {
-          throw new Error(
-            'Webhook record disappeared after conflict — possible data race'
-          );
-        }
-
-        if (existingEvent.processedAt) {
-          // Already processed — skip (idempotent)
-          await markStripeEventFinished('/api/stripe/webhooks', event.id);
-          return NextResponse.json(
-            { received: true },
-            { headers: NO_STORE_HEADERS }
-          );
-        }
-
-        // Exists but unprocessed (previous failure) — retry processing
-        webhookRecordId = existingEvent.id;
       }
+      webhookRecordId = ledgerRow.id;
 
       // A unique insert prevents duplicate records, but it does not prevent
       // two requests from both reading the same unprocessed record. Claiming
       // with a compare-and-set lease closes that race without requiring a
       // transaction, which the Neon HTTP driver does not support.
-      if (!webhookRecordId) {
-        throw new Error('Webhook record ID was not resolved');
-      }
-      const claimedWebhookRecordId = webhookRecordId;
+      const claimedWebhookRecordId = ledgerRow.id;
       const leaseCutoff = new Date(Date.now() - WEBHOOK_PROCESSING_LEASE_MS);
       leaseStartedAt = new Date();
       const claimedLeaseStartedAt = leaseStartedAt;
@@ -304,6 +274,7 @@ export async function POST(request: NextRequest) {
           .update(stripeWebhookEvents)
           .set({
             processedAt,
+            processedBy: 'billing',
             processingStartedAt: null,
             reconciliationStatus: reconciledStatusOnSuccess,
             reconciledAt: reconciledAtOnSuccess(processedAt),

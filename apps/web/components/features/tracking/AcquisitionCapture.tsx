@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { stageForFunnelPath } from '@/lib/acquisition/artist-offer-funnel';
 import { publicEnv } from '@/lib/env-public';
+import { discardResponseBody } from '@/lib/http/discard-response-body';
 import { usePublicPathname } from '@/lib/navigation/use-public-pathname';
 import {
   clearAcquisitionId,
@@ -53,7 +54,10 @@ function captureAcquisition(): void {
       }),
     })
       .then(async response => {
-        if (!response.ok) return;
+        if (!response.ok) {
+          void discardResponseBody(response);
+          return;
+        }
         const result = await response.json();
         rememberAcquisitionId(result.acquisitionId);
       })

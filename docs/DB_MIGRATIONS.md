@@ -42,7 +42,7 @@ between runs, and it is not per-member approval of an entire merge group.
 
 Run these commands from the repo root:
 
-- Generate: `pnpm --filter=@jovie/web run drizzle:generate` (also deletes schema snapshots past the newest 3; commit those deletions with the migration)
+- Generate: `pnpm --filter=@jovie/web run drizzle:generate` (numbers the migration after every existing one, and deletes schema snapshots past the newest 3; commit those deletions with the migration)
 - Migrate (local via Doppler): `pnpm run db:web:migrate`
 - Apply approved online indexes: `ALLOW_ONLINE_INDEX_MIGRATIONS=true pnpm --filter=@jovie/web run drizzle:migrate:online-indexes:ci`
 - Validate migration invariants: `pnpm --filter=@jovie/web run migration:validate`

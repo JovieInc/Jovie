@@ -7,4 +7,9 @@ export const WEBHOOK_SECRET_FILES = [
   'apps/web/lib/printful/client.ts',
   'apps/web/lib/printful/webhook-signature.ts',
   'apps/web/lib/security/webhook-secret-encoding.ts',
+  // Stripe event ledger, its schema and stored-event replay: database rows only.
+  // tests/integration/stripe-webhook-endpoint-ownership.test.ts proves them.
+  'apps/web/lib/billing/sync-remediation.ts',
+  'apps/web/lib/db/schema/billing.ts',
+  'apps/web/lib/stripe/webhooks/event-ledger.ts',
 ];

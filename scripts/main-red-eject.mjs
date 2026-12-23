@@ -46,6 +46,7 @@ import {
   verifyJump,
 } from './lib/main-red-eject.mjs';
 import { resolveFailingHead } from './lib/main-red-eject-failing-head.mjs';
+import { dwellStart } from './lib/main-red-eject-group-failure.mjs';
 import {
   remediateUnrevertable,
   unattributedPlan,
@@ -698,8 +699,7 @@ export async function stuckHead({ doApply = false, now = Date.now() } = {}) {
         repo: REPO,
       })),
     };
-  // GitHub exposes no state-change time. A PR comment carries the first
-  // sighting across runs, scoped to the queue entry and source commit.
+  // Dwell starts at the head group's red PR Ready or our first-sighting comment.
   const { queueEntryId, headRefOid } = head;
   if (!queueEntryId || !headRefOid)
     return { stuck: false, reason: 'missing-queue-head-identity' };
@@ -708,9 +708,9 @@ export async function stuckHead({ doApply = false, now = Date.now() } = {}) {
     'poll'
   );
   const since = unmergeableObservation(comments, head, now);
-  const firstSeen = since ? { [head.number]: since } : {};
+  const firstSeen = await dwellStart(api, REPO, head, now, since);
   const verdict = detectStuckHead(entries, firstSeen, now);
-  if (verdict.observe && doApply) {
+  if (!since && !verdict.stuck && doApply) {
     const observation = marker({
       queueEntryId,
       headRefOid,

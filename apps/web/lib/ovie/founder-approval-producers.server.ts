@@ -4,7 +4,7 @@ import type { ApprovalProducer } from '@/lib/approvals/queue-types';
 import {
   LINEAR_UNAVAILABLE_ISSUE,
   linearNeedsTimApproval,
-  NEEDS_TIM_LABEL,
+  NEEDS_TIM_BINARY_LABELS,
   NEEDS_TIM_LIMIT,
 } from './linear-needs-tim';
 import { createLiveFounderWorkReader } from './mcp/founder-work';
@@ -26,7 +26,7 @@ export const summerApprovalProducer: ApprovalProducer = {
   },
 };
 
-/** Open JOV issues labelled `needs-tim`. */
+/** Open JOV issues carrying an accept/decline needs-Tim label. */
 export const linearNeedsTimProducer: ApprovalProducer = {
   source: 'linear',
   workspace: 'ov',
@@ -35,7 +35,7 @@ export const linearNeedsTimProducer: ApprovalProducer = {
     const issues = await createLiveFounderWorkReader().listLinearIssues(
       NEEDS_TIM_LIMIT,
       true,
-      NEEDS_TIM_LABEL
+      NEEDS_TIM_BINARY_LABELS
     );
     return issues.flatMap(issue =>
       issue.id && issue.identifier && issue.title && issue.url

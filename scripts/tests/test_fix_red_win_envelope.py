@@ -63,6 +63,17 @@ class WinEnvelopeTest(unittest.TestCase):
         self.assertIsNone(envelope.complete_section("## Summary\nonly\n", FILES))
         self.assertIsNone(envelope.infer_area([]))
 
+    def test_completion_drafts_a_probe_from_the_query_and_keeps_an_existing_one(self):
+        section, _previous = envelope.complete_section(BODY, FILES)
+        self.assertIn("- Probe: title/branch/Refs/marker regex over last 7d\n", section)
+        authored = BODY.replace("- Pending: yes", "- Probe: count linked PRs by hand\n- Pending: yes")
+        section, _previous = envelope.complete_section(authored, FILES)
+        self.assertIn("- Probe: count linked PRs by hand\n", section)
+        self.assertEqual(section.count("- Probe:"), 1)
+        unmeasured = BODY.replace("| 60.1 |", "| ? |")
+        section, _previous = envelope.complete_section(unmeasured, FILES)
+        self.assertNotIn("- Probe:", section)
+
     def test_product_policy_accepts_the_completed_section(self):
         if not Path("scripts/lib/wins-ledger.mjs").exists():
             self.skipTest("wins ledger is outside the release bundle")

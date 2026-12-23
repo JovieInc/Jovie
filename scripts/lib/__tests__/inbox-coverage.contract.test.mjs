@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { NEEDS_TIM_DECISION_REQUEST_LABELS } from '../../../apps/web/lib/ovie/needs-tim-labels.mjs';
 import { buildPsqlArgs } from '../../db/prod-read.mjs';
 import {
   CAPY_UNMEASURED,
@@ -174,12 +175,11 @@ describe('collectors', () => {
   });
 
   it('counts the needs-tim label the founder inbox producer watches', () => {
+    expect(LINEAR_NEEDS_TIM_LABELS).toBe(NEEDS_TIM_DECISION_REQUEST_LABELS);
     expect(LINEAR_NEEDS_TIM_LABELS).toEqual([
       'needs-tim',
-      'needs-human-decision',
-      'tim-action-required',
-      'human-review-required',
       'quality-gap:needs-tim',
+      'tim-action-required',
     ]);
     expect(
       linearNeedsTimRequest({
@@ -258,7 +258,7 @@ describe('collectors', () => {
               createdAt: '2026-12-05T00:00:00.000Z',
               completedAt: null,
               canceledAt: null,
-              labels: { nodes: [{ name: 'needs-human-decision' }] },
+              labels: { nodes: [{ name: 'tim-action-required' }] },
               history: { nodes: [] },
             },
           ],
