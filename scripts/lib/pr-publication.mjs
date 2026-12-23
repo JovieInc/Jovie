@@ -158,7 +158,7 @@ export function keepPublicationDraft({ body, branch, title, labels }) {
 /**
  * gh on these machines is logged in only to GH_HOST. A github.com link makes
  * gh use that host and 401. Callers pass this number, never the link.
- * @param {string} link last line printed by `gh pr create`
+ * @param {string} link last line printed by pull-request creation
  */
 export function pullNumberFromCreatedLink(link) {
   const number = String(link ?? '')
