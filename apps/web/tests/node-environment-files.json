@@ -1090,6 +1090,7 @@
   "tests/unit/api/cron/process-ingestion-jobs.test.ts",
   "tests/unit/api/cron/process-pre-saves.test.ts",
   "tests/unit/api/cron/process-workflow-runs.test.ts",
+  "tests/unit/api/cron/public-profile-canary.test.ts",
   "tests/unit/api/cron/purge-pixel-ips.test.ts",
   "tests/unit/api/cron/send-release-notifications.denial.test.ts",
   "tests/unit/api/cron/send-release-notifications.fencing.test.ts",
