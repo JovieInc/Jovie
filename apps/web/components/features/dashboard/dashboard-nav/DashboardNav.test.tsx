@@ -13,20 +13,21 @@ import {
   resetDashboardNavTestMocks,
 } from '@/tests/utils/dashboard-nav-test-support';
 
-const hiddenBaselineDoors = vi.hoisted(() => new Set<string>());
-vi.mock('@/lib/availability/baseline', async importOriginal => {
+const registeredDoors = vi.hoisted(() => new Set<string>());
+vi.mock('@/lib/availability/registry', async importOriginal => {
   const actual =
-    await importOriginal<typeof import('@/lib/availability/baseline')>();
-  const doors = new Proxy(actual.AVAILABILITY_BASELINE.doors, {
+    await importOriginal<typeof import('@/lib/availability/registry')>();
+  const doors = new Proxy(actual.DOOR_REGISTRY.doors, {
     getOwnPropertyDescriptor: (target, key) =>
-      hiddenBaselineDoors.has(String(key))
-        ? undefined
+      registeredDoors.has(String(key))
+        ? {
+            value: { issue: 'JOV-17792' },
+            configurable: true,
+            enumerable: true,
+          }
         : Reflect.getOwnPropertyDescriptor(target, key),
   });
-  return {
-    ...actual,
-    AVAILABILITY_BASELINE: { ...actual.AVAILABILITY_BASELINE, doors },
-  };
+  return { ...actual, DOOR_REGISTRY: { ...actual.DOOR_REGISTRY, doors } };
 });
 
 const runtimeUpdateState = vi.hoisted(() => ({ available: false }));
@@ -85,7 +86,7 @@ describe('DashboardNav availability (JOV-17792)', () => {
 
   it('omits a hidden rail door until the snapshot certifies it', () => {
     const door = 'nav:sidebar-customer:tasks';
-    hiddenBaselineDoors.add(door);
+    registeredDoors.add(door);
     try {
       const hidden = renderDashboardNav({ renderFn: render });
       expect(railIds()).not.toContain('tasks');
@@ -100,7 +101,7 @@ describe('DashboardNav availability (JOV-17792)', () => {
       });
       expect(railIds()).toContain('tasks');
     } finally {
-      hiddenBaselineDoors.delete(door);
+      registeredDoors.delete(door);
     }
   });
 });

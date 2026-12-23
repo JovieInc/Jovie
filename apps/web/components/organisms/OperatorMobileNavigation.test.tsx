@@ -6,20 +6,21 @@ import { resolveShellSidebarCanonicalNavigation } from '@/lib/app-shell/sidebar-
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OperatorMobileNavigation } from './OperatorMobileNavigation';
 
-const hiddenBaselineDoors = vi.hoisted(() => new Set<string>());
-vi.mock('@/lib/availability/baseline', async importOriginal => {
+const registeredDoors = vi.hoisted(() => new Set<string>());
+vi.mock('@/lib/availability/registry', async importOriginal => {
   const actual =
-    await importOriginal<typeof import('@/lib/availability/baseline')>();
-  const doors = new Proxy(actual.AVAILABILITY_BASELINE.doors, {
+    await importOriginal<typeof import('@/lib/availability/registry')>();
+  const doors = new Proxy(actual.DOOR_REGISTRY.doors, {
     getOwnPropertyDescriptor: (target, key) =>
-      hiddenBaselineDoors.has(String(key))
-        ? undefined
+      registeredDoors.has(String(key))
+        ? {
+            value: { issue: 'JOV-17792' },
+            configurable: true,
+            enumerable: true,
+          }
         : Reflect.getOwnPropertyDescriptor(target, key),
   });
-  return {
-    ...actual,
-    AVAILABILITY_BASELINE: { ...actual.AVAILABILITY_BASELINE, doors },
-  };
+  return { ...actual, DOOR_REGISTRY: { ...actual.DOOR_REGISTRY, doors } };
 });
 
 const { mockPathname, mockSignOut } = vi.hoisted(() => ({
@@ -61,7 +62,7 @@ describe('OperatorMobileNavigation', () => {
 
   it('omits a shell door the availability resolver hides (JOV-17792)', async () => {
     const hidden = resolveShellSidebarCanonicalNavigation('ov')[0];
-    hiddenBaselineDoors.add(`nav:sidebar-ov:${hidden.id}`);
+    registeredDoors.add(`nav:sidebar-ov:${hidden.id}`);
     try {
       vi.resetModules();
       const { OperatorMobileNavigation: Navigation } = await import(
@@ -76,7 +77,7 @@ describe('OperatorMobileNavigation', () => {
         hidden.href
       ).toBeNull();
     } finally {
-      hiddenBaselineDoors.clear();
+      registeredDoors.clear();
       vi.resetModules();
     }
   });

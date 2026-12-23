@@ -10,20 +10,21 @@ import type { AlbumArtCapability } from '@/lib/chat/album-art-capability';
 
 import { SlashCommandMenu } from './SlashCommandMenu';
 
-const hiddenBaselineDoors = vi.hoisted(() => new Set<string>());
-vi.mock('@/lib/availability/baseline', async importOriginal => {
+const registeredDoors = vi.hoisted(() => new Set<string>());
+vi.mock('@/lib/availability/registry', async importOriginal => {
   const actual =
-    await importOriginal<typeof import('@/lib/availability/baseline')>();
-  const doors = new Proxy(actual.AVAILABILITY_BASELINE.doors, {
+    await importOriginal<typeof import('@/lib/availability/registry')>();
+  const doors = new Proxy(actual.DOOR_REGISTRY.doors, {
     getOwnPropertyDescriptor: (target, key) =>
-      hiddenBaselineDoors.has(String(key))
-        ? undefined
+      registeredDoors.has(String(key))
+        ? {
+            value: { issue: 'JOV-17792' },
+            configurable: true,
+            enumerable: true,
+          }
         : Reflect.getOwnPropertyDescriptor(target, key),
   });
-  return {
-    ...actual,
-    AVAILABILITY_BASELINE: { ...actual.AVAILABILITY_BASELINE, doors },
-  };
+  return { ...actual, DOOR_REGISTRY: { ...actual.DOOR_REGISTRY, doors } };
 });
 
 const { mockUseReleasesQuery, mockUseChatCapabilitiesQuery } = vi.hoisted(
@@ -87,7 +88,7 @@ describe('SlashCommandMenu availability (JOV-17792)', () => {
   );
 
   it('omits a hidden skill and shows it once the snapshot certifies it', () => {
-    hiddenBaselineDoors.add(door);
+    registeredDoors.add(door);
     try {
       const { unmount } = render(withProviders(menu));
       expect(screen.queryByText('Change profile photo')).toBeNull();
@@ -101,7 +102,7 @@ describe('SlashCommandMenu availability (JOV-17792)', () => {
       );
       expect(screen.getByText('Change profile photo')).toBeInTheDocument();
     } finally {
-      hiddenBaselineDoors.delete(door);
+      registeredDoors.delete(door);
     }
   });
 });

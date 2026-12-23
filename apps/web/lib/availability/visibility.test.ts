@@ -7,7 +7,7 @@ import { resolveAvailability } from './resolve';
 import {
   isDoorVisible,
   isPathVisible,
-  routeDoorForPath,
+  registeredRouteDoorForPath,
   visibleCommands,
   visibleNavItems,
 } from './visibility';
@@ -25,7 +25,9 @@ describe('core doors', () => {
     async path => {
       const door = routeDoor(path);
       expect(isCoreDoor(door)).toBe(true);
-      expect(isDoorVisible(door, { baseline: emptyBaseline })).toBe(true);
+      expect(
+        isDoorVisible(door, { registry: { [door]: { issue: 'JOV-1' } } })
+      ).toBe(true);
       await expect(
         resolveAvailability(door, {
           baseline: emptyBaseline,
@@ -42,28 +44,36 @@ describe('core doors', () => {
 });
 
 describe('isDoorVisible', () => {
-  const baseline = buildAvailabilityBaseline([
-    navDoor('sidebar-customer', 'home'),
-    commandDoor('go-home'),
-  ]);
+  const registry = {
+    [navDoor('sidebar-customer', 'new')]: { issue: 'JOV-1' },
+    [commandDoor('go-new')]: { issue: 'JOV-1' },
+    [routeDoor('/app/new/[id]')]: { issue: 'JOV-1' },
+  };
 
-  it('shows grandfathered doors and hides new ones without a snapshot', () => {
+  it('shows unregistered doors and hides registered ones without a snapshot', () => {
     expect(
-      isDoorVisible(navDoor('sidebar-customer', 'home'), { baseline })
+      isDoorVisible(navDoor('sidebar-customer', 'home'), { registry })
     ).toBe(true);
     expect(
-      isDoorVisible(navDoor('sidebar-customer', 'new'), { baseline })
+      isDoorVisible(navDoor('sidebar-customer', 'new'), { registry })
     ).toBe(false);
   });
 
-  it('shows a new door once the server snapshot certifies it', () => {
+  it('shows a registered door once the server snapshot certifies it', () => {
     const door = navDoor('sidebar-customer', 'new');
-    expect(isDoorVisible(door, { baseline, snapshot: { [door]: true } })).toBe(
+    expect(isDoorVisible(door, { registry, snapshot: { [door]: true } })).toBe(
       true
     );
-    expect(isDoorVisible(door, { baseline, snapshot: { [door]: false } })).toBe(
+    expect(isDoorVisible(door, { registry, snapshot: { [door]: false } })).toBe(
       false
     );
+  });
+
+  it('never hides a core door, even when registered', () => {
+    const door = routeDoor('/signup');
+    expect(
+      isDoorVisible(door, { registry: { [door]: { issue: 'JOV-1' } } })
+    ).toBe(true);
   });
 
   it('fails closed on malformed keys', () => {
@@ -75,31 +85,31 @@ describe('isDoorVisible', () => {
       { id: 'home', children: [{ id: 'home' }, { id: 'new' }] },
       { id: 'new' },
     ];
-    expect(visibleNavItems('sidebar-customer', items, { baseline })).toEqual([
+    expect(visibleNavItems('sidebar-customer', items, { registry })).toEqual([
       { id: 'home', children: [{ id: 'home' }] },
     ]);
     expect(
-      visibleCommands([{ id: 'go-home' }, { id: 'go-new' }], { baseline })
+      visibleCommands([{ id: 'go-home' }, { id: 'go-new' }], { registry })
     ).toEqual([{ id: 'go-home' }]);
   });
-});
 
-describe('routeDoorForPath', () => {
-  it.each([
-    ['/pricing', 'route:/pricing'],
-    ['/pricing/', 'route:/pricing'],
-    ['/pricing?plan=pro#faq', 'route:/pricing'],
-    ['/blog/my-post', 'route:/blog/[slug]'],
-    ['/some-artist', 'route:/[username]'],
-    ['/app/admin/wiki/a/b', 'route:/app/admin/wiki/[...slug]'],
-  ])('%s is served by %s', (path, door) => {
-    expect(routeDoorForPath(path)).toBe(door);
+  it('maps a concrete path to the registered route door that serves it', () => {
+    expect(registeredRouteDoorForPath('/app/new/42?x=1', { registry })).toBe(
+      'route:/app/new/[id]'
+    );
+    expect(registeredRouteDoorForPath('/app/new', { registry })).toBeNull();
+    expect(isPathVisible('/app/new/42', { registry })).toBe(false);
+    expect(
+      isPathVisible('/app/new/42', {
+        registry,
+        snapshot: { 'route:/app/new/[id]': true },
+      })
+    ).toBe(true);
   });
 
-  it('passes off-site links and lists baseline paths', () => {
-    expect(isPathVisible('https://example.com/x')).toBe(true);
-    expect(isPathVisible('mailto:hi@jov.ie')).toBe(true);
-    expect(isPathVisible('/pricing')).toBe(true);
-    expect(isPathVisible('/blog/my-post')).toBe(true);
+  it('passes off-site links and unregistered paths', () => {
+    expect(isPathVisible('https://example.com/x', { registry })).toBe(true);
+    expect(isPathVisible('mailto:hi@jov.ie', { registry })).toBe(true);
+    expect(isPathVisible('/pricing', { registry })).toBe(true);
   });
 });

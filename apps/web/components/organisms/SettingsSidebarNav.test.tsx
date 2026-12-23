@@ -16,20 +16,21 @@ import { APP_FLAG_DEFAULTS } from '@/lib/flags/contracts';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SettingsNavGroup, SettingsNavigation } from './SettingsSidebarNav';
 
-const hiddenBaselineDoors = vi.hoisted(() => new Set<string>());
-vi.mock('@/lib/availability/baseline', async importOriginal => {
+const registeredDoors = vi.hoisted(() => new Set<string>());
+vi.mock('@/lib/availability/registry', async importOriginal => {
   const actual =
-    await importOriginal<typeof import('@/lib/availability/baseline')>();
-  const doors = new Proxy(actual.AVAILABILITY_BASELINE.doors, {
+    await importOriginal<typeof import('@/lib/availability/registry')>();
+  const doors = new Proxy(actual.DOOR_REGISTRY.doors, {
     getOwnPropertyDescriptor: (target, key) =>
-      hiddenBaselineDoors.has(String(key))
-        ? undefined
+      registeredDoors.has(String(key))
+        ? {
+            value: { issue: 'JOV-17792' },
+            configurable: true,
+            enumerable: true,
+          }
         : Reflect.getOwnPropertyDescriptor(target, key),
   });
-  return {
-    ...actual,
-    AVAILABILITY_BASELINE: { ...actual.AVAILABILITY_BASELINE, doors },
-  };
+  return { ...actual, DOOR_REGISTRY: { ...actual.DOOR_REGISTRY, doors } };
 });
 
 const signOutMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
@@ -118,7 +119,7 @@ describe('SettingsNavigation', () => {
     const item = userSettingsNavigation.find(entry => entry.id !== 'account');
     if (!item) throw new Error('expected a second personal settings item');
     const door = `nav:settings-user:${item.id}`;
-    hiddenBaselineDoors.add(door);
+    registeredDoors.add(door);
     try {
       const { unmount } = renderNav();
       expect(screen.queryByRole('link', { name: item.name })).toBeNull();
@@ -126,7 +127,7 @@ describe('SettingsNavigation', () => {
       renderNav({ availability: { [door]: true } });
       expect(screen.getByRole('link', { name: item.name })).toBeInTheDocument();
     } finally {
-      hiddenBaselineDoors.delete(door);
+      registeredDoors.delete(door);
     }
   });
 
