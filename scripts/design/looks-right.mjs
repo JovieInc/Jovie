@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"docs/design-system/looks-right.baseline.json","semantic":"combine-safe"}
 /**
  * Looks-right ratchet (JOV-17939).
  *
