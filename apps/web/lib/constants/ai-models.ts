@@ -25,6 +25,13 @@ export const GATEWAY_ALLOWED_MODELS: readonly string[] = [
 export const CINEMATIC_STILL_IMAGE_MODEL = 'bfl/flux-3.1-image';
 
 /**
+ * Kit shot image model (JOV-17676): reference-image editing with up to 10
+ * inputs, $0.01 per image, and a zero-data-retention provider. The team's
+ * Gateway ZDR policy refuses FLUX 3.1, Recraft and spacexai Grok Imagine.
+ */
+export const KIT_SHOT_IMAGE_MODEL = 'meta/muse-image-2.0';
+
+/**
  * Gateway image-model allowlist (JOV-8109): `gateway.image()` is also
  * fail-closed. Only approved image models may pass; anything else throws before it can bill the gateway.
  */
@@ -32,6 +39,7 @@ export const GATEWAY_ALLOWED_IMAGE_MODELS: readonly string[] = [
   CINEMATIC_STILL_IMAGE_MODEL,
   'recraft/recraft-v3',
   'spacexai/grok-imagine-image',
+  KIT_SHOT_IMAGE_MODEL,
 ];
 
 /**
@@ -93,6 +101,40 @@ export const CHAT_MODEL = 'zai/glm-5.3';
 
 /** Lightweight chat model for simple tool-calling tasks (profile edits, link adds) */
 export const CHAT_MODEL_LIGHT = 'zai/glm-5.3-flash';
+
+/** Output formats the kit engine generates (JOV-17676). */
+export const KIT_SHOT_FORMATS = ['retargeting-hero'] as const;
+
+export type KitShotFormat = (typeof KIT_SHOT_FORMATS)[number];
+
+export interface KitShotModelPin {
+  /** Gateway image model; must be on {@link GATEWAY_ALLOWED_IMAGE_MODELS}. */
+  readonly imageModelId: string;
+  readonly size: `${number}x${number}`;
+  /** Gateway list price for one image at `size`, used for the budget hard stop. */
+  readonly estimatedUsdPerImage: number;
+  /** Vision model for the kit check; must accept image input on the Gateway. */
+  readonly checkModelId: string;
+  readonly estimatedUsdPerCheck: number;
+}
+
+/**
+ * One pinned model per kit shot format. GPT Image is banned (JOV-7119) and
+ * FLUX 3.1 has no ZDR provider, so the pin is Muse Image 2.0. Nano Banana 2
+ * (Google Flash Image, ZDR, about $0.10 at 2K) is the A/B alternate. The
+ * check runs on the light chat model, the one allowlisted model with vision. A change here ships only with a kit-shot eval that beats the pin.
+ */
+export const KIT_SHOT_MODEL_PINS: Readonly<
+  Record<KitShotFormat, KitShotModelPin>
+> = {
+  'retargeting-hero': {
+    imageModelId: KIT_SHOT_IMAGE_MODEL,
+    size: '2000x2000',
+    estimatedUsdPerImage: 0.01,
+    checkModelId: CHAT_MODEL_LIGHT,
+    estimatedUsdPerCheck: 0.005,
+  },
+};
 
 /**
  * Chat models that accept file input (images, video, PDF) natively. Every

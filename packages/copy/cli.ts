@@ -7,6 +7,11 @@
  *       judged (legacy debt stays advisory). Exit 1 on any block finding.
  *   tsx packages/copy/cli.ts judge --tier <tier> --register <register> <file> [--facts facts.txt]
  *       Full gate (lint + judge panel). Needs AI_GATEWAY_API_KEY (use the Doppler wrapper).
+ *   tsx packages/copy/cli.ts outreach-eval
+ *       Live lane of the frozen simulated-yes eval (JOV-17768): every case runs
+ *       through the real cross-family simulator with no rewrites. Known-good
+ *       drafts must pass and known-bad drafts must fail. Prints the first-draft
+ *       pass rate. Needs AI_GATEWAY_API_KEY (use the Doppler wrapper).
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -19,6 +24,15 @@ import {
 import { type CopyTier, gateCopy } from './judge';
 import { lintCopy } from './lint';
 import { HAND_WRITTEN_OFFER_CLAIM } from './offer-claim';
+import {
+  buildRecipientPersona,
+  resolveSimulatorRoster,
+  runSimulatedYesGate,
+} from './outreach-gate';
+import outreachCases from './outreach-gate-eval-cases.json' with {
+  type: 'json',
+};
+import { summarizeSimulatedYes } from './outreach-metrics';
 import type { CopyRegister } from './rules';
 import { routedTransport } from './transport';
 
@@ -136,14 +150,68 @@ async function judge(args: string[]): Promise<number> {
   return result.status === 'pass' ? 0 : 1;
 }
 
+async function outreachEval(): Promise<number> {
+  const transport = routedTransport(process.env.AI_GATEWAY_API_KEY);
+  const simulators = resolveSimulatorRoster(
+    JSON.parse(
+      readFileSync(
+        new URL('../../ops/registry/capacity.json', import.meta.url),
+        'utf8'
+      )
+    ).modelFamilies
+  );
+  const results = [];
+  let falseAccepts = 0;
+  let goodPassed = 0;
+  let good = 0;
+  for (const testCase of outreachCases.cases) {
+    const persona =
+      outreachCases.personas[
+        testCase.persona as keyof typeof outreachCases.personas
+      ];
+    const result = await runSimulatedYesGate({
+      draft: { ...testCase.draft, writerModel: 'jovie/cold-template' },
+      persona: persona ? buildRecipientPersona(persona) : null,
+      transport,
+      rewrite: async ({ previous }) => previous,
+      maxRewrites: 0,
+      simulators,
+    });
+    results.push(result);
+    const passed = result.status === 'pass';
+    const yes = result.rounds.at(-1)?.simulation?.yes;
+    if (testCase.expect === 'pass') {
+      good++;
+      if (passed) goodPassed++;
+    } else if (passed) falseAccepts++;
+    console.log(
+      `${testCase.expect} ${testCase.id}: ${result.status}${yes === undefined ? ' (lint)' : ` (yes ${yes}/5)`}`
+    );
+  }
+  // A known-bad draft the live simulator passes is a gate defect. Known-good
+  // drafts are scored by the simulator itself, so their live pass rate is the
+  // calibration signal, not a pass/fail bar (the frozen CI eval holds that).
+  console.log(
+    JSON.stringify({
+      ...summarizeSimulatedYes(results),
+      knownGoodLivePassRate: good ? goodPassed / good : null,
+      falseAccepts,
+    })
+  );
+  return falseAccepts ? 1 : 0;
+}
+
 const [command, ...rest] = process.argv.slice(2);
 if (process.argv[1]?.endsWith('cli.ts')) {
   const run = {
     check: async () => check(rest),
     judge: () => judge(rest),
+    'outreach-eval': () => outreachEval(),
   }[command ?? ''];
   if (!run) {
-    console.error('usage: cli.ts check|judge ... (landing: pnpm copy:landing)');
+    console.error(
+      'usage: cli.ts check|judge|outreach-eval ... (landing: pnpm copy:landing)'
+    );
     process.exit(2);
   }
   run().then(code => process.exit(code));

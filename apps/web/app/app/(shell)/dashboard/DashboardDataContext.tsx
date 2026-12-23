@@ -106,6 +106,14 @@ export function DashboardDataProvider({
   );
 }
 
+/**
+ * For chrome that also renders in the shell skeleton (desktop titlebar), which
+ * mounts before DashboardShellPrivacyBoundary provides dashboard data.
+ */
+export function useOptionalDashboardData(): DashboardDataContextValue | null {
+  return useContext(DashboardDataContext);
+}
+
 export function useDashboardData(): DashboardDataContextValue {
   const context = useContext(DashboardDataContext);
   if (!context) {

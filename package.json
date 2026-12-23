@@ -318,7 +318,6 @@
     "agent-context:test": "node --test --experimental-test-coverage --test-coverage-include=\"scripts/agent-context/{check,grade,prompt,merge-budget,prove-agents-split,first-attempt-invariants,retired-mcp-guard}.mjs\" --test-coverage-include=\".agents/skills/gstack/scripts/resolvers/voice.mjs\" --test-coverage-lines=95 --test-coverage-functions=95 --test-coverage-branches=90 scripts/agent-context/check.test.mjs scripts/agent-context/agents-split-gate.test.mjs scripts/agent-context/retired-mcp-guard.test.mjs && node --test scripts/agent-context/first-attempt-invariants.test.mjs",
     "doc:freshness:check": "node scripts/doc-freshness-lint.mjs",
     "doc:freshness:test": "vitest --root scripts --config vitest.config.mts run lib/__tests__/doc-freshness.test.mjs",
-    "doc:gardening:run": "node scripts/doc-gardening-agent.mjs",
     "qa:swarm:list": "node scripts/qa-swarm/cli.mjs list",
     "qa:swarm:propose": "node scripts/qa-swarm/cli.mjs propose",
     "qa:swarm:test": "vitest --root scripts --config vitest.config.mts run lib/__tests__/qa-swarm.test.mjs",
@@ -439,6 +438,7 @@
     "copy:check": "tsx packages/copy/cli.ts check",
     "copy:landing": "tsx apps/web/scripts/copy-landing.ts",
     "copy:judge": "doppler run --project jovie-web --config dev -- tsx packages/copy/cli.ts judge",
+    "copy:outreach-eval": "doppler run --project jovie-web --config dev -- tsx packages/copy/cli.ts outreach-eval",
     "test:certification-inventory": "node --test scripts/certification-inventory/inventory.test.mjs",
     "desktop:performance": "pnpm --filter @jovie/desktop run performance",
     "desktop:performance:cert": "pnpm --filter @jovie/desktop run performance:cert"

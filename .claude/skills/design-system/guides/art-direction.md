@@ -1,6 +1,6 @@
 # Art direction
 
-Goal: one cohesive product that is recognizably the same, and finished to Linear/Apple craft. Evolve, do not reinvent: dark first, the Noir Ion palette (ion `#11AFFF`, ultra, pulse, mint, orange, red), Inter UI, Satoshi display.
+Goal: one cohesive product that is recognizably the same, and finished to Linear/Apple craft. Evolve, do not reinvent: dark first, the [Noir Ion palette](../../../../apps/web/design/ziawi-color-sot.json), Inter UI, Satoshi display.
 
 ## Before touching anything
 1. Run `/design-canonical` Step 0 to 2: write the one-sentence design read, set DESIGN_VARIANCE / MOTION_INTENSITY / VISUAL_DENSITY, read the smallest context (DESIGN.md section, `docs/design-system/` entry, neighbor components, state matrix). Product, auth, billing and control-plane screens: variance low, motion functional.

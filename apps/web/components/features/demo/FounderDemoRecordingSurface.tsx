@@ -2,6 +2,7 @@
 
 import { Button } from '@jovie/ui';
 import { Check, MousePointer2 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
 import { ChatInput } from '@/components/jovie/components/ChatInput';
 import { ChatMarkdown } from '@/components/jovie/components/ChatMarkdown';
@@ -11,7 +12,6 @@ import { ThreadTurn } from '@/components/shell/ThreadTurn';
 import { ThreadView } from '@/components/shell/ThreadView';
 import { DemoClientProviders } from '@/features/demo/DemoClientProviders';
 import { DemoReleasesExperience } from '@/features/demo/DemoReleasesExperience';
-import { DemoTimWhiteProfileSurface } from '@/features/demo/DemoTimWhiteProfileSurface';
 import { FOUNDER_DEMO_DASHBOARD_DATA } from '@/features/demo/mock-dashboard-data';
 import {
   FOUNDER_DEMO_DURATION_SECONDS,
@@ -20,6 +20,14 @@ import {
 } from '@/lib/demo-founder-video';
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 import { cn } from '@/lib/utils';
+
+const DemoTimWhiteProfileSurface = dynamic(
+  () =>
+    import('@/features/demo/DemoTimWhiteProfileSurface').then(
+      mod => mod.DemoTimWhiteProfileSurface
+    ),
+  { ssr: false }
+);
 
 const USER_PROMPT = 'Show me the EDC opportunity.';
 const CHAT_PLACEHOLDER = 'Ask Jovie';

@@ -1,13 +1,18 @@
 name: Node Runtime Freshness
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
-# necessary-trust-boundary: Node.js publishes releases outside the repo, so this daily job reads nodejs.org, rewrites the exact pin files and opens one jovie-bot PR; that PR merges only through the normal required checks and never deploys or publishes. The same upstream-advisory clock also runs the read-only Apple developer RSS classifier (scripts/apple-change-ingest) because Apple offers no verified push webhook and the cron allowlist cannot grow a second timer. It also runs the skill pack freshness check (scripts/skill-packs/freshness.mjs): third-party skill packs (gstack, Vercel and other vendored skills) publish on GitHub with no event Jovie receives, so the same clock three-way merges each upstream onto our copy and opens one jovie-bot PR that merges only through the normal required checks. It also calls skill-evals-live.yml when the last executed receipt is stale, a read-only with/without ablation of our own skills capped at 24 runs, because the same allowlist cannot grow a weekly timer.
+# necessary-trust-boundary: Node.js publishes releases outside the repo, so this daily job reads nodejs.org, rewrites the exact pin files and opens one jovie-bot PR; that PR merges only through the normal required checks and never deploys or publishes. The same upstream-advisory clock also runs the read-only Apple developer RSS classifier (scripts/apple-change-ingest) because Apple offers no verified push webhook and the cron allowlist cannot grow a second timer. It also runs the skill pack freshness check (scripts/skill-packs/freshness.mjs): third-party skill packs (gstack, Vercel and other vendored skills) publish on GitHub with no event Jovie receives, so once a week, when the last finished receipt is stale, the same clock three-way merges each upstream onto our copy and opens one jovie-bot PR that merges only through the normal required checks. It also calls skill-evals-live.yml when the last executed receipt is stale, a read-only with/without ablation of our own skills capped at 24 runs, because the same allowlist cannot grow a weekly timer.
 # removal-trigger: Remove the bump job when Renovate or Dependabot can move every exact pin file and tarball checksum in one PR that passes the pin contract tests. Remove the apple-change job when Summer heartbeat or cron-hub owns scripts/apple-change-ingest with the same receipt contract. Remove the skill-packs job when every vendored pack is installed by a tool that pins, merges and gates upstream updates itself. Remove the skill-evals job when skill ablation runs only on PRs that change a SKILL.md, or when a weekly run has shown every skill earning its place for eight weeks running.
 # clock-class: upstream-advisory
 on:
   schedule:
     - cron: '17 16 * * *'
   workflow_dispatch:
+    inputs:
+      force_skill_packs:
+        description: Check skill packs now even if they ran this week. Replaces an open bump PR nobody has reviewed.
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -226,9 +231,14 @@ jobs:
     # risky upstream addition, a moved path or a lapsed hold fails this job so
     # report-outcome opens a repair issue. Upstream is read with plain git, not
     # the REST API, so it spends no GITHUB_TOKEN budget.
+    # Weekly (Tim 2026-12-23): the daily wake skips until the last finished
+    # receipt is a week old, so a PR waiting for review is not replaced early.
     name: Discover and refresh upstream skill packs
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      # A not-due skip is green but proves no repair.
+      remediation_qualified: ${{ steps.packs.outcome == 'success' && steps.packs.outputs.attention != 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -239,8 +249,30 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
+      # github-token-budget: 2 calls/run - list + binary zip
+      - name: Restore the last finished skill pack receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          id="$(node packages/api-client/cli.ts gh --priority poll -- api \
+            "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=skill-pack-freshness&per_page=100" \
+            --jq '([.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id)] | max_by(.created_at) | .id) // empty')"
+          if [ -n "$id" ]; then
+            node packages/api-client/cli.ts gh --priority poll -- api \
+              "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > "$RUNNER_TEMP/prior-packs.zip"
+            unzip -p "$RUNNER_TEMP/prior-packs.zip" skill-pack-freshness.json > "$RUNNER_TEMP/prior-packs.json"
+          fi
+      - name: Decide if the weekly check is due
+        id: due
+        env:
+          FORCE: ${{ inputs.force_skill_packs || false }}
+        run: |
+          set -euo pipefail
+          node scripts/skill-packs/cadence.mjs "$RUNNER_TEMP/prior-packs.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Merge upstream onto each vendored pack
         id: packs
+        if: steps.due.outputs.due == 'true'
         run: |
           set -euo pipefail
           node scripts/skill-packs/freshness.mjs --apply \
@@ -248,13 +280,6 @@ jobs:
       - name: Re-check the merged packs against skill governance
         if: steps.packs.outputs.changed == 'true'
         run: node scripts/skill-governance-guard.mjs
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: skill-pack-freshness
-          path: ${{ runner.temp }}/skill-pack-freshness.json
-          if-no-files-found: ignore
-          retention-days: 30
       - name: Generate Jovie Bot token
         id: app-token
         if: steps.packs.outputs.changed == 'true'
@@ -283,27 +308,36 @@ jobs:
             echo "A PR from ${branch} already carries these pack heads."
             exit 0
           fi
-          if ! git ls-remote --exit-code "$remote" "refs/heads/${branch}" >/dev/null; then
+          if git ls-remote --exit-code "$remote" "refs/heads/${branch}" >/dev/null; then
+            git fetch --no-tags --depth=2 "$remote" "refs/heads/${branch}"
+            head="$(git rev-parse FETCH_HEAD)"
+          else
             git config user.name "jovie-bot[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git remote set-url origin "$remote"
             git switch -c "$branch"
-            git add -A -- .agents/skills .claude/skills skills-lock.json scripts/skill-packs/packs.json scripts/skill-governance-guard.mjs docs/vendor/vercel docs/vendor/vercel-labs
+            # -f: .gitignore covers most of .agents/skills, and dropped new
+            # upstream files the packs admit. Nothing here installs into it.
+            git add -A -f -- .agents/skills .claude/skills skills-lock.json scripts/skill-packs/packs.json scripts/skill-governance-guard.mjs docs/vendor/vercel docs/vendor/vercel-labs
             git commit -m "build(skills): move ${PACKS} to upstream latest" \
               -m "Generated by node-runtime-freshness.yml (${RUN_URL})."
             git push -u origin "$branch"
+            head="$(git rev-parse HEAD)"
           fi
-          node -e '
-            const fs = require("node:fs");
-            const receipt = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-            const rows = receipt.packs.filter(p => p.status === "bumped").map(p =>
-              `- ${p.name}: ${p.fromVersion ?? p.ref.slice(0, 12)} to ${p.toVersion ?? p.head.slice(0, 12)} (${p.changedFiles.length} file(s))`).join("\n");
-            const t = fs.readFileSync(".github/skill-pack-bump-pr.md", "utf8");
-            process.stdout.write(t.replace("{PACKS}", rows).replaceAll("{RUN_URL}", process.env.RUN_URL));
-          ' "$RUNNER_TEMP/skill-pack-freshness.json" > "$RUNNER_TEMP/body.md"
+          node scripts/skill-packs/summary.mjs --receipt "$RUNNER_TEMP/skill-pack-freshness.json" \
+            --commit "$head" --run-url "$RUN_URL" > "$RUNNER_TEMP/body.md"
           node packages/api-client/cli.ts gh --priority repair -- pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
             --title "build(skills): move ${PACKS} to upstream latest" \
             --body-file "$RUNNER_TEMP/body.md"
+      # Only a finished check counts toward the week, so a run that could not
+      # publish its PR tries again on the next daily wake.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.due.outputs.due == 'true'
+        with:
+          name: ${{ steps.packs.outcome == 'success' && (steps.packs.outputs.changed != 'true' || steps.bump.outcome == 'success') && 'skill-pack-freshness' || 'skill-pack-freshness-incomplete' }}
+          path: ${{ runner.temp }}/skill-pack-freshness.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Close the older bump PRs this one replaces
         if: steps.packs.outputs.changed == 'true' && github.ref == 'refs/heads/main'
         env:

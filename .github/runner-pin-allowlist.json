@@ -67,7 +67,6 @@
     "desktop-release.yml#stamp-production-release",
     "desktop-release.yml#wait-for-deferred-desktop-quota",
     "desktop-release.yml#record-production-publish",
-    "doc-gardening-agent.yml#garden",
     "e2e-full-matrix.yml#build-web",
     "e2e-full-matrix.yml#notify",
     "fleet-rules-evidence.yml#evidence",

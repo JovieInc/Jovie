@@ -156,6 +156,27 @@ describe('pr-open capacity admission', () => {
     expect(within).toMatchObject({ allowed: true, message: null });
   });
 
+  it('names whose Capy PRs filled the cap and how to be counted alone (JOV-17878)', () => {
+    const refusal = wipScope =>
+      wipAdmission('capy/jov-1', () => ({
+        status: 3,
+        stdout: JSON.stringify({
+          allowed: false,
+          reason: 'wip-cap',
+          producer: 'capy',
+          wipScope,
+          wipUsed: 6,
+          wipCap: 6,
+          landFirst: [7],
+        }),
+      })).message;
+    expect(refusal('thread')).toMatch(/this Capy thread already owns 6/);
+    expect(refusal('thread')).not.toContain('AGENT_SESSION_ID');
+    expect(refusal('unmarked')).toMatch(/no thread code already owns 6/);
+    expect(refusal('unmarked')).toContain('AGENT_SESSION_ID');
+    expect(refusal('producer')).toMatch(/`capy\/` already owns 6/);
+  });
+
   it('never applies a PR-count override to real quota or CI saturation', () => {
     for (const reason of [
       'github-quota:core',

@@ -18,6 +18,7 @@ import { NextRequest } from 'next/server';
 
 import { requireAuth } from '@/lib/auth/require-auth';
 import { getSessionContext } from '@/lib/auth/session';
+import { scheduleStoredSizeCheck } from '@/lib/blob/stored-size-check';
 import { issueBlobPutUploadToken } from '@/lib/blob-presigned';
 import { handleBlobPresignedUploadTokenRequest } from '@/lib/blob-presigned-route';
 import {
@@ -54,10 +55,20 @@ export async function POST(request: NextRequest) {
       throw new Error('Invalid file upload pathname');
     }
 
-    return issueBlobPutUploadToken({
+    const maximumSizeInBytes = FILE_UPLOAD_POLICIES[surface].maxFileSizeBytes;
+    const issued = await issueBlobPutUploadToken({
       pathname,
       allowedContentTypes: getAllowedUploadContentTypes(surface),
-      maximumSizeInBytes: FILE_UPLOAD_POLICIES[surface].maxFileSizeBytes,
+      maximumSizeInBytes,
     });
+    // Chat attachments are checked at confirm; account videos have no confirm.
+    if (surface === 'account_video') {
+      await scheduleStoredSizeCheck({
+        pathname,
+        maximumSizeInBytes,
+        uploadExpiresAt: issued.token.validUntil,
+      });
+    }
+    return issued;
   });
 }

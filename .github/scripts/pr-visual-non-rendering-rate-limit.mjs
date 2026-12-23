@@ -23,6 +23,9 @@ export const PER_ACCOUNT_RATE_LIMIT_FILES = [
   // Teleprompter upload-intent accounting: durable quota reservation, Redis
   // scripts and cleanup emit no markup; upload-intents and store suites cover them.
   'apps/web/lib/teleprompter/takes/errors.ts',
+  'apps/web/lib/teleprompter/takes/storage-origin.ts',
+  'apps/web/lib/teleprompter/takes/storage.ts',
+  'apps/web/lib/teleprompter/takes/upload-intent-schema.ts',
   'apps/web/lib/teleprompter/takes/upload-intent-scripts.ts',
   'apps/web/lib/teleprompter/takes/upload-intent-store.ts',
   'apps/web/lib/teleprompter/takes/upload-intents.ts',
@@ -31,4 +34,8 @@ export const PER_ACCOUNT_RATE_LIMIT_FILES = [
   'apps/web/app/api/webhooks/blob/teleprompter-takes/route.ts',
   'apps/web/lib/blob-presigned.ts',
   'apps/web/lib/teleprompter/takes/upload-completion.ts',
+  // Stored-size checks run in the frequent job and return no markup;
+  // stored-size-check.test.ts covers them.
+  'apps/web/lib/blob/stored-size.ts',
+  'apps/web/lib/blob/stored-size-check.ts',
 ];

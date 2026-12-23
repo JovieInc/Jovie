@@ -75,7 +75,7 @@ jobs:
           SKIP_SKILLS_CATALOG_SYNC: '1'
         run: pnpm --filter @jovie/web run build
   promotion-readiness:
-    name: Open promotion work after sustained green
+    name: Report promotion readiness
     needs: [policy, compatibility]
     if: ${{ needs.policy.result == 'success' && needs.compatibility.result == 'success' && github.ref_name == github.event.repository.default_branch }}
     runs-on: ubuntu-24.04
@@ -83,7 +83,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Evaluate sustained-green promotion trigger
@@ -116,22 +115,6 @@ jobs:
             echo "- Green soak: ${soak_days}/${required_soak_days} days"
             echo "- Ready: ${ready}"
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Open idempotent promotion issue
-        if: steps.readiness.outputs.ready == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CANDIDATE_MAJOR: ${{ needs.policy.outputs.candidate_major }}
-          GREEN_RUNS: ${{ steps.readiness.outputs.green_runs }}
-          SOAK_DAYS: ${{ steps.readiness.outputs.soak_days }}
-        run: |
-          title="Promote production default to Node ${CANDIDATE_MAJOR} LTS"
-          if gh issue list --state open --search "${title} in:title" --json title --jq '.[].title' | grep -Fxq "$title"; then
-            echo "Promotion issue already exists."
-            exit 0
-          fi
-          gh issue create \
-            --title "$title" \
-            --body "The Node runtime compatibility invariant has recorded ${GREEN_RUNS} consecutive green candidate runs across ${SOAK_DAYS} days. Follow docs/engineering/NODE_RUNTIME_LIFECYCLE.md: open a pin-change PR, run preview, promote the exact build, and retain the prior verified deployment for the bounded rollback window."
 
   report-outcome:
     # Nothing fails without a repair or a success (Tim 2026-11-22): a red run

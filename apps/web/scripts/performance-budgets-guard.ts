@@ -12,6 +12,7 @@ import {
 } from '@playwright/test';
 import { PAC_TAB_BAR_RETURN_VISIT_KEY } from '../lib/profile/pac-tab-bar-experiment';
 import { LEGACY_PROFILE_ALIAS_CONTENT_COOKIE } from '../lib/routing/legacy-profile-alias-recovery';
+import { waitForNetworkIdle } from './performance-network-idle';
 import {
   formatLargestResources,
   formatMetric,
@@ -1291,9 +1292,7 @@ export async function collectBrowserMetrics(
   devMode: boolean,
   requiredMetrics: readonly PerfTimingMetricName[]
 ) {
-  await page
-    .waitForLoadState('networkidle', { timeout: 10_000 })
-    .catch(() => undefined);
+  await waitForNetworkIdle(page);
 
   await page.mouse.click(8, 8).catch(() => undefined);
   await page.waitForTimeout(200);
@@ -1638,9 +1637,7 @@ async function discardSharedAliasContextWarmup(
     await waitForAnyVisible(page, route.readySelectors.content).catch(
       () => undefined
     );
-    await page
-      .waitForLoadState('networkidle', { timeout: 10_000 })
-      .catch(() => undefined);
+    await waitForNetworkIdle(page);
   } finally {
     await page.close();
   }

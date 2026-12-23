@@ -69,7 +69,7 @@ test.setTimeout(420_000);
 
 /** The document editor sidebar (EntitySidebarShell) the Library opens. */
 function documentEditor(page: Page) {
-  return page.locator('[aria-label="Private creator document"]');
+  return page.locator('[aria-label="Private Creator Document" i]');
 }
 
 /** Fail closed when the run lacks the custody the robot journey requires. */

@@ -191,8 +191,15 @@ export async function main(argv, io = console) {
         `${w.id}: ${tag} — measure the after-value, then wins-ledger.mjs receipt`
       );
     }
+    for (const id of plan.claimed)
+      io.log(
+        `${id}: claimed+queryable — the measure pass re-measures it into verified / not-reproduced`
+      );
+    for (const skip of plan.needsProbe)
+      for (const m of skip.metrics)
+        io.log(`${skip.id}: ${m.name} — probe proposal: ${m.proposal}`);
     io.log(
-      `${due.length} pending-measure wins due (${plan.queryable.length} queryable, ${plan.needsProbe.length} needs-probe)`
+      `${due.length} pending-measure wins due (${plan.queryable.length} queryable, ${plan.needsProbe.length} needs-probe, ${plan.mixed.length} mixed); ${plan.claimed.length} claimed wins re-measurable`
     );
     return 0;
   }
