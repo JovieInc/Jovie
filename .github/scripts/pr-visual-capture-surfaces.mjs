@@ -151,6 +151,8 @@ const TASKS_CAPTURE_FILES = new Set([
   'apps/web/lib/queries/task-readback.ts',
   'apps/web/lib/queries/useTaskMutations.ts',
   'apps/web/lib/queries/useTasksQuery.ts',
+  'apps/web/lib/tasks/fixtures/task-sections.ts',
+  'apps/web/lib/tasks/task-sections.ts',
 ]);
 const LINKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts',
