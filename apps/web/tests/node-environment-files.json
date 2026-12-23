@@ -528,6 +528,7 @@
   "lib/merch/phrase-wearability.test.ts",
   "lib/merch/pricing.test.ts",
   "lib/merch/publish-eligibility.test.ts",
+  "lib/merch/rights-check.test.ts",
   "lib/merch/safety.test.ts",
   "lib/merch/service-publish.test.ts",
   "lib/merch/service.test.ts",

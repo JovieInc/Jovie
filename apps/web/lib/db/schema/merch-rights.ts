@@ -6,7 +6,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { creatorProfiles } from './profiles';
 
 /**
@@ -40,8 +39,4 @@ export const merchRightsChecks = pgTable(
   })
 );
 
-export const insertMerchRightsCheckSchema =
-  createInsertSchema(merchRightsChecks);
-export const selectMerchRightsCheckSchema =
-  createSelectSchema(merchRightsChecks);
 export type MerchRightsCheck = typeof merchRightsChecks.$inferSelect;
