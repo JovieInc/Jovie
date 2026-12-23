@@ -29,7 +29,7 @@ import {
 import { reconcileOrphanedAcceptedActions } from '@/lib/connectors/workflows/reconcile-orphaned-approved-actions';
 import { verifyCronRequest } from '@/lib/cron/auth';
 import { getOutreachBatchSize } from '@/lib/cron/outreach-batch-size';
-import { customerVoiceHandoffFrequentJob } from '@/lib/customer-voice/handoff-retry.server';
+import { customerVoiceHandoffFrequentJob } from '@/lib/customer-voice/handoff-retry-job';
 import { db, withRetry } from '@/lib/db';
 import {
   discoveryKeywords,

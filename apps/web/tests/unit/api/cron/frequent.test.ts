@@ -84,9 +84,6 @@ vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
 vi.mock('@/lib/founder-welcome/server', () => ({
   founderWelcomeJob: vi.fn(async () => ({ filed: 0 })),
 }));
-vi.mock('@/lib/customer-voice/handoff-retry.server', () => ({
-  customerVoiceHandoffFrequentJob: async () => ({ skipped: true }),
-}));
 vi.mock(
   '@/lib/connectors/workflows/reconcile-orphaned-approved-actions',
   () => ({

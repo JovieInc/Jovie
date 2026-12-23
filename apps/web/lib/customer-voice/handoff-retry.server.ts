@@ -37,16 +37,6 @@ export async function sendUnconfirmedDeliveryAlert(
   return { success: false, error: 'alert-route-not-configured' };
 }
 
-export async function customerVoiceHandoffFrequentJob(
-  startedAtMs: number,
-  now = new Date()
-): Promise<Record<string, unknown>> {
-  return customerVoiceHandoffRetryCronJob({
-    now,
-    remainingMs: Math.max(0, 60_000 - (Date.now() - startedAtMs)),
-  });
-}
-
 export async function customerVoiceHandoffRetryCronJob(input: {
   readonly now: Date;
   readonly remainingMs: number;

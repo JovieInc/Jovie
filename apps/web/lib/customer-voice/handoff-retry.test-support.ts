@@ -73,6 +73,18 @@ export function harness(initial: readonly HandoffCandidate[]) {
     return found;
   }
 
+  function writeRetry(id: string, retry: HandoffRetryState): HandoffCandidate {
+    const index = rows.findIndex(item => item.id === id);
+    const current = rows[index];
+    if (!current) throw new Error(`missing ${id}`);
+    const next: HandoffCandidate = {
+      ...current,
+      customerVoice: { ...current.customerVoice, retry },
+    };
+    rows[index] = next;
+    return next;
+  }
+
   return {
     calls,
     rows,
@@ -116,13 +128,12 @@ export function harness(initial: readonly HandoffCandidate[]) {
           const retry = current.customerVoice.retry
             ? { ...current.customerVoice.retry, claim }
             : { ...beginHandoffAttempt(now, ''), requestBody: '', claim };
-          current.customerVoice = { ...current.customerVoice, retry };
-          return structuredClone(current);
+          return structuredClone(writeRetry(id, retry));
         },
         commit: async (id: string, token: string, retry: HandoffRetryState) => {
           const current = row(id);
           if (current.customerVoice.retry?.claim?.token !== token) return false;
-          current.customerVoice = { ...current.customerVoice, retry };
+          writeRetry(id, retry);
           return true;
         },
         sendToSummer: async (body: string) => {
