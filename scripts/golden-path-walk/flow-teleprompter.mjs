@@ -33,7 +33,11 @@ export async function playTake(video, timeoutMs = 10_000) {
 }
 
 /** Deletes the canary's own smoke takes: the one just saved and any left over. */
-export async function removeSmokeTakes({ request, origin, savedTakeId }) {
+export async function removeSmokeTakes({
+  request,
+  origin,
+  savedTakeId = undefined,
+}) {
   const url = `${origin}/api/teleprompter/takes`;
   const takeIds = new Set(savedTakeId ? [savedTakeId] : []);
   const failures = [];
