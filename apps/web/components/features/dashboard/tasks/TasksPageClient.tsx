@@ -2105,7 +2105,7 @@ export function TasksPageClient() {
                 </div>
               </div>
               {taskDocumentPanel ? (
-                <aside
+                <section
                   data-testid='task-document-pane'
                   aria-label='Task'
                   className={cn(
@@ -2116,7 +2116,7 @@ export function TasksPageClient() {
                   )}
                 >
                   {taskDocumentPanel}
-                </aside>
+                </section>
               ) : null}
             </div>
           )}
