@@ -15,7 +15,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import { discogReleases } from './content';
 import {
@@ -235,9 +234,6 @@ export const assetVersionEvents = pgTable(
     }).onDelete('cascade'),
   ]
 ).enableRLS();
-
-export const selectVersionStackSchema = createSelectSchema(versionStacks);
-export const selectAssetVersionSchema = createSelectSchema(assetVersions);
 
 export type VersionStack = typeof versionStacks.$inferSelect;
 export type NewVersionStack = typeof versionStacks.$inferInsert;

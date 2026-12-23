@@ -11,18 +11,25 @@ import {
   resolveUserState,
 } from '@/lib/auth/gate';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
+import { db } from '@/lib/db';
+import { captureError } from '@/lib/error-tracking';
+import { isHeldByUnreadyChecks } from '@/lib/waitlist/held-admission';
 import { isPublicSignupClosed } from '@/lib/waitlist/public-signup-gate';
 import { isWaitlistGateEnabled } from '@/lib/waitlist/settings';
 import { isWaitlistPendingStatus } from '@/lib/waitlist/state-machine';
+import { ReturningAdmissionCheck } from './ReturningAdmissionCheck';
 
 function WaitlistRouteWithContract({
   children,
+  recheckAdmission = false,
 }: Readonly<{
   children: ReactNode;
+  recheckAdmission?: boolean;
 }>) {
   return (
     <>
       <MarketingPageContractMarkers />
+      {recheckAdmission ? <ReturningAdmissionCheck /> : null}
       {children}
     </>
   );
@@ -37,6 +44,18 @@ function renderPublicWaitlistEntry() {
       <WaitlistPublicLanding signupClosed />
     </WaitlistRouteWithContract>
   );
+}
+
+/** The receipt must still render when the hold cannot be read. */
+async function canRecheckAdmission(entryId: string): Promise<boolean> {
+  try {
+    return await isHeldByUnreadyChecks(db, entryId);
+  } catch (error) {
+    await captureError('Waitlist hold unreadable on return', error, {
+      route: '/waitlist',
+    });
+    return false;
+  }
 }
 
 /**
@@ -77,9 +96,12 @@ export default async function WaitlistPage() {
     ? await getWaitlistAccess(authResult.context.email)
     : null;
   if (access?.entryId && isWaitlistPendingStatus(access.status)) {
-    const reservedHandle = await getWaitlistReservedHandle(access.entryId);
+    const [reservedHandle, recheckAdmission] = await Promise.all([
+      getWaitlistReservedHandle(access.entryId),
+      canRecheckAdmission(access.entryId),
+    ]);
     return (
-      <WaitlistRouteWithContract>
+      <WaitlistRouteWithContract recheckAdmission={recheckAdmission}>
         <WaitlistSuccessView
           email={authResult.context.email}
           reservedHandle={reservedHandle}

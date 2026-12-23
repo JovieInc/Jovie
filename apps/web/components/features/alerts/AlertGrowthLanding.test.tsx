@@ -40,6 +40,7 @@ describe('AlertGrowthLanding', () => {
     expect(
       screen.getByRole('link', { name: 'Back To Mock Artist' })
     ).toBeVisible();
+    expect(screen.getByText('New music the moment it launches')).toBeVisible();
     expect(
       screen.getByText('Merch launches and major announcements')
     ).toBeVisible();

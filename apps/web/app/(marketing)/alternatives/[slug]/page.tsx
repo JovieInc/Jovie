@@ -6,12 +6,13 @@ import {
   MarketingContainer,
   MarketingHero,
 } from '@/components/marketing';
-import { APP_NAME, BASE_URL } from '@/constants/app';
+import { BASE_URL } from '@/constants/app';
 import {
   type AlternativeData,
   getAlternative,
   getAlternativeSlugs,
 } from '@/content/alternatives';
+import { ALTERNATIVE_PAGE_COPY } from '@/data/marketing/alternativePageCopy';
 import {
   alternativeSeo,
   editorialEntrySchemas,
@@ -74,7 +75,7 @@ function AlternativeEntryBody({ data }: Readonly<{ data: AlternativeData }>) {
           data-marketing-owner='apps/web/app/(marketing)/alternatives/[slug]/page.tsx'
         >
           <h2 className='text-2xl font-semibold text-primary-token line-clamp-2'>
-            Why Consider A Different Profile
+            {ALTERNATIVE_PAGE_COPY.whySwitchHeading}
           </h2>
           <ul className='mt-6 space-y-4'>
             {data.whySwitch.map(reason => (
@@ -98,7 +99,7 @@ function AlternativeEntryBody({ data }: Readonly<{ data: AlternativeData }>) {
           data-marketing-owner='apps/web/app/(marketing)/alternatives/[slug]/page.tsx'
         >
           <h2 className='text-2xl font-semibold text-primary-token line-clamp-2'>
-            What You Get With {APP_NAME}
+            {ALTERNATIVE_PAGE_COPY.featuresHeading}
           </h2>
           <div className='mt-6 grid gap-8 sm:grid-cols-2'>
             {data.highlights.map(highlight => (
@@ -124,7 +125,7 @@ function AlternativeEntryBody({ data }: Readonly<{ data: AlternativeData }>) {
         >
           <div className='rounded-xl border border-border-primary bg-surface-secondary p-8 text-center'>
             <h2 className='text-xl font-semibold text-primary-token line-clamp-2'>
-              Start With A Free {APP_NAME} Profile
+              {ALTERNATIVE_PAGE_COPY.ctaHeading}
             </h2>
             <p
               className='mt-2 text-sm text-secondary-token'

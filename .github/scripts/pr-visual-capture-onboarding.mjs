@@ -42,6 +42,8 @@ const COMPONENTS = new Set([
   // ONB-70: Keep→auth card spacing (enrichment densify + auth-anchor stack)
   'ChatProposeNextStepCard',
   'chatProposeNextStepCardModel',
+  // JOV-17919: signed-in intake link box inside the waitlist card.
+  'OnboardingIntakeLinkForm',
   'onboarding-shell-types',
   'onboardingStartSteps',
   'WaitlistOutcomeView',
@@ -52,6 +54,9 @@ const DEPENDENCIES = new Set([
   'apps/web/app/api/onboarding/conversation/route.ts',
   'apps/web/components/features/onboarding/onboardingChatHelpers.ts',
   'apps/web/lib/onboarding/claimed-state.ts',
+  'apps/web/lib/onboarding/claim-waitlist-receipt.ts',
+  'apps/web/lib/onboarding/post-keep-enrichment-notes.ts',
+  'apps/web/lib/chat/tools/onboarding-tool-impls.ts',
   'apps/web/lib/onboarding/conversation.server.ts',
   'apps/web/lib/queries/useArtistSearchQuery.ts',
   'apps/web/lib/onboarding/handle-availability.ts',
@@ -63,6 +68,7 @@ const DEPENDENCIES = new Set([
     'classifier',
     'engine',
     'handle-confirm-turn',
+    'line-source',
     'respond',
     'route',
     'script',

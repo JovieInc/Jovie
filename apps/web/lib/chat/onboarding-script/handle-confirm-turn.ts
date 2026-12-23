@@ -119,7 +119,7 @@ export function keepAuthTurnAfterHandleConfirmed(
     };
   }
 
-  const line = pick('waitlist');
+  const line = pick(state.signedIn ? 'waitlist_signed_in' : 'waitlist');
   return {
     line,
     text: renderLine(line, { handle }),

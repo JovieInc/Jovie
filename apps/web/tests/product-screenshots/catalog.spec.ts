@@ -322,7 +322,10 @@ let manifestEntriesById = new Map<string, ScreenshotManifestEntry>();
 const gitSha = resolveScreenshotSourceGitSha();
 
 test.describe('Screenshot Catalog', () => {
-  test.describe.configure({ mode: 'serial' });
+  // One worker still runs these in order (playwright.config.screenshots.ts),
+  // but a failed scenario must not skip the rest: it keeps its last committed
+  // image and manifest entry, is named as a failure, and the others refresh.
+  test.describe.configure({ mode: 'default' });
 
   test.beforeAll(async () => {
     await pruneFixedOwnedOutputFiles(

@@ -387,10 +387,10 @@ async function sendSubscriptionConfirmationEmail(
         consent: 'opt-in',
       },
       subject: `Notifications on for ${artistName} on Jovie`,
-      text: `Thanks for turning on notifications. We'll email you when ${artistName} drops new music.\n\nManage your notification settings anytime: ${profileUrl}/notifications`,
+      text: `Thanks for turning on notifications. We'll email you when ${artistName} releases new music.\n\nManage your notification settings anytime: ${profileUrl}/notifications`,
       html: `
         <p>Thanks for turning on notifications for <strong>${artistName}</strong>.</p>
-        <p>We'll email you when ${artistName} drops new music or updates their profile.</p>
+        <p>We'll email you when ${artistName} releases new music or updates their profile.</p>
         <p style="margin:16px 0;">
           <a href="${profileUrl}/notifications" style="padding:10px 16px;background:#000;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Manage notifications</a>
         </p>

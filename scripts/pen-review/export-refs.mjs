@@ -4,7 +4,7 @@
  * and one html-css export per canonical surface, plus a manifest the Gem
  * parity gate reads.
  *
- *   node scripts/pen-review/export-refs.mjs --out DIR [--surfaces signin=oaz9c,pricing=hLRZB]
+ *   node scripts/pen-review/export-refs.mjs --out DIR [--surfaces signin=odZZY,pricing=hLRZB]
  *   node scripts/pen-review/export-refs.mjs --out DIR --sheet homepage=A9IKRW,oHJCI,Cyuz2
  *
  * The PNG is the reference to diff against: the html-css export is a
@@ -22,7 +22,7 @@ import { exportFramesHeadless, readFacts, runPen } from './pen-bridge.mjs';
 import { renderGuard } from './render-guard.mjs';
 
 export const CANONICAL_SURFACES = Object.freeze({
-  signin: 'oaz9c',
+  signin: 'odZZY',
   pricing: 'hLRZB',
   start: 'hGHPE',
   release: 'SVPSC',

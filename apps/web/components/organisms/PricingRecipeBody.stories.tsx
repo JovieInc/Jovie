@@ -38,7 +38,11 @@ const meta = {
     <PricingRecipeBody
       {...args}
       plans={
-        <MarketingPricingPlans mode='expanded' variant='tier-cards-neutral' />
+        <MarketingPricingPlans
+          mode='expanded'
+          variant='tier-cards-recommended'
+          contactPlans='line'
+        />
       }
       comparisonChart={<PricingComparisonChart />}
     />

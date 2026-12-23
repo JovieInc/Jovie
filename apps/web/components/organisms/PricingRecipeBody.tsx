@@ -5,8 +5,6 @@ import {
   MarketingHero,
   MarketingPageShell,
 } from '@/components/marketing';
-import { APP_ROUTES } from '@/constants/routes';
-import { claims } from '@/lib/billing/offer';
 import {
   ARTIST_VISIBILITY_OFFER_CONTRACT_ID,
   getPublicPriceClaim,
@@ -36,15 +34,8 @@ export function PricingRecipeBody({
   structuredData,
   auditOffer = null,
 }: Readonly<PricingRecipeBodyProps>) {
-  const freeClaim = getPublicPriceClaim('free');
   const proClaim = getPublicPriceClaim('pro');
   const proMonthlyPrice = formatMonthlyPrice(proClaim);
-  // Rendered from the single offer source. Empty when the trial is off.
-  const trialCopy = claims([
-    'trial.summary',
-    'trial.no_card',
-    'trial.ends_to_free',
-  ]);
 
   return (
     <MarketingPageShell className='system-b-pricing-page'>
@@ -60,14 +51,6 @@ export function PricingRecipeBody({
           headline='Pricing'
           logos={false}
           subtitle={`Jovie profiles are free forever. ${proClaim.displayName} is ${proMonthlyPrice}, self-serve.`}
-          primaryCta={{
-            label: freeClaim.ctaLabel,
-            href: freeClaim.ctaHref,
-          }}
-          secondaryCta={{
-            label: 'Explore Jovie Profiles',
-            href: APP_ROUTES.ARTIST_PROFILES,
-          }}
         />
 
         <section
@@ -75,17 +58,9 @@ export function PricingRecipeBody({
           className='system-b-pricing-section system-b-pricing-section--plans'
           data-testid='marketing-section-pricing'
           data-marketing-owner='apps/web/components/organisms/PricingRecipeBody.tsx'
-          data-marketing-variant='tier-cards-neutral'
+          data-marketing-variant='tier-cards-recommended'
         >
           <MarketingContainer width='page'>
-            {trialCopy ? (
-              <p
-                className='system-b-pricing-trial-note'
-                data-testid='pricing-trial-note'
-              >
-                {trialCopy}
-              </p>
-            ) : null}
             <div className='system-b-pricing-plans'>{plans}</div>
             {auditOffer}
           </MarketingContainer>
@@ -104,7 +79,7 @@ export function PricingRecipeBody({
                 id='pricing-compare-heading'
                 className='marketing-type-section text-balance'
               >
-                Compare All Features
+                Compare all features
               </h2>
               <p className='marketing-type-lede text-secondary-token'>
                 {PRICING_COMPARE_BODY}
@@ -127,15 +102,14 @@ export function PricingRecipeBody({
                 id='pricing-get-started-heading'
                 className='system-b-pricing-section-title'
               >
-                Get Started
+                Get started
               </h2>
               <p className='system-b-pricing-final-copy'>{requestAccessCopy}</p>
-              {/* One action: hero and plan cards already offer Free and Enterprise. */}
               <div className='system-b-pricing-actions system-b-pricing-actions--center'>
                 <Link
                   href={proClaim.ctaHref}
                   prefetch={false}
-                  className='system-b-pricing-primary-link'
+                  className='system-b-pricing-secondary-link'
                 >
                   {proClaim.ctaLabel}
                 </Link>

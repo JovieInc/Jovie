@@ -56,4 +56,6 @@ export const RELEASE_TABLE_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.tsx',
   'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.stories.tsx',
   'apps/web/components/features/dashboard/organisms/release-provider-matrix/utils/release-table-renderers.tsx',
+  // The shared class merge sets the size of every row's text (JOV-17923).
+  'apps/web/lib/utils.ts',
 ]);
