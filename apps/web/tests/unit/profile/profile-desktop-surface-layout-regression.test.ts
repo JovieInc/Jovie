@@ -19,13 +19,14 @@ const DESIGN_SYSTEM_CSS = resolve(process.cwd(), 'styles/design-system.css');
 describe('ProfileDesktopSurface layout contract', () => {
   it('sizes the home overview to its content and pins the branding clear of it (JOV-11623)', () => {
     const source = readFileSync(SURFACE_SOURCE, 'utf8');
-    expect(source).toContain("'grid min-h-0 min-w-0 flex-none gap-4'");
-    expect(source).not.toContain("'grid min-h-0 min-w-0 flex-1 gap-4'");
+    expect(source).toContain("'grid min-h-0 min-w-0 flex-none gap-8");
+    expect(source).not.toContain("'grid min-h-0 min-w-0 flex-1 gap-");
     // The branding follows the content: mt-auto pinned it to the bottom of
     // the fold and left a 270px empty band under short tabs like About
-    // (viewport sweep, 1200-1440px).
-    expect(source).toContain("'flex justify-center pb-1 pt-2'");
-    expect(source).not.toContain("'mt-auto flex justify-center pb-1 pt-2'");
+    // (viewport sweep, 1200-1440px). It starts on the shared content edge
+    // (JOV-17937).
+    expect(source).toContain("'flex justify-start pb-1 pt-2'");
+    expect(source).not.toContain("'mt-auto flex justify-");
   });
 
   // Same JOV-11623 failure on the Music tab: a flex-1 + min-h-0 listen grid
@@ -41,26 +42,42 @@ describe('ProfileDesktopSurface layout contract', () => {
   });
 
   // jov.ie/tim at 1440px: the Get-updates/Payments rail painted over the
-  // Selected-work/Events cards. The card stacks were bare `grid` containers,
-  // so each had one implicit `auto` track. An auto track is at least as wide
-  // as its widest item's min-content, and `truncate` text is nowrap, so the
-  // track grew to the longest untruncated release title (390px inside a 312px
-  // overview column) and the cards spilled under the next column. min-w-0 on
-  // the stack only shrinks the stack's own box, not the track inside it.
-  // grid-cols-1 is minmax(0,1fr): the track is the column and text truncates.
-  it('gives every overview card stack an explicit minmax(0,1fr) column', () => {
+  // Selected-work/Events cards because nowrap titles widened an implicit
+  // `auto` track. JOV-17937 keeps both columns on minmax(0,…) tracks, every
+  // column min-w-0, and wraps titles to two lines instead of cutting them.
+  it('keeps both overview columns on shrinkable tracks and wraps titles', () => {
     const source = readFileSync(SURFACE_SOURCE, 'utf8');
-    for (const stack of [
-      "className='grid min-h-0 min-w-0 grid-cols-1 gap-3.5 [@media(min-width:1180px)]:contents'",
-      "className='grid min-h-0 min-w-0 grid-cols-1 content-start gap-3.5 [@media(min-width:1180px)]:col-start-2 [@media(min-width:1180px)]:row-start-1'",
-      "'min-h-0 min-w-0 grid-cols-1 content-start gap-3.5',",
-    ]) {
-      expect(source).toContain(stack);
-    }
-    // Cards are grid items in every stack (home overview and listen DSP
-    // column): min-w-0 stops their content from setting a track's floor.
+    expect(source).toContain(
+      '[@media(min-width:1180px)]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'
+    );
+    expect(source).toContain(
+      "className='flex min-h-0 min-w-0 flex-col gap-5'\n        data-testid='profile-desktop-identity'"
+    );
+    expect(source).toContain(
+      "className='flex min-h-0 min-w-0 flex-col gap-6'\n        data-testid='profile-desktop-secondary-grid'"
+    );
+    expect(source).not.toContain('profile-desktop-side-rail');
+    expect(source).toContain(
+      'line-clamp-2 wrap-anywhere text-base font-medium'
+    );
+    // Cards stay grid items with min-w-0 so content never sets a floor.
     expect(source).toContain(
       "'min-w-0 rounded-2xl border border-subtle bg-on-media/3 p-5'"
+    );
+  });
+
+  it('shares one 1200px container across chrome and content (JOV-17937)', () => {
+    const source = readFileSync(SURFACE_SOURCE, 'utf8');
+    expect(source).toContain(
+      "className='mx-auto flex w-full max-w-300 items-center justify-between gap-4'"
+    );
+    expect(source).toContain(
+      "className='mx-auto flex w-full min-w-0 max-w-300 flex-none flex-col gap-4'"
+    );
+    // No invisible back slot ahead of the nav: it pushed the tabs 51px off
+    // the photo's edge on build 6adba7fadf68.
+    expect(source).not.toContain(
+      "showBackChevron ? 'profile-top-chrome-icon' : 'invisible'"
     );
   });
 
@@ -68,8 +85,11 @@ describe('ProfileDesktopSurface layout contract', () => {
     const source = readFileSync(SURFACE_SOURCE, 'utf8');
     const css = readFileSync(DESIGN_SYSTEM_CSS, 'utf8');
 
-    expect(source).toContain('visibleReleases.slice(0, 3)');
-    expect(source).not.toContain('visibleReleases.slice(0, 4)');
+    // JOV-17937: the newest release leads and up to three rows follow; with
+    // Events showing, one row follows so the column fits the fold.
+    expect(source).toContain(
+      'visibleReleases.slice(1, hasEventsDestination ? 2 : 4)'
+    );
     // JOV-17262: the identity caption now shares the center column, so the
     // Home Events preview shows the next date and View Events opens the rest.
     expect(source).toContain('upcomingTourDates.slice(0, 1)');

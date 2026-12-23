@@ -474,16 +474,12 @@ describe('ProfileDesktopSurface', () => {
     expect(
       screen.queryByTestId('mock-desktop-alerts-cta')
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId('profile-desktop-home-overview')).toHaveAttribute(
-      'data-side-rail-enabled',
-      'false'
-    );
-    expect(screen.getByTestId('profile-desktop-side-rail')).toHaveClass(
-      'hidden'
-    );
-    expect(screen.getByTestId('profile-desktop-main-content')).toHaveClass(
-      '[@media(min-width:1180px)]:contents'
-    );
+    expect(
+      screen.queryByTestId('profile-desktop-alerts-card')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('profile-desktop-support')
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId('profile-desktop-surface')).toBeInTheDocument();
   });
 
@@ -923,9 +919,14 @@ describe('ProfileDesktopSurface', () => {
       />
     );
 
-    const releaseLink = screen.getByRole('link', { name: /Training Season/ });
-    expect(releaseLink).toHaveAttribute('href', '/timwhite/training-season');
-    expect(within(releaseLink).queryByRole('button')).not.toBeInTheDocument();
+    const lead = screen.getByTestId('profile-desktop-lead-release');
+    expect(
+      within(lead).getByRole('link', { name: 'Training Season' })
+    ).toHaveAttribute('href', '/timwhite/training-season');
+    expect(
+      within(lead).getByRole('link', { name: 'Listen to Training Season' })
+    ).toHaveAttribute('href', '/timwhite/training-season');
+    expect(within(lead).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('keeps portaled overlays closed while overlays are disabled (JOV-6452)', () => {
@@ -1122,7 +1123,7 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.queryByTestId('profile-jovie-branding')).toBeNull();
   });
 
-  it('locks the canonical D9kdx home grid (JOV-11623)', () => {
+  it('locks the two-column D9kdx home grid (JOV-17937)', () => {
     const onDrawerViewChange = vi.fn();
     render(
       <ProfileDesktopSurface
@@ -1158,23 +1159,52 @@ describe('ProfileDesktopSurface', () => {
     );
     const overview = screen.getByTestId('profile-desktop-home-overview');
     expect(overview).toHaveClass(
-      '[@media(min-width:1180px)]:grid-cols-[minmax(420px,520px)_minmax(0,1fr)_320px]'
+      '[@media(min-width:1180px)]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'
     );
-    expect(screen.getByTestId('profile-desktop-side-rail')).toHaveClass(
-      '[@media(min-width:1180px)]:col-start-3 content-start' // rows not stretched
+    expect(
+      screen.queryByTestId('profile-desktop-side-rail')
+    ).not.toBeInTheDocument();
+    // The photo stretches with the row so the identity column ends on the
+    // work column's last row; the caption is never set on the photo.
+    const identity = screen.getByTestId('profile-desktop-identity');
+    expect(screen.getByTestId('profile-desktop-cover')).toHaveClass(
+      'flex-1',
+      'min-h-80'
+    );
+    expect(
+      within(screen.getByTestId('profile-desktop-cover')).queryByTestId(
+        'profile-desktop-caption'
+      )
+    ).toBeNull();
+    expect(identity).toContainElement(
+      screen.getByTestId('profile-desktop-caption')
+    );
+    expect(screen.getByTestId('profile-desktop-action-row')).toHaveClass(
+      'flex-nowrap'
     );
 
     const secondary = screen.getByTestId('profile-desktop-secondary-grid');
-    expect(secondary).toHaveClass('grid-cols-1', 'min-w-0'); // 1440px overlap
+    expect(secondary).toHaveClass('min-w-0');
     const work = within(secondary).getByText('Selected work');
+    const pay = within(secondary).getByText('Pay Tim White');
     const events = within(secondary).getByText('Events');
     expect(
-      work.compareDocumentPosition(events) & Node.DOCUMENT_POSITION_FOLLOWING
+      work.compareDocumentPosition(pay) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      pay.compareDocumentPosition(events) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     expect(
       within(secondary).getByRole('button', { name: 'View all' })
     ).toBeInTheDocument();
-    expect(work.closest('section')?.querySelectorAll('a')).toHaveLength(3);
+    // Newest release leads; with Events showing, one more row follows.
+    expect(
+      within(secondary).getByTestId('profile-desktop-lead-release')
+    ).toBeInTheDocument();
+    expect(
+      within(secondary).getAllByTestId('profile-desktop-work-row')
+    ).toHaveLength(1);
+    expect(screen.queryByText('Latest Release')).not.toBeInTheDocument();
     expect(screen.getByTestId('profile-desktop-payments-card')).toBeVisible();
     expect(screen.getByText('Send support directly.')).toBeVisible();
     screen.getByTestId('profile-desktop-open-payments').click();
