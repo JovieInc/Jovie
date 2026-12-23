@@ -66,9 +66,8 @@ selector exercises missing/drifting review failures. No new job or service runs.
 These bindings detect when a source review must happen; they do not mechanically
 prove every sentence true, certify runtime, or renew a harness exception.
 Historical sections and live facts still require their dated/runtime evidence.
-H-EX-03 no longer covers committed freshness stamps. CI derives that evidence.
-Tim renewed it to 2027-01-05 only for the owner and source qualification
-findings listed in JOV-7354. The invalid source on `.claude/rules/code-style.md`
-is closed. The 13 unmapped reviews sat outside the derived top map, so they are
-removed rather than linked into `AGENTS.md`. 17 missing reviews remain.
-Qualification does not block, and findings outside that list are not covered.
+H-EX-03 is closed. The invalid source, the 13 unmapped reviews, and the 17
+missing reviews listed in JOV-7354 are closed. Qualification remains
+nonblocking until it is promoted on its own; this close does not make the
+review receipt a required gate. Committed freshness stamps stay out of the
+registry. CI derives that evidence.
