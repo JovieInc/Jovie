@@ -13,6 +13,7 @@ import {
   MARKETING_ROUTE_MANIFEST,
 } from '@/data/marketing';
 import { getMarketingExactPublicRouteTargets } from '@/data/marketing/routeManifest';
+import { isRetiredMarketingPath } from '@/lib/routing/retired-marketing-routes';
 import { isProductionBlockedDebugPath } from '@/lib/security/production-blocked-routes';
 
 const PRODUCT_UPDATE_OWNER =
@@ -29,11 +30,11 @@ function signupPages(): readonly string[] {
 }
 
 describe('marketing route health contract', () => {
-  it('registers the generated integrations directory as a sanctioned reference route', () => {
+  it('retires the integrations directory to /developers (JOV-17954)', () => {
     const entry = getRouteManifestEntry('(marketing)/integrations/page.tsx');
     expect(entry).toMatchObject({
       url: '/integrations',
-      status: 'active',
+      status: 'deprecated',
       exempt: {
         linearId: 'JOV-8012',
         approvedBy: 'tw',
@@ -42,7 +43,8 @@ describe('marketing route health contract', () => {
     });
     expect(getMarketingRouteHealthTarget(entry!)).toMatchObject({
       path: '/integrations',
-      expected: 'page',
+      expected: 'redirect',
+      allowedFinalPaths: ['/developers'],
     });
   });
   it('keeps /new bound to the homepage redirect', () => {
@@ -175,7 +177,8 @@ describe('marketing route health contract', () => {
 
   it('tracks intentional redirects and keeps public pages renderable', () => {
     const redirects = MARKETING_ROUTE_HEALTH_TARGETS.filter(
-      target => target.expected === 'redirect'
+      target =>
+        target.expected === 'redirect' && !isRetiredMarketingPath(target.path)
     );
     expect(redirects).toEqual([
       {
@@ -272,7 +275,7 @@ describe('marketing route health contract', () => {
     expect(
       MARKETING_ROUTE_DISPOSITION_LEDGER.find(entry => entry.url === '/ai')
         ?.disposition
-    ).toBe('noindex');
+    ).toBe('deprecated');
     expect(
       MARKETING_ROUTE_DISPOSITION_LEDGER.find(entry => entry.url === '/renders')
         ?.disposition
@@ -431,14 +434,15 @@ describe('marketing route health contract', () => {
     }
   });
 
-  it('records an exact not-found probe when no published dynamic fixture exists', () => {
+  it('probes retired engineering stories for their one-hop redirect (JOV-17954)', () => {
     expect(
       MARKETING_ROUTE_HEALTH_TARGETS.find(
         target => target.glob === '(marketing)/engineering/[slug]/page.tsx'
       )
     ).toMatchObject({
       path: '/engineering/verified-changelog',
-      expected: 'not-found',
+      expected: 'redirect',
+      allowedFinalPaths: ['/blog'],
       requiresSharedChrome: false,
     });
   });

@@ -10,6 +10,7 @@ import {
   type PublicationPermission,
   ROUTE_CAPABILITY_BINDINGS,
 } from '@/data/product-truth/registry';
+import { isRetiredMarketingPath } from '@/lib/routing/retired-marketing-routes';
 
 export {
   FEATURE_ACCESS_STATES,
@@ -264,14 +265,18 @@ export function describeFeatureAccess(
  * fragments or query strings normalize to their pathname before lookup.
  */
 export function isNavigationEligiblePath(href: string): boolean {
-  if (isWithheldMarketingPath(href)) return false;
+  if (isWithheldMarketingPath(href) || isRetiredMarketingPath(href)) {
+    return false;
+  }
   const record = getRouteCapability(href);
   if (!record) return true; // unbound routes are governed by the manifest alone
   return isCapabilityNavigable(record);
 }
 
 export function isIndexableCapabilityPath(path: string): boolean {
-  if (isWithheldMarketingPath(path)) return false;
+  if (isWithheldMarketingPath(path) || isRetiredMarketingPath(path)) {
+    return false;
+  }
   const record = getRouteCapability(path);
   if (!record) return true;
   return isCapabilityIndexable(record);

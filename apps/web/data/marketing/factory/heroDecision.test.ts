@@ -188,17 +188,6 @@ describe('hero code bindings', () => {
 });
 
 describe('route hero audit', () => {
-  it('keeps the planned Card announcement on the existing informational hero', () => {
-    const card = MARKETING_ROUTE_MANIFEST.find(entry => entry.url === '/card')!;
-    const intent = HERO_ROUTE_INTENTS.find(entry => entry.url === '/card')!;
-    const decision = selectHeroDecision(intent.input);
-    expect(card.productEvidence?.kind).toBe('planned-description');
-    expect(decision).toMatchObject({ variant: 'left-content', penId: 'WQe2p' });
-    expect(
-      auditHeroRoutes(activeHeroBindings()).find(row => row.url === '/card')
-    ).toMatchObject({ observedCodeVariant: 'left-none', mismatch: null });
-  });
-
   it('declares a hero job for every active route that renders a hero', () => {
     const intentUrls = HERO_ROUTE_INTENTS.map(intent => intent.url).sort();
     expect(intentUrls).toEqual([...activeHeroBindings().keys()].sort());
@@ -221,18 +210,14 @@ describe('route hero audit', () => {
       {
         "/": "wrong-variant: left-none -> centered-homepage",
         "/about": "ok: left-content",
-        "/alternatives/*": "ok: left-content",
         "/artist-notifications": "ok: f-layout-desktop-screenshot",
         "/artist-profiles": "ok: split-link-claim",
         "/blog": "ok: left-content",
         "/blog/category/*": "ok: left-content",
-        "/card": "ok: left-content",
         "/cli": "wrong-variant: split-screenshot-right -> npm-copy",
         "/compare": "ok: left-content",
         "/compare/*": "ok: left-content",
         "/download": "ok: f-layout-desktop-screenshot",
-        "/instant-merch": "ok: f-layout-desktop-screenshot",
-        "/launch": "ok: f-layout-desktop-screenshot",
         "/pay": "unlocked-code-variant: split-claim-card -> split-link-claim",
         "/pricing": "unlocked-code-variant: centered-none -> left-buttons",
         "/product": "unlocked-code-variant: split-claim-card -> split-link-claim",
@@ -246,8 +231,6 @@ describe('route hero audit', () => {
         "/smart-links": "ok: f-layout-desktop-screenshot",
         "/solutions/*": "ok: split-link-claim",
         "/support": "ok: left-content",
-        "/values": "ok: left-content",
-        "/youtube-thumbnails": "ok: left-content",
       }
     `);
   });

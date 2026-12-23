@@ -24,6 +24,9 @@ const {
   legacyReleaseRedirects,
 } = require('./lib/routing/legacy-release-redirects');
 const {
+  retiredMarketingRedirects,
+} = require('./lib/routing/retired-marketing-redirects');
+const {
   writeBuildDeployedAt,
 } = require('./scripts/write-build-deployed-at.cjs');
 const { getSentryBuildConfig } = require('./lib/sentry/build-config.cjs');
@@ -601,6 +604,8 @@ const nextConfig = {
         destination: '/solutions/artists',
         permanent: true,
       },
+      // JOV-17954: culled marketing pages go to the closest live page.
+      ...retiredMarketingRedirects,
       {
         source: '/engagement-engine',
         destination: '/artist-notifications',

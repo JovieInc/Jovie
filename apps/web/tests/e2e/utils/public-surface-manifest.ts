@@ -129,11 +129,6 @@ const AUTH_INTERACTIONS = [
   { id: 'header-navigation', optional: true },
 ] as const satisfies readonly PublicInteractionSpec[];
 
-const MARKETING_CONVERSION_INTERACTIONS = [
-  { id: 'cookie-banner', optional: true },
-  { id: 'header-navigation', optional: true },
-] as const satisfies readonly PublicInteractionSpec[];
-
 function replacePathToken(
   template: string,
   token: string,
@@ -181,10 +176,6 @@ function resolveBlogAuthorPath(): string {
 
 function resolveBlogCategoryPath(): string {
   return `${APP_ROUTES.BLOG}/category/artist-management`;
-}
-
-function resolveAlternativesPath(): string {
-  return `${APP_ROUTES.ALTERNATIVES}/linktree`;
 }
 
 function resolveComparePath(): string {
@@ -253,18 +244,6 @@ const MARKETING_SURFACES = [
     interactions: GLOBAL_INTERACTIONS,
   },
   {
-    id: 'marketing-ai',
-    family: 'marketing',
-    expectedState: 'ok',
-    path: APP_ROUTES.AI,
-    readySelectors: ['h1', 'main'],
-    mainSelector: 'main',
-    minMainTextLength: 120,
-    lighthouse: false,
-    perfGroups: ['marketing-public'],
-    interactions: GLOBAL_INTERACTIONS,
-  },
-  {
     id: 'marketing-artist-profiles',
     family: 'marketing',
     expectedState: 'ok',
@@ -287,18 +266,6 @@ const MARKETING_SURFACES = [
     lighthouse: true,
     perfGroups: ['marketing-public'],
     interactions: GLOBAL_INTERACTIONS,
-  },
-  {
-    id: 'marketing-launch',
-    family: 'marketing',
-    expectedState: 'ok',
-    path: APP_ROUTES.LAUNCH,
-    readySelectors: ['h1', 'main'],
-    mainSelector: 'main',
-    minMainTextLength: 120,
-    lighthouse: false,
-    perfGroups: ['marketing-public'],
-    interactions: MARKETING_CONVERSION_INTERACTIONS,
   },
   {
     id: 'marketing-launch-pricing',
@@ -428,18 +395,6 @@ const MARKETING_SURFACES = [
     interactions: GLOBAL_INTERACTIONS,
   },
   {
-    id: 'marketing-alternatives-hub',
-    family: 'marketing',
-    expectedState: 'ok',
-    path: APP_ROUTES.ALTERNATIVES,
-    readySelectors: ['h1', 'main'],
-    mainSelector: 'main',
-    minMainTextLength: 120,
-    lighthouse: false,
-    perfGroups: ['marketing-public'],
-    interactions: GLOBAL_INTERACTIONS,
-  },
-  {
     id: 'marketing-compare-hub',
     family: 'marketing',
     expectedState: 'ok',
@@ -448,19 +403,6 @@ const MARKETING_SURFACES = [
     mainSelector: 'main',
     minMainTextLength: 120,
     lighthouse: false,
-    perfGroups: ['marketing-public'],
-    interactions: GLOBAL_INTERACTIONS,
-  },
-  {
-    id: 'marketing-alternatives',
-    family: 'marketing',
-    expectedState: 'ok',
-    path: '/alternatives/[slug]',
-    resolvePath: resolveAlternativesPath,
-    readySelectors: ['h1', 'main'],
-    mainSelector: 'main',
-    minMainTextLength: 140,
-    lighthouse: true,
     perfGroups: ['marketing-public'],
     interactions: GLOBAL_INTERACTIONS,
   },
