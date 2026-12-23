@@ -1,8 +1,10 @@
 import 'server-only';
 import { type Flag, flag } from 'flags/next';
+import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import type { AvailabilitySnapshot, DoorKey } from './doors';
 import { createAvailabilityProvider } from './provider';
+import { REGISTERED_DOOR_KEYS } from './registry';
 import {
   type AvailabilityContext,
   type AvailabilityDecision,
@@ -10,8 +12,9 @@ import {
 } from './resolve';
 
 /**
- * Server entry for door availability (JOV-17788). No caller reads it yet;
- * JOV-17787 switches surfaces over one at a time.
+ * Server entry for door availability (JOV-17788). Routes gate with
+ * {@link requireDoor}; the app shell hands {@link getRegisteredDoorSnapshot}
+ * to client nav and menus (JOV-17792).
  */
 
 const provider = createAvailabilityProvider();
@@ -62,4 +65,19 @@ export async function getAvailabilitySnapshot(
   return Object.fromEntries(
     decisions.map(decision => [decision.door, decision.state === 'available'])
   );
+}
+
+/** Visibility of every registered (non-baseline) door, for the client shell. */
+export function getRegisteredDoorSnapshot(): Promise<AvailabilitySnapshot> {
+  return getAvailabilitySnapshot(REGISTERED_DOOR_KEYS);
+}
+
+/**
+ * Route gate: a hidden door renders not-found (404, and Next serves it
+ * `noindex`), never a redirect. A registered route's page calls this first;
+ * `door-registration-check.mjs` fails a registered route that does not.
+ */
+export async function requireDoor(door: DoorKey): Promise<void> {
+  const decision = await getDoorAvailability(door);
+  if (decision.state === 'hidden') notFound();
 }
