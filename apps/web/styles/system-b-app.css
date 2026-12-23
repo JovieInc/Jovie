@@ -5392,6 +5392,8 @@ body:has([data-app-shell-frame="true"]) {
 }
 
 :where(.system-b-unavailable-mark) {
+  width: var(--space-8);
+  height: var(--space-8);
   margin-bottom: var(--space-6);
 }
 
