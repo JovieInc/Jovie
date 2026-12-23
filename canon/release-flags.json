@@ -45,7 +45,8 @@
         "apps/web/app/api/kits/artboard/route.test.ts",
         "apps/web/app/api/kits/elements/route.test.ts",
         "apps/web/app/api/kits/elements/purpose/route.test.ts",
-        "apps/web/app/api/kits/make-canon/route.test.ts"
+        "apps/web/app/api/kits/make-canon/route.test.ts",
+        "apps/web/app/app/(shell)/library/kit-artboard/KitArtboardView.test.tsx"
       ]
     }
   ],

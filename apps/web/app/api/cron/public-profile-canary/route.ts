@@ -14,13 +14,15 @@
  *  2. GET /authqaprod/alerts    — 200, no server error body
  *  3. GET /authqaprod/listen    — 200, no server error body
  *  4. POST /api/audience/visit — 2xx or 429 (rate-limited is healthy)
+ *  5. The release-draft link check opens /authqaprod and calls it working. A
+ *     firewall that refuses our own server would hold every draft (JOV-17922).
  *
  * OUTPUT: Structured Sentry breadcrumb with tag `canary.public_profile=pass|fail`.
  * The admin ops panel reads the canary status from a short-lived Redis key
  * written by this route (TTL: 26h so the panel always has a recent result even
  * if the cron is briefly late).
  *
- * Cost impact: 4 HTTP calls/day to production. ~$0/month. No external service
+ * Cost impact: 5 HTTP calls/day to production. ~$0/month. No external service
  * dependency beyond the existing Sentry + Redis clients.
  *
  * Schedule: `13 6 * * *` (configured in vercel.json per JOV-1872 approval)
@@ -37,6 +39,7 @@ import {
   CANARY_CREATOR_HANDLE,
   CANARY_REDIS_KEY,
   CANARY_ROUTES,
+  type CanaryCheckResult,
   type CanaryReport,
   checkHttpGet,
   checkHttpPost,
@@ -45,6 +48,7 @@ import {
 import { verifyCronRequest } from '@/lib/cron/auth';
 import { captureError } from '@/lib/error-tracking';
 import { getRedis } from '@/lib/redis';
+import { checkLink } from '@/lib/release-to-revenue/link-check';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
@@ -62,6 +66,18 @@ const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
  */
 function resolveProductionBaseUrl(): string {
   return 'https://jov.ie';
+}
+
+async function checkDraftLink(url: string): Promise<CanaryCheckResult> {
+  const start = Date.now();
+  const result = await checkLink(url);
+  const ok = result === 'working';
+  return {
+    name: 'draft-link-check',
+    ok,
+    ...(ok ? {} : { detail: `Link check answered "${result}" for ${url}` }),
+    durationMs: Date.now() - start,
+  };
 }
 
 /**
@@ -102,7 +118,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const base = resolveProductionBaseUrl();
 
   try {
-    const [profileCheck, alertsCheck, listenCheck, visitCheck] =
+    const [profileCheck, alertsCheck, listenCheck, visitCheck, linkCheck] =
       await Promise.allSettled([
         checkHttpGet('profile-200', `${base}${CANARY_ROUTES.profile}`, body =>
           body.includes(CANARY_CREATOR_HANDLE)
@@ -119,28 +135,34 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           `${base}${CANARY_AUDIENCE_VISIT_PATH}`,
           buildVisitPayload('00000000-0000-0000-0000-000000000000')
         ),
+        checkDraftLink(`${base}${CANARY_ROUTES.profile}`),
       ]);
 
-    const checks = [profileCheck, alertsCheck, listenCheck, visitCheck].map(
-      (result, idx) => {
-        if (result.status === 'fulfilled') return result.value;
-        const names = [
-          'profile-200',
-          'alerts-200',
-          'listen-200',
-          'audience-visit',
-        ];
-        return {
-          name: names[idx] ?? 'unknown',
-          ok: false,
-          detail:
-            result.reason instanceof Error
-              ? result.reason.message
-              : String(result.reason),
-          durationMs: 0,
-        };
-      }
-    );
+    const checks = [
+      profileCheck,
+      alertsCheck,
+      listenCheck,
+      visitCheck,
+      linkCheck,
+    ].map((result, idx) => {
+      if (result.status === 'fulfilled') return result.value;
+      const names = [
+        'profile-200',
+        'alerts-200',
+        'listen-200',
+        'audience-visit',
+        'draft-link-check',
+      ];
+      return {
+        name: names[idx] ?? 'unknown',
+        ok: false,
+        detail:
+          result.reason instanceof Error
+            ? result.reason.message
+            : String(result.reason),
+        durationMs: 0,
+      };
+    });
 
     // audience-visit 404 is expected (synthetic UUID) — mark it ok
     const visitResult = checks[3];
