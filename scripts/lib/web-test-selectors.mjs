@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Authoritative web unit selector: CI merge-group `test:fast` (JOV-5418). */
-import { selectedCompiler } from '../typecheck-compiler.mjs';
+import { selectedCompiler } from './typecheck-compiler-choice.mjs';
 
 export const AUTHORITATIVE_WEB_UNIT_TURBO_TASK = 'test:fast';
 export const AUTHORITATIVE_WEB_UNIT_PACKAGE = '@jovie/web';
