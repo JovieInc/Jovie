@@ -12,7 +12,10 @@ import path from 'node:path';
 import { createImportClosureReader } from '../../scripts/lib/component-import-closure.mjs';
 import { renderingRoots } from '../../scripts/lib/rendering-reachability.mjs';
 import { buildAppRouteIndex } from './pr-visual-capture-first-party-status.mjs';
-import { colocatedStoryRoute } from './pr-visual-colocated-story.mjs';
+import {
+  colocatedStoryRoute,
+  statesStoryRoute,
+} from './pr-visual-colocated-story.mjs';
 import { CODE_FLAGS_PATH } from './pr-visual-off-flag-capture.mjs';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
@@ -139,10 +142,16 @@ function allowed(urls, file, homeFiles) {
   return (urls ?? []).filter(url => url !== '/' || homeFiles.has(file));
 }
 
+function pageRoute(placement) {
+  const routes = placement && 'routes' in placement ? placement.routes : [];
+  return routes.find(url => !url.includes('viewMode=story')) ?? null;
+}
+
 /**
- * Place `file` from the import graph. A file with its own colocated story
- * keeps that story, and the flag ledger is left for the off-flag rule.
- * Returns false when this checkout has no opinion.
+ * Place `file` from the import graph. A states story still wins over a page.
+ * A regular story does not: a page that draws the file, including `/` when
+ * the homepage closure contains it, is the photograph. The flag ledger is
+ * left for the off-flag rule. Returns false when this checkout has no opinion.
  *
  * @param {string} file
  * @param {Set<string>} routes
@@ -151,12 +160,22 @@ function allowed(urls, file, homeFiles) {
  */
 export function applyCapturePlacement(file, routes, missingCoverage) {
   if (file === CODE_FLAGS_PATH) return false;
+  const statesStory = statesStoryRoute(file);
+  if (statesStory) {
+    routes.add(statesStory);
+    return true;
+  }
+  const placement = captureRoutesForFile(file);
+  const page = pageRoute(placement);
+  if (page) {
+    routes.add(page);
+    return true;
+  }
   const ownStory = colocatedStoryRoute(file);
   if (ownStory) {
     routes.add(ownStory);
     return true;
   }
-  const placement = captureRoutesForFile(file);
   if (!placement) return false;
   if ('routes' in placement && placement.routes.length) {
     for (const route of placement.routes) routes.add(route);
