@@ -31,6 +31,10 @@ export const CODE_FLAGS = {
   // cross-DSP ladder before MusicFetch. Retained as a rollback-compatible
   // umbrella override while the family-specific flags soak independently.
   IN_HOUSE_RESOLVER: false,
+  // JOV-17677 release flag: kit library and artboard in Work (the /api/kits
+  // routes and /app/library?kit=). Default off for creators; staff (admins)
+  // see it first. FEATURE_KIT_LIBRARY=true opens it to every creator.
+  KIT_LIBRARY: false,
   // JOV-7580 / JOV-7579: generic creator marketing labels and the
   // /smart-links hero. On: audience wording, with a release as the worked
   // example. FEATURE_MARKETING_GENERIC_CREATOR_NAV=false is the kill switch

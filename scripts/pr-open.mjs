@@ -22,6 +22,7 @@ import {
   keepPublicationDraft,
   publicationPriority,
   publishHead,
+  pullNumberFromCreatedLink,
   recordPublication,
   waitsForLane,
 } from './lib/pr-publication.mjs';
@@ -568,7 +569,7 @@ export async function main(
   };
   if (!['draft', 'check', 'open', 'update'].includes(a.cmd)) {
     log(
-      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park; --wait-for-lane opens an over-limit PR as a draft that ships when its lane has room); --stack-on N for draft child stacks; --linear-key JOV-N names the claimed issue when the branch and title do not; --failing-log PATH reads Vitest red evidence'
+      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park, and an unparked draft ships by itself once green; --wait-for-lane opens an over-limit PR as a draft that ships when its lane has room); --stack-on N for draft child stacks; --linear-key JOV-N names the claimed issue when the branch and title do not; --failing-log PATH reads Vitest red evidence'
     );
     return 2;
   }
@@ -862,7 +863,7 @@ export async function main(
         const edited = github(a.repo, [
           'pr',
           'edit',
-          url,
+          pullNumberFromCreatedLink(url),
           '--repo',
           REPOSITORY,
           '--body-file',
@@ -877,7 +878,7 @@ export async function main(
         armShipping(
           github,
           { ...a, ready: a.draft || a.ready, autoMerge: true },
-          url,
+          pullNumberFromCreatedLink(url),
           log
         )
       )
