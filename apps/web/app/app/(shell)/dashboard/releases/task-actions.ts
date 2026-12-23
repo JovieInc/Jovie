@@ -12,9 +12,10 @@ import {
   requireTasksWorkspaceAccess,
 } from '@/lib/entitlements/tasks-gate';
 import { captureError } from '@/lib/error-tracking';
+import { isReleaseOut } from '@/lib/release-tasks/release-state';
 import type { ReleaseTaskView } from '@/lib/release-tasks/types';
 import { buildPlaybookStepRows } from '@/lib/tasks/playbooks/instantiate';
-import { MUSIC_RELEASE_PLAYBOOK } from '@/lib/tasks/playbooks/music-release';
+import { musicReleasePlaybookFor } from '@/lib/tasks/playbooks/music-release';
 import { sanitizeTaskDueAt } from '@/lib/tasks/task-due-date';
 import type { TaskView } from '@/lib/tasks/types';
 import { requireProfileId } from '../requireProfileId';
@@ -105,7 +106,10 @@ export async function instantiateReleaseTasks(releaseId: string) {
 
   const [release, positionRow] = await Promise.all([
     db
-      .select({ releaseDate: discogReleases.releaseDate })
+      .select({
+        releaseDate: discogReleases.releaseDate,
+        status: discogReleases.status,
+      })
       .from(discogReleases)
       .where(eq(discogReleases.id, releaseId))
       .limit(1)
@@ -137,7 +141,12 @@ export async function instantiateReleaseTasks(releaseId: string) {
     return getReleaseTasks(releaseId);
   }
 
-  const stepCount = MUSIC_RELEASE_PLAYBOOK.steps.length;
+  const released = isReleaseOut({
+    releaseDate: release?.releaseDate ?? null,
+    status: release?.status ?? null,
+  });
+  const template = musicReleasePlaybookFor(released);
+  const stepCount = template.steps.length;
   const [counterRow] = await db
     .update(creatorProfiles)
     .set({
@@ -150,12 +159,10 @@ export async function instantiateReleaseTasks(releaseId: string) {
   const firstTaskNumber =
     (counterRow?.nextTaskNumber ?? stepCount + 1) - stepCount;
   const startPosition = (positionRow?.maxPosition ?? -1) + 1;
-  const releaseDate = release?.releaseDate ?? null;
-
   const taskRows = buildPlaybookStepRows({
-    template: MUSIC_RELEASE_PLAYBOOK,
+    template,
     creatorProfileId: profileId,
-    targetDate: releaseDate,
+    targetDate: released ? null : (release?.releaseDate ?? null),
     firstTaskNumber,
     startPosition,
     releaseId,
