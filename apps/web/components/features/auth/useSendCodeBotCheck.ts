@@ -11,6 +11,7 @@ import {
   type TurnstileClientFailureStatus,
   unverifiedTurnstileToken,
 } from '@/lib/turnstile/unverified-token';
+import type {} from '@/lib/turnstile/window';
 
 /**
  * Header value for the log-only send-code bot check (JOV-17917): the
