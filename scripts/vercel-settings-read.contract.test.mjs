@@ -16,6 +16,8 @@ const SCRIPT = fileURLToPath(
   new URL('./vercel-settings-read.mjs', import.meta.url)
 );
 const CANARY = 'made-up-canary';
+const JOVIE_ID = 'prj_HPZm5iGtARQ2qef6g2xtjgFIGDVY';
+const SUMMER_ID = 'prj_LaVQva346cjp5XfrbAIIQUln7tPH';
 const rule = (conditions, extra = {}) => ({
   name: 'Example rule',
   active: true,
@@ -25,7 +27,7 @@ const rule = (conditions, extra = {}) => ({
 });
 const firstCondition = config => config.rules[0].conditionGroups[0][0];
 
-function runCli(kind, stdout, { exit = 0, stderr = '' } = {}) {
+function runCli(args, stdout, { exit = 0, stderr = '' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'vercel-settings-'));
   try {
     const bin = join(dir, 'vercel');
@@ -34,7 +36,7 @@ function runCli(kind, stdout, { exit = 0, stderr = '' } = {}) {
       `#!${process.execPath}\nprocess.stdout.write(${JSON.stringify(stdout)});process.stderr.write(${JSON.stringify(stderr)});process.exitCode=${exit};\n`
     );
     chmodSync(bin, 0o755);
-    return spawnSync(process.execPath, [SCRIPT, kind], {
+    return spawnSync(process.execPath, [SCRIPT, ...args], {
       encoding: 'utf8',
       env: { PATH: process.env.PATH, VERCEL_BIN: bin },
     });
@@ -181,7 +183,7 @@ describe('vercel settings read', () => {
   });
 
   it('keeps only who, what and when from firewall events', () => {
-    const output = readSettings('events', () => ({
+    const output = readSettings('events', 'jovie', () => ({
       events: [
         {
           createdAt: 0,
@@ -202,9 +204,58 @@ describe('vercel settings read', () => {
     ]);
   });
 
+  it('reads only the chosen project and hides the same values for both', () => {
+    const response = {
+      id: 'prj_example',
+      rules: [rule([{ type: 'header', op: 'eq', key: 'x', value: CANARY }])],
+      events: [{ text: CANARY }],
+      protectionBypass: { [CANARY]: { scope: 'automation-bypass' } },
+    };
+    for (const kind of ['firewall', 'protection', 'events']) {
+      const outputs = [];
+      for (const [project, id, otherId] of [
+        [undefined, JOVIE_ID, SUMMER_ID],
+        ['jovie', JOVIE_ID, SUMMER_ID],
+        ['summer', SUMMER_ID, JOVIE_ID],
+      ]) {
+        const paths = [];
+        const output = readSettings(kind, project, path => {
+          paths.push(path);
+          return response;
+        });
+        assert.equal(paths.length, 1);
+        assert.ok(paths[0].includes(id));
+        assert.ok(!paths[0].includes(otherId));
+        assert.doesNotMatch(JSON.stringify(output), new RegExp(CANARY));
+        outputs.push(output);
+      }
+      assert.deepEqual(outputs[1], outputs[0]);
+      assert.deepEqual(outputs[2], outputs[0]);
+    }
+  });
+
+  it('refuses any other project before reading', () => {
+    for (const project of ['prj_made_up', SUMMER_ID, '', 'constructor']) {
+      assert.throws(
+        () => readSettings('firewall', project, () => assert.fail('read')),
+        /Usage: .*\[jovie\|summer\]/
+      );
+    }
+  });
+
+  it('takes the project from the command line', () => {
+    const stdout = JSON.stringify({ rules: [] });
+    assert.equal(runCli(['firewall', 'summer'], stdout).status, 0);
+    const refused = runCli(['firewall', CANARY], stdout);
+    assert.equal(refused.status, 1);
+    assert.equal(refused.stdout, '');
+    assert.match(refused.stderr, /Usage/);
+    assert.doesNotMatch(refused.stderr, new RegExp(CANARY));
+  });
+
   it('prints the filtered config from the CLI', () => {
     const result = runCli(
-      'firewall',
+      ['firewall'],
       JSON.stringify({
         rules: [rule([{ type: 'header', op: 'eq', key: 'x', value: CANARY }])],
       }),
@@ -228,7 +279,7 @@ describe('vercel settings read', () => {
     },
   ]) {
     it(`reports ${name} without echoing it`, () => {
-      const result = runCli('firewall', stdout, options);
+      const result = runCli(['firewall'], stdout, options);
       assert.equal(result.status, 1);
       assert.equal(result.stdout, '');
       assert.match(result.stderr, /hidden/);

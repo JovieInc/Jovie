@@ -7,6 +7,9 @@
  *   node scripts/vercel-settings-read.mjs protection
  *   node scripts/vercel-settings-read.mjs events
  *
+ * Reads the Jovie project; add `summer` to read Summer's, as in
+ * `node scripts/vercel-settings-read.mjs firewall summer`.
+ *
  * Uses the signed-in Vercel CLI, or VERCEL_TOKEN from the environment. The raw
  * response stays in memory: only the copied fields below are printed, and a
  * failed read never prints what the CLI or the API returned.
@@ -15,7 +18,10 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { vercelBin } from './lib/vercel-cli.mjs';
 
-const PROJECT_ID = 'prj_HPZm5iGtARQ2qef6g2xtjgFIGDVY';
+const PROJECTS = {
+  jovie: 'prj_HPZm5iGtARQ2qef6g2xtjgFIGDVY',
+  summer: 'prj_LaVQva346cjp5XfrbAIIQUln7tPH',
+};
 const TEAM_ID = 'team_bpNDbti6srVLYPKdmQLu4UgT';
 export const HIDDEN = '[hidden]';
 
@@ -206,20 +212,21 @@ export function readEvents(response) {
   }));
 }
 
-const project = `projectId=${PROJECT_ID}&teamId=${TEAM_ID}`;
 const READS = {
   firewall: {
-    path: `/v1/security/firewall/config/active?${project}`,
+    path: id =>
+      `/v1/security/firewall/config/active?projectId=${id}&teamId=${TEAM_ID}`,
     has: 'rules',
     read: readFirewall,
   },
   protection: {
-    path: `/v9/projects/${PROJECT_ID}?teamId=${TEAM_ID}`,
+    path: id => `/v9/projects/${id}?teamId=${TEAM_ID}`,
     has: 'id',
     read: readProtection,
   },
   events: {
-    path: `/v3/events?teamId=${TEAM_ID}&projectIds=${PROJECT_ID}&types=${[...EVENT_TYPES].join(',')}&limit=50`,
+    path: id =>
+      `/v3/events?teamId=${TEAM_ID}&projectIds=${id}&types=${[...EVENT_TYPES].join(',')}&limit=50`,
     has: 'events',
     read: readEvents,
   },
@@ -251,13 +258,13 @@ function fetchSettings(path) {
   }
 }
 
-export function readSettings(kind, fetch = fetchSettings) {
-  if (!Object.hasOwn(READS, kind ?? ''))
+export function readSettings(kind, project = 'jovie', fetch = fetchSettings) {
+  if (!Object.hasOwn(READS, kind ?? '') || !Object.hasOwn(PROJECTS, project))
     throw new Error(
-      'Usage: node scripts/vercel-settings-read.mjs firewall|protection|events'
+      'Usage: node scripts/vercel-settings-read.mjs firewall|protection|events [jovie|summer]'
     );
   const { path, has, read } = READS[kind];
-  const settings = fetch(path);
+  const settings = fetch(path(PROJECTS[project]));
   if (!isRecord(settings) || !Object.hasOwn(settings, has))
     throw new Error(
       'Vercel returned an error or an unexpected shape; it is hidden. Check sign-in and team access.'
@@ -267,7 +274,9 @@ export function readSettings(kind, fetch = fetchSettings) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   try {
-    console.log(JSON.stringify(readSettings(process.argv[2]), null, 2));
+    console.log(
+      JSON.stringify(readSettings(process.argv[2], process.argv[3]), null, 2)
+    );
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

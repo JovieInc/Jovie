@@ -18,17 +18,21 @@ read on live state before any code, retry or workaround:
 | Paused project or spend cap | `node scripts/vercel-settings-read.mjs protection` (`paused`) |
 | Active attack mode | Vercel MCP `get_active_attack_status` |
 
+These read Jovie's project. For Summer's, add `summer`, for example
+`node scripts/vercel-settings-read.mjs firewall summer`. The script accepts no
+other project.
+
 The script needs a signed-in Vercel CLI or `VERCEL_TOKEN`. It shows rule names,
 order, state, actions, condition types, and host and path values, and prints
 `[hidden]` for header, cookie, query and any value it does not know is safe.
 
-Do not read these settings any other way. `get_firewall_config`, `get_project`
-and `list_user_events` on the Vercel MCP, and `vercel firewall` and
-`vercel api` on the CLI, can return rule values, and `get_project` returns
-bypass secrets as the keys of `protectionBypass`. Filtering an MCP result inside
-an agent program is not enough, because the tool result is recorded before the
-filter runs. Without CLI access, classify from the response headers
-(section 2) and ask someone with access to run the script.
+Do not read these settings any other way, for either project.
+`get_firewall_config`, `get_project` and `list_user_events` on the Vercel MCP,
+and `vercel firewall` and `vercel api` on the CLI, can return rule values, and
+`get_project` returns bypass secrets as the keys of `protectionBypass`.
+Filtering an MCP result inside an agent program is not enough, because the tool
+result is recorded before the filter runs. Without CLI access, classify from the
+response headers (section 2) and ask someone with access to run the script.
 
 Then classify the response. In code, use
 `classifyVercelEdgeResponse` from `apps/web/lib/canaries/vercel-edge.ts`.
