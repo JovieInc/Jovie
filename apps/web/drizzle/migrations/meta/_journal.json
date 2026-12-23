@@ -1310,6 +1310,13 @@
       "when": 1798053908437,
       "tag": "0207_release_task_catalog_useful_after_release",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1798064478420,
+      "tag": "0208_merch_rights_checks",
+      "breakpoints": true
     }
   ]
 }
