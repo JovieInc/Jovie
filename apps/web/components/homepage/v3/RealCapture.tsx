@@ -38,7 +38,7 @@ export const HOMEPAGE_REAL_CAPTURES = {
   ),
   releaseLinks: capture(
     'dashboard-release-sidebar-platforms-desktop',
-    'A release in Jovie with its streaming links: Spotify, Apple Music, YouTube Music, Amazon Music and Tidal.'
+    'A release in Jovie with a link for each streaming service it is on.'
   ),
   profile: capture(
     'template-profile-live-mobile',

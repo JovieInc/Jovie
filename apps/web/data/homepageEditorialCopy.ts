@@ -72,7 +72,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     headline: 'Every release, ready on day one.',
     body: 'Your catalog comes in once. Each release gets its own page with listen links for every service, and your profile always leads with the newest one.',
     linksLabel:
-      'A release in Jovie with its streaming links for Spotify, Apple Music, YouTube Music, Amazon Music and Tidal',
+      'A release in Jovie with a link for each streaming service it is on',
     captions: {
       page: {
         title: 'One page per release.',
