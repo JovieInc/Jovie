@@ -42,6 +42,10 @@ describe('UnavailablePage System B style guard', () => {
     expect(unavailableCss).toContain('var(--system-b-text-primary)');
     expect(unavailableCss).toContain('var(--color-text-secondary-token)');
     expect(unavailableCss).toContain('var(--space-10)');
+    // An SVG with no size fills its column.
+    expect(unavailableCss).toMatch(
+      /system-b-unavailable-mark\)\s*\{[^}]*width: var\(--space-8\);/
+    );
     expect(unavailableCss).not.toMatch(/--linear-/);
     expect(unavailableCss).not.toMatch(/--surface-[0-9]/);
     expect(unavailableCss).not.toMatch(/\brgba?\(/);

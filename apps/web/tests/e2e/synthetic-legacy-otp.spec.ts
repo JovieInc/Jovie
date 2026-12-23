@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { openAuthEmailStep } from '../helpers/auth-email-step';
 import {
   buildProductionSignupEmail,
   cleanupProductionSyntheticSignup,
@@ -95,6 +96,7 @@ async function completeProductionMailboxSignup({
   readonly password: string;
   readonly startedAtMs: number;
 }) {
+  await openAuthEmailStep(page, 20_000);
   const emailInput = page
     .locator('input[name="emailAddress"], input[type="email"]')
     .first();

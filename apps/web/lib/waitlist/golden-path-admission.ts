@@ -26,6 +26,7 @@ export type GoldenPathAdmissionReason =
   | 'hold_auto_accept_disabled'
   | 'hold_outranked'
   | 'hold_open_learnings'
+  | 'hold_learnings_unavailable'
   | 'hold_support_load';
 
 export interface GoldenPathAdmissionInput {

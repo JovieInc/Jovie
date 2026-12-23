@@ -26,10 +26,7 @@ function captionContrast(locator: Locator) {
       const style = getComputedStyle(node);
       const background = rgba(style.backgroundColor);
       if (style.backgroundImage !== 'none' || style.opacity !== '1') return 0;
-      if (background[3] === 0) {
-        if (node.matches('[data-testid="profile-desktop-caption"]')) return 0;
-        continue;
-      }
+      if (background[3] === 0) continue;
       if (background[3] !== 255 || foreground[3] !== 255) return 0;
       const l1 = luminance(foreground);
       const l2 = luminance(background);
@@ -62,6 +59,8 @@ for (const portrait of ['bright', 'dark', 'mixed']) {
           })
         )
         .toBeCloseTo(4 / 5, 2);
+      // The photo stretches with the work column (JOV-17937), so it crops
+      // to fill and never squashes.
       await expect(image).toHaveCSS('object-fit', 'cover');
 
       const artist = page.getByRole('link', {
@@ -69,10 +68,11 @@ for (const portrait of ['bright', 'dark', 'mixed']) {
         exact: true,
       });
       await expect(artist).toBeVisible();
+      // Nothing sits on the photo (DESIGN.md: never cover a face or a
+      // person): the identity block starts under its bottom edge.
       const media = (await cover.boundingBox())!;
-      expect(media.width / media.height).toBeCloseTo(4 / 5, 2);
-      expect((await artist.boundingBox())!.x).toBeGreaterThanOrEqual(
-        media.x + media.width
+      expect((await artist.boundingBox())!.y).toBeGreaterThanOrEqual(
+        media.y + media.height
       );
 
       const caption = page.getByTestId('profile-desktop-caption');
@@ -80,28 +80,25 @@ for (const portrait of ['bright', 'dark', 'mixed']) {
         name: 'Verified Jovie Profile',
       });
       const release = caption.getByText('After the Signal', { exact: true });
-      const status = caption.getByText('Latest Release', { exact: true });
       const action = caption.getByRole('button', { name: 'Listen' });
       const social = caption.getByRole('link', {
         name: 'Follow Midnight Radio on Instagram',
       });
 
-      for (const target of [caption, badge, release, status, action, social]) {
+      for (const target of [caption, badge, release, action, social]) {
         await expect(target).toBeVisible();
         const box = (await target.boundingBox())!;
-        expect(box.x).toBeGreaterThanOrEqual(media.x + media.width);
+        expect(box.y).toBeGreaterThanOrEqual(media.y + media.height);
       }
 
       const contrast = {
         artist: await captionContrast(artist),
         release: await captionContrast(release),
-        status: await captionContrast(status),
         action: await captionContrast(action),
         social: await captionContrast(social),
       };
       expect(contrast.artist).toBeGreaterThanOrEqual(3);
       expect(contrast.release).toBeGreaterThanOrEqual(4.5);
-      expect(contrast.status).toBeGreaterThanOrEqual(4.5);
       expect(contrast.action).toBeGreaterThanOrEqual(4.5);
       expect(contrast.social).toBeGreaterThanOrEqual(3);
       await testInfo.attach('caption-contrast.json', {
@@ -148,7 +145,7 @@ test('the public profile still uses its compact identity and Listen at 390px', a
   await expect(social).toBeFocused();
 });
 
-test('a short artist name stays on one line in the narrow three-column desktop caption', async ({
+test('a short artist name stays on one line in the narrowest desktop identity column', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1180, height: 932 });
@@ -157,7 +154,7 @@ test('a short artist name stays on one line in the narrow three-column desktop c
   );
   const caption = page.getByTestId('profile-desktop-caption');
   const artist = caption.getByRole('link', { name: 'Unfazed', exact: true });
-  await expect(page.getByTestId('profile-desktop-side-rail')).toBeVisible({
+  await expect(page.getByTestId('profile-desktop-alerts-card')).toBeVisible({
     timeout: 60_000,
   });
   await expect(artist).toBeVisible();

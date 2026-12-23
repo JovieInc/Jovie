@@ -3,10 +3,11 @@
 /**
  * Marketing surfaces use sentence case for headings (.claude/rules/ui.md,
  * docs/design-system/DETAILS.md casing table). Enforced on /pricing first
- * (JOV-17938); the rest of the marketing tree moves over as it is cleaned up.
+ * (JOV-17938), then across the marketing tree (JOV-17945).
  */
 const MARKETING_SURFACE_PATH_PATTERNS = [
-  /\/app\/\(marketing\)\/pricing\//,
+  /\/app\/\(marketing\)\//,
+  /\/components\/marketing\//,
   /\/components\/organisms\/PricingRecipeBody\.tsx$/,
 ];
 

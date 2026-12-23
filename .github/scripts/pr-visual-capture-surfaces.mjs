@@ -19,6 +19,7 @@ import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
 import { routeSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
+import { routeColocatedStory } from './pr-visual-colocated-story.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 import { DEVELOPER_CAPTURE_ROUTES } from './pr-visual-developer-routes.mjs';
 import {
@@ -117,12 +118,13 @@ const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
   'apps/web/components/features/onboarding/OnboardingChat.tsx',
   'apps/web/components/features/onboarding/OnboardingChatEmptyIntro.tsx',
   'apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx',
+  'apps/web/components/features/onboarding/OnboardingTurnstile.tsx',
   'apps/web/components/features/onboarding/onboardingConversationChunks.ts',
   'apps/web/components/features/onboarding/onboardingConversationWarm.ts',
   'apps/web/lib/onboarding/tool-artifact-format.ts',
 ]);
 const SIGNIN_CAPTURE_FILE =
-  /^apps\/web\/components\/features\/auth\/[^/]+\.[cm]?[jt]sx?$/;
+  /^apps\/web\/components\/features\/auth\/[^/]+\.(?:[cm]?[jt]sx?|css)$/;
 const OPERATOR_SURFACE_FILE =
   /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
@@ -483,14 +485,8 @@ export function routeChangedFiles(
       routes.add(profileCaptureRoute(file, PUBLIC_PROFILE_CAPTURE_ROUTE));
     else if (isAuthenticatedChatUiChange(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
-    else if (
-      /^apps\/web\/(?:app\/(?!\((?:marketing|home)\)\/)|lib\/(?!content-records\/marketing-page\.ts$)|components\/features\/)/.test(
-        file
-      )
-    )
-      missingCoverage.push({ file, reason: 'unsupported-surface' });
-    else if (fallback) routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
-    else missingCoverage.push({ file, reason: 'unsupported-surface' });
+    else if (!routeColocatedStory(file, { fallback, routes, missingCoverage }))
+      routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
   }
   return renderingReviewPlan(root, missingCoverage, routes, nativeScreens);
 }

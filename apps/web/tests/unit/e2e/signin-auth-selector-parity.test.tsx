@@ -42,6 +42,7 @@ vi.mock('@/lib/auth/client', () => ({
 }));
 
 import { SignInPageClient } from '@/app/(auth)/signin/SignInPageClient';
+import { expectedOtpSend } from '@/components/features/auth/email-code-send.fixture';
 import {
   CODE_FORM_SELECTOR,
   CODE_INPUT_SELECTOR,
@@ -50,6 +51,7 @@ import {
   ensureProtectedAuthContextPrimed,
   IDENTIFIER_INPUT_SELECTOR,
 } from '../../e2e/utils/production-auth-interaction';
+import { AUTH_EMAIL_METHOD_SELECTOR } from '../../helpers/auth-email-step';
 
 const ADMIN_PROBE_EMAIL = 'browse-admin+clerk_test@jov.ie';
 const DEPLOYMENT_ORIGIN = 'https://jovie-abc123def-jovie.vercel.app';
@@ -162,28 +164,27 @@ describe('production-auth-interaction Vercel bypass priming & /signin selector p
       error: null,
     });
 
-    // 1. Pre-hydration SSR markup must expose EMAIL_FORM_SELECTOR, IDENTIFIER_INPUT_SELECTOR,
-    // and keep submit disabled until client hydration completes.
+    // 1. Pre-hydration SSR markup exposes the probe's email-method row
+    // (AUTH_EMAIL_METHOD_SELECTOR) disabled until hydration, and no email
+    // field: /signin opens email as its own step (Pen odZZY, JOV-17935).
     const ssrHtml = renderToStaticMarkup(<SignInPageClient />);
     const ssrContainer = document.createElement('div');
     ssrContainer.innerHTML = ssrHtml;
 
-    const ssrForm = ssrContainer.querySelector(EMAIL_FORM_SELECTOR);
-    expect(ssrForm).toBeInstanceOf(HTMLFormElement);
-    const ssrInput = ssrForm?.querySelector(IDENTIFIER_INPUT_SELECTOR);
-    expect(ssrInput).toBeInstanceOf(HTMLInputElement);
-    expect(ssrInput?.getAttribute('name')).toBe('emailAddress');
-    expect(ssrInput?.getAttribute('type')).toBe('email');
-    expect(ssrInput?.getAttribute('autocomplete')).toBe('email');
-    const ssrSubmit = ssrForm?.querySelector(EMAIL_SUBMIT_BUTTON_SELECTOR);
-    expect(ssrSubmit).toBeInstanceOf(HTMLButtonElement);
-    expect((ssrSubmit as HTMLButtonElement).disabled).toBe(true);
+    const ssrMethod = ssrContainer.querySelector(AUTH_EMAIL_METHOD_SELECTOR);
+    expect(ssrMethod).toBeInstanceOf(HTMLButtonElement);
+    expect((ssrMethod as HTMLButtonElement).disabled).toBe(true);
+    expect(ssrContainer.querySelector(EMAIL_FORM_SELECTOR)).toBeNull();
 
-    // 2. Hydrated /signin tree must accept browse-admin+clerk_test@jov.ie via the
-    // exact probe selectors and advance to CODE_FORM_SELECTOR + CODE_INPUT_SELECTOR.
+    // 2. Hydrated /signin tree opens the email step from that row, then accepts
+    // browse-admin+clerk_test@jov.ie via the exact probe selectors and
+    // advances to CODE_FORM_SELECTOR + CODE_INPUT_SELECTOR.
     const user = userEvent.setup();
     const { container } = render(<SignInPageClient />);
 
+    await user.click(
+      container.querySelector(AUTH_EMAIL_METHOD_SELECTOR) as HTMLButtonElement
+    );
     const emailForm = container.querySelector(EMAIL_FORM_SELECTOR);
     expect(emailForm).toBeInstanceOf(HTMLFormElement);
 
@@ -194,6 +195,9 @@ describe('production-auth-interaction Vercel bypass priming & /signin selector p
       EMAIL_SUBMIT_BUTTON_SELECTOR
     ) as HTMLButtonElement | null;
     expect(identifierInput).not.toBeNull();
+    expect(identifierInput?.getAttribute('name')).toBe('emailAddress');
+    expect(identifierInput?.getAttribute('type')).toBe('email');
+    expect(identifierInput?.getAttribute('autocomplete')).toBe('email');
     expect(submitButton).not.toBeNull();
     expect(submitButton?.disabled).toBe(false);
 
@@ -202,10 +206,9 @@ describe('production-auth-interaction Vercel bypass priming & /signin selector p
     await user.click(submitButton!);
 
     await screen.findByText(/enter the code sent to/i);
-    expect(mockSendVerificationOtp).toHaveBeenCalledWith({
-      email: ADMIN_PROBE_EMAIL,
-      type: 'sign-in',
-    });
+    expect(mockSendVerificationOtp).toHaveBeenCalledWith(
+      expectedOtpSend(ADMIN_PROBE_EMAIL)
+    );
 
     const codeForm = container.querySelector(CODE_FORM_SELECTOR);
     expect(codeForm).toBeInstanceOf(HTMLFormElement);
