@@ -195,11 +195,18 @@ test('Main Red Eject uses the Gem clock for dwell and keeps actionable wakes', (
   const text = read('main-red-eject.yml');
   const block = text.match(/\n {2}workflow_run:\n {4}workflows: \[(.*?)\]/);
   assert.ok(block, 'workflow_run subscription list exists');
+  // CI is subscribed only so a failed merge group starts the stuck-head
+  // dwell (JOV-17305). PR-branch CI never matches the branch filter, and the
+  // gate's job-level if skips every CI wake except a red merge group.
   assert.deepEqual(
     block[1].split(',').map(x => x.trim().replace(/^'|'$/g, '')),
-    ['Main Health']
+    ['Main Health', 'CI']
   );
-  assert.match(text, /branches: \[main\]/);
+  assert.match(text, /branches: \[main, 'gh-readonly-queue\/main\/\*\*'\]/);
+  assert.match(
+    text,
+    /github\.event\.workflow_run\.name == 'CI' &&\n\s+github\.event\.workflow_run\.event == 'merge_group' &&\n\s+contains\(fromJSON\('\["failure","timed_out"\]'\), github\.event\.workflow_run\.conclusion\)/
+  );
   assert.match(
     text,
     /repository_dispatch:\n    types: \[clock_main_red_eject\]/
