@@ -228,18 +228,15 @@ describe('HomepageHeroCanvas proof geometry', () => {
     );
     const { width, height } = getMarketingExportImage(hero.profile.scenarioId);
     expect(
-      screen
-        .getByTestId('homepage-hero-proof')
-        .style.getPropertyValue('--hero-shot-ratio')
-    ).toBe(String(width / height));
+      screen.getByTestId(`product-screenshot-frame-${hero.profile.scenarioId}`)
+    ).toHaveStyle({ aspectRatio: `${width} / ${height}` });
 
     const css = readFileSync(join(__dirname, 'HomepageHeroCanvas.css'), 'utf8');
     const proof =
       css.match(/\n\.homepage-hero-canvas__proof\s*\{([^}]*)\}/)?.[1] ?? '';
     // A ratio typed for one capture letterboxes every other one, so it comes
     // from the registry. Native width is 390 CSS px (24.375rem).
-    expect(css).not.toMatch(/aspect-ratio:\s*\d/);
-    expect(proof).toContain('aspect-ratio: var(--hero-shot-ratio)');
+    expect(css).not.toContain('aspect-ratio');
     expect(proof).toContain('max-width: 24rem');
   });
 });
