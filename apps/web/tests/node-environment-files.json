@@ -1374,6 +1374,7 @@
   "tests/unit/ci/storybook-artifact-contract.test.ts",
   "tests/unit/ci/summer-eve-pin-workflow.test.ts",
   "tests/unit/ci/supply-chain-provenance.test.ts",
+  "tests/unit/ci/synthetic-capture-db.test.ts",
   "tests/unit/ci/synthetic-monitoring-workflow.test.ts",
   "tests/unit/ci/tasks-visual-fixture-contract.test.ts",
   "tests/unit/ci/test-coverage-audit-workflow.test.ts",
