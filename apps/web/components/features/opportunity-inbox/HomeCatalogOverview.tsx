@@ -147,7 +147,7 @@ export function HomeCatalogOverview({
   return (
     <section
       aria-labelledby='home-lead-heading'
-      className='mx-auto flex w-full max-w-(--system-b-home-column-max-width) flex-1 flex-col gap-10'
+      className='mx-auto flex w-full max-w-xl flex-1 flex-col gap-10'
       data-testid='opportunity-inbox-empty-state'
       data-home-setup='true'
       data-home-setup-state='complete'

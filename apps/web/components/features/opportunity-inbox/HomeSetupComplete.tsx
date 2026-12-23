@@ -57,7 +57,7 @@ function HomeFromCatalog({ profileId }: { readonly profileId: string }) {
     return (
       <div
         aria-busy='true'
-        className='mx-auto w-full max-w-(--system-b-home-column-max-width) flex-1'
+        className='mx-auto w-full max-w-xl flex-1'
         data-testid='home-catalog-loading'
       />
     );
