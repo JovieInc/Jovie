@@ -19,9 +19,9 @@ const FLAG_LINE = /^\s*([A-Z][A-Z0-9_]*)\s*:\s*(true|false)\s*,?\s*$/u;
 
 function maskComments(source) {
   const mask = comment => comment.replace(/[^\n]/gu, ' ');
-  return source
-    .replace(/\/\*[\s\S]*?\*\//gu, mask)
-    .replace(/\/\/[^\n]*/gu, mask);
+  // One left-to-right pass. A block-first pass treats `/*` inside `//` as a
+  // block comment and can swallow the object's closing brace, or hide a flag.
+  return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu, mask);
 }
 
 function objectSpan(source) {

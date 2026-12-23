@@ -39,29 +39,9 @@ const ADDED_29389 = `  // JOV-17677 release flag: kit library and artboard in Wo
   KIT_LIBRARY: false,
 `;
 
-const PR_29389_FILES = [
-  'apps/web/app/api/kits/artboard/route.test.ts',
-  'apps/web/app/api/kits/artboard/route.ts',
-  'apps/web/app/api/kits/elements/purpose/route.test.ts',
-  'apps/web/app/api/kits/elements/purpose/route.ts',
-  'apps/web/app/api/kits/elements/route.test.ts',
-  'apps/web/app/api/kits/elements/route.ts',
-  'apps/web/app/api/kits/make-canon/route.test.ts',
-  'apps/web/app/api/kits/make-canon/route.ts',
-  'apps/web/app/api/kits/route.test.ts',
-  'apps/web/app/api/kits/route.ts',
-  'apps/web/data/product-truth/registry.ts',
-  CODE_FLAGS_PATH,
-  'apps/web/lib/kits/kit-artboard.server.ts',
-  'apps/web/lib/kits/kit-elements.server.ts',
-  'apps/web/lib/kits/kit-flag.ts',
-  'apps/web/lib/kits/kit-library.server.test.ts',
-  'apps/web/lib/kits/kit-library.server.ts',
-  'apps/web/lib/kits/kit-route-access.test.ts',
-  'apps/web/lib/kits/kit-route-access.ts',
-  'apps/web/tests/node-environment-files.json',
-  'canon/release-flags.json',
-];
+const PR_29389_FILES = fixture('pr-29389-files.txt')
+  .split('\n')
+  .filter(Boolean);
 
 const STILL_CAPTURED = [
   'apps/web/app/api/kits/artboard/route.ts',
@@ -105,6 +85,19 @@ describe('new off code flags', () => {
 
   it('exempts one new literal-false key and the comment that comes with it', () => {
     const head = insert('  // ships off\n  ALPHA_OFF: false,\n');
+    expect(offFlagCaptureVerdict(sides(head))).toEqual({
+      exempt: true,
+      reason: 'new-off-flags',
+      added: ['ALPHA_OFF'],
+    });
+    expect(
+      routeChangedFiles([CODE_FLAGS_PATH], { offFlagSides: sides(head) })
+        .shouldReview
+    ).toBe(false);
+  });
+
+  it('exempts a new off flag under a line comment that contains /*', () => {
+    const head = insert('  // covers /api/kits/*\n  ALPHA_OFF: false,\n');
     expect(offFlagCaptureVerdict(sides(head))).toEqual({
       exempt: true,
       reason: 'new-off-flags',
@@ -176,6 +169,16 @@ describe('must still capture', () => {
       ).reason
     ).toBe('removed-or-renamed');
     asksForCapture(base.replace(ANCHOR, '  IN_HOUSE_RESOLVER_NEXT: false,\n'));
+  });
+
+  it('captures an on flag hidden between line-comment block markers', () => {
+    const head = insert(
+      '  // /*\n  NEW_ON: true,\n  // */\n  ALPHA_OFF: false,\n'
+    );
+    asksForCapture(head);
+    expect(offFlagCaptureVerdict(sides(head)).reason).toBe(
+      'new-flag-not-false'
+    );
   });
 
   it('captures a new flag set to true', () => {
