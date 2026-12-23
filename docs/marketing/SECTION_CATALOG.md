@@ -22,11 +22,14 @@ proof makes the claim non-arguable before the visitor invests scroll effort.
 **Exemplar:** `/artist-profiles` (artist-lp), `/new` (homepage),
 `/about` (seo `centered-none` variant).
 
-**Variant notes:** `centered-phone` is the artist-recipe default (phone-framed
-profile = hero-weight proof). `centered-handle-claim` is the Linktree-style
+**Variant notes:** `centered-stage` (formerly `centered-phone`) is the
+artist-recipe default (one product shot on a lit stage = hero-weight proof). `centered-handle-claim` is the Linktree-style
 claim bar (creator R2 — unproven; first use requires humanOptIn). `split-screenshot-right`
 is the recipe homepage default. `centered-none` is the SEO/blog-landing interior
-hero. `left-none` is the active source contract for a left-aligned acquisition
+hero. `centered-stage` is the /product/* feature-page and /smart-links hero:
+a centred headline, one line and one claim CTA over one full-width lit stage
+holding the live product component (JOV-17951; no left and right split text,
+ASR-070). `left-none` is the active source contract for a left-aligned acquisition
 hero with no media; it does not imply a new component or visual treatment.
 
 ### #section-logo-cloud

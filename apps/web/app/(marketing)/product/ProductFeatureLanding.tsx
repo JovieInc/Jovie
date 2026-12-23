@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import {
-  MarketingHero,
+  MarketingCenteredStageHero,
   MarketingPageShell,
-  MarketingSurfaceCard,
 } from '@/components/marketing';
-import './ProductFeatureLanding.css';
+import { PRODUCT_PAGE_COPY } from '@/data/marketing/productPageCopy';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 
 interface ProductFeatureLandingProps {
   /** Route slug; names the heading id and the `${slug}-panel` test id. */
@@ -19,14 +19,14 @@ interface ProductFeatureLandingProps {
       readonly label: string;
     }[];
   };
-  /** The real product component shown in the framed panel. */
+  /** The real product component shown on the stage. */
   readonly children: React.ReactNode;
 }
 
 /**
- * Shared /product/* feature page: a split hero on the single public
- * container. Short headline and one line on the left, the real product
- * component in a rounded glass frame on the right.
+ * Shared /product/* feature page: the centred-stage hero with the claim
+ * button, the first copy link beside it, the live product component on the
+ * stage, and the remaining links quietly below.
  */
 export function ProductFeatureLanding({
   slug,
@@ -34,65 +34,39 @@ export function ProductFeatureLanding({
   copy,
   children,
 }: Readonly<ProductFeatureLandingProps>) {
-  const headingId = `${slug}-title`;
+  const [quietLink, ...moreLinks] = copy.links;
 
   return (
     <MarketingPageShell className='bg-base text-primary-token'>
-      <div
-        data-accent='ion'
-        className='marketing-hero-dock marketing-hero-dock--inset relative overflow-hidden'
-      >
-        <div
-          aria-hidden='true'
-          className='marketing-hero-backdrop pointer-events-none absolute inset-0'
-        />
-        <div
-          aria-hidden='true'
-          className='hero-glow product-feature-glow pointer-events-none absolute inset-x-0 top-0'
-        />
-        {/* Top-aligned columns: the panel's height can never move the copy. */}
-        <MarketingHero
-          variant='split'
-          className='md:items-start'
-          headingId={headingId}
-          testId='marketing-section-hero'
-          sectionVariant='split-screenshot-right'
-          sectionOwner={owner}
-        >
-          <div className='max-w-xl'>
-            <h1
-              id={headingId}
-              data-wrap='editorial-title'
-              className='product-feature-title marketing-type-display text-balance text-primary-token'
+      <MarketingCenteredStageHero
+        headingId={`${slug}-title`}
+        owner={owner}
+        title={copy.headline}
+        support={copy.support}
+        primaryCta={getClaimProfileIntent()}
+        quietLink={quietLink}
+        stageTestId={`${slug}-panel`}
+        footer={
+          moreLinks.length > 0 ? (
+            <nav
+              aria-label={PRODUCT_PAGE_COPY.feature.relatedLinksLabel}
+              className='mt-12 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm'
             >
-              {copy.headline}
-            </h1>
-            <p className='marketing-type-lede mt-6 max-w-xl text-secondary-token'>
-              {copy.support}
-            </p>
-            <div className='mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm'>
-              {copy.links.map(link => (
+              {moreLinks.map(link => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className='text-secondary-token hover:text-primary-token'
+                  className='focus-ring-themed rounded-full text-tertiary-token underline-offset-4 hover:text-primary-token hover:underline'
                 >
                   {link.label}
                 </Link>
               ))}
-            </div>
-          </div>
-          <MarketingSurfaceCard
-            variant='floating'
-            glowTone='none'
-            testId={`${slug}-panel`}
-            className='w-full max-w-xl justify-self-end'
-            contentClassName='p-5 sm:p-6'
-          >
-            {children}
-          </MarketingSurfaceCard>
-        </MarketingHero>
-      </div>
+            </nav>
+          ) : null
+        }
+      >
+        {children}
+      </MarketingCenteredStageHero>
     </MarketingPageShell>
   );
 }

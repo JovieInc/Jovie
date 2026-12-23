@@ -11,14 +11,14 @@ import {
 
 const RELEASES = [
   {
-    title: 'Never Say A Word',
-    art: '/img/releases/never-say-a-word.jpg',
-    href: '/tim/never-say-a-word?noredirect=1',
-  },
-  {
     title: 'The Deep End',
     art: '/img/releases/the-deep-end.jpg',
     href: '/tim/the-deep-end?noredirect=1',
+  },
+  {
+    title: 'Never Say A Word',
+    art: '/img/releases/never-say-a-word.jpg',
+    href: '/tim/never-say-a-word?noredirect=1',
   },
 ] as const;
 
