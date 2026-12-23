@@ -447,7 +447,7 @@ async function expectOvieRouteControls(root: Locator, id: string) {
 
 test.describe('admin visual regression', () => {
   test.beforeAll(async () => {
-    test.skip(!hasAdminCredentials(), 'Admin auth not available');
+    if (!hasAdminCredentials()) return;
     await assertAdminCaptureDatabase();
   });
 
