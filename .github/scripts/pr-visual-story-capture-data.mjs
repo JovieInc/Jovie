@@ -30,6 +30,26 @@ export const stories = [
     'opportunity-inbox/OpportunityInboxReportCard.tsx',
     'features-opportunityinbox-opportunityinboxreportcard--up',
   ],
+  [
+    'opportunity-inbox/ReleaseDraftInboxCard.tsx',
+    'features-opportunity-inbox-release-draft-card--held-broken-link',
+  ],
+  [
+    'opportunity-inbox/ReleaseDraftInboxCard.stories.tsx',
+    'features-opportunity-inbox-release-draft-card--held-broken-link',
+  ],
+  [
+    'opportunity-inbox/ReleaseDraftInboxSection.tsx',
+    'features-opportunity-inbox-release-drafts-section--mixed',
+  ],
+  [
+    'opportunity-inbox/ReleaseDraftInboxSection.stories.tsx',
+    'features-opportunity-inbox-release-drafts-section--mixed',
+  ],
+  [
+    'opportunity-inbox/release-draft-inbox-fixtures.ts',
+    'features-opportunity-inbox-release-drafts-section--mixed',
+  ],
   ['admin/hud/HudKpiSubgrid.tsx', 'features-admin-hud-hudkpisubgrid--default'],
   [
     'admin/hud/HudKpiSubgrid.stories.tsx',
@@ -171,6 +191,19 @@ export const stories = [
 
 // Stories outside components/features, keyed by repository path.
 export const pageStories = [
+  // Release draft inbox (JOV-17922): the hold steps and lazy section render the card.
+  [
+    'apps/web/app/app/(shell)/ReleaseDraftInboxSectionLazy.tsx',
+    'features-opportunity-inbox-release-drafts-section--mixed',
+  ],
+  [
+    'apps/web/lib/approvals/release-draft-item.ts',
+    'features-opportunity-inbox-release-draft-card--held-broken-link',
+  ],
+  [
+    'apps/web/lib/approvals/release-draft-steps.ts',
+    'features-opportunity-inbox-release-draft-card--held-broken-link',
+  ],
   // The analytics settings page reads its self-visit filter from usePlanGate.
   [
     'apps/web/app/app/(shell)/settings/analytics/page.tsx',
