@@ -32,6 +32,7 @@ import {
   nativeVisualSurfacesForFile,
 } from './pr-visual-native-surfaces.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
+import { exemptOffFlagFile } from './pr-visual-off-flag-capture.mjs';
 import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
 import {
   PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
@@ -337,12 +338,15 @@ const EXACT_CAPTURE_ROUTES = [
   [FACE_APPROVALS_CAPTURE_FILES, FACE_APPROVALS_CAPTURE_ROUTE],
 ];
 
-// `root` exempts files no rendering root can reach; without it, nothing is.
+// `root` exempts unreachable files. `offFlagSides` injects the flag comparison.
 export function routeChangedFiles(
   files,
-  { fallback = true, root = null } = {}
+  { fallback = true, root = null, offFlagSides = null } = {}
 ) {
-  const changed = files.filter(
+  const changed = exemptOffFlagFile(files, {
+    root,
+    sides: offFlagSides,
+  }).filter(
     file =>
       !UNIT_TEST_FILE.test(file) &&
       !CERTIFICATION_DATA_FILE.test(file) &&

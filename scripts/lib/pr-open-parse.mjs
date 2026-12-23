@@ -29,6 +29,7 @@ export function parsePrOpenArgv(argv) {
     else if (f === '--draft') a.draft = true;
     else if (f === '--park') a.park = true;
     else if (f === '--on-green') a.onGreen = true;
+    else if (f === '--wait-for-lane') a.waitForLane = true;
     else if (f === '--wip-override') a.wipOverride = v();
     else if (f === '--linear-key') a.linearKey = v() ?? '';
     else if (f === '--dry-run') a.dryRun = true;
@@ -36,9 +37,12 @@ export function parsePrOpenArgv(argv) {
     else if (f === '--expected-head') a.expectedHead = v() ?? '';
     else if (f === '--no-repair-reserve') a.noRepairReserve = true;
     else if (f.startsWith('--no-repair-reserve='))
-      a.priorityError = '--no-repair-reserve takes no value';
+      a.flagError = 'priority: --no-repair-reserve takes no value';
     else if (applyStackCliFlag(f, v, a)) continue;
     else if (!f.startsWith('--')) a.number = f;
   }
+  if (a.park && a.waitForLane)
+    a.flagError =
+      'ship-intent: --park holds a draft until someone removes the marker; --wait-for-lane ships it when its lane has room. Pass one.';
   return a;
 }

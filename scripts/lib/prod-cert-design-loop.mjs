@@ -11,9 +11,34 @@ import {
   closeLinearIssueByFingerprint,
   upsertLinearIssueByTitleFingerprint,
 } from './linear-issue-intake.mjs';
+import { loadPenInputs } from './prod-cert-truth.mjs';
 
 /** The one Pen-match loop issue (docs/design-system/PEN_MATCH_LOOP.md). */
 export const DESIGN_FIX_FINGERPRINT = 'prod-looks';
+
+/**
+ * Drifting frames whose manifest entry says the design and the capture are
+ * not a fair pair (`pairNote`), so matching production to them would be wrong.
+ * @param {any} manifest
+ * @param {string} surface
+ * @param {any} penReceipt
+ */
+function unfairPairs(manifest, surface, penReceipt) {
+  const active = (manifest?.frames ?? []).filter(
+    f => f.status === 'active' && f.sectionId.startsWith(`${surface}/`)
+  );
+  const drifting = active.filter(
+    f =>
+      !(penReceipt?.frames ?? []).some(
+        r => r.sectionId === f.sectionId && r.verdict === 'pass'
+      )
+  );
+  const unfair = drifting.filter(f => f.pairNote);
+  return {
+    unfair,
+    all: unfair.length > 0 && unfair.length === drifting.length,
+  };
+}
 
 /**
  * The "does it look good" fix loop (DP-01): every surface whose production
@@ -28,7 +53,7 @@ export const DESIGN_FIX_FINGERPRINT = 'prod-looks';
  * PROD_CERT_DESIGN_QUEUE_OUT for the next stages. Without a receipt the order
  * and text are as before.
  * @param {any[]} receipts
- * @param {{ runUrl?: string | null, penReceipt?: any, weights?: Record<string, number>, queueOut?: string | null, deps?: { upsert?: Function, close?: Function } }} [options]
+ * @param {{ runUrl?: string | null, penReceipt?: any, manifest?: any, weights?: Record<string, number>, queueOut?: string | null, deps?: { upsert?: Function, close?: Function } }} [options]
  */
 export async function fileDesignFixIssues(
   receipts,
@@ -38,6 +63,7 @@ export async function fileDesignFixIssues(
     weights = readJsonOrNull(process.env.PROD_CERT_DESIGN_WEIGHTS)?.weights ??
       {},
     queueOut = process.env.PROD_CERT_DESIGN_QUEUE_OUT ?? null,
+    manifest,
     deps = {},
   } = {}
 ) {
@@ -61,6 +87,10 @@ export async function fileDesignFixIssues(
   const rankOf = new Map(
     (queue?.items ?? []).map(item => [item.surface, item])
   );
+  const frames = manifest ?? (await loadPenInputs()).manifest;
+  const notComparable = (frames?.frames ?? [])
+    .filter(f => f.status === 'active' && f.comparable === false)
+    .map(f => `- **${f.sectionId}** (${f.route}): ${f.pairNote}`);
   const drifting = judged
     .filter(r => r.looks.status === 'failed')
     .sort(
@@ -72,7 +102,7 @@ export async function fileDesignFixIssues(
     const result = await close({
       fingerprint: DESIGN_FIX_FINGERPRINT,
       labelKey: DESIGN_FIX_FINGERPRINT,
-      comment: `Production matches Pen on every judged surface (${judged.map(r => r.surface).join(', ')}) on ${sha.slice(0, 8)}.`,
+      comment: `Production matches Pen on every judged surface (${judged.map(r => r.surface).join(', ')}) on ${sha.slice(0, 8)}.${notComparable.length ? `\n\nNot compared, so not a match:\n${notComparable.join('\n')}` : ''}`,
       runId: process.env.GITHUB_RUN_ID,
     });
     return [
@@ -84,11 +114,22 @@ export async function fileDesignFixIssues(
       },
     ];
   }
+  const pairs = new Map(
+    drifting.map(r => [r.surface, unfairPairs(frames, r.surface, penReceipt)])
+  );
+  const warnings = [
+    ...new Set([
+      ...[...pairs.values()].flatMap(({ unfair }) =>
+        unfair.map(f => `- **${f.sectionId}** (${f.route}): ${f.pairNote}`)
+      ),
+      ...notComparable,
+    ]),
+  ];
   const rows = drifting.map(r => {
     const off = r.looks.checks.filter(c => c.status === 'failed');
     const item = rankOf.get(r.surface);
     const score = item ? ` (drift score ${item.score})` : '';
-    return `- **${r.surface}**${score}: ${off.map(c => `\`${c.id}\` ${c.summary}`).join('; ')}. References: \`pnpm design:pen-refs --surface ${r.surface}\``;
+    return `- **${r.surface}**${score}: ${off.map(c => `\`${c.id}\` ${c.summary}`).join('; ')}. ${pairs.get(r.surface)?.all ? 'Do not change production yet.' : `References: \`pnpm design:pen-refs --surface ${r.surface}\``}`;
   });
   const matching = judged
     .filter(r => r.looks.status === 'passed')
@@ -99,7 +140,7 @@ export async function fileDesignFixIssues(
     title: `Production does not match Pen (${drifting.length} of ${judged.length} surfaces)`,
     description: `## Source
 Production golden-path certification, "looks good" lens, served build \`${sha}\`.
-
+${warnings.length ? `\n## Do not change production to match these yet\nThese comparisons are not reliable yet. Fix the pair or confirm the design first, then remove its \`pairNote\` in \`docs/pen-stills/golden-path/manifest.json\`.\n\n${warnings.join('\n')}\n` : ''}
 ## Drifting surfaces
 ${rows.join('\n')}
 ${matching.length ? `\nMatching: ${matching.join(', ')}.\n` : ''}

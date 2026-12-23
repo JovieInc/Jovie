@@ -22,7 +22,7 @@ export function StudioCameraBlocked({
   return (
     <section
       role='alert'
-      className='flex flex-col items-start gap-4 pt-12'
+      className='flex h-full flex-col items-start gap-4 overflow-y-auto pt-12'
       data-testid='teleprompter-studio-camera-blocked'
     >
       <VideoOff className='size-6 text-on-media/60' aria-hidden='true' />

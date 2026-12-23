@@ -17,7 +17,7 @@ vi.mock('@/features/demo/DemoReleasesExperience', () => ({
   DemoReleasesExperience: () => null,
 }));
 vi.mock('@/features/demo/DemoTimWhiteProfileSurface', () => ({
-  DemoTimWhiteProfileSurface: () => null,
+  DemoTimWhiteProfileSurface: () => <p>Fan profile</p>,
 }));
 vi.mock('@/components/shell/ThreadView', () => ({
   ThreadView: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -81,5 +81,27 @@ describe('Founder demo approval step', () => {
     expect(approve).toBeInTheDocument();
     expect(approve.className).not.toContain('--linear-btn');
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('Founder demo fan scene', () => {
+  it('loads the fan profile hidden from the start and reveals it on cue', async () => {
+    motionPreference.reduced = false;
+    let tick: FrameRequestCallback | undefined;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
+      tick = callback;
+      return 1;
+    });
+    const now = vi.spyOn(performance, 'now');
+    now.mockReturnValue(0);
+    render(<FounderDemoRecordingSurface />);
+
+    const scene = (await screen.findByText('Fan profile')).parentElement;
+    expect(scene).toHaveClass('pointer-events-none', 'opacity-0');
+
+    now.mockReturnValue(65_000);
+    act(() => tick?.(65_000));
+    expect(scene).toHaveClass('opacity-100');
+    expect(scene).not.toHaveClass('pointer-events-none');
   });
 });

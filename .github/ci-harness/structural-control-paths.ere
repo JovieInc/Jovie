@@ -77,3 +77,9 @@
 ^chromatic\.config\.json$
 ^scripts/lib/gate-config-consistency\.mjs$
 ^scripts/lib/__tests__/gate-config-consistency\.test\.mjs$
+
+# The Linear-only intake contract and the files it reads outside .github/.
+^scripts/tests/test_linear_only_intake_contract\.py$
+^scripts/(create-launch-issues\.sh|golden-path-lock\.mjs|observability-issue-(github|linear)\.mjs|qa-swarm/propose\.mjs|synthetic-monitoring-intake\.mjs)$
+^scripts/lib/(golden-path-(intake|lock)|linear-issue-intake|tracker)\.mjs$
+^(\.agents/skills/gstack/ship/SKILL\.md|\.claude/settings\.json|apps/macos/MenuMonitor/Sources/MenuMonitor/ShippingStatusStore\.swift)$

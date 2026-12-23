@@ -103,6 +103,11 @@ export const stories = [
     'dashboard/organisms/socials-form/VerificationModal.tsx',
     'dashboard-organisms-socialsform-verificationmodal--error-dns-not-found',
   ],
+  // The founder demo opens on its first scene and loads the fan scene later.
+  [
+    'demo/FounderDemoRecordingSurface.tsx',
+    'features-demo-founderdemorecordingsurface--default',
+  ],
   [
     'dashboard/tasks/TaskDataTable.tsx',
     'dashboard-tasks-taskdatatable--multiline-task-rows',
@@ -307,6 +312,12 @@ export const certConsumerStories = [
   [
     'dashboard/tasks/TaskReleasePanel.tsx',
     'features-dashboard-tasks-taskreleasepanel--error-loading-release',
+  ],
+
+  // JOV-17886: assignment tabs wider than a phone, scrolling in the toolbar.
+  [
+    'dashboard/tasks/TaskWorkspaceHeaderBar.states.stories.tsx',
+    'features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-assignment-subviews',
   ],
 ];
 

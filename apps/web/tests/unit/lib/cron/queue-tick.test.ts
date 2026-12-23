@@ -8,8 +8,8 @@ const handlers = vi.hoisted(() => ({
   merchGenerationRecovery: vi.fn(),
 }));
 const cronAuth = vi.hoisted(() => vi.fn());
+const captureError = vi.hoisted(() => vi.fn());
 
-vi.mock('server-only', () => ({}));
 vi.mock('@/lib/cron/auth', () => ({ verifyCronRequest: cronAuth }));
 vi.mock('@/lib/utils/logger', () => ({ logger: { info: vi.fn() } }));
 vi.mock('@/app/api/cron/summarize-interviews/route', () => ({
@@ -18,8 +18,9 @@ vi.mock('@/app/api/cron/summarize-interviews/route', () => ({
 vi.mock('@/app/api/cron/process-ingestion-jobs/route', () => ({
   GET: handlers.ingestion,
 }));
-vi.mock('@/app/api/cron/process-workflow-runs/route', () => ({
-  GET: handlers.workflows,
+vi.mock('@/lib/error-tracking', () => ({ captureError }));
+vi.mock('@/lib/connectors/workflows/process-workflow-runs', () => ({
+  processWorkflowRuns: handlers.workflows,
 }));
 vi.mock('@/app/api/cron/process-merch-fulfillment/route', () => ({
   GET: handlers.merch,
@@ -36,6 +37,7 @@ const request = new Request('https://jov.ie/api/cron/queue-tick');
 describe('queue tick', () => {
   beforeEach(() => {
     cronAuth.mockReset().mockReturnValue(null);
+    captureError.mockReset().mockResolvedValue(undefined);
     for (const handler of Object.values(handlers))
       handler
         .mockReset()
@@ -92,6 +94,59 @@ describe('queue tick', () => {
       expect((await response.json()).ok).toBe(false);
     }
   );
+
+  it('reports nothing when every queue succeeds', async () => {
+    await runQueueTick(request, null);
+    expect(captureError).not.toHaveBeenCalled();
+  });
+
+  it('reports a refused queue by name, status and error', async () => {
+    handlers.workflows.mockResolvedValue(
+      Response.json({ error: 'Forbidden' }, { status: 403 })
+    );
+    await runQueueTick(request, null);
+    expect(captureError).toHaveBeenCalledTimes(1);
+    const [message, error, context] = captureError.mock.calls[0];
+    expect(message).toBe('Queue tick: workflows failed');
+    expect(error.message).toBe('workflows queue failed with 403: Forbidden');
+    expect(context).toEqual({
+      route: '/api/cron/queue-tick',
+      queue: 'workflows',
+      status: 403,
+      fingerprint: 'queue-tick:workflows',
+    });
+  });
+
+  it.each([
+    [
+      'driver error under a failed query',
+      new Error(
+        'Failed query: select 1 from users where email = $1\nparams: fan@example.com',
+        { cause: new Error('connection terminated') }
+      ),
+      'merch queue failed with 500: connection terminated',
+    ],
+    [
+      'failed query with no driver error',
+      new Error(
+        'Failed query: select 1 from users where email = $1\nparams: fan@example.com'
+      ),
+      'merch queue failed with 500: Failed query: select 1 from users where email = $1',
+    ],
+    [
+      'message with an address in it',
+      new Error('no account for fan@example.com'),
+      'merch queue failed with 500: no account for [Filtered]',
+    ],
+  ])('keeps customer data out of the report: %s', async (_, thrown, reason) => {
+    handlers.merch.mockRejectedValue(thrown);
+    await runQueueTick(request, null);
+    expect(captureError).toHaveBeenCalledTimes(1);
+    const [, error, context] = captureError.mock.calls[0];
+    expect(error.message).toBe(reason);
+    expect(error.cause).toBeUndefined();
+    expect(JSON.stringify([error.stack, context])).not.toContain('fan@');
+  });
 
   it('rejects unauthorized ticks before loading any queues', async () => {
     cronAuth.mockReturnValue(new Response('unauthorized', { status: 401 }));

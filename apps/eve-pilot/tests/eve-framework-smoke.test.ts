@@ -140,6 +140,7 @@ describe('Eve framework smoke', () => {
         encoding: 'utf8',
         env: {
           EVE_SMOKE_NETWORK_SENTINEL: networkSentinel,
+          EVE_TELEMETRY_DISABLED: '1',
           NODE_OPTIONS: `--import=${resolve(pilotRoot, 'tests/deny-network.mjs')}`,
           PATH: process.env.PATH,
         },

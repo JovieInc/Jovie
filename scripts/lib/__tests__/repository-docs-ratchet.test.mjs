@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 const RATCHET = join(REPO_ROOT, '.github/scripts/repository-docs-ratchet.sh');
 const DOCS_SCRIPT = join(REPO_ROOT, 'scripts/repository_docs.py');
-const OUTPUT = 'docs/REPOSITORY_SOURCES.md';
+const OUTPUT = '.generated/REPOSITORY_SOURCES.md';
 
 const directories = [];
 
@@ -28,7 +28,7 @@ afterEach(() => {
 function freshTree() {
   const root = mkdtempSync(join(tmpdir(), 'jovie-docs-ratchet-'));
   directories.push(root);
-  mkdirSync(join(root, 'docs'), { recursive: true });
+  mkdirSync(join(root, 'scripts'), { recursive: true });
   writeFileSync(join(root, 'README.md'), '# fixture\n');
   writeFileSync(join(root, 'a.yml'), 'a: 1\n');
   writeFileSync(join(root, 'b.yml'), 'b: 1\n');
@@ -46,81 +46,72 @@ function freshTree() {
       imports: [],
     })
   );
-  const write = spawnSync('python3', [DOCS_SCRIPT, '--root', root, '--write'], {
+  cpSync(DOCS_SCRIPT, join(root, 'scripts/repository_docs.py'));
+  writeFileSync(join(root, '.gitignore'), `/${OUTPUT}\n`);
+  expect(spawnSync('git', ['init', '-q'], { cwd: root }).status).toBe(0);
+  return root;
+}
+
+function generate(root) {
+  return spawnSync('bash', [RATCHET], {
+    cwd: root,
     encoding: 'utf8',
+    env: { ...process.env, GITHUB_STEP_SUMMARY: join(root, 'summary') },
   });
-  expect(write.status).toBe(0);
-  return root;
-}
-
-function copyTree(source) {
-  const root = mkdtempSync(join(tmpdir(), 'jovie-docs-ratchet-'));
-  directories.push(root);
-  cpSync(source, root, { recursive: true });
-  return root;
-}
-
-function ratchet(...roots) {
-  return spawnSync('bash', [RATCHET, ...roots], { encoding: 'utf8' });
 }
 
 describe('repository-docs-ratchet.sh', () => {
-  it('passes a fresh head without consulting the base', () => {
-    const head = freshTree();
-    const result = ratchet(head, join(head, 'missing-base'));
-    expect(result.status).toBe(0);
-    expect(result.stdout).not.toContain('::');
+  it('publishes current source evidence on every run, even after concurrent edits', () => {
+    const root = freshTree();
+    expect(generate(root).status).toBe(0);
+    const first = readFileSync(join(root, OUTPUT), 'utf8');
+    expect(readFileSync(join(root, 'summary'), 'utf8')).toBe(first);
+    for (const file of ['a.yml', 'b.yml']) {
+      writeFileSync(join(root, file), 'changed');
+      const result = generate(root);
+      expect(result.status, result.stderr).toBe(0);
+      expect(readFileSync(join(root, OUTPUT), 'utf8')).not.toBe(first);
+    }
   });
 
-  it('fails a stale head when no base is provided (push to main)', () => {
-    const head = freshTree();
-    writeFileSync(join(head, 'a.yml'), 'a: 2\n');
-    expect(ratchet(head).status).toBe(1);
-  });
-
-  it('fails when the base is fresh and the head is stale', () => {
-    const base = freshTree();
-    const head = copyTree(base);
-    writeFileSync(join(head, 'a.yml'), 'a: 2\n');
-    const result = ratchet(head, base);
-    expect(result.status).toBe(1);
-    expect(result.stdout).toContain('::error::This PR makes');
-  });
-
-  it('warns but passes when the head only inherits the base drift', () => {
-    const base = freshTree();
-    writeFileSync(join(base, 'a.yml'), 'a: 2\n');
-    const head = copyTree(base);
-    writeFileSync(join(head, 'unregistered.txt'), 'not a source\n');
-    const baseProjection = readFileSync(join(base, OUTPUT), 'utf8');
-    const headProjection = readFileSync(join(head, OUTPUT), 'utf8');
-    const result = ratchet(head, base);
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain('adds no new drift');
-    // Committed projections are restored after regeneration.
-    expect(readFileSync(join(base, OUTPUT), 'utf8')).toBe(baseProjection);
-    expect(readFileSync(join(head, OUTPUT), 'utf8')).toBe(headProjection);
-  });
-
-  it('fails when the head adds new drift on top of a stale base', () => {
-    const base = freshTree();
-    writeFileSync(join(base, 'a.yml'), 'a: 2\n');
-    const head = copyTree(base);
-    writeFileSync(join(head, 'b.yml'), 'b: 2\n');
-    const result = ratchet(head, base);
-    expect(result.status).toBe(1);
-    expect(result.stdout).toContain(
-      'adds new docs/REPOSITORY_SOURCES.md drift'
+  it('rejects a tracked projection even if force-added', () => {
+    const root = freshTree();
+    expect(generate(root).status).toBe(0);
+    expect(spawnSync('git', ['add', '-f', OUTPUT], { cwd: root }).status).toBe(
+      0
     );
-    expect(result.stdout).toContain('`b.yml`');
-    expect(result.stdout).not.toMatch(/^[<>] .*`a\.yml`/mu);
+    expect(generate(root).status).toBe(1);
   });
 
-  it('fails when the head edits an already-stale source further', () => {
-    const base = freshTree();
-    writeFileSync(join(base, 'a.yml'), 'a: 2\n');
-    const head = copyTree(base);
-    writeFileSync(join(head, 'a.yml'), 'a: 3\n');
-    expect(ratchet(head, base).status).toBe(1);
+  it('rejects missing sources instead of relying on a previous render', () => {
+    const root = freshTree();
+    expect(generate(root).status).toBe(0);
+    rmSync(join(root, 'a.yml'));
+    expect(generate(root).status).toBe(1);
+  });
+
+  it('refuses stamps, output redirection and tampered shared imports', () => {
+    const root = freshTree();
+    const path = join(root, 'repository-docs.json');
+    const registry = JSON.parse(readFileSync(path, 'utf8'));
+    for (const change of [
+      { output: 'README.md' },
+      { sources: [{ ...registry.sources[0], sha256: 'a'.repeat(64) }] },
+      {
+        imports: [
+          {
+            repository: 'fixture',
+            revision: 'a'.repeat(40),
+            path: 'a.yml',
+            destination: 'a.yml',
+            sha256: 'b'.repeat(64),
+          },
+        ],
+      },
+    ]) {
+      writeFileSync(path, JSON.stringify({ ...registry, ...change }));
+      expect(generate(root).status).toBe(1);
+    }
+    expect(readFileSync(join(root, 'README.md'), 'utf8')).toBe('# fixture\n');
   });
 });

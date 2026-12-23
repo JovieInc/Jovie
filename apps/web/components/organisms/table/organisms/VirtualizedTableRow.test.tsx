@@ -75,6 +75,32 @@ const RELEASE: Release = {
 };
 
 describe('VirtualizedTableRow (colocated)', () => {
+  it('skips the inline width for a lone 9999 fill column only', () => {
+    const fill = column.accessor('title', { header: 'Title', size: 9999 });
+    const { unmount } = render(
+      <ReleaseRow release={RELEASE} rowColumns={[fill]} />
+    );
+    expect(screen.getByRole('cell').style.width).toBe('');
+    unmount();
+
+    render(
+      <ReleaseRow
+        release={RELEASE}
+        rowColumns={[
+          fill,
+          column.accessor('artist', {
+            header: 'Artist',
+            size: 160,
+            cell: info => info.getValue() ?? null,
+          }),
+        ]}
+      />
+    );
+    const [first, second] = screen.getAllByRole('cell');
+    expect(first!.style.width).toBe('9999px');
+    expect(second!.style.width).toBe('160px');
+  });
+
   it('opens the row on click and ranges on shift-click', async () => {
     const user = userEvent.setup();
     const onRowClick = vi.fn();

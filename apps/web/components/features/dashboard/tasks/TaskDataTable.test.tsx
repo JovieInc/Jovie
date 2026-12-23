@@ -8,6 +8,7 @@ import type { ColumnDef } from '@/lib/tanstack-table';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   TASK_DATA_TABLE_CLASSNAME,
+  TASK_DATA_TABLE_MULTILINE_CELL_CONTENT_CLASSNAME,
   TASK_DATA_TABLE_ROW_CLASSNAME,
   TaskDataTable,
 } from './TaskDataTable';
@@ -51,6 +52,46 @@ describe('TaskDataTable certificate', () => {
     expect(second).toHaveClass('task-done');
     expect(within(second as HTMLElement).getByText('Done')).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('keeps repeated task titles and wrapped metadata in independently sized, stationary cells', () => {
+    const title = 'Prepare the final distributor handoff '.repeat(6).trim();
+    const tasks = data.map(task => ({ ...task, title }));
+    render(
+      <TooltipProvider>
+        <TaskDataTable
+          columns={[
+            {
+              accessorKey: 'title',
+              size: 9999,
+              meta: {
+                cellContentClassName:
+                  TASK_DATA_TABLE_MULTILINE_CELL_CONTENT_CLASSNAME,
+              },
+              cell: ({ row }) => (
+                <>
+                  <p className='truncate'>{row.original.title}</p>
+                  <span>{row.original.status}</span>
+                </>
+              ),
+            },
+          ]}
+          data={tasks}
+          getRowId={row => row.id}
+        />
+      </TooltipProvider>
+    );
+
+    expect(screen.getByRole('table')).toHaveClass('table-fixed');
+    const cells = screen.getAllByRole('cell');
+    expect(cells).toHaveLength(tasks.length);
+    for (const [index, cell] of cells.entries()) {
+      expect(cell).not.toHaveAttribute('data-column-snap');
+      expect(within(cell).getByText(title).parentElement).toHaveClass(
+        '[--table-cell-content-height:max-content]'
+      );
+      expect(within(cell).getByText(tasks[index]!.status)).toBeVisible();
+    }
   });
 
   it('passes row clicks through to the caller', async () => {

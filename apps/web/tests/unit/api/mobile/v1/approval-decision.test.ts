@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   recordAction: vi.fn(),
   refill: vi.fn(),
   sourceDecision: vi.fn(),
+  linearDecision: vi.fn(),
   captureError: vi.fn(),
 }));
 
@@ -45,8 +46,11 @@ vi.mock('@/lib/approvals/queue.server', () => ({
     listOpen: mocks.listOpen,
   },
 }));
-vi.mock('@/lib/ovie/summer-cards.server', () => ({
-  decideNativeSummerCard: mocks.sourceDecision,
+vi.mock('@/lib/ovie/founder-approval-deciders.server', () => ({
+  FOUNDER_APPROVAL_DECIDERS: {
+    summer: mocks.sourceDecision,
+    linear: mocks.linearDecision,
+  },
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.captureError }));
 vi.mock('@/lib/ovie/privacy-lock/server', async importOriginal => {
@@ -145,7 +149,9 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
       revision: queuedTaste.revision,
       decision: 'approve',
       decidedBy: 'operator-1',
+      note: null,
     });
+    expect(mocks.linearDecision).not.toHaveBeenCalled();
     expect(mocks.recordAction).toHaveBeenCalledExactlyOnceWith({
       itemId: queuedTaste.id,
       decision: 'approve',
@@ -412,6 +418,56 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
         },
       })
     );
+  });
+
+  it('writes a needs-Tim decline and its note back to Linear, then audits it', async () => {
+    const ask: QueuedApproval = {
+      ...queuedTaste,
+      itemType: 'ov.linear.needs-tim',
+      source: 'linear',
+      sourceRef: 'linear-issue-1',
+      payload: { identifier: 'JOV-1' },
+    };
+    mocks.find.mockResolvedValue(ask);
+    mocks.claim.mockResolvedValue(ask);
+    mocks.linearDecision.mockResolvedValue({
+      outcome: 'recorded',
+      duplicate: false,
+    });
+    const response = await decide({ decision: 'decline', note: 'Too early.' });
+    expect(response.status).toBe(200);
+    expect(mocks.linearDecision).toHaveBeenCalledExactlyOnceWith({
+      id: 'linear-issue-1',
+      revision: ask.revision,
+      decision: 'reject',
+      decidedBy: 'operator-1',
+      note: 'Too early.',
+    });
+    expect(mocks.sourceDecision).not.toHaveBeenCalled();
+    expect(mocks.recordAction).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        itemId: ask.id,
+        decision: 'reject',
+        audit: expect.objectContaining({ note: 'Too early.' }),
+      })
+    );
+  });
+
+  it('returns 410 without an audit line when the ask was answered in Linear', async () => {
+    const ask: QueuedApproval = {
+      ...queuedTaste,
+      itemType: 'ov.linear.needs-tim',
+      source: 'linear',
+      sourceRef: 'linear-issue-1',
+      payload: {},
+    };
+    mocks.find.mockResolvedValue(ask);
+    mocks.claim.mockResolvedValue(ask);
+    mocks.linearDecision.mockResolvedValue({ outcome: 'closed' });
+    const response = await decide({ decision: 'accept' });
+    expect(response.status).toBe(410);
+    expect(mocks.recordAction).not.toHaveBeenCalled();
+    expect(mocks.release).toHaveBeenCalledOnce();
   });
 
   it('refuses cancel while no source can take it, without a write', async () => {

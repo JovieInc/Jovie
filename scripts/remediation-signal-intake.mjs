@@ -9,8 +9,10 @@ import {
 import { dirname } from 'node:path';
 import { failedOnLinearRateLimit } from './lib/linear-retry.mjs';
 import { noteRecurrence } from './lib/remediation-recurrence.mjs';
+import { readOpenRemediationIssue } from './lib/remediation-resolution.mjs';
 import {
   applyRemediationDecisionWithRetry,
+  canonicalFingerprint,
   decideAuthSmokeSignal,
   decideLoginSignal,
   decideMonitorSignal,
@@ -21,8 +23,11 @@ import {
 } from './lib/remediation-signal.mjs';
 import {
   acknowledgedWorkflowScope,
+  needsWorkflowIssueState,
+  recoverWorkflowState,
   workflowOutcomeProof,
   workflowRedBinding,
+  workflowRedScope,
 } from './lib/workflow-outcome-proof.mjs';
 
 function readText(path) {
@@ -109,7 +114,36 @@ if (remediationIntakeDisabled(env)) {
   process.exit(0);
 }
 
-const cached = readText(env.REMEDIATION_PREVIOUS_FILE).trim();
+const saved = readText(env.REMEDIATION_PREVIOUS_FILE).trim();
+
+/** @returns {Promise<{ cached: string, unread?: string }>} */
+async function workflowState() {
+  const fingerprint = env.REMEDIATION_FINGERPRINT ?? '';
+  const source = env.REMEDIATION_SOURCE ?? '';
+  const conclusion = env.REMEDIATION_CONCLUSION;
+  if (
+    env.REMEDIATION_WORKFLOW_PROOF !== '1' ||
+    canonicalFingerprint(fingerprint) !== fingerprint ||
+    !needsWorkflowIssueState({
+      cached: saved,
+      source,
+      conclusion,
+      event: env.GITHUB_EVENT_NAME,
+    })
+  )
+    return { cached: saved };
+  const read = await readOpenRemediationIssue({
+    fingerprint,
+    apiKey: env.LINEAR_API_KEY,
+  });
+  // A pass closes nothing. A red still files, with its earlier scope unknown.
+  if (!read.ok && conclusion === 'success')
+    return { cached: saved, unread: read.reason };
+  const issue = read.ok ? read.issue : {};
+  return { cached: recoverWorkflowState({ cached: saved, source, issue }) };
+}
+
+const { cached, unread } = await workflowState();
 const scoped =
   env.REMEDIATION_WORKFLOW_PROOF === '1'
     ? workflowOutcomeProof({
@@ -127,9 +161,11 @@ const scoped =
       })
     : null;
 const decided = await decision();
-const chosen = scoped
-  ? { ...decided, action: scoped.action, reason: scoped.reason }
-  : decided;
+const chosen = unread
+  ? { ...decided, action: 'hold', reason: `repair_issue_unread:${unread}` }
+  : scoped
+    ? { ...decided, action: scoped.action, reason: scoped.reason }
+    : decided;
 if ('reason' in chosen && chosen.reason === 'unknown_mode') {
   console.error('remediation-signal-intake: set REMEDIATION_MODE');
   process.exit(1);
@@ -149,9 +185,15 @@ const result = await applyRemediationDecisionWithRetry(gated, {
   apiKey: env.LINEAR_API_KEY,
   ...(scoped
     ? {
-        redBinding: workflowRedBinding(
-          gated.action === 'red' ? scoped.state?.lastRed : scoped.lastRed
-        ),
+        redBinding:
+          gated.action === 'red'
+            ? [
+                workflowRedBinding(scoped.state?.lastRed),
+                workflowRedScope(scoped.state),
+              ]
+                .filter(Boolean)
+                .join('\n\n')
+            : workflowRedBinding(scoped.lastRed),
         recoveryProof: scoped.proof,
       }
     : {}),
@@ -186,13 +228,15 @@ if (result.ok && resultAction === 'hold') {
 }
 const recorded =
   gated.action === 'red' || (result.ok && resultAction === 'green');
-const workflowState = acknowledgedWorkflowScope(scoped, result);
+const acknowledged = unread
+  ? undefined
+  : acknowledgedWorkflowScope(scoped, result);
 const nextState = scoped
-  ? workflowState &&
+  ? acknowledged &&
     (recorded ||
       gated.action === 'hold' ||
       (gated.action === 'skip' && scoped.action === 'green')) &&
-    JSON.stringify(workflowState)
+    JSON.stringify(acknowledged)
   : result.ok && recorded && gated.action;
 if (env.REMEDIATION_STATE_FILE && nextState) {
   mkdirSync(dirname(env.REMEDIATION_STATE_FILE), { recursive: true });
