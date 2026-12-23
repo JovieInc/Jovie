@@ -27,7 +27,7 @@ const meta = {
   title: 'Marketing/Homepage v3/RealCapture',
   component: RealCapture,
   parameters: { layout: 'centered', backgrounds: { default: 'dark' } },
-  args: { capture: 'releaseTasks', sizes: '720px' },
+  args: { capture: 'releasesWorkspace', sizes: '720px' },
   render: args => (
     <Frame width={720} height={531}>
       <RealCapture {...args} />
@@ -38,11 +38,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The launch tasks for a release in the desktop window. */
-export const ReleaseTasks: Story = {};
+/** The Deep End open in the releases workspace, in the desktop window. */
+export const ReleasesWorkspace: Story = {};
 
-/** The template profile in a phone frame: no face, centered identity. */
-export const TemplateProfile: Story = {
+/** Tim's live profile in a phone frame, as the Profile chapter shows it. */
+export const LiveProfile: Story = {
   args: { capture: 'profile', sizes: '310px' },
   render: args => (
     <Frame width={310} height={541} phone>

@@ -462,8 +462,8 @@
   object-position: left top;
 }
 
-/* Keep the captured controls visible in the Profile chapter. */
+/* The Profile chapter shows the top of the profile, full width. */
 .hv3-profile .hv3-capture.imagery-stage__img {
-  object-fit: contain;
-  object-position: center;
+  object-fit: cover;
+  object-position: center top;
 }

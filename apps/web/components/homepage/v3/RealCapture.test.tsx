@@ -16,13 +16,13 @@ vi.mock('next/image', () => ({
 }));
 
 describe('RealCapture', () => {
-  it('keeps chapter captures fully visible inside their frames', () => {
+  it('shows the top of the profile at full width, cropped above the tab bar', () => {
     const css = readFileSync(
       resolve(process.cwd(), 'components/homepage/v3/product-ui.css'),
       'utf8'
     );
     expect(css).toMatch(
-      /\.hv3-profile \.hv3-capture\.imagery-stage__img[^{}]*\{[^}]*object-fit: contain;/
+      /\.hv3-profile \.hv3-capture\.imagery-stage__img[^{}]*\{[^}]*object-fit: cover;[^}]*object-position: center top;/
     );
   });
 
@@ -31,22 +31,24 @@ describe('RealCapture', () => {
       expect(capture.src).toMatch(/\.png(?:\?.*)?$/);
       expect(capture.alt.length).toBeGreaterThan(0);
     }
-    expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');
-    expect(HOMEPAGE_REAL_CAPTURES.profile.src).not.toMatch(/tim-white/);
-    // JOV-16563: the releases dashboard carries a photo avatar in its
-    // sidebar, so the hero uses the launch-tasks capture instead.
+    expect(HOMEPAGE_REAL_CAPTURES.profile.scenario).toBe(
+      'tim-white-profile-live-mobile'
+    );
+    // One release on both hero screens: The Deep End open in the releases
+    // workspace beside its release page. The hero crop (chapters.css
+    // .hv3-shot__crop) keeps the sidebar photo and row thumbnails out.
     expect(Object.keys(HOMEPAGE_REAL_CAPTURES).sort()).toEqual([
       'profile',
       'releaseLinks',
       'releasePage',
-      'releaseTasks',
+      'releasesWorkspace',
     ]);
-    expect(HOMEPAGE_REAL_CAPTURES.releaseTasks.scenario).toBe(
-      'release-tasks-desktop'
+    expect(HOMEPAGE_REAL_CAPTURES.releasesWorkspace.scenario).toBe(
+      'dashboard-releases-sidebar-desktop'
     );
-    expect(HOMEPAGE_REAL_CAPTURES.releaseTasks).toMatchObject({
-      width: 1624,
-      height: 1198,
+    expect(HOMEPAGE_REAL_CAPTURES.releasesWorkspace).toMatchObject({
+      width: 2880,
+      height: 1800,
     });
   });
 

@@ -173,7 +173,7 @@
 .hv3-shot__mac {
   top: var(--hv3-shot-top);
   bottom: 0;
-  left: 11.5%;
+  left: 6%;
   width: 77%;
   /* 14px */
   border-radius: calc(var(--radius-lg) + var(--radius-xs));
@@ -184,7 +184,7 @@
 .hv3-shot__phone,
 .hv3-shot::after {
   top: calc(var(--hv3-shot-top) - 0.625rem);
-  right: 7.5%;
+  right: 1.5%;
   bottom: 0;
   z-index: 1;
   width: min(24%, 18.75rem);
@@ -211,6 +211,25 @@
   object-position: center top;
 }
 
+/* The releases workspace, cropped to the release list and The Deep End's
+   rail: the app sidebar (account photo) and the row thumbnails sit left of
+   the 20.6% line, the page and rail headers above 7.6%, so no face shows. */
+.hv3-shot__crop {
+  position: absolute;
+  top: 0;
+  left: -25.95%;
+  width: 125.95%;
+  /* The 2880×1800 capture's height at this width. */
+  height: 0;
+  padding-bottom: 78.72%;
+  transform: translateY(-7.6%);
+}
+
+.hv3-shot__crop .hv3-capture.imagery-stage__img {
+  object-fit: cover;
+  object-position: left top;
+}
+
 /* The fall-off into the black: no hard edge at the stage's foot. A mask
    reads only alpha, so the opaque stop is the accent token. */
 .hv3-shot__mac,
@@ -224,44 +243,29 @@
 
 /* ── Profile ──────────────────────────────────────────────────────── */
 
-/* Two equal columns so "Found everywhere." sets on one line, as the
-   headline's break data and the approved 390 still set it (a one-word last
-   line fails the route DOM taste ratchet). The stage offsets below subtract
-   the 6.375rem the stage column moved, so the phone renders where v3 put it. */
-.hv3-split {
-  display: grid;
-  grid-template-columns: 6fr 6fr;
-  align-items: center;
-  column-gap: 1.5rem;
-  /* The headline sits one --hv3-head-gap under the chapter's eyebrow, as in
-     every chapter; the copy column's own 7rem drop is part of it. */
-  padding: calc(var(--hv3-head-gap) - 7rem) var(--hv3-side) 0;
+/* One real, filled profile, centred under the headline: identity, links and
+   the featured release, cropped above the empty run and the tab bar. */
+.hv3-profile-phone {
+  position: relative;
+  overflow: hidden;
+  /* The top 960 of the 780×1688 capture at 330px wide. */
+  width: 20.625rem;
+  height: 25.375rem;
+  margin: 4rem auto 0;
+  border-radius: calc(var(--radius-3xl) + var(--radius-sm));
+  background: var(--hv3-shell);
+  box-shadow: var(--hv3-cast);
 }
 
-.hv3-split .hv3-statement {
-  margin-left: -0.05em;
-}
-
-/* The copy sits high on the column, beside the top of the phone. */
-.hv3-split > .hv3-copy {
-  align-self: start;
-  padding-top: 7rem;
-}
-
-.hv3-split .hv3-body,
+.hv3-centered .hv3-body,
 .hv3-captions p,
 .hv3-steps li > span:last-child {
   text-wrap: pretty;
 }
 
-.hv3-split .hv3-body {
-  max-width: 28.75rem;
-  margin-top: 2rem;
-}
-
 .hv3-rows {
   max-width: 30.75rem;
-  margin-top: 3rem;
+  margin: 3.5rem auto 0;
 }
 
 .hv3-rows > div {
@@ -284,25 +288,6 @@
 
 .hv3-rows dd {
   color: var(--hv3-t3);
-}
-
-.hv3-stage--profile {
-  height: 53.75rem;
-}
-
-.hv3-stage--profile .hv3-bounce {
-  top: 52.5rem;
-  left: -1.375rem;
-  width: 43.75rem;
-}
-
-.hv3-rig--profile {
-  top: 4.375rem;
-  left: 9.25rem;
-  width: 19.375rem;
-  height: 33.8125rem;
-  transform: var(--hv3-cam) scale(1.38);
-  transform-origin: 50% 0;
 }
 
 /* ── Releases ─────────────────────────────────────────────────────── */

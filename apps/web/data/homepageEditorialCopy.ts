@@ -1,7 +1,3 @@
-import {
-  featuredArtistPossessive,
-  HOMEPAGE_FEATURED_ARTIST,
-} from '@/data/demoArtists';
 import { HOMEPAGE_INVITE_ANCHOR } from '@/data/homepageInviteAnchor';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 
@@ -55,7 +51,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     note: 'two fields · we email when your spot opens',
     // Names what the real captures show: two different releases, so the
     // label never implies the phone page belongs to the tasks behind it.
-    windowLabel: `Jovie for Mac: the launch tasks for Revival, beside ${featuredArtistPossessive(HOMEPAGE_FEATURED_ARTIST)} release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
+    windowLabel: `Jovie for Mac: ${HOMEPAGE_CAPTURED_RELEASE} open in the releases workspace, beside its release page`,
   },
   /** Chapter index (mono, lowercase, as approved). */
   chapters: ['profile', 'releases', 'waitlist'],

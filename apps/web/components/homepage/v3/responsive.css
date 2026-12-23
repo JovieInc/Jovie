@@ -68,35 +68,12 @@
   }
 
   /* Profile */
-  .hv3-split {
-    grid-template-columns: 1fr;
-    padding-top: 4.5rem;
+  .hv3-profile-phone {
+    margin-top: 3rem;
   }
 
-  .hv3-split > .hv3-copy {
-    padding-top: 0;
-  }
-
-  .hv3-stage--profile {
-    height: 40rem;
-    margin-top: 1.5rem;
-  }
-
-  .hv3-rig--profile {
-    top: 2.5rem;
-    left: 2.5rem;
-    transform: var(--hv3-cam) scale(1);
-    transform-origin: 0 0;
-  }
-
-  .hv3-stage--profile .hv3-bounce {
-    top: 32.5rem;
-    left: -2.5rem;
-    width: 28.75rem;
-  }
-
-  .hv3-stage--profile .hv3-callout {
-    display: none;
+  .hv3-rows {
+    margin: 2.5rem var(--hv3-gutter) 0;
   }
 
   /* Releases */

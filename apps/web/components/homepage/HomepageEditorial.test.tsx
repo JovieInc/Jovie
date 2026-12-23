@@ -88,18 +88,18 @@ describe('HomepageEditorial chapters', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('stands the release page in front of the launch tasks, as real captures', () => {
+  it('stands the release page beside the same release in the workspace, as real captures', () => {
     const { container } = render(<HomepageStoryHero />);
 
     // Tim 2026-11-29: real captures only, never a drawn replica.
     const shot = container.querySelector('.hv3-shot');
     const macCapture = shot?.querySelector(
-      '.hv3-shot__mac [data-real-capture="releaseTasks"]'
+      '.hv3-shot__mac .hv3-shot__crop [data-real-capture="releasesWorkspace"]'
     );
     const phoneCapture = shot?.querySelector(
       '.hv3-shot__phone [data-real-capture="releasePage"]'
     );
-    expect(macCapture).toHaveAttribute('sizes', '(min-width: 768px) 77vw, 1px');
+    expect(macCapture).toHaveAttribute('sizes', '(min-width: 768px) 97vw, 1px');
     expect(phoneCapture).toHaveAttribute('width', '400');
     expect(phoneCapture).not.toHaveAttribute('sizes');
     expect(container.querySelector('[data-hv3-callout]')).toBeNull();

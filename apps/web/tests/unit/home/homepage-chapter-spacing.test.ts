@@ -11,19 +11,19 @@ const strip = (path: string) =>
 describe('homepage chapter spacing', () => {
   it('drops every chapter headline the same distance under its eyebrow', () => {
     const chapters = strip('components/homepage/v3/chapters.css');
-    // One token sets the gap; the profile split subtracts its copy column's
-    // own 7rem drop so its headline lands where the releases one does.
+    // One token sets the gap; the profile and releases chapters both centre
+    // their headline in .hv3-centered, so they land at the same drop.
     expect(strip('components/homepage/v3/stage.css')).toMatch(
       /--hv3-head-gap:\s*10rem;/
     );
     expect(chapters).toMatch(
       /\.hv3-centered\s*\{[^}]*padding-top:\s*var\(--hv3-head-gap\);/
     );
-    expect(chapters).toMatch(
-      /\.hv3-split > \.hv3-copy\s*\{[^}]*padding-top:\s*7rem;/
+    expect(chapters).not.toMatch(/\.hv3-split\b/);
+    const editorial = readFileSync(
+      resolve(process.cwd(), 'components/homepage/HomepageEditorial.tsx'),
+      'utf8'
     );
-    expect(chapters).toMatch(
-      /\.hv3-split\s*\{[^}]*padding:\s*calc\(var\(--hv3-head-gap\) - 7rem\)/
-    );
+    expect(editorial.match(/className='hv3-centered'/g)).toHaveLength(2);
   });
 });

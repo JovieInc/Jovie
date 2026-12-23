@@ -167,12 +167,14 @@ export function HomepageStoryHero({
       >
         <div aria-hidden className='hv3-shot__light' />
         <div className='hv3-shot__mac'>
-          <RealCapture
-            capture='releaseTasks'
-            decorative
-            priority
-            sizes='(min-width: 768px) 77vw, 1px'
-          />
+          <div className='hv3-shot__crop'>
+            <RealCapture
+              capture='releasesWorkspace'
+              decorative
+              priority
+              sizes='(min-width: 768px) 97vw, 1px'
+            />
+          </div>
         </div>
         <div className='hv3-shot__phone'>
           <RealCapture capture='releasePage' decorative priority />
@@ -204,31 +206,21 @@ export function HomepageProfileChapter({
       className='hv3 hv3-chapter hv3-profile'
     >
       <ChapterRule index={number} label={chapterLabel('feature-split')} />
-      <div className='hv3-split'>
-        <div className='hv3-copy'>
-          <h2 className='hv3-statement text-balance'>{lines(copy.headline)}</h2>
-          <p className='hv3-body'>{copy.body}</p>
-          <dl className='hv3-rows'>
-            {media.rows.map(row => (
-              <div key={row.label}>
-                <dt>{row.label}</dt>
-                <dd>{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <div
-          className='hv3-stage hv3-stage--profile'
-          data-dom-certification='ignore'
-        >
-          <div className='hv3-bounce' />
-          <div className='hv3-rig hv3-rig--profile'>
-            <div className='hv3-phone hv3-edge'>
-              <RealCapture capture='profile' />
-            </div>
-          </div>
-        </div>
+      <div className='hv3-centered'>
+        <h2 className='hv3-statement text-balance'>{lines(copy.headline)}</h2>
+        <p className='hv3-lede hv3-lede--center'>{copy.body}</p>
       </div>
+      <div className='hv3-profile-phone hv3-edge'>
+        <RealCapture capture='profile' />
+      </div>
+      <dl className='hv3-rows'>
+        {media.rows.map(row => (
+          <div key={row.label}>
+            <dt>{row.label}</dt>
+            <dd>{row.value}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }

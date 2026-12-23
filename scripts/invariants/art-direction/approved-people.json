@@ -89,6 +89,15 @@
         "at": "2026-11-12T19:58:13Z",
         "inTheirWords": "approve new hero. use me for now."
       }
+    },
+    {
+      "path": "apps/web/public/product-screenshots/tim-white-profile-live-phone.png",
+      "person": "tim-white",
+      "routes": ["/"],
+      "homepage": {
+        "at": "2026-12-23T05:49:20Z",
+        "inTheirWords": "needs real product shots. thats not the preal product ... Put the real, filled profile there, centred"
+      }
     }
   ],
   "routeRule": "An image may render only on the routes listed for it. / is never listed: no real person on the homepage (Tim, 2026-10-26)."

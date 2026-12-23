@@ -275,8 +275,12 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(sources.filter(src => !allowed.includes(src))).toEqual([]);
     expect([...new Set(sources)].sort()).toEqual([...new Set(allowed)].sort());
     expect(container.textContent).not.toContain('Example creator');
-    // The profile capture is the template identity: no face on `/`.
-    expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');
+    // The profile is the real, filled one (Tim, 2026-12-23: "needs real
+    // product shots"): Tim's live profile, whose photo approved-people.json
+    // clears for `/`.
+    expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain(
+      'tim-white-profile-live-phone'
+    );
   });
 
   it('keeps copy in data and free of em dashes and stock promotion', async () => {
@@ -467,7 +471,7 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     // The hero shot is full bleed and flat: the Mac screen at 77% of the
     // stage, the phone at most 300px, 10px above the Mac's top edge.
     expect(chapters).toMatch(
-      /\.hv3-shot__mac\s*\{[^}]*width: 77%;[^}]*border-radius: calc\(var\(--radius-lg\) \+ var\(--radius-xs\)\);/
+      /\.hv3-shot__mac\s*\{[^}]*left: 6%;[^}]*width: 77%;[^}]*border-radius: calc\(var\(--radius-lg\) \+ var\(--radius-xs\)\);/
     );
     expect(chapters).toMatch(
       /\.hv3-shot__phone,\s*\.hv3-shot::after\s*\{[^}]*top: calc\(var\(--hv3-shot-top\) - 0\.625rem\);[^}]*width: min\(24%, 18\.75rem\);/

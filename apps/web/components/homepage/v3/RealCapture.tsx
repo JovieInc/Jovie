@@ -10,11 +10,11 @@ import { cn } from '@/lib/utils';
  * screenshot workflow on main, on Tim's own account and releases. No drawn
  * replica of the product appears on `/`.
  *
- * Only captures whose content is true are listed: the launch tasks for a
- * release, Tim's release page, and the live profile in its template identity (jov.ie/you, monogram,
- * abstract art), which keeps every face off `/` (approved-people registry).
- * Captures with fixture stats (click counts) or invented releases stay off
- * the homepage.
+ * Only captures whose content is true are listed: one release on both hero
+ * screens (The Deep End in the releases workspace and on its release page),
+ * its streaming links, and Tim's live profile. Tim's photo is the one face
+ * approved for `/` (approved-people registry); the hero crop keeps the
+ * workspace sidebar photo and the row thumbnails out of frame.
  */
 const capture = (scenario: string, alt: string) => {
   const image = getMarketingExportImage(scenario);
@@ -28,9 +28,9 @@ const capture = (scenario: string, alt: string) => {
 };
 
 export const HOMEPAGE_REAL_CAPTURES = {
-  releaseTasks: capture(
-    'release-tasks-desktop',
-    'Jovie on desktop: the launch tasks for Revival, from cover art to verified streaming links.'
+  releasesWorkspace: capture(
+    'dashboard-releases-sidebar-desktop',
+    'Jovie on desktop: The Deep End open in the releases workspace, with its link for each streaming service.'
   ),
   releasePage: capture(
     'release-presave-mobile',
@@ -41,8 +41,8 @@ export const HOMEPAGE_REAL_CAPTURES = {
     'A release in Jovie with a link for each streaming service it is on.'
   ),
   profile: capture(
-    'template-profile-live-mobile',
-    'A Jovie profile on a phone: your name at jov.ie/you, Get Updates, and your latest release.'
+    'tim-white-profile-live-mobile',
+    'Tim White’s Jovie profile on a phone: jov.ie/tim, Get Updates, and his featured release.'
   ),
 } as const;
 
