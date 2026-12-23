@@ -1,4 +1,10 @@
-import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import {
+  expect,
+  type Page,
+  type Response,
+  type TestInfo,
+  test,
+} from '@playwright/test';
 import { inspectEssentialViewport } from './helpers/golden-path-keyframes';
 import {
   installRuntimeAutomationBypass,
@@ -150,7 +156,92 @@ declare global {
   }
 }
 
+const verificationCheckOffReason =
+  'The server page says the Cloudflare check is off (requiresTurnstile false). Only ONBOARDING_SYSTEM1_ENGINE=off turns that check on; unset is the guided page.';
+
+function readRequiresTurnstileFromHtml(html: string): boolean {
+  const matches = [
+    ...html.matchAll(
+      /(?:^|[^A-Za-z0-9_])requiresTurnstile\\?":\s*(true|false)\b/g
+    ),
+  ].map(match => match[1]);
+  const values = new Set(matches);
+  if (values.size !== 1) {
+    throw new Error(
+      `Cannot tell whether the verification check is on from the server HTML (found ${matches.length} requiresTurnstile boolean${matches.length === 1 ? '' : 's'}: ${[...values].join(', ') || 'none'})`
+    );
+  }
+  return values.has('true');
+}
+
+async function gotoAndReadRequiresTurnstile(
+  page: Page,
+  url: string
+): Promise<boolean> {
+  const chunks: string[] = [];
+  const pending: Array<Promise<void>> = [];
+  const onResponse = (response: Response) => {
+    const type = response.request().resourceType();
+    if (type !== 'document' && type !== 'fetch' && type !== 'xhr') return;
+    pending.push(
+      response
+        .text()
+        .then(text => {
+          if (text.includes('requiresTurnstile')) chunks.push(text);
+        })
+        .catch(() => undefined)
+    );
+  };
+  page.on('response', onResponse);
+  try {
+    await page.goto(url);
+    await Promise.all(pending);
+  } finally {
+    page.off('response', onResponse);
+  }
+  if (!chunks.some(chunk => chunk.includes('requiresTurnstile'))) {
+    const content = await page.content();
+    if (content.includes('requiresTurnstile')) chunks.push(content);
+  }
+  const html = chunks.join('\n');
+  if (!html.trim()) {
+    throw new Error(
+      'Cannot tell whether the verification check is on: the server document was empty'
+    );
+  }
+  return readRequiresTurnstileFromHtml(html);
+}
+
+async function openStartAndSkipUnlessVerificationCheck(
+  page: Page,
+  testInfo: TestInfo,
+  reason: string
+): Promise<void> {
+  const requiresTurnstile = await gotoAndReadRequiresTurnstile(page, startUrl);
+  if (!requiresTurnstile) testInfo.skip(true, reason);
+}
+
 test.describe('current-state essential actions (JOV-7771)', () => {
+  test('fails when the server page does not say whether the verification check is on', async ({
+    page,
+  }) => {
+    await page.route('**/start*', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: '<!doctype html><html><body><h1>no mode</h1></body></html>',
+      });
+    });
+    await expect(gotoAndReadRequiresTurnstile(page, startUrl)).rejects.toThrow(
+      /Cannot tell whether the verification check is on/
+    );
+    expect(() =>
+      readRequiresTurnstileFromHtml(
+        '"requiresTurnstile":true,"requiresTurnstile":false'
+      )
+    ).toThrow(/Cannot tell whether the verification check is on/);
+  });
+
   for (const viewport of [
     { width: 1440, height: 900, fontSize: 16 },
     { width: 390, height: 615, fontSize: 16 },
@@ -224,7 +315,11 @@ test.describe('current-state essential actions (JOV-7771)', () => {
         installDelayedGuidanceLayoutProbe,
         viewport.fontSize
       );
-      await page.goto(startUrl);
+      await openStartAndSkipUnlessVerificationCheck(
+        page,
+        testInfo,
+        `${verificationCheckOffReason} Delayed verification guidance needs that widget.`
+      );
       await expect
         .poll(() => page.evaluate(() => Boolean(window.__claimProviderFixture)))
         .toBe(true);
@@ -324,7 +419,7 @@ test.describe('current-state essential actions (JOV-7771)', () => {
 
   test('delayed interactive verification and its failure fail open without a dead end', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installControlledVerification(page);
     // JOV-10194: the starter prompt auto-submits once the check resolves, so
@@ -341,7 +436,11 @@ test.describe('current-state essential actions (JOV-7771)', () => {
         body: 'data: {"type":"start","messageId":"reply"}\n\ndata: {"type":"text-start","id":"reply-text"}\n\ndata: {"type":"text-delta","id":"reply-text","delta":"Your draft is saved."}\n\ndata: {"type":"text-end","id":"reply-text"}\n\ndata: {"type":"finish","finishReason":"stop"}\n\ndata: [DONE]\n\n',
       });
     });
-    await page.goto(startUrl);
+    await openStartAndSkipUnlessVerificationCheck(
+      page,
+      testInfo,
+      `${verificationCheckOffReason} Fail-open of the interactive check needs that widget. Composer visibility, one submit, and reload stay covered by the tests that do not need the check.`
+    );
     await expect
       .poll(() => page.evaluate(() => Boolean(window.__claimProviderFixture)))
       .toBe(true);
