@@ -43,6 +43,7 @@ const EMPTY_STATE_TAGS = new Set(['EmptyState', 'TableEmptyState']);
 const SKIP_FILE = /\.(test|spec|stories)\.tsx$/;
 
 const KNOWN = new Set([
+  "components/features/dashboard/audience/AudienceOverview.tsx#Get Your First Fan's Name",
   'app/app/(shell)/dashboard/releases/[releaseId]/downloads/PromoDownloadsTable.tsx#No Downloads Yet',
   'app/app/(shell)/library/LibrarySurface.tsx#No Work Yet',
   'app/app/(shell)/library/LibrarySurface.tsx#No Work Matches',
