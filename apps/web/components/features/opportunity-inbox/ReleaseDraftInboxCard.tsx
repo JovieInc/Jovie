@@ -85,7 +85,7 @@ export function ReleaseDraftInboxCard({ item }: ReleaseDraftInboxCardProps) {
   const unclearSend = () => {
     setMayBeSending(true);
     toast.error(
-      'Your text may still be sending. It goes out once, so there is no need to approve it again.'
+      'This text may still be sending. It goes out once, so there is no need to approve it again.'
     );
   };
 

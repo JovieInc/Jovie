@@ -247,7 +247,7 @@ describe('ReleaseDraftInboxCard', () => {
     );
     expect(buttonNames(container)).toEqual([]);
     expect(hoisted.error).toHaveBeenCalledWith(
-      'Your text may still be sending. It goes out once, so there is no need to approve it again.'
+      'This text may still be sending. It goes out once, so there is no need to approve it again.'
     );
     expect(hoisted.error).not.toHaveBeenCalledWith(
       "Couldn't save your answer. Try again."
