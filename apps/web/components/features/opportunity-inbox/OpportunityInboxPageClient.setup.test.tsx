@@ -94,6 +94,12 @@ vi.mock('@/lib/chat/transcriber', () => ({
   }),
 }));
 
+// A finished account with no released music yet: Home asks for the next
+// release (the catalog case is covered by HomeSetupComplete.test.tsx).
+vi.mock('./useHomeCatalog', () => ({
+  useHomeCatalog: () => ({ status: 'none' }),
+}));
+
 vi.mock('@/features/dashboard/organisms/PreviewDataHydrator', () => ({
   PreviewDataHydrator: ({
     initialLinks,
