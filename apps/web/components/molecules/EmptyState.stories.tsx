@@ -43,6 +43,25 @@ export const Workspace: Story = {
   ),
 };
 
+/**
+ * First-use texture (JOV-16961): the workspace zero state with the quiet
+ * Jovie O field behind the copy. Only true first-use states opt in.
+ */
+export const WorkspaceFirstUse: Story = {
+  args: {
+    heading: 'No Insights Yet',
+    description:
+      'Connect Spotify to import your catalog, then Jovie reads it and writes up what to try next.',
+    presentation: 'workspace',
+    backdrop: true,
+  },
+  render: args => (
+    <div className='flex h-96 w-[min(40rem,calc(100vw-2rem))] bg-(--app-shell-content-surface)'>
+      <EmptyState {...args} action={{ label: 'Connect Spotify', href: '/' }} />
+    </div>
+  ),
+};
+
 export const DisabledAction: Story = {
   args: {
     heading: 'Preparing Contacts',

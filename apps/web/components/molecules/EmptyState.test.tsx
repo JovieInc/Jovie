@@ -180,4 +180,70 @@ describe('EmptyState', () => {
       screen.getByRole('heading', { level: 2, name: 'No Rows' })
     ).toBeInTheDocument();
   });
+
+  describe('first-use backdrop (JOV-16961)', () => {
+    it('paints the texture inert, edge-faded, and behind the content', () => {
+      const { container } = render(
+        <EmptyState
+          presentation='workspace'
+          backdrop
+          heading='No Insights Yet'
+          description='Jovie reads your profile visits and clicks.'
+          action={{ label: 'Generate Insights', onClick: () => undefined }}
+        />
+      );
+
+      const backdrop = container.querySelector('[data-empty-state-backdrop]');
+      expect(backdrop).not.toBeNull();
+      expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+      // Absolute + inset-0 + pointer-events-none: the layer can never
+      // affect the content's flow (jsdom computes no layout).
+      expect(backdrop?.className).toContain('absolute');
+      expect(backdrop?.className).toContain('inset-0');
+      expect(backdrop?.className).toContain('pointer-events-none');
+      // Luminance falloff so the texture dies toward the edges.
+      expect(backdrop?.getAttribute('style')).toContain('radial-gradient');
+      // The marks stay behind the content, which keeps the focal point.
+      const content = container.querySelector(
+        '[data-empty-state-content="workspace"]'
+      );
+      expect(content?.className).toContain('relative');
+      expect(
+        container.querySelectorAll('[data-empty-state-backdrop] svg')
+      ).toHaveLength(24);
+      for (const svg of container.querySelectorAll(
+        '[data-empty-state-backdrop] svg'
+      )) {
+        expect(svg).toHaveAttribute('aria-hidden', 'true');
+      }
+    });
+
+    it('adds no backdrop by default and ignores it off the workspace canvas', () => {
+      const plain = render(
+        <EmptyState
+          heading='No Rows'
+          action={{ label: 'Add', onClick: () => undefined }}
+        />
+      );
+      expect(
+        plain.container.querySelector('[data-empty-state-backdrop]')
+      ).toBeNull();
+      plain.unmount();
+
+      const quiet = render(
+        <EmptyState presentation='quiet' backdrop heading='Nothing here yet' />
+      );
+      expect(
+        quiet.container.querySelector('[data-empty-state-backdrop]')
+      ).toBeNull();
+      quiet.unmount();
+
+      const noCanvas = render(
+        <EmptyState presentation='default' backdrop heading='No Rows' />
+      );
+      expect(
+        noCanvas.container.querySelector('[data-empty-state-backdrop]')
+      ).toBeNull();
+    });
+  });
 });
