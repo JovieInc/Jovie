@@ -19,6 +19,15 @@
     "docs/marketing/*.md"
   ],
   "documentReviews": {
+    ".claude/rules/anti-slop.md": {
+      "owner": "@itstimwhite",
+      "claim": "This repo owns only the shrink-only slop baseline; the guard policy lives in shared CI.",
+      "sources": [
+        {
+          "path": "config/slop-guard/baseline.json"
+        }
+      ]
+    },
     ".claude/rules/auth.md": {
       "owner": "@itstimwhite",
       "claim": "Better Auth configuration is owned by the local server module, not a managed Neon auth service.",
@@ -35,6 +44,15 @@
         {
           "path": "docs/PR_FLOW.md",
           "section": "## 1. Unit of work: one small PR → `main`"
+        }
+      ]
+    },
+    ".claude/rules/ci-typecheck-telemetry.md": {
+      "owner": "@itstimwhite",
+      "claim": "Typecheck telemetry ceilings live in the CI ratchet harness and are not loosened to hide a slow job.",
+      "sources": [
+        {
+          "path": ".github/ci-harness/ci-typecheck-ci-ratchet.json"
         }
       ]
     },
@@ -64,6 +82,18 @@
         }
       ]
     },
+    ".claude/rules/domain-writes.md": {
+      "owner": "@itstimwhite",
+      "claim": "A write to a core table goes through a function registered in the domain write registry.",
+      "sources": [
+        {
+          "path": "apps/web/lib/domain/write-registry.json"
+        },
+        {
+          "path": "scripts/domain-write-guard.mjs"
+        }
+      ]
+    },
     ".claude/rules/environment.md": {
       "owner": "@itstimwhite",
       "claim": "Runtime versions follow the checked-in pins. Branch switches stop the local dev server; competing editor writes are resolved before committing, as recorded in the corresponding lessons.",
@@ -83,6 +113,18 @@
         {
           "path": "LESSONS.md",
           "section": "### Windsurf IDE silently reverts external file edits"
+        }
+      ]
+    },
+    ".claude/rules/event-driven.md": {
+      "owner": "@itstimwhite",
+      "claim": "A scheduled stage keeps an event path and registers its dwell SLO in the stage manifest and automation registry.",
+      "sources": [
+        {
+          "path": "docs/metrics/stage-manifest.json"
+        },
+        {
+          "path": "canon/automation-registry.jsonl"
         }
       ]
     },
@@ -114,6 +156,18 @@
       "sources": [
         {
           "path": "canon/FLEET.md"
+        }
+      ]
+    },
+    ".claude/rules/hermetic-ci.md": {
+      "owner": "@itstimwhite",
+      "claim": "CI verdicts fail when a test depends on the real clock, live network, unpinned tools, shared state, or an unseeded random source.",
+      "sources": [
+        {
+          "path": "scripts/hermetic-ci-guard.mjs"
+        },
+        {
+          "path": "scripts/wall-clock-test-guard.mjs"
         }
       ]
     },
@@ -202,6 +256,15 @@
         }
       ]
     },
+    ".claude/rules/rate-limits.md": {
+      "owner": "@itstimwhite",
+      "claim": "Provider call budgets are planned from the one rate-limit registry before a workflow spends them.",
+      "sources": [
+        {
+          "path": "ops/registry/rate-limits.json"
+        }
+      ]
+    },
     ".claude/rules/release.md": {
       "owner": "@itstimwhite",
       "claim": "Draft publication and exact-head qualification are separate canonical phases.",
@@ -218,6 +281,27 @@
       "sources": [
         {
           "path": "apps/web/lib/security/content-security-policy.ts"
+        }
+      ]
+    },
+    ".claude/rules/serverless-bundle.md": {
+      "owner": "@itstimwhite",
+      "claim": "Serverless functions stay under the 250 MB uncompressed ceiling, and asset paths resolve from the app root.",
+      "sources": [
+        {
+          "path": ".github/scripts/check-vercel-function-size.mjs"
+        },
+        {
+          "path": "apps/web/lib/filesystem-paths.ts"
+        }
+      ]
+    },
+    ".claude/rules/source-of-truth.md": {
+      "owner": "@itstimwhite",
+      "claim": "Each fact has one owner in the sources-of-truth map; derived surfaces do not restate it.",
+      "sources": [
+        {
+          "path": "canon/sources-of-truth.json"
         }
       ]
     },
@@ -278,21 +362,24 @@
         }
       ]
     },
-    ".github/BRANCH_PROTECTION.md": {
+    ".claude/rules/watchers.md": {
       "owner": "@itstimwhite",
-      "claim": "Checked-in native ruleset is source evidence; live applied state remains separately verified.",
+      "claim": "Watcher cost is ratcheted; a clock is not the default way to find out whether something changed.",
       "sources": [
         {
-          "path": ".github/rulesets/branch-protection.yml"
+          "path": "scripts/watcher-cost-guard.mjs"
         }
       ]
     },
-    ".github/MERGE_QUEUE.md": {
+    ".claude/skills/vercel-ecosystem/SKILL.md": {
       "owner": "@itstimwhite",
-      "claim": "Native queue settings derive from the ruleset; documented unapplied targets remain distinct.",
+      "claim": "Vercel skill updates use the existing skill-pack freshness workflow and the checked-in ecosystem guide.",
       "sources": [
         {
-          "path": ".github/rulesets/branch-protection.yml"
+          "path": "scripts/skill-packs/freshness.mjs"
+        },
+        {
+          "path": "docs/agent-context/vercel-ecosystem.md"
         }
       ]
     },
@@ -312,37 +399,12 @@
         }
       ]
     },
-    "CODEX.md": {
+    "canon/FLEET.md": {
       "owner": "@itstimwhite",
-      "claim": "Local hooks reference canonical setup and cleanup wrappers, with Node pinned locally.",
+      "claim": "Routine PR text is pre-approved and is written through pnpm pr:open, not a Tim approval.",
       "sources": [
         {
-          "path": ".codex/hooks.json"
-        },
-        {
-          "path": ".nvmrc",
-          "documentValue": "24.24.0"
-        }
-      ]
-    },
-    "DESIGN.md": {
-      "owner": "@itstimwhite",
-      "claim": "Operational design authority derives from company design canon.",
-      "sources": [
-        {
-          "path": "canon/DESIGN.md"
-        }
-      ]
-    },
-    "canon/ENGINEERING.md": {
-      "owner": "@itstimwhite",
-      "claim": "Capability sourcing and IA policy is projected through shared task packets and trusted advisory review; diagnostic field checks do not certify semantics/runtime or blocking promotion.",
-      "sources": [
-        {
-          "path": "scripts/invariants/capability-planning.mjs"
-        },
-        {
-          "path": "scripts/lanes/lane_runner.py"
+          "path": "scripts/pr-open.mjs"
         }
       ]
     },
@@ -355,52 +417,6 @@
         }
       ]
     },
-    "canon/README.md": {
-      "owner": "@itstimwhite",
-      "claim": "Canon hierarchy starts with the operating constitution.",
-      "sources": [
-        {
-          "path": "canon/OPERATING_SYSTEM.md"
-        }
-      ]
-    },
-    "docs/AI_AGENT_GUIDE.md": {
-      "owner": "@itstimwhite",
-      "claim": "API inventory uses Better Auth per the canonical auth rule; inventories are not runtime certification.",
-      "sources": [
-        {
-          "path": ".claude/rules/auth.md"
-        }
-      ]
-    },
-    "docs/DOCUMENTATION.md": {
-      "owner": "@itstimwhite",
-      "claim": "Local source parity and per-document reviews are not runtime proof. New review findings qualify nonblocking before promotion; existing freshness gates remain enforced.",
-      "sources": [
-        {
-          "path": "scripts/repository_docs.py"
-        },
-        {
-          "path": "scripts/lib/doc-review.mjs"
-        },
-        {
-          "path": "scripts/lib/doc-freshness.mjs"
-        },
-        {
-          "path": "canon/ENGINEERING.md",
-          "section": "### Qualify delivery gates in shadow before enforcement"
-        }
-      ]
-    },
-    "docs/PR_FLOW.md": {
-      "owner": "@itstimwhite",
-      "claim": "Native queue authority is represented in the checked-in ruleset; live operation needs separate receipts.",
-      "sources": [
-        {
-          "path": ".github/rulesets/branch-protection.yml"
-        }
-      ]
-    },
     "docs/agent-context/README.md": {
       "owner": "@itstimwhite",
       "claim": "The existing context checker enforces bounded files and references; mechanical checks do not prove model quality.",
@@ -410,57 +426,65 @@
         }
       ]
     },
-    "docs/marketing/AGENT_GUIDE.md": {
+    "docs/agents/ci-and-checks.md": {
       "owner": "@itstimwhite",
-      "claim": "Marketing briefs and composition use the typed source registry.",
+      "claim": "Web test typecheck heap exhaustion exits 75, and the topology budget keeps that heap at 8192.",
       "sources": [
         {
-          "path": "apps/web/data/marketing/spec.ts"
+          "path": "scripts/invariants/web-test-typecheck-oom.mjs"
+        },
+        {
+          "path": "scripts/lib/ci-test-topology-budget.mjs"
         }
       ]
     },
-    "docs/writing/SURFACE_COVERAGE.md": {
+    "docs/agents/observability-remediation.md": {
       "owner": "@itstimwhite",
-      "claim": "Writing surface completeness is validated by the existing invariant consumer; the bounded post-selection brief uses server confirmation and public evidence; the bounded ops pilot rechecks artifact bindings at its Linear adapter and remains advisory.",
+      "claim": "Repeated monitor failures update one Linear issue per fingerprint instead of filing a new issue per event.",
       "sources": [
         {
-          "path": "apps/web/lib/chat/onboarding-script/engine.ts"
-        },
-        {
-          "path": "apps/web/lib/chat/post-selection-writing-brief.ts"
-        },
-        {
-          "path": "scripts/invariants/writing-surfaces.mjs"
-        },
-        {
-          "path": "scripts/lanes/doctor.py"
-        },
-        {
-          "path": "scripts/lanes/ops-report.mjs"
+          "path": "scripts/lib/linear-issue-intake.mjs"
         }
       ]
     },
-    "scripts/backlog-orchestrator/PRIVATE_WORKFLOWS.md": {
+    "docs/agents/project-context.md": {
       "owner": "@itstimwhite",
-      "claim": "Conversation intake denies personal/mixed externalization, resumes a private non-secret record, limits escalation, and verifies a live Telegram delivery receipt before completion.",
+      "claim": "A new fact is owned by the sources-of-truth map and derived, never copied into a second registry.",
       "sources": [
         {
-          "path": "scripts/backlog-orchestrator/conversation-intake.mjs"
-        },
-        {
-          "path": "scripts/backlog-orchestrator/private-task.mjs"
+          "path": "canon/sources-of-truth.json"
         }
       ]
     },
-    "docs/metrics/STAGE_EVENTS.md": {
+    "docs/agents/smart-links.md": {
       "owner": "@itstimwhite",
-      "claim": "The stage-event contract, sources, outputs and emitter specs match the manifest and the stage-timings code.",
+      "claim": "Link creation builds the public short URL as /l/{code}.",
       "sources": [
         {
-          "path": "docs/metrics/stage-manifest.json"
+          "path": "apps/web/lib/smart-link-mvp/create-link.ts"
+        }
+      ]
+    },
+    "docs/agents/vercel-platform.md": {
+      "owner": "@itstimwhite",
+      "claim": "An unexpected edge status is classified from the Vercel edge response before any code change.",
+      "sources": [
+        {
+          "path": "apps/web/lib/canaries/vercel-edge.ts"
+        }
+      ]
+    },
+    "docs/agents/workflow.md": {
+      "owner": "@itstimwhite",
+      "claim": "Routine GitHub and Linear writes are pre-approved in fleet canon, and capability expansion follows the engineering sourcing section.",
+      "sources": [
+        {
+          "path": "canon/FLEET.md",
+          "section": "### Routine writes"
         },
         {
-          "path": "scripts/lib/stage-events.mjs"
+          "path": "canon/ENGINEERING.md",
+          "section": "## Capability sourcing and IA integration"
         }
       ]
     }
