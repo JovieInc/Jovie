@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
+import { registerAudienceStoryRoutes } from './pr-visual-story-capture-audience.mjs';
 import {
   certConsumerStories,
   pageStories,
@@ -49,6 +50,7 @@ storyRoutes.set(
   '/iframe.html?id=features-admin-lists-ovielistworkspace--members-and-suggestions&viewMode=story'
 );
 
+registerAudienceStoryRoutes(storyRoutes);
 registerDesignReviewInboxStoryRoutes(storyRoutes);
 registerHudShipperStoryRoutes(storyRoutes);
 registerOvieHudInboxStoryRoutes(storyRoutes);

@@ -51,16 +51,7 @@ vi.mock('@/app/app/(shell)/app-shell-route-context', () => ({
 
 vi.mock('@/app/app/(shell)/dashboard/audience/audience-data', () => ({
   getAudienceServerData: audienceServerDataMock,
-}));
-
-vi.mock('@/app/app/(shell)/dashboard/audience/audience-overview-data', () => ({
   getAudienceOverviewData: audienceOverviewDataMock,
-}));
-
-vi.mock('@/components/features/dashboard/audience/AudienceOverview', () => ({
-  AudienceOverview: (props: { readonly peopleCount: number }) => (
-    <div>Audience overview: {props.peopleCount}</div>
-  ),
 }));
 
 vi.mock('@/app/app/(shell)/dashboard/tour-dates/actions', () => ({
@@ -245,7 +236,11 @@ describe('canonical contacts page', () => {
 
     render(await resolveAudienceWorkspace({ tab: 'audience' }));
 
-    expect(screen.getByText('Audience overview: 1204')).toBeInTheDocument();
+    expect(screen.getByTestId('audience-overview')).toBeInTheDocument();
+    expect(screen.getByText('1,204')).toBeInTheDocument();
+    expect(
+      screen.getByText("And 312 visitors who haven't left a name")
+    ).toBeInTheDocument();
     expect(audienceOverviewDataMock).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'user_1', profileId: profile.id })
     );
