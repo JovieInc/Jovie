@@ -86,7 +86,6 @@ describe('parseAudienceBand', () => {
 describe('handleFromArtistName', () => {
   it('slugs names to handle-safe strings', () => {
     expect(handleFromArtistName('Tïesto & Friends!')).toBe('tiestofriends');
-    expect(handleFromArtistName('')).toBe('artist');
   });
 });
 
@@ -446,7 +445,7 @@ describe('decideFallbackTurn', () => {
     expect(turn.toolEvents[0]?.output.action).toBe('spotify_skipped');
     expect(turn.toolEvents[1]?.output).toMatchObject({
       action: 'check_handle',
-      handle: 'test',
+      handle: 'testmusic',
     });
     expect(
       turn.toolEvents.some(

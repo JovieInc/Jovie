@@ -65,9 +65,9 @@ export function signedInHandoffCopy(
   if (status === 'identity-conflict') {
     return 'This profile belongs to another account. Switch accounts to continue, or start over.';
   }
-  // ONB-40: missing durable artist identity — name identity recovery.
+  // ONB-40 / JOV-17919: name the one missing thing; the card shows its box.
   if (status === 'intake-required') {
-    return 'Name your artist or paste a Spotify link so we can finish saving your request. Nothing more is happening until you continue.';
+    return 'To save your request, add the link to your Instagram or TikTok profile.';
   }
   // ONB-38: claim settled with nothing in flight — name the next action.
   if (status === 'no-op') {
