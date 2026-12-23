@@ -35,8 +35,17 @@ function harness(responses) {
   };
 }
 
-/** @param {{ ready?: boolean, autoMerge?: boolean }} [options] */
-async function run(responses, options = { autoMerge: true }, sleep = () => {}) {
+/**
+ * @param {{ ready?: boolean, autoMerge?: boolean }} [options]
+ * @param {(ms: number) => void | Promise<void>} [sleep]
+ */
+async function run(
+  responses,
+  options = { autoMerge: true },
+  sleep = async ms => {
+    void ms;
+  }
+) {
   const h = harness(responses);
   const waits = [];
   const status = await armShipping(
@@ -45,9 +54,9 @@ async function run(responses, options = { autoMerge: true }, sleep = () => {}) {
     'https://github.com/JovieInc/Jovie/pull/29494',
     h.log,
     'JovieInc/Jovie',
-    ms => {
+    async ms => {
       waits.push(ms);
-      return sleep(ms);
+      await sleep(ms);
     }
   );
   return { status, waits, ...h };

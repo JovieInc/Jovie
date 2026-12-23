@@ -196,7 +196,10 @@ function finishShippingLine(step, target, repository) {
   return `PR is open at ${target}. Finish it with gh ${command}`;
 }
 
-/** Mark a draft ready before requesting native squash auto-merge. */
+/**
+ * Mark a draft ready before requesting native squash auto-merge.
+ * @param {(ms: number) => void | Promise<void>} [sleep]
+ */
 export async function armShipping(
   github,
   a,
