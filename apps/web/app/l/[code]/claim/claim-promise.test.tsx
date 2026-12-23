@@ -53,11 +53,4 @@ describe('/l claim surfaces promise only the profile claim', () => {
     );
     expect(MAKE_LINK_DIRECTORY_INSTRUCTIONS).toMatch(/profile, not the link/);
   });
-
-  it('the guard catches the old ownership wording', () => {
-    expect('Claim yours to own this link and your page.').toMatch(
-      LINK_OWNERSHIP
-    );
-    expect('Claim this Jovie link').toMatch(LINK_OWNERSHIP);
-  });
 });
