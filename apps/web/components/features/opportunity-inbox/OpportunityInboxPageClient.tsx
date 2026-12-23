@@ -23,7 +23,6 @@ import { APP_ROUTES } from '@/constants/routes';
 import {
   EMPTY_OPPORTUNITY_INBOX_TOUR_DATES,
   type OpportunityInboxData,
-  type OpportunityInboxTourDateItem,
 } from '@/lib/connectors/opportunity-inbox-types';
 import type { AvailableDSP } from '@/lib/dsp';
 import type { HomeReleaseLead } from '@/lib/home/home-release-types';
@@ -44,6 +43,7 @@ import {
   type SignalTypeFilter,
 } from './signalTypeFilters';
 import { useHomeSetup } from './useHomeSetup';
+import { useInboxTourDateDecisions } from './useInboxTourDateDecisions';
 import { useInboxTourDateUndo } from './useInboxTourDateUndo';
 
 const PreviewDataHydrator = dynamic(
@@ -79,12 +79,6 @@ export interface OpportunityInboxPageClientProps {
   readonly survey?: ReactNode;
   /** Server read of the release Home leads with; omitted keeps the queue-only Home. */
   readonly releaseLead?: HomeReleaseLead;
-}
-
-function sortByStartDate(
-  items: readonly OpportunityInboxTourDateItem[]
-): OpportunityInboxTourDateItem[] {
-  return [...items].sort((a, b) => a.startDate.localeCompare(b.startDate));
 }
 
 export function OpportunityInboxPageClient({
@@ -345,38 +339,15 @@ export function OpportunityInboxPageClient({
     [runNextStep, scheduleStackFocusRecovery]
   );
 
-  const handleConfirmTourDate = (id: string) => {
-    const item = pendingTourDates.find(candidate => candidate.id === id);
-    confirmMutation.mutate(id, {
-      onSuccess: () => {
-        setPendingTourDates(current =>
-          current.filter(candidate => candidate.id !== id)
-        );
-        if (item) {
-          setConfirmedTourDates(current =>
-            sortByStartDate([...current, { ...item, status: 'confirmed' }])
-          );
-        }
-      },
+  const { handleConfirmTourDate, handleRejectTourDate } =
+    useInboxTourDateDecisions({
+      pendingTourDates,
+      setPendingTourDates,
+      setConfirmedTourDates,
+      setRejectedTourDates,
+      confirmMutation,
+      rejectMutation,
     });
-  };
-
-  const handleRejectTourDate = (id: string) => {
-    const item = pendingTourDates.find(candidate => candidate.id === id);
-    rejectMutation.mutate(id, {
-      onSuccess: () => {
-        setPendingTourDates(current =>
-          current.filter(candidate => candidate.id !== id)
-        );
-        if (item) {
-          setRejectedTourDates(current => [
-            { ...item, status: 'rejected' },
-            ...current,
-          ]);
-        }
-      },
-    });
-  };
 
   const handleUndoRejectTourDate = useInboxTourDateUndo({
     pendingTourDates,

@@ -5,11 +5,11 @@ import { APP_ROUTES } from '@/constants/routes';
 import { checkIsAdmin } from '@/lib/admin/middleware';
 import { buildAppShellSignInUrl } from '@/lib/auth/build-app-shell-signin-url';
 import {
+  loadHomeReleaseLead,
   loadOpportunityInboxData,
   loadOpportunityInboxTourDateSections,
 } from '@/lib/connectors/opportunity-inbox-data';
 import type { AvailableDSP } from '@/lib/dsp';
-import { loadHomeReleaseLead } from '@/lib/home/home-release.server';
 import type { HomeReleaseLead } from '@/lib/home/home-release-types';
 import { shouldShowPmfSurvey } from '@/lib/pmf/prompt.server';
 import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';

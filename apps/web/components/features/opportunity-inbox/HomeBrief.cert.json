@@ -8,5 +8,8 @@
     "frontend-rules",
     "forced-caps"
   ],
-  "waivers": {}
+  "waivers": {
+    "offline": "HomeBrief renders a server-read release and two cached queries; a failed or offline query leaves its list out (the LoadingLists and ReleaseReadFailed stories), so there is no separate offline surface.",
+    "permission-denied": "Home is signed-in only and every value is scoped to the artist's own profile; there is no role-gated content in the brief."
+  }
 }

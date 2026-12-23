@@ -73,7 +73,7 @@ function BriefList({
     <section aria-labelledby={headingId} data-testid={`home-brief-${testId}`}>
       <h2
         id={headingId}
-        className='mb-1 text-app font-normal text-tertiary-token'
+        className='mb-1 text-balance text-app font-normal text-tertiary-token'
       >
         {heading}
       </h2>

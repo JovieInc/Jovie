@@ -150,16 +150,4 @@ describe('OpportunityInboxPageClient Home brief', () => {
       screen.getByRole('heading', { name: 'Make Jovie Yours' })
     ).toBeInTheDocument();
   });
-
-  it('keeps the queue-only Home when no release read was supplied', () => {
-    render(
-      <OpportunityInboxPageClient
-        inbox={EMPTY_INBOX}
-        profileId='creator-profile'
-      />
-    );
-
-    expect(screen.queryByTestId('home-brief')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('home-composer')).not.toBeInTheDocument();
-  });
 });

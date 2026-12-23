@@ -7,10 +7,10 @@ import {
   sql as drizzleSql,
   eq,
   gt,
-  inArray,
   isNull,
   lte,
   ne,
+  notInArray,
   or,
 } from 'drizzle-orm';
 import { db } from '@/lib/db';
@@ -49,7 +49,7 @@ async function loadNextStepTitle(
         eq(tasks.creatorProfileId, profileId),
         eq(tasks.releaseId, releaseId),
         eq(tasks.assigneeKind, 'human'),
-        inArray(tasks.status, ['todo', 'in_progress']),
+        notInArray(tasks.status, ['backlog', 'done', 'cancelled']),
         isNull(tasks.deletedAt)
       )
     )
