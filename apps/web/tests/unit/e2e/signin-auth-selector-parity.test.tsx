@@ -42,6 +42,7 @@ vi.mock('@/lib/auth/client', () => ({
 }));
 
 import { SignInPageClient } from '@/app/(auth)/signin/SignInPageClient';
+import { expectedOtpSend } from '@/components/features/auth/email-code-send.fixture';
 import {
   CODE_FORM_SELECTOR,
   CODE_INPUT_SELECTOR,
@@ -202,10 +203,9 @@ describe('production-auth-interaction Vercel bypass priming & /signin selector p
     await user.click(submitButton!);
 
     await screen.findByText(/enter the code sent to/i);
-    expect(mockSendVerificationOtp).toHaveBeenCalledWith({
-      email: ADMIN_PROBE_EMAIL,
-      type: 'sign-in',
-    });
+    expect(mockSendVerificationOtp).toHaveBeenCalledWith(
+      expectedOtpSend(ADMIN_PROBE_EMAIL)
+    );
 
     const codeForm = container.querySelector(CODE_FORM_SELECTOR);
     expect(codeForm).toBeInstanceOf(HTMLFormElement);
