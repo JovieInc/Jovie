@@ -82,7 +82,7 @@
       "route": "/tim",
       "sectionSelector": ".profile-desktop-surface",
       "status": "active",
-      "pairNote": "The design may come from an older design file. Confirm the current one first."
+      "pairNote": "JOV-17937 rebuilt the desktop surface from this frame for structure (one 1200px container, photo and identity left, work right). It deliberately differs where DESIGN.md rules win: the name sits under the photo, not on it, and there is no side rail. The frame itself is still unconfirmed (JOV-16531)."
     },
     {
       "sectionId": "smartlink/release",

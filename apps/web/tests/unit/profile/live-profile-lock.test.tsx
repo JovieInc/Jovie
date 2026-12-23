@@ -307,7 +307,15 @@ describe('live public profile lock', () => {
         'data-layout',
         'desktop'
       );
-      expect(screen.getAllByText('Get updates').length).toBeGreaterThan(0);
+      // With no releases the subscribe CTA is the hero action, so the Get
+      // updates row stays out (one entry, JOV-14241). The old assertion
+      // matched a hidden side-rail copy, not anything a visitor could see.
+      expect(
+        screen.getByTestId('profile-desktop-action-row')
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('profile-desktop-get-updates')
+      ).not.toBeInTheDocument();
       // JOV-14241: empty Events card and nav stay hidden.
       expect(screen.queryByText('Events')).not.toBeInTheDocument();
       expect(screen.getAllByText('About').length).toBeGreaterThan(0);
