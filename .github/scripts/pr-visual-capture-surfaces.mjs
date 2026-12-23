@@ -123,7 +123,7 @@ const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
   'apps/web/lib/onboarding/tool-artifact-format.ts',
 ]);
 const SIGNIN_CAPTURE_FILE =
-  /^apps\/web\/components\/features\/auth\/[^/]+\.[cm]?[jt]sx?$/;
+  /^apps\/web\/components\/features\/auth\/[^/]+\.(?:[cm]?[jt]sx?|css)$/;
 const OPERATOR_SURFACE_FILE =
   /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
