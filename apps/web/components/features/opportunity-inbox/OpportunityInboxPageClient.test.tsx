@@ -153,6 +153,9 @@ const pendingTourDate = {
   status: 'pending' as const,
 };
 
+const homeCatalogMock = vi.hoisted(() => vi.fn(() => ({ status: 'none' })));
+vi.mock('./useHomeCatalog', () => ({ useHomeCatalog: homeCatalogMock }));
+
 describe('OpportunityInboxPageClient', () => {
   afterEach(() => {
     runtimeState.mismatch = false;
@@ -162,6 +165,20 @@ describe('OpportunityInboxPageClient', () => {
     mutateAsyncMock.mockResolvedValue({ ok: true });
     tourDateMutateMock.mockReset();
     refreshMock.mockReset();
+  });
+
+  it('never reads the catalog while the queue has work (JOV-17992)', () => {
+    homeCatalogMock.mockClear();
+    render(
+      <OpportunityInboxPageClient
+        inbox={ONE_CARD_INBOX}
+        profileId='profile-1'
+      />
+    );
+    expect(homeCatalogMock).not.toHaveBeenCalled();
+    expect(
+      screen.queryByTestId('opportunity-inbox-empty-state')
+    ).not.toBeInTheDocument();
   });
 
   it('keeps route notices inside the same scroll pane as the Home content', () => {
