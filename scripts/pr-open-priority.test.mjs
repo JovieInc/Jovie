@@ -318,3 +318,13 @@ test('the downgrade flag accepts no priority value and cannot request escalation
     assert.ok(!result.calls.some(call => call.command === 'python3'));
   }
 });
+
+test('opening with --draft says a draft is not a hold (JOV-17878)', async () => {
+  const notice = /--draft is not a hold.*--park/;
+  const draft = await publish(['--draft']);
+  assert.equal(draft.code, 0, draft.messages.join('\n'));
+  assert.match(draft.messages.join('\n'), notice);
+  const parked = await publish(['--draft', '--park']);
+  assert.equal(parked.code, 0, parked.messages.join('\n'));
+  assert.doesNotMatch(parked.messages.join('\n'), notice);
+});
