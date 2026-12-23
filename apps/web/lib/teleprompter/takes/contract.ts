@@ -43,12 +43,13 @@ export const TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES = [
 ] as const;
 export const TELEPROMPTER_TAKE_UPLOAD_TOKEN_PATH =
   '/api/teleprompter/takes/upload-token';
-export const TELEPROMPTER_TAKE_UPLOAD_COMPLETED_PATH =
-  '/api/webhooks/blob/teleprompter-takes';
 export const TELEPROMPTER_TAKES_PATH = '/api/teleprompter/takes';
 
 export type TeleprompterTakeContentType =
   (typeof TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES)[number];
+
+/** Every owner's takes, for counting across accounts. */
+export const TELEPROMPTER_TAKES_ROOT = 'jovie/teleprompter/takes/';
 
 const OWNER_SEGMENT = /^[A-Za-z0-9_-]{1,128}$/;
 const TAKE_ID =
@@ -62,7 +63,7 @@ export function teleprompterTakeBlobPrefix(ownerId: string): string {
   if (!OWNER_SEGMENT.test(ownerId)) {
     throw new Error('invalid-take-owner');
   }
-  return `jovie/teleprompter/takes/${ownerId}/`;
+  return `${TELEPROMPTER_TAKES_ROOT}${ownerId}/`;
 }
 
 export function teleprompterTakeExtension(

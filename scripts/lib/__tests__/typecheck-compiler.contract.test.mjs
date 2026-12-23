@@ -17,6 +17,11 @@ import {
   selectedCompiler,
   stripJsonc,
 } from '../../typecheck-compiler.mjs';
+import { evaluateCiTypecheckRatchet } from '../ci-typecheck-telemetry.mjs';
+import {
+  parseWebTestTypecheckMetrics,
+  WORK_COUNT_ARGS,
+} from '../web-test-typecheck-diagnostics.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const DISPATCHER = resolve(ROOT, 'scripts/typecheck-compiler.mjs');
@@ -49,6 +54,103 @@ function parseDiagnostics(result) {
     .filter(Boolean);
   return { status: result.status, lines };
 }
+
+// Twelve files that share one recursive type, so parallel checkers redo it.
+function countWork(order, extra = '') {
+  const dir = mkdtempSync(join(tmpdir(), 'typecheck-work-count-'));
+  try {
+    writeFileSync(
+      join(dir, 'shared.ts'),
+      `export type Grow<N extends number, T extends unknown[] = []> =
+  T['length'] extends N ? T : Grow<N, [...T, { at: T['length'] }]>;
+export type Shared = Grow<150>;
+${extra}`
+    );
+    const names = Array.from({ length: 12 }, (_, index) => `f${index}.ts`);
+    for (const [index, name] of names.entries()) {
+      writeFileSync(
+        join(dir, name),
+        `import type { Grow, Shared } from './shared';
+export const own: Grow<${20 + index}>['length'] = ${20 + index};
+export const all: Shared['length'] = 150;
+`
+      );
+    }
+    writeFileSync(
+      join(dir, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: { strict: true, noEmit: true, types: [] },
+        files: order(names),
+      })
+    );
+    const result = spawnSync(
+      process.execPath,
+      [DISPATCHER, '-p', 'tsconfig.json', ...WORK_COUNT_ARGS],
+      { cwd: dir, encoding: 'utf8' }
+    );
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    return parseWebTestTypecheckMetrics(result.stdout).instantiations;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+describe('one-checker work count (JOV-17914)', () => {
+  it('counts the same work however the files are ordered', () => {
+    const count = countWork(names => names);
+    expect(count).toBeGreaterThan(0);
+    expect(countWork(names => names.toReversed())).toBe(count);
+    expect(countWork(names => [...names.slice(5), ...names.slice(0, 5)])).toBe(
+      count
+    );
+  });
+
+  it('still fails the ratchet when one heavy type is added', () => {
+    const instantiations = countWork(names => names);
+    const config = {
+      marginFraction: 0.1,
+      lanes: { typecheck: { wallTimeMs: 1, peakRssKb: 1 } },
+      packages: { demo: { instantiations, checkMs: 1 } },
+      otherPackages: { instantiations: 1, checkMs: 1 },
+    };
+    const judge = count =>
+      evaluateCiTypecheckRatchet(
+        { lane: 'typecheck', packages: { demo: { instantiations: count } } },
+        config
+      ).status;
+    expect(judge(instantiations)).toBe('pass');
+    expect(
+      judge(countWork(names => names, 'export type Heavy = Grow<400>;\n'))
+    ).toBe('fail');
+  });
+
+  it('forces a composite project cold and drops the flag TypeScript 6 lacks', async () => {
+    const cwd = resolve(ROOT, 'packages/ui');
+    expect(isComposite(join(cwd, 'tsconfig.json'))).toBe(true);
+    const native = await compilerCommand([...WORK_COUNT_ARGS], {
+      cwd,
+      env: {},
+    });
+    expect(native.args).toEqual([
+      '--extendedDiagnostics',
+      '--checkers',
+      '1',
+      '--composite',
+      'false',
+      '--incremental',
+      'false',
+    ]);
+    const typescript = await compilerCommand([...WORK_COUNT_ARGS], {
+      cwd,
+      env: { JOVIE_TYPECHECK_COMPILER: 'typescript' },
+    });
+    expect(typescript.args.slice(1)).toEqual([
+      '--extendedDiagnostics',
+      '--composite',
+      'false',
+    ]);
+  });
+});
 
 describe('typecheck compiler dispatcher', () => {
   it('defaults to the native checker and accepts the TypeScript 6 override', () => {

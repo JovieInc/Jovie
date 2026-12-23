@@ -9,9 +9,4 @@ export const KIT_LIBRARY_FILES = [
   'apps/web/app/api/kits/route.ts',
   'apps/web/lib/kits/kit-elements.server.ts',
   'apps/web/lib/kits/kit-route-access.ts',
-  // No page reads these until the kit artboard view, which removes them from
-  // this list and carries their capture.
-  'apps/web/lib/kits/kit-artboard.server.ts',
-  'apps/web/lib/kits/kit-flag.ts',
-  'apps/web/lib/kits/kit-library.server.ts',
 ];
