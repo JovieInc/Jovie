@@ -89,6 +89,7 @@ describe('release draft inbox item', () => {
     ['link-unchecked', ['retry', 'edit', 'reject']],
     ['timing-out-of-date', ['reject', 'edit', 'retry']],
     ['release-missing', ['reject', 'edit', 'retry']],
+    ['send-unconfirmed', []],
   ] as const)('shows a saved %s hold with its next steps', (code, steps) => {
     const item = project(fixtureDraft({ hold: HOLDS[code] }));
     const payload = releaseDraftPayloadSchema.parse(item.payload);

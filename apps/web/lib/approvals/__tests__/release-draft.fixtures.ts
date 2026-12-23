@@ -58,6 +58,12 @@ export const HOLDS: Record<
     reason: '"Fixture Song" is no longer in your catalog. Nothing was sent.',
     checkedAt: '2026-12-28T11:00:00.000Z',
   },
+  'send-unconfirmed': {
+    code: 'send-unconfirmed',
+    reason:
+      'Sending started, but there is no record of how it ended. It will not be sent again.',
+    checkedAt: '2026-12-28T11:00:00.000Z',
+  },
 };
 
 export function fixtureStepOutputs(

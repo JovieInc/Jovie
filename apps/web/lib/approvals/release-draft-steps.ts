@@ -13,6 +13,7 @@ export const RELEASE_DRAFT_HOLD_CODES = [
   'timing-out-of-date',
   'release-missing',
   'drafted-before-checks',
+  'send-unconfirmed',
 ] as const;
 export type ReleaseDraftHoldCode = (typeof RELEASE_DRAFT_HOLD_CODES)[number];
 
@@ -22,7 +23,8 @@ export type ReleaseDraftStep = 'approve' | 'retry' | 'edit' | 'reject';
  * What the artist can do next, most useful first. A link problem may clear
  * on its own, so trying again leads; a timing or catalog problem means the
  * words are wrong, so rejecting leads. A draft written before these checks
- * existed can only be rejected.
+ * existed can only be rejected. A send whose result is unknown is never
+ * offered again, and it is already approved, so nothing is left to do.
  */
 export function releaseDraftSteps(
   hold: { readonly code: ReleaseDraftHoldCode } | null
@@ -37,6 +39,8 @@ export function releaseDraftSteps(
       return ['reject', 'edit', 'retry'];
     case 'drafted-before-checks':
       return ['reject'];
+    case 'send-unconfirmed':
+      return [];
   }
 }
 

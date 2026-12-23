@@ -102,6 +102,7 @@ describe('ReleaseDraftInboxCard', () => {
     ['timing-out-of-date', ['Reject', 'Edit In Releases', 'Try Again']],
     ['release-missing', ['Reject', 'Edit In Releases', 'Try Again']],
     ['drafted-before-checks', ['Reject']],
+    ['send-unconfirmed', []],
   ] as const)('shows the %s reason and its steps', async (code, steps) => {
     const { container } = render(<ReleaseDraftInboxCard item={held(code)} />);
     expect(screen.getByTestId('release-draft-hold')).toHaveTextContent(
