@@ -4,4 +4,10 @@
 // documents in this build. A pair missing here keeps the canonical render.
 // The committed default mirrors the full alias budget for local dev, where
 // this script never runs; `next build` overwrites it from the build DB.
-export const PROFILE_MODE_PRERENDERED_KEYS: readonly string[] = [];
+export const PROFILE_MODE_PRERENDERED_KEYS: readonly string[] = [
+  'dualipa:listen',
+  'dualipa:subscribe',
+  'dualipa:releases',
+  'dualipa:tour',
+  'testartist:pay',
+];
