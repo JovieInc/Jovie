@@ -153,7 +153,6 @@ export function HomepageHeroCanvas({
                   scenarioId={profile.scenarioId}
                   altOverride={profile.alt}
                   device='phone'
-                  fill
                   priority
                   sizes='(min-width: 64rem) 22rem, 18rem'
                   className='homepage-hero-canvas__shot'
