@@ -228,6 +228,64 @@ describe('initializeReleaseToRevenueRun', () => {
     expect(mockMarkWorkflowFailed).not.toHaveBeenCalled();
   });
 
+  it('drafts only after the store step, with what it listed', async () => {
+    const stepOutputs = buildStepOutputs();
+    mockSelectRouting({
+      runRows: [
+        { id: 'run-1', kind: RELEASE_TO_REVENUE_WORKFLOW_KIND, stepOutputs },
+      ],
+      profileRows: [{ stripeAccountId: 'acct_ready' }],
+    });
+    mockUpdateResolving();
+
+    await initializeReleaseToRevenueRun({ workflowRunId: 'run-1' });
+
+    expect(mockGenerateDistributionDraftsForRun).toHaveBeenCalledWith({
+      stepOutputs,
+      storeListing: { merchCardIds: ['card-1'] },
+    });
+  });
+
+  it('tells the drafting step when the store step was skipped', async () => {
+    const stepOutputs = buildStepOutputs();
+    mockSelectRouting({
+      runRows: [
+        { id: 'run-1', kind: RELEASE_TO_REVENUE_WORKFLOW_KIND, stepOutputs },
+      ],
+      profileRows: [{ stripeAccountId: null }],
+    });
+    mockUpdateResolving();
+
+    await initializeReleaseToRevenueRun({ workflowRunId: 'run-1' });
+
+    expect(mockGenerateDistributionDraftsForRun).toHaveBeenCalledWith({
+      stepOutputs,
+      storeListing: { merchCardIds: [], status: 'connect-not-ready' },
+    });
+  });
+
+  it('fails in plain words when no link for the release works', async () => {
+    mockSelectRouting({
+      runRows: [
+        {
+          id: 'run-1',
+          kind: RELEASE_TO_REVENUE_WORKFLOW_KIND,
+          stepOutputs: buildStepOutputs(),
+        },
+      ],
+      profileRows: [{ stripeAccountId: null }],
+    });
+    mockGenerateDistributionDraftsForRun.mockResolvedValue(null);
+
+    await initializeReleaseToRevenueRun({ workflowRunId: 'run-1' });
+
+    expect(mockMarkWorkflowFailed).toHaveBeenCalledWith(
+      'run-1',
+      'No working page or streaming link for "Launch Track", so no posts were drafted'
+    );
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+
   it('fails when release metadata is missing', async () => {
     mockSelectRouting({
       runRows: [

@@ -42,6 +42,16 @@ vi.mock('@/lib/notifications/suppression', () => ({
   logDelivery: mockLogDelivery,
 }));
 
+vi.mock('./link-check', () => ({
+  checkLink: vi.fn(async () => 'working'),
+}));
+
+vi.mock('@/lib/discography/queries', () => ({
+  getReleaseForProfileById: vi.fn(async () => ({
+    releaseDate: '2026-06-20T00:00:00.000Z',
+  })),
+}));
+
 vi.mock('drizzle-orm', () => ({
   and: vi.fn((...conditions: unknown[]) => conditions),
   eq: mockEq,

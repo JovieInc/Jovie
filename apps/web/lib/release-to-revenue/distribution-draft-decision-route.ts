@@ -18,7 +18,7 @@ function statusForDecideCode(
     return 404;
   }
 
-  if (code === 'already-decided') {
+  if (code === 'already-decided' || code === 'held') {
     return 409;
   }
 
@@ -46,7 +46,14 @@ export async function handleDistributionDraftDecision(input: {
 
     if (!result.ok) {
       return NextResponse.json(
-        { error: result.code },
+        result.code === 'held'
+          ? {
+              error: result.code,
+              reason: result.hold.reason,
+              draft: result.draft,
+              runStatus: result.runStatus,
+            }
+          : { error: result.code },
         { status: statusForDecideCode(result.code), headers: NO_STORE_HEADERS }
       );
     }
