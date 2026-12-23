@@ -17,6 +17,10 @@ Every HTML artifact carries the real Jovie logo from `apps/web/public/brand/`
 (`Jovie-Logo-Icon-White.svg` on dark). Fade it above the first line of a
 centered stack or put it in a top corner, never top center.
 
+Every skeleton loader fades out from top to bottom: the first row at full
+strength, the last nearly gone. The fade lives in the shared loader and follows
+however many rows show, never drawn per screen.
+
 Use the [interface rule table](../../docs/design-system/interface-rules.md) for source attribution, local decisions, and lint ownership.
 
 ## Entity identity
