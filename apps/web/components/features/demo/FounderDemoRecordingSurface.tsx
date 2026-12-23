@@ -38,7 +38,7 @@ You have a relevant song with them: **The Deep End**.
 
 Jovie connects that to your trance fan segment, recent Jovie Link activity, and the June Prime Day commerce window.`;
 
-const CAMPAIGN_RESPONSE = `Recommended move: run a 72-hour **The Deep End Weekend Launch**.
+const CAMPAIGN_RESPONSE = `Recommended move: run a 72-hour **The Deep End Weekend Drop**.
 
 Best option: **The Deep End Festival Tee**.
 
