@@ -225,8 +225,14 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(chapters).toMatch(
       /\.hv3-shot__mac,\s*\.hv3-shot__phone\s*\{\s*mask-image: linear-gradient\(/
     );
+    // The phone stands on an unmasked canvas base in its own box, so the Mac
+    // screen never shows through it as it fades (Tim, 2026-12-23).
+    expect(chapters).toMatch(
+      /\.hv3-shot::after\s*\{[^}]*position: absolute;[^}]*background: var\(--hv3-canvas\);/
+    );
+    expect(chapters).toMatch(/\.hv3-shot__phone\s*\{\s*z-index: 2;/);
     expect(read('components/homepage/v3/responsive.css')).toMatch(
-      /@media \(max-width: 47\.9375rem\)\s*\{[^@]*\.hv3-shot__mac\s*\{\s*display: none;/
+      /@media \(max-width: 47\.9375rem\)\s*\{[^@]*\.hv3-shot__mac,\s*\.hv3-shot::after\s*\{\s*display: none;/
     );
     // One anchor per id, so each connector finds its own phone.
     const ids = [...container.querySelectorAll('[data-hv3-anchor]')].map(node =>
@@ -464,7 +470,7 @@ describe('homepage contract', { timeout: 60_000 }, () => {
       /\.hv3-shot__mac\s*\{[^}]*width: 77%;[^}]*border-radius: calc\(var\(--radius-lg\) \+ var\(--radius-xs\)\);/
     );
     expect(chapters).toMatch(
-      /\.hv3-shot__phone\s*\{[^}]*top: calc\(var\(--hv3-shot-top\) - 0\.625rem\);[^}]*width: min\(24%, 18\.75rem\);/
+      /\.hv3-shot__phone,\s*\.hv3-shot::after\s*\{[^}]*top: calc\(var\(--hv3-shot-top\) - 0\.625rem\);[^}]*width: min\(24%, 18\.75rem\);/
     );
     // The nav's backing runs edge to edge once scrolled, on every marketing
     // page: the shared chrome owns it.
