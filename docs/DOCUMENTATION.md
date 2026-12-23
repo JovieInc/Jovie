@@ -67,5 +67,6 @@ These bindings detect when a source review must happen; they do not mechanically
 prove every sentence true, certify runtime, or renew a harness exception.
 Historical sections and live facts still require their dated/runtime evidence.
 H-EX-03 no longer covers committed freshness stamps. CI derives that evidence.
-The exception remains only for owner and source review qualification, which
-does not block, and this audit does not extend its 2026-12-22 expiry.
+Tim renewed it to 2027-01-05 only for the 31 owner and source qualification
+findings listed in JOV-7354. Qualification does not block, and findings outside
+that list are not covered.
