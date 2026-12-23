@@ -1,9 +1,23 @@
 /** Opt-in observations; the compiler result remains the baseline gate's input. */
 import { statSync } from 'node:fs';
-import { WORK_COUNT_ARGS } from '../typecheck-compiler.mjs';
 
 export const WEB_TEST_BUILDINFO = 'apps/web/.cache/tsbuildinfo-tests';
 export const WEB_TEST_DIAGNOSTICS_PREFIX = '[web-test-typecheck:diagnostics] ';
+
+/**
+ * Native flags for a repeatable work count (JOV-17914). The checker splits
+ * files between parallel workers, each of which redoes shared types, so the
+ * default count moves by about 20% when an unrelated edit reorders the files.
+ * One worker counts every type once. `--composite false` drops the restored
+ * buildinfo of a composite project, whose warm count would be 0.
+ */
+export const WORK_COUNT_ARGS = Object.freeze([
+  '--extendedDiagnostics',
+  '--checkers',
+  '1',
+  '--composite',
+  'false',
+]);
 
 const COUNTS = {
   Files: 'files',

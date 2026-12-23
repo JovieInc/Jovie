@@ -134,7 +134,7 @@ import {
 } from './lib/test-file-dependencies.mjs';
 import { TEST_PLANNER_CONTRACT_TESTS } from './lib/test-planner-contract-tests.mjs';
 import { WEB_SOURCE_READ_GUARD_INPUTS } from './lib/web-source-read-tests.mjs';
-import { WORK_COUNT_ARGS } from './typecheck-compiler.mjs';
+import { WORK_COUNT_ARGS } from './lib/web-test-typecheck-diagnostics.mjs';
 
 export {
   extractDiagnosticLines,

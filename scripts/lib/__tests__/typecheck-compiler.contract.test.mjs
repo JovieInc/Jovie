@@ -16,10 +16,12 @@ import {
   nativeEnvironment,
   selectedCompiler,
   stripJsonc,
-  WORK_COUNT_ARGS,
 } from '../../typecheck-compiler.mjs';
 import { evaluateCiTypecheckRatchet } from '../ci-typecheck-telemetry.mjs';
-import { parseWebTestTypecheckMetrics } from '../web-test-typecheck-diagnostics.mjs';
+import {
+  parseWebTestTypecheckMetrics,
+  WORK_COUNT_ARGS,
+} from '../web-test-typecheck-diagnostics.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const DISPATCHER = resolve(ROOT, 'scripts/typecheck-compiler.mjs');
