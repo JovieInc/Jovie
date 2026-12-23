@@ -98,12 +98,7 @@ vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   settleSummerCards: mockApplySummerCardDefaults,
 }));
 vi.mock('@/lib/customer-voice/handoff-retry.server', () => ({
-  customerVoiceHandoffRetryCronJob: vi.fn(async () => ({
-    skipped: true,
-    reason: 'test-mock',
-    summerCalls: 0,
-    alertCalls: 0,
-  })),
+  customerVoiceHandoffFrequentJob: async () => ({ skipped: true }),
 }));
 
 vi.mock('@/lib/founder-welcome/server', () => ({

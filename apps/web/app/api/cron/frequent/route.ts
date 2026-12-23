@@ -4,18 +4,7 @@
  * Runs every 30 minutes. Orchestrates sub-jobs that need sub-hourly frequency.
  * One cold start + one DB connection serves all jobs.
  *
- * Representative sub-jobs (docs/CRON_REGISTRY.md is the complete registry):
- * - DB warm ping (keeps Neon awake) and campaigns: every invocation
- * - Pixel forwarding retry: every other invocation (hourly)
- * - Schedule + send release notifications: every invocation
- * - Redis write/read operability canary: hourly
- * - Daily acquisition-canary receipt freshness alarm: hourly
- * - Summer company-state reconciliation: every invocation
- * - Proof stats (public counts) refresh + freshness withdrawal: hourly
- * - Agent test-account cleanup (expired leases only): 01, 07, 13, 19 UTC
- * - Customer-voice handoff retry: one Summer call only when 45s remain
- *
- * Each sub-job has its own try-catch, so one failure never blocks the rest.
+ * Sub-jobs are listed in docs/CRON_REGISTRY.md. Each has its own try-catch.
  */
 
 import { asc, sql as drizzleSql, eq } from 'drizzle-orm';
@@ -40,7 +29,7 @@ import {
 import { reconcileOrphanedAcceptedActions } from '@/lib/connectors/workflows/reconcile-orphaned-approved-actions';
 import { verifyCronRequest } from '@/lib/cron/auth';
 import { getOutreachBatchSize } from '@/lib/cron/outreach-batch-size';
-import { customerVoiceHandoffRetryCronJob } from '@/lib/customer-voice/handoff-retry.server';
+import { customerVoiceHandoffFrequentJob } from '@/lib/customer-voice/handoff-retry.server';
 import { db, withRetry } from '@/lib/db';
 import {
   discoveryKeywords,
@@ -437,17 +426,8 @@ export async function GET(request: Request) {
     }
   );
 
-  // JOV-17913: one saved customer-voice handoff per run. The runner skips the
-  // Summer call unless this shared 60s job can still afford a 45s request.
-  const handoffBudgetMs = 60_000;
-  results.customerVoiceHandoff = await runSubJob(
-    'customerVoiceHandoff',
-    async () => ({
-      ...(await customerVoiceHandoffRetryCronJob({
-        now: new Date(),
-        remainingMs: Math.max(0, handoffBudgetMs - (Date.now() - startTime)),
-      })),
-    })
+  results.customerVoiceHandoff = await runSubJob('customerVoiceHandoff', () =>
+    customerVoiceHandoffFrequentJob(startTime)
   );
 
   // 9. Fallback ingestion job processing — drains up to 2 jobs if the

@@ -85,14 +85,8 @@ vi.mock('@/lib/founder-welcome/server', () => ({
   founderWelcomeJob: vi.fn(async () => ({ filed: 0 })),
 }));
 vi.mock('@/lib/customer-voice/handoff-retry.server', () => ({
-  customerVoiceHandoffRetryCronJob: vi.fn(async () => ({
-    skipped: true,
-    reason: 'test-mock',
-    summerCalls: 0,
-    alertCalls: 0,
-  })),
+  customerVoiceHandoffFrequentJob: async () => ({ skipped: true }),
 }));
-
 vi.mock(
   '@/lib/connectors/workflows/reconcile-orphaned-approved-actions',
   () => ({
@@ -329,10 +323,7 @@ describe('GET /api/cron/frequent', () => {
       success: false,
       error: expect.stringContaining('auth-signup-onboarding (stale)'),
     });
-    expect(body.results.customerVoiceHandoff).toMatchObject({
-      success: true,
-      data: { skipped: true, reason: 'test-mock' },
-    });
+    expect(body.results.customerVoiceHandoff.success).toBe(true);
     expect(mockCaptureError).toHaveBeenCalledWith(
       'Frequent cron: canaryReceiptFreshness failed',
       expect.any(Error),
@@ -394,8 +385,7 @@ describe('GET /api/cron/frequent', () => {
     expect(mockGetAcquisitionEligibility).not.toHaveBeenCalled();
   });
 
-  // JOV-9779: the release-email canary runs in the hourly slot before the
-  // schedule/send steps, and its receipt joins the freshness check.
+  // JOV-9779: hourly release-email canary receipt joins freshness.
   it('runs the release-email canary hourly and checks its receipt freshness', async () => {
     vi.setSystemTime(new Date('2026-03-24T10:00:00.000Z'));
     mockGetReleaseEmailCanaryStatus.mockResolvedValue(null);

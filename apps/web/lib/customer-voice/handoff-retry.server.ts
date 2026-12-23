@@ -15,11 +15,11 @@ import {
   type HandoffRetryState,
   parseSummerPayload,
   readHandoffRetry,
-  runCustomerVoiceHandoffRetry,
   type SummerHttpResult,
   type UnconfirmedAlertEmail,
   type UnconfirmedAlertResult,
 } from './handoff-retry';
+import { runCustomerVoiceHandoffRetry } from './handoff-retry-run';
 import { customerVoiceSignatureHeaders } from './signature';
 
 const LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -35,6 +35,16 @@ export async function sendUnconfirmedDeliveryAlert(
   _email: UnconfirmedAlertEmail
 ): Promise<UnconfirmedAlertResult> {
   return { success: false, error: 'alert-route-not-configured' };
+}
+
+export async function customerVoiceHandoffFrequentJob(
+  startedAtMs: number,
+  now = new Date()
+): Promise<Record<string, unknown>> {
+  return customerVoiceHandoffRetryCronJob({
+    now,
+    remainingMs: Math.max(0, 60_000 - (Date.now() - startedAtMs)),
+  });
 }
 
 export async function customerVoiceHandoffRetryCronJob(input: {
