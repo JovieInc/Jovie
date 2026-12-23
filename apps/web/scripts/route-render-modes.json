@@ -60,11 +60,11 @@
     },
     "/cli": {
       "owner": "@jovie-marketing",
-      "reason": "JOV-16541 adds split-screenshot hero layout, terminal demo chrome, and install copy on /cli; static prerender HTML grows about 6.8 KB versus the prior CLI landing shell.",
-      "issue": "JOV-16541",
-      "removalCondition": "Shrink /cli prerender payload or re-baseline with route-render-modes --write once HTML is at or below the pre-launch byte budget.",
-      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48249250301/job/148115267350 measured /cli prerender at 94065 bytes versus 87296 recorded on main.",
-      "expiresOn": "2026-12-31"
+      "reason": "Main already prerenders /cli at 98977 bytes against the recorded 94065 (209 bytes over the limit). The growth landed on main without this check running; it is not from a /cli change. Recorded at the measured main size so unrelated PRs can land while JOV-17999 finds and trims it.",
+      "issue": "JOV-17999",
+      "removalCondition": "Remove once /cli is trimmed back under the earlier budget, or its new size is accepted and re-baselined with route-render-modes --write (JOV-17999).",
+      "evidence": "A local mock-env next build of main at 5536c7899e measured .next/server/app/cli.html at 98977 bytes. https://github.com/JovieInc/Jovie/actions/runs/51428534988/job/158924554357 measured 98937 bytes on JovieInc/Jovie#29582, which does not touch /cli.",
+      "expiresOn": "2027-01-15"
     },
     "/developers": {
       "owner": "@itstimwhite",
@@ -257,7 +257,7 @@
     "/changelog/whats-new.json": "static",
     "/claim": "dynamic",
     "/claim/agent/[draftId]": "dynamic",
-    "/cli": "static html=94065",
+    "/cli": "static html=98977",
     "/compare": "static html=62323",
     "/compare/[slug]": "param-prerender",
     "/content-preview/[versionId]": "dynamic",
