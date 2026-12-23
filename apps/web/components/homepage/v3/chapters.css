@@ -15,12 +15,6 @@
   padding: 1.25rem var(--hv3-side) 0;
 }
 
-/* A stage spans exactly the content box. Its own coordinates are the 1248px
-   design frame (zoom scales its margins too, hence the division). */
-.hv3-frame {
-  margin-inline: calc(var(--hv3-side) / var(--hv3-z));
-}
-
 .hv3-btn {
   display: inline-flex;
   align-items: center;
@@ -56,9 +50,8 @@
 
 .hv3-hero {
   position: relative;
-  height: 88.75rem;
   overflow: hidden;
-  padding-top: 10.5rem;
+  padding-top: 8rem;
 }
 
 /* JOV-INV-038: the headline dominates and the support line recedes, both in
@@ -66,9 +59,9 @@
    home-canonical-v3) is larger than the shared marketing title ramp. */
 .hv3-hero .marketing-hero-headline {
   color: var(--color-text-primary-token);
-  /* Fit the longest headline line "Make your work" (narrower than the prior "Control how the" 6.7em, Satoshi 500) in the 7fr column; a fixed
-     7rem wrapped to a hidden third line at 1440 (2026-11-29). */
-  font-size: clamp(4rem, calc((100cqi - 1.5rem) * 0.0845), 7rem);
+  /* "Make your work" sets on the first line at every width; the headline
+     sizes from the centred copy box (cqi). */
+  font-size: clamp(4rem, calc((100cqi - 1.5rem) * 0.0845), 6rem);
   /* Satoshi's "y" sits 0.18em under the box, past the shared 0.16em. */
   max-block-size: calc(2 * 1lh + 0.22em);
   padding-block-end: 0.22em;
@@ -79,34 +72,27 @@
   font-size: 1.25rem;
 }
 
+/* The hero block is one centred column: headline, one sentence, two actions. */
 .hv3-hero__copy {
   position: relative;
   z-index: 3;
-  display: grid;
-  /* The headline sizes from this box (cqi), so it always fits its column. */
+  display: flex;
+  /* The headline sizes from this box (cqi), so it always fits. */
   container-type: inline-size;
-  grid-template-columns: 7fr 5fr;
-  align-items: end;
-  column-gap: 1.5rem;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto;
   padding: 0 var(--hv3-side);
+  text-align: center;
 }
 
-.hv3-hero__side {
-  padding-bottom: 0.5rem;
+.hv3-hero .hv3-display {
+  margin-left: 0;
 }
 
-/* The fan's release page leads the hero (Tim, 2026-11-14: "fix the image
-   framing"): it stands in the right column beside the headline, whole and
-   above the fold, so the support line and actions sit under the headline. */
-@media (min-width: 64rem) {
-  .hv3-hero__side {
-    grid-column: 1;
-    margin-top: 2rem;
-  }
-}
-
-.hv3-hero__side .hv3-lede {
-  max-width: 27.5rem;
+.hv3-hero__copy .hv3-lede {
+  max-width: 46rem;
+  margin-top: 1.25rem;
 }
 
 .hv3-ctas {
@@ -116,164 +102,111 @@
   margin-top: 2rem;
 }
 
+.hv3-hero__copy .hv3-ctas {
+  justify-content: center;
+}
+
 .hv3-hero__note {
   margin-top: 1.25rem;
 }
 
-.hv3-stage--hero {
-  position: absolute;
-  top: 37.5rem;
-  right: calc(var(--hv3-side) / var(--hv3-z));
-  left: calc(var(--hv3-side) / var(--hv3-z));
-  height: 47.5rem;
-}
-
 /*
- * Key light (Tim, 2026-11-12: "less ai slop more premium artdirected
- * lighting"). One source, one hue, asymmetric: an Ion wedge from above the
- * frame, right of the headline so the headline's zone stays black. Its apex
- * stays out of sight: the beam only comes up out of the dark under the
- * actions and opens onto the window's top edge, so it reads as light falling
- * on the product, not as a shape behind the copy. The window stands in front
- * of it; below the window it is spill. Everything else falls to black.
- * The wedge is a faint tint (at most .08) with sharp edges: lean light, not fog.
- * Replaces the hero's rings, arc and glow blobs.
+ * The shot: one full-bleed stage, 640px tall at 1440. The Mac screen stands
+ * behind at 77% of the stage width; the phone stands in front on the right,
+ * 10px above the Mac's top edge. Both fall off into the black at the bottom,
+ * so the stage has no hard edge. Depth is light, edge and shadow only.
  */
-.hv3-keylight {
-  position: absolute;
-  top: -26rem;
-  left: 46%;
-  /* container-width-allow: light geometry in the approved 1440 frame, not a page column */
-  width: 34rem;
-  height: 78rem;
-  pointer-events: none;
+.hv3-shot {
+  --hv3-shot-top: 3.5rem;
+
+  position: relative;
+  height: 40rem;
+  margin-top: 2.5rem;
+  overflow: hidden;
 }
 
-.hv3-keylight::before {
-  content: "";
+/* The light: a thin line across the top of the stage that fades out at both
+   ends, and a soft glow above it, both in the section's one accent. */
+.hv3-shot__light {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    transparent 15%,
-    color-mix(in srgb, var(--hv3-accent) 3%, transparent) 20%,
-    color-mix(in srgb, var(--hv3-accent) 8%, transparent) 27%,
-    color-mix(in srgb, var(--hv3-accent) 5%, transparent) 55%,
-    transparent 80%
-  );
-  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
-}
-
-/* Where the beam meets the window's top edge: a hard 1px rim, brightest
-   under the beam's centre, gone at both ends. */
-.hv3-rig--hero .hv3-window::before {
-  left: 30%;
-  width: 60%;
+  top: calc(var(--hv3-shot-top) - 1.5rem);
+  left: 50%;
+  /* container-width-allow: light falloff across the full-bleed stage, not a page column */
+  width: min(72rem, 100%);
+  height: 1px;
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--hv3-accent) 80%, transparent) 55%,
+    color-mix(in srgb, var(--hv3-accent) 20%, transparent) 25%,
+    color-mix(in srgb, var(--hv3-accent) 55%, transparent) 50%,
+    color-mix(in srgb, var(--hv3-accent) 20%, transparent) 75%,
     transparent
   );
+  pointer-events: none;
+  transform: translateX(-50%);
 }
 
-/* Top light on the window's surface, falling off down the list. */
-.hv3-rig--hero .hv3-sheen {
-  inset: 0;
-  width: auto;
-  background: radial-gradient(
-    45% 55% at 64% 0,
-    color-mix(in srgb, var(--hv3-light) 6%, transparent),
-    transparent 70%
-  );
-}
-
-/* The release page is lit from above, not from the corner: bright top edge,
-   dark flanks. */
-.hv3-rig--hero .hv3-lift--page.hv3-edge::after {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--hv3-light) 30%, transparent),
-    color-mix(in srgb, var(--hv3-light) 5%, transparent) 18%,
-    color-mix(in srgb, var(--hv3-light) 2%, transparent)
-  );
-}
-
-.hv3-rig--hero {
-  top: 3.75rem;
-  left: 0;
-  width: var(--hv3-box);
-  height: 36.5rem;
-  transform: var(--hv3-cam);
-  transform-origin: 0 0;
-}
-
-/* The release page the fan opens leads: the whole 390 phone page, scaled to
-   45rem tall, its right edge on the window's and its top level with the
-   headline's (10.5rem from the hero's top, whatever the stage zoom), so the
-   cover, title and first listen rows are all in the opening screen. The
-   window it came from sits below the copy, behind it. */
-.hv3-lift--page {
-  top: calc((10.5rem - 37.5rem) / var(--hv3-z) - 3.75rem);
-  right: 0;
-  width: calc(24.375rem * 0.8372);
-  height: 45rem;
-  border-radius: calc((var(--radius-3xl) + var(--radius-sm)) * 0.8372);
-  transform: translateY(var(--hv3-par, 0px));
-}
-
-.hv3-phone.hv3-phone--hero {
-  inset: 0 auto auto 0;
-  width: 24.375rem;
-  height: 53.75rem;
-  /* The page's edge is an inner hairline, over the lift's cast shadow. */
-  box-shadow: inset 0 0 0 1px var(--hv3-b2);
-  transform: scale(0.8372);
-  transform-origin: 0 0;
-}
-
-.hv3-index {
+.hv3-shot__light::before {
   position: absolute;
-  right: var(--hv3-side);
   bottom: 0;
-  left: var(--hv3-side);
-  z-index: 4;
-  display: grid;
-  /* One entry per chapter, on one row. No rule above it: no grid lines. */
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  padding: 1.25rem 0 1.75rem;
-  background: linear-gradient(transparent, var(--hv3-canvas) 30%);
-  list-style: none;
-}
-
-/* The label stays small; its tap target is the 44px hit container. */
-.hv3-index a {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  width: fit-content;
-}
-
-.hv3-index a::before {
-  position: absolute;
-  top: 50%;
-  right: -0.5rem;
-  left: -0.5rem;
-  height: 2.75rem;
+  left: 15%;
+  width: 70%;
+  height: 4rem;
+  background: radial-gradient(
+    50% 100% at 50% 100%,
+    color-mix(in srgb, var(--hv3-accent) 12%, transparent),
+    transparent
+  );
   content: "";
-  transform: translateY(-50%);
 }
 
-.hv3-index a:focus-visible {
-  outline: 2px solid var(--color-border-focus);
-  outline-offset: 2px;
+.hv3-shot__mac,
+.hv3-shot__phone {
+  position: absolute;
+  overflow: hidden;
+  background: var(--hv3-shell);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--hv3-light) 8%, transparent),
+    0 2.5rem 5rem -1.5rem color-mix(in srgb, var(--hv3-shade) 90%, transparent);
 }
 
-.hv3-index b {
-  color: var(--hv3-t4);
-  font-weight: 500;
+.hv3-shot__mac {
+  top: var(--hv3-shot-top);
+  bottom: 0;
+  left: 11.5%;
+  width: 77%;
+  /* 14px */
+  border-radius: calc(var(--radius-lg) + var(--radius-xs));
+}
+
+/* The phone shows the top of the page (cover, title, listen links) down to
+   the stage's foot, where it falls off into the black. */
+.hv3-shot__phone {
+  top: calc(var(--hv3-shot-top) - 0.625rem);
+  right: 7.5%;
+  bottom: 0;
+  z-index: 1;
+  width: min(24%, 18.75rem);
+  /* 30px */
+  border-radius: calc(var(--radius-3xl) + var(--radius-sm) - var(--radius-xs));
+}
+
+.hv3-shot .hv3-capture.imagery-stage__img {
+  object-fit: cover;
+  object-position: center top;
+}
+
+/* The fall-off into the black: no hard edge at the stage's foot. */
+.hv3-shot::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  height: 45%;
+  background: linear-gradient(180deg, transparent, var(--hv3-canvas) 90%);
+  content: "";
+  pointer-events: none;
 }
 
 /* ── Profile ──────────────────────────────────────────────────────── */
@@ -297,7 +230,7 @@
 }
 
 /* The copy sits high on the column, beside the top of the phone. */
-.hv3-split > .hv3-reveal {
+.hv3-split > .hv3-copy {
   align-self: start;
   padding-top: 7rem;
 }
@@ -370,58 +303,11 @@
   margin-top: 1.75rem;
 }
 
-.hv3-stage--releases {
-  height: 57rem;
-  margin-top: 1.5rem;
-}
-
-.hv3-stage--releases .hv3-bounce {
-  top: 46rem;
-  left: 10.875rem;
-  /* container-width-allow: stage geometry in the approved 1440 frame, not a page column */
-  width: 56.25rem;
-}
-
-/* The catalog spans the first two caption columns and the release page the
-   third, so each pane's edges sit on the grid the captions below it use. */
-.hv3-rig--releases {
-  top: 6.875rem;
-  left: 0;
-  width: var(--hv3-box);
-  height: 40rem;
-  transform-origin: 0 0;
-}
-
-.hv3-plate {
-  position: absolute;
-  top: 3.75rem;
-  left: 0;
-  width: calc(var(--hv3-col2) / 1.12);
-  height: 29.5rem;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--hv3-shell);
-  box-shadow: var(--hv3-cast);
-  transform: scale(1.12);
-  transform-origin: 0 0;
-}
-
-.hv3-phone.hv3-phone--release {
-  top: -5.875rem;
-  left: calc(var(--hv3-col2) + 1.5rem);
-  width: 24.375rem;
-  height: 53.75rem;
-  border-radius: calc(var(--radius-3xl) + var(--radius-lg));
-  background: var(--hv3-canvas);
-  /* The 390px phone scaled to the 25rem column: 25 / 24.375. */
-  transform: scale(1.0256);
-  transform-origin: 0 0;
-}
-
 .hv3-captions {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   column-gap: 1.5rem;
+  margin-top: 5rem;
   padding: 0 var(--hv3-side);
 }
 

@@ -209,17 +209,24 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     // capture of the app (Tim 2026-11-29: truthful screenshots). No drawn
     // product replica renders anywhere on the page.
     expect(
-      hero?.querySelector('.hv3-lift--page [data-real-capture="releasePage"]')
+      hero?.querySelector('.hv3-shot__phone [data-real-capture="releasePage"]')
     ).not.toBeNull();
     expect(
       container.querySelector('.hv3-rp, .hv3-insp, .hv3-pp, .hv3-palette')
     ).toBeNull();
-    // No callout here: any label beside the page crosses the release list
-    // or the box's frame guide, so the selected row and its page speak alone.
+    // No callout here: the two screens speak alone.
     expect(hero?.querySelector('.hv3-callout')).toBeNull();
-    // The masked lift drops outer shadows, so the page keeps an inner edge.
-    expect(read('components/homepage/v3/chapters.css')).toMatch(
-      /\.hv3-phone\.hv3-phone--hero\s*\{[^}]*box-shadow: inset 0 0 0 1px var\(--hv3-b2\);/
+    // JOV-16563: both screens keep a 1px edge and fall off into the black,
+    // and phones show only the release page.
+    const chapters = read('components/homepage/v3/chapters.css');
+    expect(chapters).toMatch(
+      /\.hv3-shot__mac,\s*\.hv3-shot__phone\s*\{[^}]*0 0 0 1px color-mix\(in srgb, var\(--hv3-light\) 8%, transparent\)/
+    );
+    expect(chapters).toMatch(
+      /\.hv3-shot::after\s*\{[^}]*linear-gradient\(180deg, transparent, var\(--hv3-canvas\)/
+    );
+    expect(read('components/homepage/v3/responsive.css')).toMatch(
+      /@media \(max-width: 47\.9375rem\)\s*\{[^@]*\.hv3-shot__mac\s*\{\s*display: none;/
     );
     // One anchor per id, so each connector finds its own phone.
     const ids = [...container.querySelectorAll('[data-hv3-anchor]')].map(node =>
@@ -397,37 +404,22 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     }
   });
 
-  it('moves the cinema layer by transform and opacity only, behind reduced motion', () => {
-    const css = read('components/homepage/v3/cinema.css').replace(
-      /\/\*[\s\S]*?\*\//g,
-      ''
-    );
-    // Scroll-driven only, and only where the user has not asked for less motion.
-    expect(css).toMatch(
-      /@supports \(animation-timeline: view\(\)\)\s*\{\s*@media \(prefers-reduced-motion: no-preference\)/
-    );
+  it('renders every section at rest, with nothing gated on scroll', () => {
+    const strip = (path: string) => read(path).replace(/\/\*[\s\S]*?\*\//g, '');
+    // JOV-16563: every section renders without JavaScript and in full-page
+    // captures, so no fade-up, dolly or recede waits on a view timeline.
+    for (const name of ['stage', 'chapters', 'cinema', 'responsive']) {
+      const css = strip(`components/homepage/v3/${name}.css`);
+      expect(css, name).not.toMatch(/animation-timeline|@keyframes/);
+    }
+    const css = strip('components/homepage/v3/cinema.css');
     expect(css).not.toMatch(/addEventListener|position:\s*(?:fixed|sticky)/);
-    // view() binds to the nearest scroll container, so the hero and chapters
-    // clip without becoming one (overflow: hidden would idle every timeline).
-    expect(css).toMatch(
-      /@supports \(animation-timeline: view\(\)\)\s*\{\s*\.hv3-hero,\s*\.hv3-chapter\s*\{\s*overflow: clip;\s*\}/
-    );
     // The horizon line and its point of light sit on the chapter edge, the
     // point above the line.
     expect(css).toMatch(
       /\.hv3-chapter::after\s*\{[^}]*z-index:\s*1;[^}]*height:\s*1px;/
     );
     expect(css).toMatch(/\.hv3-chapter::before\s*\{[^}]*z-index:\s*2;/);
-    // Keyframes touch only compositor properties, and never fade to nothing.
-    for (const [, body] of css.matchAll(
-      /@keyframes [\w-]+\s*\{([\s\S]*?\})\s*\}/g
-    )) {
-      const props = [...body.matchAll(/([a-z-]+)\s*:/g)].map(
-        ([, prop]) => prop
-      );
-      expect(new Set(props)).toEqual(new Set(['opacity', 'transform']));
-      expect(body).not.toMatch(/opacity:\s*0(?:\.0+)?\s*;/);
-    }
   });
 
   it('holds the premium bar: no grid lines, exact radii, no rings around the form', async () => {
@@ -465,27 +457,14 @@ describe('homepage contract', { timeout: 60_000 }, () => {
         /perspective|translateZ|translate3d|rotate[XY]\(/
       );
     }
-    // Stages span exactly the content box, at every zoom.
     const chapters = v3[1];
+    // The hero shot is full bleed and flat: the Mac screen at 77% of the
+    // stage, the phone at most 300px, 10px above the Mac's top edge.
     expect(chapters).toMatch(
-      /\.hv3-frame\s*\{\s*margin-inline: calc\(var\(--hv3-side\) \/ var\(--hv3-z\)\);/
+      /\.hv3-shot__mac\s*\{[^}]*width: 77%;[^}]*border-radius: calc\(var\(--radius-lg\) \+ var\(--radius-xs\)\);/
     );
     expect(chapters).toMatch(
-      /\.hv3-stage--hero\s*\{[^}]*right: calc\(var\(--hv3-side\) \/ var\(--hv3-z\)\);\s*left: calc\(var\(--hv3-side\) \/ var\(--hv3-z\)\);/
-    );
-    for (const rig of ['hero', 'releases']) {
-      expect(chapters).toMatch(
-        new RegExp(
-          `\\.hv3-rig--${rig}\\s*\\{[^}]*left: 0;\\s*width: var\\(--hv3-box\\);`
-        )
-      );
-    }
-    // The hero rig scales from its top-left corner, so the 390 crop keeps the
-    // approved window region (the list, not the inspector) only with the
-    // offset recomputed for that origin.
-    expect(chapters).toMatch(/\.hv3-rig--hero\s*\{[^}]*transform-origin: 0 0;/);
-    expect(v3[3]).toMatch(
-      /\.hv3-rig--hero\s*\{[^}]*left: calc\(-9\.705rem - var\(--hv3-gutter\)\);[^}]*scale\(0\.72\)/
+      /\.hv3-shot__phone\s*\{[^}]*top: calc\(var\(--hv3-shot-top\) - 0\.625rem\);[^}]*width: min\(24%, 18\.75rem\);/
     );
     // The nav's backing runs edge to edge once scrolled, on every marketing
     // page: the shared chrome owns it.

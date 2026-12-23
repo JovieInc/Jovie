@@ -685,7 +685,7 @@ const PUBLIC_EXPORT_DIMENSIONS: Record<
   'release-sidebar-detail.png': { width: 776, height: 1690 },
   'release-sidebar-platforms.png': { width: 772, height: 474 },
   'release-take-me-over-phone.png': { width: 780, height: 1688 },
-  'release-tasks-active.png': { width: 1624, height: 1428 },
+  'release-tasks-active.png': { width: 1624, height: 1198 },
   'releases-dashboard-full.png': { width: 2880, height: 1800 },
   'releases-dashboard-sidebar.png': { width: 2880, height: 1800 },
   'template-profile-live-phone.png': { width: 780, height: 1264 },

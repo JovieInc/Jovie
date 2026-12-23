@@ -1,6 +1,5 @@
 import {
   featuredArtistPossessive,
-  featuredArtistPossessiveTitle,
   HOMEPAGE_FEATURED_ARTIST,
 } from '@/data/demoArtists';
 import { HOMEPAGE_INVITE_ANCHOR } from '@/data/homepageInviteAnchor';
@@ -54,12 +53,12 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     secondaryAction: 'See a live profile',
     secondaryHref: TIM_WHITE_PROFILE.publicProfilePath,
     note: 'two fields · we email when your spot opens',
-    // Names what the real captures show: the releases list and The Deep End.
-    windowLabel: `Jovie for Mac: ${featuredArtistPossessive(HOMEPAGE_FEATURED_ARTIST)} Releases list, beside the release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
+    // Names what the real captures show: two different releases, so the
+    // label never implies the phone page belongs to the tasks behind it.
+    windowLabel: `Jovie for Mac: the launch tasks for Revival, beside ${featuredArtistPossessive(HOMEPAGE_FEATURED_ARTIST)} release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
   },
   /** Chapter index (mono, lowercase, as approved). */
   chapters: ['profile', 'releases', 'waitlist'],
-  chaptersLabel: 'On this page',
   profile: {
     headline: 'One name. Found everywhere.',
     body: 'Your profile at jov.ie leads with what matters now: your latest release, your links, and a way for listeners to get updates.',
@@ -72,8 +71,6 @@ export const HOMEPAGE_EDITORIAL_COPY = {
   releases: {
     headline: 'Every release, ready on day one.',
     body: 'Your catalog comes in once. Each release gets its own page with listen links for every service, and your profile always leads with the newest one.',
-    catalogLabel: `${featuredArtistPossessiveTitle(HOMEPAGE_FEATURED_ARTIST)} release catalog in Jovie`,
-    releasePageLabel: `The release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
     captions: {
       page: {
         title: 'One page per release.',
