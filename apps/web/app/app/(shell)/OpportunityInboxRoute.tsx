@@ -1,8 +1,10 @@
 import { redirect } from 'next/navigation';
 import { OpportunityInboxPageClient } from '@/components/features/opportunity-inbox/OpportunityInboxPageClient';
+import { ReleaseDraftInboxSection } from '@/components/features/opportunity-inbox/ReleaseDraftInboxSection';
 import { PmfSurveyCard } from '@/components/features/pmf-survey/PmfSurveyCard';
 import { APP_ROUTES } from '@/constants/routes';
 import { checkIsAdmin } from '@/lib/admin/middleware';
+import { loadReleaseDraftInboxItems } from '@/lib/approvals/release-draft-inbox.server';
 import { buildAppShellSignInUrl } from '@/lib/auth/build-app-shell-signin-url';
 import {
   loadOpportunityInboxData,
@@ -84,6 +86,7 @@ export async function OpportunityInboxRoute({
   const profileRailSeedPromise = resolveProfileRailSeed(clerkUserId);
   const inboxPromise = loadOpportunityInboxData(clerkUserId);
   const pmfSurveyPromise = shouldShowPmfSurvey({ now: new Date() });
+  const releaseDraftsPromise = loadReleaseDraftInboxItems(clerkUserId);
   const profileRailSeed = await profileRailSeedPromise;
 
   const initialLinksPromise = profileRailSeed.profileId
@@ -93,14 +96,21 @@ export async function OpportunityInboxRoute({
     ? loadOpportunityInboxTourDateSections(profileRailSeed.profileId)
     : Promise.resolve(undefined);
 
-  const [baseInbox, initialLinks, tourDates, isAdmin, showPmfSurvey] =
-    await Promise.all([
-      inboxPromise,
-      initialLinksPromise,
-      tourDatesPromise,
-      adminPromise,
-      pmfSurveyPromise,
-    ]);
+  const [
+    baseInbox,
+    initialLinks,
+    tourDates,
+    isAdmin,
+    showPmfSurvey,
+    releaseDrafts,
+  ] = await Promise.all([
+    inboxPromise,
+    initialLinksPromise,
+    tourDatesPromise,
+    adminPromise,
+    pmfSurveyPromise,
+    releaseDraftsPromise,
+  ]);
 
   if (!baseInbox) {
     redirect(buildAppShellSignInUrl(APP_ROUTES.DASHBOARD));
@@ -139,11 +149,14 @@ export async function OpportunityInboxRoute({
       initialLinks={initialLinks}
       connectedDSPs={connectedDSPs}
       notices={
-        isAdmin ? (
-          <div className='h-24 shrink-0 px-6 py-2'>
-            <PipelineBottleneckBannerLazy isAdmin={isAdmin} />
-          </div>
-        ) : null
+        <>
+          {isAdmin ? (
+            <div className='h-24 shrink-0 px-6 py-2'>
+              <PipelineBottleneckBannerLazy isAdmin={isAdmin} />
+            </div>
+          ) : null}
+          <ReleaseDraftInboxSection items={releaseDrafts} />
+        </>
       }
       survey={
         showPmfSurvey ? (
