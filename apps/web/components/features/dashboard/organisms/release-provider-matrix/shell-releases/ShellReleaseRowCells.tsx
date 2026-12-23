@@ -99,7 +99,7 @@ export const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
         <>
           <span className='whitespace-nowrap text-app tabular-nums text-primary-token'>
             {formatStreams(weeklyStreams)}
-            <span className='text-2xs text-quaternary-token'>/wk</span>
+            <span className='text-2xs text-tertiary-token'>/wk</span>
           </span>
           <span className='inline-flex w-16 justify-end'>
             <ReleaseClicksSparkline series={series} />
