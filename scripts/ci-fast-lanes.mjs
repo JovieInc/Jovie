@@ -1181,7 +1181,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/hooks/pre-push-gate.test.mjs',
   'scripts/hooks/pr-size-local.test.mjs',
   'scripts/hooks/company-size.test.mjs',
-  'scripts/hooks/warden-ci-review.test.mjs scripts/hooks/warden-local-review.test.mjs',
+  'scripts/hooks/warden-ci-review.test.mjs scripts/hooks/warden-local-review.test.mjs scripts/hooks/warden-local-review-default.test.mjs',
   'scripts/hooks/warden-observation.test.mjs',
   'scripts/hooks/warden-triage.test.mjs',
   'scripts/node-runtime-bump.test.mjs',
