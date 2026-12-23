@@ -54,8 +54,6 @@ export const RELEASE_TABLE_CAPTURE_FILES = new Set([
   'apps/web/lib/routing/legacy-release-redirects.js',
   'apps/web/app/app/(shell)/dashboard/releases/ReleaseCatalogPageClient.tsx',
   'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.tsx',
-  // The Apple Music sync banner renders inside ReleaseStateBanners.
-  'apps/web/components/features/dashboard/organisms/release-provider-matrix/AppleMusicSyncBanner.tsx',
   'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.stories.tsx',
   'apps/web/components/features/dashboard/organisms/release-provider-matrix/utils/release-table-renderers.tsx',
   // The shared class merge sets the size of every row's text (JOV-17923).
