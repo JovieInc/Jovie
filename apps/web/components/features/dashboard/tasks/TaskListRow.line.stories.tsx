@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import {
   createDemoTask,
-  DEMO_JOVIE,
+  DEMO_PITCH_TASK,
   DEMO_TASKS_NOW,
-  DEMO_YOURS,
+  DEMO_TIDAL_TASK,
 } from '@/lib/tasks/fixtures/task-sections';
 import { TaskLineRow } from './TaskListRow';
 
@@ -24,7 +24,7 @@ const meta = {
     },
   ],
   args: {
-    task: DEMO_YOURS[0]!,
+    task: DEMO_PITCH_TASK,
     variant: 'yours',
     onOpen: () => undefined,
     now: DEMO_TASKS_NOW,
@@ -42,7 +42,7 @@ export const Selected: Story = { args: { isSelected: true } };
 
 /** Jovie is doing: a quiet dot and what Jovie is up to. */
 export const JovieIsDoing: Story = {
-  args: { task: DEMO_JOVIE[0]!, variant: 'jovie' },
+  args: { task: DEMO_TIDAL_TASK, variant: 'jovie' },
 };
 
 /** Empty: nothing it belongs to and no due day, still one line. */

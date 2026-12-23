@@ -78,18 +78,20 @@ const OLDER_RELEASES = [
   },
 ] as const;
 
+export const DEMO_PITCH_TASK: TaskView = createDemoTask({
+  id: 'yours-pitch',
+  title: 'Approve the pitch for First Frost',
+  ...FIRST_FROST,
+  dueAt: at(0),
+  agentStatus: 'awaiting_review',
+  agentOutput: {
+    summary:
+      '"A cold, slow single for late drives. For fans of long intros and quiet endings."',
+  },
+});
+
 export const DEMO_YOURS: readonly TaskView[] = [
-  createDemoTask({
-    id: 'yours-pitch',
-    title: 'Approve the pitch for First Frost',
-    ...FIRST_FROST,
-    dueAt: at(0),
-    agentStatus: 'awaiting_review',
-    agentOutput: {
-      summary:
-        '"A cold, slow single for late drives. For fans of long intros and quiet endings."',
-    },
-  }),
+  DEMO_PITCH_TASK,
   createDemoTask({
     id: 'yours-cover',
     title: 'Pick a cover for the live video',
@@ -112,14 +114,16 @@ export const DEMO_YOURS: readonly TaskView[] = [
   }),
 ];
 
+export const DEMO_TIDAL_TASK: TaskView = createDemoTask({
+  id: 'jovie-tidal',
+  title: 'Finding Night Ferry on Tidal',
+  assigneeKind: 'jovie',
+  agentStatus: 'drafting',
+  status: 'in_progress',
+});
+
 export const DEMO_JOVIE: readonly TaskView[] = [
-  createDemoTask({
-    id: 'jovie-tidal',
-    title: 'Finding Night Ferry on Tidal',
-    assigneeKind: 'jovie',
-    agentStatus: 'drafting',
-    status: 'in_progress',
-  }),
+  DEMO_TIDAL_TASK,
   createDemoTask({
     id: 'jovie-clip',
     title: 'Clip for Slow Weather',

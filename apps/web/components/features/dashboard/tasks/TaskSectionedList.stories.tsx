@@ -4,8 +4,8 @@ import {
   createDemoBusyTasks,
   createDemoManyYours,
   DEMO_JOVIE,
+  DEMO_PITCH_TASK,
   DEMO_TASKS_NOW,
-  DEMO_YOURS,
 } from '@/lib/tasks/fixtures/task-sections';
 import { buildTaskSections } from '@/lib/tasks/task-sections';
 import { TaskSectionedList } from './TaskSectionedList';
@@ -81,7 +81,7 @@ export const BusyWithOldReleases: Story = {};
 /** One task: a single row under Yours. */
 export const OneTask: Story = {
   args: {
-    sections: buildTaskSections([DEMO_YOURS[0]!], DEMO_TASKS_NOW),
+    sections: buildTaskSections([DEMO_PITCH_TASK], DEMO_TASKS_NOW),
   },
 };
 

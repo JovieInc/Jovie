@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
   createDemoTask,
-  DEMO_JOVIE,
+  DEMO_PITCH_TASK,
   DEMO_TASKS_NOW,
-  DEMO_YOURS,
+  DEMO_TIDAL_TASK,
 } from '@/lib/tasks/fixtures/task-sections';
 import type { TaskView } from '@/lib/tasks/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -100,7 +100,7 @@ describe('TaskLineRow', () => {
     const onOpen = vi.fn();
     const { container } = render(
       <TaskLineRow
-        task={DEMO_YOURS[0]!}
+        task={DEMO_PITCH_TASK}
         variant='yours'
         onOpen={onOpen}
         now={DEMO_TASKS_NOW}
@@ -118,14 +118,14 @@ describe('TaskLineRow', () => {
     await user.click(
       screen.getByRole('button', { name: /Approve the pitch for First Frost/ })
     );
-    expect(onOpen).toHaveBeenCalledWith(DEMO_YOURS[0]);
+    expect(onOpen).toHaveBeenCalledWith(DEMO_PITCH_TASK);
     await expectNoA11yViolations(container);
   });
 
   it('says what Jovie is doing instead of a due pill', () => {
     render(
       <TaskLineRow
-        task={DEMO_JOVIE[0]!}
+        task={DEMO_TIDAL_TASK}
         variant='jovie'
         onOpen={vi.fn()}
         now={DEMO_TASKS_NOW}
