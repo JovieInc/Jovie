@@ -68,10 +68,8 @@ const nextConfig = {
   // Transpile workspace packages for proper module resolution
   transpilePackages: ['@jovie/ui'],
   turbopack: {
-    // Path aliases are automatically resolved from tsconfig.json paths.
-    // Do NOT add resolveAlias entries for @/* — that conflicts with
-    // tsconfig resolution and causes "Could not parse module" errors
-    // for server-only files (JOV-1062, JOV-1063).
+    // tsconfig.json paths resolve @/*. A resolveAlias entry for it causes
+    // "Could not parse module" in server-only files (JOV-1062, JOV-1063).
     resolveExtensions: ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.json'],
     resolveAlias: sentryTurbopackAliases,
   },
