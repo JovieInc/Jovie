@@ -117,7 +117,7 @@ export function HomeAskJovie() {
           <Button
             type='submit'
             size='icon-sm'
-            variant='primary'
+            variant='secondary'
             aria-label='Send To Jovie'
           >
             <ArrowUp className='size-4' aria-hidden />
