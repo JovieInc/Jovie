@@ -9,7 +9,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import type { AgentIntent } from '@/lib/acquisition/agent-intent';
 import { users } from './auth';
 
@@ -100,9 +99,5 @@ export const acquisitionJourneyStages = pgTable(
 export type AcquisitionJourneyStage =
   typeof acquisitionJourneyStages.$inferSelect;
 
-export const insertAcquisitionJourneySchema =
-  createInsertSchema(acquisitionJourneys);
-export const selectAcquisitionJourneySchema =
-  createSelectSchema(acquisitionJourneys);
 export type AcquisitionJourney = typeof acquisitionJourneys.$inferSelect;
 export type NewAcquisitionJourney = typeof acquisitionJourneys.$inferInsert;

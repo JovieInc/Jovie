@@ -4,9 +4,11 @@ export const TEST_ACCOUNTS_FILES = [
   'apps/web/app/api/internal/test-accounts/route.ts',
   'apps/web/lib/accounts/dogfood-tmp-cleanup.ts',
   'apps/web/lib/accounts/test-account-cleanup-run.server.ts',
-  'apps/web/lib/accounts/test-account-lease-access.ts',
   'apps/web/lib/accounts/test-account-lease-client.ts',
   'apps/web/lib/accounts/test-account-lease.ts',
+  // Moved to lib/api/cron-bearer-access.ts; a move also counts as a deletion.
+  'apps/web/lib/accounts/test-account-lease-access.ts',
+  'apps/web/lib/api/cron-bearer-access.ts',
   'apps/web/lib/cron/outreach-batch-size.ts',
   'apps/web/lib/db/schema/test-account-leases.ts',
   // Test-account lease service, its cron-bearer routes and the scheduled

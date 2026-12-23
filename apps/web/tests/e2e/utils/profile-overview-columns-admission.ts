@@ -9,16 +9,16 @@ import { registerProfileFeaturedArtAdmissionTests } from './profile-featured-art
 import { auditPublicProfileLayout } from './public-profile-layout-invariant';
 import { installPublicRouteMocks } from './public-surface-helpers';
 
-// jov.ie/tim at 1440px: the Get-updates/Payments rail painted over the
+// jov.ie/tim at 1440px: the Get-updates/Payments rows painted over the
 // Selected-work/Events column. The default admission fixture ships fan
-// capture off (no rail) and short titles, so these drive the rail on with
-// release titles wider than any column: the two conditions the bug needed.
+// capture off (no Get updates row) and short titles, so these drive it on
+// with release titles wider than any column: the two conditions the bug
+// needed.
 const FIXTURE_ROUTE =
   '/renders/profile-admission?layout=public&state=claimed&rail=on&titles=long';
 const COLUMN_TEST_IDS = [
-  'profile-desktop-cover',
+  'profile-desktop-identity',
   'profile-desktop-secondary-grid',
-  'profile-desktop-side-rail',
 ] as const;
 
 export function registerProfileOverviewColumnTests() {
@@ -40,12 +40,11 @@ export function registerProfileOverviewColumnTests() {
 
       if (layout === 'desktop') {
         await expect(
-          page.getByTestId('profile-desktop-home-overview')
-        ).toHaveAttribute('data-side-rail-enabled', 'true');
-        await expect(
-          page.getByTestId('profile-desktop-alerts-card')
+          page
+            .getByTestId('profile-desktop-secondary-grid')
+            .getByTestId('profile-desktop-alerts-card')
         ).toBeVisible();
-        const [cover, center, rail] = await page.evaluate(
+        const [identity, work] = await page.evaluate(
           testIds =>
             testIds.map(testId => {
               const rect = document
@@ -55,17 +54,15 @@ export function registerProfileOverviewColumnTests() {
             }),
           [...COLUMN_TEST_IDS]
         );
-        expect(cover, 'cover column must render').not.toBeNull();
-        expect(center, 'center column must render').not.toBeNull();
-        expect(rail, 'side rail must render').not.toBeNull();
-        // Three side-by-side columns, left to right, none sharing pixels.
-        expect(cover!.right).toBeLessThanOrEqual(center!.left + 1);
-        expect(center!.right).toBeLessThanOrEqual(rail!.left + 1);
-        expect(rail!.right).toBeLessThanOrEqual(width + 1);
+        expect(identity, 'identity column must render').not.toBeNull();
+        expect(work, 'work column must render').not.toBeNull();
+        // Two side-by-side columns, left to right, none sharing pixels.
+        expect(identity!.right).toBeLessThanOrEqual(work!.left + 1);
+        expect(work!.right).toBeLessThanOrEqual(width + 1);
       }
 
       // Card-level proof: no card leaves its column, no two cards in
-      // different columns intersect, the center/rail gutter is the grid gap,
+      // different columns intersect, the column gutter is the grid gap,
       // and the document does not scroll sideways.
       const audit = await auditPublicProfileLayout(page);
       expect(audit.violations, JSON.stringify(audit, null, 2)).toEqual([]);
@@ -94,12 +91,15 @@ export function registerProfileOverviewColumnTests() {
     ).toBe('desktop');
     await waitForSettledProfileLayout(page, layout);
     expect((await auditPublicProfileLayout(page)).violations).toEqual([]);
-    // Recreate the shipped bug: an intrinsically sized track lets the nowrap
-    // titles widen the center cards past their column, under the rail.
+    // Recreate the shipped bug: a work card spills out of its column and
+    // paints under the neighbouring column.
     await page
       .getByTestId('profile-desktop-secondary-grid')
       .evaluate(column => {
-        column.style.gridTemplateColumns = 'max-content';
+        const card = column.firstElementChild;
+        if (!(card instanceof HTMLElement))
+          throw new Error('work card missing');
+        card.style.marginLeft = '-160px';
       });
     const codes = (await auditPublicProfileLayout(page)).violations.map(
       violation => violation.code

@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioWaveformEditor } from '@/components/features/release/AudioWaveformEditor';
 import { ReleaseAudioAssetPanel } from '@/components/features/release/ReleaseAudioAssetPanel';
@@ -249,6 +250,27 @@ describe('ReleaseAudioAssetPanel', () => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/library/audio/snippet?releaseId=release-1&previewUrl=https%3A%2F%2Fcdn.example.com%2Fuploaded.mp3'
       )
+    );
+  });
+
+  it('confirms a saved snippet is ready for promos', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init?: RequestInit) =>
+        Promise.resolve(
+          Response.json({
+            snippet:
+              init?.method === 'POST' ? { startMs: 0, endMs: 15_000 } : null,
+          })
+        )
+      )
+    );
+    renderAttachedPreview();
+
+    fireEvent.click(await screen.findByTestId('audio-snippet-save'));
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('Snippet saved for promos')
     );
   });
 

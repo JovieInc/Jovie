@@ -117,12 +117,13 @@ const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
   'apps/web/components/features/onboarding/OnboardingChat.tsx',
   'apps/web/components/features/onboarding/OnboardingChatEmptyIntro.tsx',
   'apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx',
+  'apps/web/components/features/onboarding/OnboardingTurnstile.tsx',
   'apps/web/components/features/onboarding/onboardingConversationChunks.ts',
   'apps/web/components/features/onboarding/onboardingConversationWarm.ts',
   'apps/web/lib/onboarding/tool-artifact-format.ts',
 ]);
 const SIGNIN_CAPTURE_FILE =
-  /^apps\/web\/components\/features\/auth\/[^/]+\.[cm]?[jt]sx?$/;
+  /^apps\/web\/components\/features\/auth\/[^/]+\.(?:[cm]?[jt]sx?|css)$/;
 const OPERATOR_SURFACE_FILE =
   /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 const AUTHENTICATED_SHELL_CAPTURE_FILE =

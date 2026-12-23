@@ -25,6 +25,16 @@ test('auth components are captured on the public sign-in page', () => {
   assert.equal(result.missingCoverage, undefined);
 });
 
+// Exact unsupported input from PR29544 (JOV-17935): the auth backdrop
+// stylesheet paints the public sign-in page behind the form.
+test('auth stylesheets are captured on the public sign-in page', () => {
+  const result = routeChangedFiles([
+    'apps/web/components/features/auth/AuthBackdrop.css',
+  ]);
+  assert.deepEqual(result.routes, ['/signin']);
+  assert.equal(result.missingCoverage, undefined);
+});
+
 test('the shared redirect helper alone needs no screenshot', () => {
   assert.deepEqual(
     routeChangedFiles(['apps/web/lib/auth/same-document-redirect.ts']),

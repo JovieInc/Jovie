@@ -9,6 +9,12 @@ import {
   resolveComposition,
 } from '@/data/marketing';
 
+const PRICING_ROUTE_PLANS = `<MarketingPricingPlans
+          mode='expanded'
+          variant='tier-cards-recommended'
+          contactPlans='line'
+        />`;
+
 function readSource(sourcePath: string): string {
   return readFileSync(resolve(process.cwd(), sourcePath), 'utf8');
 }
@@ -55,10 +61,10 @@ describe('section.pricing variant contract', () => {
     );
   });
 
-  it('binds /pricing to neutral and keeps retired /new free of rendered pricing sections', () => {
+  it('binds /pricing to recommended and keeps retired /new free of rendered pricing sections', () => {
     expect(pricingBinding('/pricing')).toMatchObject({
       componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
-      variantId: 'tier-cards-neutral',
+      variantId: 'tier-cards-recommended',
     });
     expect(
       MARKETING_ROUTE_MANIFEST.find(entry => entry.url === '/new')
@@ -76,15 +82,16 @@ describe('section.pricing variant contract', () => {
       'components/marketing/homepage-v2/HomepageV2Ctas.tsx'
     );
     expect(pricingRoute).toContain('<PricingRecipeBody');
-    expect(pricingRoute).toContain("variant='tier-cards-neutral'");
+    expect(pricingRoute).toContain("variant='tier-cards-recommended'");
+    expect(pricingRoute).toContain("contactPlans='line'");
     expect(pricingBody).toContain(
-      "data-marketing-variant='tier-cards-neutral'"
+      "data-marketing-variant='tier-cards-recommended'"
     );
-    expect(pricingRoute).not.toContain("variant='tier-cards-recommended'");
+    expect(pricingRoute).not.toContain("variant='tier-cards-neutral'");
     expect(homepagePricing).toContain("variant='tier-cards-recommended'");
   });
 
-  it('resolves pricing to neutral and keeps pricing out of the selected identity homepage', () => {
+  it('resolves pricing to recommended and keeps pricing out of the selected identity homepage', () => {
     const sharedBrief = {
       businessObjective: 'Convert visitors to start',
       targetAudience: 'general' as const,
@@ -104,14 +111,14 @@ describe('section.pricing variant contract', () => {
     expect(
       pricing.sections.find(section => section.sectionId === 'pricing')
         ?.variantId
-    ).toBe('tier-cards-neutral');
+    ).toBe('tier-cards-recommended');
     expect(homepage.recipeId).toBe('homepage');
     expect(
       homepage.sections.some(section => section.sectionId === 'pricing')
     ).toBe(false);
   });
 
-  it('keeps the canonical section and pricing-recipe stories neutral', () => {
+  it('keeps the canonical section and pricing-recipe stories on the recommended variant', () => {
     const sectionStories = readSource(
       'components/marketing/storybook/MarketingSections.stories.tsx'
     );
@@ -128,8 +135,9 @@ describe('section.pricing variant contract', () => {
     );
 
     for (const source of [sectionStory, recipeStory]) {
-      expect(source).toContain("variant='tier-cards-neutral'");
-      expect(source).not.toContain("variant='tier-cards-recommended'");
+      expect(source).toContain("variant='tier-cards-recommended'");
+      expect(source).toContain("contactPlans='line'");
+      expect(source).not.toContain("variant='tier-cards-neutral'");
     }
   });
 
@@ -177,14 +185,10 @@ describe('section.pricing variant contract', () => {
       'components/features/pricing/MarketingPricingPlans'
     );
     expect(route).toContain('<PricingRecipeBody');
-    expect(route).toContain(
-      "<MarketingPricingPlans mode='expanded' variant='tier-cards-neutral' />"
-    );
+    expect(route).toContain(PRICING_ROUTE_PLANS);
     expect(pricingBody).toContain(
-      "data-marketing-variant='tier-cards-neutral'"
+      "data-marketing-variant='tier-cards-recommended'"
     );
-    expect(sectionStory).toContain(
-      "<MarketingPricingPlans mode='expanded' variant='tier-cards-neutral' />"
-    );
+    expect(sectionStory).toContain(PRICING_ROUTE_PLANS);
   });
 });
