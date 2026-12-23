@@ -4,9 +4,6 @@ vi.mock(
     (await import('./opportunity-inbox-page-client-mocks')).jovieWorkFeedMock()
 );
 
-const homeCatalogMock = vi.hoisted(() => vi.fn(() => ({ status: 'none' })));
-vi.mock('./useHomeCatalog', () => ({ useHomeCatalog: homeCatalogMock }));
-
 import {
   act,
   fireEvent,
@@ -152,15 +149,15 @@ describe('OpportunityInboxPageClient', () => {
     refreshMock.mockReset();
   });
 
-  it('never reads the catalog while the queue has work (JOV-17992)', () => {
-    homeCatalogMock.mockClear();
+  it('keeps the catalog Home out while the queue has work (JOV-17992)', () => {
+    // No QueryClient here: mounting the catalog read would throw.
     render(
       <OpportunityInboxPageClient
         inbox={ONE_CARD_INBOX}
         profileId='profile-1'
       />
     );
-    expect(homeCatalogMock).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('home-catalog-loading')).toBeNull();
   });
 
   it('keeps route notices inside the same scroll pane as the Home content', () => {
