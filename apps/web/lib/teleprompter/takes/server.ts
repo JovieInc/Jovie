@@ -1,10 +1,7 @@
 import 'server-only';
 
-import type { HandleUploadPresignedOptions } from '@vercel/blob/client';
-import { z } from 'zod';
 import { captureWarning } from '@/lib/error-tracking';
 import {
-  isOwnedTakeVideoPath,
   type SaveTeleprompterTakeInput,
   TELEPROMPTER_TAKE_LIST_MAX_PAGES,
   TELEPROMPTER_TAKE_MAX_BYTES,
@@ -34,7 +31,6 @@ import {
   consumeTeleprompterUploadIntent,
   loadTeleprompterUploadIntentForSave,
   markTeleprompterUploadStored,
-  readTeleprompterUploadIntent,
   releaseTeleprompterUploadIntent,
 } from './upload-intents';
 
@@ -104,41 +100,6 @@ async function enforceStoredVideoSize(
   );
   await warnOversizedTake();
   return { size, removed: true };
-}
-
-const CompletionPayloadSchema = z
-  .object({ uploadIntentId: z.string().uuid() })
-  .strict();
-
-/**
- * Checks a finished upload against the per-take limit. Call only with a
- * completion whose provider signature was verified. The path comes from the
- * stored intent and the size from storage, never from the request. A storage
- * failure throws so the provider retries.
- */
-export async function enforceTeleprompterUploadSizeLimit({
-  blob,
-  tokenPayload,
-}: Parameters<
-  NonNullable<HandleUploadPresignedOptions['onUploadCompleted']>
->[0]): Promise<void> {
-  let payload: unknown;
-  try {
-    payload = JSON.parse(tokenPayload ?? '');
-  } catch {
-    return;
-  }
-  const parsed = CompletionPayloadSchema.safeParse(payload);
-  if (!parsed.success) return;
-  const intent = await readTeleprompterUploadIntent(parsed.data.uploadIntentId);
-  if (
-    !intent ||
-    intent.pathname !== blob.pathname ||
-    !isOwnedTakeVideoPath(intent.ownerId, intent.pathname)
-  ) {
-    return;
-  }
-  await enforceStoredVideoSize(intent.pathname);
 }
 
 /**
