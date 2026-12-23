@@ -15,6 +15,8 @@ import {
   userSettingsNavigation,
 } from '@/features/dashboard/dashboard-nav/config';
 import { useAuthSafe } from '@/hooks/useJovieAuth';
+import { useDoorVisibility } from '@/lib/availability/AvailabilitySnapshotProvider';
+import { visibleNavItems } from '@/lib/availability/visibility';
 import { useAppFlag } from '@/lib/flags/client';
 import { useDashboardProfileQuery } from '@/lib/queries/useDashboardProfileQuery';
 import { cn } from '@/lib/utils';
@@ -75,6 +77,7 @@ export function SettingsNavigation({
   section: string;
 }) {
   const isStripeConnectEnabled = useAppFlag('STRIPE_CONNECT_ENABLED');
+  const doorVisibility = useDoorVisibility();
   const artistName = useArtistDisplayName();
   const [query, setQuery] = useState('');
   const { signOut } = useAuthSafe();
@@ -95,13 +98,19 @@ export function SettingsNavigation({
         )
       : artistSettingsNavigation;
     return [
-      { label: 'Personal', items: personal },
-      { label: 'Artist', items: artist },
+      {
+        label: 'Personal',
+        items: visibleNavItems('settings-user', personal, doorVisibility),
+      },
+      {
+        label: 'Artist',
+        items: visibleNavItems('settings-artist', artist, doorVisibility),
+      },
     ].map(group => ({
       ...group,
       items: group.items.filter(item => matchesSettingsSearch(item, query)),
     }));
-  }, [artistName, isStripeConnectEnabled, query]);
+  }, [artistName, doorVisibility, isStripeConnectEnabled, query]);
 
   const hasResults = groups.some(group => group.items.length > 0);
 

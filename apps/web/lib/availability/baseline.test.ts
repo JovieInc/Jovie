@@ -4,8 +4,9 @@ import {
   AVAILABILITY_BASELINE,
   AVAILABILITY_BASELINE_SCHEMA,
 } from './baseline';
-import { capabilityDoor, parseDoorKey, routeDoor } from './doors';
+import { capabilityDoor, commandDoor, parseDoorKey, routeDoor } from './doors';
 import { collectLiveDoors } from './live-doors';
+import { DOOR_REGISTRY } from './registry';
 import { resolveAvailability } from './resolve';
 
 // Combine-safe: a door missing from the baseline fails (growth); a stale
@@ -16,13 +17,23 @@ const appPageRoutes = buildManifest().inventory.flatMap(entry =>
 const liveDoors = collectLiveDoors({ appPageRoutes });
 
 describe('availability baseline', () => {
-  it('contains every door reachable on main', () => {
+  it('accounts for every door reachable on main', () => {
     const missing = liveDoors.filter(
-      door => !Object.hasOwn(AVAILABILITY_BASELINE.doors, door)
+      door =>
+        !Object.hasOwn(AVAILABILITY_BASELINE.doors, door) &&
+        !Object.hasOwn(DOOR_REGISTRY.doors, door)
     );
     expect(
       missing,
-      'Doors missing from the availability baseline. Run pnpm availability:baseline --write.'
+      'New doors must be registered in apps/web/data/availability/door-registry.json; the baseline is frozen.'
+    ).toEqual([]);
+  });
+
+  it('never registers a door the baseline already grandfathers', () => {
+    expect(
+      Object.keys(DOOR_REGISTRY.doors).filter(door =>
+        Object.hasOwn(AVAILABILITY_BASELINE.doors, door)
+      )
     ).toEqual([]);
   });
 
@@ -46,6 +57,7 @@ describe('availability baseline', () => {
         'nav:sidebar-customer:home',
         'nav:sidebar-ov:inbox',
         'nav:settings-user:billing',
+        commandDoor('go-jovie-work'),
       ])
     );
   });
@@ -53,10 +65,9 @@ describe('availability baseline', () => {
   it('holds only well-formed door keys that resolve available', async () => {
     for (const door of Object.keys(AVAILABILITY_BASELINE.doors)) {
       expect(parseDoorKey(door), door).not.toBeNull();
-      await expect(resolveAvailability(door)).resolves.toMatchObject({
-        state: 'available',
-        reason: 'grandfathered',
-      });
+      const decision = await resolveAvailability(door);
+      expect(decision.state, door).toBe('available');
+      expect(['core', 'grandfathered']).toContain(decision.reason);
     }
   });
 });
