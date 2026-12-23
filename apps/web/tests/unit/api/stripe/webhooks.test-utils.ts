@@ -84,7 +84,15 @@ const hoisted = vi.hoisted(() => {
           } = await import('./webhooks.test-utils');
           if (disappear) return [];
           if (unproc) return [{ id: 'existing-id', processedAt: null }];
-          return skip ? [{ id: 'existing-id', processedAt: new Date() }] : [];
+          return skip
+            ? [
+                {
+                  id: 'existing-id',
+                  processedAt: new Date(),
+                  processedBy: 'billing',
+                },
+              ]
+            : [];
         }),
       })),
     })),
@@ -244,6 +252,12 @@ vi.mock('next/headers', () => ({
 // Mock the modular webhook handler architecture
 vi.mock('@/lib/stripe/webhooks', () => ({
   getHandler: mockGetHandler,
+  getStripeObjectId: mockGetStripeObjectId,
+  stripeTimestampToDate: mockStripeTimestampToDate,
+}));
+
+vi.mock('@/lib/stripe/webhooks/utils', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/stripe/webhooks/utils')>()),
   getStripeObjectId: mockGetStripeObjectId,
   stripeTimestampToDate: mockStripeTimestampToDate,
 }));

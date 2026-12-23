@@ -19,10 +19,13 @@ name: Main Red Eject
 # Kill switch: repository variable MAIN_RED_EJECT_MODE = off | dry | apply (default apply).
 
 on:
+  # CI wakes only on a failed merge group (gate job if): the head's own group
+  # failure starts the UNMERGEABLE dwell, so the head is freed within minutes of
+  # going red instead of on the next clock tick (JOV-17305, #29411 2026-12-22).
   workflow_run:
-    workflows: ['Main Health']
+    workflows: ['Main Health', 'CI']
     types: [completed]
-    branches: [main]
+    branches: [main, 'gh-readonly-queue/main/**']
   # Gem reconciles merge-group failures and queue-head dwell on its existing clock.
   repository_dispatch:
     types: [clock_main_red_eject]
@@ -66,8 +69,11 @@ jobs:
       github.repository == 'JovieInc/Jovie' &&
       (github.event_name == 'workflow_dispatch' ||
        github.event_name == 'repository_dispatch' ||
-       (github.event_name == 'workflow_run' &&
-        contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion)))
+       (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Main Health' &&
+        contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion)) ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'CI' &&
+        github.event.workflow_run.event == 'merge_group' &&
+        contains(fromJSON('["failure","timed_out"]'), github.event.workflow_run.conclusion)))
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:

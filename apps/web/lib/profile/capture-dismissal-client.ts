@@ -9,6 +9,7 @@
  */
 
 import { DEMO_PROFILE_ID } from '@/lib/demo-personas';
+import { discardResponseBody } from '@/lib/http/discard-response-body';
 
 export interface CaptureDismissalStatus {
   readonly suppressed?: boolean;
@@ -102,6 +103,7 @@ export function getCaptureDismissalStatus(
     { credentials: 'same-origin' }
   )
     .then(async res => {
+      if (!res.ok) void discardResponseBody(res);
       const serverStatus = res.ok
         ? ((await res.json()) as CaptureDismissalStatus)
         : null;
@@ -128,7 +130,10 @@ export async function handleCaptureDismissalResponse(
   artistId: string,
   response: Response
 ): Promise<void> {
-  if (!response.ok) return;
+  if (!response.ok) {
+    void discardResponseBody(response);
+    return;
+  }
 
   let acceptance: CaptureDismissalAcceptance | null = null;
   try {

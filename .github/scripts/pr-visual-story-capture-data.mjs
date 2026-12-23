@@ -308,6 +308,12 @@ export const certConsumerStories = [
     'dashboard/tasks/TaskReleasePanel.tsx',
     'features-dashboard-tasks-taskreleasepanel--error-loading-release',
   ],
+
+  // JOV-17886: assignment tabs wider than a phone, scrolling in the toolbar.
+  [
+    'dashboard/tasks/TaskWorkspaceHeaderBar.states.stories.tsx',
+    'features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-assignment-subviews',
+  ],
 ];
 
 /** Story ids in {@link certConsumerStories} whose file is not on `main` yet. */

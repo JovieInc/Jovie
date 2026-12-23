@@ -5,6 +5,7 @@ import { stripeWebhookEvents } from '@/lib/db/schema/billing';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { logger } from '@/lib/utils/logger';
+import { stripeLedgerKey } from './event-ledger';
 
 export const NEEDS_RECONCILIATION = 'needs_reconciliation' as const;
 export const RECONCILED = 'reconciled' as const;
@@ -168,14 +169,16 @@ export async function captureStripeEventForReconciliation(
     reconciliationFlaggedAt: now,
     reconciledAt: null,
     processedAt: now,
+    processedBy: 'tips' as const,
     processingStartedAt: null,
   };
+  const ledgerKey = stripeLedgerKey('tips', input.event.id);
 
   const [captured] = await withSystemIngestionSession(tx =>
     tx
       .insert(stripeWebhookEvents)
       .values({
-        stripeEventId: input.event.id,
+        stripeEventId: ledgerKey,
         type: input.event.type,
         stripeObjectId: typeof object.id === 'string' ? object.id : null,
         stripeCreatedAt: new Date(input.event.created * 1000),
@@ -196,7 +199,7 @@ export async function captureStripeEventForReconciliation(
       tx
         .select({ status: stripeWebhookEvents.reconciliationStatus })
         .from(stripeWebhookEvents)
-        .where(eq(stripeWebhookEvents.stripeEventId, input.event.id))
+        .where(eq(stripeWebhookEvents.stripeEventId, ledgerKey))
         .limit(1)
     );
     if (existing?.status === RECONCILED) return;
@@ -293,6 +296,7 @@ export async function markStripeEventTestModeOrphan(
       .update(stripeWebhookEvents)
       .set({
         processedAt: now,
+        processedBy: 'billing',
         processingStartedAt: null,
         reconciliationStatus: reconciledStatusOnSuccess,
         reconciledAt: reconciledAtOnSuccess(now),
