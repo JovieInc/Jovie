@@ -36,16 +36,19 @@ import {
   isTasteKind,
   markupKinds,
   outputRoot,
+  PAGE_CLOSE_DEADLINE_MS,
   plane,
   prepareProfileState,
   profileRoute,
   profileStates,
   profileViewports,
+  RECEIPT_DEADLINE_MS,
   safeName,
   sourceGitSha,
   tasteBaseline,
   tasteBaselinePath,
   updateTasteBaseline,
+  withDeadline,
   writeSnapshot,
 } from './route-dom-certification-support';
 import { registerClassificationFixtures } from './route-dom-classification-fixtures';
@@ -516,6 +519,26 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
     ).toBe(true);
   });
 
+  // JOV-17952: the /unfazed Music tab's "Latest" pill (dark ink on a light,
+  // 16px rounded-full fill over the dark profile surface) read 3.28:1
+  // because its rounded corners and padding exposed the surface behind it.
+  test('samples the glyph content box, not the padding and rounded corners of a small filled pill', async ({
+    page,
+  }) => {
+    await page.setContent(
+      '<main>' +
+        '<div style="position:fixed;inset:0;background-image:linear-gradient(115deg,#2a2b2c 100%,#2a2b2c 100%)"></div>' +
+        '<span style="position:absolute;left:166.3px;top:388.5px;box-sizing:border-box;display:inline-flex;width:43px;height:16px;align-items:center;border-radius:9999px;background:#e6e6e6;padding:0 6px;font:600 10px sans-serif;color:#020307">Latest</span>' +
+        '</main>'
+    );
+    const pill = await page.getByText('Latest', { exact: true }).boundingBox();
+    const snapshot = await inspectImageContrast(page);
+    const receipt = snapshot.receipts.find(item => item.text === 'Latest');
+    expect(snapshot.findings).toEqual([]);
+    expect(receipt?.pass).toBe(true);
+    expect(receipt?.box.width).toBeCloseTo((pill?.width ?? 0) - 12, 1);
+  });
+
   test('excludes a visually hidden sr-only label from image-contrast candidates', async ({
     page,
   }) => {
@@ -600,39 +623,6 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
     );
   });
 });
-
-// page.evaluate and page.close carry no Playwright timeout, so a wedged
-// renderer parks this 30-minute test until the job timeout instead of
-// failing: merge group 38322151758 (2026-10-12) sat silent for 20 minutes
-// inside one receipt. Bound every receipt and name the phase it stalled in.
-// goto (90s) and the visibility wait (20s) keep their own, clearer errors.
-const RECEIPT_DEADLINE_MS = 180_000;
-const PAGE_CLOSE_DEADLINE_MS = 30_000;
-
-async function withDeadline<T>(
-  label: string,
-  deadlineMs: number,
-  phase: () => string,
-  work: Promise<T>
-): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () =>
-        reject(
-          new Error(
-            `${label} did not finish within ${deadlineMs / 1000}s (stalled in ${phase()})`
-          )
-        ),
-      deadlineMs
-    );
-  });
-  try {
-    return await Promise.race([work, deadline]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 test('deliberate-red: a wedged receipt fails with its stalled phase instead of hanging', async ({
   page,

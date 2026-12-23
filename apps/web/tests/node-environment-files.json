@@ -1367,6 +1367,7 @@
   "tests/unit/ci/runner-host-capacity.test.ts",
   "tests/unit/ci/screen-marketing-route-bindings.test.ts",
   "tests/unit/ci/screenshot-catalog-pr-workflow.test.ts",
+  "tests/unit/ci/screenshots-failure-isolation.test.ts",
   "tests/unit/ci/screenshots-workflow-provenance.test.ts",
   "tests/unit/ci/sentry-ci-reporter.test.ts",
   "tests/unit/ci/sentry-sdk-version.test.ts",
