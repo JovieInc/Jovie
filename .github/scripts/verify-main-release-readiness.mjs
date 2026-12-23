@@ -4,7 +4,15 @@ import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  DEFAULT_REST_BUDGET_MS,
+  GitHubRestBudgetExhausted,
+  PROVENANCE_JOB_TIMEOUT_MINUTES,
+  planGitHubRestHold,
+  restHoldBudgetMs,
+} from './github-rest-hold.mjs';
+import {
   advisoryQueueFailures,
+  awaitsOnlyMergeSuiteScope,
   hasExactSuccessfulMergeGroupProof,
   isExactQueueRun,
   isSuccessfulPrReady,
@@ -14,116 +22,23 @@ const SHA_PATTERN = /^[0-9a-f]{40}$/;
 const RESOLVE_MAIN_SCRIPT = fileURLToPath(
   new URL('./resolve-main-sha.sh', import.meta.url)
 );
-// The Actions GITHUB_TOKEN lasts the hosted job (max 6 hours), not the
-// one-hour lifetime of a separately minted App installation token. A primary
-// installation window resets within 60 minutes. Waiting that reset and
-// retrying still authenticates, and the retry is what proves PR Ready.
-// Five extra minutes cover the +1s slack and clock skew. gh-api-hold.sh
-// uses the same 65-minute cap.
-export const PRIMARY_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
-export const MAX_REST_HOLD_MS = PRIMARY_RATE_LIMIT_WINDOW_MS + 5 * 60 * 1000;
-// Seventy-five minutes covers the full window plus checkout and the retry.
-export const PROVENANCE_JOB_TIMEOUT_MINUTES = 75;
-export const PROVENANCE_JOB_MARGIN_MS = 5 * 60 * 1000;
-export const DEFAULT_REST_BUDGET_MS = MAX_REST_HOLD_MS;
 const REST_ATTEMPTS = 4;
+// PR Ready merges the commit before the queue's suite-scope claim has a runner.
+// On 2026-12-23 that claim waited 3 to 6 minutes, and main re-ran every lane for
+// 20 to 30 minutes instead (618814a0, 7bf2a6df, 188c8939). Past this bound main
+// still runs the full fallback.
+export const SCOPE_CLAIM_WAIT_MS = 10 * 60 * 1000;
+export const SCOPE_CLAIM_POLL_MS = 20 * 1000;
 
-/**
- * A rate-limit response whose reset does not fit the hold. This is not proof
- * and not a successful empty body.
- */
-export class GitHubRestBudgetExhausted extends Error {
-  /**
-   * @param {string} path
-   * @param {number} status
-   * @param {number | null} [retryAtMs]
-   */
-  constructor(path, status, retryAtMs = null) {
-    super(
-      `GitHub API ${path} returned HTTP ${status}: outside the rate-limit budget`
-    );
-    this.name = 'GitHubRestBudgetExhausted';
-    this.path = path;
-    this.status = status;
-    this.retryAtMs = retryAtMs;
-  }
-}
-
-/**
- * Wait budget for one provenance pass. The smaller of the requested budget,
- * the installation-token margin, and the job timeout minus teardown margin.
- * @param {number} [requestedMs]
- * @param {{ jobTimeoutMs?: number }} [options]
- */
-export function restHoldBudgetMs(
-  requestedMs = DEFAULT_REST_BUDGET_MS,
-  { jobTimeoutMs = PROVENANCE_JOB_TIMEOUT_MINUTES * 60 * 1000 } = {}
-) {
-  const requested = Number.isFinite(requestedMs)
-    ? requestedMs
-    : DEFAULT_REST_BUDGET_MS;
-  const jobCap = Math.max(0, jobTimeoutMs - PROVENANCE_JOB_MARGIN_MS);
-  return Math.max(0, Math.min(requested, MAX_REST_HOLD_MS, jobCap));
-}
-
-function headerNumber(headers, name) {
-  if (!headers) return null;
-  const value =
-    typeof headers.get === 'function' ? headers.get(name) : headers[name];
-  return value != null && /^[0-9]+$/.test(String(value).trim())
-    ? Number(value)
-    : null;
-}
-
-/**
- * Hold a remaining REST read until x-ratelimit-reset (or retry-after) when
- * that instant is inside the budget. Anything else fails closed. A rate-limit
- * response never becomes a successful empty body.
- * @param {{
- *   status?: number,
- *   headers?: { get?: (name: string) => string | null },
- *   bodyText?: string,
- *   nowMs: number,
- *   deadlineMs: number,
- * }} input
- * @returns {{ action: 'wait' | 'fail', waitMs?: number, reason?: string, retryAtMs?: number }}
- */
-export function planGitHubRestHold({
-  status = 0,
-  headers = null,
-  bodyText = '',
-  nowMs,
-  deadlineMs,
-}) {
-  const remaining = headerNumber(headers, 'x-ratelimit-remaining');
-  const reset = headerNumber(headers, 'x-ratelimit-reset');
-  const retryAfter = headerNumber(headers, 'retry-after');
-  const text = String(bodyText ?? '');
-  const rateLimited =
-    remaining === 0 ||
-    status === 429 ||
-    /\bAPI rate limit (?:already )?exceeded\b/i.test(text) ||
-    /\bsecondary rate limit\b/i.test(text);
-  if (!rateLimited) return { action: 'fail' };
-  const bounds = [];
-  if (reset !== null) bounds.push(reset * 1000);
-  if (retryAfter !== null) bounds.push(nowMs + retryAfter * 1000);
-  if (bounds.length === 0) {
-    return { action: 'fail', reason: 'missing x-ratelimit-reset' };
-  }
-  const retryAtMs = Math.max(nowMs, ...bounds) + 1000;
-  if (retryAtMs > deadlineMs) {
-    return {
-      action: 'fail',
-      reason: 'outside the rate-limit budget',
-      retryAtMs,
-    };
-  }
-  return { action: 'wait', waitMs: Math.max(0, retryAtMs - nowMs) };
-}
-
+export {
+  MAX_REST_HOLD_MS,
+  PROVENANCE_JOB_TIMEOUT_MINUTES,
+  planGitHubRestHold,
+  restHoldBudgetMs,
+} from './github-rest-hold.mjs';
 // Queue proof rules live in merge-group-proof.mjs; these exports stay for callers.
 export {
+  awaitsOnlyMergeSuiteScope,
   hasExactSuccessfulMergeGroupProof,
   MERGE_SUITE_SCOPE_FULL,
   MERGE_SUITE_SCOPE_ORDINARY,
@@ -276,10 +191,13 @@ export async function findExactQueueProof({
     per_page: '100',
   });
   const runsPath = `/repos/${repository}/actions`;
+  const claimDeadlineMs = Math.min(deadlineMs, now() + SCOPE_CLAIM_WAIT_MS);
   let prReadyRunId = null;
-  // Re-read unsettled evidence once. Keep direct pushes and the common
-  // authoritative proof path free of a polling delay.
-  for (let read = 0; read < 2; read += 1) {
+  // Re-read unsettled evidence once, then keep reading only while a passing
+  // queue run still owes its suite-scope claim. Keep direct pushes and the
+  // common authoritative proof path free of a polling delay.
+  for (let read = 0; ; read += 1) {
+    let awaitsClaim = false;
     const payload = await githubApi(
       `${runsPath}/workflows/ci.yml/runs?${query}`,
       rest
@@ -297,8 +215,10 @@ export async function findExactQueueProof({
           runs: [run],
           jobsByRun: new Map([[run.id, jobs]]),
         })
-      )
+      ) {
+        awaitsClaim ||= awaitsOnlyMergeSuiteScope(run, jobs, sha);
         continue;
+      }
 
       // An attempt-specific jobs list can stay green after a rerun starts.
       // Recheck the current run after collecting all pages.
@@ -317,9 +237,17 @@ export async function findExactQueueProof({
         ...(advisoryFailures.length ? { advisoryFailures } : {}),
       };
     }
-    if (read > 0 || exactRuns.length === 0 || now() + 2000 > deadlineMs) break;
+    if (exactRuns.length === 0) break;
+    const waitMs = read === 0 ? 2000 : SCOPE_CLAIM_POLL_MS;
+    if (read > 0 && !awaitsClaim) break;
+    if (now() + waitMs > (read === 0 ? deadlineMs : claimDeadlineMs)) break;
+    if (read === 1) {
+      console.log(
+        `PR Ready passed for ${sha}; waiting up to ${SCOPE_CLAIM_WAIT_MS / 60000} minutes for its queue run to claim suite scope.`
+      );
+    }
     prReadyRunId = null;
-    await sleep(2000);
+    await sleep(waitMs);
   }
   return { proven: false, runId: prReadyRunId, runAttempt: null };
 }
@@ -376,7 +304,8 @@ function writeSummary(lines) {
 }
 
 /**
- * One-shot exact-SHA provenance check. This never polls the current run.
+ * Exact-SHA provenance check. This never polls the current run. It waits only
+ * for a passing queue run's suite-scope claim, up to SCOPE_CLAIM_WAIT_MS.
  * Main is resolved over git ls-remote. Superseded SHAs are neutral. A
  * rate-limit response holds until x-ratelimit-reset when that instant is
  * inside this job. A full primary window fits, and the retry must still
