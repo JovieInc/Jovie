@@ -928,15 +928,36 @@ function TaskTitleEditor({
 
 function TaskEmptyState({
   hasFilters,
+  jovieTaskCount,
   onClearFilters,
+  onShowJovieTasks,
   onOpenComposer,
   onOpenReleases,
 }: Readonly<{
   hasFilters: boolean;
+  /** Tasks Jovie holds while the list is scoped to the artist's own. */
+  jovieTaskCount: number;
   onClearFilters: () => void;
+  onShowJovieTasks: () => void;
   onOpenComposer: () => void;
   onOpenReleases: () => void;
 }>) {
+  if (!hasFilters && jovieTaskCount > 0) {
+    return (
+      <TableEmptyState
+        heading='Nothing Needs You Right Now'
+        description={
+          jovieTaskCount === 1
+            ? 'Jovie has 1 task in hand.'
+            : `Jovie has ${jovieTaskCount} tasks in hand.`
+        }
+        className='min-h-90'
+        action={{ label: 'See Jovie Tasks', onClick: onShowJovieTasks }}
+        secondaryAction={{ label: 'New Task', onClick: onOpenComposer }}
+      />
+    );
+  }
+
   return (
     <TableEmptyState
       heading={
@@ -1386,6 +1407,17 @@ export function TasksPageClient() {
     () => partitionTasksIntoSections(tasks),
     [tasks]
   );
+  const jovieTaskCount = useMemo(
+    () =>
+      assigneeFilter === 'human'
+        ? taskSubviewBaseTasks.filter(task => task.assigneeKind === 'jovie')
+            .length
+        : 0,
+    [assigneeFilter, taskSubviewBaseTasks]
+  );
+  const showJovieTasks = useCallback(() => {
+    setAssigneeFilter('jovie');
+  }, []);
   const visibleTasks = useMemo(
     () => flattenTaskSections(taskSections, showDoneTasks),
     [showDoneTasks, taskSections]
@@ -2048,7 +2080,9 @@ export function TasksPageClient() {
         <div className='w-full max-w-[26rem] px-6 py-8'>
           <TaskEmptyState
             hasFilters={hasFilters}
+            jovieTaskCount={jovieTaskCount}
             onClearFilters={clearFilters}
+            onShowJovieTasks={showJovieTasks}
             onOpenComposer={() => setHeaderMode('create')}
             onOpenReleases={openReleases}
           />
@@ -2139,7 +2173,9 @@ export function TasksPageClient() {
       <div className='px-4 pt-6'>
         <TaskEmptyState
           hasFilters={hasFilters}
+          jovieTaskCount={jovieTaskCount}
           onClearFilters={clearFilters}
+          onShowJovieTasks={showJovieTasks}
           onOpenComposer={() => setHeaderMode('create')}
           onOpenReleases={openReleases}
         />
