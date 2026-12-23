@@ -47,14 +47,12 @@ describe('ProfileDesktopSurface layout contract', () => {
   // column min-w-0, and wraps titles to two lines instead of cutting them.
   it('keeps both overview columns on shrinkable tracks and wraps titles', () => {
     const source = readFileSync(SURFACE_SOURCE, 'utf8');
+    expect(source).toContain('[@media(min-width:1180px)]:grid-cols-12');
     expect(source).toContain(
-      '[@media(min-width:1180px)]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'
+      "className='flex min-h-0 min-w-0 flex-col gap-5 [@media(min-width:1180px)]:col-span-5'\n        data-testid='profile-desktop-identity'"
     );
     expect(source).toContain(
-      "className='flex min-h-0 min-w-0 flex-col gap-5'\n        data-testid='profile-desktop-identity'"
-    );
-    expect(source).toContain(
-      "className='flex min-h-0 min-w-0 flex-col gap-6'\n        data-testid='profile-desktop-secondary-grid'"
+      "className='flex min-h-0 min-w-0 flex-col gap-6 [@media(min-width:1180px)]:col-span-7'\n        data-testid='profile-desktop-secondary-grid'"
     );
     expect(source).not.toContain('profile-desktop-side-rail');
     expect(source).toContain(
@@ -69,10 +67,10 @@ describe('ProfileDesktopSurface layout contract', () => {
   it('shares one 1200px container across chrome and content (JOV-17937)', () => {
     const source = readFileSync(SURFACE_SOURCE, 'utf8');
     expect(source).toContain(
-      "className='mx-auto flex w-full max-w-300 items-center justify-between gap-4'"
+      "className='mx-auto flex w-full max-w-(--profile-desktop-content-max) items-center justify-between gap-4'"
     );
     expect(source).toContain(
-      "className='mx-auto flex w-full min-w-0 max-w-300 flex-none flex-col gap-4'"
+      "className='mx-auto flex w-full min-w-0 max-w-(--profile-desktop-content-max) flex-none flex-col gap-4'"
     );
     // No invisible back slot ahead of the nav: it pushed the tabs 51px off
     // the photo's edge on build 6adba7fadf68.
@@ -98,6 +96,7 @@ describe('ProfileDesktopSurface layout contract', () => {
     expect(source).not.toContain('flex min-h-30 items-center rounded-2xl');
 
     expect(css).toContain('height: min(780px, calc(100dvh - 48px));');
+    expect(css).toContain('--profile-desktop-content-max: 1200px;');
     expect(css).not.toContain('height: min(940px, calc(100dvh - 48px));');
 
     // Pen D9kdx is 1298x750; at 1440x900 .profile-desktop-surface is 1234x780.

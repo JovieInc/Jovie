@@ -3,10 +3,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES,
-  HOMEPAGE_PROFILE_PREVIEW_RELEASES,
-} from '@/components/features/home/homepage-profile-preview-fixture';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import {
@@ -15,8 +11,9 @@ import {
 } from '@/tests/fixtures/profile-destinations';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { registerDesktopCaptionTests } from '@/tests/utils/profile-desktop-caption';
+import { registerDesktopHomeGridTests } from '@/tests/utils/profile-desktop-home-grid';
 import type { PublicContact } from '@/types/contacts';
-import type { Artist, LegacySocialLink } from '@/types/db';
+import type { Artist } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
 import {
   PROFILE_LISTEN_DESKTOP_GRID_CLASSNAME,
@@ -242,6 +239,7 @@ describe('ProfileDesktopSurface', () => {
     }
   );
   registerDesktopCaptionTests(renderDesktopSurface, artist);
+  registerDesktopHomeGridTests(renderDesktopSurface, upcomingShowFixture);
   it('keeps social destinations out of the Music listening actions', () => {
     mockGetCanonicalProfileDSPs.mockReturnValue([
       SPOTIFY_PROFILE_DSP,
@@ -1121,94 +1119,6 @@ describe('ProfileDesktopSurface', () => {
     );
 
     expect(screen.queryByTestId('profile-jovie-branding')).toBeNull();
-  });
-
-  it('locks the two-column D9kdx home grid (JOV-17937)', () => {
-    const onDrawerViewChange = vi.fn();
-    render(
-      <ProfileDesktopSurface
-        artist={artist}
-        socialLinks={[
-          {
-            id: 'venmo-1',
-            platform: 'venmo',
-            url: 'https://venmo.com/timwhite',
-          } as LegacySocialLink,
-        ]}
-        contacts={contacts}
-        photoDownloadSizes={[]}
-        tourDates={[upcomingShowFixture]}
-        drawerOpen={false}
-        drawerView='menu'
-        activeMode='profile'
-        onModeSelect={vi.fn()}
-        onDrawerOpenChange={vi.fn()}
-        onDrawerViewChange={onDrawerViewChange}
-        onOpenMenu={vi.fn()}
-        onPlayClick={vi.fn()}
-        profileHref='/timwhite'
-        showPayButton
-        releases={[...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES]}
-        latestRelease={HOMEPAGE_PROFILE_PREVIEW_RELEASES.live}
-      />
-    );
-
-    expect(screen.getByTestId('profile-desktop-surface')).toHaveAttribute(
-      'data-mode',
-      'profile'
-    );
-    const overview = screen.getByTestId('profile-desktop-home-overview');
-    expect(overview).toHaveClass(
-      '[@media(min-width:1180px)]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'
-    );
-    expect(
-      screen.queryByTestId('profile-desktop-side-rail')
-    ).not.toBeInTheDocument();
-    // The photo stretches with the row so the identity column ends on the
-    // work column's last row; the caption is never set on the photo.
-    const identity = screen.getByTestId('profile-desktop-identity');
-    expect(screen.getByTestId('profile-desktop-cover')).toHaveClass(
-      'flex-1',
-      'min-h-80'
-    );
-    expect(
-      within(screen.getByTestId('profile-desktop-cover')).queryByTestId(
-        'profile-desktop-caption'
-      )
-    ).toBeNull();
-    expect(identity).toContainElement(
-      screen.getByTestId('profile-desktop-caption')
-    );
-    expect(screen.getByTestId('profile-desktop-action-row')).toHaveClass(
-      'flex-nowrap'
-    );
-
-    const secondary = screen.getByTestId('profile-desktop-secondary-grid');
-    expect(secondary).toHaveClass('min-w-0');
-    const work = within(secondary).getByText('Selected work');
-    const pay = within(secondary).getByText('Pay Tim White');
-    const events = within(secondary).getByText('Events');
-    expect(
-      work.compareDocumentPosition(pay) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    expect(
-      pay.compareDocumentPosition(events) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    expect(
-      within(secondary).getByRole('button', { name: 'View all' })
-    ).toBeInTheDocument();
-    // Newest release leads; with Events showing, one more row follows.
-    expect(
-      within(secondary).getByTestId('profile-desktop-lead-release')
-    ).toBeInTheDocument();
-    expect(
-      within(secondary).getAllByTestId('profile-desktop-work-row')
-    ).toHaveLength(1);
-    expect(screen.queryByText('Latest Release')).not.toBeInTheDocument();
-    expect(screen.getByTestId('profile-desktop-payments-card')).toBeVisible();
-    expect(screen.getByText('Send support directly.')).toBeVisible();
-    screen.getByTestId('profile-desktop-open-payments').click();
-    expect(onDrawerViewChange).toHaveBeenCalledWith('pay');
   });
 
   it('omits the D9kdx Payments card when no pay destination exists', () => {

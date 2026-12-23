@@ -284,7 +284,7 @@ function SupportRow({
     <PlainButton
       onClick={onClick}
       data-testid={testId}
-      className='group flex min-h-15 w-full min-w-0 items-center justify-between gap-4 rounded-2xl p-2 text-left transition-colors duration-subtle hover:bg-on-media/5'
+      className='group flex min-h-14 w-full min-w-0 items-center justify-between gap-4 rounded-2xl p-2 text-left transition-colors duration-subtle hover:bg-on-media/5'
     >
       <span className='min-w-0'>
         <span className='block truncate text-base font-medium tracking-[-0.03em] text-on-media'>
@@ -541,7 +541,7 @@ export function ProfileDesktopSurface({
 
   const homeOverview = (
     <div
-      className='grid min-h-0 min-w-0 flex-none gap-8 [@media(min-width:1180px)]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'
+      className='grid min-h-0 min-w-0 flex-none gap-8 [@media(min-width:1180px)]:grid-cols-12'
       data-testid='profile-desktop-home-overview'
     >
       {/* Canonical Pen frame D9kdx ("Public profile / Desktop ≥1180 —
@@ -551,7 +551,7 @@ export function ProfileDesktopSurface({
           identity block ends on the work column's last row, and shrinks to
           its floor when there is little work. */}
       <div
-        className='flex min-h-0 min-w-0 flex-col gap-5'
+        className='flex min-h-0 min-w-0 flex-col gap-5 [@media(min-width:1180px)]:col-span-5'
         data-testid='profile-desktop-identity'
       >
         {/* Composition rule (#11899): the fill image crops (object-cover),
@@ -634,7 +634,7 @@ export function ProfileDesktopSurface({
       </div>
 
       <div
-        className='flex min-h-0 min-w-0 flex-col gap-6'
+        className='flex min-h-0 min-w-0 flex-col gap-6 [@media(min-width:1180px)]:col-span-7'
         data-testid='profile-desktop-secondary-grid'
       >
         <DesktopSurfaceCard
@@ -990,7 +990,7 @@ export function ProfileDesktopSurface({
               footer share its left edge; the menu and the work column share
               its right edge. */}
           <div
-            className='mx-auto flex w-full max-w-300 items-center justify-between gap-4'
+            className='mx-auto flex w-full max-w-(--profile-desktop-content-max) items-center justify-between gap-4'
             data-testid='profile-desktop-chrome-row'
           >
             <nav
@@ -1082,7 +1082,7 @@ export function ProfileDesktopSurface({
             data-testid='profile-desktop-content-scroll'
           >
             <div
-              className='mx-auto flex w-full min-w-0 max-w-300 flex-none flex-col gap-4'
+              className='mx-auto flex w-full min-w-0 max-w-(--profile-desktop-content-max) flex-none flex-col gap-4'
               data-testid='profile-desktop-content'
             >
               {nonHomeContent}
