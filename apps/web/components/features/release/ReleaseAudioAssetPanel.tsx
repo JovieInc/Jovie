@@ -286,9 +286,14 @@ export function ReleaseAudioAssetPanel({
     acquireMode: 'file',
   });
 
+  const hasUploadFeedback =
+    typeof uploadProgress === 'number' ||
+    uploadProgress === 'confirming' ||
+    Boolean(uploadRejection) ||
+    Boolean(uploadError);
   const uploadFeedback = (
     <div
-      className='min-h-12 space-y-1.5 pt-1.5 text-2xs'
+      className={cn('space-y-1.5 text-2xs', hasUploadFeedback && 'pt-1.5')}
       data-testid='release-audio-upload-feedback'
     >
       {typeof uploadProgress === 'number' ? (

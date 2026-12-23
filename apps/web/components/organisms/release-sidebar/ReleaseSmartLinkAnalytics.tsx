@@ -280,20 +280,25 @@ export function ReleaseSmartLinkAnalytics({
   const state = getReleaseAnalyticsState({ isLoading, hasError, data });
   const hasClicks = totalClicks > 0;
 
+  // A zero never earns a big number: a quiet week drops out (JOV-17993).
   const metrics = hasClicks
     ? [
-        {
-          id: 'week-clicks',
-          label: 'Clicks This Week',
-          value: numberFormatter.format(last7DaysClicks),
-          hint: lastClickAt
-            ? `Last click ${
-                hasHydrated
-                  ? formatTimeAgo(lastClickAt)
-                  : formatShortDateUTC(lastClickAt)
-              }`
-            : 'Last 7 days',
-        },
+        ...(last7DaysClicks > 0
+          ? [
+              {
+                id: 'week-clicks',
+                label: 'Clicks This Week',
+                value: numberFormatter.format(last7DaysClicks),
+                hint: lastClickAt
+                  ? `Last click ${
+                      hasHydrated
+                        ? formatTimeAgo(lastClickAt)
+                        : formatShortDateUTC(lastClickAt)
+                    }`
+                  : 'Last 7 days',
+              },
+            ]
+          : []),
         {
           id: 'top-source',
           label: 'Top Source',
@@ -314,7 +319,7 @@ export function ReleaseSmartLinkAnalytics({
       variant={variant}
       stableLayout
       reserveFooterSlot
-      metricSlotCount={2}
+      metricSlotCount={metrics.length === 1 ? 1 : 2}
       footer={
         release.smartLinkPath ? (
           <ReleaseSmartLinkControl release={release} artistName={artistName} />

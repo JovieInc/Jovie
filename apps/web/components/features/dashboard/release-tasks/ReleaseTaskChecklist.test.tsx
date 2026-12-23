@@ -191,6 +191,17 @@ describe('ReleaseTaskChecklist', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('puts compact rows on the side panel edge, keeping their hover padding', () => {
+    withTasks([task()]);
+    render(
+      wrap(<ReleaseTaskChecklist releaseId='release-1' variant='compact' />)
+    );
+
+    expect(
+      screen.getByTestId('release-task-checklist-scroll-region')
+    ).toHaveClass('-mx-3');
+  });
+
   it('counts recent overdue work but never years-old launch dates', () => {
     withTasks([
       task({ id: 'recent', dueDate: new Date('2026-09-01T00:00:00.000Z') }),
