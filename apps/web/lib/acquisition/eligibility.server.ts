@@ -11,11 +11,9 @@ import {
 } from '@/lib/admin/ops-queries';
 import {
   type M2RevenuePathReceipt,
-  type M2RevenuePathStepName,
   runM2RevenuePathCanary,
 } from '@/lib/canaries/m2-revenue-path';
 import type { CanaryReport } from '@/lib/canaries/public-profile';
-import { runAfterResponse } from '@/lib/customer-voice/after-response';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
 import { resolveHudGithubToken } from '@/lib/github/hud-token.server';
@@ -33,7 +31,6 @@ import {
   type ConeEvidence,
   type ConeRequirementId,
   evaluateAcquisitionEligibility,
-  signupAdmissionVerdict,
   unknownAcquisitionEligibility,
 } from './eligibility';
 import {
@@ -42,6 +39,7 @@ import {
   LIVE_MAX_AGE_MS,
   revalidateAcquisitionEligibilityReport,
 } from './eligibility-cache';
+import { revenuePathEvidence } from './revenue-path-evidence';
 
 export { CONE_WORKFLOWS };
 
@@ -49,13 +47,6 @@ const PRODUCTION_BASE_URL = 'https://jov.ie';
 const CACHE_KEY = 'acquisition:eligibility:v1';
 const CACHE_TTL_SECONDS = 10 * 60;
 const GOLDEN_PATH_MAIN_EVENTS = new Set(['push', 'workflow_dispatch']);
-
-const M2_STEP_REQUIREMENTS: Record<M2RevenuePathStepName, ConeRequirementId> = {
-  signed_out: 'entry',
-  claim: 'claim',
-  pro_checkout_199: 'offer_checkout',
-  activation: 'activation',
-};
 
 export interface WorkflowRunReceipt {
   readonly conclusion: string | null;
@@ -207,59 +198,6 @@ function errorDetail(_error: unknown): string {
   // payment references or PII. The surrounding evidence source already says
   // which read failed, so the projection deliberately exposes no raw message.
   return 'upstream error';
-}
-
-async function revenuePathEvidence(
-  deps: AcquisitionEligibilityDeps
-): Promise<ConeEvidence[]> {
-  try {
-    const receipt = await deps.runRevenuePathCanary();
-    return (Object.keys(M2_STEP_REQUIREMENTS) as M2RevenuePathStepName[]).map(
-      name => {
-        const step = receipt.steps.find(item => item.name === name);
-        const base = {
-          maxAgeMs: LIVE_MAX_AGE_MS,
-          ref: null,
-          requirement: M2_STEP_REQUIREMENTS[name],
-          source: `m2-revenue-path:live#${name}`,
-        };
-        if (!step) {
-          return {
-            ...base,
-            detail: 'The canary did not run this step.',
-            observedAt: null,
-            status: 'unknown' as const,
-          };
-        }
-        // No answer from the app is not a failed check: it stays "not green",
-        // but nobody is held for good because one probe was slow or challenged.
-        if (!step.ok && (step.unanswered || step.edgeBlock)) {
-          return {
-            ...base,
-            detail: 'The canary got no answer from the app for this step.',
-            observedAt: step.finishedAt,
-            status: 'unknown' as const,
-          };
-        }
-        return {
-          ...base,
-          detail: step.ok ? 'Step passed.' : 'Step failed.',
-          observedAt: step.finishedAt,
-          status: step.ok ? ('green' as const) : ('red' as const),
-        };
-      }
-    );
-  } catch (error) {
-    return Object.entries(M2_STEP_REQUIREMENTS).map(([name, requirement]) => ({
-      detail: `Live revenue-path probe could not run: ${errorDetail(error)}`,
-      maxAgeMs: LIVE_MAX_AGE_MS,
-      observedAt: null,
-      ref: null,
-      requirement,
-      source: `m2-revenue-path:live#${name}`,
-      status: 'unknown' as const,
-    }));
-  }
 }
 
 async function canaryEvidence(
@@ -503,7 +441,7 @@ export async function computeAcquisitionEligibility(
     const now = deps.now();
     const [m2, auth, profile, m2Workflow, goldenPath, funnel, commerce, buyer] =
       await Promise.all([
-        revenuePathEvidence(deps),
+        revenuePathEvidence(deps.runRevenuePathCanary),
         canaryEvidence(
           'auth_signup',
           'canary:auth-signup-onboarding',
@@ -606,116 +544,4 @@ export async function getAcquisitionEligibility(
     }
   }
   return report;
-}
-
-const REFRESH_LOCK_KEY = 'acquisition:eligibility:refresh:v1';
-const REFRESH_LOCK_SECONDS = 60;
-const REFRESH_UNKNOWN_COOLDOWN_SECONDS = 5;
-const REFRESH_POLL_MS = 500;
-
-/**
- * Longest a signed-in claim waits for the signup checks. They normally take
- * about two seconds; the claim client gives up at 20.
- */
-export const SIGNUP_CHECK_WAIT_MS = 8_000;
-
-let refreshInFlight: Promise<AcquisitionEligibilityReport | null> | null = null;
-
-function isDecisive(
-  report: AcquisitionEligibilityReport | null
-): report is AcquisitionEligibilityReport {
-  return signupAdmissionVerdict(report) !== 'UNKNOWN';
-}
-
-async function tryRefreshLock(): Promise<boolean> {
-  const redis = getRedis();
-  if (!redis) return true;
-  try {
-    const locked = await redis.set(REFRESH_LOCK_KEY, 1, {
-      ex: REFRESH_LOCK_SECONDS,
-      nx: true,
-    });
-    return locked === 'OK';
-  } catch {
-    // Without a shared lock, each instance still runs one check at a time.
-    return true;
-  }
-}
-
-/** An undecided result keeps a short lock, so retries cannot hammer GitHub. */
-async function releaseRefreshLock(decisive: boolean): Promise<void> {
-  const redis = getRedis();
-  if (!redis) return;
-  try {
-    if (decisive) await redis.del(REFRESH_LOCK_KEY);
-    else {
-      await redis.set(REFRESH_LOCK_KEY, 1, {
-        ex: REFRESH_UNKNOWN_COOLDOWN_SECONDS,
-      });
-    }
-  } catch (error) {
-    logger.warn('[acquisition/eligibility] refresh unlock failed', error);
-  }
-}
-
-async function runSharedRefresh(): Promise<AcquisitionEligibilityReport | null> {
-  const deadline = Date.now() + SIGNUP_CHECK_WAIT_MS;
-  for (;;) {
-    const locked = await tryRefreshLock();
-    const cached = await readCachedAcquisitionEligibility();
-    if (isDecisive(cached)) {
-      if (locked) await releaseRefreshLock(true);
-      return cached;
-    }
-    if (locked) {
-      const report = await getAcquisitionEligibility({ fresh: true });
-      await releaseRefreshLock(isDecisive(report));
-      return report;
-    }
-    if (Date.now() >= deadline) return null;
-    await new Promise(resolve => setTimeout(resolve, REFRESH_POLL_MS));
-  }
-}
-
-/** Start one shared check, or join the one already running. */
-function startSharedRefresh(): Promise<AcquisitionEligibilityReport | null> {
-  if (!refreshInFlight) {
-    const refresh = runSharedRefresh()
-      .catch(() => null)
-      .finally(() => {
-        refreshInFlight = null;
-      });
-    refreshInFlight = refresh;
-    runAfterResponse(() => refresh);
-  }
-  return refreshInFlight;
-}
-
-/**
- * Renew a missing report without waiting, for anonymous requests. A stored
- * report is left alone, so chat traffic cannot repeat an undecided check.
- */
-export async function refreshMissingEligibilityInBackground(): Promise<void> {
-  if (await readCachedAcquisitionEligibility()) return;
-  void startSharedRefresh();
-}
-
-/**
- * Report for one signed-in admission. The stored report lasts 10 minutes and
- * the scheduled producer runs every 30, so a missing or undecided report is
- * re-checked here instead of being read as a failed check. Null when no answer
- * arrived in time; the check keeps running for the next attempt.
- */
-export async function readEligibilityForSignup(): Promise<AcquisitionEligibilityReport | null> {
-  const cached = await readCachedAcquisitionEligibility();
-  if (isDecisive(cached)) return cached;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<null>(resolve => {
-    timer = setTimeout(() => resolve(null), SIGNUP_CHECK_WAIT_MS);
-  });
-  try {
-    return await Promise.race([startSharedRefresh(), timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
 }

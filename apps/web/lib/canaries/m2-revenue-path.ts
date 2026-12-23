@@ -609,10 +609,9 @@ export async function runM2RevenuePathCanary(
   } as const;
 
   const edge = createEdgeAwareReader(); // steps run one at a time
-  let unanswered = false;
-  const request = async (path: string, init: RequestInit = {}) => {
-    try {
-      const response = await fetchImpl(joinUrl(baseUrl, path), {
+  const request = async (path: string, init: RequestInit = {}) =>
+    edge.read(
+      fetchImpl(joinUrl(baseUrl, path), {
         redirect: 'follow',
         ...init,
         headers: {
@@ -620,13 +619,8 @@ export async function runM2RevenuePathCanary(
           ...init.headers,
         },
         signal: init.signal ?? AbortSignal.timeout(timeoutMs),
-      });
-      return await edge.read(response);
-    } catch (error) {
-      unanswered = true;
-      throw error;
-    }
-  };
+      })
+    );
 
   const steps: M2RevenuePathStepReceipt[] = [];
 
@@ -636,7 +630,6 @@ export async function runM2RevenuePathCanary(
   ): Promise<void> => {
     const started = now();
     edge.take();
-    unanswered = false;
     let evaluation: M2StepEvaluation;
     try {
       evaluation = await run();
@@ -647,7 +640,8 @@ export async function runM2RevenuePathCanary(
         evidence: [],
       };
     }
-    const tagged = withEdgeBlock(evaluation, edge.take());
+    const taken = edge.take();
+    const tagged = withEdgeBlock(evaluation, taken.block);
     const finished = now();
     steps.push({
       name,
@@ -659,7 +653,7 @@ export async function runM2RevenuePathCanary(
       detail: tagged.detail,
       evidence: tagged.evidence,
       ...(tagged.edgeBlock ? { edgeBlock: tagged.edgeBlock } : {}),
-      ...(unanswered ? { unanswered: true as const } : {}),
+      ...(taken.unanswered ? { unanswered: true as const } : {}),
     });
   };
 

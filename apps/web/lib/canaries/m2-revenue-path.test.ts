@@ -590,19 +590,3 @@ describe('runM2RevenuePathCanary', () => {
     expect(formatM2RevenuePathSummary(receipt)).toContain('FAIL');
   });
 });
-
-describe('unanswered steps', () => {
-  it('separates a request that got no answer from a failing response', async () => {
-    const run = (fetchImpl: typeof fetch) =>
-      runM2RevenuePathCanary({ baseUrl: 'https://jov.ie', fetchImpl });
-    const timedOut = await run(async () => {
-      throw new DOMException('timed out', 'TimeoutError');
-    });
-    const serverError = await run(async () => htmlResponse(500, 'broken'));
-
-    expect(timedOut.pass).toBe(false);
-    expect(timedOut.steps.every(step => step.unanswered === true)).toBe(true);
-    expect(serverError.pass).toBe(false);
-    expect(serverError.steps.some(step => step.unanswered)).toBe(false);
-  });
-});

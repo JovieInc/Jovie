@@ -2,11 +2,11 @@ import 'server-only';
 
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { signupAdmissionVerdict } from '@/lib/acquisition/eligibility';
+import { readCachedAcquisitionEligibility } from '@/lib/acquisition/eligibility.server';
 import {
-  readCachedAcquisitionEligibility,
   readEligibilityForSignup,
   refreshMissingEligibilityInBackground,
-} from '@/lib/acquisition/eligibility.server';
+} from '@/lib/acquisition/eligibility-refresh.server';
 import {
   isProofBlockingPublication,
   isRecordBlockingPublication,

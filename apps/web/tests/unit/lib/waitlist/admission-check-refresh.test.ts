@@ -3,11 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   store: new Map<string, { value: unknown; expiresAt: number }>(),
   redisDown: false,
-  canary: vi.fn(),
-  github: vi.fn(),
 }));
 
-vi.mock('server-only', () => ({}));
 vi.mock('@/lib/redis', () => ({
   getRedis: () => {
     const live = (key: string) => {
@@ -34,44 +31,6 @@ vi.mock('@/lib/redis', () => ({
     };
   },
 }));
-vi.mock('@/lib/canaries/m2-revenue-path', () => ({
-  runM2RevenuePathCanary: mocks.canary,
-}));
-vi.mock('@/lib/admin/ops-queries', () => {
-  const passed = async () => ({
-    checks: [{ durationMs: 1, name: 'check', ok: true }],
-    pass: true,
-    runAt: new Date(Date.now() - 60 * 60_000).toISOString(),
-    totalDurationMs: 1,
-  });
-  return {
-    getAuthSignupOnboardingCanaryStatus: passed,
-    getPublicProfileCanaryStatus: passed,
-  };
-});
-vi.mock('@/lib/admin/founder-funnel', () => ({
-  getFounderFunnelData: async () => ({
-    biggestDropOffKey: null,
-    definitionVersion: 'founder-funnel.v2',
-    errors: [],
-    stages: [
-      {
-        conversionRate: null,
-        count: 1,
-        dropOff: null,
-        key: 'accounts_created',
-      },
-    ],
-    timeRange: '30d',
-  }),
-}));
-vi.mock('@/lib/github/hud-token.server', () => ({
-  resolveHudGithubToken: async () => 'token',
-}));
-vi.mock('@/lib/http/server-fetch', () => ({ serverFetch: mocks.github }));
-vi.mock('@/lib/env-server', () => ({
-  env: { HUD_GITHUB_OWNER: 'JovieInc', HUD_GITHUB_REPO: 'Jovie' },
-}));
 vi.mock('@/lib/error-tracking', () => ({
   captureError: vi.fn().mockResolvedValue(undefined),
 }));
@@ -93,9 +52,14 @@ vi.mock('@/lib/waitlist/cohort-learnings', () => ({
 }));
 
 import {
+  type AcquisitionEligibilityDeps,
+  CONE_WORKFLOWS,
+  defaultAcquisitionEligibilityDeps,
   getAcquisitionEligibility,
-  SIGNUP_CHECK_WAIT_MS,
 } from '@/lib/acquisition/eligibility.server';
+import { SIGNUP_CHECK_WAIT_MS } from '@/lib/acquisition/eligibility-refresh.server';
+import type { FounderFunnelData } from '@/lib/admin/founder-funnel';
+import type { M2RevenuePathReceipt } from '@/lib/canaries/m2-revenue-path';
 import {
   decideGoldenPathAdmissionForArtist,
   readGoldenPathTurnContext,
@@ -106,6 +70,8 @@ const artist = { spotifyArtistId: '4Uwpa6zW3zzCSQvooQNksm', reach: 3_200 };
 const admitted = { admit: true, reason: 'admit_resolved_artist' };
 const held = { admit: false, reason: 'hold_golden_path_not_green' };
 const undecided = { name: 'AdmissionUndecidedError' };
+
+const canary = vi.fn();
 
 function canaryReceipt(broken: { ok: false; unanswered?: true } | null = null) {
   const at = new Date().toISOString();
@@ -121,7 +87,50 @@ function canaryReceipt(broken: { ok: false; unanswered?: true } | null = null) {
         ...(name === 'claim' ? broken : {}),
       })
     ),
-  };
+  } as unknown as M2RevenuePathReceipt;
+}
+
+/** Production's checks, with everything but the live canary already passing. */
+function stubChecks(deps: AcquisitionEligibilityDeps) {
+  const passed = async () => ({
+    checks: [{ durationMs: 1, name: 'check', ok: true }],
+    pass: true,
+    runAt: new Date(Date.now() - 60 * 60_000).toISOString(),
+    totalDurationMs: 1,
+  });
+  vi.spyOn(deps, 'runRevenuePathCanary').mockImplementation(canary);
+  vi.spyOn(deps, 'readAuthSignupCanary').mockImplementation(passed);
+  vi.spyOn(deps, 'readPublicProfileCanary').mockImplementation(passed);
+  vi.spyOn(deps, 'readWorkflowRun').mockImplementation(async workflow => ({
+    status: 'observed',
+    // The buyer check has never run in production.
+    run:
+      workflow === CONE_WORKFLOWS.buyerEval
+        ? null
+        : {
+            conclusion: 'success',
+            createdAt: new Date(Date.now() - 3_600_000).toISOString(),
+            headSha: null,
+            url: null,
+          },
+  }));
+  vi.spyOn(deps, 'readFunnel').mockImplementation(
+    async () =>
+      ({
+        biggestDropOffKey: null,
+        definitionVersion: 'founder-funnel.v2',
+        errors: [],
+        stages: [
+          {
+            conversionRate: null,
+            count: 1,
+            dropOff: null,
+            key: 'accounts_created',
+          },
+        ],
+        timeRange: '30d',
+      }) as unknown as FounderFunnelData
+  );
 }
 
 const claim = () =>
@@ -133,28 +142,8 @@ describe('signup checks are renewed when the saved copy is missing (JOV-17805)',
     vi.setSystemTime(START);
     mocks.store.clear();
     mocks.redisDown = false;
-    mocks.canary.mockReset().mockImplementation(async () => canaryReceipt());
-    mocks.github.mockReset().mockImplementation(async (url: string) => ({
-      ok: true,
-      status: 200,
-      json: async () =>
-        url.includes('/jobs?')
-          ? { jobs: [{ conclusion: 'success', name: 'Golden Path (manual)' }] }
-          : {
-              // The buyer check has never run in production.
-              workflow_runs: url.includes('buyer')
-                ? []
-                : [
-                    {
-                      conclusion: 'success',
-                      created_at: new Date(
-                        Date.now() - 3_600_000
-                      ).toISOString(),
-                      id: 1,
-                    },
-                  ],
-            },
-    }));
+    canary.mockReset().mockImplementation(async () => canaryReceipt());
+    stubChecks(defaultAcquisitionEligibilityDeps);
   });
 
   afterEach(async () => {
@@ -172,24 +161,26 @@ describe('signup checks are renewed when the saved copy is missing (JOV-17805)',
       vi.setSystemTime(START.getTime() + minute * 60_000);
       expect(await claim(), `minute ${minute}`).toEqual(admitted);
     }
-    expect(mocks.canary.mock.calls.length).toBeLessThanOrEqual(4);
+    expect(canary.mock.calls.length).toBeLessThanOrEqual(4);
   });
 
   it('still holds the artist when the renewed check is red', async () => {
-    mocks.canary.mockImplementation(async () => canaryReceipt({ ok: false }));
+    canary.mockImplementation(async () => canaryReceipt({ ok: false }));
     expect(await claim()).toEqual(held);
   });
 
   it('shares one check between many claims', async () => {
     const results = await Promise.all(Array.from({ length: 50 }, claim));
     expect(results).toEqual(Array.from({ length: 50 }, () => admitted));
-    expect(mocks.canary).toHaveBeenCalledTimes(1);
+    expect(canary).toHaveBeenCalledTimes(1);
   });
 
   it('shares one check between server instances', async () => {
     vi.resetModules();
     const other = await import('@/lib/waitlist/golden-path-admission.server');
-    mocks.canary.mockImplementation(async () => {
+    const checks = await import('@/lib/acquisition/eligibility.server');
+    stubChecks(checks.defaultAcquisitionEligibilityDeps);
+    canary.mockImplementation(async () => {
       await new Promise(resolve => setTimeout(resolve, 2_000));
       return canaryReceipt();
     });
@@ -199,11 +190,11 @@ describe('signup checks are renewed when the saved copy is missing (JOV-17805)',
     ]);
     await vi.advanceTimersByTimeAsync(4_000);
     expect(await both).toEqual([admitted, admitted]);
-    expect(mocks.canary).toHaveBeenCalledTimes(1);
+    expect(canary).toHaveBeenCalledTimes(1);
   });
 
   it('leaves the artist undecided at the time limit, then admits on retry', async () => {
-    mocks.canary.mockImplementation(async () => {
+    canary.mockImplementation(async () => {
       await new Promise(resolve => setTimeout(resolve, 12_000));
       return canaryReceipt();
     });
@@ -212,7 +203,7 @@ describe('signup checks are renewed when the saved copy is missing (JOV-17805)',
     await first;
     await vi.advanceTimersByTimeAsync(5_000);
     expect(await claim()).toEqual(admitted);
-    expect(mocks.canary).toHaveBeenCalledTimes(1);
+    expect(canary).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -222,17 +213,17 @@ describe('signup checks are renewed when the saved copy is missing (JOV-17805)',
       async () => canaryReceipt({ ok: false, unanswered: true }),
     ],
   ])('leaves the artist undecided when the check %s', async (_name, run) => {
-    mocks.canary.mockImplementation(run);
+    canary.mockImplementation(run);
     await expect(claim()).rejects.toMatchObject(undecided);
 
-    mocks.canary.mockImplementation(async () => canaryReceipt());
+    canary.mockImplementation(async () => canaryReceipt());
     const retry = claim();
     await vi.advanceTimersByTimeAsync(SIGNUP_CHECK_WAIT_MS);
     expect(await retry).toEqual(admitted);
   });
 
   it('does not repeat a failing check for every retry', async () => {
-    mocks.canary.mockImplementation(async () =>
+    canary.mockImplementation(async () =>
       canaryReceipt({
         ok: false,
         unanswered: true,
@@ -241,10 +232,10 @@ describe('signup checks are renewed when the saved copy is missing (JOV-17805)',
     await expect(claim()).rejects.toMatchObject(undecided);
     const burst = Promise.allSettled(Array.from({ length: 20 }, claim));
     await vi.advanceTimersByTimeAsync(4_000);
-    expect(mocks.canary).toHaveBeenCalledTimes(1);
+    expect(canary).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(SIGNUP_CHECK_WAIT_MS);
     await burst;
-    expect(mocks.canary).toHaveBeenCalledTimes(2);
+    expect(canary).toHaveBeenCalledTimes(2);
   });
 
   it('still decides from a live check when the store is down', async () => {
@@ -253,7 +244,7 @@ describe('signup checks are renewed when the saved copy is missing (JOV-17805)',
   });
 
   it('never makes an anonymous chat wait, and starts one check for it', async () => {
-    mocks.canary.mockImplementation(async () => {
+    canary.mockImplementation(async () => {
       await new Promise(resolve => setTimeout(resolve, 2_000));
       return canaryReceipt();
     });
@@ -263,7 +254,7 @@ describe('signup checks are renewed when the saved copy is missing (JOV-17805)',
     ]);
     expect(turns.map(turn => turn.verdict)).toEqual([null, null]);
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(mocks.canary).toHaveBeenCalledTimes(1);
+    expect(canary).toHaveBeenCalledTimes(1);
     expect((await readGoldenPathTurnContext()).verdict).toBe('ELIGIBLE');
   });
 });
