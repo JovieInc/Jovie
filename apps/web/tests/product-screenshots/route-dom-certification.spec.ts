@@ -273,13 +273,13 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
 
   test('accepts visually hidden accessible headings', async ({ page }) => {
     await page.setContent(
-      '<main><section><h1>Merch</h1><h2 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Merch Concepts</h2></section></main>'
+      '<main><section><h1>Merch</h1><h2 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Merch concepts</h2></section></main>'
     );
     const snapshot = await inspectRouteDom(page, { surface: 'marketing' });
     expect(snapshot.findings.map(finding => finding.kind)).not.toContain(
       'clipped-heading'
     );
-    expect(await page.locator('h2').ariaSnapshot()).toContain('Merch Concepts');
+    expect(await page.locator('h2').ariaSnapshot()).toContain('Merch concepts');
   });
 
   test('rejects an unstyled terminal CTA stack (/product footer CTA)', async ({
