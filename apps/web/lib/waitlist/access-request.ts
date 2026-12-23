@@ -90,6 +90,8 @@ export interface WaitlistAccessRequestInput {
    * golden path green). Capacity is reserved here, in the transaction.
    */
   readonly goldenPathAdmission?: GoldenPathAdmissionDecision;
+  /** Throw `AdmissionUndecidedError`, saving nothing, if evidence is missing. */
+  readonly deferWhenUndecided?: boolean;
   /** Ranking score and its inputs, stored on the entry for every decision. */
   readonly admissionScore?: AdmissionScore;
   /** Validated by the authenticated intake route for the exact canary email. */
@@ -565,7 +567,8 @@ export async function submitWaitlistAccessRequest(
     async () => {
       // Downgrade a stale admit. Held identities stay held.
       const goldenPathAdmission = await holdStaleGoldenPathAdmission(
-        input.goldenPathAdmission
+        input.goldenPathAdmission,
+        { deferWhenUndecided: input.deferWhenUndecided }
       );
       return withSystemIngestionSession(
         async tx => {
