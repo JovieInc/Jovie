@@ -15,6 +15,7 @@ import {
 } from '@/lib/queries/useReleaseTaskMutations';
 import { useReleaseTasksQuery } from '@/lib/queries/useReleaseTasksQuery';
 import type { ReleaseTaskView } from '@/lib/release-tasks/types';
+import { countOverdueTasks } from '@/lib/tasks/task-due-date';
 import { cn } from '@/lib/utils';
 import { toDateOnlySafe } from '@/lib/utils/date';
 import { ClusterFilterChips } from './ClusterFilterChips';
@@ -172,16 +173,15 @@ export function ReleaseTaskChecklist({
 
   const totalDone = tasks?.filter(t => t.status === 'done').length ?? 0;
   const totalTasks = tasks?.length ?? 0;
-  const overdueCount = useMemo(() => {
-    if (!tasks) return 0;
-    return tasks.filter(
-      t =>
-        t.status !== 'done' &&
-        t.status !== 'cancelled' &&
-        t.dueDate &&
-        getRelativeDueDays(t.dueDate) < 0
-    ).length;
-  }, [tasks]);
+  const overdueCount = useMemo(
+    () =>
+      tasks
+        ? countOverdueTasks(
+            tasks.map(t => ({ status: t.status, dueAt: t.dueDate }))
+          )
+        : 0,
+    [tasks]
+  );
 
   const handleToggle = (taskId: string, done: boolean) => {
     toggle.mutate({ taskId, done });
