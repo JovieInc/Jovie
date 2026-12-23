@@ -219,7 +219,8 @@
     margin-top: 2rem;
   }
 
-  .hv3-shot__mac {
+  .hv3-shot__mac,
+  .hv3-shot::after {
     display: none;
   }
 
