@@ -117,6 +117,7 @@ const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
   'apps/web/components/features/onboarding/OnboardingChat.tsx',
   'apps/web/components/features/onboarding/OnboardingChatEmptyIntro.tsx',
   'apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx',
+  'apps/web/components/features/onboarding/OnboardingTurnstile.tsx',
   'apps/web/components/features/onboarding/onboardingConversationChunks.ts',
   'apps/web/components/features/onboarding/onboardingConversationWarm.ts',
   'apps/web/lib/onboarding/tool-artifact-format.ts',
