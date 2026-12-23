@@ -244,7 +244,7 @@ describe('private take storage', () => {
       fetchMock.mockResolvedValueOnce(new Response(null, { status }));
       await expect(readTakeStoredSize(KEY)).rejects.toMatchObject({ status });
     }
-    fetchMock.mockRejectedValueOnce(new DOMException('slow', 'TimeoutError'));
+    fetchMock.mockRejectedValueOnce(new Error('slow'));
     await expect(readTakeStoredSize(KEY)).rejects.toThrow('slow');
   });
 

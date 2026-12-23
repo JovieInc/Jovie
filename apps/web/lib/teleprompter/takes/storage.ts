@@ -105,6 +105,10 @@ function encodeXml(value: string): string {
     .replaceAll('"', '&quot;');
 }
 
+function xmlElement(tag: string, inner: string): string {
+  return `<${tag}>${inner}</${tag}>`;
+}
+
 /** Raw inner text of every `<tag>`. S3 answers are flat, so this is enough. */
 function xmlBlocks(xml: string, tag: string): string[] {
   const pattern = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'g');
@@ -290,13 +294,16 @@ export async function completeTakeUpload(
   uploadId: string,
   parts: readonly StoredTakePart[]
 ): Promise<boolean> {
-  const body = `<CompleteMultipartUpload>${[...parts]
+  const listed = [...parts]
     .sort((a, b) => a.partNumber - b.partNumber)
-    .map(
-      part =>
-        `<Part><PartNumber>${part.partNumber}</PartNumber><ETag>${encodeXml(part.etag)}</ETag></Part>`
-    )
-    .join('')}</CompleteMultipartUpload>`;
+    .map(part =>
+      xmlElement(
+        'Part',
+        xmlElement('PartNumber', String(part.partNumber)) +
+          xmlElement('ETag', encodeXml(part.etag))
+      )
+    );
+  const body = xmlElement('CompleteMultipartUpload', listed.join(''));
   try {
     const response = await request('complete-upload', 'POST', {
       key,
