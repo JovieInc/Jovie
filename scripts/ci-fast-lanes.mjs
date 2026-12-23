@@ -1166,7 +1166,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/queue-dequeue.test.mjs',
   'scripts/fleet-audit/import-github-audit.test.mjs',
   'scripts/golden-path-walk/latency-gate.test.mjs scripts/golden-path-walk/launch-prerequisite.test.mjs',
-  'scripts/golden-path-walk/teleprompter-usage.test.mjs scripts/golden-path-walk/shared-auth.test.mjs',
+  'scripts/golden-path-walk/teleprompter-usage.test.mjs scripts/golden-path-walk/flow-teleprompter.test.mjs scripts/golden-path-walk/shared-auth.test.mjs',
   'scripts/prod-review/engine.test.mjs scripts/prod-review/render.test.mjs scripts/prod-review/checks.test.mjs scripts/prod-review/intake.test.mjs',
   'scripts/positioning/positioning.test.mjs scripts/truth/truth.test.mjs scripts/competitor-registry/projection.test.mjs scripts/business-model/grade.test.mjs',
   'scripts/positioning/positioning.test.mjs scripts/truth/truth.test.mjs',
