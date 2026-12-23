@@ -68,13 +68,12 @@ export function checkScreen({ marketing, phone }) {
       !el.closest('.sb-wrapper, .sb-preparing-story, script, style') && seen(el)
   );
   if (document.documentElement.scrollWidth > W + 1) {
-    add(
-      'Scrolls sideways',
-      document.documentElement,
-      `${document.documentElement.scrollWidth}px`
-    );
+    add('Scrolls sideways', document.body);
   }
 
+  const words = all
+    .filter(el => el.matches('main h1, main h2, main h3, main p'))
+    .map(el => el.getBoundingClientRect());
   for (const el of all) {
     const s = getComputedStyle(el);
     const b = el.getBoundingClientRect();
@@ -165,6 +164,17 @@ export function checkScreen({ marketing, phone }) {
     ) {
       add('Hard divider line', el);
     }
+    // Left-aligned words put their actions on the right.
+    if (
+      el.matches('button, a') &&
+      b.height > 24 &&
+      rgba(s.backgroundColor)[3] > 0.05 &&
+      words.some(
+        w =>
+          Math.abs(w.x - b.x) < 5 && b.y - w.bottom > -1 && b.y - w.bottom < 120
+      )
+    )
+      add('Action button on the left', el);
     if (/inset/.test(s.boxShadow) && control)
       add('Button with an inner highlight', el);
     if (/gradient/.test(s.backgroundImage)) {
@@ -223,11 +233,7 @@ export function checkScreen({ marketing, phone }) {
       !el.closest('p, li') &&
       (b.height < 24 || b.width < 24)
     ) {
-      add(
-        'Tap target under 24px',
-        el,
-        `${Math.round(b.width)} by ${Math.round(b.height)}`
-      );
+      add('Tap target under 24px', el);
     }
   }
   const area = all.filter(
