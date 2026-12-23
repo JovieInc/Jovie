@@ -15,7 +15,11 @@ live comparison against that approved node failing), `differs` or
 certified or done on works alone.
 
 - `pnpm design:looks-right status` lists every route's verdict.
-- The Pen Diff job runs `pnpm design:looks-right check --base origin/main`. It
+- The `Design Match / Looks right (ratchet)` job runs on every pull request that
+  touches routes, components, bindings or workflows
+  (`.github/workflows/design-match.yml`; `ci.yml` has no `pull_request`
+  trigger, so its old Pen Diff job never ran) with
+  `pnpm design:looks-right check --base origin/main`. It
   reads two JSON files and fails only when a new screen arrives without an
   approved design, a screen that passed stops passing, or
   [`looks-right.baseline.json`](./looks-right.baseline.json) grows. Routes
@@ -96,7 +100,7 @@ itself on the first run where every judged surface matches.
    `pnpm design:pen-diff --route <route> --base-url <local url>`. A result
    that does not match the locked stills is not done. Cite the Pen node in the
    PR body (`apps/web/scripts/check-pen-citation.mjs`).
-5. **Ship.** Required CI includes Pen Diff for enforced routes. After deploy,
+5. **Ship.** The `Design Match / Pen Diff` pull request check (not required yet) renders enforced routes. After deploy,
    the next production certification either closes the surface's row or
    keeps it, which sends the work back to step 2.
 6. **Learn.** A surface that a merged fix did not close is a failure case.

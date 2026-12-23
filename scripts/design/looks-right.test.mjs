@@ -242,3 +242,18 @@ test('the committed baseline passes the check on this repo', () => {
   );
   assert.match(lines.at(-1), /screens look right; baseline holds/);
 });
+
+test('an unresolvable --base fails closed instead of skipping the comparison', () => {
+  const errs = [];
+  assert.equal(
+    main(['check', '--base', 'origin/no-such-branch-jov-17939'], {
+      out: () => {},
+      err: l => errs.push(l),
+    }),
+    1
+  );
+  assert.match(
+    errs.join('\n'),
+    /base origin\/no-such-branch-jov-17939 is not in this checkout/
+  );
+});

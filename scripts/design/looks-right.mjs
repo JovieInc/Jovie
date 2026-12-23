@@ -112,6 +112,16 @@ export function main(
       );
       return 1;
     }
+    if (
+      base &&
+      git(root, ['rev-parse', '--verify', '--quiet', `${base}^{commit}`]) ===
+        null
+    ) {
+      err(
+        `[looks-right] x base ${base} is not in this checkout; fetch it (actions/checkout fetch-depth: 0) so the ratchet can compare against it`
+      );
+      return 1;
+    }
     const baseBaseline = base
       ? jsonAt(root, base, LOOKS_RIGHT_BASELINE_PATH)
       : null;
