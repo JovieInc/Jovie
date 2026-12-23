@@ -20,10 +20,10 @@ import {
 } from '@/lib/onboarding/claim-side-effects';
 import {
   createWaitlistReceiptOrThrow,
+  hasWaitlistIntakeIdentity,
   WaitlistIntakeRequiredError,
   WaitlistPersistenceError,
 } from '@/lib/onboarding/claim-waitlist-receipt';
-import { deriveClaimedOnboardingStateFromMessageRows } from '@/lib/onboarding/claimed-state';
 import { findUnfinishedOnboardingConversation } from '@/lib/onboarding/finished-interview.server';
 import { isOnboardingOwnershipError } from '@/lib/onboarding/ownership-gate';
 import type { PostKeepEnrichmentNotes } from '@/lib/onboarding/post-keep-enrichment-notes';
@@ -55,13 +55,6 @@ function profilePayload(
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function hasDurablePublicArtistIdentity(
-  rows: readonly { toolCalls: unknown }[]
-): boolean {
-  const state = deriveClaimedOnboardingStateFromMessageRows(rows);
-  return Boolean(state.socialLinks[0] ?? state.artist?.url);
 }
 
 /**
@@ -400,7 +393,10 @@ export async function POST(req: Request) {
         const terminalKind = deriveTerminalDecisionKind(messageRows);
         const mustWaitlist =
           !alreadyApproved && (accessControlled || terminalKind === 'waitlist');
-        if (mustWaitlist && !hasDurablePublicArtistIdentity(messageRows)) {
+        if (
+          mustWaitlist &&
+          !hasWaitlistIntakeIdentity({ messageRows, enrichment })
+        ) {
           return NextResponse.json({
             claimed: 0,
             conversationId: alreadyClaimed.id,
@@ -454,7 +450,10 @@ export async function POST(req: Request) {
         !alreadyApproved && (accessControlled || terminalKind === 'waitlist');
 
       // Do not consume the anonymous transcript until a public artist identity exists (JOV-5001).
-      if (mustWaitlist && !hasDurablePublicArtistIdentity(messageRows)) {
+      if (
+        mustWaitlist &&
+        !hasWaitlistIntakeIdentity({ messageRows, enrichment })
+      ) {
         return NextResponse.json({
           claimed: 0,
           waitlistIntakeRequired: true,
@@ -495,7 +494,10 @@ export async function POST(req: Request) {
           );
         }
 
-        if (mustWaitlist && !hasDurablePublicArtistIdentity(messageRows)) {
+        if (
+          mustWaitlist &&
+          !hasWaitlistIntakeIdentity({ messageRows, enrichment })
+        ) {
           return NextResponse.json({
             claimed: 0,
             conversationId: primary.id,

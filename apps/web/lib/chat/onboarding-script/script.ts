@@ -36,6 +36,7 @@ export type ScriptStepId =
   | 'instant_access'
   | 'golden_path_admitted'
   | 'waitlist'
+  | 'waitlist_signed_in'
   | 'done'
   | 'stream_error'
   | 'ownership_conflict'
@@ -175,6 +176,13 @@ export const SCRIPT_LINES: readonly ScriptLine[] = [
 
   line('waitlist', 'v4', ONBOARDING_WAITLIST_RECEIPT),
 
+  // Signed-in visitors have nothing to sign up for (JOV-17919).
+  line(
+    'waitlist_signed_in',
+    'v1',
+    "You're signed in, so I'm saving your request now. If anything is missing, the card below asks for it."
+  ),
+
   line(
     'done',
     'v3',
@@ -280,6 +288,7 @@ export const SCRIPT_STEP_IDS: readonly ScriptStepId[] = [
   'instant_access',
   'golden_path_admitted',
   'waitlist',
+  'waitlist_signed_in',
   'done',
   'stream_error',
   'ownership_conflict',

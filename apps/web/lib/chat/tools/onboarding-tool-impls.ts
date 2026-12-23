@@ -89,6 +89,8 @@ export interface OnboardingTurnState {
   sessionId: string;
   /** DB-backed controlled-access state resolved once by the request handler. */
   accessControlled: boolean;
+  /** The request carries a verified account, so copy never asks to sign up. */
+  signedIn?: boolean;
   /** Golden-path verdict for this turn; null holds the artist (fail closed). */
   goldenPathVerdict?: GoldenPathVerdict | null;
   goldenPathHold?: GoldenPathAdmissionReason | null;
@@ -222,6 +224,7 @@ export function createOnboardingTurnState(input: {
   sessionId: string;
   turnCount: number;
   accessControlled?: boolean;
+  signedIn?: boolean;
   goldenPathVerdict?: GoldenPathVerdict | null;
   goldenPathHold?: GoldenPathAdmissionReason | null;
   messages?: readonly UIMessage[];
@@ -229,6 +232,7 @@ export function createOnboardingTurnState(input: {
   const state: OnboardingTurnState = {
     sessionId: input.sessionId,
     accessControlled: input.accessControlled ?? false,
+    signedIn: input.signedIn ?? false,
     goldenPathVerdict: input.goldenPathVerdict ?? null,
     goldenPathHold: input.goldenPathHold ?? null,
     spotifyArtistId: null,

@@ -63,6 +63,11 @@ vi.mock('@/lib/waitlist/access-request', () => ({
   submitWaitlistAccessRequest: mockSubmitWaitlistAccessRequest,
 }));
 
+vi.mock('@/lib/waitlist/post-keep-enrichment', () => ({
+  mergePostKeepEnrichmentOntoWaitlistEntry: vi
+    .fn()
+    .mockResolvedValue(undefined),
+}));
 vi.mock('@/lib/waitlist/settings', () => ({
   isWaitlistGateEnabled: mockIsWaitlistGateEnabled,
 }));
@@ -859,6 +864,50 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
     expect(mockClearOnboardingSessionCookie).not.toHaveBeenCalled();
     expect(mockSubmitWaitlistAccessRequest).not.toHaveBeenCalled();
     expect(mockMaterializeClaimedOnboardingProfile).not.toHaveBeenCalled();
+  });
+
+  it('saves a no-Spotify request from the link added on the signed-in card (JOV-17919)', async () => {
+    mockIsWaitlistGateEnabled.mockResolvedValue(true);
+    const decisionOnlyRows = waitlistDecisionMessageRows().map(row => ({
+      toolCalls: row.toolCalls.filter(
+        call => call.toolName === 'proposeNextStep'
+      ),
+    }));
+    setupDbSelectForCandidates(
+      [{ id: 'conv_no_spotify', createdAt: new Date('2026-05-01') }],
+      decisionOnlyRows
+    );
+    setupUpdateForPrimary(1);
+    setupInsertAudit(true);
+
+    const res = await POST(
+      new Request('http://localhost/api/onboarding/claim', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'user-agent': 'test-agent/1.0',
+          'x-real-ip': '203.0.113.10',
+        },
+        body: JSON.stringify({
+          enrichment: {
+            platform: 'instagram',
+            socialUrl: 'https://www.instagram.com/dogfood-artist',
+          },
+        }),
+      })
+    );
+
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body).not.toHaveProperty('waitlistIntakeRequired');
+    expect(mockSubmitWaitlistAccessRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          primarySocialUrl: 'https://www.instagram.com/dogfood-artist',
+          spotifyUrl: null,
+        }),
+      })
+    );
   });
 
   it('uses the confirmed Spotify profile when the visitor skips social attachment', async () => {

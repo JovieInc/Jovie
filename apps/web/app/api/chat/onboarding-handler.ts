@@ -725,6 +725,7 @@ export async function tryHandleAnonymousOnboardingChat(
     sessionId,
     turnCount,
     accessControlled,
+    signedIn: verifiedAppUserId !== null,
     goldenPathVerdict: goldenPath.verdict,
     goldenPathHold: goldenPath.holdReason,
     messages: serverToolHistory,
