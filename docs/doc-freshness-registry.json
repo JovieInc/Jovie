@@ -40,15 +40,18 @@
     },
     ".claude/rules/code-style.md": {
       "owner": "@itstimwhite",
-      "claim": "The Prior-Art Gate projects canonical capability sourcing and IA policy; the existing internal reviewer is advisory.",
+      "claim": "The Prior-Art Gate projects canonical capability sourcing and IA policy. There is no AI PR reviewer: the shadow review kernel was retired 2026-10-28, and a future reviewer must beat the escape replay set before adoption.",
       "sources": [
         {
           "path": "canon/ENGINEERING.md",
           "section": "## Capability sourcing and IA integration"
         },
         {
-          "path": ".github/workflows/README.md",
-          "section": "## Internal PR Review (advisory)"
+          "path": "docs/evaluations/agentrun-reusable-workflows.md",
+          "section": "## Current-state map (source-backed)"
+        },
+        {
+          "path": "docs/metrics/review-replay-cases.jsonl"
         }
       ]
     },
@@ -275,24 +278,6 @@
         }
       ]
     },
-    ".github/BRANCH_PROTECTION.md": {
-      "owner": "@itstimwhite",
-      "claim": "Checked-in native ruleset is source evidence; live applied state remains separately verified.",
-      "sources": [
-        {
-          "path": ".github/rulesets/branch-protection.yml"
-        }
-      ]
-    },
-    ".github/MERGE_QUEUE.md": {
-      "owner": "@itstimwhite",
-      "claim": "Native queue settings derive from the ruleset; documented unapplied targets remain distinct.",
-      "sources": [
-        {
-          "path": ".github/rulesets/branch-protection.yml"
-        }
-      ]
-    },
     "AGENTS.md": {
       "owner": "@itstimwhite",
       "claim": "The top-level router inherits the constitution and routes personal/mixed requests to private intake before task tools.",
@@ -309,40 +294,6 @@
         }
       ]
     },
-    "CODEX.md": {
-      "owner": "@itstimwhite",
-      "claim": "Local hooks reference canonical setup and cleanup wrappers, with Node pinned locally.",
-      "sources": [
-        {
-          "path": ".codex/hooks.json"
-        },
-        {
-          "path": ".nvmrc",
-          "documentValue": "24.24.0"
-        }
-      ]
-    },
-    "DESIGN.md": {
-      "owner": "@itstimwhite",
-      "claim": "Operational design authority derives from company design canon.",
-      "sources": [
-        {
-          "path": "canon/DESIGN.md"
-        }
-      ]
-    },
-    "canon/ENGINEERING.md": {
-      "owner": "@itstimwhite",
-      "claim": "Capability sourcing and IA policy is projected through shared task packets and trusted advisory review; diagnostic field checks do not certify semantics/runtime or blocking promotion.",
-      "sources": [
-        {
-          "path": "scripts/invariants/capability-planning.mjs"
-        },
-        {
-          "path": "scripts/lanes/lane_runner.py"
-        }
-      ]
-    },
     "canon/OPERATING_SYSTEM.md": {
       "owner": "@itstimwhite",
       "claim": "The constitution is founder-owned repository policy; ownership comes from CODEOWNERS, not an inferred external authority.",
@@ -352,112 +303,12 @@
         }
       ]
     },
-    "canon/README.md": {
-      "owner": "@itstimwhite",
-      "claim": "Canon hierarchy starts with the operating constitution.",
-      "sources": [
-        {
-          "path": "canon/OPERATING_SYSTEM.md"
-        }
-      ]
-    },
-    "docs/AI_AGENT_GUIDE.md": {
-      "owner": "@itstimwhite",
-      "claim": "API inventory uses Better Auth per the canonical auth rule; inventories are not runtime certification.",
-      "sources": [
-        {
-          "path": ".claude/rules/auth.md"
-        }
-      ]
-    },
-    "docs/DOCUMENTATION.md": {
-      "owner": "@itstimwhite",
-      "claim": "Local source parity and per-document reviews are not runtime proof. New review findings qualify nonblocking before promotion; existing freshness gates remain enforced.",
-      "sources": [
-        {
-          "path": "scripts/repository_docs.py"
-        },
-        {
-          "path": "scripts/lib/doc-review.mjs"
-        },
-        {
-          "path": "scripts/lib/doc-freshness.mjs"
-        },
-        {
-          "path": "canon/ENGINEERING.md",
-          "section": "### Qualify delivery gates in shadow before enforcement"
-        }
-      ]
-    },
-    "docs/PR_FLOW.md": {
-      "owner": "@itstimwhite",
-      "claim": "Native queue authority is represented in the checked-in ruleset; live operation needs separate receipts.",
-      "sources": [
-        {
-          "path": ".github/rulesets/branch-protection.yml"
-        }
-      ]
-    },
     "docs/agent-context/README.md": {
       "owner": "@itstimwhite",
       "claim": "The existing context checker enforces bounded files and references; mechanical checks do not prove model quality.",
       "sources": [
         {
           "path": "scripts/agent-context/check.mjs"
-        }
-      ]
-    },
-    "docs/marketing/AGENT_GUIDE.md": {
-      "owner": "@itstimwhite",
-      "claim": "Marketing briefs and composition use the typed source registry.",
-      "sources": [
-        {
-          "path": "apps/web/data/marketing/spec.ts"
-        }
-      ]
-    },
-    "docs/writing/SURFACE_COVERAGE.md": {
-      "owner": "@itstimwhite",
-      "claim": "Writing surface completeness is validated by the existing invariant consumer; the bounded post-selection brief uses server confirmation and public evidence; the bounded ops pilot rechecks artifact bindings at its Linear adapter and remains advisory.",
-      "sources": [
-        {
-          "path": "apps/web/lib/chat/onboarding-script/engine.ts"
-        },
-        {
-          "path": "apps/web/lib/chat/post-selection-writing-brief.ts"
-        },
-        {
-          "path": "scripts/invariants/writing-surfaces.mjs"
-        },
-        {
-          "path": "scripts/lanes/doctor.py"
-        },
-        {
-          "path": "scripts/lanes/ops-report.mjs"
-        }
-      ]
-    },
-    "scripts/backlog-orchestrator/PRIVATE_WORKFLOWS.md": {
-      "owner": "@itstimwhite",
-      "claim": "Conversation intake denies personal/mixed externalization, resumes a private non-secret record, limits escalation, and verifies a live Telegram delivery receipt before completion.",
-      "sources": [
-        {
-          "path": "scripts/backlog-orchestrator/conversation-intake.mjs"
-        },
-        {
-          "path": "scripts/backlog-orchestrator/private-task.mjs"
-        }
-      ]
-    },
-    "docs/metrics/STAGE_EVENTS.md": {
-      "owner": "@itstimwhite",
-      "claim": "The stage-event contract, sources, outputs and emitter specs match the manifest and the stage-timings code.",
-      "sources": [
-        {
-          "path": "docs/metrics/stage-manifest.json"
-        },
-        {
-          "path": "scripts/lib/stage-events.mjs"
         }
       ]
     }

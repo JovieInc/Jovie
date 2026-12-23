@@ -79,6 +79,10 @@ export async function requireKitAccess(input: {
 }): Promise<void> {
   const access = await getExactProfileAccess(db, input.userId, input.profileId);
   if (!access.ok) throw new UnauthorizedSessionError();
+  const { isKitLibraryEnabled } = await import('./kit-flag');
+  if (!(await isKitLibraryEnabled(input.userId))) {
+    throw new KitLibraryError('kit_not_found', 'Kit not found');
+  }
 }
 
 export async function ensureStack(
