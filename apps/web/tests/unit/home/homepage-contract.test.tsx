@@ -223,7 +223,7 @@ describe('homepage contract', { timeout: 60_000 }, () => {
       /\.hv3-shot__mac,\s*\.hv3-shot__phone\s*\{[^}]*0 0 0 1px color-mix\(in srgb, var\(--hv3-light\) 8%, transparent\)/
     );
     expect(chapters).toMatch(
-      /\.hv3-shot::after\s*\{[^}]*linear-gradient\(180deg, transparent, var\(--hv3-canvas\)/
+      /\.hv3-shot__mac,\s*\.hv3-shot__phone\s*\{\s*mask-image: linear-gradient\(/
     );
     expect(read('components/homepage/v3/responsive.css')).toMatch(
       /@media \(max-width: 47\.9375rem\)\s*\{[^@]*\.hv3-shot__mac\s*\{\s*display: none;/

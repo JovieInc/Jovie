@@ -83,6 +83,8 @@ describe('HomepageSpecSections', () => {
     );
     expect(headings).toEqual(['H1', 'H2']);
     expect(container.querySelector('#request-invite')).toBeTruthy();
+    // JOV-16563: the hero carries no chapter index strip.
+    expect(screen.queryByRole('navigation')).toBeNull();
     await expectNoA11yViolations(container);
   });
 

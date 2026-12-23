@@ -21,13 +21,9 @@ describe('RealCapture', () => {
       resolve(process.cwd(), 'components/homepage/v3/product-ui.css'),
       'utf8'
     );
-    for (const chapter of ['releases', 'profile']) {
-      expect(css).toMatch(
-        new RegExp(
-          `\\.hv3-${chapter} \\.hv3-capture\\.imagery-stage__img[^{}]*\\{[^}]*object-fit: contain;`
-        )
-      );
-    }
+    expect(css).toMatch(
+      /\.hv3-profile \.hv3-capture\.imagery-stage__img[^{}]*\{[^}]*object-fit: contain;/
+    );
   });
 
   it('lists only real catalog exports, with no face on the profile', () => {
@@ -37,6 +33,20 @@ describe('RealCapture', () => {
     }
     expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');
     expect(HOMEPAGE_REAL_CAPTURES.profile.src).not.toMatch(/tim-white/);
+    // JOV-16563: the releases dashboard carries a photo avatar in its
+    // sidebar, so the hero uses the launch-tasks capture instead.
+    expect(Object.keys(HOMEPAGE_REAL_CAPTURES).sort()).toEqual([
+      'profile',
+      'releasePage',
+      'releaseTasks',
+    ]);
+    expect(HOMEPAGE_REAL_CAPTURES.releaseTasks.scenario).toBe(
+      'release-tasks-desktop'
+    );
+    expect(HOMEPAGE_REAL_CAPTURES.releaseTasks).toMatchObject({
+      width: 1624,
+      height: 1198,
+    });
   });
 
   it('names the capture for assistive tech unless a parent already does', async () => {
