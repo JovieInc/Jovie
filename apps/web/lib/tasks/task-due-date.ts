@@ -9,6 +9,8 @@
  *  - omit dues that are too far in the past to be actionable
  */
 
+import { format } from 'date-fns';
+
 const MS_PER_DAY = 86_400_000;
 
 /** Years before this are treated as bad seed / epoch baselines. */
@@ -95,12 +97,6 @@ export function sanitizeTaskDueAt(
   return due;
 }
 
-function toLocalDateOnly(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
 export interface OverdueCandidate {
   readonly status: string;
   readonly dueAt: TaskDateInput;
@@ -118,7 +114,7 @@ export function isTaskOverdue(
   const now = options?.now ?? new Date();
   const due = sanitizeTaskDueAt(task.dueAt, { now });
   if (!due) return false;
-  return due.toISOString().slice(0, 10) < toLocalDateOnly(now);
+  return due.toISOString().slice(0, 10) < format(now, 'yyyy-MM-dd');
 }
 
 export function countOverdueTasks(
