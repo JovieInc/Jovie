@@ -104,6 +104,16 @@ enum LibraryHome: String, CaseIterable, Identifiable, Sendable {
 
   var id: String { rawValue }
 
+  /// Catalog is offered only when there is a catalog to read. An empty tab
+  /// would tell an artist with releases that they have none (JOV-17976).
+  static func available(hasCatalog: Bool) -> [LibraryHome] {
+    hasCatalog ? allCases : allCases.filter { $0 != .catalog }
+  }
+
+  func resolved(hasCatalog: Bool) -> LibraryHome {
+    self == .catalog && !hasCatalog ? .collections : self
+  }
+
   var title: String {
     switch self {
     case .catalog: return "Catalog"
@@ -386,7 +396,7 @@ enum LibraryFeed {
     ),
   ]
 
-  /// Preview storefront feed used until a dedicated mobile library API ships.
+  /// Sample feed for UI tests and previews only. Never on a live launch.
   /// Smart links are not rows. Every catalog asset already carries `publicURL`.
   static let previewAssets: [LibraryAsset] = [
     LibraryAsset(
