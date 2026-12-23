@@ -191,6 +191,25 @@ describe('ReleaseTaskChecklist', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('counts recent overdue work but never years-old launch dates', () => {
+    withTasks([
+      task({ id: 'recent', dueDate: new Date('2026-09-01T00:00:00.000Z') }),
+      task({
+        id: 'decade-old',
+        title: 'Pitch to Spotify editorial',
+        dueDate: new Date('2015-03-01T00:00:00.000Z'),
+      }),
+      task({
+        id: 'done-late',
+        status: 'done',
+        dueDate: new Date('2026-09-02T00:00:00.000Z'),
+      }),
+    ]);
+    render(wrap(<ReleaseTaskChecklist releaseId='release-1' variant='full' />));
+
+    expect(screen.getByText(/1 overdue/)).toBeInTheDocument();
+  });
+
   it('links the compact checklist to the full page', async () => {
     const user = userEvent.setup();
     const onNavigateToFullPage = vi.fn();

@@ -774,6 +774,24 @@ describe('TasksPageClient', () => {
     expect(mockRouterPush).toHaveBeenCalledWith(APP_ROUTES.RELEASES);
   });
 
+  it('says Jovie has the work instead of calling the list empty', () => {
+    mockTasksData = [mockJovieTask];
+    mockListQueryData = [mockJovieTask];
+
+    renderPage();
+
+    expect(
+      screen.queryByText('Your task list is empty')
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Jovie has 1 task in hand.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'See Jovie Tasks' }));
+
+    expect(
+      screen.queryByText('Nothing Needs You Right Now')
+    ).not.toBeInTheDocument();
+  });
+
   it('keeps release detail loading disabled until a release context is opened', () => {
     renderPage();
 

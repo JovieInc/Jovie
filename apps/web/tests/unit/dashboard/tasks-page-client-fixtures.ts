@@ -1,6 +1,6 @@
 import type { TaskView } from '@/lib/tasks/types';
 
-/** Made-up task rows shared by the TasksPageClient suite. */
+/** Tasks shared by the TasksPageClient tests. */
 export const mockTask = {
   id: 'task-1',
   taskNumber: 1,
@@ -67,7 +67,7 @@ export const mockPitchTask = {
   agentStatus: 'queued',
 } as const satisfies TaskView;
 
-const mockTaskDescriptionHelper = {
+export const mockTaskDescriptionHelper = {
   title: 'Press Release',
   intro: [
     'Start drafting your press release here, or tag @Jovie and ask her to draft a first pass for you.',
