@@ -4,6 +4,10 @@
  * exact bot/shipping-slo-snapshot-<run>-<attempt> head. A failed close never
  * fails the snapshot run. Branches are left in place.
  *
+ * api-budget: github-search 1/hr - one snapshot list per daily shipping-slo run
+ * api-budget: github-app-graphql 100/hr - one view per listed older snapshot, list capped at 100
+ * api-budget: github-app-core 200/hr - one comment and one close per older snapshot, list capped at 100
+ *
  * Commits from this step use the git identity below. GitHub attributes that
  * email to github-actions[bot], so the commit check is the name and email,
  * not that login. The pull request itself is opened by jovie-bot.
@@ -89,6 +93,14 @@ function commentFor(replacementUrl, run) {
   return `main already has this shipping-SLO snapshot from run ${run}.`;
 }
 
+/**
+ * @param {{
+ *   run?: string | number,
+ *   repo?: string,
+ *   replacementUrl?: string,
+ *   gh?: (args: string[]) => import('node:child_process').SpawnSyncReturns<string>,
+ * }} [input]
+ */
 export function retireReplacedSnapshots({
   run,
   repo,

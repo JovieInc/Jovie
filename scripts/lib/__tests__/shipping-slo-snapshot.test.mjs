@@ -145,6 +145,16 @@ function snapshotPr(overrides) {
   };
 }
 
+/**
+ * @param {number} lines
+ * @param {boolean | {
+ *   unchanged?: boolean,
+ *   prs?: object[],
+ *   createFail?: boolean,
+ *   closeFail?: boolean,
+ *   expectStatus?: number,
+ * }} [unchangedOrOptions]
+ */
 function publishSnapshot(lines, unchangedOrOptions = false) {
   const options =
     unchangedOrOptions === true || unchangedOrOptions === false
