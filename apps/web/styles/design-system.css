@@ -245,6 +245,8 @@
   --system-b-chat-action-card-icon-size: 28px;
   --system-b-chat-action-card-primary-height: 32px;
   --system-b-opportunity-inbox-max-width: 45rem;
+  --tasks-list-column-max: 620px; /* Tasks list, nothing chosen */
+  --tasks-panel-clearance: 26rem; /* w-96 floating panel + right-2 + gap */
   --system-b-opportunity-inbox-card-min-height: 168px;
   --system-b-opportunity-inbox-comment-shell-height: 5.75rem;
   --system-b-chat-message-content-max: 66ch;

@@ -31,7 +31,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { formatBiomeJson } from '../lib/format-biome-json.mjs';
+import {
+  isProviderRefusal,
+  isRefusalError,
+  MAX_REFUSAL_ATTEMPTS,
+  retryDelayMs,
+} from './provider-retry.mjs';
 import { sameArtist, sameTitle } from './score.mjs';
+
+export { isRefusalError, retryDelayMs };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -97,17 +105,7 @@ export function creditName(recording) {
     .trim();
 }
 
-const MAX_ATTEMPTS = 6;
 const lastCall = new Map();
-
-/** Backoff for a refused request: the provider's Retry-After, else 2^n s, capped at 30 s. */
-export function retryDelayMs(attempt, retryAfter) {
-  const told = Number(retryAfter);
-  const backoff = Math.min(30_000, 1000 * 2 ** attempt);
-  return Number.isFinite(told) && told > 0
-    ? Math.min(60_000, Math.max(told * 1000, backoff))
-    : backoff;
-}
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function getJson(rawUrl) {
@@ -115,7 +113,7 @@ async function getJson(rawUrl) {
   const file = path.join(CACHE, `${key}.json`);
   if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
   const host = new URL(rawUrl).hostname;
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+  for (let attempt = 1; attempt <= MAX_REFUSAL_ATTEMPTS; attempt += 1) {
     const wait = (lastCall.get(host) ?? 0) + (HOST_SPACING_MS[host] ?? 500);
     if (Date.now() < wait) await sleep(wait - Date.now());
     lastCall.set(host, Date.now());
@@ -126,13 +124,15 @@ async function getJson(rawUrl) {
         signal: AbortSignal.timeout(15_000),
       });
     } catch (error) {
-      if (attempt === MAX_ATTEMPTS) throw error;
+      if (attempt === MAX_REFUSAL_ATTEMPTS) throw error;
       await sleep(retryDelayMs(attempt, null));
       continue;
     }
-    if (response.status === 503 || response.status === 429) {
-      // Hosted runners share egress IPs, so MusicBrainz often answers 503
-      // for someone else's traffic: wait as told, then back off further.
+    if (isProviderRefusal(response.status)) {
+      // A 503/429 is a throttle, never an answer and never a cache hit.
+      // Hosted runners share egress IPs, so MusicBrainz often refuses for
+      // someone else's traffic: wait as told, then back off further.
+      if (attempt === MAX_REFUSAL_ATTEMPTS) break;
       await sleep(retryDelayMs(attempt, response.headers.get('retry-after')));
       continue;
     }
@@ -341,9 +341,10 @@ export async function rebuildCase(testCase, date, fetchers) {
     source: identitySource,
   };
   // A MusicBrainz outage loses only the links it would add, not the case.
-  const mb = await fetchers
-    .musicBrainz(recalled, deezer.isrc)
-    .catch(() => null);
+  const mb = await fetchers.musicBrainz(recalled, deezer.isrc).catch(error => {
+    if (isRefusalError(error)) throw error;
+    return null;
+  });
   if (mb) identity.confirmedBy = `musicbrainz recording ${mb.id}`;
   const links = mb?.links ?? {};
 
@@ -446,6 +447,9 @@ export async function main(argv = process.argv.slice(2)) {
     try {
       result = await rebuildCase(testCase, date, fetchers);
     } catch (error) {
+      // A throttle that survived every retry is not a missing catalog row.
+      // Fail the rebuild so a 503 is never written as the answer.
+      if (isRefusalError(error)) throw error;
       result = {
         excluded: `provider error: ${String(error?.message ?? error).slice(0, 120)}`,
       };

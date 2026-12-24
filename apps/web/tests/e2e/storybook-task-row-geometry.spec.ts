@@ -436,40 +436,33 @@ test.describe('Tasks multiline rows with app table CSS', () => {
   }
 });
 
-test.describe('Tasks toolbar tabs on a phone (JOV-17886)', () => {
+test.describe('Tasks toolbar on a phone (JOV-17988)', () => {
   for (const width of [390, 430]) {
-    test(`opens every tab with a tap at ${width}px`, async ({ browser }) => {
+    test(`keeps a four-digit open count clear of New Task at ${width}px`, async ({
+      browser,
+    }) => {
       const context = await browser.newContext({
         viewport: { width, height: 844 },
         hasTouch: true,
       });
       const page = await context.newPage();
       await page.goto(
-        '/iframe.html?id=features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-assignment-subviews&viewMode=story',
+        '/iframe.html?id=features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-large-count&viewMode=story',
         { waitUntil: 'domcontentloaded' }
       );
-      const tabs = page.getByRole('tablist', { name: 'Task Subviews' });
-      await expect(tabs).toBeVisible({ timeout: 60_000 });
+      const count = page.getByText('1280 Open Tasks');
+      const create = page.getByRole('button', { name: 'New Task' });
+      await expect(count).toBeVisible({ timeout: 60_000 });
+      await expect(create).toBeVisible();
 
-      for (const name of [/Assigned To Jovie/, /Assigned To Me/, /^All/]) {
-        const tab = tabs.getByRole('tab', { name });
-        await tab.scrollIntoViewIfNeeded();
-        const covered = await tab.evaluate(element => {
-          const box = element.getBoundingClientRect();
-          return [0.1, 0.5, 0.9].filter(
-            part =>
-              document
-                .elementFromPoint(
-                  box.left + box.width * part,
-                  box.top + box.height / 2
-                )
-                ?.closest('[role="tab"]') !== element
-          );
-        });
-        expect(covered, `${name} is covered at these points`).toEqual([]);
-        await tab.tap();
-        await expect(tab).toHaveAttribute('aria-selected', 'true');
-      }
+      const countBox = await count.boundingBox();
+      const createBox = await create.boundingBox();
+      expect(countBox).not.toBeNull();
+      expect(createBox).not.toBeNull();
+      if (!countBox || !createBox) return;
+      expect(countBox.x + countBox.width).toBeLessThanOrEqual(createBox.x);
+      expect(createBox.x + createBox.width).toBeLessThanOrEqual(width);
+
       await context.close();
     });
   }
