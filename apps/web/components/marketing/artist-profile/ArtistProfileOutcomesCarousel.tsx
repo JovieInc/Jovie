@@ -8,15 +8,20 @@ import type {
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import { MarketingPhoneImage } from '../MarketingPhoneImage';
 import './ArtistProfileOutcomesCarousel.css';
-import { ArtistProfileOutcomePay } from './ArtistProfileOutcomePay';
 import { ArtistProfilePhoneFrame } from './ArtistProfilePhoneFrame';
 import { ArtistProfileSectionHeader } from './ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from './ArtistProfileSectionShell';
 
+interface ArtistProfileOutcomePhones {
+  readonly modes: readonly ArtistProfileMode[];
+  /** The live pay content, shown as a sheet over the Support phone. */
+  readonly paySheet: ReactNode;
+}
+
 interface ArtistProfileOutcomesCarouselProps {
   readonly outcomes: ArtistProfileLandingCopy['outcomes'];
   /** Show each outcome as the profile state that delivers it. */
-  readonly modes?: readonly ArtistProfileMode[];
+  readonly phones?: ArtistProfileOutcomePhones;
 }
 
 /** The profile on a phone in the state that delivers each outcome. */
@@ -25,34 +30,31 @@ const OUTCOME_STATES: Partial<
     ArtistProfileLandingOutcomeCard['id'],
     {
       readonly modeId: ArtistProfileMode['id'];
-      /** The captured profile state; without one, the live pay sheet over the profile. */
-      readonly shot?: { readonly scenarioId: string; readonly alt: string };
+      readonly scenarioId: string;
+      readonly alt: string;
     }
   >
 > = {
   'straight-to-listen': {
     modeId: 'release-day',
-    shot: {
-      scenarioId: 'demo-artist-profile-release-mobile',
-      alt: "Ivo Lindqvist's Jovie profile leading with Night Ferry and a Listen now button.",
-    },
+    scenarioId: 'demo-artist-profile-release-mobile',
+    alt: "Ivo Lindqvist's Jovie profile leading with Night Ferry and a Listen now button.",
   },
   'local-dates-first': {
     modeId: 'touring',
-    shot: {
-      scenarioId: 'demo-artist-profile-shows-mobile',
-      alt: "Ivo Lindqvist's Jovie profile listing upcoming shows with ticket buttons.",
-    },
+    scenarioId: 'demo-artist-profile-shows-mobile',
+    alt: "Ivo Lindqvist's Jovie profile listing upcoming shows with ticket buttons.",
   },
   'support-without-friction': {
     modeId: 'live-support',
+    // Dimmed behind the pay sheet, which carries the description.
+    scenarioId: 'demo-artist-profile-release-mobile',
+    alt: '',
   },
   'capture-the-fan': {
     modeId: 'upcoming-release',
-    shot: {
-      scenarioId: 'demo-artist-profile-upcoming-mobile',
-      alt: "Ivo Lindqvist's Jovie profile before Paper Satellites is out, with a Get Updates button.",
-    },
+    scenarioId: 'demo-artist-profile-upcoming-mobile',
+    alt: "Ivo Lindqvist's Jovie profile before Paper Satellites is out, with a Get Updates button.",
   },
 };
 
@@ -74,10 +76,12 @@ function OutcomeList({
 function OutcomePhones({
   cards,
   modes,
-}: Readonly<{
-  cards: readonly ArtistProfileLandingOutcomeCard[];
-  modes: readonly ArtistProfileMode[];
-}>) {
+  paySheet,
+}: Readonly<
+  {
+    cards: readonly ArtistProfileLandingOutcomeCard[];
+  } & ArtistProfileOutcomePhones
+>) {
   return (
     <OutcomeList className='ap-outcomes__phones'>
       {cards.map(card => {
@@ -92,28 +96,16 @@ function OutcomePhones({
           >
             {state ? (
               <ArtistProfilePhoneFrame size='fluid' cropBelowDesktop>
-                {state.shot ? (
-                  <MarketingPhoneImage
-                    fill
-                    scenarioId={state.shot.scenarioId}
-                    altOverride={state.shot.alt}
-                    sizes='(min-width: 1024px) 276px, (min-width: 640px) 44vw, 92vw'
-                    className='ap-outcomes__shot'
-                  />
-                ) : (
-                  <>
-                    <MarketingPhoneImage
-                      fill
-                      scenarioId='demo-artist-profile-release-mobile'
-                      altOverride=''
-                      sizes='(min-width: 1024px) 276px, (min-width: 640px) 44vw, 92vw'
-                      className='ap-outcomes__behind'
-                    />
-                    <div className='ap-outcomes__sheet'>
-                      <ArtistProfileOutcomePay />
-                    </div>
-                  </>
-                )}
+                <MarketingPhoneImage
+                  fill
+                  scenarioId={state.scenarioId}
+                  altOverride={state.alt}
+                  sizes='(min-width: 1024px) 276px, (min-width: 640px) 44vw, 92vw'
+                  className='ap-outcomes__shot'
+                />
+                {state.modeId === 'live-support' ? (
+                  <div className='ap-outcomes__sheet'>{paySheet}</div>
+                ) : null}
               </ArtistProfilePhoneFrame>
             ) : null}
             <h3 className='ap-outcomes__title mt-6 text-balance text-xl font-semibold text-primary-token'>
@@ -131,11 +123,11 @@ function OutcomePhones({
 
 export function ArtistProfileOutcomesCarousel({
   outcomes,
-  modes,
+  phones,
 }: Readonly<ArtistProfileOutcomesCarouselProps>) {
   const ledgerRows = outcomes.landingCards.slice(0, 4);
 
-  if (modes) {
+  if (phones) {
     return (
       <ArtistProfileSectionShell
         sectionId='feature-grid'
@@ -149,7 +141,7 @@ export function ArtistProfileOutcomesCarousel({
           headline={outcomes.headline}
           body={outcomes.body}
         />
-        <OutcomePhones cards={ledgerRows} modes={modes} />
+        <OutcomePhones cards={ledgerRows} {...phones} />
       </ArtistProfileSectionShell>
     );
   }

@@ -56,8 +56,7 @@
 }
 
 /* Pay opens as a sheet over the dimmed profile, as it does for a fan. */
-.ap-outcomes__phones .ap-outcomes__behind {
-  object-fit: cover;
+.ap-outcomes__phone[data-mode="live-support"] .ap-outcomes__shot {
   object-position: top;
   filter: blur(8px) brightness(0.4);
 }

@@ -2,9 +2,14 @@ import { render, screen, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { ArtistProfileOutcomePay } from './ArtistProfileOutcomePay';
 import { ArtistProfileOutcomesCarousel } from './ArtistProfileOutcomesCarousel';
 
 const OUTCOMES = ARTIST_PROFILE_COPY.outcomes;
+const PHONES = {
+  modes: ARTIST_PROFILE_COPY.adaptive.modes,
+  paySheet: <ArtistProfileOutcomePay />,
+};
 
 // The pay sheet loads on demand; have it ready before the first render.
 beforeAll(() => import('../PaySheetPreview'));
@@ -83,7 +88,7 @@ describe('ArtistProfileOutcomesCarousel', () => {
     const { container } = render(
       <ArtistProfileOutcomesCarousel
         outcomes={ARTIST_PROFILE_COPY.outcomes}
-        modes={ARTIST_PROFILE_COPY.adaptive.modes}
+        phones={PHONES}
       />
     );
     const support = await screen.findByRole('img', { name: /^The pay screen/ });
@@ -95,7 +100,7 @@ describe('ArtistProfileOutcomesCarousel', () => {
     const { container } = render(
       <ArtistProfileOutcomesCarousel
         outcomes={ARTIST_PROFILE_COPY.outcomes}
-        modes={ARTIST_PROFILE_COPY.adaptive.modes}
+        phones={PHONES}
       />
     );
     expect(
