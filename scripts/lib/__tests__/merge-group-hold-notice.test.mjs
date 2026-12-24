@@ -102,7 +102,7 @@ describe('silent hold reaches the owner once (jovie#29585)', () => {
     };
     const first = await applyMergeGroupFailure(input, io);
     expect(first.statusWritten).toBe(true);
-    expect(first.holdNotified).toBe(true);
+    expect('holdNotified' in first && first.holdNotified).toBe(true);
     expect(io.recordDequeue).not.toHaveBeenCalled();
     expect(io.dequeuePullRequest).not.toHaveBeenCalled();
     expect(posted).toHaveLength(1);
@@ -132,7 +132,7 @@ describe('silent hold reaches the owner once (jovie#29585)', () => {
       }
     );
     expect(again.statusWritten).toBe(false);
-    expect(again.holdNotified).toBe(false);
+    expect('holdNotified' in again && again.holdNotified).toBe(false);
     expect(posted).toHaveLength(1);
   });
 

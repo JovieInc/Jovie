@@ -1,5 +1,7 @@
 import { runGh } from '../../packages/api-client/gh.ts';
 
+// api-budget: github-app-core 30/hr - one hold-notice POST and one moved dequeue comment per failed merge-group head, not a poller
+
 const ROLLUP_FAILURE_JOBS = new Set([
   'ci-fast',
   'PR Ready',
@@ -144,6 +146,10 @@ function commentBodies(graphql, repository, number) {
   return nodes.map(node => (typeof node?.body === 'string' ? node.body : ''));
 }
 
+/**
+ * @param {{ repository: string, number: number, head: string, job?: string, line?: string, runId?: number }} input
+ * @param {{ run?: typeof runGh, listComments?: () => Promise<string[]>, graphql?: (query: string, variables: object) => any }} [io]
+ */
 export async function recordHoldNotice(
   { repository, number, head, job, line, runId },
   { run = runGh, listComments, graphql } = {}
