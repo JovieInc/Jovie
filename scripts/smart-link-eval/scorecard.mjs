@@ -420,8 +420,7 @@ export function renderScorecard({
     '',
     'Coverage: not possible. Public documentation grants no data-use rights, and no written terms permit retaining a competitive per-song benchmark. Measured outcome parity is unknown. Per-song results are unknown.',
     '',
-    'MusicBrainz relationship types were not re-crawled for this scorecard. A host listed there is not support, and is not a measured gap.',
-    ''
+    'MusicBrainz relationship types were not re-crawled for this scorecard. A host listed there is not support, and is not a measured gap.'
   );
   return `${lines.join('\n')}\n`;
 }
