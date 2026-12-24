@@ -20,15 +20,22 @@ export interface AudienceFanCellProps {
 export const AudienceFanCell = memo(function AudienceFanCell({
   member,
 }: AudienceFanCellProps) {
-  const isAnonymous = isAudienceMemberAnonymous(member);
-  const displayName = getAudienceDisplayName(member);
+  const isAnonymous = !member.emailPending && isAudienceMemberAnonymous(member);
+  const displayName =
+    member.emailPending && !member.displayName?.trim()
+      ? 'Subscriber'
+      : getAudienceDisplayName(member);
 
   return (
     <IdentityCell
       name={displayName}
       secondary={
-        (isAnonymous ? null : getAudienceIdentityChip(member, displayName)) ??
-        getAudienceDescriptor(member)
+        member.emailPending
+          ? 'Email pending'
+          : ((isAnonymous
+              ? null
+              : getAudienceIdentityChip(member, displayName)) ??
+            getAudienceDescriptor(member))
       }
       anonymous={isAnonymous}
     />

@@ -30,6 +30,18 @@ const member: AudienceMember = {
 };
 
 describe('AudienceFanCell certificate', () => {
+  it('replaces the pending label only when confirmation is current', async () => {
+    const { container, rerender } = render(
+      <AudienceFanCell member={{ ...member, emailPending: true }} />
+    );
+    expect(screen.getByText('Email pending')).toBeVisible();
+    expect(screen.queryByText(String(member.email))).toBeNull();
+    await expectNoA11yViolations(container);
+    rerender(<AudienceFanCell member={member} />);
+    expect(screen.queryByText('Email pending')).toBeNull();
+    expect(screen.getByText(String(member.email))).toBeVisible();
+  });
+
   it('shows the name and visible email of an identified fan', async () => {
     const { container } = render(<AudienceFanCell member={member} />);
 

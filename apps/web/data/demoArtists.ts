@@ -40,7 +40,7 @@ export const DEMO_ARTIST_IVO_LINDQVIST: DemoArtist = {
   name: 'Example creator',
   handle: 'example',
   profileDisplay: 'jov.ie/example',
-  avatarSrc: `${IVO}/avatar.webp`,
+  avatarSrc: `${IVO}/white-building.webp`,
   releases: [
     {
       title: 'Slow Weather',

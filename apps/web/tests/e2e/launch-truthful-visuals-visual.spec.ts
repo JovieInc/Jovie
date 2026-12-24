@@ -51,5 +51,30 @@ test.describe('/launch renders real product captures', () => {
         page.getByRole('table', { name: 'Audience Table' })
       ).toHaveCount(0);
     });
+
+    test(`${viewport.name}: item grids end without an empty cell`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({
+        width: viewport.width,
+        height: viewport.height,
+      });
+      await page.goto('/launch');
+
+      for (const section of ['Link-in-bio', 'AI that knows']) {
+        const grid = page
+          .getByRole('region', { name: section })
+          .locator('.system-b-launch-mini-grid, .system-b-launch-feature-grid');
+        await expect(grid).toBeVisible();
+        const gap = await grid.evaluate(element => {
+          const last = element.lastElementChild;
+          return last
+            ? element.getBoundingClientRect().right -
+                last.getBoundingClientRect().right
+            : Number.POSITIVE_INFINITY;
+        });
+        expect(gap, `${section} last row reaches the edge`).toBeLessThan(2);
+      }
+    });
   }
 });
