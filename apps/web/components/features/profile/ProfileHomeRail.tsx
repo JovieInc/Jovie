@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useMemo } from 'react';
+import { memo, type ReactNode, useMemo } from 'react';
 import type { ProfileRenderMode } from '@/features/profile/contracts';
 import type { ProfilePrimaryActionCardRelease } from '@/features/profile/ProfilePrimaryActionCard';
 import {
@@ -54,6 +54,11 @@ interface ProfileHomeRailProps {
   readonly pacArtPriority?: boolean;
   /** Rotating accent for the featured Listen card (mode-card-accent.ts). */
   readonly featuredAccent?: ProfileCardAccentAssignment;
+  /**
+   * Replaces More Releases with the next tab's content under the featured
+   * card, given the featured release so it is not listed twice (JOV-17936).
+   */
+  readonly renderTrailing?: (featuredSlug: string | null) => ReactNode;
 }
 
 function getUpcomingTourDates(
@@ -110,6 +115,7 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
   hasTip = false,
   pacArtPriority = false,
   featuredAccent,
+  renderTrailing,
 }: Readonly<ProfileHomeRailProps>) {
   // PAC instrumentation (spec §8): pac_exposure fires when the card is ≥50%
   // visible, once per state per session, keyed to the visitor's variant.
@@ -205,7 +211,8 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
         .slice(0, HOME_MORE_RELEASES_LIMIT),
     [featuredSlug, releases]
   );
-  const showMoreReleases = renderMode !== 'preview' && moreReleases.length > 0;
+  const showMoreReleases =
+    !renderTrailing && renderMode !== 'preview' && moreReleases.length > 0;
 
   // Pen parity (Tim, 2026-09-26/28): the featured editorial card is the one
   // card surface under the tabs. It replaced the highlights carousel; the
@@ -258,6 +265,7 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
           />
         </section>
       ) : null}
+      {renderTrailing?.(featuredSlug)}
     </div>
   );
 });

@@ -30,10 +30,10 @@ export function ReleaseArtworkImage({
       <Image
         src={src}
         alt={alt}
-        fill
-        sizes={`${size}px`}
+        width={size}
+        height={size}
         priority={priority}
-        className={getArtworkFitClassName('release')}
+        className={cn('size-full', getArtworkFitClassName('release'))}
       />
     </ArtworkFrame>
   );
