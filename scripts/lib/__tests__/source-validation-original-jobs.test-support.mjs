@@ -6,6 +6,11 @@ import {
 } from './source-validation-anti-slop-steps.test-support.mjs';
 import { normalizeFirstAttemptEventBase } from './source-validation-control-lean.test-support.mjs';
 import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
+import {
+  assertDesktopBundleBudget,
+  DESKTOP_BUNDLE_BUDGET,
+  normalizeDesktopBundleSelection,
+} from './source-validation-desktop-bundle.test-support.mjs';
 import { normalizeFleetEvidenceLookupFailure } from './source-validation-fleet-evidence-lookup.test-support.mjs';
 import { withLockfileSourceProof } from './source-validation-lockfile-proof.test-support.mjs';
 import {
@@ -163,33 +168,6 @@ function normalizeUnitJob(job, opts = {}) {
       }),
   };
 }
-
-/** @param {Job} job @param {{ requireCi28?: boolean, requireControlLeanSetup?: boolean }} [opts] */
-const DESKTOP_BUNDLE_BUDGET = 'Check desktop bundle budget';
-
-function normalizeDesktopBundleSelection(step) {
-  if (
-    step?.name !== 'Classify product lanes with the trusted base classifier' ||
-    step.id !== 'product-lanes'
-  )
-    return step;
-  const run = String(step.run ?? '');
-  assert.match(run, /--github-output "\$lane_dir\/github-output\.txt"/);
-  assert.match(run, /grep -q '\^run_macos=' "\$lane_dir\/github-output\.txt"/);
-  const restored = run
-    .replace(
-      '"$lane_dir/receipt.json" \\\n  --github-output "$lane_dir/github-output.txt"',
-      '"$lane_dir/receipt.json"'
-    )
-    .replace(
-      '\n# A missing run_macos bit must not read as "do not check the bundle".\ngrep -q \'^run_macos=\' "$lane_dir/github-output.txt"\nif [[ -n "${GITHUB_OUTPUT:-}" ]]; then\n  cat "$lane_dir/github-output.txt" >> "$GITHUB_OUTPUT"\nfi',
-      ''
-    );
-  assert.doesNotMatch(restored, /github-output|run_macos/);
-  const { id: _id, ...rest } = step;
-  return { ...rest, run: restored };
-}
-
 function normalizeSourceJob(job, opts = {}) {
   return {
     ...job,
@@ -248,18 +226,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     hermeticityStep?.run ?? '',
     /node scripts\/ci-test-hermeticity\.mjs --base "\$SOURCE_EVENT_BASE"/
   );
-  const bundleBudget = current.jobs.deterministic.steps?.find(
-    step => step.name === DESKTOP_BUNDLE_BUDGET
-  );
-  assert.equal(
-    bundleBudget?.if,
-    "matrix.lane == 'types' && steps.product-lanes.outputs.run_macos == 'true'"
-  );
-  assert.equal(
-    bundleBudget?.run,
-    'pnpm --filter @jovie/desktop run test:bundle-size'
-  );
-  assert.notEqual(bundleBudget?.['continue-on-error'], true);
+  assertDesktopBundleBudget(current.jobs.deterministic);
   const owned = new Set([
     ...deterministicSteps,
     MQ_PARITY_TOOLS,
