@@ -33,6 +33,18 @@ export interface ResolutionCandidate {
 
 export type InHouseEntityKind = 'track' | 'album' | 'artist';
 
+/** A source that did not answer. Absent means no source reported a failure. */
+export interface MusicSourceDegradation {
+  readonly source: 'musicbrainz';
+  readonly reason: 'unavailable' | 'timeout' | 'rate_limited';
+}
+
+export interface IsrcUrlRelLookup {
+  readonly links: readonly ResolvedDspLink[];
+  readonly mbid: string | null;
+  readonly degraded: readonly MusicSourceDegradation[];
+}
+
 export interface InHouseResolution {
   readonly status:
     | 'resolved'
@@ -46,6 +58,7 @@ export interface InHouseResolution {
   readonly isrc: string | null;
   readonly upc: string | null;
   readonly mbid: string | null;
+  readonly degraded?: readonly MusicSourceDegradation[];
   readonly links: readonly ResolvedDspLink[];
   readonly candidates: readonly ResolutionCandidate[];
   readonly confidence: number;
@@ -195,5 +208,7 @@ export interface InHouseSources {
   artistCandidates(name: string): Promise<readonly ArtistCandidate[]>;
   artistByUrl(url: string): Promise<readonly ArtistCandidate[]>;
   artistByMbid(mbid: string): Promise<ArtistCandidate | null>;
-  urlRelsForIsrc(isrc: string): Promise<readonly ResolvedDspLink[]>;
+  urlRelsForIsrc(
+    isrc: string
+  ): Promise<readonly ResolvedDspLink[] | IsrcUrlRelLookup>;
 }

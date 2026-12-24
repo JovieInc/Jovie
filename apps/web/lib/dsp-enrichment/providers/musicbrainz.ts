@@ -16,6 +16,7 @@ import {
   type MusicBrainzCatalogResult,
 } from './musicbrainz-catalog';
 import {
+  MUSICBRAINZ_URL_REL_TIMEOUT_MS,
   MusicBrainzError,
   retryAfterMs,
   waitForMusicBrainz,
@@ -100,7 +101,8 @@ export async function musicBrainzRequest<T>(
   endpoint: string,
   waitForQuota = false,
   signal?: AbortSignal,
-  onResponse?: (response: Response) => void
+  onResponse?: (response: Response) => void,
+  timeoutMs = REQUEST_TIMEOUT_MS
 ): Promise<T> {
   if (signal?.aborted) throw new CallerCancellationError();
   let limitResult = await musicBrainzLookupLimiter.limit('musicbrainz:global');
@@ -132,7 +134,7 @@ export async function musicBrainzRequest<T>(
 
   const url = `${MUSICBRAINZ_API_BASE}${endpoint}${endpoint.includes('?') ? '&' : '?'}fmt=json`;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   const requestSignal = signal
     ? AbortSignal.any([controller.signal, signal])
     : controller.signal;
@@ -591,23 +593,60 @@ export async function lookupMusicBrainzReleaseByBarcode(
   };
 }
 
+export interface MusicBrainzIsrcRecording {
+  readonly id: string | null;
+  readonly relations: NonNullable<MusicBrainzArtist['relations']>;
+}
+
+/**
+ * Recording id and url-rels in one ISRC read. A second recording lookup does
+ * not fit after a slow first hop, and that was the silent drop of every
+ * MusicBrainz link.
+ */
+export async function lookupMusicBrainzIsrcRecording(
+  isrc: string,
+  signal?: AbortSignal
+): Promise<MusicBrainzIsrcRecording> {
+  try {
+    const response = await executeWithCircuitBreaker(
+      () =>
+        musicBrainzRequest<{
+          recordings?: Array<{
+            id?: string;
+            relations?: MusicBrainzArtist['relations'];
+          }>;
+        }>(
+          `/isrc/${encodeURIComponent(isrc)}?inc=url-rels`,
+          true,
+          signal,
+          undefined,
+          MUSICBRAINZ_URL_REL_TIMEOUT_MS
+        ),
+      signal
+    );
+    const recording = response.recordings?.[0];
+    const id =
+      recording?.id && isMusicBrainzId(recording.id)
+        ? recording.id.toLowerCase()
+        : null;
+    return { id, relations: recording?.relations ?? [] };
+  } catch (error) {
+    if (
+      error instanceof MusicBrainzError &&
+      (error.statusCode === 404 || error.statusCode === 400)
+    ) {
+      return { id: null, relations: [] };
+    }
+    throw error;
+  }
+}
+
 export async function lookupMusicBrainzRecordingUrlRels(
   isrc: string,
   signal?: AbortSignal
 ): Promise<NonNullable<MusicBrainzArtist['relations']>> {
-  const recordings = await lookupMusicBrainzByIsrc(isrc, signal);
-  const recording = recordings[0];
-  if (!recording?.id) return [];
-  const detail = await executeWithCircuitBreaker(
-    () =>
-      musicBrainzRequest<{ relations?: MusicBrainzArtist['relations'] }>(
-        `/recording/${encodeURIComponent(recording.id)}?inc=url-rels`,
-        true,
-        signal
-      ),
-    signal
-  );
-  return detail.relations ?? [];
+  const recording = await lookupMusicBrainzIsrcRecording(isrc, signal);
+  return recording.relations;
 }
 
 export function isMusicBrainzAvailable(): boolean {

@@ -121,8 +121,10 @@ export function projectPublicMusic(result: InHouseResolution) {
       ? coreArtistMetadataSchema.strip().parse({ ...metadata, sourceUrl })
       : undefined;
 
+  const { degraded: reported, ...rest } = result;
   return musicResolveOutputSchema.strip().parse({
-    ...result,
+    ...rest,
+    ...(reported?.length ? { degraded: reported } : {}),
     status:
       (result.status === 'resolved' &&
         links.length === 0 &&

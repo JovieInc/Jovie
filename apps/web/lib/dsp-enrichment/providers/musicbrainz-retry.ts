@@ -8,6 +8,14 @@ export const MUSICBRAINZ_MIN_INTERVAL_MS = 1_100;
  * so a throttle wait cannot outlive the request that asked for the link.
  */
 export const MUSICBRAINZ_LATENCY_BUDGET_MS = 8_000;
+/**
+ * One ISRC url-rel read. A cold MusicBrainz response with relations took
+ * longer than the shared 8s budget and the 10s request timeout, and the
+ * resolver treated that abort as an empty link list. Stay inside the public
+ * resolve provider budget (45s) so a slow answer can still land.
+ */
+export const MUSICBRAINZ_URL_REL_BUDGET_MS = 30_000;
+export const MUSICBRAINZ_URL_REL_TIMEOUT_MS = 25_000;
 
 export class MusicBrainzError extends Error {
   constructor(
@@ -73,8 +81,11 @@ export function musicBrainzRetryWaitMs(input: {
 }
 
 /** One MusicBrainz lookup stays inside the same budget as the other sources. */
-export function musicBrainzBudget(caller?: AbortSignal): AbortSignal {
-  const timeout = AbortSignal.timeout(MUSICBRAINZ_LATENCY_BUDGET_MS);
+export function musicBrainzBudget(
+  caller?: AbortSignal,
+  budgetMs = MUSICBRAINZ_LATENCY_BUDGET_MS
+): AbortSignal {
+  const timeout = AbortSignal.timeout(budgetMs);
   return caller ? AbortSignal.any([caller, timeout]) : timeout;
 }
 

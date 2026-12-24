@@ -205,4 +205,25 @@ describe('core public music projection', () => {
       }).status
     ).toBe('resolved');
   });
+
+  it('keeps status resolved and passes a MusicBrainz degradation through', () => {
+    const projected = projectPublicMusic({
+      ...empty,
+      status: 'resolved',
+      degraded: [{ source: 'musicbrainz', reason: 'rate_limited' }],
+      links: [
+        link(
+          'https://open.spotify.com/track/4bc0TJNIiGEJjFYDwHuOjX',
+          'spotify',
+          'spotify_isrc'
+        ),
+      ],
+    });
+    expect(projected.status).toBe('resolved');
+    expect(projected.degraded).toEqual([
+      { source: 'musicbrainz', reason: 'rate_limited' },
+    ]);
+    expect(projected.links).toHaveLength(1);
+    expect(projectPublicMusic(empty).degraded).toBeUndefined();
+  });
 });

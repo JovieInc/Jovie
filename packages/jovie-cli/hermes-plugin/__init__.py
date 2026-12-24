@@ -54,9 +54,13 @@ def jovie_resolve_music(
     needs `artist`. `territory` is an optional two-letter country code for tracks and albums.
 
     Check `status` in the answer. `resolved`: use `links`, and do not add links that are not listed.
-    `ambiguous`: show `candidates` to the user and ask which one they mean, then call again with that
-    candidate's `url`. Never choose for them. `no_match`: Jovie found nothing. An `error` means the
-    lookup failed, not that there is no match.
+    If `degraded` is present, a named source did not answer. `unavailable` is any failure
+    that is not a timeout or a 429. `timeout` means the lookup exceeded its budget.
+    `rate_limited` is HTTP 429, including the one-request-per-second limiter. Missing links
+    from that source are not proof they do not exist. `status` stays
+    `resolved`. `ambiguous`: show `candidates` to the user and ask which one they mean, then call again
+    with that candidate's `url`. Never choose for them. `no_match`: Jovie found nothing. An `error`
+    means the lookup failed, not that there is no match.
     """
     payload = {"kind": kind, "input": input}
     if artist is not None:

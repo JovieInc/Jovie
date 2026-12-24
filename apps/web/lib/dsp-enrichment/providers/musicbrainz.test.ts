@@ -581,24 +581,30 @@ describe('MusicBrainz Provider', () => {
     ).resolves.toBeNull();
   });
 
-  it('hydrates recording URL relations from an ISRC, and handles no recordings', async () => {
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(
-        Response.json({ recordings: [{ id: 'recording' }] })
-      )
-      .mockResolvedValueOnce(
-        Response.json({
+  it('reads recording id and URL relations from one ISRC request', async () => {
+    const recordingId = '8d5ac86a-bca6-4e10-a915-f6807628a05e';
+    mockResponse({
+      recordings: [
+        {
+          id: recordingId,
           relations: [
             {
               type: 'streaming',
-              url: { resource: 'https://example.com/track' },
+              url: {
+                resource: 'https://music.youtube.com/watch?v=J6yWZUv9QJA',
+              },
             },
           ],
-        })
-      );
+        },
+      ],
+    });
     await expect(
       lookupMusicBrainzRecordingUrlRels('USABC1234567')
     ).resolves.toEqual([expect.objectContaining({ type: 'streaming' })]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(String(vi.mocked(fetch).mock.calls[0]?.[0])).toContain(
+      '/isrc/USABC1234567?inc=url-rels'
+    );
     mockResponse({ recordings: [] });
     await expect(
       lookupMusicBrainzRecordingUrlRels('USABC1234567')

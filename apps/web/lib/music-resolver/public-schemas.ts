@@ -38,6 +38,16 @@ export const musicResolveOutputSchema = z
     isrc: nullableText,
     upc: nullableText,
     mbid: nullableText,
+    degraded: z
+      .array(
+        z
+          .object({
+            source: z.literal('musicbrainz'),
+            reason: z.enum(['unavailable', 'timeout', 'rate_limited']),
+          })
+          .strict()
+      )
+      .optional(),
     links: z.array(
       z
         .object({
