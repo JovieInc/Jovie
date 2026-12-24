@@ -82,3 +82,9 @@ export const SOURCE_CONTRACT = 'Run deterministic source contract';
 export const NOT_REUSED = "steps.reuse.outputs.reuse != 'true'";
 export const GUARD_ROLE = "matrix.role == 'guard-unit'";
 export const SOURCE_CONTRACT_ROLE = "matrix.role == 'source-contracts'";
+
+// JOV-18056: the A11y job runs the queue Storybook specs a PR touches.
+export const STORYBOOK_PR_STEPS = [
+  'Select queue Storybook specs this PR touches',
+  'Run selected Storybook specs (merge-queue command)',
+];
