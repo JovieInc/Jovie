@@ -35,7 +35,9 @@ from session_wip import per_session, session_cap, thread_rule, thread_scope  # n
 from post_create_recheck import claim_key_conflict as _claim_key_conflict, recheck, safe_inventory  # noqa: E402,F401
 POLICY_PATH = Path(os.environ.get("LANES_PR_WIP_POLICY", HERE / "pr-wip-policy.json"))
 # Parked, not the producer's to land: human holds plus repair-exhausted, escalated and queue-poisoned PRs.
-HOLD_LABELS = frozenset({"hold", "gated", "incident", "queue-deferred", "lane-fix-exhausted", "lane-fix-escalating", "queue-poison"})
+# `approved-design` (JOV-17968): a design Tim approved is never expired by the hand-run sweep.
+HOLD_LABELS = frozenset({"hold", "gated", "incident", "queue-deferred", "lane-fix-exhausted", "lane-fix-escalating",
+                         "queue-poison", "approved-design"})
 REPO_SLUG = "JovieInc/Jovie"
 
 

@@ -43,6 +43,7 @@
   "app/openapi.json/route.test.ts",
   "app/r/[slug]/page.test.ts",
   "components/features/dashboard/",
+  "components/features/opportunity-inbox/home-catalog.test.ts",
   "components/features/profile/",
   "components/homepage/round2/homepage-round2-viewport.test.ts",
   "components/jovie/components/entity-mappers.test.ts",
