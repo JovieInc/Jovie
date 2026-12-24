@@ -10,6 +10,19 @@ const EMAIL_REGEX =
 const CONTROL_OR_SPACE_REGEX = /[\s\p{Cc}]/u;
 const E164_PHONE_REGEX = /^\+[1-9]\d{6,14}$/;
 
+export function isFanSmsCountry(code?: string | null) {
+  const normalized = code?.toUpperCase();
+  return normalized === 'US' || normalized === 'CA';
+}
+
+export function canStartFanSms(
+  creatorIsPro: boolean,
+  deliveryReady: boolean,
+  country?: string | null
+) {
+  return creatorIsPro && deliveryReady && isFanSmsCountry(country);
+}
+
 export const NOTIFICATION_CAPTURE_ERROR_MESSAGES = {
   emailRequired: 'Email address is required.',
   emailTooLong: 'Email address must be 254 characters or fewer.',
@@ -68,8 +81,7 @@ export function getNotificationCaptureIssue(
         };
   }
 
-  const countryCode = input.country_code?.toUpperCase();
-  if (countryCode !== 'US' && countryCode !== 'CA') {
+  if (!isFanSmsCountry(input.country_code)) {
     return {
       message: NOTIFICATION_CAPTURE_ERROR_MESSAGES.smsCountry,
       path: 'country_code',

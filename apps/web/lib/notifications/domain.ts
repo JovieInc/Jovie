@@ -41,6 +41,7 @@ import {
   hashEmailOtp,
   isValidEmailOtpFormat,
 } from '@/lib/notifications/email-otp';
+import { isFanSmsAvailable } from '@/lib/notifications/fan-sms.server';
 import {
   generateSubscriptionManagementToken,
   verifySubscriptionManagementToken,
@@ -656,34 +657,15 @@ export const subscribeToNotificationsDomain = async (
       city
     );
 
-    // Pro-gate SMS subscriptions (backend enforcement)
-    if (channel === 'sms' && !creatorIsPro) {
+    if (channel === 'sms' && !isFanSmsAvailable(creatorIsPro, country_code)) {
       await trackSubscribeError({
         artist_id,
-        error_type: 'sms_requires_pro',
+        error_type: creatorIsPro ? 'sms_unavailable' : 'sms_requires_pro',
         source,
         source_context,
       });
       return buildSubscribeValidationError(
-        'SMS notifications are only available for Pro creators.'
-      );
-    }
-
-    // US/CAN-only guard for SMS channel. The shared schema already rejects
-    // omitted/unsupported country codes; this branch preserves explicit domain
-    // telemetry for any future call-site that reaches this layer.
-    if (
-      channel === 'sms' &&
-      (!country_code || !['US', 'CA'].includes(country_code.toUpperCase()))
-    ) {
-      await trackSubscribeError({
-        artist_id,
-        error_type: 'sms_us_can_only',
-        source,
-        source_context,
-      });
-      return buildSubscribeValidationError(
-        'SMS notifications are available in the US and Canada only.'
+        'Text alerts are unavailable. Sign up with email instead.'
       );
     }
 
