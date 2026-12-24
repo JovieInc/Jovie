@@ -53,6 +53,9 @@ def jovie_resolve_music(
     `input` is a music link, an ISRC (track), a UPC (album) or a name. A track or album name also
     needs `artist`. `territory` is an optional two-letter country code for tracks and albums.
 
+    If the answer has `degraded`, tell the user the list may be incomplete and name each `source` in it
+    as the one that was missing. Never present that answer as the full list.
+
     Check `status` in the answer. `resolved`: use `links`, and do not add links that are not listed.
     `ambiguous`: show `candidates` to the user and ask which one they mean, then call again with that
     candidate's `url`. Never choose for them. `no_match`: Jovie found nothing. An `error` means the

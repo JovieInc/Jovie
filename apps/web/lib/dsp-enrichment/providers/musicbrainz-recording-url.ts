@@ -21,6 +21,7 @@ export interface MusicBrainzUrlRecording {
   readonly id: string;
   readonly title: string;
   readonly artist: string;
+  readonly artistId?: string;
   readonly isrcs: readonly string[];
   /** Recording length in milliseconds, when MusicBrainz sent one. */
   readonly durationMs?: number;
@@ -115,11 +116,11 @@ export async function lookupMusicBrainzRecordingsByUrl(
       'INVALID_RESPONSE'
     );
   }
-  const artist =
-    detail['artist-credit']?.find(credit => credit.name || credit.artist?.name)
-      ?.name ??
-    detail['artist-credit']?.[0]?.artist?.name ??
-    '';
+  const credit =
+    detail['artist-credit']?.find(item => item.name || item.artist?.name) ??
+    detail['artist-credit']?.[0];
+  const artist = credit?.name ?? credit?.artist?.name ?? '';
+  const artistId = credit?.artist?.id;
   const title = detail.title?.trim() ?? '';
   if (!artist.trim() || !title) return [];
   const durationMs =
@@ -133,6 +134,9 @@ export async function lookupMusicBrainzRecordingsByUrl(
       id: responseId,
       title,
       artist: artist.trim(),
+      ...(artistId && isMusicBrainzId(artistId)
+        ? { artistId: artistId.toLowerCase() }
+        : {}),
       ...(durationMs ? { durationMs } : {}),
       isrcs: [
         ...new Set(
