@@ -164,7 +164,14 @@ describe('revenue-surface contract (JOV-7809)', () => {
 
       if (contract.hasUpgradeCta) {
         it('renders a primary upgrade CTA bound to a checkout/upgrade handler', () => {
-          expect(source).toMatch(/(?:Upgrade to|Start for) \$/);
+          // A shared label helper counts only when its source carries the price.
+          const ctaSource = /checkoutStartLabel\(price\)/.test(source)
+            ? readFileSync(
+                resolve(appRoot, 'app/onboarding/checkout/checkout-copy.ts'),
+                'utf8'
+              )
+            : source;
+          expect(ctaSource).toMatch(/(?:Upgrade to|Start for) \$/);
         });
       }
 
