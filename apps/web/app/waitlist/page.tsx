@@ -13,8 +13,7 @@ import {
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { db } from '@/lib/db';
 import { captureError } from '@/lib/error-tracking';
-import { readPlacesOpenAt } from '@/lib/waitlist/daily-place';
-import { readReturnableHold } from '@/lib/waitlist/held-admission';
+import { readReturnOptions } from '@/lib/waitlist/held-admission';
 import { isPublicSignupClosed } from '@/lib/waitlist/public-signup-gate';
 import { isWaitlistGateEnabled } from '@/lib/waitlist/settings';
 import { isWaitlistPendingStatus } from '@/lib/waitlist/state-machine';
@@ -47,22 +46,12 @@ function renderPublicWaitlistEntry() {
   );
 }
 
-/**
- * What a returning artist gets: a new decision, or the time to come back when
- * today's places are used. The receipt must still render when neither can be
- * read.
- */
-async function readReturnOptions(
+/** The receipt must still render when the hold can't be read. */
+async function readReturnOptionsSafely(
   entryId: string
-): Promise<{ recheckAdmission: boolean; placesOpenAt: string | null }> {
+): ReturnType<typeof readReturnOptions> {
   try {
-    const hold = await readReturnableHold(db, entryId);
-    const placesOpenAt =
-      hold === 'hold_capacity_full' ? await readPlacesOpenAt() : null;
-    return {
-      recheckAdmission: hold !== null && placesOpenAt === null,
-      placesOpenAt: placesOpenAt?.toISOString() ?? null,
-    };
+    return await readReturnOptions(db, entryId);
   } catch (error) {
     await captureError('Waitlist hold unreadable on return', error, {
       route: '/waitlist',
@@ -111,7 +100,7 @@ export default async function WaitlistPage() {
   if (access?.entryId && isWaitlistPendingStatus(access.status)) {
     const [reservedHandle, returnOptions] = await Promise.all([
       getWaitlistReservedHandle(access.entryId),
-      readReturnOptions(access.entryId),
+      readReturnOptionsSafely(access.entryId),
     ]);
     return (
       <WaitlistRouteWithContract

@@ -4,6 +4,7 @@ import { desc, eq } from 'drizzle-orm';
 import { type DbOrTransaction, db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { waitlistAuditLogs, waitlistEntries } from '@/lib/db/schema/waitlist';
+import { readPlacesOpenAt } from '@/lib/waitlist/daily-place';
 import type { GoldenPathAdmissionReason } from '@/lib/waitlist/golden-path-admission';
 
 /**
@@ -40,6 +41,23 @@ export async function readReturnableHold(
     RETURNABLE_HOLDS.find(hold => hold === latest.metadata?.goldenPathHold) ??
     null
   );
+}
+
+/**
+ * What an artist gets on return: a new decision, or the time to come back
+ * when they were held by a full day and today's places are used too.
+ */
+export async function readReturnOptions(
+  client: DbOrTransaction,
+  entryId: string
+): Promise<{ recheckAdmission: boolean; placesOpenAt: string | null }> {
+  const hold = await readReturnableHold(client, entryId);
+  const placesOpenAt =
+    hold === 'hold_capacity_full' ? await readPlacesOpenAt() : null;
+  return {
+    recheckAdmission: hold !== null && placesOpenAt === null,
+    placesOpenAt: placesOpenAt?.toISOString() ?? null,
+  };
 }
 
 /** Whether this account may be decided again when the person comes back. */

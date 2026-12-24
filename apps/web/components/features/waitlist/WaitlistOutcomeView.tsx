@@ -3,10 +3,10 @@
 import { Button } from '@jovie/ui';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
+import { useSyncExternalStore } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { useAuthSafe } from '@/hooks/useClerkSafe';
 import type { WaitlistAccessOutcome } from '@/lib/waitlist/access-request';
-import { PlacesOpenAgain } from './PlacesOpenAgain';
 
 export type WaitlistDisplayOutcome =
   | WaitlistAccessOutcome
@@ -80,6 +80,35 @@ const OUTCOME_COPY: Record<WaitlistDisplayOutcome, OutcomeCopy> = {
     body: 'There have been several attempts. Wait a moment, then try again. Your answers are still on this device.',
   },
 };
+
+const subscribe = () => () => undefined;
+
+/** The reset is at midnight UTC, so it is often later the same day locally. */
+function formatOpening(opensAt: string): string {
+  const at = new Date(opensAt);
+  const day =
+    at.toDateString() === new Date().toDateString() ? 'today' : 'tomorrow';
+  const time = at.toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return `${day} at ${time}`;
+}
+
+/**
+ * Tells an artist held by a full day when to come back, in their own time.
+ * The server can't know their time zone, so it names no time.
+ */
+function PlacesOpenAgain({ opensAt }: { readonly opensAt: string }) {
+  const opening = useSyncExternalStore(
+    subscribe,
+    () => formatOpening(opensAt),
+    () => null
+  );
+  return opening
+    ? `More spots open ${opening}. Come back then and we’ll check again.`
+    : 'More spots open every day. Come back and we’ll check again.';
+}
 
 function NextSteps({
   email,
