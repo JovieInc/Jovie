@@ -94,7 +94,7 @@ A YouTube or Tidal URL has no catalog verifier. Rejecting it is the correct outc
 
 ## Outage
 
-A case another provider already covers, that still resolves when this provider is down. Rate is kept / eligible.
+A case another provider already covers, that still resolves when this provider is down. Rate is kept / eligible. The rate is reported, not a failing floor. The failing check is the committed survivor list: a case that resolved under this outage on the committed recording must still resolve.
 
 | Provider | All | Dev | Holdout |
 |---|---|---|---|

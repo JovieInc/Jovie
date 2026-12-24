@@ -288,6 +288,7 @@ export function scoreRun(cases, observations, scenarios) {
     outage[scenario] = {
       eligible: eligible.length,
       kept: kept.length,
+      keptIds: kept.map(testCase => testCase.id),
       rate: ratio(kept.length, eligible.length),
       lost: eligible
         .filter(testCase => !kept.includes(testCase))
@@ -328,6 +329,11 @@ export function scoreRun(cases, observations, scenarios) {
  * Every quality score must stay at or above the committed baseline;
  * wrongArtist must not rise. Latency is reported, not gated: replayed
  * timings measure this machine, not the providers.
+ *
+ * Outage ratios stay in metrics.outage and the scorecard. They are not a
+ * failing floor: a new case that resolves normally and fails in an outage
+ * lowers the ratio and is still an improvement. The failing outage check
+ * is outageKeptRegressions.
  */
 export function compareToBaseline(metrics, baseline) {
   const regressions = [];
@@ -363,8 +369,36 @@ export function compareToBaseline(metrics, baseline) {
     atLeast(`${provider}.precision`, current.precision, floors.precision);
     atLeast(`${provider}.recall`, current.recall, floors.recall);
   }
-  for (const [provider, floor] of Object.entries(baseline.outage ?? {})) {
-    atLeast(`outage.${provider}`, metrics.outage?.[provider], floor);
+  return regressions;
+}
+
+/**
+ * Every case that resolved under a provider outage on the committed
+ * recording must still resolve. A missing survivor list fails closed.
+ * The ratio can hide one lost survivor behind new coverage; this cannot.
+ */
+export function outageKeptRegressions(outage, floor) {
+  const regressions = [];
+  const required = floor?.outageKept;
+  const providers = [
+    ...new Set([
+      ...Object.keys(floor?.metrics?.outage ?? {}),
+      ...Object.keys(outage ?? {}),
+    ]),
+  ].sort();
+  for (const provider of providers) {
+    const ids = required?.[provider];
+    if (!Array.isArray(ids)) {
+      regressions.push(`outage.${provider}: missing committed survivor list`);
+      continue;
+    }
+    const kept = new Set(outage?.[provider]?.keptIds ?? []);
+    const lost = ids.filter(id => !kept.has(id));
+    if (lost.length > 0) {
+      regressions.push(
+        `outage.${provider}: lost previously surviving ${lost.join(', ')}`
+      );
+    }
   }
   return regressions;
 }

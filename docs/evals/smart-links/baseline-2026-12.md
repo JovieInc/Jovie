@@ -73,7 +73,11 @@ With Deezer down, 8 of the 15 cases another provider covers still resolve
 (`dz-01`, `dz-02`, `dz-03`, `dz-04`, `dz-05`, `dz-12` and `dz-14` are lost).
 A MusicBrainz outage loses `td-20` and keeps the other 30 covered cases
 (96.8%). Spotify, Apple Music, YouTube and Tidal outages keep every covered
-case.
+case. Those rates stay in the scorecard. They are not a failing floor: a new
+case that resolves normally and fails in an outage lowers the rate and is
+still an improvement. The failing check is the committed survivor list in
+`score-floor.json`: every case that resolved under a provider outage on this
+recording must still resolve.
 
 ## Failed cases and likely causes
 
@@ -97,8 +101,9 @@ node scripts/smart-link-eval/run.mjs --live --record     # free APIs, cached in 
 node scripts/smart-link-eval/run.mjs --offline --update-baseline  # raise the floor
 ```
 
-`--offline` exits 1 when a score falls below `scripts/smart-link-eval/fixtures/score-floor.json` or
-`wrongArtist` rises; latency is reported, not gated. `--live` keeps to each
+`--offline` exits 1 when a score falls below `scripts/smart-link-eval/fixtures/score-floor.json`,
+`wrongArtist` rises, or a previously surviving outage case is lost. Outage
+ratios and latency are reported, not gated. `--live` keeps to each
 provider's free rate limit (MusicBrainz 1/s, Deezer 150 ms, iTunes 3.1 s),
 caches every response and never gates. CI runs `run.test.mjs` in the
 script-contract lane (`SCRIPT_CONTRACT_NODE_TESTS`), about 2 seconds.
@@ -108,7 +113,8 @@ script-contract lane (`SCRIPT_CONTRACT_NODE_TESTS`), about 2 seconds.
 Next-fix candidates, in the order that moves a gated metric:
 
 1. `td-20` (Gotye, ISRC AUZS21100040, dev split). A MusicBrainz outage loses
-   it, so `outage.musicbrainz` is 0.9677 instead of 1. MusicBrainz returned
+   it, so the reported `outage.musicbrainz` rate is 0.9677 instead of 1. That
+   rate is not a failing floor. MusicBrainz returned
    200 for that ISRC and for recording `5b6ad1ba-9e08-4570-bcef-e3343519070a`;
    this is not a 404. Every scored link is a MusicBrainz url-rel, and Deezer's
    own ISRC lookup returned an unreadable track, so nothing remains when
