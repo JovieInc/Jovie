@@ -41,22 +41,33 @@ import {
 
 // In-flight merge workflows can still have the old sparse checkout. Allow the
 // quota classifier to load, but a missing lifecycle helper forbids every write.
-const conflictHelpers = await import('./linear-conflict-holds.mjs').catch(
-  error => {
-    if (
-      error?.code !== 'ERR_MODULE_NOT_FOUND' ||
-      error?.url !==
-        new URL('./linear-conflict-holds.mjs', import.meta.url).href
-    )
-      throw error;
-    return null;
-  }
-);
-function missingConflictHelpers() {
-  throw new Error(
-    'Linear Sync: linear-conflict-holds.mjs is absent from this sparse checkout; lifecycle writes are forbidden.'
-  );
+/**
+ * Load a helper, or null when that exact file is absent; other failures throw.
+ * @template T
+ * @param {() => Promise<T>} load @param {string} path relative to this file
+ * @returns {Promise<T | null>}
+ */
+export async function importLifecycleHelper(load, path) {
+  const url = new URL(path, import.meta.url).href;
+  return load().catch(error => {
+    if (error?.code === 'ERR_MODULE_NOT_FOUND' && error.url === url)
+      return null;
+    throw error;
+  });
 }
+/** @param {string} name @returns {() => never} */
+export const missingLifecycleHelper = name => () => {
+  throw new Error(
+    `Linear Sync: ${name} is absent from this sparse checkout; lifecycle writes are forbidden.`
+  );
+};
+const conflictHelpers = await importLifecycleHelper(
+  () => import('./linear-conflict-holds.mjs'),
+  './linear-conflict-holds.mjs'
+);
+const missingConflictHelpers = missingLifecycleHelper(
+  'linear-conflict-holds.mjs'
+);
 export const { conflictRemediationResolved, normalizePullRequest } =
   conflictHelpers ?? {
     conflictRemediationResolved: missingConflictHelpers,
@@ -66,20 +77,14 @@ const doctorOwnedIssue =
   conflictHelpers?.doctorOwnedIssue ?? missingConflictHelpers;
 
 // JOV-17939: a screen issue reaches Done only when its screen looks right.
-const looksRightHelpers = await import('../design/looks-right-lib.mjs').catch(
-  error => {
-    if (error?.code !== 'ERR_MODULE_NOT_FOUND') throw error;
-    return null;
-  }
+const looksRightHelpers = await importLifecycleHelper(
+  () => import('../design/looks-right-lib.mjs'),
+  '../design/looks-right-lib.mjs'
 );
 /** @type {(issue: { title?: string, description?: string }, bindings: unknown) => string[]} */
 const looksRightHolds =
   looksRightHelpers?.looksRightHolds ??
-  (() => {
-    throw new Error(
-      'Linear Sync: scripts/design/looks-right-lib.mjs is absent from this sparse checkout; lifecycle writes are forbidden.'
-    );
-  });
+  missingLifecycleHelper('scripts/design/looks-right-lib.mjs');
 
 /**
  * The three classifiers merge-mode needs from github-installation-quota.mjs.
@@ -1459,10 +1464,7 @@ async function runSync(options) {
     options.harnessManifest ?? loadJson(root, CI_HARNESS_MANIFEST);
   const assuranceMatrix =
     options.assuranceMatrix ?? loadJson(root, ASSURANCE_MATRIX);
-  const penBindings =
-    options.penBindings === undefined
-      ? loadJson(root, PEN_BINDINGS)
-      : options.penBindings;
+  const penBindings = options.penBindings ?? loadJson(root, PEN_BINDINGS);
   let openPulls = {
     pulls: /** @type {object[]} */ ([]),
     complete: true,
