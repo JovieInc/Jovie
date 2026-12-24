@@ -229,9 +229,9 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
     url: '/artist-notifications',
     input: {
       useCase: 'aha-capture',
-      captureId: 'artist-notifications-card-stage',
+      captureId: 'artist-notifications-hero-phone',
     },
-    why: 'hero mounts the notification card stage as the aha capture',
+    why: 'hero mounts the open sign-up sheet as the aha capture',
   },
   {
     url: '/download',
