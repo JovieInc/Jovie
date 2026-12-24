@@ -6,7 +6,7 @@ describe('ReleaseArtworkImage', () => {
   it('contains the cover in the scale-aware artwork frame', () => {
     render(
       <ReleaseArtworkImage
-        src='/img/demo-artists/ivo-lindqvist/slow-weather.webp'
+        src='/img/demo-artists/ivo-lindqvist/rainy-window.webp'
         alt='Slow Weather cover art'
         size={48}
       />

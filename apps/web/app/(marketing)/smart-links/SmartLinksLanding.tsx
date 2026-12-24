@@ -5,6 +5,7 @@ import {
   MarketingFeatureHero,
   MarketingPageShell,
 } from '@/components/marketing';
+import { MarketingFeatureHeroBackdrop } from '@/components/marketing/MarketingFeatureHeroBackdrop';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
 import {
   LIVE_EXAMPLE_HREF,
@@ -42,6 +43,7 @@ export function SmartLinksLanding() {
           prefetch: false,
         }}
         mediaTestId='smart-links-stage'
+        backdrop={<MarketingFeatureHeroBackdrop picture='rainy-window' />}
       >
         <SmartLinksDemo />
       </MarketingFeatureHero>

@@ -46,7 +46,7 @@ export const DEMO_ARTIST_IVO_LINDQVIST: DemoArtist = {
       title: 'Slow Weather',
       byline: 'Example creator',
       year: '2026',
-      src: `${IVO}/slow-weather.webp`,
+      src: `${IVO}/rainy-window.webp`,
     },
     {
       title: 'Night Ferry',

@@ -3,6 +3,7 @@
    behind the product, in the one ion accent. No lines, no second frame. */
 .marketing-feature-hero {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
   --feature-hero-gap: var(--space-6);
   --feature-hero-panel-width: min(100%, 21.875rem);
@@ -50,6 +51,31 @@
     var(--color-accent-blue),
     transparent 80%
   );
+}
+
+/* The page's own picture, out of focus (85 mm, f/4), in place of the light.
+   It is drawn at a fixed multiple of the phone width (80rem beside a
+   26.875rem phone), so its baked disc stays 0.295 x the phone width at
+   every size. Masks only fade it to the page black; no tint, filter or
+   blend. On phones it sits behind the phone and fades upward; from 1024px
+   it is centred on the phone and fades to the left, so the words sit on
+   near black. */
+.marketing-feature-hero__backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(to top, #000 28%, transparent 60%);
+}
+
+.marketing-feature-hero__backdrop img {
+  position: absolute;
+  top: calc(100% - 15rem);
+  left: 50%;
+  width: calc(var(--feature-hero-phone-width) * 2.9767);
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%);
 }
 
 /* The panel is scaled as one piece, so its type grows with it. */
@@ -129,7 +155,28 @@
   }
 }
 
+@media (min-width: 1024px) {
+  .marketing-feature-hero__backdrop {
+    mask-image:
+      linear-gradient(to right, transparent 42%, #000 70%),
+      linear-gradient(to top, transparent, #000 22%);
+    mask-composite: intersect;
+  }
+
+  /* Centred on the phone: the container's right edge less half a phone. */
+  .marketing-feature-hero__backdrop img {
+    top: 50%;
+    left: calc(
+      50% +
+      min(50% - var(--ds-public-gutter), var(--ds-public-content-max) / 2) -
+      var(--feature-hero-phone-width) /
+      2
+    );
+  }
+}
+
 @media (prefers-contrast: more) {
+  .marketing-feature-hero__backdrop,
   .marketing-feature-hero__light {
     display: none;
   }

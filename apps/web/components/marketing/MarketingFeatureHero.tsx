@@ -44,20 +44,29 @@ export interface MarketingFeatureHeroProps {
   readonly children: ReactNode;
   /** Quiet content after the hero, such as the rest of the page copy. */
   readonly footer?: ReactNode;
+  /**
+   * Side kinds only: a <MarketingFeatureHeroBackdrop> in place of the soft
+   * light. A slot, so pages without one never load its image code.
+   */
+  readonly backdrop?: ReactElement;
 }
 
 function HeroMedia({
   kind,
   mediaTestId,
+  light,
   children,
 }: Readonly<{
   kind: Exclude<MarketingFeatureHeroKind, 'wide'>;
   mediaTestId: string;
+  light: boolean;
   children: ReactNode;
 }>) {
   return (
     <div className='marketing-feature-hero__media'>
-      <div aria-hidden='true' className='marketing-feature-hero__light' />
+      {light ? (
+        <div aria-hidden='true' className='marketing-feature-hero__light' />
+      ) : null}
       {kind === 'phone' ? (
         <div className='marketing-feature-hero__phone'>
           <MobileWebScreen testId={mediaTestId}>{children}</MobileWebScreen>
@@ -92,6 +101,7 @@ export function MarketingFeatureHero({
   stageFit,
   children,
   footer,
+  backdrop,
 }: Readonly<MarketingFeatureHeroProps>) {
   if (kind === 'wide') {
     return (
@@ -135,10 +145,12 @@ export function MarketingFeatureHero({
             quietLink={quietLink}
           />
         </div>
-        <HeroMedia kind={kind} mediaTestId={mediaTestId}>
+        <HeroMedia kind={kind} mediaTestId={mediaTestId} light={!backdrop}>
           {children}
         </HeroMedia>
       </MarketingHero>
+      {/* After the section: a sibling before it would reset the dock offset. */}
+      {backdrop}
       {footer}
     </div>
   );
