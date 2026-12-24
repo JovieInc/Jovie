@@ -6,7 +6,6 @@ import type {
   MusicBrainzRelation,
 } from '@/lib/dsp-enrichment/types';
 import { getRegistryEntry, PROVIDER_DOMAINS } from '@/lib/dsp-registry';
-import { sameCatalogName } from './catalog-names';
 import {
   deezerAlbumsByUpc,
   deezerSearchAlbums,
@@ -583,31 +582,6 @@ export function createDefaultInHouseSources(
       });
       if (!artist) return null;
       return artistFromMusicBrainz(artist);
-    },
-    async recordingIsrcByUrl(url, identity) {
-      try {
-        const { lookupMusicBrainzRecordingsByUrl } = await import(
-          '@/lib/dsp-enrichment/providers/musicbrainz'
-        );
-        const recordings = await lookupMusicBrainzRecordingsByUrl(
-          url,
-          musicBrainzBudget(signal)
-        );
-        const matched = recordings.filter(
-          row =>
-            sameCatalogName(row.artist, identity.artist) &&
-            sameCatalogName(row.title, identity.title) &&
-            row.isrcs.length === 1
-        );
-        const codes = new Set(
-          matched.flatMap(row => row.isrcs.map(code => code.toUpperCase()))
-        );
-        return matched.length === 1 && codes.size === 1
-          ? ([...codes][0] ?? null)
-          : null;
-      } catch {
-        return null;
-      }
     },
     async urlRelsForIsrc(isrc) {
       const { lookupMusicBrainzRecordingUrlRels } = await import(

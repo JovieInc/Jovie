@@ -207,6 +207,93 @@ describe('replay storage', () => {
     ]);
     assert.deepEqual(body.artist, { id: 27, name: 'Daft Punk' });
     assert.equal(minimizeResponse('https://example.com/x', { a: 1 }), null);
+    assert.equal(
+      minimizeResponse('https://api.deezer.com/track/1', {
+        id: 1,
+        duration: 213,
+        preview: 'https://cdns-preview.example/secret.mp3',
+      }).duration,
+      213
+    );
+    assert.deepEqual(
+      minimizeResponse('https://itunes.apple.com/lookup?id=1&entity=song', {
+        results: [
+          {
+            trackName: 'Song',
+            trackTimeMillis: 213000,
+            previewUrl: 'https://audio.example/secret.m4a',
+          },
+        ],
+      }).results[0],
+      { trackName: 'Song', trackTimeMillis: 213000 }
+    );
+    const recording = minimizeResponse(
+      'https://musicbrainz.org/ws/2/recording/8f3471b5-7e6a-48da-86a9-c1c07a0f47ae?inc=artist-credits+isrcs',
+      {
+        id: '8f3471b5-7e6a-48da-86a9-c1c07a0f47ae',
+        title: 'Never Gonna Give You Up',
+        length: 213000,
+        isrcs: ['GBARL9300135'],
+        'artist-credit': [
+          {
+            name: 'Rick Astley',
+            artist: {
+              id: 'db92a151-1ac2-438b-bc43-b82e149ddd50',
+              name: 'Rick Astley',
+              country: 'GB',
+            },
+          },
+        ],
+        tags: [{ name: 'pop' }],
+      }
+    );
+    assert.deepEqual(recording.isrcs, ['GBARL9300135']);
+    assert.equal(recording.length, undefined);
+    assert.equal(recording.tags, undefined);
+    assert.deepEqual(
+      minimizeResponse(
+        'https://musicbrainz.org/ws/2/url?resource=https%3A%2F%2Fmusic.apple.com%2Fus%2Fsong%2F1&inc=recording-rels',
+        {
+          created: '2020-01-01',
+          urls: [
+            {
+              resource: 'https://music.apple.com/us/song/1',
+              annotation: 'do not store',
+              relations: [
+                {
+                  ended: false,
+                  recording: {
+                    id: '8f3471b5-7e6a-48da-86a9-c1c07a0f47ae',
+                    title: 'Never Gonna Give You Up',
+                  },
+                },
+                {
+                  ended: true,
+                  recording: { id: '8ac57f9f-0188-450a-b177-db336e5c2870' },
+                },
+              ],
+            },
+          ],
+        }
+      ),
+      {
+        urls: [
+          {
+            resource: 'https://music.apple.com/us/song/1',
+            relations: [
+              {
+                ended: false,
+                recording: { id: '8f3471b5-7e6a-48da-86a9-c1c07a0f47ae' },
+              },
+              {
+                ended: true,
+                recording: { id: '8ac57f9f-0188-450a-b177-db336e5c2870' },
+              },
+            ],
+          },
+        ],
+      }
+    );
   });
 
   it('keys requests independently of parameter order', () => {
