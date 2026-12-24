@@ -388,6 +388,7 @@ async function sendSubscriptionConfirmationEmail(
       emailRoute: {
         stream: 'transactional',
         purpose: 'fan-subscription-confirmed',
+        fanArtistId: artist_id,
         consent: 'opt-in',
       },
       subject: email.subject,

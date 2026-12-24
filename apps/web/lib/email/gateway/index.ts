@@ -56,6 +56,12 @@ function productionDeps(): GatewayDeps {
     mailingAddress: process.env.LEGAL_MAILING_ADDRESS?.trim() || null,
     entityName: LEGAL_ENTITY_NAME,
     transport: resendTransport,
+    async checkFanConsent(artistId, email) {
+      const { hasConfirmedFanEmail } = await import(
+        '@/lib/db/queries/analytics'
+      );
+      return hasConfirmedFanEmail(artistId, email);
+    },
     testRecipientBlock: getEmailSendBlockReason,
     async readPause(stream) {
       try {

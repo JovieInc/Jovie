@@ -63,6 +63,26 @@ import { type JsonArray, parseJsonArray } from './analytics-row-mapping';
 
 type AggregateValue = string | number | null;
 
+export async function hasConfirmedFanEmail(
+  artistId: string,
+  email: string
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: notificationSubscriptions.id })
+    .from(notificationSubscriptions)
+    .where(
+      and(
+        eq(notificationSubscriptions.creatorProfileId, artistId),
+        eq(notificationSubscriptions.channel, 'email'),
+        eq(notificationSubscriptions.email, email),
+        lte(notificationSubscriptions.confirmedAt, drizzleSql`now()`),
+        isNull(notificationSubscriptions.unsubscribedAt)
+      )
+    )
+    .limit(1);
+  return Boolean(row?.id);
+}
+
 export async function getUserDashboardAnalytics(
   clerkUserId: string,
   range: AnalyticsRange,
