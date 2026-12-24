@@ -1,7 +1,8 @@
 import { APP_ROUTES } from '@/constants/routes';
+import { FEATURE_DEMO_RELEASE } from '@/data/marketing/featureDemoRelease';
 
 export const PRE_SAVE_FIXTURE = {
-  releaseTitle: 'Night Drive',
+  releaseTitle: FEATURE_DEMO_RELEASE.title,
 } as const;
 
 const DEMO_RELEASE_LEAD_DAYS = 21;
