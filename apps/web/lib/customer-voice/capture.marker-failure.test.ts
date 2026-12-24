@@ -14,7 +14,7 @@ vi.mock('@/lib/db', async () => {
   const real = drizzle(database.open);
   return {
     db: {
-      select: (...args: never[]) => real.select(...args),
+      select: real.select.bind(real),
       update(table: never) {
         const builder = real.update(table);
         return {
