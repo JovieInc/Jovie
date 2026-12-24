@@ -11,9 +11,12 @@ const MAC_SIGNIN_HANDBACK_FILE =
   'apps/web/app/(auth)/auth/macos/complete/page.tsx';
 
 const CHECKOUT_FILES = new Set(
-  ['OnboardingCheckoutClient.tsx', 'checkout-copy.ts'].map(
-    name => `apps/web/app/onboarding/checkout/${name}`
-  )
+  [
+    'OnboardingCheckoutClient.tsx',
+    'checkout-copy.ts',
+    'OnboardingCheckoutColumn.tsx',
+    'OnboardingCheckoutFrame.tsx',
+  ].map(name => `apps/web/app/onboarding/checkout/${name}`)
 );
 
 const WAITLIST_SEARCH_ROUTE = '/renders/onboarding/waitlist-artist-search';
@@ -39,7 +42,14 @@ const COMPONENTS = new Set([
   'OnboardingSessionBoundary',
   'OnboardingProfileRail',
   'OnboardingSpotifyArtistPickerCard',
+  // JOV-17962: deleted with the chat box; a deletion still photographs /start.
   'OnboardingStartStepRail',
+  // JOV-17962: step 1 and the frame every setup step sits in.
+  'OnboardingStepFrame',
+  'OnboardingWhoStep',
+  'onboardingChatTransport',
+  'onboardingChatTurnState',
+  'onboardingWhoStepTurn',
   'OnboardingToolField',
   'OnboardingToolStatusCards',
   // ONB-70: Keep→auth card spacing (enrichment densify + auth-anchor stack)
@@ -169,11 +179,9 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
   const state = `onboarding-${route.split('/').at(-1)}`;
   const visible = locator => locator.waitFor({ state: 'visible', timeout });
   if (route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE) {
-    const offer = page.getByTestId('onboarding-checkout-offer-card');
+    const offer = page.getByTestId('onboarding-checkout-offer-lines');
     await visible(offer);
-    await visible(
-      page.getByRole('button', { name: 'Upgrade to Artist Presence' })
-    );
+    await visible(page.getByTestId('onboarding-checkout-start'));
     return { state, presentationOnly: true };
   }
   await visible(page.getByTestId(state));
@@ -194,18 +202,24 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
     if ((await results.getAttribute('tabindex')) !== '-1')
       throw new Error('Hidden waitlist results are in the Tab order');
   } else if (state.includes('picker')) {
-    const field = page.getByRole('textbox', { name: 'Search Spotify artists' });
+    // An unanswered artist picker opens step 1 (JOV-17962).
+    const step = page.getByTestId('onboarding-who-step');
+    const field = step.getByRole('combobox', { name: 'Who are you?' });
+    const enabledMatch = step.getByRole('option', {
+      name: /Alex Rivers/,
+      disabled: false,
+    });
     await visible(field);
     if (await field.inputValue())
       throw new Error('Category became an artist query');
     await field.fill('Alex');
-    await visible(page.getByRole('button', { name: /Alex Rivers.*Use/ }));
+    await visible(enabledMatch);
     await field.fill('Alex New');
-    await visible(page.getByText('Searching Spotify', { exact: true }));
-    if (await page.getByRole('button', { name: /Alex Rivers.*Use/ }).count())
+    await visible(page.getByText('Searching Spotify.', { exact: true }));
+    if (await enabledMatch.count())
       throw new Error('Previous-query artist remained selectable');
     await field.fill('Alex');
-    await visible(page.getByRole('button', { name: /Alex Rivers.*Use/ }));
+    await visible(enabledMatch);
   } else if (state.endsWith('recovery')) {
     await visible(
       page.getByRole('heading', {
@@ -224,19 +238,15 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
     );
   }
   if (state.includes('picker')) {
-    const preview = page.getByTestId(
-      page.viewportSize().width < 1024
-        ? 'onboarding-profile-peek-strip'
-        : 'onboarding-profile-rail'
-    );
-    await visible(preview);
-    await visible(preview.getByText('Alex Rivers', { exact: true }).first());
-    if (
-      page.viewportSize().width >= 1024 &&
-      (await preview.getAttribute('data-preview-state')) !== 'ready'
-    )
-      throw new Error('Profile rail did not contain an artist');
-    await visible(page.getByRole('textbox', { name: 'Chat Message Input' }));
+    // The phone preview strip sits on the composer, which step 1 replaces.
+    if (page.viewportSize().width >= 1024) {
+      const preview = page.getByTestId('onboarding-profile-rail');
+      await visible(preview);
+      await visible(preview.getByText('Alex Rivers', { exact: true }).first());
+      if ((await preview.getAttribute('data-preview-state')) !== 'ready')
+        throw new Error('Profile rail did not contain an artist');
+    }
+    await visible(page.getByTestId('onboarding-who-scratch'));
   }
   return { state, presentationOnly: true };
 }

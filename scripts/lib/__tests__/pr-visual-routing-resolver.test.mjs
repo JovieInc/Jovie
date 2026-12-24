@@ -165,3 +165,26 @@ test('the shared public stage captures a profile and a smart link', () => {
     ]
   );
 });
+
+test('the generated performance invariants pack has nothing to capture', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/lib/ovie/generated/performance-invariants-v1.json',
+    ]),
+    {
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+      review_status: 'skipped',
+    }
+  );
+  const sibling = routeChangedFiles([
+    'apps/web/lib/ovie/generated/unlisted-generated-receipt.json',
+  ]);
+  assert.notEqual(sibling.reason, 'no-ui-change');
+  const rendering = routeChangedFiles([
+    'apps/web/lib/ovie/company-history/metric-chart.tsx',
+  ]);
+  assert.equal(rendering.shouldReview, true);
+  assert.equal(rendering.reason, 'ui-change');
+});

@@ -67,10 +67,19 @@ function readManifest(): Manifest {
 }
 
 export async function cropBox(page: Page, spec: ProductShotSpec) {
-  const boxes: PageBox[] = [];
-  for (const selector of spec.crop) {
-    const target = page.locator(selector).first();
+  const targets = spec.crop.map(selector => ({
+    selector,
+    target: page.locator(selector).first(),
+  }));
+  // App-shell surfaces scroll inside their own panel, so a full-page capture
+  // cannot reach below that panel's fold. Scroll first, measure after: a later
+  // scroll would move a box that was already read.
+  for (const { target } of targets) {
     await target.waitFor({ state: 'visible', timeout: 30_000 });
+    await target.scrollIntoViewIfNeeded();
+  }
+  const boxes: PageBox[] = [];
+  for (const { selector, target } of targets) {
     const box = await target.evaluate(element => {
       const rect = element.getBoundingClientRect();
       return {
@@ -92,11 +101,53 @@ export async function cropBox(page: Page, spec: ProductShotSpec) {
   return unionClip(boxes, pageSize, spec.padding ?? 0, spec.maxHeight);
 }
 
+/**
+ * `page.evaluate` has no timeout, and `decode()` never settles for a lazy
+ * image that stays off screen or an image whose request never ends. Load lazy
+ * images now, and fail the shot if anything is still pending at the limit.
+ */
+async function waitForFontsAndImages(
+  page: Page,
+  shotId: string,
+  timeoutMs = 60_000
+) {
+  let timer: NodeJS.Timeout | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new Error(
+            `${shotId}: fonts or images still loading after ${timeoutMs}ms`
+          )
+        ),
+      timeoutMs
+    );
+  });
+  const ready = page.evaluate(async () => {
+    for (const image of document.images) image.loading = 'eager';
+    await document.fonts.ready;
+    await Promise.all(
+      [...document.images].map(image =>
+        image.complete ? undefined : image.decode().catch(() => undefined)
+      )
+    );
+  });
+  try {
+    await Promise.race([ready, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function renderShot(
   page: Page,
   baseUrl: string,
   spec: ProductShotSpec,
-  paths: Readonly<{ outDir?: string; repoRoot?: string }> = {}
+  paths: Readonly<{
+    outDir?: string;
+    repoRoot?: string;
+    readyTimeoutMs?: number;
+  }> = {}
 ) {
   const outDir = paths.outDir ?? OUT_DIR;
   const repoRoot = paths.repoRoot ?? REPO_ROOT;
@@ -109,14 +160,7 @@ export async function renderShot(
     timeout: 120_000,
   });
   await page.locator(spec.waitFor).first().waitFor({ timeout: 60_000 });
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await Promise.all(
-      [...document.images].map(image =>
-        image.complete ? undefined : image.decode().catch(() => undefined)
-      )
-    );
-  });
+  await waitForFontsAndImages(page, spec.id, paths.readyTimeoutMs);
   // Next dev overlays and toasts are not product UI.
   await page.addStyleTag({
     content:

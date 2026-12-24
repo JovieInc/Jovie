@@ -15,11 +15,15 @@ vi.mock('@/components/atoms/Calendar', () => ({
 }));
 
 import { formatDatePickerValue } from '@/components/molecules/DatePicker';
-import { RELEASE_SCHEDULING_COPY } from '@/data/releaseSchedulingCopy';
+import {
+  getReleaseSchedulingFixture,
+  RELEASE_SCHEDULING_COPY,
+} from '@/data/releaseSchedulingCopy';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ReleaseScheduleFields } from './ReleaseScheduleFields';
 
-const { fields, fixture } = RELEASE_SCHEDULING_COPY;
+const { fields } = RELEASE_SCHEDULING_COPY;
+const fixture = getReleaseSchedulingFixture();
 
 describe('ReleaseScheduleFields certificate', () => {
   it('labels both date pickers and stays axe-clean', async () => {

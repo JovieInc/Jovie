@@ -22,6 +22,8 @@ export interface MusicBrainzUrlRecording {
   readonly title: string;
   readonly artist: string;
   readonly isrcs: readonly string[];
+  /** Recording length in milliseconds, when MusicBrainz sent one. */
+  readonly durationMs?: number;
 }
 
 /**
@@ -120,11 +122,18 @@ export async function lookupMusicBrainzRecordingsByUrl(
     '';
   const title = detail.title?.trim() ?? '';
   if (!artist.trim() || !title) return [];
+  const durationMs =
+    typeof detail.length === 'number' &&
+    Number.isFinite(detail.length) &&
+    detail.length > 0
+      ? detail.length
+      : undefined;
   return [
     {
       id: responseId,
       title,
       artist: artist.trim(),
+      ...(durationMs ? { durationMs } : {}),
       isrcs: [
         ...new Set(
           (detail.isrcs ?? [])
@@ -180,5 +189,51 @@ function musicBrainzRecordingResources(url: URL): string[] {
     )?.[1];
     return id ? [`https://www.deezer.com/track/${id}`] : [];
   }
+  const youtubeId = youtubeVideoId(url);
+  if (youtubeId) {
+    return [
+      `https://www.youtube.com/watch?v=${youtubeId}`,
+      `https://music.youtube.com/watch?v=${youtubeId}`,
+      `https://youtu.be/${youtubeId}`,
+    ];
+  }
+  const tidalId = tidalTrackId(url);
+  if (tidalId) {
+    return [
+      `https://tidal.com/track/${tidalId}`,
+      `https://tidal.com/browse/track/${tidalId}`,
+      `https://listen.tidal.com/track/${tidalId}`,
+    ];
+  }
   return [];
+}
+
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+
+function youtubeVideoId(url: URL): string | null {
+  const host = url.hostname.toLowerCase();
+  if (host === 'youtu.be') {
+    const [id, extra] = url.pathname.split('/').filter(Boolean);
+    return id && !extra && YOUTUBE_ID.test(id) ? id : null;
+  }
+  if (
+    host === 'youtube.com' ||
+    host === 'www.youtube.com' ||
+    host === 'm.youtube.com' ||
+    host === 'music.youtube.com'
+  ) {
+    if (url.pathname !== '/watch') return null;
+    const id = url.searchParams.get('v');
+    return id && YOUTUBE_ID.test(id) ? id : null;
+  }
+  return null;
+}
+
+function tidalTrackId(url: URL): string | null {
+  const host = url.hostname.toLowerCase();
+  if (!['tidal.com', 'www.tidal.com', 'listen.tidal.com'].includes(host))
+    return null;
+  return (
+    /^\/(?:browse\/)?track\/([1-9]\d*)\/?$/.exec(url.pathname)?.[1] ?? null
+  );
 }

@@ -14,6 +14,7 @@ import {
   DEMO_ARTIST_PUBLIC_RELEASES,
   INTERNAL_DJ_DEMO_PERSONA,
 } from '@/lib/demo-personas';
+import { RESERVED_USERNAMES } from '@/lib/validation/username-core';
 
 const WEB_ROOT = process.cwd().endsWith('/apps/web')
   ? process.cwd()
@@ -64,12 +65,6 @@ const TEST_NAME_PATTERNS: readonly RegExp[] = [
  */
 const BASELINE: Readonly<Record<string, number>> = {
   "components/features/home/homepage-profile-preview-fixture.ts:'Your Name'": 1,
-  'app/[username]/[slug]/_lib/screen-cert-fixture.ts:Screen Cert Fixture': 3,
-  'app/app/(shell)/links/_lib/screen-cert-fixture.ts:Screen Cert Artist': 1,
-  'app/app/(shell)/chat/ChatPageClient.tsx:E2E Chat Smoke': 1,
-  'app/app/(shell)/dashboard/actions/dashboard-data.ts:E2E Chat Smoke': 1,
-  'lib/screen-cert/LibraryCatalogRenderFixture.tsx:Fixture Artist': 1,
-  'lib/screen-cert/LibraryWorkRenderFixture.tsx:Fixture Artist': 1,
 };
 
 function listImages(dir: string): string[] {
@@ -109,6 +104,31 @@ describe('demo artist fixtures (JOV-17950)', () => {
     for (const [key, count] of Object.entries(found)) {
       expect(count, `${key} matched ${count} time(s)`).toBeLessThanOrEqual(
         BASELINE[key] ?? 0
+      );
+    }
+  });
+
+  it('shows no address or account someone else could own (JOV-17950)', () => {
+    const { profile, socialLinks } = INTERNAL_DJ_DEMO_PERSONA;
+    expect(RESERVED_USERNAMES).toContain(profile.handle);
+    expect(profile.venmoHandle).toBeNull();
+    for (const { platform, url } of socialLinks) {
+      if (platform === 'website') continue;
+      expect(new URL(url).pathname, platform).toMatch(
+        /^\/(?:(?:us\/)?search(?:\/.*)?)?$/u
+      );
+    }
+  });
+
+  it('keeps claimable demo handles out of every demo screen (JOV-17950)', () => {
+    const dir = join(WEB_ROOT, 'components/features/demo');
+    const sources = readdirSync(dir).filter(
+      name => /\.tsx?$/u.test(name) && !name.includes('.test.')
+    );
+    expect(sources.length).toBeGreaterThan(0);
+    for (const name of sources) {
+      expect(readFileSync(join(dir, name), 'utf8'), name).not.toMatch(
+        /soravale|ivo[._]?lindqvist/u
       );
     }
   });

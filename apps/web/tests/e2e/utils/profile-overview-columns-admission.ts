@@ -105,6 +105,6 @@ export function registerProfileOverviewColumnTests() {
     expect(codes).toContain('desktop_column_overlap');
   });
 
-  // Mobile home: the featured card's reserved height and art size (Pen D14lo6).
+  // Mobile home: tabs above a cover-led featured card (JOV-17936).
   registerProfileFeaturedArtAdmissionTests();
 }

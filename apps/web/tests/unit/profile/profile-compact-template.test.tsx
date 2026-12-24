@@ -1046,13 +1046,14 @@ describe('ProfileCompactTemplate', () => {
     }
   });
 
-  it('renders the compact bottom navigation without empty Events', async () => {
+  it('renders the compact tab strip without empty Events', async () => {
     render(
       <ProfileCompactTemplate
         mode='profile'
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1074,6 +1075,27 @@ describe('ProfileCompactTemplate', () => {
     expect(
       within(bottomNav).queryByRole('button', { name: 'More options' })
     ).not.toBeInTheDocument();
+  });
+
+  it('draws no Music tab for a profile with no music (JOV-17936)', () => {
+    render(
+      <ProfileCompactTemplate
+        mode='profile'
+        artist={mockArtist}
+        socialLinks={[]}
+        contacts={[]}
+      />
+    );
+
+    const bottomNav = screen.getByTestId('profile-bottom-nav');
+    expect(
+      within(bottomNav).queryByRole('button', { name: 'Music' })
+    ).toBeNull();
+    for (const label of ['Home', 'About']) {
+      expect(
+        within(bottomNav).getByRole('button', { name: label })
+      ).toBeInTheDocument();
+    }
   });
 
   it('suppresses unowned fan capture and resolves subscribe deep links to home', async () => {
@@ -1911,6 +1933,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         profileBanner={
           <PublicClaimBanner
             profileHandle={mockArtist.handle}
@@ -2286,10 +2309,14 @@ describe('ProfileCompactTemplate', () => {
     );
 
     // JOV-7123: the editorial card resolves the newest catalog release as its
-    // subject; the rest of the catalog stays on the Music destination.
-    const homeRail = screen.getByTestId('profile-home-rail');
-    expect(homeRail).toHaveTextContent("Don't Look Down");
-    expect(homeRail).not.toHaveTextContent('Holding On');
+    // subject. JOV-17936: the next releases follow it as rows, never as a
+    // second card carousel.
+    const card = screen.getByTestId('profile-pac');
+    expect(card).toHaveTextContent("Don't Look Down");
+    expect(card).not.toHaveTextContent('Holding On');
+    const more = screen.getByTestId('profile-home-more-releases');
+    expect(more).toHaveTextContent('Holding On');
+    expect(more).not.toHaveTextContent("Don't Look Down");
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
   });
 

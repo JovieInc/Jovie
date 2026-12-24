@@ -43,7 +43,7 @@ test.describe('Artist Notifications Landing', () => {
       })
     ).toBeVisible();
     await expect(
-      hero.getByRole('link', { name: 'Claim your page' })
+      hero.getByRole('link', { name: 'Claim Your Profile' })
     ).toHaveAttribute('href', '/start');
   });
 
@@ -68,7 +68,9 @@ test.describe('Artist Notifications Landing', () => {
       })
     ).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: /new music first/i })
+      page.getByRole('heading', {
+        name: /the details that make notifications convert\./i,
+      })
     ).toBeVisible();
     await expect(
       page.getByText('How does Jovie bring listeners back?')
@@ -85,6 +87,25 @@ test.describe('Artist Notifications Landing', () => {
     await expect(page.getByText('Automatic reactivation')).toHaveCount(0);
     await expect(page.getByText('Fan outcomes')).toHaveCount(0);
     await expect(page.getByText('Power features')).toHaveCount(0);
+  });
+
+  test('loads every picture without a scroll', async ({ page }) => {
+    // Lazy pictures below the first screen are requested once the page idles,
+    // so a full-page capture never shows an empty frame (JOV-17949).
+    await expect
+      .poll(() =>
+        page
+          .locator('.artist-notifications-landing img')
+          .evaluateAll(images =>
+            images.every(
+              image =>
+                image instanceof HTMLImageElement &&
+                image.complete &&
+                image.naturalWidth > 0
+            )
+          )
+      )
+      .toBe(true);
   });
 
   test('stays intact on mobile without horizontal overflow', async ({

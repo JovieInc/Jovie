@@ -37,6 +37,11 @@ export { MarketingElectricSeam } from './MarketingElectricSeam';
 export type { MarketingFeatureGridProps } from './MarketingFeatureGrid';
 export { MarketingFeatureGrid } from './MarketingFeatureGrid';
 export type {
+  MarketingFeatureHeroKind,
+  MarketingFeatureHeroProps,
+} from './MarketingFeatureHero';
+export { MarketingFeatureHero } from './MarketingFeatureHero';
+export type {
   MarketingHeroContentProps,
   MarketingHeroCta,
   MarketingHeroLandingProps,

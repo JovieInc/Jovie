@@ -49,12 +49,12 @@ const MUSICFETCH_COVERAGE = {
   youtube: {
     mark: 'supported',
     reason:
-      'Scored when a MusicBrainz url-rel verifies the recording. A YouTube URL input is rejected because no catalog verifier exists.',
+      'Scored when a MusicBrainz url-rel verifies the recording. A YouTube URL input is an identity case. A miss stays a miss.',
   },
   tidal: {
     mark: 'supported',
     reason:
-      'Scored when a MusicBrainz url-rel verifies the recording. A Tidal URL input is rejected because no catalog verifier exists.',
+      'Scored when a MusicBrainz url-rel verifies the recording. A Tidal URL input is an identity case. A miss stays a miss.',
   },
   'youtube-music': {
     mark: 'supported',
@@ -296,7 +296,7 @@ export function renderScorecard({
   }
   lines.push(
     '',
-    'Correct identity by input, all cases. A scored URL and another input in the same bucket are counted apart. A YouTube or Tidal URL is an expected rejection, not an identity miss.',
+    'Correct identity by input, all cases. A scored URL and another input in the same bucket are counted apart. A YouTube or Tidal URL that does not resolve is an identity miss, not a pass.',
     ''
   );
   const buckets = [...new Set(cases.map(testCase => testCase.bucket))];
@@ -323,7 +323,7 @@ export function renderScorecard({
     '',
     '## Target service',
     '',
-    'Each identity-scored case is one of correct, wrong, abstained or unsupported. n is that count. A YouTube or Tidal URL input is an expected rejection, and a negative is not a target outcome, so neither is in n. Unsupported is not a miss and not a match. Abstained is a present expectation with no emitted link. Wrong is an emitted id the catalog does not want.',
+    'Each identity-scored case is one of correct, wrong, abstained or unsupported. n is that count. A negative is not a target outcome, so it is not in n. Unsupported is not a miss and not a match. Abstained is a present expectation with no emitted link. Wrong is an emitted id the catalog does not want.',
     '',
     '| Service | Split | n | correct | wrong | abstained | unsupported |',
     '|---|---|---|---|---|---|---|'
@@ -351,7 +351,7 @@ export function renderScorecard({
     '',
     '## Input by target',
     '',
-    'US tracks, all cases. YouTube and Tidal URL inputs are excluded; they are unsupported inputs, counted below.',
+    'US tracks, all cases. A YouTube or Tidal URL that does not resolve stays an identity miss, counted above.',
     '',
     '| Input | Target | n | correct | wrong | abstained | unsupported |',
     '|---|---|---|---|---|---|---|'
@@ -367,7 +367,7 @@ export function renderScorecard({
     '',
     '## Unsupported inputs',
     '',
-    'A YouTube or Tidal URL has no catalog verifier. Rejecting it is the correct outcome, not a missed link.',
+    'No input family is an expected rejection. A YouTube or Tidal URL that does not resolve is an identity miss, counted above. This table is empty until a new unsupported family exists.',
     '',
     '| Split | n | Rejected |',
     '|---|---|---|'
@@ -378,9 +378,20 @@ export function renderScorecard({
   }
   lines.push(
     '',
+    '## Known gaps',
+    '',
+    'These positives stay misses. Do not change identityAccuracy so a rejection counts as a pass, and do not drop these rows when the scorecard is regenerated.',
+    '',
+    '- am-10, am-14: iTunes resolves the title and artist. MusicBrainz has no url-rel, and no ISRC comes back.',
+    '- yt-01: the music.youtube.com URL names one recording with several ISRCs. The YouTube path abstains. That one-ISRC adoption stays Spotify-only.',
+    '- yt-15: MusicBrainz credits 米津玄師 and Deezer confirms Kenshi Yonezu for the same ISRC. The name check abstains.',
+    '- yt-20: the artist and ISRC JPU902403204 match, but the title is the Dome Tour recording, not 白日.',
+    '',
+    'A Spotify URL with several ISRCs adopts one only when Deezer confirms that same artist, title and duration. Zero matches, several matches, a missing duration, or a Deezer outage abstain, and the ISRC stays off the catalog row. sp-15 still abstains: two ISRCs confirm the same artist, title and duration.',
+    '',
     '## Outage',
     '',
-    'A case another provider already covers, that still resolves when this provider is down. Rate is kept / eligible.',
+    'A case another provider already covers, that still resolves when this provider is down. Rate is kept / eligible. The rate is reported, not a failing floor. The failing check is the committed survivor list: a case that resolved under this outage on the committed recording must still resolve.',
     '',
     '| Provider | All | Dev | Holdout |',
     '|---|---|---|---|'

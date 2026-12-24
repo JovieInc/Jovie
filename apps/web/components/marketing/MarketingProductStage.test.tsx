@@ -31,4 +31,17 @@ describe('MarketingProductStage', () => {
     );
     expect(screen.getByRole('button', { name: 'Try it' })).toBeVisible();
   });
+
+  it('holds a full app screen edge to edge with no stage padding', () => {
+    const { container } = render(
+      <MarketingProductStage testId='stage' fit='screen'>
+        <p>App screen</p>
+      </MarketingProductStage>
+    );
+    expect(container.firstElementChild).toHaveAttribute(
+      'data-stage-fit',
+      'screen'
+    );
+    expect(screen.getByTestId('stage')).toHaveTextContent('App screen');
+  });
 });

@@ -326,12 +326,7 @@ describe('runSyntheticMonitoringIntake', () => {
       .mockResolvedValueOnce(
         Response.json({
           data: {
-            issue: {
-              comments: {
-                nodes: [],
-                pageInfo: { hasNextPage: true, endCursor: null },
-              },
-            },
+            issue: { comments: null },
           },
         })
       );

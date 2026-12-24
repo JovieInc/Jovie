@@ -94,7 +94,7 @@ export const DEMO_EARNINGS_RESPONSE: EarningsResponse = {
     createDemoTipper({
       id: 'tipper-1',
       tipperName: 'Alex Rivera',
-      contactEmail: 'listener.one@example.com',
+      contactEmail: null,
       amountCents: 500,
       createdAt: `${demoDateFromToday(-1)}T18:30:00.000Z`,
     }),
@@ -108,7 +108,7 @@ export const DEMO_EARNINGS_RESPONSE: EarningsResponse = {
     createDemoTipper({
       id: 'tipper-3',
       tipperName: 'Maya Chen',
-      contactEmail: 'listener.two@example.com',
+      contactEmail: null,
       amountCents: 300,
       createdAt: `${demoDateFromToday(-3)}T12:00:00.000Z`,
     }),
@@ -186,7 +186,7 @@ export const DEMO_HANDLE_VALIDATION = {
   checking: false,
   error: null,
   clientValid: true,
-  suggestions: ['ivolindqvist', 'ivo.lindqvist'],
+  suggestions: [],
 };
 
 export const DEMO_ENRICHED_PROFILE: EnrichedProfileData = {

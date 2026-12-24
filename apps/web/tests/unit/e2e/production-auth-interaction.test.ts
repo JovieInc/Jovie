@@ -369,7 +369,8 @@ describe('fresh production signup landing', () => {
         origin: 'https://jov.ie',
         pathname: '/start',
         shellSelector: '[data-testid="onboarding-chat"]',
-        inputSelector: '[aria-label="Chat message input" i]',
+        inputSelector:
+          '[data-onboarding-who-input], [aria-label="Chat message input" i]',
       },
       { timeout: 30_000 }
     );

@@ -14,8 +14,12 @@ import type {
 export const IVO_ART = '/img/demo-artists/ivo-lindqvist';
 export const IVO_NAME = 'Ivo Lindqvist';
 
-/** The demo artist's handle, on screen and in demo routes. */
-export const DEMO_ARTIST_PUBLIC_HANDLE = 'ivolindqvist';
+/**
+ * The demo artist's handle, on screen and in demo routes. It must stay in
+ * `RESERVED_USERNAMES`, so a public shot never shows an address someone else
+ * could own.
+ */
+export const DEMO_ARTIST_PUBLIC_HANDLE = 'artist';
 
 /**
  * The demo artist's covers, lead first. Low Sun is warm and quiet, so it is

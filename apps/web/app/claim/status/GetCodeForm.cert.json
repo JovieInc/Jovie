@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "This form has no error state of its own: it posts a plain server action, and a change that was not saved comes back in the alert above it, shown by ClaimStatusScreen's ErrorNotSaved and ErrorOldCode stories.",
+    "offline": "The form makes no client request, so losing the network is the browser's own failed navigation."
+  }
+}

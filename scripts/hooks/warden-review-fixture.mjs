@@ -3,12 +3,26 @@ import { existsSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { localHookChildEnv } from './local-hook-child-env.mjs';
 
+// The git on PATH can be a wrapper script that finds the real binary through
+// PATH; linked into a PATH-only fixture bin it finds only itself. git's own
+// exec path holds the real binary.
+function coreGit() {
+  const result = spawnSync('git', ['--exec-path'], { encoding: 'utf8' });
+  const path = result.status === 0 ? join(result.stdout.trim(), 'git') : '';
+  return path && existsSync(path) ? path : null;
+}
+
 // npm-lane fixtures must never resolve a developer's real Warden installation.
 export function reviewFixtureEnv(extra, bin) {
   const env = localHookChildEnv(extra, bin);
   if (!existsSync(join(bin, 'npm'))) return env;
   for (const tool of ['bash', 'git', 'cat', 'mkdir', 'test', 'dirname']) {
     if (existsSync(join(bin, tool))) continue;
+    const real = tool === 'git' ? coreGit() : null;
+    if (real) {
+      symlinkSync(real, join(bin, tool));
+      continue;
+    }
     const result = spawnSync('bash', ['-c', `type -P ${tool}`], {
       encoding: 'utf8',
     });

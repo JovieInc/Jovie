@@ -16,6 +16,8 @@
  * section = minor bump; removing/deprecating one = major bump + lifecycle field.
  */
 
+import { SINGLE_STAGE_GALLERY, STACKED_CAPTURE_DEMO } from './stageVariants';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Primitive enums / unions
 // ─────────────────────────────────────────────────────────────────────────────
@@ -459,7 +461,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         mediaPosition: 'right',
         alignment: 'left',
         chooseWhen:
-          'audience=general OR recipe=homepage AND assetClass=product-screenshot tier≥1',
+          'audience=general OR recipe=homepage AND assetClass=product-screenshot tier≥1; also the phone and panel kinds of MarketingFeatureHero (JOV-17951): copy left, the live product large on the right, a 430px phone on /smart-links and /product/pre-save, a 700px panel at 1.4x on the other /product/* feature pages',
         exemplar: { route: '/new', section: 'hero' },
         status: 'active',
       },
@@ -470,8 +472,8 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         mediaPosition: 'bottom',
         alignment: 'centered',
         chooseWhen:
-          'centred copy over one full-width lit stage holding the live product (JOV-17951): explicit source binding on /product/* feature pages and /smart-links; auto-selected when audience=artist AND recipe=artist-lp AND assetClass=product-screenshot tier≥1 (fallback when not claim-handle; replaces centered-phone)',
-        exemplar: { route: '/product/dsp-links', section: 'hero' },
+          'centred copy over one full-width lit stage holding a full app screen (JOV-17951, wide kind of MarketingFeatureHero, for /product and the homepage; compact feature UI uses the phone or panel kind instead); auto-selected when audience=artist AND recipe=artist-lp AND assetClass=product-screenshot tier≥1 (fallback when not claim-handle; replaces centered-phone)',
+        exemplar: { route: '/product', section: 'hero' },
         status: 'active',
       },
       {
@@ -650,8 +652,8 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         media: 'none',
         alignment: 'left',
         chooseWhen:
-          'default for feature-grid; items.length=4 rendered as one ordered outcomes ledger (numbered rows, semantic <ol>) — the shipped /artist-profiles outcomes body',
-        exemplar: { route: '/artist-profiles', section: 'outcomes' },
+          'default for feature-grid; items.length=4 rendered as one ordered outcomes ledger (numbered rows, semantic <ol>) — the shipped /download body',
+        exemplar: { route: '/download', section: 'feature-grid' },
         status: 'active',
       },
       {
@@ -663,7 +665,6 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'centered',
         chooseWhen:
           'items.length=3 AND emphasis=high (breadth survey before depth)',
-        exemplar: { route: '/artist-notifications', section: 'benefits' },
         status: 'active',
       },
       {
@@ -674,7 +675,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         density: 'large',
         alignment: 'centered',
         chooseWhen: 'items.length=4 AND emphasis=medium',
-        exemplar: { route: '/pay', section: 'use-cases' },
+        exemplar: { route: '/launch', section: 'deeplinks' },
         status: 'active',
       },
       {
@@ -899,7 +900,6 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'left',
         chooseWhen:
           'explicit source-owned setup copy with screenshot rail right; no automatic selection',
-        exemplar: { route: '/artist-profiles', section: 'how-it-works' },
         status: 'active',
       },
       {
@@ -1573,9 +1573,9 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'left',
         chooseWhen:
           'explicit source-owned demonstration gallery; no automatic selection',
-        exemplar: { route: '/artist-profiles', section: 'product-examples' },
         status: 'active',
       },
+      SINGLE_STAGE_GALLERY,
       {
         id: 'release-rail',
         layout: 'contained',
@@ -1636,8 +1636,8 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         density: 'large',
         alignment: 'left',
         chooseWhen:
-          'default for spec-wall; tiles.length=5 AND every tile carries a screenshot-registry visual (shipped /artist-notifications spec-wall body)',
-        exemplar: { route: '/artist-notifications', section: 'spec-wall' },
+          'default for spec-wall; tiles.length=5 AND every tile carries a screenshot-registry visual (shipped /solutions/artists spec-wall body)',
+        exemplar: { route: '/solutions/artists', section: 'spec-wall' },
         status: 'active',
       },
       {
@@ -1719,9 +1719,10 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'left',
         chooseWhen:
           'audience=artist AND media is a phone-framed capture demo (Jovie delta: capture is a product demo, not just a form)',
-        exemplar: { route: '/artist-profiles', section: 'capture' },
+        exemplar: { route: '/artist-notifications', section: 'capture' },
         status: 'active',
       },
+      STACKED_CAPTURE_DEMO,
       {
         id: 'email-only',
         layout: 'centered',

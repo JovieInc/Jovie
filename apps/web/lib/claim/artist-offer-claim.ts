@@ -42,6 +42,8 @@ export const CLAIM_PAGE_STATES = [
   'verification_required',
   'already_subscribed',
   'checkout_canceled',
+  'turned_down',
+  'status',
   'unavailable',
 ] as const;
 

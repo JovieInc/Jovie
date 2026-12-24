@@ -1,18 +1,138 @@
 // @coverage-via apps/web/tests/unit/marketing/component-registry.test.ts
-import type { ArtistProfileLandingCopy } from '@/data/artistProfileCopy';
+import type { ReactNode } from 'react';
+import type {
+  ArtistProfileLandingCopy,
+  ArtistProfileLandingOutcomeCard,
+  ArtistProfileMode,
+} from '@/data/artistProfileCopy';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
+import { MarketingPhoneImage } from '../MarketingPhoneImage';
 import './ArtistProfileOutcomesCarousel.css';
+import { ArtistProfilePhoneFrame } from './ArtistProfilePhoneFrame';
 import { ArtistProfileSectionHeader } from './ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from './ArtistProfileSectionShell';
 
 interface ArtistProfileOutcomesCarouselProps {
   readonly outcomes: ArtistProfileLandingCopy['outcomes'];
+  /** Show each outcome as the profile state that delivers it. */
+  readonly modes?: readonly ArtistProfileMode[];
+}
+
+/** The profile on a phone in the state that delivers each outcome. */
+const OUTCOME_STATES: Partial<
+  Record<
+    ArtistProfileLandingOutcomeCard['id'],
+    {
+      readonly modeId: ArtistProfileMode['id'];
+      readonly scenarioId: string;
+      readonly alt: string;
+    }
+  >
+> = {
+  'straight-to-listen': {
+    modeId: 'release-day',
+    scenarioId: 'demo-artist-profile-release-mobile',
+    alt: "Ivo Lindqvist's Jovie profile leading with Night Ferry and a Listen now button.",
+  },
+  'local-dates-first': {
+    modeId: 'touring',
+    scenarioId: 'demo-artist-profile-shows-mobile',
+    alt: "Ivo Lindqvist's Jovie profile listing upcoming shows with ticket buttons.",
+  },
+  'support-without-friction': {
+    modeId: 'live-support',
+    scenarioId: 'tim-white-profile-pay-mobile',
+    alt: 'The pay sheet on a Jovie profile with three amounts to choose from.',
+  },
+  'capture-the-fan': {
+    modeId: 'upcoming-release',
+    scenarioId: 'demo-artist-profile-upcoming-mobile',
+    alt: "Ivo Lindqvist's Jovie profile before Paper Satellites is out, with a Get Updates button.",
+  },
+};
+
+function OutcomeList({
+  className,
+  children,
+}: Readonly<{ className: string; children: ReactNode }>) {
+  return (
+    <ol
+      data-testid='artist-profile-outcomes-grid'
+      className={className}
+      aria-label='Audience Outcomes'
+    >
+      {children}
+    </ol>
+  );
+}
+
+function OutcomePhones({
+  cards,
+  modes,
+}: Readonly<{
+  cards: readonly ArtistProfileLandingOutcomeCard[];
+  modes: readonly ArtistProfileMode[];
+}>) {
+  return (
+    <OutcomeList className='ap-outcomes__phones'>
+      {cards.map(card => {
+        const state = OUTCOME_STATES[card.id];
+        const mode = modes.find(entry => entry.id === state?.modeId);
+        return (
+          <li
+            key={card.id}
+            data-testid='artist-profile-outcome-card'
+            className='ap-outcomes__phone'
+            data-mode={state?.modeId}
+          >
+            {state ? (
+              <ArtistProfilePhoneFrame size='fluid' cropBelowDesktop>
+                <MarketingPhoneImage
+                  fill
+                  scenarioId={state.scenarioId}
+                  altOverride={state.alt}
+                  sizes='(min-width: 1024px) 276px, (min-width: 640px) 44vw, 92vw'
+                  className='ap-outcomes__shot'
+                />
+              </ArtistProfilePhoneFrame>
+            ) : null}
+            <h3 className='ap-outcomes__title mt-6 text-balance text-xl font-semibold text-primary-token'>
+              {card.title}
+            </h3>
+            <p className='mt-2 text-pretty text-app leading-relaxed text-secondary-token'>
+              {mode?.description ?? card.description}
+            </p>
+          </li>
+        );
+      })}
+    </OutcomeList>
+  );
 }
 
 export function ArtistProfileOutcomesCarousel({
   outcomes,
+  modes,
 }: Readonly<ArtistProfileOutcomesCarouselProps>) {
   const ledgerRows = outcomes.landingCards.slice(0, 4);
+
+  if (modes) {
+    return (
+      <ArtistProfileSectionShell
+        sectionId='feature-grid'
+        sectionVariant='4-equal'
+        sectionOwner='apps/web/components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx'
+        className='ap-outcomes--phones'
+        penContractId={MARKETING_PEN_CONTRACT_IDS.section.featureGrid}
+      >
+        <ArtistProfileSectionHeader
+          align='left'
+          headline={outcomes.headline}
+          body={outcomes.body}
+        />
+        <OutcomePhones cards={ledgerRows} modes={modes} />
+      </ArtistProfileSectionShell>
+    );
+  }
 
   return (
     <ArtistProfileSectionShell
@@ -36,11 +156,7 @@ export function ArtistProfileOutcomesCarousel({
           className='hidden'
           aria-hidden='true'
         />
-        <ol
-          data-testid='artist-profile-outcomes-grid'
-          className='ap-outcomes__ledger mt-10 border-t border-subtle'
-          aria-label='Audience Outcomes'
-        >
+        <OutcomeList className='ap-outcomes__ledger mt-10 border-t border-subtle'>
           {ledgerRows.map(outcome => (
             <li
               key={outcome.id}
@@ -55,7 +171,7 @@ export function ArtistProfileOutcomesCarousel({
               </p>
             </li>
           ))}
-        </ol>
+        </OutcomeList>
       </div>
     </ArtistProfileSectionShell>
   );

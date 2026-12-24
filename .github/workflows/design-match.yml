@@ -1,7 +1,7 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: TimWhite
 # capability-gap: When a PR changes a snapshotted page, the author must be told on the PR to carry the new baseline; a sticky PR comment needs pull-requests write, the narrowest token that can post it.
-# removal-trigger: Remove the comment job when the homepage snapshot compare is a required PR check whose failure summary already names the adopt command.
+# removal-trigger: Remove the comment job when the homepage snapshot compare is a required PR check whose failure summary already names the refresh route.
 name: Design Match
 
 # JOV-17939: "looks right" is checked on the pull request itself. ci.yml has
@@ -12,7 +12,7 @@ name: Design Match
 #                baseline, no browser.
 #   pen-diff     only when a bound or scope route changed; renders and compares.
 #   homepage-snapshot  only when a snapshotted homepage source changed; the PR
-#                must carry the new picture (scripts/visual-baseline-adopt.mjs).
+#                must carry the new picture (visual-regression.yml, approved_homepage_baselines).
 
 on:
   pull_request:
@@ -205,7 +205,7 @@ jobs:
     # The merge-queue compare (ci.yml Visual Snapshot Compare) judges against
     # committed baselines. A PR that changes the homepage must carry its new
     # picture, or the queue ejects it on every attempt. This renders the same
-    # spec on the PR so the author sees the mismatch and the adopt command here.
+    # spec on the PR so the author sees the mismatch and how to refresh it here.
     needs: [scope]
     if: needs.scope.outputs.run_homepage_visual == 'true'
     runs-on: ubuntu-24.04

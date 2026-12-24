@@ -3,6 +3,8 @@ export const MARKETING_MEDIA_FILES = [
   'apps/web/app/api/youtube-thumbnails/preview/route.ts',
   'apps/web/lib/services/album-art/storage.ts',
   'apps/web/lib/screenshots/registry.ts',
+  // Scenario data: read by the capture suite, it renders nothing.
+  'apps/web/lib/screenshots/dashboard-scenarios.ts',
   // JOV-16900: image URL versioning returns a string and renders nothing; unit suites cover it.
   'apps/web/lib/images/versioning.ts',
   // JOV-16822: revision operations only manipulate typed board data.

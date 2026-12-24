@@ -13,6 +13,7 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
     claimFooterLabel,
     releaseCredits,
     creditSegments,
+    showPreviewLabel,
   }: {
     readonly catalogLoadFailed?: boolean;
     readonly proofClaim?: boolean;
@@ -20,6 +21,7 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
     readonly claimFooterLabel?: string;
     readonly releaseCredits?: readonly { readonly label: string }[];
     readonly creditSegments?: readonly { readonly type: string }[];
+    readonly showPreviewLabel?: boolean;
   }) => (
     <div
       data-testid='mock-compact-template'
@@ -28,6 +30,7 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
       data-proof-claim={proofClaim ? 'true' : 'false'}
       data-claim-footer-href={claimFooterHref ?? ''}
       data-claim-footer-label={claimFooterLabel ?? ''}
+      data-show-preview-label={showPreviewLabel === false ? 'false' : 'true'}
       data-release-credits={(releaseCredits ?? []).map(g => g.label).join('|')}
       data-credit-segments={(creditSegments ?? [])
         .map(segment => segment.type)
@@ -63,6 +66,25 @@ describe('StaticArtistPage', () => {
       }
     }
   );
+
+  it('forwards a bare compact preview without its label', () => {
+    render(
+      <StaticArtistPage
+        mode='profile'
+        artist={PROFILE_STORY_ARTIST}
+        socialLinks={[]}
+        contacts={[]}
+        subtitle='Artist profile'
+        showBackButton={false}
+        presentation='compact-preview'
+        showPreviewLabel={false}
+      />
+    );
+    expect(screen.getByTestId('mock-compact-template')).toHaveAttribute(
+      'data-show-preview-label',
+      'false'
+    );
+  });
 
   it('forwards catalog load failure instead of an empty catalog', () => {
     render(

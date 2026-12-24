@@ -392,7 +392,10 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
   except the header CTA pill: 18px on the wordmark x-height band (Tim,
   2026-12-05 05:37Z: "the cta button needs to match it as one continuous bar for
   the most optical weight minus the j"). The 44px target stays.
-- The header wordmark is 24px, the O opening into "Jovie" (Tim, 2026-12-04), and shares the control alignment. The standalone O mark stays 32px. Tokens: `--mk-wordmark-height`, `--mk-header-height` (64px).
+- The logo is the name alone: its o is the mark. The mark alone is for app
+  icons and spots too tight for the name. Never both side by side (Tim,
+  2026-12-23, JOV-17949).
+- The header wordmark is 24px, with no reveal or motion, and shares the control alignment. The standalone O mark stays 32px. Tokens: `--mk-wordmark-height`, `--mk-header-height` (64px).
 - Decorative icons and emoji have no border, ring, circle, or badge container.
 - Reuse one canonical component family; encode supported states as variants and
   consume instances. Do not create route-local masters.
@@ -487,6 +490,12 @@ absent.
 - **Composite fields (prefix/suffix, search pill, composer) use `CompositeField`**, which owns the radius-following focus ring. Never a raw `outline`/`ring-0` on the inner input (`lint-composite-field.mjs`).
 - Rendered counterpart: `tests/e2e/marketing-noise-budget.spec.ts` (text-layer budget, icon tiles, "Step N") with deliberate-red cases for the vision critic.
 - **Imagery and hero frames pass the taste critic before done** (`scripts/vision/taste-critic.mjs`, any agent: [TASTE_LIBRARY](../../docs/design-system/TASTE_LIBRARY.md#retrieval-critic)). A `kill` or `fix` is fixed at the source, never shipped.
+
+### Email: One Layout, One Button (JOV-17955)
+
+- Every email builder composes `apps/web/lib/email/layout.ts` (`renderEmailLayout` plus its helpers). No builder writes its own HTML chrome, inline styles or colours; `apps/web/lib/email/theme.ts` picks every colour from the canonical design tokens (`apps/web/design/tokens.json`), so no email file holds a hex literal.
+- One sentence-case heading, one pill button (black on light, white on dark), quiet footer. Fan email uses `sender: { kind: 'artist' }`, which adds the single "Powered by Jovie" line.
+- Guard: `apps/web/tests/unit/lib/email/email-layout-guard.test.ts`. A new builder joins the case list in that test with a demo-artist build.
 
 ### Copy Is the Message, Never the Brief
 

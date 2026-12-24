@@ -81,6 +81,7 @@ export function bodyContainsOnboardingChat(body: string): boolean {
  * that gap at the HTTP level (the Playwright spec asserts visibility on top).
  */
 export const INITIALIZED_INTERVIEW_MARKERS = [
+  'data-testid="onboarding-who-step"',
   'data-testid="onboarding-empty-intro"',
   'data-testid="onboarding-starter-suggestions"',
   'data-testid="onboarding-centered-composer"',
@@ -88,7 +89,8 @@ export const INITIALIZED_INTERVIEW_MARKERS = [
 
 /**
  * True when the body contains the onboarding chat container AND at least one
- * marker proving the interview surface initialized (starter intro / composer).
+ * marker proving the interview surface initialized (Who are you? step on a
+ * blank visit, starter intro / composer otherwise).
  * A bare `onboarding-chat` with none of these is a broken-init render.
  */
 export function bodyContainsInitializedInterview(body: string): boolean {

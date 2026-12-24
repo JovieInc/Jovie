@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // api-budget: github-actions-token 20/hr - one comment list plus one post or edit per homepage-snapshot PR run, no retries beyond runGh policy.
 // JOV-17939: a PR that changes a snapshotted page must carry its new picture.
-// summary: job summary + error annotation naming the adopt command.
+// The homepage has approved Pen stills, so visual-baseline-adopt.mjs refuses it;
+// its picture changes only through visual-regression.yml's approved refresh.
+// summary: job summary + error annotation naming that route.
 // comment: one sticky PR comment, posted on failure and marked resolved on pass.
 const MARKER = '<!-- visual-baseline-carry -->';
 
-export function adoptCommand(runId, attempt = '1') {
-  return `node scripts/visual-baseline-adopt.mjs ${runId}${String(attempt) === '1' ? '' : ` --attempt ${attempt}`}`;
-}
+export const REFRESH_COMMAND =
+  'gh workflow run visual-regression.yml --ref "$(git branch --show-current)" -f approved_homepage_baselines=true';
 
 export function failureBody({ repository, runId, attempt }) {
   return [
@@ -16,12 +17,17 @@ export function failureBody({ repository, runId, attempt }) {
     '',
     'This PR changes a snapshotted homepage surface, and its render differs from the committed baseline. The merge queue compares against the same baseline and will eject this PR until the PR carries the new picture.',
     '',
-    'If the change is intended, adopt the CI render and commit it:',
+    'If the change is intended:',
+    '',
+    "1. Get Tim's approval of the new homepage from screenshots.",
+    '2. Record it in `docs/design-system/approvals/homepage-visual-approval.json`. `node scripts/homepage-baseline-approval.mjs digest` prints the `sourcesDigest` for your committed homepage, and `verify` checks the receipt. Commit and push it.',
+    '3. From your branch, run the approved refresh. It renders the homepage and commits the new picture to this branch:',
     '',
     '```sh',
-    adoptCommand(runId, attempt),
-    'git add apps/web/tests/e2e/__snapshots__ && git commit -m "test(visual): adopt homepage baseline"',
+    REFRESH_COMMAND,
     '```',
+    '',
+    'If that workflow is switched off, the refresh cannot run; ask its owner rather than turning it on. `scripts/visual-baseline-adopt.mjs` refuses homepage pictures on purpose.',
     '',
     `If it is not intended, fix the page. Run: https://github.com/${repository}/actions/runs/${runId}/attempts/${attempt}`,
   ].join('\n');
@@ -82,7 +88,7 @@ async function main(mode) {
   if (mode === 'summary') {
     const { appendFileSync } = await import('node:fs');
     console.log(
-      `::error title=Homepage snapshot not carried::This PR changes the homepage picture. If intended, run ${adoptCommand(run.runId, run.attempt)} and commit the new baseline.`
+      `::error title=Homepage snapshot not carried::This PR changes the homepage picture. If intended, it needs Tim's approval receipt and the approved_homepage_baselines refresh in visual-regression.yml; the job summary has the steps.`
     );
     if (process.env.GITHUB_STEP_SUMMARY)
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${failureBody(run)}\n`);
@@ -100,7 +106,7 @@ async function main(mode) {
       console.log(`visual-baseline-carry: comment ${outcome}`);
     } catch (error) {
       console.log(
-        `::warning title=Homepage snapshot notice::could not update the PR comment (${error.message}); the job summary still names the adopt command.`
+        `::warning title=Homepage snapshot notice::could not update the PR comment (${error.message}); the job summary still has the steps.`
       );
     }
     return 0;

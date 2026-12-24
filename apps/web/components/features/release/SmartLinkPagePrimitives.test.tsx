@@ -133,6 +133,8 @@ describe('SmartLinkPoweredByFooter', () => {
     const brand = screen.getByRole('link', { name: /Powered by Jovie/i });
     const report = screen.getByRole('link', { name: 'Report' });
     expect(brand.className).toContain('text-sm');
+    // The name alone: no mark beside it (JOV-17949).
+    expect(brand.querySelector('svg')).toBeNull();
     expect(report.className).toContain('text-xs');
     expect(
       screen.getByRole('contentinfo').textContent?.includes('\u00b7')

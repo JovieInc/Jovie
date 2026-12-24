@@ -48,6 +48,7 @@ import { load as yamlLoad } from 'js-yaml';
 import { guardNested, withPreflightDepth } from './lib/preflight-depth.mjs';
 import {
   failureTrap,
+  localGitRead,
   runProgram,
   shellQuote,
   statementControl,
@@ -211,8 +212,7 @@ export function deriveSteps(workflowText, jobId = JOB_ID) {
     else skip = skipReasonFromCondition(step.if);
     return {
       name,
-      run: typeof step.run === 'string' ? step.run : '',
-      env: step.env && typeof step.env === 'object' ? step.env : {},
+      ...localGitRead(step),
       skip,
     };
   });
