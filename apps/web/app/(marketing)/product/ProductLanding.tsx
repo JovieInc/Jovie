@@ -1,5 +1,8 @@
-import { HomepageHeroCanvas } from '@/components/homepage/hero-light/HomepageHeroCanvas';
-import { MarketingContainer, MarketingPageShell } from '@/components/marketing';
+import {
+  MarketingContainer,
+  MarketingFeatureHero,
+  MarketingPageShell,
+} from '@/components/marketing';
 import { ArtistProfileSectionHeader } from '@/components/marketing/artist-profile/ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from '@/components/marketing/artist-profile/ArtistProfileSectionShell';
 import { ImageryStage } from '@/components/marketing/ImageryStage';
@@ -11,6 +14,54 @@ import { getProductShot } from '@/lib/screenshots/product-shots';
 import { ProductClaimHandleForm } from './ProductClaimHandleForm';
 import { ProductExploreLinks } from './ProductExploreLinks';
 import './ProductLanding.css';
+
+/** The real Releases screen; each screen size loads only its own layout. */
+function ProductHero() {
+  const { hero, claimCard } = PRODUCT_COPY;
+  const desktop = getProductShot(hero.shots.desktop);
+  const phone = getProductShot(hero.shots.phone);
+
+  return (
+    <MarketingFeatureHero
+      kind='wide'
+      stageFit='screen'
+      headingId='product-hero-heading'
+      owner='apps/web/app/(marketing)/product/ProductLanding.tsx'
+      title={hero.headline}
+      support={hero.support}
+      primaryCta={
+        <div className='product-hero__claim' data-testid='product-claim-card'>
+          <ProductClaimHandleForm
+            domain={claimCard.domain}
+            placeholder={claimCard.handle}
+            submitLabel={claimCard.cta}
+          />
+          <p className='text-sm text-secondary-token'>{claimCard.proof}</p>
+        </div>
+      }
+      mediaTestId='product-hero-stage'
+    >
+      <picture>
+        <source
+          media='(min-width: 768px)'
+          srcSet={desktop.webp}
+          width={desktop.width}
+          height={desktop.height}
+        />
+        <ImageryStage
+          src={phone.webp}
+          alt={phone.alt}
+          width={phone.width}
+          height={phone.height}
+          loading='eager'
+          fetchPriority='high'
+          unoptimized
+          className='product-hero__screen marketing-rounded-frame'
+        />
+      </picture>
+    </MarketingFeatureHero>
+  );
+}
 
 /**
  * One picture: the release page beside the profile that features it. Both are
@@ -31,7 +82,6 @@ function ProductPages() {
       }
     >
       <ArtistProfileSectionHeader
-        align='left'
         headline={CONNECTED_COMPONENTS_COPY.headline}
         body={CONNECTED_COMPONENTS_COPY.intro}
       />
@@ -98,35 +148,10 @@ function ProductClose() {
   );
 }
 
-/**
- * Product pages use the shader treatment: the same locked-light field and
- * scroll-linked card the shared hero canvas ships. The cinematic treatment
- * belongs to the company homepage; both read one design system.
- */
 export function ProductLanding() {
-  const { hero, claimCard } = PRODUCT_COPY;
-
   return (
     <MarketingPageShell className='bg-base text-primary-token'>
-      <HomepageHeroCanvas
-        headingId='product-hero-heading'
-        headingTestId='product-hero-heading'
-        headline={hero.headline}
-        subhead={hero.support}
-        claim={{
-          domain: claimCard.domain,
-          placeholder: claimCard.handle,
-          action: claimCard.cta,
-        }}
-        supportNote={claimCard.proof}
-        profile={hero.profile}
-        sectionOwner='apps/web/app/(marketing)/product/ProductLanding.tsx'
-        sectionVariant='split-claim-card'
-        claimTestId='product-claim-card'
-        claimInputId='product-handle-input'
-        claimTestIdPrefix='product'
-        claimSubmitTestId='product-claim-cta'
-      />
+      <ProductHero />
       <ProductPages />
       <ProductExploreLinks />
       <ProductClose />

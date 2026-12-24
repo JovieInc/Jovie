@@ -161,7 +161,10 @@ describe('HomepageHeroCanvas as mounted by /product', () => {
           action: claimCard.cta,
         }}
         supportNote={claimCard.proof}
-        profile={hero.profile}
+        profile={{
+          scenarioId: 'tim-white-profile-live-mobile',
+          alt: 'A Jovie profile with the latest release first.',
+        }}
         sectionOwner='apps/web/app/(marketing)/product/ProductLanding.tsx'
         claimTestId='product-claim-card'
         claimTestIdPrefix='product'

@@ -199,7 +199,8 @@ describe('the hero ships ungated and the viewport ships with it', () => {
       'utf8'
     );
 
-    expect(component).toContain('<HomepageHeroCanvas');
+    // /product leads with the shared feature hero (JOV-17949), also ungated.
+    expect(component).toContain('<MarketingFeatureHero');
     expect(component).not.toContain('FEATURE_FLAGS');
     // The light mounts unconditionally inside the field. The device gate is
     // the only gate, and it runs in the browser, never at build time.

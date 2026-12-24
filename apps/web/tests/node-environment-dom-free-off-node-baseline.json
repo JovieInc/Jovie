@@ -169,7 +169,6 @@
   "scripts/performance-smooth-ratchet.test.ts",
   "scripts/performance-surface-origin.test.ts",
   "scripts/product-shots/plan.test.ts",
-  "scripts/product-shots/render.test.ts",
   "scripts/product-shots/report-stale.test.ts",
   "scripts/product-shots/source-hash.test.ts",
   "scripts/release-browser-traffic-receipt.test.ts",

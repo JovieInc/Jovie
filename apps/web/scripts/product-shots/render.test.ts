@@ -128,6 +128,48 @@ describe('product-shot renderer operational paths', () => {
     }
   });
 
+  it('does not wait on a lazy image inside a hidden container', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'shot-hidden-image-'));
+    writeFileSync(join(root, 'source.ts'), 'fixture source\n');
+    const png = await sharp({
+      create: { width: 16, height: 16, channels: 3, background: '#334455' },
+    })
+      .png()
+      .toBuffer();
+    const { page } = fakePage(png);
+    const decodeHidden = vi.fn(() => new Promise<void>(() => undefined));
+    const decodeVisible = vi.fn(async () => undefined);
+    vi.stubGlobal('document', {
+      fonts: { ready: Promise.resolve() },
+      images: [
+        {
+          complete: false,
+          checkVisibility: () => false,
+          decode: decodeHidden,
+        },
+        {
+          complete: false,
+          checkVisibility: () => true,
+          decode: decodeVisible,
+        },
+      ],
+    });
+    page.evaluate.mockImplementationOnce(async (fn?: unknown) => {
+      await (fn as () => Promise<void>)();
+      return { width: 100, height: 100 };
+    });
+    try {
+      await renderShot(page as unknown as Page, 'http://localhost:3000', spec, {
+        outDir: join(root, 'output'),
+        repoRoot: root,
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(decodeHidden).not.toHaveBeenCalled();
+    expect(decodeVisible).toHaveBeenCalledOnce();
+  });
+
   it('fails the capture instead of resampling a crop wider than displayWidth', async () => {
     const root = mkdtempSync(join(tmpdir(), 'shot-resample-'));
     writeFileSync(join(root, 'source.ts'), 'fixture source\n');

@@ -113,7 +113,10 @@ export async function renderShot(
     await document.fonts.ready;
     await Promise.all(
       [...document.images].map(image =>
-        image.complete ? undefined : image.decode().catch(() => undefined)
+        // A lazy image in a hidden container never loads, so never wait on it.
+        image.complete || !image.checkVisibility()
+          ? undefined
+          : image.decode().catch(() => undefined)
       )
     );
   });
@@ -254,7 +257,7 @@ async function main() {
   try {
     for (const spec of shots.flatMap(expandVariants)) {
       const context = await browser.newContext({
-        viewport: SCREENSHOT_VIEWPORTS[spec.viewport],
+        viewport: spec.viewportSize ?? SCREENSHOT_VIEWPORTS[spec.viewport],
         deviceScaleFactor: shotDpr(spec),
         colorScheme: spec.theme === 'dark' ? 'dark' : 'light',
         reducedMotion: 'reduce',

@@ -3,11 +3,10 @@
   "mode": "warn",
   "issue": "JOV-17951",
   "tighten": "auto",
-  "count": 27,
+  "count": 25,
   "violations": [
     "apps/web/app/(marketing)/download/page.tsx :: split-text-layout :: split-screenshot-right",
     "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx :: split-text-layout :: split-screenshot-right",
-    "apps/web/app/(marketing)/product/ProductLanding.tsx :: split-text-layout :: split-claim-card",
     "apps/web/components/homepage/HomepageEditorial.tsx :: split-text-layout :: phone-right",
     "apps/web/components/marketing/CliLandingPage.tsx :: split-text-layout :: split-screenshot-right",
     "apps/web/components/marketing/artist-notifications/ArtistNotificationsHero.tsx :: split-text-layout :: split-screenshot-right",
@@ -29,7 +28,6 @@
     "apps/web/data/marketing/routeManifest.ts :: split-text-layout :: apps/web/app/(marketing)/download/page.tsx split-screenshot-right",
     "apps/web/data/marketing/routeManifest.ts :: split-text-layout :: apps/web/components/features/pay/PayLanding.tsx split-claim-card",
     "apps/web/data/marketing/routeManifest.ts :: split-text-layout :: apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx split-screenshot-right",
-    "apps/web/data/marketing/routeManifest.ts :: split-text-layout :: apps/web/app/(marketing)/product/ProductLanding.tsx split-claim-card",
     "apps/web/data/marketing/routeManifest.ts :: split-text-layout :: apps/web/app/(marketing)/launch/page.tsx split-screenshot-right",
     "apps/web/data/marketing/routeManifest.ts :: split-text-layout :: apps/web/components/marketing/CliLandingPage.tsx split-screenshot-right"
   ]

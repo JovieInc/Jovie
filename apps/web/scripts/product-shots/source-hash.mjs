@@ -34,6 +34,8 @@ export function hashShotSpec(spec) {
     displayWidth: spec.displayWidth,
     fixedNow: spec.fixedNow ?? null,
     mobile: spec.mobile ?? null,
+    // Undefined keys drop out of the JSON, so older shots keep their hash.
+    viewportSize: spec.viewportSize,
   };
   return createHash('sha256').update(JSON.stringify(pixelFields)).digest('hex');
 }

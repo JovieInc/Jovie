@@ -688,7 +688,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/ProductLanding.tsx',
         'hero',
-        'split-claim-card'
+        'centered-stage'
       ),
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/ProductLanding.tsx',

@@ -49,7 +49,7 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
 
     const hero = screen.getByTestId('marketing-section-hero');
     expect(hero.tagName).toBe('SECTION');
-    expect(screen.getByTestId('product-hero-heading')).toHaveTextContent(
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       PRODUCT_COPY.hero.headline
     );
     expect(screen.getByText(PRODUCT_COPY.hero.support)).toBeVisible();
@@ -197,6 +197,27 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
       scope.getByRole('button', { name: PRODUCT_COPY.claimCard.cta })
     ).toBeInTheDocument();
     expect(scope.queryByText('Claim your Jovie')).toBeNull();
+  });
+});
+
+describe('ProductLanding hero picture', () => {
+  it('shows the real Releases screen and loads one size of it', () => {
+    render(<ProductLanding />);
+
+    const stage = screen.getByTestId('product-hero-stage');
+    const images = within(stage).getAllByRole('img');
+    expect(images).toHaveLength(1);
+    expect(images[0]?.getAttribute('src')).toContain('product-releases-phone');
+    expect(images[0]).toHaveAttribute('loading', 'eager');
+    expect(images[0]?.getAttribute('alt')).toContain('Night Ferry');
+    const wide = stage.querySelector('source');
+    expect(wide?.getAttribute('srcset')).toContain('product-releases-desktop');
+    expect(wide).toHaveAttribute('media', '(min-width: 768px)');
+    expect(
+      screen
+        .getByTestId('marketing-section-hero')
+        .getAttribute('data-marketing-variant')
+    ).toBe('centered-stage');
   });
 });
 

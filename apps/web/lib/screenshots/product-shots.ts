@@ -34,6 +34,11 @@ export interface ProductShotSpec {
   readonly alt: string;
   readonly route: string;
   readonly viewport: ScreenshotViewport;
+  /**
+   * Exact capture size, for a shot shown narrower or wider than the named
+   * viewport. The app reflows to it, so its type stays at native size.
+   */
+  readonly viewportSize?: { readonly width: number; readonly height: number };
   readonly theme: ScreenshotTheme;
   readonly waitFor: string;
   /**
@@ -98,8 +103,14 @@ const PROFILE = 'apps/web/components/features/profile';
 const ONBOARDING_COPY =
   'apps/web/components/features/dashboard/organisms/onboarding-v2/shared/types.ts';
 const STAGE = '[data-testid="onboarding-stage-framed"]';
+// Rows paint a placeholder until each cover loads, and the header fills in
+// after hydration.
+const RELEASES_READY =
+  'body:has([data-testid="new-release-header-trigger"]) [data-testid="releases-matrix"]:has([data-artwork-state="image"]):not(:has([data-artwork-fallback]))';
 const DEMO_ARTIST = 'apps/web/lib/demo-artist.ts';
 const DEMO_CATALOG = 'apps/web/lib/demo-artist-releases.ts';
+const RELEASES =
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases';
 const RELEASE_PAGE = 'apps/web/app/r/[slug]/ReleaseLandingPage.tsx';
 
 export const PRODUCT_SHOTS = [
@@ -196,6 +207,61 @@ export const PRODUCT_SHOTS = [
       `${PROFILE}/templates/ProfileDesktopSurface.tsx`,
     ],
     placements: ['/artist-profiles', '/solutions/artists'],
+  },
+  {
+    id: 'product-releases-desktop',
+    title: 'Releases',
+    alt: "Ivo Lindqvist's Releases screen in Jovie: 13 releases, from the scheduled Paper Satellites to Low Sun.",
+    route: '/demo',
+    viewport: 'desktop',
+    viewportSize: { width: 1248, height: 800 },
+    theme: 'dark',
+    waitFor: RELEASES_READY,
+    crop: ['[data-testid="app-shell-scroll"]'],
+    // The whole shell from the page corner; the clip stops after the last row.
+    padding: { top: 60, right: 8, bottom: 0, left: 260 },
+    maxHeight: 640,
+    frame: 'bare',
+    displayWidth: 1248,
+    sources: [
+      DEMO_ARTIST,
+      DEMO_CATALOG,
+      `${DEMO}/DemoReleasesExperience.tsx`,
+      `${DEMO}/DemoAuthShell.tsx`,
+      `${RELEASES}/ShellReleasesView.tsx`,
+      `${RELEASES}/ShellReleaseRow.tsx`,
+      `${RELEASES}/release-list-order.ts`,
+    ],
+    placements: ['/product'],
+  },
+  {
+    id: 'product-releases-phone',
+    title: 'Releases on a phone',
+    alt: "Ivo Lindqvist's Releases screen in Jovie on a phone: 13 releases, with Night Ferry the latest one out.",
+    route: '/demo',
+    viewport: 'mobile',
+    // The widest iPhone: every title and its type fit on one line.
+    viewportSize: { width: 430, height: 932 },
+    theme: 'dark',
+    waitFor: RELEASES_READY,
+    crop: [
+      '[data-testid="dashboard-header"]',
+      '[data-testid="releases-matrix"]',
+    ],
+    // Inside the panel's own hairline.
+    padding: { top: -2, right: -2, bottom: 0, left: -2 },
+    maxHeight: 618,
+    frame: 'bare',
+    displayWidth: 430,
+    sources: [
+      DEMO_ARTIST,
+      DEMO_CATALOG,
+      `${DEMO}/DemoReleasesExperience.tsx`,
+      `${RELEASES}/ShellReleasesView.tsx`,
+      `${RELEASES}/ShellReleaseRow.tsx`,
+      `${RELEASES}/release-list-order.ts`,
+    ],
+    placements: ['/product'],
   },
   {
     id: 'product-release-page-phone',

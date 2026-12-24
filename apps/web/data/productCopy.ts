@@ -15,9 +15,9 @@ export const PRODUCT_COPY = {
     kicker: 'Product',
     headline: 'Your living identity on the internet.',
     support: 'Your work, your links, your next chapter.',
-    profile: {
-      scenarioId: 'tim-white-profile-live-mobile',
-      alt: 'A Jovie profile with the latest release first.',
+    shots: {
+      desktop: 'product-releases-desktop',
+      phone: 'product-releases-phone',
     },
   },
   claimCard: {

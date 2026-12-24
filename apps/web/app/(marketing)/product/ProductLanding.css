@@ -30,13 +30,25 @@
   line-height: 1.02;
 }
 
+/* The claim field is the hero's one action, centred under the words. */
+.product-hero__claim {
+  width: min(100%, 28rem);
+}
+
+/* The app screen carries the hero's only frame. */
+.product-hero__screen {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-border-subtle);
+}
+
 /* One picture, two phones: the release page and the profile that features it. */
 .product-pages__stage {
   position: relative;
   isolation: isolate;
   display: grid;
   gap: var(--space-6);
-  justify-content: start;
+  justify-content: center;
   grid-template-columns: minmax(0, 24.125rem);
   margin-top: var(--space-12);
 }
@@ -67,10 +79,6 @@
     gap: var(--space-8);
     grid-template-columns: repeat(2, minmax(0, 24.125rem));
   }
-
-  .product-pages__stage::before {
-    inset: -10% 30% 10% 14%;
-  }
 }
 
 @media (prefers-contrast: more) {
@@ -82,10 +90,11 @@
 /* Final CTA — Pen editorial-search composition (headline + handle claim). */
 .product-close {
   padding-block: clamp(var(--space-12), 5vw, var(--space-16));
+  text-align: center;
 }
 
 .product-close__headline {
-  margin: 0;
+  margin: 0 auto;
   max-width: 30ch;
   font-family: var(--font-display);
   font-size: clamp(1.75rem, 2.8vw, 2.5rem);
@@ -97,5 +106,5 @@
 
 .product-close__actions {
   width: min(100%, 30rem);
-  margin-top: var(--space-6);
+  margin: var(--space-6) auto 0;
 }

@@ -60,6 +60,221 @@
         ]
       }
     },
+    "product-releases-desktop": {
+      "width": 2496,
+      "height": 1280,
+      "sourceHash": "69d84e7e071da691e03334bc35699bbea48336aba87b6f85f08e8f778aff11db",
+      "specHash": "e8caf07c1a282f4e386c1323d200101f41db7b72ae0e9d0d52a414f81087b9e3",
+      "renderedAt": "2026-12-24T06:46:25.156Z",
+      "sources": [
+        "apps/web/lib/demo-artist.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/components/features/demo/DemoReleasesExperience.tsx",
+        "apps/web/components/features/demo/DemoAuthShell.tsx",
+        "apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx",
+        "apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx",
+        "apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/release-list-order.ts"
+      ],
+      "bytes": {
+        "avif": 33392,
+        "webp": 55174
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 1248,
+        "cssHeight": 640,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": [
+          {
+            "x": 272,
+            "y": 65.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 272,
+            "y": 109.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 272,
+            "y": 153.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 272,
+            "y": 197.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 272,
+            "y": 241.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 272,
+            "y": 285.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 272,
+            "y": 329.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 272,
+            "y": 373.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 272,
+            "y": 417.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 272,
+            "y": 461.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 272,
+            "y": 505.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 272,
+            "y": 549.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 272,
+            "y": 593.5,
+            "w": 32,
+            "h": 32
+          }
+        ]
+      }
+    },
+    "product-releases-phone": {
+      "width": 852,
+      "height": 1236,
+      "sourceHash": "d55734eddb2dfee7cbe3e83addb2434ddbfd2fd10db7c2dcecf4f4a3b92e2dc9",
+      "specHash": "0b2c06c2e12a5f999f15f512e09a0f44923500dd00953becf63a0f83cc229075",
+      "renderedAt": "2026-12-24T06:46:32.241Z",
+      "sources": [
+        "apps/web/lib/demo-artist.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/components/features/demo/DemoReleasesExperience.tsx",
+        "apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx",
+        "apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx",
+        "apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/release-list-order.ts"
+      ],
+      "bytes": {
+        "avif": 22128,
+        "webp": 38058
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 426,
+        "cssHeight": 618,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": [
+          {
+            "x": 10,
+            "y": 55.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 10,
+            "y": 99.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 10,
+            "y": 143.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 10,
+            "y": 187.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 10,
+            "y": 231.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 10,
+            "y": 275.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 10,
+            "y": 319.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 10,
+            "y": 363.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 10,
+            "y": 407.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 10,
+            "y": 451.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 10,
+            "y": 495.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 10,
+            "y": 539.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "x": 10,
+            "y": 583.5,
+            "w": 32,
+            "h": 32
+          }
+        ]
+      }
+    },
     "profile-hero-desktop": {
       "width": 1416,
       "height": 936,
