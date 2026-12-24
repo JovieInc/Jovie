@@ -17,7 +17,10 @@ import { AppShellFrame } from '@/components/organisms/AppShellFrame';
 import { SidebarProvider, useSidebar } from '@/components/organisms/sidebar';
 import { APP_ROUTES } from '@/constants/routes';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
-import { ShellSidebarOverrideProvider } from '@/contexts/ShellSidebarOverrideContext';
+import {
+  ShellSidebarOverrideProvider,
+  useRegisterShellSidebarOverride,
+} from '@/contexts/ShellSidebarOverrideContext';
 import { JovieAuthValuesProvider } from '@/hooks/useJovieAuth';
 import { AppFlagProvider } from '@/lib/flags/client';
 import { APP_FLAG_DEFAULTS } from '@/lib/flags/contracts';
@@ -46,8 +49,14 @@ function SidebarStoryFrame({
   );
 }
 
-function StorySidebarProvider({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = useState(true);
+function StorySidebarProvider({
+  children,
+  initialOpen = true,
+}: {
+  children: React.ReactNode;
+  initialOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(initialOpen);
   return (
     <SidebarProvider open={open} onOpenChange={setOpen}>
       {children}
@@ -142,7 +151,9 @@ const meta: Meta<typeof UnifiedSidebar> = {
         <AppFlagProvider initialFlags={APP_FLAG_DEFAULTS}>
           <DashboardDataProvider value={dashboardData}>
             <TooltipProvider>
-              <StorySidebarProvider>
+              <StorySidebarProvider
+                initialOpen={context.parameters.sidebarOpen !== false}
+              >
                 <JovieAuthValuesProvider>
                   <HeaderActionsProvider>
                     <ShellSidebarOverrideProvider>
@@ -171,6 +182,48 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Dashboard: Story = {};
+
+/** Folded: the global icons stay exactly where the open sidebar draws them. */
+export const Folded: Story = {
+  parameters: { sidebarOpen: false },
+};
+
+function ContextualIndexSidebar(
+  args: React.ComponentProps<typeof UnifiedSidebar>
+) {
+  const [query, setQuery] = useState('');
+  useRegisterShellSidebarOverride({
+    key: 'story-contextual-index',
+    layout: 'contextual',
+    search: {
+      label: 'Filter tasks',
+      placeholder: 'Filter tasks',
+      value: query,
+      onChange: setQuery,
+    },
+    content: (
+      <ul className='text-xs text-secondary-token'>
+        {['First Frost pitch', 'Merch drop checklist', 'Tour captions'].map(
+          title => (
+            <li
+              key={title}
+              className='flex h-(--app-shell-sidebar-row-height) items-center truncate ps-2'
+            >
+              {title}
+            </li>
+          )
+        )}
+      </ul>
+    ),
+  });
+  return <UnifiedSidebar {...args} />;
+}
+
+/** A page's list beside the icons (Tasks): same icon positions, one search. */
+export const ContextualIndex: Story = {
+  parameters: { nextjs: { navigation: { pathname: APP_ROUTES.TASKS } } },
+  render: args => <ContextualIndexSidebar {...args} />,
+};
 
 const emptyHistoryClient = new QueryClient({
   defaultOptions: { queries: { retry: false } },

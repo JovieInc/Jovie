@@ -8,6 +8,7 @@ import { SidebarCollapseButton } from '@/components/molecules/sidebar-collapse-b
 import { SidebarProvider, useSidebar } from '@/components/organisms/sidebar';
 import { UnifiedSidebar } from '@/components/organisms/UnifiedSidebar';
 import { APP_ROUTES } from '@/constants/routes';
+import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import {
   ShellSidebarOverrideProvider,
   useRegisterShellSidebarOverride,
@@ -123,26 +124,28 @@ export function renderUnifiedSidebar({
       <AppFlagProvider initialFlags={APP_FLAG_DEFAULTS}>
         <DashboardDataProvider value={{ ...dashboardData, isAdmin, ...data }}>
           <TooltipProvider>
-            <SidebarProvider defaultOpen={sidebarDefaultOpen}>
-              <ShellSidebarOverrideProvider>
-                {overrideContent ? (
-                  <LibrarySidebarOverride>
-                    {overrideContent}
-                  </LibrarySidebarOverride>
-                ) : null}
-                {contextualContent ? (
-                  <ContextualIndexRegistration>
-                    {contextualContent}
-                  </ContextualIndexRegistration>
-                ) : null}
-                <UnifiedSidebar
-                  section={section}
-                  variant={variant}
-                  headerOwnsCollapsedToggle
-                />
-                <BrowserHeaderToggle />
-              </ShellSidebarOverrideProvider>
-            </SidebarProvider>
+            <HeaderActionsProvider>
+              <SidebarProvider defaultOpen={sidebarDefaultOpen}>
+                <ShellSidebarOverrideProvider>
+                  {overrideContent ? (
+                    <LibrarySidebarOverride>
+                      {overrideContent}
+                    </LibrarySidebarOverride>
+                  ) : null}
+                  {contextualContent ? (
+                    <ContextualIndexRegistration>
+                      {contextualContent}
+                    </ContextualIndexRegistration>
+                  ) : null}
+                  <UnifiedSidebar
+                    section={section}
+                    variant={variant}
+                    headerOwnsCollapsedToggle
+                  />
+                  <BrowserHeaderToggle />
+                </ShellSidebarOverrideProvider>
+              </SidebarProvider>
+            </HeaderActionsProvider>
           </TooltipProvider>
         </DashboardDataProvider>
       </AppFlagProvider>
