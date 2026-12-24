@@ -1,0 +1,19 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The skeleton takes only a variant and no data, so there is nothing that can be empty.",
+    "error": "The skeleton makes no request; errors belong to the route's error boundary.",
+    "offline": "The skeleton makes no request; connectivity belongs to the page that replaces it.",
+    "permission-denied": "The skeleton draws the same placeholder for every viewer while the auth-gated route loads.",
+    "partial": "The skeleton is one fixed placeholder per variant; it has no partial data.",
+    "long-content": "The skeleton renders no text."
+  }
+}
