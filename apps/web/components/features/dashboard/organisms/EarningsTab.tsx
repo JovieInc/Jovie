@@ -290,14 +290,14 @@ export function EarningsTab() {
       </p>
 
       {earningsFailed ? (
-        <ContentSurfaceCard data-testid='earnings-error'>
+        <div data-testid='earnings-error'>
           <PageErrorState
             title='Your earnings didn’t load'
             message='Nothing is lost. Your tips are safe.'
             onRetry={retryEarnings}
             extraContext={{ Context: 'Earnings' }}
           />
-        </ContentSurfaceCard>
+        </div>
       ) : (
         <>
           {refreshFailed && (
