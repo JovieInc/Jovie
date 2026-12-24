@@ -1,11 +1,21 @@
 let incoming: { path: string; token: string } | undefined;
 
-export function captureFanLink() {
+export function installFanLinkCapture() {
   if (typeof window === 'undefined') return;
+  captureFanLink();
+  window.addEventListener('popstate', captureFanLink, true);
+}
+
+function captureFanLink() {
   const { hash, pathname, search } = window.location;
   if (!hash.startsWith('#confirm-updates=')) return;
   incoming = { path: pathname, token: hash.slice('#confirm-updates='.length) };
-  window.history.replaceState(window.history.state, '', pathname + search);
+  History.prototype.replaceState.call(
+    window.history,
+    window.history.state,
+    '',
+    pathname + search
+  );
 }
 
 export function currentFanLink() {
