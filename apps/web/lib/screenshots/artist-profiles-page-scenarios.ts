@@ -17,12 +17,11 @@ export type ScreenshotScenarioSeed = Omit<
 >;
 
 const IVO_PROFILE_ROUTE = '/demo/showcase/tim-white-profile?archetype=ivo';
-const HANDLE_STEP_SELECTOR =
-  'div:has(> form [data-testid="onboarding-handle-submit"])';
+const HANDLE_SUBMIT_SELECTOR = '[data-testid="onboarding-handle-submit"]';
+const HANDLE_STEP_SELECTOR = `div:has(> form ${HANDLE_SUBMIT_SELECTOR})`;
 
 // The suggested handles under the field are not reserved names: stop above them.
-const HANDLE_FIELD_SELECTOR =
-  'form:has([data-testid="onboarding-handle-submit"]) fieldset > :first-child';
+const HANDLE_FIELD_SELECTOR = `form:has(${HANDLE_SUBMIT_SELECTOR}) fieldset > :first-child`;
 
 /**
  * Every picture on /artist-profiles (JOV-17949): the shared demo artist
@@ -72,7 +71,7 @@ export const ARTIST_PROFILES_PAGE_SCENARIOS: readonly ScreenshotScenarioSeed[] =
       id: 'demo-artist-handle-desktop',
       title: 'Demo Artist — Choose Your Handle',
       route: '/demo/showcase/onboarding-handle',
-      waitFor: '[data-testid="onboarding-handle-submit"]',
+      waitFor: HANDLE_SUBMIT_SELECTOR,
       captureTarget: 'locator',
       captureSelector: HANDLE_STEP_SELECTOR,
       publicExportPath: 'demo-artist-handle-desktop.png',
@@ -81,7 +80,7 @@ export const ARTIST_PROFILES_PAGE_SCENARIOS: readonly ScreenshotScenarioSeed[] =
       id: 'demo-artist-handle-mobile',
       title: 'Demo Artist — Choose Your Handle On A Phone',
       route: '/demo/showcase/onboarding-handle',
-      waitFor: '[data-testid="onboarding-handle-submit"]',
+      waitFor: HANDLE_SUBMIT_SELECTOR,
       captureTarget: 'locator',
       captureSelector: HANDLE_STEP_SELECTOR,
       viewport: 'mobile',
