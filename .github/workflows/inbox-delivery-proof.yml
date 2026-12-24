@@ -1,6 +1,6 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
-# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main against https://jov.ie. Signs up one leased address on the canary inbox with an emailed code and releases the lease. No database access. The lease secret and the receive-only inbox token are scoped to the proof step. No deploy, alias, merge, flag or GitHub mutation, no certification receipt and no artifact upload.
+# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main against https://jov.ie. Signs up one leased address on the canary inbox with an emailed code and releases the lease. No database access. The lease secret and the receive-only inbox token are scoped to the proof step. A failed clock run files one deduplicated Linear repair issue. No deploy, alias, merge, flag or GitHub mutation, no certification receipt and no artifact upload.
 # removal-trigger: Delete once sign-in email delivery is proven by a provider-side receipt.
 name: Inbox Delivery Proof
 
@@ -52,3 +52,30 @@ jobs:
           doppler run --project jovie-web --config prd \
             --only-secrets=CRON_SECRET --no-fallback -- env -u DOPPLER_TOKEN \
               node scripts/golden-path-walk/run-inbox-delivery.mjs
+
+  report-outcome:
+    # Nothing fails without a repair or a success (Tim 2026-11-22): a red run
+    # opens or updates one remediation issue, and the next green resolves it.
+    name: Report outcome
+    needs: [proof]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions
+            .nvmrc
+            packages/api-client
+            scripts/lib
+            scripts/remediation-signal-intake.mjs
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

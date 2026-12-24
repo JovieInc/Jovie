@@ -30,16 +30,10 @@ import { SMOKE_TIMEOUTS } from './utils/smoke-test-utils';
 const email = process.env.INBOX_PROOF_EMAIL ?? '';
 const resultFile = process.env.INBOX_PROOF_RESULT_FILE ?? '';
 
-test.use({ storageState: { cookies: [], origins: [] } });
-// A second attempt could sign in to the account the first one created.
-test.describe.configure({ retries: 0 });
-
 test('an emailed code signs up a new account', async ({ page }, testInfo) => {
-  test.skip(
-    !email || !resultFile,
-    'runs only on an address leased by run-inbox-delivery.mjs'
-  );
-  test.setTimeout(210_000);
+  if (!email || !resultFile) {
+    throw new Error('Start this through run-inbox-delivery.mjs.');
+  }
   const config = resolveInboxOtpConfig(process.env);
   const expectedOrigin = requireExactNavigationOrigin(
     testInfo.project.use.baseURL

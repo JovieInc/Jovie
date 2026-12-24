@@ -138,7 +138,9 @@ describe('inbox delivery proof', () => {
       expect(read(path)).not.toMatch(/inbox-delivery/u);
     }
     const spec = read('apps/web/tests/e2e/prod-inbox-delivery.spec.ts');
-    expect(spec).toContain('retries: 0');
+    expect(read('apps/web/playwright.config.inbox-delivery.ts')).toContain(
+      'retries: 0'
+    );
     expect(spec).not.toMatch(/certStep|DATABASE_URL|production-auth-otp/u);
   });
 });

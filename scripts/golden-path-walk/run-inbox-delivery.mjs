@@ -40,7 +40,7 @@ export function inboxAddresses(mailboxBase) {
  * @param {{
  *   env: Record<string, string | undefined>,
  *   lease: (action: string, body: object) => Promise<any>,
- *   walk: (email: string) => Promise<{ deliveryMs?: unknown, exitCode: number | null }>,
+ *   walk: (email: string) => Promise<{ deliveryMs?: number, exitCode: number | null }>,
  *   print: (line: string) => void, runId: string
  * }} deps
  */
@@ -76,7 +76,9 @@ export async function runInboxDelivery({ env, lease, walk, print, runId }) {
     } else {
       const { deliveryMs, exitCode } = await walk(leased.email);
       passed =
-        exitCode === 0 && Number.isSafeInteger(deliveryMs) && deliveryMs >= 0;
+        exitCode === 0 &&
+        Number.isSafeInteger(deliveryMs) &&
+        (deliveryMs ?? -1) >= 0;
       print(
         passed
           ? `result: an emailed code signed up a new account; delivered in ${deliveryMs} ms`
@@ -117,12 +119,7 @@ async function walkOnce(dir, email) {
           'exec',
           'playwright',
           'test',
-          'tests/e2e/prod-inbox-delivery.spec.ts',
-          '--project=chromium',
-          '--no-deps',
-          '--retries=0',
-          '--workers=1',
-          '--reporter=line',
+          '--config=playwright.config.inbox-delivery.ts',
           `--output=${join(dir, 'output')}`,
         ],
         {
@@ -130,7 +127,6 @@ async function walkOnce(dir, email) {
           env: {
             ...env,
             CI: 'true',
-            BASE_URL: ORIGIN,
             INBOX_PROOF_EMAIL: email,
             INBOX_PROOF_RESULT_FILE: resultFile,
           },
