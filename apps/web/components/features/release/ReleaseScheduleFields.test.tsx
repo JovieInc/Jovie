@@ -64,4 +64,22 @@ describe('ReleaseScheduleFields', () => {
     expect(revealDate > today).toBe(true);
     expect(releaseDate > revealDate).toBe(true);
   });
+
+  it('shows the dates the server rendered, so hydration matches the HTML', () => {
+    render(
+      <ReleaseScheduleFields
+        fixture={{ releaseDate: '2031-03-14', revealDate: '2031-02-28' }}
+      />
+    );
+    expect(
+      screen.getByRole('button', {
+        name: RELEASE_SCHEDULING_COPY.fields.releaseDate,
+      })
+    ).toHaveTextContent(formatDatePickerValue('2031-03-14'));
+    expect(
+      screen.getByRole('button', {
+        name: RELEASE_SCHEDULING_COPY.fields.revealDate,
+      })
+    ).toHaveTextContent(formatDatePickerValue('2031-02-28'));
+  });
 });
