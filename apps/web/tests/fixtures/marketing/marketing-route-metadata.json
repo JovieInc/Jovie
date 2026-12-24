@@ -749,7 +749,7 @@
   },
   "launch": {
     "title": "Jovie — Your Entire Music Career. One Intelligent Link.",
-    "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a link-in-bio that turns listeners into fans you actually own.",
+    "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a profile where listeners can sign up by email.",
     "keywords": [
       "link in bio",
       "linktree alternative",
@@ -765,8 +765,7 @@
       "music marketing",
       "streaming links",
       "fan engagement",
-      "email subscribers",
-      "sms marketing",
+      "email sign-up",
       "fan conversion",
       "pre-save links",
       "ai music tools",
@@ -802,7 +801,7 @@
       "locale": "en_US",
       "url": "https://jov.ie/launch",
       "title": "Jovie — Your Entire Music Career. One Intelligent Link.",
-      "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a link-in-bio that turns listeners into fans you actually own.",
+      "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a profile where listeners can sign up by email.",
       "siteName": "Jovie",
       "images": [
         {
@@ -818,7 +817,7 @@
     "twitter": {
       "card": "summary_large_image",
       "title": "Jovie — Your Entire Music Career. One Intelligent Link.",
-      "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a link-in-bio that turns listeners into fans you actually own.",
+      "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a profile where listeners can sign up by email.",
       "images": [
         {
           "url": "https://jov.ie/og/default.png",

@@ -115,13 +115,13 @@ const WEBSITE_SCHEMA = buildWebsiteSchema({
 });
 
 const SOFTWARE_SCHEMA = buildSoftwareSchema(
-  'Smart links, link-in-bio, listener email sign-up, and an AI assistant in one platform.'
+  'Smart links, a public profile, listener email sign-up, and an AI assistant in one platform.'
 );
 
 const ORGANIZATION_SCHEMA = buildOrganizationSchema({
   legalName: LEGAL_ENTITY_NAME,
   description:
-    'Smart links, link-in-bio, listener email sign-up, and an AI assistant in one platform.',
+    'Smart links, a public profile, listener email sign-up, and an AI assistant in one platform.',
 });
 
 const PLATFORM_LOGOS = [
