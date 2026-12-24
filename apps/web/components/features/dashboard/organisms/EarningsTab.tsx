@@ -292,7 +292,7 @@ export function EarningsTab() {
       {earningsFailed ? (
         <ContentSurfaceCard data-testid='earnings-error'>
           <PageErrorState
-            title="Your earnings didn't load"
+            title='Your earnings didn’t load'
             message='Nothing is lost. Your tips are safe.'
             onRetry={retryEarnings}
             extraContext={{ Context: 'Earnings' }}
@@ -301,13 +301,12 @@ export function EarningsTab() {
       ) : (
         <>
           {refreshFailed && (
-            <div
-              role='status'
+            <output
               data-testid='earnings-stale'
               className='flex flex-wrap items-center gap-x-2 gap-y-1 text-app text-secondary-token'
             >
               <span>
-                {`Couldn't refresh. Showing figures from ${formatFetchedAt(dataUpdatedAt)}.`}
+                {`Couldn’t refresh. Showing figures from ${formatFetchedAt(dataUpdatedAt)}.`}
               </span>
               <Button
                 variant='link'
@@ -317,7 +316,7 @@ export function EarningsTab() {
               >
                 {RECOVERY_COPY.retryLabel}
               </Button>
-            </div>
+            </output>
           )}
 
           {isEarningsLoading ? (

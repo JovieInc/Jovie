@@ -178,7 +178,7 @@ describe('EarningsTab', () => {
 
     expect(screen.getByTestId('earnings-error')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: "Your earnings didn't load" })
+      screen.getByRole('heading', { name: 'Your earnings didn’t load' })
     ).toBeInTheDocument();
     expect(screen.queryByText('$0.00')).toBeNull();
     expect(screen.queryByText('0')).toBeNull();
@@ -195,7 +195,7 @@ describe('EarningsTab', () => {
 
     expect(screen.getByText('$123.45')).toBeInTheDocument();
     expect(screen.getByTestId('earnings-stale')).toHaveTextContent(
-      "Couldn't refresh. Showing figures from 4:05 PM."
+      'Couldn’t refresh. Showing figures from 4:05 PM.'
     );
     expect(screen.queryByTestId('earnings-error')).toBeNull();
 
