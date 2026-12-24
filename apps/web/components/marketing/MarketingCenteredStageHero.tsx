@@ -22,6 +22,7 @@ export interface MarketingCenteredStageHeroProps {
   readonly quietLink?: HeroLink & { readonly prefetch?: boolean };
   readonly stageTestId: string;
   readonly stageFit?: MarketingProductStageProps['fit'];
+  readonly stageSubject?: MarketingProductStageProps['subject'];
   /** The live product component shown on the stage. */
   readonly children: React.ReactNode;
   /** Quiet content after the stage, such as related links. */
@@ -42,6 +43,7 @@ export function MarketingCenteredStageHero({
   quietLink,
   stageTestId,
   stageFit,
+  stageSubject,
   children,
   footer,
 }: Readonly<MarketingCenteredStageHeroProps>) {
@@ -86,7 +88,11 @@ export function MarketingCenteredStageHero({
             </Link>
           ) : null}
         </div>
-        <MarketingProductStage testId={stageTestId} fit={stageFit}>
+        <MarketingProductStage
+          testId={stageTestId}
+          fit={stageFit}
+          subject={stageSubject}
+        >
           {children}
         </MarketingProductStage>
         {footer}

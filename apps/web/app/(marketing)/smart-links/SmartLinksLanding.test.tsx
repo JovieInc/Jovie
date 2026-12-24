@@ -42,6 +42,11 @@ describe('SmartLinksLanding', () => {
     const hero = screen.getByTestId('marketing-section-hero');
     expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
     expect(screen.getByTestId('smart-links-stage')).toContainElement(demo);
+    expect(
+      screen
+        .getByTestId('smart-links-stage')
+        .closest('.marketing-product-stage')
+    ).toHaveAttribute('data-stage-subject', 'phone');
     expect(demo).toHaveClass('mx-auto');
     // The first cover shown carries no face.
     const art = screen.getByRole('img', { name: 'The Deep End cover art' });

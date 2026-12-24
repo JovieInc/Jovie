@@ -39,6 +39,7 @@ export function SmartLinksLanding() {
         }}
         stageTestId='smart-links-stage'
         stageFit='contain'
+        stageSubject='phone'
       >
         <SmartLinksDemo />
       </MarketingCenteredStageHero>
