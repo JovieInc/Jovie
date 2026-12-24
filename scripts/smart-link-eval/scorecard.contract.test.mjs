@@ -13,6 +13,7 @@ import {
   parseChartmetricReference,
   parseMusicfetchServices,
   parseReviewedOn,
+  publicServiceLabel,
   renderScorecard,
   serviceVerdict,
   tally,
@@ -189,11 +190,19 @@ describe('published lists', () => {
       musicfetchServices: services,
       musicfetchReviewedOn: parseReviewedOn(permissions),
       chartmetric: parseChartmetricReference(chartmetric),
-      chartmetricDocsUrl: parseChartmetricDocsUrl(permissions),
     });
     for (const slug of services) {
-      assert.match(markdown, new RegExp(`\\| ${slug} \\|`));
+      const label = publicServiceLabel(slug);
+      if (label === slug) {
+        assert.match(markdown, new RegExp(`\\| ${slug} \\|`));
+      } else {
+        assert.equal(label, 'redacted-slug');
+        assert.doesNotMatch(markdown, new RegExp(`\\b${slug}\\b`, 'i'));
+      }
     }
+    assert.match(markdown, /\| redacted-slug \| not possible \|/);
+    assert.doesNotMatch(markdown, /\bchartmetric\b/i);
+    assert.match(markdown, /157 endpoints, OpenAPI 1\.0\.1575/);
     assert.match(markdown, /Per-song Musicfetch results are unknown/);
     assert.match(markdown, /Per-song results are unknown/);
     assert.match(markdown, /Coverage: not possible/);
@@ -215,7 +224,6 @@ describe('published lists', () => {
         musicfetchServices: services,
         musicfetchReviewedOn: parseReviewedOn(permissions),
         chartmetric: parseChartmetricReference(chartmetric),
-        chartmetricDocsUrl: parseChartmetricDocsUrl(permissions),
       })
     );
   });

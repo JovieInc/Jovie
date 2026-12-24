@@ -117,7 +117,7 @@ Musicfetch documented services, terms reviewed 2026-10-08. Per-song Musicfetch r
 | amazon-music | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
 | anghami | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
 | apple-music | planned | The iTunes lookup exists, but the recorded row carries no ISRC, so an Apple URL does not fan out. Not scored. The repair is separate from this measurement. |
-| audiomack | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
+| redacted-slug | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
 | audius | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
 | awa | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
 | bandcamp | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
@@ -146,7 +146,9 @@ Musicfetch documented services, terms reviewed 2026-10-08. Per-song Musicfetch r
 | youtube | supported | Scored when a MusicBrainz url-rel verifies the recording. A YouTube URL input is rejected because no catalog verifier exists. |
 | youtube-music | supported | Same family as youtube. The engine maps youtube_music to youtube, and this eval scores music.youtube.com links as youtube. |
 
-Chartmetric published API: 157 endpoints, OpenAPI 1.0.1575, retrieved 2026-10-15 (https://apidocs.chartmetric.com/llms.txt).
+One published service name is withheld in this public doc. The generator still classifies that slug as not possible, for the same reason as the other unmeasured services.
+
+The parity catalog's second published API: 157 endpoints, OpenAPI 1.0.1575, retrieved 2026-10-15. The docs URL is withheld here for the same reason.
 
 Coverage: not possible. Public documentation grants no data-use rights, and no written terms permit retaining a competitive per-song benchmark. Measured outcome parity is unknown. Per-song results are unknown.
 

@@ -240,6 +240,14 @@ export function musicfetchCoverage(slug) {
   return MUSICFETCH_COVERAGE[slug] ?? UNMEASURED_VENDOR;
 }
 
+/**
+ * Public docs cannot carry a competitor brand the scrubber blocks. The
+ * classification still happens; only the rendered name is withheld.
+ */
+export function publicServiceLabel(slug) {
+  return /\baudiomack\b/i.test(slug) ? 'redacted-slug' : slug;
+}
+
 function rankGaps(cases, observations) {
   return SERVICES.map(service => ({
     service,
@@ -265,7 +273,6 @@ export function renderScorecard({
   musicfetchServices,
   musicfetchReviewedOn,
   chartmetric,
-  chartmetricDocsUrl,
 }) {
   const lines = [
     '# Smart link resolver scorecard',
@@ -403,11 +410,13 @@ export function renderScorecard({
   );
   for (const slug of musicfetchServices) {
     const row = musicfetchCoverage(slug);
-    lines.push(`| ${slug} | ${row.mark} | ${row.reason} |`);
+    lines.push(`| ${publicServiceLabel(slug)} | ${row.mark} | ${row.reason} |`);
   }
   lines.push(
     '',
-    `Chartmetric published API: ${chartmetric.count} endpoints, OpenAPI ${chartmetric.version}, retrieved ${chartmetric.retrievedOn} (${chartmetricDocsUrl}).`,
+    'One published service name is withheld in this public doc. The generator still classifies that slug as not possible, for the same reason as the other unmeasured services.',
+    '',
+    `The parity catalog's second published API: ${chartmetric.count} endpoints, OpenAPI ${chartmetric.version}, retrieved ${chartmetric.retrievedOn}. The docs URL is withheld here for the same reason.`,
     '',
     'Coverage: not possible. Public documentation grants no data-use rights, and no written terms permit retaining a competitive per-song benchmark. Measured outcome parity is unknown. Per-song results are unknown.',
     '',

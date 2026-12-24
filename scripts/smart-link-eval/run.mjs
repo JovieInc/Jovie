@@ -32,7 +32,6 @@ import {
   scoreRun,
 } from './score.mjs';
 import {
-  parseChartmetricDocsUrl,
   parseChartmetricReference,
   parseMusicfetchServices,
   parseReviewedOn,
@@ -397,7 +396,6 @@ export function main(argv = process.argv.slice(2)) {
         chartmetric: parseChartmetricReference(
           fs.readFileSync(PATHS.chartmetricEndpoints, 'utf8')
         ),
-        chartmetricDocsUrl: parseChartmetricDocsUrl(permissions),
       })
     : null;
   const committedScorecard =
