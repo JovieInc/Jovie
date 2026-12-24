@@ -615,6 +615,9 @@ export const PRODUCT_FLAG_CAPABILITIES = {
   VISIBILITY_AUDIT_OFFER: {
     nonMarketing: 'hidden until the flag and a Stripe Payment Link are set',
   },
+  KIT_LIBRARY: {
+    nonMarketing: 'staff-first kit library and artboard in Work (JOV-17677)',
+  },
   ONBOARDING_VALUE_BEFORE_PAYWALL: {
     nonMarketing:
       'onboarding funnel order: real catalog preview before pricing; env kill switch (JOV-9758)',

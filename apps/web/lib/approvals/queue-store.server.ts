@@ -25,8 +25,10 @@ import {
   type ApprovalDecidedVia,
   type ApprovalDecision,
 } from './contract';
+import { defaultApprovalItemType } from './item-types';
 import { profileApprovalRevision } from './profile-approval';
 import {
+  type ApprovalDecisionAudit,
   type ApprovalQueueEvent,
   type ApprovalQueueIdentity,
   type ApprovalQueueStore,
@@ -57,7 +59,13 @@ function toQueued(row: ApprovalQueueItemRow): QueuedApproval {
     id: row.id,
     recipientUserId: row.recipientUserId,
     workspace: row.workspace,
+    itemType:
+      row.itemType ??
+      defaultApprovalItemType(row.workspace, row.source)?.id ??
+      `${row.workspace}.${row.source}`,
     source: row.source,
+    actor: row.actor ?? null,
+    origin: row.origin ?? null,
     sourceRef: row.sourceRef,
     revision: row.revision,
     dedupeKey: row.dedupeKey,
@@ -68,6 +76,11 @@ function toQueued(row: ApprovalQueueItemRow): QueuedApproval {
     screenshotUrl: row.screenshotUrl,
     deepLink: row.deepLink,
     decisionDefault: row.decisionDefault ?? null,
+    requestedSchema: row.requestedSchema ?? null,
+    evidence: row.evidence,
+    spend: row.spend ?? null,
+    expiresAt: iso(row.expiresAt),
+    traceparent: row.traceparent,
     state: row.state,
     createdAt: row.createdAt.toISOString(),
     decidedAt: iso(row.decidedAt),
@@ -107,6 +120,7 @@ export async function closeProfileQueueItem(
     decision: ApprovalDecision;
     via: ApprovalDecidedVia;
     decidedAt: Date;
+    audit?: ApprovalDecisionAudit;
   }
 ) {
   const [row] = await tx
@@ -137,7 +151,7 @@ export async function closeProfileQueueItem(
   await tx
     .insert(approvalQueueEvents)
     .values([
-      eventRow(closedEvent(item)),
+      eventRow(closedEvent(item, input.audit ?? null)),
       eventRow(
         actionEvent(approvalQueueKey(item), item.id, item.id, input.decision)
       ),
@@ -251,7 +265,10 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
           contract: item.contract,
           recipientUserId: item.recipientUserId,
           workspace: item.workspace,
+          itemType: item.itemType,
           source: item.source,
+          actor: item.actor,
+          origin: item.origin,
           sourceRef: item.sourceRef,
           revision: item.revision,
           dedupeKey: item.dedupeKey,
@@ -262,6 +279,11 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
           screenshotUrl: item.screenshotUrl,
           deepLink: item.deepLink,
           decisionDefault: item.decisionDefault,
+          requestedSchema: item.requestedSchema,
+          evidence: [...item.evidence],
+          spend: item.spend,
+          expiresAt: item.expiresAt ? new Date(item.expiresAt) : null,
+          traceparent: item.traceparent,
           state: 'open',
           payload: item.payload,
           rank: item.rank,
@@ -275,7 +297,7 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
         .returning({ id: approvalQueueItems.id });
       const closed = superseded.map(toQueued);
       const events = [
-        ...closed.map(closedEvent),
+        ...closed.map(item => closedEvent(item)),
         ...(inserted.length === 1 ? [openedEvent(item)] : []),
       ];
       if (events.length > 0) {
@@ -288,9 +310,21 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
     }, atomic);
   },
 
-  close(id, close, events) {
+  close(id, close, events, guard) {
     if (!UUID.test(id)) return Promise.resolve(null);
     const at = new Date(close.decidedAt);
+    // The lease check rides in the same conditional UPDATE as the open check,
+    // so a claim that lands after the caller's read still blocks the close.
+    const leaseFree = guard
+      ? or(
+          isNull(approvalQueueItems.claimedBy),
+          isNull(approvalQueueItems.leaseExpiresAt),
+          lte(approvalQueueItems.leaseExpiresAt, new Date(guard.now)),
+          ...(guard.holder === null
+            ? []
+            : [eq(approvalQueueItems.claimedBy, guard.holder)])
+        )
+      : undefined;
     return runAtomicDbOperation(async tx => {
       const [row] = await tx
         .update(approvalQueueItems)
@@ -306,7 +340,8 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
         .where(
           and(
             eq(approvalQueueItems.id, id),
-            eq(approvalQueueItems.state, 'open')
+            eq(approvalQueueItems.state, 'open'),
+            leaseFree
           )
         )
         .returning();
@@ -314,7 +349,9 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
       const item = toQueued(row);
       await tx
         .insert(approvalQueueEvents)
-        .values([closedEvent(item), ...events].map(eventRow))
+        .values(
+          [closedEvent(item, close.audit ?? null), ...events].map(eventRow)
+        )
         .onConflictDoNothing({ target: approvalQueueEvents.id });
       return item;
     }, atomic);

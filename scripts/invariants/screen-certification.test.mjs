@@ -4189,13 +4189,14 @@ if (p.endsWith('/zip')) {
       'apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx';
     const founderFunnelSource =
       'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx';
+    const round2Source = neutralSource.replace('[surface]', 'homepage-round-2');
     const screen = SCREEN_REGISTRY.find(entry => entry.id === id);
 
     assert.deepEqual(screen, {
       id,
       platform: 'web',
       owner: 'marketing-renders',
-      sources: [source, neutralSource, founderFunnelSource],
+      sources: [source, neutralSource, founderFunnelSource, round2Source],
       viewports: ['desktop', 'mobile'],
     });
 
@@ -4205,6 +4206,7 @@ if (p.endsWith('/zip')) {
         { path: `${source}[state]/page.tsx`, status: 'M' },
         { path: neutralSource, status: 'M' },
         { path: founderFunnelSource, status: 'A' },
+        { path: round2Source, status: 'A' },
       ],
       headSha: HEAD,
     });

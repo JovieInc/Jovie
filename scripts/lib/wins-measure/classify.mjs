@@ -5,12 +5,14 @@
 const JSON_FILE =
   /(?:^|[|\s])((?:docs\/)?metrics\/[\w./-]+\.json)(?:#([\w.[\]]+))?/i;
 const GATEWAY_FEATURE = /Gateway report\s+feature:(\S+)/i;
+const SOURCE_CONSTANT = /^grep -n\s+([A-Z][A-Z0-9_]*)\s+(\S+)$/;
+const GH_RUN_LIST = /^gh run list --workflow[= ]([^\s]+)(.*)$/;
 
-/** @typedef {'json-file' | 'gateway-report' | 'needs-probe'} AdapterKind */
+/** @typedef {'json-file' | 'gateway-report' | 'source-constant' | 'gh-workflow-failures' | 'needs-probe'} AdapterKind */
 
 /**
  * @param {{ source?: string, query?: string, name?: string, unit?: string }} metric
- * @returns {{ adapter: AdapterKind, file?: string, path?: string, feature?: string, field?: 'requests' | 'costUsd' }}
+ * @returns {{ adapter: AdapterKind, file?: string, path?: string, feature?: string, field?: 'requests' | 'costUsd', constant?: string, workflow?: string }}
  */
 export function classifyMetric(metric) {
   const source = metric?.source ?? '';
@@ -40,6 +42,23 @@ export function classifyMetric(metric) {
           ? query.trim()
           : '');
     if (path) return { adapter: 'json-file', file, path };
+  }
+
+  // A named constant in a tracked source file: `grep -n NAME path`.
+  const constant = query.trim().match(SOURCE_CONSTANT);
+  if (constant) {
+    return {
+      adapter: 'source-constant',
+      constant: constant[1],
+      file: constant[2],
+    };
+  }
+
+  // Failing runs of a workflow since the fix merged: the claim's query names
+  // gh's run-list command with a workflow file and a failure status filter.
+  const runList = query.trim().match(GH_RUN_LIST);
+  if (runList) {
+    return { adapter: 'gh-workflow-failures', workflow: runList[1] };
   }
 
   // Source is a JSON metrics file; query is the dotted field path.

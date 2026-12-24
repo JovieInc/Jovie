@@ -43,9 +43,12 @@ vi.mock('@/lib/waitlist/paid-admission', () => ({
   admitPaidUser: mockAdmitPaidUser,
 }));
 
+// Duplicate-subscription guard: checkout-handler.duplicate-subscription.test.ts
 vi.mock('@/lib/stripe/client', () => ({
   stripe: {
     subscriptions: {
+      // The duplicate-subscription guard lists the customer's subscriptions.
+      list: vi.fn().mockResolvedValue({ data: [] }),
       retrieve: mockStripeSubscriptionsRetrieve,
     },
   },
@@ -56,11 +59,8 @@ vi.mock('@/lib/stripe/webhooks/utils', () => ({
   invalidateBillingCache: mockInvalidateBillingCache,
   isActiveSubscription: (status: Stripe.Subscription.Status) =>
     status === 'active' || status === 'trialing',
-  getCustomerId: (customer: string | { id: string } | null) => {
-    if (!customer) return null;
-    if (typeof customer === 'string') return customer;
-    return customer.id;
-  },
+  getCustomerId: (customer: string | { id: string } | null) =>
+    typeof customer === 'string' ? customer || null : (customer?.id ?? null),
 }));
 
 vi.mock('@/lib/stripe/customer-sync', () => ({

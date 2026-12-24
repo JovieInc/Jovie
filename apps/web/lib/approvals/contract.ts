@@ -57,9 +57,143 @@ export type ApprovalRisk = (typeof APPROVAL_RISKS)[number];
 /** `ov` items go to founders/admins only; `customer` items to the creator. */
 export type ApprovalWorkspace = 'ov' | 'customer';
 
+/** `expired` closes without a choice: the asker hears `cancel`. */
 export type ApprovalState = 'open' | 'decided' | 'superseded' | 'expired';
 
+/** Stored decision and UI label: Approve / Reject. */
 export type ApprovalDecision = 'approve' | 'reject';
+
+/**
+ * The wire answer, 1:1 with MCP `ElicitResult.action` (core 2026-07-28):
+ * accept = Approve, decline = Reject, cancel = closed without a choice.
+ * A2A projects these onto `INPUT_REQUIRED` replies at the edge, never onto
+ * `REJECTED` (that state means the agent refused the task).
+ */
+export const APPROVAL_ACTIONS = ['accept', 'decline', 'cancel'] as const;
+export type ApprovalAction = (typeof APPROVAL_ACTIONS)[number];
+
+/** Verbs a decide request may send: the wire actions plus legacy labels. */
+export const APPROVAL_DECISION_VERBS = [
+  ...APPROVAL_ACTIONS,
+  'approve',
+  'reject',
+] as const;
+export type ApprovalDecisionVerb = (typeof APPROVAL_DECISION_VERBS)[number];
+
+export function approvalActionFromVerb(
+  verb: ApprovalDecisionVerb
+): ApprovalAction {
+  if (verb === 'approve') return 'accept';
+  if (verb === 'reject') return 'decline';
+  return verb;
+}
+
+/** The stored decision for an action; `cancel` stores none. */
+export function approvalDecisionForAction(
+  action: ApprovalAction
+): ApprovalDecision | null {
+  if (action === 'accept') return 'approve';
+  if (action === 'decline') return 'reject';
+  return null;
+}
+
+/** What the asker hears back for a closed item; null while open or superseded. */
+export function approvalActionOf(
+  item: Pick<ApprovalItem, 'state' | 'decision'>
+): ApprovalAction | null {
+  if (item.state === 'decided') {
+    return item.decision === 'approve' ? 'accept' : 'decline';
+  }
+  if (item.state === 'expired') return 'cancel';
+  return null;
+}
+
+/** Who asked: an agent (A2A Agent Card / MCP client), a person, or the system. */
+export interface ApprovalActor {
+  readonly kind: 'agent' | 'human' | 'system';
+  /** Stable id: Agent Card URL, MCP clientInfo name, thread or captain code. */
+  readonly id: string;
+  readonly displayName: string;
+}
+
+/** The protocol the ask arrived on, so the answer can resume the asker. */
+export interface ApprovalOrigin {
+  readonly protocol: 'internal' | 'mcp' | 'a2a';
+  /** MCP Tasks task id or A2A task id. */
+  readonly taskId: string | null;
+  /** A2A context id. */
+  readonly contextId: string | null;
+  /**
+   * MCP MRTR opaque `requestState`, echoed back unchanged. Attacker
+   * controlled: never parsed or trusted by the inbox.
+   */
+  readonly requestState: string | null;
+}
+
+/**
+ * Structured answer an item asks for, MCP elicitation form mode's restricted
+ * schema: a flat object of string, number, boolean or enum properties. Form
+ * mode never asks for secrets (invariant 3); those go out of band.
+ */
+export type ApprovalRequestedProperty =
+  | {
+      readonly type: 'string';
+      readonly title?: string;
+      readonly description?: string;
+      readonly maxLength?: number;
+    }
+  | {
+      readonly type: 'number' | 'integer';
+      readonly title?: string;
+      readonly description?: string;
+      readonly minimum?: number;
+      readonly maximum?: number;
+    }
+  | {
+      readonly type: 'boolean';
+      readonly title?: string;
+      readonly description?: string;
+    }
+  | {
+      readonly type: 'string';
+      readonly enum: readonly string[];
+      readonly title?: string;
+      readonly description?: string;
+    };
+
+export interface ApprovalRequestedSchema {
+  readonly type: 'object';
+  readonly properties: Readonly<Record<string, ApprovalRequestedProperty>>;
+  readonly required?: readonly string[];
+}
+
+export type ApprovalContentValue = string | number | boolean;
+export type ApprovalContent = Readonly<Record<string, ApprovalContentValue>>;
+
+/** Evidence as A2A Parts / MCP content blocks, passed through unchanged. */
+export type ApprovalEvidencePart =
+  | { readonly kind: 'text'; readonly text: string }
+  | {
+      readonly kind: 'file';
+      readonly uri: string;
+      readonly mimeType: string | null;
+      readonly name: string | null;
+    }
+  | { readonly kind: 'data'; readonly data: Readonly<Record<string, unknown>> };
+
+/**
+ * What a `spend` yes would authorize, shaped so it can become an AP2
+ * Checkout/Payment Mandate later (JOV-16675 signs these fields).
+ */
+export interface ApprovalSpend {
+  /** Decimal string in major units ("12.50"), never a float. */
+  readonly amount: string;
+  /** ISO 4217. */
+  readonly currency: string;
+  readonly payee: string;
+  readonly constraints: readonly string[];
+  readonly expiresAt: string | null;
+}
 
 /** Where a decision was made, for the ledger and the evals. */
 export type ApprovalDecidedVia =
@@ -79,7 +213,11 @@ export interface ApprovalItem {
   readonly id: string;
   readonly recipientUserId: string;
   readonly workspace: ApprovalWorkspace;
+  /** Registered item type for the workspace (`item-types.ts`). */
+  readonly itemType: string;
   readonly source: ApprovalSource;
+  readonly actor: ApprovalActor | null;
+  readonly origin: ApprovalOrigin | null;
   /** Id in the source system (Summer card id, Linear issue id, ...). */
   readonly sourceRef: string;
   /** Material revision the ask covers (head SHA, evidence digest, ...). */
@@ -97,6 +235,14 @@ export interface ApprovalItem {
   /** In-app path that opens this item (`/app/ov/inbox/<id>`). */
   readonly deepLink: string;
   readonly decisionDefault: ApprovalDecisionDefault | null;
+  /** Null for a plain Approve / Reject ask. */
+  readonly requestedSchema: ApprovalRequestedSchema | null;
+  readonly evidence: readonly ApprovalEvidencePart[];
+  readonly spend: ApprovalSpend | null;
+  /** When the ask closes as `expired` (answer `cancel`) if nobody decides. */
+  readonly expiresAt: string | null;
+  /** W3C trace context of the asking run. */
+  readonly traceparent: string | null;
   readonly state: ApprovalState;
   readonly createdAt: string;
   readonly decidedAt: string | null;
@@ -123,6 +269,62 @@ export function requiresDeviceAuthentication(
   decision: ApprovalDecision
 ): boolean {
   return decision === 'approve' && isGuardedRisk(risk);
+}
+
+/**
+ * A silent default may never say yes to a guarded ask: MCP requires explicit
+ * consent and AP2 verifiable intent. Producers' guarded approve defaults are
+ * dropped by the queue.
+ */
+export function isDecisionDefaultAllowed(
+  risk: ApprovalRisk,
+  decisionDefault: ApprovalDecisionDefault | null
+): boolean {
+  return !(decisionDefault?.decision === 'approve' && isGuardedRisk(risk));
+}
+
+const TRACEPARENT =
+  /^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-[0-9a-f]{2}$/u;
+
+export function isTraceparent(value: string): boolean {
+  return TRACEPARENT.test(value);
+}
+
+/** Accept content must match the item's requested schema exactly. */
+export function isValidApprovalContent(
+  schema: ApprovalRequestedSchema | null,
+  content: ApprovalContent | null
+): boolean {
+  if (!schema) return content === null;
+  const values = content ?? {};
+  for (const key of schema.required ?? []) {
+    if (!(key in values)) return false;
+  }
+  for (const [key, value] of Object.entries(values)) {
+    const property = schema.properties[key];
+    if (!property) return false;
+    if ('enum' in property) {
+      if (typeof value !== 'string' || !property.enum.includes(value)) {
+        return false;
+      }
+      continue;
+    }
+    if (property.type === 'string') {
+      if (typeof value !== 'string') return false;
+      if (property.maxLength !== undefined && value.length > property.maxLength)
+        return false;
+    } else if (property.type === 'boolean') {
+      if (typeof value !== 'boolean') return false;
+    } else {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return false;
+      if (property.type === 'integer' && !Number.isInteger(value)) return false;
+      if (property.minimum !== undefined && value < property.minimum)
+        return false;
+      if (property.maximum !== undefined && value > property.maximum)
+        return false;
+    }
+  }
+  return true;
 }
 
 export function approvalNotificationCategory(risk: ApprovalRisk): string {

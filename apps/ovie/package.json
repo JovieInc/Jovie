@@ -9,7 +9,7 @@
     "build": "node scripts/routes.mjs && NODE_OPTIONS=--max-old-space-size=8192 next build --turbopack",
     "start": "next start --port 3105",
     "certify:shell": "node scripts/app-shell-invariants.mjs",
-    "typecheck": "node scripts/routes.mjs && next typegen && NODE_OPTIONS=--max-old-space-size=8192 tsc --noEmit",
+    "typecheck": "node scripts/routes.mjs && next typegen && NODE_OPTIONS=--max-old-space-size=8192 node ../../scripts/typecheck-compiler.mjs --noEmit",
     "test": "vitest run --coverage",
     "lint": "biome check ."
   },
@@ -25,7 +25,7 @@
     "tailwindcss": "^4.3.5",
     "autoprefixer": "^10.6.2",
     "@statsig/statsig-node-core": "^0.24.0",
-    "workflow": "4.8.16"
+    "workflow": "5.13.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

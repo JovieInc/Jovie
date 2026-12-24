@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -79,7 +85,9 @@ function fixture() {
 
 const ok = stdout => ({ status: 0, stdout, stderr: '' });
 
-async function publish(extra, refusal) {
+const ADMIT = () => ({ allowed: true, count: 0, cap: 20 });
+
+async function publish(extra, refusal, cap = ADMIT) {
   const f = fixture();
   const calls = [],
     creates = [],
@@ -122,9 +130,14 @@ async function publish(extra, refusal) {
         execute,
         record: row => receipts.push(row),
         github: (_cwd, args, options) => {
-          creates.push({ args, options });
+          const file = args[args.indexOf('--body-file') + 1];
+          const body = args.includes('--body-file')
+            ? readFileSync(file, 'utf8')
+            : '';
+          creates.push({ args, options, body });
           return ok('https://github.com/JovieInc/Jovie/pull/42');
         },
+        cap,
       }
     );
     return { code, calls, creates, receipts, messages };
@@ -184,6 +197,83 @@ test('opening a ready PR arms squash auto-merge by default', async () => {
   assert.equal(merge[1], 'merge');
 });
 
+test('the open-PR cap refuses with exit 75 before pr create, ready or auto-merge', async () => {
+  const subjects = [];
+  const result = await publish([], undefined, subject => {
+    subjects.push(subject);
+    return {
+      allowed: false,
+      reason: 'open-pr-cap',
+      count: 39,
+      cap: 20,
+      message: 'open-pr-cap: 39 non-draft open PRs on JovieInc/Jovie (cap 20).',
+    };
+  });
+  assert.equal(result.code, 75, result.messages.join('\n'));
+  assert.equal(subjects[0].branch, 'fixture/source');
+  assert.deepEqual(result.creates, []);
+  assert.match(
+    result.messages.join('\n'),
+    /DEFER {2}open-pr-cap: 39 non-draft/
+  );
+  assert.deepEqual(
+    result.receipts.find(row => row.cmd === 'open-pr-cap'),
+    {
+      cmd: 'open-pr-cap',
+      allowed: false,
+      count: 39,
+      cap: 20,
+      reason: 'open-pr-cap',
+    }
+  );
+});
+
+const OVER_LANE = () => ({
+  allowed: false,
+  reason: 'lane-budget',
+  count: 9,
+  cap: 8,
+  message: 'lane-budget: 9 non-draft open PRs in the shared lane (budget 8).',
+});
+
+test('a PR held only by the limit opens as a draft that still ships on green', async () => {
+  const result = await publish(['--wait-for-lane'], undefined, OVER_LANE);
+  assert.equal(result.code, 0, result.messages.join('\n'));
+  assert.deepEqual(
+    result.creates.map(call => call.args[1]),
+    ['create', 'edit'],
+    'never marked ready or armed over the limit'
+  );
+  assert.ok(result.creates[0].args.includes('--draft'));
+  const { body } = result.creates[0];
+  assert.match(body, /<!-- jovie-auto-ready: on-green -->/);
+  assert.doesNotMatch(body, /jovie-auto-ready: park/);
+});
+
+test('--wait-for-lane ships at once when the lane has room and never softens a park', async () => {
+  const room = await publish(['--wait-for-lane']);
+  assert.equal(room.code, 0, room.messages.join('\n'));
+  assert.ok(!room.creates[0].args.includes('--draft'));
+  assert.equal(room.creates.at(-1).args[1], 'merge');
+
+  const both = await publish(['--wait-for-lane', '--park']);
+  assert.equal(both.code, 2);
+  assert.deepEqual(both.creates, []);
+});
+
+test('a refusal points at --wait-for-lane, not at parking', async () => {
+  const result = await publish([], undefined, OVER_LANE);
+  assert.equal(result.code, 75);
+  assert.match(result.messages.join('\n'), /rerun with --wait-for-lane/);
+});
+
+test('parked drafts skip the open-PR cap', async () => {
+  const result = await publish(['--park'], undefined, () => {
+    throw new Error('a parked draft is not a shipping PR');
+  });
+  assert.equal(result.code, 0, result.messages.join('\n'));
+});
+
 test('parking overrides explicit ready and auto-merge flags', async () => {
   const result = await publish(['--park', '--ready', '--auto-merge']);
   assert.equal(result.code, 0, result.messages.join('\n'));
@@ -227,4 +317,14 @@ test('the downgrade flag accepts no priority value and cannot request escalation
     assert.equal(result.creates.length, 0);
     assert.ok(!result.calls.some(call => call.command === 'python3'));
   }
+});
+
+test('opening with --draft says a draft is not a hold (JOV-17878)', async () => {
+  const notice = /--draft is not a hold.*--park/;
+  const draft = await publish(['--draft']);
+  assert.equal(draft.code, 0, draft.messages.join('\n'));
+  assert.match(draft.messages.join('\n'), notice);
+  const parked = await publish(['--draft', '--park']);
+  assert.equal(parked.code, 0, parked.messages.join('\n'));
+  assert.doesNotMatch(parked.messages.join('\n'), notice);
 });

@@ -6,6 +6,7 @@ import {
   createCreditFailoverModel,
   isAbortError,
 } from '@/lib/ai/credit-failover';
+import { withGatewaySpendGuard } from '@/lib/ai/gateway-spend';
 import {
   type AiUsageLike,
   buildAiReceipt,
@@ -175,7 +176,29 @@ function callIdentity(call: GatewayTaggableOptions): {
   };
 }
 
-type RoutableCall = GatewayTaggableOptions & { model?: unknown };
+type RoutableCall = GatewayTaggableOptions & {
+  model?: unknown;
+  messages?: unknown;
+};
+
+/**
+ * True when any message carries an image or file part. The Workers AI twins
+ * drop image parts (routing.json dev.buyer-eval note, JOV-10091), so a vision
+ * call routed there would be judged blind.
+ */
+function hasImageInput(call: RoutableCall): boolean {
+  if (!Array.isArray(call.messages)) return false;
+  return call.messages.some(message => {
+    const content = (message as { content?: unknown }).content;
+    return (
+      Array.isArray(content) &&
+      content.some(part => {
+        const type = (part as { type?: unknown }).type;
+        return type === 'image' || type === 'file';
+      })
+    );
+  });
+}
 
 function gatewayModelIdOf(model: unknown): string | undefined {
   if (typeof model === 'string') return model;
@@ -187,7 +210,7 @@ function gatewayModelIdOf(model: unknown): string | undefined {
  * Background calls (everything that is not chat) go to Workers AI first and
  * fall back to the Gateway on any Workers error (routing.json). Chat stays
  * Gateway-first; its credit failover lives in the `gateway()` selector below.
- * Models without a Workers AI twin, custom wrappers (the chat rotation model)
+ * Calls with image input stay on the Gateway. Models without a Workers AI twin, custom wrappers (the chat rotation model)
  * and runs with no WORKERS_AI_TOKEN are returned untouched. `served` is filled
  * with the provider that answered, for the receipt.
  */
@@ -198,6 +221,7 @@ export function routeCallProvider<
   const call = options as RoutableCall;
   const identity = callIdentity(call);
   if (routeForCall(identity) !== 'workers-first') return args;
+  if (hasImageInput(call)) return args;
   const gatewayId = gatewayModelIdOf(call.model);
   if (!gatewayId || !isWorkersAiConfigured()) return args;
   const provider = (call.model as { provider?: unknown }).provider;
@@ -211,7 +235,9 @@ export function routeCallProvider<
     primary: { name: 'workers-ai', model: withStreamStallGuard(workers) },
     secondary: {
       name: 'gateway',
-      model: withStreamStallGuard(getGatewayProvider()(gatewayId)),
+      model: withGatewaySpendGuard(
+        withStreamStallGuard(getGatewayProvider()(gatewayId))
+      ),
     },
     shouldFailover: error => !isAbortError(error),
     served,
@@ -358,7 +384,9 @@ const gatewaySelector = ((modelId: string) => {
   assertGatewayModelAllowed(modelId);
   // Bounded first-chunk/idle time: a provider that accepts the call and then
   // goes silent must fail (and fail over) instead of leaving the turn open.
-  const gatewayModel = withStreamStallGuard(getGatewayProvider()(modelId));
+  const gatewayModel = withGatewaySpendGuard(
+    withStreamStallGuard(getGatewayProvider()(modelId))
+  );
   // Credits can never be a single point of failure: if the Gateway reports
   // insufficient funds or a spent key budget, replay the call on the Workers AI
   // twin of the same model (routing.json). No token or no twin: unchanged.

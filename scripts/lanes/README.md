@@ -26,7 +26,7 @@ The harness, not the model, owns:
 | Claim (serialised, `flock`), one PR per issue across hosts (GitHub is the truth), priority aging after each 24h wait | `worker()`, `pick_issue()`, `in_flight_issues()` |
 | Execution attempts: stable action phases fence boundary replay. The dual-format reader supports immutable candidate ownership and terminal recovery; its incompatible writer remains disabled pending verified reader/writer readiness. Enabled recovery publishes only the reserved winner and seals unknown boundaries without another attempt or grant | `execution_attempt.py` |
 | One open PR per issue: branch or `linear-issue-id` marker; an unreadable PR list claims nothing | `in_flight_issues()` |
-| Per-agent WIP cap (Tim 2026-11-22, finish before starting; supersedes the 2026-10-12 no-ceiling rule): a lane whose unheld open PRs fill its `pr-wip-policy.json` cap takes no new issue (`wip-cap`, with the PRs to land first) and spends its seats on repairs, which never consult the cap; `claude/` is capped on the lane's own dated PRs. Quota and CI capacity still gate first | `new_issue_budget()`, `pr_wip.admit()` |
+| Per-agent WIP cap (Tim 2026-11-22, finish before starting; supersedes the 2026-10-12 no-ceiling rule): a lane whose unheld open PRs fill its `pr-wip-policy.json` cap takes no new issue (`wip-cap`, with the PRs to land first) and spends its seats on repairs, which never consult the cap; `claude/` is capped on the lane's own dated PRs. `capy/` is capped per Capy thread (`threadCaps`, JOV-17878): set `AGENT_SESSION_ID` to the thread code before `pr:open`; without it the PR joins a shared count, and an overall limit applies to every thread. Quota and CI capacity still gate first | `new_issue_budget()`, `pr_wip.admit()` |
 | Claim-key admission (JOV-17144): **Admit by claim key. Size each sub-lane from live idle seats. Gate a publish only on a conflict on the same claim key.** Marketing and design code sub-lanes use `live_idle_seats()` instead of a static Todo depth; `priority_admission` skips a candidate when another issue already holds its claim key; `pr-open` embeds `<!-- work-claim-key:… -->` and marketing-surface publishes bypass producer `wip-cap` unless another open PR owns the same key. Homepage composition (`HomepageEditorial.tsx`, `(home)/`) is one key; other homepage/marketing section components are separate keys (`lane_claim_key.py`) | `claim_admission.py`, `priority_admission.py`, `pr_wip.admit()`, doctor `claim-admission` |
 | Workstreams: one classifier for intake and backlog (`ws:<key>` label override, else ordered rules); exact normalized-title duplicates admit only the oldest (`duplicate-candidate:<JOV>`); order = explicit Urgent → dispatch-next in the admitted pool → tier (aged or CI/Symphony-throughput) → aged priority → workstream rank → age | `workstreams.py`, `pool_rejections()`, `admission_order()` |
 | File-overlap admission: declared paths, then the workstream map, are compared with the cached open-PR inventory and In Progress lane tasks; hot control-plane and duplicate migration-number collisions wait, shared/generated files sequence, other overlaps flag | `file_overlap.py`, `overlap_inventory()` |
@@ -284,6 +284,34 @@ red/unblock work stay ahead of the guard. An unbounded guard, or one already in
 progress, releases a single proof leaf and holds the rest
 (`orderLeverageFirst` in `scripts/backlog-orchestrator/leverage-first-ordering.mjs`).
 
+## Remediation lane, independent verification and the shipping scale gate (JOV-17524)
+
+Tim, 2026-12-18: "make sure that the verification and the remediation are independent from shipping.
+So if you only want to be shipping 8 lanes at a time, that's fine. That doesn't mean you can't be
+remediating 300 lanes at a time."
+
+- **Remediation is its own pool.** Repair seats (`effective`), the hosted PR Remediation Swarm and the
+  per-PR repair ladder below are never capped by shipping. Only intake seats (`intakeEffective`, new
+  issues) share the shipping cap. Rebases go through the serialized worker (JOV-17522), not here.
+- **Verification is independent of the fixer.** `remediation_verify.py` runs in Lane Fix Relay's
+  `verify-remediation` job when a repaired PR's Source Validation finishes. For the newest
+  `lane claim kind=fix sha=<H0>` whose head has moved to H1, the required checks that were red on H0
+  must have passed on H1 (GitHub's own run for the push), with no other required red and no conflict.
+  A cancelled proof run is re-requested. The verdict is a `🤖 remediation verdict` comment written with
+  the workflow `GITHUB_TOKEN` (author `github-actions`). No fixer writes with that identity, the gate
+  counts only that author, and a claim from the verifier's own host is refused.
+- **Gate to scale shipping back up.** `shipping_scale_gate.py` publishes three conditions: open
+  non-draft PRs at most 40; at least 80% of the last 16 completed CI merge groups green (cancelled
+  excluded) and the queue head at position 1 for no more than 45 min; at least 10 PRs verified landed
+  or repaired in 24 h with zero silent skips. A silent skip is a stuck PR (red, conflicting, dequeued or
+  stale) for 2 h on its current head with no handoff label and no claim, receipt or verdict. The gate
+  opens when all three hold and closes once any one has failed for 2 h. Until it is open, autoscale
+  caps the host's total intake at 8 seats (`intakeBlockers: shipping-scale-gate`). A missing, stale
+  or unreadable gate reads closed. The owner host's tick refreshes `shipping-scale-gate.json` every
+  15 min in a detached child; `autoscale.public_block()` carries it to the HUD and the lanes feed.
+  `python3 scripts/lanes/shipping_scale_gate.py readout` prints the live readout from anywhere, and
+  `LANES_SHIPPING_SCALE_GATE=0` stops the refresh. With no fresh file the cap stays at 8.
+
 ## Event queue (JOV-6672)
 
 Gem has no inbound webhook, so `.github/workflows/lane-fix-relay.yml` turns each GitHub signal
@@ -327,7 +355,8 @@ Gaps closed after the first week (no PR may sit unowned):
   Age closes a PR only through the old-PR rule (JOV-INV-011 v5, Tim 2026-11-22): at 7 days
   an agent PR gets one last repair try (`last-repair-try` + `lane-fix-stale`, main merged in),
   and at 10 days it is closed and its Linear issue goes back to Backlog
-  (`scripts/summer/pr-age-rule.mjs`, policy `ageRule` in `pr-wip-policy.json`). Exhaustion alone
+  (`scripts/summer/pr-age-rule.mjs`, policy `ageRule` in `pr-wip-policy.json`). A PR that just
+  left the merge queue or lost auto-merge gets one 24h window first (`dropGraceHours`). Exhaustion alone
   never closes a PR. Parked work is requeued instead (JOV-7708): an agent-owned PR
   carrying `lane-fix-exhausted` or `queue-poison` for more than 48h (measured from the label's
   latest `labeled` event) sends its issue to Todo + `agent-ready` with a rebuild-from-main note,
@@ -546,9 +575,11 @@ node --import tsx --test --test-isolation=none --experimental-test-coverage --te
 disk and the HUD heartbeat, and writes `doctor.json` (the HUD's NEEDS ATTENTION row).
 Each new alert key opens a Linear issue in Triage (label `symphony`, "Symphony doctor:
 <key>") so Summer routes it; when the condition clears the issue is commented and moved
-to Done; a key that fires again within six hours reopens the same issue. Keys:
+to Done; a key that fires again reopens the same issue. While a key keeps firing, an issue marked
+Duplicate reopens once its target is closed (checked hourly). Keys:
 `tick-error`, `provider-down:<lane>`, `provider-idle:<lane>`, `codex-all-banked`, `codex-broken`, `linear-down`,
 `pool-empty`, `no-landing`, `gate-timeouts`, `failed-runs`, `disk-low`, `disk-critical`,
+`repo-headroom-low` (under 20% of the tracked-bytes budget free), `repo-headroom-critical` (under 5%, urgent),
 `github-quota`, `hud-stale`, `orphan-prs`, `aged-prs`, `spawn-exit`.
 `provider-idle:<lane>` is urgent: after five continuous minutes with compatible work, a
 healthy provider, configured slots, repeated dispatch attempts, and one or more vacant slots,

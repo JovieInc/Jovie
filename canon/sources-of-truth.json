@@ -20,6 +20,22 @@
       "liveAuthority": null
     },
     {
+      "id": "people",
+      "title": "People we may activate (fundraising, launch, hiring, customers)",
+      "owner": {
+        "kind": "record",
+        "ref": "apps/web/lib/contacts/sourcing.server.ts",
+        "note": "The contacts table in the private Jovie Postgres, written only through upsertSourcedPeople (POST /api/admin/contacts, action upsert_sourced_people). Any agent that sources people for outreach (a feature, launch, fundraise or hire) writes them there with at least one purpose tag and one source tag (apps/web/lib/contacts/tags.ts), never into a side list: no new table, sheet, Airtable, CSV, markdown list or memory. Writing sends nothing; activating anyone is Tim's call. Real people never enter git, fixtures, logs or artifacts. Network people (investors, founders) never count as customers. tests/unit/contacts/people-side-list-ratchet.test.ts flags new side lists; the load-investors Airtable longlist is a baselined exception."
+      },
+      "derived": [
+        "apps/web/lib/contacts/tags.ts",
+        "apps/web/lib/db/schema/contacts.ts",
+        "apps/web/lib/admin/customer-population.ts",
+        "apps/web/lib/contacts/people-side-lists.baseline.json"
+      ],
+      "liveAuthority": null
+    },
+    {
       "id": "company-truth",
       "title": "What Jovie is, will and won't do, looks like, operates by, and where it goes (7 years and now)",
       "owner": {
@@ -128,6 +144,10 @@
       },
       "derived": [
         "apps/web/lib/entitlements/server.ts",
+        "apps/web/lib/entitlements/verdict.ts",
+        "apps/web/lib/entitlements/surfaces.ts",
+        "apps/web/lib/entitlements/features.ts",
+        "canon/ENTITLEMENTS.md",
         "apps/web/lib/rate-limit/config.ts",
         "apps/web/data/marketingPricingPlans.ts"
       ],
@@ -147,6 +167,16 @@
       ]
     },
     {
+      "id": "release-flag-lifecycle",
+      "title": "Release-flag lifecycle (kind, owner, hold class, expiry)",
+      "owner": {
+        "kind": "file",
+        "ref": "canon/release-flags.json",
+        "note": "One entry per flag in code. Release flags carry owner, hold class and expiry; legacy only shrinks. Checked by scripts/release-flags-check.mjs."
+      },
+      "derived": ["scripts/company-guards/launch-core-flag-check.mjs"]
+    },
+    {
       "id": "rate-limits",
       "title": "Rate limits and API budgets",
       "owner": {
@@ -158,6 +188,20 @@
       "derived": [
         "apps/web/lib/auth/rate-limit-rules.ts",
         "packages/api-client/providers.json"
+      ]
+    },
+    {
+      "id": "teleprompter-take-limits",
+      "title": "Teleprompter take storage and lifecycle limits",
+      "owner": {
+        "kind": "file",
+        "ref": "apps/web/lib/teleprompter/takes/contract.ts",
+        "note": "Per-object, aggregate-byte, object-count, pending-intent, expiry, cleanup-batch and listing bounds for private teleprompter takes."
+      },
+      "derived": [
+        "apps/web/lib/teleprompter/takes/upload-intents.ts",
+        "apps/web/lib/teleprompter/takes/server.ts",
+        "apps/web/app/api/teleprompter/takes/upload-token/route.ts"
       ]
     },
     {
@@ -224,6 +268,20 @@
       "derived": [
         "apps/web/lib/content-records/marketing-page.ts",
         "apps/web/data/product-truth/claims.ts"
+      ]
+    },
+    {
+      "id": "door-availability",
+      "title": "Whether a user can see a door (capability, route, nav item)",
+      "owner": {
+        "kind": "file",
+        "ref": "apps/web/lib/availability/resolve.ts",
+        "note": "resolveAvailability() is the one decision (JOV-17788): doors in the generated baseline are grandfathered and stay available, any other door is hidden until the certification ledger certifies it, unknown doors fail closed, and entitlements apply on top. Regenerate the baseline with pnpm availability:baseline --write; never edit it by hand."
+      },
+      "derived": [
+        "apps/web/data/availability/availability-baseline.gen.json",
+        "apps/web/lib/availability/provider.ts",
+        "apps/web/lib/availability/server.ts"
       ]
     },
     {

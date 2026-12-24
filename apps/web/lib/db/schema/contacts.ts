@@ -7,7 +7,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import { contactLifecycleStageEnum } from './enums';
 import { leads } from './leads';
@@ -58,6 +57,13 @@ export const contacts = pgTable(
       () => waitlistEntries.id,
       { onDelete: 'set null' }
     ),
+
+    /** Why we might activate this person (`lib/contacts/tags.ts`). */
+    purposeTags: text('purpose_tags').array().default([]).notNull(),
+    /** Where the person was sourced from (`lib/contacts/tags.ts`). */
+    sourceTags: text('source_tags').array().default([]).notNull(),
+    /** `customer` or `network`; network people never count as customers. */
+    segment: text('segment').default('customer').notNull(),
 
     /** Source/provenance map, e.g. `{ sources: ['waitlist','lead'] }`. */
     provenance: jsonb('provenance').$type<Record<string, unknown>>(),
@@ -142,16 +148,6 @@ export const contactEvidenceReviews = pgTable(
       table.dedupeKey
     ),
   })
-);
-
-// Schema validations
-export const insertContactSchema = createInsertSchema(contacts);
-export const selectContactSchema = createSelectSchema(contacts);
-export const insertContactStageTransitionSchema = createInsertSchema(
-  contactStageTransitions
-);
-export const selectContactStageTransitionSchema = createSelectSchema(
-  contactStageTransitions
 );
 
 // Types

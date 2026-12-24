@@ -1,11 +1,33 @@
 {
-  "schemaVersion": 1,
-  "_comment": "Wall/check budgets from the CI scenario; peak RSS from JOV-17105. Instantiations measured 2026-12-13 with pnpm turbo typecheck --filter=@jovie/web --force --log-prefix=none --output-logs=full -- --extendedDiagnostics (9 tasks).",
+  "schemaVersion": 2,
+  "_comment": "JOV-17499, re-based for the native checker by JOV-8258 / JOV-17652 (Dec 19 2026). Typecheck now runs on tsrs 7.1.0 (TypeScript 7.1 semantics, identical diagnostics to Microsoft's TypeScript 7.1.2), whose instantiation counter differs from TypeScript 6, so every row was measured cold on main 3b4105398a with apps/web/.cache removed: pnpm turbo typecheck --force --log-prefix=task --output-logs=full -- --extendedDiagnostics (23 tasks; otherPackages is the sum of the 21 packages without their own row) and WEB_TEST_TYPECHECK_DIAGNOSTICS=1 pnpm --filter @jovie/web run typecheck:tests. checkMs and lane wall are local cold x 2.5 until real CI runs on the native checker re-measure them; the bar is 10 s per lane (JOV-17652) and these ceilings only go down. otherPackages.checkMs is the exception: ten merge-group runs on Dec 22 2026 summed 1147-2382 ms for the same program (2382 in run 51108218506), so the local x 2.5 estimate of 2100 failed on runner speed alone. 4200 puts the ceiling at 1.9x the slowest run, the same headroom the @jovie/web and @jovie/ovie rows have; instantiations stay the exact guard on added work. Old TypeScript 6 ceilings were 190 s / 261 s lane wall. JOV-17914 (Dec 22 2026) re-based every instantiations row, and no other limit, from a second pass with one checker, because the parallel count moved by about 20% when unrelated edits reordered files. The rows are one-checker counts of the same tree as before (3b4105398a with the native checker applied), so growth since then still counts against them: pnpm turbo typecheck --force --log-prefix=task --output-logs=full -- --extendedDiagnostics --checkers 1 --composite false, and the web tests as one program with WEB_TEST_TYPECHECK_DIAGNOSTICS=1 WEB_TEST_TYPECHECK_SHARDS=1 WEB_TEST_TYPECHECK_WORK_COUNT=1 pnpm --filter @jovie/web run typecheck:tests.",
   "marginFraction": 0.1,
-  "baseline": {
-    "wallTimeMs": 190000,
-    "peakRssKb": 5662310,
-    "instantiations": 9903417,
-    "checkMs": 135000
+  "lanes": {
+    "typecheck": {
+      "wallTimeMs": 33000,
+      "peakRssKb": 5662310
+    },
+    "web-tests-typecheck": {
+      "wallTimeMs": 25000,
+      "peakRssKb": 6889664
+    }
+  },
+  "packages": {
+    "@jovie/web": {
+      "instantiations": 9723535,
+      "checkMs": 9700
+    },
+    "@jovie/ovie": {
+      "instantiations": 6613781,
+      "checkMs": 4700
+    },
+    "@jovie/web#tests": {
+      "instantiations": 12797542,
+      "checkMs": 18600
+    }
+  },
+  "otherPackages": {
+    "instantiations": 642293,
+    "checkMs": 4200
   }
 }

@@ -23,7 +23,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { plannerContractGroupIsWired } from './trusted-test-planner-snapshot.mjs';
 
 // Lane modules that ci-fast-lanes imports its guard commands from.
@@ -33,8 +33,10 @@ export const SCRIPT_TEST_PATTERN = /\.test\.(?:mjs|ts)$/;
 const SKIPPED_DIRS = new Set(['node_modules', 'fixtures', '.cache']);
 const TEST_TOKEN =
   /(?:^|[\s'"`=(])((?:\.\/)?[\w@.*+/-]+\.test\.(?:mjs|ts))(?=$|[\s'"`;)&|,\\])/gu;
+// Commands whose test paths resolve under scripts/: the scripts vitest
+// project, or a command that changes into scripts/ first.
 const SCRIPTS_VITEST_CONTEXT =
-  /--root[= ]scripts\b|scripts\/vitest\.config\.mts|--config[= ]scripts\//u;
+  /--root[= ]scripts\b|scripts\/vitest\.config\.mts|--config[= ]scripts\/|(?:^|[\s'"`&;(])cd scripts(?=\s|$)/u;
 const PNPM_SCRIPT_REF =
   /\bpnpm\s+(?:(?:-w|--workspace-root)\s+)?(?:run\s+)?([A-Za-z][\w:.-]*)/gu;
 const CONTROL_RUNNER = /run-affected-tests\.mjs\s+--control\b/u;
@@ -56,8 +58,6 @@ export const RUNNER_ONLY_EXCEPTIONS = Object.freeze({});
 export const KNOWN_RED_ORPHANS = Object.freeze({
   'scripts/generate-llms-design-manifest.test.mjs':
     'red on main: "--check detects drift" reports no drift.',
-  'scripts/repo-hygiene-guard.test.mjs':
-    'red on main: 3 cleanup --apply cases no longer remove the fixture caches/packs.',
   'scripts/summer-commissioning/architecture-freshness.test.mjs':
     'red on main: registry.contextDocuments[1] is missing its freshness marker.',
   'scripts/summer-commissioning/capability-access.test.mjs':
@@ -184,6 +184,16 @@ export async function collectCiCommands(repoRoot, options = {}) {
   const laneSource = 'scripts/ci-fast-lanes.mjs';
   const laneText = readFileSync(join(repoRoot, laneSource), 'utf8');
   const sources = [{ source: laneSource, text: laneText }];
+  if (resolve(repoRoot) === resolve(import.meta.dirname, '../..')) {
+    const lanes = await import('../ci-fast-lanes.mjs');
+    sources.push({
+      source: laneSource,
+      text: [
+        lanes.SCRIPT_CONTRACT_NODE_COMMAND,
+        lanes.SCRIPT_CONTRACT_VITEST_COMMAND,
+      ].join('\n'),
+    });
+  }
   for (const source of LANE_MODULES) {
     const specifier = `./${source.slice('scripts/'.length)}`;
     if (!laneText.includes(`from '${specifier}'`)) continue;

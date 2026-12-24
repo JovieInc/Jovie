@@ -13,6 +13,9 @@ export const PIPELINE_BACKEND_FILES = [
   'apps/web/lib/works/shared-works.server.ts',
   'apps/web/lib/works/work-identity.server.ts',
   'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
+  // Queue drain and its workflow worker: database rows and Sentry reports only.
+  'apps/web/lib/cron/queue-tick.ts',
+  'apps/web/lib/connectors/workflows/process-workflow-runs.ts',
   'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
   'apps/web/app/onboarding/actions/connect-spotify.ts',
   // Remote-avatar import: a server action and its pure host policy, no markup.
@@ -25,6 +28,9 @@ export const PIPELINE_BACKEND_FILES = [
   'apps/web/lib/claim/reach-hold.ts',
   'apps/web/lib/claim/reach-recheck-queue.server.ts',
   'apps/web/lib/claim/reach-recheck.server.ts',
+  // Claim locking and the verified-draft claim write: server data, no markup.
+  // AgentClaimScreen renders what the page passes it; its tests cover states.
+  'apps/web/lib/agent-acquisition/draft-claim.server.ts',
   'apps/web/lib/ingestion/jobs/open-retry-job.ts',
   'apps/web/lib/ingestion/jobs/spotify-import-retry.ts',
   'apps/web/lib/ingestion/processor.ts',

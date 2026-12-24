@@ -155,6 +155,22 @@ export function keepPublicationDraft({ body, branch, title, labels }) {
   );
 }
 
+/**
+ * gh on these machines is logged in only to GH_HOST. A github.com link makes
+ * gh use that host and 401. Callers pass this number, never the link.
+ * @param {string} link last line printed by pull-request creation
+ */
+export function pullNumberFromCreatedLink(link) {
+  const number = String(link ?? '')
+    .trim()
+    .match(/\/pull\/([1-9]\d*)\s*$/)?.[1];
+  if (!number)
+    throw new Error(
+      'publication: created PR link has no pull number; refusing to pass it to gh'
+    );
+  return number;
+}
+
 /** Mark a draft ready before requesting native squash auto-merge. */
 export function armShipping(
   github,
@@ -164,6 +180,10 @@ export function armShipping(
   repository = 'JovieInc/Jovie'
 ) {
   const steps = [];
+  if (a.draft)
+    log(
+      '--draft is not a hold: this PR ships on its own once it is green. Pass --park to keep it a draft.'
+    );
   if (a.ready) steps.push(['pr', 'ready', target]);
   if (a.autoMerge) steps.push(['pr', 'merge', target, '--auto', '--squash']);
   for (const step of steps) {
@@ -177,4 +197,14 @@ export function armShipping(
     log(`armed ${step[1]} for ${target}`);
   }
   return 0;
+}
+
+/** Over the open-PR limit: open as a draft that ships on green, or refuse (JOV-17728). */
+export function waitsForLane(options, log) {
+  log(
+    options.waitForLane
+      ? 'Opening as a draft: the green-source controller readies it once it is green and its lane has room. To hold it instead, use --park.'
+      : 'If only the limit holds this PR, rerun with --wait-for-lane. Do not use --park: nothing releases a park.'
+  );
+  return options.waitForLane === true;
 }

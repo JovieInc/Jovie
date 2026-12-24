@@ -124,6 +124,34 @@ describe('useOnboardingClaim', () => {
     }
   );
 
+  it('keeps saving, then opens checkout, when the signup checks answer late', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ claimed: 1, admissionPending: true })
+      )
+      .mockResolvedValue(
+        jsonResponse({
+          claimed: 0,
+          alreadyClaimed: true,
+          readyForCheckout: true,
+        })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    render(renderClaimHarness(0));
+    await waitFor(() =>
+      expect(screen.getByTestId('claim-status')).toHaveTextContent(
+        'retry-after-webhook'
+      )
+    );
+    expect(replaceMock).not.toHaveBeenCalled();
+    await waitFor(
+      () => expect(replaceMock).toHaveBeenCalledWith('/onboarding/checkout'),
+      { timeout: 4_000 }
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('retries a signed-in dev user claim after completed chat activity', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ claimed: 0 }));
     vi.stubGlobal('fetch', fetchMock);

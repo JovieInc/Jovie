@@ -7,7 +7,6 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import { referralCommissionStatusEnum, referralStatusEnum } from './enums';
 
@@ -104,17 +103,19 @@ export const referralCommissions = pgTable(
   })
 );
 
-// Schema validations
-export const insertReferralCodeSchema = createInsertSchema(referralCodes);
-export const selectReferralCodeSchema = createSelectSchema(referralCodes);
-
-export const insertReferralSchema = createInsertSchema(referrals);
-export const selectReferralSchema = createSelectSchema(referrals);
-
-export const insertReferralCommissionSchema =
-  createInsertSchema(referralCommissions);
-export const selectReferralCommissionSchema =
-  createSelectSchema(referralCommissions);
+/**
+ * Durable record that an invoice's payment was fully reversed (refund).
+ * Stripe can deliver charge.refunded before invoice.paid, so a reversal that
+ * finds no commission yet is kept here; recordCommission cancels a commission
+ * for a reversed invoice on sight, whatever order the events arrive in.
+ */
+export const referralCommissionReversals = pgTable(
+  'referral_commission_reversals',
+  {
+    stripeInvoiceId: text('stripe_invoice_id').primaryKey(),
+    reversedAt: timestamp('reversed_at').defaultNow().notNull(),
+  }
+);
 
 // Types
 export type ReferralCode = typeof referralCodes.$inferSelect;

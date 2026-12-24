@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "25b4fa6bc8fee95ccafa28b0ee110eb63737f1ec30d44a630e12d8b7f30b19e1",
-  "at": "2026-12-10T16:23:09.140Z",
-  "ref": "TIM-207 pricing plan picker rebased onto 1dd70cc333: dark loopback /pricing at 390x844, 1440x900 and 3440x1440, HTTP 200. Canonical DS Select keeps its 32px trigger with a measured 44x44 pointer hit area and DS chevron; Artist Presence 5.69:1 and cadence 5.39:1; content edges at 16/96/1096px; no horizontal overflow."
+  "sha256": "aa1cd792a6bc7292bcc3834264b8209911a5146fb14d0df180d6fc6c904562ed",
+  "at": "2026-12-24T00:03:01.346Z",
+  "ref": "JOV-17938: paid-card accent quieted from Ion border to surface step + inset top highlight; rendered /pricing checked at 390 and 1440 dark"
 }

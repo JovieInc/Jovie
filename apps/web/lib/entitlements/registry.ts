@@ -116,7 +116,7 @@ const PRO_BOOLEANS: Record<BooleanEntitlement, boolean> = {
   canAccessPreSave: true,
   canAccessTipping: true,
   canAccessUrlEncryption: true,
-  canAccessStripeConnect: false,
+  canAccessStripeConnect: true,
   canAccessFanSubscriptions: false,
   canAccessEmailCampaigns: false,
   canAccessApiKeys: false,
@@ -146,12 +146,10 @@ const PRO_FEATURES: readonly string[] = [
   'Pre-release & countdown pages',
   'Extended analytics (180 days)',
   'Advanced analytics & geographic insights',
-  'Traffic quality filtering',
   'AI-powered insights',
   'Unlimited saved contacts',
   'Contact export',
   'Fan CRM',
-  'Tips & payments',
   'Earnings dashboard',
   'AI merch creation',
   'URL encryption',
@@ -171,7 +169,7 @@ export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
     booleans: {
       canExportContacts: false,
       canAccessAdvancedAnalytics: false,
-      canFilterSelfFromAnalytics: false,
+      canFilterSelfFromAnalytics: true,
       canAccessAdPixels: false,
       canAutoCreateLinks: false,
       canBeVerified: false,
@@ -186,9 +184,9 @@ export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
       canEditSmartLinks: true,
       canAccessInbox: false,
       canAccessPreSave: false,
-      canAccessTipping: false,
+      canAccessTipping: true,
       canAccessUrlEncryption: false,
-      canAccessStripeConnect: false,
+      canAccessStripeConnect: true,
       canAccessFanSubscriptions: false,
       canAccessEmailCampaigns: false,
       canAccessApiKeys: false,
@@ -230,11 +228,13 @@ export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
         'Tour dates (Bandsintown)',
         'Click & visit tracking',
         'Basic analytics (30 days)',
+        'Traffic quality filtering',
         'Audience intelligence',
         'Up to 100 saved contacts',
         'AI assistant (15 messages/week)',
         '1 AI pitch generation per release',
         'Chat file uploads (5 files/batch)',
+        'Tips & payments',
       ],
       price: null,
     },
@@ -307,7 +307,6 @@ export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
         'Unlimited analytics',
         'AI assistant (250 messages/week)',
         'Unlimited AI pitch generation',
-        'Stripe Connect payouts',
         'AI merch creation',
         'Unlimited chat file uploads',
       ],
@@ -354,6 +353,8 @@ export interface ComparisonFeature {
   readonly pro: boolean | string;
   readonly max: boolean | string;
   readonly comingSoon?: boolean;
+  /** Gate behind the row. Public pricing drops it while delivery is off. */
+  readonly entitlement?: BooleanEntitlement;
 }
 
 export interface PricingCategory {
@@ -480,7 +481,7 @@ export const PRICING_COMPARISON: readonly PricingCategory[] = [
       },
       {
         name: 'Traffic quality filtering',
-        free: false,
+        free: true,
         pro: true,
         max: true,
       },
@@ -507,6 +508,7 @@ export const PRICING_COMPARISON: readonly PricingCategory[] = [
       },
       {
         name: 'Release emails to subscribers who opted in',
+        entitlement: 'canSendNotifications',
         free: false,
         pro: true,
         max: true,
@@ -532,10 +534,10 @@ export const PRICING_COMPARISON: readonly PricingCategory[] = [
   {
     category: 'Monetization',
     features: [
-      { name: 'Tips & payments', free: false, pro: true, max: true },
+      { name: 'Tips & payments', free: true, pro: true, max: true },
       { name: 'Earnings dashboard', free: false, pro: true, max: true },
       { name: 'AI merch creation', free: false, pro: true, max: true },
-      { name: 'Stripe Connect payouts', free: false, pro: false, max: true },
+      { name: 'Stripe Connect payouts', free: true, pro: true, max: true },
     ],
   },
   {

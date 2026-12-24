@@ -28,6 +28,11 @@ const SIDEBAR_LINK = 'a[data-navigation-item-id][href^="/app"]';
 const MAX_DESTINATIONS = 4;
 const ROUTE_CHANGE_TIMEOUT_MS = 15_000;
 const CLICK_TIMEOUT_MS = 10_000;
+// The first visible link only proves the shell has painted. Hydration and
+// streamed boundaries can briefly swap the sidebar out, so read destinations
+// until the settled sidebar shows enough of them (10 s at most).
+const SIDEBAR_SETTLE_POLL_MS = 250;
+const SIDEBAR_SETTLE_ATTEMPTS = 40;
 
 export interface ClickNavigationResult {
   readonly href: string;
@@ -42,6 +47,23 @@ export interface ClickNavigationResult {
     ReturnType<typeof createNavigationDiagnostics>['snapshot']
   >;
   readonly shellState?: ReturnType<typeof readNavigationShellState>;
+}
+
+function sidebarTargets(
+  hrefs: readonly string[],
+  startPath: string,
+  origin: string
+): string[] {
+  const seen = new Set<string>([startPath]);
+  const targets: string[] = [];
+  for (const href of hrefs) {
+    const path = pathOf(href, origin);
+    if (seen.has(path)) continue;
+    seen.add(path);
+    targets.push(href);
+    if (targets.length >= MAX_DESTINATIONS) break;
+  }
+  return targets;
 }
 
 function pathOf(href: string, origin: string): string {
@@ -189,18 +211,16 @@ export async function assertSidebarClickNavigation(
       visibleLinks.first(),
       'Dashboard sidebar links should render'
     ).toBeVisible({ timeout: 30_000 });
-    const hrefs = await visibleLinks.evaluateAll(nodes =>
-      nodes.map(node => node.getAttribute('href') ?? '')
-    );
     const startPath = new URL(page.url()).pathname;
-    const seen = new Set<string>([startPath]);
-    const targets: string[] = [];
-    for (const href of hrefs) {
-      const path = pathOf(href, origin);
-      if (seen.has(path)) continue;
-      seen.add(path);
-      targets.push(href);
-      if (targets.length >= MAX_DESTINATIONS) break;
+    let hrefs: string[] = [];
+    let targets: string[] = [];
+    for (let attempt = 0; attempt < SIDEBAR_SETTLE_ATTEMPTS; attempt += 1) {
+      if (attempt > 0) await page.waitForTimeout(SIDEBAR_SETTLE_POLL_MS);
+      hrefs = await visibleLinks.evaluateAll(nodes =>
+        nodes.map(node => node.getAttribute('href') ?? '')
+      );
+      targets = sidebarTargets(hrefs, startPath, origin);
+      if (targets.length >= minDestinations) break;
     }
     expect(
       targets.length,

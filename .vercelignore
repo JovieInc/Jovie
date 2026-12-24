@@ -78,6 +78,7 @@ apps/docs/scripts/*.test.mjs
 # Build-critical web build and postbuild scripts
 !apps/web/scripts/
 !apps/web/scripts/sync-standalone-assets.mjs
+!apps/web/scripts/standalone-alias-hydration.mjs
 !apps/web/scripts/assert-public-lfs-files.mjs
 !apps/web/scripts/ensure-sharp-runtime-traces.mjs
 !apps/web/scripts/resolve-package-json.mjs
@@ -90,6 +91,7 @@ apps/docs/scripts/*.test.mjs
 # Source-deploy fallback still needs these runtime directories from apps/web.
 !apps/web/scripts/
 !apps/web/scripts/sync-standalone-assets.mjs
+!apps/web/scripts/standalone-alias-hydration.mjs
 !apps/web/content/
 !apps/web/content/**
 !apps/web/lib/docs/
@@ -118,6 +120,8 @@ apps/docs/scripts/*.test.mjs
 !/scripts/lib/github-release-asset.sh
 !/scripts/funnel-judge/
 !/scripts/funnel-judge/trend.jsonl
+# Package typecheck scripts call the compiler dispatcher (JOV-8258).
+!/scripts/typecheck-compiler.mjs
 !apps/eve-pilot/identities/jovie/instructions.md
 !apps/eve-pilot/identities/summer/instructions.md
 

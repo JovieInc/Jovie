@@ -8,16 +8,34 @@ import {
   captureTypecheck,
   evaluateCiTypecheckRatchet,
   isRunnerKillExitCode,
+  loadRatchetConfig,
   logIndicatesRunnerKill,
   metricsFromLanes,
+  OTHER_PACKAGES_KEY,
   resolveCeilings,
+  typecheckWorkLane,
+  withWorkCount,
 } from '../ci-typecheck-telemetry.mjs';
 
 describe('ci-typecheck-telemetry', () => {
+  const config = {
+    marginFraction: 0.1,
+    lanes: {
+      typecheck: { wallTimeMs: 100000, peakRssKb: 1000 },
+      'web-tests-typecheck': { wallTimeMs: 200000, peakRssKb: 2000 },
+    },
+    packages: {
+      '@jovie/web': { instantiations: 100, checkMs: 50000 },
+      '@jovie/ovie': { instantiations: 70, checkMs: 30000 },
+      '@jovie/web#tests': { instantiations: 200, checkMs: 90000 },
+    },
+    otherPackages: { instantiations: 10, checkMs: 5000 },
+  };
+
   it('handles a warm compiler omitting the unused check phase', () => {
     const result = captureTypecheck(
       'typecheck',
-      'Instantiations: 0\nTotal time: 1.33s\nci-peak-kb=100'
+      '@jovie/web:typecheck: Instantiations: 0\n@jovie/web:typecheck: Total time: 1.33s\nci-peak-kb=100'
     );
     expect(
       metricsFromLanes({
@@ -25,42 +43,199 @@ describe('ci-typecheck-telemetry', () => {
           { id: 'typecheck', status: 'success', durationMs: 1400, ...result },
         ],
       })
-    ).toMatchObject({ checkMs: 0, instantiations: 0 });
+    ).toMatchObject({
+      checkMs: 0,
+      instantiations: 0,
+      packages: { '@jovie/web': { instantiations: 0, checkMs: 0 } },
+    });
   });
-  it('sums compiler work and records RSS independently of TS heap size', () => {
+
+  it('attributes compiler work to each turbo package and records RSS independently of TS heap size', () => {
     const { typecheckTelemetry } = captureTypecheck(
       'typecheck',
-      'Instantiations: 30\nCheck time: 1.02s\nMemory used: 500K\nInstantiations: 12\nCheck time: 2s\nci-peak-kb=900'
+      [
+        '@jovie/web:typecheck: Instantiations:    30',
+        '@jovie/ovie:typecheck: Instantiations: 12',
+        '@jovie/web:typecheck: Check time: 1.02s',
+        '@jovie/web:typecheck: Memory used: 500K',
+        '@jovie/ovie:typecheck: Check time: 2s',
+        'ci-peak-kb=900',
+      ].join('\n')
     );
     expect(typecheckTelemetry).toEqual({
       peakRssKb: 900,
       diagnostics: { instantiations: 42, checkMs: 3020 },
+      packages: {
+        '@jovie/web': { instantiations: 30, checkMs: 1020 },
+        '@jovie/ovie': { instantiations: 12, checkMs: 2000 },
+      },
     });
   });
 
-  it('accepts a tests-only diagnostic receipt', () => {
+  it('judges the one-checker count and keeps the timed check time (JOV-17914)', () => {
+    const { typecheckTelemetry: timed } = captureTypecheck(
+      'typecheck',
+      [
+        '@jovie/web:typecheck: Instantiations: 130',
+        '@jovie/web:typecheck: Check time: 1s',
+        '@jovie/ui:typecheck: Instantiations: 9',
+        '@jovie/ui:typecheck: Check time: 2s',
+        'ci-peak-kb=900',
+      ].join('\n')
+    );
+    const count = [
+      '@jovie/web:typecheck: Instantiations: 80',
+      '@jovie/web:typecheck: Check time: 30s',
+    ];
+    const complete = withWorkCount(
+      'typecheck',
+      timed,
+      [...count, '@jovie/ui:typecheck: Instantiations: 5'].join('\n')
+    );
+    expect(complete).toEqual({
+      missing: [],
+      telemetry: {
+        peakRssKb: 900,
+        diagnostics: { instantiations: 85, checkMs: 3000 },
+        packages: {
+          '@jovie/web': { instantiations: 80, checkMs: 1000 },
+          '@jovie/ui': { instantiations: 5, checkMs: 2000 },
+        },
+      },
+    });
+    expect(withWorkCount('typecheck', timed, count.join('\n')).missing).toEqual(
+      ['@jovie/ui']
+    );
+    expect(
+      withWorkCount(
+        'typecheck',
+        timed,
+        [...count, '@jovie/ui:typecheck: Instantiations: 0'].join('\n')
+      ).missing
+    ).toEqual(['@jovie/ui']);
+  });
+
+  it('counts the app lane when it ran, else the tests lane', () => {
+    const work = { typecheckTelemetry: { packages: { x: {} } } };
+    const app = { id: 'typecheck', status: 'success', ...work };
+    const tests = { id: 'web-tests-typecheck', status: 'success', ...work };
+    expect(typecheckWorkLane([tests, app])).toBe(app);
+    expect(typecheckWorkLane([{ ...app, status: 'skipped' }, tests])).toBe(
+      tests
+    );
+    expect(typecheckWorkLane([])).toBeNull();
+  });
+
+  it('keeps unprefixed compiler output in the shared other-packages bucket', () => {
+    const { typecheckTelemetry } = captureTypecheck(
+      'typecheck',
+      'Instantiations: 7\nCheck time: 0.5s'
+    );
+    expect(typecheckTelemetry.packages).toEqual({
+      [OTHER_PACKAGES_KEY]: { instantiations: 7, checkMs: 500 },
+    });
+  });
+
+  it('passes a cold web and cold ovie run that together exceed any single package budget (JOV-17499)', () => {
+    const result = evaluateCiTypecheckRatchet(
+      {
+        lane: 'typecheck',
+        wallTimeMs: 90000,
+        peakRssKb: 900,
+        packages: {
+          '@jovie/web': { instantiations: 100, checkMs: 50000 },
+          '@jovie/ovie': { instantiations: 70, checkMs: 30000 },
+          '@jovie/ui': { instantiations: 4, checkMs: 1000 },
+          '@jovie/copy': { instantiations: 5, checkMs: 1000 },
+        },
+      },
+      config
+    );
+    expect(result.status).toBe('pass');
+    expect(result.ceilings.packages[OTHER_PACKAGES_KEY]).toEqual({
+      instantiations: 11,
+      checkMs: 5500,
+    });
+  });
+
+  it('fails the package whose own cold work grew', () => {
+    const result = evaluateCiTypecheckRatchet(
+      {
+        lane: 'typecheck',
+        wallTimeMs: 90000,
+        peakRssKb: 900,
+        packages: {
+          '@jovie/web': { instantiations: 112, checkMs: 1 },
+          '@jovie/ovie': { instantiations: 1, checkMs: 1 },
+        },
+      },
+      config
+    );
+    expect(result.status).toBe('fail');
+    expect(result.breaches).toEqual([
+      { key: 'instantiations[@jovie/web]', value: 112, ceiling: 111 },
+    ]);
+  });
+
+  it('sums packages without their own baseline against otherPackages', () => {
+    const result = evaluateCiTypecheckRatchet(
+      {
+        lane: 'typecheck',
+        packages: {
+          '@jovie/ui': { instantiations: 6, checkMs: 1 },
+          '@jovie/copy': { instantiations: 6, checkMs: 1 },
+        },
+      },
+      config
+    );
+    expect(result.breaches).toEqual([
+      {
+        key: `instantiations[${OTHER_PACKAGES_KEY}]`,
+        value: 12,
+        ceiling: 11,
+      },
+    ]);
+  });
+
+  it('accepts a tests-only diagnostic receipt against its own lane and program budget', () => {
     const result = captureTypecheck(
       'web-tests-typecheck',
       '[web-test-typecheck:diagnostics] {"phase":"after","metrics":{"instantiations":21,"checkMs":400}}\nci-peak-kb=800'
     );
-    expect(
-      metricsFromLanes({
-        lanes: [
-          { id: 'typecheck', status: 'skipped' },
-          {
-            id: 'web-tests-typecheck',
-            status: 'success',
-            durationMs: 1100,
-            ...result,
-          },
-        ],
-      })
-    ).toMatchObject({
+    const metrics = metricsFromLanes({
+      lanes: [
+        { id: 'typecheck', status: 'skipped' },
+        {
+          id: 'web-tests-typecheck',
+          status: 'success',
+          durationMs: 1100,
+          ...result,
+        },
+      ],
+    });
+    expect(metrics).toMatchObject({
+      lane: 'web-tests-typecheck',
       wallTimeMs: 1100,
       peakRssKb: 800,
       instantiations: 21,
       checkMs: 400,
+      packages: { '@jovie/web#tests': { instantiations: 21, checkMs: 400 } },
     });
+    expect(
+      evaluateCiTypecheckRatchet(
+        { ...metrics, peakRssKb: 1500, wallTimeMs: 150000 },
+        config
+      ).status
+    ).toBe('pass');
+  });
+
+  it('fails a lane without its own wall/RSS baseline', () => {
+    const result = evaluateCiTypecheckRatchet(
+      { lane: 'unknown-lane', wallTimeMs: 1, packages: {} },
+      config
+    );
+    expect(result.status).toBe('fail');
+    expect(result.reason).toBe('no lane baseline for unknown-lane');
   });
 
   it('writes the trend before failing on missing data, breaches or kills', () => {
@@ -93,7 +268,7 @@ describe('ci-typecheck-telemetry', () => {
         ...lane,
         ...captureTypecheck(
           'typecheck',
-          'Instantiations: 2\nCheck time: 0.01s\nci-peak-kb=100'
+          '@jovie/web:typecheck: Instantiations: 2\n@jovie/web:typecheck: Check time: 0.01s\nci-peak-kb=100'
         ),
       };
       expect(record({ lanes: [measured] }).status).toBe(0);
@@ -112,6 +287,7 @@ describe('ci-typecheck-telemetry', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
   it('detects runner kill exit codes', () => {
     expect(isRunnerKillExitCode(137)).toBe(true);
     expect(isRunnerKillExitCode(143)).toBe(true);
@@ -128,77 +304,23 @@ describe('ci-typecheck-telemetry', () => {
     expect(logIndicatesRunnerKill('ordinary type error')).toBe(false);
   });
 
-  it('resolves ceilings with margin', () => {
-    const ceilings = resolveCeilings({
-      marginFraction: 0.1,
-      baseline: {
-        wallTimeMs: 100000,
-        peakRssKb: 1000,
-        instantiations: 100,
-        checkMs: 50000,
-      },
-    });
-    expect(ceilings.wallTimeMs).toBe(Math.ceil(100000 * 1.1));
-    expect(ceilings.instantiations).toBe(Math.ceil(100 * 1.1));
+  it('resolves lane and package ceilings with margin', () => {
+    const ceilings = resolveCeilings(config);
+    expect(ceilings.lanes.typecheck.wallTimeMs).toBe(Math.ceil(100000 * 1.1));
+    expect(ceilings.packages['@jovie/web'].instantiations).toBe(
+      Math.ceil(100 * 1.1)
+    );
   });
 
-  it('passes ratchet under ceiling', () => {
-    const config = {
-      marginFraction: 0.1,
-      baseline: {
-        wallTimeMs: 100000,
-        peakRssKb: 1000,
-        instantiations: 100,
-        checkMs: 50000,
-      },
-    };
-    const result = evaluateCiTypecheckRatchet(
-      {
-        wallTimeMs: 90000,
-        peakRssKb: 900,
-        instantiations: 90,
-        checkMs: 40000,
-      },
-      config
-    );
-    expect(result.status).toBe('pass');
-  });
-
-  it('fails ratchet above ceiling', () => {
-    const config = {
-      marginFraction: 0,
-      baseline: {
-        wallTimeMs: 100,
-        peakRssKb: 100,
-        instantiations: 100,
-        checkMs: 100,
-      },
-    };
-    const result = evaluateCiTypecheckRatchet(
-      { wallTimeMs: 101, peakRssKb: null, instantiations: null, checkMs: null },
-      config
-    );
-    expect(result.status).toBe('fail');
-    expect(result.breaches[0].key).toBe('wallTimeMs');
+  it('rejects a ratchet file without per-package baselines', () => {
+    expect(() =>
+      resolveCeilings({ marginFraction: 0.1, lanes: config.lanes })
+    ).toThrow('missing packages');
   });
 
   it('observes when no metrics present', () => {
-    const config = {
-      marginFraction: 0.1,
-      baseline: {
-        wallTimeMs: 100000,
-        peakRssKb: 1000,
-        instantiations: 100,
-        checkMs: 50000,
-      },
-    };
     const result = evaluateCiTypecheckRatchet(
-      {
-        wallTimeMs: null,
-        peakRssKb: null,
-        instantiations: null,
-        checkMs: null,
-      },
+      { wallTimeMs: null, peakRssKb: null, packages: null },
       config
     );
     expect(result.status).toBe('observe');
@@ -213,6 +335,9 @@ describe('ci-typecheck-telemetry', () => {
           status: 'success',
           typecheckTelemetry: {
             diagnostics: { instantiations: 42, checkMs: 9000 },
+            packages: {
+              '@jovie/web#tests': { instantiations: 42, checkMs: 9000 },
+            },
           },
         },
       ],
@@ -220,5 +345,39 @@ describe('ci-typecheck-telemetry', () => {
     expect(metrics.wallTimeMs).toBe(120000);
     expect(metrics.instantiations).toBe(42);
     expect(metrics.checkMs).toBe(9000);
+  });
+
+  it('keeps a cold main run under the committed ratchet (JOV-17499)', () => {
+    const committed = loadRatchetConfig();
+    const cold = Object.fromEntries(
+      Object.entries(committed.packages).map(([name, work]) => [name, work])
+    );
+    delete cold['@jovie/web#tests'];
+    const result = evaluateCiTypecheckRatchet(
+      {
+        lane: 'typecheck',
+        wallTimeMs: committed.lanes.typecheck.wallTimeMs,
+        peakRssKb: committed.lanes.typecheck.peakRssKb,
+        packages: { ...cold, '@jovie/ui': committed.otherPackages },
+      },
+      committed
+    );
+    expect(result.status).toBe('pass');
+  });
+
+  it('keeps the slowest sampled native CI timings at least 1.5x under their ceilings (JOV-8258)', () => {
+    // Slowest per-row checkMs across merge-group runs of Dec 22 2026
+    // (51106170901 for web and ovie, 51108218506 for the rest).
+    const slowest = {
+      '@jovie/web': 6174,
+      '@jovie/ovie': 2708,
+      [OTHER_PACKAGES_KEY]: 2382,
+    };
+    const { packages } = resolveCeilings(loadRatchetConfig());
+    for (const [name, checkMs] of Object.entries(slowest)) {
+      expect(packages[name].checkMs, name).toBeGreaterThanOrEqual(
+        checkMs * 1.5
+      );
+    }
   });
 });

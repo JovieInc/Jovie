@@ -94,8 +94,8 @@ vi.mock('@/lib/proof-stats/publish.server', () => ({
   refreshProofStats: mockRefreshProofStats,
 }));
 
-vi.mock('@/lib/ovie/summer-cards.server', () => ({
-  applySummerCardDefaults: mockApplySummerCardDefaults,
+vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
+  settleSummerCards: mockApplySummerCardDefaults,
 }));
 
 vi.mock('@/lib/founder-welcome/server', () => ({
@@ -400,7 +400,32 @@ describe('GET /api/cron/frequent lead qualification', () => {
     );
 
     expect(mockRunDiscovery).toHaveBeenCalledOnce();
+    expect(mockRunDiscovery.mock.calls[0]?.[2]).toBe('scheduled');
     expect(mockProcessLeadBatch).toHaveBeenCalledWith(['lead-retry-1']);
+  });
+
+  it.each([
+    ['stays quiet when the provider answered no query', 0, 0],
+    ['warns when searches worked but found nothing', 1, 1],
+  ])('%s', async (_, queriesAnswered, warnings) => {
+    mockLeadSettingsRows.current = [{ enabled: true, discoveryEnabled: true }];
+    mockRunDiscovery.mockResolvedValue({
+      queriesUsed: 1,
+      queriesAnswered,
+      newLeadsFound: 0,
+      candidatesProcessed: 0,
+      budgetRemaining: 9,
+    });
+    const { pipelineWarn } = await import('@/lib/leads/pipeline-logger');
+    const { GET } = await import('@/app/api/cron/frequent/route');
+
+    await GET(
+      new Request('http://localhost/api/cron/frequent', {
+        headers: { Authorization: 'Bearer test-secret' },
+      })
+    );
+
+    expect(pipelineWarn).toHaveBeenCalledTimes(warnings);
   });
 
   it('picks the least recently touched leads first so deferred ones rotate', async () => {

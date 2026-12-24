@@ -4,7 +4,10 @@ import {
   type ConeRequirementId,
   describeAcquisitionBlock,
   evaluateAcquisitionEligibility,
+  OUTREACH_ONLY_REQUIREMENT_IDS,
   REVENUE_CONE_REQUIREMENTS,
+  SIGNUP_ADMISSION_REQUIREMENT_IDS,
+  signupAdmissionVerdict,
   unknownAcquisitionEligibility,
 } from './eligibility';
 
@@ -39,7 +42,7 @@ function withReceipt(next: ConeEvidence): ConeEvidence[] {
 }
 
 describe('evaluateAcquisitionEligibility', () => {
-  it('holds everyone on the waitlist until the would-they-buy test passes', () => {
+  it('blocks outreach until the would-they-buy test passes', () => {
     const missing = evaluateAcquisitionEligibility({
       evidence: allGreen().filter(
         item => item.requirement !== 'buyer_would_pay'
@@ -204,5 +207,119 @@ describe('describeAcquisitionBlock', () => {
         evaluateAcquisitionEligibility({ evidence: allGreen(), now: NOW })
       )
     ).toBe('ACQUISITION_ELIGIBLE: the $12 cone is green.');
+  });
+});
+
+describe('signupAdmissionVerdict (Tim, 2026-12-22: open signups)', () => {
+  const outreachOnly = new Set<ConeRequirementId>(
+    OUTREACH_ONLY_REQUIREMENT_IDS
+  );
+  // Today's production shape: every signup receipt green, the seven
+  // outreach-only receipts missing (buyer eval never run, commerce reader unwired).
+  function signupGreenOnly(): ConeEvidence[] {
+    return allGreen().filter(item => !outreachOnly.has(item.requirement));
+  }
+
+  it('splits the 15 requirements into 8 signup and 7 outreach-only', () => {
+    expect(SIGNUP_ADMISSION_REQUIREMENT_IDS).toEqual([
+      'entry',
+      'auth_signup',
+      'claim',
+      'profile_truth',
+      'offer_checkout',
+      'activation',
+      'payment_entitlement',
+      'instrumentation',
+    ]);
+    expect(
+      SIGNUP_ADMISSION_REQUIREMENT_IDS.length +
+        OUTREACH_ONLY_REQUIREMENT_IDS.length
+    ).toBe(REVENUE_CONE_REQUIREMENTS.length);
+  });
+
+  it('admits a new artist when the signup checks pass and the other 7 do not', () => {
+    const report = evaluateAcquisitionEligibility({
+      evidence: signupGreenOnly(),
+      now: NOW,
+    });
+    expect(signupAdmissionVerdict(report)).toBe('ELIGIBLE');
+    const redCommerce = evaluateAcquisitionEligibility({
+      evidence: [
+        ...signupGreenOnly(),
+        receipt('buyer_would_pay', { status: 'red' }),
+        receipt('commerce_canary', { status: 'red' }),
+      ],
+      now: NOW,
+    });
+    expect(redCommerce.verdict).toBe('BLOCKED');
+    expect(signupAdmissionVerdict(redCommerce)).toBe('ELIGIBLE');
+  });
+
+  it('keeps outreach blocked until all 15 pass', () => {
+    const report = evaluateAcquisitionEligibility({
+      evidence: signupGreenOnly(),
+      now: NOW,
+    });
+    expect(report.eligible).toBe(false);
+    expect(report.policy.outboundAcquisition).toBe('blocked');
+    const all = evaluateAcquisitionEligibility({
+      evidence: allGreen(),
+      now: NOW,
+    });
+    expect(all.policy.outboundAcquisition).toBe('allowed');
+    expect(signupAdmissionVerdict(all)).toBe('ELIGIBLE');
+  });
+
+  it.each(SIGNUP_ADMISSION_REQUIREMENT_IDS)(
+    'waitlists the artist when %s is red, stale or missing',
+    id => {
+      const others = signupGreenOnly().filter(item => item.requirement !== id);
+      const red = evaluateAcquisitionEligibility({
+        evidence: [...others, receipt(id, { status: 'red' })],
+        now: NOW,
+      });
+      expect(signupAdmissionVerdict(red)).toBe('BLOCKED');
+      const stale = evaluateAcquisitionEligibility({
+        evidence: [
+          ...others,
+          receipt(id, {
+            observedAt: new Date(NOW.getTime() - 48 * HOUR).toISOString(),
+          }),
+        ],
+        now: NOW,
+      });
+      expect(signupAdmissionVerdict(stale)).toBe('UNKNOWN');
+      const missing = evaluateAcquisitionEligibility({
+        evidence: others,
+        now: NOW,
+      });
+      expect(signupAdmissionVerdict(missing)).toBe('UNKNOWN');
+    }
+  );
+
+  it('fails closed on a missing, malformed or duplicated report', () => {
+    expect(signupAdmissionVerdict(null)).toBe('UNKNOWN');
+    expect(
+      signupAdmissionVerdict({ eligible: false, verdict: 'ELIGIBLE' })
+    ).toBe('UNKNOWN');
+    expect(
+      signupAdmissionVerdict({ eligible: false, verdict: 'BLOCKED' })
+    ).toBe('BLOCKED');
+    const report = evaluateAcquisitionEligibility({
+      evidence: signupGreenOnly(),
+      now: NOW,
+    });
+    expect(
+      signupAdmissionVerdict({
+        ...report,
+        requirements: [
+          ...report.requirements,
+          { ...report.requirements[0], status: 'green' as const },
+        ],
+      })
+    ).toBe('UNKNOWN');
+    expect(
+      signupAdmissionVerdict(unknownAcquisitionEligibility(NOW, 'down'))
+    ).toBe('UNKNOWN');
   });
 });

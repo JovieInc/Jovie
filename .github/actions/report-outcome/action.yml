@@ -4,7 +4,9 @@ description: >-
   should be able to fail without a repair or a sucess"). A red run opens or
   updates one remediation issue (label remediation:<fingerprint>, P1, Todo,
   agent-ready) that the lanes remediation loop picks up; fresh successes from the
-  jobs that failed resolve it; steady green spends no Linear calls. A red after a repair
+  jobs that failed resolve it; steady green spends no Linear calls when the last
+  outcome was saved. A workflow_run run cannot save it, so it reads the open repair
+  issue once instead. A red after a repair
   marked it Done reopens it and records the recurrence. Run it last, with
   `if: always()`, in a job that needs every job of the workflow, guarded to
   main (`github.ref == 'refs/heads/main'`, not workflow_dispatch). A chained
@@ -108,7 +110,7 @@ runs:
 
     - name: Set up Node
       if: steps.decide.outputs.conclusion != 'skip' && inputs.setup-node == 'true'
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version-file: .nvmrc
 

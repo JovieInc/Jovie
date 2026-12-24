@@ -35,7 +35,6 @@
       ".github/workflows/design-gate.yml": 1,
       ".github/workflows/design-governance.yml": 2,
       ".github/workflows/desktop-release.yml": 6,
-      ".github/workflows/doc-gardening-agent.yml": 1,
       ".github/workflows/e2e-full-matrix.yml": 2,
       ".github/workflows/fleet-rules-evidence.yml": 1,
       ".github/workflows/fleet-rules-ready-rerun.yml": 2,
@@ -147,6 +146,7 @@
       ".github/workflows/ui-story-coverage-audit.yml": 1,
       ".github/workflows/vercel-preview-cleanup.yml": 1
     },
+    "image-shell": {},
     "shared-state": {
       ".claude/hooks/prod-db-session-guard.test.mjs": 3,
       ".github/scripts/pen-still-diff-comment.test.mjs": 1,

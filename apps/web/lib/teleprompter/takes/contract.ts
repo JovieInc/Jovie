@@ -6,12 +6,37 @@ import { RECORDABLE_VIDEO_KINDS } from '../types';
  *
  * Takes are raw face-to-camera footage, so they never use the public
  * account-video path (uploadRecordableVideo). Video and a server-written
- * metadata sidecar live under one owner prefix in private Vercel Blob,
- * readable only through the owner-checked media route.
+ * metadata sidecar live under one owner prefix in a private Cloudflare R2
+ * bucket, readable only through links the owner-checked media route signs.
  */
 export const TELEPROMPTER_TAKE_SCHEMA_VERSION = 1 as const;
 export const TELEPROMPTER_TAKE_MAX_BYTES = 750 * 1024 * 1024;
 export const TELEPROMPTER_TAKE_MAX_DURATION_MS = 20 * 60 * 1000;
+/**
+ * Ship now: reserve at most 5 GiB, 50 objects, and three pending uploads per
+ * account; expire abandoned intents after two hours and cap listing at five
+ * provider pages.
+ * Re-evaluate when: legitimate users approach any bound or storage telemetry
+ * establishes a materially lower safe envelope.
+ * Then: tune these canonical values together without removing durable
+ * admission or bounded cleanup.
+ */
+export const TELEPROMPTER_TAKE_STORAGE_QUOTA_BYTES = 5 * 1024 * 1024 * 1024;
+export const TELEPROMPTER_TAKE_MAX_PENDING_UPLOADS = 3;
+export const TELEPROMPTER_TAKE_MAX_STORED_OBJECTS = 50;
+export const TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS = 2 * 60 * 60 * 1000;
+export const TELEPROMPTER_TAKE_TOKEN_EXPIRY_GRACE_MS = 5 * 60 * 1000;
+export const TELEPROMPTER_TAKE_CLEANUP_BATCH_SIZE = 500;
+export const TELEPROMPTER_TAKE_LIST_MAX_PAGES = 5;
+/** Every part but the last is this size. R2 needs at least 5 MiB. */
+export const TELEPROMPTER_TAKE_PART_BYTES = 16 * 1024 * 1024;
+/** Upload links stay usable for as long as their intent holds the space. */
+export const TELEPROMPTER_TAKE_UPLOAD_LINK_TTL_MS =
+  TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS -
+  TELEPROMPTER_TAKE_TOKEN_EXPIRY_GRACE_MS;
+/** Outlasts the longest take, so seeking late in a video still works. */
+export const TELEPROMPTER_TAKE_PLAYBACK_LINK_TTL_MS =
+  TELEPROMPTER_TAKE_MAX_DURATION_MS + 10 * 60 * 1000;
 export const TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES = [
   'video/webm',
   'video/mp4',
@@ -22,6 +47,9 @@ export const TELEPROMPTER_TAKES_PATH = '/api/teleprompter/takes';
 
 export type TeleprompterTakeContentType =
   (typeof TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES)[number];
+
+/** Every owner's takes, for counting across accounts. */
+export const TELEPROMPTER_TAKES_ROOT = 'jovie/teleprompter/takes/';
 
 const OWNER_SEGMENT = /^[A-Za-z0-9_-]{1,128}$/;
 const TAKE_ID =
@@ -35,7 +63,7 @@ export function teleprompterTakeBlobPrefix(ownerId: string): string {
   if (!OWNER_SEGMENT.test(ownerId)) {
     throw new Error('invalid-take-owner');
   }
-  return `jovie/teleprompter/takes/${ownerId}/`;
+  return `${TELEPROMPTER_TAKES_ROOT}${ownerId}/`;
 }
 
 export function teleprompterTakeExtension(
@@ -62,8 +90,9 @@ export function teleprompterTakeMetadataPath(
 }
 
 /**
- * The upload token only signs `<prefix>/<uuid>.<webm|mp4>`, so a client can
- * never write metadata, overwrite another owner's take, or pick a path.
+ * The durable intent and upload links only authorize
+ * `<prefix>/<uuid>.<webm|mp4>`, so a client cannot write metadata, overwrite
+ * another owner's take, or choose the persisted take id.
  */
 export function isOwnedTakeVideoPath(
   ownerId: string,
@@ -88,6 +117,7 @@ export type TeleprompterTakeSource = z.infer<
 
 export const SaveTeleprompterTakeSchema = z
   .object({
+    uploadIntentId: z.string().uuid(),
     takeId: z.string().regex(TAKE_ID),
     contentType: z.enum(TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES),
     byteSize: z.number().int().positive().max(TELEPROMPTER_TAKE_MAX_BYTES),
@@ -110,6 +140,19 @@ export type SaveTeleprompterTakeInput = z.infer<
   typeof SaveTeleprompterTakeSchema
 >;
 
+export const StartTeleprompterTakeUploadSchema = z
+  .object({
+    pathname: z.string().min(1),
+    byteSize: z.number().int().positive().max(TELEPROMPTER_TAKE_MAX_BYTES),
+  })
+  .strict();
+
+/** One upload link per part, in order. Each link writes only its own part. */
+export interface TeleprompterTakeUploadParts {
+  readonly partBytes: number;
+  readonly partUrls: readonly string[];
+}
+
 export const UpdateTeleprompterTakeSchema = z
   .object({ kept: z.boolean() })
   .strict();
@@ -118,6 +161,7 @@ export const TeleprompterTakeRecordSchema = z.object({
   schemaVersion: z.literal(TELEPROMPTER_TAKE_SCHEMA_VERSION),
   takeId: z.string().regex(TAKE_ID),
   videoPathname: z.string().min(1),
+  uploadIntentId: z.string().uuid().optional(),
   contentType: z.enum(TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES),
   byteSize: z.number().int().positive(),
   durationMs: z.number().int().positive(),

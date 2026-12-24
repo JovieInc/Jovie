@@ -457,7 +457,7 @@ const SECTION_RESOLUTIONS = {
     ),
     occurrenceProofs: [
       {
-        variantId: 'tier-cards-neutral',
+        variantId: 'tier-cards-recommended',
         componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
         rootBinding: "data-testid='marketing-section-pricing'",
       },

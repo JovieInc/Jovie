@@ -227,7 +227,7 @@ async function peekOnboardingMode(req: Request): Promise<PeekedBody | null> {
 
 function extractClientIp(req: Request): string {
   // Delegate to the canonical helper which validates the IP and uses the
-  // trusted-proxy priority order (cf-connecting-ip → x-real-ip → x-forwarded-for).
+  // trusted-proxy priority order (x-vercel-forwarded-for → x-real-ip → x-forwarded-for).
   // The raw leftmost x-forwarded-for is client-controllable, so we never use it
   // directly for abuse-control inputs.
   return extractClientIPFromRequest(req) || 'unknown';
@@ -729,6 +729,8 @@ export async function tryHandleAnonymousOnboardingChat(
     goldenPathHold: goldenPath.holdReason,
     messages: serverToolHistory,
   });
+
+  onboardingState.signedIn = verifiedAppUserId !== null;
 
   // JOV-7134: confirm real Spotify id from message metadata before streaming.
   const serverArtistConfirmation = await confirmSelectedArtist(

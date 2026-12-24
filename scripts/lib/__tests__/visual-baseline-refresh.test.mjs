@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -267,6 +268,55 @@ describe('visual baseline refresh (JOV-12638)', () => {
     );
   });
 
+  it('stages refreshed baselines only for suites that publish (JOV-17817)', () => {
+    const suites = workflow().jobs['visual-regression'];
+    const step = name => suites.steps.find(entry => entry.name === name);
+    const entries = suites.strategy.matrix.include;
+    expect(
+      entries.filter(entry => entry.publish === 'false').map(e => e.suite)
+    ).toEqual(['desktop-shell-certification', 'admin-visual-regression']);
+    expect(suites.env.SUITE_PUBLISHES).toBe("${{ matrix.publish || 'true' }}");
+    expect(step('Upload Playwright results on failure').if).toContain(
+      "matrix.publish != 'false'"
+    );
+
+    const stage = publishes => {
+      const root = tempRoot();
+      const spec = 'some-visual.spec.ts';
+      write(join(root, 'snapshots', spec, 'page.png'), 'new');
+      expect(spawnSync('git', ['init', '-q'], { cwd: root }).status).toBe(0);
+      const result = spawnSync(
+        'bash',
+        ['-c', step('Record suite result and stage refreshed baselines').run],
+        {
+          cwd: root,
+          encoding: 'utf8',
+          env: {
+            PATH: process.env.PATH,
+            RUNNER_TEMP: join(root, 'temp'),
+            SNAPSHOT_DIR: 'snapshots',
+            REFRESH_MODE: 'true',
+            SUITE_NAME: 'some-visual',
+            SUITE_SPEC: spec,
+            SUITE_UPDATES: 'true',
+            SUITE_PUBLISHES: publishes,
+            SUITE_OUTCOME: 'success',
+          },
+        }
+      );
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
+      const out = join(root, 'temp', 'visual-suite');
+      return {
+        staged: existsSync(join(out, 'baselines', 'page.png')),
+        baselines: JSON.parse(readFileSync(join(out, 'receipt.json'), 'utf8'))
+          .baselines,
+      };
+    };
+    expect(stage('true')).toEqual({ staged: true, baselines: true });
+    expect(stage('false')).toEqual({ staged: false, baselines: false });
+  });
+
   it('writes the PR body from the CLI even when no suite passed', () => {
     const root = tempRoot();
     suite(root, {
@@ -310,6 +360,7 @@ describe('visual baseline refresh (JOV-12638)', () => {
       'desktop-shell-certification.spec.ts',
       'admin-visual-regression.spec.ts',
       'desktop-app-screens.spec.ts',
+      'desktop-app-heavy-catalog-screens.spec.ts',
       'storybook-elevation.spec.ts',
       'storybook-chat-history-switcher.spec.ts',
       'storybook-audience-table.spec.ts',
@@ -323,7 +374,11 @@ describe('visual baseline refresh (JOV-12638)', () => {
     // Capture-only suites never write baselines.
     expect(
       entries.filter(entry => entry.update !== 'true').map(entry => entry.suite)
-    ).toEqual(['profile-visual-audit', 'electron-titlebar-geometry']);
+    ).toEqual([
+      'profile-visual-audit',
+      'electron-titlebar-geometry',
+      'desktop-app-heavy-catalog-screens',
+    ]);
     // The whole job never stops on a red suite, and every entry reports.
     expect(suites.if).toContain('!cancelled()');
     const record = suites.steps.find(

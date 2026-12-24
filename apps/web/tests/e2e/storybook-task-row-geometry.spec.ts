@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { measureTaskRows, openTaskRowStory } from './helpers/task-row-geometry';
 
 const STORY_ID = 'dashboard-tasks-taskdatatable--multiline-task-rows';
+const APP_SHELL_STORY_ID =
+  'dashboard-tasks-taskdatatable--multiline-task-rows-in-app-shell';
 const VIEWPORTS = [
   { name: 'normal desktop split', width: 1280 },
   { name: 'narrow desktop split', width: 390 },
@@ -365,6 +368,102 @@ test.describe('Tasks multiline row geometry', () => {
       }
       expect(rowBounds).toHaveLength(2);
       expect(rowBounds[0]!.bottom).toBeLessThanOrEqual(rowBounds[1]!.top + 1);
+    });
+  }
+});
+
+test.describe('Tasks multiline row separation', () => {
+  for (const viewport of VIEWPORTS) {
+    test(`keeps adjacent task content from overlapping in a ${viewport.name}`, async ({
+      page,
+    }) => {
+      await openTaskRowStory(page, STORY_ID, viewport.width);
+      const geometry = await measureTaskRows(page);
+      const [first, second] = geometry.rows;
+
+      expect(geometry.rows).toHaveLength(2);
+      expect(
+        geometry.tableWidth,
+        `table fits its frame: ${JSON.stringify(geometry)}`
+      ).toBeLessThanOrEqual(geometry.frameWidth + 1);
+      expect(
+        second!.contentTop,
+        `adjacent rows overlap: ${JSON.stringify(geometry)}`
+      ).toBeGreaterThanOrEqual(first!.contentBottom);
+    });
+  }
+});
+
+test.describe('Tasks multiline rows with app table CSS', () => {
+  for (const viewport of VIEWPORTS) {
+    test(`keeps every row's content inside and below its neighbour in a ${viewport.name}`, async ({
+      page,
+    }) => {
+      await openTaskRowStory(page, APP_SHELL_STORY_ID, viewport.width);
+      const { rows } = await measureTaskRows(page);
+
+      expect(rows).toHaveLength(6);
+      for (const [index, row] of rows.entries()) {
+        const detail = `row ${index}: ${JSON.stringify(rows)}`;
+        expect(row.contentTop, detail).toBeGreaterThanOrEqual(row.rowTop - 1);
+        expect(row.contentBottom, detail).toBeLessThanOrEqual(
+          row.rowBottom + 1
+        );
+        if (index > 0) {
+          expect(row.contentTop, detail).toBeGreaterThanOrEqual(
+            rows[index - 1]!.contentBottom
+          );
+        }
+      }
+    });
+
+    test(`keeps the table inside its frame without an sr-only caption in a ${viewport.name}`, async ({
+      page,
+    }) => {
+      await openTaskRowStory(page, APP_SHELL_STORY_ID, viewport.width);
+      await page.evaluate(() =>
+        document.querySelector('table caption')?.remove()
+      );
+      const geometry = await measureTaskRows(page);
+
+      expect(geometry.rows).toHaveLength(6);
+      expect(geometry.captions).toBe(0);
+      expect(
+        geometry.tableWidth,
+        `table fits its frame without a caption: ${JSON.stringify(geometry)}`
+      ).toBeLessThanOrEqual(geometry.frameWidth + 1);
+    });
+  }
+});
+
+test.describe('Tasks toolbar on a phone (JOV-17988)', () => {
+  for (const width of [390, 430]) {
+    test(`keeps a four-digit open count clear of New Task at ${width}px`, async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        viewport: { width, height: 844 },
+        hasTouch: true,
+      });
+      const page = await context.newPage();
+      await page.goto(
+        '/iframe.html?id=features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-large-count&viewMode=story',
+        { waitUntil: 'domcontentloaded' }
+      );
+      const count = page.getByText('1280 Open Tasks');
+      const create = page.getByRole('button', { name: 'New Task' });
+      await expect(count).toBeVisible({ timeout: 60_000 });
+      await expect(create).toBeVisible();
+
+      const countBox = await count.boundingBox();
+      const createBox = await create.boundingBox();
+      expect(countBox).not.toBeNull();
+      expect(createBox).not.toBeNull();
+      if (!countBox || !createBox) return;
+      expect(countBox.x + countBox.width).toBeLessThanOrEqual(createBox.x);
+      expect(createBox.x + createBox.width).toBeLessThanOrEqual(width);
+
+      await context.close();
     });
   }
 });

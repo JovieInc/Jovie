@@ -56,6 +56,7 @@
 		8747690FEEF7BD069EBF7430 /* MeRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FBA9F0D12E0BD1CB8B0B09 /* MeRepository.swift */; };
 		89B2D98342D65781B5E80A72 /* JovieApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00BCF42EFB99B5DAB4E0F400 /* JovieApp.swift */; };
 		964DEFE0F4D4206832B6888E /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969DB5F8041C9A004CDB5234 /* RootView.swift */; };
+		17976A0000000000000000B1 /* LaunchFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17976A0000000000000000F1 /* LaunchFixtures.swift */; };
 		A0J0WN39FEED0000000000AB2 /* WhatsNewFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0WN39FEED0000000000AB1 /* WhatsNewFeed.swift */; };
 		A0FV1384502 /* FirstValueLandingPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0FV1384501 /* FirstValueLandingPolicy.swift */; };
 		A0FV1384504 /* AppState+FirstValueLanding.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0FV1384503 /* AppState+FirstValueLanding.swift */; };
@@ -168,6 +169,8 @@
 		A0J0V3632P00000000000002 /* PhotoSwipeLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P00000000000001 /* PhotoSwipeLedger.swift */; };
 		A0J0V3632P00000000000004 /* PhotoDeckRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P00000000000003 /* PhotoDeckRenderer.swift */; };
 		A0J0V3632P00000000000006 /* PhotoSwipeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P00000000000005 /* PhotoSwipeView.swift */; };
+		A0J0V3632P0000000000000A /* PhotoDeckSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P00000000000009 /* PhotoDeckSummary.swift */; };
+		A0J0V3632P0000000000000C /* PhotoSwipeModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P0000000000000B /* PhotoSwipeModel.swift */; };
 		A0J0V3632P00000000000008 /* PhotoSwipeLedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P00000000000007 /* PhotoSwipeLedgerTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -250,6 +253,7 @@
 		95CA509F09ADCA8A54FCC85A /* Jovie.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Jovie.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		969C5D08D3E71A2D9824375A /* Jovie-logo.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "Jovie-logo.png"; sourceTree = "<group>"; };
 		969DB5F8041C9A004CDB5234 /* RootView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		17976A0000000000000000F1 /* LaunchFixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LaunchFixtures.swift; sourceTree = "<group>"; };
 		A0J0WN39FEED0000000000AB1 /* WhatsNewFeed.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WhatsNewFeed.swift; sourceTree = "<group>"; };
 		A0FV1384501 /* FirstValueLandingPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FirstValueLandingPolicy.swift; sourceTree = "<group>"; };
 		A0FV1384503 /* AppState+FirstValueLanding.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "AppState+FirstValueLanding.swift"; sourceTree = "<group>"; };
@@ -353,6 +357,8 @@
 		A0J0V3632P00000000000001 /* PhotoSwipeLedger.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoSwipeLedger.swift; sourceTree = "<group>"; };
 		A0J0V3632P00000000000003 /* PhotoDeckRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoDeckRenderer.swift; sourceTree = "<group>"; };
 		A0J0V3632P00000000000005 /* PhotoSwipeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoSwipeView.swift; sourceTree = "<group>"; };
+		A0J0V3632P00000000000009 /* PhotoDeckSummary.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoDeckSummary.swift; sourceTree = "<group>"; };
+		A0J0V3632P0000000000000B /* PhotoSwipeModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoSwipeModel.swift; sourceTree = "<group>"; };
 		A0J0V3632P00000000000007 /* PhotoSwipeLedgerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoSwipeLedgerTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -465,6 +471,8 @@
 			children = (
 				A0J0V3632P00000000000001 /* PhotoSwipeLedger.swift */,
 				A0J0V3632P00000000000003 /* PhotoDeckRenderer.swift */,
+				A0J0V3632P00000000000009 /* PhotoDeckSummary.swift */,
+				A0J0V3632P0000000000000B /* PhotoSwipeModel.swift */,
 				A0J0V3632P00000000000005 /* PhotoSwipeView.swift */,
 			);
 			path = Photos;
@@ -759,6 +767,7 @@
 				2EBA07D5CBE04B0BBF053706 /* MobileAuthReturn.swift */,
 				A0DEC6000000000000000500 /* MobileBrowserAuthURLBuilder.swift */,
 				969DB5F8041C9A004CDB5234 /* RootView.swift */,
+				17976A0000000000000000F1 /* LaunchFixtures.swift */,
 				A0J0WN39FEED0000000000AB1 /* WhatsNewFeed.swift */,
 				A0FV1384503 /* AppState+FirstValueLanding.swift */,
 				FFE7701B410E4EC0AF199EF8 /* LiveRootContainer.swift */,
@@ -985,6 +994,7 @@
 				61A81E78D0B448B6A68F45AD /* MobileAuthReturn.swift in Sources */,
 				A0DEC6000000000000000501 /* MobileBrowserAuthURLBuilder.swift in Sources */,
 				964DEFE0F4D4206832B6888E /* RootView.swift in Sources */,
+				17976A0000000000000000B1 /* LaunchFixtures.swift in Sources */,
 				A0J0WN39FEED0000000000AB2 /* WhatsNewFeed.swift in Sources */,
 				A0FV1384502 /* FirstValueLandingPolicy.swift in Sources */,
 				A0FV1384504 /* AppState+FirstValueLanding.swift in Sources */,
@@ -1056,6 +1066,8 @@
 				8D41888B84774A5F8C4B7602 /* LibraryCollectionControls.swift in Sources */,
 				A0J0V3632P00000000000002 /* PhotoSwipeLedger.swift in Sources */,
 				A0J0V3632P00000000000004 /* PhotoDeckRenderer.swift in Sources */,
+				A0J0V3632P0000000000000A /* PhotoDeckSummary.swift in Sources */,
+				A0J0V3632P0000000000000C /* PhotoSwipeModel.swift in Sources */,
 				A0J0V3632P00000000000006 /* PhotoSwipeView.swift in Sources */,
 				A0J0V3632A0000000000000C /* CalendarSurfaceView.swift in Sources */,
 				A0J0V3632A0000000000000E /* InboxSurfaceView.swift in Sources */,

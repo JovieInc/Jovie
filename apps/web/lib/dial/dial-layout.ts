@@ -32,7 +32,49 @@ export interface RowLayout {
 
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 
-export function rowLayout(distance: number, docked = true): RowLayout {
+/** Release reel: one row height for every slot (Pen z5Ykm adjacent centers). */
+export const REEL_STEP_PX = 56;
+/** Release reel neighbour opacity; rows fade, they never shrink. */
+export const REEL_NEIGHBOR_OPACITY = 0.6;
+
+/**
+ * Release reel slot-wheel geometry: every row on the same stride at full size,
+ * fading from the neighbour opacity to nothing by `fadeEdge` items out. On a
+ * wrapping wheel the edge is the seam (half the reel), so a row never jumps
+ * from the bottom to the top while it can still be seen.
+ */
+export function reelRowLayout(
+  distance: number,
+  docked = true,
+  fadeEdge = 2
+): RowLayout {
+  const abs = Math.abs(distance);
+  const edge = Math.max(1, fadeEdge);
+  let opacity = 0;
+  if (abs < 1) opacity = lerp(docked ? 0 : 1, REEL_NEIGHBOR_OPACITY, abs);
+  else if (abs < edge) {
+    opacity = lerp(REEL_NEIGHBOR_OPACITY, 0, (abs - 1) / (edge - 1));
+  }
+  return { y: distance * REEL_STEP_PX, scale: 1, opacity };
+}
+
+/** Fade edge for a release reel of `count` items (the seam when it wraps). */
+export function reelFadeEdge(count: number, wrap: boolean): number {
+  return wrap ? Math.min(2, count / 2) : 2;
+}
+
+/** A release reel wraps once there is something to put on both sides. */
+export function reelWraps(count: number): boolean {
+  return count >= 3;
+}
+
+export function rowLayout(
+  distance: number,
+  docked = true,
+  releaseReel = false,
+  fadeEdge = 2
+): RowLayout {
+  if (releaseReel) return reelRowLayout(distance, docked, fadeEdge);
   const abs = Math.abs(distance);
   const sign = distance < 0 ? -1 : 1;
   const y =

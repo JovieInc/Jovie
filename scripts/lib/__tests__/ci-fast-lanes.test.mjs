@@ -2306,6 +2306,7 @@ describe('source-read guard selection', () => {
     [
       'apps/web/app/(marketing)/download/page.tsx',
       [
+        'door-registration',
         'shared-shell-client-imports',
         'artist-launch-contract',
         'outcome-coverage',
@@ -2354,7 +2355,9 @@ describe('source-read guard selection', () => {
       id => id !== 'art-direction' || guards.includes(id)
     );
     expect(picked).toEqual([
-      ...(path.startsWith('apps/web/') ? ['launch-core-flag-ratchet'] : []),
+      ...(path.startsWith('apps/web/')
+        ? ['launch-core-flag-ratchet', 'release-flags']
+        : []),
       ...guards,
       ...apiGuard(path),
       ...domainGuard(path),
@@ -2665,6 +2668,10 @@ describe('source-read guard selection', () => {
       }
       if (guard.id === 'runner-routing-python') {
         expect(guard.command).toContain('/lib/source-runner-routing.sh');
+        continue;
+      }
+      if (guard.id === 'release-flags') {
+        expect(guard.command).toContain('/release-flags-check.mjs');
         continue;
       }
       if (guard.id === 'launch-core-flag-ratchet') {

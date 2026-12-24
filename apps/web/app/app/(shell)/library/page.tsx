@@ -69,6 +69,7 @@ export default async function LibraryPage({
 }: {
   readonly searchParams: Promise<{
     readonly promotion?: string;
+    readonly kit?: string | string[] | undefined;
     readonly section?: string | string[] | undefined;
     readonly cursor?: string | string[] | undefined;
     readonly view?: string | string[] | undefined;
@@ -78,9 +79,14 @@ export default async function LibraryPage({
   const {
     view,
     promotion,
+    kit,
     cursor,
     document: requestedDocument,
   } = await searchParams;
+  if (typeof kit === 'string') {
+    const { KitArtboardView } = await import('./kit-artboard/KitArtboardView');
+    return <KitArtboardView kitId={kit} />;
+  }
   if (view === 'approved-photos') {
     const { ApprovedPhotosView } = await import(
       './approved-photos/ApprovedPhotosView'
@@ -105,8 +111,10 @@ export default async function LibraryPage({
   if (typeof promotion === 'string')
     return <CatalogPromotionComposer releaseId={promotion} />;
   const selectedProfile = routeContext.dashboardData.selectedProfile;
-  // Studio takes are private to the signed-in creator, not the profile.
-  const takesPromise = listTeleprompterTakes(routeContext.userId)
+  // Studio takes are private to the signed-in creator, not the profile. They
+  // are listed from Blob storage on every request, so the page streams them to
+  // the client instead of holding its first paint for that listing.
+  const teleprompterTakes = listTeleprompterTakes(routeContext.userId)
     .then(records => records.map(toTeleprompterTakeSummary))
     .catch((error): TeleprompterTakeSummary[] => {
       void captureError('Studio takes load failed on library page', error, {
@@ -288,7 +296,6 @@ export default async function LibraryPage({
     !creatorDocuments.some(item => item.id === requestedId)
   )
     notFound();
-  const teleprompterTakes = await takesPromise;
 
   return (
     <HydrateClient state={getDehydratedState()}>

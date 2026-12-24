@@ -26,6 +26,12 @@ export function truncateText(input: string, maxLength: number): string {
   return `${input.slice(0, maxLength - 1)}…`;
 }
 
+/** Satori only loads absolute http(s) image sources; anything else throws. */
+export function resolveCardAvatarUrl(url: string | null): string | null {
+  if (!url) return null;
+  return /^https?:\/\//i.test(url) ? url : null;
+}
+
 const GRADIENT =
   'radial-gradient(circle at 15% 10%, #363062 0%, #17122d 40%, #0a0715 100%)';
 
@@ -59,6 +65,7 @@ export function profileCardLayout(
   const { artistName, username, avatarUrl, genreTags, isPublic } = data;
   const layout = resolveLayoutConfig(size);
   const { avatarSize, nameFontSize, tagFontSize } = layout;
+  const cardAvatarUrl = isPublic ? resolveCardAvatarUrl(avatarUrl) : null;
 
   const tags = genreTags.length > 0 ? genreTags : ['Artist profile'];
 
@@ -122,10 +129,10 @@ export function profileCardLayout(
             flexShrink: 0,
           }}
         >
-          {isPublic && avatarUrl ? (
+          {cardAvatarUrl ? (
             /* eslint-disable-next-line @next/next/no-img-element -- Satori requires standard img */
             <img
-              src={avatarUrl}
+              src={cardAvatarUrl}
               alt={`${artistName} avatar`}
               width={avatarSize}
               height={avatarSize}
@@ -220,7 +227,7 @@ export function profileCardLayout(
           alignItems: layout.isSquareOrTall ? 'center' : 'flex-end',
           position: 'absolute',
           bottom: 30,
-          right: layout.isSquareOrTall ? undefined : 40,
+          ...(layout.isSquareOrTall ? {} : { right: 40 }),
           fontSize: 20,
           color: '#c7bfff',
         }}

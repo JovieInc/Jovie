@@ -49,7 +49,7 @@ test('Auto-Ready Agent Drafts keeps Source Validation as its only completion wak
     "cancel-in-progress: ${{ github.event_name != 'repository_dispatch' }}",
     "MISSED_COHORT: ${{ github.event_name == 'repository_dispatch' && 'all' || '0' }}",
     "github.event.workflow_run.event == 'pull_request'",
-    'actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510',
+    'actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e',
     'GH_TOKEN: ${{ steps.app-token.outputs.token }}',
     'TARGET_PR',
     'TARGET_HEAD',
@@ -195,11 +195,18 @@ test('Main Red Eject uses the Gem clock for dwell and keeps actionable wakes', (
   const text = read('main-red-eject.yml');
   const block = text.match(/\n {2}workflow_run:\n {4}workflows: \[(.*?)\]/);
   assert.ok(block, 'workflow_run subscription list exists');
+  // CI is subscribed only so a failed merge group starts the stuck-head
+  // dwell (JOV-17305). PR-branch CI never matches the branch filter, and the
+  // gate's job-level if skips every CI wake except a red merge group.
   assert.deepEqual(
     block[1].split(',').map(x => x.trim().replace(/^'|'$/g, '')),
-    ['Main Health']
+    ['Main Health', 'CI']
   );
-  assert.match(text, /branches: \[main\]/);
+  assert.match(text, /branches: \[main, 'gh-readonly-queue\/main\/\*\*'\]/);
+  assert.match(
+    text,
+    /github\.event\.workflow_run\.name == 'CI' &&\n\s+github\.event\.workflow_run\.event == 'merge_group' &&\n\s+contains\(fromJSON\('\["failure","timed_out"\]'\), github\.event\.workflow_run\.conclusion\)/
+  );
   assert.match(
     text,
     /repository_dispatch:\n    types: \[clock_main_red_eject\]/

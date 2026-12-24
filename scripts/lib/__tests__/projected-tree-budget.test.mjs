@@ -109,6 +109,13 @@ describe('source-PR projected combined-tree budget', () => {
     expect(() => parseGitLsTree('garbage\0', BASE_TREE)).toThrow(
       /malformed evidence/
     );
+    const sha = 'a'.repeat(40);
+    expect(
+      parseGitLsTree(`100644 blob ${sha}\tkeep.txt\0`, BASE_TREE).tree
+    ).toEqual([{ mode: '100644', path: 'keep.txt', sha, type: 'blob' }]);
+    expect(
+      parseGitLsTree(`100644 blob ${sha}     BAD\tkeep.txt\0`, BASE_TREE).tree
+    ).toEqual([{ mode: '100644', path: 'keep.txt', sha, type: 'blob' }]);
   });
 
   it('fails an over-budget PR at source stage when base sits just under budget', () => {

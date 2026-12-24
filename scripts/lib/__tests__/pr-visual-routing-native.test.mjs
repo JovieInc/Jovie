@@ -10,6 +10,7 @@ import { SCREEN_REGISTRY } from '../../invariants/screen-registry.mjs';
 test('iOS telemetry and its unit suites leave real native views subject to capture', () => {
   const files = [
     'apps/ios/Jovie/Core/Observability/Observability.swift',
+    'apps/ios/Jovie/Core/Observability/ObservabilityTypes.swift',
     'apps/ios/JovieTests/AppStateTests.swift',
     'apps/ios/JovieTests/MobileChatContentParserTests.swift',
     'apps/ios/JovieTests/ObservabilityTests.swift',
@@ -141,6 +142,7 @@ test('test-account lease and cleanup files have no rendered surface', () => {
     'apps/web/lib/accounts/test-account-lease-access.ts',
     'apps/web/lib/accounts/test-account-lease-client.ts',
     'apps/web/lib/accounts/test-account-lease.ts',
+    'apps/web/lib/api/cron-bearer-access.ts',
     'apps/web/lib/cron/outreach-batch-size.ts',
     'apps/web/lib/db/schema/test-account-leases.ts',
     'apps/web/lib/privacy/data-classes.ts',
@@ -242,6 +244,14 @@ test('native test-target sources render nothing, app Swift stays gated', () => {
   }
 });
 
+test('the app shell drawer captures with the shell screen (JOV-17735)', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/AppShell/AppShellLeftDrawer.swift',
+  ]);
+  assert.deepEqual(result.nativeScreens, ['ios-shell']);
+  assert.deepEqual(result.missingCoverage ?? [], []);
+});
+
 test('iOS app Swift selects native screenshots without starting browser capture', () => {
   const result = routeChangedFiles([
     'apps/ios/Jovie/Features/AppShell/AppShellView.swift',
@@ -252,8 +262,23 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.deepEqual(result.routes, []);
   assert.deepEqual(result.nativeScreens, [
     'ios-library',
+    'ios-library-item',
+    'ios-library-no-catalog',
     'ios-library-photos',
     'ios-shell',
+  ]);
+  assert.equal(result.missingCoverage, undefined);
+});
+
+test('JOV-17976: Work without samples and the entity rail each show their screen', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/App/LaunchFixtures.swift',
+    'apps/ios/Jovie/App/RootView.swift',
+    'apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift',
+  ]);
+  assert.deepEqual(result.nativeScreens, [
+    'ios-entity-rail',
+    'ios-library-no-catalog',
   ]);
   assert.equal(result.missingCoverage, undefined);
 });

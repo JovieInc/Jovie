@@ -42,7 +42,7 @@ const meta = {
   args: {
     artist,
     onArtistUpdate: fn(),
-    isPro: true,
+    canFilterSelf: true,
   },
   decorators: [
     Story => (
@@ -112,9 +112,9 @@ export const PartialNoStoredSetting: Story = {
   },
 };
 
-/** Permission denied: a free plan sees the plan gate instead of the toggle. */
+/** Permission denied: a plan without the filter sees the plan gate instead of the toggle. */
 export const PermissionDeniedFreePlan: Story = {
-  args: { isPro: false },
+  args: { canFilterSelf: false },
 };
 
 /** Right-to-left: the panel inside an RTL document. */

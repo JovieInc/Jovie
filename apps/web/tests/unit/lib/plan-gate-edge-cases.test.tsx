@@ -228,7 +228,7 @@ describe('usePlanGate – feature consistency', () => {
 
     // Pro-only features stay false
     expect(result.current.canAccessAdPixels).toBe(false);
-    expect(result.current.canFilterSelfFromAnalytics).toBe(false);
+    expect(result.current.canFilterSelfFromAnalytics).toBe(true);
     expect(result.current.canAccessAdvancedAnalytics).toBe(false);
     expect(result.current.canExportContacts).toBe(false);
     expect(result.current.canBeVerified).toBe(false);

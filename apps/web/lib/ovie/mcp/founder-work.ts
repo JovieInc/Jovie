@@ -179,15 +179,22 @@ export function createFounderWorkReader(deps: FounderWorkDeps) {
   }
 
   return {
-    async listLinearIssues(limit: number, activeOnly = false) {
+    async listLinearIssues(
+      limit: number,
+      activeOnly = false,
+      labels?: readonly string[]
+    ) {
+      const labelFilter =
+        labels && labels.length > 0 ? { name: { in: [...labels] } } : null;
       const data = await linearGraphql<{
         issues?: { nodes?: unknown[] };
       }>(
-        `query OvieJovieIssues($first: Int!) {
+        `query OvieJovieIssues($first: Int!${labelFilter ? ', $labels: IssueLabelCollectionFilter!' : ''}) {
           issues(
             filter: {
               team: { key: { eq: "JOV" } }
               ${activeOnly ? 'state: { type: { in: ["triage", "backlog", "unstarted", "started"] } }' : ''}
+              ${labelFilter ? 'labels: $labels' : ''}
             }
             first: $first
             orderBy: updatedAt
@@ -199,7 +206,7 @@ export function createFounderWorkReader(deps: FounderWorkDeps) {
             }
           }
         }`,
-        { first: limit }
+        labelFilter ? { first: limit, labels: labelFilter } : { first: limit }
       );
       return (data.issues?.nodes ?? [])
         .map(linearIssue)

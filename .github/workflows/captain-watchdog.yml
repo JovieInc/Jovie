@@ -1,0 +1,95 @@
+name: Captain watchdog
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# capability-gap: Capy has no webhook for a failed or idle captain thread, so the Runner Heartbeat clock event wakes a hosted run that reads the threads and carries out captain-watchdog.mts decisions in code instead of an LLM-run automation; the script acts at most once an hour.
+# removal-trigger: Remove when Capy emits thread failure and idle events that wake the factory captain directly (JOV-17329 exit review).
+# github-token-budget: 0 calls/run - reads the Capy public API and Linear only; Actions cache holds watchdog state
+on:
+  workflow_run:
+    workflows: [Runner Heartbeat]
+    types: [requested]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: captain-watchdog
+  cancel-in-progress: false
+jobs:
+  watchdog:
+    if: >-
+      github.repository_owner == 'JovieInc' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'repository_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CAPY_API_KEY: ${{ secrets.CAPY_API_KEY }}
+      CAPTAIN_WATCHDOG_DIR: ${{ github.workspace }}/.captain-watchdog
+    steps:
+      - name: Require the Capy service key
+        if: env.CAPY_API_KEY == ''
+        run: echo "::notice::CAPY_API_KEY is not set; the captain watchdog job stays off and the Capy automation remains the watchdog."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .nvmrc scripts/ovie-factory/captain-watchdog.json
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .github/actions/report-outcome
+            .nvmrc
+            packages/api-client/cache.ts
+            packages/api-client/client.ts
+            packages/api-client/contract.ts
+            packages/api-client/headers.ts
+            packages/api-client/legacy.ts
+            packages/api-client/linear.ts
+            packages/api-client/policy.ts
+            packages/api-client/providers.json
+            packages/api-client/store.ts
+            packages/api-client/types.ts
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-retry.mjs
+            scripts/lib/queue-critical-repairs.mjs
+            scripts/lib/remediation-incident-groups.mjs
+            scripts/lib/remediation-recurrence.mjs
+            scripts/lib/remediation-resolution.mjs
+            scripts/lib/remediation-signal.mjs
+            scripts/lib/workflow-outcome-proof.mjs
+            scripts/ovie-factory/captain-watchdog-run.mts
+            scripts/ovie-factory/captain-watchdog.json
+            scripts/ovie-factory/captain-watchdog.mts
+            scripts/ovie-factory/dispatch.mts
+            scripts/ovie-factory/lanes.json
+            scripts/ovie-factory/linear-incident.mts
+            scripts/remediation-signal-intake.mjs
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - if: env.CAPY_API_KEY != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .captain-watchdog
+          key: captain-watchdog-${{ github.run_id }}
+          restore-keys: captain-watchdog-
+      - if: env.CAPY_API_KEY != ''
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          CAPTAIN_WATCHDOG_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+        run: node scripts/ovie-factory/captain-watchdog-run.mts
+      - if: always() && env.CAPY_API_KEY != '' && hashFiles('.captain-watchdog/state.json') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .captain-watchdog
+          key: captain-watchdog-${{ github.run_id }}
+      - if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          conclusion: ${{ job.status }}
+          setup-node: 'false'
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

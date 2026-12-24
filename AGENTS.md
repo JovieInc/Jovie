@@ -11,6 +11,10 @@ Before the first generated line, load this core and every shard the task needs; 
 
 CI test topology changes must not raise `timeout-minutes` or `--max-old-space-size` to mask slow jobs: serialize heavy typecheck lanes when declared heaps exceed the hosted RAM budget, cap Vitest workers via `scripts/ci-vitest-max-workers.mjs`, and keep `WEB_TEST_TYPECHECK_HEAP_MB` at 8192 unless `scripts/ci-test-topology-guard.mjs` and `JOV-INV-043` ratchet together.
 
+## Ask pre-flight
+
+On every ask, before acting, run `pnpm jovie preflight "<ask>"` ([PREFLIGHT](https://github.com/JovieInc/ci/blob/main/canon/PREFLIGHT.md), JOV-17526). Put its catches, Tim's steps and open questions in your first reply, and its `Pre-flight receipt:` line in the reply or PR.
+
 ## Every-layer fixes
 
 Never fix a problem with only a guardrail at one layer. Fix code that generates the behavior, architecture that permits it, process/review that let it ship, and the invariant/check that should have caught it. [JOV-16988](https://linear.app/jovie/issue/JOV-16988).
@@ -26,6 +30,8 @@ For user-facing output, state the mission and audience, run `pnpm output:check` 
 - Set `JOVIE_AGENT_PROFILE` before edits; query gbrain before architecture (max 5).
 - Record missed, misrouted, or misleading skills with the `skill-papercut` skill.
 - Verify in source; ship via PR with `pnpm preflight:changed` and `pnpm pr:open` only.
+- **Capy threads:** set `AGENT_SESSION_ID` to your real thread code (such as `JOVI-123`) for every `pnpm pr:open`, so your PRs count against your thread's limit, not the shared one.
+- A draft is not a hold: an unparked green draft ships by itself. Park it with `--park` or `<!-- jovie-auto-ready: park -->`.
 - **Stacked PRs:** root with `pnpm pr:open open` on `main`; each child with `pnpm pr:open open --stack-on <parent-pr>` (stays draft until parent lands). Restack with `pnpm pr:stack restack`; after parent merge use `pnpm pr:stack unstack --child <pr>` or wait for unstack automation. Details: [pr-stacking](.claude/rules/pr-stacking.md).
 - Before publication follow `docs/PR_FLOW.md`: coherent draft ([workflow](docs/agents/workflow.md)).
 - Finish line: after UI changes run `pnpm eyes:check` and put its `--pr-note` receipt in the PR body (advisory; `--review` only after approved synthetic-screenshot egress).

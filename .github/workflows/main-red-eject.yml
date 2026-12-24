@@ -19,10 +19,13 @@ name: Main Red Eject
 # Kill switch: repository variable MAIN_RED_EJECT_MODE = off | dry | apply (default apply).
 
 on:
+  # CI wakes only on a failed merge group (gate job if): the head's own group
+  # failure starts the UNMERGEABLE dwell, so the head is freed within minutes of
+  # going red instead of on the next clock tick (JOV-17305, #29411 2026-12-22).
   workflow_run:
-    workflows: ['Main Health']
+    workflows: ['Main Health', 'CI']
     types: [completed]
-    branches: [main]
+    branches: [main, 'gh-readonly-queue/main/**']
   # Gem reconciles merge-group failures and queue-head dwell on its existing clock.
   repository_dispatch:
     types: [clock_main_red_eject]
@@ -66,8 +69,11 @@ jobs:
       github.repository == 'JovieInc/Jovie' &&
       (github.event_name == 'workflow_dispatch' ||
        github.event_name == 'repository_dispatch' ||
-       (github.event_name == 'workflow_run' &&
-        contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion)))
+       (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Main Health' &&
+        contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion)) ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'CI' &&
+        github.event.workflow_run.event == 'merge_group' &&
+        contains(fromJSON('["failure","timed_out"]'), github.event.workflow_run.conclusion)))
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -91,7 +97,7 @@ jobs:
           persist-credentials: false
       - name: Prime Node toolcache (no GitHub API manifest call)
         uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0
         with:
           node-version-file: .nvmrc
       - name: Is there anything for the ejector to do
@@ -184,12 +190,12 @@ jobs:
           persist-credentials: false
       - name: Prime Node toolcache (no GitHub API manifest call)
         uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0
         with:
           node-version-file: .nvmrc
       - name: Generate Jovie Bot token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -260,12 +266,12 @@ jobs:
           persist-credentials: false
       - name: Prime Node toolcache (no GitHub API manifest call)
         uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0
         with:
           node-version-file: .nvmrc
       - name: Generate Jovie Bot token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}

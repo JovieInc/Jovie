@@ -5,6 +5,8 @@ description: Entry point for Jovie design-system work: invariants→code, tokens
 
 # design-system (single entry)
 
+Read the [taste sheet](../../../docs/design-system/TASTE.md) first for any page, component or email. Where this skill or a guide disagrees, the taste sheet wins.
+
 One skill for design-system work across Pen and code. Read this page, pick the row in the router, read only that guide. Do not load the legacy design skills directly unless a guide sends you there.
 
 ## Authority

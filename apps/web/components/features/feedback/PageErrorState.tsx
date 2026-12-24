@@ -51,14 +51,16 @@ export function PageErrorState({
 
   return (
     <div
-      className='flex min-h-64 flex-1 flex-col items-center justify-center px-4 py-10 text-center'
+      className='flex min-h-64 flex-1 flex-col items-center justify-center px-4 py-12 text-center'
       role='alert'
       aria-live='polite'
     >
-      <div className='w-full max-w-sm space-y-3'>
-        <div className='space-y-1'>
-          <h1 className='text-app font-medium text-primary-token'>{title}</h1>
-          <p className='text-app text-tertiary-token'>{message}</p>
+      <div className='w-full max-w-sm space-y-5'>
+        <div className='space-y-1.5'>
+          <h1 className='text-lg font-normal tracking-tight text-balance text-primary-token'>
+            {title}
+          </h1>
+          <p className='text-app text-pretty text-tertiary-token'>{message}</p>
         </div>
 
         <div className='flex justify-center' data-recovery-actions=''>

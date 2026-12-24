@@ -12,9 +12,6 @@ const {
   mockDbSelect,
   mockDbUpdate,
   mockDbInsert,
-  mockExtractClientIP,
-  mockLoggerWarn,
-  mockLoggerError,
   mockCaptureError,
   mockMaterializeClaimedOnboardingProfile,
   mockSubmitWaitlistAccessRequest,
@@ -29,9 +26,6 @@ const {
   mockDbSelect: vi.fn(),
   mockDbUpdate: vi.fn(),
   mockDbInsert: vi.fn(),
-  mockExtractClientIP: vi.fn().mockReturnValue('127.0.0.1'),
-  mockLoggerWarn: vi.fn(),
-  mockLoggerError: vi.fn(),
   mockCaptureError: vi.fn().mockResolvedValue(undefined),
   mockMaterializeClaimedOnboardingProfile: vi.fn(),
   mockSubmitWaitlistAccessRequest: vi.fn(),
@@ -76,6 +70,14 @@ vi.mock('@/lib/waitlist/settings', () => ({
 vi.mock('@/lib/onboarding/session', () => ({
   getCurrentOnboardingSessionId: mockGetCurrentOnboardingSessionId,
   clearOnboardingSessionCookie: mockClearOnboardingSessionCookie,
+}));
+
+vi.mock('@/app/onboarding/actions/activate-trial', () => ({
+  activateTrial: vi.fn().mockResolvedValue(true),
+}));
+
+vi.mock('@/lib/onboarding/finished-interview.server', () => ({
+  findUnfinishedOnboardingConversation: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock('@/lib/onboarding/claim-profile', () => ({
@@ -126,27 +128,27 @@ vi.mock('drizzle-orm', () => ({
   isNull: vi.fn((col: unknown) => ({ isNull: col })),
 }));
 
-vi.mock('@/lib/utils/ip-extraction', () => ({
-  extractClientIPFromRequest: mockExtractClientIP,
-}));
-
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    warn: mockLoggerWarn,
-    error: mockLoggerError,
-  },
-}));
-
 vi.mock('@/lib/error-tracking', () => ({
   captureError: mockCaptureError,
 }));
 
 import { POST } from '@/app/api/onboarding/claim/route';
+import { logger } from '@/lib/utils/logger';
+import { AdmissionUndecidedError } from '@/lib/waitlist/golden-path-admission';
+import {
+  instantAccessDecisionMessageRows,
+  needsMoreInfoDecisionMessageRows,
+  waitlistDecisionAfterSocialSkipRows,
+  waitlistDecisionMessageRows,
+} from './claim-message-rows';
+
+const loggerWarn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+const loggerError = vi.spyOn(logger, 'error').mockImplementation(() => {});
 
 function makeRequest(): Request {
   return new Request('http://localhost/api/onboarding/claim', {
     method: 'POST',
-    headers: { 'user-agent': 'test-agent/1.0' },
+    headers: { 'user-agent': 'test-agent/1.0', 'x-real-ip': '203.0.113.10' },
   });
 }
 
@@ -171,152 +173,6 @@ function setupDbSelectForCandidates(
     const claimedFrom = vi.fn().mockReturnValue({ where: claimedWhere });
     mockDbSelect.mockReturnValueOnce({ from: claimedFrom });
   }
-}
-
-function waitlistDecisionMessageRows() {
-  return [
-    {
-      toolCalls: [
-        {
-          schemaVersion: 2,
-          toolCallId: 'social-1',
-          toolName: 'proposeSocialLink',
-          state: 'succeeded',
-          input: {},
-          output: {
-            action: 'propose_social_link',
-            url: 'https://instagram.com/test-creator',
-          },
-          uiHint: 'artifact',
-        },
-        {
-          schemaVersion: 2,
-          toolCallId: 'decision-1',
-          toolName: 'proposeNextStep',
-          state: 'succeeded',
-          input: {},
-          output: {
-            action: 'propose_next_step',
-            decision: { kind: 'waitlist', rationale: 'controlled', score: 30 },
-          },
-          uiHint: 'artifact',
-        },
-      ],
-    },
-  ];
-}
-
-function instantAccessDecisionMessageRows() {
-  return [
-    {
-      toolCalls: [
-        {
-          schemaVersion: 2,
-          toolCallId: 'artist-1',
-          toolName: 'confirmSpotifyArtist',
-          state: 'succeeded',
-          input: {},
-          output: {
-            action: 'spotify_artist_confirmed',
-            spotifyArtistId: 'artist-1',
-            artist: {
-              id: 'artist-1',
-              name: 'Test Creator',
-              url: 'https://open.spotify.com/artist/artist-1',
-              imageUrl: null,
-              followers: 5000,
-              popularity: 40,
-              genres: [],
-            },
-          },
-          uiHint: 'artifact',
-        },
-        {
-          schemaVersion: 2,
-          toolCallId: 'decision-1',
-          toolName: 'proposeNextStep',
-          state: 'succeeded',
-          input: {},
-          output: {
-            action: 'propose_next_step',
-            decision: {
-              kind: 'instant_access',
-              rationale: 'spotify_followers_5000',
-              score: 90,
-            },
-          },
-          uiHint: 'artifact',
-        },
-      ],
-    },
-  ];
-}
-
-function needsMoreInfoDecisionMessageRows() {
-  return [
-    {
-      toolCalls: [
-        {
-          schemaVersion: 2,
-          toolCallId: 'decision-1',
-          toolName: 'proposeNextStep',
-          state: 'succeeded',
-          input: {},
-          output: {
-            action: 'propose_next_step',
-            decision: {
-              kind: 'needs_more_info',
-              rationale: 'insufficient_signal',
-              score: 10,
-            },
-          },
-          uiHint: 'artifact',
-        },
-      ],
-    },
-  ];
-}
-
-function waitlistDecisionAfterSocialSkipRows() {
-  return [
-    {
-      toolCalls: [
-        {
-          schemaVersion: 2,
-          toolCallId: 'artist-1',
-          toolName: 'confirmSpotifyArtist',
-          state: 'succeeded',
-          input: {},
-          output: {
-            action: 'spotify_artist_confirmed',
-            spotifyArtistId: 'artist-1',
-            artist: {
-              id: 'artist-1',
-              name: 'Test Creator',
-              url: 'https://open.spotify.com/artist/artist-1',
-              imageUrl: null,
-              followers: 100,
-              popularity: 10,
-              genres: [],
-            },
-          },
-          uiHint: 'artifact',
-        },
-        {
-          schemaVersion: 2,
-          toolCallId: 'decision-1',
-          toolName: 'proposeNextStep',
-          state: 'succeeded',
-          input: {},
-          output: {
-            action: 'propose_next_step',
-            decision: { kind: 'waitlist', rationale: 'controlled', score: 100 },
-          },
-          uiHint: 'artifact',
-        },
-      ],
-    },
-  ];
 }
 
 function setupRecoveredClaim(
@@ -400,7 +256,6 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
       userStatus: 'waitlist_pending',
     });
     mockGetCurrentOnboardingSessionId.mockResolvedValue('sess_abc123');
-    mockExtractClientIP.mockReturnValue('10.0.0.1');
     mockMaterializeClaimedOnboardingProfile.mockResolvedValue({
       profileId: null,
       handle: null,
@@ -524,6 +379,40 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
     );
   });
 
+  it.each(['first claim', 'retry'])(
+    'records nothing and keeps the session when the signup checks give no answer (%s)',
+    async attempt => {
+      mockIsWaitlistGateEnabled.mockResolvedValue(true);
+      mockDecideGoldenPathAdmission.mockRejectedValueOnce(
+        new AdmissionUndecidedError()
+      );
+      if (attempt === 'retry') {
+        setupRecoveredClaim('conv_1', instantAccessDecisionMessageRows());
+      } else {
+        setupDbSelectForCandidates(
+          [{ id: 'conv_1', createdAt: new Date('2026-05-01') }],
+          instantAccessDecisionMessageRows()
+        );
+        setupUpdateForPrimary(1);
+        setupInsertAudit(true);
+      }
+
+      const res = await POST(makeRequest());
+      const body = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(body).toMatchObject({
+        conversationId: 'conv_1',
+        admissionPending: true,
+      });
+      expect(body).not.toHaveProperty('waitlist');
+      expect(body).not.toHaveProperty('readyForCheckout');
+      expect(mockSubmitWaitlistAccessRequest).not.toHaveBeenCalled();
+      expect(mockMaterializeClaimedOnboardingProfile).not.toHaveBeenCalled();
+      expect(mockClearOnboardingSessionCookie).not.toHaveBeenCalled();
+    }
+  );
+
   it('recovers an approved handoff and materializes checkout after a response is lost', async () => {
     setupRecoveredClaim(
       'conv_approved_recovery',
@@ -584,13 +473,16 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
       expect.objectContaining({ userId: appUserId })
     );
     expect(mockDbInsert.mock.results[0]?.value.values).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: appUserId, newValue: appUserId })
+      expect.objectContaining({
+        userId: appUserId,
+        newValue: appUserId,
+        ipAddress: '203.0.113.10',
+        userAgent: 'test-agent/1.0',
+      })
     );
     expect(mockMaterializeClaimedOnboardingProfile).toHaveBeenCalledWith(
       expect.objectContaining({ userId: appUserId })
     );
-    // ip/ua passed via extract
-    expect(mockExtractClientIP).toHaveBeenCalled();
   });
 
   it('completes the claim when best-effort replay linking fails', async () => {
@@ -1092,7 +984,7 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
     expect(res.status).toBe(409);
     const json = await res.json();
     expect(json.errorCode).toBe('SESSION_ALREADY_CLAIMED');
-    expect(mockLoggerWarn).toHaveBeenCalled();
+    expect(loggerWarn).toHaveBeenCalled();
   });
 
   it('returns 500 and captures on unexpected error', async () => {
@@ -1105,7 +997,7 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
       expect.any(Error),
       expect.objectContaining({ route: '/api/onboarding/claim' })
     );
-    expect(mockLoggerError).toHaveBeenCalled();
+    expect(loggerError).toHaveBeenCalled();
   });
 });
 

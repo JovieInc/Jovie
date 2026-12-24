@@ -18,6 +18,14 @@ import {
 } from './SidebarDock';
 import { Tooltip } from './Tooltip';
 
+// Cards load through the app's own loader, as they do in the build. See
+// SidebarDock.suspense.test.tsx for the frame before a card arrives.
+vi.mock('next/dynamic', async () => {
+  const appDynamic = await import('next/dist/shared/lib/app-dynamic');
+  const loader = appDynamic.default as unknown as { default?: unknown };
+  return { default: loader.default ?? loader };
+});
+
 // Expose the Next Link contract without starting a router in jsdom.
 vi.mock('next/link', () => ({
   default: forwardRef<
@@ -108,7 +116,7 @@ describe('SidebarDock', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Install' }));
     expect(install.onInstall).toHaveBeenCalledOnce();
     await expectNoA11yViolations(container);
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss Prompt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss install' }));
     expect(install.onDismiss).toHaveBeenCalledOnce();
   });
 
@@ -434,26 +442,21 @@ describe('SidebarDock', () => {
   });
 });
 
-it('uses one editorial slot as updater eligibility changes', async () => {
+it('uses one dock slot as updater eligibility changes', async () => {
   const { container, rerender } = render(
-    <SidebarDock
-      userId='one'
-      penRail
-      release={release}
-      updateControl={update}
-    />
+    <SidebarDock userId='one' release={release} updateControl={update} />
   );
   const slot = container.querySelector('[data-sidebar-dock]');
   expect(cards(container)).toEqual(['update']);
-  rerender(<SidebarDock userId='one' penRail release={release} />);
+  rerender(<SidebarDock userId='one' release={release} />);
   await screen.findByRole('link', { name: /Read update/ });
   expect(cards(container)).toEqual(['whats-new']);
   expect(container.querySelector('[data-sidebar-dock]')).toBe(slot);
 });
 
-it('suppresses the editorial notice and card together when a route disables the slot', () => {
+it('suppresses the notice and card together when a route disables the slot', () => {
   const { container } = render(
-    <SidebarDock userId='one' penRail enabled={false} updateControl={update} />
+    <SidebarDock userId='one' enabled={false} updateControl={update} />
   );
   expect(container.querySelector('[data-sidebar-dock]')).toBeNull();
   expect(banner.getActiveBanner()).toBeNull();

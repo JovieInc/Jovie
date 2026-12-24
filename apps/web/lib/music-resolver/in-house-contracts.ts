@@ -8,6 +8,16 @@ export const PROVENANCE_CONFIDENCE = {
   exact_name: 0.72,
 } as const;
 
+/** An unreadable Deezer ISRC hit is a hold, not a playable link. */
+export function isrcProvenance(
+  provider: string,
+  readable: boolean | undefined
+): string {
+  return provider === 'deezer' && readable === false
+    ? 'deezer_unreadable'
+    : `${provider}_isrc`;
+}
+
 export interface ResolvedDspLink {
   readonly provider: string;
   readonly url: string;
@@ -88,6 +98,12 @@ export type InHouseQuery =
       readonly kind: 'track';
       readonly artist: string;
       readonly title: string;
+      readonly territory?: string;
+    }
+  | {
+      readonly kind: 'track';
+      /** Free text with no artist/title split, e.g. "song name artist". */
+      readonly text: string;
       readonly territory?: string;
     }
   | {

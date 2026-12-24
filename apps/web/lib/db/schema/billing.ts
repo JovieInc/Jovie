@@ -10,7 +10,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 
 // Stripe webhook events table
@@ -18,12 +17,16 @@ export const stripeWebhookEvents = pgTable(
   'stripe_webhook_events',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    // The Stripe event id for billing, prefixed with the endpoint name for
+    // merch and tips. See lib/stripe/webhooks/event-ledger.ts.
     stripeEventId: text('stripe_event_id').notNull().unique(),
     type: text('type').notNull(),
     stripeObjectId: text('stripe_object_id'),
     userClerkId: text('user_clerk_id'),
     payload: jsonb('payload').$type<Record<string, unknown>>().default({}),
     processedAt: timestamp('processed_at'),
+    // Which endpoint finished the row. Null on rows finished before JOV-17826.
+    processedBy: text('processed_by').$type<'billing' | 'merch' | 'tips'>(),
     processingStartedAt: timestamp('processing_started_at'),
     stripeCreatedAt: timestamp('stripe_created_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -116,15 +119,6 @@ export const priceLocks = pgTable(
     versionIdx: index('price_locks_price_version_idx').on(table.priceVersionId),
   })
 );
-
-// Schema validations
-export const insertStripeWebhookEventSchema =
-  createInsertSchema(stripeWebhookEvents);
-export const selectStripeWebhookEventSchema =
-  createSelectSchema(stripeWebhookEvents);
-
-export const insertBillingAuditLogSchema = createInsertSchema(billingAuditLog);
-export const selectBillingAuditLogSchema = createSelectSchema(billingAuditLog);
 
 // Types
 export type StripeWebhookEvent = typeof stripeWebhookEvents.$inferSelect;

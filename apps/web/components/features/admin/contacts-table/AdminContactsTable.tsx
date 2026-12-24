@@ -5,11 +5,7 @@ import {
   Button,
   HostDrawnInput,
   Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  StackableBadgeGroup,
 } from '@jovie/ui';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -29,12 +25,15 @@ import type {
 } from '@/lib/contacts/certification';
 import { evidenceConfidenceLabel } from '@/lib/contacts/evidence-display';
 import {
-  CONTACT_LIFECYCLE_STAGES,
   type ContactLifecycleStage,
   getContactLifecycleStageLabel,
 } from '@/lib/contacts/lifecycle';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
+import {
+  ContactsTableFilters,
+  type ContactTagOption,
+} from './ContactsTableFilters';
 
 export interface AdminContactRow {
   dedupeKey: string;
@@ -45,6 +44,9 @@ export interface AdminContactRow {
   handle: string | null;
   avatarUrl: string | null;
   sources: string[];
+  /** Purpose and source tags; network people are never customers. */
+  tags: string[];
+  network: boolean;
   certifiedAt: string | null;
   stageAt: string | null;
   activityAt: string | null;
@@ -65,6 +67,8 @@ interface AdminContactsTableProps {
   readonly page: number;
   readonly pageSize: number;
   readonly stage: string | null;
+  readonly tag: string | null;
+  readonly tagOptions: readonly ContactTagOption[];
   readonly search: string;
   readonly metrics: AdminContactStageMetrics;
 }
@@ -274,7 +278,7 @@ function ContactDetailPanel({
   useEffect(() => {
     const controller = new AbortController();
     setDetail(null);
-    if (!contact) return;
+    if (!contact || contact.network) return;
     fetch(`/api/admin/contacts?key=${encodeURIComponent(contact.dedupeKey)}`, {
       headers: { Accept: 'application/json' },
       signal: controller.signal,
@@ -465,7 +469,16 @@ function ContactDetailPanel({
         ) : undefined
       }
     >
-      {contact && !detail ? (
+      {contact && contact.tags.length > 0 ? (
+        <DrawerSection title='Tags' collapsible={false}>
+          <StackableBadgeGroup
+            ariaLabel='Tags'
+            items={contact.tags.map(value => ({ id: value, label: value }))}
+            width='auto'
+          />
+        </DrawerSection>
+      ) : null}
+      {contact && !contact.network && !detail ? (
         <p className='min-h-24 p-4 text-xs text-secondary-token'>
           Loading discovered evidence…
         </p>
@@ -552,10 +565,11 @@ export function AdminContactsTable({
   page,
   pageSize,
   stage,
+  tag,
+  tagOptions,
   search,
   metrics,
 }: Readonly<AdminContactsTableProps>) {
-  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = useMemo(
     () => rows.find(row => row.dedupeKey === selectedId) ?? null,
@@ -577,6 +591,7 @@ export function AdminContactsTable({
       const searchParams = new URLSearchParams({ view: 'contacts' });
       if (search) searchParams.set('q', search);
       if (stage) searchParams.set('stage', stage);
+      if (tag) searchParams.set('tag', tag);
       if (page > 1) searchParams.set('page', String(page));
       for (const [key, value] of Object.entries(params)) {
         if (value == null || value === '') searchParams.delete(key);
@@ -585,7 +600,7 @@ export function AdminContactsTable({
       const qs = searchParams.toString();
       return qs ? `?${qs}` : '?view=contacts';
     },
-    [search, stage, page]
+    [search, stage, tag, page]
   );
 
   const detailPanel = useMemo(
@@ -610,33 +625,13 @@ export function AdminContactsTable({
       toolbar={
         <AdminTableSubheader
           start={
-            <div className='w-56 shrink-0'>
-              <Select
-                value={stage ?? 'all'}
-                onValueChange={value =>
-                  router.push(
-                    buildHref({
-                      stage: value === 'all' ? null : value,
-                      page: null,
-                    })
-                  )
-                }
-              >
-                <SelectTrigger aria-label='Filter By Lifecycle Stage'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>
-                    All stages ({metrics.total})
-                  </SelectItem>
-                  {CONTACT_LIFECYCLE_STAGES.map(value => (
-                    <SelectItem key={value} value={value}>
-                      {getContactLifecycleStageLabel(value)} ({metrics[value]})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <ContactsTableFilters
+              stage={stage}
+              tag={tag}
+              tagOptions={tagOptions}
+              metrics={metrics}
+              buildHref={buildHref}
+            />
           }
           end={
             <form
@@ -647,6 +642,9 @@ export function AdminContactsTable({
               <HostDrawnInput type='hidden' name='view' value='contacts' />
               {stage ? (
                 <HostDrawnInput type='hidden' name='stage' value={stage} />
+              ) : null}
+              {tag ? (
+                <HostDrawnInput type='hidden' name='tag' value={tag} />
               ) : null}
               <Input
                 inputSize='sm'

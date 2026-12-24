@@ -5,6 +5,7 @@ import {
   sessionSecretSchema,
 } from './env-configuration-policy';
 import { commerceServerEnvSchema } from './env-server-schema-commerce';
+import { storageServerEnvSchema } from './env-server-schema-storage';
 import {
   ovieSummerEveDeploymentOriginSchema,
   ovieSummerEveExpectedDeploymentIdSchema,
@@ -162,12 +163,7 @@ export const ServerEnvSchema = z.object({
   // Bandsintown configuration
   BANDSINTOWN_APP_ID: z.string().optional(),
 
-  // Vercel Blob — production/preview authenticate via OIDC
-  // (VERCEL_OIDC_TOKEN + BLOB_STORE_ID); the static token is the local-dev
-  // fallback only.
-  BLOB_READ_WRITE_TOKEN: z.string().optional(),
-  BLOB_STORE_ID: z.string().optional(),
-  BLOB_WEBHOOK_PUBLIC_KEY: z.string().optional(),
+  ...storageServerEnvSchema.shape,
   SUMMER_BOTTLENECK_PRODUCER_SIGNING_PRIVATE_KEY: z.string().optional(),
   SUMMER_BOTTLENECK_PRODUCER_SIGNING_KEY_ID: z.string().optional(),
   OVIE_SUMMER_FOUNDER_APP_USER_ID: z.string().uuid().optional(),
@@ -350,6 +346,8 @@ export const ServerEnvSchema = z.object({
 
   // AI Gateway auth (required for chat completions)
   AI_GATEWAY_API_KEY: z.string().optional(),
+  /** UTC-day hard cap (USD) for Gateway inference reservations; overrides providers.json. */
+  AI_GATEWAY_DAILY_HARD_CAP_USD: z.string().optional(),
   /** Optional Helicone proxy base URL (e.g. Cloudflare Worker) for cost/rate observability. */
   HELICONE_GATEWAY_BASE_URL: z.string().url().optional(),
   /** Helicone API key sent as `Helicone-Auth` when routing through the proxy. */
@@ -369,8 +367,9 @@ export const ServerEnvSchema = z.object({
   // OpenAI (for vision model fallback in asset extraction)
   OPENAI_API_KEY: z.string().optional(),
 
-  // ElevenLabs (voice clone, promo TTS, voice pipeline webhooks)
+  // ElevenLabs (voice clone, promo TTS, webhooks); the USD cap is per UTC day, over providers.json
   ELEVENLABS_API_KEY: z.string().optional(),
+  ELEVENLABS_DAILY_HARD_CAP_USD: z.string().optional(),
   ELEVENLABS_WEBHOOK_SECRET: z.string().optional(),
 
   /** Set to `1` to allow local Sentry bootstrap in dev/test/E2E. */
@@ -391,6 +390,17 @@ export const ServerEnvSchema = z.object({
 
   // AgentOS workflows are compile-ready but runtime-disabled by default.
   AGENT_OS_WORKFLOWS_ENABLED: z.enum(['true', 'false']).optional(),
+  // JOV-17528: Linear reasoning-job webhooks start a durable workflow run.
+  REASONING_JOB_WORKFLOW_ENABLED: z.enum(['true', 'false']).optional(),
+  // HMAC key lane hosts sign reasoning host-activity reads and results with.
+  REASONING_HOST_ACTIVITY_SECRET: z.string().min(32).optional(),
+
+  /**
+   * Fleet run ledger write token for hosts without OIDC (lanes, paired Macs),
+   * JOV-17527. Unset keeps the shared-token path closed; GitHub Actions and
+   * Summer authenticate by OIDC instead.
+   */
+  FLEET_LEDGER_TOKEN: z.string().min(32).optional(),
 
   /**
    * Creator Financial Health hard kill switch (JOV-4621). 'true'/'1' forces
@@ -590,6 +600,10 @@ export const ENV_KEYS = [
   'BLOB_READ_WRITE_TOKEN',
   'BLOB_STORE_ID',
   'BLOB_WEBHOOK_PUBLIC_KEY',
+  'TELEPROMPTER_R2_ENDPOINT',
+  'TELEPROMPTER_R2_BUCKET',
+  'TELEPROMPTER_R2_ACCESS_KEY_ID',
+  'TELEPROMPTER_R2_SECRET_ACCESS_KEY',
   'SUMMER_BOTTLENECK_PRODUCER_SIGNING_PRIVATE_KEY',
   'SUMMER_BOTTLENECK_PRODUCER_SIGNING_KEY_ID',
   'OVIE_SUMMER_FOUNDER_APP_USER_ID',
@@ -704,6 +718,7 @@ export const ENV_KEYS = [
   'VERCEL_PRODUCTION_DEPLOY_HOOK',
   'STATSIG_SERVER_SECRET',
   'AI_GATEWAY_API_KEY',
+  'AI_GATEWAY_DAILY_HARD_CAP_USD',
   'HELICONE_GATEWAY_BASE_URL',
   'HELICONE_API_KEY',
   'WORKERS_AI_TOKEN',
@@ -712,6 +727,7 @@ export const ENV_KEYS = [
   'HUD_AGENT_RUNS_FIXTURES',
   'OPENAI_API_KEY',
   'ELEVENLABS_API_KEY',
+  'ELEVENLABS_DAILY_HARD_CAP_USD',
   'ELEVENLABS_WEBHOOK_SECRET',
   'JOVIE_ENABLE_LOCAL_SENTRY',
   'AGNOST_ORG_ID',
@@ -721,6 +737,9 @@ export const ENV_KEYS = [
   'LANGFUSE_BASE_URL',
   'JOVIE_ENABLE_LANGFUSE',
   'AGENT_OS_WORKFLOWS_ENABLED',
+  'REASONING_JOB_WORKFLOW_ENABLED',
+  'REASONING_HOST_ACTIVITY_SECRET',
+  'FLEET_LEDGER_TOKEN',
   'FINANCE_DISABLE',
   'EVE_CORE_CHAT_MODE',
   'EVE_CORE_CHAT_URL',

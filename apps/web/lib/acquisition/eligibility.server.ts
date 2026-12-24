@@ -11,7 +11,6 @@ import {
 } from '@/lib/admin/ops-queries';
 import {
   type M2RevenuePathReceipt,
-  type M2RevenuePathStepName,
   runM2RevenuePathCanary,
 } from '@/lib/canaries/m2-revenue-path';
 import type { CanaryReport } from '@/lib/canaries/public-profile';
@@ -40,6 +39,7 @@ import {
   LIVE_MAX_AGE_MS,
   revalidateAcquisitionEligibilityReport,
 } from './eligibility-cache';
+import { revenuePathEvidence } from './revenue-path-evidence';
 
 export { CONE_WORKFLOWS };
 
@@ -47,13 +47,6 @@ const PRODUCTION_BASE_URL = 'https://jov.ie';
 const CACHE_KEY = 'acquisition:eligibility:v1';
 const CACHE_TTL_SECONDS = 10 * 60;
 const GOLDEN_PATH_MAIN_EVENTS = new Set(['push', 'workflow_dispatch']);
-
-const M2_STEP_REQUIREMENTS: Record<M2RevenuePathStepName, ConeRequirementId> = {
-  signed_out: 'entry',
-  claim: 'claim',
-  pro_checkout_199: 'offer_checkout',
-  activation: 'activation',
-};
 
 export interface WorkflowRunReceipt {
   readonly conclusion: string | null;
@@ -205,49 +198,6 @@ function errorDetail(_error: unknown): string {
   // payment references or PII. The surrounding evidence source already says
   // which read failed, so the projection deliberately exposes no raw message.
   return 'upstream error';
-}
-
-async function revenuePathEvidence(
-  deps: AcquisitionEligibilityDeps
-): Promise<ConeEvidence[]> {
-  try {
-    const receipt = await deps.runRevenuePathCanary();
-    return (Object.keys(M2_STEP_REQUIREMENTS) as M2RevenuePathStepName[]).map(
-      name => {
-        const step = receipt.steps.find(item => item.name === name);
-        const base = {
-          maxAgeMs: LIVE_MAX_AGE_MS,
-          ref: null,
-          requirement: M2_STEP_REQUIREMENTS[name],
-          source: `m2-revenue-path:live#${name}`,
-        };
-        if (!step) {
-          return {
-            ...base,
-            detail: 'The canary did not run this step.',
-            observedAt: null,
-            status: 'unknown' as const,
-          };
-        }
-        return {
-          ...base,
-          detail: step.ok ? 'Step passed.' : 'Step failed.',
-          observedAt: step.finishedAt,
-          status: step.ok ? ('green' as const) : ('red' as const),
-        };
-      }
-    );
-  } catch (error) {
-    return Object.entries(M2_STEP_REQUIREMENTS).map(([name, requirement]) => ({
-      detail: `Live revenue-path probe could not run: ${errorDetail(error)}`,
-      maxAgeMs: LIVE_MAX_AGE_MS,
-      observedAt: null,
-      ref: null,
-      requirement,
-      source: `m2-revenue-path:live#${name}`,
-      status: 'unknown' as const,
-    }));
-  }
 }
 
 async function canaryEvidence(
@@ -491,7 +441,7 @@ export async function computeAcquisitionEligibility(
     const now = deps.now();
     const [m2, auth, profile, m2Workflow, goldenPath, funnel, commerce, buyer] =
       await Promise.all([
-        revenuePathEvidence(deps),
+        revenuePathEvidence(deps.runRevenuePathCanary),
         canaryEvidence(
           'auth_signup',
           'canary:auth-signup-onboarding',

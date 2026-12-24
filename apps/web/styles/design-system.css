@@ -59,6 +59,7 @@
   --app-shell-content-max-wide: 84rem;
   --app-shell-content-max-reading: 56rem;
   --app-shell-content-max-form: 50rem;
+  --app-shell-content-max-settings: 35rem;
   --profile-shell-max-width: 430px;
   --profile-desktop-max-width: 1280px;
   --profile-desktop-min-height: 720px;
@@ -244,6 +245,8 @@
   --system-b-chat-action-card-icon-size: 28px;
   --system-b-chat-action-card-primary-height: 32px;
   --system-b-opportunity-inbox-max-width: 45rem;
+  --tasks-list-pane-width: 22rem; /* Tasks list beside an open task */
+  --tasks-document-reading-width: 44rem;
   --system-b-opportunity-inbox-card-min-height: 168px;
   --system-b-opportunity-inbox-comment-shell-height: 5.75rem;
   --system-b-chat-message-content-max: 66ch;
@@ -514,6 +517,8 @@
 }
 
 .profile-desktop-surface {
+  /* One content container for chrome, columns and footer (JOV-17937). */
+  --profile-desktop-content-max: 1200px;
   height: min(780px, calc(100dvh - 48px));
   min-height: 0;
   flex: 1 1 auto;
@@ -727,6 +732,15 @@
   display: none;
   width: 0;
   height: 0;
+}
+
+/* Large catalogs render every row for crawlers and find-in-page, but only the
+   rows near the viewport pay for style, layout and paint. The containment sits
+   on the link itself so its own focus ring is not clipped. The placeholder is
+   the row's 44px cover, so row height does not change when a row is skipped. */
+.profile-release-row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 2.75rem;
 }
 
 :where(.profile-content-scroll-region) {
@@ -1023,7 +1037,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     [data-testid="profile-compact-surface"][data-mode="profile"]
       [data-testid="profile-home-rail"]
   ) {
-    /* Content-sized: a growing rail pushed "Made with Jovie" to the bottom
+    /* Content-sized: a growing rail pushed "Powered by Jovie" to the bottom
        and left a dead gap above it. */
     flex: 0 1 auto;
     justify-content: flex-start;
@@ -2651,8 +2665,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 
 /* One brand footer per profile (walk 2026-11-09): from md up, where the
    "Jovie · Claim yours" footer renders under the card, it already carries the
-   Jovie mark, so the in-card "Made with Jovie" line steps aside instead of
-   stacking a second brand footer above it. Phones keep "Made with Jovie"
+   Jovie mark, so the in-card "Powered by Jovie" line steps aside instead of
+   stacking a second brand footer above it. Phones keep "Powered by Jovie"
    (the claim footer is md+ only). */
 @media (min-width: 768px) {
   .profile-viewport:has([data-testid="profile-claim-footer"])

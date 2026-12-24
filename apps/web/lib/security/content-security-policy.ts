@@ -3,6 +3,8 @@ import {
   getCspImgSrcDomains,
   getCspMediaSrcDomains,
 } from '@/constants/platforms/cdn-domains';
+import { env } from '@/lib/env-server';
+import { takeStorageOrigin } from '@/lib/teleprompter/takes/storage-origin';
 import { isDevelopment } from '@/lib/utils/platform-detection/environment';
 import { CSP_BASELINE_DIRECTIVES } from './csp-baseline';
 import { CSP_REPORT_GROUP, getCspReportUri } from './csp-reporting';
@@ -86,7 +88,10 @@ const STATIC_CSP_PARTS = {
     "font-src 'self' data: https://fonts.gstatic.com https://vercel.live https://assets.vercel.com",
   // Pre-computed media-src from canonical media domain registry
   // @see constants/platforms/cdn-domains.ts
-  mediaSrc: ["media-src 'self'", ...getCspMediaSrcDomains()].join(' '),
+  // blob: plays media the page itself holds in memory: a studio take before
+  // or without a saved copy, and the length of a picked audio file. Only
+  // same-origin script can create a blob: URL (JOV-17833).
+  mediaSrc: ["media-src 'self' blob:", ...getCspMediaSrcDomains()].join(' '),
 
   workerSrc: "worker-src 'self' blob:",
   manifestSrc: "manifest-src 'self'",
@@ -193,9 +198,17 @@ const buildCspDirectives = ({
 
   // Build connect-src with optional dev localhost
   // Note: localhost:25000 is Turbopack HMR, localhost:25011 is Vercel toolbar
-  const connectSrc = isDev
+  const connectSrcBase = isDev
     ? `${STATIC_CSP_PARTS.connectSrcBase} http://localhost:25000 http://localhost:25011 ws://localhost:25000`
     : STATIC_CSP_PARTS.connectSrcBase;
+
+  // Studio takes upload to, and play from, this environment's own private
+  // storage host. Only that host is allowed, never every R2 account.
+  const takesOrigin = takeStorageOrigin(env.TELEPROMPTER_R2_ENDPOINT);
+  const withTakes = (directive: string) =>
+    takesOrigin ? `${directive} ${takesOrigin}` : directive;
+  const connectSrc = withTakes(connectSrcBase);
+  const mediaSrc = withTakes(STATIC_CSP_PARTS.mediaSrc);
 
   // https://vercel.live is needed when the Vercel Toolbar is active
   // for the iframe-based UI (comments, flags panel, etc.)
@@ -215,7 +228,7 @@ const buildCspDirectives = ({
     connectSrc,
     STATIC_CSP_PARTS.fontSrc,
     frameSrc,
-    STATIC_CSP_PARTS.mediaSrc,
+    mediaSrc,
     STATIC_CSP_PARTS.workerSrc,
     STATIC_CSP_PARTS.manifestSrc,
   ];

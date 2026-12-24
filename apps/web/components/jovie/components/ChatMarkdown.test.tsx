@@ -12,6 +12,19 @@ async function settled(container: HTMLElement) {
 }
 
 describe('ChatMarkdown', () => {
+  it('honors optional component overrides without waiting for source maps', () => {
+    const { container } = render(
+      <ChatMarkdown
+        content='![proof](/api/admin/hud/linear-upload/asset/proof.png)'
+        components={{
+          img: ({ src }) => <span data-testid='custom-img'>{String(src)}</span>,
+        }}
+      />
+    );
+    expect(
+      container.querySelector('[data-testid="custom-img"]')
+    ).toHaveTextContent('/api/admin/hud/linear-upload/asset/proof.png');
+  });
   it('renders a finished reply as markdown once source maps load', async () => {
     const { container } = render(
       <ChatMarkdown

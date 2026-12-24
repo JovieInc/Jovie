@@ -7,21 +7,32 @@ const mocks = vi.hoisted(() => ({
   saveTeleprompterTake: vi.fn(),
   setTeleprompterTakeKept: vi.fn(),
   deleteTeleprompterTake: vi.fn(),
-  openTeleprompterTakeMedia: vi.fn(),
-  handleUploadPresigned: vi.fn(),
-  issueBlobPutUploadToken: vi.fn(),
+  createTeleprompterTakePlaybackUrl: vi.fn(),
+  createTeleprompterUploadIntent: vi.fn(),
+  startTeleprompterTakeUpload: vi.fn(),
+  teleprompterUploadUserLimit: vi.fn(),
+  teleprompterUploadIpLimit: vi.fn(),
   captureError: vi.fn(),
 }));
 
-vi.mock('server-only', () => ({}));
 vi.mock('@/lib/auth/require-auth', () => ({ requireAuth: mocks.requireAuth }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.captureError }));
-vi.mock('@/lib/utils/logger', () => ({ logger: { error: vi.fn() } }));
-vi.mock('@/lib/blob-presigned', () => ({
-  issueBlobPutUploadToken: mocks.issueBlobPutUploadToken,
+vi.mock('@/lib/rate-limit', () => ({
+  createRateLimitHeaders: () => ({}),
+  getClientIP: () => '203.0.113.10',
+  rateLimitDenialStatus: (result: { unavailable?: boolean }) =>
+    result.unavailable ? 503 : 429,
+  teleprompterUploadUserLimiter: {
+    limit: mocks.teleprompterUploadUserLimit,
+  },
+  teleprompterUploadIpLimiter: {
+    limit: mocks.teleprompterUploadIpLimit,
+  },
 }));
-vi.mock('@vercel/blob/client', () => ({
-  handleUploadPresigned: mocks.handleUploadPresigned,
+vi.mock('@/lib/teleprompter/takes/upload-intents', () => ({
+  createTeleprompterUploadIntent: mocks.createTeleprompterUploadIntent,
+  startTeleprompterTakeUpload: mocks.startTeleprompterTakeUpload,
+  teleprompterUploadIdentityKey: (value: string) => `hashed:${value}`,
 }));
 vi.mock('@/lib/teleprompter/takes/server', () => {
   class TeleprompterTakeError extends Error {
@@ -38,7 +49,7 @@ vi.mock('@/lib/teleprompter/takes/server', () => {
     saveTeleprompterTake: mocks.saveTeleprompterTake,
     setTeleprompterTakeKept: mocks.setTeleprompterTakeKept,
     deleteTeleprompterTake: mocks.deleteTeleprompterTake,
-    openTeleprompterTakeMedia: mocks.openTeleprompterTakeMedia,
+    createTeleprompterTakePlaybackUrl: mocks.createTeleprompterTakePlaybackUrl,
   };
 });
 
@@ -49,13 +60,16 @@ import {
   GET as GET_PATH,
   POST as POST_TOKEN,
 } from '@/app/api/teleprompter/takes/upload-token/route';
+import { TELEPROMPTER_TAKE_MAX_BYTES } from '@/lib/teleprompter/takes/contract';
 import { TeleprompterTakeError } from '@/lib/teleprompter/takes/server';
 
 const TAKE_ID = '0b1e2c3d-4f50-4a6b-8c7d-9e0f1a2b3c4d';
+const UPLOAD_INTENT_ID = 'f17afbe2-c519-4d92-8816-691b35f5e782';
 const record = {
   schemaVersion: 1,
   takeId: TAKE_ID,
   videoPathname: `jovie/teleprompter/takes/user_1/${TAKE_ID}.webm`,
+  uploadIntentId: UPLOAD_INTENT_ID,
   contentType: 'video/webm',
   byteSize: 1024,
   durationMs: 5000,
@@ -67,6 +81,7 @@ const record = {
   createdAt: '2026-11-08T00:00:00.000Z',
   updatedAt: '2026-11-08T00:00:00.000Z',
 };
+const upload = { partBytes: 1024, partUrls: ['https://takes.test/part-1'] };
 const params = { params: Promise.resolve({ takeId: TAKE_ID }) };
 const listRequest = new NextRequest('https://jov.ie/api/teleprompter/takes');
 
@@ -78,10 +93,32 @@ function jsonRequest(method: string, body: unknown) {
   });
 }
 
+function startRequest(body: unknown, intentId = UPLOAD_INTENT_ID) {
+  return new NextRequest(
+    `https://jov.ie/api/teleprompter/takes/upload-token?uploadIntentId=${intentId}`,
+    { method: 'POST', body: JSON.stringify(body) }
+  );
+}
+
 describe('teleprompter take routes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.requireAuth.mockResolvedValue({ userId: 'user_1', error: null });
+    const allowed = {
+      success: true,
+      limit: 30,
+      remaining: 29,
+      reset: new Date('2026-11-08T01:00:00.000Z'),
+    };
+    mocks.teleprompterUploadUserLimit.mockResolvedValue(allowed);
+    mocks.teleprompterUploadIpLimit.mockResolvedValue(allowed);
+    mocks.createTeleprompterUploadIntent.mockResolvedValue({
+      uploadIntentId: UPLOAD_INTENT_ID,
+      takeId: TAKE_ID,
+      pathname: record.videoPathname,
+      expiresAt: '2026-11-08T02:00:00.000Z',
+    });
+    mocks.startTeleprompterTakeUpload.mockResolvedValue(upload);
   });
 
   it('returns the auth error before touching storage', async () => {
@@ -127,6 +164,7 @@ describe('teleprompter take routes', () => {
   it('saves a valid take and rejects bad JSON or an invalid body', async () => {
     mocks.saveTeleprompterTake.mockResolvedValue(record);
     const valid = {
+      uploadIntentId: UPLOAD_INTENT_ID,
       takeId: TAKE_ID,
       contentType: 'video/webm',
       byteSize: 1024,
@@ -177,105 +215,145 @@ describe('teleprompter take routes', () => {
     expect((await DELETE(jsonRequest('DELETE', {}), params)).status).toBe(500);
   });
 
-  it('streams media privately and passes a range through as 206', async () => {
-    mocks.openTeleprompterTakeMedia.mockResolvedValue({
-      stream: new ReadableStream(),
-      blob: { contentType: 'video/webm', etag: '"e1"' },
-      headers: new Headers({
-        'accept-ranges': 'bytes',
-        'content-length': '10',
-        'content-range': 'bytes 0-9/100',
-      }),
-    });
+  it('sends the owner to a short-lived private link for the video', async () => {
+    const url = 'https://takes.test/video?signature=1';
+    mocks.createTeleprompterTakePlaybackUrl.mockResolvedValue(url);
 
     const response = await GET_MEDIA(
       new NextRequest('https://jov.ie/x', { headers: { range: 'bytes=0-9' } }),
       params
     );
 
-    expect(mocks.openTeleprompterTakeMedia).toHaveBeenCalledWith(
+    expect(mocks.createTeleprompterTakePlaybackUrl).toHaveBeenCalledWith(
       'user_1',
-      TAKE_ID,
-      'bytes=0-9'
+      TAKE_ID
     );
-    expect(response.status).toBe(206);
-    expect(response.headers.get('cache-control')).toBe('private, no-store');
-    expect(response.headers.get('content-range')).toBe('bytes 0-9/100');
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe(url);
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer');
 
-    mocks.openTeleprompterTakeMedia.mockRejectedValueOnce(
-      new TeleprompterTakeError('take-media-unavailable', 404)
+    mocks.createTeleprompterTakePlaybackUrl.mockRejectedValueOnce(
+      new TeleprompterTakeError('take-not-found', 404)
     );
-    expect(
-      (await GET_MEDIA(new NextRequest('https://jov.ie/x'), params)).status
-    ).toBe(404);
+    const missing = await GET_MEDIA(
+      new NextRequest('https://jov.ie/x'),
+      params
+    );
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get('location')).toBeNull();
   });
 
   it('signs uploads only for the owner path', async () => {
-    mocks.issueBlobPutUploadToken.mockResolvedValue('signed');
-    mocks.handleUploadPresigned.mockImplementation(
-      async ({
-        getSignedToken,
-        body,
-      }: {
-        getSignedToken: (pathname: string) => Promise<string>;
-        body: { pathname: string };
-      }) => ({ token: await getSignedToken(body.pathname) })
+    const owned = await POST_TOKEN(
+      startRequest({ pathname: record.videoPathname, byteSize: 1024 })
     );
-    const tokenRequest = (pathname: string) =>
-      new NextRequest('https://jov.ie/api/teleprompter/takes/upload-token', {
-        method: 'POST',
-        body: JSON.stringify({ pathname }),
-      });
-
-    const owned = await POST_TOKEN(tokenRequest(record.videoPathname));
-    expect(await owned.json()).toEqual({ token: 'signed' });
-    expect(mocks.issueBlobPutUploadToken).toHaveBeenCalledWith(
-      expect.objectContaining({ pathname: record.videoPathname })
-    );
+    expect(await owned.json()).toEqual(upload);
+    expect(owned.headers.get('cache-control')).toContain('no-store');
+    expect(mocks.startTeleprompterTakeUpload).toHaveBeenCalledWith({
+      ownerId: 'user_1',
+      uploadIntentId: UPLOAD_INTENT_ID,
+      pathname: record.videoPathname,
+      byteSize: 1024,
+    });
 
     const foreign = await POST_TOKEN(
-      tokenRequest(`jovie/teleprompter/takes/user_2/${TAKE_ID}.webm`)
+      startRequest({
+        pathname: `jovie/teleprompter/takes/user_2/${TAKE_ID}.webm`,
+        byteSize: 1024,
+      })
     );
     expect(foreign.status).toBe(422);
     expect(await foreign.json()).toEqual({ error: 'invalid-take-path' });
+    expect(mocks.startTeleprompterTakeUpload).toHaveBeenCalledTimes(1);
   });
 
-  it('names the upload path from the signed-in app user', async () => {
+  it('refuses an upload without a usable size or intent', async () => {
+    const pathname = record.videoPathname;
+    for (const body of [
+      null,
+      { pathname },
+      { pathname, byteSize: 0 },
+      { pathname, byteSize: TELEPROMPTER_TAKE_MAX_BYTES + 1 },
+      { pathname, byteSize: 1, partCount: 9000 },
+    ]) {
+      const refused = await POST_TOKEN(startRequest(body));
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toEqual({ error: 'invalid-take-upload' });
+    }
+    const unnamed = await POST_TOKEN(
+      startRequest({ pathname, byteSize: 1 }, 'not-an-intent')
+    );
+    expect(await unnamed.json()).toEqual({ error: 'invalid-upload-intent' });
+    expect(mocks.startTeleprompterTakeUpload).not.toHaveBeenCalled();
+  });
+
+  it('says so when takes have no bucket yet', async () => {
+    mocks.startTeleprompterTakeUpload.mockRejectedValueOnce(
+      new TeleprompterTakeError('take-storage-not-configured', 503)
+    );
+    const refused = await POST_TOKEN(
+      startRequest({ pathname: record.videoPathname, byteSize: 1024 })
+    );
+    expect(refused.status).toBe(500);
+    expect(await refused.json()).toEqual({
+      error: 'take-storage-not-configured',
+    });
+  });
+
+  it('creates a server-named upload intent for the signed-in app user', async () => {
     const pathRequest = (query: string) =>
       new NextRequest(
         `https://jov.ie/api/teleprompter/takes/upload-token?${query}`
       );
 
-    const ok = await GET_PATH(
-      pathRequest(`takeId=${TAKE_ID}&contentType=video%2Fwebm`)
-    );
+    const ok = await GET_PATH(pathRequest('contentType=video%2Fwebm'));
     expect(ok.status).toBe(200);
-    const { pathname } = await ok.json();
+    const { pathname, uploadIntentId } = await ok.json();
     expect(pathname).toBe(`jovie/teleprompter/takes/user_1/${TAKE_ID}.webm`);
+    expect(uploadIntentId).toBe(UPLOAD_INTENT_ID);
+    expect(mocks.createTeleprompterUploadIntent).toHaveBeenCalledWith({
+      ownerId: 'user_1',
+      contentType: 'video/webm',
+    });
     // The path it names is one the token route will sign.
-    mocks.issueBlobPutUploadToken.mockResolvedValue('signed');
-    mocks.handleUploadPresigned.mockImplementation(
-      async ({
-        getSignedToken,
-      }: {
-        getSignedToken: (pathname: string) => Promise<string>;
-      }) => ({ token: await getSignedToken(pathname) })
-    );
-    const signed = await POST_TOKEN(
-      new NextRequest('https://jov.ie/api/teleprompter/takes/upload-token', {
-        method: 'POST',
-        body: JSON.stringify({ pathname }),
-      })
-    );
+    const signed = await POST_TOKEN(startRequest({ pathname, byteSize: 1 }));
     expect(signed.status).toBe(200);
 
-    expect(
-      (await GET_PATH(pathRequest('takeId=nope&contentType=video%2Fwebm')))
-        .status
-    ).toBe(422);
     expect(
       (await GET_PATH(pathRequest(`takeId=${TAKE_ID}&contentType=image%2Fpng`)))
         .status
     ).toBe(422);
+  });
+
+  it('fails closed when either upload issuance limiter denies', async () => {
+    mocks.teleprompterUploadIpLimit.mockResolvedValueOnce({
+      success: false,
+      unavailable: false,
+      limit: 100,
+      remaining: 0,
+      reset: new Date('2026-11-08T01:00:00.000Z'),
+    });
+    const denied = await GET_PATH(
+      new NextRequest(
+        'https://jov.ie/api/teleprompter/takes/upload-token?contentType=video%2Fwebm'
+      )
+    );
+    expect(denied.status).toBe(429);
+    expect(mocks.createTeleprompterUploadIntent).not.toHaveBeenCalled();
+
+    mocks.teleprompterUploadUserLimit.mockResolvedValueOnce({
+      success: false,
+      unavailable: true,
+      limit: 30,
+      remaining: 0,
+      reset: new Date('2026-11-08T01:00:00.000Z'),
+    });
+    const unavailable = await GET_PATH(
+      new NextRequest(
+        'https://jov.ie/api/teleprompter/takes/upload-token?contentType=video%2Fwebm'
+      )
+    );
+    expect(unavailable.status).toBe(503);
   });
 });

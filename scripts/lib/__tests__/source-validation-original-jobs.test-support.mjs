@@ -18,6 +18,7 @@ import {
   PREPARE_MERGED,
   PRESERVE_MERGED,
   PRODUCT_SCREENSHOTS,
+  QUEUE_TWIN_STEPS,
   REMAINING_TWIN,
   SCRIPTS_TYPECHECK_TWIN,
   SETUP_MERGED_BROWSERS,
@@ -184,6 +185,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     requireSplitSourceLanes: true,
     requireContractParallelism: true,
     requireAffTipPack: true,
+    requireHeadRefRetry: true,
   });
   baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   withLockfileSourceProof(baseline.jobs.deterministic.steps);
@@ -224,6 +226,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     MQ_PARITY_SCOPE,
     TYPECHECK_TWIN,
     REMAINING_TWIN,
+    ...QUEUE_TWIN_STEPS,
     SCRIPTS_TYPECHECK_TWIN,
     TWIN_TSC_HOUR,
     TWIN_TSC_RESTORE,
@@ -279,6 +282,7 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === MQ_PARITY_SCOPE ||
               name === TYPECHECK_TWIN ||
               name === REMAINING_TWIN ||
+              QUEUE_TWIN_STEPS.includes(name) ||
               name === TWIN_TSC_HOUR ||
               name === TWIN_TSC_RESTORE ||
               name === UNIT_FLAKY_UPLOAD ||

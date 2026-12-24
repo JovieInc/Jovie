@@ -22,6 +22,11 @@ export const CONTACT_ACCESS_FILES = [
   'apps/web/lib/notifications/release-email-cap.ts',
   'apps/web/lib/notifications/release-events.ts',
   'apps/web/lib/notifications/service.ts',
+  // Send fencing, quota counters and sender eligibility for the same crons.
+  'apps/web/app/api/cron/send-release-notifications/notification-rows.ts',
+  'apps/web/lib/db/schema/notification-subscription-sql.ts',
+  'apps/web/lib/notifications/email-quota-counters.ts',
+  'apps/web/lib/notifications/sender-eligibility.ts',
   // Claim and recovery messages render for email clients. Template and
   // approval behavior are covered by the email and recovery unit suites.
   'apps/web/lib/email/templates/claim-invite-followup.ts',

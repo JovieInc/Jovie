@@ -15,7 +15,13 @@ afterEach(() => {
   refresh.mockReset();
 });
 
-const lockedView = { ...WEB171_DROP_VIEW, requiresPassphrase: true };
+// What the server sends while a drop is locked: no contents.
+const lockedView = {
+  ...WEB171_DROP_VIEW,
+  requiresPassphrase: true,
+  assets: [],
+};
+const openView = { ...WEB171_DROP_VIEW, requiresPassphrase: true };
 
 describe('LibraryShareDropSurface certificate', () => {
   it('unlocks a passphrase drop and refreshes the route', async () => {
@@ -24,15 +30,18 @@ describe('LibraryShareDropSurface certificate', () => {
       .fn()
       .mockResolvedValue(new Response(null, { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
-    const { container } = render(
+    const { container, rerender } = render(
       <LibraryShareDropSurface view={lockedView} initialUnlocked={false} />
+    );
+    refresh.mockImplementation(() =>
+      rerender(<LibraryShareDropSurface view={openView} initialUnlocked />)
     );
     await expectNoA11yViolations(container);
 
     const field = screen.getByLabelText('Passphrase');
     await user.type(field, 'open sesame');
     expect(field).toHaveValue('open sesame');
-    await user.click(screen.getByRole('button', { name: 'Unlock drop' }));
+    await user.click(screen.getByRole('button', { name: 'Unlock files' }));
 
     await waitFor(() =>
       expect(screen.getByTestId('library-share-drop-surface')).toBeVisible()
@@ -59,7 +68,7 @@ describe('LibraryShareDropSurface certificate', () => {
     );
 
     await user.type(screen.getByLabelText('Passphrase'), 'wrong');
-    await user.click(screen.getByRole('button', { name: 'Unlock drop' }));
+    await user.click(screen.getByRole('button', { name: 'Unlock files' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Incorrect passphrase. Try again.'

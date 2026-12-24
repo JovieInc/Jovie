@@ -293,6 +293,45 @@ describe('lockfile importer specifier preflight', () => {
     expect(compareWorkspaceSpecifiers({ root, lockfile: drifted })).toEqual([]);
   });
 
+  it('fails when an exact root override holds back a newer manifest pin', () => {
+    const root = mkdtempSync(join(tmpdir(), 'jovie-lockfile-preflight-'));
+    tempRoots.push(root);
+    writeFileSync(
+      join(root, 'pnpm-workspace.yaml'),
+      "packages:\n  - 'apps/*'\n"
+    );
+    writeFileSync(
+      join(root, 'package.json'),
+      JSON.stringify({ pnpm: { overrides: { vite: '8.3.4' } } })
+    );
+    mkdirPackage(root, 'apps/web', { devDependencies: { vite: '8.3.7' } });
+    const lockfile = `lockfileVersion: '9.0'\n\nimporters:\n  .:\n  apps/web:\n    devDependencies:\n      vite:\n        specifier: 8.3.4\n`;
+    const mismatches = compareWorkspaceSpecifiers({ root, lockfile });
+    expect(mismatches).toEqual([
+      {
+        packagePath: 'apps/web',
+        key: 'devDependencies:vite',
+        expected: '8.3.7',
+        actual: '8.3.4',
+        shadowedBy: 'pnpm.overrides',
+      },
+    ]);
+    expect(formatMismatches(mismatches)).toContain(
+      '- apps/web: devDependencies:vite (manifest="8.3.7" is held back by root pnpm.overrides="8.3.4"; raise the override)'
+    );
+
+    mkdirPackage(root, 'apps/web', { devDependencies: { vite: '^8.3.2' } });
+    expect(compareWorkspaceSpecifiers({ root, lockfile })).toEqual([]);
+
+    writeFileSync(
+      join(root, 'package.json'),
+      JSON.stringify({ pnpm: { overrides: { vite: '>=8.3.4' } } })
+    );
+    mkdirPackage(root, 'apps/web', { devDependencies: { vite: '8.3.7' } });
+    const ranged = lockfile.replace('specifier: 8.3.4', "specifier: '>=8.3.4'");
+    expect(compareWorkspaceSpecifiers({ root, lockfile: ranged })).toEqual([]);
+  });
+
   it('honors negated workspace package paths like !apps/eve-pilot', () => {
     const root = mkdtempSync(join(tmpdir(), 'jovie-lockfile-preflight-'));
     tempRoots.push(root);

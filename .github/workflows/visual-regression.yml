@@ -211,11 +211,16 @@ jobs:
           # Electron titlebar/shell geometry (JOV-7713) over seeded personas
           - { suite: electron-titlebar-geometry, spec: electron-titlebar-geometry.spec.ts, server: app, update: 'false', persona: admin }
           # Rendered OV shell guard at 1512 expanded/collapsed (JOV-12642)
-          - { suite: desktop-shell-certification, spec: desktop-shell-certification.spec.ts, server: app, update: 'true', persona: admin }
+          # publish: 'false': it renders operator pages (JOV-17817).
+          - { suite: desktop-shell-certification, spec: desktop-shell-certification.spec.ts, server: app, update: 'true', persona: admin, publish: 'false' }
           # Admin surfaces (JOV-4062)
-          - { suite: admin-visual-regression, spec: admin-visual-regression.spec.ts, server: app, update: 'true', persona: admin }
+          # publish: 'false' keeps this suite's captures on the runner (JOV-17817).
+          - { suite: admin-visual-regression, spec: admin-visual-regression.spec.ts, server: app, update: 'true', persona: admin, publish: 'false' }
           # Signed-in creator screens at 1512 and 1440 (JOV-12411 alignment pass)
           - { suite: desktop-app-screens, spec: desktop-app-screens.spec.ts, server: app, update: 'true', persona: creator-ready }
+          # Mac window (1470x920), folded sidebar, heavy made-up catalog (JOV-17993):
+          # panel width and 16px edge-inset assertions gate; captures stay run-local.
+          - { suite: desktop-app-heavy-catalog-screens, spec: desktop-app-heavy-catalog-screens.spec.ts, server: app, update: 'false', persona: creator-heavy }
           # Surface elevation matrix (JOV-2156) and chat history switcher,
           # Storybook iframe screenshots independent of the app server.
           - { suite: storybook-elevation, spec: storybook-elevation.spec.ts, server: storybook, update: 'true', persona: admin }
@@ -228,6 +233,7 @@ jobs:
       SUITE_SPEC: ${{ matrix.spec }}
       SUITE_SERVER: ${{ matrix.server }}
       SUITE_UPDATES: ${{ matrix.update }}
+      SUITE_PUBLISHES: ${{ matrix.publish || 'true' }}
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
       PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
       PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
@@ -333,7 +339,7 @@ jobs:
           AI_GATEWAY_API_KEY: visual-regression-ci
 
       - name: Upload Playwright results on failure
-        if: ${{ always() && steps.suite.outcome == 'failure' && hashFiles('apps/web/test-results/**') != '' }}
+        if: ${{ always() && steps.suite.outcome == 'failure' && matrix.publish != 'false' && hashFiles('apps/web/test-results/**') != '' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: visual-regression-report-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -353,7 +359,7 @@ jobs:
           OUT="$RUNNER_TEMP/visual-suite"
           mkdir -p "$OUT/baselines"
           if [ "$SUITE_OUTCOME" = "success" ] && [ "$REFRESH_MODE" = "true" ] && [ "$SUITE_UPDATES" = "true" ] \
-            && [ -d "$SNAPSHOT_DIR/$SUITE_SPEC" ]; then
+            && [ "$SUITE_PUBLISHES" = "true" ] && [ -d "$SNAPSHOT_DIR/$SUITE_SPEC" ]; then
             (cd "$SNAPSHOT_DIR/$SUITE_SPEC" && git ls-files -z -m -o --exclude-standard -- . \
               | xargs -0 -r cp --parents -t "$OUT/baselines")
           fi
@@ -395,7 +401,7 @@ jobs:
       - name: Prime Node toolcache
         uses: ./.github/actions/prime-node-toolcache
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -435,7 +441,7 @@ jobs:
       - name: Generate Jovie Bot token (refresh only)
         id: app-token
         if: ${{ !cancelled() && env.REFRESH_MODE == 'true' && steps.diff.outputs.changed == 'true' }}
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -534,7 +540,7 @@ jobs:
       - name: Prime Node toolcache
         uses: ./.github/actions/prime-node-toolcache
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -588,7 +594,7 @@ jobs:
       - name: Generate Jovie Bot token (branch baselines)
         id: app-token
         if: steps.diff.outputs.changed == 'true'
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
@@ -785,7 +791,7 @@ jobs:
       - name: Generate Jovie Bot token (approved homepage baselines)
         id: app-token
         if: steps.diff.outputs.changed == 'true'
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}

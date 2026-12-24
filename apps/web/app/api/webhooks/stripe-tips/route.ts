@@ -12,7 +12,9 @@
  * Events handled:
  * - `checkout.session.completed` → create a tips row, fire post-processing
  *   (audience upsert + thank-you email via processTipCompleted)
- * - `charge.refunded` → mark the matching tip row `status: 'refunded'`
+ * - `charge.refunded` → a full refund marks the tip `status: 'refunded'`
+ *   (inserting a refunded row when the refund beats the checkout event); a
+ *   partial refund is recorded in the tip's metadata, status unchanged
  * - All other event types → logged and acknowledged with 200
  *
  * Idempotency: tips are inserted with `onConflictDoNothing` keyed on
@@ -25,7 +27,7 @@
  * retries.
  */
 
-import { eq } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq, ne } from 'drizzle-orm';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
@@ -36,6 +38,14 @@ import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { processTipCompleted } from '@/lib/services/tips/process-tip-completed';
 import { stripe } from '@/lib/stripe/client';
+import { stripeEventOwner } from '@/lib/stripe/webhooks/event-ledger';
+import {
+  markStripeEventFinished,
+  readStripeWebhookBody,
+  repeatedStripeEventResponse,
+  runStripeWebhookHandler,
+  stripeWebhookTooLargeResponse,
+} from '@/lib/stripe/webhooks/ingress';
 import {
   captureStripeEventForReconciliation,
   isStripeReconciliationRequiredError,
@@ -62,7 +72,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.text();
+    const body = await readStripeWebhookBody(req);
+    if (body === null) return stripeWebhookTooLargeResponse();
     const signature = req.headers.get('stripe-signature');
 
     if (!signature) {
@@ -84,11 +95,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const repeated = await repeatedStripeEventResponse(
+      '/api/webhooks/stripe-tips',
+      event.id
+    );
+    if (repeated) return repeated;
+
     switch (event.type) {
       case 'checkout.session.completed': {
+        // Stripe sends every completed checkout here. A subscription or merch
+        // sale is not a tip, attributable or otherwise.
+        const owner = stripeEventOwner(event);
+        if (owner && owner !== 'tips') break;
         try {
-          await handleCheckoutCompleted(
-            event.data.object as Stripe.Checkout.Session
+          await runStripeWebhookHandler('/api/webhooks/stripe-tips', () =>
+            handleCheckoutCompleted(
+              event.data.object as Stripe.Checkout.Session
+            )
           );
         } catch (error) {
           if (!isStripeReconciliationRequiredError(error)) throw error;
@@ -106,7 +129,9 @@ export async function POST(req: NextRequest) {
         break;
       }
       case 'charge.refunded': {
-        await handleChargeRefunded(event.data.object as Stripe.Charge);
+        await runStripeWebhookHandler('/api/webhooks/stripe-tips', () =>
+          handleChargeRefunded(event.data.object as Stripe.Charge)
+        );
         break;
       }
       default: {
@@ -114,6 +139,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    await markStripeEventFinished('/api/webhooks/stripe-tips', event.id);
     return NextResponse.json({ received: true }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     logger.error('Tip webhook error:', error);
@@ -249,6 +275,28 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   }
 }
 
+/** Stripe's cumulative refund state for the charge, from this event's snapshot. */
+function tipRefundSnapshot(charge: Stripe.Charge) {
+  const amountRefundedCents = charge.amount_refunded ?? 0;
+  const amountCents = charge.amount ?? 0;
+  return {
+    amountRefundedCents,
+    amountCents,
+    isFullRefund:
+      charge.refunded === true ||
+      (amountCents > 0 && amountRefundedCents >= amountCents),
+  };
+}
+
+async function markTipRefunded(paymentIntentId: string) {
+  const [updated] = await db
+    .update(tips)
+    .set({ status: 'refunded', updatedAt: new Date() })
+    .where(eq(tips.paymentIntentId, paymentIntentId))
+    .returning({ id: tips.id });
+  return updated ?? null;
+}
+
 async function handleChargeRefunded(charge: Stripe.Charge) {
   const paymentIntentId =
     typeof charge.payment_intent === 'string'
@@ -262,25 +310,74 @@ async function handleChargeRefunded(charge: Stripe.Charge) {
     return;
   }
 
-  const [updated] = await db
-    .update(tips)
-    .set({
-      status: 'refunded',
-      updatedAt: new Date(),
-    })
-    .where(eq(tips.paymentIntentId, paymentIntentId))
-    .returning({ id: tips.id });
+  const { amountRefundedCents, amountCents, isFullRefund } =
+    tipRefundSnapshot(charge);
+  const refundRecord = {
+    refund: { chargeId: charge.id, amountRefundedCents, amountCents },
+  };
 
-  if (updated) {
-    logger.info('Tip refunded:', {
-      tip_id: updated.id,
+  if (!isFullRefund) {
+    // A partial refund is not a refunded tip. Record it on the tip and leave
+    // the status alone; a stale snapshot never touches a refunded tip.
+    const [noted] = await db
+      .update(tips)
+      .set({
+        metadata: drizzleSql`coalesce(${tips.metadata}, '{}'::jsonb) || ${JSON.stringify(refundRecord)}::jsonb`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(tips.paymentIntentId, paymentIntentId),
+          ne(tips.status, 'refunded')
+        )
+      )
+      .returning({ id: tips.id });
+    logger.info('Tip partially refunded', {
+      tip_id: noted?.id ?? null,
       payment_intent: paymentIntentId,
       charge_id: charge.id,
+      amount_refunded_cents: amountRefundedCents,
     });
-  } else {
-    logger.info('Charge refunded but no matching tip found', {
-      payment_intent: paymentIntentId,
-      charge_id: charge.id,
-    });
+    return;
   }
+
+  let updated = await markTipRefunded(paymentIntentId);
+
+  if (!updated) {
+    // Stripe does not order events: the refund can arrive before
+    // checkout.session.completed. Record the tip as refunded from the charge
+    // (Stripe copies the PaymentIntent metadata onto it); the completion's
+    // insert then conflicts on payment_intent_id and leaves it refunded.
+    const profileId = charge.metadata?.profile_id;
+    if (charge.metadata?.source !== 'tip_checkout' || !profileId) {
+      logger.info('Charge refunded but no matching tip found', {
+        payment_intent: paymentIntentId,
+        charge_id: charge.id,
+      });
+      return;
+    }
+    const [inserted] = await db
+      .insert(tips)
+      .values({
+        creatorProfileId: profileId,
+        amountCents,
+        currency: 'USD',
+        paymentIntentId,
+        status: 'refunded',
+        metadata: {
+          source: 'charge_refunded_before_checkout_completed',
+          ...refundRecord,
+        },
+      })
+      .onConflictDoNothing({ target: tips.paymentIntentId })
+      .returning({ id: tips.id });
+    // Lost the insert race to the completion: mark that row refunded.
+    updated = inserted ?? (await markTipRefunded(paymentIntentId));
+  }
+
+  logger.info('Tip refunded:', {
+    tip_id: updated?.id ?? null,
+    payment_intent: paymentIntentId,
+    charge_id: charge.id,
+  });
 }

@@ -30,6 +30,9 @@ const ApprovedPhotosRenderFixture = dynamic(() =>
     mod => mod.ApprovedPhotosRenderFixture
   )
 );
+const KitArtboardRenderFixture = dynamic(() =>
+  import('./KitArtboardRenderFixture').then(mod => mod.KitArtboardRenderFixture)
+);
 const MetadataAgentRenderFixture = dynamic(() =>
   import('./MetadataAgentRenderFixture').then(
     mod => mod.MetadataAgentRenderFixture
@@ -51,6 +54,11 @@ const SettingsConnectorsRenderFixture = dynamic(() =>
     mod => mod.SettingsConnectorsRenderFixture
   )
 );
+const RecordingTakesRenderFixture = dynamic(() =>
+  import('./RecordingTakesRenderFixture').then(
+    mod => mod.RecordingTakesRenderFixture
+  )
+);
 
 export function AppRenderSurface({
   surfaceId,
@@ -63,10 +71,13 @@ export function AppRenderSurface({
     return <ApprovedPhotosRenderFixture />;
   if (surfaceId === 'library-documents')
     return <LibraryDocumentsRenderFixture />;
+  if (surfaceId === 'library-kit-artboard') return <KitArtboardRenderFixture />;
   if (surfaceId === 'library-work') return <LibraryWorkRenderFixture />;
   if (surfaceId === 'library-catalog') return <LibraryCatalogRenderFixture />;
   if (surfaceId === 'metadata-agent') return <MetadataAgentRenderFixture />;
   if (surfaceId === 'settings-connectors')
     return <SettingsConnectorsRenderFixture />;
+  if (surfaceId === 'task-recording-takes')
+    return <RecordingTakesRenderFixture />;
   return <ReferralLinkRenderFixture />;
 }

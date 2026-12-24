@@ -2,12 +2,14 @@ import AxeBuilder from '@axe-core/playwright';
 import { test as baseTest, expect, type Page } from '@playwright/test';
 import { wcag22AaAxeOptions } from '@/lib/a11y-gates/wcag-standard.cjs';
 import { USERNAME_MAX_LENGTH } from '@/lib/validation/client-username';
+import { openAuthEmailStep } from '../helpers/auth-email-step';
 import {
   expectAuthPendingStatusContained,
   expectAuthStatusTextContained,
   measureAuthPendingStatus,
   measureAuthStatusText,
 } from './utils/auth-text-containment';
+import { scaleAuthText } from './utils/auth-text-scale';
 
 const test = baseTest.extend({
   context: async ({ context }, runTest, info) => {
@@ -146,7 +148,7 @@ async function ready(page: Page) {
     1
   );
   await expect(
-    page.getByRole('button', { name: 'Send sign-in code' })
+    page.getByRole('button', { name: 'Continue with email' })
   ).toBeEnabled();
   await page.evaluate(() => document.fonts.ready);
 }
@@ -267,9 +269,8 @@ const geometryTargets = {
   column: '[data-auth-form-column]',
   identity: '[data-auth-shell-identity]',
   back: '[data-auth-shell-back]',
-  providers: '[data-auth-provider-slots]',
-  apple: '[data-auth-provider-slot="apple"]',
-  google: '[data-auth-provider-slot="google"]',
+  // The email step replaces the method rows (Pen odZZY, JOV-17935).
+  emailBack: '[data-auth-email-back]',
   submit: 'button[type="submit"]',
   modeSwitch: '[data-auth-mode-switch]',
   signIn: '[data-auth-mode-switch] a[href^="/signin"]',
@@ -363,6 +364,7 @@ test('signup geometry detector rejects hidden and displaced email controls @smok
     waitUntil: 'domcontentloaded',
   });
   await ready(page);
+  await openAuthEmailStep(page);
   const email = page.getByRole('textbox', { name: 'Email', exact: true });
   await email.fill('e2e+geometry-detector@example.com');
   await settleConfiguration(page);
@@ -512,6 +514,7 @@ for (const width of [320, 390, 768, 1440]) {
             await expect(page.locator('output:visible')).toHaveCount(1);
             await expect(page.getByRole('status')).toHaveCount(1);
             await expect(page.getByRole('status')).toContainText('Checking if');
+            await openAuthEmailStep(page);
             const email = page.getByRole('textbox', {
               name: 'Email',
               exact: true,
@@ -777,6 +780,7 @@ for (const width of [320, 390, 768, 1440]) {
     await expect.poll(() => evidence.delivered).toBeGreaterThan(0);
     await expect(page.locator('output:visible')).toHaveCount(1);
     await expect(page.getByRole('status')).toContainText('Checking if');
+    await openAuthEmailStep(page);
     const email = page.getByRole('textbox', { name: 'Email', exact: true });
     await email.fill('e2e+jov8350@example.com');
     // Native email inputs intentionally expose no selectionRange API. Select
@@ -818,6 +822,7 @@ for (const width of [320, 390, 768, 1440]) {
       waitUntil: 'domcontentloaded',
     });
     await ready(page);
+    await openAuthEmailStep(page);
     await settled(page);
     const control = {
       output: await page.getByRole('status').boundingBox(),
@@ -858,8 +863,7 @@ for (const width of [320, 390, 768, 1440]) {
       page.getByRole('status'),
       email,
       page.getByRole('button', { name: 'Send sign-in code' }),
-      page.getByRole('button', { name: 'Continue with Apple' }),
-      page.getByRole('button', { name: 'Continue with Google' }),
+      page.getByRole('button', { name: 'Back', exact: true }),
       page.getByRole('link', { name: 'Sign in', exact: true }),
     ]) {
       await control.scrollIntoViewIfNeeded();
@@ -886,25 +890,6 @@ for (const width of [320, 390, 768, 1440]) {
   });
 }
 
-async function scaleStatusText(page: Page, scale: number) {
-  await page.evaluate(scale => {
-    const styles = [
-      ...document.querySelectorAll<HTMLElement>('[data-auth-shell] *'),
-    ].map(
-      node =>
-        [
-          node,
-          getComputedStyle(node).fontSize,
-          getComputedStyle(node).lineHeight,
-        ] as const
-    );
-    for (const [node, size, line] of styles) {
-      node.style.fontSize = `${Number.parseFloat(size) * scale}px`;
-      node.style.lineHeight = `${Number.parseFloat(line) * scale}px`;
-    }
-  }, scale);
-}
-
 for (const reload of [false, true]) {
   test(`maximum status glyph regression at 390px 2x ${reload ? 'reload' : 'idle'} @smoke`, async ({
     page,
@@ -924,7 +909,7 @@ for (const reload of [false, true]) {
     }
     const output = await settled(page);
     await expect(output).toHaveText(messages.error.replaceAll(handle, maximum));
-    await scaleStatusText(page, 2);
+    await scaleAuthText(page, 2);
     await page.waitForTimeout(1000);
     await expectAuthStatusTextContained(
       output,
@@ -1153,17 +1138,21 @@ for (const width of [390, 768, 1440])
           await expect(output).toHaveText(
             messages.error.replaceAll(handle, maximum)
           );
-          await scaleStatusText(page, scale);
+          await scaleAuthText(page, scale);
           await expectAuthStatusTextContained(
             output,
             info,
             `transport-${mode}-before`
           );
+          // Pen odZZY (JOV-17935): the email field lives on its own step, so
+          // provider attempts start from the method rows with no field open.
+          const usesEmail = mode === 'empty' || mode === 'email';
+          if (usesEmail) await openAuthEmailStep(page);
           const email = page.getByRole('textbox', {
             name: 'Email',
             exact: true,
           });
-          const originalNode = await email.elementHandle();
+          const originalNode = usesEmail ? await email.elementHandle() : null;
           const submit = page.getByRole('button', {
             name: 'Send sign-in code',
             exact: true,
@@ -1173,7 +1162,7 @@ for (const width of [390, 768, 1440])
             await expect(page.locator('#auth-email-error')).toBeVisible();
             expect(attempts).toEqual([]);
           } else {
-            await email.fill('e2e+status-resize@example.com');
+            if (usesEmail) await email.fill('e2e+status-resize@example.com');
             const providerName = `Continue with ${mode === 'apple' ? 'Apple' : 'Google'}`;
             const action =
               mode === 'email'
@@ -1232,23 +1221,27 @@ for (const width of [390, 768, 1440])
               `transport-${mode}-retry`
             );
             expect(attempts).toEqual([endpoint, endpoint]);
-            await expect(email).toHaveValue('e2e+status-resize@example.com');
+            if (usesEmail)
+              await expect(email).toHaveValue('e2e+status-resize@example.com');
           }
-          await expect(email).toBeEditable();
-          expect(
-            await email.evaluate(
-              (node, original) => node === original,
-              originalNode
-            )
-          ).toBe(true);
-          await expect(submit).toBeEnabled();
-          for (const provider of ['Apple', 'Google'])
-            await expect(
-              page.getByRole('button', {
-                name: `Continue with ${provider}`,
-                exact: true,
-              })
-            ).toBeEnabled();
+          if (usesEmail) {
+            await expect(email).toBeEditable();
+            expect(
+              await email.evaluate(
+                (node, original) => node === original,
+                originalNode
+              )
+            ).toBe(true);
+            await expect(submit).toBeEnabled();
+          } else {
+            for (const provider of ['Apple', 'Google', 'email'])
+              await expect(
+                page.getByRole('button', {
+                  name: `Continue with ${provider}`,
+                  exact: true,
+                })
+              ).toBeEnabled();
+          }
           await expectAuthStatusTextContained(
             output,
             info,

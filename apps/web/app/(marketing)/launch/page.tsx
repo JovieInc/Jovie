@@ -21,6 +21,7 @@ import { MarketingScreenshot } from '@/components/marketing/MarketingScreenshot'
 import { APP_NAME, BASE_URL, LEGAL_ENTITY_NAME } from '@/constants/app';
 import { APP_ROUTES, PUBLIC_ENTRY_HREF } from '@/constants/routes';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
+import { buildSiteIndexingMetadata } from '@/data/marketing/marketingMetadata';
 import { AuthRedirectHandler } from '@/features/home/AuthRedirectHandler';
 import {
   buildOrganizationSchema,
@@ -106,28 +107,7 @@ export async function generateMetadata(): Promise<Metadata> {
         },
       ],
     },
-    robots: {
-      index: true,
-      follow: true,
-      nocache: false,
-      googleBot: {
-        index: true,
-        follow: true,
-        noimageindex: false,
-        'max-video-preview': -1,
-        'max-image-preview': 'large',
-        'max-snippet': -1,
-      },
-    },
-    verification: {
-      google: publicEnv.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
-    },
-    other: {
-      'msvalidate.01': publicEnv.NEXT_PUBLIC_BING_SITE_VERIFICATION ?? '',
-      'yandex-verification':
-        publicEnv.NEXT_PUBLIC_YANDEX_SITE_VERIFICATION ?? '',
-      'p:domain_verify': publicEnv.NEXT_PUBLIC_PINTEREST_VERIFICATION ?? '',
-    },
+    ...buildSiteIndexingMetadata(publicEnv),
   };
 }
 

@@ -32,8 +32,8 @@ describe('pricing plans section padding', () => {
   });
 });
 
-describe('pricing plans joined panel', () => {
-  it('keeps plan cards square inside the rounded panel so joins show no notches', () => {
+describe('pricing plans separate cards', () => {
+  it('separates the plan cards with space, never a divider line (ASR-051)', () => {
     const panel = css.match(
       /:where\(\.system-b-pricing-page \.marketing-pricing-plans\) \{([^}]*)\}/
     )?.[1];
@@ -41,9 +41,11 @@ describe('pricing plans joined panel', () => {
       /:where\(\.system-b-pricing-page \.marketing-pricing-plan-card\) \{([^}]*)\}/
     )?.[1];
 
-    // The panel's 1px gap is the divider and its radius clips the outer corners.
-    expect(panel).toMatch(/gap: var\(--space-px\)/);
-    expect(panel).toMatch(/overflow: hidden/);
-    expect(card).toMatch(/border-radius: var\(--radius-none\);/);
+    // JOV-17938: no joined panel, no 1px divider gap, no visible card border.
+    expect(panel).toMatch(/gap: var\(--space-4\)/);
+    expect(panel).not.toMatch(/gap: var\(--space-px\)/);
+    expect(panel).not.toMatch(/border:/);
+    expect(card).toMatch(/border: 1px solid transparent;/);
+    expect(card).toMatch(/border-radius: var\(--radius-xl\);/);
   });
 });

@@ -50,6 +50,8 @@ interface ReleaseCatalogPageClientProps {
   readonly youtubeVideos?: readonly PublicVideoListItem[];
   /** Private studio takes; listed in Work but never shared or shown on profile. */
   readonly teleprompterTakes?: readonly TeleprompterTakeSummary[];
+  /** Takes are still streaming in, so an empty list is not known to be empty. */
+  readonly teleprompterTakesPending?: boolean;
   readonly merchProducts?: readonly LibraryMerchProductOption[];
   readonly relationships?: readonly LibraryRelationshipView[];
   readonly postReleaseBundle?: LibraryPostReleaseBundle;
@@ -92,6 +94,7 @@ export function ReleaseCatalogPageClient({
   creatorDocuments = [],
   youtubeVideos = [],
   teleprompterTakes = [],
+  teleprompterTakesPending = false,
   merchProducts = [],
   relationships = [],
   postReleaseBundle,
@@ -169,6 +172,37 @@ export function ReleaseCatalogPageClient({
       ...asset,
       share: assetShareByAssetId[asset.id] ?? null,
     });
+    const assets = [
+      ...buildLibraryReleaseAssets(
+        [...releases, ...archivedReleases],
+        approvalStatusMap,
+        profileVisibilityMap,
+        artistName
+      ).map(withShare),
+      ...buildLibraryMerchAssets(
+        [...merchCards, ...archivedMerchCards],
+        artistName,
+        approvalStatusMap,
+        profileVisibilityMap
+      ).map(withShare),
+      ...buildLibraryYouTubeAssets(
+        youtubeVideos,
+        artistName,
+        approvalStatusMap,
+        profileVisibilityMap
+      ).map(withShare),
+      ...buildLibraryDocumentAssets(
+        creatorDocuments,
+        artistName,
+        approvalStatusMap,
+        profileVisibilityMap
+      ).map(withShare),
+      ...buildLibraryTakeAssets(teleprompterTakes, artistName),
+    ];
+
+    if (assets.length === 0 && teleprompterTakesPending) {
+      return <LibraryLoadingState />;
+    }
 
     return (
       <LibrarySurface
@@ -189,33 +223,7 @@ export function ReleaseCatalogPageClient({
         }
         relationships={relationships}
         postReleaseBundle={postReleaseBundle}
-        assets={[
-          ...buildLibraryReleaseAssets(
-            [...releases, ...archivedReleases],
-            approvalStatusMap,
-            profileVisibilityMap,
-            artistName
-          ).map(withShare),
-          ...buildLibraryMerchAssets(
-            [...merchCards, ...archivedMerchCards],
-            artistName,
-            approvalStatusMap,
-            profileVisibilityMap
-          ).map(withShare),
-          ...buildLibraryYouTubeAssets(
-            youtubeVideos,
-            artistName,
-            approvalStatusMap,
-            profileVisibilityMap
-          ).map(withShare),
-          ...buildLibraryDocumentAssets(
-            creatorDocuments,
-            artistName,
-            approvalStatusMap,
-            profileVisibilityMap
-          ).map(withShare),
-          ...buildLibraryTakeAssets(teleprompterTakes, artistName),
-        ]}
+        assets={assets}
       />
     );
   }

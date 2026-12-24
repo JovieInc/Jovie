@@ -136,7 +136,9 @@ export function ProfileIdentityHeader({
             className='flex min-h-11 min-w-0 items-center justify-center rounded-md text-2xl font-normal leading-8 tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
             data-testid='profile-identity-link'
           >
-            <span className='min-w-0 truncate'>{name}</span>
+            <span className='min-w-0 truncate' title={name}>
+              {name}
+            </span>
           </Link>
         </Heading>
       </ViewTransition>

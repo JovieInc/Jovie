@@ -105,6 +105,17 @@ describe('Library page metadata', () => {
     expect(result.type).toBe(ApprovedPhotosView);
     expect(result.props).toEqual({ cursor });
   });
+
+  it('opens the kit artboard as a view of the Work route', async () => {
+    const { KitArtboardView } = await import('./kit-artboard/KitArtboardView');
+    const kit = '55555555-5555-4555-8555-555555555555';
+    const result = (await LibraryPage({
+      searchParams: Promise.resolve({ kit }),
+    })) as ReactElement;
+    expect(result.type).toBe(KitArtboardView);
+    expect(result.props).toEqual({ kitId: kit });
+    expect(mocks.loadAppShellRouteContext).not.toHaveBeenCalled();
+  });
 });
 
 const profileId = '22222222-2222-4222-8222-222222222222';
@@ -376,7 +387,7 @@ describe('LibraryPage private document boundary', () => {
     const result = await renderLibraryPage();
 
     expect(mocks.listTeleprompterTakes).toHaveBeenCalledWith('user_1');
-    const takes = getClientProps(result).teleprompterTakes as unknown[];
+    const takes = await getClientProps(result).teleprompterTakes;
     expect(takes).toEqual([
       expect.objectContaining({
         takeId: 'take_1',
@@ -388,12 +399,24 @@ describe('LibraryPage private document boundary', () => {
     expect(JSON.stringify(takes)).not.toContain('videoPathname');
   });
 
+  it('renders Work without waiting for the takes listing', async () => {
+    const listing = Promise.withResolvers<never[]>();
+    mocks.listTeleprompterTakes.mockReturnValueOnce(listing.promise);
+
+    const result = await renderLibraryPage();
+
+    const takes = getClientProps(result).teleprompterTakes;
+    expect(takes).toBeInstanceOf(Promise);
+    listing.resolve([]);
+    await expect(takes).resolves.toEqual([]);
+  });
+
   it('still renders Work when the takes listing fails', async () => {
     mocks.listTeleprompterTakes.mockRejectedValueOnce(new Error('blob down'));
 
     const result = await renderLibraryPage();
 
-    expect(getClientProps(result)).toMatchObject({ teleprompterTakes: [] });
+    await expect(getClientProps(result).teleprompterTakes).resolves.toEqual([]);
     expect(mocks.captureError).toHaveBeenCalledWith(
       'Studio takes load failed on library page',
       expect.any(Error),

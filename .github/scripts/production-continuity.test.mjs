@@ -463,21 +463,11 @@ describe('production freshness', () => {
     const fresh = await observe({ oldestAt: '2026-09-13T15:00:00Z' });
     assert.equal(fresh.healthy, true);
     assert.equal(fresh.incidentClass, null);
-    assert.match(fresh.reason, /^unshipped-for-2292s-within-14760s$/);
+    assert.match(fresh.reason, /^unshipped-for-2292s-within-3600s$/);
     assert.equal(fresh.catchingUp, true);
     assert.equal(fresh.summary, 'behind by 4, catching up');
     assert.equal(stale.catchingUp, false);
     assert.equal(stale.summary, 'behind by 4, stale');
-  });
-
-  it('treats the measured p95 (246 minutes) as the freshness bound by default as the production freshness bound', async () => {
-    const within = await observe({ oldestAt: '2026-09-13T11:33:12Z' });
-    assert.equal(within.healthy, true);
-    assert.match(within.reason, /^unshipped-for-14700s-within-14760s$/);
-    const over = await observe({ oldestAt: '2026-09-13T11:31:12Z' });
-    assert.equal(over.healthy, false);
-    assert.equal(over.incidentClass, FRESHNESS_INCIDENT_CLASS);
-    assert.equal(over.unshippedAgeSeconds, 14820);
   });
 
   it('is healthy when production already carries main', async () => {
@@ -801,7 +791,7 @@ describe('production freshness', () => {
     });
     assert.deepEqual(
       [fresh.healthy, fresh.reason],
-      [true, 'unshipped-for-2292s-within-14760s']
+      [true, 'unshipped-for-2292s-within-3600s']
     );
   });
 

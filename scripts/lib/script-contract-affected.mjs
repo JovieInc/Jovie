@@ -83,7 +83,7 @@ export const SHELL_IA_SCAN_ROOTS = Object.freeze([
 const SPARSE_CLOSURE_TEST =
   'scripts/lib/__tests__/sparse-checkout-import-closure.test.mjs';
 const SPARSE_CLOSURE_INPUT =
-  /^(?:packages\/|\.github\/(?:actions|workflows)\/|scripts\/.*\.(?:[cm]?[jt]sx?|sh|py)$)/u;
+  /^(?:packages\/|\.github\/(?:actions|workflows)\/|scripts\/.*\.(?:[cm]?[jt]sx?|sh|py)$|scripts\/lib\/sparse-checkout-handwritten\.ratchet\.json$)/u;
 
 /** @param {string} file */
 export function copyInventoryScanPath(file) {

@@ -64,6 +64,27 @@ export const nativeVisualSurfaces = {
     test: 'JovieUITests/testLibraryLaunchShowsPopulatedAssets',
     attachment: 'library-populated',
   },
+  'ios-library-item': {
+    files: ['Library/LibrarySurfaceView.swift'],
+    test: 'JovieUITests/testLibraryAssetTapOpensDedicatedItemScreen',
+    attachment: 'library-item-screen',
+  },
+  // Work as a signed-in artist sees it: no sample items.
+  'ios-library-no-catalog': {
+    files: [
+      'App/LaunchFixtures.swift',
+      'App/RootView.swift',
+      'Library/LibraryModels.swift',
+      'Library/LibrarySurfaceView.swift',
+    ],
+    test: 'PRVisualUITests/testLibraryWithoutCatalog',
+    attachment: 'pr-visual-library-no-catalog',
+  },
+  'ios-entity-rail': {
+    files: ['AppShell/EntityContextSheet.swift'],
+    test: 'PRVisualUITests/testEntityRail',
+    attachment: 'pr-visual-entity-rail',
+  },
   'ios-library-recording-day': {
     files: [
       'App/AppRouteManifest.swift',
@@ -75,7 +96,9 @@ export const nativeVisualSurfaces = {
   'ios-library-photos': {
     files: [
       'Photos/PhotoDeckRenderer.swift',
+      'Photos/PhotoDeckSummary.swift',
       'Photos/PhotoSwipeLedger.swift',
+      'Photos/PhotoSwipeModel.swift',
       'Photos/PhotoSwipeView.swift',
     ],
     test: 'PRVisualUITests/testLibraryPhotos',
@@ -87,7 +110,11 @@ export const nativeVisualSurfaces = {
     attachment: 'pr-visual-vlog-collaboration',
   },
   'ios-shell': {
-    files: ['AppShell/AppShellTabBar.swift', 'AppShell/AppShellView.swift'],
+    files: [
+      'AppShell/AppShellLeftDrawer.swift',
+      'AppShell/AppShellTabBar.swift',
+      'AppShell/AppShellView.swift',
+    ],
     test: 'PRVisualUITests/testShell',
     attachment: 'pr-visual-shell',
   },

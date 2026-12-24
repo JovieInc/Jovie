@@ -209,6 +209,12 @@ function diffRunner(command, args) {
   if (command === 'git' && args[0] === 'ls-remote')
     return okText(`${'c'.repeat(40)}\trefs/heads/fixture/source\n`);
   if (command === 'git' && args[0] === 'log') return okText('chore: fixture');
+  // Admission and the post-create recheck fail closed on an unreadable claim
+  // inventory, so the fake answers with a real decision.
+  if (command === 'python3' && args[0] === 'scripts/lanes/pr_wip.py')
+    return args[1] === 'recheck'
+      ? ok({ known: true, duplicate: false })
+      : ok({ allowed: true, known: true, reason: 'within-capacity' });
   return args.includes('--plan') ? ok({ applicable: false }) : okText('');
 }
 
@@ -238,21 +244,22 @@ test('open --ready --auto-merge arms ready and squash only after the gates pass'
             : okText('');
         },
         diagnose: () => {},
+        cap: () => ({ allowed: true, count: 0, cap: 20 }),
       }
     );
     assert.equal(code, 0);
-    assert.deepEqual(calls.find(a => a[1] === 'ready')?.slice(0, 3), [
-      'pr',
-      'ready',
-      'https://github.com/JovieInc/Jovie/pull/42',
-    ]);
-    assert.deepEqual(calls.find(a => a[1] === 'merge')?.slice(0, 5), [
+    const ready = calls.find(a => a[1] === 'ready');
+    assert.deepEqual(ready?.slice(0, 3), ['pr', 'ready', '42']);
+    assert.equal(ready[ready.indexOf('--repo') + 1], 'JovieInc/Jovie');
+    const merge = calls.find(a => a[1] === 'merge');
+    assert.deepEqual(merge?.slice(0, 5), [
       'pr',
       'merge',
-      'https://github.com/JovieInc/Jovie/pull/42',
+      '42',
       '--auto',
       '--squash',
     ]);
+    assert.equal(merge[merge.indexOf('--repo') + 1], 'JovieInc/Jovie');
   } finally {
     cleanup();
   }
@@ -274,6 +281,7 @@ test('a failed ready step fails the run after publication', async () => {
             ? okText('https://github.com/JovieInc/Jovie/pull/42\n')
             : { status: 1, stdout: '', stderr: 'not a draft' },
         diagnose: () => {},
+        cap: () => ({ allowed: true, count: 0, cap: 20 }),
       }
     );
     assert.equal(code, 1);

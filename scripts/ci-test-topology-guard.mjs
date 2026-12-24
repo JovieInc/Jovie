@@ -12,8 +12,10 @@ import {
   CI_TEST_TOPOLOGY_SCHEMA,
   HOSTED_RUNNER_RAM_MB,
   MAX_CI_FAST_TYPECHECK_JOB_TIMEOUT_MIN,
+  MAX_NATIVE_WEB_TEST_TYPECHECK_SHARDS,
   MAX_VITEST_FORK_HEAP_MB,
   MAX_WEB_TYPECHECK_HEAP_MB,
+  MIN_WEB_TEST_TYPECHECK_SHARDS,
 } from './lib/ci-test-topology-budget.mjs';
 import {
   overlapFitsRunnerMemory,
@@ -21,7 +23,10 @@ import {
   RUNNER_MEMORY_RESERVE_MB,
   typecheckHeapCeilingsMb,
 } from './lib/ci-typecheck-overlap.mjs';
-import { WEB_TEST_TYPECHECK_HEAP_MB } from './lib/web-test-selectors.mjs';
+import {
+  WEB_TEST_TYPECHECK_HEAP_MB,
+  WEB_TEST_TYPECHECK_SHARDS,
+} from './lib/web-test-selectors.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const RATCHET = join(ROOT, 'scripts/lib/ci-test-topology-guard.ratchet.json');
@@ -60,9 +65,22 @@ export function collectTopologyViolations({
   root = ROOT,
   workflows = readWorkflows(),
   ceilingsMb = typecheckHeapCeilingsMb(),
+  webTestTypecheckShards = WEB_TEST_TYPECHECK_SHARDS,
 } = {}) {
   const errors = [];
   const warnings = [];
+
+  if (webTestTypecheckShards.typescript < MIN_WEB_TEST_TYPECHECK_SHARDS) {
+    errors.push(
+      `WEB_TEST_TYPECHECK_SHARDS.typescript=${webTestTypecheckShards.typescript} is below ${MIN_WEB_TEST_TYPECHECK_SHARDS} — one cold TypeScript 6 web-tests program exceeds the ${MAX_WEB_TYPECHECK_HEAP_MB} MB heap (JOV-16698)`
+    );
+  }
+
+  if (webTestTypecheckShards.native > MAX_NATIVE_WEB_TEST_TYPECHECK_SHARDS) {
+    errors.push(
+      `WEB_TEST_TYPECHECK_SHARDS.native=${webTestTypecheckShards.native} is above ${MAX_NATIVE_WEB_TEST_TYPECHECK_SHARDS} — native shards re-parse shared declarations and double the lane wall time (JOV-17652)`
+    );
+  }
 
   if (WEB_TEST_TYPECHECK_HEAP_MB > MAX_WEB_TYPECHECK_HEAP_MB) {
     errors.push(

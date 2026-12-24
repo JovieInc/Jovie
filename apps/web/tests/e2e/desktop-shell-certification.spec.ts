@@ -21,6 +21,7 @@ import {
 } from '@/components/organisms/table/table.styles';
 import { APP_ROUTES } from '@/constants/routes';
 import { SIDEBAR_COOKIE_NAME } from '@/hooks/useSidebarCookieState';
+import { resolveShellSidebarShipRailItems } from '@/lib/app-shell/sidebar-ia';
 import {
   gotoShellRoute,
   installElectronRuntime,
@@ -38,6 +39,7 @@ const COLLAPSED_SIDEBAR_WIDTH = 52;
 const NAV_ROW_HEIGHT = 28;
 const TITLE_GAP_MIN = 16;
 const TITLE_GAP_MAX = 28;
+const SIDEBAR_TOGGLE_SIZE = 28;
 
 test.use({ storageState: { cookies: [], origins: [] } });
 // Visual Regression always sets the bypass. Fail closed outside that lane
@@ -68,7 +70,7 @@ async function seedCollapsedSidebarCookie(page: Page): Promise<void> {
   ]);
 }
 
-async function openOvPresenceShell(
+async function openOvPeopleShell(
   page: Page,
   options?: { readonly collapsed?: boolean }
 ): Promise<void> {
@@ -79,7 +81,7 @@ async function openOvPresenceShell(
     await seedCollapsedSidebarCookie(page);
   }
   await installElectronRuntime(page);
-  await gotoShellRoute(page, APP_ROUTES.ADMIN_PRESENCE, 'admin');
+  await gotoShellRoute(page, APP_ROUTES.ADMIN_PEOPLE, 'admin');
   await waitForSettledShell(page);
 
   const titlebar = page.getByTestId('electron-titlebar-row');
@@ -95,7 +97,7 @@ function verticalCenter(box: { y: number; height: number }): number {
 test('OV shell expanded at 1512 certifies rail, nav rows, and screenshot', async ({
   page,
 }) => {
-  await openOvPresenceShell(page);
+  await openOvPeopleShell(page);
 
   const rail = page.locator('#shell-left-rail');
   const nav = page.locator('nav[aria-label="OV Navigation"]');
@@ -119,8 +121,6 @@ test('OV shell expanded at 1512 certifies rail, nav rows, and screenshot', async
   ).toBeLessThanOrEqual(1);
   expect(railBox?.width ?? 0).toBeLessThanOrEqual(EXPANDED_SIDEBAR_MAX);
 
-  // Collapsible groups (e.g. Company) stay closed by default; only certify
-  // links that are actually painted in the expanded rail.
   const links = nav.locator('a:visible');
   const linkCount = await links.count();
   expect(linkCount).toBeGreaterThan(0);
@@ -136,9 +136,16 @@ test('OV shell expanded at 1512 certifies rail, nav rows, and screenshot', async
     await expect(link).not.toHaveText('');
   }
 
-  await expect(nav.getByText('Company', { exact: true })).toBeVisible();
-  await expect(nav.getByText('Tools', { exact: true })).toBeVisible();
+  // Deeper operator destinations live in the command palette, not the rail
+  // (docs/design-system/shell-ia.md, JOV-16959).
+  await expect(links).toHaveText(
+    resolveShellSidebarShipRailItems('ov').map(item => item.name)
+  );
+  await expect(rail.getByText('Company', { exact: true })).toHaveCount(0);
+  await expect(rail.getByText('Tools', { exact: true })).toHaveCount(0);
   await expect(nav.locator('[aria-current="page"]:visible')).toHaveCount(1);
+
+  await expect(page.getByTestId('electron-titlebar-inbox-bell')).toBeVisible();
 
   const table = page.locator('table[data-table-row-mode]').first();
   await expect(table).toBeVisible({ timeout: 30_000 });
@@ -172,7 +179,7 @@ test('OV shell expanded at 1512 certifies rail, nav rows, and screenshot', async
 test('OV shell collapsed at 1512 certifies rail, title gap, centerline, and screenshot', async ({
   page,
 }) => {
-  await openOvPresenceShell(page, { collapsed: true });
+  await openOvPeopleShell(page, { collapsed: true });
 
   const rail = page.locator('#shell-left-rail');
   const railBox = await rail.boundingBox();
@@ -184,6 +191,16 @@ test('OV shell collapsed at 1512 certifies rail, title gap, centerline, and scre
 
   const visibleLinks = rail.locator('a:visible');
   expect(await visibleLinks.count()).toBeLessThanOrEqual(8);
+
+  // The collapsed controls strip has no room for the bell: it would cover the
+  // page title and squeeze the toggle.
+  await expect(page.getByTestId('electron-titlebar-inbox-bell')).toHaveCount(0);
+  const toggleBox = await page
+    .getByTestId('electron-sidebar-toggle')
+    .boundingBox();
+  expect(toggleBox?.width, 'collapsed sidebar toggle keeps its size').toBe(
+    SIDEBAR_TOGGLE_SIZE
+  );
 
   const forward = page.getByTestId('electron-nav-forward');
   const title = page.locator('[data-testid="dashboard-header"] h1').first();

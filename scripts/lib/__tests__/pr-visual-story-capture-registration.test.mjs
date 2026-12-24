@@ -93,6 +93,54 @@ describe('cert consumer story registrations', () => {
   });
 });
 
+describe('tasks table story registration', () => {
+  it('captures the wrapped-row story for the component and its story file', () => {
+    const base = `${FEATURES}/dashboard/tasks/TaskDataTable`;
+    const id = 'dashboard-tasks-taskdatatable--multiline-task-rows';
+    expect(declaredStoryIds(`${base}.stories.tsx`)).toContain(id);
+    for (const file of [`${base}.tsx`, `${base}.stories.tsx`]) {
+      const result = routeChangedFiles([file]);
+      expect(result.missingCoverage, file).toBeUndefined();
+      expect(result.routes, file).toEqual([
+        `/iframe.html?id=${id}&viewMode=story`,
+      ]);
+    }
+  });
+});
+
+describe('founder demo story registration', () => {
+  it('captures the recording surface story for the component', () => {
+    const file = `${FEATURES}/demo/FounderDemoRecordingSurface.tsx`;
+    const id = 'features-demo-founderdemorecordingsurface--default';
+    expect(
+      declaredStoryIds(
+        `${FEATURES}/demo/FounderDemoRecordingSurface.stories.tsx`
+      )
+    ).toContain(id);
+    const result = routeChangedFiles([file]);
+    expect(result.missingCoverage).toBeUndefined();
+    expect(result.routes).toEqual([`/iframe.html?id=${id}&viewMode=story`]);
+  });
+});
+
+describe('tasks toolbar story registration', () => {
+  it('captures the long open count beside the live tasks page', () => {
+    const base = `${FEATURES}/dashboard/tasks/TaskWorkspaceHeaderBar`;
+    const id =
+      'features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-large-count';
+    expect(declaredStoryIds(`${base}.states.stories.tsx`)).toContain(id);
+    const result = routeChangedFiles([
+      `${base}.tsx`,
+      `${base}.states.stories.tsx`,
+    ]);
+    expect(result.missingCoverage).toBeUndefined();
+    expect(result.routes).toEqual([
+      '/app/tasks',
+      `/iframe.html?id=${id}&viewMode=story`,
+    ]);
+  });
+});
+
 describe('negative routing fixtures cannot collide with registrations', () => {
   const registered = new Set(
     [...stories, ...certConsumerStories].map(([file]) => `${FEATURES}/${file}`)

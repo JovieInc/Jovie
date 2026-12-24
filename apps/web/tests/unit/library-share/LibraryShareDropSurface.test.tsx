@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { LibraryShareDropSurface } from '@/components/features/library-share/LibraryShareDropSurface';
 import type { LibraryShareDropPublicView } from '@/lib/library-share/types';
 
+const refresh = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
+  useRouter: () => ({ refresh }),
 }));
 
 const baseView: LibraryShareDropPublicView = {
@@ -66,7 +67,7 @@ describe('LibraryShareDropSurface', () => {
     ).toBeInTheDocument();
   });
 
-  it('unlocks after a successful passphrase request', async () => {
+  it('asks the server for the contents after a correct passphrase', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ ok: true }),
@@ -83,16 +84,14 @@ describe('LibraryShareDropSurface', () => {
     fireEvent.change(screen.getByLabelText('Passphrase'), {
       target: { value: 'label-review' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Unlock drop' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock files' }));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/library/share-drops/drop-token/unlock',
         expect.objectContaining({ method: 'POST' })
       );
-      expect(
-        screen.getByTestId('library-share-drop-surface')
-      ).toBeInTheDocument();
+      expect(refresh).toHaveBeenCalledTimes(1);
     });
   });
 });

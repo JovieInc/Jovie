@@ -36,10 +36,12 @@ runs:
   steps:
     # Cloudflare R2 Turbo cache with automatic fallback. Runs only when the
     # caller exported CF_TURBO_* (ci.yml); a failed probe leaves the legacy
-    # TURBO_* values untouched. Roles: rw (push, dispatch, merge group) or ro
-    # (pull_request). TURBO_CACHE_READ is the read-only form for steps that must
-    # never write (they set TURBO_CACHE to it instead of hard-coding local:r,
-    # which would also switch remote reads off). The "turbo-cache:" log line is
+    # TURBO_* values untouched. Roles: rw (trusted main push or main dispatch)
+    # or ro (pull requests, merge groups and non-main dispatches, which run
+    # candidate code). An untrusted run handed rw or the signing key fails here
+    # instead of publishing (JOV-17604). TURBO_CACHE_READ is the read-only
+    # form for steps that must never write (they set TURBO_CACHE to it instead
+    # of hard-coding local:r, which would also switch remote reads off). The "turbo-cache:" log line is
     # parsed by scripts/lib/turbo-cache-stats.mjs; keep its format.
     - name: Select Turbo remote cache
       shell: bash
@@ -49,6 +51,16 @@ runs:
         CF_TURBO_ROLE: ${{ env.CF_TURBO_ROLE }}
         CF_TURBO_SIGNATURE_KEY: ${{ env.CF_TURBO_SIGNATURE_KEY }}
       run: |
+        trusted=false
+        if [ "${GITHUB_REF:-}" = "refs/heads/main" ] &&
+          { [ "${GITHUB_EVENT_NAME:-}" = "push" ] || [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; }; then
+          trusted=true
+        fi
+        if [ "$trusted" != "true" ] &&
+          { [ "${CF_TURBO_ROLE:-ro}" != "ro" ] || [ -n "${CF_TURBO_SIGNATURE_KEY:-}" ]; }; then
+          echo "::error title=Turbo cache trust boundary::${GITHUB_EVENT_NAME:-unknown} on ${GITHUB_REF:-unknown} runs candidate code but was given the rw role or the signing key; only trusted main runs may write or sign (JOV-17604)."
+          exit 1
+        fi
         if [ -z "${CF_TURBO_URL:-}" ] || [ -z "${CF_TURBO_TOKEN:-}" ]; then
           echo "TURBO_CACHE_READ=local:r" >> "$GITHUB_ENV"
           echo "turbo-cache: backend=legacy (no Cloudflare credentials)"
@@ -78,8 +90,9 @@ runs:
           fi
           echo "::warning::Turbo cache status probe returned ${code:-none}; worker health ok — enabling remote cache."
         fi
-        # Signing: artifacts are HMAC-signed with a key every reader and writer
-        # holds; unsigned or wrongly-signed artifacts are rejected. Without a
+        # Signing: trusted writers HMAC-sign every artifact and trusted readers
+        # reject unsigned or wrongly-signed ones. Candidates hold no key, so
+        # they read unverified and rely on the Worker's write role. Without a
         # key nothing may write (unsigned writes could be forged).
         role="$CF_TURBO_ROLE"
         signed_json=""
@@ -233,7 +246,7 @@ runs:
 
     - name: Setup Node.js with pnpm cache
       if: steps.runner-prereqs.outputs.dependencies_warm != 'true'
-      uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version-file: '.nvmrc'
         cache: ${{ runner.environment == 'github-hosted' && inputs.package_cache == 'true' && inputs.package_cache_read_only != 'true' && github.event_name != 'merge_group' && steps.node-modules-cache.outputs.cache-matched-key == '' && 'pnpm' || '' }}

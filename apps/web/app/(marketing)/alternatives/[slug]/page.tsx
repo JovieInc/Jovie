@@ -1,77 +1,45 @@
 import { Button } from '@jovie/ui';
-import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import {
   FaqSection,
   MarketingContainer,
   MarketingHero,
 } from '@/components/marketing';
-import { APP_NAME, BASE_URL } from '@/constants/app';
-import { getAlternative, getAlternativeSlugs } from '@/content/alternatives';
-import { alternativeOgImage } from '@/data/marketingOgCards';
+import { BASE_URL } from '@/constants/app';
+import {
+  type AlternativeData,
+  getAlternative,
+  getAlternativeSlugs,
+} from '@/content/alternatives';
+import { ALTERNATIVE_PAGE_COPY } from '@/data/marketing/alternativePageCopy';
+import {
+  alternativeSeo,
+  editorialEntrySchemas,
+} from '@/data/marketing/routeSeo';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
-import { buildBreadcrumbSchema, buildFaqSchema } from '@/lib/constants/schemas';
-import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
-
-interface AlternativesPageProps {
-  readonly params: Promise<{ slug: string }>;
-}
+import { editorialEntryRoute } from '../../editorial-entry-route';
 
 export const revalidate = false;
 
-export async function generateStaticParams() {
-  return getAlternativeSlugs().map(slug => ({ slug }));
-}
+const route = editorialEntryRoute({
+  slugs: getAlternativeSlugs,
+  find: getAlternative,
+  seo: alternativeSeo,
+  schemas: data =>
+    editorialEntrySchemas(data, `${BASE_URL}/alternatives/${data.slug}`),
+});
 
-export async function generateMetadata({
-  params,
-}: AlternativesPageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const data = getAlternative(slug);
-  if (!data) return NOT_FOUND_METADATA;
+export const generateStaticParams = route.generateStaticParams;
+export const generateMetadata = route.generateMetadata;
 
-  return {
-    title: data.title,
-    description: data.metaDescription,
-    alternates: {
-      canonical: `${BASE_URL}/alternatives/${data.slug}`,
-    },
-    openGraph: {
-      title: data.title,
-      description: data.metaDescription,
-      url: `${BASE_URL}/alternatives/${data.slug}`,
-      type: 'website',
-      images: [alternativeOgImage(data.slug)],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      images: [alternativeOgImage(data.slug).url],
-    },
-  };
-}
+export default route.page(data => <AlternativeEntryBody data={data} />);
 
-export default async function AlternativesPage({
-  params,
-}: AlternativesPageProps) {
-  const { slug } = await params;
-  const data = getAlternative(slug);
-  if (!data) notFound();
+function AlternativeEntryBody({ data }: Readonly<{ data: AlternativeData }>) {
   const freeOffer = getPublicPriceClaim('free');
-
-  const faqSchema = buildFaqSchema(data.faq);
-  const breadcrumbSchema = buildBreadcrumbSchema([
-    { name: APP_NAME, url: BASE_URL },
-    { name: 'Blog', url: `${BASE_URL}/blog` },
-    { name: data.title, url: `${BASE_URL}/alternatives/${data.slug}` },
-  ]);
 
   return (
     <>
-      <script type='application/ld+json'>{faqSchema}</script>
-      <script type='application/ld+json'>{breadcrumbSchema}</script>
-
       <MarketingHero
         variant='left'
         className='marketing-hero-dock relative overflow-hidden'
@@ -107,7 +75,7 @@ export default async function AlternativesPage({
           data-marketing-owner='apps/web/app/(marketing)/alternatives/[slug]/page.tsx'
         >
           <h2 className='text-2xl font-semibold text-primary-token line-clamp-2'>
-            Why Consider A Different Profile
+            {ALTERNATIVE_PAGE_COPY.whySwitchHeading}
           </h2>
           <ul className='mt-6 space-y-4'>
             {data.whySwitch.map(reason => (
@@ -131,7 +99,7 @@ export default async function AlternativesPage({
           data-marketing-owner='apps/web/app/(marketing)/alternatives/[slug]/page.tsx'
         >
           <h2 className='text-2xl font-semibold text-primary-token line-clamp-2'>
-            What You Get With {APP_NAME}
+            {ALTERNATIVE_PAGE_COPY.featuresHeading}
           </h2>
           <div className='mt-6 grid gap-8 sm:grid-cols-2'>
             {data.highlights.map(highlight => (
@@ -157,7 +125,7 @@ export default async function AlternativesPage({
         >
           <div className='rounded-xl border border-border-primary bg-surface-secondary p-8 text-center'>
             <h2 className='text-xl font-semibold text-primary-token line-clamp-2'>
-              Start With A Free {APP_NAME} Profile
+              {ALTERNATIVE_PAGE_COPY.ctaHeading}
             </h2>
             <p
               className='mt-2 text-sm text-secondary-token'

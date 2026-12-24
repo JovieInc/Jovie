@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import io
+import json
 import subprocess
 import sys
 import tempfile
@@ -45,7 +46,9 @@ class RedRepairTest(unittest.TestCase):
             "statusCheckRollup": {"contexts": {"nodes": [failed]}}}}]}} for n in peers]
         runs = {"workflow_runs": [{"event": "push", "conclusion": main, "head_sha": "m1",
                                    "created_at": iso_at(NOW - 600)}]}
-        claim = "" if claim_age is None else f"🤖 lane claim kind=fix sha=h1 host=gem at={iso_at(NOW - claim_age)}"
+        # The claim read is `gh api --paginate ... --jq '{id, body} | tojson'`: one JSON row per comment.
+        claim = "" if claim_age is None else json.dumps(
+            {"id": 1, "body": f"🤖 lane claim kind=fix sha=h1 host=gem at={iso_at(NOW - claim_age)}"}) + "\n"
 
         def api(args):
             text = " ".join(args)

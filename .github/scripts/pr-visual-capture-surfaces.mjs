@@ -1,3 +1,4 @@
+import { renderingReviewPlan } from '../../scripts/lib/rendering-reachability.mjs';
 import {
   ACCOUNT_CAPTURE_FILES,
   ACCOUNT_CAPTURE_ROUTE,
@@ -18,6 +19,11 @@ import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
 import { routeSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
+import {
+  isAuthenticatedChatUiChange,
+  isProfileCaptureFile,
+} from './pr-visual-chat-surface.mjs';
+import { routeColocatedStory } from './pr-visual-colocated-story.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 import { DEVELOPER_CAPTURE_ROUTES } from './pr-visual-developer-routes.mjs';
 import {
@@ -31,12 +37,24 @@ import {
   nativeVisualSurfacesForFile,
 } from './pr-visual-native-surfaces.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
+import { exemptOffFlagFile } from './pr-visual-off-flag-capture.mjs';
 import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
 import {
   PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
   profileCaptureRoute,
   profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
+import {
+  applyCapturePlacement,
+  hasCaptureRoute,
+} from './pr-visual-reachability-routes.mjs';
+import {
+  RECORDING_HOST_CAPTURE_FILES,
+  RECORDING_TAKES_CAPTURE_FILES,
+  RECORDING_TASK_CAPTURE_FILES,
+  STUDIO_LIGHT_CAPTURE_FILES,
+  STUDIO_QUESTION_CAPTURE_FILES,
+} from './pr-visual-recording-capture-files.mjs';
 import { resolveStoryCaptureRoute } from './pr-visual-story-capture-resolve.mjs';
 import { WAITLIST_CAPTURE_ROUTES } from './pr-visual-waitlist-capture.mjs';
 import {
@@ -108,21 +126,22 @@ const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
   'apps/web/components/features/onboarding/OnboardingChat.tsx',
   'apps/web/components/features/onboarding/OnboardingChatEmptyIntro.tsx',
   'apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx',
+  'apps/web/components/features/onboarding/OnboardingTurnstile.tsx',
   'apps/web/components/features/onboarding/onboardingConversationChunks.ts',
   'apps/web/components/features/onboarding/onboardingConversationWarm.ts',
   'apps/web/lib/onboarding/tool-artifact-format.ts',
 ]);
 const SIGNIN_CAPTURE_FILE =
-  /^apps\/web\/components\/features\/auth\/[^/]+\.[cm]?[jt]sx?$/;
+  /^apps\/web\/components\/features\/auth\/[^/]+\.(?:[cm]?[jt]sx?|css)$/;
 const OPERATOR_SURFACE_FILE =
   /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
-  /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/(?:layout|loading)\.[cm]?[jt]sx?)$/i;
+  /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|cached|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/lib\/availability\/[^/]+\.[cm]?[jt]sx?|apps\/web\/app\/app(?:\/\(shell\))?\/(?:layout|loading)\.[cm]?[jt]sx?)$/i;
 // Co-located certification declarations are data for the DS gates; the
 // component beside them carries the pixels.
 const CERTIFICATION_DATA_FILE = /^apps\/web\/.*\.(?:cert|screen)\.json$/;
 const UNIT_TEST_FILE =
-  /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/web\/(?:app|components|features|lib)\/.*\.test-helpers\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
+  /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/web\/(?:app|components|features|lib)\/.*\.test-(?:helpers|utils)\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
 const DASHBOARDS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboards/page.tsx',
@@ -134,12 +153,15 @@ const TASKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/tasks/TasksRoute.tsx',
   'apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx',
   'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
+  'apps/web/components/features/dashboard/tasks/useTaskReleasePanel.ts',
   'apps/web/lib/entitlements/tasks-gate.ts',
   'apps/web/lib/queries/keys.ts',
   'apps/web/lib/queries/task-mutation-cache.ts',
   'apps/web/lib/queries/task-readback.ts',
   'apps/web/lib/queries/useTaskMutations.ts',
   'apps/web/lib/queries/useTasksQuery.ts',
+  'apps/web/lib/tasks/fixtures/task-sections.ts',
+  'apps/web/lib/tasks/task-sections.ts',
 ]);
 const LINKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts',
@@ -154,31 +176,12 @@ const LINKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboard/links/page.tsx',
 ]);
 
-const RECORDING_TASK_CAPTURE_FILES = new Set([
-  'apps/web/components/features/dashboard/tasks/TaskRecordingAction.stories.tsx',
-  'apps/web/components/features/dashboard/tasks/TaskRecordingAction.tsx',
-  'apps/web/components/features/dashboard/tasks/task-editor-feedback.ts',
-]);
-const RECORDING_HOST_CAPTURE_FILES = new Set([
-  'apps/web/components/features/teleprompter-studio/TeleprompterStudioHost.tsx',
-  'apps/web/components/features/teleprompter-studio/use-studio-takes.ts',
-  'apps/web/lib/tasks/recording-contract.ts',
-  'apps/web/lib/teleprompter/takes/contract.ts',
-  'apps/web/lib/teleprompter/types.ts',
-]);
 const FOUNDER_FUNNEL_CAPTURE_FILES = new Set([
   'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx',
   'apps/web/components/features/admin/hud/FounderFunnelBand.tsx',
   'apps/web/lib/screen-cert/FounderFunnelRenderFixture.tsx',
   'apps/web/lib/screen-cert/founder-funnel-data.ts',
   'apps/web/app/app/(shell)/admin/_components/AdminConversionFunnelSection.tsx',
-]);
-const RECORDING_TAKES_CAPTURE_FILES = new Set([
-  'apps/web/app/(marketing)/renders/surfaces/task-recording-takes/page.tsx',
-  'apps/web/components/features/teleprompter-studio/StudioTakesSheet.stories.tsx',
-  'apps/web/components/features/teleprompter-studio/StudioTakesSheet.tsx',
-  'apps/web/lib/screen-cert/RecordingTakesRenderFixture.tsx',
-  'apps/web/lib/teleprompter/takes/client.ts',
 ]);
 
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
@@ -195,21 +198,6 @@ const CHAT_PRESENTATION_STATES = new Map([
   ['apps/web/lib/chat/message-text.ts', 'chat-populated-thread'],
   ['apps/web/lib/chat/new-chat-intent.ts', 'chat-conversation-reset'],
 ]);
-/**
- * Authenticated `/app/chat` capture is for visual chat/shell surfaces.
- * API handlers, server turn execution, and onboarding helpers share the
- * "chat" path token but are not the workspace chrome the fixture proves.
- * App Router `(shell)` is a route group, not chat chrome; real chat pages
- * under that group still match `/chat/i`.
- */
-function isAuthenticatedChatUiChange(file) {
-  if (!/chat|shell/i.test(file)) return false;
-  if (/onboarding/i.test(file)) return false;
-  if (/^apps\/web\/(app\/api\/|lib\/)/.test(file)) return false;
-  if (/\(shell\)/.test(file) && !/chat/i.test(file)) return false;
-  return true;
-}
-
 const GLOBAL_STYLE_SOURCE_FILES = new Set([
   'apps/web/app/globals.css',
   'apps/web/lib/brand/tokens.ts',
@@ -246,7 +234,9 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/components/organisms/AppShellFrame.tsx',
       'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
       'apps/web/app/app/(shell)/DashboardShellContent.tsx',
+      'apps/web/app/app/(shell)/DashboardShellPrivacyBoundary.tsx',
       'apps/web/app/app/(shell)/app-shell-route-context.tsx',
+      'apps/web/app/app/(shell)/dashboard/DashboardDataContext.tsx',
       'apps/web/app/app/(shell)/dashboard/actions.ts',
       'apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts',
       'apps/web/app/app/(shell)/dashboard/dashboard-shell-data.ts',
@@ -294,6 +284,7 @@ const EXACT_CAPTURE_ROUTES = [
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [
     new Set([
+      'apps/web/app/[username]/[slug]/page.tsx',
       'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
       'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
       'apps/web/app/r/[slug]/ReleaseLandingPage.states.stories.tsx',
@@ -312,6 +303,17 @@ const EXACT_CAPTURE_ROUTES = [
   [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],
   [RECORDING_TASK_CAPTURE_FILES, RECORDING_TASK_CAPTURE_ROUTE],
   [RECORDING_HOST_CAPTURE_FILES, RECORDING_HOST_CAPTURE_ROUTE],
+  [
+    STUDIO_LIGHT_CAPTURE_FILES,
+    [
+      RECORDING_HOST_CAPTURE_ROUTE,
+      '/iframe.html?id=features-teleprompterstudio-studiolightpanel--edges&viewMode=story',
+    ],
+  ],
+  [
+    STUDIO_QUESTION_CAPTURE_FILES,
+    '/iframe.html?id=features-teleprompterstudio-studioquestion--long-question&viewMode=story',
+  ],
   [RECORDING_TAKES_CAPTURE_FILES, RECORDING_TAKES_CAPTURE_ROUTE],
   [
     new Set([
@@ -334,8 +336,15 @@ const EXACT_CAPTURE_ROUTES = [
   [FACE_APPROVALS_CAPTURE_FILES, FACE_APPROVALS_CAPTURE_ROUTE],
 ];
 
-export function routeChangedFiles(files, { fallback = true } = {}) {
-  const changed = files.filter(
+// `root` exempts unreachable files. `offFlagSides` injects the flag comparison.
+export function routeChangedFiles(
+  files,
+  { fallback = true, root = null, offFlagSides = null } = {}
+) {
+  const changed = exemptOffFlagFile(files, {
+    root,
+    sides: offFlagSides,
+  }).filter(
     file =>
       !UNIT_TEST_FILE.test(file) &&
       !CERTIFICATION_DATA_FILE.test(file) &&
@@ -346,7 +355,8 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
         nativeVisualSurfacesForFile(file).length > 0 ||
         PUBLIC_CARD_CAPTURE_FILE.test(file) ||
         AUTHENTICATED_SHELL_CAPTURE_FILE.test(file) ||
-        /(^|\/)DESIGN\.md$/.test(file))
+        /(^|\/)DESIGN\.md$/.test(file) ||
+        hasCaptureRoute(file))
   );
   if (changed.length === 0)
     return {
@@ -431,6 +441,7 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
       routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
       routes.add(PRESENCE_CONNECTIONS_CAPTURE_ROUTE);
       routes.add(SETTINGS_CONNECTORS_CAPTURE_ROUTE);
+      routes.add(RECORDING_TAKES_CAPTURE_ROUTE);
       continue;
     }
     if (DASHBOARD_NAV_ROW_FILE.test(file)) {
@@ -460,34 +471,17 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
       routes.add(CONTACTS_CAPTURE_ROUTE);
     else if (AUTHENTICATED_SHELL_CAPTURE_FILE.test(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
-    else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
-      missingCoverage.push({ file, reason: 'unsupported-surface' });
-    else if (
-      file === 'apps/web/components/molecules/FooterBranding.tsx' ||
-      /dynamic|profile|username|artist|lib\/social-icons\/|lib\/utils\/dsp-images\.ts$/i.test(
-        file
-      )
-    )
+    else if (isProfileCaptureFile(file))
       routes.add(profileCaptureRoute(file, PUBLIC_PROFILE_CAPTURE_ROUTE));
     else if (isAuthenticatedChatUiChange(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
-    else if (
-      /^apps\/web\/(?:app\/(?!\((?:marketing|home)\)\/)|lib\/(?!content-records\/marketing-page\.ts$)|components\/features\/)/.test(
-        file
-      )
-    )
+    else if (applyCapturePlacement(file, routes, missingCoverage)) continue;
+    else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
       missingCoverage.push({ file, reason: 'unsupported-surface' });
-    else if (fallback) routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
-    else missingCoverage.push({ file, reason: 'unsupported-surface' });
+    else if (!routeColocatedStory(file, { fallback, routes, missingCoverage }))
+      routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
   }
-  return {
-    shouldReview: true,
-    routes: [...routes].sort((a, b) => a.localeCompare(b)),
-    ...(nativeScreens.size ? { nativeScreens: [...nativeScreens].sort() } : {}),
-    reason: 'ui-change',
-    review_status: missingCoverage.length ? 'unavailable' : 'advisory',
-    ...(missingCoverage.length ? { missingCoverage } : {}),
-  };
+  return renderingReviewPlan(root, missingCoverage, routes, nativeScreens);
 }
 
 export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';

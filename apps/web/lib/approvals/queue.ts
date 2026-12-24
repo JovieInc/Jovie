@@ -24,11 +24,19 @@ import {
   type ApprovalDecision,
   type ApprovalSource,
   approvalDedupeKey,
+  isDecisionDefaultAllowed,
+  isTraceparent,
 } from './contract';
+import { approvalItemType, defaultApprovalItemType } from './item-types';
+import {
+  type ApprovalSourceCloseInput,
+  closeOpenItemForSource,
+} from './queue-source-close';
 import {
   APPROVAL_LEASE_MS,
   type ApprovalActionOutcome,
   type ApprovalClose,
+  type ApprovalDecisionAudit,
   type ApprovalProducer,
   type ApprovalQueueEvent,
   type ApprovalQueueIdentity,
@@ -49,6 +57,12 @@ const IDLE: ApprovalRefillResult = {
   issues: [],
   failedSources: [],
 };
+
+/** Longest opaque MRTR `requestState` the queue stores and echoes back. */
+export const APPROVAL_REQUEST_STATE_MAX = 4096;
+
+/** Time-based closes are recorded as system work. */
+export const APPROVAL_EXPIRY_ACTOR = 'system:approval-expiry';
 
 function identityOf(item: QueuedApproval): ApprovalQueueIdentity {
   return { workspace: item.workspace, recipientUserId: item.recipientUserId };
@@ -84,44 +98,89 @@ export function createApprovalQueue(options: {
   const newId = options.newId ?? (() => crypto.randomUUID());
   const running = new Map<string, RefillRun>();
 
+  /**
+   * The queue item for an ask, or an issue when the ask can't be held as
+   * sent: an unregistered item type is refused, and a guarded approve
+   * default is dropped (the item still opens, with no silent yes).
+   */
   function queued(
     identity: ApprovalQueueIdentity,
     producer: ApprovalProducer,
     ask: ProducedApproval
-  ): QueuedApproval {
+  ): { readonly item: QueuedApproval | null; readonly issue: string | null } {
+    const type = ask.itemType
+      ? approvalItemType(ask.itemType, identity.workspace, producer.source)
+      : defaultApprovalItemType(identity.workspace, producer.source);
+    if (!type) {
+      return {
+        item: null,
+        issue: `${producer.source} sent an item type the ${identity.workspace} inbox does not register.`,
+      };
+    }
+    const origin = ask.origin ?? null;
+    if (
+      origin?.requestState &&
+      origin.requestState.length > APPROVAL_REQUEST_STATE_MAX
+    ) {
+      return {
+        item: null,
+        issue: `${producer.source} sent a request state longer than the inbox stores.`,
+      };
+    }
+    const defaultAllowed = isDecisionDefaultAllowed(
+      ask.risk,
+      ask.decisionDefault
+    );
+    const traceparent =
+      ask.traceparent && isTraceparent(ask.traceparent)
+        ? ask.traceparent
+        : null;
     const id = newId();
     return {
-      contract: APPROVAL_CONTRACT,
-      id,
-      recipientUserId: identity.recipientUserId,
-      workspace: identity.workspace,
-      source: producer.source,
-      sourceRef: ask.sourceRef,
-      revision: ask.revision,
-      dedupeKey: approvalDedupeKey(
-        producer.source,
-        ask.sourceRef,
-        ask.revision
-      ),
-      title: ask.title,
-      recommendation: ask.recommendation,
-      facts: ask.facts,
-      risk: ask.risk,
-      screenshotUrl: ask.screenshotUrl,
-      deepLink:
-        identity.workspace === 'customer'
-          ? `/app/inbox/${id}`
-          : `/app/ov/inbox/${id}`,
-      decisionDefault: ask.decisionDefault,
-      state: 'open',
-      createdAt: ask.createdAt,
-      decidedAt: null,
-      decision: null,
-      decidedVia: null,
-      rank: ask.rank,
-      payload: ask.payload,
-      claimedBy: null,
-      leaseExpiresAt: null,
+      issue: defaultAllowed
+        ? null
+        : `${producer.source} asked to approve a guarded item by default; it waits for an explicit answer.`,
+      item: {
+        contract: APPROVAL_CONTRACT,
+        id,
+        recipientUserId: identity.recipientUserId,
+        workspace: identity.workspace,
+        itemType: type.id,
+        source: producer.source,
+        actor: ask.actor ?? null,
+        origin,
+        sourceRef: ask.sourceRef,
+        revision: ask.revision,
+        dedupeKey: approvalDedupeKey(
+          producer.source,
+          ask.sourceRef,
+          ask.revision
+        ),
+        title: ask.title,
+        recommendation: ask.recommendation,
+        facts: ask.facts,
+        risk: ask.risk,
+        screenshotUrl: ask.screenshotUrl,
+        deepLink:
+          identity.workspace === 'customer'
+            ? `/app/inbox/${id}`
+            : `/app/ov/inbox/${id}`,
+        decisionDefault: defaultAllowed ? ask.decisionDefault : null,
+        requestedSchema: ask.requestedSchema ?? null,
+        evidence: ask.evidence ?? [],
+        spend: ask.spend ?? null,
+        expiresAt: ask.expiresAt ?? null,
+        traceparent,
+        state: 'open',
+        createdAt: ask.createdAt,
+        decidedAt: null,
+        decision: null,
+        decidedVia: null,
+        rank: ask.rank,
+        payload: ask.payload,
+        claimedBy: null,
+        leaseExpiresAt: null,
+      },
     };
   }
 
@@ -135,7 +194,33 @@ export function createApprovalQueue(options: {
     const failedSources: ApprovalSource[] = [];
     let opened = 0;
     let closed = 0;
-    const before = await store.listOpen(identity);
+    const listed = await store.listOpen(identity);
+    // An ask past its expiry closes as `expired` (answer `cancel`) with an
+    // audit line, so nothing waits silently (charter guard: lost items 0).
+    const before: QueuedApproval[] = [];
+    for (const item of listed) {
+      if (!item.expiresAt || Date.parse(item.expiresAt) > now.getTime()) {
+        before.push(item);
+        continue;
+      }
+      const expired = await store.close(
+        item.id,
+        {
+          state: 'expired',
+          decision: null,
+          decidedVia: null,
+          decidedAt: at,
+          audit: {
+            decidedBy: APPROVAL_EXPIRY_ACTOR,
+            content: null,
+            note: null,
+            traceparent: null,
+          },
+        },
+        []
+      );
+      if (expired) closed += 1;
+    }
     for (const producer of producers) {
       if (producer.workspace !== identity.workspace) continue;
       let asks: readonly ProducedApproval[];
@@ -147,7 +232,13 @@ export function createApprovalQueue(options: {
         failedSources.push(producer.source);
         continue;
       }
-      const candidates = asks.map(ask => queued(identity, producer, ask));
+      const candidates: QueuedApproval[] = [];
+      for (const ask of asks) {
+        if (Date.parse(ask.expiresAt ?? '') <= now.getTime()) continue;
+        const { item, issue } = queued(identity, producer, ask);
+        if (issue) issues.push(issue);
+        if (item) candidates.push(item);
+      }
       const existing = await store.existingDedupeKeys(
         candidates.map(item => item.dedupeKey)
       );
@@ -162,10 +253,14 @@ export function createApprovalQueue(options: {
         if (item.source !== producer.source || pending.has(item.sourceRef)) {
           continue;
         }
+        // A decision in flight changes its source before it records the
+        // answer here; the lease guard rides in the close itself, so a claim
+        // taken after `before` was read still keeps the item open.
         const expired = await store.close(
           item.id,
           { state: 'expired', decision: null, decidedVia: null, decidedAt: at },
-          []
+          [],
+          { holder: null, now: at }
         );
         if (expired) closed += 1;
       }
@@ -273,19 +368,28 @@ export function createApprovalQueue(options: {
    * Record a decision (contract invariant 4): the first one closes the item,
    * an identical replay returns the recorded one, a different one conflicts.
    * The response carries the queue after the refill, so no client polls.
+   *
+   * `sourceDecided`: the source (Summer's compare-and-set) already committed
+   * this decision, so the queue only mirrors it. A lease guards who may decide
+   * the source; it must not keep the queue item open after the source closed
+   * (a ghost card). Without it, the lease check is part of the close's own
+   * conditional write, so a claim landing after our read still wins.
    */
   async function recordAction(input: {
     readonly itemId: string;
     readonly decision: ApprovalDecision;
     readonly via: ApprovalDecidedVia;
     readonly holder?: string;
+    readonly audit?: ApprovalDecisionAudit;
+    readonly sourceDecided?: boolean;
   }): Promise<ApprovalActionOutcome> {
     const now = clock();
     const item = await store.get(input.itemId);
     if (!item) return { outcome: 'not_found' };
     const identity = identityOf(item);
+    const leaseGated = input.sourceDecided !== true;
     if (item.state === 'open') {
-      if (isLeasedByOther(item, input.holder, now)) {
+      if (leaseGated && isLeasedByOther(item, input.holder, now)) {
         return { outcome: 'claimed', item, open: await listOpen(identity) };
       }
       const close: ApprovalClose = {
@@ -293,11 +397,17 @@ export function createApprovalQueue(options: {
         decision: input.decision,
         decidedVia: input.via,
         decidedAt: now.toISOString(),
+        audit: input.audit,
       };
       const key = approvalQueueKey(identity);
-      const decided = await store.close(item.id, close, [
-        actionEvent(key, item.id, item.id, input.decision),
-      ]);
+      const decided = await store.close(
+        item.id,
+        close,
+        [actionEvent(key, item.id, item.id, input.decision)],
+        leaseGated
+          ? { holder: input.holder ?? null, now: now.toISOString() }
+          : undefined
+      );
       if (decided) {
         await refill(identity);
         return {
@@ -311,6 +421,13 @@ export function createApprovalQueue(options: {
     // Closed before us (or a concurrent writer won): settle on what is stored.
     const settled = (await store.get(input.itemId)) ?? item;
     const open = await listOpen(identity);
+    if (
+      leaseGated &&
+      settled.state === 'open' &&
+      isLeasedByOther(settled, input.holder, now)
+    ) {
+      return { outcome: 'claimed', item: settled, open };
+    }
     return settled.state === 'decided' && settled.decision === input.decision
       ? { outcome: 'recorded', item: settled, duplicate: true, open }
       : { outcome: 'conflict', item: settled, open };
@@ -334,10 +451,13 @@ export function createApprovalQueue(options: {
       input.sourceRef
     );
     if (item) {
+      // The source already decided: mirror it even under another session's
+      // lease, or the Inbox keeps showing a decided card.
       return recordAction({
         itemId: item.id,
         decision: input.decision,
         via: input.via,
+        sourceDecided: true,
       });
     }
     const subject = `${input.source}:${input.sourceRef}`;
@@ -358,6 +478,8 @@ export function createApprovalQueue(options: {
     release,
     recordAction,
     recordSourceAction,
+    closeForSource: (input: ApprovalSourceCloseInput) =>
+      closeOpenItemForSource(store, clock(), input),
   };
 }
 

@@ -783,11 +783,15 @@ describe.concurrent('failure-hold CLI (fake gh)', () => {
       skipped: true,
       reason: 'structural-source-unproven',
     });
-    expect(execution.output).toBe('');
+    const posts = execution.calls.filter(call => call.includes('POST'));
+    expect(execution.output).toMatch(/^failure_deferral=.*-unproven"\}\n$/);
+    expect(posts.map(String)).toEqual([
+      expect.stringContaining(
+        `statuses/${SOURCE},-f,state=success,-f,context=jovie-queue-failure-deferral/v1,`
+      ),
+    ]);
     expect(
-      execution.calls.some(
-        call => call.includes('POST') || call.some(arg => /mutation/.test(arg))
-      )
+      execution.calls.some(call => call.some(arg => /mutation/.test(arg)))
     ).toBe(false);
   });
 

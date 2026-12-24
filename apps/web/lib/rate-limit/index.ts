@@ -191,6 +191,22 @@ export type {
   RateLimitStatus,
   TrackingEndpointType,
 } from './types';
+// Per-account cost limiters (JOV-17313)
+export {
+  adminCostRateLimit,
+  adminCostRoutesLimiter,
+  aiChatRetouchBurstLimiter,
+  aiChatRetouchLimiter,
+  aiChatVoicePromoBurstLimiter,
+  aiChatVoicePromoLimiter,
+  limitChatToolUse,
+  limitUserOr429,
+  teleprompterUploadIpLimiter,
+  teleprompterUploadUserLimiter,
+  userAiGenerationLimiter,
+  userPaidEnrichmentLimiter,
+  userUploadsLimiter,
+} from './user-cost-limiters';
 export type { StandardRateLimitHeaderOptions } from './utils';
 // Utilities
 export {

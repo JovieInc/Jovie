@@ -69,6 +69,34 @@ describe('Ovie founder work providers', () => {
     expect(body.variables).toEqual({ first: 12 });
   });
 
+  it('filters active JOV issues by label as a query variable', async () => {
+    const request = vi.fn(
+      async (_input: RequestInfo | URL, _options?: TestRequestOptions) =>
+        jsonResponse({ data: { issues: { nodes: [] } } })
+    );
+    const reader = createFounderWorkReader({
+      linearApiKey: () => 'linear-secret',
+      githubToken: async () => 'github-secret',
+      request: request as never,
+    });
+
+    await expect(
+      reader.listLinearIssues(5, true, ['needs-tim', 'tim-action-required'])
+    ).resolves.toEqual([]);
+
+    const body = JSON.parse(String(request.mock.calls[0]?.[1]?.body)) as {
+      query: string;
+      variables: Record<string, unknown>;
+    };
+    expect(body.query).toContain('labels: $labels');
+    expect(body.query).toContain('$labels: IssueLabelCollectionFilter!');
+    expect(body.query).toContain('state: { type: { in:');
+    expect(body.variables).toEqual({
+      first: 5,
+      labels: { name: { in: ['needs-tim', 'tim-action-required'] } },
+    });
+  });
+
   it('lists and reads GitHub work only from JovieInc/Jovie', async () => {
     const responses = [
       jsonResponse([

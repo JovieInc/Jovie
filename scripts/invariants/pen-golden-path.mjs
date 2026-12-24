@@ -42,12 +42,14 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { applyAccepted, loadAccepted } from '../design/pen-accepted.mjs';
+import { loadAccepted } from '../design/pen-accepted.mjs';
 import { validateManifest } from './pen-still-diff.mjs';
 import {
+  framePen,
   hasRepoPen,
   loadPenWorkspace,
-  locatePen,
+  overlayAccepted,
+  penFiles,
 } from './pen-workspace-source.mjs';
 
 // 0.3.10 rejects .pen format 2.21; 0.3.14 exports it (lead session, 2026-11-08).
@@ -224,7 +226,7 @@ const defaultRun = (cmd, args, opts = {}) =>
 /**
  * Download the Pen source into DIR/workspace and fingerprint the bytes. Every
  * call downloads again, so the key always describes what this call exports.
- * @param {{ out: string, root: string, env: NodeJS.ProcessEnv, run: typeof defaultRun, fetchImpl: typeof fetch, accepted?: readonly any[], penName?: string, log?: (line: string) => void }} options
+ * @param {{ out: string, root: string, env: NodeJS.ProcessEnv, run: typeof defaultRun, fetchImpl: typeof fetch, accepted?: readonly any[], manifest: any, log?: (line: string) => void }} options
  */
 async function fetchPenSource({
   out,
@@ -233,7 +235,7 @@ async function fetchPenSource({
   run,
   fetchImpl,
   accepted,
-  penName,
+  manifest,
   log,
 }) {
   const work = join(out, 'workspace');
@@ -245,29 +247,16 @@ async function fetchPenSource({
     env,
     run,
     fetchImpl,
-    penName,
+    penName: manifest.penFile?.name,
     log,
   });
-  if (!accepted.length)
-    return { work, download, isArchive, contentSha256: baseSha256 };
-  // Approved drafts the canonical lacks are spliced in (pen-accepted.mjs);
-  // the key covers them, so a new or changed overlay never hits old PNGs.
-  const pen = isArchive ? locatePen(work, penName) : download;
-  if (!pen) throw new Error('the Pen download holds no .pen file');
-  const merged = applyAccepted(
-    JSON.parse(readFileSync(pen, 'utf8')),
-    accepted,
-    log
-  );
-  writeFileSync(pen, JSON.stringify(merged.doc));
-  log(`Pen accepted overlay: applied ${merged.applied.join(', ') || 'none'}`);
+  const source = { work, download, isArchive, manifest };
+  if (!accepted.length) return { source, contentSha256: baseSha256 };
+  // The key covers the approved drafts spliced in, so a new or changed
+  // overlay never hits old PNGs.
+  overlayAccepted(source, accepted, log);
   const overlay = sha256(JSON.stringify(accepted));
-  return {
-    work,
-    download,
-    isArchive,
-    contentSha256: sha256(`${baseSha256}:${overlay}`),
-  };
+  return { source, contentSha256: sha256(`${baseSha256}:${overlay}`) };
 }
 
 /**
@@ -335,14 +324,14 @@ export async function runGoldenPathPen({
     return { exported: [], skipped: missing, undesigned: undesigned.length };
   }
 
-  const { work, download, isArchive, contentSha256 } = await fetchPenSource({
+  const { source, contentSha256 } = await fetchPenSource({
     out,
     root,
     env,
     run,
     fetchImpl,
     accepted,
-    penName: manifest.penFile?.name,
+    manifest,
     log,
   });
   const groups = exportGroups(manifest, frames);
@@ -365,8 +354,13 @@ export async function runGoldenPathPen({
     mkdirSync(pngDir, { recursive: true });
   }
   for (const { penFile: name, nodeIds: ids } of fromCache ? [] : groups) {
-    const pen = isArchive ? locatePen(work, name) : download;
-    if (!pen) throw new Error('the Pen download holds no .pen file');
+    const pen = framePen(source, name);
+    if (!pen && !penFiles(source.work).length)
+      throw new Error('the Pen download holds no .pen file');
+    if (!pen) {
+      log(`Pen file ${name} is not in the Pen source: ${ids.join(', ')}`);
+      continue;
+    }
     const throwaway = join(out, 'throwaway.pen');
     run(
       'npx',

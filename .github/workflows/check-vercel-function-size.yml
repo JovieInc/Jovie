@@ -1,7 +1,9 @@
 # Required gate: every serverless function in the Vercel build artifact must stay
 # under Vercel's 250 MB uncompressed limit (JOV-7973). A breach only shows as a
 # production deployment ERROR after merge — this measures the prebuilt output
-# before promotion.
+# before promotion. It also runs the env contract's store check
+# (scripts/env-contract/store-check.mjs): a PR cannot merge while a key it
+# newly requires is missing from a Vercel environment.
 #
 # CI ADMISSION CHANGE: requires review from a human CI owner (not Grok-only).
 
@@ -30,15 +32,29 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           ref: ${{ github.event.merge_group.head_sha }}
-          fetch-depth: 1
-          filter: blob:none
-          persist-credentials: false
+          base: ${{ github.event.merge_group.base_sha }}
+          depth: '1'
+          hydrate: scripts/env-contract/contract.json
       - name: Verify checkout
         run: test -f .github/actions/setup-node-pnpm/action.yml
       - uses: ./.github/actions/setup-node-pnpm
+      # Env contract (store half): a key this merge group newly requires must be
+      # set in Vercel for every environment scripts/env-contract/contract.json names.
+      # Names only; the script never reads or prints a value.
+      - name: Env contract (required keys are set in Vercel)
+        timeout-minutes: 3
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          GIT_NO_LAZY_FETCH: '1'
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          node scripts/env-contract/store-check.mjs --base "$BASE_SHA"
       - name: Pull env (preview)
         timeout-minutes: 10
         working-directory: apps/web
@@ -134,14 +150,44 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
+      # The store check imports the shared api-client (TypeScript), which needs
+      # the repo's Node (.nvmrc) for native type stripping; no install needed.
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+      # Env contract (store half): a key this PR newly requires must be set in
+      # Vercel for every environment scripts/env-contract/contract.json names. Runs on
+      # every PR, whatever it touches. Names only; never reads a value.
+      - name: Env contract (required keys are set in Vercel)
+        timeout-minutes: 3
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/env-contract/store-check.mjs --base "$(git merge-base "origin/${BASE_REF}" HEAD)"
       - name: Unit-test the size guard
         run: node --test .github/scripts/check-vercel-function-size.test.mjs
+      # Untrusted runs get no Vercel credential (JovieInc/ci canon/SECRETS.md):
+      # Dependabot and fork PRs run without Actions secrets, and dependency code
+      # must never hold a token that pulls preview env. Their size is measured
+      # in full by the merge-group job above, which runs on the queue's trusted
+      # context with the token, before anything lands. Never ask for a
+      # Dependabot copy of VERCEL_TOKEN.
       - name: Detect deployment surfaces in diff
         id: surfaces
+        env:
+          HAS_VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN != '' }}
         run: |
           set -euo pipefail
           base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
-          if git diff --quiet "$base_sha"...HEAD -- \
+          if [ "$HAS_VERCEL_TOKEN" != 'true' ]; then
+            echo "applicable=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Vercel credential in this run (Dependabot or fork PR). The merge-group check-vercel-function-size job measures this change in full before it lands."
+          elif git diff --quiet "$base_sha"...HEAD -- \
             apps/web \
             packages \
             pnpm-lock.yaml \

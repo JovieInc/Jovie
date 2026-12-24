@@ -21,10 +21,14 @@ vi.mock('@/lib/env-server', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/env-server')>();
   return {
     ...actual,
-    env: {
-      ...actual.env,
-      RESEND_API_KEY: 'test-resend-key-for-outcome',
-    },
+    // env is a Proxy over process.env with an empty target, so spreading it
+    // copies nothing; delegate reads instead.
+    env: new Proxy(actual.env, {
+      get: (target, prop, receiver) =>
+        prop === 'RESEND_API_KEY'
+          ? 'test-resend-key-for-outcome'
+          : Reflect.get(target, prop, receiver),
+    }),
   };
 });
 vi.mock('@/lib/error-tracking', () => ({

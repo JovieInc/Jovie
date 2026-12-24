@@ -93,6 +93,7 @@ describe('SettingsAnalyticsSection', () => {
     expect(toggle()).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByText('High quality only')).toBeInTheDocument();
     await expectNoA11yViolations(container);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('disables the toggle while the save is pending', async () => {
@@ -142,8 +143,8 @@ describe('SettingsAnalyticsSection', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows the plan gate instead of the toggle on a free plan', async () => {
-    const { container } = renderSection({ isPro: false });
+  it('shows the plan gate instead of the toggle when the plan lacks the filter', async () => {
+    const { container } = renderSection({ canFilterSelf: false });
 
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     expect(

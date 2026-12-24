@@ -47,6 +47,17 @@ describe('CurrentPlanCard', () => {
     await expectNoA11yViolations(container);
   });
 
+  it.each([true, false])('names no release emails when isPro is %s', isPro => {
+    const { container } = renderWithQueryClient(
+      <CurrentPlanCard
+        billingInfo={{ ...billing, isPro }}
+        defaultPriceId='price_123'
+      />
+    );
+    expect(container).toHaveTextContent(/pre-release pages/i);
+    expect(container).not.toHaveTextContent(/release (emails|notifications)/i);
+  });
+
   it('renders the upgrade path inside a query client', () => {
     renderWithQueryClient(
       <CurrentPlanCard

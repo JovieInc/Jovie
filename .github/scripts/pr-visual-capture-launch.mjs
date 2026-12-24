@@ -20,6 +20,7 @@ import {
 } from './pr-visual-capture-surfaces.mjs';
 import {
   hasTaskStateCapture,
+  isInside,
   prepareTaskStateCapture,
 } from './pr-visual-capture-task-states.mjs';
 
@@ -79,6 +80,38 @@ async function prepareRecordingTask(page, timeout) {
   };
 }
 
+// One take in each state StudioTakesSheet can show, in fixture order.
+const TAKE_STATES = [
+  {
+    take: 'Take 1',
+    detail: 'Script',
+    name: 'Keeper',
+    enabled: true,
+    pressed: 'true',
+  },
+  {
+    take: 'Take 2',
+    detail: 'Answer · What were you feeling the night you wrote it?',
+    name: 'Mark Keeper',
+    enabled: true,
+    pressed: 'false',
+  },
+  {
+    take: 'Take 3',
+    detail: 'Saving…',
+    name: 'Mark Keeper',
+    enabled: false,
+    pressed: 'false',
+  },
+  {
+    take: 'Take 4',
+    detail: "Didn't save",
+    name: 'Retry',
+    enabled: true,
+    pressed: null,
+  },
+];
+
 /** Actual source component with explicit state inputs; never a media receipt. */
 async function prepareTakes(page, timeout) {
   await page
@@ -86,22 +119,32 @@ async function prepareTakes(page, timeout) {
     .waitFor({ state: 'visible', timeout });
   const sheet = page.getByTestId('teleprompter-studio-takes');
   await sheet.waitFor({ state: 'visible', timeout });
-  for (const name of ['Keeper', 'Saving…', 'Checking…', 'Retry Keep']) {
-    const control = sheet.getByRole('button', { name, exact: true });
-    await control.waitFor({ state: 'visible', timeout });
-    const disabled = name === 'Saving…' || name === 'Checking…';
-    if ((await control.isEnabled()) === disabled)
-      throw new Error(`Incorrect take decision control state: ${name}`);
-  }
   if (
-    (await sheet
-      .getByRole('button', { name: 'Retry Keep', exact: true })
-      .getAttribute('aria-pressed')) !== 'mixed'
+    !isInside(await sheet.boundingBox(), { x: 0, y: 0, ...page.viewportSize() })
   )
-    throw new Error('Unknown recording choice was shown as settled');
+    throw new Error('Takes sheet is cut off by the screen edge');
+  const list = await sheet.getByRole('list').boundingBox();
+  for (const { take, detail, name, enabled, pressed } of TAKE_STATES) {
+    const row = sheet.getByRole('listitem').filter({ hasText: take });
+    await row
+      .getByText(detail, { exact: true })
+      .waitFor({ state: 'visible', timeout });
+    const control = row.getByRole('button', { name, exact: true });
+    await control.waitFor({ state: 'visible', timeout });
+    if (
+      (await control.isEnabled()) !== enabled ||
+      (await control.getAttribute('aria-pressed')) !== pressed
+    )
+      throw new Error(`Incorrect take decision control state: ${take}`);
+    if (!isInside(await control.boundingBox(), list))
+      throw new Error(`${take} pushes ${name} out of view`);
+  }
+  const unsaved = sheet.getByRole('listitem').filter({ hasText: 'Take 4' });
+  if (await unsaved.getByRole('button', { name: /Keeper/ }).count())
+    throw new Error('Unsaved take was shown as a settled choice');
   return {
     state: 'recording-takes-decision-states',
-    decisionStates: ['saved', 'saving', 'checking', 'unknown'],
+    decisionStates: ['kept', 'saved', 'saving', 'failed'],
     presentationOnly: true,
   };
 }
@@ -160,7 +203,7 @@ export function hasLaunchCaptureState(route, observed) {
     return (
       observed?.state === 'recording-takes-decision-states' &&
       Array.isArray(observed.decisionStates) &&
-      ['saved', 'saving', 'checking', 'unknown'].every(state =>
+      ['kept', 'saved', 'saving', 'failed'].every(state =>
         observed.decisionStates.includes(state)
       ) &&
       observed.presentationOnly === true

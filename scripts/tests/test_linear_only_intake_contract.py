@@ -26,6 +26,40 @@ def step(text: str, name: str) -> str:
     tail = text.split(marker, 1)[1]
     return tail.split("\n      - name:", 1)[0]
 
+# GitHub Issues is off for this repository, so these calls can only fail. Reads,
+# labels and pull request comments also use the issues API and stay allowed.
+ISSUE_FILING = re.compile(
+    r"\bissue\s+(?:create|edit|close|reopen|comment)\b"
+    r"|\bissues\.(?:create|update)\s*\("
+    r"|\b(?:createIssue|updateIssue)\b"
+    r"|(?:POST|--method post)\b[^\n]*/issues[\"'\s]"
+)
+# JOVI-585 removes this one with the paused lane's own change (JOV-17933).
+KNOWN_ISSUE_FILERS = {"workflows/visual-regression.yml"}
+
+def files_github_issues(text: str) -> bool:
+    live = [
+        part
+        for part in re.split(r"^(?=\s+- [a-z]+:)", text, flags=re.MULTILINE)
+        if RETIRED not in part
+    ]
+    code = "\n".join(
+        line for part in live for line in part.splitlines()
+        if not line.lstrip().startswith("#")
+    )
+    return ISSUE_FILING.search(code) is not None
+
+def test_no_workflow_files_a_github_issue() -> None:
+    github = ROOT / ".github"
+    paths = [*github.glob("workflows/*.y*ml"), *github.glob("actions/**/action.y*ml")]
+    assert len(paths) > 50
+    filers = {
+        path.relative_to(github).as_posix()
+        for path in paths
+        if files_github_issues(read(path))
+    }
+    assert filers == KNOWN_ISSUE_FILERS
+
 def test_retired_github_issue_dispatchers_stay_deleted() -> None:
     for name in ("github-ai-dispatcher.yml", "github-ai-orchestrator.yml", "agent-tick.yml"):
         assert not (WF / name).exists(), name
@@ -64,11 +98,14 @@ def test_workflow_issue_writers_are_removed_or_hard_retired() -> None:
     visual = read(WF / "pr-visual-review.yml")
     assert_writes_no_issues(visual)
     assert "github-ai-orchestrator.yml" not in visual
-    # JOV-6232 retired the paid model `review` job; only capture remains and it
-    # must not regain dispatch (actions: write) or issue-writing authority.
+    # JOV-6232 retired the paid model `review` job. Any other job may join the
+    # lane, but none may hold a write permission (issues, dispatch) or a secret.
     jobs = block(visual, 0, "jobs")
-    assert re.findall(r"^  ([A-Za-z0-9_-]+):\n", jobs, re.MULTILINE) == ["capture"]
-    assert "actions: write" not in visual
+    names = re.findall(r"^  ([A-Za-z0-9_-]+):\n", jobs, re.MULTILINE)
+    assert "capture" in names and "review" not in names
+    assert "\npermissions: {}\n" in visual
+    assert re.findall(r"^.*(?::\s*[\"']?write\b|write-all).*$", visual, re.MULTILINE) == []
+    assert re.findall(r"\bsecrets\s*[.\[]|secrets:\s*inherit", visual) == []
 
 def test_active_facades_are_linear_only_and_fail_closed() -> None:
     legacy = read(ROOT / "scripts/lib/tracker.mjs")

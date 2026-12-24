@@ -77,6 +77,9 @@ export function MusicServiceDial({
           icon: logo?.iconPath ? (
             <DspServiceIcon provider={provider.key} />
           ) : undefined,
+          rowIcon: logo?.iconPath ? (
+            <DspServiceIcon provider={provider.key} tone='mono' />
+          ) : undefined,
         };
       }),
     [providers, utmParams]
@@ -113,11 +116,13 @@ export function MusicServiceDial({
       preferredId={preferredKey}
       onSelect={handleSelect}
       onActivate={handleStream}
-      actionLabel='Stream Now'
+      actionLabel='Listen'
       groupLabel='Choose a streaming service'
-      // Multi: quiet swipe coach. Memory cue lives on the Remembered caption.
-      // Single: no swipe hint — Stream Now + optional Remembered is enough.
-      hint={options.length > 1 ? 'Swipe to switch.' : null}
+      releaseReel
+      className='mt-3 pb-4'
+      hint={
+        options.length > 1 ? 'Swipe or use the arrow keys to switch.' : null
+      }
     />
   );
 }

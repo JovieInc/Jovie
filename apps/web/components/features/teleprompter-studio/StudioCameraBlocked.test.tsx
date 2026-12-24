@@ -17,6 +17,14 @@ describe('StudioCameraBlocked', () => {
     expect(onRetry).toHaveBeenCalled();
   });
 
+  it('scrolls its own copy and buttons when the screen is short', () => {
+    render(
+      <StudioCameraBlocked error='denied' onRetry={vi.fn()} onClose={vi.fn()} />
+    );
+
+    expect(screen.getByRole('alert')).toHaveClass('h-full', 'overflow-y-auto');
+  });
+
   it('offers only the way back when there is no camera', () => {
     const onClose = vi.fn();
     render(
