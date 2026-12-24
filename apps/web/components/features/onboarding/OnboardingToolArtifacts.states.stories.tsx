@@ -3,18 +3,9 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
 import {
   OnboardingArtistConfirmedCard,
-  OnboardingHandleCheckCard,
   OnboardingSocialLinkCard,
   OnboardingSpotifyArtistPickerCard,
 } from './OnboardingToolArtifacts';
-
-type ApiMock = (request: { url: URL }) => Response | undefined;
-
-function mockHandleApi(respond: () => Response) {
-  (window as Window & { __jovieApiMock?: ApiMock }).__jovieApiMock = ({
-    url,
-  }) => (url.pathname === '/api/handle/check' ? respond() : undefined);
-}
 
 function Frame({
   children,
@@ -48,18 +39,6 @@ export const LoadingArtistSearch: Story = {
   args: { state: 'input-streaming', inputQuery: 'Alex Example' },
 };
 
-/** Loading: the handle check is in flight. */
-export const LoadingHandleCheck: Story = {
-  render: () => (
-    <Frame>
-      <OnboardingHandleCheckCard
-        state='input-available'
-        output={{ action: 'check_handle', handle: 'alexexample' }}
-      />
-    </Frame>
-  ),
-};
-
 /** Empty: no query yet, so the picker explains where to start. */
 export const EmptyPickerNoQuery: Story = {
   args: {
@@ -71,33 +50,6 @@ export const EmptyPickerNoQuery: Story = {
 /** Error: the Spotify search tool failed and chat takes over. */
 export const ErrorArtistSearch: Story = {
   args: { state: 'output-error' },
-};
-
-/** Error: the handle check failed. */
-export const ErrorHandleCheck: Story = {
-  render: () => (
-    <Frame>
-      <OnboardingHandleCheckCard state='output-error' />
-    </Frame>
-  ),
-};
-
-/** Offline: the availability request fails and the handle stays unconfirmed. */
-export const OfflineHandleCheck: Story = {
-  render: () => {
-    mockHandleApi(() =>
-      Response.json({ error: 'You appear to be offline.' }, { status: 503 })
-    );
-    return (
-      <Frame>
-        <OnboardingHandleCheckCard
-          state='output-available'
-          output={{ action: 'check_handle', handle: 'alexexample' }}
-          onConfirmHandle={() => {}}
-        />
-      </Frame>
-    );
-  },
 };
 
 /** Partial: the pasted link has no account path yet, so a hint shows. */
@@ -113,23 +65,29 @@ export const PartialSocialLinkMissingPath: Story = {
   ),
 };
 
-/** Long content: a very long handle wraps inside the status line. */
-export const LongContentHandle: Story = {
-  render: () => {
-    mockHandleApi(() => Response.json({ available: true }));
-    return (
-      <Frame>
-        <OnboardingHandleCheckCard
-          state='output-available'
-          output={{
-            action: 'check_handle',
-            handle: 'an.unusually.long.artist.handle.with.many.parts',
-          }}
-          onConfirmHandle={() => {}}
-        />
-      </Frame>
-    );
-  },
+/** Offline: the artist lookup never came back. */
+export const OfflineArtistProfile: Story = {
+  render: () => (
+    <Frame>
+      <OnboardingArtistConfirmedCard state='output-error' />
+    </Frame>
+  ),
+};
+
+/** Long content: a very long link stays inside the field. */
+export const LongContentSocialLink: Story = {
+  render: () => (
+    <Frame>
+      <OnboardingSocialLinkCard
+        state='output-available'
+        output={{
+          action: 'propose_social_link',
+          url: 'https://instagram.com/an.unusually.long.artist.handle.with.many.parts',
+        }}
+        onAttachAccount={() => {}}
+      />
+    </Frame>
+  ),
 };
 
 /** Permission denied: the Spotify profile lookup was refused. */

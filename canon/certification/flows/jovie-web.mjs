@@ -50,8 +50,6 @@ export default async function flow({ page, snap, settle, account, baseUrl }) {
     { timeout }
   );
 
-  const input = page.getByLabel('Chat Message Input', { exact: true });
-  const send = page.getByRole('button', { name: 'Send message', exact: true });
   // A blank /start opens the Who are you? step (JOV-17962).
   await page
     .getByRole('combobox', { name: 'Who are you?', exact: true })
@@ -71,15 +69,12 @@ export default async function flow({ page, snap, settle, account, baseUrl }) {
     .getByRole('button', { name: 'That’s Me', exact: true })
     .click({ timeout });
 
-  const handleCard = page.getByTestId('onboarding-handle-check').last();
-  if (!(await handleCard.isVisible())) {
-    await input.fill('Set my profile handle', { timeout });
-    await send.click({ timeout });
-  }
-  await handleCard.getByTestId('onboarding-edit-handle').click({ timeout });
-  await handleCard.getByLabel('Edit Proposed Handle').fill(handle, { timeout });
-  await handleCard.getByTestId('onboarding-confirm-handle').click({ timeout });
-  await snap('artist', 'handle confirmed');
+  // Step 3 fills an address in; the walk types its own.
+  const addressStep = page.getByTestId('onboarding-address-step');
+  await addressStep.getByLabel('Your Address').fill(handle, { timeout });
+  await addressStep.getByText('It’s yours if you want it').waitFor({ timeout });
+  await snap('artist', 'address chosen');
+  await addressStep.getByTestId('onboarding-confirm-handle').click({ timeout });
 
   const field = page.getByRole('textbox', { name: /^email/i }).last();
   await field.fill(email, { timeout });

@@ -36,11 +36,21 @@ export function useOnboardingMusicStep({
     answeredArtistId: rejectedArtist?.id ?? acceptedArtistId,
     isBusy,
   });
+  const canReopen =
+    view === null &&
+    acceptedArtistId !== null &&
+    rejectedArtist === null &&
+    deriveMusicStep({
+      messages,
+      selectedArtist,
+      answeredArtistId: null,
+      isBusy,
+    }) !== null;
   const shown = view?.loading ? null : view?.artist;
   const shownId = shown?.id ?? null;
   const shownName = shown?.name ?? '';
 
-  const reopen = useCallback(
+  const reopenWhoStep = useCallback(
     (query: string) => {
       if (!shownId) return;
       onReopenWhoStep();
@@ -51,9 +61,9 @@ export function useOnboardingMusicStep({
 
   useEffect(() => {
     if (!onBackChange || !shownId || isBusy) return;
-    onBackChange(() => reopen(shownName));
+    onBackChange(() => reopenWhoStep(shownName));
     return () => onBackChange(null);
-  }, [isBusy, onBackChange, reopen, shownId, shownName]);
+  }, [isBusy, onBackChange, reopenWhoStep, shownId, shownName]);
 
   /** The rejected artist chosen again: nothing to send, step 2 reopens. */
   const reconsider = useCallback(
@@ -65,6 +75,12 @@ export function useOnboardingMusicStep({
     [rejectedArtist]
   );
 
+  const reopen = useCallback(() => setAcceptedArtistId(null), []);
+  const forget = useCallback(() => {
+    setAcceptedArtistId(null);
+    setRejectedArtist(null);
+  }, []);
+
   return {
     view,
     rejectedArtist,
@@ -72,7 +88,11 @@ export function useOnboardingMusicStep({
       setRejectedArtist(null);
       setAcceptedArtistId(shownId);
     },
-    reject: () => reopen(''),
+    reject: () => reopenWhoStep(''),
     reconsider,
+    /** Step 3's Back. Null when the accepted artist is no longer the last turn. */
+    reopen: canReopen ? reopen : null,
+    /** Drops both answers once the server no longer knows the artist. */
+    forget,
   };
 }

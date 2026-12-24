@@ -1,0 +1,77 @@
+'use client';
+
+import type { UIMessage } from 'ai';
+import { useCallback, useEffect, useState } from 'react';
+import { ONBOARDING_WIDGET_EVENTS } from '@/lib/chat/onboarding-script/widget-events';
+import { deriveAddressStep } from './onboardingAddressStepTurn';
+import { hasWidgetEvent } from './onboardingChatHelpers';
+import { findLastWhoAnswer } from './onboardingMusicStepTurn';
+import type { useOnboardingMusicStep } from './useOnboardingMusicStep';
+
+/**
+ * Step 3's draft and its way back. What the visitor types stays in the
+ * browser until Continue, so going back and forward never loses it.
+ */
+export function useOnboardingAddressStep({
+  messages,
+  isBusy,
+  musicStep,
+  onBackChange,
+}: Readonly<{
+  /** Without turns about an artist the visitor turned down. */
+  messages: readonly UIMessage[];
+  isBusy: boolean;
+  musicStep: ReturnType<typeof useOnboardingMusicStep>;
+  onBackChange?: (back: (() => void) | null) => void;
+}>) {
+  const [draft, setDraft] = useState<{
+    readonly suggested: string | null;
+    readonly handle: string;
+  } | null>(null);
+  const [reopenedSkipId, setReopenedSkipId] = useState<string | null>(null);
+
+  const whoAnswer = findLastWhoAnswer(messages);
+  const skipId =
+    whoAnswer &&
+    hasWidgetEvent([whoAnswer], ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE)
+      ? whoAnswer.id
+      : null;
+  const whoReopened = skipId !== null && skipId === reopenedSkipId;
+  const waitsForArtist =
+    musicStep.view !== null || (musicStep.rejectedArtist !== null && !skipId);
+  const view =
+    whoReopened || waitsForArtist ? null : deriveAddressStep(messages, isBusy);
+  const suggested = view?.suggestedHandle ?? null;
+
+  const { reopen: reopenMusicStep, forget: forgetArtist } = musicStep;
+  const back = useCallback(() => {
+    if (skipId) {
+      forgetArtist();
+      setReopenedSkipId(skipId);
+    } else {
+      reopenMusicStep?.();
+    }
+  }, [forgetArtist, reopenMusicStep, skipId]);
+  const canGoBack =
+    suggested !== null &&
+    !isBusy &&
+    (skipId !== null || reopenMusicStep !== null);
+  useEffect(() => {
+    if (!onBackChange || !canGoBack) return;
+    onBackChange(back);
+    return () => onBackChange(null);
+  }, [back, canGoBack, onBackChange]);
+
+  return {
+    view,
+    handle:
+      view?.savingHandle ??
+      (draft && draft.suggested === suggested ? draft.handle : suggested) ??
+      '',
+    onHandleChange: (handle: string) => setDraft({ suggested, handle }),
+    /** Step 1 is open again after "Start from scratch". */
+    whoReopened,
+    /** The same way out chosen again: nothing to send, step 3 reopens. */
+    resume: () => setReopenedSkipId(null),
+  };
+}

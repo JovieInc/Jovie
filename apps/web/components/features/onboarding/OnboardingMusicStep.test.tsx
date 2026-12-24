@@ -71,6 +71,15 @@ describe('arrangeCovers', () => {
 describe('OnboardingMusicStep', () => {
   afterEach(() => vi.useRealTimers());
 
+  it('sits on the stage step 3 shares, so the button never moves', () => {
+    render(<OnboardingMusicStep {...base} />);
+    expect(
+      screen
+        .getByRole('heading', { level: 1 })
+        .closest('.system-b-onboarding-step-heading')?.nextElementSibling
+    ).toHaveClass('system-b-onboarding-step-stage');
+  });
+
   it('asks one question over the artist’s own covers', async () => {
     const onConfirm = vi.fn();
     const onReject = vi.fn();

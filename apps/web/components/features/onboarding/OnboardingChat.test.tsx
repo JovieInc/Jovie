@@ -148,6 +148,32 @@ describe('OnboardingChat states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('gives a proposed address its own page, not a chat card', async () => {
+    chat.messages = [
+      text('u1', 'user', 'Ivo Lindqvist'),
+      {
+        id: 'a1',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'tool-checkHandle',
+            toolCallId: 'handle',
+            state: 'output-available',
+            input: {},
+            output: { action: 'check_handle', handle: 'ivolindqvist' },
+          },
+        ],
+      } as UIMessage,
+    ];
+    render(<OnboardingChat {...verified} />);
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Your Address' })
+    ).toHaveValue('ivolindqvist');
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    expect(screen.queryByTestId('onboarding-speaker-row')).toBeNull();
+  });
+
   it('restores a real stored intent through the golden path and auto-sends it', async () => {
     // Real intent: created and persisted through the production store — the
     // exact write the homepage performs. Nothing is mocked or injected into

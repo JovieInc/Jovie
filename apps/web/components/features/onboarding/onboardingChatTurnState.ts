@@ -33,10 +33,8 @@ export function getDisplayMessages(
 }
 
 export function getOnboardingComposerPlaceholder(
-  handleDraft: string | null,
   hasConversationStarted: boolean
 ) {
-  if (handleDraft) return 'Confirm handle or type a different one…';
   return hasConversationStarted
     ? 'Reply to Jovie…'
     : 'Artist, release, or link...';

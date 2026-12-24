@@ -167,7 +167,9 @@ test.describe('canonical /start Spotify skip (JOV-14240)', () => {
     await skipResponse;
 
     await expect(step).toHaveCount(0);
-    await expect(page.getByTestId('onboarding-edit-handle')).toBeVisible();
+    await expect(
+      page.getByRole('textbox', { name: 'Your Address' })
+    ).toHaveValue('testartist');
     expect(chatRequestCount).toBe(2);
   });
 });

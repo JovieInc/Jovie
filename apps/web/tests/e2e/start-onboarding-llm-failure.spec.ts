@@ -55,7 +55,7 @@ test.describe('onboarding chat with the LLM down', () => {
     expect(first.status()).toBe(200);
     expect(first.headers()['x-fallback-reason']).toBe('injected');
     expect(first.headers()['x-onboarding-fallback']).toMatch(/^handle:/);
-    await expect(page.getByTestId('onboarding-handle-check')).toBeVisible();
+    await expect(page.getByTestId('onboarding-address-step')).toBeVisible();
 
     // No error UI anywhere.
     await expect(
