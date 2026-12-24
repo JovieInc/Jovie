@@ -98,6 +98,9 @@ const PROFILE = 'apps/web/components/features/profile';
 const ONBOARDING_COPY =
   'apps/web/components/features/dashboard/organisms/onboarding-v2/shared/types.ts';
 const STAGE = '[data-testid="onboarding-stage-framed"]';
+const DEMO_ARTIST = 'apps/web/lib/demo-artist.ts';
+const DEMO_CATALOG = 'apps/web/lib/demo-artist-releases.ts';
+const RELEASE_PAGE = 'apps/web/app/r/[slug]/ReleaseLandingPage.tsx';
 
 export const PRODUCT_SHOTS = [
   {
@@ -193,6 +196,50 @@ export const PRODUCT_SHOTS = [
       `${PROFILE}/templates/ProfileDesktopSurface.tsx`,
     ],
     placements: ['/artist-profiles', '/solutions/artists'],
+  },
+  {
+    id: 'product-release-page-phone',
+    title: 'Release page',
+    alt: "Ivo Lindqvist's release page for Night Ferry, lit by its cover.",
+    route: '/demo/showcase/release-landing',
+    viewport: 'mobile',
+    theme: 'dark',
+    waitFor: '[data-testid="action-dial"]',
+    crop: ['[data-testid="demo-showcase-release-landing"]'],
+    padding: { top: 0, right: -2, bottom: 0, left: -2 },
+    // Cover, title and artist; stops above the service dial.
+    maxHeight: 480,
+    frame: 'bare',
+    displayWidth: 386,
+    sources: [
+      DEMO_ARTIST,
+      DEMO_CATALOG,
+      `${DEMO}/DemoReleaseLandingSurface.tsx`,
+      RELEASE_PAGE,
+    ],
+    placements: ['/product'],
+  },
+  {
+    id: 'product-profile-phone',
+    title: 'Profile, release day',
+    alt: "Ivo Lindqvist's Jovie profile with Night Ferry featured first and a Get Updates button.",
+    route: '/demo/showcase/public-profile',
+    viewport: 'mobile',
+    theme: 'dark',
+    waitFor: '[data-testid="profile-pac-featured-art"]',
+    crop: ['[data-testid="profile-compact-surface"]'],
+    // Inside the surface's own hairline.
+    padding: { top: 0, right: -1, bottom: 0, left: -1 },
+    maxHeight: 480,
+    frame: 'bare',
+    displayWidth: 386,
+    sources: [
+      DEMO_ARTIST,
+      DEMO_CATALOG,
+      `${DEMO}/DemoPublicProfileSurface.tsx`,
+      `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
+    ],
+    placements: ['/product'],
   },
 ] as const satisfies readonly ProductShotSpec[];
 

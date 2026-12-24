@@ -1,11 +1,64 @@
 import { HomepageHeroCanvas } from '@/components/homepage/hero-light/HomepageHeroCanvas';
 import { MarketingPageShell } from '@/components/marketing';
-import { ConnectedComponentsGallery } from '@/components/marketing/ConnectedComponentsGallery';
+import { ArtistProfileSectionHeader } from '@/components/marketing/artist-profile/ArtistProfileSectionHeader';
+import { ArtistProfileSectionShell } from '@/components/marketing/artist-profile/ArtistProfileSectionShell';
 import { MarketingCtaSection } from '@/components/site/MarketingCtaSection';
+import { CONNECTED_COMPONENTS_COPY } from '@/data/connectedComponentsCopy';
+import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import { PRODUCT_COPY } from '@/data/productCopy';
+import { getProductShot } from '@/lib/screenshots/product-shots';
 import { ProductClaimHandleForm } from './ProductClaimHandleForm';
 import { ProductExploreLinks } from './ProductExploreLinks';
 import './ProductLanding.css';
+
+/**
+ * One picture: the release page beside the profile that features it. Both are
+ * renders of the real pages with the shared demo artist, cropped to the part
+ * that holds the release.
+ */
+function ProductPages() {
+  const { pages } = PRODUCT_COPY;
+
+  return (
+    <ArtistProfileSectionShell
+      sectionId='product-gallery'
+      sectionVariant='release-rail'
+      sectionOwner='apps/web/app/(marketing)/product/ProductLanding.tsx'
+      sectionOccurrence='connected-pages'
+      penContractId={
+        MARKETING_PEN_CONTRACT_IDS.section.productGalleryReleaseRail
+      }
+    >
+      <ArtistProfileSectionHeader
+        headline={CONNECTED_COMPONENTS_COPY.headline}
+        body={CONNECTED_COMPONENTS_COPY.intro}
+      />
+      <div
+        className='product-pages__stage'
+        data-accent='ion'
+        data-testid='product-pages-stage'
+      >
+        {pages.shots.map(id => {
+          const shot = getProductShot(id);
+          return (
+            <picture key={id} className='product-pages__phone'>
+              <source srcSet={shot.avif} type='image/avif' />
+              <img
+                src={shot.webp}
+                alt={shot.alt}
+                width={shot.width}
+                height={shot.height}
+                loading='lazy'
+                decoding='async'
+                className='marketing-rounded-frame h-auto w-full'
+              />
+            </picture>
+          );
+        })}
+      </div>
+    </ArtistProfileSectionShell>
+  );
+}
 
 function ProductClose() {
   const { claimCard, close } = PRODUCT_COPY;
@@ -69,7 +122,7 @@ export function ProductLanding() {
         claimTestIdPrefix='product'
         claimSubmitTestId='product-claim-cta'
       />
-      <ConnectedComponentsGallery />
+      <ProductPages />
       <ProductExploreLinks />
       <ProductClose />
     </MarketingPageShell>

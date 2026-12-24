@@ -14,8 +14,7 @@ export const PRODUCT_COPY = {
   hero: {
     kicker: 'Product',
     headline: 'Your living identity on the internet.',
-    support:
-      'Your work, your links, your next chapter. Together in your Jovie profile.',
+    support: 'Your work, your links, your next chapter.',
     profile: {
       scenarioId: 'tim-white-profile-live-mobile',
       alt: 'A Jovie profile with the latest release first.',
@@ -29,6 +28,9 @@ export const PRODUCT_COPY = {
     outcome: 'Claim the page that shows up when people search for you.',
     proof: 'Free · Spotify verified',
     cta: 'Claim',
+  },
+  pages: {
+    shots: ['product-release-page-phone', 'product-profile-phone'],
   },
   close: {
     // Pen dClrT/DbI9f: two-line close headline with an explicit break. The

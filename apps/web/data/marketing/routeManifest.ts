@@ -691,10 +691,10 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'split-claim-card'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/ConnectedComponentsGallery.tsx',
+        'apps/web/app/(marketing)/product/ProductLanding.tsx',
         'product-gallery',
         'release-rail',
-        'connected-components'
+        'connected-pages'
       ),
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/ProductLanding.tsx',

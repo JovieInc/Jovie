@@ -63,5 +63,10 @@ export const PRODUCT_SHOT_TEST_PRODUCERS = [
     'apps/web/components/features/home/home-surface-seed.ts',
     'apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx',
     'apps/web/components/features/profile/templates/ProfileDesktopSurface.tsx',
+    'apps/web/lib/demo-artist.ts',
+    'apps/web/lib/demo-artist-releases.ts',
+    'apps/web/components/features/demo/DemoReleaseLandingSurface.tsx',
+    'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
+    'apps/web/components/features/demo/DemoPublicProfileSurface.tsx',
   ].map(shotSource),
 ];

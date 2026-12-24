@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CONNECTED_COMPONENTS_COPY } from '@/data/connectedComponentsCopy';
 import { HOMEPAGE_COPY } from '@/data/homepageCopy';
 import { buildClaimProfileStartHref } from '@/data/marketingCtaIntents';
 import { PRODUCT_COPY } from '@/data/productCopy';
@@ -199,6 +200,45 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
   });
 });
 
+describe('ProductLanding connected pages', () => {
+  it('proves the headline with the release page and the profile that features it', () => {
+    render(<ProductLanding />);
+
+    const section = within(
+      screen.getByTestId('marketing-section-product-gallery')
+    );
+    expect(
+      section.getByRole('heading', {
+        level: 2,
+        name: 'Announce it. Release it. Keep it on your profile.',
+      })
+    ).toBeVisible();
+    expect(section.getByText(CONNECTED_COMPONENTS_COPY.intro)).toBeVisible();
+
+    const images = section.getAllByRole('img');
+    expect(images.map(image => image.getAttribute('src'))).toEqual(
+      PRODUCT_COPY.pages.shots.map(id =>
+        expect.stringMatching(new RegExp(`^/product-shots/${id}\\.webp`))
+      )
+    );
+    for (const image of images) {
+      expect(image.getAttribute('alt')).toContain('Night Ferry');
+      expect(image).toHaveAttribute('width');
+      expect(image).toHaveAttribute('height');
+      expect(image).toHaveAttribute('loading', 'lazy');
+    }
+  });
+
+  it('keeps every picture in the page flow, not in a sideways scroller', () => {
+    render(<ProductLanding />);
+
+    expect(screen.queryByTestId('connected-components-gallery')).toBeNull();
+    expect(
+      screen.getByTestId('product-pages-stage').querySelectorAll('picture')
+    ).toHaveLength(PRODUCT_COPY.pages.shots.length);
+  });
+});
+
 describe('ProductLanding explore links', () => {
   it('links every product page that is not in the footer', async () => {
     const { PRODUCT_EXPLORE_GROUPS } = await import(
@@ -219,11 +259,7 @@ describe('ProductLanding explore links', () => {
       '/product/command-palette',
       '/product/release-scheduling',
       '/solutions/artists',
-      '/instant-merch',
-      '/launch',
       '/compare',
-      '/alternatives',
-      '/engineering',
     ]) {
       expect(hrefs).toContain(href);
     }

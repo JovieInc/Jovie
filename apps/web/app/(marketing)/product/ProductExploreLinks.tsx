@@ -5,14 +5,14 @@ import { PRODUCT_EXPLORE_GROUPS } from '@/data/productExploreLinks';
 
 /**
  * A quiet, plain index of the product pages that are not in the footer. No
- * cards, no icons: text links in two lists, on the matte page background.
+ * cards, no icons, no columns: centred rows of text links on the page background.
  */
 export function ProductExploreLinks() {
   return (
     <aside
       aria-labelledby='product-explore-heading'
       data-testid='product-explore-links'
-      className='bg-base py-16 sm:py-20 text-primary-token'
+      className='bg-base py-16 text-center text-primary-token sm:py-20'
     >
       <MarketingContainer width='page'>
         <h2
@@ -21,11 +21,11 @@ export function ProductExploreLinks() {
         >
           {PRODUCT_PAGE_COPY.explore.heading}
         </h2>
-        <div className='mt-6 grid gap-10 sm:grid-cols-2'>
+        <div className='mt-8 grid justify-items-center gap-8'>
           {PRODUCT_EXPLORE_GROUPS.map(group => (
             <nav key={group.id} aria-label={group.title}>
               <p className='text-xs text-tertiary-token'>{group.title}</p>
-              <ul className='mt-3 flex list-none flex-col gap-2 p-0'>
+              <ul className='mt-3 flex max-w-2xl list-none flex-wrap justify-center gap-x-6 gap-y-2 p-0'>
                 {group.links.map(link => (
                   <li key={link.href}>
                     <Link
