@@ -1,7 +1,7 @@
 {
   "$schema": "jovie.smart-link-eval.floor/v1",
   "mode": "offline",
-  "note": "Committed floor for run.mjs --offline. Raise it when the engine improves; never lower it to land an engine change. The 2026-12-23 refresh (GitHub Actions run 51464343270) is a change of recording, not of the engine. outage.musicbrainz is 0.9677 because td-20 (Gotye, ISRC AUZS21100040) is covered only by MusicBrainz url-rels: that ISRC and recording both returned 200, and Deezer's ISRC hit is unreadable, so a MusicBrainz outage loses the case. The previous recording never covered td-20, so the rate was 1. identityAccuracy is 0.5902 after an Apple URL with no ISRC adopts one when the indexed recording and a duration-checked search agree (GitHub Actions run 51498474806). That ISRC is not fanned out: a different release of the same song is a wrong link, and those links vanish in the outage the recovery used. Outage ratios stay in metrics.outage and the scorecard. They are not a failing floor: a new case that resolves normally and fails in an outage lowers the ratio and is still an improvement. The failing check is outageKept. Every id there resolved under that provider outage on the committed recording and must still resolve. That is stricter than the ratio, which can hide one lost survivor behind new survivors. Do not delete a kept id to land an engine change. Add an id only when a newly surviving case is committed with the recording that proves it. unsupportedRejected is null because no input family is an expected rejection: a YouTube or Tidal URL that does not resolve is an identity miss, which is stricter than counting the rejection as a pass.",
+  "note": "Committed floor for run.mjs --offline. Raise it when the engine improves; never lower it to land an engine change. The 2026-12-23 refresh (GitHub Actions run 51464343270) is a change of recording, not of the engine. outage.musicbrainz is 0.9677 because td-20 (Gotye, ISRC AUZS21100040) is covered only by MusicBrainz url-rels: that ISRC and recording both returned 200, and Deezer's ISRC hit is unreadable, so a MusicBrainz outage loses the case. The previous recording never covered td-20, so the rate was 1. identityAccuracy is 0.5902 after an Apple URL with no ISRC adopts one when the indexed recording and a duration-checked search agree (GitHub Actions run 51498474806). That ISRC is not fanned out: a different release of the same song is a wrong link, and those links vanish in the outage the recovery used. Outage ratios stay in metrics.outage and the scorecard. They are not a failing floor: a new case that resolves normally and fails in an outage lowers the ratio and is still an improvement. The failing check is outageKept. Every id there resolved under that provider outage on the committed recording and must still resolve. That is stricter than the ratio, which can hide one lost survivor behind new survivors. Do not delete a kept id to land an engine change. Add an id only when a newly surviving case is committed with the recording that proves it. unsupportedRejected is null because no input family is an expected rejection: a YouTube or Tidal URL that does not resolve is an identity miss, which is stricter than counting the rejection as a pass. identityAccuracy is 0.6393 after a YouTube or Tidal track URL resolves from the indexed recording when Deezer confirms the single ISRC (GitHub Actions run 51539163446). The ISRC stays off the catalog row. Holdout identity stays 0.5, precision stays 1, and wrong artist stays 0. The reported MusicBrainz outage rate is 0.8824 because td-02, td-03 and td-07 now resolve normally and still fail when MusicBrainz is down. That ratio drop is not a regression: those three were not previous survivors. outageKept gained only cases this recording kept.",
   "outageKept": {
     "spotify": [
       "am-17",
@@ -27,6 +27,9 @@
       "sp-17",
       "sp-18",
       "sp-19",
+      "td-02",
+      "td-03",
+      "td-07",
       "td-17",
       "td-18",
       "td-19",
@@ -60,6 +63,9 @@
       "sp-17",
       "sp-18",
       "sp-19",
+      "td-02",
+      "td-03",
+      "td-07",
       "td-17",
       "td-18",
       "td-19",
@@ -75,9 +81,13 @@
       "dz-17",
       "sp-17",
       "sp-19",
+      "td-02",
+      "td-03",
+      "td-07",
       "td-17",
       "td-18",
-      "td-20"
+      "td-20",
+      "yt-17"
     ],
     "musicbrainz": [
       "am-17",
@@ -135,6 +145,9 @@
       "sp-17",
       "sp-18",
       "sp-19",
+      "td-02",
+      "td-03",
+      "td-07",
       "td-17",
       "td-18",
       "td-19",
@@ -180,7 +193,7 @@
   },
   "metrics": {
     "inputRecognized": 1,
-    "identityAccuracy": 0.5902,
+    "identityAccuracy": 0.6393,
     "negativesRejected": 1,
     "unsupportedRejected": null,
     "wrongArtist": 0,
@@ -191,7 +204,7 @@
       },
       "tidal": {
         "precision": 1,
-        "recall": 0.359
+        "recall": 0.4615
       },
       "deezer": {
         "precision": 1,
@@ -201,8 +214,8 @@
     "outage": {
       "spotify": 1,
       "apple_music": 1,
-      "deezer": 0.5333,
-      "musicbrainz": 0.9677,
+      "deezer": 0.6316,
+      "musicbrainz": 0.8824,
       "youtube": 1,
       "tidal": 1
     }

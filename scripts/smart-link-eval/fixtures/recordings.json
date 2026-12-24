@@ -2399,6 +2399,27 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://api.deezer.com/track/isrc:USFP71765203": {
+      "status": 200,
+      "body": {
+        "id": 439775752,
+        "type": "track",
+        "readable": true,
+        "title": "Your Dog",
+        "isrc": "USFP71765203",
+        "link": "https://www.deezer.com/track/439775752",
+        "duration": 194,
+        "artist": {
+          "id": 10758284,
+          "name": "Soccer Mommy"
+        },
+        "album": {
+          "id": 53298252,
+          "link": "https://www.deezer.com/album/53298252"
+        }
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://api.deezer.com/track/isrc:USJ5G1714202": {
       "status": 200,
       "body": {
@@ -2546,6 +2567,27 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://api.deezer.com/track/isrc:USUM71211793": {
+      "status": 200,
+      "body": {
+        "id": 60978718,
+        "type": "track",
+        "readable": true,
+        "title": "Diamonds",
+        "isrc": "USUM71211793",
+        "link": "https://www.deezer.com/track/60978718",
+        "duration": 225,
+        "artist": {
+          "id": 564,
+          "name": "Rihanna"
+        },
+        "album": {
+          "id": 5969396,
+          "link": "https://www.deezer.com/album/5969396"
+        }
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://api.deezer.com/track/isrc:USUM71308669": {
       "status": 200,
       "body": {
@@ -2605,6 +2647,27 @@
         "album": {
           "id": 42569811,
           "link": "https://www.deezer.com/album/42569811"
+        }
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://api.deezer.com/track/isrc:USUM71703085": {
+      "status": 200,
+      "body": {
+        "id": 350171311,
+        "type": "track",
+        "readable": true,
+        "title": "HUMBLE.",
+        "isrc": "USUM71703085",
+        "link": "https://www.deezer.com/track/350171311",
+        "duration": 177,
+        "artist": {
+          "id": 525046,
+          "name": "Kendrick Lamar"
+        },
+        "album": {
+          "id": 39949511,
+          "link": "https://www.deezer.com/album/39949511"
         }
       },
       "origin": "live:2026-12-24"
@@ -4258,7 +4321,7 @@
     "GET https://itunes.apple.com/search?country=us&entity=song&limit=8&term=Toto%20Africa": {
       "status": 200,
       "body": {
-        "resultCount": 8,
+        "resultCount": 7,
         "results": [
           {
             "wrapperType": "track",
@@ -4350,19 +4413,6 @@
             "trackViewUrl": "https://music.apple.com/us/album/toto-africa/1820064383?i=1820064384&uo=4",
             "collectionViewUrl": "https://music.apple.com/us/album/toto-africa/1820064383?i=1820064384&uo=4",
             "trackTimeMillis": 289194
-          },
-          {
-            "wrapperType": "track",
-            "kind": "song",
-            "trackId": 1734176148,
-            "collectionId": 1734176046,
-            "artistId": 1573940402,
-            "trackName": "Toto Africa (feat. Tonicah Akinyi & Dynamizoh)",
-            "collectionName": "Huru Kwa Minyororo (Freedom In Chain)",
-            "artistName": "Vioxii Dede",
-            "trackViewUrl": "https://music.apple.com/us/album/toto-africa-feat-tonicah-akinyi-dynamizoh/1734176046?i=1734176148&uo=4",
-            "collectionViewUrl": "https://music.apple.com/us/album/toto-africa-feat-tonicah-akinyi-dynamizoh/1734176046?i=1734176148&uo=4",
-            "trackTimeMillis": 224549
           }
         ]
       },
@@ -4752,7 +4802,7 @@
           }
         ]
       },
-      "origin": "live:2026-12-23"
+      "origin": "live:2026-12-24"
     },
     "GET https://musicbrainz.org/ws/2/isrc/GBARL9300135?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
@@ -4814,7 +4864,7 @@
       "body": {
         "recordings": [
           {
-            "id": "fc1d88d9-8ed1-46f5-bf12-2e2374230204",
+            "id": "574eafc0-6909-4278-94fa-083ea5aefc61",
             "title": "Paradise",
             "artist-credit": [
               {
@@ -4827,7 +4877,7 @@
             ]
           },
           {
-            "id": "574eafc0-6909-4278-94fa-083ea5aefc61",
+            "id": "fc1d88d9-8ed1-46f5-bf12-2e2374230204",
             "title": "Paradise",
             "artist-credit": [
               {
@@ -5002,8 +5052,8 @@
       "body": {
         "recordings": [
           {
-            "id": "05f9bd2f-c174-4fdc-86f7-3343a91f036e",
-            "title": "Levels (radio edit)",
+            "id": "ca91b680-a69f-4246-b237-2b4cd0609261",
+            "title": "Levels",
             "artist-credit": [
               {
                 "name": "Avicii",
@@ -5017,6 +5067,19 @@
           {
             "id": "6528ab6c-74ca-41d8-8eb8-9bb61c82a78f",
             "title": "Levels",
+            "artist-credit": [
+              {
+                "name": "Avicii",
+                "artist": {
+                  "id": "c85cfd6b-b1e9-4a50-bd55-eb725f04f7d5",
+                  "name": "Avicii"
+                }
+              }
+            ]
+          },
+          {
+            "id": "9d9ae8c4-1c02-490d-8ea3-ef02d0370174",
+            "title": "Levels (radio edit)",
             "artist-credit": [
               {
                 "name": "Avicii",
@@ -5054,21 +5117,8 @@
             ]
           },
           {
-            "id": "9d9ae8c4-1c02-490d-8ea3-ef02d0370174",
+            "id": "05f9bd2f-c174-4fdc-86f7-3343a91f036e",
             "title": "Levels (radio edit)",
-            "artist-credit": [
-              {
-                "name": "Avicii",
-                "artist": {
-                  "id": "c85cfd6b-b1e9-4a50-bd55-eb725f04f7d5",
-                  "name": "Avicii"
-                }
-              }
-            ]
-          },
-          {
-            "id": "ca91b680-a69f-4246-b237-2b4cd0609261",
-            "title": "Levels",
             "artist-credit": [
               {
                 "name": "Avicii",
@@ -5720,6 +5770,32 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/recording/248cc9d1-97ea-493e-84d4-4c5ec718683b?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "248cc9d1-97ea-493e-84d4-4c5ec718683b",
+        "title": "Dreams",
+        "isrcs": [
+          "USRH11802580",
+          "USWB10101368",
+          "USWB10202603",
+          "USWB10400046",
+          "USWB11301111",
+          "USWB19900178",
+          "USWB22600016"
+        ],
+        "artist-credit": [
+          {
+            "name": "Fleetwood Mac",
+            "artist": {
+              "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+              "name": "Fleetwood Mac"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/recording/307ce9da-5690-4e21-ab71-9d12ea106e52?fmt=json&inc=url-rels": {
       "status": 200,
       "body": {
@@ -5759,6 +5835,24 @@
             "ended": false,
             "url": {
               "resource": "https://tidal.com/track/68641616"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/recording/398bf241-7d57-4993-860b-1f9ef496c97f?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "398bf241-7d57-4993-860b-1f9ef496c97f",
+        "title": "HUMBLE.",
+        "isrcs": ["USUM71703085"],
+        "artist-credit": [
+          {
+            "name": "Kendrick Lamar",
+            "artist": {
+              "id": "381086ea-f511-4aba-bdf9-71c753dc5077",
+              "name": "Kendrick Lamar"
             }
           }
         ]
@@ -5865,7 +5959,7 @@
           }
         ]
       },
-      "origin": "live:2026-12-12"
+      "origin": "live:2026-12-24"
     },
     "GET https://musicbrainz.org/ws/2/recording/59fc5ddf-a1d9-4746-902d-71fb5a9a78c2?fmt=json&inc=artist-credits%20isrcs": {
       "status": 200,
@@ -6110,7 +6204,7 @@
           }
         ]
       },
-      "origin": "live:2026-12-23"
+      "origin": "live:2026-12-24"
     },
     "GET https://musicbrainz.org/ws/2/recording/665f6806-11bd-41c7-b2fc-daf4c153f906?fmt=json&inc=url-rels": {
       "status": 200,
@@ -6529,6 +6623,24 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/recording/8a8ca6f4-2150-4b2b-935d-b66962de3b89?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "8a8ca6f4-2150-4b2b-935d-b66962de3b89",
+        "title": "Skinny Love",
+        "isrcs": ["US38Y0800003", "US38Y0811503"],
+        "artist-credit": [
+          {
+            "name": "Bon Iver",
+            "artist": {
+              "id": "437a0e49-c6ae-42f6-a6c1-84f25ed366bc",
+              "name": "Bon Iver"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/recording/8f3471b5-7e6a-48da-86a9-c1c07a0f47ae?fmt=json&inc=url-rels": {
       "status": 200,
       "body": {
@@ -6603,6 +6715,24 @@
             "ended": false,
             "url": {
               "resource": "https://tidal.com/track/490851477"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/recording/9077d216-6a67-43d8-bf4f-0efe83dac8bc?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "9077d216-6a67-43d8-bf4f-0efe83dac8bc",
+        "title": "Diamonds",
+        "isrcs": ["USUM71211793"],
+        "artist-credit": [
+          {
+            "name": "Rihanna",
+            "artist": {
+              "id": "73e5e69d-3554-40d8-8516-00cb38737a1c",
+              "name": "Rihanna"
             }
           }
         ]
@@ -6755,6 +6885,32 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/recording/c1128a68-cab3-43ae-ae7a-06b25e67d8ad?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "c1128a68-cab3-43ae-ae7a-06b25e67d8ad",
+        "title": "Your Dog",
+        "isrcs": ["USFP71765203"],
+        "artist-credit": [
+          {
+            "name": "Soccer Mommy",
+            "artist": {
+              "id": "84803b1d-dcb3-490d-9af5-debbba64a011",
+              "name": "Soccer Mommy"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/recording/ca91b680-a69f-4246-b237-2b4cd0609261?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "id": "ca91b680-a69f-4246-b237-2b4cd0609261",
+        "title": "Levels"
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/recording/d543d12b-89c1-45ee-a907-90189361a37c?fmt=json&inc=url-rels": {
       "status": 200,
       "body": {
@@ -6770,7 +6926,7 @@
           }
         ]
       },
-      "origin": "live:2026-12-23"
+      "origin": "live:2026-12-24"
     },
     "GET https://musicbrainz.org/ws/2/recording/d6d23026-0379-479e-8e40-d7a56ef63015?fmt=json&inc=url-rels": {
       "status": 200,
@@ -6833,6 +6989,24 @@
             "ended": false,
             "url": {
               "resource": "https://www.offiziellecharts.de/charts/titel-details-2275730"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/recording/f1a6a40f-78f5-4918-968d-f64363bae94c?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "f1a6a40f-78f5-4918-968d-f64363bae94c",
+        "title": "Harder, Better, Faster, Stronger",
+        "isrcs": ["GBDUW0000059", "GBDUW0600059"],
+        "artist-credit": [
+          {
+            "name": "Daft Punk",
+            "artist": {
+              "id": "056e4f3e-d505-4dad-8ec1-d04f521cbb56",
+              "name": "Daft Punk"
             }
           }
         ]
@@ -6961,6 +7135,127 @@
       "origin": "live:2026-12-24"
     },
     "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fmusic.apple.com%2Fus%2Falbum%2F185716551%3Fi%3D185717604&resource=https%3A%2F%2Fitunes.apple.com%2Fus%2Falbum%2Fid185716551%3Fi%3D185717604&resource=https%3A%2F%2Fmusic.apple.com%2Fus%2Fsong%2F185717604&resource=https%3A%2F%2Fitunes.apple.com%2Fus%2Fsong%2Fid185717604": {
+      "status": 200,
+      "body": {
+        "urls": []
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Ftidal.com%2Ftrack%2F1550549&resource=https%3A%2F%2Ftidal.com%2Fbrowse%2Ftrack%2F1550549&resource=https%3A%2F%2Flisten.tidal.com%2Ftrack%2F1550549": {
+      "status": 200,
+      "body": {
+        "urls": [
+          {
+            "resource": "https://tidal.com/track/1550549",
+            "relations": [
+              {
+                "ended": false,
+                "recording": {
+                  "id": "f1a6a40f-78f5-4918-968d-f64363bae94c"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Ftidal.com%2Ftrack%2F18006169&resource=https%3A%2F%2Ftidal.com%2Fbrowse%2Ftrack%2F18006169&resource=https%3A%2F%2Flisten.tidal.com%2Ftrack%2F18006169": {
+      "status": 200,
+      "body": {
+        "urls": [
+          {
+            "resource": "https://tidal.com/track/18006169",
+            "relations": [
+              {
+                "ended": false,
+                "recording": {
+                  "id": "9077d216-6a67-43d8-bf4f-0efe83dac8bc"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Ftidal.com%2Ftrack%2F25055556&resource=https%3A%2F%2Ftidal.com%2Fbrowse%2Ftrack%2F25055556&resource=https%3A%2F%2Flisten.tidal.com%2Ftrack%2F25055556": {
+      "status": 200,
+      "body": {
+        "urls": [
+          {
+            "resource": "https://tidal.com/track/25055556",
+            "relations": [
+              {
+                "ended": false,
+                "recording": {
+                  "id": "8a8ca6f4-2150-4b2b-935d-b66962de3b89"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Ftidal.com%2Ftrack%2F333881268&resource=https%3A%2F%2Ftidal.com%2Fbrowse%2Ftrack%2F333881268&resource=https%3A%2F%2Flisten.tidal.com%2Ftrack%2F333881268": {
+      "status": 200,
+      "body": {
+        "urls": [
+          {
+            "resource": "https://tidal.com/track/333881268",
+            "relations": [
+              {
+                "ended": false,
+                "recording": {
+                  "id": "248cc9d1-97ea-493e-84d4-4c5ec718683b"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Ftidal.com%2Ftrack%2F80349810&resource=https%3A%2F%2Ftidal.com%2Fbrowse%2Ftrack%2F80349810&resource=https%3A%2F%2Flisten.tidal.com%2Ftrack%2F80349810": {
+      "status": 200,
+      "body": {
+        "urls": [
+          {
+            "resource": "https://tidal.com/track/80349810",
+            "relations": [
+              {
+                "ended": false,
+                "recording": {
+                  "id": "398bf241-7d57-4993-860b-1f9ef496c97f"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Ftidal.com%2Ftrack%2F82330908&resource=https%3A%2F%2Ftidal.com%2Fbrowse%2Ftrack%2F82330908&resource=https%3A%2F%2Flisten.tidal.com%2Ftrack%2F82330908": {
+      "status": 200,
+      "body": {
+        "urls": [
+          {
+            "resource": "https://tidal.com/track/82330908",
+            "relations": [
+              {
+                "ended": false,
+                "recording": {
+                  "id": "c1128a68-cab3-43ae-ae7a-06b25e67d8ad"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DjNQXAC9IVRw&resource=https%3A%2F%2Fmusic.youtube.com%2Fwatch%3Fv%3DjNQXAC9IVRw&resource=https%3A%2F%2Fyoutu.be%2FjNQXAC9IVRw": {
       "status": 200,
       "body": {
         "urls": []
