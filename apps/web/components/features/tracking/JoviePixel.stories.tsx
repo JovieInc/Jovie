@@ -4,6 +4,16 @@ import { JoviePixel } from './JoviePixel';
 const meta = {
   title: 'Tracking/JoviePixel',
   component: JoviePixel,
+  decorators: [
+    Story => (
+      <>
+        <p className='p-6 text-sm text-secondary-token'>
+          Renderless: records profile visits and link clicks.
+        </p>
+        <Story />
+      </>
+    ),
+  ],
   parameters: {
     docs: {
       description: {

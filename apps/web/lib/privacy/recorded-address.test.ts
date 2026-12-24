@@ -25,6 +25,12 @@ describe('toRecordedAddress', () => {
     `//drop//${CODE}/`,
     `/%64rop/${CODE}`,
     `/drop%2F${CODE}`,
+    `/%2564rop/${CODE}`,
+    `/drop%252F${CODE}`,
+    `/drop%20/${CODE}`,
+    `/drop./${CODE}`,
+    `/drop;v=1/${CODE}`,
+    `/drop/;${CODE}`,
     `/drop/${CODE}/extra`,
     `/drop/${CODE}#${CODE}`,
   ])('is not bypassed by a malformed address: %s', path => {

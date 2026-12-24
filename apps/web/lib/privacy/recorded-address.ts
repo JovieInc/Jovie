@@ -129,12 +129,26 @@ function literalCount(pattern: readonly string[]): number {
   return pattern.filter(segment => !isDynamic(segment)).length;
 }
 
+/** Decodes until stable, so double-encoding cannot hide a private route. */
 function decodeSegment(segment: string): string {
+  let value = segment;
   try {
-    return decodeURIComponent(segment).toLowerCase();
+    let decoded = decodeURIComponent(value);
+    while (decoded !== value) {
+      value = decoded;
+      decoded = decodeURIComponent(value);
+    }
   } catch {
-    return segment.toLowerCase();
+    // Broken encoding: match on what decoded so far.
   }
+  return value.toLowerCase();
+}
+
+/** Drops `;params`, spaces and trailing dots, as in `/drop./x`. */
+function plainSegment(segment: string): string {
+  let value = (segment.split(';', 1)[0] ?? '').trim();
+  while (value.endsWith('.')) value = value.slice(0, -1).trimEnd();
+  return value;
 }
 
 /**
@@ -144,7 +158,7 @@ function decodeSegment(segment: string): string {
  */
 function recordedPathname(pathname: string): string {
   const segments = splitPath(pathname).flatMap(segment =>
-    splitPath(decodeSegment(segment))
+    splitPath(decodeSegment(segment)).map(plainSegment)
   );
   if (KEPT_LITERAL_PATHS.has(`/${segments.join('/')}`)) return pathname;
   const pattern = REDACTED_PATTERNS.find(
