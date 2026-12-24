@@ -149,6 +149,7 @@ Source of truth: `apps/web/vercel.json`. The Vercel project's Root Directory is 
 | 20 | shippedFixDeployStamp | Every invocation | JOV-12766 release event: `recordShippedFixDeploys()` sets each shipped fix's deploy time idempotently (`setIfAbsent`). Moved here from the production boot hook, where every cold-started function POSTed the stamp route and cold-started it in turn (8,623 stamp requests and equal database writes on 2026-12-09). Four idempotent writes per run; no new schedule. |
 | 21 | storedSizeChecks | Every invocation | Reads the stored size of account videos uploaded since their upload URL was issued, deletes any over the upload limit, and drops each check once its URL has expired. One Redis read and at most 200 storage reads per run; no new schedule. Logs one `upload-cleanup:` line with counts. |
 | 22 | teleprompterUploadIntents | Every invocation | Removes teleprompter take uploads whose links expired before the take was saved, then releases their quota. At most 50 per run; daily maintenance runs the same cleanup as a backstop. No new schedule. Logs one `upload-cleanup:` line with counts. |
+| 23 | claimProofReminder | Every invocation | Reminds the reviewer in Slack once per proof an artist sends, from 18 hours after it was sent, so the 24-hour review promise can be kept. Decides nothing. One profile query; a reminder that did not go out fails the job and is tried again on the next run. |
 
 Source: `apps/web/app/api/cron/frequent/route.ts`
 
