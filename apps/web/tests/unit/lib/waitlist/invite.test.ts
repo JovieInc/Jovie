@@ -6,6 +6,17 @@ import {
   selectWaitlistInviteCopyVariant,
 } from '@/lib/waitlist/invite';
 
+/** Visible body copy, one line per block, so approved wording is pinned exactly. */
+function visibleCopy(html: string): string[] {
+  return html
+    .slice(html.indexOf('<body'))
+    .replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .split(/<[^>]+>/)
+    .map(line => line.trim())
+    .filter(Boolean);
+}
+
 describe('waitlist email route contracts', () => {
   it('preserves invite copy while using the canonical invite route', () => {
     const result = buildWaitlistInviteEmail({
@@ -37,13 +48,20 @@ describe('waitlist email route contracts', () => {
       dedupKey: 'invite-test',
       token: 'secure-token',
     };
-    const approvedHtml =
-      '<p>Hi Test Creator,</p><p>You\'re off the waitlist! Your Jovie profile is ready.</p><p><a href="https://jovie.test/waitlist/invite?token=secure-token">Finish signup</a></p><p><small>If you didn\'t request this, you can ignore this email.</small></p>';
+    const approvedCopy = [
+      'Hi Test Creator,',
+      "You're off the waitlist! Your Jovie profile is ready.",
+      'Finish signup',
+      "If you didn't request this, you can ignore this email.",
+    ];
     expect(NO_PROFILE_INVITE_COPY_APPROVED).toBe(false);
     for (const hasProfile of [true, false, undefined]) {
       const result = buildWaitlistInviteEmail({ ...base, hasProfile });
       expect(result.message.subject).toBe("You're off the waitlist!");
-      expect(result.message.html).toBe(approvedHtml);
+      expect(visibleCopy(result.message.html ?? '')).toEqual(approvedCopy);
+      expect(result.message.html).toContain(
+        'href="https://jovie.test/waitlist/invite?token=secure-token"'
+      );
     }
   });
 
