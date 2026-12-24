@@ -234,6 +234,12 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(read('components/homepage/v3/responsive.css')).toMatch(
       /@media \(max-width: 47\.9375rem\)\s*\{[^@]*\.hv3-shot__mac,\s*\.hv3-shot::after\s*\{\s*display: none;/
     );
+    // A043: on a 390x844 phone the release page's cover, title and main
+    // button are readable on the first screen, so the phone holds its fall-off
+    // until 75% of its height.
+    expect(read('components/homepage/v3/responsive.css')).toMatch(
+      /@media \(max-width: 47\.9375rem\)\s*\{[^@]*\.hv3-shot__phone\s*\{[^}]*mask-image: linear-gradient\(\s*180deg,\s*var\(--color-accent-blue\) 75%,/
+    );
     // One anchor per id, so each connector finds its own phone.
     const ids = [...container.querySelectorAll('[data-hv3-anchor]')].map(node =>
       node.getAttribute('data-hv3-anchor')

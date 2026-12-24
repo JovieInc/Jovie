@@ -209,14 +209,19 @@
   }
 }
 
-/* Phones: the Mac screen steps out; the phone stands alone, centred, and its
-   top (cover and title) is on the first screen. */
+/* Phones: the Mac screen steps out; the phone stands alone, centred, and the
+   release page's cover, title and main button are readable on the first
+   screen at 390x844 (A043). */
 @media (max-width: 47.9375rem) {
+  .hv3-hero {
+    padding-top: 6.5rem;
+  }
+
   .hv3-shot {
-    --hv3-shot-top: 2.5rem;
+    --hv3-shot-top: 1.5rem;
 
     height: 34rem;
-    margin-top: 2rem;
+    margin-top: 1rem;
   }
 
   .hv3-shot__mac,
@@ -236,5 +241,10 @@
     left: 50%;
     width: min(72vw, 18.75rem);
     transform: translateX(-50%);
+    mask-image: linear-gradient(
+      180deg,
+      var(--color-accent-blue) 75%,
+      transparent 100%
+    );
   }
 }
