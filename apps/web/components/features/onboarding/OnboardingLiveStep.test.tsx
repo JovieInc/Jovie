@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORY_PREVIEW } from '@/components/organisms/billing/upgrade-story-fixtures';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
@@ -34,6 +34,11 @@ const renderStep = (props: Partial<OnboardingLiveStepProps> = {}) =>
 const { username, displayName } = STORY_PREVIEW.artist;
 
 describe('OnboardingLiveStep', () => {
+  // Loaded on demand in the step; its first cold import outlasts findBy's 1s.
+  beforeAll(async () => {
+    await import('@/features/profile/ProfileSurfacePreview');
+  }, 30_000);
+
   beforeEach(() => {
     share.copied = false;
     share.run.mockClear();
