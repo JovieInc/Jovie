@@ -259,6 +259,7 @@
   "lib/book-discovery/author-match.test.ts",
   "lib/book-discovery/discover.test.ts",
   "lib/book-discovery/isbn.test.ts",
+  "lib/brand/compact-path.test.ts",
   "lib/cache/profile.test.ts",
   "lib/canaries/auth-signup-onboarding.test.ts",
   "lib/canaries/m2-revenue-path.test.ts",
