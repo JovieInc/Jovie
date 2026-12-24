@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { OpportunityInboxEmptyState } from './OpportunityInboxEmptyState';
 
+const homeCatalogMock = vi.hoisted(() => vi.fn(() => ({ status: 'none' })));
+vi.mock('./useHomeCatalog', () => ({ useHomeCatalog: homeCatalogMock }));
+
 vi.mock('./FounderReviewRecorder', () => ({
   FounderReviewRecorder: () => <div data-testid='founder-recorder' />,
 }));
@@ -66,6 +69,34 @@ describe('first-run Home', () => {
     expect(screen.queryAllByRole('link', { name: /— Complete/ })).toHaveLength(
       completed
     );
+  });
+
+  it('reads the selected profile’s catalog once setup is finished (JOV-17992)', () => {
+    homeCatalogMock.mockClear();
+    render(
+      <OpportunityInboxEmptyState
+        profileId='profile-1'
+        setup={{
+          profileComplete: true,
+          musicConnected: true,
+          linksAdded: true,
+        }}
+      />
+    );
+    expect(homeCatalogMock).toHaveBeenCalledWith('profile-1');
+
+    homeCatalogMock.mockClear();
+    render(
+      <OpportunityInboxEmptyState
+        profileId='profile-1'
+        setup={{
+          profileComplete: false,
+          musicConnected: true,
+          linksAdded: true,
+        }}
+      />
+    );
+    expect(homeCatalogMock).not.toHaveBeenCalled();
   });
 
   it('stops presenting finished setup as a task', () => {

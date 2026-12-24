@@ -7,6 +7,7 @@
 // Import and re-export SOCIAL_PLATFORMS from canonical source
 // (import needed for local use in isValidSocialPlatform, export for consumers)
 import { SOCIAL_PLATFORMS } from '@/constants/platforms';
+import { getDspDisplayName } from '@/lib/dsp-registry';
 
 export { SOCIAL_PLATFORMS }; // NOSONAR - must import locally for isValidSocialPlatform
 
@@ -250,36 +251,31 @@ export function getCurrencySymbol(code: CurrencyCode): string {
   return symbols[code];
 }
 
+/** Social labels that are not registry providers. */
+const LOCAL_SOCIAL_LABELS = new Map<string, string>([
+  ['twitter', 'Twitter'],
+  ['x', 'X (Twitter)'],
+  ['facebook', 'Facebook'],
+  ['linkedin', 'LinkedIn'],
+  ['twitch', 'Twitch'],
+  ['discord', 'Discord'],
+  ['patreon', 'Patreon'],
+  ['venmo', 'Venmo'],
+  ['paypal', 'PayPal'],
+  ['cashapp', 'Cash App'],
+  ['ko_fi', 'Ko-fi'],
+  ['buymeacoffee', 'Buy Me a Coffee'],
+  ['linktree', 'Linktree'],
+  ['website', 'Website'],
+  ['email', 'Email'],
+  ['phone', 'Phone'],
+]);
+
 export function getSocialPlatformLabel(platform: SocialPlatform): string {
-  const labels: Partial<Record<SocialPlatform, string>> = {
-    spotify: 'Spotify',
-    apple_music: 'Apple Music',
-    youtube: 'YouTube',
-    youtube_music: 'YouTube Music',
-    soundcloud: 'SoundCloud',
-    bandcamp: 'Bandcamp',
-    instagram: 'Instagram',
-    twitter: 'Twitter',
-    x: 'X (Twitter)',
-    tiktok: 'TikTok',
-    facebook: 'Facebook',
-    linkedin: 'LinkedIn',
-    twitch: 'Twitch',
-    discord: 'Discord',
-    patreon: 'Patreon',
-    venmo: 'Venmo',
-    paypal: 'PayPal',
-    cashapp: 'Cash App',
-    ko_fi: 'Ko-fi',
-    buymeacoffee: 'Buy Me a Coffee',
-    linktree: 'Linktree',
-    website: 'Website',
-    email: 'Email',
-    phone: 'Phone',
-  };
   if (!platform) return '';
   return (
-    labels[platform] ||
+    getDspDisplayName(platform) ??
+    LOCAL_SOCIAL_LABELS.get(platform) ??
     platform
       .replaceAll('_', ' ')
       .replaceAll(/\b\w/g, (l: string) => l.toUpperCase())

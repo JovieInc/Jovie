@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { displayDspUrl } from '@/components/molecules/inspector/DspQuietRow';
 import { buildDspFindUrl } from '@/components/molecules/inspector/dsp-find-url';
 import { DSP_LINKS_COPY, DSP_LINKS_FIXTURE } from '@/data/dspLinksCopy';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { DspLinksLanding } from './DspLinksLanding';
 
 vi.mock('next/link', () => ({
@@ -29,10 +30,7 @@ describe('DspLinksLanding', () => {
 
     const hero = screen.getByTestId('marketing-section-hero');
     expect(hero.tagName).toBe('SECTION');
-    expect(hero).toHaveAttribute(
-      'data-marketing-variant',
-      'split-screenshot-right'
-    );
+    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
     expect(hero).toHaveAttribute(
       'data-marketing-owner',
       'apps/web/app/(marketing)/product/dsp-links/DspLinksLanding.tsx'
@@ -72,6 +70,16 @@ describe('DspLinksLanding', () => {
 
     const panel = screen.getByTestId('dsp-links-panel');
     expect(panel).toHaveClass('marketing-rounded-frame', 'border');
+    // Centred hero over one stage: copy and CTA first, the product below.
+    expect(hero).toHaveClass('items-center', 'text-center');
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(
+      title.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    const claim = getClaimProfileIntent();
+    expect(
+      within(hero).getByRole('link', { name: claim.label })
+    ).toHaveAttribute('href', claim.href);
 
     for (const link of DSP_LINKS_COPY.links) {
       expect(screen.getByRole('link', { name: link.label })).toHaveAttribute(
