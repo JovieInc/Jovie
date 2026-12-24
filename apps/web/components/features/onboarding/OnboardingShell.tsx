@@ -408,7 +408,7 @@ export function OnboardingIdentityConflict({
       </div>
       {visible && expanded ? (
         <div
-          className='absolute right-0 top-full z-40 flex w-72 flex-col items-start gap-2 rounded-xl bg-surface-1 p-3 text-left shadow-card'
+          className='absolute right-0 top-full z-popover flex w-72 flex-col items-start gap-2 rounded-xl bg-surface-1 p-3 text-left shadow-card'
           id={detailsId}
           data-testid='onboarding-identity-conflict'
         >
