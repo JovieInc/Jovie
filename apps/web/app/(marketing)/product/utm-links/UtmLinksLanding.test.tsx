@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { UTM_LINKS_COPY, UTM_LINKS_RESULT_URL } from '@/data/utmLinksCopy';
+import { splitSupport } from '../ProductFeatureLanding';
 import { UtmLinksLanding } from './UtmLinksLanding';
 
 vi.mock('next/link', () => ({
@@ -26,7 +27,10 @@ describe('UtmLinksLanding', () => {
 
     const hero = screen.getByTestId('marketing-section-hero');
     expect(hero.tagName).toBe('SECTION');
-    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
+    expect(hero).toHaveAttribute(
+      'data-marketing-variant',
+      'split-screenshot-right'
+    );
     expect(hero).toHaveAttribute(
       'data-marketing-owner',
       'apps/web/app/(marketing)/product/utm-links/UtmLinksLanding.tsx'
@@ -34,9 +38,12 @@ describe('UtmLinksLanding', () => {
     expect(hero.closest('[data-accent="ion"]')).not.toBeNull();
     const heading = screen.getByRole('heading', { level: 1 });
     expect(heading).toHaveTextContent(UTM_LINKS_COPY.headline);
-    // Centred-stage hero: the H1 is written to two lines and bounded there.
+    // The feature hero H1 is written to two lines and bounded there.
     expect(heading).toHaveClass('marketing-h1-max-two-lines');
-    expect(screen.getByText(UTM_LINKS_COPY.support)).toBeVisible();
+    // The first sentence leads the hero; the rest follows below it.
+    const support = splitSupport(UTM_LINKS_COPY.support);
+    expect(within(hero).getByText(support.lead)).toBeVisible();
+    if (support.rest) expect(screen.getByText(support.rest)).toBeVisible();
 
     const builder = within(hero).getByTestId('utm-builder');
     expect(builder).toBeVisible();

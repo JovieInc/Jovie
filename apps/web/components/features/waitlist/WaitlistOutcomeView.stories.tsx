@@ -40,6 +40,14 @@ export const PartialNoContactEmail: Story = {
   },
 };
 
+/** Held because today's places are used: says when to come back. */
+export const PlacesOpenAgain: Story = {
+  args: {
+    reservedHandle: 'coolartist',
+    placesOpenAt: '2026-12-25T00:00:00.000Z',
+  },
+};
+
 /** A long contact email and the capacity-full copy wrap inside the card. */
 export const LongContactEmail: Story = {
   args: {
