@@ -143,7 +143,7 @@ describe('TourModePanel', () => {
     render(<TourModePanel artist={artist} tourDates={[londonDate]} />);
 
     const ticketLink = screen.getByRole('link', {
-      name: 'Tickets for The O2 — London, UK on Apr 25',
+      name: 'Tickets for The O2, London, UK on Apr 25',
     });
     expect(ticketLink).toHaveAttribute('href', londonDate.ticketUrl);
 
@@ -180,7 +180,7 @@ describe('TourModePanel', () => {
       expect(dateBox()).toHaveTextContent(`${month}${day}`);
       expect(
         screen.getByRole('link', {
-          name: `Tickets for The O2 — London, UK on ${month} ${day}`,
+          name: `Tickets for The O2, London, UK on ${month} ${day}`,
         })
       ).toBeInTheDocument();
       expect(formatMonth(startDate, timezone)).toBe(month);

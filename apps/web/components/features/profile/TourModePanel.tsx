@@ -160,7 +160,7 @@ function TourDateRow({
           href={item.date.ticketUrl ?? undefined}
           // JOV-4429: unique accessible name per date — a shared ticketing
           // URL would otherwise render as a duplicate "Tickets" CTA cluster.
-          aria-label={`Tickets for ${item.date.venueName} — ${location} on ${formatMonth(item.date.startDate, item.date.timezone)} ${formatDay(item.date.startDate, item.date.timezone)}`}
+          aria-label={`Tickets for ${item.date.venueName}, ${location} on ${formatMonth(item.date.startDate, item.date.timezone)} ${formatDay(item.date.startDate, item.date.timezone)}`}
           onClick={event => {
             track('event_click', {
               artist_id: artistId,
