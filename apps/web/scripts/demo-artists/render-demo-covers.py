@@ -367,26 +367,15 @@ def first_frost() -> V3:
     return film(s.render(), 6, exposure=0.9, streak=0.3, vignette=0.3)
 
 
-def avatar() -> V3:
-    s = Scene(
-        horizon=vec(0.62, 0.24, 0.10), zenith=vec(0.05, 0.02, 0.07), light=vec(1.0, 0.62, 0.30),
-        sun=(0.0, 1.0), haze=0.3, sun_radius=0.02, sun_power=3.0,
-        clouds={"seed": 11, "cover": 0.52},
-        water={"seed": 7},
-        fov=20, pitch=1.0,
-    )
-    return film(s.render(), 7, exposure=0.85, bloom=0.5, streak=0.6, tint=(EMBER, 0.12))
-
-
-# rainy-window.webp and white-building.webp are supplied photographs
-# (JOV-17951, Tim 2026-12-24), not rendered here.
+# rainy-window.webp (the Slow Weather cover) and white-building.webp (the
+# demo photo) are supplied photographs (JOV-17951, Tim 2026-12-24), not
+# rendered here.
 COVERS = {
     "night-ferry": (night_ferry, SIZE),
     "glass-coast": (glass_coast, SIZE),
     "paper-satellites": (paper_satellites, SIZE),
     "low-sun": (low_sun, SIZE),
     "first-frost": (first_frost, SIZE),
-    "avatar": (avatar, 256),
 }
 
 SIDECAR = {
