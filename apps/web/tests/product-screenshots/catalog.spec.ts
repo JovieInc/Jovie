@@ -241,9 +241,7 @@ async function prepareScenario(
     timeout: TIMEOUTS.NAVIGATION,
   });
 
-  const isOpenFirstRelease =
-    scenario.interaction === 'open-first-release' ||
-    scenario.interaction === 'open-first-release-dsps';
+  const isOpenFirstRelease = scenario.interaction === 'open-first-release';
   const initialWaitSelector = isOpenFirstRelease
     ? '[data-testid="releases-matrix"]'
     : scenario.waitFor;
@@ -253,17 +251,20 @@ async function prepareScenario(
   if (isOpenFirstRelease) {
     await prepareImagesForScreenshot(page);
     await waitForSettle(page, 2000);
-    await page.locator('[data-shell-release-row]').first().click();
+    // Only a release that is out has the live links these captures show.
+    await page
+      .locator('[data-shell-release-row]')
+      .filter({ hasNotText: /Scheduled|Draft/ })
+      .first()
+      .click();
     await expect(page.locator(scenario.waitFor).first()).toBeVisible({
       timeout: TIMEOUTS.SIDEBAR_VISIBLE,
     });
-
-    if (scenario.interaction === 'open-first-release-dsps') {
-      const dspsTab = page.getByTestId('drawer-tab-dsps');
-      await dspsTab.click();
-      await waitForSettle(page);
-      await expect(dspsTab).toHaveAttribute('aria-selected', 'true');
-    }
+    await expect(
+      page.getByTestId('release-live-card').getByText('Spotify', {
+        exact: true,
+      })
+    ).toBeVisible();
   }
 
   if (scenario.id === 'release-presave-mobile') {
@@ -314,7 +315,7 @@ async function prepareScenario(
       await expect(page.getByText('376', { exact: true })).toBeVisible();
       await expect(page.getByText('624', { exact: true })).toBeVisible();
     }
-    await expect(page.locator('[data-user-button-display-name]')).toHaveText(
+    await expect(page.locator('[data-sidebar-brand-row]')).toContainText(
       'Tim White'
     );
     const searchLabel = page.locator('[data-app-search-trigger] span').first();

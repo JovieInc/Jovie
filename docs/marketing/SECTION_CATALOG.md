@@ -25,13 +25,15 @@ proof makes the claim non-arguable before the visitor invests scroll effort.
 **Variant notes:** `centered-stage` (formerly `centered-phone`) is the
 artist-recipe default (one product shot on a lit stage = hero-weight proof). `centered-handle-claim` is the Linktree-style
 claim bar (creator R2 — unproven; first use requires humanOptIn). `split-screenshot-right`
-is retired as a default: a hero is centred over one full-width stage
-([taste sheet](../design-system/TASTE.md) rule 12), and existing split heroes
-are the baseline to remove. `centered-none` is the SEO/blog-landing interior
-hero. `centered-stage` is the /product/* feature-page and /smart-links hero:
-a centred headline, one line and one claim CTA over one full-width lit stage
-holding the live product component (JOV-17951; no left and right split text,
-ASR-070). `left-none` is the active source contract for a left-aligned acquisition
+is the recipe homepage default and the stamp of the shared `MarketingFeatureHero`
+phone and panel kinds. `centered-none` is the SEO/blog-landing interior hero.
+Feature pages choose by what they showcase (JOV-17951,
+[taste sheet](../design-system/TASTE.md) rule 12): the phone kind for a
+phone-sized product such as /smart-links and /product/pre-save, the panel kind
+for a compact panel on the other /product/* feature pages, with copy left and
+the real product large on the right, and the wide kind (`centered-stage`) only
+for a full app screen. ASR-070 bans two columns of words and a small product
+lost in half a screen, not this composition. `left-none` is the active source contract for a left-aligned acquisition
 hero with no media; it does not imply a new component or visual treatment.
 
 ### #section-logo-cloud

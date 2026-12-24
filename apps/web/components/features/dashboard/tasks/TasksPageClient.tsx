@@ -142,6 +142,11 @@ import {
   TASK_STATUS_LABEL_CLASSNAME,
 } from './task-presentation';
 import { useTaskReleasePanel } from './useTaskReleasePanel';
+import {
+  TASK_DOCUMENT_TITLE_ID,
+  useRegisterTaskSidebarIndex,
+  useTaskSidebarIndexState,
+} from './useTaskSidebarIndex';
 
 function shouldIgnoreTaskShortcut(event: KeyboardEvent): boolean {
   return (
@@ -808,6 +813,7 @@ function TaskTitleEditor({
     <div ref={containerRef} className='relative min-w-0'>
       <textarea
         ref={textareaRef}
+        id={TASK_DOCUMENT_TITLE_ID}
         value={value}
         rows={1}
         aria-label='Task Title'
@@ -1243,6 +1249,11 @@ export function TasksPageClient() {
     [openReleaseIds, showAllYours, showDone, taskSections]
   );
   const openTaskCount = tasks.length - taskSections.done.length;
+  const showAllYoursTasks = useCallback(() => setShowAllYours(true), []);
+  const toggleDoneTasks = useCallback(
+    () => setShowDone(current => !current),
+    []
+  );
   const toggleOlderRelease = useCallback((releaseId: string) => {
     setOpenReleaseIds(current => {
       const next = new Set(current);
@@ -1289,6 +1300,16 @@ export function TasksPageClient() {
     isDesktopTaskLayout &&
     Boolean(selectedTask) &&
     !selectedReleaseId;
+  const taskIndex = useTaskSidebarIndexState({
+    isDocumentOpen: isTaskDocumentOpen,
+    tasks,
+    sections: taskSections,
+    openReleaseIds,
+    showAllYours,
+    showDone,
+  });
+  const isTaskListInSidebar = taskIndex.isActive;
+  const navigableTasks = isTaskListInSidebar ? taskIndex.tasks : visibleTasks;
   const clearFilters = useCallback(() => {
     setPills([]);
     setStatusFilter('all');
@@ -1301,11 +1322,11 @@ export function TasksPageClient() {
   const showTaskWorkbenchEmptyState =
     !isBoardMode && !isActiveListLoading && tasks.length === 0;
   const selectedTaskIndex = effectiveSelectedTaskId
-    ? visibleTasks.findIndex(task => task.id === effectiveSelectedTaskId)
+    ? navigableTasks.findIndex(task => task.id === effectiveSelectedTaskId)
     : -1;
   const canSelectPrevious = selectedTaskIndex > 0;
   const canSelectNext =
-    selectedTaskIndex !== -1 && selectedTaskIndex < visibleTasks.length - 1;
+    selectedTaskIndex !== -1 && selectedTaskIndex < navigableTasks.length - 1;
   const taskFilterCategories = useMemo(
     () => [
       {
@@ -1585,14 +1606,14 @@ export function TasksPageClient() {
 
   const selectTaskByIndex = useCallback(
     (index: number) => {
-      const nextTask = visibleTasks[index];
+      const nextTask = navigableTasks[index];
       if (!nextTask) {
         return;
       }
 
       openTaskDocument(nextTask);
     },
-    [openTaskDocument, visibleTasks]
+    [navigableTasks, openTaskDocument]
   );
 
   const selectPreviousTask = useCallback(() => {
@@ -1621,12 +1642,17 @@ export function TasksPageClient() {
 
   useEffect(() => {
     if (!isTaskDocumentOpen || !selectedTaskId) return;
-    taskListScrollRef.current
+    const listRoot = isTaskListInSidebar
+      ? document.querySelector<HTMLElement>(
+          '[data-sidebar-contextual-list="true"]'
+        )
+      : taskListScrollRef.current;
+    listRoot
       ?.querySelector<HTMLElement>(
         `[data-testid="task-line-row-${CSS.escape(selectedTaskId)}"]`
       )
       ?.scrollIntoView?.({ block: 'nearest' });
-  }, [isTaskDocumentOpen, selectedTaskId]);
+  }, [isTaskDocumentOpen, isTaskListInSidebar, selectedTaskId]);
 
   useEffect(() => {
     if (!selectedTaskEditorId || editorTaskId !== selectedTaskEditorId) {
@@ -1772,7 +1798,7 @@ export function TasksPageClient() {
       event.preventDefault();
 
       if (!selectedTask) {
-        selectTaskByIndex(action === 'next' ? 0 : visibleTasks.length - 1);
+        selectTaskByIndex(action === 'next' ? 0 : navigableTasks.length - 1);
         return;
       }
 
@@ -1788,7 +1814,7 @@ export function TasksPageClient() {
       selectPreviousTask,
       selectTaskByIndex,
       selectedTask,
-      visibleTasks.length,
+      navigableTasks.length,
     ]
   );
 
@@ -1869,6 +1895,15 @@ export function TasksPageClient() {
       onToggleDone={() => setShowDone(current => !current)}
     />
   );
+  useRegisterTaskSidebarIndex(taskIndex, {
+    selectedTaskId: effectiveSelectedTaskId,
+    onOpenTask: openTaskDocument,
+    onCloseDocument: closeTaskDocument,
+    renderActions: renderTaskRowActions,
+    onShowAllYours: showAllYoursTasks,
+    onToggleRelease: toggleOlderRelease,
+    onToggleDone: toggleDoneTasks,
+  });
   const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -2095,17 +2130,25 @@ export function TasksPageClient() {
               <div
                 ref={taskListScrollRef}
                 data-testid='task-list-pane'
-                data-layout={isTaskDocumentOpen ? 'document' : 'list'}
+                data-layout={
+                  isTaskListInSidebar
+                    ? 'sidebar-index'
+                    : isTaskDocumentOpen
+                      ? 'document'
+                      : 'list'
+                }
                 data-task-list-density={isTaskDocumentOpen ? 'narrow' : 'full'}
                 className={cn(
                   'min-h-0 min-w-0 overflow-y-auto overscroll-contain',
                   isTaskDocumentOpen
                     ? 'w-(--tasks-list-pane-width) flex-none border-r border-subtle'
                     : 'flex-1',
-                  showTaskListPane ? 'block' : 'hidden'
+                  showTaskListPane && !isTaskListInSidebar ? 'block' : 'hidden'
                 )}
               >
-                <div className='w-full px-1 pb-24'>{taskListContent}</div>
+                <div className='w-full px-1 pb-24'>
+                  {isTaskListInSidebar ? null : taskListContent}
+                </div>
               </div>
               {taskDocumentPanel ? (
                 <section

@@ -461,7 +461,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         mediaPosition: 'right',
         alignment: 'left',
         chooseWhen:
-          'audience=general OR recipe=homepage AND assetClass=product-screenshot tier≥1',
+          'audience=general OR recipe=homepage AND assetClass=product-screenshot tier≥1; also the phone and panel kinds of MarketingFeatureHero (JOV-17951): copy left, the live product large on the right, a 430px phone on /smart-links and /product/pre-save, a 700px panel at 1.4x on the other /product/* feature pages',
         exemplar: { route: '/new', section: 'hero' },
         status: 'active',
       },
@@ -472,8 +472,8 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         mediaPosition: 'bottom',
         alignment: 'centered',
         chooseWhen:
-          'centred copy over one full-width lit stage holding the live product (JOV-17951): explicit source binding on /product/* feature pages and /smart-links; auto-selected when audience=artist AND recipe=artist-lp AND assetClass=product-screenshot tier≥1 (fallback when not claim-handle; replaces centered-phone)',
-        exemplar: { route: '/product/dsp-links', section: 'hero' },
+          'centred copy over one full-width lit stage holding a full app screen (JOV-17951, wide kind of MarketingFeatureHero, for /product and the homepage; compact feature UI uses the phone or panel kind instead); auto-selected when audience=artist AND recipe=artist-lp AND assetClass=product-screenshot tier≥1 (fallback when not claim-handle; replaces centered-phone)',
+        exemplar: { route: '/product', section: 'hero' },
         status: 'active',
       },
       {

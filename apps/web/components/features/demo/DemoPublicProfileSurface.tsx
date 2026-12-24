@@ -1,7 +1,6 @@
 import { buildDemoProfile } from '@/features/demo/mock-dashboard-data';
 import { StaticArtistPage } from '@/features/profile/StaticArtistPage';
 import {
-  DEMO_ARTIST_PUBLIC_HANDLE,
   DEMO_ARTIST_PUBLIC_RELEASES,
   INTERNAL_DJ_DEMO_PERSONA,
 } from '@/lib/demo-personas';
@@ -80,7 +79,7 @@ export const DEMO_PUBLIC_SOCIAL_LINKS: readonly LegacySocialLink[] = [
     id: 'demo-social-instagram',
     artist_id: DEMO_PUBLIC_ARTIST.id,
     platform: 'instagram',
-    url: `https://instagram.com/${DEMO_ARTIST_PUBLIC_HANDLE}`,
+    url: 'https://instagram.com/',
     clicks: 824,
     created_at: DEMO_PUBLIC_ARTIST.created_at,
   },
@@ -88,7 +87,7 @@ export const DEMO_PUBLIC_SOCIAL_LINKS: readonly LegacySocialLink[] = [
     id: 'demo-social-youtube',
     artist_id: DEMO_PUBLIC_ARTIST.id,
     platform: 'youtube',
-    url: `https://www.youtube.com/@${DEMO_ARTIST_PUBLIC_HANDLE}`,
+    url: 'https://www.youtube.com/',
     clicks: 512,
     created_at: DEMO_PUBLIC_ARTIST.created_at,
   },

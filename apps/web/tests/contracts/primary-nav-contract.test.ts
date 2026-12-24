@@ -88,7 +88,6 @@ describe('primary marketing navigation contract', () => {
     expect(MARKETING_TOOLS_FLYOUT_LINKS.map(link => link.label)).toEqual([
       'Music Smart Links',
       'Audience notifications',
-      'Instant Merch',
       'CLI',
     ]);
   });

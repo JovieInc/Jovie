@@ -1,6 +1,8 @@
 'use client';
+
 // @coverage-via apps/web/tests/unit/app/surface-elevation-guardrails.test.ts
 
+import { Button } from '@jovie/ui';
 import {
   Check,
   Copy,
@@ -16,6 +18,8 @@ import {
 import Image from 'next/image';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import { PageErrorState } from '@/components/features/feedback/PageErrorState';
+import { RECOVERY_COPY } from '@/components/features/feedback/recovery-contract';
 import { ContentMetricCard } from '@/components/molecules/ContentMetricCard';
 import { ContentMetricCardSkeleton } from '@/components/molecules/ContentMetricCardSkeleton';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
@@ -42,6 +46,13 @@ import { Money } from '@/lib/workspace-lock/money-visibility';
 
 const QR_DISPLAY_SIZE = 200;
 const QR_PRINT_SIZE = 1024;
+
+function formatFetchedAt(epochMs: number): string {
+  return new Date(epochMs).toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
 
 function formatTipDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {
@@ -143,9 +154,17 @@ const QrPreview = memo(function QrPreview({
 export function EarningsTab() {
   const { selectedProfile } = useDashboardData();
   const notifications = useNotifications();
-  const { data: earnings, isLoading: isEarningsLoading } = useEarningsQuery(
-    Boolean(selectedProfile)
-  );
+  const {
+    data: earnings,
+    isLoading: isEarningsLoading,
+    isError: isEarningsError,
+    isFetching: isEarningsFetching,
+    dataUpdatedAt,
+    refetch: refetchEarnings,
+  } = useEarningsQuery(Boolean(selectedProfile));
+  const retryEarnings = useCallback(() => {
+    void refetchEarnings();
+  }, [refetchEarnings]);
 
   const handle =
     selectedProfile?.usernameNormalized ?? selectedProfile?.username ?? '';
@@ -260,6 +279,8 @@ export function EarningsTab() {
 
   const stats = earnings?.stats;
   const tippers = earnings?.tippers ?? [];
+  const earningsFailed = isEarningsError && !earnings;
+  const refreshFailed = isEarningsError && Boolean(earnings);
 
   return (
     <div className='flex flex-col gap-4'>
@@ -268,69 +289,107 @@ export function EarningsTab() {
         Revenue
       </p>
 
-      {isEarningsLoading ? (
-        <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2'>
-          {[1, 2, 3].map(i => (
-            <ContentMetricCardSkeleton
-              key={i}
-              layout='icon-chip'
-              density='compact'
-              showSubtitle={false}
-            />
-          ))}
+      {earningsFailed ? (
+        <div data-testid='earnings-error'>
+          <PageErrorState
+            title='Your earnings didn’t load'
+            message='Nothing is lost. Your tips are safe.'
+            onRetry={retryEarnings}
+            extraContext={{ Context: 'Earnings' }}
+          />
         </div>
       ) : (
-        <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2'>
-          <ContentMetricCard
-            layout='icon-chip'
-            density='compact'
-            label='Total Revenue'
-            value={<Money>{formatAmount(stats?.totalRevenueCents ?? 0)}</Money>}
-            icon={DollarSign}
-            tone='success'
-          />
-          <ContentMetricCard
-            layout='icon-chip'
-            density='compact'
-            label='Tips Received'
-            value={String(stats?.totalTips ?? 0)}
-            icon={Hash}
-            tone='info'
-          />
-          <ContentMetricCard
-            layout='icon-chip'
-            density='compact'
-            label='Average Tip'
-            value={<Money>{formatAmount(stats?.averageTipCents ?? 0)}</Money>}
-            icon={TrendingUp}
-            tone='accent'
-          />
-        </div>
+        <>
+          {refreshFailed && (
+            <output
+              data-testid='earnings-stale'
+              className='flex flex-wrap items-center gap-x-2 gap-y-1 text-app text-secondary-token'
+            >
+              <span>
+                {`Couldn’t refresh. Showing figures from ${formatFetchedAt(dataUpdatedAt)}.`}
+              </span>
+              <Button
+                variant='link'
+                size='sm'
+                onClick={retryEarnings}
+                disabled={isEarningsFetching}
+              >
+                {RECOVERY_COPY.retryLabel}
+              </Button>
+            </output>
+          )}
+
+          {isEarningsLoading ? (
+            <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2'>
+              {[1, 2, 3].map(i => (
+                <ContentMetricCardSkeleton
+                  key={i}
+                  layout='icon-chip'
+                  density='compact'
+                  showSubtitle={false}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2'>
+              <ContentMetricCard
+                layout='icon-chip'
+                density='compact'
+                label='Total Revenue'
+                value={
+                  <Money>{formatAmount(stats?.totalRevenueCents ?? 0)}</Money>
+                }
+                icon={DollarSign}
+                tone='success'
+              />
+              <ContentMetricCard
+                layout='icon-chip'
+                density='compact'
+                label='Tips Received'
+                value={String(stats?.totalTips ?? 0)}
+                icon={Hash}
+                tone='info'
+              />
+              <ContentMetricCard
+                layout='icon-chip'
+                density='compact'
+                label='Average Tip'
+                value={
+                  <Money>{formatAmount(stats?.averageTipCents ?? 0)}</Money>
+                }
+                icon={TrendingUp}
+                tone='accent'
+              />
+            </div>
+          )}
+
+          {/* ── Tippers Table ──────────────────────────── */}
+          <p className='text-app font-caption tracking-normal text-secondary-token'>
+            Recent tippers
+          </p>
+
+          <ContentSurfaceCard className='overflow-hidden'>
+            {!isEarningsLoading && tippers.length === 0 ? (
+              <TableEmptyState
+                testId='tippers-empty'
+                icon={<Users className='h-5 w-5' />}
+                heading='No Tips Yet'
+                description='Fans who tip you through your profile show up here.'
+              />
+            ) : (
+              <UnifiedTable
+                data={tippers}
+                columns={TIPPER_COLUMNS}
+                rowMode='dense'
+                caption='Tips'
+                isLoading={isEarningsLoading}
+                getRowId={row => row.id}
+                enableVirtualization={false}
+              />
+            )}
+          </ContentSurfaceCard>
+        </>
       )}
-
-      {/* ── Tippers Table ──────────────────────────── */}
-      <p className='text-app font-caption tracking-normal text-secondary-token'>
-        Recent tippers
-      </p>
-
-      <ContentSurfaceCard className='overflow-hidden'>
-        <UnifiedTable
-          data={tippers}
-          columns={TIPPER_COLUMNS}
-          rowMode='dense'
-          caption='Tips'
-          isLoading={isEarningsLoading}
-          getRowId={row => row.id}
-          enableVirtualization={false}
-          emptyState={
-            <TableEmptyState
-              icon={<Users className='h-5 w-5' />}
-              heading='No Tips Yet'
-              description='Fans who tip you through your profile show up here.'
-            />
-          }
-        />
-      </ContentSurfaceCard>
 
       {/* ── QR Code Card ───────────────────────────── */}
       <p className='text-app font-caption tracking-normal text-secondary-token'>
