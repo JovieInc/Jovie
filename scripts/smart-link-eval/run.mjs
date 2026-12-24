@@ -19,6 +19,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { formatBiomeJson } from '../lib/format-biome-json.mjs';
 import { buildContractResponses } from './contract.mjs';
+import {
+  musicBrainzRefusals,
+  withoutMusicBrainzRefusals,
+} from './provider-retry.mjs';
 import { OUTAGE_PROVIDERS } from './replay.mjs';
 import {
   compareToBaseline,
@@ -80,6 +84,15 @@ function parseArgs(argv) {
       ? ['base', ...scenarioArg.slice(12).split(',').filter(Boolean)]
       : ['base', ...OUTAGE_PROVIDERS],
   };
+}
+
+/** Offline gate: a committed MusicBrainz 503 is a throttle, not an answer. */
+export function recordingRegressions(recordings) {
+  const refused = musicBrainzRefusals(recordings);
+  if (refused.length === 0) return [];
+  return [
+    `recordings contain ${refused.length} MusicBrainz 503/429 responses; re-record before scoring (${refused.slice(0, 3).join(', ')})`,
+  ];
 }
 
 function readJson(file, fallback) {
@@ -288,10 +301,19 @@ export function main(argv = process.argv.slice(2)) {
   );
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   if (options.record && options.mode === 'live') {
-    const merged = { ...recordings, ...run.recorded };
+    const freshRefusals = musicBrainzRefusals(run.recorded);
+    if (freshRefusals.length > 0) {
+      throw new Error(
+        `refusing to record ${freshRefusals.length} MusicBrainz 503/429 responses: ${freshRefusals.slice(0, 8).join(', ')}`
+      );
+    }
+    const merged = withoutMusicBrainzRefusals({
+      ...recordings,
+      ...run.recorded,
+    });
     writeJson(PATHS.recordings, {
       $schema: 'jovie.smart-link-eval.recordings/v1',
-      note: 'Minimized live provider responses (IDs, URLs, identity fields). Never full payloads.',
+      note: 'Minimized live provider responses (IDs, URLs, identity fields). Never full payloads. A MusicBrainz 503 is a throttle, not an answer, and is never stored.',
       responses: Object.fromEntries(
         Object.entries(merged).sort(([a], [b]) => (a < b ? -1 : 1))
       ),
