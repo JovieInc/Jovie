@@ -120,6 +120,8 @@ interface TimWhiteProfileMobileVariant {
   readonly title: string;
   readonly queryKey: 'mode' | 'release';
   readonly featureFocus?: ScreenshotScenario['featureFocus'];
+  /** "M:SS" as the player shows it. */
+  readonly playerTimestamp?: string;
 }
 
 /**
@@ -131,7 +133,7 @@ interface TimWhiteProfileMobileVariant {
  * so the invariant test can enforce that no two player screenshots look identical.
  */
 function timWhiteProfileMobile(
-  variant: TimWhiteProfileMobileVariantWithTimestamp
+  variant: TimWhiteProfileMobileVariant
 ): ScreenshotScenarioSeed {
   const { slug, title, queryKey, playerTimestamp, featureFocus } = variant;
   return {
@@ -146,19 +148,7 @@ function timWhiteProfileMobile(
   };
 }
 
-/**
- * Extended variant with an optional player timestamp.
- *
- * Any mode that renders a visible audio player must declare a unique timestamp
- * so the invariant test can verify no two player screenshots look identical.
- * Format: "M:SS" matching the Jovie player display.
- */
-interface TimWhiteProfileMobileVariantWithTimestamp
-  extends TimWhiteProfileMobileVariant {
-  readonly playerTimestamp?: string;
-}
-
-const TIM_WHITE_PROFILE_MOBILE_VARIANTS: readonly TimWhiteProfileMobileVariantWithTimestamp[] =
+const TIM_WHITE_PROFILE_MOBILE_VARIANTS: readonly TimWhiteProfileMobileVariant[] =
   [
     {
       slug: 'listen',
