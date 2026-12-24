@@ -349,7 +349,7 @@ export const TaskLineRow = memo(function TaskLineRow({
     <ShellListRowFrame
       data-testid={`task-line-row-${task.id}`}
       isSelected={isSelected}
-      className='group/row flex h-9 items-center gap-1 pr-1'
+      className='group group/row flex h-9 items-center gap-1 pr-1'
     >
       <ShellListRowButton
         interaction='none'

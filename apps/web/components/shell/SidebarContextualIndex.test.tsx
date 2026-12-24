@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SidebarContextualIndex } from './SidebarContextualIndex';
 
 function renderIndex(value = '') {
@@ -64,5 +67,52 @@ describe('SidebarContextualIndex', () => {
       </SidebarContextualIndex>
     );
     expect(screen.queryByRole('searchbox')).toBeNull();
+  });
+
+  it.each([
+    ['empty', ''],
+    ['filtering', 'frost'],
+  ])('has no a11y violations when %s', async (_label, value) => {
+    const { container } = render(
+      <SidebarContextualIndex
+        search={{ label: 'Filter Tasks', value, onChange: vi.fn() }}
+        nav={<nav aria-label='App'>icons</nav>}
+      >
+        <p>First Frost pitch</p>
+      </SidebarContextualIndex>
+    );
+    await expectNoA11yViolations(container);
+  });
+
+  it('keeps typed text and focus through a parent rerender and blur', async () => {
+    function Host() {
+      const [value, setValue] = useState('');
+      const [ticks, setTicks] = useState(0);
+      return (
+        <>
+          <button type='button' onClick={() => setTicks(ticks + 1)}>
+            Rerender {ticks}
+          </button>
+          <SidebarContextualIndex
+            search={{ label: 'Filter Tasks', value, onChange: setValue }}
+            nav={<span />}
+          >
+            <p>List</p>
+          </SidebarContextualIndex>
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Host />);
+    const input = screen.getByRole('searchbox', { name: 'Filter Tasks' });
+    await user.type(input, 'first frost');
+    fireEvent.click(screen.getByRole('button', { name: 'Rerender 0' }));
+    expect(input).toHaveValue('first frost');
+    input.focus();
+    expect(screen.getByRole('searchbox', { name: 'Filter Tasks' })).toBe(input);
+    expect(input).toHaveValue('first frost');
+    expect(input).toHaveFocus();
+    fireEvent.blur(input);
+    expect(input).toHaveValue('first frost');
   });
 });

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Bell, Home, ListChecks, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
+import { SidebarProvider } from '@/components/organisms/sidebar';
 import { SidebarContextualIndex } from './SidebarContextualIndex';
 
 const ITEMS = [
@@ -25,14 +26,26 @@ function IconColumn() {
   );
 }
 
-function ContextualIndexDemo({ initialQuery = '' }: { initialQuery?: string }) {
+function ContextualIndexDemo({
+  initialQuery = '',
+  items: allItems = ITEMS,
+  dir,
+}: {
+  initialQuery?: string;
+  items?: readonly string[];
+  dir?: 'rtl';
+}) {
   const [query, setQuery] = useState(initialQuery);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const items = ITEMS.filter(item =>
+  const items = allItems.filter(item =>
     words.every(word => item.toLowerCase().includes(word))
   );
   return (
-    <div className='flex h-[480px] w-[244px] flex-col bg-base [--sidebar-width-icon:52px]'>
+    <SidebarProvider
+      defaultOpen
+      dir={dir}
+      className='h-120 w-(--app-shell-sidebar-width) flex-col'
+    >
       <SidebarContextualIndex
         search={{
           label: 'Filter Tasks',
@@ -42,6 +55,11 @@ function ContextualIndexDemo({ initialQuery = '' }: { initialQuery?: string }) {
         }}
         nav={<IconColumn />}
       >
+        {items.length === 0 ? (
+          <p role='status' className='px-2 py-2 text-xs text-tertiary-token'>
+            Nothing matches
+          </p>
+        ) : null}
         <ul className='py-1'>
           {items.map(item => (
             <li
@@ -53,7 +71,7 @@ function ContextualIndexDemo({ initialQuery = '' }: { initialQuery?: string }) {
           ))}
         </ul>
       </SidebarContextualIndex>
-    </div>
+    </SidebarProvider>
   );
 }
 
@@ -71,3 +89,27 @@ export const Default: Story = {};
 
 /** Filtering inline narrows the list and shows the clear control. */
 export const Filtering: Story = { args: { initialQuery: 'first' } };
+
+/** Empty: nothing matches the filter, and the list says so. */
+export const Empty: Story = { args: { initialQuery: 'zzz' } };
+
+/** Long content: a long title and a long list truncate and scroll. */
+export const LongContent: Story = {
+  args: {
+    items: [
+      'Confirm the Copenhagen set time with the promoter, the sound engineer, the lighting crew and the support act',
+      ...Array.from(
+        { length: 40 },
+        (_, index) => `Check in with venue ${index + 1}`
+      ),
+    ],
+  },
+};
+
+/** Right to left: the icon column and filter mirror without overflow. */
+export const Rtl: Story = {
+  args: {
+    dir: 'rtl',
+    items: ['تأكيد موعد الحفل في كوبنهاغن', 'اختيار غلاف الفيديو المباشر'],
+  },
+};

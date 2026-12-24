@@ -1,5 +1,6 @@
 'use client';
 
+import { IconButton, Input } from '@jovie/ui';
 import { Search, X } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 import type { ShellContextualSearch } from '@/contexts/ShellSidebarOverrideContext';
@@ -43,29 +44,34 @@ export function SidebarContextualIndex({
             />
             <span className='sr-only'>{search.label}</span>
           </label>
-          <input
-            id={inputId}
-            type='search'
-            value={search.value}
-            onChange={event => search.onChange(event.target.value)}
-            onKeyDown={search.onKeyDown}
-            placeholder={search.placeholder}
-            autoComplete='off'
-            spellCheck={false}
-            className='h-8 min-w-0 flex-1 rounded-md bg-transparent px-1.5 text-app text-sidebar-item-foreground outline-none placeholder:text-tertiary-token [&::-webkit-search-cancel-button]:hidden'
-          />
-          {search.value ? (
-            <button
-              type='button'
-              onClick={() => search.onChange('')}
-              aria-label={`Clear ${search.label}`}
-              className='focus-ring-themed press mr-(--app-shell-sidebar-inset) inline-flex size-6 shrink-0 items-center justify-center rounded-md text-sidebar-item-icon hover:text-sidebar-item-foreground'
-            >
-              <X className='size-3.5' aria-hidden='true' />
-            </button>
-          ) : (
-            <span className='mr-(--app-shell-sidebar-inset)' />
-          )}
+          <div className='mr-(--app-shell-sidebar-inset) min-w-0 flex-1'>
+            <Input
+              id={inputId}
+              type='text'
+              role='searchbox'
+              enterKeyHint='search'
+              inputSize='sm'
+              value={search.value}
+              onChange={event => search.onChange(event.target.value)}
+              onKeyDown={search.onKeyDown}
+              placeholder={search.placeholder}
+              autoComplete='off'
+              spellCheck={false}
+              trailing={
+                search.value ? (
+                  <IconButton
+                    type='button'
+                    variant='ghost'
+                    size='xs'
+                    onClick={() => search.onChange('')}
+                    ariaLabel={`Clear ${search.label}`}
+                  >
+                    <X aria-hidden='true' />
+                  </IconButton>
+                ) : undefined
+              }
+            />
+          </div>
         </div>
       ) : null}
       <div className='flex min-h-0 flex-1'>
@@ -77,7 +83,7 @@ export function SidebarContextualIndex({
           {nav}
         </div>
         <div
-          className='min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+          className='min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pr-1'
           data-sidebar-contextual-list='true'
         >
           {children}

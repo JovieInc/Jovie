@@ -256,3 +256,33 @@ export function TaskSectionedList({
     </div>
   );
 }
+
+/**
+ * The same list inside the shell sidebar beside the global icons (JOV-17988):
+ * title-only rows, and one quiet line when the filter matches nothing.
+ */
+export function TaskSidebarIndexList({
+  query,
+  ...listProps
+}: Readonly<TaskSectionedListProps & { query: string }>) {
+  const { sections } = listProps;
+  const isEmpty =
+    sections.yours.length +
+      sections.jovie.length +
+      sections.olderReleases.length +
+      sections.done.length ===
+    0;
+  return (
+    <div data-testid='tasks-contextual-index' className='pb-24'>
+      <TaskLineDensityContext.Provider value='index'>
+        {isEmpty && query.trim() ? (
+          <p className='px-2 py-2 text-xs text-tertiary-token' role='status'>
+            No tasks match “{query.trim()}”
+          </p>
+        ) : (
+          <TaskSectionedList {...listProps} />
+        )}
+      </TaskLineDensityContext.Provider>
+    </div>
+  );
+}

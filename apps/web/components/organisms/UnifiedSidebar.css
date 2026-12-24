@@ -271,4 +271,9 @@
 
 [data-sidebar-contextual-list] {
   --app-shell-content-surface: var(--color-bg-base);
+  scrollbar-width: none;
+}
+
+[data-sidebar-contextual-list]::-webkit-scrollbar {
+  display: none;
 }

@@ -185,8 +185,9 @@ describe('TaskLineRow', () => {
       </TaskLineDensityContext.Provider>
     );
 
-    expect(screen.getByTestId('task-line-row-yours-pitch')).toHaveTextContent(
-      /^Approve the pitch for First Frost$/
-    );
+    const row = screen.getByTestId('task-line-row-yours-pitch');
+    expect(row).toHaveTextContent(/^Approve the pitch for First Frost$/);
+    // Row actions fade in on this row's hover or focus, not the sidebar's.
+    expect(row).toHaveClass('group');
   });
 });

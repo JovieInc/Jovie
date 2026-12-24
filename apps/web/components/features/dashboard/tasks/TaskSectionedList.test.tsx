@@ -11,7 +11,7 @@ import { buildTaskSections } from '@/lib/tasks/task-sections';
 import type { TaskView } from '@/lib/tasks/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { TaskLineDensityContext } from './TaskListRow';
-import { TaskSectionedList } from './TaskSectionedList';
+import { TaskSectionedList, TaskSidebarIndexList } from './TaskSectionedList';
 
 function Harness({
   tasks,
@@ -169,6 +169,26 @@ describe('TaskSectionedList', () => {
     expect(lowSun.querySelector('.w-6')).toBeNull();
     expect(screen.getByTestId('task-line-row-yours-pitch')).toHaveTextContent(
       /^Approve the pitch for First Frost$/
+    );
+  });
+
+  it('says when the sidebar filter matches nothing', () => {
+    render(
+      <TaskSidebarIndexList
+        query=' zzz '
+        sections={buildTaskSections([])}
+        selectedTaskId={null}
+        onOpenTask={vi.fn()}
+        showAllYours={false}
+        onShowAllYours={vi.fn()}
+        openReleaseIds={new Set()}
+        onToggleRelease={vi.fn()}
+        showDone={false}
+        onToggleDone={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'No tasks match “zzz”'
     );
   });
 });
