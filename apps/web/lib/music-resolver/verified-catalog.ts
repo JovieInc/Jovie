@@ -242,10 +242,11 @@ async function indexedSpotifyTrack(
 
 /**
  * A YouTube or Tidal URL has no catalog verifier here. The indexed recording
- * names the song. Deezer must confirm that one ISRC for the same artist and
- * title. A Deezer outage keeps the recording so the identity does not vanish
- * with the confirmation call. The ISRC stays off this row so it is not fanned
- * out into a different release.
+ * names the song. One ISRC must match the Deezer artist and title. Several
+ * ISRCs stay unresolved unless Deezer confirms exactly one for the same
+ * artist, title and duration. A Deezer outage keeps a single ISRC so the
+ * identity does not vanish with that call. The ISRC stays off this row so it
+ * is not fanned out into a different release.
  */
 async function indexedUrlTrack(
   provider: 'youtube' | 'tidal',
@@ -260,8 +261,12 @@ async function indexedUrlTrack(
   const recordings = await lookupMusicBrainzRecordingsByUrl(href, signal);
   const row = recordings.length === 1 ? recordings[0] : undefined;
   const isrc = row?.isrcs.length === 1 ? row.isrcs[0] : undefined;
-  if (!row || !isrc) return null;
-  if (
+  if (!row) return null;
+  if (!isrc) {
+    // Several ISRCs are releases. Keep the recording only when Deezer names
+    // exactly one for this artist, title and duration.
+    if (!(await confirmedRecordingIsrc(row, signal))) return null;
+  } else if (
     !(await deezerAllowsIndexedIsrc(
       isrc,
       row.artist,
@@ -269,8 +274,9 @@ async function indexedUrlTrack(
       row.artistId,
       signal
     ))
-  )
+  ) {
     return null;
+  }
   return {
     provider,
     title: row.title,

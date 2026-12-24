@@ -164,11 +164,83 @@ describe('indexed YouTube and Tidal URLs', () => {
     });
   });
 
-  it('abstains when the recording has more than one ISRC', async () => {
+  it('abstains without asking Deezer when several ISRCs have no duration', async () => {
     lookups.byUrl.mockResolvedValue([
       { ...RECORDING, isrcs: ['GBAHS1600463', 'USRC17607839'] },
     ]);
     await expect(verifyCatalogUrl(URL, 'tidal', 'track')).resolves.toBeNull();
     expect(lookups.deezer).not.toHaveBeenCalled();
+  });
+
+  it('adopts the one Deezer-confirmed ISRC when the recording has several, in either order', async () => {
+    const several = {
+      ...RECORDING,
+      durationMs: 233_000,
+      isrcs: ['GBAHS1600463', 'USRC17607839'],
+    };
+    lookups.byUrl.mockResolvedValue([several]);
+    lookups.deezer.mockImplementation(async (isrc: string) =>
+      isrc === 'GBAHS1600463'
+        ? {
+            status: 'ok',
+            value: {
+              title: 'Shape of You',
+              artistName: 'Ed Sheeran',
+              durationMs: 233_000,
+            },
+          }
+        : { status: 'not_found' }
+    );
+
+    const direct = await verifyCatalogUrl(URL, 'tidal', 'track');
+    expect(direct).toMatchObject({
+      provider: 'tidal',
+      title: 'Shape of You',
+      isrc: null,
+    });
+    const active = sources(async () => direct);
+    const resolved = await resolveInHouse({ kind: 'track', url: URL }, active);
+    expect(resolved).toMatchObject({
+      status: 'resolved',
+      isrc: 'GBAHS1600463',
+      links: [{ provider: 'tidal', url: URL }],
+    });
+    expect(active.trackByIsrc).not.toHaveBeenCalled();
+    expect(active.urlRelsForIsrc).not.toHaveBeenCalled();
+
+    lookups.byUrl.mockResolvedValue([
+      { ...several, isrcs: [...several.isrcs].reverse() },
+    ]);
+    const youtubeUrl = 'https://music.youtube.com/watch?v=xl8thVrlvjI';
+    const reversed = await verifyCatalogUrl(youtubeUrl, 'youtube', 'track');
+    expect(reversed).toMatchObject({
+      provider: 'youtube',
+      title: 'Shape of You',
+      isrc: null,
+    });
+    const youtube = sources(async () => reversed);
+    await expect(
+      resolveInHouse({ kind: 'track', url: youtubeUrl }, youtube)
+    ).resolves.toMatchObject({ isrc: 'GBAHS1600463' });
+    expect(youtube.trackByIsrc).not.toHaveBeenCalled();
+  });
+
+  it('abstains when two ISRCs confirm the same artist, title and duration', async () => {
+    lookups.byUrl.mockResolvedValue([
+      {
+        ...RECORDING,
+        durationMs: 233_000,
+        isrcs: ['GBAHS1600463', 'USRC17607839'],
+      },
+    ]);
+    lookups.deezer.mockResolvedValue({
+      status: 'ok',
+      value: {
+        title: 'Shape of You',
+        artistName: 'Ed Sheeran',
+        durationMs: 233_000,
+      },
+    });
+    await expect(verifyCatalogUrl(URL, 'tidal', 'track')).resolves.toBeNull();
   });
 });
