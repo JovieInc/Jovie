@@ -22,29 +22,31 @@ import {
 } from './design-rules-copy-guards';
 import {
   DESIGN_RULE_ROOTS,
-  FEATURE_HERO_CSS,
-  FEATURE_HERO_FILE,
-  FEATURE_HERO_VARIANT_IDS,
   findBrandCasing,
   findChromaticFills,
   findLightOnLight,
   findOffCinematicAspects,
   findPerItemAccents,
-  findSmallFeatureHeroProduct,
-  findSplitTextLayouts,
   hexChroma,
   isCinematicRatio,
   keysFor,
   listAccentFiles,
   listBrandCopyFiles,
   listDesignRuleFiles,
-  mountsFeatureHero,
   parseAspect,
-  SPLIT_LAYOUT_VARIANT_IDS,
   scanDesignRules,
+} from './design-rules-guards';
+import {
+  FEATURE_HERO_CSS,
+  FEATURE_HERO_FILE,
+  FEATURE_HERO_VARIANT_IDS,
+  findSmallFeatureHeroProduct,
+  findSplitTextLayouts,
+  mountsFeatureHero,
+  SPLIT_LAYOUT_VARIANT_IDS,
   scanSplitTextLayouts,
   TEXT_COLUMN_VARIANT_IDS,
-} from './design-rules-guards';
+} from './split-text-layout-guards';
 
 const repoRoot = repoRootFromModule();
 const accentBaselinePath = path.join(
@@ -457,15 +459,10 @@ describe('no-split-text-layouts (ASR-070, ratcheted)', () => {
   });
 
   it('bans a small product in half a screen', () => {
-    const small = [
-      '@media (min-width: 1024px) {',
-      '  .marketing-feature-hero {',
-      '    --feature-hero-panel-width: 30rem;',
-      '    --feature-hero-panel-scale: 1;',
-      '    --feature-hero-phone-width: 20rem;',
-      '  }',
-      '}',
-    ].join('\n');
+    const small = `@media (min-width: 1024px) {
+  .x { --feature-hero-panel-width: 30rem; --feature-hero-panel-scale: 1;
+    --feature-hero-phone-width: 20rem; }
+}`;
     expect(findSmallFeatureHeroProduct(small).map(hit => hit.text)).toEqual([
       'small product: --feature-hero-panel-width 30 < 43.75',
       'small product: --feature-hero-panel-scale 1 < 1.4',
