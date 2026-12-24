@@ -86,7 +86,7 @@ function OutcomePhones({
             data-mode={state?.modeId}
           >
             {state ? (
-              <ArtistProfilePhoneFrame className='ap-outcomes__screen'>
+              <ArtistProfilePhoneFrame size='fluid' cropBelowDesktop>
                 <MarketingPhoneImage
                   fill
                   scenarioId={state.scenarioId}
