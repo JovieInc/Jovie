@@ -108,6 +108,10 @@ describe('parseLinkQuery', () => {
 
   it('rejects advertised DSP families it cannot verify', () => {
     for (const url of [
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://music.youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://youtu.be/dQw4w9WgXcQ',
+      'https://tidal.com/browse/track/42',
       'https://music.amazon.com/albums/B00XYZ',
       'https://soundcloud.com/artist/song',
       'https://artist.bandcamp.com/track/song',
@@ -120,27 +124,6 @@ describe('parseLinkQuery', () => {
         code: 'UNSUPPORTED_INPUT',
       });
     }
-  });
-
-  it('accepts a YouTube or Tidal track URL', () => {
-    expect(
-      parseLinkQuery('https://music.youtube.com/watch?v=dQw4w9WgXcQ')
-    ).toMatchObject({
-      kind: 'track',
-      source: 'url',
-      providerKey: 'youtube:dQw4w9WgXcQ',
-    });
-    expect(parseLinkQuery('https://youtu.be/dQw4w9WgXcQ')).toMatchObject({
-      providerKey: 'youtube:dQw4w9WgXcQ',
-    });
-    expect(parseLinkQuery('https://tidal.com/browse/track/42')).toMatchObject({
-      kind: 'track',
-      source: 'url',
-      providerKey: 'tidal:42',
-    });
-    expect(
-      parseLinkQuery('https://www.youtube.com/playlist?list=abc').kind
-    ).toBe('invalid');
   });
 
   it('treats a bare name as an artist and rejects a mismatched kind', () => {

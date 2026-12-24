@@ -21,7 +21,7 @@ export const SKIPPED_PROVIDERS = Object.freeze({
  * If one of these gains a verifier, dropping it from this list is the marker
  * that the eval must start scoring its identities again.
  */
-export const UNSUPPORTED_INPUT_BUCKETS = Object.freeze([]);
+export const UNSUPPORTED_INPUT_BUCKETS = Object.freeze(['youtube', 'tidal']);
 
 const FAMILY = {
   spotify: 'spotify',

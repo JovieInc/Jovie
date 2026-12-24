@@ -359,7 +359,7 @@ describe('verified track and album URLs', () => {
   it.each(['track', 'album'] as const)(
     'labels an unimplemented %s provider as unsupported, not an outage',
     async kind => {
-      const url = 'https://soundcloud.com/artist/song';
+      const url = 'https://tidal.com/browse/track/42';
       const sources = createDefaultInHouseSources();
       await expect(
         kind === 'track' ? sources.trackByUrl(url) : sources.albumByUrl(url)

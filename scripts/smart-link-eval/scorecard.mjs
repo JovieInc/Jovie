@@ -49,12 +49,12 @@ const MUSICFETCH_COVERAGE = {
   youtube: {
     mark: 'supported',
     reason:
-      'Scored when a MusicBrainz url-rel verifies the recording. A YouTube URL input is an identity case. A miss stays a miss.',
+      'Scored when a MusicBrainz url-rel verifies the recording. A YouTube URL input is rejected today, and that rejection is an identity miss.',
   },
   tidal: {
     mark: 'supported',
     reason:
-      'Scored when a MusicBrainz url-rel verifies the recording. A Tidal URL input is an identity case. A miss stays a miss.',
+      'Scored when a MusicBrainz url-rel verifies the recording. A Tidal URL input is rejected today, and that rejection is an identity miss.',
   },
   'youtube-music': {
     mark: 'supported',
@@ -296,7 +296,7 @@ export function renderScorecard({
   }
   lines.push(
     '',
-    'Correct identity by input, all cases. A scored URL and another input in the same bucket are counted apart. A YouTube or Tidal URL that does not resolve is an identity miss, not a pass.',
+    'Correct identity by input, all cases. A scored URL and another input in the same bucket are counted apart. A rejected YouTube or Tidal URL is an identity miss, not a pass.',
     ''
   );
   const buckets = [...new Set(cases.map(testCase => testCase.bucket))];
@@ -323,7 +323,7 @@ export function renderScorecard({
     '',
     '## Target service',
     '',
-    'Each identity-scored case is one of correct, wrong, abstained or unsupported. n is that count. A negative is not a target outcome, so it is not in n. Unsupported is not a miss and not a match. Abstained is a present expectation with no emitted link. Wrong is an emitted id the catalog does not want.',
+    'Each identity-scored case is one of correct, wrong, abstained or unsupported. n is that count. A YouTube or Tidal URL input is rejected before a target link is emitted, so it is not in this denominator. It remains an identity miss, counted above. A negative is not a target outcome, so it is not in n either. Unsupported is not a miss and not a match. Abstained is a present expectation with no emitted link. Wrong is an emitted id the catalog does not want.',
     '',
     '| Service | Split | n | correct | wrong | abstained | unsupported |',
     '|---|---|---|---|---|---|---|'
@@ -351,7 +351,7 @@ export function renderScorecard({
     '',
     '## Input by target',
     '',
-    'US tracks, all cases. A YouTube or Tidal URL that does not resolve stays an identity miss, counted above.',
+    'US tracks, all cases. YouTube and Tidal URL inputs are excluded from this table because the engine rejects them before a target link. They remain identity misses, counted above.',
     '',
     '| Input | Target | n | correct | wrong | abstained | unsupported |',
     '|---|---|---|---|---|---|---|'
@@ -367,7 +367,7 @@ export function renderScorecard({
     '',
     '## Unsupported inputs',
     '',
-    'No input family is an expected rejection. A YouTube or Tidal URL that does not resolve is an identity miss, counted above. This table is empty until a new unsupported family exists.',
+    'A YouTube or Tidal URL that comes back unsupported is an identity miss. This table only counts whether the engine rejected the input. It is not a pass.',
     '',
     '| Split | n | Rejected |',
     '|---|---|---|'

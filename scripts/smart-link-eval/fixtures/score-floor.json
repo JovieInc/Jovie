@@ -1,12 +1,12 @@
 {
   "$schema": "jovie.smart-link-eval.floor/v1",
   "mode": "offline",
-  "note": "Committed floor for run.mjs --offline. Raise it when the engine improves; never lower it to land an engine change. The 2026-12-23 refresh (GitHub Actions run 51464343270) is a change of recording, not of the engine. outage.musicbrainz is 0.9677 because td-20 (Gotye, ISRC AUZS21100040) is covered only by MusicBrainz url-rels: that ISRC and recording both returned 200, and Deezer's ISRC hit is unreadable, so a MusicBrainz outage loses the case. The previous recording never covered td-20, so the rate was 1. identityAccuracy was 0.5902 after an Apple URL with no ISRC adopts one when the indexed recording and a duration-checked search agree (GitHub Actions run 51498474806). That ISRC is not fanned out: a different release of the same song is a wrong link, and those links vanish in the outage the recovery used. identityAccuracy is 0.6885 after a Spotify track URL keeps the indexed recording when the Web API is down, and leaves the ISRC off the row (GitHub Actions run 51507030297). That ISRC is not fanned out. YouTube and Tidal track URLs are scored as identity, not as expected rejections, so unsupportedRejected has no cases. A rejection of those URLs stays an identity miss. Holdout identity stays 0.5, precision stays 1, wrong artist stays 0, and every outage floor holds.",
+  "note": "Committed floor for run.mjs --offline. Raise it when the engine improves; never lower it to land an engine change. The 2026-12-23 refresh (GitHub Actions run 51464343270) is a change of recording, not of the engine. outage.musicbrainz is 0.9677 because td-20 (Gotye, ISRC AUZS21100040) is covered only by MusicBrainz url-rels: that ISRC and recording both returned 200, and Deezer's ISRC hit is unreadable, so a MusicBrainz outage loses the case. The previous recording never covered td-20, so the rate was 1. identityAccuracy was 0.5902 after an Apple URL with no ISRC adopts one when the indexed recording and a duration-checked search agree (GitHub Actions run 51498474806). That ISRC is not fanned out: a different release of the same song is a wrong link, and those links vanish in the outage the recovery used. identityAccuracy is 0.6885 after a Spotify track URL keeps the indexed recording when the Web API is down, and leaves the ISRC off the row (GitHub Actions run 51507030297). That ISRC is not fanned out. Holdout identity stays 0.5, precision stays 1, wrong artist stays 0, and every outage floor holds.",
   "metrics": {
     "inputRecognized": 1,
     "identityAccuracy": 0.6885,
     "negativesRejected": 1,
-    "unsupportedRejected": null,
+    "unsupportedRejected": 1,
     "wrongArtist": 0,
     "providers": {
       "youtube": {

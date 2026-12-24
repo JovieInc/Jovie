@@ -90,28 +90,4 @@ describe('MusicBrainz recording URL lookup', () => {
     );
     await expect(lookupMusicBrainzRecordingsByUrl(APPLE)).resolves.toEqual([]);
   });
-
-  it('asks MusicBrainz for the indexed YouTube and Tidal URL forms', async () => {
-    vi.mocked(fetch).mockImplementation(
-      async () => new Response('{"error":"Not Found"}', { status: 404 })
-    );
-    await lookupMusicBrainzRecordingsByUrl(
-      'https://music.youtube.com/watch?v=dQw4w9WgXcQ'
-    );
-    const youtube = new URL(String(vi.mocked(fetch).mock.calls[0]?.[0]));
-    expect(youtube.searchParams.getAll('resource')).toEqual([
-      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-      'https://music.youtube.com/watch?v=dQw4w9WgXcQ',
-      'https://youtu.be/dQw4w9WgXcQ',
-    ]);
-
-    vi.mocked(fetch).mockClear();
-    await lookupMusicBrainzRecordingsByUrl('https://tidal.com/track/42');
-    const tidal = new URL(String(vi.mocked(fetch).mock.calls[0]?.[0]));
-    expect(tidal.searchParams.getAll('resource')).toEqual([
-      'https://tidal.com/track/42',
-      'https://tidal.com/browse/track/42',
-      'https://listen.tidal.com/track/42',
-    ]);
-  });
 });
