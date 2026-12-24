@@ -128,7 +128,6 @@ interface ProfileCompactTemplateProps {
    *  to the layout shell so the global viewport scroll lock skips embedded
    *  previews (JOV-4932). */
   readonly embeddedPreview?: boolean;
-  /** Embedded previews only: false drops the preview label and exit link. */
   readonly showPreviewLabel?: boolean;
 }
 
@@ -830,7 +829,6 @@ export function ProfileCompactTemplate({
     const previousSync = lastHistorySyncRef.current;
     lastHistorySyncRef.current = { href: currentHref, mode: activeMode };
 
-    // An embedded preview never writes its URL into the host page.
     if (embeddedPreview || !initialLocationModeAlignedRef.current) {
       return;
     }
@@ -1120,203 +1118,205 @@ export function ProfileCompactTemplate({
   // subscribe/releases modes, violating the one-h1 guardrail).
   const shouldRenderTemplateHeading = isDesktopLayout;
 
-  return (
-    <ProfileAnalyticsContext value={!embeddedPreview}>
-      <ProfileNotificationsContext.Provider value={notificationsContextValue}>
-        {/* Resolves the per-user jv_aid variant client-side after ISR hydration.
+  const surface = (
+    <ProfileNotificationsContext.Provider value={notificationsContextValue}>
+      {/* Resolves the per-user jv_aid variant client-side after ISR hydration.
           Renders null; updates resolvedAlertOptInVariant state on mount. */}
-        <AnonCookieBootstrap
-          onVariantResolved={setResolvedAlertOptInVariant}
-          onProfilePacResolved={setResolvedProfilePacAssignment}
-          onResolved={markVisitorAssignmentResolved}
-        />
-        <PublicProfileLayoutShell
-          artistName={artist.name}
-          heroImageUrl={heroImageUrl}
-          heroImageError={heroImageError}
-          onHeroImageLoadError={() => setHeroImageError(true)}
-          isDesktopLayout={isDesktopLayout}
-          desktopSurfaceReady={desktopSurfaceReady}
-          shouldRenderHeading={shouldRenderTemplateHeading}
-          profileAccentStyle={profileAccentStyle}
-          showClaimFooter={showClaimFooter}
-          claimFooterHref={claimFooterHref}
-          claimFooterLabel={claimFooterLabel}
-          proofClaim={proofClaim}
-          embedded={embeddedPreview}
-          showPreviewLabel={showPreviewLabel}
-          previewExitHref={profileHref}
-          compactSurface={
-            <div
-              className='public-profile-compact-shell relative mx-auto flex h-full min-w-0 w-full flex-col overflow-hidden bg-(--profile-content-bg) md:rounded-(--profile-shell-card-radius) md:border md:border-(--profile-panel-border) md:shadow-(--profile-panel-shadow)'
-              data-testid='profile-compact-shell'
-              data-interactive-ready={isHydrated ? 'true' : undefined}
-              data-alert-opt-in-variant={resolvedAlertOptInVariant}
-              data-visitor-assignment-resolved={
-                visitorAssignmentResolved ? 'true' : undefined
-              }
-              data-public-profile-nav={publicProfileNavIds}
-            >
-              <ReleaseCreditsDrawer
-                open={creditsOpen && !isDesktopLayout}
-                onOpenChange={setCreditsOpen}
-                credits={visibleReleaseCredits}
-                presentation={drawerPresentation}
-              />
-              {profileBanner && !isDesktopLayout ? (
-                <div
-                  className='relative z-20 w-full shrink-0'
-                  data-testid='profile-shell-banner'
-                >
-                  {profileBanner}
-                </div>
-              ) : null}
-              <div className='profile-compact-surface-slot relative min-h-0 flex-1'>
-                <ProfileCompactSurface
-                  proofClaimCta={
-                    proofClaim && claimFooterHref
-                      ? {
-                          href: claimFooterHref,
-                          label: claimFooterLabel ?? 'Claim yours',
-                        }
-                      : null
-                  }
-                  renderMode='interactive'
-                  presentation={drawerPresentation}
-                  onOpenReleaseCredits={
-                    visibleReleaseCredits.length > 0
-                      ? () => setCreditsOpen(true)
-                      : undefined
-                  }
-                  artist={artist}
-                  socialLinks={socialLinks}
-                  contacts={contacts}
-                  showPayButton={showPayButton}
-                  latestRelease={latestRelease}
-                  profileSettings={profileSettings}
-                  featuredPlaylistFallback={featuredPlaylistFallback}
-                  enableDynamicEngagement={enableDynamicEngagement}
-                  subscribeTwoStep={subscribeTwoStep}
-                  alertOptInVariant={resolvedAlertOptInVariant}
-                  profilePacAssignment={resolvedProfilePacAssignment}
-                  genres={genres}
-                  pressPhotos={pressPhotos}
-                  allowPhotoDownloads={allowPhotoDownloads}
-                  creditSegments={creditSegments}
-                  photoDownloadSizes={photoDownloadSizes}
-                  tourDates={tourDates}
-                  showSubscriptionConfirmedBanner={
-                    showSubscriptionConfirmedBanner
-                  }
-                  viewerCountryCode={resolvedViewerCountryCode}
-                  visitorAssignmentResolved={visitorAssignmentResolved}
-                  merchCards={merchCards}
-                  hideJovieBranding={hideJovieBranding || embeddedPreview}
-                  hideMoreMenu={hideMoreMenu}
-                  allowFanCapture={allowFanCapture}
-                  allowSignedInEscape={!embeddedPreview}
-                  renderInteractiveOverlays
-                  renderSemanticHeading={!isDesktopLayout}
-                  drawerOpen={drawerOpen && isHydrated && !isDesktopLayout}
-                  drawerView={drawerView}
-                  activeMode={requestedMode}
-                  onModeSelect={selectProfileMode}
-                  onDrawerOpenChange={handleDrawerOpenChange}
-                  onDrawerViewChange={handleDrawerViewChange}
-                  onBack={handleBack}
-                  onOpenMenu={() => openDrawerMode('menu')}
-                  onPlayClick={handlePlayClick}
-                  onShare={handleShare}
-                  profileHref={profileHref}
-                  artistProfilesHref={APP_ROUTES.ARTIST_PROFILES}
-                  isSubscribed={isSubscribed}
-                  contentPrefs={contentPrefs}
-                  onTogglePref={handleTogglePref}
-                  onUnsubscribe={handleUnsubscribe}
-                  isUnsubscribing={unsubMutation.isPending}
-                  onManageNotifications={() => selectProfileMode('subscribe')}
-                  onRegisterReveal={fn => {
-                    revealNotificationsRef.current = fn;
-                  }}
-                  onRevealNotifications={() => {
-                    revealNotificationsRef.current?.();
-                  }}
-                  releases={releases}
-                  catalogLoadFailed={catalogLoadFailed}
-                />
+      <AnonCookieBootstrap
+        onVariantResolved={setResolvedAlertOptInVariant}
+        onProfilePacResolved={setResolvedProfilePacAssignment}
+        onResolved={markVisitorAssignmentResolved}
+      />
+      <PublicProfileLayoutShell
+        artistName={artist.name}
+        heroImageUrl={heroImageUrl}
+        heroImageError={heroImageError}
+        onHeroImageLoadError={() => setHeroImageError(true)}
+        isDesktopLayout={isDesktopLayout}
+        desktopSurfaceReady={desktopSurfaceReady}
+        shouldRenderHeading={shouldRenderTemplateHeading}
+        profileAccentStyle={profileAccentStyle}
+        showClaimFooter={showClaimFooter}
+        claimFooterHref={claimFooterHref}
+        claimFooterLabel={claimFooterLabel}
+        proofClaim={proofClaim}
+        embedded={embeddedPreview}
+        showPreviewLabel={showPreviewLabel}
+        previewExitHref={profileHref}
+        compactSurface={
+          <div
+            className='public-profile-compact-shell relative mx-auto flex h-full min-w-0 w-full flex-col overflow-hidden bg-(--profile-content-bg) md:rounded-(--profile-shell-card-radius) md:border md:border-(--profile-panel-border) md:shadow-(--profile-panel-shadow)'
+            data-testid='profile-compact-shell'
+            data-interactive-ready={isHydrated ? 'true' : undefined}
+            data-alert-opt-in-variant={resolvedAlertOptInVariant}
+            data-visitor-assignment-resolved={
+              visitorAssignmentResolved ? 'true' : undefined
+            }
+            data-public-profile-nav={publicProfileNavIds}
+          >
+            <ReleaseCreditsDrawer
+              open={creditsOpen && !isDesktopLayout}
+              onOpenChange={setCreditsOpen}
+              credits={visibleReleaseCredits}
+              presentation={drawerPresentation}
+            />
+            {profileBanner && !isDesktopLayout ? (
+              <div
+                className='relative z-20 w-full shrink-0'
+                data-testid='profile-shell-banner'
+              >
+                {profileBanner}
               </div>
-            </div>
-          }
-          desktopBanner={embeddedPreview ? null : profileBanner}
-          desktopSurface={
-            <div
-              className='relative flex min-h-0 w-full flex-1 flex-col'
-              data-sheet-container
-            >
-              <ProfileDesktopSurface
-                presentation='embedded'
-                overlaysEnabled={isDesktopLayout}
-                menuButtonRef={desktopMenuButtonRef}
-                onReady={handleDesktopSurfaceReady}
+            ) : null}
+            <div className='profile-compact-surface-slot relative min-h-0 flex-1'>
+              <ProfileCompactSurface
+                proofClaimCta={
+                  proofClaim && claimFooterHref
+                    ? {
+                        href: claimFooterHref,
+                        label: claimFooterLabel ?? 'Claim yours',
+                      }
+                    : null
+                }
+                renderMode='interactive'
+                presentation={drawerPresentation}
+                onOpenReleaseCredits={
+                  visibleReleaseCredits.length > 0
+                    ? () => setCreditsOpen(true)
+                    : undefined
+                }
                 artist={artist}
                 socialLinks={socialLinks}
                 contacts={contacts}
                 showPayButton={showPayButton}
                 latestRelease={latestRelease}
                 profileSettings={profileSettings}
+                featuredPlaylistFallback={featuredPlaylistFallback}
+                enableDynamicEngagement={enableDynamicEngagement}
+                subscribeTwoStep={subscribeTwoStep}
                 alertOptInVariant={resolvedAlertOptInVariant}
-                allowFanCapture={allowFanCapture}
+                profilePacAssignment={resolvedProfilePacAssignment}
                 genres={genres}
                 pressPhotos={pressPhotos}
                 allowPhotoDownloads={allowPhotoDownloads}
                 creditSegments={creditSegments}
                 photoDownloadSizes={photoDownloadSizes}
                 tourDates={tourDates}
+                showSubscriptionConfirmedBanner={
+                  showSubscriptionConfirmedBanner
+                }
                 viewerCountryCode={resolvedViewerCountryCode}
                 visitorAssignmentResolved={visitorAssignmentResolved}
-                releases={releases}
-                catalogLoadFailed={catalogLoadFailed}
-                drawerOpen={drawerOpen}
+                merchCards={merchCards}
+                hideJovieBranding={hideJovieBranding || embeddedPreview}
+                hideMoreMenu={hideMoreMenu}
+                allowFanCapture={allowFanCapture}
+                allowSignedInEscape={!embeddedPreview}
+                renderInteractiveOverlays
+                renderSemanticHeading={!isDesktopLayout}
+                drawerOpen={drawerOpen && isHydrated && !isDesktopLayout}
                 drawerView={drawerView}
                 activeMode={requestedMode}
-                getPrimaryTabHref={
-                  embeddedPreview
-                    ? undefined
-                    : tab =>
-                        getProfileModeHref(artist.handle, tab, searchSuffix)
-                }
                 onModeSelect={selectProfileMode}
-                onAlertsModalClose={() => setRequestedMode('profile')}
-                hideJovieBranding={hideJovieBranding || embeddedPreview}
-                banner={profileHeroBanner}
                 onDrawerOpenChange={handleDrawerOpenChange}
                 onDrawerViewChange={handleDrawerViewChange}
+                onBack={handleBack}
                 onOpenMenu={() => openDrawerMode('menu')}
                 onPlayClick={handlePlayClick}
-                onBack={handleBack}
+                onShare={handleShare}
                 profileHref={profileHref}
+                artistProfilesHref={APP_ROUTES.ARTIST_PROFILES}
                 isSubscribed={isSubscribed}
                 contentPrefs={contentPrefs}
                 onTogglePref={handleTogglePref}
                 onUnsubscribe={handleUnsubscribe}
                 isUnsubscribing={unsubMutation.isPending}
-                onOpenReleaseCredits={
-                  visibleReleaseCredits.length > 0
-                    ? () => setCreditsOpen(true)
-                    : undefined
-                }
-              />
-              <ReleaseCreditsDrawer
-                open={creditsOpen && isDesktopLayout}
-                onOpenChange={setCreditsOpen}
-                credits={visibleReleaseCredits}
-                presentation='embedded'
-                anchorRef={desktopMenuButtonRef}
+                onManageNotifications={() => selectProfileMode('subscribe')}
+                onRegisterReveal={fn => {
+                  revealNotificationsRef.current = fn;
+                }}
+                onRevealNotifications={() => {
+                  revealNotificationsRef.current?.();
+                }}
+                releases={releases}
+                catalogLoadFailed={catalogLoadFailed}
               />
             </div>
-          }
-        />
-      </ProfileNotificationsContext.Provider>
+          </div>
+        }
+        desktopBanner={embeddedPreview ? null : profileBanner}
+        desktopSurface={
+          <div
+            className='relative flex min-h-0 w-full flex-1 flex-col'
+            data-sheet-container
+          >
+            <ProfileDesktopSurface
+              presentation='embedded'
+              overlaysEnabled={isDesktopLayout}
+              menuButtonRef={desktopMenuButtonRef}
+              onReady={handleDesktopSurfaceReady}
+              artist={artist}
+              socialLinks={socialLinks}
+              contacts={contacts}
+              showPayButton={showPayButton}
+              latestRelease={latestRelease}
+              profileSettings={profileSettings}
+              alertOptInVariant={resolvedAlertOptInVariant}
+              allowFanCapture={allowFanCapture}
+              genres={genres}
+              pressPhotos={pressPhotos}
+              allowPhotoDownloads={allowPhotoDownloads}
+              creditSegments={creditSegments}
+              photoDownloadSizes={photoDownloadSizes}
+              tourDates={tourDates}
+              viewerCountryCode={resolvedViewerCountryCode}
+              visitorAssignmentResolved={visitorAssignmentResolved}
+              releases={releases}
+              catalogLoadFailed={catalogLoadFailed}
+              drawerOpen={drawerOpen}
+              drawerView={drawerView}
+              activeMode={requestedMode}
+              getPrimaryTabHref={
+                embeddedPreview
+                  ? undefined
+                  : tab => getProfileModeHref(artist.handle, tab, searchSuffix)
+              }
+              onModeSelect={selectProfileMode}
+              onAlertsModalClose={() => setRequestedMode('profile')}
+              hideJovieBranding={hideJovieBranding || embeddedPreview}
+              banner={profileHeroBanner}
+              onDrawerOpenChange={handleDrawerOpenChange}
+              onDrawerViewChange={handleDrawerViewChange}
+              onOpenMenu={() => openDrawerMode('menu')}
+              onPlayClick={handlePlayClick}
+              onBack={handleBack}
+              profileHref={profileHref}
+              isSubscribed={isSubscribed}
+              contentPrefs={contentPrefs}
+              onTogglePref={handleTogglePref}
+              onUnsubscribe={handleUnsubscribe}
+              isUnsubscribing={unsubMutation.isPending}
+              onOpenReleaseCredits={
+                visibleReleaseCredits.length > 0
+                  ? () => setCreditsOpen(true)
+                  : undefined
+              }
+            />
+            <ReleaseCreditsDrawer
+              open={creditsOpen && isDesktopLayout}
+              onOpenChange={setCreditsOpen}
+              credits={visibleReleaseCredits}
+              presentation='embedded'
+              anchorRef={desktopMenuButtonRef}
+            />
+          </div>
+        }
+      />
+    </ProfileNotificationsContext.Provider>
+  );
+  return (
+    <ProfileAnalyticsContext value={!embeddedPreview}>
+      {surface}
     </ProfileAnalyticsContext>
   );
 }

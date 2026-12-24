@@ -19,6 +19,8 @@ export const TURNSTILE_CLIENT_FAILURE_STATUSES = [
   'unconfigured',
   'loading',
   'interactive',
+  'timeout',
+  'expired',
 ] as const;
 
 export type TurnstileClientFailureStatus =

@@ -14,8 +14,10 @@ describe('UpgradeProfilePreview', () => {
   });
 
   it('sends no visit or engagement analytics, because it is not a fan visit', async () => {
-    const fetchMock = vi.fn(async () => new Response('{}'));
-    const beacon = vi.fn(() => true);
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL) => new Response('{}')
+    );
+    const beacon = vi.fn((_url: string) => true);
     vi.stubGlobal('fetch', fetchMock);
     Object.defineProperty(globalThis.navigator, 'sendBeacon', {
       configurable: true,
