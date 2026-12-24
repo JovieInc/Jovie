@@ -1,17 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, userEvent, within } from 'storybook/test';
-import { MoreProofButton } from './MoreProofButton';
+import { MoreProofRequest } from './MoreProofRequest';
 
 const meta = {
-  title: 'Features/Admin/Hud/MoreProofButton',
-  component: MoreProofButton,
+  title: 'Features/Admin/Hud/MoreProofRequest',
+  component: MoreProofRequest,
   parameters: { layout: 'padded' },
   args: {
     profileId: 'story-profile',
     disabled: false,
     onAsked: () => undefined,
   },
-} satisfies Meta<typeof MoreProofButton>;
+} satisfies Meta<typeof MoreProofRequest>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
