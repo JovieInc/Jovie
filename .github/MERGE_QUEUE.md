@@ -41,7 +41,7 @@ heads run it again against the actual queue tree.
 
 | Context           | Source PR                                                                                                                | Native `merge_group`                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PR Ready`        | Path selection, risk classification, `ci-fast` (including the portable iOS contract), diff secret scan, Golden Path Lock | Path selection, risk classification, `ci-fast`, 14 web unit shards + `packages/ui`, one hosted build + layout workspace, diff secret scan, Golden Path Lock; emits `Merge Suite Scope / full_web_units` so main may skip duplicate lanes (JOV-10687). An `ordinary_admission` scope must not authorize that skip. Path-selected iOS/Mac Fast Unit is deferred off the queue (hosted macOS pool) and recovered on queue-proven main via `ci-apple-post-queue`. |
+| `PR Ready`        | Path selection, risk classification, `ci-fast` (including the portable iOS contract), diff secret scan, Golden Path Lock | Path selection, risk classification, `ci-fast`, 14 web unit shards + `packages/ui`, one hosted build + layout workspace, diff secret scan, Golden Path Lock; records `Merge Suite Scope / full_web_units` as its last step, before the job goes green, so main can reuse the queue proof without waiting for another runner (JOV-17980). An `ordinary_admission` scope must not authorize that skip. Path-selected iOS/Mac Fast Unit is deferred off the queue (hosted macOS pool) and recovered on queue-proven main via `ci-apple-post-queue`. |
 | `Migration Guard` | Path-gated migration policy                                                                                              | Re-emitted and evaluated on the combined head                                                                                                                                        |
 | `Fork PR Gate`    | Human approval policy for external forks                                                                                 | Revalidates every exact group member before emitting the combined-head context                                                                                                       |
 | `PR Size Guard`   | Source-diff size policy                                                                                                  | Revalidates every exact group member before emitting the combined-head context                                                                                                       |
@@ -94,7 +94,12 @@ golden-path, and extended-smoke lanes are hosted manual, scheduled,
 repository-event, or post-merge work. They
 never start from the source-PR event and are not required source `PR Ready`
 leaves. On `merge_group`, **Storybook Surface Matrix** runs only when
-`run_storybook_a11y` selects UI/story paths (not every `run_web` diff), and
+`run_storybook_a11y` selects UI/story paths (not every `run_web` diff). A job
+still running when main looks neither files nor closes a repair issue, and
+main does not wait for it. `merge-queue-advisory-report.yml` reports that lane
+once after the queue CI run finishes: a failure files one issue, and a pass
+resolves the open one. The same fingerprint means main's finished-lane report
+and that later report are one issue.
 **Visual Snapshot Compare** runs only when `run_homepage_visual` or
 `run_marketing_dom` is true (JOV-17165). Main push and nightly/scheduled lanes
 still own full-surface Storybook and visual proof when the queue skipped them.
