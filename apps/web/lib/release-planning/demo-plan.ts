@@ -313,12 +313,12 @@ export function workflowTaskSlugsForMoment(t: MomentType): string[] {
 }
 
 const NOTIFICATION_HEADLINES: Readonly<Record<MomentType, string>> = {
-  single: 'New single drops Friday',
+  single: 'New single launches Friday',
   remix: 'New remix this Friday',
   acoustic: 'Acoustic version — Friday',
   lyric_video: 'Lyric video — Friday',
   visualizer: 'New visualizer — Friday',
-  merch_drop: 'Merch + vinyl drop — Friday',
+  merch_drop: 'Merch + vinyl launch — Friday',
   tour_tie_in: 'Tour news — Friday',
   media_appearance: 'New session — Friday',
   anniversary: 'One year of Midnight Static',

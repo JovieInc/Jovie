@@ -18,6 +18,8 @@ export type CatalogRow = {
   aiSkillId: string | null;
   assigneeType: 'human' | 'ai_workflow';
   catalogVersion: number;
+  /** Whether the task still helps once the music is out. */
+  usefulAfterRelease: boolean;
 };
 
 export type SelectionResult = {
@@ -43,11 +45,13 @@ function computeSelectionScore(row: CatalogRow, reasonsCount: number): number {
 
 export function selectTasks(
   ctx: ReleaseContext,
-  catalog: CatalogRow[]
+  catalog: CatalogRow[],
+  options?: { readonly releaseIsOut?: boolean }
 ): SelectionResult[] {
   const results: SelectionResult[] = [];
 
   for (const row of catalog) {
+    if (options?.releaseIsOut && !row.usefulAfterRelease) continue;
     let predicate: ApplicabilityPredicate;
     try {
       predicate = parseApplicabilityRule(row.applicabilityRules);

@@ -14,7 +14,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import {
   audienceDeviceTypeEnum,
   audienceIntentLevelEnum,
@@ -660,26 +659,6 @@ export const tips = pgTable(
   })
 );
 
-// Schema validations
-export const insertClickEventSchema = createInsertSchema(clickEvents);
-export const selectClickEventSchema = createSelectSchema(clickEvents);
-export const insertServerAnalyticsEventSchema = createInsertSchema(
-  serverAnalyticsEvents
-);
-export const selectServerAnalyticsEventSchema = createSelectSchema(
-  serverAnalyticsEvents
-);
-
-export const insertNotificationSubscriptionSchema = createInsertSchema(
-  notificationSubscriptions
-);
-export const selectNotificationSubscriptionSchema = createSelectSchema(
-  notificationSubscriptions
-);
-
-export const insertTipSchema = createInsertSchema(tips);
-export const selectTipSchema = createSelectSchema(tips);
-
 // Types
 export type AudienceMember = typeof audienceMembers.$inferSelect;
 export type NewAudienceMember = typeof audienceMembers.$inferInsert;
@@ -741,9 +720,6 @@ export const audienceBlocks = pgTable(
       .where(drizzleSql`email IS NOT NULL AND unblocked_at IS NULL`),
   ]
 );
-
-export const insertAudienceBlockSchema = createInsertSchema(audienceBlocks);
-export const selectAudienceBlockSchema = createSelectSchema(audienceBlocks);
 
 export type AudienceBlock = typeof audienceBlocks.$inferSelect;
 export type NewAudienceBlock = typeof audienceBlocks.$inferInsert;

@@ -420,8 +420,10 @@ function ListenCard({
         <div
           className={cn(
             'relative shrink-0 overflow-hidden',
-            styles.artClassName
+            styles.artClassName,
+            'rounded-full'
           )}
+          data-shape='circle'
         >
           <ImageWithFallback
             src={artist.image_url}

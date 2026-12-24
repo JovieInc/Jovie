@@ -9,7 +9,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { audienceMembers } from './analytics';
 import { creatorProfiles } from './profiles';
 
@@ -123,16 +122,6 @@ export const smsSubscribeIntents = pgTable(
     ),
   })
 );
-
-export const insertNotificationContactSchema =
-  createInsertSchema(notificationContacts);
-export const selectNotificationContactSchema =
-  createSelectSchema(notificationContacts);
-
-export const insertSmsSubscribeIntentSchema =
-  createInsertSchema(smsSubscribeIntents);
-export const selectSmsSubscribeIntentSchema =
-  createSelectSchema(smsSubscribeIntents);
 
 export type NotificationContact = typeof notificationContacts.$inferSelect;
 export type NewNotificationContact = typeof notificationContacts.$inferInsert;

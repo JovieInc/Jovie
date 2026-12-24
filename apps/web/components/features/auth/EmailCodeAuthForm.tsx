@@ -30,6 +30,7 @@ import {
   startPostAuthHardNavigation,
 } from '@/lib/auth/same-document-redirect';
 import { logger } from '@/lib/utils/logger';
+import { useSendCodeBotCheck } from './useSendCodeBotCheck';
 
 /**
  * Email one-time-code auth flow for the canonical AuthShell (Clerk → Better
@@ -119,6 +120,8 @@ export function EmailCodeAuthForm({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
   const cooldownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const { widget: botCheckWidget, takeHeaders: takeBotCheckHeaders } =
+    useSendCodeBotCheck();
 
   // Notify the parent when the OTP code-entry/lockout step is active so One
   // Tap can be suppressed (plan design row 20). `'email'` = inactive; `'code'`
@@ -197,6 +200,7 @@ export function EmailCodeAuthForm({
           await authClient.emailOtp.sendVerificationOtp({
             email: trimmedEmail,
             type: 'sign-in',
+            fetchOptions: { headers: takeBotCheckHeaders() },
           });
         if (sendError) throw sendError;
 
@@ -227,6 +231,7 @@ export function EmailCodeAuthForm({
       }
     },
     [
+      takeBotCheckHeaders,
       emailAddress,
       isAuthLoaded,
       isPending,
@@ -377,6 +382,7 @@ export function EmailCodeAuthForm({
         onSubmit={handleCodeSubmit}
         className='flex flex-col gap-3'
       >
+        {botCheckWidget}
         <p
           className={`text-app text-secondary-token ${align === 'left' ? 'text-left' : 'text-center'}`}
         >
@@ -445,6 +451,7 @@ export function EmailCodeAuthForm({
       noValidate
       className='flex flex-col gap-3'
     >
+      {botCheckWidget}
       <div className='flex flex-col gap-1.5'>
         <label
           htmlFor='auth-email'

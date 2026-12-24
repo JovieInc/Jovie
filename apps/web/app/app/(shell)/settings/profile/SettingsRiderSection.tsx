@@ -228,7 +228,7 @@ export function SettingsRiderSection({
     <SettingsPanel
       title='Rider'
       description='Technical and hospitality rider for venues and promoters. Private by default.'
-      bodyClassName='space-y-4 px-4 py-4 sm:px-5'
+      bodyClassName='space-y-4'
     >
       {meta === null ? (
         <p className='text-app text-secondary-token'>Loading rider…</p>

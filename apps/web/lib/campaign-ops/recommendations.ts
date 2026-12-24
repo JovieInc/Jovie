@@ -74,7 +74,7 @@ function buildWhyNow(
   const collab = opp.collaboratorName
     ? ` while ${opp.collaboratorName} has attention`
     : '';
-  return `Run a ${windowHours}-hour ${product.label} drop${collab} (${opp.title}).`;
+  return `Run a ${windowHours}-hour ${product.label} launch${collab} (${opp.title}).`;
 }
 
 function buildAssumptions(
@@ -122,7 +122,7 @@ export function buildCampaignRecommendations(
       ).toFixed(4)
     );
 
-    const title = `${input.windowHours}-hour ${product.label} Drop`;
+    const title = `${input.windowHours}-hour ${product.label} Launch`;
     const id = `rec_${slugPart(input.opportunity.id)}_${slugPart(product.sku)}`;
 
     return {

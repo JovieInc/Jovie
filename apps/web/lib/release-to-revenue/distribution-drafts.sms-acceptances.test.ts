@@ -129,7 +129,9 @@ function mockPersistedRun(
 ) {
   mockOwnedRun(stepOutputs, options);
 
-  const updateWhere = vi.fn().mockResolvedValue(undefined);
+  const updateWhere = vi.fn().mockReturnValue({
+    returning: vi.fn().mockResolvedValue([{ id: 'run-1' }]),
+  });
   const updateSet = vi.fn().mockReturnValue({ where: updateWhere });
   mockDb.update.mockReturnValue({ set: updateSet });
 

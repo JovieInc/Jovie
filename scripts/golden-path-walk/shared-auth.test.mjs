@@ -53,6 +53,10 @@ test('production captures load the OTP key in the sign-in step', () => {
     ['admin-page-shots', 'playwright.admin-page-shots.config.ts'],
     ['chat-media-prod-smoke', 'scripts/golden-path-walk/walk.mjs'],
     ['teleprompter-prod-smoke', 'scripts/golden-path-walk/walk.mjs'],
+    [
+      'signup-admission-prod-walk',
+      'scripts/golden-path-walk/run-signup-admission.mjs',
+    ],
     ['postdeploy-probes', 'scripts/invariants/pen-capture-auth.mjs'],
   ]) {
     const source = readFileSync(
