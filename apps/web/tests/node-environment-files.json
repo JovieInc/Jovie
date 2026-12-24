@@ -59,6 +59,7 @@
   "data/canonicalPublicShellOptimization.test.ts",
   "data/downloadCopy.test.ts",
   "data/homepageRound2Copy.test.ts",
+  "data/marketing/featureDemoRelease.test.ts",
   "data/marketing/pageContracts.test.ts",
   "data/supportCopy.test.ts",
   "data/valuesCopy.test.ts",
