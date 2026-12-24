@@ -106,7 +106,9 @@ export const VeryLongTitle: Story = {
 async function openTaskRow(canvasElement: HTMLElement, taskId: string) {
   const canvas = within(canvasElement);
   const row = await canvas.findByTestId(`task-line-row-${taskId}`);
-  await userEvent.click(within(row).getAllByRole('button')[0]!);
+  const [openButton] = within(row).getAllByRole('button');
+  if (!openButton) throw new Error(`Task row ${taskId} has no button`);
+  await userEvent.click(openButton);
   await expect(await canvas.findByTestId('task-document-pane')).toBeVisible();
 }
 
