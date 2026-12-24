@@ -31,6 +31,26 @@ describe('ArtistNotificationsProofSection', () => {
       'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx'
     );
   });
+
+  it.each([false, true])(
+    'keeps its text on the left edge of the first screen (picture beside: %s)',
+    pictureBeside => {
+      render(
+        <ArtistNotificationsProofSection
+          headline='Capture every listener.'
+          body='One sentence.'
+          sectionOccurrence='release-email'
+          pictureBeside={pictureBeside}
+        >
+          <ArtistNotificationsPicture shot={SHOT} sizes='390px' />
+        </ArtistNotificationsProofSection>
+      );
+
+      const heading = screen.getByRole('heading', { level: 2 });
+      expect(heading.closest('.text-center')).toBeNull();
+      expect(heading.closest('.an-proof--beside') !== null).toBe(pictureBeside);
+    }
+  );
 });
 
 const OWN_WIDTH_CAP =
