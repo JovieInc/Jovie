@@ -1021,7 +1021,7 @@ describe('current-main Pen source contracts (JOV-4961)', () => {
     });
     expect(variant('feature-grid', '4-ledger')).toMatchObject({
       status: 'active',
-      exemplar: { route: '/solutions/artists', section: 'outcomes' },
+      exemplar: { route: '/download', section: 'feature-grid' },
     });
     expect(variant('feature-grid', '3-large')).toMatchObject({
       status: 'active',

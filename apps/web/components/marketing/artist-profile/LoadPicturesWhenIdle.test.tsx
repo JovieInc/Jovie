@@ -2,17 +2,15 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LoadPicturesWhenIdle } from './LoadPicturesWhenIdle';
 
-const BELOW_ID = 'below';
-
 function renderPage() {
   const { container } = render(
     <>
-      <img alt='Hero' data-testid='hero' loading='lazy' />
-      <div id={BELOW_ID}>
+      <img alt='Footer' data-testid='outside' loading='lazy' />
+      <main>
         <img alt='Shown' data-testid='shown' loading='lazy' />
         <img alt='Hidden' data-testid='hidden' loading='lazy' />
-      </div>
-      <LoadPicturesWhenIdle withinId={BELOW_ID} />
+      </main>
+      <LoadPicturesWhenIdle />
     </>
   );
   const loading = (id: string) =>
@@ -45,14 +43,14 @@ describe('LoadPicturesWhenIdle', () => {
     Reflect.deleteProperty(navigator, 'connection');
   });
 
-  it('keeps pictures lazy until idle, then loads the visible ones below the hero', () => {
+  it('keeps pictures lazy until idle, then loads the visible ones on the page', () => {
     const { loading } = renderPage();
     expect(loading('shown')).toBe('lazy');
 
     runIdle?.();
     expect(loading('shown')).toBe('eager');
     expect(loading('hidden')).toBe('lazy');
-    expect(loading('hero')).toBe('lazy');
+    expect(loading('outside')).toBe('lazy');
   });
 
   it('waits for the page to finish loading first', () => {

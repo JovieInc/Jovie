@@ -9,7 +9,6 @@ import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import { MarketingPhoneImage } from '../MarketingPhoneImage';
 import './ArtistProfileOutcomesCarousel.css';
 import { ArtistProfilePhoneFrame } from './ArtistProfilePhoneFrame';
-import './ArtistProfileProductStage.css';
 import { ArtistProfileSectionHeader } from './ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from './ArtistProfileSectionShell';
 
@@ -43,12 +42,12 @@ const OUTCOME_STATES: Partial<
   'support-without-friction': {
     modeId: 'live-support',
     scenarioId: 'tim-white-profile-pay-mobile',
-    alt: 'The pay sheet on a Jovie profile with $5, $10 and $20.',
+    alt: 'The pay sheet on a Jovie profile with three amounts to choose from.',
   },
   'capture-the-fan': {
     modeId: 'upcoming-release',
     scenarioId: 'demo-artist-profile-upcoming-mobile',
-    alt: "Ivo Lindqvist's Jovie profile with Paper Satellites coming soon and a Get Updates button.",
+    alt: "Ivo Lindqvist's Jovie profile before Paper Satellites is out, with a Get Updates button.",
   },
 };
 
@@ -97,7 +96,7 @@ function OutcomePhones({
                 />
               </ArtistProfilePhoneFrame>
             ) : null}
-            <h3 className='ap-outcomes__title mt-6 text-xl font-semibold text-primary-token'>
+            <h3 className='ap-outcomes__title mt-6 text-balance text-xl font-semibold text-primary-token'>
               {card.title}
             </h3>
             <p className='mt-2 text-pretty text-app leading-relaxed text-secondary-token'>

@@ -2,20 +2,13 @@
 
 import { useEffect } from 'react';
 
-interface LoadPicturesWhenIdleProps {
-  /** Id of the element whose lazy pictures load once the page is idle. */
-  readonly withinId: string;
-}
-
 /**
  * Lazy pictures only start near the viewport, so a fast jump down the page, a
  * print, or a full-page capture meets empty frames. Once the page has loaded
  * and gone idle, this asks for the rest. First paint is unchanged, and visitors
  * who ask for less data keep plain lazy loading.
  */
-export function LoadPicturesWhenIdle({
-  withinId,
-}: Readonly<LoadPicturesWhenIdleProps>) {
+export function LoadPicturesWhenIdle() {
   useEffect(() => {
     const connection = (
       navigator as Navigator & { connection?: { saveData?: boolean } }
@@ -26,10 +19,10 @@ export function LoadPicturesWhenIdle({
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const load = () => {
-      const pictures = document
-        .getElementById(withinId)
-        ?.querySelectorAll<HTMLImageElement>('img[loading="lazy"]');
-      for (const picture of pictures ?? []) {
+      const pictures = document.querySelectorAll<HTMLImageElement>(
+        'main img[loading="lazy"]'
+      );
+      for (const picture of pictures) {
         if (picture.getClientRects().length > 0) {
           picture.setAttribute('loading', 'eager');
         }
@@ -51,7 +44,7 @@ export function LoadPicturesWhenIdle({
       if (idleId !== undefined) globalThis.cancelIdleCallback(idleId);
       clearTimeout(timer);
     };
-  }, [withinId]);
+  }, []);
 
   return null;
 }

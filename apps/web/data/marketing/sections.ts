@@ -16,6 +16,8 @@
  * section = minor bump; removing/deprecating one = major bump + lifecycle field.
  */
 
+import { CENTERED_CAPTURE_DEMO, SINGLE_STAGE_GALLERY } from './stageVariants';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Primitive enums / unions
 // ─────────────────────────────────────────────────────────────────────────────
@@ -650,8 +652,8 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         media: 'none',
         alignment: 'left',
         chooseWhen:
-          'default for feature-grid; items.length=4 rendered as one ordered outcomes ledger (numbered rows, semantic <ol>) — the shipped /solutions/artists outcomes body',
-        exemplar: { route: '/solutions/artists', section: 'outcomes' },
+          'default for feature-grid; items.length=4 rendered as one ordered outcomes ledger (numbered rows, semantic <ol>) — the shipped /download body',
+        exemplar: { route: '/download', section: 'feature-grid' },
         status: 'active',
       },
       {
@@ -899,7 +901,6 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'left',
         chooseWhen:
           'explicit source-owned setup copy with screenshot rail right; no automatic selection',
-        exemplar: { route: '/solutions/artists', section: 'how-it-works' },
         status: 'active',
       },
       {
@@ -1573,19 +1574,9 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'left',
         chooseWhen:
           'explicit source-owned demonstration gallery; no automatic selection',
-        exemplar: { route: '/solutions/artists', section: 'product-examples' },
         status: 'active',
       },
-      {
-        id: 'single-stage',
-        layout: 'centered',
-        media: 'screenshot',
-        alignment: 'centered',
-        chooseWhen:
-          'explicit source-owned gallery that proves itself with one whole product render; no automatic selection',
-        exemplar: { route: '/artist-profiles', section: 'product-examples' },
-        status: 'active',
-      },
+      SINGLE_STAGE_GALLERY,
       {
         id: 'release-rail',
         layout: 'contained',
@@ -1729,19 +1720,10 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'left',
         chooseWhen:
           'audience=artist AND media is a phone-framed capture demo (Jovie delta: capture is a product demo, not just a form)',
-        exemplar: { route: '/solutions/artists', section: 'capture' },
+        exemplar: { route: '/artist-notifications', section: 'capture' },
         status: 'active',
       },
-      {
-        id: 'centered-demo',
-        layout: 'centered',
-        media: 'phone',
-        alignment: 'centered',
-        chooseWhen:
-          'explicit source-owned capture demo with the sign-up sheet centred under the words; no automatic selection',
-        exemplar: { route: '/artist-profiles', section: 'capture' },
-        status: 'active',
-      },
+      CENTERED_CAPTURE_DEMO,
       {
         id: 'email-only',
         layout: 'centered',

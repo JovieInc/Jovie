@@ -8,8 +8,6 @@ interface ArtistProfileProductStageProps {
   readonly phone?: { readonly scenarioId: string; readonly alt: string };
   /** Largest width: a phone sheet, a setup field, or a full page. */
   readonly size: 'sheet' | 'field' | 'wide';
-  /** The page's single accent light. */
-  readonly light?: boolean;
   readonly testId?: string;
 }
 
@@ -25,16 +23,10 @@ export function ArtistProfileProductStage({
   alt,
   phone,
   size,
-  light = false,
   testId,
 }: Readonly<ArtistProfileProductStageProps>) {
   return (
-    <figure
-      className='ap-stage'
-      data-size={size}
-      data-light={light}
-      data-testid={testId}
-    >
+    <figure className='ap-stage' data-size={size} data-testid={testId}>
       <div className={size === 'sheet' ? undefined : 'ap-stage__surface'}>
         <MarketingPhoneImage
           scenarioId={scenarioId}

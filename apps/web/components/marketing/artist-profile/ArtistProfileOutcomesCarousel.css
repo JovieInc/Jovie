@@ -79,3 +79,27 @@
     max-width: none;
   }
 }
+
+/* The page's one accent, off centre, behind the top of a picture. */
+.ap-outcomes--phones .ap-outcomes__phones::before {
+  position: absolute;
+  z-index: -1;
+  top: -10rem;
+  left: 38%;
+  right: -12%;
+  height: 40rem;
+  content: "";
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    var(--color-accent-blue),
+    transparent 70%
+  );
+  opacity: 0.14;
+}
+
+@media (prefers-contrast: more) {
+  .ap-outcomes--phones .ap-outcomes__phones::before {
+    display: none;
+  }
+}

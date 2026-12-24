@@ -10,6 +10,7 @@ import { ArtistProfileAnnotatedTruth } from '@/components/marketing/artist-profi
 import { ArtistProfileOpinionatedSection } from '@/components/marketing/artist-profile/ArtistProfileOpinionatedSection';
 import { ArtistProfileOutcomesCarousel } from '@/components/marketing/artist-profile/ArtistProfileOutcomesCarousel';
 import { ArtistProfileReleaseCycleGallery } from '@/components/marketing/artist-profile/ArtistProfileSocialProof';
+import { LoadPicturesWhenIdle } from '@/components/marketing/artist-profile/LoadPicturesWhenIdle';
 import { FaqSection } from '@/components/marketing/FaqSection';
 import { MarketingContainer } from '@/components/marketing/MarketingContainer';
 import { MarketingFeatureGrid } from '@/components/marketing/MarketingFeatureGrid';
@@ -536,7 +537,10 @@ const ARTIST_SOLUTIONS_SECTION_RENDERERS = {
     sectionId: 'feature-grid',
     render: () => (
       <div data-testid={testIds.outcomes}>
-        <ArtistProfileOutcomesCarousel outcomes={copy.outcomes} />
+        <ArtistProfileOutcomesCarousel
+          outcomes={copy.outcomes}
+          modes={copy.adaptive.modes}
+        />
       </div>
     ),
   },
@@ -547,6 +551,7 @@ const ARTIST_SOLUTIONS_SECTION_RENDERERS = {
         <ArtistProfileCaptureSection
           capture={copy.capture}
           id='capture-every-fan'
+          layout='stage'
         />
       </div>
     ),
@@ -571,7 +576,10 @@ const ARTIST_SOLUTIONS_SECTION_RENDERERS = {
     sectionId: 'product-gallery',
     render: () => (
       <div data-testid={testIds.showcase}>
-        <MarketingShippedSitesShowcase testId='artist-profile-shipped-sites-showcase' />
+        <MarketingShippedSitesShowcase
+          testId='artist-profile-shipped-sites-showcase'
+          layout='stage'
+        />
       </div>
     ),
   },
@@ -587,7 +595,7 @@ const ARTIST_SOLUTIONS_SECTION_RENDERERS = {
     sectionId: 'how-it-works',
     render: () => (
       <div data-testid={testIds.howItWorks}>
-        <ArtistProfileHowItWorks howItWorks={copy.howItWorks} />
+        <ArtistProfileHowItWorks howItWorks={copy.howItWorks} layout='stage' />
       </div>
     ),
   },
@@ -615,6 +623,7 @@ const ARTIST_SOLUTIONS_SECTION_RENDERERS = {
     render: () => (
       <div data-testid={testIds.finalCta}>
         <ArtistProfileFinalCta finalCta={copy.finalCta} />
+        <LoadPicturesWhenIdle />
       </div>
     ),
   },

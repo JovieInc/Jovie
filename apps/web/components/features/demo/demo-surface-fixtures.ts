@@ -186,7 +186,7 @@ export const DEMO_HANDLE_VALIDATION = {
   checking: false,
   error: null,
   clientValid: true,
-  suggestions: [],
+  suggestions: ['ivolindqvist', 'ivo.lindqvist'],
 };
 
 export const DEMO_ENRICHED_PROFILE: EnrichedProfileData = {

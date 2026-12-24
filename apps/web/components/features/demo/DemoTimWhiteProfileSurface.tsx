@@ -35,10 +35,6 @@ import {
 } from '@/features/profile/StaticArtistPage';
 import { ProfileCompactSurface } from '@/features/profile/templates/ProfileCompactSurface';
 import type { UserLocation } from '@/hooks/useUserLocation';
-import {
-  DEMO_ARTIST_PUBLIC_RELEASES,
-  INTERNAL_DJ_DEMO_PERSONA,
-} from '@/lib/demo-personas';
 import type { ConfirmedFeaturedPlaylistFallback } from '@/lib/profile/featured-playlist-fallback';
 import {
   buildProfileAccentCssVars,
@@ -46,11 +42,13 @@ import {
 } from '@/lib/profile/profile-theme';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { DemoClientProviders } from './DemoClientProviders';
-import {
-  DEMO_PUBLIC_ARTIST,
-  DEMO_PUBLIC_SOCIAL_LINKS,
-} from './DemoPublicProfileSurface';
+import { getIvoProfileFixture } from './demo-ivo-profile-fixture';
 import { isProfileShowcaseStateId } from './demo-profile-showcase-states';
+import {
+  type DemoRelease,
+  type DemoReleaseVariant,
+  makeDemoRelease,
+} from './demo-release-record';
 
 const DEMO_PRESS_PHOTOS = [
   {
@@ -91,18 +89,7 @@ const DEMO_PRESS_PHOTOS = [
   },
 ] as const;
 
-type DemoRelease = NonNullable<StaticArtistPageProps['latestRelease']>;
 type ReleaseVariant = 'presave' | 'live' | 'video';
-type DemoReleaseVariant = {
-  readonly title: string;
-  readonly slug: string;
-  readonly artworkUrl: string;
-  readonly releaseDate: string;
-  readonly revealDate?: string;
-  readonly releaseType: string;
-};
-
-const TIMESTAMP = new Date('2026-01-01T00:00:00.000Z');
 const RELEASE_VARIANT_KEYS = ['presave', 'live', 'video'] as const;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const SHOWCASE_VIEWER_LOCATION = {
@@ -172,36 +159,6 @@ function getReleaseVariants(
   };
 }
 
-function makeDemoRelease(base: DemoReleaseVariant): DemoRelease {
-  return {
-    id: `demo-${base.slug}`,
-    creatorProfileId: 'demo-tim-white-profile',
-    title: base.title,
-    slug: base.slug,
-    releaseType: base.releaseType,
-    releaseDate: new Date(base.releaseDate),
-    status: 'released',
-    revealDate:
-      'revealDate' in base ? new Date(base.revealDate as string) : null,
-    deletedAt: null,
-    label: null,
-    upc: null,
-    totalTracks: 1,
-    isExplicit: false,
-    genres: HOMEPAGE_PROFILE_PREVIEW_ARTIST.genres ?? null,
-    targetPlaylists: null,
-    copyrightLine: null,
-    distributor: null,
-    artworkUrl: base.artworkUrl,
-    spotifyPopularity: null,
-    sourceType: 'manual',
-    metadata: {},
-    generatedPitches: null,
-    createdAt: TIMESTAMP,
-    updatedAt: TIMESTAMP,
-  } as DemoRelease;
-}
-
 function remapDemoSocialLinks(
   artistId: string,
   links: readonly (typeof HOMEPAGE_PROFILE_PREVIEW_SOCIAL_LINKS)[number][],
@@ -212,55 +169,6 @@ function remapDemoSocialLinks(
     id: `${prefix}-${link.id}`,
     artist_id: artistId,
   }));
-}
-
-/**
- * The shared synthetic artist (lib/demo-artist.ts) on the full public
- * profile: Night Ferry out now, Paper Satellites coming up, real modes.
- */
-function getIvoProfileFixture(releaseKey: ReleaseVariant) {
-  const slug = releaseKey === 'presave' ? 'paper-satellites' : 'night-ferry';
-  const release = INTERNAL_DJ_DEMO_PERSONA.releases.find(
-    entry => entry.slug === slug
-  );
-  if (!release) throw new Error(`Demo catalog is missing ${slug}`);
-
-  return {
-    artist: DEMO_PUBLIC_ARTIST,
-    socialLinks: [...DEMO_PUBLIC_SOCIAL_LINKS],
-    contacts: [],
-    latestRelease: {
-      ...makeDemoRelease({
-        title: release.title,
-        slug: release.slug,
-        artworkUrl: release.artworkUrl,
-        releaseDate: release.releaseDate,
-        ...(releaseKey === 'presave' && {
-          revealDate: TIMESTAMP.toISOString(),
-        }),
-        releaseType: release.releaseType,
-      }),
-      id: release.id,
-      creatorProfileId: DEMO_PUBLIC_ARTIST.id,
-      genres: [...release.genres],
-    },
-    releases: [...DEMO_ARTIST_PUBLIC_RELEASES],
-    tourDates: INTERNAL_DJ_DEMO_PERSONA.tourDates.map(
-      (tourDate): TourDateViewModel => ({
-        ...tourDate,
-        id: tourDate.externalId,
-        profileId: DEMO_PUBLIC_ARTIST.id,
-        eventType: 'tour',
-        confirmationStatus: 'confirmed',
-        reviewedAt: null,
-        lastSyncedAt: null,
-        createdAt: TIMESTAMP.toISOString(),
-        updatedAt: TIMESTAMP.toISOString(),
-      })
-    ),
-    showPayButton: true,
-    showTourButton: true,
-  };
 }
 
 function getDemoProfileFixture(params: {
@@ -296,7 +204,7 @@ function getDemoProfileFixture(params: {
   }
 
   if (archetype === 'ivo') {
-    return getIvoProfileFixture(releaseKey);
+    return getIvoProfileFixture(releaseKey === 'presave');
   }
 
   if (archetype === 'mainstream') {

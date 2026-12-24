@@ -151,10 +151,22 @@ async function captureCatalogImage(
 ) {
   return replaceWithAtomicSibling(catalogPath, async nextPath => {
     if (scenario.captureTarget === 'locator' && scenario.captureSelector) {
-      await page.locator(scenario.captureSelector).first().screenshot({
-        path: nextPath,
-        type: 'png',
-      });
+      const target = page.locator(scenario.captureSelector).first();
+      if (scenario.captureUntilSelector) {
+        const box = await target.boundingBox();
+        const end = await page
+          .locator(scenario.captureUntilSelector)
+          .first()
+          .boundingBox();
+        if (!box || !end) throw new Error(`${scenario.id}: nothing to crop`);
+        await page.screenshot({
+          path: nextPath,
+          type: 'png',
+          clip: { ...box, height: end.y + end.height - box.y },
+        });
+      } else {
+        await target.screenshot({ path: nextPath, type: 'png' });
+      }
     } else {
       await page.screenshot({
         path: nextPath,

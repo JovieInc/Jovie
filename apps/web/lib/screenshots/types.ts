@@ -62,6 +62,8 @@ export interface ScreenshotScenario {
   readonly fullPage: boolean;
   readonly captureTarget?: ScreenshotCaptureTarget;
   readonly captureSelector?: string;
+  /** End a locator capture at the bottom edge of this element. */
+  readonly captureUntilSelector?: string;
   readonly interaction?: ScreenshotInteraction;
   readonly publicExportPath?: string;
   /**
@@ -149,3 +151,18 @@ export function isScreenshotManifestEntry(
       entry.publicExportPath === undefined)
   );
 }
+
+export interface ScreenshotScenarioInput
+  extends Omit<
+    ScreenshotScenario,
+    'fullPage' | 'groupLabel' | 'theme' | 'viewport'
+  > {
+  readonly fullPage?: boolean;
+  readonly theme?: ScreenshotScenario['theme'];
+  readonly viewport?: ScreenshotScenario['viewport'];
+}
+
+export type ScreenshotScenarioSeed = Omit<
+  ScreenshotScenarioInput,
+  'consumers' | 'group'
+>;

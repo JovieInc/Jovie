@@ -572,12 +572,6 @@ const SECTION_RESOLUTIONS = {
         rootBinding: "sectionVariant='profile-grid'",
       },
       {
-        variantId: 'single-stage',
-        componentPath:
-          'apps/web/components/marketing/MarketingShippedSitesShowcase.tsx',
-        rootBinding: "sectionVariant='single-stage'",
-      },
-      {
         variantId: 'release-rail',
         componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
         rootBinding: "data-marketing-variant='release-rail'",

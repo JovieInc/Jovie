@@ -360,23 +360,23 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx',
         'feature-grid',
-        '4-ledger'
+        '4-equal'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx',
         'capture',
-        'product-demo',
+        'centered-demo',
         'fan-capture'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileHowItWorks.tsx',
         'how-it-works',
-        'split-setup'
+        '3-step-strip'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/MarketingShippedSitesShowcase.tsx',
         'product-gallery',
-        'profile-grid',
+        'single-stage',
         'product-examples'
       ),
       approvedVariantBinding(

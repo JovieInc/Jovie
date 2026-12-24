@@ -14,10 +14,6 @@
   max-width: 42rem;
 }
 
-.ap-stage[data-size="wide"] {
-  max-width: 74.625rem;
-}
-
 .ap-stage img {
   display: block;
   width: 100%;
@@ -64,37 +60,11 @@
   }
 }
 
-/* The page's one accent, off centre, behind the top of a picture. */
-.ap-stage[data-light="true"]::before,
-.ap-outcomes--phones .ap-outcomes__phones::before {
-  position: absolute;
-  z-index: -1;
-  top: -10rem;
-  left: 38%;
-  width: min(60rem, 100vw);
-  height: 40rem;
-  content: "";
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse 50% 50% at 50% 50%,
-    var(--color-accent-blue),
-    transparent 70%
-  );
-  opacity: 0.14;
-}
-
-@media (prefers-contrast: more) {
-  .ap-stage[data-light="true"]::before,
-  .ap-outcomes--phones .ap-outcomes__phones::before {
-    display: none;
-  }
-}
-
 /* Three short beats under the setup picture, held apart by space alone. */
 .ap-how-it-works__beats {
   display: grid;
   gap: var(--space-4);
-  max-width: 60rem;
+  max-width: 48rem;
   margin: clamp(var(--space-10), 4vw, var(--space-12)) auto 0;
   text-align: center;
 }
