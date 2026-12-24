@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { stackApi } from './github-stack-api-fake.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
 export const workflow = load(
@@ -185,7 +186,8 @@ export async function fixture(
     statuses = [],
     mutationError = undefined,
     stackNumber = undefined,
-    unstackError = undefined,
+    unstackStatus = 204,
+    readPark = undefined,
     failureReceipt = '',
     admissionRecoveryReceipt = '',
     currentMainSha = mainSha,
@@ -234,7 +236,7 @@ export async function fixture(
   const mainReads = [];
   const labelRemovals = [];
   const unstacks = [];
-  let stacked = stackNumber !== undefined;
+  const stack = { number: stackNumber, unstackStatus, unstacks };
   const queueReads = [];
   const laneReads = [];
   const effects = {
@@ -278,7 +280,6 @@ export async function fixture(
               ...candidate(params.pull_number),
               state: 'open',
               base: { ref: 'main' },
-              stack: stacked ? { number: stackNumber } : null,
             },
           };
         },
@@ -312,16 +313,6 @@ export async function fixture(
           return { data };
         },
       },
-    },
-    request: async (route, params) => {
-      assert.equal(
-        route,
-        'POST /repos/{owner}/{repo}/stacks/{stack_number}/unstack'
-      );
-      unstacks.push(params);
-      if (unstackError) throw unstackError;
-      stacked = false;
-      return { status: 204 };
     },
     paginate: async (endpoint, params) => {
       if (endpoint === 'GET /repos/{owner}/{repo}/rules/branches/{branch}') {
@@ -373,19 +364,18 @@ export async function fixture(
           },
         };
       }
+      if (query.includes('query ParkMarker(')) {
+        const body = await readPark?.(params.number);
+        return { repository: { pullRequest: { ...params, body } } };
+      }
       if (query.includes('query JumpLedgerCommits(')) {
         // Newest first: the hour's commits, then the ones before the window.
         const fresh = new Date().toISOString();
-        const inWindow = mainCommitsInWindow.map(c => ({
-          oid: c.sha,
-          committedDate: fresh,
-        }));
+        const entry = oid => ({ oid, committedDate: fresh });
+        const inWindow = mainCommitsInWindow.map(c => entry(c.sha));
         if (ledgerTruncated) {
           inWindow.push(
-            ...Array.from({ length: 101 }, (_, i) => ({
-              oid: `pad${i}`,
-              committedDate: fresh,
-            }))
+            ...Array.from({ length: 101 }, (_, i) => entry(`pad${i}`))
           );
         }
         return {
@@ -454,7 +444,7 @@ export async function fixture(
         mutations.push(
           query.includes('jump: true') ? { ...params, jump: true } : params
         );
-        if (stacked) {
+        if (stack.number) {
           throw new Error(
             'Request failed due to following response errors:\n - This pull request is part of a stack and must be enqueued using the asynchronous merge REST API.'
           );
@@ -474,11 +464,16 @@ export async function fixture(
       return { repository: { pullRequest: structuredClone(snapshot) } };
     },
   };
+  const previousFetch = globalThis.fetch;
+  if (stackNumber) globalThis.fetch = stackApi(stack);
   await run(
     github,
     { repo: { owner: 'JovieInc', repo: 'Jovie' }, eventName, payload },
     {
-      info() {},
+      info: line => {
+        const [, rows] = /^enroll-receipts (.+)$/.exec(line) ?? [];
+        if (rows) effects.receipts = JSON.parse(rows);
+      },
       notice: message => notices.push(message),
       warning: message => warnings.push(message),
     },
@@ -490,10 +485,13 @@ export async function fixture(
         ADMISSION_RECOVERY_RECEIPT: admissionRecoveryReceipt,
         MERGE_STATE_RETRY_MS: '0',
         ADMISSION_RESOURCES: healthyAdmissionResources(),
+        GIT_FETCH_TOKEN: 'ghs_fixture',
         ...env,
       },
     },
     createRequire(import.meta.url)
-  );
+  ).finally(() => {
+    globalThis.fetch = previousFetch;
+  });
   return effects;
 }

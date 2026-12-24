@@ -71,7 +71,8 @@ Stacks API or the GitHub UI. GitHub refuses to enqueue a linked PR on its own,
 so a green root waits forever. Our tooling creates no link; the parent-branch
 base, draft children and `Unstack Merged Parent` keep the order. If a green,
 unheld root is linked anyway, green enroll removes the whole stack's link and
-enqueues the root. PR bases do not change, so children still wait.
+enqueues the root. A root with the park marker keeps its link and stays out, draft
+or not. PR bases do not change, so children still wait.
 
 ```bash
 # Layer 1 — root on main (ships by itself once green; add --park to hold it)

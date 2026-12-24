@@ -601,6 +601,8 @@ writer. `QUEUE_FREEZE=1` stops that dispatch; the retarget and rebase still run.
 GitHub refuses to enqueue a PR that belongs to one of its native stacks. Our
 tooling creates no such link. When a green, unheld root has one anyway, green
 enroll removes the link and enqueues that root alone (JOV-17568).
+Green enroll never enqueues or unlinks a PR whose body has
+`<!-- jovie-auto-ready: park -->`, draft or not. It logs `held: park-marker`.
 
 ## Runner pool variables
 

@@ -267,6 +267,8 @@ jobs:
             scripts/lib/repo-hygiene-limits.mjs
             scripts/lib/pr-preparation-safety.mjs
             scripts/lib/green-not-queued.mjs
+            scripts/lib/auto-ready-provenance.mjs
+            scripts/lib/writer-owned-pr-promotion.mjs
             .github/actions/prime-node-toolcache
           sparse-checkout-cone-mode: false
 
@@ -350,6 +352,10 @@ jobs:
             ));
             const byteBudget = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/byte-budget-admission.mjs`
+            ));
+            // The undraft controller's own parser: a park holds a ready PR too.
+            const { hasParkMarker } = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/auto-ready-provenance.mjs`
             ));
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
@@ -602,7 +608,7 @@ jobs:
                 query($owner: String!, $repo: String!, $number: Int!) {
                   repository(owner: $owner, name: $repo) {
                     pullRequest(number: $number) {
-                      id number state isDraft baseRefName headRefName headRefOid mergeStateStatus
+                      id number state isDraft body baseRefName headRefName headRefOid mergeStateStatus
                       isInMergeQueue isCrossRepository mergeable
                       autoMergeRequest { enabledAt }
                       labels(first: 100) { pageInfo { hasNextPage } nodes { name } }
@@ -741,16 +747,22 @@ jobs:
                 return false;
               }
             };
-            const readPr = async number => {
+            const queryPark = async number => (await github.graphql(`
+                query ParkMarker($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    pullRequest(number: $number) { number headRefOid body }
+                  }
+                }`, { owner, repo, number })).repository.pullRequest;
+            const readPr = async (number, query = queryPr) => {
               try {
-                return await queryPr(number);
+                return await query(number);
               } catch (error) {
                 // A transient gateway error can interrupt the sweep. Retry
                 // only this read, since a queue mutation could have committed.
                 if (![502, 503, 504].includes(error.status) || overBudget()) throw error;
                 core.warning(`#${number} GraphQL read returned HTTP ${error.status}; retrying once`);
                 await sleep(retryMs);
-                return queryPr(number);
+                return query(number);
               }
             };
             // Every decision on an open, ready, unqueued PR leaves a receipt (pr, head, reason) in the
@@ -796,10 +808,16 @@ jobs:
               const readCurrent = () => readPr(candidate.number);
               const eligible = pr => {
                 if (!pr || pr.state !== 'OPEN' || pr.baseRefName !== 'main') return false;
-                if (pr.isDraft || pr.isInMergeQueue || pr.isCrossRepository) return false;
+                if (pr.isDraft || pr.isInMergeQueue || pr.isCrossRepository || hasParkMarker(pr.body)) return false;
                 if (pr.headRefOid !== candidate.head.sha || !ADMISSIBLE.has(pr.mergeStateStatus)) return false;
                 if (pr.labels.pageInfo.hasNextPage) return false;
                 return !pr.labels.nodes.some(l => BLOCKING.has(l.name.toLowerCase()));
+              };
+              const heldByPark = currentPr => {
+                if (!hasParkMarker(currentPr?.body)) return false;
+                core.info(`skip #${candidate.number}: park-marker`);
+                receipt(currentPr, 'held', 'park-marker');
+                return true;
               };
               // UNKNOWN means GitHub has not recomputed mergeability since main
               // moved; the read itself starts that, so two short re-reads settle it.
@@ -809,6 +827,7 @@ jobs:
               const admissibleExceptState = currentPr => {
                 if (!currentPr || currentPr.state !== 'OPEN' || currentPr.baseRefName !== 'main') return false;
                 if (currentPr.isDraft || currentPr.isInMergeQueue || currentPr.isCrossRepository) return false;
+                if (hasParkMarker(currentPr.body)) return false;
                 if (currentPr.headRefOid !== candidate.head.sha) return false;
                 if (currentPr.labels.pageInfo.hasNextPage) return false;
                 return !currentPr.labels.nodes.some(l => BLOCKING.has(l.name.toLowerCase()));
@@ -888,9 +907,9 @@ jobs:
                 !pr.labels.nodes.some(l => BLOCKING.has(l.name.toLowerCase())) &&
                 jumpPolicy.priorityRejumpWanted(pr, await readQueueEntries())
               );
-              const compoundingRejump = priorityRejump || Boolean(
+              const compoundingRejump = !hasParkMarker(pr?.body) && (priorityRejump || Boolean(
                 forceCompoundingJump && pr?.isInMergeQueue && jumpPolicy.isCompoundingPr(pr)
-              );
+              ));
               if (pr?.isInMergeQueue) {
                 // The flag is a receipt, not proof. Confirm the entry is really
                 // in the live queue before preserving its position; a receipt
@@ -909,7 +928,7 @@ jobs:
                 }
               }
               if (!compoundingRejump && !eligible(pr)) {
-                if (pr && pr.state === 'OPEN' && !pr.isDraft && !pr.isInMergeQueue) {
+                if (pr && pr.state === 'OPEN' && !pr.isDraft && !pr.isInMergeQueue && !heldByPark(pr)) {
                   // Name the real cause: a blocking label or a moved head is not a merge
                   // state, and a CLEAN reason beside a skip hid the stale lane-fix-red.
                   const blockers = pr.labels.nodes.filter(l => BLOCKING.has(l.name.toLowerCase())).map(l => l.name);
@@ -1305,6 +1324,13 @@ jobs:
                   }
                   if (!withJump) core.info(`#${pr.number} compounding tail-admit: jump-ticket-not-granted`);
                 }
+                // Last read before any queue mutation: a park added since then holds.
+                if (heldByPark(await readPr(candidate.number, queryPark))) {
+                  if (failure.action === 'retry-once') {
+                    await writeRetry(failurePolicy.retryReleasedDescription(failure.latest));
+                  }
+                  continue;
+                }
                 if (withJump && reenqueue?.step === 'dequeue-then-enqueue-with-jump') {
                   const entry = queueEntries.find(item => item.number === pr.number);
                   if (!entry?.mergeQueueEntryId) throw new Error(`#${pr.number} missing merge queue entry id`);
@@ -1327,18 +1353,32 @@ jobs:
                   // Base branches and draft children keep the order, so drop the link
                   // and enqueue this root alone; children keep their parent base.
                   if (!/is part of a stack/i.test(String(error?.message))) throw error;
-                  const { data } = await github.rest.pulls.get({ owner, repo, pull_number: pr.number });
+                  const { createGitHubClient } = await import(pathToFileURL(
+                    `${process.env.GITHUB_WORKSPACE}/packages/api-client/github.ts`
+                  ));
+                  const app = createGitHubClient({ token: process.env.GIT_FETCH_TOKEN });
+                  const rest = async (method, path) => {
+                    const response = await app.rest(method, `repos/${owner}/${repo}/${path}`, undefined, {
+                      priority: 'merge', timeoutMs: 10_000, maxAttempts: 1, maxWaitMs: 5_000,
+                    });
+                    if (response.status >= 400) throw new Error(`${method} ${path} returned HTTP ${response.status}`);
+                    return response;
+                  };
+                  const { stack } = (await rest('GET', `pulls/${pr.number}`)).json();
                   const fresh = await readCurrent();
-                  if (!data.stack?.number || !eligible(fresh) || fresh.id !== pr.id) throw error;
-                  await github.request('POST /repos/{owner}/{repo}/stacks/{stack_number}/unstack', {
-                    owner, repo, stack_number: data.stack.number,
-                  }).catch(unlinkError => {
+                  if (heldByPark(fresh)) return null;
+                  if (!stack?.number || !eligible(fresh) || fresh.id !== pr.id) throw error;
+                  await rest('POST', `stacks/${stack.number}/unstack`).catch(unlinkError => {
                     core.warning(`#${pr.number} stack link not removed: ${unlinkError.message}`);
                     throw error;
                   });
-                  core.notice(`UNLINKED #${pr.number} from GitHub stack ${data.stack.number}`);
+                  core.notice(`UNLINKED #${pr.number} from GitHub stack ${stack.number}`);
+                  const unlinked = await readCurrent();
+                  if (heldByPark(unlinked)) return null;
+                  if (!eligible(unlinked) || unlinked.id !== pr.id) throw error;
                   return enqueue();
                 });
+                if (!r) continue;
                 if (withJump) {
                   core.notice(`COMPOUNDING_JUMP #${pr.number} (${jumpDecision.reason}; cap=${jumpPolicy.MAX_JUMPED}/h)`);
                 } else if (jumpPolicy.isCompoundingPr(pr)) {
