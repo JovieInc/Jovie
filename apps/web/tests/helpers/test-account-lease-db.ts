@@ -92,13 +92,14 @@ export async function seedAccount(
       createdAt: options.createdAt,
     } as never)
     .returning({ id: users.id });
+  if (!user) throw new Error(`No user row was created for ${email}`);
   await database.insert(creatorProfiles).values({
-    userId: user!.id,
+    userId: user.id,
     creatorType: 'artist',
     username: `lease${seq}`,
     usernameNormalized: `lease${seq}`,
   } as never);
-  return user!.id;
+  return user.id;
 }
 
 export async function lease(ttlHours = 24) {
@@ -134,5 +135,7 @@ export async function leaseRow(leaseId: string) {
     'SELECT closed_at, closed_reason, expires_at, released_at FROM test_account_leases WHERE id = $1',
     [leaseId]
   );
-  return rows.rows[0]!;
+  const [row] = rows.rows;
+  if (!row) throw new Error(`No lease row for ${leaseId}`);
+  return row;
 }
