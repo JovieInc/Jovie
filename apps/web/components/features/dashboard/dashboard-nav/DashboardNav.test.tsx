@@ -372,3 +372,16 @@ it('keeps direct Chat access above the existing Pen rail destinations', () => {
   expect(screen.queryByRole('button', { name: 'Search Jovie' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Chat History' })).toBeNull();
 });
+
+it('keeps one row pitch from Chat into the Pen rail places (JOV-16959)', () => {
+  renderDashboardNav({
+    renderFn: render,
+    headerOwnsInbox: true,
+    penRail: true,
+  });
+  const places = document
+    .querySelector('[data-nav-section]')
+    ?.closest('[data-sidebar="group-content"]');
+  expect(places).toHaveClass('pt-0');
+  expect(places).not.toHaveClass('pt-2');
+});
