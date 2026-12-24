@@ -1,0 +1,176 @@
+import { Button, Spinner } from '@jovie/ui';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { APP_ROUTES } from '@/constants/routes';
+import { UpgradeScreen } from './UpgradeScreen';
+
+export interface UpgradeConfirmationAction {
+  readonly label: string;
+  readonly href: string;
+}
+
+export interface UpgradeConfirmationProps {
+  /** pending: still confirming; recovery: not confirmed; success: paid. */
+  readonly kind: 'pending' | 'recovery' | 'success';
+  readonly title: string;
+  readonly subtitle: string;
+  /** Success: the most useful next step, and a quiet second one. */
+  readonly primary?: UpgradeConfirmationAction | null;
+  readonly secondary?: UpgradeConfirmationAction | null;
+  /** Success: what the payment record says, by the Billing link. */
+  readonly status?: string | null;
+  /** Recovery: resume the still-open checkout. */
+  readonly openCheckoutUrl?: string | null;
+  /** Recovery: read the checkout session again. */
+  readonly onCheckAgain?: (() => void) | null;
+  /** Success: request the reviewed verified badge. */
+  readonly verification?: {
+    readonly label: string;
+    readonly disabled: boolean;
+    readonly onRequest: () => void;
+  } | null;
+  readonly feedback?: string | null;
+  /** The buyer's own page. Not drawn while recovering. */
+  readonly preview?: ReactNode;
+}
+
+const TEST_IDS = {
+  pending: 'checkout-success-pending',
+  recovery: 'checkout-success-recovery',
+  success: 'checkout-success-paid',
+} as const;
+
+const SECONDARY_LINK_CLASS =
+  'relative inline-flex min-h-7 items-center rounded-full px-3 text-xs font-medium text-secondary-token transition-colors hover:text-primary-token focus-ring-themed before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty';
+
+/**
+ * The screen after paying (JOV-17982): one title, one line, the next step,
+ * and the buyer's own page below. Pending and paid share one geometry, so the
+ * swap grows the block downward without moving anything already drawn.
+ */
+export function UpgradeConfirmation({
+  kind,
+  title,
+  subtitle,
+  primary = null,
+  secondary = null,
+  status = null,
+  openCheckoutUrl = null,
+  onCheckAgain = null,
+  verification = null,
+  feedback = null,
+  preview = null,
+}: UpgradeConfirmationProps) {
+  return (
+    <UpgradeScreen preview={kind === 'recovery' ? null : preview}>
+      <div
+        className='flex w-full flex-col items-center'
+        data-testid={TEST_IDS[kind]}
+      >
+        <h1 className='text-balance text-2xl font-medium tracking-tight text-primary-token sm:text-3xl'>
+          {title}
+        </h1>
+        <p
+          className='mt-2 text-sm leading-6 text-secondary-token'
+          aria-live={kind === 'pending' ? 'polite' : undefined}
+        >
+          {subtitle}
+        </p>
+
+        {kind === 'pending' ? (
+          <div className='mt-6 flex min-h-9 items-center' aria-busy='true'>
+            <Spinner size='sm' label={title} />
+          </div>
+        ) : null}
+
+        {kind === 'recovery' ? (
+          <div className='mt-6 flex flex-wrap items-center justify-center gap-3'>
+            {openCheckoutUrl ? (
+              <Button asChild variant='primary' size='lg'>
+                <a
+                  href={openCheckoutUrl}
+                  data-testid='checkout-resume-open-session'
+                >
+                  {/* ui-casing-allow: recovery action sentence case (Tim, 2026-09-28) */}
+                  Try again
+                </a>
+              </Button>
+            ) : null}
+            {onCheckAgain ? (
+              <Button
+                type='button'
+                size='lg'
+                variant={openCheckoutUrl ? 'tertiary' : 'primary'}
+                onClick={onCheckAgain}
+                data-testid='checkout-check-again'
+              >
+                {/* ui-casing-allow: recovery action sentence case (Tim, 2026-09-28) */}
+                Check again
+              </Button>
+            ) : null}
+            <Link href={APP_ROUTES.BILLING} className={SECONDARY_LINK_CLASS}>
+              {/* ui-casing-allow: recovery action sentence case (Tim, 2026-09-28) */}
+              View billing
+            </Link>
+            <Link href={APP_ROUTES.SUPPORT} className={SECONDARY_LINK_CLASS}>
+              {/* ui-casing-allow: recovery action sentence case (Tim, 2026-09-28) */}
+              Contact support
+            </Link>
+          </div>
+        ) : null}
+
+        {kind === 'success' ? (
+          <>
+            {primary ? (
+              <div className='mt-6 flex flex-wrap items-center justify-center gap-3'>
+                <Button asChild variant='primary' size='lg'>
+                  <Link href={primary.href}>{primary.label}</Link>
+                </Button>
+                {secondary ? (
+                  <Link href={secondary.href} className={SECONDARY_LINK_CLASS}>
+                    {secondary.label}
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+            {status ? (
+              <p
+                className='mt-4 text-xs text-tertiary-token'
+                data-testid='checkout-success-status'
+              >
+                {status}{' '}
+                <Link
+                  href={APP_ROUTES.BILLING}
+                  className='underline underline-offset-2 hover:text-secondary-token'
+                >
+                  Billing
+                </Link>
+              </p>
+            ) : null}
+            {verification ? (
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                className='mt-2'
+                onClick={verification.onRequest}
+                disabled={verification.disabled}
+              >
+                {verification.label}
+              </Button>
+            ) : null}
+            {feedback ? (
+              <output
+                className='mt-2 text-xs text-secondary-token'
+                aria-live='polite'
+                aria-atomic='true'
+              >
+                {feedback}
+              </output>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </UpgradeScreen>
+  );
+}

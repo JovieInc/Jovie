@@ -127,6 +127,8 @@ interface ProfileCompactTemplateProps {
    *  to the layout shell so the global viewport scroll lock skips embedded
    *  previews (JOV-4932). */
   readonly embeddedPreview?: boolean;
+  /** Embedded previews only: false drops the preview label and exit link. */
+  readonly showPreviewLabel?: boolean;
 }
 
 function resolveDrawerView(
@@ -285,6 +287,7 @@ export function ProfileCompactTemplate({
   proofClaim = false,
   releaseCredits,
   embeddedPreview = false,
+  showPreviewLabel = true,
 }: ProfileCompactTemplateProps) {
   const previousLocationModeRef = useRef<ProfileMode | undefined>(undefined);
   const visibleReleaseCredits = (releaseCredits ?? []).filter(
@@ -1136,6 +1139,7 @@ export function ProfileCompactTemplate({
         claimFooterLabel={claimFooterLabel}
         proofClaim={proofClaim}
         embedded={embeddedPreview}
+        showPreviewLabel={showPreviewLabel}
         previewExitHref={profileHref}
         compactSurface={
           <div

@@ -69,6 +69,16 @@ describe('ProfileCompactTemplate states', () => {
     vi.unstubAllGlobals();
   });
 
+  it('labels an embedded preview unless asked for a bare picture', async () => {
+    const { unmount } = renderTemplate({ embeddedPreview: true });
+    expect(
+      await screen.findByTestId('profile-preview-label')
+    ).toBeInTheDocument();
+    unmount();
+    renderTemplate({ embeddedPreview: true, showPreviewLabel: false });
+    expect(screen.queryByTestId('profile-preview-label')).toBeNull();
+  });
+
   it('shares the profile from the surface', async () => {
     const user = userEvent.setup();
     const share = vi.fn(async () => {});
