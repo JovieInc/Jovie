@@ -39,6 +39,7 @@ import {
   historyShowsSpotifySkip,
   isNoneOfTheseEvent,
   isTypedSpotifySkip,
+  turnSkipsSpotify,
 } from './spotify-skip-turn';
 import {
   isHandleConfirmIntent,
@@ -629,6 +630,7 @@ export async function decideFallbackTurn(
     draft &&
     !input.openPickerQuery?.trim() &&
     !honorHandleConfirmIntent &&
+    !turnSkipsSpotify(lastUserMessage(uiMessages)) &&
     (draft.activeRole !== 'artist' || (state.spotifyArtistId && !draft.outcome))
   ) {
     const reply = (

@@ -6,6 +6,11 @@ import {
 } from './source-validation-anti-slop-steps.test-support.mjs';
 import { normalizeFirstAttemptEventBase } from './source-validation-control-lean.test-support.mjs';
 import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
+import {
+  assertDesktopBundleBudget,
+  DESKTOP_BUNDLE_BUDGET,
+  normalizeDesktopBundleSelection,
+} from './source-validation-desktop-bundle.test-support.mjs';
 import { normalizeFleetEvidenceLookupFailure } from './source-validation-fleet-evidence-lookup.test-support.mjs';
 import { withLockfileSourceProof } from './source-validation-lockfile-proof.test-support.mjs';
 import {
@@ -163,13 +168,13 @@ function normalizeUnitJob(job, opts = {}) {
       }),
   };
 }
-
-/** @param {Job} job @param {{ requireCi28?: boolean, requireControlLeanSetup?: boolean }} [opts] */
 function normalizeSourceJob(job, opts = {}) {
   return {
     ...job,
     steps: job.steps?.map(step =>
-      normalizeControlLeanSetupNodeWith(normalizeReuseStep(step, opts), opts)
+      normalizeDesktopBundleSelection(
+        normalizeControlLeanSetupNodeWith(normalizeReuseStep(step, opts), opts)
+      )
     ),
   };
 }
@@ -202,6 +207,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     REFERENCE_PACK_STEP,
     DOCS_FIRST,
     'Agent first-attempt invariants (advisory)',
+    DESKTOP_BUNDLE_BUDGET,
   ]);
   assertReferencePackStep(current.jobs.deterministic);
   const hermeticityStep = current.jobs.deterministic.steps?.find(
@@ -220,6 +226,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     hermeticityStep?.run ?? '',
     /node scripts\/ci-test-hermeticity\.mjs --base "\$SOURCE_EVENT_BASE"/
   );
+  assertDesktopBundleBudget(current.jobs.deterministic);
   const owned = new Set([
     ...deterministicSteps,
     MQ_PARITY_TOOLS,

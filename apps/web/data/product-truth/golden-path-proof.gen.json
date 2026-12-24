@@ -137,7 +137,7 @@
       "step": "upgrade",
       "route": "/onboarding/checkout",
       "source": "apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx",
-      "copy": "Found From Your Profile",
+      "copy": "Found from your profile",
       "nature": "outcome",
       "evidenceClass": "computed",
       "status": "admissible",
