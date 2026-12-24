@@ -2186,6 +2186,12 @@ test('auth handoff uses compact outer bounds and stays inside the active work ar
     /screen\.getDisplayMatching\(mainWindow\.getBounds\(\)\)/
   );
   assert.doesNotMatch(mainSource, /const AUTH_HANDOFF_WINDOW_BOUNDS/);
+  // JOV-6709: a light native title bar clashed with the dark handoff and took
+  // 28px from the fixed-height QR step.
+  assert.match(
+    mainSource,
+    /authHandoffWindow = new BrowserWindow\(\{[\s\S]*?titleBarStyle: process\.platform === 'darwin' \? 'hiddenInset' : 'default',[\s\S]*?\}\);/
+  );
 });
 
 test('View Toggle Sidebar sends one command through the real preload and unsubscribes', async t => {
