@@ -35,7 +35,7 @@ describe('screen proof viewports', () => {
           cls: { value: 0 },
         })),
         activeFlow: { disclosure: false },
-        historyProof: { separate: true, path: 'docs/VISUAL_TESTING_POLICY.md' },
+        historyProof: { separate: true },
         visibleActions: ['Menu', 'Listen'],
       },
     });
