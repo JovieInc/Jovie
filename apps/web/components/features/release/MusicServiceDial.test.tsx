@@ -305,7 +305,7 @@ describe('MusicServiceDial states', () => {
   it('offers every service in caller order with an axe-clean dial', async () => {
     const many = [
       ...PROVIDERS,
-      { key: 'tidal' as const, label: 'TIDAL', url: 'https://tidal.com/t' },
+      { key: 'tidal' as const, label: 'Tidal', url: 'https://tidal.com/t' },
       {
         key: 'soundcloud' as const,
         label: 'SoundCloud',
@@ -317,7 +317,7 @@ describe('MusicServiceDial states', () => {
     );
     expect(
       screen.getAllByRole('option').map(option => option.textContent)
-    ).toEqual(['Spotify', 'Apple Music', 'Deezer', 'TIDAL', 'SoundCloud']);
+    ).toEqual(['Spotify', 'Apple Music', 'Deezer', 'Tidal', 'SoundCloud']);
     await expectNoA11yViolations(container);
   });
 
