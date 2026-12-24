@@ -1148,12 +1148,14 @@ jobs:
               // from the committed picture is ejected by the queue's compare on
               // every attempt. Hold it here; capture errors, cancelled or absent
               // runs and unreadable results admit as before.
-              const homepage = await homepagePolicy.readHomepagePictureVerdict({
-                checksRequest: path => checksReader.rest('GET', path, undefined, checksCall).then(response => response.json()),
-                request: path => pullsReader.rest('GET', path, undefined, checksCall).then(response => response.json()),
-                repository: `${owner}/${repo}`,
-                headSha: pr.headRefOid,
-              });
+              const homepage = !process.env.RECHECK_TOKEN
+                ? { action: 'admit', reason: 'unreadable:no-checks-token', runUrl: null }
+                : await homepagePolicy.readHomepagePictureVerdict({
+                  checksRequest: path => checksReader.rest('GET', path, undefined, checksCall).then(response => response.json()),
+                  request: path => pullsReader.rest('GET', path, undefined, checksCall).then(response => response.json()),
+                  repository: `${owner}/${repo}`,
+                  headSha: pr.headRefOid,
+                });
               if (homepage.action === 'refuse') {
                 core.notice(`HELD ${homepagePolicy.refusalMessage(pr.number, pr.headRefOid, homepage)}`);
                 receipt(pr, 'held', homepage.reason);

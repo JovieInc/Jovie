@@ -37,8 +37,8 @@ export function pictureDiffers(annotations) {
 
 export function homepagePictureVerdict({
   run,
-  annotations,
-  baselineChangedOnMain,
+  annotations = undefined,
+  baselineChangedOnMain = undefined,
 }) {
   const admit = reason => ({
     action: 'admit',
