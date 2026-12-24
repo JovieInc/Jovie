@@ -222,7 +222,7 @@ export function MyComponent({ title, children, onAction }: MyComponentProps) {
 
 ### Card intent: no extra carding
 
-A card is any box that sets content apart with its own fill, border or shadow. The default is no card: content sits flat on its surface and is grouped by spacing, type and hairline dividers. A card is allowed only when the box says something true about the object inside it. The five allowed intents:
+A card is any box that sets content apart with its own fill, border or shadow. The default is no card: content sits flat on its surface and is grouped by space and type. A divider appears only when truly needed, and it fades out at both ends ([taste sheet](../../docs/design-system/TASTE.md) rule 13); existing hairlines are the baseline, so add none. A card is allowed only when the box says something true about the object inside it. The five allowed intents:
 
 1. `transient`: it appears and goes away (toast, popover, menu, dialog, hover preview, inline notice the user dismisses).
 2. `movable`: the user drags, reorders, pins or dismisses the object (kanban card, sortable row, draggable chip).
@@ -309,30 +309,26 @@ saturated but refined, never primary-colored or cartoonish.
    Accents are small in area. No single accent carries more visual weight than
    its peers: same tint strength and size per item. No accent is a full-bleed
    page or hero fill.
-3. **Light, not paint.** An accent shows up as an edge, ring, dot, underline or
-   glow, or at most a faint soft (.12) tint behind a single peer item. Never a
-   solid fill on a card, section, panel or button. Text and CTAs stay neutral,
+3. **Light, not paint.** An accent shows up as light: an edge, ring, glow or a
+   mark in a chart. Never text, a fill (soft tints included) or an icon tint. Text and CTAs stay neutral,
    except the focus/link ion.
 4. **One accent per section; rotate only to encode.** A section gets one
    accent. Rotate accents across items only when each color encodes a distinct
    series or value: six progress bars for five companies each with a
-   benchmark, metrics where each value has its own color, or a spec grid where
-   only the icons rotate and the rest stays black and white. When one item is
+   benchmark, metrics where each value has its own color, or chart marks where
+   only the marks rotate and the rest stays black and white. When one item is
    highlighted among peers (three pricing cards with one picked), only that
    item gets the one accent; never rotate colors to decorate peers. One item
    never carries two colors (Tim, 2026-12-14).
-5. **Fixed order: ion, ultra, pulse, mint, red.** Orange is not a Jovie
-   accent (Tim, 2026-12-05: 90%+ of every frame grayscale or blue, purple,
-   pink). Blue, purple and
-   pink come first. Green and red come last. A rotation list equals this order
-   or a prefix of it. Two adjacent items never share an accent.
-6. **Green and red mean success and failure.** As a decorative or series color,
-   mint and red need a set of 6 or more peers (`GREEN_RED_MIN_SET`). Sets of 5
-   or fewer rotate only ion, ultra and pulse, wrapping in order so adjacent
-   items never match. In a set of 1 to 4 items, and
-   at 5, never use green or red as decoration; only real success and error
-   status may. Status components are exempt by role (status props, variants),
-   not by path. Use `getRotationAccent(index, setSize)` from
+5. **Fixed order: ion, ultra, pulse.** Accents are blue, purple and pink only
+   (Tim, 2026-12-05: 90%+ of every frame grayscale or blue, purple, pink).
+   Orange, mint and red are never accents. A rotation list equals this order
+   or a prefix of it, wrapping so two adjacent items never share an accent.
+6. **Green, amber and red mean status.** They appear only as real success,
+   warning and error status, beside a word or icon, at any set size; never as
+   decoration or a series color ([taste sheet](../../docs/design-system/TASTE.md)
+   rule 7). The legacy `GREEN_RED_MIN_SET` pool is being removed. Status
+   components are exempt by role (status props, variants), not by path. Use `getRotationAccent(index, setSize)` from
    `apps/web/lib/ui/accent-palette.ts` for dynamic sets.
 7. **No two-tone gradients, anywhere.** A gradient, shader or background uses
    one accent and shades of that hue, peaking at the exact token value. An
@@ -370,7 +366,7 @@ only neutral black falloff. Fades and light reveals in images are strongly asymm
 a lit wedge, and the rest to black. Separator lines and edge lights differ: they
 fade out at both ends (ASR-051). Image-generation prompt templates name
 the single hue and forbid secondary hues. Orange as a scene or cue color, and
-a literal triad, stay forbidden. The orange, red, and green rotation above
+a literal triad, stay forbidden. The item rotation above
 does not apply to these marketing images or section accents. The prose
 frontend skill (summer-config `skills/frontend-skill`) ranks itself below this
 contract and carries none of these accent or imagery rules; this contract wins. Blocking source checks are
@@ -392,7 +388,7 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
 
 ### Locked Marketing Geometry and Review
 
-- Marketing pill controls are visibly 28px high inside a 44px minimum target,
+- Marketing controls are visibly 32px high inside a 44px minimum target,
   except the header CTA pill: 18px on the wordmark x-height band (Tim,
   2026-12-05 05:37Z: "the cta button needs to match it as one continuous bar for
   the most optical weight minus the j"). The 44px target stays.

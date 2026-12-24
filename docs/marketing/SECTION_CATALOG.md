@@ -25,7 +25,9 @@ proof makes the claim non-arguable before the visitor invests scroll effort.
 **Variant notes:** `centered-phone` is the artist-recipe default (phone-framed
 profile = hero-weight proof). `centered-handle-claim` is the Linktree-style
 claim bar (creator R2 — unproven; first use requires humanOptIn). `split-screenshot-right`
-is the recipe homepage default. `centered-none` is the SEO/blog-landing interior
+is retired as a default: a hero is centred over one full-width stage
+([taste sheet](../design-system/TASTE.md) rule 12), and existing split heroes
+are the baseline to remove. `centered-none` is the SEO/blog-landing interior
 hero. `left-none` is the active source contract for a left-aligned acquisition
 hero with no media; it does not imply a new component or visual treatment.
 
