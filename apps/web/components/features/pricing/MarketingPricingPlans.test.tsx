@@ -169,6 +169,30 @@ describe('MarketingPricingPlans', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('moves contact-only plans out of the row into one roster line', async () => {
+    const { container } = render(
+      <MarketingPricingPlans
+        mode='expanded'
+        variant='tier-cards-recommended'
+        contactPlans='line'
+      />
+    );
+
+    expect(
+      [...container.querySelectorAll('article')].map(card =>
+        card.getAttribute('data-testid')
+      )
+    ).toEqual(['marketing-pricing-plan-free', 'marketing-pricing-plan-pro']);
+    const roster = screen.getByTestId('marketing-pricing-roster-contact');
+    expect(roster).toHaveTextContent('Managing a roster? Contact us.');
+    expect(within(roster).getByRole('link')).toHaveAttribute(
+      'href',
+      getMarketingPlanHref('enterprise')
+    );
+    expect(container.querySelectorAll('[data-accent="true"]')).toHaveLength(1);
+    await expectNoA11yViolations(container);
+  });
+
   it('reaches every plan CTA by keyboard in card order', async () => {
     const user = userEvent.setup();
     render(<MarketingPricingPlans variant='tier-cards-recommended' />);

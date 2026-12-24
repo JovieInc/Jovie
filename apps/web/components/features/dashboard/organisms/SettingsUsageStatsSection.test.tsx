@@ -64,6 +64,7 @@ describe('SettingsUsageStatsSection certificate', () => {
       APP_ROUTES.SETTINGS_BILLING
     );
     await expectNoA11yViolations(container);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('retries an unavailable balance and shows the verified result', async () => {

@@ -63,7 +63,8 @@ export interface MarketingHeroContentProps extends MarketingHeroBaseProps {
   readonly headline: string;
   /** 1-2 line supporting copy. 18px Inter at 400. */
   readonly subtitle: string;
-  readonly primaryCta: MarketingHeroCta;
+  /** Omitted when the section below the hero owns the action (e.g. plan cards). */
+  readonly primaryCta?: MarketingHeroCta;
   readonly secondaryCta?: MarketingHeroCta;
   /**
    * Proof element rendered below the hero copy. Omitted by default: a logo
@@ -326,20 +327,22 @@ function MarketingHeroContent({
               {headline}
             </MarketingHeroTitle>
             <MarketingHeroSubtitle>{subtitle}</MarketingHeroSubtitle>
-            <div className='marketing-hero-actions'>
-              <MarketingHeroCtaLink
-                cta={primaryCta}
-                intent='primary'
-                linkComponent={linkComponent}
-              />
-              {secondaryCta ? (
+            {primaryCta ? (
+              <div className='marketing-hero-actions'>
                 <MarketingHeroCtaLink
-                  cta={secondaryCta}
-                  intent='secondary'
+                  cta={primaryCta}
+                  intent='primary'
                   linkComponent={linkComponent}
                 />
-              ) : null}
-            </div>
+                {secondaryCta ? (
+                  <MarketingHeroCtaLink
+                    cta={secondaryCta}
+                    intent='secondary'
+                    linkComponent={linkComponent}
+                  />
+                ) : null}
+              </div>
+            ) : null}
           </div>
           {media ? <div className='marketing-hero-media'>{media}</div> : null}
         </div>

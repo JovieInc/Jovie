@@ -76,7 +76,7 @@ test('opens the mobile comparison picker and preserves AA plan labels in dark mo
     true
   );
 
-  const comparison = page.getByRole('region', { name: 'Compare All Features' });
+  const comparison = page.getByRole('region', { name: 'Compare all features' });
   const selectedHeader = comparison.getByRole('columnheader', {
     name: /Artist Presence/,
   });

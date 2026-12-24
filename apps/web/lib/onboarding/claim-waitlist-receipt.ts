@@ -9,6 +9,7 @@ import {
   type WaitlistAccessRequestResult,
 } from '@/lib/waitlist/access-request';
 import { scoreAdmissionCandidate } from '@/lib/waitlist/admission-score';
+import { AdmissionUndecidedError } from '@/lib/waitlist/golden-path-admission';
 import { decideGoldenPathAdmissionForArtist } from '@/lib/waitlist/golden-path-admission.server';
 import { mergePostKeepEnrichmentOntoWaitlistEntry } from '@/lib/waitlist/post-keep-enrichment';
 
@@ -41,6 +42,26 @@ function deriveFullName(params: {
   return params.email.split('@')[0]?.trim() || 'Jovie user';
 }
 
+/**
+ * The public link a waitlist request is saved under: a social profile from the
+ * transcript, the confirmed Spotify artist, or the link the visitor added on
+ * the signed-in card. The claim route gates on this same answer, so the gate
+ * and the receipt writer cannot disagree (JOV-17919).
+ */
+export function hasWaitlistIntakeIdentity(params: {
+  readonly messageRows: readonly { toolCalls: unknown }[];
+  readonly enrichment: PostKeepEnrichmentNotes | null;
+}): boolean {
+  const state = deriveClaimedOnboardingStateFromMessageRows(params.messageRows);
+  return Boolean(
+    pickWaitlistPrimarySocialUrl({
+      stateSocialUrl: state.socialLinks[0],
+      artistUrl: state.artist?.url,
+      enrichment: params.enrichment,
+    })
+  );
+}
+
 async function createWaitlistReceipt(params: {
   readonly appUserId: string;
   readonly messageRows: readonly { toolCalls: unknown }[];
@@ -58,10 +79,13 @@ async function createWaitlistReceipt(params: {
   });
   if (!primarySocialUrl) throw new WaitlistIntakeRequiredError();
 
-  const goldenPathAdmission = await decideGoldenPathAdmissionForArtist({
-    spotifyArtistId: state.artist?.id ?? null,
-    reach: state.artist?.followers ?? null,
-  });
+  const goldenPathAdmission = await decideGoldenPathAdmissionForArtist(
+    {
+      spotifyArtistId: state.artist?.id ?? null,
+      reach: state.artist?.followers ?? null,
+    },
+    { waitForChecks: true }
+  );
 
   const admissionScore = scoreAdmissionCandidate({
     identityResolved: Boolean(state.artist?.id),
@@ -96,6 +120,7 @@ async function createWaitlistReceipt(params: {
     }),
     data: waitlistData,
     goldenPathAdmission,
+    deferWhenUndecided: true,
     admissionScore,
     source: 'onboarding_chat_claim',
   });
@@ -114,7 +139,12 @@ export async function createWaitlistReceiptOrThrow(params: {
   try {
     return await createWaitlistReceipt(params);
   } catch (error) {
-    if (error instanceof WaitlistIntakeRequiredError) throw error;
+    if (
+      error instanceof WaitlistIntakeRequiredError ||
+      error instanceof AdmissionUndecidedError
+    ) {
+      throw error;
+    }
     throw new WaitlistPersistenceError(error);
   }
 }

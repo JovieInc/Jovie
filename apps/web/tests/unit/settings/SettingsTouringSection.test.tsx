@@ -56,8 +56,9 @@ describe('SettingsTouringSection', () => {
     queryState.isLoading = true;
     renderSection();
 
-    const panelBody = document.querySelector('.px-4.py-4');
-    expect(panelBody).toHaveClass('sm:px-5');
+    const panelBody = document.querySelector('[data-settings-panel-body]');
+    expect(panelBody).not.toBeNull();
+    expect(document.querySelector('.px-4.py-4')).toBeNull();
     expect(panelBody?.querySelectorAll('.skeleton').length).toBeGreaterThan(0);
   });
 

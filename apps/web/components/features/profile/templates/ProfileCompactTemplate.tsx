@@ -67,6 +67,7 @@ import type { PressPhoto } from '@/types/press-photos';
 import { ProfileCompactSurface } from './ProfileCompactSurface';
 import { ProfileDesktopSurface } from './ProfileDesktopSurface';
 import { PublicProfileLayoutShell } from './PublicProfileLayoutShell';
+import type { ProfileBannerImage } from './profile-desktop-banner';
 import {
   getModeFromUrl,
   useCanonicalProfileMode,
@@ -110,6 +111,8 @@ interface ProfileCompactTemplateProps {
   readonly catalogLoadFailed?: boolean;
   readonly merchCards?: readonly PublicMerchCard[];
   readonly hideJovieBranding?: boolean;
+  /** Desktop hero banner; only a genuinely wide image is shown (JOV-17937). */
+  readonly profileHeroBanner?: ProfileBannerImage | null;
   readonly hideMoreMenu?: boolean;
   readonly visualVariant?: 'default';
   /** Desktop spare-space claim footer (JOV-3544). */
@@ -273,6 +276,7 @@ export function ProfileCompactTemplate({
   catalogLoadFailed = false,
   merchCards = [],
   hideJovieBranding = false,
+  profileHeroBanner = null,
   hideMoreMenu = false,
   visualVariant = 'default',
   showClaimFooter = false,
@@ -1274,6 +1278,7 @@ export function ProfileCompactTemplate({
               onModeSelect={selectProfileMode}
               onAlertsModalClose={() => setRequestedMode('profile')}
               hideJovieBranding={hideJovieBranding || embeddedPreview}
+              banner={profileHeroBanner}
               onDrawerOpenChange={handleDrawerOpenChange}
               onDrawerViewChange={handleDrawerViewChange}
               onOpenMenu={() => openDrawerMode('menu')}

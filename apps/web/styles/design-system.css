@@ -59,6 +59,7 @@
   --app-shell-content-max-wide: 84rem;
   --app-shell-content-max-reading: 56rem;
   --app-shell-content-max-form: 50rem;
+  --app-shell-content-max-settings: 35rem;
   --profile-shell-max-width: 430px;
   /* Featured card column from md up; matches the 400px desktop cover. */
   --profile-featured-max-width: 400px;
@@ -246,6 +247,8 @@
   --system-b-chat-action-card-icon-size: 28px;
   --system-b-chat-action-card-primary-height: 32px;
   --system-b-opportunity-inbox-max-width: 45rem;
+  --tasks-list-column-max: 620px; /* Tasks list, nothing chosen */
+  --tasks-panel-clearance: 26rem; /* w-96 floating panel + right-2 + gap */
   --system-b-opportunity-inbox-card-min-height: 168px;
   --system-b-opportunity-inbox-comment-shell-height: 5.75rem;
   --system-b-chat-message-content-max: 66ch;
@@ -516,6 +519,8 @@
 }
 
 .profile-desktop-surface {
+  /* One content container for chrome, columns and footer (JOV-17937). */
+  --profile-desktop-content-max: 1200px;
   height: min(780px, calc(100dvh - 48px));
   min-height: 0;
   flex: 1 1 auto;

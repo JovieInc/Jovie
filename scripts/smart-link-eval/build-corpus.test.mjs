@@ -14,6 +14,8 @@ import {
   rebuildCase,
   retryDelayMs,
   sameRecordingAlternates,
+  withYoutubeAlternates,
+  youtubeRelationUrls,
 } from './build-corpus.mjs';
 import { HOLDOUT_SHARE, isHoldout, selectSplit } from './split.mjs';
 
@@ -119,7 +121,61 @@ describe('helpers', () => {
   });
 });
 
+describe('youtube alternates', () => {
+  it('records other non-ended YouTube url-rels on the same recording', () => {
+    const relations = [
+      {
+        ended: false,
+        url: { resource: 'https://music.youtube.com/watch?v=4D7u5KF7SP8' },
+      },
+      {
+        ended: false,
+        url: { resource: 'https://www.youtube.com/watch?v=5NV6Rdv1a3I' },
+      },
+      {
+        ended: true,
+        url: { resource: 'https://www.youtube.com/watch?v=endedvideo1' },
+      },
+      { ended: false, url: { resource: 'https://www.deezer.com/track/1' } },
+    ];
+    const urls = youtubeRelationUrls(relations);
+    const expectation = withYoutubeAlternates(
+      {
+        status: 'present',
+        url: urls[0],
+        source: 'live: musicbrainz url-rel (2026-12-23)',
+      },
+      urls,
+      '2026-12-23'
+    );
+    assert.deepEqual(expectation.alternates, [
+      'https://www.youtube.com/watch?v=5NV6Rdv1a3I',
+    ]);
+    assert.match(expectation.alternatesSource, /same recording/);
+  });
+});
+
 describe('rebuildCase', () => {
+  it('records extra YouTube url-rels on the same recording as alternates', async () => {
+    const { case: rebuilt } = await rebuildCase(
+      positive('isrc', 'ZZEVL2600001'),
+      DATE,
+      stubs({
+        musicBrainz: async () => ({
+          id: 'mb-1',
+          links: { youtube: 'https://music.youtube.com/watch?v=4D7u5KF7SP8' },
+          youtubeUrls: [
+            'https://music.youtube.com/watch?v=4D7u5KF7SP8',
+            'https://www.youtube.com/watch?v=5NV6Rdv1a3I',
+          ],
+        }),
+      })
+    );
+    assert.deepEqual(rebuilt.expected.providers.youtube.alternates, [
+      'https://www.youtube.com/watch?v=5NV6Rdv1a3I',
+    ]);
+  });
+
   it('takes identity from Deezer and links from MusicBrainz', async () => {
     const { case: rebuilt } = await rebuildCase(
       positive('youtube', 'https://www.youtube.com/watch?v=placeholder'),
@@ -212,19 +268,37 @@ describe('provider resilience', () => {
     assert.equal(rebuilt.expected.providers.deezer.status, 'unverified');
   });
 
-  it('keeps the case when MusicBrainz is down, losing only its links', async () => {
+  it('keeps the case when MusicBrainz misses, losing only its links', async () => {
     const { case: rebuilt } = await rebuildCase(
       positive('deezer', 'https://www.deezer.com/track/999000001'),
       DATE,
       stubs({
         musicBrainz: async () => {
-          throw new Error('provider kept refusing (429/503)');
+          throw new Error('musicbrainz timeout');
         },
       })
     );
     assert.equal(rebuilt.input, deezerRow.url);
     assert.equal(rebuilt.expected.identity.confirmedBy, undefined);
     assert.equal(rebuilt.expected.providers.youtube.status, 'unverified');
+  });
+
+  it('fails loudly when MusicBrainz keeps refusing instead of recording a 503', async () => {
+    await assert.rejects(
+      () =>
+        rebuildCase(
+          positive('deezer', 'https://www.deezer.com/track/999000001'),
+          DATE,
+          stubs({
+            musicBrainz: async () => {
+              throw new Error(
+                'https://musicbrainz.org/ws/2/recording/1: provider kept refusing (429/503)'
+              );
+            },
+          })
+        ),
+      /kept refusing \(429\/503\)/
+    );
   });
 });
 

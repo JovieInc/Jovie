@@ -76,9 +76,16 @@ function configuredEnv(extraEnv = {}) {
 }
 
 function runHook(mode, extraPath = '', extraEnv = {}) {
+  // Existing staged cases opt in. Unset is the new default and is tested apart.
+  const env = {
+    ...configuredEnv(extraEnv),
+    ...(mode === 'staged' && !Object.hasOwn(extraEnv, 'WARDEN_LOCAL_REVIEW')
+      ? { WARDEN_LOCAL_REVIEW: 'warn' }
+      : {}),
+  };
   return spawnSync('bash', [script, mode], {
     encoding: 'utf8',
-    env: localHookChildEnv(configuredEnv(extraEnv), extraPath),
+    env: localHookChildEnv(env, extraPath),
   });
 }
 
@@ -131,7 +138,10 @@ describe('warden-local-review.sh', () => {
     const result = spawnSync('bash', [script, 'staged'], {
       encoding: 'utf8',
       env: {
-        ...localHookChildEnv(configuredEnv(), bin),
+        ...localHookChildEnv(
+          configuredEnv({ WARDEN_LOCAL_REVIEW: 'warn' }),
+          bin
+        ),
         PATH: `${bin}:/usr/bin:/bin`,
       },
     });
@@ -217,6 +227,7 @@ describe('warden-local-review.sh', () => {
     const env = configuredEnv({
       WARDEN_AI_GATEWAY_API_KEY: '',
       WARDEN_VERCEL_REFRESH: 'on',
+      WARDEN_LOCAL_REVIEW: 'warn',
     });
     const run = () =>
       spawnSync('bash', [script, 'staged'], {
@@ -292,7 +303,10 @@ describe('warden-local-review.sh', () => {
     const result = spawnSync('bash', [script, 'staged'], {
       cwd: repo,
       encoding: 'utf8',
-      env: localHookChildEnv(configuredEnv({ WARDEN_TRIAGE: 'on' }), bin),
+      env: localHookChildEnv(
+        configuredEnv({ WARDEN_TRIAGE: 'on', WARDEN_LOCAL_REVIEW: 'warn' }),
+        bin
+      ),
     });
     assert.equal(result.status, 0);
     assert.match(result.stdout, /free first pass: only docs/);
@@ -336,7 +350,7 @@ describe('warden-local-review.sh', () => {
     );
   });
 
-  it('runs warden in branch mode and never blocks on findings (default warn)', () => {
+  it('runs warden in branch mode when push review is on, even if the commit hook is unset', () => {
     const marker = join(tmpdir(), `jovie-warden-marker-${process.pid}`);
     try {
       const { bin } = makeWardenStub({ exitCode: 1, marker });
@@ -436,7 +450,7 @@ describe('PATH package policy identity', () => {
       join(repo, 'warden.toml'),
       '[[skills]]\nname = "security-review"\n[[skills]]\nname = "code-review"\n'
     );
-    const env = configuredEnv();
+    const env = configuredEnv({ WARDEN_LOCAL_REVIEW: 'warn' });
     for (const mutation of ['initial', 'distribution', 'policy']) {
       if (mutation === 'distribution')
         writeFileSync(

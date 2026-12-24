@@ -74,6 +74,9 @@ describe('AppleMusicSyncBanner certificate', () => {
     expect(
       screen.getByText('Confirm to link your Apple Music releases.')
     ).toBeInTheDocument();
+    const banner = screen.getByTestId('apple-music-sync-banner');
+    expect(banner.className).not.toMatch(/\b(?:border|rounded|bg-|shadow)/);
+    expect(banner.querySelector('p')).toBeNull();
     await expectNoA11yViolations(container);
 
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
