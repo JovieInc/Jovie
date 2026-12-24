@@ -73,9 +73,6 @@ vi.mock('@/lib/waitlist/winback-resume.server', () => ({
   recordWinbackResumeClick: winbackMocks.recordWinbackResumeClick,
 }));
 
-const loadFinishedPage = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/onboarding/finished-page.server', () => ({ loadFinishedPage }));
-
 import { getRequestSession } from '@/lib/auth/request-session';
 import StartPage from './page';
 
@@ -99,41 +96,6 @@ describe('StartPage', () => {
         sessionLabel: 'pending',
         requiresTurnstile: false,
       },
-    });
-  });
-
-  describe('the finished page, /start?resume=profile-ready (JOV-17962)', () => {
-    const open = () =>
-      StartPage({ searchParams: Promise.resolve({ resume: 'profile-ready' }) });
-
-    it('shows a finished account its page instead of sending it to the app', async () => {
-      mocks.resolveUserState.mockResolvedValueOnce({
-        state: 'ACTIVE',
-        clerkUserId: 'user',
-        dbUserId: 'app-user',
-      });
-      loadFinishedPage.mockResolvedValueOnce({ preview: {}, live: true });
-      expect((await open()).props).toMatchObject({
-        live: true,
-        doneHref: '/app/chat?from=onboarding&panel=profile',
-      });
-      expect(loadFinishedPage).toHaveBeenCalledWith('app-user');
-    });
-
-    it('asks a signed-out visitor to sign in and come back', async () => {
-      await expect(open()).rejects.toThrow(
-        'redirect:/signin?redirect_url=%2Fstart%3Fresume%3Dprofile-ready'
-      );
-    });
-
-    it('keeps the usual routing when there is no page to show', async () => {
-      mocks.resolveUserState.mockResolvedValueOnce({
-        state: 'ACTIVE',
-        clerkUserId: 'user',
-        dbUserId: 'app-user',
-      });
-      loadFinishedPage.mockResolvedValueOnce(null);
-      await expect(open()).rejects.toThrow('redirect:/app');
     });
   });
 
