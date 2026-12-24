@@ -63,6 +63,7 @@ export function ArtistNotificationsLanding({
             headline={copy.reactivation.headline}
             body={copy.reactivation.subhead}
             sectionOccurrence='release-email'
+            pictureBeside
           >
             <ArtistNotificationsReleaseEmail />
           </ArtistNotificationsProofSection>
@@ -73,6 +74,7 @@ export function ArtistNotificationsLanding({
             headline={copy.benefits.headline}
             body={copy.benefits.body}
             sectionOccurrence='profile-home'
+            pictureBeside
           >
             <MobileWebScreen className='an-phone'>
               <ArtistNotificationsPicture
@@ -89,6 +91,7 @@ export function ArtistNotificationsLanding({
             headline={copy.specWall.headline}
             body={copy.specWall.subhead}
             sectionOccurrence='release-page'
+            pictureBeside
           >
             <div className='an-screen an-screen--listen'>
               <ArtistNotificationsPicture
