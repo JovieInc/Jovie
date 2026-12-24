@@ -229,13 +229,13 @@ export const PRODUCT_SHOTS = [
     theme: 'dark',
     waitFor: '[data-testid="audience-overview-growth"]',
     // The count and the chart; the list of people stays out.
-    crop: ['[data-testid="audience-overview"] section'],
+    crop: ['section[aria-labelledby="audience-overview-count"]'],
     // The screen's own margins, so the picture sits on its real surface.
     padding: { top: 20, right: 22, bottom: 24, left: 22 },
     frame: 'bare',
     displayWidth: 1168,
     mobile: {
-      crop: ['[data-testid="audience-overview"] section'],
+      crop: ['section[aria-labelledby="audience-overview-count"]'],
       padding: { top: 20, right: 14, bottom: 24, left: 14 },
       displayWidth: 386,
     },

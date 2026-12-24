@@ -38,10 +38,6 @@
   border-radius: var(--radius-xl);
 }
 
-.an-screen--audience {
-  max-width: 73rem;
-}
-
 .an-screen--listen {
   max-width: 34.625rem;
 }
@@ -70,7 +66,8 @@
   border-bottom: 0;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
-  mask-image: linear-gradient(to bottom, black 90%, transparent);
+  /* Alpha-only mask: the accent token is opaque, so only the fade shows. */
+  mask-image: linear-gradient(var(--color-accent-blue) 90%, transparent);
 }
 
 .an-phone__img {

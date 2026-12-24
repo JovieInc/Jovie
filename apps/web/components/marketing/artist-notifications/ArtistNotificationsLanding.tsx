@@ -45,10 +45,10 @@ export function ArtistNotificationsLanding({
             body={copy.capture.subhead}
             sectionOccurrence='audience-growth'
           >
-            <div className='an-screen an-screen--audience'>
+            <div className='an-screen'>
               <ArtistNotificationsPicture
                 shot={getProductShot('notifications-audience')}
-                sizes='(min-width: 1220px) 1168px, 92vw'
+                sizes='(min-width: 1220px) 1200px, 92vw'
                 className='an-screen__img'
               />
             </div>
