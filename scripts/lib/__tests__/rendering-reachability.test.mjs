@@ -94,6 +94,15 @@ describe('routeChangedFiles with a repo root', () => {
   const orphan = 'apps/web/lib/a11y-gates/contrast-engine.ts';
   const reachable = 'apps/web/lib/analytics.ts';
 
+  it('does not treat a vitest snapshot as a capture gap', () => {
+    const snap =
+      'apps/web/lib/visibility-audit/__snapshots__/assemble.test.ts.snap';
+    const plan = routeChangedFiles([snap], { root: ROOT });
+    assert.equal(plan.shouldReview, false);
+    assert.equal(plan.missingCoverage, undefined);
+    assert.deepEqual(plan.nonRendering, [snap]);
+  });
+
   it('stops reporting an unreachable module as a capture gap', () => {
     const plan = routeChangedFiles([orphan], { root: ROOT });
     assert.equal(plan.shouldReview, false);
