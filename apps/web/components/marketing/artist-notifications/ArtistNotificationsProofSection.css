@@ -75,15 +75,10 @@
   }
 }
 
-/* A phone screen cut by the end of its section. */
+/* One whole phone screen. */
 .an-phone {
   max-width: 24.375rem;
   aspect-ratio: auto;
-  border-bottom: 0;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-  /* Alpha-only mask: the accent token is opaque, so only the fade shows. */
-  mask-image: linear-gradient(var(--color-accent-blue) 90%, transparent);
 }
 
 .an-phone__img {

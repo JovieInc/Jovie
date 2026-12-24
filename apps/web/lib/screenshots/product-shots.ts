@@ -276,13 +276,12 @@ export const PRODUCT_SHOTS = [
   {
     id: 'notifications-profile-home',
     title: 'Notifications, the profile they come back to',
-    alt: "Ivo Lindqvist's Jovie profile: Get Updates, then the new release Night Ferry with Listen now.",
+    alt: "Ivo Lindqvist's Jovie profile: Get Updates, then the cover of the new release, Night Ferry.",
     route: '/demo/showcase/public-profile',
     viewport: 'desktop',
     theme: 'dark',
     waitFor: '[data-testid="profile-pac-featured-art"]',
     crop: ['[data-testid="profile-compact-surface"]'],
-    maxHeight: 580,
     frame: 'phone',
     displayWidth: 430,
     sources: [

@@ -55,10 +55,10 @@
     },
     "notifications-profile-home": {
       "width": 856,
-      "height": 1160,
-      "sourceHash": "7e978a76aed33ff6b09c325829fd5fbfb5e7d0579b5fe2012018fa25f8ae6e2d",
-      "specHash": "f81ab6a3579fad3034a2071c74ec88bc924172bd5741475d3933724ebf79b013",
-      "renderedAt": "2026-12-24T06:01:02.104Z",
+      "height": 1474,
+      "sourceHash": "9d22c7acbbacaf96bfbd2f57f3ae75f71e58862c2384d914a0fd10514f472615",
+      "specHash": "29821f6d10943ef6dbf235488f196d3bef40068ef34bf0660b9d2bf99f93fffb",
+      "renderedAt": "2026-12-24T10:16:48.607Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -67,13 +67,13 @@
         "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
       ],
       "bytes": {
-        "avif": 12100,
-        "webp": 20160
+        "avif": 28164,
+        "webp": 39704
       },
       "capture": {
         "dpr": 2,
         "cssWidth": 428,
-        "cssHeight": 580,
+        "cssHeight": 737,
         "minTextPx": 12,
         "truncated": [],
         "emptyArt": [],
@@ -112,7 +112,7 @@
       "height": 1474,
       "sourceHash": "8228c74dd1a2fb0103ccbb26a9201fefa1fcd9e34bfabf080b5b95726e0340fb",
       "specHash": "bde47adcd76c5d6c08e3c974ad614b5f32d13521580651e77793e7a6e9ddffae",
-      "renderedAt": "2026-12-24T06:00:46.503Z",
+      "renderedAt": "2026-12-24T10:12:33.045Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
