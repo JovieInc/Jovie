@@ -57,8 +57,7 @@
     "consumers": ["admin", "investor-ready"],
     "capturedAt": "2026-11-27T03:42:19.246Z",
     "gitSha": "da9b55a92bc99a589a57f5556a87a5f85d03b893",
-    "imagePath": "artist-spec-opinionated-design-mobile.png",
-    "publicExportPath": "artist-spec-opinionated-design-mobile.png"
+    "imagePath": "artist-spec-opinionated-design-mobile.png"
   },
   {
     "id": "artist-spec-creator-menu-mobile",
@@ -85,8 +84,7 @@
     "consumers": ["admin", "investor-ready"],
     "capturedAt": "2026-09-26T22:51:26.185Z",
     "gitSha": "cdcc5928b42504676528190522b7242d2abc35fc",
-    "imagePath": "artist-spec-press-assets-mobile.png",
-    "publicExportPath": "artist-spec-press-assets-mobile.png"
+    "imagePath": "artist-spec-press-assets-mobile.png"
   },
   {
     "id": "artist-profile-hero-section-desktop",
@@ -205,8 +203,7 @@
     "consumers": ["admin", "investor-ready"],
     "capturedAt": "2026-11-24T15:39:22.852Z",
     "gitSha": "b87d48941a15debaa675d8aefde96ba050db1074",
-    "imagePath": "tim-white-profile-sparse-mobile.png",
-    "publicExportPath": "tim-white-profile-sparse-phone.png"
+    "imagePath": "tim-white-profile-sparse-mobile.png"
   },
   {
     "id": "tim-white-profile-video-mobile",
@@ -780,6 +777,62 @@
     "gitSha": "0f8f762545896d62290cb9ddefbcbdfbc4be38d8",
     "imagePath": "dashboard-release-sidebar-platforms-desktop.png",
     "publicExportPath": "release-sidebar-platforms.png"
+  },
+  {
+    "id": "audience-overview-desktop",
+    "title": "Audience Overview",
+    "group": "dashboard",
+    "groupLabel": "Dashboard",
+    "route": "/demo/showcase/audience",
+    "viewport": "desktop",
+    "theme": "dark",
+    "consumers": ["admin", "marketing-export", "investor-ready"],
+    "capturedAt": "2026-12-24T05:44:00.295Z",
+    "gitSha": "324fad7e3c204d91484d2f8a504c8bbc66a3af8c",
+    "imagePath": "audience-overview-desktop.png",
+    "publicExportPath": "audience-overview.png"
+  },
+  {
+    "id": "audience-overview-mobile",
+    "title": "Audience Overview Mobile",
+    "group": "dashboard",
+    "groupLabel": "Dashboard",
+    "route": "/demo/showcase/audience",
+    "viewport": "mobile",
+    "theme": "dark",
+    "consumers": ["admin", "marketing-export", "investor-ready"],
+    "capturedAt": "2026-12-24T05:44:06.628Z",
+    "gitSha": "324fad7e3c204d91484d2f8a504c8bbc66a3af8c",
+    "imagePath": "audience-overview-mobile.png",
+    "publicExportPath": "audience-overview-phone.png"
+  },
+  {
+    "id": "release-catalog-desktop",
+    "title": "Release Catalog",
+    "group": "dashboard",
+    "groupLabel": "Dashboard",
+    "route": "/demo/showcase/released-catalog",
+    "viewport": "desktop",
+    "theme": "dark",
+    "consumers": ["admin", "marketing-export", "investor-ready"],
+    "capturedAt": "2026-12-24T05:44:19.582Z",
+    "gitSha": "324fad7e3c204d91484d2f8a504c8bbc66a3af8c",
+    "imagePath": "release-catalog-desktop.png",
+    "publicExportPath": "release-catalog.png"
+  },
+  {
+    "id": "release-catalog-mobile",
+    "title": "Release Catalog Mobile",
+    "group": "dashboard",
+    "groupLabel": "Dashboard",
+    "route": "/demo/showcase/released-catalog",
+    "viewport": "mobile",
+    "theme": "dark",
+    "consumers": ["admin", "marketing-export", "investor-ready"],
+    "capturedAt": "2026-12-24T05:44:28.524Z",
+    "gitSha": "324fad7e3c204d91484d2f8a504c8bbc66a3af8c",
+    "imagePath": "release-catalog-mobile.png",
+    "publicExportPath": "release-catalog-phone.png"
   },
   {
     "id": "dashboard-audience-desktop",

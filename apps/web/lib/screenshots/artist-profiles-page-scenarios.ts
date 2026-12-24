@@ -1,20 +1,5 @@
 import { DESKTOP_PROFILE_READY_SELECTOR } from './profile-ready';
-import type { ScreenshotScenario } from './types';
-
-export interface ScreenshotScenarioInput
-  extends Omit<
-    ScreenshotScenario,
-    'fullPage' | 'groupLabel' | 'theme' | 'viewport'
-  > {
-  readonly fullPage?: boolean;
-  readonly theme?: ScreenshotScenario['theme'];
-  readonly viewport?: ScreenshotScenario['viewport'];
-}
-
-export type ScreenshotScenarioSeed = Omit<
-  ScreenshotScenarioInput,
-  'consumers' | 'group'
->;
+import type { ScreenshotScenarioSeed } from './registry';
 
 const IVO_PROFILE_ROUTE = '/demo/showcase/tim-white-profile?archetype=ivo';
 const HANDLE_SUBMIT_SELECTOR = '[data-testid="onboarding-handle-submit"]';

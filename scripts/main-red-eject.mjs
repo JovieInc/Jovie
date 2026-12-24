@@ -47,6 +47,7 @@ import {
 } from './lib/main-red-eject.mjs';
 import { resolveFailingHead } from './lib/main-red-eject-failing-head.mjs';
 import { dwellStart } from './lib/main-red-eject-group-failure.mjs';
+import { holdEjectedHead } from './lib/merge-group-eject-hold.mjs';
 import {
   remediateUnrevertable,
   unattributedPlan,
@@ -757,6 +758,7 @@ export async function stuckHead({ doApply = false, now = Date.now() } = {}) {
       reason: deferReason,
     };
   }
+  await holdEjectedHead({ api, repo: REPO, head });
   await gh([
     'api',
     '-X',
