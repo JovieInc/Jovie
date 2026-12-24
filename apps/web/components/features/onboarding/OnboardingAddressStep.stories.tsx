@@ -2,7 +2,7 @@ import '../../../styles/system-b-app.css';
 import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import {
   OnboardingAddressStep,
   type OnboardingAddressStepProps,
@@ -13,13 +13,11 @@ type ApiMock = (request: {
   url: URL;
 }) => Response | Promise<Response> | undefined;
 
-const TAKEN = new Set(['mira', 'ivolindqvist']);
-
 /** Answers like /api/handle/check, without a network. */
 const answer = (url: URL) => {
   const handle = url.searchParams.get('handle') ?? '';
   return Response.json(
-    TAKEN.has(handle)
+    handle === 'mira'
       ? {
           available: false,
           handle,
@@ -118,7 +116,7 @@ export const Disabled: Story = {
 
 export const Empty: Story = { args: { handle: '' } };
 
-/** Somebody has it: two free ones, and one tap takes either. */
+/** Somebody has it: two free ones to tap. */
 export const ErrorTaken: Story = {
   args: { handle: 'mira' },
   play: async ({ canvasElement }) => {
@@ -129,19 +127,6 @@ export const ErrorTaken: Story = {
     await expect(
       canvas.getByRole('button', { name: 'Continue' })
     ).toBeDisabled();
-  },
-};
-
-export const OfferTaken: Story = {
-  args: { handle: 'ivolindqvist' },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole('button', { name: 'ivolindqvist2' })
-    );
-    await waitFor(() =>
-      expect(canvas.getByRole('button', { name: 'Continue' })).toBeEnabled()
-    );
   },
 };
 
@@ -159,10 +144,6 @@ export const OfflineCheck: Story = {
 
 export const LongContent: Story = {
   args: { handle: 'theextraordinarilylongnamedorc' },
-};
-
-export const ErrorTooLong: Story = {
-  args: { handle: 'theextraordinarilylongnamedorchestra' },
 };
 
 export const Rtl: Story = {

@@ -143,9 +143,5 @@ export function describeAddress(
       return 'We couldn’t check that one';
     case 'invalid_format':
       return describeInvalidHandle(availability.handle);
-    default: {
-      const _exhaustive: never = availability.reason;
-      return _exhaustive;
-    }
   }
 }

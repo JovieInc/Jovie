@@ -94,12 +94,12 @@ export function OnboardingAddressStep({
   }, [loading]);
 
   useEffect(() => {
-    if (!waiting) {
-      setSlow(false);
-      return;
-    }
+    if (!waiting) return;
     const timer = setTimeout(() => setSlow(true), ADDRESS_STEP_SLOW_AFTER_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
   }, [waiting]);
 
   const submit = (event: FormEvent) => {
@@ -108,13 +108,9 @@ export function OnboardingAddressStep({
   };
 
   const detail = loading
-    ? slow
-      ? 'Still finding you an address'
-      : 'Finding you an address'
+    ? `${slow ? 'Still finding' : 'Finding'} you an address`
     : saving
-      ? slow
-        ? 'Still saving it for you'
-        : 'Saving it for you'
+      ? `${slow ? 'Still saving' : 'Saving'} it for you`
       : describeAddress(availability, { slow, offers: offers.length });
   const shown = loading ? '' : handle;
 
