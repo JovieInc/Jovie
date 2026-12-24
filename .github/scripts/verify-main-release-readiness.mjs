@@ -4,8 +4,7 @@ import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  advisoryQueueFailures,
-  advisoryReportDecision,
+  advisoryProofFields,
   hasExactSuccessfulMergeGroupProof,
   isExactQueueRun,
   isSuccessfulPrReady,
@@ -258,6 +257,7 @@ export async function resolveMainSha({
   );
 }
 
+/** @returns {Promise<{ proven: boolean, runId: number | null, runAttempt: number | null, advisoryReport?: 'failure' | 'success', advisoryFailures?: string[] }>} */
 export async function findExactQueueProof({
   repository,
   sha,
@@ -310,13 +310,11 @@ export async function findExactQueueProof({
         !isExactQueueRun(latest, sha)
       )
         continue;
-      const advisoryFailures = advisoryQueueFailures(jobs);
       return {
         proven: true,
         runId: run.id,
         runAttempt: run.run_attempt,
-        advisoryReport: advisoryReportDecision(jobs),
-        ...(advisoryFailures.length ? { advisoryFailures } : {}),
+        ...advisoryProofFields(jobs),
       };
     }
     if (read > 0 || exactRuns.length === 0 || now() + 2000 > deadlineMs) break;

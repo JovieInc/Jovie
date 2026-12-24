@@ -94,6 +94,21 @@ export function advisoryReportFromJobs(jobs, { complete = true } = {}) {
 }
 
 /**
+ * Fields main attaches when a finished advisory lane is worth reporting.
+ * A skip stays absent, so an unread lane cannot look like a report.
+ * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
+ * @returns {{ advisoryReport?: 'failure' | 'success', advisoryFailures?: string[] }}
+ */
+export function advisoryProofFields(jobs) {
+  const advisoryReport = advisoryReportDecision(jobs);
+  const advisoryFailures = advisoryQueueFailures(jobs);
+  return {
+    ...(advisoryReport === 'skip' ? {} : { advisoryReport }),
+    ...(advisoryFailures.length ? { advisoryFailures } : {}),
+  };
+}
+
+/**
  * True when every job that did not pass is advisory. An unknown failing job
  * counts as required, so it still blocks the reuse.
  * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs

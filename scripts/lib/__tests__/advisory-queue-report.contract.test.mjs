@@ -75,7 +75,7 @@ function linear() {
 }
 
 let entry = 0;
-async function report(team, { number, conclusion, saved }) {
+async function report(team, { number, conclusion, saved = undefined }) {
   clearRemediationLabelCache();
   const stateFile = join(mkdtempSync(join(tmpdir(), 'advisory-')), 'state');
   if (saved !== undefined) writeFileSync(stateFile, saved);
@@ -193,10 +193,19 @@ describe('merge-queue advisory report', () => {
 });
 
 describe('advisory report wiring', () => {
-  const ci = load(readFileSync('.github/workflows/ci.yml', 'utf8'));
-  const reporter = load(
-    readFileSync('.github/workflows/merge-queue-advisory-report.yml', 'utf8')
-  );
+  const ci =
+    /** @type {{ jobs: Record<string, { needs?: string[], steps: Array<{ name?: string, if?: string, uses?: string, with?: { conclusion?: string, fingerprint?: string } }> }> }} */ (
+      load(readFileSync('.github/workflows/ci.yml', 'utf8'))
+    );
+  const reporter =
+    /** @type {{ on: { workflow_run: { workflows: string[], types: string[] } }, jobs: { report: { if?: string, steps: Array<{ if?: string, uses?: string, with?: { fingerprint?: string } }> } } }} */ (
+      load(
+        readFileSync(
+          '.github/workflows/merge-queue-advisory-report.yml',
+          'utf8'
+        )
+      )
+    );
   const ready = ci.jobs['ci-merge-group-ready'];
   const provenance = ci.jobs['main-queue-provenance'];
   const mainReport = provenance.steps.find(step =>
@@ -226,9 +235,10 @@ describe('advisory report wiring', () => {
   });
 
   it('lets only the advisory fingerprint report a queue-ref workflow_run', () => {
-    const action = load(
-      readFileSync('.github/actions/report-outcome/action.yml', 'utf8')
-    );
+    const action =
+      /** @type {{ runs: { steps: Array<{ id?: string, run?: string }> } }} */ (
+        load(readFileSync('.github/actions/report-outcome/action.yml', 'utf8'))
+      );
     const script = action.runs.steps.find(step => step.id === 'decide').run;
     const decide = env => {
       const output = join(mkdtempSync(join(tmpdir(), 'decide-')), 'out');
@@ -292,8 +302,11 @@ describe('queue run jobs list', () => {
         runId: '12',
         runAttempt: '1',
         token: 'token',
-        apiUrl: 'https://api.github.test',
-        fetchImpl: async () => ({ ok: false, json: async () => ({}) }),
+        fetchImpl: /** @type {typeof fetch} */ (
+          /** @type {unknown} */ (
+            async () => ({ ok: false, json: async () => ({}) })
+          )
+        ),
       })
     ).resolves.toEqual({ jobs: [], complete: false });
   });
