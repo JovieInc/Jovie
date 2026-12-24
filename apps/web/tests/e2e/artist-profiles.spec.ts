@@ -2,6 +2,8 @@ import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 import { expect, test } from './setup';
 import { SMOKE_TIMEOUTS, waitForHydration } from './utils/smoke-test-utils';
 
+const HERO_HEADING = ARTIST_PROFILE_COPY.hero.headline.replace(/\s+/g, ' ');
+
 test.use({ storageState: { cookies: [], origins: [] } });
 
 async function interceptAnalytics(page: import('@playwright/test').Page) {
@@ -71,7 +73,7 @@ test.describe('Artist Profiles Landing', () => {
 
     await expect(
       page.getByRole('heading', {
-        name: /the link your music deserves\./i,
+        name: HERO_HEADING,
       })
     ).toBeVisible();
     await expect(claimLink).toBeVisible();
@@ -115,7 +117,7 @@ test.describe('Artist Profiles Landing', () => {
     await expect(page).toHaveURL(/\/artist-profiles$/);
     await expect(
       page.getByRole('heading', {
-        name: /the link your music deserves\./i,
+        name: HERO_HEADING,
       })
     ).toBeVisible();
     await expect(page.getByTestId('artist-profile-hero-product')).toHaveCount(
@@ -133,7 +135,7 @@ test.describe('Artist Profiles Landing', () => {
 
     await expect(
       page.getByRole('heading', {
-        name: /the link your music deserves\./i,
+        name: HERO_HEADING,
       })
     ).toBeVisible({
       timeout: SMOKE_TIMEOUTS.VISIBILITY,
