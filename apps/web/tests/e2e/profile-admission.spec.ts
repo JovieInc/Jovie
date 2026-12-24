@@ -371,8 +371,8 @@ test.describe('public profile browser admission', () => {
     ).toBeVisible();
     await expect(page.getByTestId('profile-bottom-nav')).toHaveCount(0);
 
-    // Home overview grid (JOV-17937): photo and identity left; Selected
-    // work, Pay and Events right. The admission fixture ships fan capture
+    // Home overview (JOV-17937): circular portrait and identity on top;
+    // Selected work left, Pay and Events right. The admission fixture ships fan capture
     // off, so the Get updates row is legitimately absent here.
     const surface = page.getByTestId('profile-desktop-surface');
     await expect(surface).toHaveAttribute('data-mode', 'profile');
@@ -397,7 +397,15 @@ test.describe('public profile browser admission', () => {
             `[data-testid="${testId}"]`
           ) as HTMLElement | null
         )?.getBoundingClientRect();
-        return rect ? { left: rect.left, width: rect.width } : null;
+        return rect
+          ? {
+              left: rect.left,
+              width: rect.width,
+              height: rect.height,
+              top: rect.top,
+              bottom: rect.bottom,
+            }
+          : null;
       };
       return {
         cover: box('profile-desktop-cover'),
@@ -406,7 +414,13 @@ test.describe('public profile browser admission', () => {
     });
     expect(geometry.cover, 'cover must render').not.toBeNull();
     expect(geometry.cards, 'cards column must render').not.toBeNull();
-    expect(geometry.cover!.left).toBeLessThan(geometry.cards!.left);
+    // People are circular (Tim, 2026-12-23): the portrait is a circle in
+    // the header above the work, on the same left edge.
+    expect(geometry.cover!.width).toBeCloseTo(geometry.cover!.height, 0);
+    expect(geometry.cover!.bottom).toBeLessThanOrEqual(geometry.cards!.top + 1);
+    expect(
+      Math.abs(geometry.cover!.left - geometry.cards!.left)
+    ).toBeLessThanOrEqual(1);
 
     // The compact shell is fully unmounted at desktop widths.
     await expect(page.getByTestId('profile-compact-shell')).toHaveCount(0);

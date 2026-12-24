@@ -52,6 +52,11 @@ test('auth library neighbours keep their own routing', () => {
   assert.deepEqual(routeChangedFiles(['apps/web/lib/auth/gate.ts']).routes, [
     '/app/chat',
   ]);
+  // Door availability decides what the shell nav shows (JOV-17792).
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/lib/availability/visibility.ts']).routes,
+    ['/app/chat']
+  );
   // A nested auth folder is not on the sign-in page by default.
   assert.deepEqual(
     routeChangedFiles(['apps/web/components/features/auth/nested/Thing.tsx'])

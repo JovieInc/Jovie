@@ -248,7 +248,10 @@ export function ReleaseEntityHeader({
   return (
     <div className='overflow-hidden' data-testid='release-header-card'>
       {/* Identity sits on the rail's px-3 seam; the footer rule stays full-bleed. */}
-      <div className='px-3 pt-3' data-release-header-identity>
+      <div
+        className={cn(RELEASE_PANEL_INSET_X, 'pt-3', footer && 'pb-3')}
+        data-release-header-identity
+      >
         <EntityHeader
           title={release.title}
           subtitle={detailsLine}
@@ -345,7 +348,12 @@ export function ReleaseEntityHeader({
         ) : null}
       </div>
       {footer ? (
-        <div className='border-t border-(--app-shell-frame-seam) px-3 py-2.5'>
+        <div
+          className={cn(
+            'border-t border-(--app-shell-frame-seam) py-2.5',
+            RELEASE_PANEL_INSET_X
+          )}
+        >
           {footer}
         </div>
       ) : null}
@@ -371,6 +379,12 @@ async function defaultToggleArtworkDownloads(value: boolean): Promise<void> {
     throw new Error('Failed to update artwork downloads setting');
   }
 }
+
+/**
+ * The release panel's one horizontal edge (JOV-17993). The header, footer
+ * and body all sit on it, so sections never set their own side padding.
+ */
+export const RELEASE_PANEL_INSET_X = 'px-4';
 
 export function ReleaseArtworkDownloadsSetting({
   allowDownloads,
@@ -441,7 +455,7 @@ export function ReleaseActivitySection({
         {activityRows.map(row => (
           <div
             key={`${row.providerKey}-${row.updatedAt}`}
-            className='flex items-center gap-2.5 px-3 py-2.5'
+            className='flex items-center gap-2.5 py-2.5'
           >
             <span className='flex size-6 shrink-0 items-center justify-center rounded-full border border-subtle bg-surface-1 text-tertiary-token'>
               <Activity className='size-3' aria-hidden='true' />

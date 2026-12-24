@@ -7,15 +7,21 @@
  * - `capability:<id>` for `PRODUCT_CAPABILITIES` ids.
  * - `route:<path>` for App Router and marketing routes (`/app/chat`).
  * - `nav:<surface>:<id>` for navigation items (`nav:sidebar-customer:home`).
+ * - `command:<id>` for command menu entries (`lib/commands/registry.ts`).
  */
 
-export const DOOR_KINDS = ['capability', 'route', 'nav'] as const;
+export const DOOR_KINDS = ['capability', 'route', 'nav', 'command'] as const;
 export type DoorKind = (typeof DOOR_KINDS)[number];
 
 export type CapabilityDoorKey = `capability:${string}`;
 export type RouteDoorKey = `route:${string}`;
 export type NavDoorKey = `nav:${string}:${string}`;
-export type DoorKey = CapabilityDoorKey | RouteDoorKey | NavDoorKey;
+export type CommandDoorKey = `command:${string}`;
+export type DoorKey =
+  | CapabilityDoorKey
+  | RouteDoorKey
+  | NavDoorKey
+  | CommandDoorKey;
 
 export interface ParsedDoor {
   readonly kind: DoorKind;
@@ -25,6 +31,7 @@ export interface ParsedDoor {
 const CAPABILITY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const NAV_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*:[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const ROUTE_PATH = /^\/[^\s?#]*$/u;
+const COMMAND_ID = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/u;
 
 export function capabilityDoor(capabilityId: string): CapabilityDoorKey {
   return `capability:${capabilityId}`;
@@ -39,6 +46,10 @@ export function navDoor(surface: string, itemId: string): NavDoorKey {
   return `nav:${surface}:${itemId}`;
 }
 
+export function commandDoor(commandId: string): CommandDoorKey {
+  return `command:${commandId}`;
+}
+
 /** Parse a door key; malformed keys return null so callers fail closed. */
 export function parseDoorKey(
   key: string | null | undefined
@@ -51,6 +62,7 @@ export function parseDoorKey(
   if (kind === 'capability' && CAPABILITY_ID.test(id)) return { kind, id };
   if (kind === 'route' && ROUTE_PATH.test(id)) return { kind, id };
   if (kind === 'nav' && NAV_ID.test(id)) return { kind, id };
+  if (kind === 'command' && COMMAND_ID.test(id)) return { kind, id };
   return null;
 }
 

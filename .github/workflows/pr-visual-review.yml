@@ -189,8 +189,9 @@ jobs:
           node --input-type=module - <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
           import { routeChangedFiles } from './.github/scripts/pr-visual-capture-surfaces.mjs';
+          import { withKeyScreens } from './.github/scripts/pr-visual-key-screens.mjs';
           const files = (await readFile(process.env.RUNNER_TEMP + '/changed-files.txt', 'utf8')).split('\n').filter(Boolean);
-          const route = routeChangedFiles(files, { root: process.cwd() });
+          const route = withKeyScreens(routeChangedFiles(files, { root: process.cwd() }));
           const output = {
             ...route,
             review_status: route.shouldReview

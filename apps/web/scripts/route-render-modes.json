@@ -59,12 +59,12 @@
       "expiresOn": "2026-12-31"
     },
     "/cli": {
-      "owner": "@jovie-marketing",
-      "reason": "Main already prerenders /cli at 98977 bytes against the recorded 94065 (209 bytes over the limit). The growth landed on main without this check running; it is not from a /cli change. Recorded at the measured main size so unrelated PRs can land while JOV-17999 finds and trims it.",
-      "issue": "JOV-17999",
-      "removalCondition": "Remove once /cli is trimmed back under the earlier budget, or its new size is accepted and re-baselined with route-render-modes --write (JOV-17999).",
-      "evidence": "A local mock-env next build of main at 5536c7899e measured .next/server/app/cli.html at 98977 bytes. https://github.com/JovieInc/Jovie/actions/runs/51428534988/job/158924554357 measured 98937 bytes on JovieInc/Jovie#29582, which does not touch /cli.",
-      "expiresOn": "2027-01-15"
+      "owner": "@itstimwhite",
+      "reason": "Main already prerenders /cli at 98937 bytes against a recorded 94065 (169 bytes over the 98768 allowance). The drift came from main PRs whose build job was skipped, including the #29553 footer CTA button. JOV-17792 (#29575) adds no /cli bytes: local mock-env builds of main 768c15ea2f and of #29575 both measure 98937.",
+      "issue": "JOV-17997",
+      "removalCondition": "Remove once the /cli drift on main is trimmed or accepted and /cli is re-baselined (JOV-17997).",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/51420706940/job/158895490250 measured 98937 bytes on #29575. Local CI-env builds: main 768c15ea2f measured 98937, #29575 measured 98937, and main with the #29553 footer and header reverted measured 98249.",
+      "expiresOn": "2027-01-08"
     },
     "/developers": {
       "owner": "@itstimwhite",
@@ -257,7 +257,7 @@
     "/changelog/whats-new.json": "static",
     "/claim": "dynamic",
     "/claim/agent/[draftId]": "dynamic",
-    "/cli": "static html=98977",
+    "/cli": "static html=98937",
     "/compare": "static html=62323",
     "/compare/[slug]": "param-prerender",
     "/content-preview/[versionId]": "dynamic",

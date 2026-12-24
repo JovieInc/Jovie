@@ -187,6 +187,11 @@ export const releaseTaskCatalog = pgTable(
       .default('none'),
     aiSkillId: text('ai_skill_id'),
     catalogVersion: integer('catalog_version').notNull().default(1),
+    // Whether the task still helps once the music is out. Plans for
+    // released music keep only these rows (JOV-17991).
+    usefulAfterRelease: boolean('useful_after_release')
+      .notNull()
+      .default(false),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },

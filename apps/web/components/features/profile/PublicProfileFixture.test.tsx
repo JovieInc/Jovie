@@ -37,6 +37,7 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
     releaseCredits,
     releases,
     allowFanCapture,
+    profileHeroBanner,
   }: {
     artist: { name: string };
     embeddedPreview: boolean;
@@ -46,6 +47,7 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
     releaseCredits?: readonly unknown[];
     releases?: readonly { title: string }[];
     allowFanCapture?: boolean;
+    profileHeroBanner?: { url: string } | null;
   }) => (
     <div
       data-preview={String(embeddedPreview)}
@@ -56,6 +58,7 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
       data-release-credits={String(releaseCredits?.length ?? 0)}
       data-fan-capture={String(Boolean(allowFanCapture))}
       data-release-titles={(releases ?? []).map(r => r.title).join('|')}
+      data-hero-banner={profileHeroBanner?.url ?? ''}
     >
       <h1>{artist.name}</h1>
       {profileBanner}
@@ -88,6 +91,20 @@ describe('PublicProfileFixture', () => {
       expect(titles ? titles.split('|') : []).toHaveLength(count);
     }
   );
+
+  it('gives the profile a real wide banner only when asked (JOV-17937)', () => {
+    const { unmount } = render(<PublicProfileFixture />);
+    expect(screen.getByTestId('profile-template')).toHaveAttribute(
+      'data-hero-banner',
+      ''
+    );
+    unmount();
+    render(<PublicProfileFixture banner />);
+    expect(screen.getByTestId('profile-template')).toHaveAttribute(
+      'data-hero-banner',
+      '/images/mock-profile/banner-wide.webp'
+    );
+  });
 
   it('renders the single-word clipping regression through the real fixture props', () => {
     render(<PublicProfileFixture displayName='UNMARKED' />);
