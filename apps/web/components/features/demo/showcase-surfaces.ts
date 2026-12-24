@@ -6,6 +6,7 @@ export const DEMO_SHOWCASE_SURFACE_IDS = [
   'releases',
   'settings',
   'public-profile',
+  'released-catalog',
   'release-landing',
   'release-tracked-links',
   'release-presave',

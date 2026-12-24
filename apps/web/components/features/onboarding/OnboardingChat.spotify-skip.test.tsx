@@ -98,12 +98,15 @@ function renderPicker(initialQuery: string | null) {
   );
 }
 
-it('submits the empty artist picker choice without claiming artists were shown', async () => {
+// JOV-17962: a visitor who comes back to an unanswered picker lands on the
+// Who are you? step, with the query they had typed.
+it('sends the scratch path from a restored picker without claiming artists were shown', async () => {
   const user = userEvent.setup();
   renderPicker(null);
 
+  expect(await screen.findByTestId('onboarding-who-step')).toBeVisible();
   await user.click(
-    await screen.findByRole('button', { name: 'Continue Without Spotify' })
+    screen.getByRole('button', { name: 'Not listed? Start from scratch' })
   );
 
   expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
@@ -112,17 +115,18 @@ it('submits the empty artist picker choice without claiming artists were shown',
   });
 });
 
-it('keeps the original transcript text when rejecting shown candidates', async () => {
+it('picks from a restored picker with the Spotify id riding as metadata', async () => {
   const user = userEvent.setup();
   renderPicker('Test Artist');
 
-  await user.click(await screen.findByRole('button', { name: 'Not Me' }));
-  await user.click(
-    await screen.findByRole('button', { name: 'None of These' })
-  );
+  const input = await screen.findByRole('combobox', { name: 'Who are you?' });
+  expect(input).toHaveValue('Test Artist');
+  await user.click(input);
+  await user.keyboard('{Enter}');
 
-  expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
-    text: 'None of these artists match',
-    metadata: { onboardingEvent: 'artist_none_of_these' },
-  });
+  expect(sendMessage).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      metadata: { spotifyArtistId: 'fixture-artist' },
+    })
+  );
 });

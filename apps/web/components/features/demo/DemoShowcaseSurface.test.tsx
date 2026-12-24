@@ -34,6 +34,21 @@ describe('DemoShowcaseSurface', () => {
     }
   });
 
+  it('renders the current Audience screen with people and growth', () => {
+    render(<DemoShowcaseSurface surface='audience' />);
+    const audience = screen.getByTestId('demo-showcase-audience');
+    expect(audience).toHaveTextContent('1,204');
+    expect(audience).toHaveTextContent('86 joined in the last 30 days.');
+    expect(screen.getByTestId('audience-overview-growth')).toBeInTheDocument();
+    expect(screen.getAllByTestId('audience-overview-person')).toHaveLength(20);
+  });
+
+  it('renders the released catalog without scheduled or draft releases', () => {
+    render(<DemoShowcaseSurface surface='released-catalog' />);
+    expect(screen.getAllByText('Night Ferry').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Paper Satellites')).toBeNull();
+  });
+
   it('renders the release tracked-links capture', async () => {
     const { container } = render(
       <DemoShowcaseSurface surface='release-tracked-links' />

@@ -8,28 +8,6 @@ import {
 } from '@/hooks/useOnboardingClaimHandoff';
 import { OnboardingShell } from './OnboardingShell';
 
-vi.mock('@/components/organisms/AppShellFrame', () => ({
-  AppShellFrame: ({
-    main,
-    rightPanel,
-    flushContent,
-  }: {
-    readonly main: ReactNode;
-    readonly rightPanel?: ReactNode;
-    readonly flushContent?: boolean;
-  }) => (
-    <>
-      <div
-        data-testid='onboarding-shell-main'
-        data-flush-content={flushContent ? 'true' : 'false'}
-      >
-        {main}
-      </div>
-      <div data-testid='onboarding-shell-overlay'>{rightPanel}</div>
-    </>
-  ),
-}));
-
 vi.mock('@/components/organisms/sidebar', () => ({
   SidebarProvider: ({ children }: { readonly children: ReactNode }) => (
     <>{children}</>
@@ -191,9 +169,9 @@ describe('OnboardingShell status', () => {
         onLogout={logout}
       />
     );
-    expect(screen.getByTestId('onboarding-shell-main')).toHaveAttribute(
-      'data-flush-content',
-      'true'
+    // JOV-17962: the quiet canvas, not the app shell, holds the steps.
+    expect(screen.getByTestId('onboarding-step-frame')).toContainElement(
+      screen.getByTestId('onboarding-chat')
     );
     await openOptions();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Start over' }));
@@ -334,17 +312,18 @@ describe('OnboardingShell status', () => {
     expect(alert.className).not.toMatch(/\bred-\d/);
   });
 
-  it('stacks chrome above chat in a column so the sign-in row cannot overlap messages (JOV-7193)', () => {
+  it('keeps the account menu in the frame header, above the step column, with no step rail (JOV-7193, JOV-17962)', () => {
     render(<OnboardingShell sessionLabel='pending' />);
 
+    const header = screen.getByTestId('onboarding-sign-in-header');
     const session = screen
-      .getByTestId('onboarding-sign-in-header')
+      .getByTestId('onboarding-chat')
       .closest('[data-onboarding-session]');
     expect(session).toHaveClass('flex', 'flex-col', 'min-h-0', 'flex-1');
-    // JOV-7771: the column is the room query the step rail yields to.
     expect(session).toHaveClass('system-b-onboarding-session');
-    const rail = screen.getByTestId('onboarding-start-step-rail');
-    expect(session).toContainElement(rail);
+    expect(session).not.toContainElement(header);
+    expect(header.closest('header')).not.toBeNull();
+    expect(screen.queryByTestId('onboarding-start-step-rail')).toBeNull();
   });
 
   it('uses the canonical compact icon button and keeps its accessible name without an icon', () => {
@@ -437,20 +416,17 @@ describe('OnboardingShell status', () => {
     expect(within(rail).getByText('jov.ie/newartist')).toBeInTheDocument();
   });
 
-  it('keeps the profile preview in the chat main rather than the shell overlay', async () => {
+  it('keeps the profile preview beside the steps inside the frame main', async () => {
     render(
       <OnboardingShell sessionLabel='pending' entryProfile={MEGARAN_ENTRY} />
     );
     const preview = await screen.findByTestId(RAIL_TEST_ID);
-    expect(screen.getByTestId('onboarding-shell-main')).toContainElement(
-      preview
-    );
-    expect(screen.getByTestId('onboarding-shell-main')).toContainElement(
-      screen.getByTestId('onboarding-chat')
-    );
-    expect(screen.getByTestId('onboarding-shell-overlay')).not.toContainElement(
-      preview
-    );
+    const main = screen.getByRole('main');
+    expect(main).toContainElement(preview);
+    expect(main).toContainElement(screen.getByTestId('onboarding-chat'));
+    expect(
+      screen.getByTestId('onboarding-chat').closest('[data-onboarding-session]')
+    ).not.toContainElement(preview);
   });
 
   it('retries claim after a completed turn while retaining sign-in access', async () => {

@@ -237,9 +237,10 @@ test.describe('Auth signup onboarding canary', () => {
         await expect(page).not.toHaveURL(/\/waitlist/, {
           timeout: SMOKE_TIMEOUTS.NAVIGATION,
         });
+        // A blank /start opens the Who are you? step (JOV-17962).
         await expect(
-          page.getByRole('textbox').first(),
-          'onboarding composer never rendered while signup is open'
+          page.getByRole('combobox', { name: 'Who are you?' }),
+          'onboarding step 1 never rendered while signup is open'
         ).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
       }
 

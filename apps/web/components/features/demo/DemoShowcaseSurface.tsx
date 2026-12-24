@@ -46,6 +46,7 @@ import { DEMO_DASHBOARD_DATA } from './mock-dashboard-data';
 import {
   DEMO_RELEASE_SIDEBAR_FIXTURES,
   DEMO_RELEASE_VIEW_MODELS,
+  DEMO_RELEASED_VIEW_MODELS,
 } from './mock-release-data';
 import { SettingsDemoHarness } from './SettingsDemoHarness';
 import type { DemoShowcaseSurfaceId } from './showcase-surfaces';
@@ -266,6 +267,10 @@ export function DemoShowcaseSurface({
 
       return <DemoReleasesShowcaseState state={state} />;
     }
+    case 'released-catalog':
+      return (
+        <DemoReleasesExperience captureReleases={DEMO_RELEASED_VIEW_MODELS} />
+      );
     case 'settings':
       return (
         <DemoShowcasePanel testId='demo-showcase-settings'>

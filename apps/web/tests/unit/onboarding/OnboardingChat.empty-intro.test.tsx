@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OnboardingChat } from '@/components/features/onboarding/OnboardingChat';
 import { sourceMessageFixture } from '@/components/jovie/components/source-evidence.fixtures';
 import { ONBOARDING_ENTRY_TITLE } from '@/lib/onboarding/empty-state';
+import { ComposerEntryChat } from './composer-entry-chat';
 
 const chatMocks = vi.hoisted(() => ({
   messageRenderGate: null as Promise<void> | null,
@@ -378,19 +379,6 @@ describe('OnboardingChat empty intro', () => {
     expect(composer).toHaveFocus();
   });
 
-  it('shows welcome intro on a blank /start visit and mounts zero conversation renderers (JOV-12023)', () => {
-    render(
-      <OnboardingChat turnstileToken='token' turnstileStatus='verified' />
-    );
-    expect(screen.getByTestId('onboarding-empty-intro')).toBeTruthy();
-    expect(screen.queryByTestId('chat-empty-state-composer-region')).toBeNull();
-    expect(screen.getByTestId('onboarding-start-ambient-mark')).toBeTruthy();
-    expect(screen.getByText(ONBOARDING_ENTRY_TITLE)).toBeTruthy();
-    expect(screen.queryByTestId('onboarding-sign-in-skip')).toBeNull();
-    expect(screen.queryByTestId('onboarding-starter-suggestions')).toBeNull();
-    expect(screen.queryByTestId(/profile-rail|chat-message/)).toBeNull();
-  });
-
   it('keeps a validated starter as a draft while verification is pending', () => {
     process.env.NODE_ENV = 'test';
     render(
@@ -524,21 +512,6 @@ describe('OnboardingChat empty intro', () => {
     expect(chatMocks.sendMessage).not.toHaveBeenCalled();
   });
 
-  it('falls back to blank entry when a stored intent is missing', async () => {
-    render(
-      <OnboardingChat
-        intentId='missing-intent'
-        turnstileToken='token'
-        turnstileStatus='verified'
-      />
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText(ONBOARDING_ENTRY_TITLE)).toBeTruthy();
-    });
-    expect(screen.queryByTestId('onboarding-starter-suggestions')).toBeNull();
-  });
-
   it.each([
     ['default', undefined, 'pt-5'],
     ['headerOverlay', true, 'pt-16'],
@@ -546,7 +519,7 @@ describe('OnboardingChat empty intro', () => {
     'reserves %s top clearance in the scroll region (JOV-7192)',
     (_label, headerOverlay, expected) => {
       const { container } = render(
-        <OnboardingChat
+        <ComposerEntryChat
           headerOverlay={headerOverlay}
           turnstileToken='token'
           turnstileStatus='verified'
@@ -567,9 +540,9 @@ describe('OnboardingChat empty intro', () => {
     }
   );
 
-  it('overlays the slash picker on a blank start and flows it under a paused message', async () => {
+  it('overlays the slash picker on a fresh composer and flows it under a paused message', async () => {
     render(
-      <OnboardingChat turnstileToken='token' turnstileStatus='verified' />
+      <ComposerEntryChat turnstileToken='token' turnstileStatus='verified' />
     );
 
     expect(screen.getByTestId('chat-input')).toHaveAttribute(
@@ -596,7 +569,7 @@ describe('OnboardingChat empty intro', () => {
   it('surfaces a turnstile recovery row instead of swallowing the error (JOV-7294)', async () => {
     chatMocks.errorMetadata = { errorCode: 'TURNSTILE_REQUIRED' };
     render(
-      <OnboardingChat turnstileToken='token' turnstileStatus='verified' />
+      <ComposerEntryChat turnstileToken='token' turnstileStatus='verified' />
     );
 
     act(() => {

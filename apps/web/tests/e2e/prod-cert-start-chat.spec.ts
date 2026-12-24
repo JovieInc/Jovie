@@ -12,7 +12,6 @@ import {
   selectUnclaimedCertArtist,
 } from '@/lib/synthetic/prodcert-artist-fixture';
 import { newProdcertUserEmail } from '@/lib/synthetic/prodcert-identities';
-import { fillControlledInputUntilEnabled } from '../helpers/auth';
 import { recordPlaywrightSensitiveValues } from '../helpers/vercel-preview';
 import {
   expectNoForcedCaps,
@@ -176,15 +175,16 @@ test('anonymous /start reaches a real catalog preview on production', async ({
   });
 
   await page.goto(`${ORIGIN}/start`, { waitUntil: 'domcontentloaded' });
-  const input = page.locator('[aria-label="Chat message input" i]');
-  const sendButton = page.getByRole('button', { name: 'Send message' });
+  // A blank /start opens step 1 (JOV-17962); Return sends a pasted link.
+  const input = page.locator('[data-onboarding-who-input]');
 
   const firstReply = await certStep(
     'claim',
     'start-chat-first-reply',
     async () => {
-      await expect(input).toBeVisible({ timeout: 30_000 });
-      await fillControlledInputUntilEnabled(input, sendButton, TEST_ARTIST.url);
+      await expect(input).toBeEditable({ timeout: 30_000 });
+      await input.fill(TEST_ARTIST.url);
+      await expect(page.getByTestId('onboarding-who-use-link')).toBeEnabled();
       const [response] = await Promise.all([
         page.waitForResponse(
           candidate =>
@@ -192,7 +192,7 @@ test('anonymous /start reaches a real catalog preview on production', async ({
             new URL(candidate.url()).pathname === '/api/chat',
           { timeout: 60_000 }
         ),
-        sendButton.click(),
+        input.press('Enter'),
       ]);
       if (response.status() !== 200) {
         const body = await response.text().catch(() => '');

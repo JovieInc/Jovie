@@ -81,7 +81,7 @@ export function MarketingHeroCopy({
           <Link
             href={quietLink.href}
             prefetch={quietLink.prefetch}
-            className='focus-ring-themed rounded-full text-sm text-secondary-token underline-offset-4 hover:text-primary-token hover:underline'
+            className='marketing-quiet-link focus-ring-themed'
           >
             {quietLink.label}
           </Link>

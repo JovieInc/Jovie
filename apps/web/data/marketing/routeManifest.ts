@@ -478,24 +478,6 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'split-screenshot-right'
       ),
       approvedVariantBinding(
-        'apps/web/app/(marketing)/download/page.tsx',
-        'feature-grid',
-        'two-column-text',
-        'platforms'
-      ),
-      approvedVariantBinding(
-        'apps/web/app/(marketing)/download/page.tsx',
-        'feature-grid',
-        '4-ledger',
-        'workflow'
-      ),
-      approvedVariantBinding(
-        'apps/web/app/(marketing)/download/page.tsx',
-        'feature-grid',
-        '3-large',
-        'install-details'
-      ),
-      approvedVariantBinding(
         'apps/web/components/marketing/FaqSection.tsx',
         'faq',
         'objection-handler'
@@ -510,7 +492,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'mounted stamps 2026-10-15: screenshot hero, two-column platforms, four-item workflow, three-card install details',
+        'mounted stamps 2026-12-24: screenshot hero, faq and closing CTA; the releases picture and the requirements list match no approved variant, so they carry no stamp',
     },
     status: 'active',
     specVersion: '1.0.0',

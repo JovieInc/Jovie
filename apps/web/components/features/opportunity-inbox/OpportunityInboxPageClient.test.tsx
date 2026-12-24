@@ -174,7 +174,7 @@ describe('OpportunityInboxPageClient', () => {
     const survey = screen.getByRole('button', { name: 'Send answer' });
     expect(scroll).toContainElement(content);
     expect(scroll).toContainElement(screen.getByText('Admin notice'));
-    expect(scroll).toContainElement(survey);
+    expect(content).toContainElement(survey);
     expect(chat.compareDocumentPosition(survey)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     );
