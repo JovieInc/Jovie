@@ -108,6 +108,17 @@ export const EmptyNoHandle: Story = {
   },
 };
 
+/** Empty: a real account with no tips yet shows zero totals and one empty message inside the card. */
+export const EmptyNoTips: Story = {
+  beforeEach: () =>
+    stubEarnings(
+      respondWith({
+        stats: { totalRevenueCents: 0, totalTips: 0, averageTipCents: 0 },
+        tippers: [],
+      })
+    ),
+};
+
 /** Long content: large totals and tippers with long names and addresses. */
 export const LongContentTippers: Story = {
   beforeEach: () =>
@@ -153,7 +164,7 @@ export const RtlArabicTippers: Story = {
     ),
 };
 
-/** Error: the earnings request fails, so the stats fall back to zero totals. */
+/** Error: the earnings request fails, so the tab shows the error state with a retry and no figures. */
 export const ErrorEarningsUnavailable: Story = {
   beforeEach: () =>
     stubEarnings(() =>
@@ -166,7 +177,7 @@ export const ErrorEarningsUnavailable: Story = {
     ),
 };
 
-/** Offline: the network is down, so the request rejects and the stats fall back to zero. */
+/** Offline: the network is down, so the request rejects and the tab shows the error state with a retry. */
 export const OfflineEarnings: Story = {
   beforeEach: () =>
     stubEarnings(() => Promise.reject(new TypeError('Failed to fetch'))),
