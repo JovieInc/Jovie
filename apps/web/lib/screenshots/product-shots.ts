@@ -105,6 +105,18 @@ const PAY_QR = 'img.rounded-lg';
 const AUDIENCE_CHART = '[data-testid="audience-overview-growth"]';
 const STAGE = '[data-testid="onboarding-stage-framed"]';
 
+const PROFILE_PHONE_CROP = [
+  '[data-testid="profile-compact-surface"] [data-testid="profile-identity-portrait"]',
+  '[data-testid="profile-compact-surface"] [data-testid="profile-pac-featured-art"]',
+] as const;
+
+/**
+ * Cropping to the whole card would scroll the portrait under the preview bar,
+ * so reach past the cover to the title and Listen now, and stop above the
+ * card's rounded bottom corners.
+ */
+const PROFILE_PHONE_PADDING = { top: 12, right: 32, bottom: 160, left: 32 };
+
 export const PRODUCT_SHOTS = [
   {
     id: 'setup-claim-handle',
@@ -162,6 +174,8 @@ export const PRODUCT_SHOTS = [
     theme: 'dark',
     waitFor: '[data-testid="profile-menu-drawer"]',
     crop: ['[data-testid="profile-menu-drawer"]'],
+    // End below Threads: Email and the rounded corners sit right under it.
+    padding: { top: 0, right: 0, bottom: -44, left: 0 },
     frame: 'bare',
     displayWidth: 382,
     sources: [
@@ -280,10 +294,13 @@ export const PRODUCT_SHOTS = [
     title: 'Notifications, the profile they come back to',
     alt: "Ivo Lindqvist's Jovie profile: Get Updates, then the cover of the new release, Night Ferry.",
     route: '/demo/showcase/public-profile',
-    viewport: 'desktop',
+    viewport: 'mobile',
     theme: 'dark',
     waitFor: '[data-testid="profile-pac-featured-art"]',
-    crop: ['[data-testid="profile-compact-surface"]'],
+    // The mobile layout shows the whole card; the desktop phone card scrolls
+    // and cut the release title's second line.
+    crop: PROFILE_PHONE_CROP,
+    padding: PROFILE_PHONE_PADDING,
     frame: 'phone',
     displayWidth: 430,
     sources: [
@@ -303,13 +320,8 @@ export const PRODUCT_SHOTS = [
     viewport: 'mobile',
     theme: 'dark',
     waitFor: '[data-testid="profile-pac-featured-art"]',
-    crop: [
-      '[data-testid="profile-compact-surface"] [data-testid="profile-identity-portrait"]',
-      '[data-testid="profile-compact-surface"] [data-testid="profile-pac-featured-art"]',
-    ],
-    // Cropping to the whole card would scroll the portrait under the preview
-    // bar, so reach past the cover to the title and Listen now instead.
-    padding: { top: 12, right: 32, bottom: 172, left: 32 },
+    crop: PROFILE_PHONE_CROP,
+    padding: PROFILE_PHONE_PADDING,
     frame: 'phone',
     displayWidth: 430,
     sources: [

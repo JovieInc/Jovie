@@ -322,6 +322,7 @@
   "lib/claim/attribution.test.ts",
   "lib/claim/checkout-claim-state.server.test.ts",
   "lib/claim/claim-payment-card.server.test.ts",
+  "lib/claim/claim-proof-reminder.server.test.ts",
   "lib/claim/claim-verification-card-close.server.test.ts",
   "lib/claim/claim-verification-review.server.test.ts",
   "lib/claim/claim-verification.server.test.ts",
