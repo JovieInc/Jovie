@@ -2,7 +2,6 @@ import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
-import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { SUPPORT_EMAIL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import {
@@ -26,7 +25,7 @@ export interface ClaimStatusScreenProps {
 const REVIEW_PROMISE =
   'A person reviews your proof within 24 hours after you send it.';
 
-function StatusCard({
+function StatusPanel({
   title,
   body,
   children,
@@ -36,15 +35,18 @@ function StatusCard({
   readonly children: ReactNode;
 }) {
   return (
-    <ContentSurfaceCard data-testid='claim-status'>
+    <section data-testid='claim-status'>
       <ContentSectionHeader
         headingLevel='h1'
-        className='px-5 py-4 sm:px-6'
+        variant='plain'
+        className='px-0 py-0'
+        titleClassName='text-base'
+        subtitleClassName='mt-1 text-sm leading-5'
         title={title}
         subtitle={body}
       />
-      <div className='space-y-5 p-5 sm:px-6'>{children}</div>
-    </ContentSurfaceCard>
+      <div className='space-y-5 pt-5'>{children}</div>
+    </section>
   );
 }
 
@@ -86,19 +88,19 @@ function ClaimStatus({
 }: ClaimStatusScreenProps) {
   if (!proof) {
     return (
-      <StatusCard
+      <StatusPanel
         title='Nothing to confirm'
         body='You don’t have an artist claim waiting on you.'
       >
         <LinkButton href={APP_ROUTES.DASHBOARD}>Open Dashboard</LinkButton>
-      </StatusCard>
+      </StatusPanel>
     );
   }
   const { record, handle, stage } = proof;
   switch (stage) {
     case 'being_checked':
       return (
-        <StatusCard
+        <StatusPanel
           title='We’re checking your proof'
           body={
             isProofReviewOnTime(record, now)
@@ -112,11 +114,11 @@ function ClaimStatus({
             </p>
           ) : null}
           <LinkButton href={APP_ROUTES.DASHBOARD}>Open Dashboard</LinkButton>
-        </StatusCard>
+        </StatusPanel>
       );
     case 'approved':
       return (
-        <StatusCard
+        <StatusPanel
           title='We confirmed it’s you'
           body={
             record.proofSentAt
@@ -127,11 +129,11 @@ function ClaimStatus({
           <LinkButton href={`/${encodeURIComponent(handle)}`} variant='primary'>
             See Your Artist Profile
           </LinkButton>
-        </StatusCard>
+        </StatusPanel>
       );
     case 'not_confirmed':
       return (
-        <StatusCard
+        <StatusPanel
           title='We couldn’t confirm it’s you'
           body={`We turned down your claim to this artist profile.${
             record.refundId
@@ -144,14 +146,14 @@ function ClaimStatus({
           >
             Email Support
           </LinkButton>
-        </StatusCard>
+        </StatusPanel>
       );
     case 'proof_needed':
     case 'more_proof_needed': {
       const active = activeProofCode(record, now);
       const more = stage === 'more_proof_needed';
       return (
-        <StatusCard
+        <StatusPanel
           title={more ? 'We need more proof' : 'Confirm it’s you'}
           body={
             active
@@ -168,7 +170,7 @@ function ClaimStatus({
           ) : (
             <GetCodeForm getCodeAction={getCodeAction} />
           )}
-        </StatusCard>
+        </StatusPanel>
       );
     }
   }
