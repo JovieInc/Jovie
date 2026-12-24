@@ -39,7 +39,6 @@ const COMPONENTS = new Set([
   'OnboardingSessionBoundary',
   'OnboardingProfileRail',
   'OnboardingSpotifyArtistPickerCard',
-  'OnboardingStartStepRail',
   // JOV-17962: step 1 and the frame every setup step sits in.
   'OnboardingStepFrame',
   'OnboardingWhoStep',
@@ -54,7 +53,6 @@ const COMPONENTS = new Set([
   // JOV-17919: signed-in intake link box inside the waitlist card.
   'OnboardingIntakeLinkForm',
   'onboarding-shell-types',
-  'onboardingStartSteps',
   'WaitlistOutcomeView',
   'WaitlistSuccessView',
 ]);
