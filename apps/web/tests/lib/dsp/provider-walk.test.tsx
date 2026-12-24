@@ -63,11 +63,11 @@ const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 const GENERIC_LINK_PATH =
   'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1';
 /**
- * `apple_music` is the sentinel for a hardcoded display-name map: every such
- * map in this repo assigns it a quoted product name. URL placeholders, seed
- * URLs, key echoes, package ids, limiter keys, and object configs (deep
- * links, icon paths, rate limits, segment weights, host lists) keep the key
- * without owning the product name, so they are not map files.
+ * `apple_music` is the sentinel for a hardcoded display-name map. A quoted
+ * product name, including `name: 'Apple Music'` inside the provider object,
+ * is a name map. URL placeholders, seed URLs, key echoes, package ids,
+ * limiter keys, icon paths, rate limits, segment weights, and host lists
+ * are not.
  */
 const QUOTED_PROVIDER_VALUE = /apple_music:\s*(['"`])([^'"`]*)\1/;
 const SKIP_DIRS = new Set([
@@ -314,10 +314,29 @@ function isNonDisplayName(value: string): boolean {
   return !value.includes(' ') && value === value.toLowerCase();
 }
 
+function providerObjectBody(source: string, key: string): string | null {
+  const start = source.search(new RegExp(`\\b${key}:\\s*\\{`));
+  if (start < 0) return null;
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  for (let index = open; index < source.length; index += 1) {
+    const char = source[index];
+    if (char === '{') depth += 1;
+    else if (char === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(open + 1, index);
+    }
+  }
+  return null;
+}
+
 function isProviderDisplayNameMap(source: string): boolean {
   const match = QUOTED_PROVIDER_VALUE.exec(source);
-  if (!match) return false;
-  return !isNonDisplayName(match[2] ?? '');
+  if (match && !isNonDisplayName(match[2] ?? '')) return true;
+  const body = providerObjectBody(source, 'apple_music');
+  if (!body) return false;
+  const name = body.match(/\bname:\s*(['"`])([^'"`]+)\1/);
+  return name !== null && !isNonDisplayName(name[2] ?? '');
 }
 
 function listMapFiles(): string[] {
@@ -378,12 +397,23 @@ describe('display-name map detector', () => {
     expect(
       isProviderDisplayNameMap("apple_music: 'com.apple.android.music'")
     ).toBe(false);
-    expect(
-      isProviderDisplayNameMap("apple_music: { name: 'Apple Music' }")
-    ).toBe(false);
     expect(isProviderDisplayNameMap("slice('apple_music:'.length)")).toBe(
       false
     );
+  });
+
+  it('catches a quoted product name in a name field and ignores a URL placeholder', () => {
+    const nameMap = `
+      apple_music: {
+        name: 'Apple Music',
+        webFallback: 'https://music.apple.com/artist/{artistId}',
+      },
+    `;
+    const placeholder = `
+      apple_music: 'https://music.apple.com/artist/...',
+    `;
+    expect(isProviderDisplayNameMap(nameMap)).toBe(true);
+    expect(isProviderDisplayNameMap(placeholder)).toBe(false);
   });
 });
 

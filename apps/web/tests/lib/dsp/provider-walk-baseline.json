@@ -440,5 +440,5 @@
     { "provider": "youtube_shorts", "layer": "listen_page", "status": "ok" },
     { "provider": "youtube_shorts", "layer": "search_url", "status": "ok" }
   ],
-  "mapFiles": []
+  "mapFiles": ["apps/web/lib/deep-links.ts"]
 }
