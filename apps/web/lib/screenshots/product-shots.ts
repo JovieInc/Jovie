@@ -223,24 +223,21 @@ export const PRODUCT_SHOTS = [
   {
     id: 'notifications-audience',
     title: 'Notifications, the audience',
-    alt: 'The Audience screen in Jovie: how many people have signed up, their growth over 90 days, then each person by name with where they are and what they did last.',
+    alt: 'The Audience screen in Jovie: 1,204 people, 86 of them joined in the last 30 days, above a chart of steady growth.',
     route: '/demo/showcase/audience',
     viewport: 'desktop',
     theme: 'dark',
     waitFor: '[data-testid="audience-overview-growth"]',
-    // The count down to the fifth person, whole rows only.
-    crop: [
-      '[data-testid="audience-overview"] section',
-      '[data-testid="audience-overview-person"]:nth-child(5)',
-    ],
+    // The count and the chart; the list of people stays out.
+    crop: ['[data-testid="audience-overview"] section'],
+    // The screen's own margins, so the picture sits on its real surface.
+    padding: { top: 20, right: 22, bottom: 24, left: 22 },
     frame: 'bare',
-    displayWidth: 1124,
+    displayWidth: 1168,
     mobile: {
-      crop: [
-        '[data-testid="audience-overview"] section',
-        '[data-testid="audience-overview-person"]:nth-child(5)',
-      ],
-      displayWidth: 358,
+      crop: ['[data-testid="audience-overview"] section'],
+      padding: { top: 20, right: 14, bottom: 24, left: 14 },
+      displayWidth: 386,
     },
     sources: [
       `${DEMO}/DemoShowcaseSurface.tsx`,
@@ -252,16 +249,21 @@ export const PRODUCT_SHOTS = [
   },
   {
     id: 'notifications-release-page',
-    title: 'Notifications, the release page',
-    alt: 'The Jovie release page for Night Ferry by Ivo Lindqvist, with Listen on Spotify selected.',
+    title: 'Notifications, one tap to listen',
+    alt: 'The Jovie release page for Night Ferry by Ivo Lindqvist: Listen on Spotify is ready to tap, with Bandcamp and Apple Music either side.',
     route: '/demo/showcase/release-landing',
-    viewport: 'mobile',
+    viewport: 'desktop',
     theme: 'dark',
     waitFor: '[data-testid="smart-link-artwork"]',
-    crop: ['[data-testid="demo-showcase-release-landing"]'],
-    maxHeight: 776,
-    frame: 'phone',
-    displayWidth: 390,
+    // The title down to the service dial, wide enough for the page's own
+    // cover light to fall off before the edge.
+    crop: [
+      '[data-testid="smart-link-artist-byline"]',
+      '[data-testid="action-dial-listbox"]',
+    ],
+    padding: { top: 46, right: 82, bottom: 0, left: 82 },
+    frame: 'bare',
+    displayWidth: 554,
     sources: [
       ...DEMO_ARTIST_SOURCES,
       `${DEMO}/DemoReleaseLandingSurface.tsx`,

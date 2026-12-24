@@ -31,30 +31,34 @@
   }
 }
 
-/* The Audience screen on its own surface, its last row fading out. */
-.an-audience {
-  max-width: 73.25rem;
+/* A screen cropped to one moment, on its own surface. */
+.an-screen {
   margin-inline: auto;
   overflow: hidden;
-  padding: var(--space-5) var(--space-4) 0;
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  background: var(--app-shell-content-surface);
-  mask-image: linear-gradient(to bottom, black 78%, transparent);
+  border-radius: var(--radius-xl);
 }
 
-.an-audience__img {
+.an-screen--audience {
+  max-width: 73rem;
+}
+
+.an-screen--listen {
+  max-width: 34.625rem;
+}
+
+.an-screen__img {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 0;
-  /* The panel is the picture's edge, so the shared image outline would draw a
-     second box inside it. */
-  outline: none;
 }
 
-@media (min-width: 48rem) {
-  .an-audience {
-    padding: var(--space-6) var(--space-6) 0;
+/* Keep the type at reading size on a phone: trim the empty sides instead. */
+@media (max-width: 36rem) {
+  .an-screen--listen .an-screen__img {
+    width: 134%;
+    max-width: none;
+    margin-inline: -17%;
   }
 }
 

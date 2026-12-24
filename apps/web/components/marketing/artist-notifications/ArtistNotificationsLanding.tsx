@@ -48,11 +48,11 @@ export function ArtistNotificationsLanding({
             sectionOccurrence='audience-list'
             penContractId={MARKETING_PEN_CONTRACT_IDS.section.capture}
           >
-            <div className='an-audience'>
+            <div className='an-screen an-screen--audience'>
               <ArtistNotificationsPicture
                 shot={getProductShot('notifications-audience')}
-                sizes='(min-width: 1220px) 1124px, 92vw'
-                className='an-audience__img'
+                sizes='(min-width: 1220px) 1168px, 92vw'
+                className='an-screen__img'
               />
             </div>
           </ArtistNotificationsProofSection>
@@ -79,11 +79,11 @@ export function ArtistNotificationsLanding({
             body={copy.benefits.body}
             sectionId='feature-split'
             sectionVariant='editorial'
-            sectionOccurrence='release-page'
+            sectionOccurrence='profile-home'
           >
             <MobileWebScreen className='an-phone'>
               <ArtistNotificationsPicture
-                shot={getProductShot('notifications-release-page')}
+                shot={getProductShot('notifications-profile-home')}
                 sizes={PHONE_SIZES}
                 className='an-phone__img'
               />
@@ -97,15 +97,15 @@ export function ArtistNotificationsLanding({
             body={copy.specWall.subhead}
             sectionId='feature-split'
             sectionVariant='editorial'
-            sectionOccurrence='profile-home'
+            sectionOccurrence='release-page'
           >
-            <MobileWebScreen className='an-phone'>
+            <div className='an-screen an-screen--listen'>
               <ArtistNotificationsPicture
-                shot={getProductShot('notifications-profile-home')}
-                sizes={PHONE_SIZES}
-                className='an-phone__img'
+                shot={getProductShot('notifications-release-page')}
+                sizes='554px'
+                className='an-screen__img'
               />
-            </MobileWebScreen>
+            </div>
           </ArtistNotificationsProofSection>
         </div>
 

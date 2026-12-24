@@ -431,13 +431,13 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
         'feature-split',
         'editorial',
-        'release-page'
+        'profile-home'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
         'feature-split',
         'editorial',
-        'profile-home'
+        'release-page'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/FaqSection.tsx',
@@ -454,7 +454,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'mounted stamps 2026-12-24 (JOV-17949): split hero, then one real product picture per section: audience list, release email, release page, profile home',
+        'mounted stamps 2026-12-24 (JOV-17949): split hero, then one real product picture per section: audience count and chart, release email, profile home, release page',
     },
     status: 'active',
     specVersion: '1.0.0',

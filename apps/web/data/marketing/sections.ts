@@ -663,7 +663,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'centered',
         chooseWhen:
           'items.length=3 AND emphasis=high (breadth survey before depth)',
-        status: 'unproven',
+        status: 'active',
       },
       {
         id: '4-equal',

@@ -16,11 +16,11 @@ const meta = {
     body: ARTIST_NOTIFICATIONS_COPY.benefits.body,
     sectionId: 'feature-split',
     sectionVariant: 'editorial',
-    sectionOccurrence: 'release-page',
+    sectionOccurrence: 'profile-home',
     children: (
       <MobileWebScreen className='an-phone'>
         <ArtistNotificationsPicture
-          shot={getProductShot('notifications-release-page')}
+          shot={getProductShot('notifications-profile-home')}
           sizes='390px'
           className='an-phone__img'
         />

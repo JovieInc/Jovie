@@ -118,7 +118,7 @@ describe('ArtistNotificationsPage', () => {
       })
     ).toBeInTheDocument();
     expect(
-      benefitsSection.getByRole('img', { name: /release page for Night Ferry/ })
+      benefitsSection.getByRole('img', { name: /Jovie profile: Get Updates/ })
     ).toBeInTheDocument();
 
     const specWallSection = within(

@@ -2,11 +2,11 @@
   "schema": "jovie.product-shots/v1",
   "shots": {
     "notifications-audience": {
-      "width": 2248,
-      "height": 938,
+      "width": 2336,
+      "height": 570,
       "sourceHash": "3623f6b9089357f23145ba10310f334d72cd8b24c8f9d6d4730d82a0816452b0",
-      "specHash": "3c5db591a815edcdd938878520f27ecd4b897ec70285388dafbcdbf827532b0d",
-      "renderedAt": "2026-12-24T05:28:04.631Z",
+      "specHash": "c28e361467aaa1b003fadcf41b03e98b8346c97e912ed5e99934d76c6f7f27af",
+      "renderedAt": "2026-12-24T05:40:47.521Z",
       "sources": [
         "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
         "apps/web/components/features/dashboard/audience/AudienceOverview.tsx",
@@ -14,25 +14,25 @@
         "apps/web/lib/audience/overview.ts"
       ],
       "bytes": {
-        "avif": 17956,
-        "webp": 34418
+        "avif": 7023,
+        "webp": 13830
       },
       "capture": {
         "dpr": 2,
-        "cssWidth": 1124,
-        "cssHeight": 469,
-        "minTextPx": 10,
+        "cssWidth": 1168,
+        "cssHeight": 285,
+        "minTextPx": 12,
         "truncated": [],
         "emptyArt": [],
         "artSlots": []
       }
     },
     "notifications-audience--mobile": {
-      "width": 716,
-      "height": 1002,
+      "width": 772,
+      "height": 474,
       "sourceHash": "3623f6b9089357f23145ba10310f334d72cd8b24c8f9d6d4730d82a0816452b0",
-      "specHash": "50c13c39a2580498ea881dfd872b9112fa3ef1a9b04e10ff590f73a7001e6f50",
-      "renderedAt": "2026-12-24T05:28:10.473Z",
+      "specHash": "889f1c7b3b35c93f35b351f831d3b7b240b12ba9397ed67ee034c90115ec532a",
+      "renderedAt": "2026-12-24T05:40:49.798Z",
       "sources": [
         "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
         "apps/web/components/features/dashboard/audience/AudienceOverview.tsx",
@@ -40,14 +40,14 @@
         "apps/web/lib/audience/overview.ts"
       ],
       "bytes": {
-        "avif": 14287,
-        "webp": 24736
+        "avif": 4433,
+        "webp": 7946
       },
       "capture": {
         "dpr": 2,
-        "cssWidth": 358,
-        "cssHeight": 501,
-        "minTextPx": 10,
+        "cssWidth": 386,
+        "cssHeight": 237,
+        "minTextPx": 12,
         "truncated": [],
         "emptyArt": [],
         "artSlots": []
@@ -56,9 +56,9 @@
     "notifications-profile-home": {
       "width": 856,
       "height": 1160,
-      "sourceHash": "a3e573d19bd7c3dc8185054a139940be35da3da46c7fb4c640da61c5654b60c5",
+      "sourceHash": "7e978a76aed33ff6b09c325829fd5fbfb5e7d0579b5fe2012018fa25f8ae6e2d",
       "specHash": "f81ab6a3579fad3034a2071c74ec88bc924172bd5741475d3933724ebf79b013",
-      "renderedAt": "2026-12-24T05:11:01.382Z",
+      "renderedAt": "2026-12-24T05:31:39.163Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -67,8 +67,8 @@
         "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
       ],
       "bytes": {
-        "avif": 12349,
-        "webp": 20660
+        "avif": 12100,
+        "webp": 20160
       },
       "capture": {
         "dpr": 2,
@@ -81,11 +81,11 @@
       }
     },
     "notifications-release-page": {
-      "width": 780,
-      "height": 1432,
-      "sourceHash": "0b2ba1969472a20a1ef124cb4a45880682ce1e20c3708908698f04ee8d258409",
-      "specHash": "89e4bd19de57cb32dbbbde337dbde52f6d3807b1cdc7a235ce35e3bff4d95238",
-      "renderedAt": "2026-12-24T05:10:52.424Z",
+      "width": 1108,
+      "height": 612,
+      "sourceHash": "2cf8e6128d604d1ee70f6972986f96787f84046dabc1c03999536e110261c003",
+      "specHash": "3e36f717c2c3359666df22201339b9ae79c680db37f26036857d31b21a7d606f",
+      "renderedAt": "2026-12-24T05:40:53.412Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -94,32 +94,25 @@
         "apps/web/app/r/[slug]/ReleaseLandingPage.tsx"
       ],
       "bytes": {
-        "avif": 24984,
-        "webp": 34856
+        "avif": 5753,
+        "webp": 10836
       },
       "capture": {
         "dpr": 2,
-        "cssWidth": 390,
-        "cssHeight": 716,
+        "cssWidth": 554,
+        "cssHeight": 306,
         "minTextPx": 14,
         "truncated": [],
         "emptyArt": [],
-        "artSlots": [
-          {
-            "x": 20,
-            "y": 68,
-            "w": 350,
-            "h": 350
-          }
-        ]
+        "artSlots": []
       }
     },
     "notifications-signup": {
       "width": 856,
       "height": 1474,
-      "sourceHash": "337b26134f2aa2ba996bc601833f42a0528fd1f0d10dcf63ff2f9a6883936f9f",
+      "sourceHash": "8228c74dd1a2fb0103ccbb26a9201fefa1fcd9e34bfabf080b5b95726e0340fb",
       "specHash": "bde47adcd76c5d6c08e3c974ad614b5f32d13521580651e77793e7a6e9ddffae",
-      "renderedAt": "2026-12-24T05:27:54.207Z",
+      "renderedAt": "2026-12-24T05:31:04.130Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -128,8 +121,8 @@
         "apps/web/components/features/profile/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx"
       ],
       "bytes": {
-        "avif": 18974,
-        "webp": 31760
+        "avif": 18707,
+        "webp": 31260
       },
       "capture": {
         "dpr": 2,
