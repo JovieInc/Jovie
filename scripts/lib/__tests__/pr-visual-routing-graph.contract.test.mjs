@@ -12,6 +12,23 @@ test('the import graph photographs a file on a screen that reaches it', () => {
   });
 });
 
+test('a file only admin pages import is photographed on its story, not the locked page', () => {
+  for (const [file, story] of [
+    [
+      'ops/registry/spend.json',
+      'admin-capacity-board-states--long-content-aliases',
+    ],
+    [
+      'apps/web/app/app/(shell)/admin/actions.ts',
+      'features-admin-customerrecovery-customerrecoverypanel-states--long-content',
+    ],
+  ]) {
+    assert.deepEqual(routeChangedFiles([file]).routes, [
+      `/iframe.html?id=${story}&viewMode=story`,
+    ]);
+  }
+});
+
 test('a loading boundary is photographed on its static route, not the homepage', () => {
   assert.deepEqual(
     routeChangedFiles(['apps/web/app/(auth)/signin/loading.tsx']).routes,
