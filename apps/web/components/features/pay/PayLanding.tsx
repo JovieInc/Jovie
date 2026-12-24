@@ -1,12 +1,8 @@
 // @coverage-via apps/web/tests/unit/pay/pay-landing-system-b-source.test.tsx
 import type { ReactNode } from 'react';
-import {
-  MarketingContainer,
-  MarketingHero,
-  MarketingPageShell,
-} from '@/components/marketing';
+import { PayHero } from '@/app/(marketing)/pay/PayHero';
+import { MarketingContainer, MarketingPageShell } from '@/components/marketing';
 import { ImageryStage } from '@/components/marketing/ImageryStage';
-import { MarketingPhoneImage } from '@/components/marketing/MarketingPhoneImage';
 import { PAY_PAGE_COPY } from '@/data/marketing/payPageCopy';
 import { ClaimHandleForm } from '@/features/home/claim-handle';
 import {
@@ -15,85 +11,11 @@ import {
 } from '@/lib/screenshots/product-shots';
 import { cn } from '@/lib/utils';
 
-/* -------------------------------------------------------------------------- */
-/*  Hero                                                                      */
-/* -------------------------------------------------------------------------- */
-
-/** Hero copy: kicker, headline, lede and the one claim action. */
-function PayHeroCopy() {
-  return (
-    <div className='flex flex-col items-start'>
-      <div className='w-full'>
-        <p className='homepage-section-eyebrow'>Pay</p>
-        {/* ui-casing-allow: marketing display headline */}
-        {/* eslint-disable @jovie/canonical-ui-label-casing -- Preserve approved sentence-case marketing copy while adding binding evidence. */}
-        <h1
-          id='pay-hero-heading'
-          className='marketing-h1-linear mt-6 max-w-2xl text-primary-token'
-        >
-          Turn every payment into a follower.
-        </h1>
-        {/* eslint-enable @jovie/canonical-ui-label-casing */}
-
-        <p className='marketing-lead-linear mt-6 max-w-[33rem] text-secondary-token'>
-          Scan the code, pay in seconds, and land on a Jovie profile that keeps
-          the relationship going after the moment ends.
-        </p>
-
-        <div className='mt-8 w-full max-w-[29rem] text-left'>
-          <ClaimHandleForm />
-        </div>
-
-        <p className='mt-4 text-[length:var(--linear-label-size)] text-tertiary-token'>
-          Free forever. No credit card required.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function TipsHero() {
-  return (
-    <section
-      className='marketing-hero-dock marketing-hero-dock--inset relative overflow-hidden'
-      data-testid='marketing-section-hero'
-      data-marketing-variant='split-claim-card'
-      data-marketing-owner='apps/web/components/features/pay/PayLanding.tsx'
-    >
-      <div className='hero-glow pointer-events-none absolute inset-0' />
-      <MarketingHero
-        variant='split'
-        className='items-center text-left'
-        headingId='pay-hero-heading'
-        testId='pay-hero'
-      >
-        <PayHeroCopy />
-
-        {/* The real pay sheet from the profile (?mode=pay), cropped to the
-            sheet so its amount chips and Venmo action read at hero size. */}
-        <div
-          data-testid='pay-hero-product'
-          className='relative mx-auto aspect-4/5 w-full max-w-sm overflow-hidden rounded-3xl border border-subtle bg-surface-0 shadow-card md:mr-0'
-        >
-          <MarketingPhoneImage
-            scenarioId='tim-white-profile-pay-mobile'
-            altOverride='Pay sheet on a Jovie profile: pick $5, $10 or $20 and continue with Venmo'
-            fill
-            priority
-            sizes='(min-width: 768px) 24rem, 90vw'
-            className='rounded-none object-cover object-bottom'
-          />
-        </div>
-      </MarketingHero>
-    </section>
-  );
-}
+const { howItWorks, benefits, useCases, close } = PAY_PAGE_COPY;
 
 /* -------------------------------------------------------------------------- */
 /*  Below the first screen: one real picture per section                      */
 /* -------------------------------------------------------------------------- */
-
-const { howItWorks, benefits, useCases, close } = PAY_PAGE_COPY;
 
 const SECTION_CLASS = 'relative z-10 py-(--mk-section-gap-mobile) lg:py-20';
 
@@ -275,7 +197,7 @@ function TipsFinalCTA() {
 export function PayLanding() {
   return (
     <MarketingPageShell className='bg-base text-primary-token'>
-      <TipsHero />
+      <PayHero />
       <HowItWorksSection />
       <BenefitsSection />
       <UseCasesSection />

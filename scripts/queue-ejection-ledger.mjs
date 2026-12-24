@@ -2,7 +2,7 @@
 // Queue-ejection recurring-signature ledger CLI (TIM-239; pure half in
 // scripts/lib/queue-ejection-ledger.mjs). Collects the eject evidence that
 // already exists — Main Red Eject's structured ejection incidents
-// (main-health-incident issues, `queueEntryId`/`headRefOid` markers) and the
+// (Linear issues, scripts/lib/main-red-records.mjs) and the
 // merge-group failure receipts TIM-161 logs — classifies it into recurring
 // classes (dedup key: failing check x workflow x path-class), and rides the
 // EXISTING shipping-slo snapshot: the block lands in
@@ -17,7 +17,7 @@
 // repo's fingerprint-dedup helper (upsertLinearIssueByTitleFingerprint); a
 // recurrence updates the same issue instead of refiling.
 //
-// api-budget: github-app-core 120/hr - one daily shipping-slo run: 8 failed-run pages, <= 40 jobs listings, <= 60 PR file listings, 1 incident page and 1 rate_limit probe, all through the shared client
+// api-budget: github-app-core 120/hr - one daily shipping-slo run: 8 failed-run pages, <= 40 jobs listings, <= 60 PR file listings, and 1 rate_limit probe, all through the shared client
 //
 // GitHub budget (Tim, fleet-wide 2026-12-09): every read before the loop goes
 // through budgetGuard(), which probes the core budget first and defers the
@@ -35,6 +35,7 @@ import { fileURLToPath } from 'node:url';
 import { readCiContext } from './lib/ci-context.mjs';
 import { formatBiomeJson } from './lib/format-biome-json.mjs';
 import { upsertLinearIssueByTitleFingerprint } from './lib/linear-issue-intake.mjs';
+import { countHeadIncidents } from './lib/main-red-records.mjs';
 import {
   buildLedgerSnapshot,
   deferredSnapshot,
@@ -176,24 +177,8 @@ export function makeFilesByPr() {
   };
 }
 
-/** Open Main Red Eject incident issues = the ejected entries the sensor filed. */
-export function fetchEjectedPrs() {
-  const issues = JSON.parse(
-    gh(
-      [
-        `repos/${repo()}/issues?labels=main-health-incident&state=all&per_page=100`,
-        '--jq',
-        '[.[] | {number, title, created: .created_at}]',
-      ],
-      { cache: true }
-    )
-  );
-  const rows = Array.isArray(issues) ? issues : [];
-  return rows.filter(row => /queue head #\d+/.test(String(row.title)));
-}
-
 /** All read I/O for one collection. Throwing = deferred, not partial data. */
-export function collectReceipts({ days, minPrs }) {
+export async function collectReceipts({ days, minPrs }) {
   budgetGuard();
   const sinceMs = Date.now() - days * 86_400_000;
   const sinceIso = new Date(sinceMs).toISOString();
@@ -250,7 +235,7 @@ export function collectReceipts({ days, minPrs }) {
   for (const pr of prs) filesByPr[pr] = filesOf(pr);
   let ejectedPrsObserved = null;
   try {
-    ejectedPrsObserved = fetchEjectedPrs().length;
+    ejectedPrsObserved = await countHeadIncidents(sinceIso);
   } catch {
     ejectedPrsObserved = null;
   }
@@ -365,7 +350,7 @@ export async function main(args = process.argv.slice(2)) {
 
   let snapshot;
   try {
-    const collected = collectReceipts({ days, minPrs });
+    const collected = await collectReceipts({ days, minPrs });
     timings.collectEnd = Date.now();
     timings.classifyStart = Date.now();
     snapshot = buildLedgerSnapshot({
