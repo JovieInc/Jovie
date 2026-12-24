@@ -4514,6 +4514,68 @@ def claimed_elsewhere(number: int, sha: str, kind: str, now: float | None = None
     return active
 
 
+CHECKOUT_HELD = "checkout-capacity-held"
+GATE_NO_WORK_FILE = "gate-no-work.json"
+# A no-work gate run re-admits its head once something material changes: a new head, or a
+# changed set of held checkouts that now has room. This floor bounds an unobservable host
+# (no capacity token) to one claim per head per window instead of one every pass.
+GATE_NO_WORK_RETRY_S = 3600
+GATE_NO_WORK_KEEP_S = 7 * 24 * 3600
+
+
+def checkout_room() -> dict:
+    """Room for one more mutable checkout, read before any claim that needs one. A claim
+    posted before this check was refused at checkout on every pass and re-posted on the next:
+    767 capacity-failed adopt runs on Gem in three days (JOV-17906)."""
+    return checkout_capacity.admission()
+
+
+def gate_no_work(receipt: dict) -> str | None:
+    """The no-work reason when an adopt run ended before any gate command ran, else None."""
+    reason = str((receipt.get("reasons") or [""])[0])
+    if receipt.get("verdict") == "skipped" and reason.startswith("worktree-unavailable"):
+        return reason
+    if receipt.get("verdict") == "disk-held":
+        return reason or "disk-held"
+    return None
+
+
+def note_gate_no_work(host: Host, pr: dict, receipt: dict) -> None:
+    """Remember a claimed head whose gate run did no work, with the checkout set it saw."""
+    reason = gate_no_work(receipt)
+    if reason is None:
+        return
+    now, key = time.time(), f"{pr['number']}:{pr['headRefOid']}"
+    row = {"reason": reason[:200], "at": now, "runId": receipt.get("runId"), "token": checkout_room().get("token")}
+
+    def change(data: dict) -> None:
+        for stale in [k for k, v in data.items() if not isinstance(v, dict)
+                      or now - float(v.get("at") or 0) > GATE_NO_WORK_KEEP_S]:
+            del data[stale]
+        data[key] = row
+    try:
+        update_json(host.state / GATE_NO_WORK_FILE, change)
+    except (OSError, ValueError, TypeError):
+        pass  # the capacity check before every claim still holds; this only spares a racing head
+
+
+def gate_no_work_holds(host: Host, pr: dict, room: dict, now: float) -> bool:
+    """True while nothing material changed since this exact head's last no-work gate run."""
+    try:
+        row = json.loads((host.state / GATE_NO_WORK_FILE).read_text()).get(f"{pr['number']}:{pr['headRefOid']}")
+    except (OSError, ValueError, AttributeError):
+        return False
+    if not isinstance(row, dict):
+        return False
+    try:
+        if now - float(row.get("at") or 0) >= GATE_NO_WORK_RETRY_S:
+            return False
+    except (TypeError, ValueError):
+        return False
+    token = row.get("token")
+    return token is None or room.get("token") is None or token == room.get("token")
+
+
 def post_claim(number: int, sha: str, kind: str) -> bool:
     """True only when this host holds the claim: the comment posted and lane_claim_post.settle read
     it back as the earliest live claim on the head. A spent or unreadable budget is False too."""
@@ -6175,6 +6237,8 @@ def claim_escalation_pr(host: Host, name: str, prs: list[dict], *,
         # taking local accounting locks; a gate claim is also active custody.
         if claimed_elsewhere(live["number"], live["headRefOid"], ("fix", "gate"), timeout=30):
             continue
+        if not checkout_room()["admitted"]:
+            return None  # no checkout: charge no rung and post no claim (JOV-17906)
         now = time.time()
 
         def charge(current):
@@ -8427,6 +8491,8 @@ def _adopt_pr(host: Host, name: str, pr: dict, claim: GateClaim, *, sensitive: b
             receipt.update(verdict="gate-deferred", reasons=[str(error)], stage=error.stage)
         except WorktreeUnavailable as error:
             receipt.update(verdict="skipped", reasons=[f"worktree-unavailable:{error}"[:300]])
+        except DiskAdmissionError as error:
+            receipt.update(verdict="disk-held", reasons=[str(error)])
         except Exception as error:
             receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
         finally:
@@ -8435,6 +8501,7 @@ def _adopt_pr(host: Host, name: str, pr: dict, claim: GateClaim, *, sensitive: b
             else:
                 reap_run_processes(worktree, receipt)
                 remove_worktree(host, worktree)
+    note_gate_no_work(host, pr, receipt)
     receipt["endedAt"] = now_iso()
     receipt["result"] = {"verdict": receipt.get("verdict"), "commit": receipt.get("headSha"),
                          "pr": receipt.get("pr")}
@@ -9054,6 +9121,7 @@ def claim_adoptable_pr(host: Host, name: str, prs: list[dict], repair_candidates
                 if ended_repair_head(pr, attempts.get(str(pr["number"]), {}), pending, time.time())}
     prs = list({pr["number"]: pr for pr in [*prs, *(pr for pr in (repair_candidates or []) if str(pr["number"]) in repaired)]}.values())
     pr = unverified_pr(prs, verified, pending, repaired)
+    room = None
     # Another host gating a head skips it, not the whole pass: returning None here idled every
     # worker behind one claimed PR (2026-09-28, 0 running with 45 eligible PRs).
     while pr:
@@ -9070,7 +9138,13 @@ def claim_adoptable_pr(host: Host, name: str, prs: list[dict], repair_candidates
                 # another gate claim on the PR (2026-10-11, #20979/#20820).
                 if not terminal_gate(pr, latest, sensitive) and not gate_deferral(host, pr) \
                         and not claimed_elsewhere(pr["number"], pr["headRefOid"], GATE_OWNER_KINDS):
-                    if post_claim(pr["number"], pr["headRefOid"], "gate") is not False:
+                    # The gate needs a checkout: without room, no head is claimed (JOV-17906).
+                    room = room or checkout_room()
+                    if not room["admitted"]:
+                        reservation.lock.release()
+                        return None
+                    if not gate_no_work_holds(host, pr, room, time.time()) \
+                            and post_claim(pr["number"], pr["headRefOid"], "gate") is not False:
                         return reservation
             except BaseException:
                 reservation.lock.release()
@@ -9154,6 +9228,8 @@ def claim_red_pr(host: Host, name: str, prs: list[dict] | None = None) -> dict |
         entry = held.get(str(pr["number"]), {})
         if entry.get("sha") == pr["headRefOid"]:
             pr = {**pr, "gateEvidence": entry.get("evidence", [])}
+        if not checkout_room()["admitted"]:
+            return None  # no checkout: charge no attempt and post no claim (JOV-17906)
         if not pr_events.charge_reentry(THIS, path, pr, attempts.get(str(pr["number"]), {}), name, now):
             return None
         if pr_events.PREFIX + pr_events.EXHAUSTED in {label.lower() for label in pr_events.label_names(pr)}:
@@ -10414,7 +10490,12 @@ class WorktreeUnavailable(Exception):
 
 
 def add_worktree(host: Host, args: list[str], log) -> None:
-    checkout_capacity.reserve(host.repo, Path(args[-2]))
+    try:
+        checkout_capacity.reserve(host.repo, Path(args[-2]))
+    except checkout_capacity.CheckoutCapacityError as error:
+        # A refused permit did no work: callers record it as a skipped, uncharged run, not a
+        # harness failure that leaves the head claimable on the next pass (JOV-17906).
+        raise WorktreeUnavailable(f"{CHECKOUT_HELD}:{error}"[:200]) from error
     added = sh(["git", "worktree", "add", "-q", *args], cwd=host.repo, log=log)
     if added.returncode != 0:
         raise WorktreeUnavailable((getattr(added, "stderr", None) or f"git exit {added.returncode}").strip()[:200])

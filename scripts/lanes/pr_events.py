@@ -1828,6 +1828,8 @@ def claim_event_pr(host, lane, name: str, prs: list[dict], now: float | None = N
             continue
         if entry.get("sha") == pr["headRefOid"]:
             pr = {**pr, "gateEvidence": entry.get("evidence", [])}
+        if not lane.checkout_room()["admitted"]:
+            return None  # no checkout: charge no attempt and post no claim (JOV-17906)
         if not charge_reentry(lane, path, pr, record, name, now):
             continue
         if PREFIX + EXHAUSTED in {label.lower() for label in label_names(pr)}:

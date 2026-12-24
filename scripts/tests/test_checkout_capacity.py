@@ -85,6 +85,44 @@ class CheckoutCapacityTest(unittest.TestCase):
         with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
             self.assertEqual(sum(pool.map(try_reserve, range(12))), 10)
 
+    def test_admission_reads_room_without_charging_a_permit(self):
+        # JOV-17906: lanes read room before they claim; the read itself never reserves.
+        self.assertEqual(self.capacity.admission()['admitted'], True)
+        self.assertEqual(list((self.root / 'state').glob('*.json')), [])
+        for index in range(9):
+            self.reserve(index)
+        free = self.capacity.admission()
+        self.assertTrue(free['admitted'])
+        self.reserve(9)
+        held = self.capacity.admission()
+        self.assertEqual((held['admitted'], held['reason']), (False, 'Gem checkout cap held: ten permits occupied'))
+        self.assertNotEqual(free['token'], held['token'], 'a changed held set is visible to the caller')
+        self.assertEqual(self.capacity.admission()['token'], held['token'], 'an unchanged held set reads the same')
+        self.assertEqual(len(list((self.root / 'state').glob('*.json'))), 10)
+
+    def test_admission_counts_legacy_directories_and_skips_dead_permits(self):
+        self.inventory.update(map(str, range(1032)))
+        refused = self.capacity.admission()
+        self.assertEqual((refused['admitted'], refused['reason']), (False, 'Gem checkout cap held: 1032/10 directories'))
+        self.inventory.clear()
+        for index in range(10):
+            self.reserve(index)
+        del self.alive[10]
+        self.assertTrue(self.capacity.admission()['admitted'], 'a dead, absent permit is room')
+        self.assertEqual(len(list((self.root / 'state').glob('*.json'))), 10, 'reserve() alone reconciles permits')
+
+    @patch.object(permits, 'enabled', return_value=True)
+    @patch.object(permits, '_gem_inventory', side_effect=permits.CheckoutCapacityError('Gem checkout volumes are unavailable'))
+    def test_unreadable_inventory_is_no_room(self, _inventory, _enabled):
+        with patch.object(permits, 'state_root', return_value=self.root / 'state'):
+            room = permits.admission()
+        self.assertFalse(room['admitted'])
+        self.assertIn('volumes are unavailable', room['reason'])
+
+    def test_admission_off_gem_always_has_room(self):
+        with patch.object(permits, 'enabled', return_value=False):
+            self.assertEqual(permits.admission(), {'admitted': True, 'reason': None, 'token': None})
+
     def test_legacy_inventory_blocks_even_with_no_records(self):
         self.inventory.update(map(str, range(11)))
         with self.assertRaisesRegex(permits.CheckoutCapacityError, '11/10'):

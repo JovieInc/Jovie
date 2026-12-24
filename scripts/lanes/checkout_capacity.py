@@ -160,6 +160,26 @@ class Capacity:
             os.replace(intent.name, self._record_path(checkout))
             self._sync()
 
+    def admission(self):
+        """Whether reserve() would admit a new checkout now. Read-only: stale permits are
+        counted as free but left for reserve() to reconcile, and reserve() stays the authority."""
+        with self._locked():
+            physical = self.inventory()
+            outstanding = set()
+            for path in self.root.glob('*.json'):
+                row = json.loads(path.read_text())
+                other = row['checkout']
+                if not (self.identity(row['pid']) != row['start'] and
+                        other not in physical and self._absent(other, row['repo'])):
+                    outstanding.add(other)
+        held = physical | outstanding
+        token = hashlib.sha256('\0'.join(sorted(held)).encode()).hexdigest()[:16]
+        if len(physical) >= LIMIT:
+            return dict(admitted=False, reason=f'Gem checkout cap held: {len(physical)}/{LIMIT} directories', token=token)
+        if len(held) >= LIMIT:
+            return dict(admitted=False, reason='Gem checkout cap held: ten permits occupied', token=token)
+        return dict(admitted=True, reason=None, token=token)
+
     def release(self, repo, checkout):
         repo, checkout = str(Path(repo).resolve()), str(Path(checkout).resolve())
         with self._locked():
@@ -204,6 +224,17 @@ def reserve(repo, checkout, pid=None):
             Capacity(state_root(), _gem_inventory).reserve(repo, checkout, os.getpid() if pid is None else pid)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
             raise CheckoutCapacityError(f'Gem checkout inventory unavailable: {error}') from error
+
+
+def admission():
+    """Room for one more checkout, read before a lane claims work that needs one (JOV-17906).
+    `token` names the held set, so a caller can tell whether anything changed since a refusal."""
+    if not enabled():
+        return dict(admitted=True, reason=None, token=None)
+    try:
+        return Capacity(state_root(), _gem_inventory).admission()
+    except (CheckoutCapacityError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        return dict(admitted=False, reason=f'Gem checkout inventory unavailable: {error}'[:300], token=None)
 
 
 def release(repo, checkout):
