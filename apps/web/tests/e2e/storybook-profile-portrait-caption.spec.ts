@@ -59,9 +59,21 @@ for (const portrait of ['bright', 'dark', 'mixed']) {
           })
         )
         .toBeCloseTo(4 / 5, 2);
-      // The photo stretches with the work column (JOV-17937), so it crops
-      // to fill and never squashes.
+      // People are circular (Tim, 2026-12-23): the portrait is a square
+      // box with a full radius that crops to fill and never squashes.
       await expect(image).toHaveCSS('object-fit', 'cover');
+      const shape = await cover.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return {
+          width: rect.width,
+          height: rect.height,
+          radius: Number.parseFloat(
+            getComputedStyle(element).borderTopLeftRadius
+          ),
+        };
+      });
+      expect(Math.abs(shape.width - shape.height)).toBeLessThanOrEqual(1);
+      expect(shape.radius).toBeGreaterThanOrEqual(shape.width / 2 - 1);
 
       const artist = page.getByRole('link', {
         name: 'Midnight Radio',
@@ -69,10 +81,10 @@ for (const portrait of ['bright', 'dark', 'mixed']) {
       });
       await expect(artist).toBeVisible();
       // Nothing sits on the photo (DESIGN.md: never cover a face or a
-      // person): the identity block starts under its bottom edge.
+      // person): the identity block starts beside the circle.
       const media = (await cover.boundingBox())!;
-      expect((await artist.boundingBox())!.y).toBeGreaterThanOrEqual(
-        media.y + media.height
+      expect((await artist.boundingBox())!.x).toBeGreaterThanOrEqual(
+        media.x + media.width
       );
 
       const caption = page.getByTestId('profile-desktop-caption');
@@ -145,7 +157,7 @@ test('the public profile still uses its compact identity and Listen at 390px', a
   await expect(social).toBeFocused();
 });
 
-test('a short artist name stays on one line in the narrowest desktop identity column', async ({
+test('a short artist name stays on one line in the narrowest desktop identity header', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1180, height: 932 });

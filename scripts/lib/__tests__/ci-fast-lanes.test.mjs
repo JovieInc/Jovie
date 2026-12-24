@@ -2306,6 +2306,7 @@ describe('source-read guard selection', () => {
     [
       'apps/web/app/(marketing)/download/page.tsx',
       [
+        'door-registration',
         'shared-shell-client-imports',
         'artist-launch-contract',
         'outcome-coverage',

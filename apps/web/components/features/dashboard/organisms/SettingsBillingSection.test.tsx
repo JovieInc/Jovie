@@ -95,6 +95,7 @@ describe('SettingsBillingSection certificate', () => {
     sessionState.isSignedIn = false;
     render(<SettingsBillingSection />);
     expect(billingQueryOptions.last).toEqual({ enabled: false });
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('opens the Stripe portal for a paying customer', async () => {

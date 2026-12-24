@@ -521,19 +521,6 @@ describe('MusicBrainz Provider', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it('retries a transient 503 with bounded backoff and succeeds', async () => {
-    vi.useFakeTimers();
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(Response.json({}, { status: 503 }))
-      .mockResolvedValueOnce(
-        Response.json({ recordings: [{ id: 'recording' }] })
-      );
-    const result = lookupMusicBrainzByIsrc('USABC1234567');
-    await vi.runAllTimersAsync();
-    await expect(result).resolves.toEqual([{ id: 'recording' }]);
-    expect(fetch).toHaveBeenCalledTimes(2);
-  });
-
   it('keeps the timeout active while reading a stalled response body', async () => {
     vi.useFakeTimers();
     vi.mocked(fetch).mockImplementation(

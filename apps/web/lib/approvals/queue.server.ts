@@ -4,6 +4,7 @@ import { FOUNDER_APPROVAL_PRODUCERS } from '@/lib/ovie/founder-approval-producer
 import { profileApprovalProducer } from './profile-approval-producer.server';
 import { createApprovalQueue } from './queue';
 import { dbApprovalQueueStore } from './queue-store.server';
+import { releaseDraftProducer } from './release-draft-producer.server';
 
 /**
  * The durable approval queue. Founder sources (Summer, Linear needs-Tim) come
@@ -12,5 +13,9 @@ import { dbApprovalQueueStore } from './queue-store.server';
  */
 export const approvalQueue = createApprovalQueue({
   store: dbApprovalQueueStore,
-  producers: [...FOUNDER_APPROVAL_PRODUCERS, profileApprovalProducer],
+  producers: [
+    ...FOUNDER_APPROVAL_PRODUCERS,
+    profileApprovalProducer,
+    releaseDraftProducer,
+  ],
 });

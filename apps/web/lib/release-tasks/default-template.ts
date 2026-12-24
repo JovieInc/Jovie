@@ -23,6 +23,12 @@ export type DefaultTemplateItem = {
   aiWorkflowId?: string;
   priority: 'urgent' | 'high' | 'medium' | 'low' | 'none';
   dueDaysOffset: number;
+  /**
+   * Whether the task still helps once the music is out. Pitches, press,
+   * cover art, dates and distributor uploads only make sense before release,
+   * so plans for released music leave them out.
+   */
+  usefulAfterRelease: boolean;
 };
 
 export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
@@ -35,6 +41,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'high',
     dueDaysOffset: -30,
+    usefulAfterRelease: false,
   },
   {
     title: 'Enter metadata (ISRC, UPC, credits, genres)',
@@ -44,6 +51,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'high',
     dueDaysOffset: -30,
+    usefulAfterRelease: true,
   },
   {
     title: 'Set release date & territories',
@@ -53,6 +61,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'high',
     dueDaysOffset: -28,
+    usefulAfterRelease: false,
   },
   {
     title: 'Upload lyrics to distributor',
@@ -62,6 +71,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'medium',
     dueDaysOffset: -28,
+    usefulAfterRelease: true,
   },
   {
     title: 'Complete distributor marketing/pitching form',
@@ -102,6 +112,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'high',
     dueDaysOffset: -28,
+    usefulAfterRelease: false,
   },
 
   // ─── Artwork ────────────────────────────────────────────────────
@@ -115,6 +126,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'high',
     dueDaysOffset: -21,
+    usefulAfterRelease: false,
   },
   {
     title: 'Finalize cover artwork (3000×3000)',
@@ -124,6 +136,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'high',
     dueDaysOffset: -21,
+    usefulAfterRelease: false,
   },
   {
     title: 'Draft press release',
@@ -148,6 +161,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'medium',
     dueDaysOffset: -21,
+    usefulAfterRelease: false,
   },
 
   // ─── DSP Pitching ──────────────────────────────────────────────
@@ -159,6 +173,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'urgent',
     dueDaysOffset: -28,
+    usefulAfterRelease: false,
   },
   {
     title: 'Pitch to Apple Music editorial (via distributor)',
@@ -168,6 +183,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'high',
     dueDaysOffset: -28,
+    usefulAfterRelease: false,
   },
   {
     title: 'Pitch to Amazon Music editorial',
@@ -177,6 +193,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'medium',
     dueDaysOffset: -28,
+    usefulAfterRelease: false,
   },
   {
     title: 'Pitch to Deezer editorial (via distributor)',
@@ -186,6 +203,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'low',
     dueDaysOffset: -28,
+    usefulAfterRelease: false,
   },
 
   // ─── DSP Profile ───────────────────────────────────────────────
@@ -197,6 +215,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'medium',
     dueDaysOffset: -7,
+    usefulAfterRelease: true,
   },
   {
     title: 'Upload Apple Music Motion Artwork',
@@ -206,6 +225,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'low',
     dueDaysOffset: -7,
+    usefulAfterRelease: true,
   },
   {
     title: 'Update Spotify artist bio & press photo',
@@ -215,6 +235,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'medium',
     dueDaysOffset: -14,
+    usefulAfterRelease: false,
   },
   {
     title: 'Update Apple Music artist profile',
@@ -224,6 +245,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'medium',
     dueDaysOffset: -14,
+    usefulAfterRelease: false,
   },
   {
     title: 'Run Metadata Agent',
@@ -236,6 +258,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     aiWorkflowId: 'metadata-agent-run',
     priority: 'high',
     dueDaysOffset: -14,
+    usefulAfterRelease: true,
   },
 
   // ─── Lyrics ────────────────────────────────────────────────────
@@ -247,6 +270,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'medium',
     dueDaysOffset: 0,
+    usefulAfterRelease: true,
   },
   {
     title: 'Submit lyrics to Musixmatch',
@@ -256,6 +280,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'medium',
     dueDaysOffset: 0,
+    usefulAfterRelease: true,
   },
 
   // ─── Platform (Jovie auto-tasks) ───────────────────────────────
@@ -268,6 +293,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     aiWorkflowId: 'smart-link-create',
     priority: 'high',
     dueDaysOffset: -1,
+    usefulAfterRelease: true,
   },
   {
     title: 'Feature release on Jovie profile',
@@ -278,6 +304,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     aiWorkflowId: 'profile-feature-release',
     priority: 'high',
     dueDaysOffset: -1,
+    usefulAfterRelease: false,
   },
 
   // ─── Fan Engagement ────────────────────────────────────────────
@@ -292,6 +319,7 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     aiWorkflowId: 'fan-notification-send',
     priority: 'urgent',
     dueDaysOffset: 0,
+    usefulAfterRelease: false,
   },
 
   // ─── Post-Release ─────────────────────────────────────────────
@@ -303,5 +331,6 @@ export const DEFAULT_RELEASE_TASK_TEMPLATE: DefaultTemplateItem[] = [
     assigneeType: 'human',
     priority: 'medium',
     dueDaysOffset: 7,
+    usefulAfterRelease: false,
   },
 ];
