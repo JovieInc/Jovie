@@ -103,32 +103,6 @@ describe('LibraryShareDropSurface certificate', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('recovers from a dropped request without a reload', async () => {
-    const user = userEvent.setup();
-    const fetchMock = vi
-      .fn()
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce(new Response(null, { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
-    render(
-      <LibraryShareDropSurface view={lockedView} initialUnlocked={false} />
-    );
-
-    await user.type(screen.getByLabelText('Passphrase'), 'open sesame');
-    await user.click(screen.getByRole('button', { name: 'Unlock files' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not reach Jovie. Check your connection and try again.'
-    );
-    expect(screen.getByLabelText('Passphrase')).toBeEnabled();
-    expect(screen.getByLabelText('Passphrase')).toHaveValue('open sesame');
-
-    await user.click(screen.getByRole('button', { name: 'Unlock files' }));
-    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
   it('tells the visitor an expired drop needs a fresh link', async () => {
     const { container } = render(
       <LibraryShareDropSurface

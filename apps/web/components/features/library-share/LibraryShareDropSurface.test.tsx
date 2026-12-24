@@ -1,14 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FOUNDER_DEMO_PERSONA } from '@/lib/demo-personas';
 import { LibraryShareDropSurface } from './LibraryShareDropSurface';
 import { WEB171_DROP_VIEW } from './LibraryShareDropSurface.stories';
 
+const refresh = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
+  useRouter: () => ({ refresh }),
 }));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  refresh.mockReset();
+});
 
 describe('web-171 library share drop source contract', () => {
   it('derives its visible asset from the checked-in founder release', () => {
@@ -62,6 +69,35 @@ describe('web-171 library share drop source contract', () => {
     rerender(<LibraryShareDropSurface view={locked} initialUnlocked />);
     expect(screen.queryByTestId('library-share-passphrase-gate')).toBeNull();
     expect(screen.getByTestId('library-share-drop-surface')).toBeVisible();
+  });
+
+  it('recovers from a dropped request without a reload', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <LibraryShareDropSurface
+        view={{ ...WEB171_DROP_VIEW, requiresPassphrase: true, assets: [] }}
+        initialUnlocked={false}
+      />
+    );
+
+    await user.type(screen.getByLabelText('Passphrase'), 'open sesame');
+    await user.click(screen.getByRole('button', { name: 'Unlock files' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not reach Jovie. Check your connection and try again.'
+    );
+    expect(screen.getByLabelText('Passphrase')).toBeEnabled();
+    expect(screen.getByLabelText('Passphrase')).toHaveValue('open sesame');
+
+    await user.click(screen.getByRole('button', { name: 'Unlock files' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('renders the exact production unlocked body', () => {
