@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const CONFIG = 'apps/web/next.config.js';
@@ -8,7 +8,9 @@ const PREFIX = '/:path*';
 
 /** The signed-in redirects, in the order Next.js tries them. */
 export function readMovedPages(root) {
-  const config = readFileSync(path.join(root, CONFIG), 'utf8');
+  const file = path.join(root, CONFIG);
+  if (!existsSync(file)) return [];
+  const config = readFileSync(file, 'utf8');
   const start = config.indexOf('async redirects()');
   const end = config.indexOf('async rewrites()');
   const rules = [...config.slice(start, end).matchAll(RULE)].map(
