@@ -81,6 +81,24 @@ describe('TaskSectionedList', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('keeps section headings in view and reads release days in UTC', () => {
+    const tz = process.env.TZ;
+    process.env.TZ = 'America/Los_Angeles';
+    try {
+      render(<Harness tasks={createDemoBusyTasks()} />);
+
+      expect(screen.getByRole('heading', { name: 'Yours, 4' })).toHaveClass(
+        'sticky',
+        'top-0'
+      );
+      expect(
+        screen.getByTestId('task-older-release-release-paper-satellites')
+      ).toHaveTextContent('2 May 2024');
+    } finally {
+      process.env.TZ = tz;
+    }
+  });
+
   it('opens an old release and the done list in place', async () => {
     const user = userEvent.setup();
     render(<Harness tasks={createDemoBusyTasks()} />);
