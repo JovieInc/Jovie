@@ -140,101 +140,6 @@
   line-height: 1.4;
 }
 
-/* Fixed type and number geometry keep the current question on one axis. */
-:where(.system-b-onboarding-step-rail) {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-:where(.system-b-onboarding-step-rail-list) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-:where(.system-b-onboarding-step-rail-item) {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  flex-shrink: 0;
-}
-
-:where(.system-b-onboarding-step-rail-number) {
-  display: inline-flex;
-  width: var(--space-5);
-  height: var(--space-5);
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-full);
-  color: var(--color-text-secondary-token);
-  font-size: var(--text-2xs);
-  font-variant-numeric: tabular-nums;
-}
-
-:where(.system-b-onboarding-step-rail-item[data-status="active"])
-  .system-b-onboarding-step-rail-number {
-  background: var(--color-bg-surface-2);
-  color: var(--color-text-primary-token);
-}
-
-:where(.system-b-onboarding-step-rail-item[data-status="upcoming"])
-  .system-b-onboarding-step-rail-label {
-  color: var(--color-text-tertiary-token);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-:where(.system-b-onboarding-step-rail-item[data-status="done"])
-  .system-b-onboarding-step-rail-label {
-  color: var(--color-text-secondary-token);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-:where(.system-b-onboarding-step-rail-item[data-status="active"])
-  .system-b-onboarding-step-rail-label {
-  color: var(--color-text-primary-token);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: normal;
-}
-
-:where(.system-b-onboarding-step-rail-hint) {
-  margin: 0;
-  color: var(--color-text-secondary-token);
-  font-size: var(--text-xs);
-  line-height: 1.5;
-}
-
-.system-b-onboarding-session:has(
-    .system-b-onboarding-chat [data-entry-mode="blank"]
-  )
-  .system-b-onboarding-step-rail-panel {
-  display: none;
-}
-
-@media (max-width: 30rem) {
-  .system-b-onboarding-step-rail-item:not([data-status="active"])
-    .system-b-onboarding-step-rail-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .system-b-onboarding-step-rail-hint {
-    min-height: 3em;
-  }
-}
-
 /* 390 peek strip above the keyboard: fixed height, never pushes inputs.
    Quiet identity caption — not a second card fighting the composer. */
 :where(.system-b-onboarding-profile-peek) {
@@ -465,19 +370,7 @@ button:is(:hover, :focus-visible, [data-state="open"])
   padding-inline: var(--space-2);
 }
 
-@container onboarding-session (width < 20rem) {
-  .system-b-onboarding-step-rail-item:not([data-status="active"]) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 @container onboarding-session (height < 24rem) {
-  .system-b-onboarding-step-rail,
   .system-b-onboarding-profile-peek {
     display: none;
   }

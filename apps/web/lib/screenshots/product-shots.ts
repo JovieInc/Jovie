@@ -97,6 +97,10 @@ const ONBOARDING =
 const PROFILE = 'apps/web/components/features/profile';
 const ONBOARDING_COPY =
   'apps/web/components/features/dashboard/organisms/onboarding-v2/shared/types.ts';
+const AUDIENCE = 'apps/web/components/features/dashboard/audience';
+const DEMO_ARTIST = 'apps/web/lib/demo-artist.ts';
+const DEMO_RELEASES = 'apps/web/lib/demo-artist-releases.ts';
+const RELEASE_LANDING = 'apps/web/app/r/[slug]/ReleaseLandingPage.tsx';
 const STAGE = '[data-testid="onboarding-stage-framed"]';
 
 export const PRODUCT_SHOTS = [
@@ -193,6 +197,101 @@ export const PRODUCT_SHOTS = [
       `${PROFILE}/templates/ProfileDesktopSurface.tsx`,
     ],
     placements: ['/artist-profiles', '/solutions/artists'],
+  },
+  {
+    id: 'notifications-signup',
+    title: 'Notifications, sign-up open on the profile',
+    alt: "Ivo Lindqvist's Jovie profile with Get updates open: an email field and Submit.",
+    route: '/demo/showcase/public-profile?mode=subscribe',
+    // Desktop viewport: the compact profile renders at its 428px phone width
+    // there, which is the size the marketing phone shows it at.
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: '[data-testid="mobile-email-input"]',
+    crop: ['[data-testid="profile-compact-surface"]'],
+    frame: 'phone',
+    displayWidth: 430,
+    sources: [
+      DEMO_ARTIST,
+      DEMO_RELEASES,
+      `${DEMO}/DemoPublicProfileSurface.tsx`,
+      `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
+      `${PROFILE}/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx`,
+    ],
+    placements: ['/artist-notifications'],
+  },
+  {
+    id: 'notifications-audience',
+    title: 'Notifications, the audience',
+    alt: 'The Audience screen in Jovie: 1,204 people, 86 of them joined in the last 30 days, above a chart of steady growth.',
+    route: '/demo/showcase/audience',
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: '[data-testid="audience-overview-growth"]',
+    // The count and the chart; the list of people stays out.
+    crop: ['section[aria-labelledby="audience-overview-count"]'],
+    // The screen's own margins, so the picture sits on its real surface.
+    padding: { top: 20, right: 22, bottom: 24, left: 22 },
+    frame: 'bare',
+    displayWidth: 1168,
+    mobile: {
+      crop: ['section[aria-labelledby="audience-overview-count"]'],
+      padding: { top: 20, right: 14, bottom: 24, left: 14 },
+      displayWidth: 386,
+    },
+    sources: [
+      `${DEMO}/DemoShowcaseSurface.tsx`,
+      `${AUDIENCE}/AudienceOverview.tsx`,
+      `${AUDIENCE}/AudienceOverview.fixtures.ts`,
+      'apps/web/lib/audience/overview.ts',
+    ],
+    placements: ['/artist-notifications'],
+  },
+  {
+    id: 'notifications-release-page',
+    title: 'Notifications, one tap to listen',
+    alt: 'The Jovie release page for Night Ferry by Ivo Lindqvist: Listen on Spotify is ready to tap, with Bandcamp and Apple Music either side.',
+    route: '/demo/showcase/release-landing',
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: '[data-testid="smart-link-artwork"]',
+    // The title down to the service dial, wide enough for the page's own
+    // cover light to fall off before the edge.
+    crop: [
+      '[data-testid="smart-link-artist-byline"]',
+      '[data-testid="action-dial-listbox"]',
+    ],
+    padding: { top: 46, right: 82, bottom: 0, left: 82 },
+    frame: 'bare',
+    displayWidth: 554,
+    sources: [
+      DEMO_ARTIST,
+      DEMO_RELEASES,
+      `${DEMO}/DemoReleaseLandingSurface.tsx`,
+      `${DEMO}/mock-release-data.ts`,
+      RELEASE_LANDING,
+    ],
+    placements: ['/artist-notifications'],
+  },
+  {
+    id: 'notifications-profile-home',
+    title: 'Notifications, the profile they come back to',
+    alt: "Ivo Lindqvist's Jovie profile: Get Updates, then the cover of the new release, Night Ferry.",
+    route: '/demo/showcase/public-profile',
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: '[data-testid="profile-pac-featured-art"]',
+    crop: ['[data-testid="profile-compact-surface"]'],
+    frame: 'phone',
+    displayWidth: 430,
+    sources: [
+      DEMO_ARTIST,
+      DEMO_RELEASES,
+      `${DEMO}/DemoPublicProfileSurface.tsx`,
+      `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
+      `${PROFILE}/pac/ProfilePacCard.tsx`,
+    ],
+    placements: ['/artist-notifications'],
   },
 ] as const satisfies readonly ProductShotSpec[];
 

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import type { ImgHTMLAttributes } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ARTIST_NOTIFICATIONS_COPY } from '@/data/artistNotificationsCopy';
@@ -60,6 +60,22 @@ describe('ArtistNotificationsLanding', () => {
       screen.getByTestId(ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.reactivation)
     );
     await expectNoA11yViolations(container);
+  });
+
+  it('proves each section with one product picture', () => {
+    render(<ArtistNotificationsLanding copy={ARTIST_NOTIFICATIONS_COPY} />);
+
+    const ids = ARTIST_NOTIFICATIONS_SECTION_TEST_IDS;
+    for (const [id, name] of [
+      [ids.capture, /Audience screen/],
+      [ids.reactivation, /Night Ferry is out now/],
+      [ids.benefits, /Get Updates/],
+      [ids.specWall, /Listen on Spotify/],
+    ] as const) {
+      const pictures = within(screen.getByTestId(id)).getAllByRole('img');
+      expect(pictures).toHaveLength(1);
+      expect(pictures[0]).toHaveAccessibleName(name);
+    }
   });
 
   it('keeps a long hero headline whole', async () => {
