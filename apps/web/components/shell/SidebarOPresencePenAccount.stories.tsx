@@ -25,7 +25,6 @@ function PenAccountFixture({ name }: { readonly name: string }) {
   return (
     <SidebarOPresencePenAccount
       footerRef={createRef()}
-      href='/app/chat'
       glyph={
         <span data-o-glyph='' className='sidebar-o-glyph flex justify-center'>
           <BrandLogo
@@ -43,14 +42,16 @@ function PenAccountFixture({ name }: { readonly name: string }) {
       revealed={false}
       showUpdate={false}
       painted={null}
-      account={() => (
+      account={status => (
         <button
           type='button'
           data-sidebar-footer-trigger=''
           className='sidebar-footer-account h-(--app-shell-sidebar-row-height) w-full gap-x-(--app-shell-sidebar-icon-gap) px-(--app-shell-sidebar-inset) grid-cols-(--app-shell-sidebar-nav-grid) grid'
         >
-          <span className='sidebar-footer-mark inline-flex' data-seam='' />
-          <span className='truncate text-2xs'>{name}</span>
+          <span className='sidebar-footer-mark inline-flex' data-seam=''>
+            {status.mark}
+          </span>
+          <span className='sr-only'>Open user menu for {name}</span>
         </button>
       )}
     />
