@@ -1843,6 +1843,7 @@
   "tests/unit/lib/testing/",
   "tests/unit/lib/tracking/fire-subscribe-event.test.ts",
   "tests/unit/lib/tracking/forwarding/",
+  "tests/unit/lib/tracking/jovie-meta-owned-pages.test.ts",
   "tests/unit/lib/tracking/parse-consent-cookie.test.ts",
   "tests/unit/lib/tracking/track-helpers.test.ts",
   "tests/unit/lib/usage-model.test.ts",
