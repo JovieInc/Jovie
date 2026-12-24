@@ -22,6 +22,8 @@ export interface CheckoutInput {
   priceId: string;
   source?: 'youtube_thumbnails' | 'in_app';
   returnTo?: string;
+  /** The buyer saw the terms for a page we have not confirmed yet. */
+  proofTermsShown?: boolean;
 }
 
 /**
@@ -54,6 +56,7 @@ async function createCheckoutSession(
       priceId: input.priceId,
       source: input.source,
       returnTo: input.returnTo,
+      proofTermsShown: input.proofTermsShown,
       humanConfirmed: true,
     }),
   });

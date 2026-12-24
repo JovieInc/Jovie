@@ -61,6 +61,8 @@
   --app-shell-content-max-form: 50rem;
   --app-shell-content-max-settings: 35rem;
   --profile-shell-max-width: 430px;
+  /* Featured card column from md up; matches the 400px desktop cover. */
+  --profile-featured-max-width: 400px;
   --profile-desktop-max-width: 1280px;
   --profile-desktop-min-height: 720px;
   --profile-shell-header-max-width: 38rem;
@@ -433,7 +435,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 34px rgba(0, 0, 0, 0.3);
   --profile-dock-active-bg: rgba(255, 255, 255, 0.16);
   --profile-dock-active-border: rgba(255, 255, 255, 0.14);
-  --profile-dock-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   --profile-dock-active-fg: rgba(255, 255, 255, 0.98);
   --profile-dock-inactive-fg: rgba(255, 255, 255, 0.58);
   --profile-dock-solid-bg: rgb(24, 26, 32);
@@ -1037,11 +1038,11 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     [data-testid="profile-compact-surface"][data-mode="profile"]
       [data-testid="profile-home-rail"]
   ) {
-    /* Content-sized: a growing rail pushed "Powered by Jovie" to the bottom
-       and left a dead gap above it. */
-    flex: 0 1 auto;
+    /* Content-sized and never squeezed: a growing rail pushed "Powered by
+       Jovie" to the bottom and left a dead gap above it, and a shrinking one
+       let the credit paint over the featured card (JOV-17936). */
+    flex: 0 0 auto;
     justify-content: flex-start;
-    min-height: 0;
   }
 
   /* Large text can make the in-flow identity taller than the phone viewport.
@@ -1685,7 +1686,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     .profile-home-content-scroll
     [data-testid="profile-pac"]
     .profile-mode-card
-    > div:first-child {
+    > [data-slot="eyebrow"] {
     display: none;
   }
 
@@ -1696,9 +1697,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     .profile-home-content-scroll
     [data-testid="profile-pac"]
     .profile-mode-card
-    > div:nth-child(2) {
-    margin-top: 0;
-    justify-content: flex-start;
+    > [data-slot="media"] {
+    margin: 0;
   }
 
   .profile-viewport:not(.profile-viewport--embedded):not(
@@ -1718,7 +1718,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     .profile-home-content-scroll
     [data-testid="profile-pac"]
     .profile-mode-card
-    > div:last-child {
+    > [data-slot="body"] {
     padding-top: 24px;
   }
 
@@ -2090,7 +2090,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     inset 0 1px 0 rgba(255, 255, 255, 0.66), 0 18px 42px rgba(15, 17, 24, 0.12);
   --profile-dock-active-bg: rgba(255, 255, 255, 0.54);
   --profile-dock-active-border: rgba(255, 255, 255, 0.72);
-  --profile-dock-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
   --profile-dock-active-fg: rgba(12, 12, 15, 0.94);
   --profile-dock-inactive-fg: rgba(12, 12, 15, 0.56);
   --profile-dock-solid-bg: rgb(247, 247, 249);
@@ -2430,7 +2429,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 34px rgba(0, 0, 0, 0.3);
   --profile-dock-active-bg: rgba(255, 255, 255, 0.16);
   --profile-dock-active-border: rgba(255, 255, 255, 0.14);
-  --profile-dock-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   --profile-dock-active-fg: rgba(255, 255, 255, 0.98);
   --profile-dock-inactive-fg: rgba(255, 255, 255, 0.58);
   --profile-dock-solid-bg: rgb(24, 26, 32);
@@ -2709,84 +2707,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   border-radius: var(--profile-card-radius);
   background: var(--profile-mode-card-bg);
   color: var(--profile-mode-card-fg);
-}
-
-/* Pen D14lo6 / tkdyb: retain the reserved card height, then compact the art
-   and spacing when the home region is shorter so the action clears the dock. */
-[data-testid="profile-compact-surface"]:not(
-    [data-profile-overflow-mode="scroll"]
-  )
-  [data-testid="profile-home-rail"]
-  > [data-presentation="featured"] {
-  height: calc(var(--spacing) * 80);
-  min-height: calc(var(--spacing) * 52);
-  container: profile-featured-card / size;
-}
-
-[data-testid="profile-compact-surface"]:not(
-    [data-profile-overflow-mode="scroll"]
-  )
-  [data-testid="profile-home-rail"]
-  > [data-presentation="featured"]
-  > .profile-mode-card {
-  height: 100%;
-  min-height: 0;
-}
-
-@media (max-width: 767px) {
-  /* The mobile rail is content-sized (no dead gap under it), so a bare 100%
-     never resolved: the card fell to its 13rem floor and the art to 48px on
-     every phone, with free space below. Give the rail the reserved card
-     height as its flex basis; it shrinks only when the home region is
-     shorter, which is the one case canon compacts the art. Embedded
-     previews (onboarding, bento) keep their host's scroll contract and the
-     compact card, so they are left out. */
-  [data-testid="profile-compact-surface"]:not(
-      [data-profile-overflow-mode="scroll"],
-      [data-render-mode="preview"][data-presentation="embedded"]
-    )
-    [data-testid="profile-home-rail"]:has(> [data-presentation="featured"]) {
-    flex: 0 1 calc(var(--spacing) * 80);
-    min-height: calc(var(--spacing) * 52);
-  }
-
-  [data-testid="profile-compact-surface"]:not(
-      [data-profile-overflow-mode="scroll"],
-      [data-render-mode="preview"][data-presentation="embedded"]
-    )
-    [data-testid="profile-home-rail"]
-    > [data-presentation="featured"] {
-    height: min(calc(var(--spacing) * 80), 100%);
-  }
-}
-
-@container profile-featured-card (height < 20rem) {
-  .profile-mode-card {
-    padding: var(--space-3);
-  }
-  .profile-mode-card > div:first-child {
-    min-height: var(--space-4);
-  }
-  .profile-mode-card > div:has(> [data-testid="profile-pac-featured-art"]) {
-    margin-top: var(--space-1);
-  }
-  [data-testid="profile-pac-featured-art"] {
-    width: var(--space-12);
-    height: var(--space-12);
-  }
-  .profile-mode-card > div:last-child {
-    padding-top: var(--space-1);
-  }
-  .profile-mode-card h2 {
-    line-height: var(--space-7);
-  }
-  .profile-mode-card p {
-    margin-top: 0;
-    line-height: var(--space-5);
-  }
-  .profile-mode-card [aria-live="polite"] {
-    min-height: 0;
-  }
 }
 
 :where(.profile-mode-card)::before {

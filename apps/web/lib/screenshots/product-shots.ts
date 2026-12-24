@@ -150,7 +150,7 @@ export const PRODUCT_SHOTS = [
   {
     id: 'setup-share-profile',
     title: 'Share your profile',
-    alt: "The share sheet on Tim White's Jovie profile: Copy Link, Instagram Story, X, Threads and Email.",
+    alt: "The share sheet on Tim White's Jovie profile: Copy Link, Instagram Story, X and Threads.",
     route: '/demo/showcase/tim-white-profile?state=share',
     viewport: 'desktop',
     theme: 'dark',

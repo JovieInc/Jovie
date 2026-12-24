@@ -9,10 +9,10 @@ describe('DemoPublicProfileSurface', () => {
     render(<DemoPublicProfileSurface />);
 
     const release = INTERNAL_DJ_DEMO_PERSONA.releases.find(
-      entry => entry.id === 'calvin-96-months'
+      entry => entry.id === 'ivo-night-ferry'
     );
     if (!release)
-      throw new Error('Registered demo catalog is missing 96 Months');
+      throw new Error('Registered demo catalog is missing Night Ferry');
     const cards = screen.getAllByTestId('profile-pac');
     expect(cards).toHaveLength(1);
     const card = cards[0];
@@ -25,6 +25,23 @@ describe('DemoPublicProfileSurface', () => {
       `/${INTERNAL_DJ_DEMO_PERSONA.profile.handle}/${release.slug}`
     );
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
+  });
+
+  it('renders no unowned address, personal account or payment link', () => {
+    const { container } = render(<DemoPublicProfileSurface />);
+
+    expect(screen.getByTestId('profile-identity-handle')).toHaveTextContent(
+      /\/artist$/u
+    );
+    const external = [...container.querySelectorAll('a[href^="http"]')].map(
+      link => new URL(link.getAttribute('href') ?? '')
+    );
+    const social = external.filter(url =>
+      /(?:instagram|youtube|tiktok)\.com$/u.test(url.hostname)
+    );
+    expect(social.length).toBeGreaterThan(0);
+    for (const url of social) expect(url.pathname).toBe('/');
+    expect(external.some(url => /venmo/u.test(url.hostname))).toBe(false);
   });
 
   it('renders the demo profile with an authored accent and no a11y violations', async () => {

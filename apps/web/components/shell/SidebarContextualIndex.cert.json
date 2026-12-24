@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "Layout slot with a local filter field and no gated action; a page registers it only after its own auth check, and the detector matched \"role\" in role=searchbox."
+  }
+}

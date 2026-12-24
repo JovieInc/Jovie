@@ -21,6 +21,8 @@ interface WaitlistSuccessViewProps {
   readonly email?: string | null;
   /** jov.ie handle held by the reservation profile, when one exists. */
   readonly reservedHandle?: string | null;
+  /** When places open again, only for an artist held because today is full. */
+  readonly placesOpenAt?: string | null;
 }
 
 export function WaitlistSuccessView({
@@ -28,6 +30,7 @@ export function WaitlistSuccessView({
   onRetry,
   email,
   reservedHandle,
+  placesOpenAt,
 }: Readonly<WaitlistSuccessViewProps>) {
   useEffect(() => {
     if (
@@ -70,6 +73,7 @@ export function WaitlistSuccessView({
         onRetry={onRetry}
         email={email}
         reservedHandle={reservedHandle}
+        placesOpenAt={placesOpenAt}
       />
     </AuthLayout>
   );

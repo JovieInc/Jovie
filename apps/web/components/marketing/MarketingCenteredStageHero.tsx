@@ -1,15 +1,94 @@
 import { Button } from '@jovie/ui';
 import Link from 'next/link';
+import { isValidElement, type ReactElement } from 'react';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
+import { cn } from '@/lib/utils';
 import { MarketingHero } from './MarketingHero';
 import {
   MarketingProductStage,
   type MarketingProductStageProps,
 } from './MarketingProductStage';
 
-interface HeroLink {
+export interface MarketingHeroLink {
   readonly href: string;
   readonly label: string;
+  readonly prefetch?: boolean;
+}
+
+interface MarketingHeroCopyProps {
+  readonly align?: 'left' | 'center';
+  readonly headingId: string;
+  readonly title: string;
+  readonly support: string;
+  /** A link, or a ready-made primary button such as a tracked download. */
+  readonly primaryCta: MarketingHeroLink | ReactElement;
+  readonly quietLink?: MarketingHeroLink;
+}
+
+/**
+ * The shared feature-hero copy (JOV-17951): a headline of two lines at
+ * most, one sentence, one white button and one quiet link.
+ */
+export function MarketingHeroCopy({
+  align = 'center',
+  headingId,
+  title,
+  support,
+  primaryCta,
+  quietLink,
+}: Readonly<MarketingHeroCopyProps>) {
+  const centered = align === 'center';
+  return (
+    <>
+      <h1
+        id={headingId}
+        data-wrap='editorial-title'
+        className='marketing-h1-max-two-lines marketing-type-display text-balance text-primary-token'
+      >
+        {title}
+      </h1>
+      <p
+        className={cn(
+          'marketing-type-lede text-secondary-token',
+          centered ? 'mt-6 max-w-2xl text-balance' : 'mt-5 text-pretty'
+        )}
+      >
+        {support}
+      </p>
+      <div
+        className={cn(
+          'mt-8 flex flex-wrap items-center gap-x-6 gap-y-3',
+          centered && 'justify-center'
+        )}
+      >
+        {isValidElement(primaryCta) ? (
+          primaryCta
+        ) : (
+          <Button asChild variant='primary' size='md'>
+            <Link
+              href={primaryCta.href}
+              prefetch={resolveMarketingAuthPrefetch(
+                primaryCta.href,
+                primaryCta.prefetch
+              )}
+              data-primary-action='true'
+            >
+              {primaryCta.label}
+            </Link>
+          </Button>
+        )}
+        {quietLink ? (
+          <Link
+            href={quietLink.href}
+            prefetch={quietLink.prefetch}
+            className='marketing-quiet-link focus-ring-themed'
+          >
+            {quietLink.label}
+          </Link>
+        ) : null}
+      </div>
+    </>
+  );
 }
 
 export interface MarketingCenteredStageHeroProps {
@@ -18,8 +97,9 @@ export interface MarketingCenteredStageHeroProps {
   readonly owner: string;
   readonly title: string;
   readonly support: string;
-  readonly primaryCta: HeroLink;
-  readonly quietLink?: HeroLink & { readonly prefetch?: boolean };
+  /** A link, or a ready-made primary button such as a tracked download. */
+  readonly primaryCta: MarketingHeroLink | ReactElement;
+  readonly quietLink?: MarketingHeroLink;
   readonly stageTestId: string;
   readonly stageFit?: MarketingProductStageProps['fit'];
   /** The live product component shown on the stage. */
@@ -57,35 +137,13 @@ export function MarketingCenteredStageHero({
         sectionVariant='centered-stage'
         sectionOwner={owner}
       >
-        <h1
-          id={headingId}
-          data-wrap='editorial-title'
-          className='marketing-h1-max-two-lines marketing-type-display text-balance text-primary-token'
-        >
-          {title}
-        </h1>
-        <p className='marketing-type-lede mt-6 max-w-2xl text-balance text-secondary-token'>
-          {support}
-        </p>
-        <div className='mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3'>
-          <Button asChild variant='primary' size='md'>
-            <Link
-              href={primaryCta.href}
-              prefetch={resolveMarketingAuthPrefetch(primaryCta.href)}
-            >
-              {primaryCta.label}
-            </Link>
-          </Button>
-          {quietLink ? (
-            <Link
-              href={quietLink.href}
-              prefetch={quietLink.prefetch}
-              className='focus-ring-themed rounded-full text-sm text-secondary-token underline-offset-4 hover:text-primary-token hover:underline'
-            >
-              {quietLink.label}
-            </Link>
-          ) : null}
-        </div>
+        <MarketingHeroCopy
+          headingId={headingId}
+          title={title}
+          support={support}
+          primaryCta={primaryCta}
+          quietLink={quietLink}
+        />
         <MarketingProductStage testId={stageTestId} fit={stageFit}>
           {children}
         </MarketingProductStage>

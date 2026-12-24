@@ -3,24 +3,27 @@
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { DSP_LOGO_CONFIG, DspServiceIcon } from '@/components/atoms/DspLogo';
-import { SMART_LINKS_PAGE_COPY } from '@/data/marketing/smartLinksPageCopy';
+import { DEMO_ARTIST_IVO_LINDQVIST } from '@/data/demoArtists';
+import {
+  LIVE_EXAMPLE_HREF,
+  SMART_LINKS_PAGE_COPY,
+} from '@/data/marketing/smartLinksPageCopy';
 import {
   ActionDial,
   type ActionDialOption,
 } from '@/features/release/ActionDial';
 
-const RELEASES = [
-  {
-    title: 'The Deep End',
-    art: '/img/releases/the-deep-end.jpg',
-    href: '/tim/the-deep-end?noredirect=1',
-  },
-  {
-    title: 'Never Say A Word',
-    art: '/img/releases/never-say-a-word.jpg',
-    href: '/tim/never-say-a-word?noredirect=1',
-  },
-] as const;
+/**
+ * The shared demo artist's two latest releases (JOV-17951). The dial opens
+ * the live example smart link, so the action stays real.
+ */
+const RELEASES = DEMO_ARTIST_IVO_LINDQVIST.releases
+  .slice(0, 2)
+  .map(release => ({
+    title: release.title,
+    art: release.src,
+    href: LIVE_EXAMPLE_HREF,
+  }));
 
 const SERVICES = [
   { id: 'spotify', label: 'Spotify' },

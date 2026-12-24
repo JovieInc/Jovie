@@ -104,7 +104,11 @@ export async function fileDesignCandidate(
   if (result.outcome === 'conflict') {
     throw new DesignCandidateError('candidate_conflict', 409);
   }
-  return { outcome: result.outcome, cardId: result.card.id, evidence };
+  return {
+    outcome: result.outcome === 'replayed' ? 'replayed' : 'created',
+    cardId: result.card.id,
+    evidence,
+  };
 }
 
 /** Where Tim's answer stands; the driver writes the lock from `locked`. */

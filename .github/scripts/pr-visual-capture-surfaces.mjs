@@ -125,8 +125,10 @@ export const ONBOARDING_ENTRY_CAPTURE_ROUTE = '/start';
 const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
   'apps/web/components/features/onboarding/OnboardingChat.tsx',
   'apps/web/components/features/onboarding/OnboardingChatEmptyIntro.tsx',
+  'apps/web/components/features/onboarding/OnboardingStepFrame.tsx',
   'apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx',
   'apps/web/components/features/onboarding/OnboardingTurnstile.tsx',
+  'apps/web/components/features/onboarding/OnboardingWhoStep.tsx',
   'apps/web/components/features/onboarding/onboardingConversationChunks.ts',
   'apps/web/components/features/onboarding/onboardingConversationWarm.ts',
   'apps/web/lib/onboarding/tool-artifact-format.ts',
@@ -296,9 +298,19 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/components/features/smart-links/SmartLinkClaimView.tsx',
       'apps/web/components/features/smart-links/SmartLinkClaimView.stories.tsx',
       'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+      'apps/web/components/features/release/SmartLinkShell.tsx',
+      'apps/web/components/features/release/SmartLinkShell.surface.css',
+      'apps/web/lib/artwork/cover-hue.ts',
       'apps/web/lib/growth/loop-links.ts',
     ]),
     '/jovie-screen-fixture/screen-cert-release',
+  ],
+  [
+    // The stage frames profiles with a card and smart links without one.
+    new Set([
+      'apps/web/components/organisms/public-surface/PublicSurfaceStage.tsx',
+    ]),
+    [PUBLIC_PROFILE_CAPTURE_ROUTE, '/jovie-screen-fixture/screen-cert-release'],
   ],
   [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],
   [RECORDING_TASK_CAPTURE_FILES, RECORDING_TASK_CAPTURE_ROUTE],

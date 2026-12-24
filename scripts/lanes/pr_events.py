@@ -32,7 +32,7 @@ from pr_event_queries import linear_issue, RETIREMENT_QUERY
 import claim_order  # noqa: E402  (pure lane-claim reads; size-500)
 from gh_read_policy import gh_read_only  # noqa: E402  (read-token routing policy; size-500)
 import cloud_lane  # noqa: E402  (JOV-10357 draft-only origin check; leaf module, no runner import)
-import disk_guard  # noqa: E402
+import checkout_claim, disk_guard  # noqa: E402
 import lifecycle, pr_wip, repair_order, repair_win  # noqa: E402  (pr_wip: per-producer WIP census; repair_order: fair claims)
 import stale_enroll_labels  # noqa: E402
 from label_episodes import RELAY_RED_LABELLER, head_first_seen, label_episode, label_episode_applier  # noqa: E402
@@ -1772,12 +1772,23 @@ def event_scope(pr: dict) -> str:
     return "red" if "red" in (pr.get("eventKinds") or []) else "conflict"
 
 
+def _lane_checkout_block(lane, host, number, sha):
+    """None when this lane has no checkout gate (a fixture) or the cap is not enforced."""
+    claim_block = getattr(lane, "checkout_claim_block", checkout_claim.claim_block)
+    if claim_block:
+        return claim_block(host, number, sha)
+    host_block = getattr(lane, "checkout_host_block", checkout_claim.host_block)
+    return host_block() if host_block else None
+
+
 def claim_event_pr(host, lane, name: str, prs: list[dict], now: float | None = None) -> dict | None:
     """Under the claim lock: the event-queued PR this lane may fix, in repair_order. Records the attempt,
     posts the cross-host claim and retains repair labels until a fix pushes. Resolved or
     out-of-scope labels wait for bounded cleanup after productive selection declines. Spent
     and active heads retain their signals, so the PR shows why it is waiting and the relay
-    does not re-add them."""
+    does not re-add them. A host that cannot check out charges nothing."""
+    if (host_block := getattr(lane, "checkout_host_block", checkout_claim.host_block)) and host_block():
+        return None
     now = time.time() if now is None else now
     path = host.state / "fix-attempts.json"
     attempts = json.loads(path.read_text()) if path.exists() else {}
@@ -1812,6 +1823,11 @@ def claim_event_pr(host, lane, name: str, prs: list[dict], now: float | None = N
             continue  # A stronger preservation hold retains the source signal.
         if not may_take(name, pr, record, order, now) or lane.claimed_elsewhere(pr["number"], pr["headRefOid"], "fix"):
             continue
+        block = _lane_checkout_block(lane, host, pr["number"], pr["headRefOid"])
+        if block == "checkout-unworked":
+            continue
+        if block:
+            return None
         pr = fresh_reentry(lane, pr, record)
         if pr is None or not in_scope(pr, scope, disabled) or not needs_work(lane, pr):
             continue
@@ -1828,12 +1844,20 @@ def claim_event_pr(host, lane, name: str, prs: list[dict], now: float | None = N
             continue
         if entry.get("sha") == pr["headRefOid"]:
             pr = {**pr, "gateEvidence": entry.get("evidence", [])}
+        block = _lane_checkout_block(lane, host, pr["number"], pr["headRefOid"])
+        if block == "checkout-unworked":
+            continue
+        if block:
+            return None  # room disappeared after selection; do not charge the attempt
         if not charge_reentry(lane, path, pr, record, name, now):
             continue
         if PREFIX + EXHAUSTED in {label.lower() for label in label_names(pr)}:
             # The linked receipt above is durable before the old exhaustion marker is consumed.
             consume(lane, pr, [EXHAUSTED])
         if lane.post_claim(pr["number"], pr["headRefOid"], "fix") is not False:  # False: budget spent (JOV-INV-052)
+            forget = getattr(lane, "forget_unworked_checkout", checkout_claim.forget_unworked_checkout)
+            if forget:
+                forget(host, pr["number"], pr["headRefOid"])
             return pr
     return None
 
