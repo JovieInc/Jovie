@@ -654,17 +654,13 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   await captureBranch(page, 'catalog');
   await musicConfirm.click();
 
-  const handleResponse = await sendChatMessage('Set my profile handle');
-  expect(handleResponse.headers()['x-onboarding-fallback']).toMatch(/^handle:/);
-  const handleCard = page.getByTestId('onboarding-handle-check');
-  await expect(handleCard).toBeVisible({ timeout: 60_000 });
-  // Pen R6As7U: the field sits behind an explicit Change Handle action.
-  await handleCard.getByTestId('onboarding-edit-handle').click();
-  await handleCard.getByLabel('Edit Proposed Handle').fill(handle);
-  await expect(handleCard.getByText('is available')).toBeVisible({
+  const addressStep = page.getByTestId('onboarding-address-step');
+  await expect(addressStep).toBeVisible({ timeout: 60_000 });
+  await addressStep.getByLabel('Your Address').fill(handle);
+  await expect(addressStep.getByText('It’s yours if you want it')).toBeVisible({
     timeout: 30_000,
   });
-  const confirmHandle = handleCard.getByTestId('onboarding-confirm-handle');
+  const confirmHandle = addressStep.getByTestId('onboarding-confirm-handle');
   await expect(confirmHandle).toBeEnabled({ timeout: 30_000 });
   await captureBranch(page, 'claim-handle');
   const [confirmedHandleResponse] = await Promise.all([

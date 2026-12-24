@@ -198,7 +198,7 @@ vi.mock('@/components/features/onboarding/OnboardingToolArtifacts', () => ({
   formatGenreLabel: (value: string) => value,
   getSafeSpotifyArtistUrl: (value: string | null | undefined) => value ?? null,
   OnboardingArtistConfirmedCard: () => null,
-  OnboardingHandleCheckCard: () => null,
+  OnboardingHandleConfirmedCard: () => null,
   OnboardingSocialLinkCard: () => null,
   OnboardingSpotifyArtistPickerCard: () => null,
 }));

@@ -251,8 +251,43 @@
   padding-inline: 0;
 }
 
+[data-sidebar-contextual-index] {
+  --sidebar-contextual-edge: calc(
+    (var(--sidebar-width-icon) - var(--space-10)) /
+    2
+  );
+  --sidebar-contextual-icon-column: calc(
+    var(--sidebar-width-icon) -
+    2 *
+    var(--sidebar-contextual-edge)
+  );
+  --sidebar-contextual-text-start: calc(
+    var(--sidebar-width-icon) +
+    var(--space-2) -
+    var(--sidebar-contextual-edge)
+  );
+}
+
+/* The field's text starts where the list's rows start. */
+[data-sidebar-contextual-search] input {
+  padding-inline-start: var(--sidebar-contextual-text-start);
+}
+
+/* One row pitch for icons and rows: no gap between Chat and the rest. */
+[data-pen-sidebar]
+  [data-sidebar-contextual-rail]
+  .sidebar-pen-nav
+  [data-sidebar="group-content"] {
+  padding-top: 0;
+}
+
+/* The list scrolls, so focus rings draw inside rows instead of being cut. */
+[data-sidebar-contextual-list] :focus-visible {
+  --tw-ring-inset: inset;
+}
+
 [data-sidebar-contextual-list] {
-  --app-shell-content-surface: var(--color-bg-base);
+  --app-shell-content-surface: var(--color-sidebar);
   scrollbar-width: none;
 }
 

@@ -18,10 +18,14 @@ function RecoveryFixture() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const originalFetch = globalThis.fetch;
+    const originalBeacon = navigator.sendBeacon;
+    navigator.sendBeacon = () => true;
     const previousE2eMode = document.documentElement.dataset.e2eMode;
     document.documentElement.dataset.e2eMode = '1';
     let count = 0;
     globalThis.fetch = async (input, init) => {
+      if (String(input).startsWith('/api/handle/check'))
+        return Response.json({ available: true, reason: 'available' });
       if (String(input) !== '/api/chat') return originalFetch(input, init);
       count += 1;
       setTurns(count);
@@ -106,6 +110,7 @@ function RecoveryFixture() {
     setReady(true);
     return () => {
       globalThis.fetch = originalFetch;
+      navigator.sendBeacon = originalBeacon;
       if (previousE2eMode === undefined) {
         delete document.documentElement.dataset.e2eMode;
       } else {
