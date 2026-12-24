@@ -397,9 +397,11 @@ test.describe('Claim checkout dogfood', () => {
       });
       await expect(page.getByTestId('checkout-success-paid')).toHaveCount(0);
       await expect(
-        page.getByRole('heading', { name: 'Your plan is active' })
+        page.getByRole('heading', { name: /you're on/i })
       ).toHaveCount(0);
-      await expect(page.getByTestId('paid-share-prompt')).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Open Page' })).toHaveCount(
+        0
+      );
       await expect(page.getByRole('heading', { name: /live/i })).toHaveCount(0);
 
       // Ovie inbox card for Tim's queue.

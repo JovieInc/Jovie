@@ -200,6 +200,10 @@ function PrimaryAction({ label, href, onClick, testId }: PrimaryActionProps) {
     >
       {href === undefined ? (
         label
+      ) : /^https?:\/\//.test(href) ? (
+        <a href={href} data-testid={testId}>
+          {label}
+        </a>
       ) : (
         <Link href={href} data-testid={testId}>
           {label}
