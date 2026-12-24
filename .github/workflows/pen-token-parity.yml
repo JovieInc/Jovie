@@ -4,6 +4,7 @@ name: Pen token parity
 # the pen-token-parity ci-fast lane, which is what blocks merge. This workflow
 # makes the failure visible on the paths below. It does not change PR Ready,
 # Migration Guard, Fork PR Gate, or PR Size Guard.
+# Proof run for the dead-event-jobs guard (JOV-17978); this PR is closed unmerged.
 
 on:
   pull_request:
