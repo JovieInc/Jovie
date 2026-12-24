@@ -67,6 +67,26 @@ function LibrarySidebarOverride({
   return null;
 }
 
+function ContextualIndexRegistration({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
+  useRegisterShellSidebarOverride({
+    key: 'contextual-test',
+    layout: 'contextual',
+    search: {
+      label: 'Filter items',
+      placeholder: 'Filter',
+      value: '',
+      onChange: () => undefined,
+    },
+    content: <nav aria-label='Contextual items'>{children}</nav>,
+  });
+
+  return null;
+}
+
 function BrowserHeaderToggle() {
   const { state } = useSidebar();
   return !electronRuntimeMock.isElectronRuntime && state === 'closed' ? (
@@ -76,6 +96,7 @@ function BrowserHeaderToggle() {
 
 export function renderUnifiedSidebar({
   overrideContent,
+  contextualContent,
   pathname = APP_ROUTES.LIBRARY,
   section = 'library',
   isAdmin = false,
@@ -84,6 +105,7 @@ export function renderUnifiedSidebar({
   sidebarDefaultOpen = true,
 }: {
   readonly overrideContent?: ReactNode;
+  readonly contextualContent?: ReactNode;
   readonly pathname?: string;
   readonly section?: 'admin' | 'dashboard' | 'library' | 'ov' | 'settings';
   readonly isAdmin?: boolean;
@@ -107,6 +129,11 @@ export function renderUnifiedSidebar({
                   <LibrarySidebarOverride>
                     {overrideContent}
                   </LibrarySidebarOverride>
+                ) : null}
+                {contextualContent ? (
+                  <ContextualIndexRegistration>
+                    {contextualContent}
+                  </ContextualIndexRegistration>
                 ) : null}
                 <UnifiedSidebar
                   section={section}

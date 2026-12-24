@@ -6,6 +6,7 @@ import {
   STORY_PREVIEW_LONG_NAME,
   STORY_PREVIEW_NO_PHOTO,
 } from '@/components/organisms/billing/upgrade-story-fixtures';
+import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
 import { OnboardingCheckoutClient } from './OnboardingCheckoutClient';
 
 /**
@@ -65,8 +66,24 @@ export const YearlyPriceOn: Story = {
   args: { annualPriceId: 'price_story_year', annualAmount: 9600 },
 };
 
-export const ProfileNotVerifiedYet: Story = {
+/** The claim still waits for proof, so the terms come before the price. */
+export const ProofPending: Story = {
   args: { profileLive: false, proofPending: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByTestId('checkout-go-live-terms')
+    ).toHaveTextContent(PROOF_PENDING_TERMS);
+  },
+};
+
+/** The claim is confirmed, so there is nothing to warn about. */
+export const Confirmed: Story = {
+  args: { proofPending: false, profileLive: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByTestId('checkout-go-live-terms')).toBeNull();
+  },
 };
 
 export const AlreadyOnPlan: Story = { args: { alreadyOnPlan: true } };

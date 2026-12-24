@@ -97,7 +97,7 @@ test('emits exact-head smartlink-release desktop and mobile evidence', async ({
 
     const heading = page.getByRole('heading', {
       level: 1,
-      name: 'Screen Cert Fixture Release',
+      name: 'Glass Coast',
     });
     await expect(heading).toBeVisible();
     const streamGroup = page.getByRole('group', {

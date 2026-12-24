@@ -172,6 +172,7 @@ export function OnboardingCheckoutClient({
           humanConfirmed: true,
           returnTo,
           source: 'onboarding',
+          ...(proofPending ? { proofTermsShown: true } : {}),
           ...(!canClaimLive && { showBillingReceipt: true }),
         }),
       });
@@ -203,6 +204,7 @@ export function OnboardingCheckoutClient({
     isDefaultUpsell,
     returnTo,
     canClaimLive,
+    proofPending,
   ]);
 
   const handleSkip = useCallback(() => {
