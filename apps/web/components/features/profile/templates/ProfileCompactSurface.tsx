@@ -163,7 +163,7 @@ function getNewestPublicRelease(
 }
 
 interface ProfileCompactSurfaceProps {
-  /** Proof profiles only: phone claim bar above the dock (JOV-7114). */
+  /** Proof profiles only: the claim line at the foot of the page (JOV-7114). */
   readonly proofClaimCta?: {
     readonly href: string;
     readonly label: string;
@@ -423,6 +423,7 @@ export function ProfileCompactSurface({
     isReturnVisit: false,
     isInteractive: renderMode === 'interactive',
   });
+  const showTabStrip = showBottomNav && renderMode !== 'preview';
   const isPreviewEmbedded =
     renderMode === 'preview' && presentation === 'embedded';
   const shouldUseOverflowScroll = useProfileMobileOverflow({
@@ -485,6 +486,12 @@ export function ProfileCompactSurface({
   );
   const hasTip = surfaceState.hasTip;
   const hasReleases = surfaceState.hasReleases;
+  const hasMusicDestination =
+    mergedDSPs.length > 0 ||
+    releases.length > 0 ||
+    Boolean(latestRelease) ||
+    Boolean(featuredPlaylistFallback) ||
+    catalogLoadFailed;
   const IdentityHeading =
     renderMode === 'preview' || !renderSemanticHeading ? 'p' : 'h1';
   const isMenuActive =
@@ -787,8 +794,8 @@ export function ProfileCompactSurface({
               // home rail can flex into the full remaining height
               // (percentage heights fail against flexed parents).
               isHomeMode && 'flex flex-col',
-              // Exactly one stable reservation. The navigation material floats
-              // above this region; authorized destinations stay visible.
+              // Bottom safe inset only: the tab strip lives in this region,
+              // under the identity header, so nothing floats over it.
               CONTENT_SAFE_AREA_BOTTOM_PADDING,
               !isHomeMode &&
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70'
@@ -824,6 +831,16 @@ export function ProfileCompactSurface({
                   : 'pt-[max(env(safe-area-inset-top),16px)]'
               )}
             />
+            {showTabStrip ? (
+              <BottomTabBar
+                activeTab={visibleNavTab}
+                hasTourDates={hasTourDates}
+                hasMusic={hasMusicDestination}
+                showAlerts={allowFanCapture}
+                isMenuOpen={isMenuActive}
+                onTabSelect={handleTabSelect}
+              />
+            ) : null}
             {isHomeMode ? (
               <ProfileHomeRail
                 artist={artist}
@@ -876,7 +893,31 @@ export function ProfileCompactSurface({
                 modeCardAccents={modeCardAccents}
               />
             )}
-            {!hideJovieBranding && renderMode !== 'preview' ? (
+            {proofClaimCta && renderMode !== 'preview' ? (
+              /* JOV-17925: one Jovie credit. Proof profiles carry the claim
+                 line, which is the credit; the free-tier mark is not repeated
+                 under it. */
+              <div
+                className='flex justify-center pb-4 pt-2'
+                data-testid='profile-proof-claim-bar'
+              >
+                <ProofClaimCtaLink
+                  href={proofClaimCta.href}
+                  label={proofClaimCta.label}
+                  ariaLabel={`jov.ie/you ${proofClaimCta.label}`}
+                  testId='profile-proof-claim-bar-cta'
+                  className='inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-on-media/62 transition-colors duration-subtle hover:text-on-media focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70'
+                >
+                  <span>
+                    <span className='text-on-media/55'>jov.ie/</span>you
+                  </span>{' '}
+                  <span className='inline-flex items-center gap-1 text-on-media'>
+                    {proofClaimCta.label}
+                    <ArrowRight className='size-3.5' aria-hidden='true' />
+                  </span>
+                </ProofClaimCtaLink>
+              </div>
+            ) : !hideJovieBranding && renderMode !== 'preview' ? (
               /* JOV-8777: free public profiles carry the Jovie mark so the
                  free tier has real branding for the paid removal upgrade to
                  take away. Opt-outs (previews, demos) pass hideJovieBranding. */
@@ -895,40 +936,6 @@ export function ProfileCompactSurface({
             ) : null}
           </div>
         </div>
-
-        {showBottomNav && renderMode !== 'preview' ? (
-          <BottomTabBar
-            activeTab={visibleNavTab}
-            hasTourDates={hasTourDates}
-            showAlerts={allowFanCapture}
-            isMenuOpen={isMenuActive}
-            onTabSelect={handleTabSelect}
-            aboveNav={
-              proofClaimCta ? (
-                <div
-                  className='pointer-events-auto mb-3 md:hidden'
-                  data-testid='profile-proof-claim-bar'
-                >
-                  <ProofClaimCtaLink
-                    href={proofClaimCta.href}
-                    label={proofClaimCta.label}
-                    ariaLabel={`jov.ie/you ${proofClaimCta.label}`}
-                    testId='profile-proof-claim-bar-cta'
-                    className='flex h-11 w-full items-center justify-between rounded-full border border-(--profile-dock-border) bg-(--profile-dock-solid-bg) px-4 text-sm font-medium text-on-media/88 transition-colors duration-subtle hover:text-on-media focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70'
-                  >
-                    <span>
-                      <span className='text-on-media/55'>jov.ie/</span>you
-                    </span>{' '}
-                    <span className='inline-flex items-center gap-1.5'>
-                      {proofClaimCta.label}
-                      <ArrowRight className='size-4' aria-hidden='true' />
-                    </span>
-                  </ProofClaimCtaLink>
-                </div>
-              ) : null
-            }
-          />
-        ) : null}
       </div>
 
       {renderMode !== 'preview' && renderInteractiveOverlays ? (

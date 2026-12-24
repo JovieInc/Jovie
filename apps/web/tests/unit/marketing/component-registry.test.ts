@@ -1021,14 +1021,14 @@ describe('current-main Pen source contracts (JOV-4961)', () => {
     });
     expect(variant('feature-grid', '4-ledger')).toMatchObject({
       status: 'active',
-      exemplar: { route: '/artist-profiles', section: 'outcomes' },
+      exemplar: { route: '/download', section: 'feature-grid' },
     });
     // Live routes still bind it, but none is a good reference to copy.
     expect(variant('feature-grid', '3-large')?.status).toBe('active');
     expect(variant('feature-grid', '3-large')?.exemplar).toBeUndefined();
     expect(variant('feature-grid', '4-equal')).toMatchObject({
       status: 'active',
-      exemplar: { route: '/pay', section: 'use-cases' },
+      exemplar: { route: '/launch', section: 'deeplinks' },
     });
     for (const unsupported of ['6-compact', 'icon-list']) {
       expect(variant('feature-grid', unsupported)?.status).toBe('unproven');

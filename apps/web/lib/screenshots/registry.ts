@@ -1,6 +1,10 @@
 import { ARTIST_PROFILE_SECTION_SCREENSHOT_ORDER } from '@/data/artistProfilePageOrder';
 import { getCanonicalSurfaceForScreenshotId } from '@/lib/canonical-surfaces';
 import screenshotCatalogManifest from '../../screenshot-catalog/current/manifest.json';
+import {
+  ARTIST_PROFILES_PAGE_EXPORT_DIMENSIONS,
+  ARTIST_PROFILES_PAGE_SCENARIOS,
+} from './artist-profiles-page-scenarios';
 import { DASHBOARD_MARKETING_SCENARIOS } from './dashboard-scenarios';
 import { DESKTOP_PROFILE_READY_SELECTOR } from './profile-ready';
 import type {
@@ -222,7 +226,6 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       captureTarget: 'locator',
       captureSelector: '[data-testid="profile-compact-shell"]',
       viewport: 'mobile',
-      publicExportPath: 'artist-spec-opinionated-design-mobile.png',
     },
     {
       id: 'artist-spec-creator-menu-mobile',
@@ -242,7 +245,6 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       captureTarget: 'locator',
       captureSelector: '[data-testid="demo-press-assets-capture"]',
       viewport: 'mobile',
-      publicExportPath: 'artist-spec-press-assets-mobile.png',
     },
     ...ARTIST_PROFILE_SECTION_SCREENSHOT_SCENARIOS,
     {
@@ -278,7 +280,6 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       route: '/demo/showcase/tim-white-profile?archetype=sparse',
       waitFor: '[data-testid="demo-showcase-tim-white-profile"]',
       viewport: 'mobile',
-      publicExportPath: 'tim-white-profile-sparse-phone.png',
     },
     {
       id: 'tim-white-profile-video-mobile',
@@ -339,6 +340,7 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       viewport: 'mobile',
       publicExportPath: 'profile-state-capture.png',
     },
+    ...ARTIST_PROFILES_PAGE_SCENARIOS,
     ...TIM_WHITE_PROFILE_MOBILE_VARIANTS.map(timWhiteProfileMobile),
     {
       id: 'tim-white-profile-tour-nearby-mobile',
@@ -595,11 +597,10 @@ const PUBLIC_EXPORT_DIMENSIONS: Record<
   'artist-spec-audience-quality-desktop.png': { width: 1682, height: 876 },
   'artist-spec-creator-menu-mobile.png': { width: 680, height: 528 },
   'artist-spec-geo-insights-desktop.png': { width: 720, height: 1690 },
-  'artist-spec-opinionated-design-mobile.png': { width: 780, height: 1688 },
-  'artist-spec-press-assets-mobile.png': { width: 700, height: 648 },
   'artist-spec-sync-settings-desktop.png': { width: 1442, height: 1120 },
   'artist-spec-tracked-links-desktop.png': { width: 1840, height: 948 },
   'audience-crm.png': { width: 2880, height: 1800 },
+  ...ARTIST_PROFILES_PAGE_EXPORT_DIMENSIONS,
   'audience-overview-phone.png': { width: 780, height: 786 },
   'audience-overview.png': { width: 2880, height: 780 },
   'profile-desktop.png': { width: 2880, height: 1800 },

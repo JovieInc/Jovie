@@ -32,6 +32,7 @@ function fakePage(
   const locator = {
     first: () => locator,
     waitFor: vi.fn(async () => undefined),
+    scrollIntoViewIfNeeded: vi.fn(async () => undefined),
     evaluate: vi.fn(async () => ({
       left: 2,
       top: 3,
@@ -211,6 +212,15 @@ describe('product-shot renderer operational paths', () => {
       renderShot(page as unknown as Page, 'http://localhost:3000', spec)
     ).rejects.toThrow('route unavailable');
     expect(page.screenshot).not.toHaveBeenCalled();
+  });
+
+  it('scrolls every crop target into view before measuring any of them', async () => {
+    const { page, locator } = fakePage(Buffer.from('unused'));
+    await cropBox(page as unknown as Page, { ...spec, crop: ['main', 'nav'] });
+    expect(locator.scrollIntoViewIfNeeded).toHaveBeenCalledTimes(2);
+    expect(
+      locator.scrollIntoViewIfNeeded.mock.invocationCallOrder[1]
+    ).toBeLessThan(locator.evaluate.mock.invocationCallOrder[0] ?? 0);
   });
 
   it('rejects a crop with no painted box', async () => {
