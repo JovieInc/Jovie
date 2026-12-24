@@ -47,6 +47,29 @@ describe('ReleaseSmartLinkAnalytics', () => {
     expect(control.textContent ?? '').not.toMatch(/localhost|127\.0\.0\.1/u);
   });
 
+  it('leaves out a zero instead of showing it as a big number', () => {
+    render(
+      <ReleaseSmartLinkAnalytics
+        release={mockRelease}
+        artistName='Heavy Catalog Artist'
+        analyticsOverride={{
+          totalClicks: 40,
+          last7DaysClicks: 0,
+          lastClickAt: '2026-08-20T15:04:00.000Z',
+          providerClicks: [{ provider: 'spotify', clicks: 40 }],
+        }}
+      />
+    );
+
+    const card = screen.getByTestId('release-smart-link-analytics');
+    expect(card).not.toHaveTextContent('Clicks This Week');
+    expect(
+      screen.queryByTestId('drawer-analytics-metric-value-week-clicks')
+    ).not.toBeInTheDocument();
+    expect(card).toHaveTextContent('Top Source');
+    expect(card).toHaveTextContent('40 clicks all time');
+  });
+
   it('names the copy control as the smart link, matching every other release surface', () => {
     render(
       <ReleaseSmartLinkAnalytics

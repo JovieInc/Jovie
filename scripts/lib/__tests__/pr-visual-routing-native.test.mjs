@@ -142,6 +142,7 @@ test('test-account lease and cleanup files have no rendered surface', () => {
     'apps/web/lib/accounts/test-account-lease-access.ts',
     'apps/web/lib/accounts/test-account-lease-client.ts',
     'apps/web/lib/accounts/test-account-lease.ts',
+    'apps/web/lib/api/cron-bearer-access.ts',
     'apps/web/lib/cron/outreach-batch-size.ts',
     'apps/web/lib/db/schema/test-account-leases.ts',
     'apps/web/lib/privacy/data-classes.ts',
@@ -261,8 +262,23 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.deepEqual(result.routes, []);
   assert.deepEqual(result.nativeScreens, [
     'ios-library',
+    'ios-library-item',
+    'ios-library-no-catalog',
     'ios-library-photos',
     'ios-shell',
+  ]);
+  assert.equal(result.missingCoverage, undefined);
+});
+
+test('JOV-17976: Work without samples and the entity rail each show their screen', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/App/LaunchFixtures.swift',
+    'apps/ios/Jovie/App/RootView.swift',
+    'apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift',
+  ]);
+  assert.deepEqual(result.nativeScreens, [
+    'ios-entity-rail',
+    'ios-library-no-catalog',
   ]);
   assert.equal(result.missingCoverage, undefined);
 });

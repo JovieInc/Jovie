@@ -82,9 +82,9 @@ test('dock changes preserve navigation coordinates and scroll', async ({
   ).toHaveCount(0);
   await waitForShellLayout(page);
   expect(await anchor.boundingBox()).toEqual(before);
-  await rail.getByRole('button', { name: 'Dismiss Prompt' }).click();
+  await rail.getByRole('button', { name: 'Dismiss install' }).click();
   await expect(
-    rail.getByRole('button', { name: 'Dismiss Prompt' })
+    rail.getByRole('button', { name: 'Dismiss install' })
   ).toHaveCount(0);
   await waitForShellLayout(page);
   expect(await anchor.boundingBox()).toEqual(before);

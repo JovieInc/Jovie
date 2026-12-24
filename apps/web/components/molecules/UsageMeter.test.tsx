@@ -35,6 +35,7 @@ describe('UsageMeter', () => {
       'Available'
     );
     await expectNoA11yViolations(container);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('formats large counts with grouping separators', () => {

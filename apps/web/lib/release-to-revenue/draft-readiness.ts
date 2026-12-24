@@ -102,6 +102,45 @@ function extractLinks(body: string): string[] {
   return [...new Set(links.map(link => link.replace(/[.,;:!?)]+$/, '')))];
 }
 
+function holdAt(
+  now: Date,
+  code: DistributionDraftHold['code'],
+  reason: string
+): DistributionDraftHold {
+  return { code, reason, checkedAt: now.toISOString() };
+}
+
+/**
+ * The checks that need no network: the release still exists and the draft's
+ * timing words match its date. `facts` is null when the release is gone.
+ */
+export function findDraftTimingHold(input: {
+  readonly draft: ReleaseDistributionDraft;
+  readonly title: string;
+  readonly facts: ReleaseTimingFacts | null;
+  readonly now: Date;
+}): DistributionDraftHold | null {
+  const { draft, title, facts, now } = input;
+  if (!facts) {
+    return holdAt(
+      now,
+      'release-missing',
+      `"${title}" is no longer in your catalog. Nothing was sent. Reject this draft.`
+    );
+  }
+
+  const timingProblem = findTimingProblem(draft.body, title, facts);
+  if (timingProblem) {
+    return holdAt(
+      now,
+      'timing-out-of-date',
+      `${timingProblem} Nothing was sent. Reject this draft.`
+    );
+  }
+
+  return null;
+}
+
 /**
  * Decide whether a draft is still true at the moment it would be sent. Returns
  * the hold to record, or null when the draft may go out.
@@ -113,34 +152,22 @@ export async function findDraftHold(input: {
 }): Promise<DistributionDraftHold | null> {
   const { draft, stepOutputs } = input;
   const now = input.now ?? new Date();
-  const { title } = stepOutputs.release;
-  const hold = (
-    code: DistributionDraftHold['code'],
-    reason: string
-  ): DistributionDraftHold => ({ code, reason, checkedAt: now.toISOString() });
 
-  const facts = await loadReleaseTiming(stepOutputs, now);
-  if (!facts) {
-    return hold(
-      'release-missing',
-      `"${title}" is no longer in your catalog. Nothing was sent. Reject this draft.`
-    );
-  }
-
-  const timingProblem = findTimingProblem(draft.body, title, facts);
-  if (timingProblem) {
-    return hold(
-      'timing-out-of-date',
-      `${timingProblem} Nothing was sent. Reject this draft.`
-    );
-  }
+  const timingHold = findDraftTimingHold({
+    draft,
+    title: stepOutputs.release.title,
+    facts: await loadReleaseTiming(stepOutputs, now),
+    now,
+  });
+  if (timingHold) return timingHold;
 
   const links = extractLinks(draft.body);
   const results = await Promise.all(links.map(checkLink));
 
   const broken = links.find((_, index) => results[index] === 'broken');
   if (broken) {
-    return hold(
+    return holdAt(
+      now,
       'link-broken',
       `${broken} does not open a working page. Nothing was sent. Approve again once the page works, or reject this draft.`
     );
@@ -148,7 +175,8 @@ export async function findDraftHold(input: {
 
   const unknown = links.find((_, index) => results[index] === 'unknown');
   if (unknown) {
-    return hold(
+    return holdAt(
+      now,
       'link-unchecked',
       `We could not confirm that ${unknown} works. Nothing was sent. Try approving again in a few minutes.`
     );

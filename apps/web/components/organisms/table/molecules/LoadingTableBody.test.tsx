@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { LoadingTableBody } from './LoadingTableBody';
+import { LoadingTableBody, loadingRowOpacity } from './LoadingTableBody';
 
 describe('LoadingTableBody', () => {
   it('renders the requested rows with one cell per column', () => {
@@ -17,6 +17,24 @@ describe('LoadingTableBody', () => {
       expect(row.querySelectorAll('td')).toHaveLength(2);
       expect(row).toHaveStyle({ height: '32px' });
     }
+  });
+
+  it('fades rows down the page without changing their height', () => {
+    const { container } = render(
+      <table>
+        <LoadingTableBody rows={14} columns={2} rowHeight='40px' />
+      </table>
+    );
+
+    const rows = [...container.querySelectorAll<HTMLElement>('tbody tr')];
+    const opacities = rows.map(row => Number(row.style.opacity));
+    expect(opacities[0]).toBe(1);
+    for (let i = 1; i < opacities.length; i++) {
+      expect(opacities[i]).toBeLessThanOrEqual(opacities[i - 1]);
+    }
+    expect(opacities.at(-1)).toBe(loadingRowOpacity(13));
+    expect(loadingRowOpacity(13)).toBeGreaterThan(0);
+    for (const row of rows) expect(row).toHaveStyle({ height: '40px' });
   });
 
   it('paints the people-row skeleton for a person column', () => {

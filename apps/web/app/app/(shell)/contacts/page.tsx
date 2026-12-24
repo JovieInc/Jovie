@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import type { SearchParams } from 'nuqs/server';
 import { Suspense } from 'react';
 import { AudienceInsightsView } from '@/components/features/dashboard/audience/AudienceInsightsView';
+import { AudienceOverview } from '@/components/features/dashboard/audience/AudienceOverview';
+import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { AppShellContentPanel } from '@/components/organisms/AppShellContentPanel';
 import { BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
@@ -28,12 +30,19 @@ import {
   requireAppShellDashboardUserId,
 } from '../app-shell-route-context';
 import { getAudienceServerData } from '../dashboard/audience/audience-data';
+import { getAudienceOverviewData } from '../dashboard/audience/audience-overview-data';
 import { loadContactsListForPrefetch } from '../dashboard/contacts/actions';
 import { loadUpcomingTourDates } from '../dashboard/tour-dates/actions';
 import { ContactsPageClient } from './ContactsPageClient';
-import { resolveContactsWorkspaceTab } from './contacts-workspace';
+import {
+  resolveContactsWorkspaceTab,
+  shouldShowAudienceFullList,
+} from './contacts-workspace';
 
-export { resolveContactsWorkspaceTab } from './contacts-workspace';
+export {
+  resolveContactsWorkspaceTab,
+  shouldShowAudienceFullList,
+} from './contacts-workspace';
 
 export const runtime = 'nodejs';
 
@@ -115,6 +124,11 @@ export default async function ContactsPage({
       <div className='min-h-0 flex-1'>
         {activeTab === 'insights' ? (
           <AudienceInsightsView />
+        ) : activeTab === 'audience' &&
+          !shouldShowAudienceFullList(resolvedSearchParams) ? (
+          <Suspense fallback={<AudienceTableLoadingShell />}>
+            <ContactsAudienceOverviewContent routeContext={routeContext} />
+          </Suspense>
         ) : activeTab === 'audience' ? (
           <Suspense fallback={<AudienceTableLoadingShell />}>
             <ContactsAudienceWorkspaceContent
@@ -134,6 +148,43 @@ export default async function ContactsPage({
       </div>
     </AppShellContentPanel>
   );
+}
+
+async function ContactsAudienceOverviewContent({
+  routeContext,
+}: Readonly<{ routeContext: AppShellRouteContext }>) {
+  try {
+    const dashboardUserId = requireAppShellDashboardUserId(
+      routeContext,
+      APP_ROUTES.CONTACTS
+    );
+    const profileId = routeContext.dashboardData.selectedProfile?.id;
+    if (!profileId) {
+      return (
+        <PageErrorState message='Unable to load your artist profile. Please refresh the page.' />
+      );
+    }
+    const nowMs = Date.now();
+    const overview = await getAudienceOverviewData({
+      userId: dashboardUserId,
+      profileId,
+      nowMs,
+    });
+    return (
+      <>
+        <NavigationDestinationReady destination='contacts' />
+        <AudienceOverview {...overview} nowMs={nowMs} />
+      </>
+    );
+  } catch (error) {
+    throwIfRedirect(error);
+    void captureError('Contacts audience overview failed', error, {
+      route: APP_ROUTES.CONTACTS,
+    });
+    return (
+      <PageErrorState message='Failed to load audience data. Please refresh the page.' />
+    );
+  }
 }
 
 async function ContactsAudienceWorkspaceContent({

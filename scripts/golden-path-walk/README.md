@@ -8,8 +8,8 @@ gate read the same recording.
 CRON_SECRET=… DATABASE_URL=… BETTER_AUTH_SECRET=… OUT=… node scripts/golden-path-walk/walk.mjs # new visitor: homepage -> /start chat -> artist and handle -> email OTP -> live profile
 FLOW=./flow-returning.mjs EMAIL=browse-ready+clerk_test@jov.ie node scripts/golden-path-walk/walk.mjs # sign-in -> app -> profile -> chat -> billing -> pricing
 FLOW=./flow-latency.mjs EMAIL=browse-ready+clerk_test@jov.ie node scripts/golden-path-walk/walk.mjs # 6 chat turns: ms to first visible answer -> latency.json
-FLOW=./flow-teleprompter.mjs EMAIL=browse-ready+clerk_test@jov.ie node scripts/golden-path-walk/walk.mjs # sign-in -> studio -> 3s fake-camera take -> saved, plays, in Library -> deleted
-BLOB_READ_WRITE_TOKEN=… node scripts/golden-path-walk/teleprompter-usage.mjs # studio take counts only, no ids
+FLOW=./flow-teleprompter.mjs EMAIL=browse-ready+clerk_test@jov.ie node scripts/golden-path-walk/walk.mjs # sign-in -> studio -> 3s fake-camera take -> saved, plays, in Library -> smoke takes deleted, even after a failure
+curl -H "authorization: Bearer $CRON_SECRET" https://jov.ie/api/internal/teleprompter-takes/usage # studio take totals only, without the canary's
 node scripts/golden-path-walk/latency-gate.mjs <OUT>/latency.json ~/.local/state/jovie-golden-path-cert/chat-latency-history.jsonl # p95 <= 2s; report-only until 3 passes
 node scripts/dogfood-judge/cli.mjs judge --surface claim-signup-to-live-profile --run <OUT>
 ```
@@ -28,6 +28,42 @@ only and releases shared-pool artist bindings for that run's email.
 A fresh claim that still needs operator proof fails the walk. The live-profile
 step also requires the canary to be eligible for direct public URL visibility
 under the test-profile policy.
+
+### Does a new artist get in? (`signup-admission-prod-walk.yml`)
+
+`run-signup-admission.mjs` leases a test account, runs
+`flow-signup-admission.mjs` once on production and releases the lease. It
+passes when the claim succeeds without a waitlist, keeps the chosen handle and
+leaves the profile private until ownership is confirmed. It never approves or
+publishes the account.
+
+The workflow runs by hand, on `main`, one at a time. The repository is public,
+so the log holds only step names and one result: admitted, waitlisted,
+undecided or failed. Video, screenshots, the address and the claim response
+stay in a private folder that is deleted at the end. Read the reason from
+production with a read-only query, before the cleanup job removes the account:
+
+```sql
+SELECT e.status, a.reason, a.metadata->>'goldenPathHold' AS hold
+FROM test_account_leases l
+JOIN waitlist_entries e ON e.email_normalized = l.email
+JOIN waitlist_audit_logs a ON a.waitlist_entry_id = e.id
+WHERE l.owner = 'signup-admission' AND l.run_id = 'signup-<GitHub run id>'
+ORDER BY a.created_at;
+SELECT auto_accepted_today, auto_accept_daily_limit FROM waitlist_settings;
+```
+
+An admitted run files one card in the Ovie inbox titled "Verify artist claim:
+<artist>". Reject it by hand soon after the run, before the cleanup job removes
+the test account. Never approve it: approving links the artist to the test
+account and publishes the test page. Rejecting refunds nothing, because nothing
+was paid.
+
+What a real artist goes through that this run does not: the bot check on
+`/start` runs in Cloudflare's test mode, sign-in codes have a higher request
+limit, the code is read from the database instead of an inbox, the cookie
+banner is already answered, and the run stops before checkout and before
+ownership is confirmed.
 
 ### Dedicated launch walk: disabled
 

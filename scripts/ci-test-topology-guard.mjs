@@ -12,6 +12,7 @@ import {
   CI_TEST_TOPOLOGY_SCHEMA,
   HOSTED_RUNNER_RAM_MB,
   MAX_CI_FAST_TYPECHECK_JOB_TIMEOUT_MIN,
+  MAX_NATIVE_WEB_TEST_TYPECHECK_SHARDS,
   MAX_VITEST_FORK_HEAP_MB,
   MAX_WEB_TYPECHECK_HEAP_MB,
   MIN_WEB_TEST_TYPECHECK_SHARDS,
@@ -69,9 +70,15 @@ export function collectTopologyViolations({
   const errors = [];
   const warnings = [];
 
-  if (webTestTypecheckShards < MIN_WEB_TEST_TYPECHECK_SHARDS) {
+  if (webTestTypecheckShards.typescript < MIN_WEB_TEST_TYPECHECK_SHARDS) {
     errors.push(
-      `WEB_TEST_TYPECHECK_SHARDS=${webTestTypecheckShards} is below ${MIN_WEB_TEST_TYPECHECK_SHARDS} — one cold web-tests program exceeds the ${MAX_WEB_TYPECHECK_HEAP_MB} MB heap (JOV-16698)`
+      `WEB_TEST_TYPECHECK_SHARDS.typescript=${webTestTypecheckShards.typescript} is below ${MIN_WEB_TEST_TYPECHECK_SHARDS} — one cold TypeScript 6 web-tests program exceeds the ${MAX_WEB_TYPECHECK_HEAP_MB} MB heap (JOV-16698)`
+    );
+  }
+
+  if (webTestTypecheckShards.native > MAX_NATIVE_WEB_TEST_TYPECHECK_SHARDS) {
+    errors.push(
+      `WEB_TEST_TYPECHECK_SHARDS.native=${webTestTypecheckShards.native} is above ${MAX_NATIVE_WEB_TEST_TYPECHECK_SHARDS} — native shards re-parse shared declarations and double the lane wall time (JOV-17652)`
     );
   }
 

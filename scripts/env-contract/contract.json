@@ -1064,6 +1064,22 @@
       "required": [],
       "optional": "Declared in the env schema; not read by deployed runtime code."
     },
+    "TELEPROMPTER_R2_ACCESS_KEY_ID": {
+      "required": [],
+      "optional": "Studio takes refuse to upload while any TELEPROMPTER_R2_* setting is missing; recording still works (lib/teleprompter/takes/storage.ts)."
+    },
+    "TELEPROMPTER_R2_BUCKET": {
+      "required": [],
+      "optional": "Studio takes refuse to upload while any TELEPROMPTER_R2_* setting is missing; recording still works (lib/teleprompter/takes/storage.ts)."
+    },
+    "TELEPROMPTER_R2_ENDPOINT": {
+      "required": [],
+      "optional": "Studio takes refuse to upload while any TELEPROMPTER_R2_* setting is missing; recording still works (lib/teleprompter/takes/storage.ts)."
+    },
+    "TELEPROMPTER_R2_SECRET_ACCESS_KEY": {
+      "required": [],
+      "optional": "Studio takes refuse to upload while any TELEPROMPTER_R2_* setting is missing; recording still works (lib/teleprompter/takes/storage.ts)."
+    },
     "TEST_CLERK_USER_ID": {
       "required": [],
       "optional": "Test-auth fixture fallback; DEFAULT_TEST_CREATOR_USER_ID applies when unset."

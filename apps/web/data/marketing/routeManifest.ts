@@ -225,7 +225,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/components/organisms/PricingRecipeBody.tsx',
         'pricing',
-        'tier-cards-neutral'
+        'tier-cards-recommended'
       ),
       approvedVariantBinding(
         'apps/web/components/organisms/PricingRecipeBody.tsx',

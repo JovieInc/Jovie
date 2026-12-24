@@ -16,7 +16,7 @@ export interface DropDateChipProps {
   readonly className?: string;
 }
 
-function normalizeDropDateLabel(label: string): string {
+export function normalizeDropDateLabel(label: string): string {
   const match = label.trim().match(/^(\d+)d ago$/);
   if (!match) return label;
 

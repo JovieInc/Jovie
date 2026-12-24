@@ -13,6 +13,7 @@ import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { discogReleases } from '@/lib/db/schema/content';
 import { tasks } from '@/lib/db/schema/tasks';
 import { requireTasksWorkspaceAccess } from '@/lib/entitlements/tasks-gate';
+import { visibleTaskCondition } from '@/lib/release-tasks/launch-task-visibility';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
 import { isScreenCertAppShellFixtureProfile } from '@/lib/screen-cert/app-shell-fixture-gate';
 import {
@@ -316,7 +317,8 @@ export async function getTaskStats(
       and(
         eq(tasks.creatorProfileId, profileId),
         isNull(tasks.deletedAt),
-        isNull(tasks.archivedAt)
+        isNull(tasks.archivedAt),
+        visibleTaskCondition()
       )
     )
     .groupBy(tasks.status);
@@ -334,6 +336,7 @@ export async function getTaskStats(
         eq(tasks.creatorProfileId, profileId),
         isNull(tasks.deletedAt),
         isNull(tasks.archivedAt),
+        visibleTaskCondition(),
         inArray(tasks.status, ACTIVE_TASK_STATUSES),
         gt(tasks.updatedAt, newerThan)
       )

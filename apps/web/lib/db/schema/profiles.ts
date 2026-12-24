@@ -11,7 +11,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import {
   claimInviteStatusEnum,
@@ -657,60 +656,6 @@ export const creatorDistributionEvents = pgTable(
   })
 );
 
-// Schema validations
-export const insertCreatorProfileSchema = createInsertSchema(creatorProfiles);
-export const selectCreatorProfileSchema = createSelectSchema(creatorProfiles);
-
-export const insertCreatorContactSchema = createInsertSchema(creatorContacts);
-export const selectCreatorContactSchema = createSelectSchema(creatorContacts);
-
-export const insertCreatorContactPersonSchema =
-  createInsertSchema(creatorContactPeople);
-export const selectCreatorContactPersonSchema =
-  createSelectSchema(creatorContactPeople);
-
-export const insertCreatorContactResponsibilitySchema = createInsertSchema(
-  creatorContactResponsibilities
-);
-export const selectCreatorContactResponsibilitySchema = createSelectSchema(
-  creatorContactResponsibilities
-);
-
-export const insertCreatorContactAssignmentSchema = createInsertSchema(
-  creatorContactAssignments
-);
-export const selectCreatorContactAssignmentSchema = createSelectSchema(
-  creatorContactAssignments
-);
-
-export const insertProfilePhotoSchema = createInsertSchema(profilePhotos);
-export const selectProfilePhotoSchema = createSelectSchema(profilePhotos);
-
-export const insertCreatorAvatarCandidateSchema = createInsertSchema(
-  creatorAvatarCandidates
-);
-export const selectCreatorAvatarCandidateSchema = createSelectSchema(
-  creatorAvatarCandidates
-);
-
-export const insertCreatorProfileAttributeSchema = createInsertSchema(
-  creatorProfileAttributes
-);
-export const selectCreatorProfileAttributeSchema = createSelectSchema(
-  creatorProfileAttributes
-);
-
-export const insertCreatorClaimInviteSchema =
-  createInsertSchema(creatorClaimInvites);
-export const selectCreatorClaimInviteSchema =
-  createSelectSchema(creatorClaimInvites);
-export const insertCreatorDistributionEventSchema = createInsertSchema(
-  creatorDistributionEvents
-);
-export const selectCreatorDistributionEventSchema = createSelectSchema(
-  creatorDistributionEvents
-);
-
 // Types
 export type CreatorProfile = typeof creatorProfiles.$inferSelect;
 export type NewCreatorProfile = typeof creatorProfiles.$inferInsert;
@@ -757,13 +702,3 @@ export type NewUserProfileClaim = typeof userProfileClaims.$inferInsert;
 
 export type ProfileOwnershipLog = typeof profileOwnershipLog.$inferSelect;
 export type NewProfileOwnershipLog = typeof profileOwnershipLog.$inferInsert;
-
-export const insertUserProfileClaimSchema =
-  createInsertSchema(userProfileClaims);
-export const selectUserProfileClaimSchema =
-  createSelectSchema(userProfileClaims);
-
-export const insertProfileOwnershipLogSchema =
-  createInsertSchema(profileOwnershipLog);
-export const selectProfileOwnershipLogSchema =
-  createSelectSchema(profileOwnershipLog);

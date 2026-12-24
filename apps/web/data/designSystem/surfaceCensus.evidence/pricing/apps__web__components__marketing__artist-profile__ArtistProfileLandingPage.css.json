@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "812d7953fcbf1d0e5e405d198544d8e56ef2eb8d1146d24f045179c8c94e9aba",
-  "at": "2026-12-18T07:03:33.318Z",
-  "ref": "JOV-17138 merged with origin/main: token Title Case eyebrows kept on top of main's TIM-207 pricing picker CSS. Source merge only, not re-captured here; the PR's rendered-UI capture re-verifies."
+  "sha256": "aa1cd792a6bc7292bcc3834264b8209911a5146fb14d0df180d6fc6c904562ed",
+  "at": "2026-12-24T00:03:01.346Z",
+  "ref": "JOV-17938: paid-card accent quieted from Ion border to surface step + inset top highlight; rendered /pricing checked at 390 and 1440 dark"
 }

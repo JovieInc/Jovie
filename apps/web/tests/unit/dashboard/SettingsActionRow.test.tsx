@@ -24,7 +24,7 @@ describe('SettingsActionRow', () => {
     );
   });
 
-  it('owns destructive row tone for irreversible settings actions', () => {
+  it('keeps irreversible settings rows neutral; only the confirm dialog is red', () => {
     render(
       <SettingsActionRow
         icon={<span data-testid='row-icon'>D</span>}
@@ -39,11 +39,11 @@ describe('SettingsActionRow', () => {
     const row = title.closest('[data-tone="destructive"]');
 
     expect(row).toHaveAttribute('data-state', 'idle');
-    expect(title).toHaveClass('text-error-text');
+    expect(title).toHaveClass('text-primary-token');
+    expect(title).not.toHaveClass('text-error-text');
     expect(screen.getByTestId('row-icon').parentElement).toHaveClass(
-      'border-error/20',
-      'bg-error-subtle',
-      'text-error-text'
+      'border-subtle',
+      'text-secondary-token'
     );
     expect(screen.getByText('This action cannot be undone.')).toHaveClass(
       'text-secondary-token'

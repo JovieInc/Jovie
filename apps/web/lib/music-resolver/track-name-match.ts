@@ -142,10 +142,12 @@ export async function scoreTrackSearch(
         sources.urlRelsForIsrc(isrc),
       ])
     : [[], []];
+  const withheld = byIsrc.filter(hit => hit.provenance === 'deezer_unreadable');
   const compatible = [
     ...tracks,
     ...byIsrc.filter(
       hit =>
+        hit.provenance !== 'deezer_unreadable' &&
         hit.isrc?.toUpperCase() === isrc &&
         trackEvidenceAgrees(query, anchor, hit)
     ),
@@ -190,6 +192,15 @@ export async function scoreTrackSearch(
     anchor,
     isrc,
     confidence: score.confidence,
-    links: [...links, ...rels],
+    links: [
+      ...links,
+      ...rels,
+      ...withheld.map(({ provider, url, provenance, confidence }) => ({
+        provider,
+        url,
+        provenance,
+        confidence,
+      })),
+    ],
   };
 }

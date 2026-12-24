@@ -24,8 +24,31 @@ const ruleTester = new RuleTester({
 
 const filename = '/project/apps/web/components/example/Example.tsx';
 
+const pricingFilename =
+  '/project/apps/web/components/organisms/PricingRecipeBody.tsx';
+
+const marketingRouteFilename =
+  '/project/apps/web/app/(marketing)/developers/page.tsx';
+
+const marketingComponentFilename =
+  '/project/apps/web/components/marketing/CliLandingPage.tsx';
+
 ruleTester.run('canonical-ui-label-casing', rule, {
   valid: [
+    {
+      // Marketing headings use sentence case (JOV-17938).
+      filename: pricingFilename,
+      code: `<h2>Compare all features</h2>`,
+    },
+    {
+      // The whole marketing tree uses sentence case for headings (JOV-17945).
+      filename: marketingRouteFilename,
+      code: `<h3>API authentication</h3>`,
+    },
+    {
+      filename: marketingComponentFilename,
+      code: `<h2>What you can do</h2>`,
+    },
     {
       filename,
       code: `<Button>Copy Profile Link</Button>`,
@@ -114,6 +137,21 @@ ruleTester.run('canonical-ui-label-casing', rule, {
   ],
 
   invalid: [
+    {
+      filename: pricingFilename,
+      code: `<h2>Compare All Features</h2>`,
+      errors: [{ messageId: 'useSentenceCase' }],
+    },
+    {
+      filename: marketingRouteFilename,
+      code: `<h3>Rate Limits</h3>`,
+      errors: [{ messageId: 'useSentenceCase' }],
+    },
+    {
+      filename: marketingComponentFilename,
+      code: `<h2>CLI Reference</h2>`,
+      errors: [{ messageId: 'useSentenceCase' }],
+    },
     {
       filename,
       code: `<Button>copy profile link</Button>`,

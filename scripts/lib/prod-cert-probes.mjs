@@ -244,9 +244,11 @@ export const EXPECTED_BROWSER_CHECKS = Object.freeze({
   ],
   smartlink: ['click-analytics-capture'],
   // fresh-user-checkout-entry blocked until walked; cone-checkout-*=JOV-9826 TEST.
+  // checkout-live-session-no-charge: live session opened and expired (JOV-17791).
   checkout: [
     'checkout-entry-renders',
     'fresh-user-checkout-entry',
+    'checkout-live-session-no-charge',
     'cone-checkout-success-truthful',
     'cone-checkout-cancel-truthful',
     'cone-checkout-failure-truthful',
