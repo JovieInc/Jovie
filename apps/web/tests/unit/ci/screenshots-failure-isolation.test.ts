@@ -11,10 +11,17 @@ import { describe, expect, it } from 'vitest';
 const ROOT = resolve(__dirname, '../../../../..');
 const read = (path: string) => readFileSync(resolve(ROOT, path), 'utf8');
 
-type Step = { name?: string; id?: string; if?: string; run?: string };
+type Step = {
+  name?: string;
+  id?: string;
+  if?: string;
+  run?: string;
+  'timeout-minutes'?: number;
+};
 type Job = {
   needs?: string | string[];
   if?: string;
+  'timeout-minutes'?: number;
   steps: Step[];
   outputs?: Record<string, string>;
 };
@@ -77,6 +84,9 @@ describe('Product Screenshots failure isolation', () => {
       "${{ !cancelled() && steps.product-shot-repair.outcome == 'failure' }}"
     );
     const repair = steps.find(step => step.id === 'product-shot-repair');
+    expect(repair?.['timeout-minutes']).toBeLessThan(
+      workflow.jobs.publish['timeout-minutes'] ?? 0
+    );
     expect(repair?.run).toMatch(
       /shots:render --stale[\s\S]*node \.\.\/\.\.\/scripts\/invariants\/art-direction\/product-shots\.mjs/
     );

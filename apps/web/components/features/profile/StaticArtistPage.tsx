@@ -57,6 +57,8 @@ export interface StaticArtistPageProps {
   readonly featuredPlaylistFallback?: ConfirmedFeaturedPlaylistFallback | null;
   readonly viewerCountryCode?: string | null;
   readonly presentation?: StaticArtistPagePresentation;
+  /** compact-preview only: false drops the preview label and exit link. */
+  readonly showPreviewLabel?: boolean;
   readonly releases?: readonly PublicRelease[];
   readonly catalogLoadFailed?: boolean;
   readonly merchCards?: readonly PublicMerchCard[];
@@ -101,6 +103,7 @@ export function StaticArtistPage({
   featuredPlaylistFallback,
   viewerCountryCode,
   presentation = 'full-public',
+  showPreviewLabel = true,
   releases,
   catalogLoadFailed = false,
   merchCards,
@@ -184,6 +187,7 @@ export function StaticArtistPage({
       releaseCredits={releaseCredits}
       creditSegments={creditSegments}
       embeddedPreview={presentation === 'compact-preview'}
+      showPreviewLabel={showPreviewLabel}
     />
   );
   return (

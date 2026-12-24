@@ -31,7 +31,8 @@ export function assertActionlintSetup(steps) {
   const scope = parts[SCOPE];
   assert.equal(scope?.id, SCOPE_ID);
   assert.equal(scope.if, OLD_GATE);
-  assert.deepEqual(scope.env, {
+  const { GIT_READ_TOKEN: _token, ...scopeEnv } = scope.env;
+  assert.deepEqual(scopeEnv, {
     EXPECTED_HEAD: '${{ github.event.pull_request.head.sha }}',
     BASE_BRANCH: '${{ github.base_ref }}',
   });
@@ -71,7 +72,7 @@ export function assertActionlintSetup(steps) {
   }
 }
 
-export function assertActionlintScopeCases(steps) {
+export function assertActionlintScopeCases(steps, readEnv) {
   const scope = select(steps)[SCOPE];
   const dir = mkdtempSync(join(tmpdir(), 'source-actionlint-scope-'));
   try {
@@ -112,6 +113,7 @@ esac
       const result = spawnSync('bash', ['-c', scope.run], {
         cwd: dir,
         env: {
+          ...readEnv,
           PATH: `${dir}:${process.env.PATH}`,
           BASE_BRANCH: 'main',
           ACTUAL_HEAD: 'head',
