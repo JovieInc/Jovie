@@ -110,7 +110,11 @@
     { "path": "apps/web/components/features/dashboard/tasks/task-presentation.ts", "rules": { "placeholder": ["4ff402d768211082"] }, "reason": "Task workflow state enum or its existing display label, not unfinished copy." },
     { "path": "apps/web/components/features/demo/DemoReleaseTasksSurface.tsx", "rules": { "placeholder": ["602fae580f5863ab"] }, "reason": "Task workflow state enum or its existing display label, not unfinished copy." },
     { "path": "apps/web/components/features/demo/DemoTimWhiteProfileSurface.tsx", "rules": { "writer-imperative": ["8aec42fe12c54a9e"] }, "reason": "Exact product action, setting label, song title, or customer message; directs the product user, not a copy writer." },
-    { "path": "apps/web/components/features/demo/FounderDemoRecordingSurface.tsx", "rules": { "markdown": ["7011bfa3a762ee55", "a92bbef29902dad5"] }, "reason": "Intentional Markdown serialization, parser delimiter, plain-text signature/list, or security mask; not stray formatting in visible copy." },
+    {
+      "path": "apps/web/components/features/demo/FounderDemoRecordingSurface.tsx",
+      "rules": { "markdown": ["7011bfa3a762ee55", "a92bbef29902dad5", "0cc97d7ef4a725a9"] },
+      "reason": "Intentional Markdown serialization, parser delimiter, plain-text signature/list, or security mask; not stray formatting in visible copy."
+    },
     { "path": "apps/web/components/features/demo/OnboardingDemoContent.tsx", "rules": { "instruction": ["12c6d871a935129e"] }, "reason": "Exact task guidance, analysis recommendation, or natural product wording; not an accidental writer instruction." },
     { "path": "apps/web/components/features/demo/demo-surface-fixtures.ts", "rules": { "writer-imperative": ["dd99f8ae1e5d309c"] }, "reason": "Exact product action, setting label, song title, or customer message; directs the product user, not a copy writer." },
     { "path": "apps/web/components/features/home/home-page-content.ts", "rules": { "writer-imperative": ["79f5b313bfcaa61a"] }, "reason": "Exact product action, setting label, song title, or customer message; directs the product user, not a copy writer." },
@@ -124,7 +128,6 @@
     { "path": "apps/web/components/features/profile/pac/ProfilePacCard.tsx", "rules": { "writer-imperative": ["966246094ee9e644"] }, "reason": "Exact product action, setting label, song title, or customer message; directs the product user, not a copy writer." },
     { "path": "apps/web/components/features/profile/pac/ProfilePacCard.tsx", "rules": { "coming-soon": ["4f7d64017689437e"] }, "reason": "Truthful unreleased music or unavailable capability state; never claims that a shipped offer is available." },
     { "path": "apps/web/components/features/release/MysteryReleasePage.tsx", "rules": { "coming-soon": ["54f34629834f86eb"] }, "reason": "Truthful unreleased music or unavailable capability state; never claims that a shipped offer is available." },
-    { "path": "apps/web/components/features/release/UnreleasedReleaseHero.tsx", "rules": { "coming-soon": ["5252a1f12529e761"] }, "reason": "Truthful unreleased music or unavailable capability state; never claims that a shipped offer is available." },
     { "path": "apps/web/components/jovie/chat-empty-starters.ts", "rules": { "instruction": ["a38c66e493c7efc8"] }, "reason": "Exact task guidance, analysis recommendation, or natural product wording; not an accidental writer instruction." },
     { "path": "apps/web/components/jovie/components/ChatAlbumArtCard.tsx", "rules": { "writer-imperative": ["3a557a7018a6c483", "93efa3edac039d57"] }, "reason": "Exact product action, setting label, song title, or customer message; directs the product user, not a copy writer." },
     { "path": "apps/web/components/jovie/components/SuggestedProfilesCarousel.tsx", "rules": { "writer-imperative": ["66a0773a4c0b23e2", "e0ff6a660bb31fdd"] }, "reason": "Exact product action, setting label, song title, or customer message; directs the product user, not a copy writer." },
@@ -244,7 +247,7 @@
     { "path": "apps/web/lib/discography/video-providers.ts", "rules": { "writer-imperative": ["73312ecdc76361fa", "8764da18e74382d3", "b2d6d1858cae05f4"] }, "reason": "Exact product action, setting label, song title, or customer message; directs the product user, not a copy writer." },
     {
       "path": "apps/web/lib/email/layout.ts",
-      "rules": { "unresolved-prompt": ["d861a022e0ea0c09", "98407603620eb3d1", "2a85e6f7e578196a"] },
+      "rules": { "unresolved-prompt": ["b23ef5689cc6d563", "031d93d42d5ad968", "a30b0ffe76d0c7fe"] },
       "reason": "Email client syntax in the shared email layout: Outlook [data-ogsc]/[data-ogsb] dark-mode selectors, <!--[if mso]> conditional comments and the VML v:roundrect button; markup, not copy prompts."
     },
     { "path": "apps/web/lib/email/templates/verification-approved.ts", "rules": { "markdown": ["70fcd25bf98ce29a", "b74919bfbe3ac9b2"] }, "reason": "Founder sign-off \"- Tim\" in the plain-text and HTML bodies; moved from lib/verification/notifications.ts, not stray Markdown." },

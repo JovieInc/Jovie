@@ -5,6 +5,7 @@ import {
   type Page,
 } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { openAuthEmailStep } from '../../helpers/auth-email-step';
 import {
   isExactNavigationUrl,
   isOriginBoundVercelBypassPrimed,
@@ -121,6 +122,7 @@ export async function prepareProductionAuthEmailForm(
   bypassOptions?: EnsureProtectedAuthContextOptions
 ): Promise<ProductionAuthEmailFormControls> {
   await ensureProtectedAuthContextPrimed(page, timeoutMs, bypassOptions);
+  await openAuthEmailStep(page, timeoutMs);
 
   const form = page.locator(EMAIL_FORM_SELECTOR).first();
   await form.waitFor({ state: 'visible', timeout: timeoutMs });

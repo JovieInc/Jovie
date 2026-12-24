@@ -16,6 +16,17 @@ vi.mock('@/lib/email/send', () => ({
   sendEmail: mockSendEmail,
 }));
 
+/** Visible body copy, one line per block, so approved wording is pinned exactly. */
+function visibleCopy(html: string): string[] {
+  return html
+    .slice(html.indexOf('<body'))
+    .replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .split(/<[^>]+>/)
+    .map(line => line.trim())
+    .filter(Boolean);
+}
+
 describe('verification notifications', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -69,13 +80,11 @@ describe('verification notifications', () => {
       html: expect.any(String),
     });
     const { html } = mockSendEmail.mock.calls[0][0] as { html: string };
-    for (const paragraph of [
+    expect(visibleCopy(html)).toEqual([
       'Sam,',
       'Hey, just saw you requested verification - pushed it through for you. Really excited to have you on the product. Let me know if you have any questions or feedback.',
       '- Tim',
-    ]) {
-      expect(html).toContain(`>${paragraph}</p>`);
-    }
+    ]);
     expect(html).toContain('<title>Quick update from Tim</title>');
   });
 

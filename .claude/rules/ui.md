@@ -4,6 +4,8 @@ paths: ["apps/web/**/*.tsx", "apps/web/**/*.css", "packages/ui/**", "DESIGN.md",
 
 # UI System
 
+Read the [taste sheet](../../docs/design-system/TASTE.md) first for any page, component or email. Where this file disagrees, the taste sheet wins.
+
 Design system, component hierarchy, surfaces, taste rules. Always read `DESIGN.md` before making any visual decisions.
 
 This contract covers every rendered Jovie surface, including internal HTML

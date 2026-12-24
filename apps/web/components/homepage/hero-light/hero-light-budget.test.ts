@@ -108,8 +108,6 @@ describe('homepage hero light budget', () => {
     // children align to the spine's left edge, not the field center.
     expect(copy).toContain('align-items: flex-start');
     expect(copy).toContain('margin-inline: auto');
-    // The proof keeps the crop's real aspect (780x1264 capture) and never exceeds the
-    // capture's native width (390 CSS px = 24.375rem), so it stays crisp.
     // The lead fills the copy column instead of sizing to max-content, so
     // the subhead and claim button never run past a phone viewport (the
     // 390px CI capture clipped "Claim", 2026-10-29).
@@ -138,10 +136,10 @@ describe('homepage hero light budget', () => {
       'grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)'
     );
     expect(grid).toContain('align-items: center');
-    // Width follows the viewport height so the whole crop fits the first
-    // viewport, capped at the native capture width.
-    expect(wide).toMatch(
-      /\.homepage-hero-canvas__proof \{[^}]*width: min\(\s*24rem,\s*calc\(\(100svh - var\(--hero-canvas-bar\) - var\(--space-32, 8rem\)\) \* 0\.617\)\s*\)/
+    // Height follows the viewport so the whole shot fits the first screen; the
+    // frame's own aspect sets the width.
+    expect(cssBlock(wide, '.homepage-hero-canvas__shot')).toMatch(
+      /width: auto;\s*height: clamp\(\s*38rem,\s*calc\(100svh - var\(--hero-canvas-bar\) - var\(--space-32, 8rem\)\),\s*52rem\s*\)/
     );
   });
 

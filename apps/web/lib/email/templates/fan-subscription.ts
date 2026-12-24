@@ -28,7 +28,7 @@ export function getFanSubscriptionConfirmedEmail(
 
   return {
     subject,
-    text: `Thanks for turning on notifications. We'll email you when ${artistName} drops new music.\n\nManage your notification settings anytime: ${profileUrl}/notifications`,
+    text: `Thanks for turning on notifications. We'll email you when ${artistName} releases new music.\n\nManage your notification settings anytime: ${profileUrl}/notifications`,
     html: renderEmailLayout({
       title: subject,
       sender: { kind: 'artist', name: artistName },
@@ -37,7 +37,7 @@ export function getFanSubscriptionConfirmedEmail(
           `Thanks for turning on notifications for <strong>${safeArtistName}</strong>.`
         ),
         emailParagraph(
-          `We'll email you when ${safeArtistName} drops new music or updates their profile.`
+          `We'll email you when ${safeArtistName} releases new music or updates their profile.`
         ),
         emailButton(`${profileUrl}/notifications`, 'Manage notifications'),
       ].join(''),

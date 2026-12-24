@@ -27,6 +27,29 @@ describe('EmptyState', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('gives the default heading the primary weight and keeps help text quiet', () => {
+    render(
+      <EmptyState
+        heading='Bring in your releases'
+        description='Jovie finds them on every service, with covers and credits.'
+        action={{ label: 'Find My Music', onClick: () => {} }}
+      />
+    );
+
+    const heading = screen.getByRole('heading', {
+      name: 'Bring in your releases',
+    });
+    expect(heading).toHaveClass('text-lg', 'font-normal', 'text-primary-token');
+    expect(
+      screen.getByText(
+        'Jovie finds them on every service, with covers and credits.'
+      )
+    ).toHaveClass('text-tertiary-token');
+    expect(
+      screen.getByRole('button', { name: 'Find My Music' })
+    ).toHaveAttribute('data-variant', 'primary');
+  });
+
   it('runs the primary and secondary handlers', async () => {
     const user = userEvent.setup();
     const onPrimary = vi.fn();

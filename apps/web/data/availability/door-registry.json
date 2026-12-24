@@ -1,0 +1,38 @@
+{
+  "schema": "jovie.door-registry/v1",
+  "note": "Hand-edited door registry (JOV-17792). `doors` lists doors added after the availability baseline froze: each resolves hidden until the certification ledger certifies it. `withheldListings` lists grandfathered marketing routes kept out of navigation and the sitemap; data/marketing/withheldRoutes.ts is generated from it.",
+  "doors": {},
+  "withheldListings": {
+    "route:/voice": {
+      "reason": "Voice cloning is not built, so the page redirects home.",
+      "returnsWhen": "voice cloning ships with a real voice sample or UI capture",
+      "note": "Restore the /voice page, nav, footer, and sitemap when voice cloning ships (JOV-16148).",
+      "redirectsTo": "/"
+    },
+    "route:/card": {
+      "reason": "Product is not available yet; the page only collects interest.",
+      "returnsWhen": "Jovie Card ships and can be ordered or used.",
+      "note": "Restore /card to nav, footer, and sitemap when Jovie Card is live."
+    },
+    "route:/youtube-thumbnails": {
+      "reason": "Page promises thumbnails but shows none.",
+      "returnsWhen": "Thumbnail generation returns real results for a channel.",
+      "note": "Restore after the preview API returns thumbnails end to end."
+    },
+    "route:/integrations": {
+      "reason": "Page is close to empty and lists nothing a visitor can connect.",
+      "returnsWhen": "At least three live integrations are listed with real setup.",
+      "note": "Restore the developers link and sitemap entry with real content."
+    },
+    "route:/alternatives": {
+      "reason": "Hub page is close to empty.",
+      "returnsWhen": "The hub lists published alternatives with real content.",
+      "note": "Leaf pages under /alternatives/* stay published; only the hub is withheld."
+    },
+    "route:/proof/methodology": {
+      "reason": "Explains public proof numbers, but no proof stat is published yet.",
+      "returnsWhen": "A proof stat renders on a published marketing page and links here.",
+      "note": "Restore to the sitemap when the first bound proof stat ships."
+    }
+  }
+}

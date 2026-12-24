@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   reservedHandle: vi.fn(),
   gateEnabled: vi.fn(),
   signupClosed: vi.fn(),
+  held: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -23,6 +24,9 @@ vi.mock('@/lib/auth/gate', async () => ({
 }));
 vi.mock('@/lib/waitlist/settings', () => ({
   isWaitlistGateEnabled: mocks.gateEnabled,
+}));
+vi.mock('@/lib/waitlist/held-admission', () => ({
+  isHeldByUnreadyChecks: mocks.held,
 }));
 vi.mock('@/lib/waitlist/public-signup-gate', () => ({
   isPublicSignupClosed: mocks.signupClosed,
@@ -54,6 +58,7 @@ describe('waitlist receipt reload', () => {
     mocks.signupClosed.mockReturnValue(true);
     mocks.access.mockResolvedValue({ entryId: null, status: null });
     mocks.reservedHandle.mockResolvedValue(null);
+    mocks.held.mockResolvedValue(false);
   });
 
   afterEach(() => vi.unstubAllEnvs());
@@ -100,6 +105,38 @@ describe('waitlist receipt reload', () => {
     // Invite-only GTM: the waitlist receipt never carries a paid ask.
     expect(receipt.props.proCheckoutPriceId).toBeUndefined();
   });
+
+  it.each([
+    [
+      'our own checks held the artist',
+      () => mocks.held.mockResolvedValue(true),
+      true,
+    ],
+    [
+      'the hold has another cause',
+      () => mocks.held.mockResolvedValue(false),
+      false,
+    ],
+    [
+      'the hold cannot be read',
+      () => mocks.held.mockRejectedValue(new Error('db')),
+      false,
+    ],
+  ])(
+    'asks for a new decision only when due: %s',
+    async (_label, arrange, due) => {
+      mocks.access.mockResolvedValue({
+        entryId: 'entry_1',
+        status: 'waitlisted',
+      });
+      arrange();
+
+      const result = await WaitlistPage();
+
+      expect(result.props.recheckAdmission).toBe(due);
+      expect(result.props.children.props.email).toBe('test@example.com');
+    }
+  );
 
   it('smoke runtime: hands an anonymous visitor to the Pro claim entry with signup open (prod parity)', async () => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');

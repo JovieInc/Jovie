@@ -243,20 +243,20 @@ describe('describeDesktopUpdateControl', () => {
   });
 });
 
-it('keeps the ready version and restart action in the editorial presentation', () => {
+it('keeps restart a quiet neutral action, never a filled primary', () => {
   const onRestart = vi.fn();
   render(
     <DesktopUpdateControl
-      editorial
       state={STATES.ready}
       onDownload={vi.fn()}
       onRestart={onRestart}
       onRetry={vi.fn()}
     />
   );
-  expect(statusLine()).toHaveTextContent(VERSION);
   const restart = screen.getByRole('button', { name: 'Restart to update' });
-  expect(restart).toHaveTextContent('Restart to update');
+  expect(restart).not.toHaveClass('bg-btn-primary');
+  expect(restart).not.toHaveClass('bg-btn-secondary');
+  expect(screen.getAllByRole('button')).toEqual([restart]);
   fireEvent.click(restart);
   expect(onRestart).toHaveBeenCalledOnce();
 });

@@ -206,6 +206,23 @@
       }
     },
     {
+      "includes": ["apps/web/lib/db/schema/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "drizzle-zod": "Schema files load on every cold start. Build the validation schema where it is used (JOV-17895)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["**/lib/db/**"],
       "linter": {
         "rules": {

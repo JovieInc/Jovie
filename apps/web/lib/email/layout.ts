@@ -69,14 +69,13 @@ function themeStyles(): string {
       .jv-text { color: ${dark.text} !important; }
       .jv-secondary { color: ${dark.secondary} !important; }
       .jv-tertiary { color: ${dark.tertiary} !important; }
-      .jv-button-cell { background-color: ${dark.buttonBackground} !important; }
       .jv-button { background-color: ${dark.buttonBackground} !important; color: ${dark.buttonText} !important; }
     }
     [data-ogsc] .jv-text { color: ${dark.text} !important; }
     [data-ogsc] .jv-secondary { color: ${dark.secondary} !important; }
     [data-ogsc] .jv-tertiary { color: ${dark.tertiary} !important; }
     [data-ogsb] .jv-bg { background-color: ${dark.background} !important; }
-    [data-ogsb] .jv-button-cell, [data-ogsb] .jv-button { background-color: ${dark.buttonBackground} !important; }
+    [data-ogsb] .jv-button { background-color: ${dark.buttonBackground} !important; }
     [data-ogsc] .jv-button { color: ${dark.buttonText} !important; }
     @media (max-width: 600px) {
       .jv-container { padding: 32px 20px !important; }
@@ -125,10 +124,14 @@ export function renderEmailLayout(input: EmailLayoutInput): string {
 <table role="presentation" class="jv-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: ${light.background};">
 <tr><td align="center">
 <!--[if mso]><table role="presentation" width="${CONTENT_WIDTH}" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-<table role="presentation" class="jv-container" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: ${CONTENT_WIDTH}px; padding: 40px 24px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: ${CONTENT_WIDTH}px;">
+<tr><td class="jv-container" style="padding: 40px 24px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td style="padding: 0 0 32px;">${senderHtml(sender)}</td></tr>
 <tr><td style="font-family: ${FONT_STACK};">${heading}${input.bodyHtml}</td></tr>
 ${footer}
+</table>
+</td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr>
@@ -178,8 +181,10 @@ export function emailLink(href: string, label: string): string {
 export function emailButton(href: string, label: string): string {
   const safeHref = escapeHtml(href);
   const safeLabel = escapeHtml(label);
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 8px 0 24px;"><tr><td class="jv-button-cell" bgcolor="${light.buttonBackground}" style="border-radius: 9999px; background-color: ${light.buttonBackground};">
-<!--[if mso]><v:roundrect href="${safeHref}" style="height:44px;v-text-anchor:middle;width:220px;" arcsize="50%" stroke="f" fillcolor="${light.buttonBackground}"><center style="color:${light.buttonText};font-family:Arial,sans-serif;font-size:15px;font-weight:600;">${safeLabel}</center></v:roundrect><![endif]-->
+  // Outlook's VML pill cannot size to its label, so estimate from its length.
+  const outlookWidth = Math.min(CONTENT_WIDTH - 48, label.length * 10 + 48);
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 8px 0 24px;"><tr><td>
+<!--[if mso]><v:roundrect href="${safeHref}" style="height:44px;v-text-anchor:middle;width:${outlookWidth}px;" arcsize="50%" stroke="f" fillcolor="${light.buttonBackground}"><center style="color:${light.buttonText};font-family:Arial,sans-serif;font-size:15px;font-weight:600;">${safeLabel}</center></v:roundrect><![endif]-->
 <!--[if !mso]><!--><a class="jv-button" href="${safeHref}" style="display: inline-block; padding: 12px 24px; border-radius: 9999px; background-color: ${light.buttonBackground}; color: ${light.buttonText}; font-family: ${FONT_STACK}; font-size: 15px; line-height: 20px; font-weight: 600; text-decoration: none;">${safeLabel}</a><!--<![endif]-->
 </td></tr></table>`;
 }

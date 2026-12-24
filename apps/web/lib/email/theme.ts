@@ -31,7 +31,7 @@ const lightSecondary = hslTokenToHex(gray['11']);
 
 /**
  * Every value comes from the canonical design tokens (apps/web/design/tokens.json):
- * ink and cream for surfaces and the button, gray step 11 (AA on white) and the
+ * ink and cream for surfaces and text, gray step 11 (AA on white) and the
  * dark accent gray for quiet text.
  */
 export const EMAIL_THEME = {
@@ -48,7 +48,7 @@ export const EMAIL_THEME = {
     text: brand.cream,
     secondary: accent.dark.gray,
     tertiary: accent.dark.gray,
-    buttonBackground: brand.cream,
+    buttonBackground: 'white',
     buttonText: brand.ink,
   },
 } as const;

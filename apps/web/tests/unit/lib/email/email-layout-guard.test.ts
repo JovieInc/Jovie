@@ -54,6 +54,7 @@ import {
   buildWaitlistConfirmationEmail,
   buildWaitlistInviteEmail,
 } from '@/lib/waitlist/invite';
+import { buildWinbackEmail } from '@/lib/waitlist/winback';
 
 /** Every customer-facing email builder, built with the demo artist. */
 interface BuiltEmail {
@@ -305,6 +306,23 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
     build: () => getVerificationApprovedEmail({ greetingName: 'Tim' }),
   },
   {
+    id: 'waitlist-winback',
+    file: 'lib/waitlist/winback.ts',
+    fromArtist: false,
+    build: () =>
+      fromMessage(
+        buildWinbackEmail({
+          email: 'artist@example.com',
+          fullName: artistName,
+          wants: ['plan a release'],
+          capabilityLabel: 'release planning',
+          handle: artist.handle,
+          resumeUrl: asset('/start?resume=demo-token'),
+          dedupKey: 'demo-waitlist-winback',
+        })
+      ),
+  },
+  {
     id: 'waitlist-invite',
     file: 'lib/waitlist/invite.ts',
     fromArtist: false,
@@ -335,7 +353,10 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
 
 const WEB_ROOT = join(__dirname, '../../../..');
 const TEMPLATES_DIR = 'lib/email/templates';
-const EXTRA_BUILDER_FILES = ['lib/waitlist/invite.ts'];
+const EXTRA_BUILDER_FILES = [
+  'lib/waitlist/invite.ts',
+  'lib/waitlist/winback.ts',
+];
 const HELPER_ONLY_FILES = new Set([`${TEMPLATES_DIR}/personalization.ts`]);
 
 const HEX_COLOUR = /#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?(?:[0-9a-fA-F]{2})?\b/g;
@@ -344,6 +365,39 @@ const LAYOUT_IMPORT = /from '(?:\.\.\/layout|@\/lib\/email\/layout)'/;
 
 /** Builder files with hand-written HTML or colours. JOV-17955 took it to zero. */
 const KNOWN_VIOLATIONS: readonly string[] = [];
+
+/**
+ * Emails outside the JOV-17955 audit that still write their own HTML. Shrink
+ * only: move one onto the shared layout, then delete its line.
+ * - today-email: two choices per idea, so it has no single button.
+ * - proof-briefs: also sent under the LogYourBody brand.
+ * - email-package, service: a filing to a music database and its correction.
+ * - build-signature: a signature artists paste into their own mail app.
+ */
+const OUTSIDE_SHARED_LAYOUT = [
+  'lib/content-universe/today-email.ts',
+  'lib/email-signature/build-signature.ts',
+  'lib/proof-briefs/email.ts',
+  'lib/submission-agent/artifacts/email-package.ts',
+  'lib/submission-agent/service.ts',
+];
+const INLINE_HTML = /\bhtml\s*[:=]\s*`/;
+const SENDS_EMAIL = /\b(?:sendEmail|sendNotification)\b/;
+
+function filesWritingInlineEmailHtml(): string[] {
+  return ['lib', 'app'].flatMap(root =>
+    readdirSync(join(WEB_ROOT, root), { recursive: true, encoding: 'utf8' })
+      .filter(name => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
+      .map(name => `${root}/${name}`)
+      .filter(file => {
+        const source = readFileSync(join(WEB_ROOT, file), 'utf8');
+        return (
+          INLINE_HTML.test(source) &&
+          (root === 'lib' || SENDS_EMAIL.test(source))
+        );
+      })
+  );
+}
 
 function builderFiles(): string[] {
   const templates = readdirSync(join(WEB_ROOT, TEMPLATES_DIR))
@@ -374,11 +428,15 @@ describe('email layout guard (JOV-17955)', () => {
     expect(violations).toEqual(KNOWN_VIOLATIONS);
   });
 
+  it('finds no new hand-written email anywhere in the app', () => {
+    expect(filesWritingInlineEmailHtml().sort()).toEqual(OUTSIDE_SHARED_LAYOUT);
+  });
+
   it('keeps every builder file in the built case list', () => {
     const covered = new Set(EMAIL_BUILDER_CASES.map(c => c.file));
     const missing = builderFiles().filter(file => !covered.has(file));
     expect(missing).toEqual([]);
-    expect(EMAIL_BUILDER_CASES).toHaveLength(18);
+    expect(EMAIL_BUILDER_CASES).toHaveLength(19);
   });
 
   it('takes every colour from the canonical design tokens', () => {
@@ -390,7 +448,7 @@ describe('email layout guard (JOV-17955)', () => {
     expect(EMAIL_THEME.light.buttonBackground).toBe(DESIGN_TOKENS.brand.ink);
     expect(EMAIL_THEME.light.secondary).toBe('#6f6f6f');
     expect(EMAIL_THEME.dark.background).toBe(DESIGN_TOKENS.brand.ink);
-    expect(EMAIL_THEME.dark.buttonBackground).toBe(DESIGN_TOKENS.brand.cream);
+    expect(EMAIL_THEME.dark.buttonBackground).toBe('white');
   });
 
   describe.each(EMAIL_BUILDER_CASES)('$id', emailCase => {
@@ -416,6 +474,20 @@ describe('email layout guard (JOV-17955)', () => {
       const poweredBy = email.html.match(/Powered by Jovie/g) ?? [];
       expect(poweredBy).toHaveLength(emailCase.fromArtist ? 1 : 0);
     });
+  });
+
+  it('escapes a hostile name in the winback email', () => {
+    const { message } = buildWinbackEmail({
+      email: 'artist@example.com',
+      fullName: '<img src=x>',
+      wants: ['plan a release'],
+      capabilityLabel: 'release planning',
+      handle: 'demo',
+      resumeUrl: 'https://jov.ie/start?a=1&b=2',
+      dedupKey: 'demo',
+    });
+    expect(message.html).toContain('Hi &lt;img src=x&gt;,');
+    expect(message.html).toContain('href="https://jov.ie/start?a=1&amp;b=2"');
   });
 
   it('never ships the old indigo button colour', () => {

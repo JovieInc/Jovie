@@ -4,12 +4,13 @@ import { DETECTION_ONLY_DSPS, URL_ONLY_DSPS } from '@/lib/dsp-url-only';
 import { DSP_GLYPH_DATA } from '@/lib/social-icons/dsp-glyph-data';
 
 describe('URL_ONLY_DSPS brand hex', () => {
-  it.each(URL_ONLY_DSPS.filter(d => d.iconKey))(
-    '$key hex matches its glyph brand hex',
-    d => {
-      expect(d.hex).toBe(DSP_GLYPH_DATA[d.iconKey as 'vk' | 'traxsource'].hex);
-    }
-  );
+  it.each(
+    URL_ONLY_DSPS.flatMap(dsp => ('iconKey' in dsp && dsp.iconKey ? [dsp] : []))
+  )('$key hex matches its glyph brand hex', dsp => {
+    expect(dsp.hex).toBe(
+      DSP_GLYPH_DATA[dsp.iconKey as 'vk' | 'traxsource'].hex
+    );
+  });
 });
 
 describe('detection mirrors', () => {

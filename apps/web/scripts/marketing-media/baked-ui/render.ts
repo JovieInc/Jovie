@@ -48,11 +48,11 @@ async function capture(baseUrl: string, screenshot: string) {
       throw new Error(`Capture route returned ${response?.status()}`);
     const panel = page.locator(PANEL);
     await panel
-      .getByRole('heading', { name: 'The Deep End Weekend Drop' })
+      .getByRole('heading', { name: 'The Deep End Weekend Launch' })
       .waitFor();
     // Advance the real recording to the approval scene without wall-time sleeps.
     await page.clock.fastForward(48_000);
-    const approval = panel.getByRole('button', { name: 'Approve Drop' });
+    const approval = panel.getByRole('button', { name: 'Approve Launch' });
     await approval.waitFor({ state: 'visible' });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const box = await panel.boundingBox();
