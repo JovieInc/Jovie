@@ -319,48 +319,6 @@
     "publicExportPath": "demo-artist-profile-upcoming-phone.png"
   },
   {
-    "id": "demo-artist-profile-shows-mobile",
-    "title": "Demo Artist Profile — On Tour",
-    "group": "marketing",
-    "groupLabel": "Marketing",
-    "route": "/demo/showcase/tim-white-profile?archetype=ivo&mode=tour",
-    "viewport": "mobile",
-    "theme": "dark",
-    "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T06:07:36.445Z",
-    "gitSha": "1adb09a7f51fb862529c91d0b1bab4c8af518a7c",
-    "imagePath": "demo-artist-profile-shows-mobile.png",
-    "publicExportPath": "demo-artist-profile-shows-phone.png"
-  },
-  {
-    "id": "demo-artist-profile-music-mobile",
-    "title": "Demo Artist Profile — Music",
-    "group": "marketing",
-    "groupLabel": "Marketing",
-    "route": "/demo/showcase/tim-white-profile?archetype=ivo&mode=listen",
-    "viewport": "mobile",
-    "theme": "dark",
-    "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T06:07:42.655Z",
-    "gitSha": "1adb09a7f51fb862529c91d0b1bab4c8af518a7c",
-    "imagePath": "demo-artist-profile-music-mobile.png",
-    "publicExportPath": "demo-artist-profile-music-phone.png"
-  },
-  {
-    "id": "demo-artist-profile-signup-mobile",
-    "title": "Demo Artist Profile — Get Updates Sheet",
-    "group": "marketing",
-    "groupLabel": "Marketing",
-    "route": "/demo/showcase/tim-white-profile?archetype=ivo&mode=subscribe",
-    "viewport": "mobile",
-    "theme": "dark",
-    "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T06:07:48.995Z",
-    "gitSha": "1adb09a7f51fb862529c91d0b1bab4c8af518a7c",
-    "imagePath": "demo-artist-profile-signup-mobile.png",
-    "publicExportPath": "demo-artist-profile-signup.png"
-  },
-  {
     "id": "demo-artist-profile-desktop",
     "title": "Demo Artist Profile — Desktop",
     "group": "marketing",
@@ -373,34 +331,6 @@
     "gitSha": "3976dea1ce3008d34a7ca0b72fb2d17b8eebaee4",
     "imagePath": "demo-artist-profile-desktop.png",
     "publicExportPath": "demo-artist-profile-desktop.png"
-  },
-  {
-    "id": "demo-artist-handle-desktop",
-    "title": "Demo Artist — Choose Your Handle",
-    "group": "marketing",
-    "groupLabel": "Marketing",
-    "route": "/demo/showcase/onboarding-handle",
-    "viewport": "desktop",
-    "theme": "dark",
-    "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T06:07:58.845Z",
-    "gitSha": "1adb09a7f51fb862529c91d0b1bab4c8af518a7c",
-    "imagePath": "demo-artist-handle-desktop.png",
-    "publicExportPath": "demo-artist-handle-desktop.png"
-  },
-  {
-    "id": "demo-artist-handle-mobile",
-    "title": "Demo Artist — Choose Your Handle On A Phone",
-    "group": "marketing",
-    "groupLabel": "Marketing",
-    "route": "/demo/showcase/onboarding-handle",
-    "viewport": "mobile",
-    "theme": "dark",
-    "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T06:08:03.223Z",
-    "gitSha": "1adb09a7f51fb862529c91d0b1bab4c8af518a7c",
-    "imagePath": "demo-artist-handle-mobile.png",
-    "publicExportPath": "demo-artist-handle-phone.png"
   },
   {
     "id": "tim-white-profile-listen-mobile",
