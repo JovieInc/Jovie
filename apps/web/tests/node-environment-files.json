@@ -1978,6 +1978,7 @@
   "tests/unit/marketing/pricing-system-b-style-guard.test.ts",
   "tests/unit/marketing/recipe-manifest.test.ts",
   "tests/unit/marketing/recipe-prior-value.test.ts",
+  "tests/unit/marketing/retired-marketing-routes.test.ts",
   "tests/unit/marketing/route-health-contract.test.ts",
   "tests/unit/marketing/route-metadata-uniqueness.test.ts",
   "tests/unit/marketing/shared-marketing-system-b-style-guard.test.ts",

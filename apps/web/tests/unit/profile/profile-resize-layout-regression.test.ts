@@ -31,7 +31,9 @@ describe('jov.ie/tim resize regressions', () => {
     const start = CSS.indexOf('Mobile home: the identity header and the rail');
     const block = CSS.slice(start, start + 1200);
     const railRule = block.slice(block.indexOf('profile-home-rail'));
-    expect(railRule).toMatch(/flex:\s*0 1 auto;/);
+    // JOV-17936: content-sized and never squeezed, so the credit cannot
+    // paint over the featured card.
+    expect(railRule).toMatch(/flex:\s*0 0 auto;/);
     expect(railRule.slice(0, 300)).not.toMatch(/flex:\s*1 1 0%;/);
   });
 
