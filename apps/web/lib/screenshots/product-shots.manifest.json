@@ -56,9 +56,9 @@
     "notifications-profile-home": {
       "width": 856,
       "height": 1474,
-      "sourceHash": "9d22c7acbbacaf96bfbd2f57f3ae75f71e58862c2384d914a0fd10514f472615",
+      "sourceHash": "deedfe36351b951b6d85c7817bb9dd6005ed37c0ddf8b0cda1f52ed0d8e02e39",
       "specHash": "29821f6d10943ef6dbf235488f196d3bef40068ef34bf0660b9d2bf99f93fffb",
-      "renderedAt": "2026-12-24T10:16:48.607Z",
+      "renderedAt": "2026-12-24T14:31:18.368Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -110,9 +110,9 @@
     "notifications-signup": {
       "width": 856,
       "height": 1474,
-      "sourceHash": "8228c74dd1a2fb0103ccbb26a9201fefa1fcd9e34bfabf080b5b95726e0340fb",
+      "sourceHash": "6d2429dc8774631b5e16c2761b24e7bd99f8f420134e292fe406a18f8c878408",
       "specHash": "bde47adcd76c5d6c08e3c974ad614b5f32d13521580651e77793e7a6e9ddffae",
-      "renderedAt": "2026-12-24T10:12:33.045Z",
+      "renderedAt": "2026-12-24T14:31:27.910Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
