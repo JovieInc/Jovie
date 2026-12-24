@@ -5,6 +5,7 @@
   "sources": [
     "apps/web/app/claim/page.tsx",
     "apps/web/app/claim/ClaimArtistSearch.tsx",
+    "apps/web/app/claim/status/ClaimStatusScreen.tsx",
     "apps/web/app/claim/agent/[draftId]/page.tsx",
     "apps/web/app/claim/agent/[draftId]/AgentClaimScreen.tsx"
   ],
