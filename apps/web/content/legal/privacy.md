@@ -1,6 +1,6 @@
 ## Privacy Policy
 
-_Last updated: October 2026_
+_Last updated: December 2026_
 
 This policy applies to {{LEGAL_ENTITY_NAME}} ("Jovie", "we", "us").
 
@@ -31,7 +31,7 @@ When you choose to sign in with Google, we access the following data through the
 - **Profile picture**: Used as your default avatar (you can change this anytime)
 - **Google account identifier**: Used to securely link your Google account to your Jovie profile
 
-We request only the minimum scopes necessary for authentication. We do **not** access your Google contacts, calendar, documents, or any other Google services.
+We request only the minimum scopes necessary for authentication. Signing in with Google does **not** give us access to your Google contacts, calendar, documents, or any other Google services. Jovie separately uses YouTube API Services, as described in "YouTube API Services Disclosure" below.
 
 ### Data Accessed via Spotify Sign-In
 
@@ -266,6 +266,14 @@ Jovie's use and transfer of information received from Google APIs adheres to the
 ## Spotify API Services Disclosure
 
 Jovie's use of information received from Spotify APIs adheres to the [Spotify Developer Terms of Service](https://developer.spotify.com/terms) and [Spotify Privacy Policy](https://www.spotify.com/legal/privacy-policy/).
+
+## YouTube API Services Disclosure
+
+Jovie uses YouTube API Services. We use them to read public information about channels and videos, such as titles, thumbnails, and view counts, so we can show artists how their music is doing.
+
+We refresh or delete this information within 30 days, unless YouTube has approved us to keep view counts for longer. With that approval, we keep view counts for up to 36 months and may calculate our own scores from them. Those scores are Jovie's and are not provided by YouTube.
+
+If you ask us to delete your data, we delete the YouTube information stored with it. The [Google Privacy Policy](https://policies.google.com/privacy) explains how Google handles information.
 
 ## Changes to This Policy
 
