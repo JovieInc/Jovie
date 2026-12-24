@@ -4,9 +4,11 @@ export const TEST_ACCOUNTS_FILES = [
   'apps/web/app/api/internal/test-accounts/route.ts',
   'apps/web/lib/accounts/dogfood-tmp-cleanup.ts',
   'apps/web/lib/accounts/test-account-cleanup-run.server.ts',
-  'apps/web/lib/accounts/test-account-lease-access.ts',
   'apps/web/lib/accounts/test-account-lease-client.ts',
   'apps/web/lib/accounts/test-account-lease.ts',
+  // Moved to lib/api/cron-bearer-access.ts; a move also counts as a deletion.
+  'apps/web/lib/accounts/test-account-lease-access.ts',
+  'apps/web/lib/api/cron-bearer-access.ts',
   'apps/web/lib/cron/outreach-batch-size.ts',
   'apps/web/lib/db/schema/test-account-leases.ts',
   // Test-account lease service, its cron-bearer routes and the scheduled
@@ -29,4 +31,6 @@ export const TEST_ACCOUNTS_FILES = [
   'apps/web/lib/synthetic/provision-private-launch-fixture.server.ts',
   // Used by the standalone /you seed CLI and its tests.
   'apps/web/lib/synthetic/you-proof-db-store.ts',
+  // Dev test persona emails and deterministic ids; no markup, proven by its unit tests.
+  'apps/web/lib/auth/dev-test-auth-identity.ts',
 ];

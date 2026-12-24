@@ -1,0 +1,241 @@
+import { EventEmitter } from 'node:events';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import flow, {
+  classifyClaim,
+} from '../../golden-path-walk/flow-signup-admission.mjs';
+import {
+  publicReport,
+  runSignupAdmission,
+} from '../../golden-path-walk/run-signup-admission.mjs';
+
+const ORIGIN = 'https://jovie.example';
+const HANDLE = 'canaryartist';
+const EMAIL = 'browse-ready+synthetic-prodcert-lfixture@jov.ie';
+const CODE = '918273';
+const TOKEN = 'release-token-fixture';
+
+const admitted = {
+  profile: { profileId: 'profile-1', handle: HANDLE },
+  proofPending: true,
+};
+const undecided = { claimed: 0, admissionPending: true };
+
+function fixture({ responses, isPublic = false, waitlistVisit = false }) {
+  let url = ORIGIN;
+  const page = Object.assign(new EventEmitter(), {
+    goto: async target => {
+      url = target;
+    },
+    url: () => url,
+    waitForURL: async () => {},
+    getByRole: (_role, { name }) => {
+      const locator = {
+        ...element(),
+        and: () => locator,
+        click: async () => {
+          if (name === 'Claim your profile') url = ORIGIN + '/start';
+        },
+      };
+      return locator;
+    },
+    getByTestId: id => element(id),
+    getByLabel: label => element(label),
+    getByText: () => element(),
+    locator: () => element(),
+  });
+  function element(id = '') {
+    const locator = {
+      first: () => locator,
+      last: () => locator,
+      filter: () => locator,
+      getByTestId: child => element(child),
+      getByLabel: label => element(label),
+      waitFor: async () => {},
+      isVisible: async () => false,
+      click: async () => {},
+      fill: async () => {
+        if (id !== 'otp-autofill-input') return;
+        if (waitlistVisit)
+          page.emit('request', {
+            isNavigationRequest: () => true,
+            url: () => ORIGIN + '/waitlist',
+          });
+        for (const { status = 200, body } of responses)
+          page.emit('response', {
+            url: () => ORIGIN + '/api/onboarding/claim',
+            request: () => ({ method: () => 'POST' }),
+            ok: () => status < 400,
+            json: async () => body,
+          });
+      },
+    };
+    return locator;
+  }
+  const snap = vi.fn();
+  return {
+    snap,
+    page,
+    ctx: /** @type {Parameters<typeof flow>[0]} */ (
+      /** @type {unknown} */ ({
+        page,
+        snap,
+        otp: async () => CODE,
+        email: EMAIL,
+        ARTIST: 'Canary Artist',
+        ARTIST_SPOTIFY: 'https://open.spotify.com/artist/fixture',
+        ORIGIN,
+        sql: async () => [{ is_public: isPublic }],
+        decisionMs: 20,
+      })
+    ),
+  };
+}
+
+beforeEach(() => {
+  vi.stubEnv('HANDLE', HANDLE);
+});
+
+describe('classifyClaim', () => {
+  it.each([
+    ['admitted-awaiting-proof', { ok: true, body: admitted }],
+    ['waitlisted', { ok: true, body: { waitlist: { status: 'waitlisted' } } }],
+    ['undecided', { ok: true, body: undecided }],
+    ['failed', { ok: false, body: { error: 'nope' } }],
+    ['failed', { ok: true, body: null }],
+    ['failed', { ok: true, body: { ...admitted, proofPending: undefined } }],
+    [
+      'failed',
+      {
+        ok: true,
+        body: { ...admitted, profile: { profileId: 'p', handle: 'other' } },
+      },
+    ],
+    [null, { ok: true, body: { claimed: 1 } }],
+  ])('reads %s', (expected, input) => {
+    expect(classifyClaim({ ...input, handle: HANDLE })).toBe(expected);
+  });
+});
+
+describe('signup admission flow', () => {
+  it('passes a private profile that keeps the chosen handle', async () => {
+    const { ctx, snap } = fixture({ responses: [{ body: admitted }] });
+    await flow(ctx);
+    expect(snap).toHaveBeenLastCalledWith('admission decided', {
+      admission: 'admitted-awaiting-proof',
+    });
+  });
+
+  it('waits through an undecided answer for the retry that admits', async () => {
+    const { ctx } = fixture({
+      responses: [{ body: undecided }, { body: admitted }],
+    });
+    await expect(flow(ctx)).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ['waitlisted', { responses: [{ body: { waitlist: {} } }] }],
+    ['waitlisted', { responses: [{ body: admitted }], waitlistVisit: true }],
+    ['undecided', { responses: [{ body: undecided }] }],
+    ['failed', { responses: [{ status: 500, body: {} }] }],
+    ['failed', { responses: [] }],
+    ['failed', { responses: [{ body: admitted }], isPublic: true }],
+  ])('records %s and fails', async (admission, options) => {
+    const { ctx, snap, page } = fixture(options);
+    await expect(flow(ctx)).rejects.toThrow();
+    expect(snap).toHaveBeenLastCalledWith('admission decided', { admission });
+    expect(page.listenerCount('response')).toBe(0);
+  });
+});
+
+describe('public output', () => {
+  const steps = [
+    { title: 'homepage', url: ORIGIN },
+    { title: `profile for ${EMAIL} ${CODE}`, url: `${ORIGIN}/${HANDLE}` },
+    { title: 'admission decided', admission: 'admitted-awaiting-proof' },
+  ];
+
+  function run(overrides = {}) {
+    const lines = [];
+    const lease = vi.fn(async action =>
+      action === 'create'
+        ? { email: EMAIL, leaseId: 'lease-1', releaseToken: TOKEN }
+        : { ok: true }
+    );
+    const deps = {
+      selectArtist: async () => ({ name: 'Canary Artist', url: 'spotify' }),
+      lease,
+      walk: vi.fn(async () => ({ steps, exitCode: 0 })),
+      print: line => lines.push(line),
+      runId: 'signup-1',
+      ...overrides,
+    };
+    return { lines, deps, passed: runSignupAdmission(deps) };
+  }
+
+  it('prints only fixed step names and one result', async () => {
+    const { lines, passed } = run();
+    expect(await passed).toBe(true);
+    expect(lines).toEqual([
+      'step: homepage',
+      'step: other step',
+      'step: admission decided',
+      'result: admitted; the page is private until ownership is confirmed',
+      'test account: released for cleanup',
+    ]);
+  });
+
+  it('never prints an error, and still releases the account', async () => {
+    const { lines, deps, passed } = run({
+      walk: async () => {
+        throw new Error(`${EMAIL} ${CODE} ${TOKEN}`);
+      },
+    });
+    expect(await passed).toBe(false);
+    expect(lines).toEqual([
+      'result: failed',
+      'test account: released for cleanup',
+    ]);
+    expect(deps.lease).toHaveBeenLastCalledWith('release', {
+      leaseId: 'lease-1',
+      releaseToken: TOKEN,
+    });
+  });
+
+  it('says so when the lease could not be released', async () => {
+    const { lines, passed } = run({
+      lease: async action => {
+        if (action === 'release') throw new Error(TOKEN);
+        return { email: EMAIL, leaseId: 'lease-1', releaseToken: TOKEN };
+      },
+    });
+    expect(await passed).toBe(true);
+    expect(lines.at(-1)).toBe(
+      'test account: not released; its lease expires within 2 hours'
+    );
+  });
+
+  it('stops before leasing or signing up when no test artist is free', async () => {
+    const { lines, deps, passed } = run({
+      selectArtist: async () => {
+        throw new Error('taken');
+      },
+    });
+    expect(await passed).toBe(false);
+    expect(deps.lease).not.toHaveBeenCalled();
+    expect(deps.walk).not.toHaveBeenCalled();
+    expect(lines).toEqual([
+      'result: stopped before sign-up; no test artist confirmed free',
+    ]);
+  });
+
+  it.each([
+    [undefined, 0],
+    [[{ title: 'admission decided', admission: EMAIL }], 0],
+    [steps, 1],
+    [steps, null],
+  ])('reports failed for a missing, unknown or failed walk', (given, code) => {
+    const report = publicReport(given, code);
+    expect(report.passed).toBe(false);
+    expect(report.lines.at(-1)).toBe('result: failed');
+  });
+});

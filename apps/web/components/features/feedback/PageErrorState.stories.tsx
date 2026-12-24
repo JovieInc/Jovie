@@ -26,7 +26,7 @@ const error = Object.assign(new Error('The dashboard request timed out.'), {
 
 export const DashboardFatalErrorDesktop: Story = {
   args: {
-    title: 'Unable to Load Dashboard',
+    title: 'Unable to load dashboard',
     message: 'Try again in a moment.',
     error,
     onRetry: fn(),
@@ -42,7 +42,7 @@ export const DashboardFatalErrorMobile: Story = {
 
 export const LongErrorDetails: Story = {
   args: {
-    title: 'Unable to Load Dashboard',
+    title: 'Unable to load dashboard',
     message: 'Try again in a moment.',
     error: Object.assign(
       new Error(
@@ -87,7 +87,7 @@ export const WorkspaceReadTimeout: Story = {
 
 export const ErrorWithDiagnostics: Story = {
   args: {
-    title: 'Unable to Load Dashboard',
+    title: 'Unable to load dashboard',
     message: 'Try again in a moment.',
     error: Object.assign(new Error('Request timed out after 30 seconds.'), {
       digest: 'dashboard-timeout',

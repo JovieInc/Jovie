@@ -196,6 +196,26 @@ Post-Deploy Probes reads it through `scripts/lib/staging-checkout-evidence.mjs`
 and accepts it only when all four match. Missing evidence stays blocked, never
 passed ([JOV-11623](https://linear.app/jovie/issue/JOV-11623)).
 
+## Live Pro Checkout without a charge
+
+The test-mode journey proves payment, webhook and entitlement, but not that the
+live Stripe account opens the right price. After the production auth smoke
+signs in, `apps/web/scripts/live-checkout-probe.ts` reuses that session, POSTs
+`/api/stripe/checkout` for the payable Pro price, and reads the live session
+back with `STRIPE_SECRET_KEY` from Doppler `jovie-web/prd`. It requires an open,
+unpaid, live subscription session for exactly the canonical Pro price and
+amount in `lib/billing/offer`, then expires the session and reads it back as
+expired. No card is entered, so nothing is charged. The live key is scoped to
+that one step and never reaches Playwright.
+
+The probe records `checkout-live-session-no-charge` on the checkout surface,
+and that check is required there. The checkout surface (P5) therefore
+certifies only when the live session check passed on production and the
+staging test-mode payment passed for the same SHA
+([JOV-17791](https://linear.app/jovie/issue/JOV-17791)). If the smoke identity
+already has a paid plan, checkout returns the billing portal and the check
+fails instead of passing.
+
 ## Staging public share previews
 
 Profile and named-release pages publish absolute `og:image` and `twitter:image`

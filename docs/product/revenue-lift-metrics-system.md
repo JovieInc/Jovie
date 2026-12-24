@@ -90,7 +90,7 @@ paid conversion within a stated window of the `outreach_status` change. Pin that
 | Tip revenue + fan capture | `tips` + `tip_audience` (Stripe webhook) | `app/api/webhooks/stripe-tips/route.ts` |
 | Outreach funnel | `leads` (`outreach_status`, `signup_at`, `paid_at`) | `schema/leads.ts:130` |
 | Dashboard analytics aggregate | one-round-trip CTE (`getUserDashboardAnalytics`) | `lib/db/queries/analytics.ts:62` |
-| LLM-level observability | Agnost / OpenTelemetry traces | `lib/observability/agnost.ts` |
+| LLM-level observability | Sentry AI spans | `sentry.server.config.ts` |
 
 ---
 
@@ -143,7 +143,7 @@ for the underlying signal (today `created_at` conflates "signal detected" with
 - **Acceptance:** a `detected_at` column (or source-fact timestamp) separate from `created_at`.
 
 ### 4.5 No workflow-level agent result log (success / override / cost-per-opportunity).
-LLM-level cost exists via Agnost; the workflow level needs a registry that rolls
+LLM-level cost exists via Sentry AI spans; the workflow level needs a registry that rolls
 `workflow_runs` up to success/override/cost per opportunity. Tracks #10367.
 
 ### 4.6 No manual-vs-automated task classification.

@@ -48,6 +48,15 @@ const entries: readonly BlogFeedEntry[] = [
 ];
 
 describe('BlogFeed', () => {
+  it('gives every card a grid parent, because BlogCard is a subgrid', () => {
+    const { container } = render(<BlogFeed entries={entries} />);
+    const cards = [
+      ...container.querySelectorAll('.grid-rows-subgrid.row-span-3'),
+    ];
+    expect(cards).toHaveLength(entries.length);
+    for (const card of cards) expect(card.parentElement).toHaveClass('grid');
+  });
+
   it('renders the first entry as featured and the remainder in the feed', () => {
     const { container } = render(<BlogFeed entries={entries} />);
 

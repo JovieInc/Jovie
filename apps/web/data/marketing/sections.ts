@@ -1176,8 +1176,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         density: 'large',
         alignment: 'centered',
         chooseWhen:
-          'recipe=pricing AND tiers.length≥2 (equal-weight tiers on the canonical pricing route)',
-        exemplar: { route: '/pricing', section: 'pricing' },
+          'tiers.length≥2 AND no tier is recommended (equal-weight tiers; no route uses this since JOV-17938)',
         status: 'active',
       },
       {
@@ -1188,8 +1187,8 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         density: 'large',
         alignment: 'centered',
         chooseWhen:
-          'recipe=homepage AND tiers.length≥2 AND Pro is recommended/highlighted (B2B C7: emphasized tier)',
-        exemplar: { route: '/new', section: 'pricing' },
+          'tiers.length≥2 AND the paid plan is recommended (B2B C7: emphasized tier; /pricing and homepage)',
+        exemplar: { route: '/pricing', section: 'pricing' },
         status: 'active',
       },
       {

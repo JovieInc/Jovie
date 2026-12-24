@@ -7,7 +7,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import { contactLifecycleStageEnum } from './enums';
 import { leads } from './leads';
@@ -149,16 +148,6 @@ export const contactEvidenceReviews = pgTable(
       table.dedupeKey
     ),
   })
-);
-
-// Schema validations
-export const insertContactSchema = createInsertSchema(contacts);
-export const selectContactSchema = createSelectSchema(contacts);
-export const insertContactStageTransitionSchema = createInsertSchema(
-  contactStageTransitions
-);
-export const selectContactStageTransitionSchema = createSelectSchema(
-  contactStageTransitions
 );
 
 // Types

@@ -55,7 +55,7 @@ its three terms are durable columns written when a `release_to_revenue` workflow
 | Outreach funnel (outreach→claim→signup→paid) | `apps/web/lib/db/schema/leads.ts:54` | `leads` — `outreach_status`, `claim_token`, `signup_at`, `paid_at`, `attribution_status` |
 | Activation | publish timestamp | `merch_cards.published_at` / `playlists.published_at` |
 | Client funnel events | `apps/web/lib/analytics.ts` (`track`) → `gtag`; GA4 mounted by `apps/web/components/providers/GoogleAnalytics.tsx` (gated by `NEXT_PUBLIC_GA_MEASUREMENT_ID` + consent via `shouldMountGoogleAnalytics`) | ~200 `track(` call sites → GA4. **Not** a queryable warehouse; `identify()` is a no-op (`analytics.ts:56`) |
-| LLM cost/latency per user+session | `apps/web/lib/observability/agnost.ts` (OTEL → Agnost), booted in `apps/web/instrumentation.ts` | spans only; no per-workflow result row |
+| LLM cost/latency per user+session | Sentry AI spans (`apps/web/sentry.server.config.ts`). `apps/web/lib/observability/agnost.ts` (OTEL → Agnost) is not started: its packages do not ship with the server, so it received no data (JOV-17895) | spans only; no per-workflow result row |
 
 ## Residual gaps → child issues
 
@@ -72,7 +72,7 @@ agent judges first). File these on the `Jovie` team referencing this doc; do not
 | 4 | **PARTIAL (gh-12141).** The documented fan-capture LTV weight now feeds gap 1 (`FAN_CAPTURE_LTV_WEIGHT_CENTS_PER_FAN`), and baselines store realized tips + GMV separately for validation queries. Remaining: the recurring 30-day proxy-vs-realized validation pass that recalibrates the weight and stamps `lastValidatedAt`. | A documented fan-capture LTV proxy (weight feeding gap 1) with a 30-day validation column comparing proxy vs. realized GMV/tips. | Required |
 | 5 | **`identify()` is a no-op** → client funnel can't stitch a user across sessions; GA4 is a sink, not queryable for IRPAA. | Either wire `identify()` to a durable server-side funnel event table, or declare GA4 funnel out of the IRPAA path and rely on server events only. | Candidate |
 | 6 | **Opportunity→ship cycle time not codified.** Timestamps exist (`suggested_actions.created_at`→`approved_at`→`executed_at`; `workflow_run_outcomes.window_start/_end`) but no canonical view. | A query returning detected→shipped latency per opportunity from existing columns (no new columns needed). | Candidate |
-| 7 | **No workflow-level agent result log** (success / override / cost-per-opportunity). LLM-level exists via Agnost; workflow-level does not. | A per-`workflow_run` outcome/cost row queryable by `kind`. | Candidate |
+| 7 | **No workflow-level agent result log** (success / override / cost-per-opportunity). LLM-level exists via Sentry AI spans; workflow-level does not. | A per-`workflow_run` outcome/cost row queryable by `kind`. | Candidate |
 | 8 | **No manual-vs-automated task classification** on outcomes. | A column/flag on `workflow_run_outcomes` (or derivable from `kind`) separating Jovie-shipped automation lift from manual. | Candidate |
 
 ## Proxy assumptions & 30-day validation

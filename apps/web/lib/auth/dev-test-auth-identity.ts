@@ -7,6 +7,7 @@ export const DEFAULT_DEV_TEST_AUTH_EMAILS = {
   admin: 'browse-admin+clerk_test@jov.ie',
   creator: 'browse+clerk_test@jov.ie',
   'creator-ready': 'browse-ready+clerk_test@jov.ie',
+  'creator-heavy': 'browse-heavy+clerk_test@jov.ie',
 } as const satisfies Record<DevTestAuthPersona, string>;
 
 export function getDeterministicTestBetterAuthUserId(email: string): string {

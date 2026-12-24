@@ -30,6 +30,7 @@ import {
   flattenSections,
   InlinePalette,
 } from '@/components/organisms/SharedCommandPalette';
+import { useDoorVisibility } from '@/lib/availability/AvailabilitySnapshotProvider';
 import { shouldHideAlbumArtChatSuggestion } from '@/lib/chat/album-art-capability';
 import { ENTITY_KIND_LABEL, type EntityKind } from '@/lib/chat/tokens';
 import type { EntityRef } from '@/lib/commands/entities';
@@ -146,13 +147,11 @@ export function useSlashItems(
   const isRoot = state.status === 'root';
   const isEntity = state.status === 'entity';
   const query = state.status === 'closed' ? '' : state.query;
-
   const { data: releaseData, isLoading: releaseLoading } =
     useReleasesQuery(profileId);
-
   const { data: eventData, isLoading: eventLoading } =
     useEventsQuery(profileId);
-
+  const doorVisibility = useDoorVisibility();
   const artistSearch = useArtistSearchQuery({ limit: 8, minQueryLength: 1 });
   const artistSearchSearch = artistSearch.search;
   const artistQueryNeeded = isRoot || (isEntity && state.kind === 'artist');
@@ -262,7 +261,7 @@ export function useSlashItems(
     // the skill, including when album art is provider-down: selecting it
     // still reaches the unavailable-assistant reply, and an empty catalog
     // renders the entity rail with no rows.
-    const skills = commandsForSurface('chat-slash')
+    const skills = commandsForSurface('chat-slash', undefined, doorVisibility)
       .filter((c): c is SkillCommand => c.kind === 'skill')
       .filter(
         skill =>
@@ -328,6 +327,7 @@ export function useSlashItems(
     artistSearch.results,
     artistSearch.state,
     profileId,
+    doorVisibility,
   ]);
 }
 

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The form makes no network call: saving writes the link to sessionStorage and asks the shell to re-run the claim. A failed or offline claim settles to the card's existing error copy, covered by ChatProposeNextStepCard.handoff.test.tsx."
+  }
+}

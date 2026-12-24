@@ -126,8 +126,8 @@ import {
   ReleasePlanDialog,
   ReleaseSmartLinkNotices,
 } from './ReleaseProviderMatrixNotices';
+import { RELEASE_DETAIL_PANEL_WIDTH } from './useReleaseRightPanelTableMeta';
 
-const RELEASE_DETAIL_PANEL_WIDTH = 388;
 const _SMART_LINK_SOFT_CAP = 100;
 
 type ReleaseLockReason = 'scheduled' | 'cap';

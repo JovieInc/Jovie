@@ -294,7 +294,7 @@ test.describe('Dashboard Interaction CLS Audit @nightly', () => {
     });
 
     await installInteractionClsObserver(page);
-    await page.goto(`${APP_ROUTES.CONTACTS}?tab=audience`, {
+    await page.goto(APP_ROUTES.CONTACTS_AUDIENCE_LIST, {
       waitUntil: 'domcontentloaded',
       timeout: TIMEOUTS.NAVIGATION,
     });

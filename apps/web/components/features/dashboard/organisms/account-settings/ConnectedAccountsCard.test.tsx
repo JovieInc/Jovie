@@ -74,6 +74,7 @@ describe('ConnectedAccountsCard certificate', () => {
       await screen.findByText('No connected accounts yet.')
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('keeps the provider and reports the error when disconnect fails', async () => {

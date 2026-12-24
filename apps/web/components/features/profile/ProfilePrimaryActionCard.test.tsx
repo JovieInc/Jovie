@@ -36,6 +36,10 @@ describe('ProfilePrimaryActionCard', () => {
     expect(card).toHaveAttribute('data-state', 'listen_fallback');
     expect(card).toHaveTextContent('Tim White');
     expect(screen.getByText('Listen')).toBeInTheDocument();
+    // People are circular (JOV-17937): the artist photo is a circle.
+    expect(card.querySelector('[data-shape="circle"]')).toHaveClass(
+      'rounded-full'
+    );
   });
 
   it('renders the collaborator line through the canonical credit formatter', () => {

@@ -24,7 +24,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import {
   agentRunStatusEnum,
@@ -110,10 +109,6 @@ export const connectorAccounts = pgTable(
 
 export type ConnectorAccount = typeof connectorAccounts.$inferSelect;
 export type NewConnectorAccount = typeof connectorAccounts.$inferInsert;
-export const insertConnectorAccountSchema =
-  createInsertSchema(connectorAccounts);
-export const selectConnectorAccountSchema =
-  createSelectSchema(connectorAccounts);
 
 // ---------------------------------------------------------------------------
 // connector_sync_states
@@ -171,10 +166,6 @@ export const connectorSyncStates = pgTable(
 
 export type ConnectorSyncState = typeof connectorSyncStates.$inferSelect;
 export type NewConnectorSyncState = typeof connectorSyncStates.$inferInsert;
-export const insertConnectorSyncStateSchema =
-  createInsertSchema(connectorSyncStates);
-export const selectConnectorSyncStateSchema =
-  createSelectSchema(connectorSyncStates);
 
 // ---------------------------------------------------------------------------
 // external_objects
@@ -236,8 +227,6 @@ export const externalObjects = pgTable(
 
 export type ExternalObject = typeof externalObjects.$inferSelect;
 export type NewExternalObject = typeof externalObjects.$inferInsert;
-export const insertExternalObjectSchema = createInsertSchema(externalObjects);
-export const selectExternalObjectSchema = createSelectSchema(externalObjects);
 
 // ---------------------------------------------------------------------------
 // webhook_deliveries
@@ -279,10 +268,6 @@ export const webhookDeliveries = pgTable(
 
 export type WebhookDelivery = typeof webhookDeliveries.$inferSelect;
 export type NewWebhookDelivery = typeof webhookDeliveries.$inferInsert;
-export const insertWebhookDeliverySchema =
-  createInsertSchema(webhookDeliveries);
-export const selectWebhookDeliverySchema =
-  createSelectSchema(webhookDeliveries);
 
 // ---------------------------------------------------------------------------
 // context_facts
@@ -329,8 +314,6 @@ export const contextFacts = pgTable('context_facts', {
 
 export type ContextFact = typeof contextFacts.$inferSelect;
 export type NewContextFact = typeof contextFacts.$inferInsert;
-export const insertContextFactSchema = createInsertSchema(contextFacts);
-export const selectContextFactSchema = createSelectSchema(contextFacts);
 
 // ---------------------------------------------------------------------------
 // agent_runs  (declared before suggested_actions to avoid forward-reference)
@@ -394,8 +377,6 @@ export const agentRuns = pgTable(
 
 export type AgentRun = typeof agentRuns.$inferSelect;
 export type NewAgentRun = typeof agentRuns.$inferInsert;
-export const insertAgentRunSchema = createInsertSchema(agentRuns);
-export const selectAgentRunSchema = createSelectSchema(agentRuns);
 
 // ---------------------------------------------------------------------------
 // suggested_actions
@@ -500,8 +481,6 @@ export const suggestedActions = pgTable(
 
 export type SuggestedAction = typeof suggestedActions.$inferSelect;
 export type NewSuggestedAction = typeof suggestedActions.$inferInsert;
-export const insertSuggestedActionSchema = createInsertSchema(suggestedActions);
-export const selectSuggestedActionSchema = createSelectSchema(suggestedActions);
 
 // ---------------------------------------------------------------------------
 // workflow_runs
@@ -578,8 +557,6 @@ export const workflowRuns = pgTable(
 
 export type WorkflowRun = typeof workflowRuns.$inferSelect;
 export type NewWorkflowRun = typeof workflowRuns.$inferInsert;
-export const insertWorkflowRunSchema = createInsertSchema(workflowRuns);
-export const selectWorkflowRunSchema = createSelectSchema(workflowRuns);
 
 // ---------------------------------------------------------------------------
 // workflow_run_outcomes
@@ -630,10 +607,6 @@ export const workflowRunOutcomes = pgTable(
 
 export type WorkflowRunOutcome = typeof workflowRunOutcomes.$inferSelect;
 export type NewWorkflowRunOutcome = typeof workflowRunOutcomes.$inferInsert;
-export const insertWorkflowRunOutcomeSchema =
-  createInsertSchema(workflowRunOutcomes);
-export const selectWorkflowRunOutcomeSchema =
-  createSelectSchema(workflowRunOutcomes);
 
 // ---------------------------------------------------------------------------
 // workflow_step_results
@@ -685,10 +658,6 @@ export const workflowStepResults = pgTable(
 
 export type WorkflowStepResult = typeof workflowStepResults.$inferSelect;
 export type NewWorkflowStepResult = typeof workflowStepResults.$inferInsert;
-export const insertWorkflowStepResultSchema =
-  createInsertSchema(workflowStepResults);
-export const selectWorkflowStepResultSchema =
-  createSelectSchema(workflowStepResults);
 
 // ---------------------------------------------------------------------------
 // release_cycle_step_events
@@ -737,9 +706,3 @@ export const releaseCycleStepEvents = pgTable(
 export type ReleaseCycleStepEvent = typeof releaseCycleStepEvents.$inferSelect;
 export type NewReleaseCycleStepEvent =
   typeof releaseCycleStepEvents.$inferInsert;
-export const insertReleaseCycleStepEventSchema = createInsertSchema(
-  releaseCycleStepEvents
-);
-export const selectReleaseCycleStepEventSchema = createSelectSchema(
-  releaseCycleStepEvents
-);
