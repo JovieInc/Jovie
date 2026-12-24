@@ -40,7 +40,8 @@ merged by itself once it is green, including one opened with `--draft`, `gh pr c
 Capy's PR tool. To keep a PR back for a decision or more work, park it: pass `--park`,
 or write `<!-- jovie-auto-ready: park -->` in its body. `pnpm pr:open update <n> --park`
 also disarms native auto-merge and returns the PR to draft; writing the marker by hand does
-neither. Victim rearm and `merge-queue-backend.mjs enroll` refuse a parked PR (`park-marker`).
+neither. Green enroll skips a parked PR even after it leaves draft (JOV-17568); victim rearm
+and `merge-queue-backend.mjs enroll` refuse one too (`park-marker`).
 Parking never removes a PR that is already queued: `--park` says so and leaves it alone.
 
 `pnpm pr:open open` marks the PR ready and requests native squash auto-merge
@@ -93,7 +94,7 @@ systemic controls.
   unset; mechanical codemods use `big-pr`). Independent changes are
   **sibling PRs off `main`** — parallel,
   never based on each other.
-- **Dependent work → a native GitHub stacked-PR sequence.** Push each layer
+- **Dependent work → a stacked-PR sequence.** Push each layer
   normally and open it against its immediate parent. After the parent lands,
   retarget the child to `main`, rebase onto the new `origin/main`, push with
   `--force-with-lease`, and wait for fresh checks before queue enrollment.
@@ -527,7 +528,7 @@ inspect Linear's actual Related/Resolves relationship when repairing old links.
 
 Not a repair? Use `chore`/`ci`/`docs`/`refactor`. `pnpm preflight:changed --body-file` catches this before push; the git hook cannot, because the body is not in the commit.
 
-1. **Small + focused**, targeting `main`. Dependent? Use the native GitHub
+1. **Small + focused**, targeting `main`. Dependent? Use the
    retarget/rebase sequence in [`pr-stacking.md`](../.claude/rules/pr-stacking.md).
    Mechanical sweep? one `big-pr` PR. Never create an uncontrolled stack.
 2. **Don't add heavy CI to the PR path.** New scan/security/perf job → post-merge

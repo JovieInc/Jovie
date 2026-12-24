@@ -85,7 +85,7 @@ describe('ArtistProfileHero states', () => {
         level: 1,
         name: props(LongContentHeadline).hero.headline,
       })
-    ).toHaveClass('line-clamp-2');
+    ).toHaveClass('marketing-h1-max-two-lines');
     expect(
       screen.getByRole('link', { name: 'Claim your free artist profile today' })
     ).toBeInTheDocument();

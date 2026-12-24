@@ -1023,10 +1023,9 @@ describe('current-main Pen source contracts (JOV-4961)', () => {
       status: 'active',
       exemplar: { route: '/artist-profiles', section: 'outcomes' },
     });
-    expect(variant('feature-grid', '3-large')).toMatchObject({
-      status: 'active',
-      exemplar: { route: '/artist-notifications', section: 'benefits' },
-    });
+    // Live routes still bind it, but none is a good reference to copy.
+    expect(variant('feature-grid', '3-large')?.status).toBe('active');
+    expect(variant('feature-grid', '3-large')?.exemplar).toBeUndefined();
     expect(variant('feature-grid', '4-equal')).toMatchObject({
       status: 'active',
       exemplar: { route: '/pay', section: 'use-cases' },
@@ -1068,7 +1067,7 @@ describe('current-main Pen source contracts (JOV-4961)', () => {
     });
     expect(variant('spec-wall', '5-screenshot-bento')).toMatchObject({
       status: 'active',
-      exemplar: { route: '/artist-notifications', section: 'spec-wall' },
+      exemplar: { route: '/solutions/artists', section: 'spec-wall' },
     });
     const dense = variant('spec-wall', 'dense-compact-grid');
     expect(dense?.status).toBe('unproven');
@@ -1096,7 +1095,7 @@ describe('current-main Pen source contracts (JOV-4961)', () => {
       countOccurrences(storySource, '<ArtistProfileOutcomesCarousel')
     ).toBe(1);
 
-    // spec-wall: the exact /artist-notifications route fixture.
+    // spec-wall: the five-tile catalog fixture.
     expect(countOccurrences(storySource, '<ArtistProfileSpecWall')).toBe(1);
     expect(storySource).toContain('tiles={ARTIST_NOTIFICATIONS_SPEC_TILES}');
     expect(storySource).toContain(

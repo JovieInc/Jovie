@@ -56,6 +56,10 @@ describe('Storybook next-themes resolution', () => {
       '../app/billing/youtube-thumbnails/YoutubeThumbnailCheckoutClient.stories.tsx',
       '../app/claim/ClaimArtistSearch.stories.tsx',
       '../app/claim/page.stories.tsx',
+      '../app/claim/status/ClaimStatusScreen.stories.tsx',
+      '../app/claim/status/CopyProofText.stories.tsx',
+      '../app/claim/status/GetCodeForm.stories.tsx',
+      '../app/claim/status/ProofForm.stories.tsx',
       '../app/onboarding/checkout/OnboardingCheckoutClient.stories.tsx',
       '../app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
       {
