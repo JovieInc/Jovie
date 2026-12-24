@@ -2,6 +2,7 @@ import { ACCOUNT_CAPTURE_ROUTE } from './pr-visual-capture-surfaces.mjs';
 
 const AUTHENTICATED_SHELL_WAIT_MS = 30_000;
 const NEW_CHAT_EMPTY_WAIT_MS = 15_000;
+const HYDRATION_POLL_MS = 50;
 const visible = locator => locator.filter({ visible: true });
 
 function authenticatedShell(page, route) {
@@ -55,6 +56,25 @@ function isChatRoute(route) {
   return route === '/app/chat' || route.startsWith('/app/chat/');
 }
 
+/**
+ * Streamed chrome paints before React owns it. Until then a client update, such
+ * as the session response, can swap it back to the skeleton (JOV-18016).
+ */
+async function waitForHydratedNavigation(page, navigation) {
+  const deadline = Date.now() + AUTHENTICATED_SHELL_WAIT_MS;
+  while (
+    !(await navigation.evaluateAll(links =>
+      links.some(link =>
+        Object.keys(link).some(key => key.startsWith('__reactProps$'))
+      )
+    ))
+  ) {
+    if (Date.now() >= deadline)
+      throw new Error('Captured app shell navigation never hydrated');
+    await page.waitForTimeout(HYDRATION_POLL_MS);
+  }
+}
+
 /** Wait for loaded chrome, never the initial streaming skeleton. */
 export async function waitForAuthenticatedShell(page, route) {
   if (!route.startsWith('/app/')) return;
@@ -67,6 +87,7 @@ export async function waitForAuthenticatedShell(page, route) {
     state: 'visible',
     timeout: AUTHENTICATED_SHELL_WAIT_MS,
   });
+  await waitForHydratedNavigation(page, shell.navigation);
   if (isChatRoute(route)) {
     // JOV-7150: the loading greeting-region has no loaded h2 -text marker.
     await shell.greeting.first().waitFor({

@@ -12,6 +12,7 @@ import { ACCOUNT_CAPTURE_ROUTE } from '../../../.github/scripts/pr-visual-captur
 function shellFixture(mobile = false, beforeWait = () => {}) {
   const elements = new Map();
   const waits = [];
+  const hydration = { done: true, polls: 0, onPoll: () => {} };
   const add = (id, parent, tag, attrs = {}, shown = true, text = '') => {
     elements.set(id, { id, parent, tag, attrs, shown, text });
   };
@@ -100,6 +101,12 @@ function shellFixture(mobile = false, beforeWait = () => {}) {
       }),
     first: () => locator(() => resolve().slice(0, 1)),
     count: async () => resolve().length,
+    evaluateAll: async read =>
+      read(
+        resolve().map(() =>
+          hydration.done ? { __reactProps$fixture: {} } : {}
+        )
+      ),
     waitFor: async ({ state, timeout }) => {
       assert.equal(state, 'visible');
       beforeWait();
@@ -108,7 +115,14 @@ function shellFixture(mobile = false, beforeWait = () => {}) {
       assert.ok(found.length > 0, 'Missing visible shell marker');
     },
   });
-  return { page: locator(() => [elements.get('page')]), elements, waits };
+  const page = {
+    ...locator(() => [elements.get('page')]),
+    waitForTimeout: async () => {
+      hydration.polls += 1;
+      hydration.onPoll(hydration.polls);
+    },
+  };
+  return { page, elements, waits, hydration };
 }
 
 async function assertRejectedByBoth(fixture, route = '/app/tasks') {
@@ -306,6 +320,30 @@ test('final chat validation waits for the greeting to remount after a mobile ref
     ids: ['greeting'],
     timeout: 15_000,
   });
+});
+
+test('readiness outlasts the skeleton that can replace streamed chrome before hydration', async () => {
+  const fixture = shellFixture(true);
+  const frame = fixture.elements.get('frame');
+  fixture.hydration.done = false;
+  fixture.hydration.onPoll = polls => {
+    frame.shown = polls !== 1;
+    fixture.hydration.done = polls === 3;
+  };
+  await waitForAuthenticatedShell(fixture.page, '/app/tasks');
+  assert.equal(fixture.hydration.polls, 3);
+  await assertAuthenticatedShell(fixture.page, '/app/tasks');
+});
+
+test('chrome that never hydrates is refused', async t => {
+  t.mock.timers.enable({ apis: ['Date'] });
+  const fixture = shellFixture(true);
+  fixture.hydration.done = false;
+  fixture.hydration.onPoll = () => t.mock.timers.tick(10_000);
+  await assert.rejects(
+    waitForAuthenticatedShell(fixture.page, '/app/tasks'),
+    /never hydrated/
+  );
 });
 
 test('final validation cannot reuse readiness after navigation disappears', async () => {
