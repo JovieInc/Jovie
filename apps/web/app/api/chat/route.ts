@@ -149,6 +149,7 @@ import {
   type ReleaseContext,
 } from '@/lib/chat/types';
 import { gateAssistantReply } from '@/lib/chat/voice-lint';
+import { createWeeklyMessageRefund } from '@/lib/chat/weekly-message-refund';
 import { wrapToolSetFailSoft } from '@/lib/chat/wrap-tool-execute';
 import { db } from '@/lib/db';
 import { socialLinks } from '@/lib/db/schema/links';
@@ -1892,9 +1893,15 @@ export async function POST(req: Request) {
 
   // Rate limiting - plan-aware weekly quota + burst protection. For clients
   // that send clientTurnId, reservation/replay happens before quota charging.
+  const skipWeeklyQuota = isWeeklyQuotaExemptCanaryEmail(accountContext.email);
   const rateLimitResult = await checkAiChatRateLimitForPlan(userId, userPlan, {
-    skipWeeklyQuota: isWeeklyQuotaExemptCanaryEmail(accountContext.email),
+    skipWeeklyQuota,
   });
+  const refundWeeklyMessage = createWeeklyMessageRefund(
+    userId,
+    userPlan,
+    skipWeeklyQuota ? null : rateLimitResult
+  );
   if (!rateLimitResult.success) {
     const rateLimitMessage =
       accountContext.billingVerification === 'unavailable'
@@ -2197,7 +2204,10 @@ export async function POST(req: Request) {
       signal: req.signal,
       requestId,
       telemetry,
-      onStreamError: persistStreamFailure,
+      onStreamError: async (error, context) => {
+        await refundWeeklyMessage(error, context);
+        await persistStreamFailure(error);
+      },
       identity: {
         id: eveTurn.pack.id,
         instructions: eveTurn.instructions,
@@ -2354,6 +2364,8 @@ export async function POST(req: Request) {
         }
       );
     }
+
+    await refundWeeklyMessage(error, { replyStarted: false });
 
     if (reservedTurn) {
       const failure = classifyChatStreamFailure(error);

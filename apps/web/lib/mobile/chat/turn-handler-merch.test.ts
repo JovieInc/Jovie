@@ -95,6 +95,11 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 
+const refundWeekly = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/rate-limit/limiters', () => ({
+  aiChatWeeklyPlanAwareLimiter: { refund: refundWeekly },
+}));
+
 vi.mock('@/lib/utils/logger', () => ({
   logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
@@ -375,5 +380,22 @@ describe('handleMobileChatTurn merch honesty (PR-5)', () => {
         url: '/app/chat/conv_1',
       }),
     ]);
+  });
+
+  it('gives back the weekly message only when the AI refuses before a reply', async () => {
+    const charge = { success: true, backend: 'redis' };
+    hoisted.checkAiChatRateLimitForPlan.mockResolvedValue(charge);
+    const refusal = Object.assign(new Error('Project budget exceeded.'), {
+      name: 'GatewayBudgetExceededError',
+    });
+    for (const replyStarted of [true, false]) {
+      streamMerch('ok', []);
+      await readEvents(await runMerch());
+      await hoisted.executeChatTurn.mock.lastCall?.[0].onStreamError(refusal, {
+        replyStarted,
+      });
+      expect(refundWeekly).toHaveBeenCalledTimes(replyStarted ? 0 : 1);
+    }
+    expect(refundWeekly).toHaveBeenCalledWith(USER_ID, 'pro', charge);
   });
 });
