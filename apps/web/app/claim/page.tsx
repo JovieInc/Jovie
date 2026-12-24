@@ -64,6 +64,14 @@ const STATE_COPY: Record<ClaimPageState, StateCopy> = {
     body: 'You were not charged. Your profile is saved, so you can pick up where you left off.',
     action: { label: 'Resume Checkout', href: CLAIM_CHECKOUT_HREF },
   },
+  turned_down: {
+    title: "We Couldn't Confirm It's You",
+    body: `You can't buy a plan while your claim is turned down. If we got it wrong, email ${SUPPORT_EMAIL} and we'll look again.`,
+    action: {
+      label: 'Email Support',
+      href: `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Please look at my artist claim again')}`,
+    },
+  },
   unavailable: {
     title: 'Artist Lookup Unavailable',
     body: 'Artist lookup is unavailable right now. Try again in a minute.',
