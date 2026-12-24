@@ -65,11 +65,11 @@ const STATE_COPY: Record<ClaimPageState, StateCopy> = {
     action: { label: 'Resume Checkout', href: CLAIM_CHECKOUT_HREF },
   },
   turned_down: {
-    title: "We Couldn't Confirm It's You",
-    body: `You can't buy a plan while your claim is turned down. If we got it wrong, email ${SUPPORT_EMAIL} and we'll look again.`,
+    title: "We couldn't confirm it's you",
+    body: `You can't buy a Jovie plan because we turned down your claim to this artist profile. If we got it wrong, email ${SUPPORT_EMAIL} and ask us to review it again.`,
     action: {
       label: 'Email Support',
-      href: `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Please look at my artist claim again')}`,
+      href: `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Please review my artist claim again')}`,
     },
   },
   unavailable: {
