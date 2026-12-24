@@ -1,4 +1,5 @@
 import { Button } from '@jovie/ui';
+import Image from 'next/image';
 import type { ReactNode, RefObject } from 'react';
 import { DesktopAuthHeading } from './DesktopAuthSharedView';
 
@@ -45,13 +46,14 @@ export function DesktopAuthPhoneStep({
         tabIndex={-1}
       >
         {qrError ? null : qrSvg ? (
-          <div
-            aria-label='QR Code With Your Sign-in Link'
-            className='size-48 shrink-0 overflow-hidden rounded-lg bg-on-media [&_svg]:size-full'
+          <Image
+            alt='QR Code With Your Sign-in Link'
+            className='size-48 shrink-0 rounded-lg bg-on-media'
             data-testid='desktop-auth-qr-tile'
-            // biome-ignore lint/security/noDangerouslySetInnerHtml: generateQrCodeSvg emits a static QR matrix; the auth URL is data, never markup
-            dangerouslySetInnerHTML={{ __html: qrSvg }}
-            role='img'
+            height={QR_CODE_SIZE}
+            src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`}
+            unoptimized
+            width={QR_CODE_SIZE}
           />
         ) : (
           <div

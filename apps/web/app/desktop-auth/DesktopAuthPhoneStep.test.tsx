@@ -53,7 +53,12 @@ describe('DesktopAuthPhoneStep', () => {
     });
     expect(tile).toHaveClass('size-48', 'bg-on-media');
     expect(tile.className).not.toMatch(/\bp-\d/);
-    expect(tile.querySelector('svg')).not.toBeNull();
+    // The SVG renders as an image, never as injected markup.
+    expect(tile.tagName).toBe('IMG');
+    expect(tile.getAttribute('src')).toBe(
+      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(SYNTHETIC_QR_SVG)}`
+    );
+    expect(tile.querySelector('svg')).toBeNull();
     expect(QR_CODE_SIZE).toBe(192);
     expect(QR_QUIET_ZONE_MODULES).toBeGreaterThanOrEqual(4);
     expect(sectionRef.current).toBe(screen.getByTestId('desktop-auth-qr'));

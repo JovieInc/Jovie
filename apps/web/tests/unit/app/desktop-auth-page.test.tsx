@@ -241,7 +241,7 @@ describe('DesktopAuthPage', () => {
       );
     });
     const qr = await screen.findByTestId('desktop-auth-qr');
-    await waitFor(() => expect(qr.querySelector('svg')).not.toBeNull());
+    await waitFor(() => expect(qr.querySelector('img')).not.toBeNull());
     expect(
       screen.getByText(
         'Finish signing in on your phone, then enter the code it shows.'

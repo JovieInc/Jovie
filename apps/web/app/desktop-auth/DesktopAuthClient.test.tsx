@@ -141,7 +141,7 @@ describe('DesktopAuthClient states', () => {
     // exactly the QR and needs no padding to scan.
     expect(tile).toHaveClass('bg-on-media', 'size-48');
     expect(tile.className).not.toMatch(/\bbg-white\b|\bp-\d/);
-    expect(tile.querySelector('svg')).not.toBeNull();
+    expect(tile.getAttribute('src')).toMatch(/^data:image\/svg\+xml;/);
     const { generateQrCodeSvg } = await import('@/lib/utils/qr-code');
     expect(generateQrCodeSvg).toHaveBeenCalledWith(expect.any(String), 192, 4);
     expect(
