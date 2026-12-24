@@ -1,28 +1,20 @@
 'use client';
 
-import { DemoClientProviders } from '@/components/features/demo/DemoClientProviders';
-import { getIvoProfileFixture } from '@/components/features/demo/demo-ivo-profile-fixture';
-import { ProfileSurfacePreview } from '@/features/profile/ProfileSurfacePreview';
+import dynamic from 'next/dynamic';
 
-const PROFILE = getIvoProfileFixture(false);
+// The server sends the finished profile, so its script can load after the page.
+const ArtistProfileHeroScreen = dynamic(() =>
+  import('./ArtistProfileHeroScreen').then(mod => mod.ArtistProfileHeroScreen)
+);
 
-/** The shared demo artist's profile, live, as a fan first sees it. */
+/** The demo profile as one labelled picture, shown for display only. */
 export function ArtistProfileHeroProfile({
   label,
 }: Readonly<{ label: string }>) {
   return (
     <div role='img' aria-label={label} className='ap-hero__profile'>
       <div inert className='ap-hero__profile-surface'>
-        <DemoClientProviders>
-          <ProfileSurfacePreview
-            artist={PROFILE.artist}
-            socialLinks={PROFILE.socialLinks}
-            latestRelease={PROFILE.latestRelease}
-            releases={PROFILE.releases}
-            genres={PROFILE.artist.genres}
-            profileHref={`/${PROFILE.artist.handle}`}
-          />
-        </DemoClientProviders>
+        <ArtistProfileHeroScreen />
       </div>
     </div>
   );

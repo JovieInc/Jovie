@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 
@@ -27,7 +27,7 @@ import { ArtistProfileHero } from './ArtistProfileHero';
 import storyMeta from './ArtistProfileHero.stories';
 
 describe('ArtistProfileHero', () => {
-  it('renders the shared phone hero with one claim action and the live profile', () => {
+  it('renders the shared phone hero with one claim action and the live profile', async () => {
     render(<ArtistProfileHero hero={ARTIST_PROFILE_COPY.hero} />);
 
     expect(
@@ -60,7 +60,7 @@ describe('ArtistProfileHero', () => {
     const profile = within(
       screen.getByTestId('artist-profile-hero-product')
     ).getByRole('img', { name: /Ivo Lindqvist’s Jovie Profile/ });
-    expect(profile).toHaveTextContent('Night Ferry');
+    await waitFor(() => expect(profile).toHaveTextContent('Night Ferry'));
     expect(profile.firstElementChild).toHaveAttribute('inert');
   });
 
