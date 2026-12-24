@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const OUTPUT = 'canon/design-rulebook.jsonl';
 export const LINT = 'scripts/design/pen-marketing-lint.js';
-const CONFIG = 'scripts/design/rulebook.config.json';
+const CONFIG = 'scripts/anti-slop/rulebook.config.json';
 const TASTE = 'docs/design-system/TASTE.md';
 const INVARIANTS = 'canon/invariants.jsonl';
 const DESIGN = 'DESIGN.md';
@@ -247,7 +247,7 @@ export function compile({
 export function render({ rules, penChecks }) {
   const header = {
     schema: 'jovie.design-rulebook/v1',
-    generatedBy: 'scripts/design/rulebook.mjs',
+    generatedBy: 'scripts/anti-slop/rulebook.mjs',
     note: 'Generated projection. Edit the rule in its source, then run pnpm design:rulebook:write. Higher precedence wins; reference rules guide composition only and candidate rules are not enforced.',
   };
   const checks = Object.entries(penChecks).map(([penCheck, check]) => ({
@@ -294,7 +294,7 @@ export function main(argv, { read = readRepo, write = writeFileSync } = {}) {
     });
     if (stale.length) {
       process.stderr.write(
-        `design rulebook is stale: ${stale.join(', ')}. A rule source changed. Run: node scripts/design/rulebook.mjs --write\n`
+        `design rulebook is stale: ${stale.join(', ')}. A rule source changed. Run: node scripts/anti-slop/rulebook.mjs --write\n`
       );
       return 1;
     }

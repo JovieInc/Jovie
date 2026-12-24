@@ -1,5 +1,5 @@
 {
-  "note": "Authored inputs for scripts/design/rulebook.mjs. Rules live in their own sources; this file only orders sources, sets check tiers a source does not state, and owns the Pen lint thresholds.",
+  "note": "Authored inputs for scripts/anti-slop/rulebook.mjs. Rules live in their own sources; this file only orders sources, sets check tiers a source does not state, and owns the Pen lint thresholds.",
   "precedence": {
     "taste-sheet": 100,
     "invariant": 90,

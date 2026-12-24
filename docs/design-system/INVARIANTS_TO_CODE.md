@@ -23,7 +23,7 @@ parallel; Pen supports taste and parity when a locked frame exists.
 `canon/design-rulebook.jsonl` lists every public design rule once, with its
 source, scope, check tier and precedence. It is generated. Change a rule in its
 source, then run `pnpm design:rulebook:write`; CI fails when the two differ.
-Pen lint thresholds live in `scripts/design/rulebook.config.json`, and each
+Pen lint thresholds live in `scripts/anti-slop/rulebook.config.json`, and each
 finding ends with the rule ids it breaks.
 
 ## Pen (optional reference)

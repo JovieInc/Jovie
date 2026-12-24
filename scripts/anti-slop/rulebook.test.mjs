@@ -125,7 +125,7 @@ test('a hand edit to the generated files fails', () => {
 test('a Pen check cannot cite a candidate or missing rule', () => {
   for (const id of ['DRC-0001', 'TASTE-99']) {
     const read = withEdits({
-      'scripts/design/rulebook.config.json': text =>
+      'scripts/anti-slop/rulebook.config.json': text =>
         text.replace('"TASTE-10", "ASR-050"', `"${id}"`),
     });
     assert.throws(() => compile({ read }), new RegExp(id));

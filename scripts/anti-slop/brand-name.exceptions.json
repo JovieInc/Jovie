@@ -69,7 +69,7 @@
     {
       "file": "canon/design-rulebook.jsonl",
       "match": "The brand is Jovie and the domain is jov.ie. Flag Jovy, Jovee, Jovei, Jovvie, Jovies, J0vie, jovie.com or jovie.io, and wrong casing in prose. Real names such as Bon Jovi are preserved. Jovi is otherwise allowed only where the occurrence names the agent (Summer Jovi, Jovi coach, Jovi Technology Inc). jovie.com in copy is correct only when it disambiguates the unrelated childcare company.",
-      "reason": "Exact ASR-036 statement, projected unchanged from docs/design-system/anti-slop-rules.json by scripts/design/rulebook.mjs. It must name the misspellings and domains it forbids; the rest of the file stays scanned."
+      "reason": "Exact ASR-036 statement, projected unchanged from docs/design-system/anti-slop-rules.json by scripts/anti-slop/rulebook.mjs. It must name the misspellings and domains it forbids; the rest of the file stays scanned."
     }
   ]
 }

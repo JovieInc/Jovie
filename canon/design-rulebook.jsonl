@@ -1,4 +1,4 @@
-{"schema":"jovie.design-rulebook/v1","generatedBy":"scripts/design/rulebook.mjs","note":"Generated projection. Edit the rule in its source, then run pnpm design:rulebook:write. Higher precedence wins; reference rules guide composition only and candidate rules are not enforced."}
+{"schema":"jovie.design-rulebook/v1","generatedBy":"scripts/anti-slop/rulebook.mjs","note":"Generated projection. Edit the rule in its source, then run pnpm design:rulebook:write. Higher precedence wins; reference rules guide composition only and candidate rules are not enforced."}
 {"penCheck":"spacing","rules":["ASR-029"],"params":{"scale":[0,4,8,12,16,24,32,48,64,96,128,160]}}
 {"penCheck":"rhythm","rules":["ASR-029"],"params":{"gaps":[128,160,192],"tolerance":2}}
 {"penCheck":"edges","rules":["TASTE-14"],"params":{"left":96,"right":1344,"minRoot":1200,"tolerance":2}}
