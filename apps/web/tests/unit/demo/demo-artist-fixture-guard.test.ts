@@ -62,15 +62,7 @@ const TEST_NAME_PATTERNS: readonly RegExp[] = [
  * Known matches that must stay, keyed by `file:pattern`. Start from today's
  * count; lower it as fixtures move to the demo artist, never raise it.
  */
-const BASELINE: Readonly<Record<string, number>> = {
-  "components/features/home/homepage-profile-preview-fixture.ts:'Your Name'": 1,
-  'app/[username]/[slug]/_lib/screen-cert-fixture.ts:Screen Cert Fixture': 3,
-  'app/app/(shell)/links/_lib/screen-cert-fixture.ts:Screen Cert Artist': 1,
-  'app/app/(shell)/chat/ChatPageClient.tsx:E2E Chat Smoke': 1,
-  'app/app/(shell)/dashboard/actions/dashboard-data.ts:E2E Chat Smoke': 1,
-  'lib/screen-cert/LibraryCatalogRenderFixture.tsx:Fixture Artist': 1,
-  'lib/screen-cert/LibraryWorkRenderFixture.tsx:Fixture Artist': 1,
-};
+const BASELINE: Readonly<Record<string, number>> = {};
 
 function listImages(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {

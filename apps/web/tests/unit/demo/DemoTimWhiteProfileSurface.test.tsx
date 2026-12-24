@@ -219,7 +219,8 @@ describe('DemoTimWhiteProfileSurface', () => {
       artist: expect.objectContaining({
         id: 'homepage-template-profile',
         handle: 'you',
-        image_url: undefined,
+        name: 'Ivo Lindqvist',
+        image_url: '/img/demo-artists/ivo-lindqvist/avatar.webp',
       }),
       contacts: [],
       releases: [],
@@ -227,7 +228,7 @@ describe('DemoTimWhiteProfileSurface', () => {
       showPayButton: false,
       showTourButton: false,
       latestRelease: expect.objectContaining({
-        id: 'demo-template-first-light',
+        id: 'demo-template-night-ferry',
         creatorProfileId: 'homepage-template-profile',
       }),
     });

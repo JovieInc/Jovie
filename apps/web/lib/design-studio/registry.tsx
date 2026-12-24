@@ -20,6 +20,7 @@ import { ThreadVideoCard } from '@/components/shell/ThreadVideoCard';
 import { TypeBadge } from '@/components/shell/TypeBadge';
 import { MOCK_LYRICS } from '@/data/mock-lyrics';
 import { HomeProfileShowcase } from '@/features/home/HomeProfileShowcase';
+import { DEMO_ARTIST_COVERS } from '@/lib/demo-personas';
 import { SCREENSHOT_SCENARIOS } from '@/lib/screenshots/registry';
 import { SECTION_REGISTRY, type SectionVariant } from '@/lib/sections/registry';
 import { cn } from '@/lib/utils';
@@ -48,18 +49,18 @@ export interface DesignStudioItem {
 const COMMAND_ROWS = [
   {
     icon: UserCircle,
-    title: 'Sora Vale',
+    title: 'Ivo Lindqvist',
     meta: 'Artist · 1.2M monthly listeners',
   },
   {
     icon: Music2,
-    title: 'Midnight Static',
-    meta: 'Track · Deep End',
+    title: 'Harbour Static',
+    meta: 'Track · Night Ferry',
   },
   {
     icon: Layers,
-    title: 'Deep End',
-    meta: 'Release · Scheduled Apr 30',
+    title: 'Night Ferry',
+    meta: 'Release · Live',
   },
   {
     icon: Sparkles,
@@ -70,22 +71,22 @@ const COMMAND_ROWS = [
 
 const LIBRARY_ASSETS = [
   {
-    title: 'Deep End Visualizer',
+    title: 'Night Ferry Visualizer',
     type: '9:16 Video',
     status: 'Approved',
-    tone: 'from-cyan-400/40 via-fuchsia-400/30 to-black',
+    cover: DEMO_ARTIST_COVERS.nightFerry,
   },
   {
-    title: 'Midnight Static Cover',
+    title: 'Harbour Static Cover',
     type: 'Artwork',
     status: 'Review',
-    tone: 'from-emerald-300/35 via-sky-400/20 to-black',
+    cover: DEMO_ARTIST_COVERS.paperSatellites,
   },
   {
-    title: 'Tour Story Pack',
+    title: 'Winter Shows Story Pack',
     type: 'Stories',
     status: 'Ready',
-    tone: 'from-amber-300/35 via-rose-400/25 to-black',
+    cover: DEMO_ARTIST_COVERS.slowWeather,
   },
 ] as const;
 
@@ -198,21 +199,21 @@ function MusicAiCommandPreview() {
       <main className='relative p-4'>
         <div className='mx-auto max-w-[520px] space-y-3 pt-4'>
           <div className='rounded-2xl border border-white/10 bg-white/[0.035] p-3'>
-            <p className='text-xs text-white/60'>Sora Vale</p>
+            <p className='text-xs text-white/60'>Ivo Lindqvist</p>
             <p className='mt-1 text-sm leading-6 text-white dark:text-white'>
               Find the right track, pull release context, and draft a pitch for
               playlist editors.
             </p>
           </div>
           <div className='ml-auto max-w-[420px] rounded-2xl bg-white dark:bg-surface-1 px-3 py-2 text-xs text-black dark:text-white'>
-            Search artist Sora Vale and track Midnight Static.
+            Search artist Ivo Lindqvist and track Harbour Static.
           </div>
         </div>
 
         <div className='absolute bottom-4 left-1/2 w-[520px] max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-2xl border border-white/12 bg-surface-1 p-2 shadow-2xl'>
           <div className='flex items-center gap-2 border-b border-white/10 px-2 py-2 text-xs text-white/50'>
             <Search className='h-3.5 w-3.5' />
-            <span>/artist Sora Vale /track Midnight Static</span>
+            <span>/artist Ivo Lindqvist /track Harbour Static</span>
           </div>
           <div className='grid gap-1 p-1.5'>
             {COMMAND_ROWS.map((row, index) => {
@@ -249,7 +250,7 @@ function LyricsViewPreview() {
     <StudioFrame>
       <div className='h-[420px]'>
         <LyricsView
-          track={{ title: 'Lost in the Light', artist: 'Sora Vale' }}
+          track={{ title: 'Lost in the Light', artist: 'Ivo Lindqvist' }}
           durationSec={214}
           currentTimeSec={82}
           lines={MOCK_LYRICS}
@@ -283,7 +284,10 @@ function LibraryViewPreview() {
             key={asset.title}
             className='overflow-hidden rounded-lg border border-white/10 bg-white/[0.035]'
           >
-            <div className={cn('h-32 bg-gradient-to-br', asset.tone)} />
+            <div
+              className='h-32 bg-cover bg-center'
+              style={{ backgroundImage: `url(${asset.cover})` }}
+            />
             <div className='space-y-2 p-3'>
               <p className='truncate text-xs font-medium'>{asset.title}</p>
               <div className='flex items-center justify-between gap-2 text-xs text-white/62'>
@@ -308,7 +312,7 @@ function TrackViewPreview() {
             <span>Track View</span>
           </div>
           <div className='space-y-2'>
-            {['Midnight Static', 'Deep End', 'Glass Floors'].map(
+            {['Harbour Static', 'Night Ferry', 'Glass Coast'].map(
               (title, index) => (
                 <div
                   key={title}
@@ -321,7 +325,7 @@ function TrackViewPreview() {
                   <div className='min-w-0'>
                     <p className='truncate text-xs font-medium'>{title}</p>
                     <p className='truncate text-xs text-white/62'>
-                      Sora Vale · 3:{index === 0 ? '42' : '18'}
+                      Ivo Lindqvist · 3:{index === 0 ? '42' : '18'}
                     </p>
                   </div>
                   <span className='text-xs text-white/62'>
@@ -345,16 +349,16 @@ function TrackViewPreview() {
           onOpenLyrics={() => undefined}
           track={{
             id: 'midnight-static',
-            title: 'Midnight Static',
-            artist: 'Sora Vale',
+            title: 'Harbour Static',
+            artist: 'Ivo Lindqvist',
             hasLyrics: true,
           }}
         />
       </div>
       <aside className='border-l border-white/10 bg-black/25'>
         <DrawerHero
-          title='Midnight Static'
-          subtitle='Sora Vale · Deep End'
+          title='Harbour Static'
+          subtitle='Ivo Lindqvist · Night Ferry'
           artwork={<MockArtwork className='h-[88px] w-[88px]' />}
           statusBadge={<StatusBadge status='scheduled' />}
           meta={
@@ -398,8 +402,8 @@ function ThreadMediaPreview() {
       </div>
       <div className='grid gap-3 lg:grid-cols-3'>
         <ThreadAudioCard
-          title='Midnight Static Preview'
-          artist='Sora Vale'
+          title='Harbour Static Preview'
+          artist='Ivo Lindqvist'
           duration='3:42'
           onPlay={() => undefined}
         />
@@ -437,8 +441,8 @@ function AudioBarPreview() {
         onOpenLyrics={() => undefined}
         track={{
           id: 'deep-end',
-          title: 'Deep End',
-          artist: 'Sora Vale',
+          title: 'Night Ferry',
+          artist: 'Ivo Lindqvist',
           hasLyrics: true,
         }}
       />
