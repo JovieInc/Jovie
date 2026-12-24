@@ -178,7 +178,7 @@ function ProfilePreviewCard({
         <ContentSurfaceCard className='mb-4 px-4 py-3'>
           <div className='flex items-start gap-3'>
             <Sparkles
-              className='mt-0.5 h-4 w-4 shrink-0 text-(--linear-accent)'
+              className='mt-0.5 h-4 w-4 shrink-0 text-tertiary-token'
               aria-hidden='true'
             />
             <p className='text-app text-secondary-token'>
@@ -215,7 +215,7 @@ export function ClaimTimeProofCard({
     <ContentSurfaceCard className='mb-4' data-testid='claim-time-proof'>
       <div className='p-4'>
         <p className='text-xs font-medium text-tertiary-token'>
-          Found From Your Profile
+          Found from your profile
         </p>
         <dl className='mt-2 space-y-1.5'>
           {facts.map(fact => (
@@ -426,7 +426,7 @@ export function OnboardingCheckoutClient({
       <OnboardingCheckoutColumn>
         <div className={FORM_LAYOUT.headerSection}>
           <h1 className={FORM_LAYOUT.title}>
-            {`Upgrade To ${planMarketing.displayName}`}
+            {`Upgrade to ${planMarketing.displayName}`}
           </h1>
           <p className={FORM_LAYOUT.hint}>
             {getCheckoutHeaderHint({
@@ -473,7 +473,7 @@ export function OnboardingCheckoutClient({
             {OFFER_HIGHLIGHTS.map(item => (
               <div key={item.label} className='flex items-start gap-3'>
                 <item.icon
-                  className='mt-0.5 h-4 w-4 shrink-0 text-(--linear-accent)'
+                  className='mt-0.5 h-4 w-4 shrink-0 text-secondary-token'
                   aria-hidden='true'
                 />
                 <div>
