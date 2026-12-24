@@ -3,7 +3,7 @@ import 'server-only';
 import { BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
 import { sendEmail } from '@/lib/email/send';
-import { escapeHtml } from '@/lib/email/utils';
+import { getVerificationApprovedEmail } from '@/lib/email/templates/verification-approved';
 import {
   type SlackNotificationResult,
   sendSlackMessage,
@@ -61,45 +61,16 @@ export async function sendVerificationApprovedEmail(
   payload: VerificationApprovedPayload
 ): Promise<void> {
   const greetingName = getSafeGreetingName(payload.firstName) ?? 'Hey there';
-  const safeGreetingName = escapeHtml(greetingName);
-  const message =
-    `${greetingName},\n\n` +
-    'Hey, just saw you requested verification - pushed it through for you. Really excited to have you on the product. Let me know if you have any questions or feedback.\n\n' +
-    '- Tim';
-  const html = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quick update from Tim</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #ffffff;">
-  <table role="presentation" style="width: 100%; border-collapse: collapse;">
-    <tr>
-      <td style="padding: 40px 20px;">
-        <table role="presentation" style="max-width: 520px; margin: 0 auto;">
-          <tr>
-            <td style="font-size: 15px; line-height: 1.7; color: #333;">
-              <p style="margin: 0 0 16px;">${safeGreetingName},</p>
-              <p style="margin: 0 0 16px;">Hey, just saw you requested verification - pushed it through for you. Really excited to have you on the product. Let me know if you have any questions or feedback.</p>
-              <p style="margin: 0;">- Tim</p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+  const email = getVerificationApprovedEmail({ greetingName });
 
   const result = await sendEmail({
     stream: 'founder',
     purpose: 'verification-decision',
     consent: 'existing-relationship',
     to: payload.to,
-    subject: 'Quick update from Tim',
-    text: message,
-    html,
+    subject: email.subject,
+    text: email.text,
+    html: email.html,
   });
 
   if (!result.success) {

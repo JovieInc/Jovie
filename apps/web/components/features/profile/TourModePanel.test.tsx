@@ -91,7 +91,7 @@ describe('TourModePanel', () => {
     expect(screen.getByText('The Novo')).toBeInTheDocument();
     expect(
       screen.getByRole('link', {
-        name: 'Tickets for The Novo — Los Angeles, CA',
+        name: 'Tickets for The Novo, Los Angeles, CA on Aug 20',
       })
     ).toHaveAttribute('href', 'https://tickets.example.com/the-novo');
     // JOV-INV-019 image-contrast: the group label measured 4.5:1-adjacent
@@ -157,7 +157,7 @@ describe('TourModePanel tickets and states', () => {
 
     fireEvent.click(
       screen.getByRole('link', {
-        name: 'Tickets for The Novo — Los Angeles, CA',
+        name: 'Tickets for The Novo, Los Angeles, CA on Aug 20',
       })
     );
 

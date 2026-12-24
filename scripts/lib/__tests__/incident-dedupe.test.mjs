@@ -41,10 +41,14 @@ function stub({ open = true, comments = [] } = {}) {
         },
       });
     }
-    if (q.includes('ListLinearIssueComments'))
+    if (q.includes('FindLinearCommentMarker'))
       return reply({
         issue: {
-          comments: { nodes: comments, pageInfo: { hasNextPage: false } },
+          comments: {
+            nodes: comments.filter(c =>
+              String(c.body).includes(payload.variables.marker)
+            ),
+          },
         },
       });
     if (q.includes('AddLinearIssueComment'))

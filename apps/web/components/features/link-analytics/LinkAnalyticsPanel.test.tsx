@@ -22,8 +22,9 @@ describe('LinkAnalyticsPanel', () => {
     expect(
       screen.getByText(`${numberFormatter.format(1842)} clicks all time`)
     ).toBeVisible();
+    // The shared demo release (JOV-17951).
     expect(screen.getByTestId('release-smart-link-control')).toHaveTextContent(
-      'northline/harbor'
+      'example/slow-weather'
     );
     expect(screen.queryByText(/fans/i)).toBeNull();
   });
