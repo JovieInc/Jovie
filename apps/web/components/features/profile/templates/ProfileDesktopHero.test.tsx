@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { LegacySocialLink } from '@/types/db';
@@ -79,6 +80,15 @@ describe('ProfileDesktopHero', () => {
     expect(row).toHaveClass('flex-nowrap');
     expect(screen.getByRole('button', { name: 'Listen' })).toBeVisible();
     expect(screen.getAllByRole('link')).toHaveLength(2);
+  });
+
+  it('moves keyboard focus from the name to the social links', async () => {
+    const user = userEvent.setup();
+    render(<ProfileDesktopHero {...BASE} />);
+    await user.tab();
+    expect(screen.getByTestId('profile-header')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('link', { name: /Instagram/ })).toHaveFocus();
   });
 
   it('has no axe violations', async () => {

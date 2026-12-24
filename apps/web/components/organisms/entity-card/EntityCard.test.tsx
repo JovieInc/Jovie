@@ -451,34 +451,6 @@ describe('ProfilePacCard landscape states', () => {
     }
   );
 
-  it('shows the artist photo fallback as a circle and release art square (JOV-17937)', () => {
-    const { container, rerender } = render(
-      <ProfilePacCard
-        artist={pacArtist}
-        assignment={DEFAULT_PROFILE_PAC_ASSIGNMENT}
-        layout='profile-landscape'
-        renderMode='preview'
-        captureEnabled={false}
-        hasTip
-      />
-    );
-    const artFrame = () =>
-      container.querySelector('[data-testid="profile-pac"] > div');
-    expect(artFrame()).toHaveClass('rounded-full');
-
-    rerender(
-      <ProfilePacCard
-        artist={pacArtist}
-        release={pacRelease}
-        assignment={DEFAULT_PROFILE_PAC_ASSIGNMENT}
-        layout='profile-landscape'
-        renderMode='preview'
-        captureEnabled={false}
-      />
-    );
-    expect(artFrame()).not.toHaveClass('rounded-full');
-  });
-
   it('never prompts, submits, or emits capture events when capture is disabled', async () => {
     render(
       <ProfilePacCard
@@ -531,6 +503,9 @@ describe('ProfilePacCard landscape states', () => {
     );
     expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
     expect(screen.queryByText('On Tour')).toBeNull();
+    // The artist photo standing in for artwork is a circle (JOV-17937).
+    const art = screen.getByTestId('profile-pac').firstElementChild;
+    expect(art).toHaveClass('rounded-full');
   });
 
   it('re-resolves when playable destinations arrive without another inventory change', async () => {

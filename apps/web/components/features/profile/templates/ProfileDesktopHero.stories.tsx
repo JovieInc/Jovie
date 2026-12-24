@@ -65,3 +65,23 @@ export const MissingPortrait: Story = {
 export const LongName: Story = {
   args: { artistName: 'The Extraordinary Midnight Radio Orchestra' },
 };
+
+/** No social links: the action row holds only the primary action. */
+export const EmptySocialLinks: Story = {
+  args: { socialLinks: [] },
+};
+
+/** Right to left: the circle leads on the right and the name wraps. */
+export const RtlOverflow: Story = {
+  args: {
+    artistName: 'أوركسترا راديو منتصف الليل الاستثنائية',
+    subtitle: 'خذني بعيدًا',
+  },
+  decorators: [
+    Story => (
+      <div dir='rtl' lang='ar'>
+        <Story />
+      </div>
+    ),
+  ],
+};
