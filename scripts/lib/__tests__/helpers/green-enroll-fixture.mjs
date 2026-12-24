@@ -184,6 +184,8 @@ export async function fixture(
     failMutation = false,
     statuses = [],
     mutationError = undefined,
+    stackNumber = undefined,
+    unstackError = undefined,
     failureReceipt = '',
     admissionRecoveryReceipt = '',
     currentMainSha = mainSha,
@@ -231,10 +233,13 @@ export async function fixture(
   const gets = [];
   const mainReads = [];
   const labelRemovals = [];
+  const unstacks = [];
+  let stacked = stackNumber !== undefined;
   const queueReads = [];
   const laneReads = [];
   const effects = {
     labelRemovals,
+    unstacks,
     queueReads,
     laneReads,
     mainReads,
@@ -273,6 +278,7 @@ export async function fixture(
               ...candidate(params.pull_number),
               state: 'open',
               base: { ref: 'main' },
+              stack: stacked ? { number: stackNumber } : null,
             },
           };
         },
@@ -306,6 +312,16 @@ export async function fixture(
           return { data };
         },
       },
+    },
+    request: async (route, params) => {
+      assert.equal(
+        route,
+        'POST /repos/{owner}/{repo}/stacks/{stack_number}/unstack'
+      );
+      unstacks.push(params);
+      if (unstackError) throw unstackError;
+      stacked = false;
+      return { status: 204 };
     },
     paginate: async (endpoint, params) => {
       if (endpoint === 'GET /repos/{owner}/{repo}/rules/branches/{branch}') {
@@ -438,6 +454,11 @@ export async function fixture(
         mutations.push(
           query.includes('jump: true') ? { ...params, jump: true } : params
         );
+        if (stacked) {
+          throw new Error(
+            'Request failed due to following response errors:\n - This pull request is part of a stack and must be enqueued using the asynchronous merge REST API.'
+          );
+        }
         if (mutationError) throw mutationError;
         if (failMutation) throw new Error('head changed');
         return { enqueuePullRequest: { mergeQueueEntry: { position: 1 } } };

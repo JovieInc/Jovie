@@ -1316,12 +1316,29 @@ jobs:
                 }
                 enqueueAttempted = true;
                 const jumpInput = withJump ? ', jump: true' : '';
-                const r = await github.graphql(`
+                const enqueue = () => github.graphql(`
                   mutation($id: ID!, $oid: GitObjectID!) {
                     enqueuePullRequest(input: { pullRequestId: $id, expectedHeadOid: $oid${jumpInput} }) {
                       mergeQueueEntry { position }
                     }
                   }`, { id: pr.id, oid: pr.headRefOid });
+                const r = await enqueue().catch(async error => {
+                  // GitHub refuses a PR that belongs to one of its stacks (JOV-17568).
+                  // Base branches and draft children keep the order, so drop the link
+                  // and enqueue this root alone; children keep their parent base.
+                  if (!/is part of a stack/i.test(String(error?.message))) throw error;
+                  const { data } = await github.rest.pulls.get({ owner, repo, pull_number: pr.number });
+                  const fresh = await readCurrent();
+                  if (!data.stack?.number || !eligible(fresh) || fresh.id !== pr.id) throw error;
+                  await github.request('POST /repos/{owner}/{repo}/stacks/{stack_number}/unstack', {
+                    owner, repo, stack_number: data.stack.number,
+                  }).catch(unlinkError => {
+                    core.warning(`#${pr.number} stack link not removed: ${unlinkError.message}`);
+                    throw error;
+                  });
+                  core.notice(`UNLINKED #${pr.number} from GitHub stack ${data.stack.number}`);
+                  return enqueue();
+                });
                 if (withJump) {
                   core.notice(`COMPOUNDING_JUMP #${pr.number} (${jumpDecision.reason}; cap=${jumpPolicy.MAX_JUMPED}/h)`);
                 } else if (jumpPolicy.isCompoundingPr(pr)) {
