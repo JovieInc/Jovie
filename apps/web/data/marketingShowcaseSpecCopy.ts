@@ -33,7 +33,7 @@ const LIVE_PROFILE_HREF = TIM_WHITE_PROFILE.publicProfilePath;
 export const SHIPPED_SITES_SHOWCASE_COPY = {
   headline: 'The profile in action.',
   body: 'One profile, shown with demo data. Open Tim White’s profile to see it live.',
-  stageBody: 'Music, shows, updates, and support on one page.',
+  stageBody: 'Music, shows, and updates on one page.',
   liveProfileHref: LIVE_PROFILE_HREF,
   liveProfileLabel: 'Open the live profile',
 } as const;

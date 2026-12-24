@@ -42,7 +42,7 @@ const OUTCOME_STATES: Partial<
   },
   'support-without-friction': {
     modeId: 'live-support',
-    scenarioId: 'demo-artist-profile-pay-mobile',
+    scenarioId: 'tim-white-profile-pay-mobile',
     alt: 'The pay sheet on a Jovie profile with $5, $10 and $20.',
   },
   'capture-the-fan': {
@@ -84,6 +84,7 @@ function OutcomePhones({
             key={card.id}
             data-testid='artist-profile-outcome-card'
             className='ap-outcomes__phone'
+            data-mode={state?.modeId}
           >
             {state ? (
               <ArtistProfilePhoneFrame className='ap-outcomes__screen'>

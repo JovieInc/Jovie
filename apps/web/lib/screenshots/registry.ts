@@ -208,7 +208,6 @@ const ARTIST_PROFILES_PAGE_SCENARIOS: readonly ScreenshotScenarioSeed[] = [
       ['release', 'Song Out Now', 'release=live'],
       ['upcoming', 'Before Release Day', 'release=presave'],
       ['shows', 'On Tour', 'mode=tour'],
-      ['pay', 'Direct Support', 'mode=pay'],
       ['music', 'Music', 'mode=listen'],
     ] as const
   ).map(([slug, title, query]) => ({
@@ -218,8 +217,6 @@ const ARTIST_PROFILES_PAGE_SCENARIOS: readonly ScreenshotScenarioSeed[] = [
     waitFor: '[data-testid="profile-compact-shell"]',
     viewport: 'mobile' as const,
     reducedMotion: true,
-    // A sheet opened by URL starts with a keyboard focus ring; a tap does not.
-    interaction: 'clear-focus' as const,
     // Show dates read against today: recapture with this week's clock.
     fixedNow: 'capture-week' as const,
     publicExportPath: `demo-artist-profile-${slug}-phone.png`,
@@ -747,11 +744,10 @@ const PUBLIC_EXPORT_DIMENSIONS: Record<
   'artist-spec-sync-settings-desktop.png': { width: 1442, height: 1120 },
   'artist-spec-tracked-links-desktop.png': { width: 1840, height: 948 },
   'audience-crm.png': { width: 2880, height: 1800 },
-  'demo-artist-handle-desktop.png': { width: 1344, height: 436 },
-  'demo-artist-handle-phone.png': { width: 632, height: 410 },
-  'demo-artist-profile-desktop.png': { width: 2388, height: 902 },
+  'demo-artist-handle-desktop.png': { width: 1344, height: 412 },
+  'demo-artist-handle-phone.png': { width: 632, height: 386 },
+  'demo-artist-profile-desktop.png': { width: 2388, height: 888 },
   'demo-artist-profile-music-phone.png': { width: 780, height: 1688 },
-  'demo-artist-profile-pay-phone.png': { width: 780, height: 1688 },
   'demo-artist-profile-release-phone.png': { width: 780, height: 1688 },
   'demo-artist-profile-shows-phone.png': { width: 780, height: 1688 },
   'demo-artist-profile-signup.png': { width: 716, height: 788 },

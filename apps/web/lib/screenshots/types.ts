@@ -18,7 +18,6 @@ export type ScreenshotConsumer =
 
 export type ScreenshotInteraction =
   | 'none'
-  | 'clear-focus'
   | 'open-first-release'
   | 'open-first-release-dsps';
 

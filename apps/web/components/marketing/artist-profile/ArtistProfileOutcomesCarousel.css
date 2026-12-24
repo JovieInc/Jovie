@@ -53,6 +53,11 @@
 
   .ap-outcomes__phones .ap-outcomes__shot {
     object-fit: cover;
+    object-position: 50% 40%;
+  }
+
+  /* The pay sheet rises from the bottom edge. */
+  .ap-outcomes__phone[data-mode="live-support"] .ap-outcomes__shot {
     object-position: 50% 84%;
   }
 }
