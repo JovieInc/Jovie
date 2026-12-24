@@ -594,22 +594,27 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
       .toBe('1');
   }
   const input = page.locator('[aria-label="Chat message input" i]');
-  await expect(input).toBeVisible({ timeout: 30_000 });
-  await expect(input).toBeEditable({ timeout: 60_000 });
+  // An opener that asks for the artist lands on step 1 (JOV-17962).
+  const whoInput = page.locator('[data-onboarding-who-input]');
+  const anyInput = input.or(whoInput);
+  await expect(anyInput).toBeVisible({ timeout: 30_000 });
+  await expect(anyInput).toBeEditable({ timeout: 60_000 });
   await captureBranch(page, 'new-empty');
   const sendButton = page.getByRole('button', { name: 'Send message' });
   const sendChatMessage = async (text: string) => {
-    await fillControlledInputUntilEnabled(input, sendButton, text);
+    const onWhoStep = await whoInput.isVisible();
+    if (onWhoStep) await whoInput.fill(text);
+    else await fillControlledInputUntilEnabled(input, sendButton, text);
     const [response] = await Promise.all([
       page.waitForResponse(
         candidate =>
           candidate.request().method() === 'POST' &&
           new URL(candidate.url()).pathname === '/api/chat'
       ),
-      sendButton.click(),
+      onWhoStep ? whoInput.press('Enter') : sendButton.click(),
     ]);
     expect(response.status()).toBe(200);
-    await expect(input).toBeEditable({ timeout: 60_000 });
+    await expect(anyInput).toBeEditable({ timeout: 60_000 });
     return response;
   };
 

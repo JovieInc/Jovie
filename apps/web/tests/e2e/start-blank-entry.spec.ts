@@ -1,9 +1,4 @@
 import { expect, test } from '@playwright/test';
-import {
-  CHAT_COMPOSER_INPUT_ARIA_LABEL,
-  CHAT_COMPOSER_SEND_ARIA_LABEL,
-} from '@/components/jovie/chat-composer-copy';
-import { ONBOARDING_ENTRY_TITLE } from '@/lib/onboarding/empty-state';
 
 test.use({
   colorScheme: 'dark',
@@ -28,38 +23,26 @@ for (const { width, height, zoom } of [
       });
     }
 
-    const group = page.getByRole('region', { name: ONBOARDING_ENTRY_TITLE });
-    const heading = group.getByRole('heading', { level: 1 });
-    const input = group.getByRole('textbox', {
-      name: CHAT_COMPOSER_INPUT_ARIA_LABEL,
+    const step = page.getByTestId('onboarding-who-step');
+    const heading = step.getByRole('heading', { level: 1 });
+    const input = step.getByRole('combobox', { name: 'Who are you?' });
+    const scratch = step.getByRole('button', {
+      name: 'Not listed? Start from scratch',
     });
-    const send = group.getByRole('button', {
-      name: CHAT_COMPOSER_SEND_ARIA_LABEL,
-    });
-    const starters = group.getByTestId('onboarding-starter-suggestion');
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(heading).toHaveText('Who are you?');
     await expect(heading).toBeInViewport({ ratio: 1 });
     await expect(input).toBeInViewport({ ratio: 1 });
-    await expect(starters).toHaveCount(4);
-    for (const starter of await starters.all()) {
-      await expect(starter).toBeInViewport({ ratio: 1 });
-    }
-    await expect(
-      page.getByTestId('onboarding-start-step-find')
-    ).toHaveAttribute('aria-current', 'step');
-    await expect(page.getByTestId('onboarding-start-step-panel')).toBeHidden();
+    await expect(scratch).toBeInViewport({ ratio: 1 });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBe(width);
 
-    await input.fill('Local demo artist');
+    await input.focus();
     await expect(input).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(send).toBeFocused();
-    await expect(send).toBeInViewport({ ratio: 1 });
-    await send.click({ trial: true });
-    await page.keyboard.press('Tab');
-    await expect(starters.first()).toBeFocused();
+    await expect(scratch).toBeFocused();
+    await scratch.click({ trial: true });
   });
 }
