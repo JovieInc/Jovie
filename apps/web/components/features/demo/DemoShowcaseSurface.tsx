@@ -14,6 +14,7 @@ import { AudienceOverview } from '@/features/dashboard/audience/AudienceOverview
 import { makeAudienceOverview } from '@/features/dashboard/audience/AudienceOverview.fixtures';
 import { DashboardPay } from '@/features/dashboard/dashboard-pay';
 import { InsightsPanelView } from '@/features/dashboard/insights/InsightsPanel';
+import { EarningsTab } from '@/features/dashboard/organisms/EarningsTab';
 import { GroupedLinksManager } from '@/features/dashboard/organisms/GroupedLinksManager';
 import { convertDbLinkToDetected } from '@/features/dashboard/organisms/links/utils/link-transformers';
 import { OnboardingDspStep } from '@/features/dashboard/organisms/onboarding/OnboardingDspStep';
@@ -240,7 +241,11 @@ export function DemoShowcaseSurface({
           earningsData={DEMO_EARNINGS_RESPONSE}
         >
           <div data-testid='demo-showcase-earnings'>
-            <DashboardPay />
+            {searchParams.get('view') === 'qr' ? (
+              <EarningsTab />
+            ) : (
+              <DashboardPay />
+            )}
           </div>
         </SettingsDemoHarness>
       );

@@ -172,12 +172,6 @@ body {
   white-space: nowrap;
 }
 
-.help-brand-name {
-  font-weight: 650;
-  font-size: 0.9375rem;
-  letter-spacing: -0.01em;
-}
-
 .help-brand-sep {
   width: 1px;
   height: 16px;

@@ -57,8 +57,7 @@
     "consumers": ["admin", "investor-ready"],
     "capturedAt": "2026-11-27T03:42:19.246Z",
     "gitSha": "da9b55a92bc99a589a57f5556a87a5f85d03b893",
-    "imagePath": "artist-spec-opinionated-design-mobile.png",
-    "publicExportPath": "artist-spec-opinionated-design-mobile.png"
+    "imagePath": "artist-spec-opinionated-design-mobile.png"
   },
   {
     "id": "artist-spec-creator-menu-mobile",
@@ -85,8 +84,7 @@
     "consumers": ["admin", "investor-ready"],
     "capturedAt": "2026-09-26T22:51:26.185Z",
     "gitSha": "cdcc5928b42504676528190522b7242d2abc35fc",
-    "imagePath": "artist-spec-press-assets-mobile.png",
-    "publicExportPath": "artist-spec-press-assets-mobile.png"
+    "imagePath": "artist-spec-press-assets-mobile.png"
   },
   {
     "id": "artist-profile-hero-section-desktop",
@@ -205,8 +203,7 @@
     "consumers": ["admin", "investor-ready"],
     "capturedAt": "2026-11-24T15:39:22.852Z",
     "gitSha": "b87d48941a15debaa675d8aefde96ba050db1074",
-    "imagePath": "tim-white-profile-sparse-mobile.png",
-    "publicExportPath": "tim-white-profile-sparse-phone.png"
+    "imagePath": "tim-white-profile-sparse-mobile.png"
   },
   {
     "id": "tim-white-profile-video-mobile",
@@ -291,6 +288,118 @@
     "publicExportPath": "profile-state-capture.png"
   },
   {
+    "id": "demo-artist-profile-release-mobile",
+    "title": "Demo Artist Profile — Song Out Now",
+    "group": "marketing",
+    "groupLabel": "Marketing",
+    "route": "/demo/showcase/tim-white-profile?archetype=ivo&release=live",
+    "viewport": "mobile",
+    "theme": "dark",
+    "consumers": ["admin", "marketing-export", "investor-ready"],
+    "capturedAt": "2026-12-24T10:14:02.283Z",
+    "gitSha": "3976dea1ce3008d34a7ca0b72fb2d17b8eebaee4",
+    "imagePath": "demo-artist-profile-release-mobile.png",
+    "publicExportPath": "demo-artist-profile-release-phone.png"
+  },
+  {
+    "id": "demo-artist-profile-upcoming-mobile",
+    "title": "Demo Artist Profile — Before Release Day",
+    "group": "marketing",
+    "groupLabel": "Marketing",
+    "route": "/demo/showcase/tim-white-profile?archetype=ivo&release=presave",
+    "viewport": "mobile",
+    "theme": "dark",
+    "consumers": ["admin", "marketing-export", "investor-ready"],
+    "capturedAt": "2026-12-24T10:14:11.128Z",
+    "gitSha": "3976dea1ce3008d34a7ca0b72fb2d17b8eebaee4",
+    "imagePath": "demo-artist-profile-upcoming-mobile.png",
+    "publicExportPath": "demo-artist-profile-upcoming-phone.png"
+  },
+  {
+    "id": "demo-artist-profile-shows-mobile",
+    "title": "Demo Artist Profile — On Tour",
+    "group": "marketing",
+    "groupLabel": "Marketing",
+    "route": "/demo/showcase/tim-white-profile?archetype=ivo&mode=tour",
+    "viewport": "mobile",
+    "theme": "dark",
+    "consumers": ["admin", "marketing-export", "investor-ready"],
+    "capturedAt": "2026-12-24T10:23:46.527Z",
+    "gitSha": "6481031af5dd7d218404ebb098de9b0dd2393635",
+    "imagePath": "demo-artist-profile-shows-mobile.png",
+    "publicExportPath": "demo-artist-profile-shows-phone.png"
+  },
+  {
+    "id": "demo-artist-profile-music-mobile",
+    "title": "Demo Artist Profile — Music",
+    "group": "marketing",
+    "groupLabel": "Marketing",
+    "route": "/demo/showcase/tim-white-profile?archetype=ivo&mode=listen",
+    "viewport": "mobile",
+    "theme": "dark",
+    "consumers": ["admin", "marketing-export", "investor-ready"],
+    "capturedAt": "2026-12-24T10:23:52.956Z",
+    "gitSha": "6481031af5dd7d218404ebb098de9b0dd2393635",
+    "imagePath": "demo-artist-profile-music-mobile.png",
+    "publicExportPath": "demo-artist-profile-music-phone.png"
+  },
+  {
+    "id": "demo-artist-profile-signup-mobile",
+    "title": "Demo Artist Profile — Get Updates Sheet",
+    "group": "marketing",
+    "groupLabel": "Marketing",
+    "route": "/demo/showcase/tim-white-profile?archetype=ivo&mode=subscribe",
+    "viewport": "mobile",
+    "theme": "dark",
+    "consumers": ["admin", "marketing-export", "investor-ready"],
+    "capturedAt": "2026-12-24T10:23:59.328Z",
+    "gitSha": "6481031af5dd7d218404ebb098de9b0dd2393635",
+    "imagePath": "demo-artist-profile-signup-mobile.png",
+    "publicExportPath": "demo-artist-profile-signup.png"
+  },
+  {
+    "id": "demo-artist-profile-desktop",
+    "title": "Demo Artist Profile — Desktop",
+    "group": "marketing",
+    "groupLabel": "Marketing",
+    "route": "/demo/showcase/tim-white-profile?archetype=ivo&release=live",
+    "viewport": "desktop",
+    "theme": "dark",
+    "consumers": ["admin", "marketing-export", "investor-ready"],
+    "capturedAt": "2026-12-24T10:14:40.252Z",
+    "gitSha": "3976dea1ce3008d34a7ca0b72fb2d17b8eebaee4",
+    "imagePath": "demo-artist-profile-desktop.png",
+    "publicExportPath": "demo-artist-profile-desktop.png"
+  },
+  {
+    "id": "demo-artist-handle-desktop",
+    "title": "Demo Artist — Choose Your Handle",
+    "group": "marketing",
+    "groupLabel": "Marketing",
+    "route": "/demo/showcase/onboarding-handle",
+    "viewport": "desktop",
+    "theme": "dark",
+    "consumers": ["admin", "marketing-export", "investor-ready"],
+    "capturedAt": "2026-12-24T10:24:09.973Z",
+    "gitSha": "6481031af5dd7d218404ebb098de9b0dd2393635",
+    "imagePath": "demo-artist-handle-desktop.png",
+    "publicExportPath": "demo-artist-handle-desktop.png"
+  },
+  {
+    "id": "demo-artist-handle-mobile",
+    "title": "Demo Artist — Choose Your Handle On A Phone",
+    "group": "marketing",
+    "groupLabel": "Marketing",
+    "route": "/demo/showcase/onboarding-handle",
+    "viewport": "mobile",
+    "theme": "dark",
+    "consumers": ["admin", "marketing-export", "investor-ready"],
+    "capturedAt": "2026-12-24T10:24:14.523Z",
+    "gitSha": "6481031af5dd7d218404ebb098de9b0dd2393635",
+    "imagePath": "demo-artist-handle-mobile.png",
+    "publicExportPath": "demo-artist-handle-phone.png"
+  },
+  {
     "id": "tim-white-profile-listen-mobile",
     "title": "Tim White Profile — Listen",
     "group": "marketing",
@@ -327,8 +436,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-11-24T15:39:56.643Z",
-    "gitSha": "b87d48941a15debaa675d8aefde96ba050db1074",
+    "capturedAt": "2026-12-24T10:20:55.214Z",
+    "gitSha": "312c99567566ae6a59b1be5dda597a4d73d10431",
     "imagePath": "tim-white-profile-pay-mobile.png",
     "publicExportPath": "tim-white-profile-pay-phone.png"
   },

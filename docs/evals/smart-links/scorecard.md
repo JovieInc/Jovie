@@ -8,13 +8,13 @@ Territory: US. Object type: track. Release, edition and artist resolution are un
 
 | Split | n | Correct identity | Wrong artist |
 |---|---|---|---|
-| all | 61 | 0.7377 | 0 |
+| all | 61 | 0.7541 | 0 |
 | dev | 47 | 0.8085 | 0 |
-| holdout | 14 | 0.5 | 0 |
+| holdout | 14 | 0.5714 | 0 |
 
 Correct identity by input, all cases. A scored URL and another input in the same bucket are counted apart. A YouTube or Tidal URL that does not resolve is an identity miss, not a pass.
 
-- Spotify: scored URL 6/8, rejected URL 0/0, other input 3/3
+- Spotify: scored URL 7/8, rejected URL 0/0, other input 3/3
 - Apple Music: scored URL 7/12, rejected URL 0/0, other input 4/4
 - YouTube: scored URL 0/4, rejected URL 0/0, other input 2/4
 - Tidal: scored URL 3/6, rejected URL 0/0, other input 4/4
@@ -99,7 +99,7 @@ These positives stay misses. Do not change identityAccuracy so a rejection count
 - am-10, am-14: iTunes resolves the title and artist. MusicBrainz has no url-rel, and no ISRC comes back.
 - yt-20: the artist and ISRC JPU902403204 match, but the title is the Dome Tour recording, not 白日.
 
-Multi-ISRC recordings sp-01 and sp-15 come after YouTube and Tidal URL lookup. One later option is to resolve the recording and keep the ISRC Deezer confirms for the same artist and title.
+A Spotify URL with several ISRCs adopts one only when Deezer confirms that same artist, title and duration. Zero matches, several matches, a missing duration, or a Deezer outage abstain, and the ISRC stays off the catalog row. sp-15 still abstains: two ISRCs confirm the same artist, title and duration.
 
 ## Outage
 

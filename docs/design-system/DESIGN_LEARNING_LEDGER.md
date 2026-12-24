@@ -166,9 +166,10 @@ locked Pen library `Jovie Design Studio - canonical.lib.pen` holds 49 all-caps
 brand-name strings that its owner must fix.
 
 Header and bento rows (2026-12-05): `header-wordmark-canonical` and
-`header-o-opens-motion` are accepted, not enforced (the JovieWordmark component
-and its timing constants are not on this branch; the header still uses the Logo
-atoms). They supersede the `header-lockup` A/B/C proposal. Agent candidates:
+`header-o-opens-motion` are accepted. Since 2026-12-23 (JOV-17949) the header
+shows the name alone, drawn from the JovieWordmark geometry, and
+`MarketingHeader.test.tsx` fails if a mark joins it; the motion rule is not
+enforced yet. They supersede the `header-lockup` A/B/C proposal. Agent candidates:
 `lockup-optical-proportions`, `bento-card-anatomy`, `no-repeated-headlines`
 (extends `no-repeated-closing-copy`; two repeats grandfathered in the test) and
 `rows-and-columns-share-gap`.
