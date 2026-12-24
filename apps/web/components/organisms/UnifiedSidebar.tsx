@@ -144,7 +144,6 @@ function SidebarHeaderNav({
         showActions={headerOwnsInbox && !isRouteSidebar}
         headerOwnsCollapsedToggle={headerOwnsCollapsedToggle}
         inboxNavigation={inboxNavigation}
-        titlebarOwnsBell={hidePenSidebarHeader}
       />
     </div>
   );
