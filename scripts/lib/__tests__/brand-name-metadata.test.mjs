@@ -16,10 +16,12 @@ import {
   scanPullRequestText,
 } from '../../anti-slop/brand-name-messages.mjs';
 import { commit, git, put, repo } from './brand-name-test-fixtures.mjs';
+import { gitReadEnv } from './source-git-read.test-support.mjs';
 
+/** @returns {{ run: string, readEnv: Record<string, string> }} */
 function metadataStep() {
   const workflow =
-    /** @type {{jobs: {deterministic: {steps: Array<{name?: string, run?: string}>}}}} */ (
+    /** @type {{env: Record<string, string>, jobs: {deterministic: {steps: Array<{name?: string, run?: string}>}}}} */ (
       yamlLoad(
         readFileSync(resolve('.github/workflows/source-validation.yml'), 'utf8')
       )
@@ -28,7 +30,7 @@ function metadataStep() {
     s => s.name === 'Check brand spelling in PR text and commit messages'
   );
   assert.ok(step && typeof step.run === 'string');
-  return step;
+  return { run: step.run, readEnv: gitReadEnv(workflow) };
 }
 
 function putGuardSources(root) {
@@ -49,6 +51,7 @@ function runMetadata(root, title, body, head) {
     encoding: 'utf8',
     env: {
       ...process.env,
+      ...step.readEnv,
       RUNNER_TEMP: temp,
       BASE_BRANCH: 'main',
       HEAD_SHA: head,

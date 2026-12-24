@@ -28,6 +28,32 @@ env:
   CF_TURBO_URL: ${{ secrets.CF_TURBO_CACHE_URL }}
   CF_TURBO_ROLE: ro
   CF_TURBO_TOKEN: ${{ secrets.CF_TURBO_CACHE_RO_TOKEN }}
+  # Runs one git read of github.com: bash -c "$GIT_READ" git fetch ...
+  # Anonymous fetches sometimes got HTTP 403 (cause unproven). Sends the job's
+  # read-only GIT_READ_TOKEN for that command only, never in argv or git config,
+  # and ignores repository hooks. Only HTTP 403, 429 and 5xx get 2 more tries.
+  # Never set GIT_READ_TOKEN on a step that runs PR code.
+  GIT_READ: |
+    set -uo pipefail
+    token="${GIT_READ_TOKEN:?GIT_READ_TOKEN is required}"
+    auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$token" | base64 | tr -d '\n')"
+    unset GIT_READ_TOKEN GH_TOKEN token
+    log="$(mktemp)" || exit
+    trap 'rm -f "$log"' EXIT
+    for delay in 5 10 0; do
+      status=0
+      LC_ALL=C GIT_CONFIG_COUNT=4 \
+        GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="$auth" \
+        GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null \
+        GIT_CONFIG_KEY_2=maintenance.auto GIT_CONFIG_VALUE_2=false \
+        GIT_CONFIG_KEY_3=gc.auto GIT_CONFIG_VALUE_3=0 \
+        git "$@" 2> "$log" || status=$?
+      cat "$log" >&2
+      (( status != 0 && delay > 0 )) || exit "$status"
+      grep -Eq 'returned error: (403|429|5[0-9][0-9])' "$log" || exit "$status"
+      echo "::warning title=GitHub refused a git read::git $1 exited $status; trying again in ${delay}s." >&2
+      sleep "$delay"
+    done
 jobs:
   cancel-superseded:
     name: Source Validation / cancel superseded heads
@@ -143,6 +169,7 @@ jobs:
         timeout-minutes: 1
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           SOURCE_REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}.git
           SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           TARGET_BASE_REF: ${{ github.base_ref }}
@@ -161,7 +188,7 @@ jobs:
           # Read both refs together, at most five times, until the exact head
           # appears; a replaced head never appears and fails on the last read.
           for delay in 2 4 8 12 0; do
-            refs="$(git ls-remote --exit-code --refs -- "$SOURCE_REPOSITORY_URL" "$base_ref" "$head_ref")" || fail 'the live source/base refs are unavailable'
+            refs="$(bash -c "$GIT_READ" git ls-remote --exit-code --refs -- "$SOURCE_REPOSITORY_URL" "$base_ref" "$head_ref")" || fail 'the live source/base refs are unavailable'
             awk -v base="$base_ref" -v head="$head_ref" 'NF != 2 || ($2 != base && $2 != head) { exit 1 }' <<<"$refs" || fail 'the ref advertisement is malformed'
             base_sha="$(awk -v ref="$base_ref" '$2 == ref { print $1 }' <<<"$refs")"
             live_head="$(awk -v ref="$head_ref" '$2 == ref { print $1 }' <<<"$refs")"
@@ -315,11 +342,12 @@ jobs:
         if: matrix.lane != 'control-contracts' && (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
+          bash -c "$GIT_READ" git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       - uses: ./.github/actions/setup-node-pnpm
         if: matrix.lane != 'workflows' && (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         with:
@@ -346,6 +374,7 @@ jobs:
         if: matrix.lane == 'control-contracts'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -353,7 +382,7 @@ jobs:
           set -euo pipefail
           [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
-          git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
+          bash -c "$GIT_READ" git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
           test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
       - name: Set up Python for brand safety
         if: matrix.lane == 'workflows'
@@ -440,12 +469,14 @@ jobs:
         if: matrix.lane == 'types'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
+          bash -c "$GIT_READ" git fetch --no-tags origin "${{ github.base_ref }}"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse 'origin/${{ github.base_ref }}^{commit}')"
           guard_root="$(mktemp -d "$RUNNER_TEMP/changelog-source-guard.XXXXXX")"
           trap 'rm -rf "$guard_root"' EXIT
@@ -464,12 +495,14 @@ jobs:
         if: matrix.lane == 'types'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           LINEAR_API_KEY: ${{ github.event.pull_request.head.repo.fork == false && secrets.LINEAR_API_KEY || '' }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
+          bash -c "$GIT_READ" git fetch --no-tags origin "${{ github.base_ref }}"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse 'origin/${{ github.base_ref }}^{commit}')"
           if ! git cat-file -e "$trusted_ref:scripts/lib/linear-reference-requirement.mjs" 2>/dev/null; then
             echo "Linear reference check not on base yet (bootstrap PR); skipping."
@@ -493,11 +526,13 @@ jobs:
         if: matrix.lane == 'types'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
+          bash -c "$GIT_READ" git fetch --no-tags origin "${{ github.base_ref }}"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse 'origin/${{ github.base_ref }}^{commit}')"
           guard_root="$(mktemp -d "$RUNNER_TEMP/agent-context-guard.XXXXXX")"
           trap 'rm -rf "$guard_root"' EXIT
@@ -561,12 +596,14 @@ jobs:
         if: matrix.lane == 'components'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "$BASE_BRANCH"
+          bash -c "$GIT_READ" git fetch --no-tags origin "$BASE_BRANCH"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse --verify "refs/remotes/origin/$BASE_BRANCH^{commit}")"
           guard_root="$(mktemp -d "$RUNNER_TEMP/ui-interaction-guard.XXXXXX")"
           trap 'rm -rf "$guard_root"' EXIT
@@ -579,13 +616,15 @@ jobs:
         if: matrix.lane == 'types'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "$BASE_BRANCH"
+          bash -c "$GIT_READ" git fetch --no-tags origin "$BASE_BRANCH"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse --verify "refs/remotes/origin/$BASE_BRANCH^{commit}")"
           if ! git cat-file -e "$trusted_ref:scripts/anti-slop/brand-name-messages.mjs" 2>/dev/null; then
             echo "brand-name guard not on $BASE_BRANCH yet; skipping"
@@ -602,12 +641,14 @@ jobs:
         if: matrix.lane == 'types'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           PR_BODY: ${{ github.event.pull_request.body }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "$BASE_BRANCH"
+          bash -c "$GIT_READ" git fetch --no-tags origin "$BASE_BRANCH"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse --verify "refs/remotes/origin/$BASE_BRANCH^{commit}")"
           if ! git cat-file -e "$trusted_ref:scripts/anti-slop/docs-first.mjs" 2>/dev/null; then
             echo "docs-first guard not on $BASE_BRANCH yet; skipping"
@@ -626,12 +667,14 @@ jobs:
         if: matrix.lane == 'types'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "$BASE_BRANCH"
+          bash -c "$GIT_READ" git fetch --no-tags origin "$BASE_BRANCH"
+          unset GIT_READ_TOKEN
           trusted_ref="$(git rev-parse --verify "refs/remotes/origin/$BASE_BRANCH^{commit}")"
           base_sha="$(git merge-base "$trusted_ref" HEAD)"
           lane_dir="$(mktemp -d "$RUNNER_TEMP/product-lane-classification.XXXXXX")"
@@ -667,12 +710,14 @@ jobs:
         if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "$BASE_BRANCH"
+          bash -c "$GIT_READ" git fetch --no-tags origin "$BASE_BRANCH"
+          unset GIT_READ_TOKEN
           base_sha="$(git merge-base "origin/$BASE_BRANCH" HEAD)"
           changed="$(git diff --name-only "$base_sha" HEAD -- .github/workflows .github/actions)"
           if [[ -z "$changed" ]]; then
@@ -737,6 +782,16 @@ jobs:
           restore-keys: |
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig.json', 'apps/web/tsconfig.json', 'apps/web/tsconfig.typecheck.json', 'apps/web/tsconfig.test.json', 'apps/web/tsconfig.stories.json') }}-
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-
+      # The next steps run PR code, so the token stays in this step.
+      - name: Refresh the base tip before PR code runs
+        if: matrix.lane != 'control-contracts' && steps.reuse.outputs.reuse != 'true'
+        shell: bash
+        env:
+          GIT_READ_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          bash -c "$GIT_READ" git fetch --no-tags origin "$BASE_REF"
       - name: Run deterministic source contract
         id: deterministic-contract
         if: steps.reuse.outputs.reuse != 'true'
@@ -760,8 +815,6 @@ jobs:
           # history and can race a newer main (hosted #27495).
           if [[ "$lane" == control-contracts ]]; then
             test "$(git rev-parse "origin/${{ github.base_ref }}")" = "${{ github.event.pull_request.base.sha }}"
-          else
-            git fetch --no-tags origin "${{ github.base_ref }}"
           fi
           selected() { [[ "$lane" == all || "$lane" == "$1" ]]; }
           # The union is the original contract. Each required runner owns one
@@ -840,7 +893,6 @@ jobs:
           # head: a branch cut before the guard landed has no script
           # (Cannot find module, 5 of 83 sampled failures). Judge the merged
           # tree in a throwaway worktree instead of failing a stale branch.
-          git fetch --no-tags origin "${{ github.base_ref }}"
           trusted_ref="$(git rev-parse 'origin/${{ github.base_ref }}^{commit}')"
           merged="$(mktemp -d "$RUNNER_TEMP/pen-contracts-merged.XXXXXX")"
           trap 'git worktree remove --force "$merged" >/dev/null 2>&1 || true' EXIT
@@ -863,7 +915,6 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
           base_sha="$(git merge-base "origin/${{ github.base_ref }}" "$EXPECTED_HEAD")"
           SHADCN_LINT_DIFF_BASE="$base_sha" \
             pnpm --filter @jovie/web exec node eslint-rules/__tests__/shadcn-lint-changed.mjs
@@ -1093,11 +1144,12 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
+          bash -c "$GIT_READ" git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       - name: Select migration-affecting diff
         id: migration-scope
         if: steps.reuse.outputs.reuse != 'true'
@@ -1176,11 +1228,13 @@ jobs:
         id: scope
         if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true'
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
+          bash -c "$GIT_READ" git fetch --no-tags origin "${{ github.base_ref }}"
+          unset GIT_READ_TOKEN
           base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
           if git diff --quiet "$base_sha" HEAD -- \
             apps/web packages pnpm-lock.yaml package.json turbo.json \
@@ -1397,6 +1451,7 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && matrix.role != 'guard-unit' && matrix.role != 'source-contracts' && matrix.parity_group != 'typecheck'
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
           BASE_SHA: ${{ needs.source-base.outputs.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -1404,7 +1459,7 @@ jobs:
           set -euo pipefail
           [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
-          git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
+          bash -c "$GIT_READ" git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
           test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
       # CI-104/CI-108: Aff Ready-pole roles restore before history. Scope and
       # MQ tools still need BASE_SHA after this early setup — post-restore fetch
@@ -1425,6 +1480,7 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || matrix.role == 'source-contracts' || matrix.parity_group == 'typecheck')
         shell: bash
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
           BASE_SHA: ${{ needs.source-base.outputs.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -1432,7 +1488,7 @@ jobs:
           set -euo pipefail
           [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
-          git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
+          bash -c "$GIT_READ" git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
           test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
       - name: Resolve MQ parity tools for older source heads
         id: mq-parity-tools
@@ -2047,11 +2103,13 @@ jobs:
         id: scope
         if: steps.reuse.outputs.reuse != 'true'
         env:
+          GIT_READ_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
+          bash -c "$GIT_READ" git fetch --no-tags origin "${{ github.base_ref }}"
+          unset GIT_READ_TOKEN
           base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
           if git diff --quiet "$base_sha" HEAD -- \
             apps/web/app \
