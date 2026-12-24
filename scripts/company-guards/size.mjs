@@ -218,6 +218,11 @@ function main() {
   }
   const reported = combinedOnly ? result.combinedFails : result.fails;
   for (const fail of reported) console.error(`size-500: ${fail}`);
+  // The merge queue holds a head only on this annotation, so a crash in this
+  // step is never read as a verdict (scripts/lib/merge-queue-guard-hold.mjs).
+  if (combinedOnly && process.env.GITHUB_ACTIONS === 'true')
+    for (const fail of reported)
+      console.log(`::error title=size-500 combined tree::${fail}`);
   console.log(`size-500: ${result.count} oversize file(s) baselined/seen`);
   if (reported.length) process.exit(1);
 }
