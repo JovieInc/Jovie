@@ -53,14 +53,13 @@ def jovie_resolve_music(
     `input` is a music link, an ISRC (track), a UPC (album) or a name. A track or album name also
     needs `artist`. `territory` is an optional two-letter country code for tracks and albums.
 
+    If the answer has `degraded`, tell the user the list may be incomplete and name each `source` in it
+    as the one that was missing. Never present that answer as the full list.
+
     Check `status` in the answer. `resolved`: use `links`, and do not add links that are not listed.
-    If `degraded` is present, that source's links did not arrive. A recording id already read stays in `mbid`. `unavailable` is any failure
-    that is not a timeout or a 429. `timeout` means the lookup exceeded its budget.
-    `rate_limited` is HTTP 429, including the one-request-per-second limiter. Missing links
-    from that source are not proof they do not exist. `status` stays
-    `resolved`. `ambiguous`: show `candidates` to the user and ask which one they mean, then call again
-    with that candidate's `url`. Never choose for them. `no_match`: Jovie found nothing. An `error`
-    means the lookup failed, not that there is no match.
+    `ambiguous`: show `candidates` to the user and ask which one they mean, then call again with that
+    candidate's `url`. Never choose for them. `no_match`: Jovie found nothing. An `error` means the
+    lookup failed, not that there is no match.
     """
     payload = {"kind": kind, "input": input}
     if artist is not None:
