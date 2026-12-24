@@ -778,7 +778,7 @@ describe('ProfilePacCard landscape states', () => {
       const img = art.querySelector('img');
       expect(img).toHaveAttribute(
         'data-sizes',
-        '(min-width: 1024px) 400px, 104px'
+        '(min-width: 1024px) 400px, (min-width: 768px) 360px, 92vw'
       );
       expect(img).toHaveAttribute('data-priority', 'false');
       if (renderMode === 'interactive') {
@@ -825,7 +825,9 @@ describe('ProfilePacCard landscape states', () => {
     const modeCard = card.querySelector('.profile-mode-card');
     expect(modeCard).toHaveAttribute('data-accent', 'ultra');
     expect(modeCard).toHaveAttribute('data-accent-strength', 'art');
-    expect(modeCard).toHaveClass('min-h-80');
+    // JOV-17936: the cover-led card sizes to its content.
+    expect(modeCard).toHaveAttribute('data-layout', 'lead');
+    expect(modeCard).toHaveClass('min-h-0');
     expect(card).toHaveTextContent('Featured');
     expect(
       screen.getByRole('heading', { name: 'Never Say A Word' })

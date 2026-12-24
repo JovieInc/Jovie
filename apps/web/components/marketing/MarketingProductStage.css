@@ -15,6 +15,17 @@
   --stage-foot: 11rem;
 }
 
+.marketing-product-stage[data-stage-fit="screen"] {
+  --stage-pad: 0;
+  --stage-foot: 0;
+}
+
+.marketing-product-stage[data-stage-fit="screen"]
+  .marketing-product-stage__frame {
+  border-width: 0;
+  background: transparent;
+}
+
 .marketing-product-stage__light {
   position: absolute;
   z-index: -1;
@@ -59,6 +70,15 @@
   .marketing-product-stage {
     margin-top: 4rem;
     --stage-pad: 2.5rem;
+  }
+
+  .marketing-product-stage[data-stage-fit="screen"] {
+    --stage-pad: 0;
+  }
+
+  .marketing-product-stage[data-stage-fit="screen"]
+    .marketing-product-stage__frame {
+    width: 100%;
   }
 
   .marketing-product-stage__frame {
