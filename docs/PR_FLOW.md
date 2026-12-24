@@ -54,6 +54,8 @@ complete writer-proof receipt or a trusted author who ships on green by default 
 To keep a WIP draft parked, pass `--park`: it writes
 `<!-- jovie-auto-ready: park -->`, and a refreshed body keeps it until
 `--on-green` replaces it. A park is always a deliberate hold: nothing releases it.
+A draft converted from ready after its last push is held too, whatever its body says, so
+`--on-green` marks that one ready itself.
 When only the open-PR limit holds a PR, pass `--wait-for-lane` instead: it opens as
 an ordinary draft, and Auto-Ready readies it once it is green and its lane has room
 (after each merge, highest priority then oldest first). Holds, parks and controlled-proof markers still win.

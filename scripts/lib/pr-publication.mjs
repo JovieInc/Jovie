@@ -6,7 +6,10 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { section } from '../pr-fleet-rules.mjs';
-import { hasGreenSourceHold } from './auto-ready-green-drafts.mjs';
+import {
+  hasGreenSourceHold,
+  withVerifiedDraftPush,
+} from './auto-ready-green-drafts.mjs';
 import {
   hasControlledProofMarker,
   hasParkMarker,
@@ -250,6 +253,57 @@ export function holdParked(github, a, log, repository = 'JovieInc/Jovie') {
     `parked #${target}: ${steps.join(', ') || 'already a draft with auto-merge off'}`
   );
   return 0;
+}
+
+const CONVERSION_QUERY =
+  'query($number:Int!){repository(owner:"JovieInc",name:"Jovie"){pullRequest(number:$number){isDraft headRefOid headRefName timelineItems(last:1,itemTypes:[CONVERT_TO_DRAFT_EVENT]){nodes{... on ConvertToDraftEvent{createdAt}}}}}}';
+
+/**
+ * True when a draft conversion, such as the one `--park` makes, is newer than the last
+ * push. The green-source controller holds such a draft until a push or a ready, whatever
+ * its body says, so `--on-green` has to mark it ready itself.
+ */
+export function heldByConversion(
+  github,
+  a,
+  log,
+  repository = 'JovieInc/Jovie'
+) {
+  const read = args => {
+    const r = github(a.repo, ['api', ...args]);
+    if (r.status !== 0)
+      throw new Error(
+        `on-green: the body is saved but the draft state is unreadable: ${(r.stderr || r.stdout || 'request failed').toString().trim()}`
+      );
+    return JSON.parse(r.stdout);
+  };
+  const pr = read([
+    'graphql',
+    '-f',
+    `query=${CONVERSION_QUERY}`,
+    '-F',
+    `number=${a.number}`,
+  ]).data?.repository?.pullRequest;
+  const parkedAt = pr?.timelineItems.nodes[0]?.createdAt;
+  if (!pr?.isDraft || !parkedAt) return false;
+  const held = withVerifiedDraftPush({
+    state: {
+      head: pr.headRefOid,
+      branch: pr.headRefName,
+      parkedAt,
+      parkedDraft: true,
+    },
+    suites: read([
+      `repos/${repository}/commits/${pr.headRefOid}/check-suites?per_page=100`,
+    ]),
+    repository,
+    prNumber: Number(a.number),
+  }).parkedDraft;
+  if (held)
+    log(
+      `#${a.number} was converted to a draft after its last push, which green checks never release. Marking it ready.`
+    );
+  return held;
 }
 
 /** Over the open-PR limit: open as a draft that ships on green, or refuse (JOV-17728). */
