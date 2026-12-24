@@ -46,7 +46,9 @@ export interface ProfileInlineNotificationsCTAProps {
   readonly onManageNotifications?: () => void;
   readonly onRegisterReveal?: (reveal: () => void) => void;
   readonly variant?: 'default' | 'hero' | 'button' | 'link';
-  readonly presentation?: 'overlay' | 'inline' | 'modal';
+  readonly presentation?: 'overlay' | 'inline' | 'modal' | 'drawer';
+  /** Flow wording; `join-list` makes no promise of a later email. */
+  readonly flowCopy?: 'updates' | 'join-list';
   readonly portalContainer?: HTMLElement | null;
   readonly autoOpen?: boolean;
   readonly hideTrigger?: boolean;
@@ -153,6 +155,7 @@ export function ProfileInlineNotificationsCTA({
   onRegisterReveal,
   variant = 'default',
   presentation = 'overlay',
+  flowCopy,
   portalContainer,
   autoOpen = false,
   hideTrigger = false,
@@ -884,6 +887,7 @@ export function ProfileInlineNotificationsCTA({
       <ProfileMobileNotificationsFlow
         open={isInline || isFlowOpen}
         presentation={isInline ? 'inline' : presentation}
+        copy={flowCopy}
         artistName={artist.name}
         channel={flowChannel}
         country={country}

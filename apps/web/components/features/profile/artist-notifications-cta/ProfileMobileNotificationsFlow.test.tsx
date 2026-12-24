@@ -122,6 +122,35 @@ describe('ProfileMobileNotificationsFlow', () => {
     }
   );
 
+  it('keeps Back in the floating drawer header on later steps', () => {
+    const onBack = vi.fn();
+    renderFlow({
+      presentation: 'drawer',
+      copy: 'join-list',
+      step: 'otp',
+      onBack,
+    });
+
+    const drawer = screen.getByRole('dialog', { name: 'Enter the code' });
+    expect(drawer).toHaveClass('profile-drawer-floating');
+    screen.getByTestId('profile-drawer-back-button').click();
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('says only that the fan joins the list in the drawer', () => {
+    renderFlow({
+      presentation: 'drawer',
+      copy: 'join-list',
+      step: 'capture_success',
+      successContactEcho: 'an•••@example.com',
+    });
+
+    expect(
+      screen.getByRole('dialog', { name: 'You’re on the list' })
+    ).toHaveAccessibleDescription('an•••@example.com is on Tim White’s list.');
+    expect(screen.queryByText(/updates are on/i)).toBeNull();
+  });
+
   it('keeps the inline flow outside modal dialog semantics', () => {
     renderFlow({ presentation: 'inline', step: 'email' });
 
