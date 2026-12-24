@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { createRef, Suspense } from 'react';
+import { createRef, type ReactNode, Suspense } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -15,11 +15,15 @@ vi.mock('next/dynamic', async () => {
 });
 
 describe('SidebarOPresencePenAccount', () => {
-  it('renders the footer account rail seam rows', async () => {
+  it('hands the brand mark to the one account button instead of a chat link', async () => {
+    const account = vi.fn((status: { readonly mark?: ReactNode }) => (
+      <button type='button' aria-label='Open user menu'>
+        {status.mark}
+      </button>
+    ));
     const { container } = render(
       <SidebarOPresencePenAccount
         footerRef={createRef()}
-        href='/app/chat'
         glyph={<BrandLogo size='compact' variant='ov' rounded aria-hidden />}
         visiblePlayer={undefined}
         collapsed={false}
@@ -27,16 +31,17 @@ describe('SidebarOPresencePenAccount', () => {
         revealed={false}
         showUpdate={false}
         painted={null}
-        account={() => (
-          <button type='button' aria-label='Open user menu'>
-            Account
-          </button>
-        )}
+        account={account}
       />
     );
 
     expect(document.querySelector('[data-sidebar-footer-row]')).not.toBeNull();
-    expect(screen.getByRole('link', { name: 'Open Chat' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open Chat' })).toBeNull();
+    const button = screen.getByRole('button', { name: 'Open user menu' });
+    expect(button.querySelector('[data-brand-variant]')).not.toBeNull();
+    expect(account).toHaveBeenCalledWith(
+      expect.objectContaining({ mark: expect.anything() })
+    );
     await expectNoA11yViolations(container);
   });
 
@@ -45,7 +50,6 @@ describe('SidebarOPresencePenAccount', () => {
       <Suspense fallback={<p>Loading workspace</p>}>
         <SidebarOPresencePenAccount
           footerRef={createRef()}
-          href='/app/chat'
           glyph={null}
           visiblePlayer={player}
           collapsed={false}

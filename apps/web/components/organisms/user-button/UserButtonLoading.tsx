@@ -156,11 +156,15 @@ export function getFooterAccountTriggerProps({
     'data-sidebar-footer-trigger': '',
     'data-sidebar-account': '',
     'data-communicating': Boolean(footerStatus.label) || undefined,
+    'data-sidebar-footer-logo': footerStatus.mark ? '' : undefined,
     className: cn('sidebar-footer-account', SIDEBAR_ENTRY_ROW_CLASS, 'grid'),
     children: (
       <>
         <span
-          className={cn(SIDEBAR_ENTRY_ICON_SLOT_CLASS, 'col-start-1')}
+          className={cn(
+            SIDEBAR_ENTRY_ICON_SLOT_CLASS,
+            'sidebar-footer-mark-slot col-start-1'
+          )}
           aria-hidden='true'
         >
           <span
@@ -168,7 +172,9 @@ export function getFooterAccountTriggerProps({
             data-seam=''
             aria-hidden='true'
           >
-            <Avatar src={userImageUrl} alt='' name={displayName} size='xs' />
+            {footerStatus.mark ?? (
+              <Avatar src={userImageUrl} alt='' name={displayName} size='xs' />
+            )}
           </span>
         </span>
         {dockStatus?.badges}
