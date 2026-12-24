@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   gateEnabled: vi.fn(),
   signupClosed: vi.fn(),
   held: vi.fn(),
+  placesOpenAt: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -26,7 +27,10 @@ vi.mock('@/lib/waitlist/settings', () => ({
   isWaitlistGateEnabled: mocks.gateEnabled,
 }));
 vi.mock('@/lib/waitlist/held-admission', () => ({
-  isHeldByUnreadyChecks: mocks.held,
+  readReturnableHold: mocks.held,
+}));
+vi.mock('@/lib/waitlist/daily-place', () => ({
+  readPlacesOpenAt: mocks.placesOpenAt,
 }));
 vi.mock('@/lib/waitlist/public-signup-gate', () => ({
   isPublicSignupClosed: mocks.signupClosed,
@@ -58,7 +62,7 @@ describe('waitlist receipt reload', () => {
     mocks.signupClosed.mockReturnValue(true);
     mocks.access.mockResolvedValue({ entryId: null, status: null });
     mocks.reservedHandle.mockResolvedValue(null);
-    mocks.held.mockResolvedValue(false);
+    mocks.held.mockResolvedValue(null);
   });
 
   afterEach(() => vi.unstubAllEnvs());
@@ -109,12 +113,12 @@ describe('waitlist receipt reload', () => {
   it.each([
     [
       'our own checks held the artist',
-      () => mocks.held.mockResolvedValue(true),
+      () => mocks.held.mockResolvedValue('hold_golden_path_not_green'),
       true,
     ],
     [
       'the hold has another cause',
-      () => mocks.held.mockResolvedValue(false),
+      () => mocks.held.mockResolvedValue(null),
       false,
     ],
     [
@@ -137,6 +141,39 @@ describe('waitlist receipt reload', () => {
       expect(result.props.children.props.email).toBe('test@example.com');
     }
   );
+
+  it('tells an artist held by a full day when places open, and decides again once they do', async () => {
+    mocks.access.mockResolvedValue({
+      entryId: 'entry_1',
+      status: 'waitlisted',
+    });
+    mocks.held.mockResolvedValue('hold_capacity_full');
+    mocks.placesOpenAt.mockResolvedValue(new Date('2026-12-25T00:00:00Z'));
+
+    const full = await WaitlistPage();
+    expect(full.props.recheckAdmission).toBe(false);
+    expect(full.props.children.props.placesOpenAt).toBe(
+      '2026-12-25T00:00:00.000Z'
+    );
+
+    mocks.placesOpenAt.mockResolvedValue(null);
+    const open = await WaitlistPage();
+    expect(open.props.recheckAdmission).toBe(true);
+    expect(open.props.children.props.placesOpenAt).toBeNull();
+  });
+
+  it('never mentions places for another hold, even on a full day', async () => {
+    mocks.access.mockResolvedValue({
+      entryId: 'entry_1',
+      status: 'waitlisted',
+    });
+    mocks.held.mockResolvedValue('hold_golden_path_not_green');
+    mocks.placesOpenAt.mockResolvedValue(new Date('2026-12-25T00:00:00Z'));
+
+    const result = await WaitlistPage();
+    expect(result.props.recheckAdmission).toBe(true);
+    expect(result.props.children.props.placesOpenAt).toBeNull();
+  });
 
   it('smoke runtime: hands an anonymous visitor to the Pro claim entry with signup open (prod parity)', async () => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');

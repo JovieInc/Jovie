@@ -6,22 +6,26 @@ import { users } from '@/lib/db/schema/auth';
 import { waitlistAuditLogs, waitlistEntries } from '@/lib/db/schema/waitlist';
 import type { GoldenPathAdmissionReason } from '@/lib/waitlist/golden-path-admission';
 
-/** Holds caused by our own checks, never by the artist or by capacity. */
-const UNREADY_CHECK_HOLDS: ReadonlySet<unknown> =
-  new Set<GoldenPathAdmissionReason>([
-    'hold_golden_path_not_green',
-    'hold_learnings_unavailable',
-  ]);
+/**
+ * Holds that say nothing about the artist: our own checks, a full day, or
+ * ranking (no longer a hold, but it may be on record).
+ */
+const RETURNABLE_HOLDS: readonly GoldenPathAdmissionReason[] = [
+  'hold_golden_path_not_green',
+  'hold_learnings_unavailable',
+  'hold_capacity_full',
+  'hold_outranked',
+];
 
 /**
- * True when the latest recorded decision held this entry because our checks
- * were not green or could not be read. The audit log is the record: a
+ * The hold on the latest recorded decision, when it lets the artist be decided
+ * again on return; otherwise null. The audit log is the record: a
  * resubmission overwrites the entry's own reason with `already_waitlisted`.
  */
-export async function isHeldByUnreadyChecks(
+export async function readReturnableHold(
   client: DbOrTransaction,
   entryId: string
-): Promise<boolean> {
+): Promise<GoldenPathAdmissionReason | null> {
   const [latest] = await client
     .select({
       toStatus: waitlistAuditLogs.toStatus,
@@ -31,9 +35,10 @@ export async function isHeldByUnreadyChecks(
     .where(eq(waitlistAuditLogs.waitlistEntryId, entryId))
     .orderBy(desc(waitlistAuditLogs.createdAt))
     .limit(1);
+  if (latest?.toStatus !== 'waitlisted') return null;
   return (
-    latest?.toStatus === 'waitlisted' &&
-    UNREADY_CHECK_HOLDS.has(latest.metadata?.goldenPathHold)
+    RETURNABLE_HOLDS.find(hold => hold === latest.metadata?.goldenPathHold) ??
+    null
   );
 }
 
@@ -49,6 +54,6 @@ export async function canReconsiderHeldAccount(
     .limit(1);
   return (
     entry?.status === 'waitlisted' &&
-    (await isHeldByUnreadyChecks(db, entry.id))
+    (await readReturnableHold(db, entry.id)) !== null
   );
 }

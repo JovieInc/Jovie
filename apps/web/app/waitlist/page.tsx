@@ -13,7 +13,8 @@ import {
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { db } from '@/lib/db';
 import { captureError } from '@/lib/error-tracking';
-import { isHeldByUnreadyChecks } from '@/lib/waitlist/held-admission';
+import { readPlacesOpenAt } from '@/lib/waitlist/daily-place';
+import { readReturnableHold } from '@/lib/waitlist/held-admission';
 import { isPublicSignupClosed } from '@/lib/waitlist/public-signup-gate';
 import { isWaitlistGateEnabled } from '@/lib/waitlist/settings';
 import { isWaitlistPendingStatus } from '@/lib/waitlist/state-machine';
@@ -46,15 +47,27 @@ function renderPublicWaitlistEntry() {
   );
 }
 
-/** The receipt must still render when the hold cannot be read. */
-async function canRecheckAdmission(entryId: string): Promise<boolean> {
+/**
+ * What a returning artist gets: a new decision, or the time to come back when
+ * today's places are used. The receipt must still render when neither can be
+ * read.
+ */
+async function readReturnOptions(
+  entryId: string
+): Promise<{ recheckAdmission: boolean; placesOpenAt: string | null }> {
   try {
-    return await isHeldByUnreadyChecks(db, entryId);
+    const hold = await readReturnableHold(db, entryId);
+    const placesOpenAt =
+      hold === 'hold_capacity_full' ? await readPlacesOpenAt() : null;
+    return {
+      recheckAdmission: hold !== null && placesOpenAt === null,
+      placesOpenAt: placesOpenAt?.toISOString() ?? null,
+    };
   } catch (error) {
     await captureError('Waitlist hold unreadable on return', error, {
       route: '/waitlist',
     });
-    return false;
+    return { recheckAdmission: false, placesOpenAt: null };
   }
 }
 
@@ -96,15 +109,18 @@ export default async function WaitlistPage() {
     ? await getWaitlistAccess(authResult.context.email)
     : null;
   if (access?.entryId && isWaitlistPendingStatus(access.status)) {
-    const [reservedHandle, recheckAdmission] = await Promise.all([
+    const [reservedHandle, returnOptions] = await Promise.all([
       getWaitlistReservedHandle(access.entryId),
-      canRecheckAdmission(access.entryId),
+      readReturnOptions(access.entryId),
     ]);
     return (
-      <WaitlistRouteWithContract recheckAdmission={recheckAdmission}>
+      <WaitlistRouteWithContract
+        recheckAdmission={returnOptions.recheckAdmission}
+      >
         <WaitlistSuccessView
           email={authResult.context.email}
           reservedHandle={reservedHandle}
+          placesOpenAt={returnOptions.placesOpenAt}
         />
       </WaitlistRouteWithContract>
     );
