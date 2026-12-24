@@ -143,6 +143,9 @@ describe('signup admission visual routing (JOV-17805)', () => {
     'apps/web/lib/acquisition/eligibility-refresh.server.ts',
     'apps/web/lib/onboarding/claim-waitlist-receipt.ts',
     'apps/web/lib/waitlist/access-request.ts',
+    'apps/web/app/waitlist/ReturningAdmissionCheck.tsx',
+    'apps/web/lib/waitlist/cohort-learnings.ts',
+    'apps/web/lib/waitlist/held-admission.ts',
   ];
 
   it('uses functional evidence for the decision; the claim screen still paints', () => {

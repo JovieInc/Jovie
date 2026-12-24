@@ -25,7 +25,7 @@ export interface UrlOnlyDsp {
 
 const NEUTRAL = '666666';
 
-export const URL_ONLY_DSPS: readonly UrlOnlyDsp[] = [
+export const URL_ONLY_DSPS = [
   {
     key: 'vk_music',
     name: 'VK Music',
@@ -51,7 +51,7 @@ export const URL_ONLY_DSPS: readonly UrlOnlyDsp[] = [
   },
   {
     key: 'fizy',
-    name: 'fizy',
+    name: 'Fizy',
     hex: NEUTRAL,
     domains: ['fizy.com', 'www.fizy.com'],
   },
@@ -70,7 +70,7 @@ export const URL_ONLY_DSPS: readonly UrlOnlyDsp[] = [
     hex: NEUTRAL,
     domains: ['emusic.com', 'www.emusic.com'],
   },
-];
+] as const satisfies readonly UrlOnlyDsp[];
 
 /**
  * Registry streaming DSPs named in the AWAL / Orchard lists that URL detection must also recognise, mirrored

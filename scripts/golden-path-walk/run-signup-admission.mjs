@@ -1,0 +1,230 @@
+#!/usr/bin/env node
+// One production sign-up as a leased test artist, up to the admission decision.
+// The repository is public, so this prints only fixed step names and one fixed
+// result. Everything the walk and the lease service return (address, code,
+// release token, claim response, video) stays in a private folder that is
+// deleted before exit.
+import { spawn } from 'node:child_process';
+import {
+  appendFileSync,
+  closeSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { tsImport } from 'tsx/esm/api';
+
+const ORIGIN = 'https://jov.ie';
+const LEASE_OWNER = 'signup-admission';
+const WALK_LIMIT_MS = 10 * 60_000;
+
+/** Step titles that may be printed; any other title prints as `other step`. */
+const PUBLIC_STEPS = new Set([
+  'homepage',
+  'claim chat',
+  'artist catalog preview',
+  'handle confirmed',
+  'signup otp step',
+  'admission decided',
+  'failure state',
+]);
+
+const RESULTS = {
+  'admitted-awaiting-proof':
+    'admitted; the page is private until ownership is confirmed',
+  waitlisted: 'waitlisted',
+  undecided: 'undecided; the sign-up checks gave no answer',
+  failed: 'failed',
+};
+
+/** Public lines and the pass decision for one walk's `steps.json`. */
+export function publicReport(steps, exitCode) {
+  const list = Array.isArray(steps) ? steps : [];
+  const recorded = list
+    .filter(step => step?.title === 'admission decided')
+    .at(-1)?.admission;
+  let result = Object.hasOwn(RESULTS, recorded ?? '') ? recorded : 'failed';
+  if (result === 'admitted-awaiting-proof' && exitCode !== 0) result = 'failed';
+  return {
+    result,
+    passed: result === 'admitted-awaiting-proof',
+    lines: [
+      ...list.map(
+        step =>
+          `step: ${PUBLIC_STEPS.has(step?.title) ? step.title : 'other step'}`
+      ),
+      `result: ${RESULTS[result]}`,
+    ],
+  };
+}
+
+/**
+ * Lease an address, walk once, release the lease whatever happened.
+ * @param {{
+ *   selectArtist: () => Promise<{ name: string, url: string }>,
+ *   lease: (action: string, body: object) => Promise<any>,
+ *   walk: (env: Record<string, string>) => Promise<{ steps: unknown, exitCode: number | null }>,
+ *   print: (line: string) => void, runId: string
+ * }} deps
+ */
+export async function runSignupAdmission({
+  selectArtist,
+  lease,
+  walk,
+  print,
+  runId,
+}) {
+  let artist;
+  try {
+    artist = await selectArtist();
+  } catch {
+    print('result: stopped before sign-up; no test artist confirmed free');
+    return false;
+  }
+  let leased;
+  try {
+    leased = await lease('create', {
+      owner: LEASE_OWNER,
+      runId,
+      purpose: 'walk',
+      ttlHours: 2,
+    });
+    if (!leased?.email || !leased.leaseId || !leased.releaseToken)
+      throw new Error('incomplete lease');
+  } catch {
+    print('result: stopped before sign-up; no test account');
+    return false;
+  }
+  let passed = false;
+  try {
+    const { steps, exitCode } = await walk({
+      EMAIL: leased.email,
+      ARTIST: artist.name,
+      ARTIST_SPOTIFY: artist.url,
+    });
+    const report = publicReport(steps, exitCode);
+    for (const line of report.lines) print(line);
+    passed = report.passed;
+  } catch {
+    print('result: failed');
+  } finally {
+    try {
+      await lease('release', {
+        leaseId: leased.leaseId,
+        releaseToken: leased.releaseToken,
+      });
+      print('test account: released for cleanup');
+    } catch {
+      print('test account: not released; its lease expires within 2 hours');
+    }
+  }
+  return passed;
+}
+
+function loadWeb(path) {
+  return tsImport(`../../apps/web/${path}`, {
+    parentURL: import.meta.url,
+    tsconfig: fileURLToPath(
+      new URL('../../apps/web/tsconfig.json', import.meta.url)
+    ),
+  });
+}
+
+/** Run walk.mjs with all of its output sent to a file in `dir`. */
+async function walkOnce(dir, env) {
+  const log = openSync(join(dir, 'walk.log'), 'w', 0o600);
+  const out = join(dir, 'run');
+  try {
+    const exitCode = await new Promise((resolve, reject) => {
+      const child = spawn(
+        process.execPath,
+        [fileURLToPath(new URL('./walk.mjs', import.meta.url))],
+        {
+          env: {
+            ...process.env,
+            ...env,
+            ORIGIN,
+            OUT: out,
+            FLOW: './flow-signup-admission.mjs',
+          },
+          stdio: ['ignore', log, log],
+          timeout: WALK_LIMIT_MS,
+        }
+      );
+      const stop = () => child.kill('SIGTERM');
+      process.once('SIGTERM', stop);
+      process.once('SIGINT', stop);
+      child.once('error', reject);
+      child.once('exit', code => {
+        process.off('SIGTERM', stop);
+        process.off('SIGINT', stop);
+        resolve(code);
+      });
+    });
+    const steps = JSON.parse(readFileSync(join(out, 'steps.json'), 'utf8'));
+    return { steps, exitCode };
+  } finally {
+    closeSync(log);
+  }
+}
+
+async function main() {
+  const { callTestAccountLease } = await loadWeb(
+    'lib/accounts/test-account-lease-client.ts'
+  );
+  const { SHARED_E2E_ARTIST_POOL, selectUnclaimedCertArtist } = await loadWeb(
+    'lib/synthetic/prodcert-artist-fixture.ts'
+  );
+  const require = createRequire(
+    new URL('../../apps/web/package.json', import.meta.url)
+  );
+  // A variable keeps the scripts typecheck from resolving it at the repo root.
+  const neonModule = '@neondatabase/serverless';
+  const { neon } = require(neonModule);
+  const sql = neon(process.env.DATABASE_URL);
+  const dir = mkdtempSync(join(tmpdir(), 'signup-admission-'));
+  const print = line => {
+    process.stdout.write(`${line}\n`);
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${line}\n`);
+  };
+  try {
+    return await runSignupAdmission({
+      selectArtist: () =>
+        selectUnclaimedCertArtist(SHARED_E2E_ARTIST_POOL, async spotifyId => {
+          const rows =
+            await sql`SELECT 1 FROM creator_profiles WHERE spotify_id = ${spotifyId} LIMIT 1`;
+          return rows.length > 0;
+        }),
+      lease: (action, body) =>
+        callTestAccountLease({
+          action,
+          origin: ORIGIN,
+          secret: process.env.CRON_SECRET,
+          body,
+        }),
+      walk: env => walkOnce(dir, env),
+      print,
+      runId: `signup-${process.env.GITHUB_RUN_ID ?? Date.now()}`,
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  main().then(
+    passed => {
+      process.exitCode = passed ? 0 : 1;
+    },
+    () => {
+      process.stdout.write('result: failed before the walk could report\n');
+      process.exitCode = 1;
+    }
+  );
+}

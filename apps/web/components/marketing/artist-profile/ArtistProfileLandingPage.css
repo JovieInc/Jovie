@@ -1683,11 +1683,15 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
   padding: var(--space-8);
 }
 
-/* The page's one accent (ASR-062): a border on the paid card, never a light too. */
+/* The page's one accent (ASR-062), kept quiet: the paid card sits one step
+   up in surface with a faint top-edge highlight. No coloured border, no
+   glow; the price and the white button carry the hierarchy. */
 :where(
   .system-b-pricing-page .marketing-pricing-plan-card[data-accent="true"]
 ) {
-  border-color: color-mix(in oklab, var(--noir-ion-ion) 56%, transparent);
+  background: color-mix(in oklab, var(--system-b-text-primary) 5%, transparent);
+  box-shadow: inset 0 var(--space-px) 0
+    color-mix(in oklab, var(--system-b-text-primary) 12%, transparent);
 }
 
 :where(.system-b-pricing-page .marketing-pricing-plan-card__trial) {

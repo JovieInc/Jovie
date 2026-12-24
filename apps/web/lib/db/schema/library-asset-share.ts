@@ -6,7 +6,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { libraryAssetVisibilityEnum } from './enums';
 import { creatorProfiles } from './profiles';
 
@@ -58,10 +57,3 @@ export type LibraryAssetShareSettingsRow =
   typeof libraryAssetShareSettings.$inferSelect;
 export type NewLibraryAssetShareSettingsRow =
   typeof libraryAssetShareSettings.$inferInsert;
-
-export const insertLibraryAssetShareSettingsSchema = createInsertSchema(
-  libraryAssetShareSettings
-);
-export const selectLibraryAssetShareSettingsSchema = createSelectSchema(
-  libraryAssetShareSettings
-);

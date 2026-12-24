@@ -52,6 +52,7 @@ const VISIBLE_FIXTURE_FILES = [
   'lib/screen-cert/LibraryCatalogRenderFixture.tsx',
   'lib/screen-cert/LibraryWorkRenderFixture.tsx',
   'lib/auth/dev-test-auth.server.ts',
+  'lib/auth/dev-test-auth-persona-profiles.ts',
   'tests/helpers/dev-test-auth-personas.ts',
   'tests/product-screenshots/seed.ts',
   'scripts/seed-demo-account.ts',

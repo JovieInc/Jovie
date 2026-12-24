@@ -3,9 +3,11 @@
 import { useEffect, useRef } from 'react';
 import type { TrackSidebarData } from '@/components/organisms/release-sidebar';
 import { useTableMeta } from '@/contexts/TableMetaContext';
+import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 
-export const RELEASE_DETAIL_PANEL_WIDTH = 388;
+/** Every side panel shares one width (JOV-17993). */
+export const RELEASE_DETAIL_PANEL_WIDTH = SIDEBAR_WIDTH;
 
 interface UseReleaseRightPanelTableMetaOptions {
   readonly rows: readonly ReleaseViewModel[];

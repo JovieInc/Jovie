@@ -298,6 +298,21 @@ describe('launch presentation producers', () => {
     });
   });
 
+  it('skips listed database schemas but still reports a new one (JOV-17895)', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/lib/db/schema/analytics.ts',
+        'apps/web/lib/db/schema/content.ts',
+        'apps/web/lib/db/schema/youtube-library.ts',
+      ])
+    ).toMatchObject({ shouldReview: false, review_status: 'skipped' });
+    const unknown = 'apps/web/lib/db/schema/unreviewed.ts';
+    expect(routeChangedFiles([unknown])).toMatchObject({
+      review_status: 'unavailable',
+      missingCoverage: [{ file: unknown, reason: 'unsupported-surface' }],
+    });
+  });
+
   it.each(['/app/settings/account', '/app/tasks?capture=recording-prepared'])(
     'rejects an empty shell PNG for %s and accepts only its observed presentation state',
     async route => {

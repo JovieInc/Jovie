@@ -10,7 +10,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 
 // Stripe webhook events table
@@ -120,15 +119,6 @@ export const priceLocks = pgTable(
     versionIdx: index('price_locks_price_version_idx').on(table.priceVersionId),
   })
 );
-
-// Schema validations
-export const insertStripeWebhookEventSchema =
-  createInsertSchema(stripeWebhookEvents);
-export const selectStripeWebhookEventSchema =
-  createSelectSchema(stripeWebhookEvents);
-
-export const insertBillingAuditLogSchema = createInsertSchema(billingAuditLog);
-export const selectBillingAuditLogSchema = createSelectSchema(billingAuditLog);
 
 // Types
 export type StripeWebhookEvent = typeof stripeWebhookEvents.$inferSelect;

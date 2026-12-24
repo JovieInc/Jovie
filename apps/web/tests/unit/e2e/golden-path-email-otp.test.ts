@@ -67,7 +67,14 @@ function renderedAuth() {
       options.name === 'Change email'
         ? { click: async () => undefined }
         : button,
-    locator: vi.fn(),
+    // Full /signin and /signup open email as its own step (JOV-17935).
+    locator: vi.fn(() => ({
+      first: () => ({
+        waitFor: async () => undefined,
+        isVisible: async () => true,
+        click: async () => order.push('email-step-opened'),
+      }),
+    })),
     waitForResponse: async () => ({ ok: () => true }),
     route: async (_pattern: string, next: (route: Route) => Promise<void>) => {
       handler = next;
@@ -105,7 +112,11 @@ describe('rendered Better Auth OTP preparation', () => {
     expect(browser.typeCode).toHaveBeenCalledWith('654321');
     expect(sensitive).toHaveBeenCalledWith(['654321']);
     expect(beforeResponseFulfill).toHaveBeenCalledWith('real-ba-user');
-    expect(browser.order).toEqual(['app-user-prepared', 'response-fulfilled']);
+    expect(browser.order).toEqual([
+      'email-step-opened',
+      'app-user-prepared',
+      'response-fulfilled',
+    ]);
     expect(browser.fulfill).toHaveBeenCalledWith({
       response: expect.anything(),
       body: '{"user":{"id":"real-ba-user"}}',

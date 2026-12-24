@@ -122,6 +122,7 @@ describe('SettingsContactsSection certificate', () => {
       )
     );
     expect(row).toHaveAttribute('aria-pressed', 'true');
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('adds a bookings contact and selects it', async () => {

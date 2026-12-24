@@ -3,11 +3,9 @@
   "mode": "warn",
   "issue": "JOV-8607",
   "tighten": "auto",
-  "count": 50,
+  "count": 48,
   "violations": [
     "apps/web/components/marketing/CliLandingPage.tsx :: raw-jsx :: Install",
-    "apps/web/components/marketing/CliLandingPage.tsx :: raw-jsx :: What You Can Do",
-    "apps/web/components/marketing/CliLandingPage.tsx :: raw-jsx :: CLI Reference",
     "apps/web/components/marketing/MarketingSnapRail.tsx :: raw-jsx :: Prev",
     "apps/web/components/marketing/MarketingSnapRail.tsx :: raw-jsx :: Next",
     "apps/web/components/marketing/ProductScreenshotFrame.tsx :: raw-jsx :: Preview unavailable",

@@ -72,7 +72,7 @@ describe('SettingsPanel', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('renders a shared heading block above the settings card', () => {
+  it('renders a quiet heading block above a plain, cardless body', () => {
     render(
       <SettingsPanel
         title='Appearance'
@@ -84,8 +84,8 @@ describe('SettingsPanel', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Appearance' })).toHaveClass(
-      'text-app',
-      'text-primary-token'
+      'text-xs',
+      'text-tertiary-token'
     );
     expect(
       screen.getByText('Theme and contrast preferences for your workspace.')
@@ -113,16 +113,14 @@ describe('SettingsPanel', () => {
       </SettingsPanel>
     );
 
-    expect(screen.getByText('Direct body').parentElement).toHaveClass(
-      'rounded-xl',
-      'border',
-      'bg-surface-1'
-    );
+    const directBody = screen.getByText('Direct body').parentElement;
+    expect(directBody).toHaveAttribute('data-settings-panel-body');
+    expect(directBody).not.toHaveClass('rounded-xl', 'border', 'bg-surface-1');
   });
 });
 
 describe('SettingsGroup', () => {
-  it('renders a plain heading over ONE rounded group with hairline dividers', async () => {
+  it('renders a quiet heading over plain rows with no card or hairlines', async () => {
     const { container } = render(
       <SettingsGroup title='Appearance'>
         <SettingsRow title='Interface theme' control={<span>System</span>} />
@@ -132,14 +130,11 @@ describe('SettingsGroup', () => {
 
     expect(
       screen.getByRole('heading', { level: 2, name: 'Appearance' })
-    ).toHaveClass('text-sm', 'font-medium', 'text-primary-token');
+    ).toHaveClass('text-xs', 'font-normal', 'text-tertiary-token');
     const groups = container.querySelectorAll('[data-settings-group]');
     expect(groups).toHaveLength(1);
-    expect(groups[0]).toHaveClass('rounded-xl', 'border', 'bg-surface-1');
-    expect(groups[0]?.firstElementChild).toHaveClass(
-      'divide-y',
-      'divide-(--app-shell-border)'
-    );
+    expect(groups[0]).not.toHaveClass('rounded-xl', 'border', 'bg-surface-1');
+    expect(groups[0]).not.toHaveClass('divide-y');
     expect(groups[0]?.querySelectorAll('[data-settings-row]')).toHaveLength(2);
     await expectNoA11yViolations(container);
   });

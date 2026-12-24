@@ -211,7 +211,7 @@ test('emits exact-head smartlink-release desktop and mobile evidence', async ({
           separate: true,
           path: 'docs/VISUAL_TESTING_POLICY.md',
         },
-        visibleActions: ['Menu', 'Stream Now'],
+        visibleActions: ['Menu', 'Listen'],
       },
       null,
       2
