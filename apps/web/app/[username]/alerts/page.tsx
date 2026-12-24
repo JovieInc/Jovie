@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { AlertGrowthLanding } from '@/components/features/alerts/AlertGrowthLanding';
 import { APP_NAME, BASE_URL } from '@/constants/app';
+import { isFanSmsAvailable } from '@/lib/notifications/fan-sms.server';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
 import { toPublicArtist } from '@/lib/profile/public-profile-settings';
 import { getProfileAndLinks } from '../_lib/public-profile-loader';
@@ -66,7 +67,10 @@ export default async function AlertsPage({ params }: AlertsPageProps) {
   // shell renders synchronously above the form.
   return (
     <Suspense fallback={null}>
-      <AlertGrowthLanding artist={artist} />
+      <AlertGrowthLanding
+        artist={artist}
+        smsEnabled={isFanSmsAvailable(result.creatorIsPro, 'US')}
+      />
     </Suspense>
   );
 }
