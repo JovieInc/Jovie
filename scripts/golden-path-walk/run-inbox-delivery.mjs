@@ -63,8 +63,12 @@ export async function runInboxDelivery({ env, lease, walk, print, runId }) {
     });
     if (!leased?.email || !leased.leaseId || !leased.releaseToken)
       throw new Error('incomplete lease');
-  } catch {
-    print('result: blocked; no clean inbox address to lease');
+  } catch (error) {
+    print(
+      String(error).includes('no_free_inbox_address')
+        ? 'result: blocked; no clean inbox address to lease'
+        : 'result: blocked; the lease request failed'
+    );
     return false;
   }
   let passed = false;

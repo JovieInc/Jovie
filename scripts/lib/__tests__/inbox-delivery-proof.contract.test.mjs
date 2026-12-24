@@ -78,6 +78,20 @@ describe('inbox delivery proof', () => {
   });
 
   it.each([
+    ['a server error', new Error(`create failed: HTTP 500 ${EMAIL}`)],
+    ['no network', new TypeError('fetch failed')],
+  ])('does not blame the address pool for %s', async (_, error) => {
+    const { lines, deps, passed } = run({
+      lease: vi.fn(async () => {
+        throw error;
+      }),
+    });
+    expect(await passed).toBe(false);
+    expect(lines).toEqual(['result: blocked; the lease request failed']);
+    expect(deps.walk).not.toHaveBeenCalled();
+  });
+
+  it.each([
     'browse-ready+synthetic-prodcert-lfixture@jov.ie',
     'signup+synthetic-canary-pool003@canary.example.test',
     'signup+synthetic-canary-pool001@example.test',
