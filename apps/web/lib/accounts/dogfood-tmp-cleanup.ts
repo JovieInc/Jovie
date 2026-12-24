@@ -7,6 +7,7 @@ import {
   lt,
   lte,
   notExists,
+  or,
   type SQL,
 } from 'drizzle-orm';
 import type { TransactionType } from '@/lib/db/client/types';
@@ -34,6 +35,11 @@ import {
   EPHEMERAL_DOGFOOD_MAX_AGE_DAYS,
   isExpiredEphemeralDogfoodAccount,
 } from './dogfood-account';
+import {
+  forgetInboxWaitlistEntries,
+  inboxAddressLabel,
+  inboxLeasePool,
+} from './inbox-lease-pool';
 import {
   closeLeasedClaimCards,
   type LeasedClaimCard,
@@ -139,6 +145,8 @@ interface FamilyRules {
   readonly redact: (email: string) => string;
   /** How the family identifies a test account, in plain words, for the inventory. */
   readonly rule: string;
+  /** Also covers the leased canary inbox pool (`inbox-lease-pool.ts`). */
+  readonly coversInboxPool?: true;
   /** Extra SQL guard on `users`, re-asserted in the fencing write. */
   readonly extraGuard?: (now: Date) => SQL;
 }
@@ -200,9 +208,24 @@ const FAMILIES: Record<TestAccountCleanupFamily, FamilyRules> = {
     isExpired: email => PRODCERT_NEW_USER_EMAIL_PATTERN.test(email),
     redact: prodcertRunRedact,
     rule: 'address minted by the lease service, lease expired or released, account created after the lease',
+    coversInboxPool: true,
     extraGuard: now => expiredLeaseGuard(now),
   },
 };
+
+/** The family, also accepting exactly the pool's addresses. */
+function withInboxPool(
+  family: FamilyRules,
+  pool: readonly string[]
+): FamilyRules {
+  return {
+    ...family,
+    isExpired: (email, createdAt, now) =>
+      pool.includes(email) || family.isExpired(email, createdAt, now),
+    redact: email =>
+      pool.includes(email) ? inboxAddressLabel(email) : family.redact(email),
+  };
+}
 
 /** The accounts one sweep would remove, and why the others are left alone. */
 async function matchAccounts(
@@ -271,6 +294,8 @@ export async function runDogfoodTmpCleanup(
     /** Which test-account family to sweep; the founder tmp family by default. */
     family?: TestAccountCleanupFamily;
     now?: Date;
+    /** Canary inbox whose leased addresses the `leased` family also covers. */
+    inboxMailboxBase?: string;
     sampleSize?: number;
     /** Return every matched account (redacted) with its rule. Read only. */
     inventory?: boolean;
@@ -286,7 +311,10 @@ export async function runDogfoodTmpCleanup(
 ): Promise<DogfoodTmpCleanupReport> {
   const now = options.now ?? new Date();
   const familyName = options.family ?? 'dogfood-tmp';
-  const family = FAMILIES[familyName];
+  const inboxPool = FAMILIES[familyName].coversInboxPool
+    ? [...inboxLeasePool(options.inboxMailboxBase)]
+    : [];
+  const family = withInboxPool(FAMILIES[familyName], inboxPool);
   const cutoff = new Date(now.getTime() - family.maxAgeDays * DAY_MS);
   const guard = and(
     isNotNull(users.accountClass),
@@ -294,7 +322,10 @@ export async function runDogfoodTmpCleanup(
     family.maxAgeDays > 0
       ? lt(users.createdAt, cutoff)
       : lte(users.createdAt, cutoff),
-    drizzleSql`lower(${users.email}) like ${family.like}`,
+    or(
+      drizzleSql`lower(${users.email}) like ${family.like}`,
+      inArray(drizzleSql`lower(${users.email})`, inboxPool)
+    ),
     drizzleSql`not exists (
       select 1 from ${testAccountLeases}
       where ${testAccountLeases.email} = lower(${USERS_EMAIL})
@@ -400,6 +431,8 @@ export async function runDogfoodTmpCleanup(
           const removedEmails = matched.flatMap(row =>
             fencedSet.has(row.id) && row.email ? [row.email] : []
           );
+          // The next run on a pool address must be a stranger again.
+          await forgetInboxWaitlistEntries(tx, inboxPool, removedEmails);
           const closed = await tx
             .update(testAccountLeases)
             .set({ closedAt: now, closedReason: 'removed' })

@@ -9,6 +9,7 @@ import { type AccessPolicy, defineRoute } from '@/lib/api/route-pipeline';
 import { invalidateProfileCache } from '@/lib/cache/profile';
 import { verifyCronRequest } from '@/lib/cron/auth';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
+import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
 import { invalidateHandleCache } from '@/lib/onboarding/handle-availability-cache';
 import { logger } from '@/lib/utils/logger';
@@ -63,6 +64,7 @@ export const GET = defineRoute(
           apply,
           family,
           inventory,
+          inboxMailboxBase: env.E2E_PROD_SIGNUP_EMAIL_BASE,
           closeClaimCard: closeLeasedClaimCard,
           // Same cache busting as account deletion: freed handles show as
           // available and removed profiles stop serving.
