@@ -5,6 +5,13 @@ export const PAY_PAGE_COPY = {
     description:
       'Scan the code, pay in seconds, and tap Get Updates to hear what comes next. Perfect for market stalls, service providers, live events, and pop-up shops.',
   },
+  hero: {
+    title: 'Turn every payment into a follower.',
+    support: 'People scan your code, pay in seconds, and land on your profile.',
+    quietLink: 'See how it works',
+    productLabel:
+      'The pay screen: choose $5, $10, $20 or a custom amount, then continue with Venmo.',
+  },
   howItWorks: {
     title: 'Three steps to your first follower.',
     support: 'Put a QR code where people already pay.',

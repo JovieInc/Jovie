@@ -54,11 +54,11 @@
       }
     },
     "notifications-profile-home": {
-      "width": 856,
-      "height": 1474,
-      "sourceHash": "deedfe36351b951b6d85c7817bb9dd6005ed37c0ddf8b0cda1f52ed0d8e02e39",
-      "specHash": "29821f6d10943ef6dbf235488f196d3bef40068ef34bf0660b9d2bf99f93fffb",
-      "renderedAt": "2026-12-24T14:31:18.368Z",
+      "width": 776,
+      "height": 1580,
+      "sourceHash": "94d78c9abf3ac451fa44b9fba88ca0aa853a2b5d54be3666ad9c7cdd3013434e",
+      "specHash": "76915c9932c8f148f29bf74749bfa860bb60f1cf4a49472b1f4d8897bfc0a979",
+      "renderedAt": "2026-12-24T16:27:56.826Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -67,13 +67,13 @@
         "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
       ],
       "bytes": {
-        "avif": 28164,
-        "webp": 39704
+        "avif": 28248,
+        "webp": 40856
       },
       "capture": {
         "dpr": 2,
-        "cssWidth": 428,
-        "cssHeight": 737,
+        "cssWidth": 388,
+        "cssHeight": 790,
         "minTextPx": 12,
         "truncated": [],
         "emptyArt": [],
@@ -110,9 +110,9 @@
     "notifications-signup": {
       "width": 856,
       "height": 1474,
-      "sourceHash": "6d2429dc8774631b5e16c2761b24e7bd99f8f420134e292fe406a18f8c878408",
+      "sourceHash": "8228c74dd1a2fb0103ccbb26a9201fefa1fcd9e34bfabf080b5b95726e0340fb",
       "specHash": "bde47adcd76c5d6c08e3c974ad614b5f32d13521580651e77793e7a6e9ddffae",
-      "renderedAt": "2026-12-24T14:31:27.910Z",
+      "renderedAt": "2026-12-24T10:12:33.045Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -186,10 +186,10 @@
     },
     "pay-profile-phone": {
       "width": 776,
-      "height": 1484,
-      "sourceHash": "deedfe36351b951b6d85c7817bb9dd6005ed37c0ddf8b0cda1f52ed0d8e02e39",
-      "specHash": "e95e9b953c3cf567377408a0e5113953d73b89f009446b4510261bdf5b323417",
-      "renderedAt": "2026-12-24T14:30:44.857Z",
+      "height": 1580,
+      "sourceHash": "94d78c9abf3ac451fa44b9fba88ca0aa853a2b5d54be3666ad9c7cdd3013434e",
+      "specHash": "76915c9932c8f148f29bf74749bfa860bb60f1cf4a49472b1f4d8897bfc0a979",
+      "renderedAt": "2026-12-24T16:28:09.625Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -198,13 +198,13 @@
         "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
       ],
       "bytes": {
-        "avif": 27389,
-        "webp": 39838
+        "avif": 28248,
+        "webp": 40856
       },
       "capture": {
         "dpr": 2,
         "cssWidth": 388,
-        "cssHeight": 742,
+        "cssHeight": 790,
         "minTextPx": 12,
         "truncated": [],
         "emptyArt": [],
@@ -325,9 +325,9 @@
     "setup-share-profile": {
       "width": 716,
       "height": 592,
-      "sourceHash": "7d79458125cad0933c78164f24d9d62eca03e12080498770fe2c22e90fd05fa8",
-      "specHash": "b5e7b8c2e7283ac396ec5dfc619fad20ad240bb90a4f1c4cd23a2ef7f9d8b881",
-      "renderedAt": "2026-12-24T04:39:42.312Z",
+      "sourceHash": "a7084c874d1cc626c87b9903f86f1ccb6d6f9d392462f19c7480274c6e5a94cc",
+      "specHash": "9c9ff12f5991b934c42edb3f9711af0379a252b053d837f81c27561107e09d9e",
+      "renderedAt": "2026-12-24T16:28:35.166Z",
       "sources": [
         "apps/web/components/features/demo/DemoTimWhiteProfileSurface.tsx",
         "apps/web/components/features/demo/demo-profile-showcase-states.ts",
