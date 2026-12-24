@@ -29,8 +29,6 @@ export const TEST_ACCOUNTS_FILES = [
   'apps/web/lib/synthetic/staging-release-fixture.ts',
   // Provisioning is invoked only by the private launch operator CLI.
   'apps/web/lib/synthetic/provision-private-launch-fixture.server.ts',
-  // Used by the standalone /you seed CLI and its tests.
-  'apps/web/lib/synthetic/you-proof-db-store.ts',
   // Dev test persona emails and deterministic ids; no markup, proven by its unit tests.
   'apps/web/lib/auth/dev-test-auth-identity.ts',
 ];
