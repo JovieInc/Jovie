@@ -1,8 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { UpgradeConfirmation } from './UpgradeConfirmation';
+
+vi.mock('next/link', () => ({
+  default: ({
+    prefetch,
+    ...props
+  }: ComponentProps<'a'> & { readonly prefetch?: boolean | null }) => (
+    <a data-prefetch={String(prefetch ?? 'auto')} {...props} />
+  ),
+}));
 
 const PREVIEW = <figure data-testid='preview'>Page</figure>;
 
@@ -36,6 +46,10 @@ describe('UpgradeConfirmation', () => {
     expect(screen.getByRole('link', { name: 'Open Page' })).toHaveAttribute(
       'href',
       '/ivo'
+    );
+    expect(screen.getByRole('link', { name: 'Open Page' })).toHaveAttribute(
+      'data-prefetch',
+      'false'
     );
     expect(screen.getByTestId('checkout-success-status')).toHaveTextContent(
       'Payment confirmed.'
