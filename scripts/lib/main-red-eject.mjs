@@ -23,7 +23,6 @@ export const REVERT_LABEL = 'main-red-revert';
 export const REOPEN_LABEL = 'main-red-reopen';
 export const FIX_RED_LABEL = 'lane-fix-red';
 export const CONFLICT_LABEL = 'lane-fix-conflict';
-export const INCIDENT_LABEL = 'main-health-incident';
 export const MIN_CONSECUTIVE_GROUPS = 2;
 export const MAX_LOOKBACK_COMMITS = 30;
 export const MAX_ATTEMPTS_PER_CHANGE = 2;
@@ -338,33 +337,6 @@ export function supersededIncidents(
     const k = readMarker(i.body)?.key;
     return typeof k === 'string' && k.startsWith(family) && k !== key;
   });
-}
-
-/**
- * Read the open incidents, close the ones `key` supersedes and return the rest.
- * A failed close only warns: housekeeping must not block the new alert.
- */
-export async function openIncidents({ api, gh, repo, key }) {
-  const found = await api(
-    `repos/${repo}/issues?state=open&labels=${INCIDENT_LABEL}&per_page=100`,
-    'repair'
-  );
-  const stale = supersededIncidents(found, key);
-  for (const { number } of stale) {
-    await gh([
-      'api',
-      '-X',
-      'PATCH',
-      `repos/${repo}/issues/${number}`,
-      '-f',
-      'state=closed',
-      '-f',
-      'state_reason=completed',
-    ]).catch(error =>
-      console.error(`::warning::stale incident close failed: ${error.message}`)
-    );
-  }
-  return found.filter(i => !stale.includes(i));
 }
 
 // ---- queue pitfalls ---------------------------------------------------------
