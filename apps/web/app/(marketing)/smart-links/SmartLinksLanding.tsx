@@ -5,7 +5,6 @@ import {
   MarketingFeatureHero,
   MarketingPageShell,
 } from '@/components/marketing';
-import { MarketingFeatureHeroBackdrop } from '@/components/marketing/MarketingFeatureHeroBackdrop';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
 import {
   LIVE_EXAMPLE_HREF,
@@ -15,6 +14,10 @@ import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
 import { getSmartLinksHeroCopy } from '@/data/smartLinksHeroCopy';
 import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
 import { SmartLinksDemo } from './SmartLinksDemo';
+import {
+  SmartLinksBackdrop,
+  SmartLinksReleaseProvider,
+} from './SmartLinksRelease';
 
 const STEP_BODIES = [
   'Artwork and artist come first. Every available music app lives in one dial.',
@@ -30,23 +33,25 @@ export function SmartLinksLanding() {
 
   return (
     <MarketingPageShell className='bg-base text-primary-token'>
-      <MarketingFeatureHero
-        kind='phone'
-        headingId='smart-links-title'
-        owner='apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx'
-        title={hero.title}
-        support={hero.intro}
-        primaryCta={createSmartLink}
-        quietLink={{
-          href: LIVE_EXAMPLE_HREF,
-          label: SMART_LINKS_PAGE_COPY.liveExampleLabel,
-          prefetch: false,
-        }}
-        mediaTestId='smart-links-stage'
-        backdrop={<MarketingFeatureHeroBackdrop picture='rainy-window' />}
-      >
-        <SmartLinksDemo />
-      </MarketingFeatureHero>
+      <SmartLinksReleaseProvider>
+        <MarketingFeatureHero
+          kind='phone'
+          headingId='smart-links-title'
+          owner='apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx'
+          title={hero.title}
+          support={hero.intro}
+          primaryCta={createSmartLink}
+          quietLink={{
+            href: LIVE_EXAMPLE_HREF,
+            label: SMART_LINKS_PAGE_COPY.liveExampleLabel,
+            prefetch: false,
+          }}
+          mediaTestId='smart-links-stage'
+          backdrop={<SmartLinksBackdrop />}
+        >
+          <SmartLinksDemo />
+        </MarketingFeatureHero>
+      </SmartLinksReleaseProvider>
 
       <section
         id='how-it-works'

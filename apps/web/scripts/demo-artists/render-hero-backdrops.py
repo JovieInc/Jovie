@@ -36,6 +36,7 @@ DISPLAY_PX = 1280
 
 SOURCES = {
     "rainy-window": ART / "rainy-window.webp",
+    "night-ferry": ART / "night-ferry.webp",
     "white-building": ART / "white-building.webp",
 }
 

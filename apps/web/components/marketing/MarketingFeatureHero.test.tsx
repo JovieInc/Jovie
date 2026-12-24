@@ -185,8 +185,9 @@ describe('MarketingFeatureHero', () => {
       '.marketing-feature-hero__backdrop'
     );
     expect(backdrop).toHaveAttribute('aria-hidden', 'true');
-    expect(backdrop?.parentElement?.firstElementChild).toBe(
-      screen.getByTestId('marketing-section-hero')
+    // Inside the product's column, so on phones it stays below the words.
+    expect(backdrop?.parentElement).toHaveClass(
+      'marketing-feature-hero__media'
     );
     expect(backdrop?.querySelector('img')).toHaveAttribute(
       'src',
@@ -229,5 +230,13 @@ describe('MarketingFeatureHero', () => {
       .filter(rule => rule.includes('__backdrop'))
       .join('}');
     expect(backdropRules).not.toMatch(/filter|blur\(|mix-blend|opacity/);
+    // No words over the picture: below the header from 1024px, and inside
+    // the product's column below it.
+    expect(css).toMatch(
+      /__backdrop\s*\{\s*inset: var\(--marketing-dock-offset, 0px\) 0 0;/
+    );
+    expect(css).toMatch(
+      /__media:has\(> \.marketing-feature-hero__backdrop\)\s*\{\s*position: static;/
+    );
   });
 });

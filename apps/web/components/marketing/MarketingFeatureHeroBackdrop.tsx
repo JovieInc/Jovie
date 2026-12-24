@@ -8,6 +8,7 @@ import { ImageryStage } from './ImageryStage';
  */
 const BACKDROP_SRC = {
   'rainy-window': '/img/demo-artists/ivo-lindqvist/backdrops/rainy-window.webp',
+  'night-ferry': '/img/demo-artists/ivo-lindqvist/backdrops/night-ferry.webp',
   'white-building':
     '/img/demo-artists/ivo-lindqvist/backdrops/white-building.webp',
 } as const;

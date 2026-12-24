@@ -58,24 +58,25 @@
    26.875rem phone), so its baked disc stays 0.295 x the phone width at
    every size. Masks only fade it to the page black (the mask stops use the
    opaque accent token, as only their alpha counts); no tint, filter or
-   blend. On phones it sits behind the phone and fades upward; from 1024px
-   it is centred on the phone and fades to the left, so the words sit on
-   near black. */
+   blend. Below 1024px it fills the product's own column, edge to edge, and
+   fades in over the gap above the phone, so it never reaches the words
+   however short the screen. */
 .marketing-feature-hero__backdrop {
   position: absolute;
   z-index: -1;
-  inset: 0;
+  inset: calc(-1 * var(--feature-hero-gap)) calc(-1 * var(--ds-public-gutter)) 0;
+  overflow: hidden;
   pointer-events: none;
   mask-image: linear-gradient(
-    to top,
-    var(--color-accent-blue) 28%,
-    transparent 60%
+    to bottom,
+    transparent,
+    var(--color-accent-blue) 20%
   );
 }
 
 .marketing-feature-hero__backdrop img {
   position: absolute;
-  top: calc(100% - 15rem);
+  top: calc(var(--feature-hero-gap) + 15rem);
   left: 50%;
   width: calc(var(--feature-hero-phone-width) * 2.9767);
   max-width: none;
@@ -171,10 +172,22 @@
   }
 }
 
+/* From 1024px the picture spans the hero below the header, centred on the
+   phone. It fades in under the header and out to the left, so the header
+   and the words sit on near black. The product column stops being its
+   positioning box and stacking context, so it sits behind the copy. */
 @media (min-width: 1024px) {
+  .marketing-feature-hero__media:has(> .marketing-feature-hero__backdrop) {
+    position: static;
+    isolation: auto;
+  }
+
   .marketing-feature-hero__backdrop {
+    inset: var(--marketing-dock-offset, 0px) 0 0;
+    overflow: visible;
     mask-image:
       linear-gradient(to right, transparent 42%, var(--color-accent-blue) 70%),
+      linear-gradient(to bottom, transparent, var(--color-accent-blue) 24%),
       linear-gradient(to top, transparent, var(--color-accent-blue) 22%);
     mask-composite: intersect;
   }

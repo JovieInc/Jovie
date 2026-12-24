@@ -54,19 +54,19 @@ export interface MarketingFeatureHeroProps {
 function HeroMedia({
   kind,
   mediaTestId,
-  light,
+  backdrop,
   children,
 }: Readonly<{
   kind: Exclude<MarketingFeatureHeroKind, 'wide'>;
   mediaTestId: string;
-  light: boolean;
+  backdrop?: ReactElement;
   children: ReactNode;
 }>) {
   return (
     <div className='marketing-feature-hero__media'>
-      {light ? (
+      {backdrop ?? (
         <div aria-hidden='true' className='marketing-feature-hero__light' />
-      ) : null}
+      )}
       {kind === 'phone' ? (
         <div className='marketing-feature-hero__phone'>
           <MobileWebScreen testId={mediaTestId}>{children}</MobileWebScreen>
@@ -145,12 +145,10 @@ export function MarketingFeatureHero({
             quietLink={quietLink}
           />
         </div>
-        <HeroMedia kind={kind} mediaTestId={mediaTestId} light={!backdrop}>
+        <HeroMedia kind={kind} mediaTestId={mediaTestId} backdrop={backdrop}>
           {children}
         </HeroMedia>
       </MarketingHero>
-      {/* After the section: a sibling before it would reset the dock offset. */}
-      {backdrop}
       {footer}
     </div>
   );
