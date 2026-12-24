@@ -26,7 +26,7 @@ vi.mock('@/lib/waitlist/settings', () => ({
   isWaitlistGateEnabled: mocks.gateEnabled,
 }));
 vi.mock('@/lib/waitlist/held-admission', () => ({
-  isHeldByUnreadyChecks: mocks.held,
+  readReturnOptions: mocks.held,
 }));
 vi.mock('@/lib/waitlist/public-signup-gate', () => ({
   isPublicSignupClosed: mocks.signupClosed,
@@ -43,6 +43,8 @@ vi.mock('@/components/site/MarketingPageContractMarkers', () => ({
 
 import WaitlistPage from './page';
 
+const noReturn = { recheckAdmission: false, placesOpenAt: null };
+
 describe('waitlist receipt reload', () => {
   beforeEach(() => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '0');
@@ -58,7 +60,7 @@ describe('waitlist receipt reload', () => {
     mocks.signupClosed.mockReturnValue(true);
     mocks.access.mockResolvedValue({ entryId: null, status: null });
     mocks.reservedHandle.mockResolvedValue(null);
-    mocks.held.mockResolvedValue(false);
+    mocks.held.mockResolvedValue(noReturn);
   });
 
   afterEach(() => vi.unstubAllEnvs());
@@ -109,12 +111,13 @@ describe('waitlist receipt reload', () => {
   it.each([
     [
       'our own checks held the artist',
-      () => mocks.held.mockResolvedValue(true),
+      () =>
+        mocks.held.mockResolvedValue({ ...noReturn, recheckAdmission: true }),
       true,
     ],
     [
       'the hold has another cause',
-      () => mocks.held.mockResolvedValue(false),
+      () => mocks.held.mockResolvedValue(noReturn),
       false,
     ],
     [
@@ -137,6 +140,23 @@ describe('waitlist receipt reload', () => {
       expect(result.props.children.props.email).toBe('test@example.com');
     }
   );
+
+  it('tells the receipt when places open, so an artist held by a full day can come back', async () => {
+    mocks.access.mockResolvedValue({
+      entryId: 'entry_1',
+      status: 'waitlisted',
+    });
+    mocks.held.mockResolvedValue({
+      ...noReturn,
+      placesOpenAt: '2026-12-25T00:00:00.000Z',
+    });
+
+    const result = await WaitlistPage();
+    expect(result.props.recheckAdmission).toBe(false);
+    expect(result.props.children.props.placesOpenAt).toBe(
+      '2026-12-25T00:00:00.000Z'
+    );
+  });
 
   it('smoke runtime: hands an anonymous visitor to the Pro claim entry with signup open (prod parity)', async () => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');

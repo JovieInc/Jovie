@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOutrankedByQueue, scoreAdmissionCandidate } from './admission-score';
+import { scoreAdmissionCandidate } from './admission-score';
 import { compareRankedRows, readAdmissionScore } from './ranked-queue';
 
 const now = new Date('2026-10-25T12:00:00.000Z');
@@ -118,45 +118,6 @@ describe('scoreAdmissionCandidate', () => {
     const score = scoreAdmissionCandidate(base, now);
     expect(score.version).toBe('admission-score/v1');
     expect(score.inputs).toEqual(base);
-  });
-});
-
-describe('isOutrankedByQueue (top N of the day)', () => {
-  it('admits when fewer pending entrants than slots', () => {
-    expect(
-      isOutrankedByQueue({
-        candidateScore: 10,
-        pendingScoresDesc: [90, 80],
-        remainingSlots: 3,
-      })
-    ).toBe(false);
-  });
-
-  it('holds a candidate that N pending entrants outrank', () => {
-    expect(
-      isOutrankedByQueue({
-        candidateScore: 50,
-        pendingScoresDesc: [90, 80, 70],
-        remainingSlots: 3,
-      })
-    ).toBe(true);
-  });
-
-  it('admits at or above the Nth pending score and holds when no slot is left', () => {
-    expect(
-      isOutrankedByQueue({
-        candidateScore: 70,
-        pendingScoresDesc: [90, 80, 70],
-        remainingSlots: 3,
-      })
-    ).toBe(false);
-    expect(
-      isOutrankedByQueue({
-        candidateScore: 99,
-        pendingScoresDesc: [],
-        remainingSlots: 0,
-      })
-    ).toBe(true);
   });
 });
 
