@@ -719,6 +719,7 @@
   "lib/profile/opaque-internal-profile-handle.server.test.ts",
   "lib/profile/opaque-internal-profile-handle.test.ts",
   "lib/profile/pac-tab-bar-experiment.test.ts",
+  "lib/profile/person-facts/about.test.ts",
   "lib/profile/person-facts/person-facts.server.test.ts",
   "lib/profile/person-facts/units.test.ts",
   "lib/profile/preview-panel-optimistic.test.ts",
