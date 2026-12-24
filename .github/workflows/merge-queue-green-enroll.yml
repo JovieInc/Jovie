@@ -361,6 +361,12 @@ jobs:
             const homepagePolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/homepage-picture-admission.mjs`
             ));
+            const { createGitHubClient } = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/packages/api-client/github.ts`
+            ));
+            // The job token carries checks: read; the app token does not.
+            const checksReader = createGitHubClient({ token: process.env.RECHECK_TOKEN });
+            const checksCall = { priority: 'report', timeoutMs: 10_000, maxAttempts: 2, maxWaitMs: 0 };
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
             // deletes a stale lane-fix-red; this token cannot remove labels.
@@ -1141,7 +1147,7 @@ jobs:
               // every attempt. Hold it here; capture errors, cancelled or absent
               // runs and unreadable results admit as before.
               const homepage = await homepagePolicy.readHomepagePictureVerdict({
-                request: path => github.request(`GET ${path}`).then(response => response.data),
+                request: path => checksReader.rest('GET', path, undefined, checksCall).then(response => response.json()),
                 repository: `${owner}/${repo}`,
                 headSha: pr.headRefOid,
               });
@@ -1745,6 +1751,8 @@ jobs:
     timeout-minutes: 8
     permissions:
       actions: read
+      # JOV-18042: read the head's homepage picture check before a rearm.
+      checks: read
       contents: read
       pull-requests: write
       statuses: write
@@ -1800,6 +1808,7 @@ jobs:
       - name: Rearm green victims of this merge group
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CHECKS_TOKEN: ${{ github.token }}
           FAILURE_HOLD_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_receipt || '' }}
           FAILURE_DEFERRAL_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_deferral || '' }}
         run: node scripts/merge-group-victim-rearm.mjs --event-path "$GITHUB_EVENT_PATH"

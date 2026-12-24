@@ -619,7 +619,14 @@ function main() {
     },
     homepageVerdict(_prNumber, current) {
       return readHomepagePictureVerdict({
-        request: async path => ghJson(['api', path.replace(/^\//u, '')]),
+        // The job token carries checks: read; the app token does not.
+        request: async path =>
+          JSON.parse(
+            gh(['api', path.replace(/^\//u, '')], {
+              ...process.env,
+              GH_TOKEN: process.env.CHECKS_TOKEN || process.env.GH_TOKEN,
+            })
+          ),
         repository,
         headSha: current?.headSha,
       });
