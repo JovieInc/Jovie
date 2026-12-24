@@ -599,30 +599,59 @@ export interface MusicBrainzIsrcRecording {
 }
 
 /**
- * Recording id and url-rels in one ISRC read. A second recording lookup does
- * not fit after a slow first hop, and that was the silent drop of every
- * MusicBrainz link.
+ * Recording id without url-rels. That include is the slow hop; this read
+ * stays on the normal timeout so a later timeout can keep the id.
+ */
+export async function lookupMusicBrainzIsrcId(
+  isrc: string,
+  signal?: AbortSignal
+): Promise<string | null> {
+  try {
+    const response = await executeWithCircuitBreaker(
+      () =>
+        musicBrainzRequest<{ recordings?: Array<{ id?: string }> }>(
+          `/isrc/${encodeURIComponent(isrc)}`,
+          true,
+          signal
+        ),
+      signal
+    );
+    const id = response.recordings?.[0]?.id;
+    return id && isMusicBrainzId(id) ? id.toLowerCase() : null;
+  } catch (error) {
+    if (
+      error instanceof MusicBrainzError &&
+      (error.statusCode === 404 || error.statusCode === 400)
+    ) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/**
+ * Recording id and url-rels in one ISRC read. The caller keeps an id from
+ * lookupMusicBrainzIsrcId when this hop times out.
  */
 export async function lookupMusicBrainzIsrcRecording(
   isrc: string,
   signal?: AbortSignal
 ): Promise<MusicBrainzIsrcRecording> {
   try {
-    const response = await executeWithCircuitBreaker(
-      () =>
-        musicBrainzRequest<{
-          recordings?: Array<{
-            id?: string;
-            relations?: MusicBrainzArtist['relations'];
-          }>;
-        }>(
-          `/isrc/${encodeURIComponent(isrc)}?inc=url-rels`,
-          true,
-          signal,
-          undefined,
-          MUSICBRAINZ_URL_REL_TIMEOUT_MS
-        ),
-      signal
+    // One attempt. withRetry would start another 25s read after a timeout.
+    const response = await musicBrainzCircuitBreaker.execute(() =>
+      musicBrainzRequest<{
+        recordings?: Array<{
+          id?: string;
+          relations?: MusicBrainzArtist['relations'];
+        }>;
+      }>(
+        `/isrc/${encodeURIComponent(isrc)}?inc=url-rels`,
+        true,
+        signal,
+        undefined,
+        MUSICBRAINZ_URL_REL_TIMEOUT_MS
+      )
     );
     const recording = response.recordings?.[0];
     const id =

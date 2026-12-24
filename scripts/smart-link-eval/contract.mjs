@@ -100,6 +100,9 @@ export function buildContractResponses(cases, territory = 'US') {
         404,
         { error: 'Not Found' }
       );
+      put(`https://musicbrainz.org/ws/2/isrc/${isrc}?fmt=json`, 404, {
+        error: 'Not Found',
+      });
       put(
         `https://musicbrainz.org/ws/2/isrc/${isrc}?inc=url-rels&fmt=json`,
         404,
@@ -115,6 +118,15 @@ export function buildContractResponses(cases, territory = 'US') {
     if (!identity) continue;
     const providers = testCase.expected.providers;
     const mbid = contractMbid(testCase.id);
+    put(`https://musicbrainz.org/ws/2/isrc/${identity.isrc}?fmt=json`, 200, {
+      recordings: [
+        {
+          id: mbid,
+          title: identity.title,
+          'artist-credit': [{ name: identity.artist }],
+        },
+      ],
+    });
     put(
       `https://musicbrainz.org/ws/2/isrc/${identity.isrc}?inc=artist-credits releases&fmt=json`,
       200,

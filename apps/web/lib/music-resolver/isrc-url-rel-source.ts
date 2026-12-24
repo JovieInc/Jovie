@@ -7,8 +7,8 @@ import { musicBrainzDegradation } from './musicbrainz-degradation';
 import type { ProviderHealth } from './provider-outcome';
 
 /**
- * One ISRC read for the recording id and its url-rels. A failure is a
- * partial answer, not an empty list the caller can mistake for "no links".
+ * A fast ISRC read for the recording id, then the slow url-rel include.
+ * A timeout on the second hop keeps the id and names the missing links.
  */
 export async function lookupIsrcUrlRels(input: {
   readonly isrc: string;
@@ -22,14 +22,19 @@ export async function lookupIsrcUrlRels(input: {
   const limited = input.signal
     ? AbortSignal.any([input.signal, budget])
     : budget;
+  let mbid: string | null = null;
   try {
-    const { lookupMusicBrainzIsrcRecording } = await import(
-      '@/lib/dsp-enrichment/providers/musicbrainz'
-    );
+    const { lookupMusicBrainzIsrcId, lookupMusicBrainzIsrcRecording } =
+      await import('@/lib/dsp-enrichment/providers/musicbrainz');
+    try {
+      mbid = await lookupMusicBrainzIsrcId(input.isrc, limited);
+    } catch (error) {
+      if (input.signal?.aborted || limited.aborted) throw error;
+    }
     const recording = await lookupMusicBrainzIsrcRecording(input.isrc, limited);
     return {
       links: input.linksFromRelations(recording.relations ?? []),
-      mbid: recording.id,
+      mbid: recording.id ?? mbid,
       degraded: [],
     };
   } catch (error) {
@@ -46,7 +51,8 @@ export async function lookupIsrcUrlRels(input: {
     logger.warn('MusicBrainz ISRC url-rel lookup failed', {
       isrc: input.isrc,
       reason: degraded.reason,
+      keptMbid: mbid !== null,
     });
-    return { links: [], mbid: null, degraded: [degraded] };
+    return { links: [], mbid, degraded: [degraded] };
   }
 }

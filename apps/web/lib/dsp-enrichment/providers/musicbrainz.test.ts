@@ -46,6 +46,7 @@ import {
   getMusicBrainzArtist,
   lookupMusicBrainzArtistsByUrl,
   lookupMusicBrainzByIsrc,
+  lookupMusicBrainzIsrcId,
   lookupMusicBrainzRecordingUrlRels,
   lookupMusicBrainzReleaseByBarcode,
   MusicBrainzError,
@@ -604,6 +605,15 @@ describe('MusicBrainz Provider', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(String(vi.mocked(fetch).mock.calls[0]?.[0])).toContain(
       '/isrc/USABC1234567?inc=url-rels'
+    );
+    mockResponse({
+      recordings: [{ id: recordingId }],
+    });
+    await expect(lookupMusicBrainzIsrcId('USABC1234567')).resolves.toBe(
+      recordingId
+    );
+    expect(String(vi.mocked(fetch).mock.calls.at(-1)?.[0])).not.toContain(
+      'inc=url-rels'
     );
     mockResponse({ recordings: [] });
     await expect(

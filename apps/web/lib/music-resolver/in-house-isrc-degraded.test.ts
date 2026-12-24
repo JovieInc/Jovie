@@ -73,6 +73,35 @@ describe('ISRC resolve when MusicBrainz is partial', () => {
     ]);
   });
 
+  it('keeps a recording id when only the url-rel hop times out', async () => {
+    const mbid = '8d5ac86a-bca6-4e10-a915-f6807628a05e';
+    const result = await resolveInHouse(
+      { kind: 'track', isrc: 'USSM19922508' },
+      sources({
+        trackByIsrc: async () => [
+          {
+            ...apple,
+            provider: 'deezer',
+            url: 'https://www.deezer.com/track/99',
+            provenance: 'deezer_isrc',
+          },
+        ],
+        urlRelsForIsrc: async () => ({
+          links: [],
+          mbid,
+          degraded: [{ source: 'musicbrainz', reason: 'timeout' }],
+        }),
+      })
+    );
+
+    expect(result.status).toBe('resolved');
+    expect(result.mbid).toBe(mbid);
+    expect(result.degraded).toEqual([
+      { source: 'musicbrainz', reason: 'timeout' },
+    ]);
+    expect(result.links.map(link => link.provider)).toEqual(['deezer']);
+  });
+
   it('copies the MusicBrainz recording id onto an ISRC resolve', async () => {
     const mbid = '8d5ac86a-bca6-4e10-a915-f6807628a05e';
     const result = await resolveInHouse(

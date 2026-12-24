@@ -4910,6 +4910,22 @@
             "results": []
           }
         },
+        "GET https://musicbrainz.org/ws/2/isrc/KRA381700253?fmt=json": {
+          "status": 200,
+          "body": {
+            "recordings": [
+              {
+                "id": "839dc766-7b5d-42cc-8ec0-8913c08458c7",
+                "title": "봄날",
+                "artist-credit": [
+                  {
+                    "name": "BTS"
+                  }
+                ]
+              }
+            ]
+          }
+        },
         "GET https://musicbrainz.org/ws/2/isrc/KRA381700253?fmt=json&inc=url-rels": {
           "status": 200,
           "body": {
@@ -4992,6 +5008,22 @@
           "body": {
             "resultCount": 0,
             "results": []
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/isrc/JPU902403204?fmt=json": {
+          "status": 200,
+          "body": {
+            "recordings": [
+              {
+                "id": "a89a4059-d815-42dd-8eda-469539b0ec9b",
+                "title": "白日",
+                "artist-credit": [
+                  {
+                    "name": "King Gnu"
+                  }
+                ]
+              }
+            ]
           }
         },
         "GET https://musicbrainz.org/ws/2/isrc/JPU902403204?fmt=json&inc=url-rels": {
@@ -5628,6 +5660,22 @@
           "body": {
             "resultCount": 0,
             "results": []
+          }
+        },
+        "GET https://musicbrainz.org/ws/2/isrc/AUZS21100040?fmt=json": {
+          "status": 200,
+          "body": {
+            "recordings": [
+              {
+                "id": "dbbf17ab-b791-4458-85b1-9a0230f3dec9",
+                "title": "Somebody That I Used To Know",
+                "artist-credit": [
+                  {
+                    "name": "Gotye"
+                  }
+                ]
+              }
+            ]
           }
         },
         "GET https://musicbrainz.org/ws/2/isrc/AUZS21100040?fmt=json&inc=url-rels": {

@@ -30,7 +30,8 @@ projections apply; this endpoint adds no source fields.
 `resolved`, `no_match` and `ambiguous` return HTTP 200 with the domain object
 directly. Results include links and provenance, real candidates and available
 MusicBrainz metadata. Missing identifiers remain null. A partial answer stays
-`resolved`. `degraded`, when present, names a source that did not answer:
+`resolved`. `degraded`, when present, names a source whose links did not arrive.
+A recording id already read stays in `mbid`. Reasons:
 `musicbrainz` with `unavailable` (the lookup failed without a timeout or a 429,
 including HTTP 503), `timeout` (the lookup exceeded its budget), or
 `rate_limited` (HTTP 429 from MusicBrainz or the one-request-per-second limiter;

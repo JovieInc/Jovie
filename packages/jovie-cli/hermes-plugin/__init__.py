@@ -54,7 +54,7 @@ def jovie_resolve_music(
     needs `artist`. `territory` is an optional two-letter country code for tracks and albums.
 
     Check `status` in the answer. `resolved`: use `links`, and do not add links that are not listed.
-    If `degraded` is present, a named source did not answer. `unavailable` is any failure
+    If `degraded` is present, that source's links did not arrive. A recording id already read stays in `mbid`. `unavailable` is any failure
     that is not a timeout or a 429. `timeout` means the lookup exceeded its budget.
     `rate_limited` is HTTP 429, including the one-request-per-second limiter. Missing links
     from that source are not proof they do not exist. `status` stays
