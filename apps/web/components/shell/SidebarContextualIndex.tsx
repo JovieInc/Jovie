@@ -8,10 +8,11 @@ import type { ShellContextualSearch } from '@/contexts/ShellSidebarOverrideConte
 /**
  * Contextual index inside the sidebar's own footprint (JOV-17988 pilot).
  *
- * One search row spans the full sidebar width with its magnifier on the global
- * icon column's centre line. Below it the global navigation keeps its fixed
- * icon column and the page's list fills the label area. The sidebar width
- * never changes, so switching in and out of the index does not move the rail.
+ * One search field spans the sidebar between the same edges as the list, with
+ * its magnifier inside the field on the global icon column's centre line and
+ * its text where the list's rows start. Below it the global icons and the
+ * page's rows share one row pitch, so every row sits on an icon's line. The
+ * sidebar width never changes, so switching in and out does not move the rail.
  */
 export function SidebarContextualIndex({
   search,
@@ -31,20 +32,20 @@ export function SidebarContextualIndex({
     >
       {search ? (
         <div
-          className='flex h-9 shrink-0 items-center'
+          className='flex h-9 shrink-0 items-center px-(--sidebar-contextual-edge)'
           data-sidebar-contextual-search='true'
         >
-          <label
-            htmlFor={inputId}
-            className='-mr-1.5 flex w-(--sidebar-width-icon) shrink-0 justify-center'
-          >
-            <Search
-              className='size-3.5 text-sidebar-item-icon'
-              aria-hidden='true'
-            />
-            <span className='sr-only'>{search.label}</span>
-          </label>
-          <div className='mr-(--app-shell-sidebar-inset) min-w-0 flex-1'>
+          <div className='relative min-w-0 flex-1'>
+            <label
+              htmlFor={inputId}
+              className='pointer-events-none absolute inset-y-0 start-0 z-10 flex w-(--sidebar-contextual-icon-column) items-center justify-center'
+            >
+              <Search
+                className='size-3.5 text-sidebar-item-icon'
+                aria-hidden='true'
+              />
+              <span className='sr-only'>{search.label}</span>
+            </label>
             <Input
               id={inputId}
               type='text'
@@ -76,14 +77,14 @@ export function SidebarContextualIndex({
       ) : null}
       <div className='flex min-h-0 flex-1'>
         <div
-          className='group w-(--sidebar-width-icon) shrink-0 overflow-hidden'
+          className='group w-(--sidebar-width-icon) shrink-0'
           data-collapsible='icon'
           data-sidebar-contextual-rail='true'
         >
           {nav}
         </div>
         <div
-          className='min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pr-1'
+          className='min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pe-(--sidebar-contextual-edge)'
           data-sidebar-contextual-list='true'
         >
           {children}

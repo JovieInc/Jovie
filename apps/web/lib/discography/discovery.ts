@@ -6,6 +6,7 @@
  * - Apple Music (via MusicKit API, with iTunes fallback)
  * - Deezer (via public API)
  * - All other DSPs via Musicfetch API (supplementary)
+ * - Other DSPs from the MusicBrainz recording that owns the ISRC (free)
  * - Search URL fallbacks for any DSPs not resolved by the above
  */
 
@@ -18,6 +19,10 @@ import {
 
 import { parseArtistCreditsFromArtistLine } from './artist-parser';
 import { processProviderRecordingArtistCredits } from './artist-queries';
+import {
+  discoverMusicBrainzRecordingLinks,
+  saveDiscoveredLink,
+} from './discovery-links';
 import {
   isMusicfetchAvailable,
   lookupByIsrc as musicfetchLookupByIsrc,
@@ -210,54 +215,6 @@ async function lookupAppleMusic(
   }
 
   return null;
-}
-
-/**
- * Save a discovered provider link and record it in the result.
- */
-async function saveDiscoveredLink(opts: {
-  releaseId: string;
-  providerId: string;
-  url: string;
-  externalId: string | null;
-  source: string;
-  isrc: string;
-  result: DiscoveryResult;
-  extraMetadata?: Record<string, unknown>;
-}): Promise<void> {
-  const {
-    releaseId,
-    providerId,
-    url,
-    externalId,
-    source,
-    isrc,
-    result,
-    extraMetadata,
-  } = opts;
-  if (result.releaseEditionUnverified) {
-    result.recordingCandidates.push({
-      provider: providerId,
-      url,
-      quality: 'canonical',
-    });
-    return;
-  }
-  await upsertProviderLink({
-    releaseId,
-    providerId,
-    url,
-    externalId,
-    sourceType: 'ingested',
-    metadata: {
-      discoveredFrom: source,
-      discoveredAt: new Date().toISOString(),
-      isrc,
-      ...extraMetadata,
-    },
-  });
-
-  result.discovered.push({ provider: providerId, url, quality: 'canonical' });
 }
 
 /**
@@ -557,6 +514,12 @@ async function discoverLinksForTrack(
   }
 
   await Promise.all(lookupPromises);
+  await discoverMusicBrainzRecordingLinks({
+    releaseId,
+    isrc,
+    existingSet,
+    result,
+  });
 
   if (trackWithIsrc.creatorProfileId) {
     let spotifyPreviewUrl: string | null = null;

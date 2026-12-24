@@ -109,6 +109,8 @@ export async function withFetch(run) {
   const previous = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (...args) => {
+    if (String(args[0]).includes('/check-runs?check_name=Homepage'))
+      return Response.json({ check_runs: [] });
     calls.push(args);
     return new Response(null, { status: 204 });
   };

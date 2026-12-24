@@ -95,6 +95,7 @@ function textAndToolStream({
   toolCallId,
   input,
   output,
+  suggestedHandle,
 }: {
   readonly messageId: string;
   readonly text: string;
@@ -102,6 +103,8 @@ function textAndToolStream({
   readonly toolCallId: string;
   readonly input: Record<string, unknown>;
   readonly output: Record<string, unknown>;
+  /** The address the server proposes in the same turn. */
+  readonly suggestedHandle?: string;
 }) {
   return uiStreamBody([
     { type: 'start', messageId },
@@ -120,6 +123,21 @@ function textAndToolStream({
       toolCallId,
       output,
     },
+    ...(suggestedHandle
+      ? [
+          {
+            type: 'tool-input-available',
+            toolName: 'checkHandle',
+            toolCallId: 'tool-handle',
+            input: { handle: suggestedHandle },
+          },
+          {
+            type: 'tool-output-available',
+            toolCallId: 'tool-handle',
+            output: { action: 'check_handle', handle: suggestedHandle },
+          },
+        ]
+      : []),
     { type: 'finish-step' },
     { type: 'finish', finishReason: 'stop' },
   ]);
@@ -139,7 +157,13 @@ function textStream({ messageId, text }: { messageId: string; text: string }) {
 
 async function mockOnboardingChat(
   page: import('@playwright/test').Page,
-  { keepPickerOpen = false }: { readonly keepPickerOpen?: boolean } = {}
+  {
+    keepPickerOpen = false,
+    suggestedHandle,
+  }: {
+    readonly keepPickerOpen?: boolean;
+    readonly suggestedHandle?: string;
+  } = {}
 ) {
   let chatRequestCount = 0;
 
@@ -254,6 +278,7 @@ async function mockOnboardingChat(
               },
               summary: 'Test Artist matched on Spotify.',
             },
+            suggestedHandle,
           });
     const responseBody =
       keepPickerOpen && chatRequestCount > 1
@@ -417,11 +442,23 @@ test.describe('canonical /start onboarding chat', () => {
     [1440, 900],
     [390, 844],
   ] as const) {
-    test(`a pick asks Is this you? at the same height at ${width}x${height}`, async ({
+    test(`steps 1 to 3 keep one headline height at ${width}x${height}`, async ({
       page,
     }, testInfo) => {
       await page.setViewportSize({ width, height });
-      await mockOnboardingChat(page);
+      await mockOnboardingChat(page, { suggestedHandle: 'ivolindqvist' });
+      await page.route('**/api/handle/check?*', route => {
+        const taken = route.request().url().endsWith('handle=taken');
+        return route.fulfill({
+          json: taken
+            ? {
+                available: false,
+                reason: 'taken',
+                suggestedAlternatives: ['taken1', 'taken2', 'taken3'],
+              }
+            : { available: true, reason: 'available' },
+        });
+      });
       await page.goto('/start', { waitUntil: 'domcontentloaded' });
       await waitForHydration(page);
       const headline = page.getByTestId('onboarding-step-headline');
@@ -447,6 +484,37 @@ test.describe('canonical /start onboarding chat', () => {
         contentType: 'image/png',
       });
 
+      const answer = step.getByRole('button', { name: 'That’s Me' });
+      const answerTop = (await answer.boundingBox())?.y;
+      await answer.click();
+      const addressStep = page.getByTestId('onboarding-address-step');
+      const next = addressStep.getByRole('button', { name: 'Continue' });
+      const address = addressStep.getByLabel('Your Address');
+      await expect(headline).toHaveText('Pick your address');
+      await expect(address).toBeFocused();
+      await expect(address).toHaveValue('ivolindqvist');
+      await expect(next).toBeEnabled();
+      expect((await headline.boundingBox())?.y).toBe(before?.y);
+      expect((await next.boundingBox())?.y).toBe(answerTop);
+      await testInfo.attach(`address-step-${width}`, {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+
+      await address.fill('taken');
+      await expect(addressStep).toHaveAttribute('data-address-state', 'taken');
+      await next.click();
+      await expect(headline).toHaveText('Pick your address');
+      // The press animation settles back to the same place.
+      await expect
+        .poll(async () => (await next.boundingBox())?.y)
+        .toBe(answerTop);
+      await addressStep.getByRole('button', { name: 'taken2' }).click();
+      await expect(address).toHaveValue('taken2');
+      await expect(next).toBeEnabled();
+
+      await page.getByTestId('onboarding-step-back').click();
+      await expect(headline).toHaveText('Is this you?');
       await page.getByTestId('onboarding-step-back').click();
       await expect(
         page.getByRole('combobox', { name: 'Who are you?' })

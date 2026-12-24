@@ -38,12 +38,20 @@ function ShellHost() {
   ) : null;
 }
 
-function TasksPage({ initialTaskId }: { initialTaskId: string | null }) {
+function TasksPage({
+  initialTaskId,
+  available,
+  loading,
+}: {
+  initialTaskId: string | null;
+  available: boolean;
+  loading: boolean;
+}) {
   const [selectedTaskId, setSelectedTaskId] = useState(initialTaskId);
   const [showDone, setShowDone] = useState(false);
   const sections = buildTaskSections(TASKS);
   const index = useTaskSidebarIndexState({
-    isDocumentOpen: selectedTaskId !== null,
+    isAvailable: available,
     tasks: TASKS,
     sections,
     openReleaseIds: new Set(),
@@ -53,12 +61,11 @@ function TasksPage({ initialTaskId }: { initialTaskId: string | null }) {
   const openTask = useCallback((task: TaskView) => {
     setSelectedTaskId(task.id);
   }, []);
-  const closeDocument = useCallback(() => setSelectedTaskId(null), []);
   const toggleDone = useCallback(() => setShowDone(value => !value), []);
   useRegisterTaskSidebarIndex(index, {
     selectedTaskId,
+    isLoading: loading,
     onOpenTask: openTask,
-    onCloseDocument: closeDocument,
     onShowAllYours: vi.fn(),
     onToggleRelease: vi.fn(),
     onToggleDone: toggleDone,
@@ -69,9 +76,13 @@ function TasksPage({ initialTaskId }: { initialTaskId: string | null }) {
 function renderIndex({
   sidebar = { state: 'open', isMobile: false },
   initialTaskId = DEMO_PITCH_TASK.id,
+  available = true,
+  loading = false,
 }: {
   sidebar?: Pick<SidebarContextValue, 'state' | 'isMobile'>;
   initialTaskId?: string | null;
+  available?: boolean;
+  loading?: boolean;
 } = {}) {
   const value: SidebarContextValue = {
     ...sidebar,
@@ -87,7 +98,11 @@ function renderIndex({
     <SidebarContext.Provider value={value}>
       <ShellSidebarOverrideProvider>
         <ShellHost />
-        <TasksPage initialTaskId={initialTaskId} />
+        <TasksPage
+          initialTaskId={initialTaskId}
+          available={available}
+          loading={loading}
+        />
       </ShellSidebarOverrideProvider>
     </SidebarContext.Provider>
   );
@@ -101,9 +116,23 @@ const openTaskId = () => screen.getByTestId('open-task').textContent;
 const search = () => screen.getByRole('searchbox', { name: 'Filter Tasks' });
 
 describe('useTaskSidebarIndex', () => {
-  it('shows the index only with a task open in the open desktop sidebar', () => {
+  it('shows the index in the open desktop sidebar even before a task opens', () => {
     renderIndex({ initialTaskId: null });
+    expect(screen.getByTestId('tasks-contextual-index')).toBeInTheDocument();
+    expect(search()).toBeVisible();
+  });
+
+  it('leaves the sidebar alone where the page keeps its own list', () => {
+    renderIndex({ available: false });
     expect(screen.queryByTestId('tasks-contextual-index')).toBeNull();
+  });
+
+  it('shows no rows and no empty line while tasks load', () => {
+    renderIndex({ loading: true });
+    expect(indexRowIds()).toEqual([]);
+    expect(
+      within(screen.getByTestId('tasks-contextual-index')).queryByRole('status')
+    ).toBeNull();
   });
 
   it.each([
@@ -164,7 +193,7 @@ describe('useTaskSidebarIndex', () => {
     expect(openTaskId()).toBe('accent');
   });
 
-  it('clears the filter on Escape, then closes the document', () => {
+  it('clears the filter on Escape, then leaves the field with the task still open', () => {
     renderIndex();
     fireEvent.change(search(), { target: { value: 'café' } });
 
@@ -174,10 +203,12 @@ describe('useTaskSidebarIndex', () => {
     expect(search()).toHaveValue('');
     expect(openTaskId()).toBe(DEMO_PITCH_TASK.id);
 
+    search().focus();
     act(() => {
       fireEvent.keyDown(search(), { key: 'Escape' });
     });
-    expect(openTaskId()).toBe('none');
-    expect(screen.queryByTestId('tasks-contextual-index')).toBeNull();
+    expect(search()).not.toHaveFocus();
+    expect(openTaskId()).toBe(DEMO_PITCH_TASK.id);
+    expect(screen.getByTestId('tasks-contextual-index')).toBeInTheDocument();
   });
 });

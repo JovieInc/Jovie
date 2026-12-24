@@ -96,21 +96,32 @@
   overflow: hidden;
 }
 
-/* On phones the cookie card sits over the bottom of the first
-   screen. The phone gives up that height to the section's bottom padding,
-   so the picture ends above the card while the hero keeps its height and
-   the phone keeps its top: nothing moves when the card opens or closes.
-   --cookie-banner-h is published by CookieBannerSection and unset when no
-   card shows. */
+/* On phones the phone rises from the bottom edge of the first screen, or
+   from the top of the cookie card while it shows. The section is exactly
+   one screen tall and gives the card's height (--cookie-banner-h,
+   published by CookieBannerSection and unset when no card shows) to its
+   bottom padding; the phone window shrinks from its show height to fit the
+   room left under the copy. The hero keeps its height and the phone its
+   top, so nothing moves when the card opens or closes. On very short screens the window keeps a small
+   minimum. */
 @media (max-width: 767.98px) {
   .marketing-feature-hero[data-hero-kind="phone"]
     .marketing-feature-hero__section {
+    display: flex;
+    flex-direction: column;
+    height: 100svh;
     padding-bottom: var(--cookie-banner-h, 0px);
   }
 
   .marketing-feature-hero[data-hero-kind="phone"]
+    .marketing-feature-hero__media {
+    flex: 0 1 var(--feature-hero-phone-show);
+    min-height: var(--space-32);
+  }
+
+  .marketing-feature-hero[data-hero-kind="phone"]
     .marketing-feature-hero__phone {
-    height: calc(var(--feature-hero-phone-show) - var(--cookie-banner-h, 0px));
+    height: auto;
   }
 }
 

@@ -12,9 +12,19 @@ import {
 } from '@/contexts/ShellSidebarOverrideContext';
 
 function ShellIndexProbe() {
+  const index = useShellContextualIndex();
+  const search = index?.search;
   return (
     <aside data-testid='shell-index'>
-      {useShellContextualIndex()?.content}
+      {search ? (
+        <input
+          aria-label={search.label}
+          value={search.value}
+          onChange={event => search.onChange(event.target.value)}
+          onKeyDown={search.onKeyDown}
+        />
+      ) : null}
+      {index?.content}
     </aside>
   );
 }

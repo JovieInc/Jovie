@@ -27,6 +27,7 @@ import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import { cn } from '@/lib/utils';
 import { formatAmountNoCents } from '@/lib/utils/format-number';
 import {
+  checkoutStartLabel,
   getAnnualSavingsPercent,
   UPGRADE_ACTIVE_SUMMARY,
   UPGRADE_OFFER_LINES,
@@ -275,10 +276,16 @@ export function OnboardingCheckoutClient({
     >
       <h1 className='text-balance text-sm text-secondary-token'>{planName}</h1>
       <p className='mt-1 flex items-baseline justify-center gap-2'>
-        <span className='text-5xl font-medium tracking-tight tabular-nums text-primary-token'>
+        <span
+          className='text-5xl font-medium tracking-tight tabular-nums text-primary-token'
+          data-testid='onboarding-checkout-price'
+        >
           {price}
         </span>
-        <span className='text-sm text-tertiary-token'>
+        <span
+          className='text-sm text-tertiary-token'
+          data-testid='onboarding-checkout-cadence'
+        >
           {cadencePhrase(interval)}
         </span>
       </p>
@@ -306,7 +313,7 @@ export function OnboardingCheckoutClient({
         aria-busy={isLoading}
         data-testid='onboarding-checkout-start'
       >
-        {isLoading ? 'Opening Checkout…' : `Start for ${price}`}
+        {isLoading ? 'Opening Checkout…' : checkoutStartLabel(price)}
       </Button>
       {error ? (
         <p role='alert' className='mt-3 text-xs text-error'>

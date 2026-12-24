@@ -259,6 +259,7 @@ jobs:
             scripts/lib/ci-pin-bump.mjs
             scripts/lib/merge-group-budget.mjs
             scripts/lib/byte-budget-admission.mjs
+            scripts/lib/homepage-picture-admission.mjs
             scripts/lib/projected-tree-budget.mjs
             scripts/lib/merge-group-member-policy.mjs
             scripts/lib/skill-pack-review-gate.mjs
@@ -357,6 +358,20 @@ jobs:
             const { hasParkMarker } = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/auto-ready-provenance.mjs`
             ));
+            const homepagePolicy = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/homepage-picture-admission.mjs`
+            ));
+            // The job token carries checks: read; the app token does not. The
+            // app token reads a baseline commit's pull request. The API client
+            // loads on the first homepage read, so a failed load admits.
+            const homepageReaders = homepagePolicy.lazyHomepageReaders({
+              load: () => import(pathToFileURL(
+                `${process.env.GITHUB_WORKSPACE}/packages/api-client/github.ts`
+              )),
+              checksToken: process.env.RECHECK_TOKEN,
+              pullsToken: process.env.GIT_FETCH_TOKEN,
+              call: { priority: 'report', timeoutMs: 10_000, maxAttempts: 2, maxWaitMs: 0 },
+            });
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
             // deletes a stale lane-fix-red; this token cannot remove labels.
@@ -1132,6 +1147,25 @@ jobs:
                 receipt(pr, 'skip', `head-unchanged-since-removal:${removalReason}:${failure.reason}`);
                 continue;
               }
+              // JOV-18042: a head whose own Design Match homepage render differs
+              // from the committed picture is ejected by the queue's compare on
+              // every attempt. Hold it here; capture errors, cancelled or absent
+              // runs and unreadable results admit as before.
+              const homepage = !process.env.RECHECK_TOKEN
+                ? { action: 'admit', reason: 'unreadable:no-checks-token', runUrl: null }
+                : await homepagePolicy.readHomepagePictureVerdict({
+                  ...homepageReaders,
+                  repository: `${owner}/${repo}`,
+                  headSha: pr.headRefOid,
+                });
+              if (homepage.action === 'refuse') {
+                core.notice(`HELD ${homepagePolicy.refusalMessage(pr.number, pr.headRefOid, homepage)}`);
+                receipt(pr, 'held', homepage.reason);
+                continue;
+              }
+              if (!['no-run', 'match'].includes(homepage.reason)) {
+                core.info(`#${pr.number} homepage picture check ${homepage.reason}; admitting`);
+              }
               if (process.env.DRY_RUN === 'true') {
                 core.notice(`[dry run] would enqueue #${pr.number}`);
                 continue;
@@ -1726,6 +1760,8 @@ jobs:
     timeout-minutes: 8
     permissions:
       actions: read
+      # JOV-18042: read the head's homepage picture check before a rearm.
+      checks: read
       contents: read
       pull-requests: write
       statuses: write
@@ -1738,10 +1774,12 @@ jobs:
           sparse-checkout: |
             .nvmrc
             scripts/merge-group-victim-rearm.mjs
+            scripts/lib/merge-group-rearm-failure.mjs
             scripts/lib/rearm-holds.mjs
             scripts/lib/auto-ready-provenance.mjs
             scripts/lib/writer-owned-pr-promotion.mjs
             scripts/lib/byte-budget-admission.mjs
+            scripts/lib/homepage-picture-admission.mjs
             scripts/lib/byte-budget-rearm.mjs
             scripts/lib/projected-tree-budget.mjs
             scripts/lib/merge-group-member-policy.mjs
@@ -1782,6 +1820,7 @@ jobs:
       - name: Rearm green victims of this merge group
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CHECKS_TOKEN: ${{ github.token }}
           FAILURE_HOLD_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_receipt || '' }}
           FAILURE_DEFERRAL_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_deferral || '' }}
         run: node scripts/merge-group-victim-rearm.mjs --event-path "$GITHUB_EVENT_PATH"

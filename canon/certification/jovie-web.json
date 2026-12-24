@@ -25,7 +25,7 @@
         "kind": "onboarding",
         "surface": "web",
         "oracle": "Onboarding finds the canary's stand-in artist and shows that artist's real releases, not a placeholder; the handle chosen is the handle kept.",
-        "oraclePattern": "(?=.*\\bEdit Proposed Handle\\b)(?=.*\\bSend message\\b)"
+        "oraclePattern": "(?=.*\\bPick your address\\b)(?=.*\\bContinue\\b)"
       },
       {
         "id": "profile-live",
