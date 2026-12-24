@@ -19,7 +19,7 @@ export const DOWNLOAD_COPY = {
   shots: {
     audience:
       'The Audience screen in Jovie, with the number of people and a growth chart',
-    releases: 'The Releases screen in Jovie, with covers and launch dates',
+    releases: 'The Releases screen in Jovie, with ten releases, newest first',
   },
   workflowTitle: 'Everything In Jovie, Closer.',
   workflowLead: 'Releases, links, audience data, and campaigns stay connected.',
