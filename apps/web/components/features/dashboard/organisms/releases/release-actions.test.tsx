@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { convertToCommonDropdownItems } from '@/components/organisms/table';
 import type { ReleaseViewModel } from '@/lib/discography/types';
+import { requireDspDisplayName } from '@/lib/dsp-registry';
 import {
   buildReleaseActions,
   type ReleaseActionCapabilities,
@@ -63,6 +64,67 @@ describe('shared release action capabilities', () => {
     expect(capabilities.onChangeStatus).toHaveBeenCalledExactlyOnceWith(
       release,
       'released'
+    );
+  });
+
+  it('names Open in actions from the DSP registry', () => {
+    const items = buildReleaseActions({
+      release: {
+        ...({
+          id: 'release-1',
+          profileId: 'profile-1',
+          title: 'Test release',
+          slug: 'test-release',
+          status: 'released',
+          releaseType: 'single',
+          isExplicit: false,
+          releaseDate: '2026-10-21',
+          totalTracks: 1,
+          providers: [
+            {
+              key: 'apple_music',
+              label: 'stale label',
+              url: 'https://music.apple.com/album/1',
+              path: '/apple',
+              source: 'ingested',
+              updatedAt: '2026-01-01T00:00:00.000Z',
+              isPrimary: true,
+            },
+            {
+              key: 'youtube',
+              label: 'stale label',
+              url: 'https://music.youtube.com/watch?v=1',
+              path: '/youtube',
+              source: 'ingested',
+              updatedAt: '2026-01-01T00:00:00.000Z',
+              isPrimary: false,
+            },
+          ],
+          spotifyPopularity: null,
+          smartLinkPath: '/r/test-release',
+          previewUrl: null,
+          primaryIsrc: null,
+          upc: null,
+        } satisfies ReleaseViewModel),
+      },
+      onEdit: vi.fn(),
+      onCopy: vi.fn(),
+    });
+    const openMenu = items.find(
+      item => 'id' in item && item.id === 'open-release'
+    );
+    if (!openMenu || !('items' in openMenu)) {
+      throw new Error('Expected open submenu');
+    }
+    expect(openMenu.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          label: `Open in ${requireDspDisplayName('apple_music')}`,
+        }),
+        expect.objectContaining({
+          label: `Open in ${requireDspDisplayName('youtube_music')}`,
+        }),
+      ])
     );
   });
 });

@@ -31,7 +31,7 @@ export const PRE_SAVE_COPY = {
   },
   headline: 'Pre-save',
   support:
-    'The unreleased page renders a countdown to the release date. Jovie stores an encrypted refresh token for each account. A daily job saves the release into that library after the date passes.',
+    'Listeners save your release before it comes out. The page counts down to the date. Jovie keeps an encrypted refresh token per account, and a daily job saves the release once the date passes.',
   links: [
     { href: APP_ROUTES.PRODUCT, label: 'Product' },
     { href: APP_ROUTES.SMART_LINKS, label: 'Smart Links' },

@@ -11,8 +11,20 @@ import { describe, expect, it } from 'vitest';
 const ROOT = resolve(__dirname, '../../../../..');
 const read = (path: string) => readFileSync(resolve(ROOT, path), 'utf8');
 
-type Step = { name?: string; id?: string; if?: string; run?: string };
-type Job = { if?: string; steps: Step[]; outputs?: Record<string, string> };
+type Step = {
+  name?: string;
+  id?: string;
+  if?: string;
+  run?: string;
+  'timeout-minutes'?: number;
+};
+type Job = {
+  needs?: string | string[];
+  if?: string;
+  'timeout-minutes'?: number;
+  steps: Step[];
+  outputs?: Record<string, string>;
+};
 const workflow = parseYaml(read('.github/workflows/screenshots.yml')) as {
   jobs: Record<string, Job>;
 };
@@ -72,6 +84,9 @@ describe('Product Screenshots failure isolation', () => {
       "${{ !cancelled() && steps.product-shot-repair.outcome == 'failure' }}"
     );
     const repair = steps.find(step => step.id === 'product-shot-repair');
+    expect(repair?.['timeout-minutes']).toBeLessThan(
+      workflow.jobs.publish['timeout-minutes'] ?? 0
+    );
     expect(repair?.run).toMatch(
       /shots:render --stale[\s\S]*node \.\.\/\.\.\/scripts\/invariants\/art-direction\/product-shots\.mjs/
     );
@@ -91,6 +106,20 @@ describe('Product Screenshots failure isolation', () => {
       step => step.name === 'Create or update screenshot PR'
     );
     expect(publish?.if).toContain("steps.catalog-verify.outcome != 'failure'");
+  });
+
+  it('publishes after certification, whatever it concluded', () => {
+    // A publish job waiting for a runner beside certify marks the whole run
+    // queued, and certification only trusts a run that is in progress.
+    const { publish, certify } = workflow.jobs;
+    expect(publish.needs).toEqual([
+      'generate',
+      'product-shots-freshness',
+      'certify',
+    ]);
+    expect(publish.if).toContain('!cancelled()');
+    expect(publish.if).not.toContain('needs.certify');
+    expect(certify.needs).toBe('generate');
   });
 
   it('keeps one failed catalog scenario from skipping the rest', () => {

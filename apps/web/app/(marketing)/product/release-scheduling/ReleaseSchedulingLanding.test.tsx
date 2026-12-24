@@ -31,7 +31,10 @@ vi.mock('@/components/atoms/Calendar', () => ({
 }));
 
 import { formatDatePickerValue } from '@/components/molecules/DatePicker';
-import { RELEASE_SCHEDULING_COPY } from '@/data/releaseSchedulingCopy';
+import {
+  getReleaseSchedulingFixture,
+  RELEASE_SCHEDULING_COPY,
+} from '@/data/releaseSchedulingCopy';
 import { splitSupport } from '../ProductFeatureLanding';
 import { ReleaseSchedulingLanding } from './ReleaseSchedulingLanding';
 
@@ -69,7 +72,7 @@ describe('ReleaseSchedulingLanding', () => {
     expect(panel).toContainElement(fields);
 
     const releaseDate = formatDatePickerValue(
-      RELEASE_SCHEDULING_COPY.fixture.releaseDate
+      getReleaseSchedulingFixture().releaseDate
     );
     const releaseTrigger = screen.getByRole('button', {
       name: RELEASE_SCHEDULING_COPY.fields.releaseDate,

@@ -420,9 +420,7 @@ test('records David Guetta Spotify-first onboarding demo', async ({
   await emptyPage.goto('/start', { waitUntil: 'domcontentloaded' });
   await waitForHydration(emptyPage);
   await expect(emptyPage.getByTestId('chat-empty-state-logo')).toHaveCount(0);
-  await expect(
-    emptyPage.getByTestId('chat-empty-state-centered-composer')
-  ).toBeVisible();
+  await expect(emptyPage.getByTestId('onboarding-who-step')).toBeVisible();
   await attachDemoScreenshot(emptyPage, testInfo, 'empty-start');
   await emptyContext.close();
 

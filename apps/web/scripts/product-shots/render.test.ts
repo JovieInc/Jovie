@@ -128,6 +128,21 @@ describe('product-shot renderer operational paths', () => {
     }
   });
 
+  it('fails the shot when fonts or images never finish loading', async () => {
+    const outDir = join(mkdtempSync(join(tmpdir(), 'shot-hang-')), 'output');
+    const { page } = fakePage(Buffer.alloc(0));
+    page.evaluate.mockImplementationOnce(() => new Promise(() => undefined));
+
+    await expect(
+      renderShot(page as unknown as Page, 'http://localhost:3000', spec, {
+        outDir,
+        readyTimeoutMs: 20,
+      })
+    ).rejects.toThrow('unit-fixture: fonts or images still loading after 20ms');
+    expect(page.screenshot).not.toHaveBeenCalled();
+    expect(existsSync(outDir)).toBe(false);
+  });
+
   it('fails the capture instead of resampling a crop wider than displayWidth', async () => {
     const root = mkdtempSync(join(tmpdir(), 'shot-resample-'));
     writeFileSync(join(root, 'source.ts'), 'fixture source\n');

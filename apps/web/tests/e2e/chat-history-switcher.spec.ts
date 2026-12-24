@@ -62,13 +62,46 @@ async function openNewChat(page: Page) {
 /** Layout shifts and long frames recorded from now until `stop()`. */
 async function startJankProbe(page: Page) {
   await page.evaluate(() => {
-    const probe = { shifts: 0, longFrames: 0, frames: 0, running: true };
+    const probe = {
+      shifts: 0,
+      longFrames: 0,
+      frames: 0,
+      running: true,
+      movedNodes: [] as string[],
+    };
     (
       globalThis as unknown as { __switcherProbe: typeof probe }
     ).__switcherProbe = probe;
+    const rect = (r: DOMRectReadOnly) =>
+      `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`;
+    const describe = (node: Node | null) => {
+      if (!(node instanceof Element)) return node?.nodeName ?? 'unknown';
+      const testId = node.getAttribute('data-testid');
+      const slot = node.getAttribute('data-slot');
+      const classes = [...node.classList].slice(0, 4).join('.');
+      return [
+        node.tagName.toLowerCase(),
+        testId ? `[data-testid=${testId}]` : '',
+        slot ? `[data-slot=${slot}]` : '',
+        classes ? `.${classes}` : '',
+      ].join('');
+    };
     new PerformanceObserver(list => {
       for (const entry of list.getEntries()) {
-        probe.shifts += (entry as unknown as { value: number }).value;
+        const shift = entry as unknown as {
+          value: number;
+          sources?: ReadonlyArray<{
+            node: Node | null;
+            previousRect: DOMRectReadOnly;
+            currentRect: DOMRectReadOnly;
+          }>;
+        };
+        probe.shifts += shift.value;
+        for (const source of shift.sources ?? []) {
+          probe.movedNodes.push(
+            `${describe(source.node)} ${rect(source.previousRect)} -> ${rect(source.currentRect)}`
+          );
+        }
       }
     }).observe({ type: 'layout-shift', buffered: false });
     let last = performance.now();
@@ -90,6 +123,7 @@ async function startJankProbe(page: Page) {
             longFrames: number;
             frames: number;
             running: boolean;
+            movedNodes: string[];
           };
         }
       ).__switcherProbe;
@@ -98,6 +132,7 @@ async function startJankProbe(page: Page) {
         shifts: probe.shifts,
         longFrames: probe.longFrames,
         frames: probe.frames,
+        movedNodes: probe.movedNodes,
       };
     });
 }
@@ -132,7 +167,10 @@ test('chat title opens history: search, select and close without jank', async ({
   expect(await trigger.boundingBox(), 'title must not move on open').toEqual(
     before
   );
-  expect(jank.shifts, 'opening the switcher shifted layout').toBe(0);
+  expect(
+    jank.shifts,
+    `opening the switcher shifted layout; moved: ${jank.movedNodes.join(' | ') || 'none reported'}`
+  ).toBe(0);
   expect(jank.frames, 'probe recorded frames').toBeGreaterThan(5);
   expect(jank.longFrames, 'frames over 50ms while opening').toBeLessThanOrEqual(
     1
