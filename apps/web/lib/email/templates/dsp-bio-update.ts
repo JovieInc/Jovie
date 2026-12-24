@@ -153,7 +153,7 @@ export function getDspBioUpdateHtml(data: DspBioUpdateTemplateData): string {
   });
 
   return renderEmailLayout({
-    title: `Artist Bio Update Request – ${artistName}`,
+    title: `Artist Bio Update Request: ${artistName}`,
     heading: 'Artist bio update request',
     bodyHtml: [
       emailParagraph(`On behalf of <strong>${safeArtistName}</strong>`, {
