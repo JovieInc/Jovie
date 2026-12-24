@@ -10,7 +10,9 @@
  *
  * Runs the engine's input parsing and resolution over fixtures/tracks.json, scores it,
  * replays each provider outage, writes failed cases to the engine's regression
- * fixture, and exits non-zero when a score falls below fixtures/score-floor.json.
+ * fixture, and exits non-zero when a score falls below fixtures/score-floor.json
+ * or a previously surviving outage case is lost. Outage ratios are reported,
+ * not a failing floor.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -27,6 +29,7 @@ import {
 import { OUTAGE_PROVIDERS } from './replay.mjs';
 import {
   compareToBaseline,
+  outageKeptRegressions,
   SCORED_PROVIDERS,
   SKIPPED_PROVIDERS,
   scoreRun,
@@ -350,11 +353,28 @@ export function main(argv = process.argv.slice(2)) {
     fs.writeFileSync(PATHS.fixture, fixture);
   }
   if (options.updateBaseline) {
+    const previous = readJson(PATHS.baseline, null) ?? {};
+    const previousKept = previous.outageKept ?? {};
+    const outageKept = {};
+    for (const provider of new Set([
+      ...Object.keys(previousKept),
+      ...Object.keys(outage),
+    ])) {
+      const prior = Array.isArray(previousKept[provider])
+        ? previousKept[provider]
+        : [];
+      const current = outage[provider]?.keptIds ?? [];
+      // Union only. Deleting a survivor id is a manual floor edit, never a refresh.
+      outageKept[provider] = [...new Set([...prior, ...current])].sort();
+    }
     const { latencyMs: _latency, cases: _cases, ...gated } = metrics;
     writeJson(PATHS.baseline, {
       $schema: 'jovie.smart-link-eval.floor/v1',
       mode: options.mode,
-      note: 'Committed floor for run.mjs --offline. Raise it when the engine improves; never lower it to land a change.',
+      note:
+        previous.note ??
+        'Committed floor for run.mjs --offline. Raise it when the engine improves; never lower it to land a change.',
+      outageKept,
       metrics: {
         ...gated,
         providers: Object.fromEntries(
@@ -375,7 +395,10 @@ export function main(argv = process.argv.slice(2)) {
     ? []
     : [
         ...(baseline
-          ? compareToBaseline(metrics, baseline.metrics)
+          ? [
+              ...compareToBaseline(metrics, baseline.metrics),
+              ...outageKeptRegressions(outage, baseline),
+            ]
           : ['score-floor.json missing']),
         ...recordingIssues,
       ];

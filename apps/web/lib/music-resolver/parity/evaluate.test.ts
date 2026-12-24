@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-import { CATALOG_PROVIDERS } from '../catalog-url';
+import { CATALOG_PROVIDERS, catalogIdentitySource } from '../catalog-url';
 import {
   buildCatalog,
   materializeCatalog,
@@ -65,8 +65,15 @@ describe('music resolver parity eval', () => {
       expect(denied?.blocker?.owner).toBe('JOV-7824');
       expect(denied && rowIsPass(denied)).toBe(false);
     }
-    expect(CATALOG_PROVIDERS).not.toContain('youtube');
-    expect(CATALOG_PROVIDERS).not.toContain('tidal');
+    // oEmbed stays rights-blocked. YouTube and Tidal catalog URLs are a
+    // different source: a MusicBrainz url-rel that Deezer confirms.
+    for (const provider of ['youtube', 'tidal'] as const) {
+      expect(catalogIdentitySource(provider)).toBe('musicbrainz_url');
+      expect(CATALOG_PROVIDERS).toContain(provider);
+    }
+    for (const provider of CATALOG_PROVIDERS) {
+      expect(catalogIdentitySource(provider)).not.toBe('oembed');
+    }
 
     expect(MUSICFETCH_DOCUMENTED_SERVICES).toContain('spotify');
     expect(MUSICFETCH_DOCUMENTED_SERVICES).toContain('youtube');
