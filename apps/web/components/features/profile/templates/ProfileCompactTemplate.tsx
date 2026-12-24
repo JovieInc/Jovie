@@ -828,7 +828,9 @@ export function ProfileCompactTemplate({
     const previousSync = lastHistorySyncRef.current;
     lastHistorySyncRef.current = { href: currentHref, mode: activeMode };
 
-    if (!initialLocationModeAlignedRef.current) {
+    // An embedded preview draws inside another page; the address bar belongs
+    // to that page, so the preview never writes its own profile URL.
+    if (embeddedPreview || !initialLocationModeAlignedRef.current) {
       return;
     }
 
@@ -966,6 +968,7 @@ export function ProfileCompactTemplate({
     initialSource,
     initialClaimIntent,
     historyWakeTick,
+    embeddedPreview,
   ]);
 
   const selectProfileMode = (nextMode: ProfileMode) => {
