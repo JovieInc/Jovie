@@ -101,6 +101,8 @@ const AUDIENCE = 'apps/web/components/features/dashboard/audience';
 const DEMO_ARTIST = 'apps/web/lib/demo-artist.ts';
 const DEMO_RELEASES = 'apps/web/lib/demo-artist-releases.ts';
 const RELEASE_LANDING = 'apps/web/app/r/[slug]/ReleaseLandingPage.tsx';
+const PAY_QR = 'img.rounded-lg';
+const AUDIENCE_CHART = '[data-testid="audience-overview-growth"]';
 const STAGE = '[data-testid="onboarding-stage-framed"]';
 
 export const PRODUCT_SHOTS = [
@@ -292,6 +294,93 @@ export const PRODUCT_SHOTS = [
       `${PROFILE}/pac/ProfilePacCard.tsx`,
     ],
     placements: ['/artist-notifications'],
+  },
+  {
+    id: 'pay-profile-phone',
+    title: 'The profile a payer lands on',
+    alt: "Ivo Lindqvist's Jovie profile with Get Updates and his latest single, Night Ferry.",
+    route: '/demo/showcase/public-profile',
+    viewport: 'mobile',
+    theme: 'dark',
+    waitFor: '[data-testid="profile-pac-featured-art"]',
+    crop: [
+      '[data-testid="profile-compact-surface"] [data-testid="profile-identity-portrait"]',
+      '[data-testid="profile-compact-surface"] [data-testid="profile-pac-featured-art"]',
+    ],
+    // Cropping to the whole card would scroll the portrait under the preview
+    // bar, so reach past the cover to the title and Listen now instead.
+    padding: { top: 12, right: 32, bottom: 172, left: 32 },
+    frame: 'phone',
+    displayWidth: 430,
+    sources: [
+      'apps/web/lib/demo-artist.ts',
+      'apps/web/lib/demo-artist-releases.ts',
+      `${DEMO}/DemoPublicProfileSurface.tsx`,
+      `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
+      `${PROFILE}/pac/ProfilePacCard.tsx`,
+    ],
+    placements: ['/pay'],
+  },
+  {
+    id: 'pay-qr-code',
+    title: 'The pay QR code',
+    alt: "The QR code for the artist's Jovie pay page, ready to download and print.",
+    // The QR card alone: Pay shows it once an account is connected, and the
+    // demo artist has none.
+    route: '/demo/showcase/earnings?view=qr',
+    viewport: 'mobile',
+    theme: 'dark',
+    waitFor: PAY_QR,
+    crop: [PAY_QR, 'p:has-text("Share your tip page") + p'],
+    padding: { top: 20, right: 12, bottom: 8, left: 12 },
+    frame: 'bare',
+    displayWidth: 430,
+    sources: [
+      'apps/web/lib/demo-artist.ts',
+      `${DEMO}/DemoShowcaseSurface.tsx`,
+      'apps/web/components/features/dashboard/organisms/EarningsTab.tsx',
+    ],
+    placements: ['/pay'],
+  },
+  {
+    id: 'pay-audience',
+    title: 'Audience count and growth',
+    alt: 'The Jovie Audience screen: 1,204 people, 86 joined in the last 30 days, and a chart of the audience growing.',
+    route: '/demo/showcase/audience',
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: AUDIENCE_CHART,
+    // Stops above the people list, which draws initials.
+    crop: ['#audience-overview-count', AUDIENCE_CHART],
+    padding: 20,
+    frame: 'bare',
+    displayWidth: 1200,
+    sources: [
+      `${DEMO}/DemoShowcaseSurface.tsx`,
+      'apps/web/components/features/dashboard/audience/AudienceOverview.tsx',
+      'apps/web/components/features/dashboard/audience/AudienceOverview.fixtures.ts',
+    ],
+    placements: ['/pay'],
+  },
+  {
+    id: 'pay-audience-narrow',
+    title: 'Audience count and growth, narrow',
+    alt: 'The Jovie Audience screen: 1,204 people, 86 joined in the last 30 days, and a chart of the audience growing.',
+    route: '/demo/showcase/audience',
+    viewport: 'mobile',
+    theme: 'dark',
+    waitFor: AUDIENCE_CHART,
+    // Stops above the people list, which draws initials.
+    crop: ['#audience-overview-count', AUDIENCE_CHART],
+    padding: 14,
+    frame: 'bare',
+    displayWidth: 390,
+    sources: [
+      `${DEMO}/DemoShowcaseSurface.tsx`,
+      'apps/web/components/features/dashboard/audience/AudienceOverview.tsx',
+      'apps/web/components/features/dashboard/audience/AudienceOverview.fixtures.ts',
+    ],
+    placements: ['/pay'],
   },
 ] as const satisfies readonly ProductShotSpec[];
 

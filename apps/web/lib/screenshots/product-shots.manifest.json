@@ -134,6 +134,108 @@
         "artSlots": []
       }
     },
+    "pay-audience": {
+      "width": 2328,
+      "height": 562,
+      "sourceHash": "a696ff4bf0ba0b655055b19bf87f05fdc4ab0cce21e8bda1c69eabf760b527a1",
+      "specHash": "34fb016633336bdb986fd419e3b6e5d55710605b606278bd452536ece899f873",
+      "renderedAt": "2026-12-24T14:30:52.246Z",
+      "sources": [
+        "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.fixtures.ts"
+      ],
+      "bytes": {
+        "avif": 6849,
+        "webp": 13812
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 1164,
+        "cssHeight": 281,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "pay-audience-narrow": {
+      "width": 772,
+      "height": 442,
+      "sourceHash": "a696ff4bf0ba0b655055b19bf87f05fdc4ab0cce21e8bda1c69eabf760b527a1",
+      "specHash": "605ab2e14f170aef1625ceabe035dc7c75576a1fca27500c3232c36defa701c2",
+      "renderedAt": "2026-12-24T14:30:54.631Z",
+      "sources": [
+        "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.fixtures.ts"
+      ],
+      "bytes": {
+        "avif": 4620,
+        "webp": 7902
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 386,
+        "cssHeight": 221,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "pay-profile-phone": {
+      "width": 776,
+      "height": 1484,
+      "sourceHash": "deedfe36351b951b6d85c7817bb9dd6005ed37c0ddf8b0cda1f52ed0d8e02e39",
+      "specHash": "e95e9b953c3cf567377408a0e5113953d73b89f009446b4510261bdf5b323417",
+      "renderedAt": "2026-12-24T14:30:44.857Z",
+      "sources": [
+        "apps/web/lib/demo-artist.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/components/features/demo/DemoPublicProfileSurface.tsx",
+        "apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx",
+        "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
+      ],
+      "bytes": {
+        "avif": 27389,
+        "webp": 39838
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 388,
+        "cssHeight": 742,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "pay-qr-code": {
+      "width": 744,
+      "height": 628,
+      "sourceHash": "fb658bf574ad5d239f1cd10c78683eb4fe7ec669455a24f116d163744b58872d",
+      "specHash": "4e01775f41022a9886ff34c8739808c45b8f2ccc7f55a425af2f2ea8acf8311b",
+      "renderedAt": "2026-12-24T14:30:48.269Z",
+      "sources": [
+        "apps/web/lib/demo-artist.ts",
+        "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
+        "apps/web/components/features/dashboard/organisms/EarningsTab.tsx"
+      ],
+      "bytes": {
+        "avif": 7073,
+        "webp": 13810
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 372,
+        "cssHeight": 314,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
     "profile-hero-desktop": {
       "width": 1416,
       "height": 936,

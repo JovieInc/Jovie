@@ -74,5 +74,6 @@ export const PRODUCT_SHOT_TEST_PRODUCERS = [
     'apps/web/components/features/demo/mock-release-data.ts',
     'apps/web/components/features/profile/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx',
     'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
+    'apps/web/components/features/dashboard/organisms/EarningsTab.tsx',
   ].map(shotSource),
 ];

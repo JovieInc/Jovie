@@ -520,14 +520,14 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       ),
       approvedVariantBinding(
         'apps/web/components/features/pay/PayLanding.tsx',
-        'feature-grid',
-        '3-large',
+        'feature-split',
+        'editorial',
         'benefits'
       ),
       approvedVariantBinding(
         'apps/web/components/features/pay/PayLanding.tsx',
-        'feature-grid',
-        '4-equal',
+        'feature-split',
+        'editorial',
         'use-cases'
       ),
       approvedVariantBinding(
@@ -541,7 +541,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'source binding audit 2026-09-01',
       notes:
-        'PayLanding uses MarketingHero, two feature-card sections, a use-case feature grid, and a terminal claim form. This records source reality without asserting full feature-recipe parity.',
+        'PayLanding uses MarketingHero, three sections that each show one captured product picture, and a terminal claim form. This records source reality without asserting full feature-recipe parity.',
     },
     status: 'active',
     specVersion: '1.0.0',

@@ -50,6 +50,28 @@ describe('DemoShowcaseSurface', () => {
     expect(screen.queryByText('Paper Satellites')).toBeNull();
   });
 
+  it('shows the pay QR card alone for the picture on /pay', async () => {
+    query.params = 'view=qr';
+    const request = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json({}));
+    try {
+      render(<DemoShowcaseSurface surface='earnings' />);
+      expect(await screen.findByAltText('QR code for tip page')).toBeVisible();
+      expect(
+        screen.queryByTestId('dashboard-earnings-workspace')
+      ).not.toBeInTheDocument();
+    } finally {
+      request.mockRestore();
+    }
+  });
+
+  it('shows the Audience count and growth chart', () => {
+    render(<DemoShowcaseSurface surface='audience' />);
+    expect(screen.getByText('1,204')).toBeVisible();
+    expect(screen.getByTestId('audience-overview-growth')).toBeInTheDocument();
+  });
+
   it('renders the release tracked-links capture', async () => {
     const { container } = render(
       <DemoShowcaseSurface surface='release-tracked-links' />
