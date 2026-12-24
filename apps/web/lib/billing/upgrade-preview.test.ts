@@ -22,6 +22,11 @@ function release(slug: string, releaseDate: string | null): PublicRelease {
   };
 }
 
+const PREVIEW = {
+  ...DEMO_UPGRADE_PREVIEW,
+  artist: { ...DEMO_UPGRADE_PREVIEW.artist, username: 'ivolindqvist' },
+};
+
 describe('upgrade preview', () => {
   it('finds the soonest release dated after now', () => {
     const releases = [
@@ -39,7 +44,7 @@ describe('upgrade preview', () => {
   it('sends the buyer to the countdown page when a release is coming', () => {
     expect(
       resolveUpgradeNextStep(
-        { ...DEMO_UPGRADE_PREVIEW, releases: [release('soon', '2027-01-10')] },
+        { ...PREVIEW, releases: [release('soon', '2027-01-10')] },
         NOW
       )
     ).toEqual({
@@ -51,9 +56,7 @@ describe('upgrade preview', () => {
   });
 
   it('otherwise sends the buyer to their page, and nowhere without one', () => {
-    expect(
-      resolveUpgradeNextStep({ ...DEMO_UPGRADE_PREVIEW, releases: [] }, NOW)
-    ).toEqual({
+    expect(resolveUpgradeNextStep({ ...PREVIEW, releases: [] }, NOW)).toEqual({
       kind: 'page',
       label: 'Open Page',
       href: '/ivolindqvist',
@@ -64,7 +67,7 @@ describe('upgrade preview', () => {
 
   it('draws the real identity, falling back to the handle for a blank name', () => {
     const blank = {
-      ...DEMO_UPGRADE_PREVIEW.artist,
+      ...PREVIEW.artist,
       displayName: '  ',
       avatarUrl: null,
     };

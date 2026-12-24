@@ -16,7 +16,9 @@ describe('UpgradeProfilePreview', () => {
     const figure = screen.getByTestId('upgrade-profile-preview');
     expect(figure.tagName).toBe('FIGURE');
     expect(
-      screen.getByText("Ivo Lindqvist's page at jov.ie/ivolindqvist")
+      screen.getByText(
+        `Ivo Lindqvist's page at jov.ie/${STORY_PREVIEW.artist.username}`
+      )
     ).toBeInTheDocument();
     const page = container.querySelector('[inert]');
     expect(page).not.toBeNull();
