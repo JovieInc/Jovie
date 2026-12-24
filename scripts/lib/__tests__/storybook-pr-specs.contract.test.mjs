@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -17,6 +19,10 @@ import {
 
 const repoRoot = resolve(import.meta.dirname, '..', '..', '..');
 const ciYaml = readFileSync(join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+const selectorSource = readFileSync(
+  join(repoRoot, 'scripts/lib/storybook-pr-specs.mjs'),
+  'utf8'
+);
 const roots = [];
 afterEach(() => {
   for (const root of roots.splice(0))
@@ -139,6 +145,119 @@ describe('storybook PR spec selection (JOV-18056)', () => {
         }
       ),
       ['tests/e2e/storybook-marketing-h1.spec.ts']
+    );
+  });
+});
+
+function selectionStep() {
+  const lines = readFileSync(
+    join(repoRoot, '.github/workflows/source-validation.yml'),
+    'utf8'
+  ).split('\n');
+  const name = lines.findIndex(line =>
+    line.includes('- name: Select queue Storybook specs this PR touches')
+  );
+  const run = lines.findIndex(
+    (line, index) => index > name && line.trim() === 'run: |'
+  );
+  const indent = lines[run + 1].search(/\S/);
+  const body = [];
+  for (const line of lines.slice(run + 1)) {
+    if (line.trim() && line.search(/\S/) < indent) break;
+    body.push(line.slice(indent));
+  }
+  return body.join('\n');
+}
+
+function git(cwd, args) {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim();
+}
+
+function commitAll(cwd, message) {
+  git(cwd, ['add', '-A']);
+  git(cwd, ['commit', '-q', '-m', message]);
+  return git(cwd, ['rev-parse', 'HEAD']);
+}
+
+// The PR branch forks before the selector existed; main has it since.
+function oldBranchRepo({ baseHasSelector = true, prFiles = {} } = {}) {
+  const root = fixture({ ...files, '.github/workflows/ci.yml': QUEUE });
+  git(root, ['init', '-q', '-b', 'main']);
+  git(root, ['config', 'user.email', 'storybook@test.local']);
+  git(root, ['config', 'user.name', 'Storybook Test']);
+  const fork = commitAll(root, 'old main');
+  if (baseHasSelector) {
+    mkdirSync(join(root, 'scripts/lib'), { recursive: true });
+    writeFileSync(
+      join(root, 'scripts/lib/storybook-pr-specs.mjs'),
+      selectorSource
+    );
+    commitAll(root, 'add selector');
+  }
+  git(root, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  git(root, ['checkout', '-q', '-b', 'pr', fork]);
+  for (const [path, content] of Object.entries({
+    'apps/web/components/marketing/Hero.tsx': 'export const Hero = 2;',
+    ...prFiles,
+  })) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+  commitAll(root, 'pr change');
+  return root;
+}
+
+function runSelection(root) {
+  const output = join(root, '.github-output');
+  const result = spawnSync('bash', ['-c', selectionStep()], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, BASE_REF: 'main', GITHUB_OUTPUT: output },
+  });
+  const outputs = existsSync(output) ? readFileSync(output, 'utf8') : '';
+  rmSync(output, { force: true });
+  return { ...result, outputs };
+}
+
+describe('Source Validation Storybook selection step (JOV-18056)', () => {
+  it('selects from the base selector on a branch older than it and leaves no file behind', () => {
+    const root = oldBranchRepo();
+    assert.equal(
+      existsSync(join(root, 'scripts/lib/storybook-pr-specs.mjs')),
+      false
+    );
+    const result = runSelection(root);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.outputs, 'specs=tests/e2e/storybook-hero.spec.ts\n');
+    assert.equal(git(root, ['status', '--porcelain']), '');
+  });
+
+  it('ignores a selector the PR edits', () => {
+    const root = oldBranchRepo({
+      prFiles: { 'scripts/lib/storybook-pr-specs.mjs': '' },
+    });
+    const result = runSelection(root);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.outputs, 'specs=tests/e2e/storybook-hero.spec.ts\n');
+  });
+
+  it('records no specs with a notice when the base has no selector', () => {
+    const result = runSelection(oldBranchRepo({ baseHasSelector: false }));
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /::notice title=Storybook spec selection::/);
+    assert.equal(result.outputs, 'specs=\n');
+  });
+
+  it('fails when the base selector fails', () => {
+    const root = oldBranchRepo();
+    rmSync(join(root, '.github/workflows/ci.yml'));
+    const result = runSelection(root);
+    assert.notEqual(result.status, 0);
+    assert.equal(
+      existsSync(join(root, 'scripts/lib/storybook-pr-specs.trusted-base.mjs')),
+      false
     );
   });
 });

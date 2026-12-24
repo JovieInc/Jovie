@@ -2149,6 +2149,9 @@ jobs:
       # (#29670) and then failed main's release gate. Run the queue specs
       # this PR touches (the spec, its story, or a module the story imports)
       # with the queue's own command. The list comes from ci.yml.
+      # The selector runs from the base branch, so a branch older than it
+      # still selects and a PR cannot edit its own selection. It sits beside
+      # the checkout's scripts so it reads the PR's ci.yml, specs and stories.
       - name: Select queue Storybook specs this PR touches
         id: storybook
         if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
@@ -2158,7 +2161,17 @@ jobs:
           set -euo pipefail
           BASE_SHA="$(git merge-base "origin/$BASE_REF" HEAD)"
           export BASE_SHA
-          specs="$(node scripts/lib/storybook-pr-specs.mjs | tr '\n' ' ' | sed 's/ *$//')"
+          trusted_ref="$(git rev-parse "origin/$BASE_REF^{commit}")"
+          if ! git cat-file -e "$trusted_ref:scripts/lib/storybook-pr-specs.mjs" 2>/dev/null; then
+            echo "::notice title=Storybook spec selection::scripts/lib/storybook-pr-specs.mjs is not on $BASE_REF; no queue Storybook specs selected."
+            echo "specs=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          selector=scripts/lib/storybook-pr-specs.trusted-base.mjs
+          mkdir -p scripts/lib
+          trap 'rm -f "$selector"' EXIT
+          git show "$trusted_ref:scripts/lib/storybook-pr-specs.mjs" > "$selector"
+          specs="$(node "$selector" | tr '\n' ' ' | sed 's/ *$//')"
           echo "Selected Storybook specs: ${specs:-none}"
           echo "specs=$specs" >> "$GITHUB_OUTPUT"
       - name: Run selected Storybook specs (merge-queue command)

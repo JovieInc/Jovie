@@ -304,6 +304,18 @@ export function assertOriginalJobsRetained(current, baseline) {
         assert.deepEqual({ ...added[0], env }, { ...kept[0], env: original });
         continue;
       }
+      // The Storybook selector runs from the trusted base (JOV-18056).
+      if (name === STORYBOOK_PR_STEPS[0] && id === 'a11y') {
+        const { run, ...rest } = added[0] ?? {};
+        const { run: _baseRun, ...baseRest } = kept[0] ?? {};
+        assert.deepEqual(rest, baseRest, `${id}: ${name}`);
+        assert.match(
+          String(run),
+          /git show "\$trusted_ref:scripts\/lib\/storybook-pr-specs\.mjs" > "\$selector"/
+        );
+        assert.match(String(run), /trap 'rm -f "\$selector"' EXIT/);
+        continue;
+      }
       // Late PW warm gains web=true; compare after normalizing if.
       if (name === SETUP_PLAYWRIGHT_AFTER_UNITS && id === 'unit') {
         assert.deepEqual(
