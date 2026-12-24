@@ -81,6 +81,59 @@ describe('Bot Detection', () => {
       });
     });
 
+    describe('Meta in-app browsers', () => {
+      const instagram =
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Instagram 360.0.0.30.85 (iPhone15,2; iOS 18_1; en_US)';
+
+      it('counts a fan inside Instagram as a person', () => {
+        const result = detectBot(createMockRequest(instagram), '/api/track');
+
+        expect(result.isBot).toBe(false);
+        expect(result.isMeta).toBe(true);
+        expect(result.shouldBlock).toBe(false);
+      });
+
+      it('does not newly drop that fan for a cloud network', () => {
+        const request = createMockRequest(instagram, {
+          headers: { 'x-vercel-ip-asn': '8075' },
+        });
+
+        expect(detectBot(request, '/s/abc').isBot).toBe(false);
+      });
+
+      it('leaves the sensitive link endpoints as they were', () => {
+        const request = createMockRequest(instagram);
+
+        expect(detectBot(request, '/api/link/abc').shouldBlock).toBe(true);
+        expect(detectBot(request, '/api/sign/abc').shouldBlock).toBe(true);
+      });
+
+      it('still treats a Meta fetcher posing as a browser as a crawler', () => {
+        const request = createMockRequest(
+          `${instagram} facebookexternalhit/1.1`
+        );
+
+        expect(detectBot(request).isBot).toBe(true);
+      });
+    });
+
+    describe('Automated browsers', () => {
+      it.each([
+        'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/143.0.0.0 Safari/537.36',
+        'Jovie-SyntheticMonitoring/1.0 (Playwright)',
+        'Mozilla/5.0 (compatible; GPTBot/1.2)',
+      ])('marks %s as a bot and never blocks it', userAgent => {
+        const result = detectBot(
+          createMockRequest(userAgent),
+          '/api/link/abc123'
+        );
+
+        expect(result.isBot).toBe(true);
+        expect(result.reason).toBe('automated_browser');
+        expect(result.shouldBlock).toBe(false);
+      });
+    });
+
     describe('Other crawlers', () => {
       it('should detect Googlebot', () => {
         const request = createMockRequest(

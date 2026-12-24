@@ -51,6 +51,10 @@ function lighthouseOnce(url, dir, index) {
       '--only-categories=performance',
       '--form-factor=mobile',
       '--chrome-flags=--headless=new --no-sandbox --disable-gpu',
+      // Lighthouse sends an ordinary phone user agent (JOV-16049).
+      ...(new URL(url).hostname === 'jov.ie'
+        ? ['--extra-headers={"x-synthetic-monitoring":"lighthouse"}']
+        : []),
     ],
     { encoding: 'utf8', timeout: 180_000, cwd: dir }
   );

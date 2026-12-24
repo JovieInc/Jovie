@@ -10,7 +10,10 @@
  */
 
 import { defineConfig, devices } from '@playwright/test';
-import { vercelAutomationHeaders } from './tests/e2e/utils/vercel-automation-headers';
+import {
+  syntheticTrafficHeaders,
+  vercelAutomationHeaders,
+} from './tests/e2e/utils/vercel-automation-headers';
 
 const vercelAutomation = vercelAutomationHeaders();
 
@@ -66,9 +69,10 @@ export default defineConfig({
     video: 'off',
     navigationTimeout: 90_000,
     actionTimeout: 30_000,
-    ...(vercelAutomation.active && {
-      extraHTTPHeaders: vercelAutomation.headers,
-    }),
+    extraHTTPHeaders: {
+      ...vercelAutomation.headers,
+      ...syntheticTrafficHeaders(baseURL),
+    },
   },
 
   projects: [

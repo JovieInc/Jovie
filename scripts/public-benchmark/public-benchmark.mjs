@@ -645,6 +645,10 @@ function runLighthouse(tools, url, outDir) {
       '--quiet',
       `--chrome-path=${tools.chromePath}`,
       '--chrome-flags=--headless=new',
+      // Lighthouse sends an ordinary phone user agent (JOV-16049).
+      ...(new URL(url).hostname === 'jov.ie'
+        ? ['--extra-headers={"x-synthetic-monitoring":"lighthouse"}']
+        : []),
     ],
     { encoding: 'utf8', timeout: 180_000 }
   );
