@@ -25,6 +25,10 @@ export const PRESENCE_SURFACE_FILE =
 /**
  * The signed-in Presence pages read a database this capture does not have.
  * The import graph still names them; photograph the fixture instead.
+ *
+ * The graph also names admin pages by their folder, `/app/admin/*`. The app
+ * serves those at `/app/ov/*` and redirects the folder path there
+ * (next.config.js), and a capture that redirects fails.
  */
 const UNCAPTURABLE_PRESENCE_ROUTES = new Set([
   '/app/presence',
@@ -33,8 +37,10 @@ const UNCAPTURABLE_PRESENCE_ROUTES = new Set([
 ]);
 
 export function capturableSignedInRoute(url) {
-  if (!url || !UNCAPTURABLE_PRESENCE_ROUTES.has(url)) return url;
-  return PRESENCE_CONNECTIONS_CAPTURE_ROUTE;
+  if (UNCAPTURABLE_PRESENCE_ROUTES.has(url)) {
+    return PRESENCE_CONNECTIONS_CAPTURE_ROUTE;
+  }
+  return url ? url.replace(/^\/app\/admin(?=\/|$)/, '/app/ov') : url;
 }
 
 const PUBLIC_PROFILE_LINK_DEPENDENCIES = new Set([

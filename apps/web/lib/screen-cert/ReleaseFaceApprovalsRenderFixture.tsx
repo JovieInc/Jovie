@@ -15,7 +15,7 @@ if (!catalogRelease) throw new Error('Library release fixture is missing');
 const video = {
   ...catalogRelease,
   id: 'fixture-music-video',
-  title: 'Night Drive',
+  title: 'Harbour Static',
   releaseType: 'music_video',
 } as const;
 

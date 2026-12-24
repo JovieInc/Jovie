@@ -1372,10 +1372,7 @@ const CREATOR_SHELL_ROUTES = [
     warmupStrategy: 'authenticated-route',
     measureMode: 'page-load',
     readySelectors: {
-      content: [
-        '[data-testid="dashboard-audience-client"]',
-        '[data-testid="dashboard-audience-empty-state"]',
-      ],
+      content: ['[data-testid="audience-overview"]'],
     },
     timings: [
       { metric: 'first-contentful-paint', budget: 1800 },
@@ -1565,10 +1562,7 @@ const CREATOR_SHELL_ROUTES = [
     measureMode: 'warm-navigation',
     readySelectors: {
       shell: ['[data-app-shell-frame="true"]'],
-      content: [
-        '[data-testid="dashboard-audience-client"]',
-        '[data-testid="dashboard-audience-empty-state"]',
-      ],
+      content: ['[data-testid="audience-overview"]'],
       navTrigger: [`a[href="${APP_ROUTES.CONTACTS_AUDIENCE}"]`],
     },
     timings: [

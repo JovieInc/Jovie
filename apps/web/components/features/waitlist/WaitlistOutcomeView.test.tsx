@@ -121,4 +121,36 @@ describe('WaitlistOutcomeView states', () => {
     expect(screen.getByTestId('waitlist-next-steps')).toHaveTextContent(email);
     await expectNoA11yViolations(container);
   });
+
+  it('tells an artist held by a full day when to come back, in their own time', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const now = new Date(2026, 11, 24, 9, 0);
+    vi.setSystemTime(now);
+    try {
+      const { container, rerender } = render(
+        <WaitlistOutcomeView
+          outcome='pending'
+          email='artist@example.com'
+          placesOpenAt={new Date(2026, 11, 24, 16, 0).toISOString()}
+        />
+      );
+      expect(screen.getByText(/^Today’s spots are taken\./)).toBeVisible();
+      expect(screen.getByTestId('waitlist-next-steps')).toHaveTextContent(
+        /More spots open today at 4:00.PM\. Come back then and we’ll check again\./
+      );
+      expect(container.textContent).not.toMatch(/We’ll email/);
+
+      rerender(
+        <WaitlistOutcomeView
+          outcome='pending'
+          placesOpenAt={new Date(2026, 11, 25, 1, 0).toISOString()}
+        />
+      );
+      expect(screen.getByTestId('waitlist-next-steps')).toHaveTextContent(
+        /More spots open tomorrow at 1:00.AM/
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
