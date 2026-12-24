@@ -124,8 +124,6 @@ export const OVIE_DATA_FILES = [
 export const OVIE_HOME_DATA_FILES = [
   // Acquisition predicate and generated preview-env list: data, no paint.
   'apps/web/lib/acquisition/eligibility.ts',
-  // JOV-INV-026: budget rows and source hashes read only by CI scripts.
-  'apps/web/lib/ovie/generated/performance-invariants-v1.json',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
   // Generated performance-budget receipt (performance-factory.mjs); scripts
   // and workflows read it, no app module imports it.
