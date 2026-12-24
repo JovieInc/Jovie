@@ -211,8 +211,9 @@ export const PRODUCT_SHOTS = [
   {
     id: 'product-releases-desktop',
     title: 'Releases',
-    alt: "Ivo Lindqvist's Releases screen in Jovie: 13 releases, from the scheduled Paper Satellites to Low Sun.",
-    route: '/demo',
+    alt: "Ivo Lindqvist's Releases screen in Jovie: 10 releases, with Night Ferry first.",
+    route: '/demo/showcase/released-catalog',
+    fixedNow: '2026-12-23T18:00:00.000Z',
     viewport: 'desktop',
     viewportSize: { width: 1248, height: 800 },
     theme: 'dark',
@@ -220,12 +221,13 @@ export const PRODUCT_SHOTS = [
     crop: ['[data-testid="app-shell-scroll"]'],
     // The whole shell from the page corner; the clip stops after the last row.
     padding: { top: 60, right: 8, bottom: 0, left: 260 },
-    maxHeight: 640,
+    maxHeight: 512,
     frame: 'bare',
     displayWidth: 1248,
     sources: [
       DEMO_ARTIST,
       DEMO_CATALOG,
+      'apps/web/components/features/demo/mock-release-data.ts',
       `${DEMO}/DemoReleasesExperience.tsx`,
       `${DEMO}/DemoAuthShell.tsx`,
       `${RELEASES}/ShellReleasesView.tsx`,
@@ -237,8 +239,9 @@ export const PRODUCT_SHOTS = [
   {
     id: 'product-releases-phone',
     title: 'Releases on a phone',
-    alt: "Ivo Lindqvist's Releases screen in Jovie on a phone: 13 releases, with Night Ferry the latest one out.",
-    route: '/demo',
+    alt: "Ivo Lindqvist's Releases screen in Jovie on a phone: 10 releases, with Night Ferry first.",
+    route: '/demo/showcase/released-catalog',
+    fixedNow: '2026-12-23T18:00:00.000Z',
     viewport: 'mobile',
     // The widest iPhone: every title and its type fit on one line.
     viewportSize: { width: 430, height: 932 },
@@ -250,12 +253,13 @@ export const PRODUCT_SHOTS = [
     ],
     // Inside the panel's own hairline.
     padding: { top: -2, right: -2, bottom: 0, left: -2 },
-    maxHeight: 618,
+    maxHeight: 486,
     frame: 'bare',
     displayWidth: 430,
     sources: [
       DEMO_ARTIST,
       DEMO_CATALOG,
+      'apps/web/components/features/demo/mock-release-data.ts',
       `${DEMO}/DemoReleasesExperience.tsx`,
       `${RELEASES}/ShellReleasesView.tsx`,
       `${RELEASES}/ShellReleaseRow.tsx`,

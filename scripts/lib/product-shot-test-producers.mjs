@@ -67,6 +67,7 @@ export const PRODUCT_SHOT_TEST_PRODUCERS = [
     'apps/web/lib/demo-artist.ts',
     'apps/web/lib/demo-artist-releases.ts',
     'apps/web/components/features/demo/DemoReleasesExperience.tsx',
+    'apps/web/components/features/demo/mock-release-data.ts',
     'apps/web/components/features/demo/DemoAuthShell.tsx',
     'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx',
     'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx',

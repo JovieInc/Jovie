@@ -6,7 +6,7 @@
       "height": 1360,
       "sourceHash": "7c1b995bec20bea5ad7ae950f467b9a5a44d2618956ce9377cb891b88bc071ad",
       "specHash": "8bc24a9bdbb9057bba9e24c61fc832e6f76875b39240afa4799f2611251a8c6d",
-      "renderedAt": "2026-12-24T09:31:07.203Z",
+      "renderedAt": "2026-12-24T12:51:29.290Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -33,7 +33,7 @@
       "height": 960,
       "sourceHash": "c49970feadabe44ff546828173c046bbcb47773394a186404b0bcfc7b5e33b37",
       "specHash": "ff6deeed790a513ca5c3e0b92905108c823a436de742ccba166e6576a92e0a15",
-      "renderedAt": "2026-12-24T09:30:56.640Z",
+      "renderedAt": "2026-12-24T12:51:17.719Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -63,13 +63,14 @@
     },
     "product-releases-desktop": {
       "width": 2496,
-      "height": 1280,
-      "sourceHash": "69d84e7e071da691e03334bc35699bbea48336aba87b6f85f08e8f778aff11db",
-      "specHash": "e8caf07c1a282f4e386c1323d200101f41db7b72ae0e9d0d52a414f81087b9e3",
-      "renderedAt": "2026-12-24T09:26:13.913Z",
+      "height": 1024,
+      "sourceHash": "36d6e1454af028e4c3f7451f854a276cbc66997c2f02641900b11e760fb78809",
+      "specHash": "a65d2cc2a09f9859a746c10fe7f8b657bbafa2172ec0723b87c2dadef4be98a7",
+      "renderedAt": "2026-12-24T12:51:00.639Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/components/features/demo/mock-release-data.ts",
         "apps/web/components/features/demo/DemoReleasesExperience.tsx",
         "apps/web/components/features/demo/DemoAuthShell.tsx",
         "apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx",
@@ -77,13 +78,13 @@
         "apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/release-list-order.ts"
       ],
       "bytes": {
-        "avif": 33392,
-        "webp": 55174
+        "avif": 26778,
+        "webp": 44394
       },
       "capture": {
         "dpr": 2,
         "cssWidth": 1248,
-        "cssHeight": 640,
+        "cssHeight": 512,
         "minTextPx": 12,
         "truncated": [],
         "emptyArt": [],
@@ -147,50 +148,33 @@
             "y": 461.5,
             "w": 32,
             "h": 32
-          },
-          {
-            "x": 272,
-            "y": 505.5,
-            "w": 32,
-            "h": 32
-          },
-          {
-            "x": 272,
-            "y": 549.5,
-            "w": 32,
-            "h": 32
-          },
-          {
-            "x": 272,
-            "y": 593.5,
-            "w": 32,
-            "h": 32
           }
         ]
       }
     },
     "product-releases-phone": {
       "width": 852,
-      "height": 1236,
-      "sourceHash": "d55734eddb2dfee7cbe3e83addb2434ddbfd2fd10db7c2dcecf4f4a3b92e2dc9",
-      "specHash": "0b2c06c2e12a5f999f15f512e09a0f44923500dd00953becf63a0f83cc229075",
-      "renderedAt": "2026-12-24T09:26:20.676Z",
+      "height": 972,
+      "sourceHash": "2664ef8a2dfb6c037cdb68c6472ce215219d0fe64a068577a36d82d3b71bd966",
+      "specHash": "154018ccdd195706a2d2e101f3429c65f56bd4d407d95368a6fcb5bbb775c922",
+      "renderedAt": "2026-12-24T12:51:08.077Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/components/features/demo/mock-release-data.ts",
         "apps/web/components/features/demo/DemoReleasesExperience.tsx",
         "apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx",
         "apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx",
         "apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/release-list-order.ts"
       ],
       "bytes": {
-        "avif": 22128,
-        "webp": 38058
+        "avif": 18521,
+        "webp": 31216
       },
       "capture": {
         "dpr": 2,
         "cssWidth": 426,
-        "cssHeight": 618,
+        "cssHeight": 486,
         "minTextPx": 12,
         "truncated": [],
         "emptyArt": [],
@@ -252,24 +236,6 @@
           {
             "x": 10,
             "y": 451.5,
-            "w": 32,
-            "h": 32
-          },
-          {
-            "x": 10,
-            "y": 495.5,
-            "w": 32,
-            "h": 32
-          },
-          {
-            "x": 10,
-            "y": 539.5,
-            "w": 32,
-            "h": 32
-          },
-          {
-            "x": 10,
-            "y": 583.5,
             "w": 32,
             "h": 32
           }
