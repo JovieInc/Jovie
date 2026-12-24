@@ -89,8 +89,12 @@ export function registerProfileFeaturedArtAdmissionTests() {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
         )
     );
-    const { art } = await readProfileHomeGeometry(page);
-    if (!art) throw new Error('featured art missing');
-    expect(art.bottom - art.top).toBeLessThan(art.right - art.left);
+    const art = await page
+      .getByTestId('profile-pac-featured-art')
+      .evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return { width: rect.width, height: rect.height };
+      });
+    expect(art.height, JSON.stringify(art)).toBeLessThan(art.width);
   });
 }

@@ -197,33 +197,12 @@ export function CookieBannerSection({
       return;
     }
 
+    // Public profiles anchor consent to the bottom of the screen in CSS
+    // (JOV-17936: the tab strip sits above the card, so there is no bottom
+    // dock to measure), and nothing reserves space for it.
     if (shouldClearProfileDock) {
       root.style.removeProperty('--cookie-banner-h');
-
-      // Tablet/narrow-desktop profiles are a centered card whose avatar sits
-      // under any top-anchored consent card. Anchor the card just above the
-      // dock instead, like phones, so identity stays uncovered. The dock top
-      // is not derivable in CSS (card height and viewport clamp vary).
-      const publishDockClearance = () => {
-        const dock = document.querySelector<HTMLElement>(
-          '[data-testid="profile-tab-bar"]'
-        );
-        if (!dock) {
-          root.style.removeProperty('--cookie-banner-dock-clearance');
-          return;
-        }
-        const gap = 8;
-        root.style.setProperty(
-          '--cookie-banner-dock-clearance',
-          `${Math.max(gap, globalThis.innerHeight - dock.getBoundingClientRect().top + gap)}px`
-        );
-      };
-      publishDockClearance();
-      globalThis.addEventListener('resize', publishDockClearance);
-      return () => {
-        globalThis.removeEventListener('resize', publishDockClearance);
-        root.style.removeProperty('--cookie-banner-dock-clearance');
-      };
+      return;
     }
 
     const banner = document.querySelector<HTMLElement>(
