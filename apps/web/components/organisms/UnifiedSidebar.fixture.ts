@@ -1,4 +1,7 @@
-import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
+import type { ComponentProps } from 'react';
+import type { DashboardDataProvider } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+
+type DashboardData = ComponentProps<typeof DashboardDataProvider>['value'];
 
 /** Signed-in creator data shared by the UnifiedSidebar stories. */
 export const unifiedSidebarStoryData: DashboardData = {
