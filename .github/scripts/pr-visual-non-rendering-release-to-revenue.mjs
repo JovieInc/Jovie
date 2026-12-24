@@ -8,6 +8,7 @@ export const RELEASE_TO_REVENUE_FILES = [
   'apps/web/lib/release-to-revenue/draft-generation.ts',
   'apps/web/lib/release-to-revenue/draft-readiness.ts',
   'apps/web/lib/release-to-revenue/link-check.ts',
+  'apps/web/lib/release-to-revenue/store-listing.ts',
   'apps/web/lib/release-to-revenue/types.ts',
   'apps/web/lib/release-to-revenue/workflows/initialize-run.ts',
 ];

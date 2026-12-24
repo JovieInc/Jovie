@@ -22,9 +22,10 @@ describe('AuthBackdrop', () => {
     expect(css).toContain('-8% 116%');
     expect(css).toContain('var(--color-accent)');
     expect(css).toContain('var(--color-bg-base)');
-    // Soft mixes keep the oaz9c still mockup-less (cert geometry).
-    expect(css).toMatch(/var\(--color-accent\) 10%/);
-    expect(css).not.toMatch(/var\(--color-accent\) 7[0-9]%/);
+    // Pen odZZY strength: full ion at the top-right, 62% and 52% washes.
+    expect(css).toMatch(/at 118% -8%,\s+var\(--color-accent\),/);
+    expect(css).toMatch(/var\(--color-accent\) 62%/);
+    expect(css).toMatch(/var\(--color-accent\) 52%/);
     expect(css).not.toMatch(/rgb\(|#[0-9a-f]{3,8}\b/i);
 
     await expectNoA11yViolations(container);

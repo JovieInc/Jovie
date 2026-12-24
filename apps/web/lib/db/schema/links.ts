@@ -11,7 +11,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import {
   ingestionSourceTypeEnum,
   socialAccountStatusEnum,
@@ -182,21 +181,6 @@ export const dashboardIdempotencyKeys = pgTable(
     ),
   })
 );
-
-// Schema validations
-export const insertSocialLinkSchema = createInsertSchema(socialLinks);
-export const selectSocialLinkSchema = createSelectSchema(socialLinks);
-
-export const insertSocialAccountSchema = createInsertSchema(socialAccounts);
-export const selectSocialAccountSchema = createSelectSchema(socialAccounts);
-
-export const insertWrappedLinkSchema = createInsertSchema(wrappedLinks);
-export const selectWrappedLinkSchema = createSelectSchema(wrappedLinks);
-
-export const insertSignedLinkAccessSchema =
-  createInsertSchema(signedLinkAccess);
-export const selectSignedLinkAccessSchema =
-  createSelectSchema(signedLinkAccess);
 
 // Types
 export type SocialLink = typeof socialLinks.$inferSelect;

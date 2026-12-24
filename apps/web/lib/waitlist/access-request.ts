@@ -17,7 +17,6 @@ import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { notifySlackWaitlist } from '@/lib/notifications/providers/slack';
 import { normalizeEmail } from '@/lib/utils/email';
 import { logger } from '@/lib/utils/logger';
-import { detectPlatformFromUrl } from '@/lib/utils/social-platform';
 import type { WaitlistRequestPayload } from '@/lib/validation/schemas';
 import { holdStaleGoldenPathAdmission } from '@/lib/waitlist/admission-evidence.server';
 import {
@@ -27,15 +26,19 @@ import {
 import {
   approveWaitlistEntryInTx,
   finalizeWaitlistApproval,
+  saveReturningAdmissionInTx,
   type WaitlistApprovalResult,
 } from '@/lib/waitlist/approval';
 import { insertWaitlistAuditLog } from '@/lib/waitlist/audit';
 import { enqueueWaitlistEmailJob } from '@/lib/waitlist/email-jobs';
+import { buildEntryValues } from '@/lib/waitlist/entry-values';
 import type { GoldenPathAdmissionDecision } from '@/lib/waitlist/golden-path-admission';
+import { isHeldByUnreadyChecks } from '@/lib/waitlist/held-admission';
 import {
   type InterviewResponses,
   scoreOnboardingInterview,
 } from '@/lib/waitlist/interview-scoring';
+import { listPendingScoresDesc } from '@/lib/waitlist/pending-scores';
 import {
   evaluateWaitlistQualification,
   type QualificationDecision,
@@ -45,10 +48,7 @@ import {
   releaseAutoAcceptSlot,
   tryReserveAutoAcceptSlot,
 } from '@/lib/waitlist/settings';
-import {
-  hashEmailForWaitlist,
-  isUnqualifiedSignupEntry,
-} from '@/lib/waitlist/signup-entry';
+import { isUnqualifiedSignupEntry } from '@/lib/waitlist/signup-entry';
 import {
   isWaitlistApprovedStatus,
   isWaitlistPendingStatus,
@@ -104,79 +104,6 @@ export interface WaitlistAccessRequestResult {
   readonly entryId: string;
   readonly status: WaitlistStatus;
   readonly outcome: WaitlistAccessOutcome;
-}
-
-function normalizeSpotifyUrl(url: string): string {
-  try {
-    const parsed = new URL(url);
-    parsed.protocol = 'https:';
-    for (const param of [
-      'si',
-      'utm_source',
-      'utm_medium',
-      'utm_campaign',
-      'nd',
-    ]) {
-      parsed.searchParams.delete(param);
-    }
-    return parsed.toString();
-  } catch {
-    return url;
-  }
-}
-
-function buildQualificationInputs(data: WaitlistRequestPayload) {
-  return {
-    primaryGoal: data.primaryGoal ?? null,
-    primarySocialUrl: data.primarySocialUrl,
-    spotifyUrl: data.spotifyUrl ?? null,
-    spotifyArtistName: data.spotifyArtistName?.trim() || null,
-    heardAbout: data.heardAbout?.trim() || null,
-    selectedPlan: data.selectedPlan ?? null,
-  };
-}
-
-function buildEntryValues(params: {
-  readonly data: WaitlistRequestPayload;
-  readonly email: string;
-  readonly fullName: string;
-  readonly source: string;
-  readonly admissionScore?: AdmissionScore;
-}) {
-  const { data, email, fullName, source } = params;
-  const { platform, normalizedUrl } = detectPlatformFromUrl(
-    data.primarySocialUrl
-  );
-  const spotifyUrlNormalized = data.spotifyUrl
-    ? normalizeSpotifyUrl(data.spotifyUrl)
-    : null;
-
-  return {
-    fullName,
-    email,
-    emailNormalized: email,
-    emailHash: hashEmailForWaitlist(email),
-    primaryGoal: data.primaryGoal ?? null,
-    primarySocialUrl: data.primarySocialUrl,
-    primarySocialPlatform: platform,
-    primarySocialUrlNormalized: normalizedUrl,
-    spotifyUrl: data.spotifyUrl ?? null,
-    spotifyUrlNormalized,
-    spotifyArtistName: data.spotifyArtistName?.trim() || null,
-    heardAbout: data.heardAbout?.trim() || null,
-    selectedPlan: data.selectedPlan ?? null,
-    source,
-    canonical: true,
-    qualificationInputs: {
-      ...buildQualificationInputs(data),
-      ...(params.admissionScore
-        ? { admissionScore: params.admissionScore }
-        : {}),
-    },
-    updatedAt: new Date(),
-    // Store a useful fallback in existing fields without inventing launch scoring.
-    primarySocialFollowerCount: null,
-  };
 }
 
 async function lockWaitlistEmail(
@@ -282,35 +209,6 @@ async function tryApproveEntry(
   });
   if (approvalResult.outcome !== 'approved') return null;
   return approvalResult;
-}
-
-/** Scores of waitlisted entrants, best first, capped at `limit` rows. */
-async function listPendingScoresDesc(
-  tx: DbOrTransaction,
-  limit: number,
-  afterDays: number
-): Promise<number[]> {
-  if (limit <= 0) return [];
-  const result = await tx.execute(drizzleSql`
-    SELECT CASE WHEN (qualification_inputs -> 'admissionScore' ->> 'score') ~ '^[0-9]+(\\.[0-9]+)?$'
-                THEN (qualification_inputs -> 'admissionScore' ->> 'score')::numeric END AS score
-    FROM waitlist_entries
-    WHERE canonical = true
-      AND status = 'waitlisted'
-      -- The same filter the ranked drain uses, so entrants it would not admit
-      -- today cannot crowd out someone who can be admitted now.
-      AND spotify_url IS NOT NULL
-      AND waitlisted_at <= now() - make_interval(days => ${afterDays}::int)
-      AND (qualification_inputs -> 'admissionScore' ->> 'score') ~ '^[0-9]+(\\.[0-9]+)?$'
-    ORDER BY score DESC
-    LIMIT ${limit}
-  `);
-  const rows = Array.isArray(result)
-    ? result
-    : ((result as { rows?: unknown[] } | null | undefined)?.rows ?? []);
-  return (rows as { score: string | number }[])
-    .map(row => Number(row.score))
-    .filter(Number.isFinite);
 }
 
 async function decideAccess(params: {
@@ -541,6 +439,33 @@ async function handleExistingEntryResubmission(params: {
   };
 }
 
+/**
+ * Decide again for an artist who came back after our own checks held them.
+ * Every current check applies, including capacity. Null when they are still
+ * held: the original hold stays on record, so they can return again.
+ */
+async function admitReturningEntry(
+  params: Parameters<typeof decideAccess>[0] & {
+    readonly entryValues: ReturnType<typeof buildEntryValues>;
+  }
+): Promise<InternalTransactionResult | null> {
+  const { tx, entryId, entryValues } = params;
+  if (!params.goldenPathAdmission?.admit) return null;
+  if (!(await isHeldByUnreadyChecks(tx, entryId))) return null;
+  const { outcome, approval, statusChange, qualification } =
+    await decideAccess(params);
+  if (outcome !== 'accepted') return null;
+  await saveReturningAdmissionInTx(tx, entryId, entryValues, qualification);
+  return {
+    entryId,
+    status: 'approved',
+    outcome,
+    approval,
+    statusChange,
+    entryCreated: false,
+  };
+}
+
 export async function submitWaitlistAccessRequest(
   input: WaitlistAccessRequestInput
 ): Promise<WaitlistAccessRequestResult> {
@@ -584,6 +509,22 @@ export async function submitWaitlistAccessRequest(
           });
 
           if (existing && !isUnqualifiedSignupEntry(existing)) {
+            const readmitted =
+              existing.status === 'waitlisted'
+                ? await admitReturningEntry({
+                    tx,
+                    entryId: existing.id,
+                    entryValues,
+                    appUserId: input.appUserId,
+                    emailRaw,
+                    email: normalizedEmail,
+                    data: input.data,
+                    interviewResponses: input.interviewResponses,
+                    goldenPathAdmission,
+                    admissionScore: input.admissionScore,
+                  })
+                : null;
+            if (readmitted) return readmitted;
             return handleExistingEntryResubmission({
               tx,
               existing,

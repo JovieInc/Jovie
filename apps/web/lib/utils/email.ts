@@ -63,14 +63,15 @@ export function isReservedTestEmailDomain(domain: string): boolean {
  *
  *   - `browse-ready+...` (returning, chat-health, claim, per-run prodcert and
  *     admitted canaries);
- *   - `browse+clerk_test` and `browse-admin+clerk_test`, the creator and admin
+ *   - `browse+clerk_test`, `browse-admin+clerk_test` and
+ *     `browse-heavy+clerk_test`, the creator, admin and heavy-catalog
  *     dev-test fixtures. The production smoke signs in as the admin fixture
  *     for its certifications readback; before it was listed here every smoke
  *     run tried to mail it, hit the hard-bounce suppression and filed Sentry
  *     JOVIE-WEB-10N (~500 events in 9 days, none from a real artist).
  */
 const SYNTHETIC_CANARY_RECIPIENT =
-  /^(?:browse-ready\+[^@]+|browse(?:-admin)?\+clerk_test)@jov\.ie$/u;
+  /^(?:browse-ready\+[^@]+|browse(?:-admin|-heavy)?\+clerk_test)@jov\.ie$/u;
 
 export function isSyntheticCanaryRecipient(email: string): boolean {
   return SYNTHETIC_CANARY_RECIPIENT.test(normalizeEmail(email));

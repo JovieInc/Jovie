@@ -52,7 +52,7 @@ export function UsageMeter({
   return (
     <div
       className={cn(
-        compact ? 'space-y-2 px-2.5 py-2' : 'space-y-3 px-4 py-4 sm:px-5',
+        compact ? 'space-y-2 px-2.5 py-2' : 'space-y-3 py-2',
         className
       )}
       data-state={model.state}

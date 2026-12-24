@@ -147,9 +147,13 @@ export function requiresMerchContentReview(
 }
 
 export function getMerchContentReviewBlockers(
-  qualityReview: Record<string, unknown> | null | undefined
+  qualityReview: Record<string, unknown> | null | undefined,
+  rightsCheckCleared = false
 ): string[] {
-  const conceptBlockers = getMerchConceptPublicationBlockers(qualityReview);
+  const conceptBlockers = getMerchConceptPublicationBlockers(
+    qualityReview,
+    rightsCheckCleared
+  );
   if (conceptBlockers.length) return conceptBlockers;
   return getMerchPersonContentReviewBlockers(qualityReview);
 }

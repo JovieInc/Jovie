@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useMemo } from 'react';
+import { useDoorVisibility } from '@/lib/availability/AvailabilitySnapshotProvider';
 import { filterSkillsHidingBrokenAlbumArt } from '@/lib/chat/album-art-capability';
 import type { EntityRef } from '@/lib/commands/entities';
 import { resolveEntityHref } from '@/lib/commands/entity-routing';
@@ -37,9 +38,15 @@ export function useCmdkData(
 ) {
   const youtubeWorkspaceNav = useAppFlag('YOUTUBE_WORKSPACE_NAV');
   const jovieWorkNav = useAppFlag('JOVIE_WORK_NAV');
+  const doorVisibility = useDoorVisibility();
   const commands = useMemo<readonly Command[]>(
-    () => commandsForSurface('cmdk', { youtubeWorkspaceNav, jovieWorkNav }),
-    [youtubeWorkspaceNav, jovieWorkNav]
+    () =>
+      commandsForSurface(
+        'cmdk',
+        { youtubeWorkspaceNav, jovieWorkNav },
+        doorVisibility
+      ),
+    [youtubeWorkspaceNav, jovieWorkNav, doorVisibility]
   );
   const { data: chatCapabilities } = useChatCapabilitiesQuery({
     profileId,

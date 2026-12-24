@@ -57,6 +57,20 @@ const tasks: ReleaseTaskView[] = [
   },
 ];
 
+const oldReleaseId = 'storybook-old-release';
+
+// A catalog single from years ago whose launch dates are long past.
+const oldReleaseTasks: ReleaseTaskView[] = tasks.map((task, index) => ({
+  ...task,
+  id: `${task.id}-old`,
+  releaseId: oldReleaseId,
+  status: 'todo',
+  completedAt: null,
+  dueDate: new Date(Date.UTC(2014, 4, 1 + index)),
+  createdAt: new Date('2026-08-01T00:00:00.000Z'),
+  updatedAt: new Date('2026-08-01T00:00:00.000Z'),
+}));
+
 function createStoryQueryClient() {
   const client = new QueryClient({
     defaultOptions: {
@@ -65,6 +79,10 @@ function createStoryQueryClient() {
     },
   });
   client.setQueryData(queryKeys.releaseTasks.byRelease(releaseId), tasks);
+  client.setQueryData(
+    queryKeys.releaseTasks.byRelease(oldReleaseId),
+    oldReleaseTasks
+  );
   client.setQueryData(['release-catalog', 'v1'], []);
   client.setQueryData(['release-skill-clusters', 'v1'], []);
   return client;
@@ -101,5 +119,13 @@ export const Compact: Story = {
   args: {
     variant: 'compact',
     onNavigateToFullPage: () => {},
+  },
+};
+
+/** Years-old launch dates never read as overdue. */
+export const OldRelease: Story = {
+  args: {
+    releaseId: oldReleaseId,
+    releaseDate: '2014-05-12',
   },
 };

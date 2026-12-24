@@ -15,107 +15,19 @@ import {
   type MusicBrainzCatalogQuery,
   type MusicBrainzCatalogResult,
 } from './musicbrainz-catalog';
+import {
+  MusicBrainzError,
+  retryAfterMs,
+  waitForMusicBrainz,
+  withRetry,
+} from './musicbrainz-retry';
+
+export { MusicBrainzError };
 
 const MUSICBRAINZ_API_BASE = 'https://musicbrainz.org/ws/2';
 const USER_AGENT = 'Jovie/1.0.0 (https://jov.ie)';
 const REQUEST_TIMEOUT_MS = 10_000;
 const MAX_RESPONSE_BYTES = 2_000_000;
-const MAX_RETRY_DELAY_MS = 5000;
-
-export class MusicBrainzError extends Error {
-  constructor(
-    message: string,
-    public readonly statusCode?: number,
-    public readonly errorCode?: string,
-    public readonly retryAfterMs?: number
-  ) {
-    super(message);
-    this.name = 'MusicBrainzError';
-  }
-}
-
-const DEFAULT_MAX_RETRIES = 2;
-const DEFAULT_BASE_DELAY_MS = 1500;
-
-function isNonRetryableError(error: unknown): boolean {
-  if (error instanceof CallerCancellationError) return true;
-  if (error instanceof MusicBrainzError) {
-    return (
-      (error.statusCode !== undefined &&
-        error.statusCode >= 400 &&
-        error.statusCode < 500 &&
-        error.statusCode !== 408) ||
-      error.errorCode === 'INVALID_RESPONSE' ||
-      error.errorCode === 'RESPONSE_TOO_LARGE'
-    );
-  }
-  return false;
-}
-
-function calculateBackoffDelay(attempt: number, baseDelayMs: number): number {
-  const jitter =
-    (crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * 0.3 + 0.85;
-  return baseDelayMs * Math.pow(2, attempt) * jitter;
-}
-
-async function withRetry<T>(
-  fn: () => Promise<T>,
-  signal?: AbortSignal,
-  maxRetries = DEFAULT_MAX_RETRIES,
-  baseDelayMs = DEFAULT_BASE_DELAY_MS
-): Promise<T> {
-  let lastError: Error | null = null;
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      if (signal?.aborted) throw new CallerCancellationError();
-      return await fn();
-    } catch (error) {
-      lastError = error instanceof Error ? error : new Error(String(error));
-      if (isNonRetryableError(error)) throw error;
-      if (attempt >= maxRetries) throw lastError;
-      // Bounded retry backoff required by MusicBrainz API terms of use (1 req/sec).
-      // Each wait is capped at 5s; at most two retries acquire fresh quota.
-      const delayMs = Math.max(
-        calculateBackoffDelay(attempt, baseDelayMs),
-        error instanceof MusicBrainzError ? (error.retryAfterMs ?? 0) : 0
-      );
-      // Long provider cooldowns belong to durable scheduling, not a request wait.
-      if (delayMs > MAX_RETRY_DELAY_MS) throw lastError;
-      await waitForMusicBrainz(delayMs, signal);
-    }
-  }
-  throw lastError ?? new Error('Unknown retry failure');
-}
-
-function waitForMusicBrainz(
-  delayMs: number,
-  signal?: AbortSignal
-): Promise<void> {
-  if (signal?.aborted) return Promise.reject(new CallerCancellationError());
-  return new Promise((resolve, reject) => {
-    const abort = () => {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', abort);
-      reject(new CallerCancellationError());
-    };
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', abort);
-      resolve();
-    }, delayMs);
-    signal?.addEventListener('abort', abort, { once: true });
-  });
-}
-
-function retryAfterMs(response: Response): number | undefined {
-  const value = response.headers.get('retry-after')?.trim();
-  if (!value) return undefined;
-  const delay = /^\d+$/.test(value)
-    ? Number(value) * 1000
-    : /^[A-Za-z]{3},/.test(value)
-      ? Date.parse(value) - Date.now()
-      : NaN;
-  return Number.isFinite(delay) && delay >= 0 ? delay : undefined;
-}
 
 /** Bound decoded bytes even when Content-Length is missing or misleading. */
 async function readMusicBrainzJson<T>(
@@ -303,14 +215,17 @@ export async function browseMusicBrainzCatalog(
 }
 
 export async function lookupMusicBrainzByIsrc(
-  isrc: string
+  isrc: string,
+  signal?: AbortSignal
 ): Promise<MusicBrainzRecording[]> {
   try {
     const response = await executeWithCircuitBreaker(async () => {
       return musicBrainzRequest<{ recordings: MusicBrainzRecording[] }>(
-        `/isrc/${encodeURIComponent(isrc)}?inc=artist-credits+releases`
+        `/isrc/${encodeURIComponent(isrc)}?inc=artist-credits+releases`,
+        false,
+        signal
       );
-    });
+    }, signal);
     return response.recordings ?? [];
   } catch (error) {
     if (
@@ -599,7 +514,8 @@ export async function matchMusicBrainzArtistByName(
 }
 
 export async function lookupMusicBrainzReleaseByBarcode(
-  barcode: string
+  barcode: string,
+  signal?: AbortSignal
 ): Promise<{
   id: string;
   title: string;
@@ -609,10 +525,14 @@ export async function lookupMusicBrainzReleaseByBarcode(
 } | null> {
   const digits = barcode.replace(/\D/g, '');
   if (!digits) return null;
-  const response = await executeWithCircuitBreaker(() =>
-    musicBrainzRequest<{ releases?: MusicBrainzNamedSearchHit[] }>(
-      `/release?query=${encodeURIComponent(`barcode:${digits}`)}&limit=5`
-    )
+  const response = await executeWithCircuitBreaker(
+    () =>
+      musicBrainzRequest<{ releases?: MusicBrainzNamedSearchHit[] }>(
+        `/release?query=${encodeURIComponent(`barcode:${digits}`)}&limit=5`,
+        false,
+        signal
+      ),
+    signal
   );
   const hit = (response.releases ?? []).find(
     release =>
@@ -623,21 +543,23 @@ export async function lookupMusicBrainzReleaseByBarcode(
   const releaseId = hit?.id?.toLowerCase();
   if (!releaseId) return null;
   let detailResponse: Response | undefined;
-  const release = await executeWithCircuitBreaker(() =>
-    musicBrainzRequest<{
-      id?: string;
-      title?: string;
-      barcode?: string;
-      relations?: MusicBrainzArtist['relations'];
-      'artist-credit'?: Array<{ name?: string; artist?: { name?: string } }>;
-    }>(
-      `/release/${encodeURIComponent(releaseId)}?inc=artist-credits+url-rels`,
-      true,
-      undefined,
-      value => {
-        detailResponse = value;
-      }
-    )
+  const release = await executeWithCircuitBreaker(
+    () =>
+      musicBrainzRequest<{
+        id?: string;
+        title?: string;
+        barcode?: string;
+        relations?: MusicBrainzArtist['relations'];
+        'artist-credit'?: Array<{ name?: string; artist?: { name?: string } }>;
+      }>(
+        `/release/${encodeURIComponent(releaseId)}?inc=artist-credits+url-rels`,
+        true,
+        signal,
+        value => {
+          detailResponse = value;
+        }
+      ),
+    signal
   );
   const responseId = musicBrainzResponseId(
     detailResponse,
@@ -670,15 +592,20 @@ export async function lookupMusicBrainzReleaseByBarcode(
 }
 
 export async function lookupMusicBrainzRecordingUrlRels(
-  isrc: string
+  isrc: string,
+  signal?: AbortSignal
 ): Promise<NonNullable<MusicBrainzArtist['relations']>> {
-  const recordings = await lookupMusicBrainzByIsrc(isrc);
+  const recordings = await lookupMusicBrainzByIsrc(isrc, signal);
   const recording = recordings[0];
   if (!recording?.id) return [];
-  const detail = await executeWithCircuitBreaker(() =>
-    musicBrainzRequest<{ relations?: MusicBrainzArtist['relations'] }>(
-      `/recording/${encodeURIComponent(recording.id)}?inc=url-rels`
-    )
+  const detail = await executeWithCircuitBreaker(
+    () =>
+      musicBrainzRequest<{ relations?: MusicBrainzArtist['relations'] }>(
+        `/recording/${encodeURIComponent(recording.id)}?inc=url-rels`,
+        true,
+        signal
+      ),
+    signal
   );
   return detail.relations ?? [];
 }
