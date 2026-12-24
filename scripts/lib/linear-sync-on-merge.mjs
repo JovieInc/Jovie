@@ -41,22 +41,33 @@ import {
 
 // In-flight merge workflows can still have the old sparse checkout. Allow the
 // quota classifier to load, but a missing lifecycle helper forbids every write.
-const conflictHelpers = await import('./linear-conflict-holds.mjs').catch(
-  error => {
-    if (
-      error?.code !== 'ERR_MODULE_NOT_FOUND' ||
-      error?.url !==
-        new URL('./linear-conflict-holds.mjs', import.meta.url).href
-    )
-      throw error;
-    return null;
-  }
-);
-function missingConflictHelpers() {
-  throw new Error(
-    'Linear Sync: linear-conflict-holds.mjs is absent from this sparse checkout; lifecycle writes are forbidden.'
-  );
+/**
+ * Load a helper, or null when that exact file is absent; other failures throw.
+ * @template T
+ * @param {() => Promise<T>} load @param {string} path relative to this file
+ * @returns {Promise<T | null>}
+ */
+export async function importLifecycleHelper(load, path) {
+  const url = new URL(path, import.meta.url).href;
+  return load().catch(error => {
+    if (error?.code === 'ERR_MODULE_NOT_FOUND' && error.url === url)
+      return null;
+    throw error;
+  });
 }
+/** @param {string} name @returns {() => never} */
+export const missingLifecycleHelper = name => () => {
+  throw new Error(
+    `Linear Sync: ${name} is absent from this sparse checkout; lifecycle writes are forbidden.`
+  );
+};
+const conflictHelpers = await importLifecycleHelper(
+  () => import('./linear-conflict-holds.mjs'),
+  './linear-conflict-holds.mjs'
+);
+const missingConflictHelpers = missingLifecycleHelper(
+  'linear-conflict-holds.mjs'
+);
 export const { conflictRemediationResolved, normalizePullRequest } =
   conflictHelpers ?? {
     conflictRemediationResolved: missingConflictHelpers,
@@ -64,6 +75,16 @@ export const { conflictRemediationResolved, normalizePullRequest } =
   };
 const doctorOwnedIssue =
   conflictHelpers?.doctorOwnedIssue ?? missingConflictHelpers;
+
+// JOV-17939: a screen issue reaches Done only when its screen looks right.
+const looksRightHelpers = await importLifecycleHelper(
+  () => import('../design/looks-right-lib.mjs'),
+  '../design/looks-right-lib.mjs'
+);
+/** @type {(issue: { title?: string, description?: string }, bindings: unknown) => string[]} */
+const looksRightHolds =
+  looksRightHelpers?.looksRightHolds ??
+  missingLifecycleHelper('scripts/design/looks-right-lib.mjs');
 
 /**
  * The three classifiers merge-mode needs from github-installation-quota.mjs.
@@ -826,6 +847,7 @@ const MAX_BLOCKER_PAGES = 20;
 const MAX_SWEEP_PAGES = 10;
 const CI_HARNESS_MANIFEST = '.github/ci-harness/manifest.json';
 const ASSURANCE_MATRIX = 'scripts/invariants/assurance-matrix.json';
+const PEN_BINDINGS = 'docs/design-system/pen-bindings.json';
 
 /**
  * Read the issue with every comment in server order. The escaped-defect
@@ -1196,6 +1218,7 @@ function lifecyclePreimage(issue) {
  *   readonly openPulls: { pulls: readonly object[], complete: boolean },
  *   readonly harnessManifest: unknown,
  *   readonly assuranceMatrix: unknown,
+ *   readonly penBindings?: unknown,
  *   readonly allowlist?: ReadonlySet<string>,
  *   readonly eventPull?: { number: number },
  *   readonly closedPulls?: ReadonlyMap<number, import('./validation-sync.mjs').ClosedPullSnapshotEntry>,
@@ -1245,17 +1268,20 @@ export async function reconcileIssueLifecycle(ctx) {
   return reconcileValidation({
     issue,
     holds,
-    completionHolds: issue.blockingIssues
-      .filter(
-        dependency =>
-          dependency.state.type !== 'completed' ||
-          dependency.state.name !== LIFECYCLE_STATES.done
-      )
-      .map(
-        dependency =>
-          `Blocking prerequisite ${dependency.identifier} is ${dependency.state.name}; Done is required before closure.`
-      )
-      .sort(),
+    completionHolds: [
+      ...issue.blockingIssues
+        .filter(
+          dependency =>
+            dependency.state.type !== 'completed' ||
+            dependency.state.name !== LIFECYCLE_STATES.done
+        )
+        .map(
+          dependency =>
+            `Blocking prerequisite ${dependency.identifier} is ${dependency.state.name}; Done is required before closure.`
+        )
+        .sort(),
+      ...looksRightHolds(issue, ctx.penBindings),
+    ],
     parentReason: parentHoldReason(issue, ctx.allowlist),
     github: ctx.github,
     repository: ctx.repository,
@@ -1356,6 +1382,7 @@ function loadJson(root, path) {
  *   readonly allowlist?: ReadonlySet<string>,
  *   readonly harnessManifest?: unknown,
  *   readonly assuranceMatrix?: unknown,
+ *   readonly penBindings?: unknown,
  *   readonly verifyMarker?: (sha: string, controllerWorkflowId: number) => Promise<boolean> | boolean,
  *   readonly sleep?: (ms: number) => Promise<void>,
  * }} [options]
@@ -1378,6 +1405,7 @@ export async function syncLinearIssueOnMerge(options = {}) {
  *   readonly allowlist?: ReadonlySet<string>,
  *   readonly harnessManifest?: unknown,
  *   readonly assuranceMatrix?: unknown,
+ *   readonly penBindings?: unknown,
  *   readonly verifyMarker?: (sha: string, controllerWorkflowId: number) => Promise<boolean> | boolean,
  * }} options
  * @returns {Promise<{ action: string, comment: string, identifier: string, results: any[], deferred?: number, deferralKind?: string }>}
@@ -1436,6 +1464,7 @@ async function runSync(options) {
     options.harnessManifest ?? loadJson(root, CI_HARNESS_MANIFEST);
   const assuranceMatrix =
     options.assuranceMatrix ?? loadJson(root, ASSURANCE_MATRIX);
+  const penBindings = options.penBindings ?? loadJson(root, PEN_BINDINGS);
   let openPulls = {
     pulls: /** @type {object[]} */ ([]),
     complete: true,
@@ -1648,6 +1677,7 @@ async function runSync(options) {
             openPulls,
             harnessManifest,
             assuranceMatrix,
+            penBindings,
             allowlist: options.allowlist,
             eventPull,
             closedPulls,

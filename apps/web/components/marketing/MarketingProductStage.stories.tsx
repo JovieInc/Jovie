@@ -55,3 +55,12 @@ export const Contain: Story = {
     ),
   },
 };
+
+/** A full app screen that brings its own frame: edge to edge, no padding. */
+export const Screen: Story = {
+  args: {
+    testId: 'stage-screen',
+    fit: 'screen',
+    children: <StageRows count={10} />,
+  },
+};

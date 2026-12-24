@@ -6,9 +6,14 @@ import Link from 'next/link';
 import { ImageWithFallback } from '@/components/atoms/ImageWithFallback';
 import { formatPublicContactSubtitle } from '@/lib/contacts/format-public-contact';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
+import {
+  type AboutFacts,
+  buildAboutRoleContent,
+} from '@/lib/profile/person-facts/about';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist } from '@/types/db';
 import type { PressPhoto } from '@/types/press-photos';
+import { AboutRoleSections } from './AboutRoleSections';
 import { EntityMentionText } from './EntityMentionText';
 
 interface AboutSectionProps {
@@ -32,6 +37,11 @@ interface AboutSectionProps {
    * Contact view; omitted entirely when the profile has none.
    */
   readonly contacts?: readonly PublicContact[];
+  /**
+   * Roles and facts already filtered by `getPublicPersonFacts`. Drives the
+   * role-specific Lead, Details and Contact blocks; omitted for musicians.
+   */
+  readonly aboutFacts?: AboutFacts | null;
 }
 
 function sanitizeFilename(value: string): string {
@@ -113,6 +123,7 @@ export function AboutSection({
   bioSegments,
   creditSegments: _creditSegments,
   contacts = [],
+  aboutFacts,
 }: AboutSectionProps) {
   const hasBio = Boolean(artist.tagline);
   const hasLocation = Boolean(artist.location);
@@ -130,9 +141,15 @@ export function AboutSection({
   );
   const hasContacts = contactableContacts.length > 0;
   const contactHref = `/${encodeURIComponent(artist.handle)}?mode=contact`;
+  const roleContent = aboutFacts ? buildAboutRoleContent(aboutFacts) : null;
 
   const hasContent =
-    hasBio || hasMetadata || hasGenres || hasPressPhotos || hasContacts;
+    hasBio ||
+    hasMetadata ||
+    hasGenres ||
+    hasPressPhotos ||
+    hasContacts ||
+    Boolean(roleContent);
 
   if (!hasContent) {
     return (
@@ -195,6 +212,13 @@ export function AboutSection({
           })}
         </div>
       )}
+
+      {roleContent ? (
+        <AboutRoleSections
+          content={roleContent}
+          contactHref={hasContacts ? contactHref : null}
+        />
+      ) : null}
 
       {hasContacts && (
         <div data-testid='profile-about-contacts'>
