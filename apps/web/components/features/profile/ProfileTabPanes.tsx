@@ -267,9 +267,12 @@ export function ProfileTabPanes({
     if (initial.scrollTop > HOME_LIT_MAX_SCROLL_PX) setHomeLit(false);
     lastScroll.current = initial.scrollTop;
     // Capture catches both the region's scroll and the page's own.
-    const options = { capture: true, passive: true } as const;
-    document.addEventListener('scroll', onScroll, options);
-    return () => document.removeEventListener('scroll', onScroll, options);
+    document.addEventListener('scroll', onScroll, {
+      capture: true,
+      passive: true,
+    });
+    return () =>
+      document.removeEventListener('scroll', onScroll, { capture: true });
   }, [scroller]);
 
   const handleSelect = useCallback(
