@@ -1,12 +1,10 @@
 /**
- * Discovery reads the services MusicBrainz lists on the one recording that
- * owns an ISRC (JOV-18073: Tim White's catalog showed only Spotify, Apple
- * Music and Deezer while MusicBrainz knew more).
+ * Discovery's free sources beyond Apple Music and Deezer (JOV-18073): the
+ * services MusicBrainz lists on the recording that owns an ISRC, and Spotify by
+ * ISRC for releases the Spotify import never sees.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-vi.mock('server-only', () => ({}));
 
 // Apple Music provider (MusicKit)
 const mockIsAppleMusicAvailable = vi.fn(() => true);
@@ -78,14 +76,18 @@ const mockSetRecordingPreviewResolutionByIsrc = vi
   .mockResolvedValue(false);
 
 vi.mock('@/lib/discography/queries', () => ({
-  getTracksForRelease: (...args: unknown[]) => mockGetTracksForRelease(...args),
   upsertProviderLink: (...args: unknown[]) => mockUpsertProviderLink(...args),
   getReleaseById: (...args: unknown[]) => mockGetReleaseById(...args),
   updateRecordingPreviewByIsrc: (...args: unknown[]) =>
     mockUpdateRecordingPreviewByIsrc(...args),
   setRecordingPreviewResolutionByIsrc: (...args: unknown[]) =>
     mockSetRecordingPreviewResolutionByIsrc(...args),
-  updateTrackLyrics: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@/lib/discography/discovery-tracks', () => ({
+  getDiscoveryTracksForRelease: (...args: unknown[]) =>
+    mockGetTracksForRelease(...args),
+  saveDiscoveryTrackLyrics: vi.fn().mockResolvedValue(undefined),
 }));
 
 // ---------------------------------------------------------------------------
@@ -299,5 +301,78 @@ describe('discovery: MusicBrainz recording links', () => {
     expect(result.discovered).toContainEqual(
       expect.objectContaining({ provider: 'deezer' })
     );
+  });
+});
+
+describe('discovery: Spotify by ISRC', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    // Defaults: everything available but returns null
+    mockIsAppleMusicAvailable.mockReturnValue(true);
+    mockMusicKitLookupByIsrc.mockResolvedValue(null);
+    mockGetAlbum.mockResolvedValue(null);
+    mockIsMusicfetchAvailable.mockReturnValue(true);
+    mockMusicfetchLookupByIsrc.mockResolvedValue(null);
+    mockLookupAppleMusicByIsrc.mockResolvedValue(null);
+    mockLookupDeezerByIsrc.mockResolvedValue(null);
+    mockLookupSpotifyByIsrc.mockResolvedValue(null);
+    mockGetTracksForRelease.mockResolvedValue([makeTrack()]);
+    mockUpsertProviderLink.mockResolvedValue({ id: 'link-1' });
+    mockGetReleaseById.mockResolvedValue(makeRelease());
+    mockUpdateRecordingPreviewByIsrc.mockResolvedValue(false);
+    mockSetRecordingPreviewResolutionByIsrc.mockResolvedValue(false);
+    mockBuildSearchUrl.mockImplementation(
+      (provider: string) => `https://search.example.com/${provider}`
+    );
+    mockProcessProviderRecordingArtistCredits.mockResolvedValue(true);
+    mockUrlRelsForIsrc.mockResolvedValue([]);
+  });
+  it("links Spotify by ISRC for an Apple-only release (Don't Let Go)", async () => {
+    mockGetTracksForRelease.mockResolvedValue([
+      makeTrack({ title: "Don't Let Go", isrc: 'QZ5FN1740492' }),
+    ]);
+    mockLookupSpotifyByIsrc.mockResolvedValue({
+      url: 'https://open.spotify.com/track/dontletgo',
+      trackId: 'dontletgo',
+      previewUrl: null,
+    });
+    const { discoverLinksForRelease } = await import(
+      '@/lib/discography/discovery'
+    );
+    const result = await discoverLinksForRelease('release-1', ['apple_music']);
+    expect(mockUpsertProviderLink).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerId: 'spotify',
+        url: 'https://open.spotify.com/track/dontletgo',
+        externalId: 'dontletgo',
+        metadata: expect.objectContaining({
+          discoveredFrom: 'spotify_isrc',
+          isrc: 'QZ5FN1740492',
+        }),
+      })
+    );
+    expect(result.discovered).toContainEqual({
+      provider: 'spotify',
+      url: 'https://open.spotify.com/track/dontletgo',
+      quality: 'canonical',
+    });
+  });
+
+  it('leaves an existing Spotify link alone', async () => {
+    mockLookupSpotifyByIsrc.mockResolvedValue({
+      url: 'https://open.spotify.com/track/other',
+      trackId: 'other',
+      previewUrl: null,
+    });
+    const { discoverLinksForRelease } = await import(
+      '@/lib/discography/discovery'
+    );
+    await discoverLinksForRelease('release-1', ['spotify']);
+    expect(
+      mockUpsertProviderLink.mock.calls.some(
+        call => (call[0] as SavedLink).providerId === 'spotify'
+      )
+    ).toBe(false);
   });
 });
