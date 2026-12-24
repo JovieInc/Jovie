@@ -59,6 +59,7 @@ import {
 import { classifySpotifyReleaseType } from './release-type';
 import { type GenerateUniqueSlugOptions, generateUniqueSlug } from './slug';
 import { findExistingSpotifyRelease } from './spotify-release-identity.server';
+import { archiveSpotifyStubDuplicates } from './spotify-stub-duplicates';
 
 // ============================================================================
 // Constants
@@ -1072,7 +1073,6 @@ async function importSingleRelease(
     },
   });
 
-  // Create Spotify provider link
   await upsertProviderLink({
     releaseId: release.id,
     providerId: 'spotify',
@@ -1109,6 +1109,7 @@ async function importSingleRelease(
     releaseId: release.id,
     identities,
   });
+  await archiveSpotifyStubDuplicates(creatorProfileId, release.id, album.id);
   await ensureImportedReleasePublishedByDefault({
     creatorProfileId,
     releaseId: release.id,
