@@ -14,6 +14,12 @@ import {
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 import type { ProfilePrimaryTab } from './contracts';
 import type { ProfileContentTab } from './nav/visible-profile-tabs';
+import {
+  contentTop,
+  findScroller,
+  paneIndexOf,
+  scrollsSideways,
+} from './profile-tab-panes-geometry';
 
 /**
  * Phone profile tabs as one scroll plus side-by-side panes (JOV-17936, Tim
@@ -60,42 +66,6 @@ export interface ProfileTabPanesProps {
   readonly renderPane: (tab: ProfileContentTab, index: number) => ReactNode;
 }
 
-function paneIndexOf(
-  tabs: readonly ProfileContentTab[],
-  tab: ProfilePrimaryTab
-): number {
-  return Math.max(
-    0,
-    tabs.findIndex(candidate => candidate === tab)
-  );
-}
-
-/** Press-photo strips and other sideways scrollers keep their own swipe. */
-function scrollsSideways(target: EventTarget | null, stop: Element): boolean {
-  for (
-    let node = target instanceof Element ? target : null;
-    node && node !== stop;
-    node = node.parentElement
-  ) {
-    const { overflowX } = getComputedStyle(node);
-    if (
-      (overflowX === 'auto' || overflowX === 'scroll') &&
-      node.scrollWidth > node.clientWidth + 1
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function contentTop(element: HTMLElement, root: HTMLElement): number {
-  return (
-    element.getBoundingClientRect().top -
-    root.getBoundingClientRect().top +
-    root.scrollTop
-  );
-}
-
 function TabBarSlot({
   render,
   litTab,
@@ -129,6 +99,7 @@ export function ProfileTabPanes({
   const suppressClick = useRef(false);
   const lastScroll = useRef(0);
   const reported = useRef<ProfilePrimaryTab | null>(null);
+  const pendingSlide = useRef<{ timer: number; target: number } | null>(null);
   const paneRef = useRef(pane);
   const movePane = useCallback((target: number) => {
     paneRef.current = target;
@@ -136,7 +107,7 @@ export function ProfileTabPanes({
   }, []);
 
   const scroller = useCallback(
-    () => trackRef.current?.parentElement ?? null,
+    () => (trackRef.current ? findScroller(trackRef.current) : null),
     []
   );
   const report = useCallback(
@@ -199,13 +170,13 @@ export function ProfileTabPanes({
 
   const paneDistance = useCallback(() => {
     const track = trackRef.current;
-    const root = scroller();
-    if (!track || !root) return 0;
+    const region = track?.parentElement;
+    if (!track || !region) return 0;
     return (
       track.clientWidth +
-      (Number.parseFloat(getComputedStyle(root).paddingLeft) || 0)
+      (Number.parseFloat(getComputedStyle(region).paddingLeft) || 0)
     );
-  }, [scroller]);
+  }, []);
 
   const commit = useCallback(
     (target: number) => {
@@ -226,6 +197,15 @@ export function ProfileTabPanes({
 
   const slideTo = useCallback(
     (target: number) => {
+      // A tap or swipe during a slide lands the slide first: one tab a push.
+      const pending = pendingSlide.current;
+      if (pending) {
+        pendingSlide.current = null;
+        window.clearTimeout(pending.timer);
+        commit(pending.target);
+        prepareStage();
+        setIncoming(target);
+      }
       const from = paneRef.current;
       if (target === from || target < 0 || target >= tabs.length) {
         setSlide(0, true);
@@ -236,9 +216,13 @@ export function ProfileTabPanes({
         return;
       }
       setSlide((target > from ? -1 : 1) * paneDistance(), true);
-      window.setTimeout(() => commit(target), SLIDE_MS);
+      const timer = window.setTimeout(() => {
+        pendingSlide.current = null;
+        commit(target);
+      }, SLIDE_MS);
+      pendingSlide.current = { timer, target };
     },
-    [commit, paneDistance, reducedMotion, setSlide, tabs.length]
+    [commit, paneDistance, prepareStage, reducedMotion, setSlide, tabs.length]
   );
 
   // Links, back/forward and hydration land on their tab without a slide; a
@@ -270,20 +254,22 @@ export function ProfileTabPanes({
   }, [pane, scroller]);
 
   useEffect(() => {
-    const root = scroller();
-    if (!root) return;
+    const initial = scroller();
+    if (!initial) return;
     const onScroll = () => {
-      const top = root.scrollTop;
+      const top = scroller()?.scrollTop ?? 0;
       if (top > HOME_LIT_MAX_SCROLL_PX) setHomeLit(false);
       else if (top <= 1 && lastScroll.current > 1 && paneRef.current === 0) {
         setHomeLit(true);
       }
       lastScroll.current = top;
     };
-    if (root.scrollTop > HOME_LIT_MAX_SCROLL_PX) setHomeLit(false);
-    lastScroll.current = root.scrollTop;
-    root.addEventListener('scroll', onScroll, { passive: true });
-    return () => root.removeEventListener('scroll', onScroll);
+    if (initial.scrollTop > HOME_LIT_MAX_SCROLL_PX) setHomeLit(false);
+    lastScroll.current = initial.scrollTop;
+    // Capture catches both the region's scroll and the page's own.
+    const options = { capture: true, passive: true } as const;
+    document.addEventListener('scroll', onScroll, options);
+    return () => document.removeEventListener('scroll', onScroll, options);
   }, [scroller]);
 
   const handleSelect = useCallback(

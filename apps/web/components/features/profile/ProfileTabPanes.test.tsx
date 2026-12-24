@@ -25,7 +25,7 @@ function Harness({
 }) {
   const [tab, setTab] = useState<ProfilePrimaryTab>(initialTab);
   return (
-    <div data-testid='scroll'>
+    <div data-testid='scroll' style={{ overflowY: 'auto' }}>
       <ProfileTabPanes
         tabs={tabs}
         activeTab={tab}

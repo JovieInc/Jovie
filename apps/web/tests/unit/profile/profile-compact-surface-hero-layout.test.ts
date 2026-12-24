@@ -172,7 +172,11 @@ describe('ProfileCompactSurface identity header layout', () => {
       "data-profile-home-mode={isHomeMode ? 'true' : undefined}"
     );
     expect(overflowSourceContents).toContain(
-      'setOverflowMode(surface.scrollHeight > surface.clientHeight + 1)'
+      'if (surface.scrollHeight > surface.clientHeight + 1) return true;'
+    );
+    // JOV-18075: an identity and tab strip that fill the region also count.
+    expect(overflowSourceContents).toContain(
+      'setOverflowMode(contentOverflows(surface))'
     );
     expect(overflowSourceContents).toContain('overflowProbeFrameRef');
     expect(contents).toMatch(
