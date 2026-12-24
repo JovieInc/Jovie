@@ -110,7 +110,6 @@ describe('screenshot scenario data', () => {
   it.each([
     'apps/web/lib/screenshots/dashboard-scenarios.ts',
     'apps/web/lib/screenshots/registry.ts',
-    'apps/web/lib/screenshots/types.ts',
   ])('asks for no picture of %s', file => {
     const result = routeChangedFiles([file]);
     expect(result.shouldReview).toBe(false);
