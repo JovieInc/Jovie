@@ -28,6 +28,7 @@ import { lookupMusicBrainzRecordingsByUrl } from './musicbrainz-recording-url';
 const APPLE = 'https://music.apple.com/us/album/1559885420?i=1559885421';
 const RECORDING = '8f3471b5-7e6a-48da-86a9-c1c07a0f47ae';
 const OTHER = '8ac57f9f-0188-450a-b177-db336e5c2870';
+const ARTIST = '09d4a85c-4916-4b4e-bc96-c4cfcf371046';
 
 describe('MusicBrainz recording URL lookup', () => {
   beforeEach(() => {
@@ -89,6 +90,47 @@ describe('MusicBrainz recording URL lookup', () => {
       })
     );
     await expect(lookupMusicBrainzRecordingsByUrl(APPLE)).resolves.toEqual([]);
+  });
+
+  it('keeps the artist id already on the credit without asking for aliases', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        Response.json({
+          urls: [
+            {
+              resource: APPLE,
+              relations: [{ recording: { id: RECORDING } }],
+            },
+          ],
+        })
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          id: RECORDING,
+          title: 'Never Gonna Give You Up',
+          isrcs: ['GBARL9300135'],
+          'artist-credit': [
+            {
+              name: 'Rick Astley',
+              artist: { id: ARTIST.toUpperCase(), name: 'Rick Astley' },
+            },
+          ],
+        })
+      );
+
+    await expect(lookupMusicBrainzRecordingsByUrl(APPLE)).resolves.toEqual([
+      {
+        id: RECORDING,
+        title: 'Never Gonna Give You Up',
+        artist: 'Rick Astley',
+        artistId: ARTIST,
+        isrcs: ['GBARL9300135'],
+      },
+    ]);
+    const detail = String(vi.mocked(fetch).mock.calls[1]?.[0]);
+    expect(detail).toContain('/recording/');
+    expect(detail).toContain('inc=artist-credits+isrcs');
+    expect(detail).not.toContain('aliases');
   });
 
   it('asks MusicBrainz for the indexed YouTube and Tidal URL forms', async () => {
