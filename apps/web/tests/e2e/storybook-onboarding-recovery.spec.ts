@@ -97,7 +97,7 @@ for (const scenario of cases) {
     await page.getByRole('button', { name: 'That’s Me' }).click();
     // The confirm-artist turn ships the proposed handle (JOV-10168), so the
     // address step opens without another request.
-    const address = page.getByLabel('Your Address');
+    const address = page.getByRole('textbox', { name: 'Your Address' });
     await expect(address).toHaveValue('unmarked');
     // Never the fabricated jov.ie/your-handle identity (JOV-10169).
     await expect(page.locator('body')).not.toContainText('your-handle');

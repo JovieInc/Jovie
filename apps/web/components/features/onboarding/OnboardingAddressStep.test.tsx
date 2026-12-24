@@ -86,12 +86,13 @@ describe('OnboardingAddressStep', () => {
     const onConfirm = vi.fn();
     const { container } = render(<Step handle='mira' onConfirm={onConfirm} />);
     expect(status()).toHaveTextContent('Somebody has that one. These are free');
-    expect(next()).toBeDisabled();
     expect(field()).toBeInvalid();
     expect(screen.getAllByTestId('onboarding-address-offer')).toHaveLength(2);
     await expectNoA11yViolations(container);
     await userEvent.keyboard('{Enter}');
+    await userEvent.click(next());
     expect(onConfirm).not.toHaveBeenCalled();
+    expect(field()).toHaveFocus();
 
     await userEvent.click(screen.getByRole('button', { name: 'mira2' }));
     expect(field()).toHaveValue('mira2');
@@ -116,11 +117,13 @@ describe('OnboardingAddressStep', () => {
     ['i'.repeat(31), 'No more than 30 characters'],
     ['ívo', 'Only letters, numbers, dots, hyphens and underscores'],
     ['support', 'We’re keeping that one. Try another'],
-  ])('explains %j without calling it taken', (handle, words) => {
+  ])('explains %j and never sends it', async (handle, words) => {
     check.answers[handle] = { data: { available: false } } satisfies Answer;
-    render(<Step handle={handle} />);
+    const onConfirm = vi.fn();
+    render(<Step handle={handle} onConfirm={onConfirm} />);
     expect(status()).toHaveTextContent(words);
-    expect(next()).toBeDisabled();
+    await userEvent.click(next());
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -130,13 +133,40 @@ describe('OnboardingAddressStep', () => {
     'promises nothing when the check fails: %j',
     async answer => {
       check.answers.ivo = answer;
-      render(<Step />);
+      const onConfirm = vi.fn();
+      render(<Step onConfirm={onConfirm} />);
       expect(status()).toHaveTextContent('We couldn’t check that one');
-      expect(next()).toBeDisabled();
+      await userEvent.click(next());
+      expect(onConfirm).not.toHaveBeenCalled();
       await userEvent.click(screen.getByRole('button', { name: 'Try Again' }));
       expect(check.refetch).toHaveBeenCalledOnce();
     }
   );
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('holds Continue until the check answers: free %s', async (free, sent) => {
+    check.answers.ivo = { isFetching: true } satisfies Answer;
+    const onConfirm = vi.fn();
+    const view = render(<Step onConfirm={onConfirm} />);
+    await userEvent.click(next());
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    check.answers.ivo = { data: { available: free } } satisfies Answer;
+    view.rerender(<Step onConfirm={onConfirm} />);
+    expect(onConfirm).toHaveBeenCalledTimes(sent);
+  });
+
+  it('forgets a held Continue when the address changes', async () => {
+    check.answers.ivo = { isFetching: true } satisfies Answer;
+    const onConfirm = vi.fn();
+    render(<Step onConfirm={onConfirm} />);
+    await userEvent.click(next());
+    await userEvent.type(field(), 'l');
+    expect(status()).toHaveTextContent('It’s yours if you want it');
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
 
   it('says a slow check is still running', () => {
     vi.useFakeTimers();
@@ -144,7 +174,6 @@ describe('OnboardingAddressStep', () => {
       check.answers.ivo = { isFetching: true } satisfies Answer;
       render(<Step />);
       expect(status()).toHaveTextContent('Checking');
-      expect(next()).toBeDisabled();
       act(() => vi.advanceTimersByTime(ADDRESS_STEP_SLOW_AFTER_MS));
       expect(status()).toHaveTextContent('Still checking');
     } finally {

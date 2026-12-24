@@ -503,8 +503,12 @@ test.describe('canonical /start onboarding chat', () => {
 
       await address.fill('taken');
       await expect(addressStep).toHaveAttribute('data-address-state', 'taken');
-      await expect(next).toBeDisabled();
-      expect((await next.boundingBox())?.y).toBe(answerTop);
+      await next.click();
+      await expect(headline).toHaveText('Pick your address');
+      // The press animation settles back to the same place.
+      await expect
+        .poll(async () => (await next.boundingBox())?.y)
+        .toBe(answerTop);
       await addressStep.getByRole('button', { name: 'taken2' }).click();
       await expect(address).toHaveValue('taken2');
       await expect(next).toBeEnabled();

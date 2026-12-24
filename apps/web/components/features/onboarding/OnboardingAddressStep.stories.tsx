@@ -87,14 +87,9 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole('heading', { name: 'Pick your address' })
-    ).toBeVisible();
-    await expect(
       canvas.getByRole('textbox', { name: 'Your Address' })
     ).toHaveFocus();
-    await waitFor(() =>
-      expect(canvas.getByRole('button', { name: 'Continue' })).toBeEnabled()
-    );
+    await canvas.findByText('It’s yours if you want it');
   },
 };
 
@@ -124,9 +119,6 @@ export const ErrorTaken: Story = {
     await waitFor(() =>
       expect(canvas.getAllByTestId('onboarding-address-offer')).toHaveLength(2)
     );
-    await expect(
-      canvas.getByRole('button', { name: 'Continue' })
-    ).toBeDisabled();
   },
 };
 

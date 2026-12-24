@@ -27,7 +27,6 @@ const ADDRESS_PLACEHOLDER = 'yourname';
 const MAX_OFFERS = 2;
 
 export interface OnboardingAddressStepProps {
-  /** What the field holds. */
   readonly handle: string;
   /** The server is still working out a first suggestion. */
   readonly loading?: boolean;
@@ -59,6 +58,7 @@ export function OnboardingAddressStep({
   const detailId = useId();
   const fieldRef = useRef<HTMLInputElement>(null);
   const [slow, setSlow] = useState(false);
+  const [pressedFor, setPressedFor] = useState<string | null>(null);
   const [settledHandle] = useDebouncedValue(handle, {
     wait: PACER_TIMING.ONBOARDING_HANDLE_DEBOUNCE_MS,
   });
@@ -84,6 +84,9 @@ export function OnboardingAddressStep({
   const waiting = loading || saving || availability.reason === 'checking';
   const canConfirm = availability.available && !waiting && !disabled;
   const locked = loading || saving || disabled;
+  const refused =
+    availability.handle !== '' &&
+    ['taken', 'reserved', 'invalid_format'].includes(availability.reason);
 
   // The step is this one field, so typing works the moment it opens.
   useEffect(() => {
@@ -105,7 +108,16 @@ export function OnboardingAddressStep({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (canConfirm) onConfirm(availability.handle);
+    else if (!locked && waiting) setPressedFor(handle);
+    else fieldRef.current?.focus({ preventScroll: true });
   };
+
+  // Continue pressed mid-check goes through once that address proves free.
+  useEffect(() => {
+    if (pressedFor === null || (pressedFor === handle && waiting)) return;
+    setPressedFor(null);
+    if (pressedFor === handle && canConfirm) onConfirm(handle);
+  }, [canConfirm, handle, onConfirm, pressedFor, waiting]);
 
   const detail = loading
     ? `${slow ? 'Still finding' : 'Finding'} you an address`
@@ -149,7 +161,7 @@ export function OnboardingAddressStep({
         >
           <CompositeField shape='md'>
             <label className='flex min-w-0 cursor-text items-baseline'>
-              <span aria-hidden='true' className='text-quaternary-token'>
+              <span aria-hidden='true' className='text-tertiary-token'>
                 {ADDRESS_HOST}
               </span>
               <span
@@ -160,14 +172,7 @@ export function OnboardingAddressStep({
                   ref={fieldRef}
                   aria-label='Your Address'
                   aria-describedby={detailId}
-                  aria-invalid={
-                    availability.handle &&
-                    ['taken', 'reserved', 'invalid_format'].includes(
-                      availability.reason
-                    )
-                      ? true
-                      : undefined
-                  }
+                  aria-invalid={refused || undefined}
                   value={shown}
                   onChange={event =>
                     onHandleChange(readTypedHandle(event.target.value))
@@ -222,7 +227,7 @@ export function OnboardingAddressStep({
       <Button
         type='submit'
         className='min-w-32'
-        disabled={!canConfirm}
+        disabled={locked}
         data-testid='onboarding-confirm-handle'
       >
         {HANDLE_ACCEPT_COPY}
