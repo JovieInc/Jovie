@@ -36,7 +36,7 @@ const captureError = [
   { title: 'visual-regression.spec.ts:121', annotation_level: 'failure' },
 ];
 
-function api({ runs = [], annotations = {}, mainCommits = [] }) {
+function api({ runs = [], annotations = {}, mainCommits = [], pulls = {} }) {
   const calls = [];
   const request = async path => {
     calls.push(path);
@@ -48,7 +48,13 @@ function api({ runs = [], annotations = {}, mainCommits = [] }) {
     if (note) return annotations[note[1]] ?? [];
     if (path.includes('/commits?sha=main')) {
       assert.ok(path.includes(encodeURIComponent(HOMEPAGE_BASELINE_PATH)));
+      assert.ok(!path.includes('since='));
       return mainCommits;
+    }
+    const merged = /\/commits\/([0-9a-f]{40})\/pulls$/u.exec(path);
+    if (merged) {
+      if (pulls[merged[1]] instanceof Error) throw pulls[merged[1]];
+      return pulls[merged[1]] ?? [];
     }
     throw new Error(`unexpected ${path}`);
   };
@@ -98,6 +104,7 @@ test('stale red is ignored: another head, or new baselines on main', async () =>
     runs: [run(4, 'failure')],
     annotations: { 4: differs },
     mainCommits: [{ sha: older }],
+    pulls: { [older]: [{ number: 5, merged_at: '2026-12-24T10:30:00Z' }] },
   });
   const result = await verdict({ request: rebaselined.request });
   assert.equal(result.action, 'admit');
@@ -195,4 +202,84 @@ test('green enrollment holds on the verdict after ejection re-enroll and checks 
   const hold = workflow.indexOf('homepagePolicy.readHomepagePictureVerdict(');
   const dryRun = workflow.indexOf("if (process.env.DRY_RUN === 'true') {");
   assert.ok(override > 0 && hold > override && dryRun > hold);
+});
+
+test('a baseline commit dated before the red run but merged after it start is stale', async () => {
+  const baseline = 'c'.repeat(40);
+  const { request } = api({
+    runs: [run(20, 'failure', { startedAt: '2026-12-24T10:00:00Z' })],
+    annotations: { 20: differs },
+    mainCommits: [
+      {
+        sha: baseline,
+        commit: { committer: { date: '2026-12-24T09:12:00Z' } },
+      },
+    ],
+    pulls: {
+      [baseline]: [{ number: 29640, merged_at: '2026-12-24T10:19:00Z' }],
+    },
+  });
+  const result = await verdict({ request });
+  assert.equal(result.action, 'admit');
+  assert.equal(result.reason, 'stale-red:baseline-changed-on-main');
+});
+
+test('a baseline merged before the red run started still refuses', async () => {
+  const baseline = 'd'.repeat(40);
+  const { request } = api({
+    runs: [run(21, 'failure', { startedAt: '2026-12-24T10:00:00Z' })],
+    annotations: { 21: differs },
+    mainCommits: [{ sha: baseline }],
+    pulls: {
+      [baseline]: [{ number: 29613, merged_at: '2026-12-24T09:59:59Z' }],
+    },
+  });
+  const result = await verdict({ request });
+  assert.equal(result.action, 'refuse');
+});
+
+test('a baseline commit with no merged PR or an unreadable merge time admits', async () => {
+  const baseline = 'e'.repeat(40);
+  const cases = [
+    [],
+    [{ number: 1, merged_at: null }],
+    [{ number: 2, merged_at: 'not a time' }],
+    new Error('HTTP 403'),
+  ];
+  for (const found of cases) {
+    const { request } = api({
+      runs: [run(22, 'failure')],
+      annotations: { 22: differs },
+      mainCommits: [{ sha: baseline }],
+      pulls: { [baseline]: found },
+    });
+    const result = await verdict({ request });
+    assert.equal(result.action, 'admit');
+    assert.equal(result.reason, 'unreadable:baseline-merge-time');
+  }
+});
+
+test('check runs read through checksRequest, commits and pulls through request', async () => {
+  const baseline = 'f'.repeat(40);
+  const fake = api({
+    runs: [run(23, 'failure')],
+    annotations: { 23: differs },
+    mainCommits: [{ sha: baseline }],
+    pulls: { [baseline]: [{ number: 3, merged_at: '2026-12-24T09:00:00Z' }] },
+  });
+  const checks = [];
+  const commits = [];
+  const result = await readHomepagePictureVerdict({
+    checksRequest: path => (checks.push(path), fake.request(path)),
+    request: path => (commits.push(path), fake.request(path)),
+    repository,
+    headSha: head,
+  });
+  assert.equal(result.action, 'refuse');
+  assert.ok(
+    checks.length === 2 && checks.every(path => path.includes('check-runs'))
+  );
+  assert.ok(
+    commits.length === 2 && commits.every(path => !path.includes('check-runs'))
+  );
 });

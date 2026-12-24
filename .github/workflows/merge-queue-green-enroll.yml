@@ -364,8 +364,10 @@ jobs:
             const { createGitHubClient } = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/packages/api-client/github.ts`
             ));
-            // The job token carries checks: read; the app token does not.
+            // The job token carries checks: read; the app token does not. The
+            // app token reads a baseline commit's pull request.
             const checksReader = createGitHubClient({ token: process.env.RECHECK_TOKEN });
+            const pullsReader = createGitHubClient({ token: process.env.GIT_FETCH_TOKEN });
             const checksCall = { priority: 'report', timeoutMs: 10_000, maxAttempts: 2, maxWaitMs: 0 };
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
@@ -1147,7 +1149,8 @@ jobs:
               // every attempt. Hold it here; capture errors, cancelled or absent
               // runs and unreadable results admit as before.
               const homepage = await homepagePolicy.readHomepagePictureVerdict({
-                request: path => checksReader.rest('GET', path, undefined, checksCall).then(response => response.json()),
+                checksRequest: path => checksReader.rest('GET', path, undefined, checksCall).then(response => response.json()),
+                request: path => pullsReader.rest('GET', path, undefined, checksCall).then(response => response.json()),
                 repository: `${owner}/${repo}`,
                 headSha: pr.headRefOid,
               });

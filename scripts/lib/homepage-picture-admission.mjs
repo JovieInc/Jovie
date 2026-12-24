@@ -55,7 +55,7 @@ export function homepagePictureVerdict({
   if (baselineChangedOnMain === true)
     return admit('stale-red:baseline-changed-on-main');
   if (baselineChangedOnMain !== false)
-    return admit('unreadable:main-baselines');
+    return admit('unreadable:baseline-merge-time');
   return {
     action: 'refuse',
     reason: 'homepage-picture-differs',
@@ -67,10 +67,29 @@ export function refusalMessage(prNumber, headSha, verdict) {
   return `#${prNumber}@${headSha} homepage picture differs from the committed baseline (${verdict.runUrl ?? 'no run url'}); the queue would eject it. Admits again on a new head, a green rerun of ${HOMEPAGE_CHECK_NAME}, or new homepage baselines on main.`;
 }
 
-// request(path) resolves to parsed JSON for a GET on the REST API. Any read
-// failure admits: the queue's compare still judges the head.
+// Queue commits carry the time the PR was queued, not merged, so a commit
+// date cannot order a baseline change against the red run. The latest
+// baseline commit's PR merged_at can. No baseline commit: nothing changed.
+// No merged PR or an unreadable time: undefined, which admits.
+export function baselineChangedAfterRun(run, commits, pulls) {
+  if (!Array.isArray(commits)) return undefined;
+  if (commits.length === 0) return false;
+  const mergedAt = Array.isArray(pulls)
+    ? pulls.map(pr => Date.parse(pr?.merged_at ?? '')).find(Number.isFinite)
+    : undefined;
+  const startedAt = Date.parse(run?.started_at ?? '');
+  if (!Number.isFinite(mergedAt) || !Number.isFinite(startedAt))
+    return undefined;
+  return mergedAt > startedAt;
+}
+
+// request(path) and checksRequest(path) resolve to parsed JSON for a GET on
+// the REST API; checksRequest reads check runs and needs checks: read,
+// request reads commits and their pull requests. Any read failure admits:
+// the queue's compare still judges the head.
 export async function readHomepagePictureVerdict({
   request,
+  checksRequest = request,
   repository,
   headSha,
 }) {
@@ -78,7 +97,7 @@ export async function readHomepagePictureVerdict({
   if (!SHA.test(head))
     return { action: 'admit', reason: 'unreadable:head', runUrl: null };
   try {
-    const listed = await request(
+    const listed = await checksRequest(
       `/repos/${repository}/commits/${head}/check-runs?check_name=${encodeURIComponent(HOMEPAGE_CHECK_NAME)}&filter=all&per_page=100`
     );
     const run = latestHomepageRun(listed?.check_runs, head);
@@ -87,7 +106,7 @@ export async function readHomepagePictureVerdict({
     }
     let annotations;
     try {
-      annotations = await request(
+      annotations = await checksRequest(
         `/repos/${repository}/check-runs/${run.id}/annotations?per_page=100`
       );
     } catch {
@@ -98,13 +117,14 @@ export async function readHomepagePictureVerdict({
     }
     let baselineChangedOnMain;
     try {
-      const since = run.completed_at ?? run.started_at;
       const commits = await request(
-        `/repos/${repository}/commits?sha=main&path=${encodeURIComponent(HOMEPAGE_BASELINE_PATH)}&since=${encodeURIComponent(since)}&per_page=1`
+        `/repos/${repository}/commits?sha=main&path=${encodeURIComponent(HOMEPAGE_BASELINE_PATH)}&per_page=1`
       );
-      baselineChangedOnMain = Array.isArray(commits)
-        ? commits.length > 0
+      const sha = Array.isArray(commits) ? commits[0]?.sha : undefined;
+      const pulls = SHA.test(String(sha ?? ''))
+        ? await request(`/repos/${repository}/commits/${sha}/pulls`)
         : undefined;
+      baselineChangedOnMain = baselineChangedAfterRun(run, commits, pulls);
     } catch {
       baselineChangedOnMain = undefined;
     }
