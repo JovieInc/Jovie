@@ -1,11 +1,11 @@
 'use client';
 
 import { Button } from '@jovie/ui';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { recordOnboardingUpgradeOfferDecision } from '@/app/onboarding/actions/upgrade-offer';
 import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
-import { UpgradeProfilePreview } from '@/components/organisms/billing/UpgradeProfilePreview';
 import { UpgradeScreen } from '@/components/organisms/billing/UpgradeScreen';
 import {
   emitProofClaimEvent,
@@ -31,6 +31,24 @@ import {
   UPGRADE_ACTIVE_SUMMARY,
   UPGRADE_OFFER_LINES,
 } from './checkout-copy';
+
+// The artist's live page template is heavy; it loads after the offer paints
+// so the upgrade page's first JavaScript stays inside its route budget.
+const UpgradeProfilePreview = dynamic(
+  () =>
+    import('@/components/organisms/billing/UpgradeProfilePreview').then(
+      module => module.UpgradeProfilePreview
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className='min-h-96 w-full flex-1 rounded-t-3xl border border-b-0 border-subtle bg-page'
+        aria-hidden
+      />
+    ),
+  }
+);
 
 interface OnboardingCheckoutClientProps {
   readonly plan: PlanIntentTier;

@@ -11,9 +11,12 @@ const MAC_SIGNIN_HANDBACK_FILE =
   'apps/web/app/(auth)/auth/macos/complete/page.tsx';
 
 const CHECKOUT_FILES = new Set(
-  ['OnboardingCheckoutClient.tsx', 'checkout-copy.ts'].map(
-    name => `apps/web/app/onboarding/checkout/${name}`
-  )
+  [
+    'OnboardingCheckoutClient.tsx',
+    'checkout-copy.ts',
+    'OnboardingCheckoutColumn.tsx',
+    'OnboardingCheckoutFrame.tsx',
+  ].map(name => `apps/web/app/onboarding/checkout/${name}`)
 );
 
 const WAITLIST_SEARCH_ROUTE = '/renders/onboarding/waitlist-artist-search';
