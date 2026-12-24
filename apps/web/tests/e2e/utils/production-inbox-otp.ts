@@ -49,6 +49,9 @@ export function newInboxRunEmail(mailboxBase: string, runId: string): string {
   return buildSyntheticPrincipalEmail(mailboxBase, 'canary', run);
 }
 
+// watcher: trigger=the canary Worker stores the mail and has no push channel to a CI runner
+//   calls/day=40 worst case per certification run (3s over 120s) cost=0: own Worker, free plan reads
+//   stop=code received or 120s deadline breaker=any status but 200 or 404 fails the check at once
 export async function waitForInboxOtp({
   config,
   email,

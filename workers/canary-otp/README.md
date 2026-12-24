@@ -29,11 +29,12 @@ domain as `CANARY_EMAIL`. Each run address has its own five-minute KV entry
 (`run:<tag>`), and `POST /latest` returns only the code sent to the address in
 the request. Any other address is still refused. No new variable is needed.
 
-The mail route must deliver those subaddresses to this Worker: turn on
-subaddressing in Email Routing settings and add one rule for the untagged
-mailbox (`<mailbox>@<canary domain>`). The existing rule for the retained
-waitlist address takes precedence and stays as it is. Leave the catch-all off
-and the parent domain's MX records alone.
+The mail route needs one literal rule per sign-up address, pointing at this
+Worker. Do not turn on subaddressing: it is an Email Routing setting for every
+rule in the zone, not for one address. Catch-all rules work only on the apex
+domain, and a domain holds at most 200 rules, so the sign-up addresses must be
+a small fixed set. Leave the existing rule for the retained waitlist address,
+the catch-all and the parent domain's MX records alone.
 
 KV can cache a miss for about a minute, so a code may become readable later than
 it arrived. Delivery time is computed from the Worker's `receivedAtMs`, never
