@@ -128,6 +128,16 @@ describe('pricing page System B source contract', () => {
       );
     }
 
+    // JOV-17938: the paid card's one accent stays quiet, with no coloured
+    // border or glow around it.
+    const accentRules =
+      source.match(/data-accent="true"\]\s*\)\s*\{[^}]*\}/g) ?? [];
+    expect(accentRules.length).toBeGreaterThan(0);
+    for (const rule of accentRules) {
+      expect(rule).not.toMatch(/--noir-ion|border-color|outline/);
+      expect(rule).not.toMatch(/box-shadow:[^;]*\d(?:px|rem)\s+\d/);
+    }
+
     for (const declaration of source.match(/letter-spacing:\s*[^;]+;/g) ?? []) {
       expect(declaration).toMatch(
         /letter-spacing:\s*(?:0|var\(--ds-marketing-eyebrow-tracking\))\s*;/

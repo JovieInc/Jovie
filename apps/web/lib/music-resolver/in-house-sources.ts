@@ -17,6 +17,7 @@ import {
   type CatalogAlbum,
   type CatalogTrack,
   type InHouseSources,
+  isrcProvenance,
   PROVENANCE_CONFIDENCE,
   type ResolvedArtistMetadata,
   type ResolvedDspLink,
@@ -343,7 +344,7 @@ export function createDefaultInHouseSources(
         }
       }
       const isrcRows = [
-        ['deezer', deezer?.readable === false ? null : deezer],
+        ['deezer', deezer],
         ['spotify', spotify],
       ] as const;
       for (const [provider, row] of isrcRows) {
@@ -360,7 +361,7 @@ export function createDefaultInHouseSources(
           url: href,
           isrc,
           upc: null,
-          provenance: `${provider}_isrc`,
+          provenance: isrcProvenance(provider, deezer?.readable),
           confidence: PROVENANCE_CONFIDENCE.isrc_exact,
         });
       }
@@ -477,9 +478,8 @@ export function createDefaultInHouseSources(
         }));
       }
       const candidates: ArtistCandidate[] = [];
-      if (matched?.status === 'found') {
+      if (matched?.status === 'found')
         candidates.push(artistFromMusicBrainz(matched.artist));
-      }
       const applePayload = await readJson(
         `https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=musicArtist&limit=5&country=us`
       );
