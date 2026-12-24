@@ -2,7 +2,6 @@ import '../../../styles/system-b-app.css';
 import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
-import { OWNERSHIP_CONFLICT_TEXT } from '@/lib/chat/onboarding-script/ownership-conflict-copy';
 import { OnboardingMusicStep } from './OnboardingMusicStep';
 import { OnboardingStepFrame } from './OnboardingStepFrame';
 
@@ -118,7 +117,10 @@ export const PartialProviderDown: Story = {
 };
 
 export const ErrorAlreadyClaimed: Story = {
-  args: { conflict: OWNERSHIP_CONFLICT_TEXT },
+  args: {
+    conflict:
+      'This artist already has a Jovie profile. Sign in with the original account or use the verified profile claim flow.',
+  },
 };
 
 export const LongContent: Story = {

@@ -5,7 +5,10 @@ import userEvent from '@testing-library/user-event';
 import type { UIMessage } from 'ai';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OnboardingChat } from '@/components/features/onboarding/OnboardingChat';
-import { OWNERSHIP_CONFLICT_TEXT } from '@/lib/chat/onboarding-script/ownership-conflict-copy';
+import {
+  ACCOUNT_ARTIST_CONFLICT_LINE,
+  OWNERSHIP_CONFLICT_LINE,
+} from '@/lib/chat/onboarding-script/script';
 
 const chat = vi.hoisted(() => ({
   messages: [] as UIMessage[],
@@ -217,14 +220,15 @@ describe('OnboardingChat step 2 (JOV-17962)', () => {
     });
   });
 
-  it('stops at a claimed artist with the server’s words', () => {
-    chat.messages = [picked(IVO), confirmed(IVO, OWNERSHIP_CONFLICT_TEXT)];
-    render(ui());
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      OWNERSHIP_CONFLICT_TEXT
-    );
-    expect(screen.queryByRole('button', { name: 'That’s Me' })).toBeNull();
-  });
+  it.each([OWNERSHIP_CONFLICT_LINE.text, ACCOUNT_ARTIST_CONFLICT_LINE.text])(
+    'stops at a claimed artist with the server’s words: %s',
+    words => {
+      chat.messages = [picked(IVO), confirmed(IVO, words)];
+      render(ui());
+      expect(screen.getByRole('alert')).toHaveTextContent(words);
+      expect(screen.queryByRole('button', { name: 'That’s Me' })).toBeNull();
+    }
+  );
 
   it('never repeats step 2 for a visitor who already moved on', () => {
     chat.messages = [

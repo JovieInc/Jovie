@@ -1,5 +1,4 @@
 import type { UIMessage } from 'ai';
-import { isOwnershipConflictText } from '@/lib/chat/onboarding-script/ownership-conflict-copy';
 import { ONBOARDING_WIDGET_EVENTS } from '@/lib/chat/onboarding-script/widget-events';
 import { extractSpotifyArtistId } from '@/lib/spotify/artist-id';
 import {
@@ -12,6 +11,13 @@ import {
 } from './onboardingChatHelpers';
 import type { OnboardingProfileArtist } from './onboardingProfileRailState';
 import type { OnboardingArtistSelection } from './onboardingToolArtifactTypes';
+
+/**
+ * How the script bank's ownership lines open, so /start recognizes a blocked
+ * artist without loading the bank. The music-step test checks both lines.
+ */
+const OWNERSHIP_CONFLICT =
+  /^This (?:artist already has a Jovie profile|account is already linked to)\b/;
 
 export interface MusicStepView {
   /** Null while a pasted link is still being read. */
@@ -94,7 +100,7 @@ export function deriveMusicStep({
       return {
         artist,
         loading: false,
-        conflict: isOwnershipConflictText(text) ? text : null,
+        conflict: OWNERSHIP_CONFLICT.test(text) ? text : null,
       };
     }
   }

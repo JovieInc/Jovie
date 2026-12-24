@@ -673,13 +673,9 @@
   "apps/web/lib/chat/onboarding-script/route.ts": {
     "spotify": 1
   },
-  "apps/web/lib/chat/onboarding-script/ownership-conflict-copy.ts": {
-    "artist": 1,
-    "spotify": 1
-  },
   "apps/web/lib/chat/onboarding-script/script.ts": {
-    "artist": 4,
-    "spotify": 8
+    "artist": 5,
+    "spotify": 9
   },
   "apps/web/lib/chat/onboarding-script/spotify-skip-turn.ts": {
     "spotify": 2

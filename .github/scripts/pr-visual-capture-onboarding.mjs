@@ -85,7 +85,6 @@ const DEPENDENCIES = new Set([
     'engine',
     'handle-confirm-turn',
     'line-source',
-    'ownership-conflict-copy',
     'respond',
     'route',
     'script',
