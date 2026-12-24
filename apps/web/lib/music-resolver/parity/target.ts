@@ -4,10 +4,10 @@ import { CHARTMETRIC_SCHEMA_SNAPSHOT } from './chartmetric-endpoints';
 import type { CatalogEntry, ParityRow } from './types';
 
 /** Audited discovery contracts; not a claim that the inventory is complete. */
-export const PARITY_TARGET_VERSION = '2026-10-15.3';
-export const PARITY_TARGET_ROW_COUNT = 245;
+export const PARITY_TARGET_VERSION = '2026-12-23.1';
+export const PARITY_TARGET_ROW_COUNT = 247;
 export const PARITY_TARGET_SHA256 =
-  '9f76c63b79f88d02dabcf94b19c4c9adf049006a18e48ce629934a9d00487c03';
+  '166ae293d8637d32ada55092a961194c23ef1cdfbf0ddef1b48403a2ac7f1810';
 
 export function sha256(bytes: string | Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
