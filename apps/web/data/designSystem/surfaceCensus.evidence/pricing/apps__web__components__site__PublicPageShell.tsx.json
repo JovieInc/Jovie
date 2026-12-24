@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/PublicPageShell.tsx",
-  "sha256": "09ac9619373462aaa5147adf89150bbb2bf428e36f78a1f42d92c9fe52207131",
-  "at": "2026-12-09T06:02:22.065Z",
-  "ref": "apps/web/app/(marketing)/layout.tsx,apps/web/components/site/PublicPageShell.tsx"
+  "sha256": "61192cf2e7d38eb6ec40edf399c822ecddae5e1de0e364dee5afc24e3d72d3b5",
+  "at": "2026-12-24T05:10:43.806Z",
+  "ref": "JOV-17949: header logo is the name alone (no mark, no scrolled swap). /pricing rendered at 390, 1024, 1280 and 1440 and compared with main; only the logo changed; MarketingHeader and PublicPageShell unit tests."
 }

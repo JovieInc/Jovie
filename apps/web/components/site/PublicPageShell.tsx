@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
-import type { LogoVariant } from '@/components/atoms/Logo';
 import { SkipToContent } from '@/components/atoms/SkipToContent';
-import type { MarketingHeaderBrand } from '@/data/marketing/headerBrand';
 import type { MarketingPageContract } from '@/data/marketing/pageContracts';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import type { ResolvedSiteChrome } from '@/lib/content-records/site-chrome.resolve';
@@ -45,15 +43,10 @@ export interface PublicPageShellProps {
    */
   readonly canonicalMarketingHeader?: boolean;
   readonly headerVariant?: MarketingHeaderVariant;
-  /** Overrides the per-page header brand config (icon-only vs lockup). */
-  readonly headerBrand?: MarketingHeaderBrand;
   readonly headerCta?: MarketingHeaderCta;
   /** Header shows Log in only, no primary CTA. */
   readonly headerHidePrimaryCta?: boolean;
-  /** Wordmark at the left of the header (the homepage). */
-  readonly headerLeftWordmark?: boolean;
   readonly logoSize?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  readonly logoVariant?: LogoVariant;
   readonly mainClassName?: string;
   /**
    * Apply the fixed-header top offset to <main>. The homepage hero owns its
@@ -87,13 +80,10 @@ export function PublicPageShell({
   footerShowCta,
   footerVariant,
   canonicalMarketingHeader = false,
-  headerBrand,
   headerCta,
   headerHidePrimaryCta = false,
-  headerLeftWordmark = false,
   headerVariant = 'landing',
   logoSize = 'xs',
-  logoVariant,
   mainClassName,
   mainOffset = true,
   navLinks,
@@ -118,14 +108,11 @@ export function PublicPageShell({
       {skipToContent ? <SkipToContent /> : null}
       <MarketingHeader
         canonicalMarketing={canonicalMarketingHeader}
-        brand={headerBrand}
         chromeNav={chrome?.nav}
         logoSize={logoSize}
-        logoVariant={logoVariant}
         navLinks={navLinks}
         primaryCta={headerCta}
         hidePrimaryCta={headerHidePrimaryCta}
-        leftWordmark={headerLeftWordmark}
         showHomepageCenterNav={showHomepageCenterNav}
         variant={headerVariant}
       />

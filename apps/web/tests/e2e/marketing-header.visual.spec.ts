@@ -27,9 +27,9 @@ test('marketing routes share the approved header and full footer @smoke', async 
         'marketing-glass'
       );
       const logo = header.getByTestId('site-logo-link');
-      const mark = logo.locator('svg').first();
-      await expect(mark).toHaveAttribute('width', '28');
-      await expect(mark).toHaveAttribute('height', '28');
+      await expect(logo.locator('svg')).toHaveCount(1);
+      await expect(logo.locator('[data-wordmark-master]')).toBeVisible();
+      await expect(logo.locator('[data-brand-mark-size]')).toHaveCount(0);
 
       const primaryNavigation = page.getByRole('navigation', {
         name: 'Primary Navigation',

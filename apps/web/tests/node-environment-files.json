@@ -1940,7 +1940,6 @@
   "tests/unit/marketing/feature-availability.test.ts",
   "tests/unit/marketing/feature-tile-accent-uniqueness.test.ts",
   "tests/unit/marketing/generation-pipeline.test.ts",
-  "tests/unit/marketing/header-brand-config.test.ts",
   "tests/unit/marketing/header-dock-contract.test.ts",
   "tests/unit/marketing/homepage-v2-system-b-style-guard.test.ts",
   "tests/unit/marketing/landing-page-grammar.test.ts",

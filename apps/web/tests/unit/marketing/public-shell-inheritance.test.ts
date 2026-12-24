@@ -80,7 +80,7 @@ const CHROME_NAV_OWNER = 'components/site/MarketingHeader.css';
 const CHROME_CLASS = 'marketing-chrome';
 /** Selectors that belong to the shared chrome, never to one page. */
 const CHROME_TARGET =
-  /\.(?:public-container|header-nav|marketing-glass-header|logo-reveal)/;
+  /\.(?:public-container|header-nav|marketing-glass-header)/;
 /** Page-root scopes that must not own chrome geometry on their own. */
 const PAGE_SCOPE = /\.(?:home-viewport|system-b-marketing)(?![\w-])/;
 
@@ -154,7 +154,7 @@ describe('one shared marketing chrome (homepage v3 header and column)', () => {
     expect(owners.sort()).toEqual([CHROME_OWNER, CHROME_NAV_OWNER].sort());
   });
 
-  it('owns the homepage column, docked gutter, brand lockup and nav geometry', () => {
+  it('owns the homepage column, docked gutter and nav geometry', () => {
     const source = readFileSync(resolve(process.cwd(), CHROME_OWNER), 'utf8');
     const selectors = selectorsOf(source).map(({ selector }) => selector);
     const has = (needle: string) =>
@@ -167,9 +167,6 @@ describe('one shared marketing chrome (homepage v3 header and column)', () => {
       )
     ).toBe(true);
     expect(has(`.${CHROME_CLASS} .header-nav--docked`)).toBe(true);
-    expect(has(`.${CHROME_CLASS} .header-nav .logo-reveal__wordmark`)).toBe(
-      true
-    );
     const nav = selectorsOf(
       readFileSync(resolve(process.cwd(), CHROME_NAV_OWNER), 'utf8')
     ).map(({ selector }) => selector);
@@ -187,12 +184,6 @@ describe('one shared marketing chrome (homepage v3 header and column)', () => {
     expect(source).toMatch(/--marketing-chrome-margin:\s*1rem/);
     expect(source).toMatch(
       /--ds-public-gutter:\s*var\(--marketing-chrome-gutter\)/
-    );
-    // The wordmark sits beside the mark at rest; it hides once the header scrolls.
-    expect(source).toMatch(/logo-reveal__wordmark\s*\{[^}]*position:\s*static/);
-    expect(source).toMatch(/logo-reveal__wordmark\s*\{[^}]*opacity:\s*1/);
-    expect(source).toMatch(
-      /header-nav\[data-scrolled="true"\][\s\S]*logo-reveal__wordmark/
     );
     // The bleed override keeps escaping the column.
     expect(source).toContain(':not(.public-container--bleed)');

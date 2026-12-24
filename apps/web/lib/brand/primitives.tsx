@@ -108,8 +108,6 @@ export function Wordmark({
 interface LockupProps {
   readonly height?: number;
   readonly color?: string;
-  readonly gap?: number;
-  readonly stacked?: boolean;
   readonly className?: string;
   readonly title?: string;
 }
@@ -142,32 +140,10 @@ export function TokenSwatch({ label, value }: TokenSwatchProps) {
 export function Lockup({
   height = 80,
   color = 'currentColor',
-  gap,
-  stacked = false,
   className,
   title = 'Jovie',
 }: LockupProps) {
-  const g = gap ?? height * 0.34;
-  if (stacked) {
-    return (
-      <div
-        className={className}
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: g * 0.55,
-          color,
-        }}
-        role='img'
-        aria-label={title}
-      >
-        <Mark size={height * 1.5} color='currentColor' />
-        <Wordmark height={height * 0.76} color='currentColor' />
-      </div>
-    );
-  }
-  // The o in the wordmark is the mark, so the horizontal lockup is the
+  // The o in the wordmark is the mark, so the lockup is the
   // wordmark alone; a mark beside it would show the O twice.
   return (
     <div className={className} style={{ color }} role='img' aria-label={title}>
