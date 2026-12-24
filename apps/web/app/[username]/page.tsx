@@ -1,4 +1,4 @@
-import { type Metadata } from 'next';
+import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { loadPublicReleaseCredits } from '@/app/[username]/[slug]/_lib/data';
 import {
@@ -50,6 +50,7 @@ import {
   getProfilePacAssignment,
 } from '@/lib/flags/profile-variant';
 import { getLiveMerchCardsForProfile } from '@/lib/merch/service';
+import { isFanSmsAvailable } from '@/lib/notifications/fan-sms.server';
 import {
   buildProfileAeoContent,
   buildProfileAeoFaqStructuredData,
@@ -113,7 +114,6 @@ interface Props {
     readonly __profileMode?: ProfileMode;
   }>;
 }
-
 interface ArtistPageContentProps {
   readonly initialMode: ProfileMode;
   readonly username: string;
@@ -328,7 +328,6 @@ async function ArtistPageContent({
     );
   }
 
-  // Convert our profile data to the Artist type expected by components
   const artist = toPublicArtist(profile);
   const isClaimed = Boolean(profile.is_claimed);
   const isProofProfile = isProofProfileHandle(artist.handle);
@@ -526,6 +525,7 @@ async function ArtistPageContent({
         }
         allowFanCapture={isClaimed}
         enableDynamicEngagement={creatorIsPro}
+        smsEnabled={isFanSmsAvailable(creatorIsPro, 'US')}
         latestRelease={latestRelease}
         releaseCredits={releaseCredits}
         photoDownloadSizes={photoDownloadSizes}

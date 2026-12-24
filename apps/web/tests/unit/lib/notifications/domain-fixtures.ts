@@ -1,5 +1,16 @@
 import { vi } from 'vitest';
 
+vi.mock('@/lib/notifications/fan-sms.server', async () => {
+  const { canStartFanSms } = await import(
+    '@/lib/notifications/capture-validation'
+  );
+  return {
+    isFanSmsAvailable: vi.fn((pro: boolean, country?: string) =>
+      canStartFanSms(pro, true, country)
+    ),
+  };
+});
+
 // Mock external dependencies
 vi.mock('@/lib/db', () => ({
   db: {
