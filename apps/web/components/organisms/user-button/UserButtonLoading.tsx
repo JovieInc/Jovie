@@ -156,11 +156,7 @@ export function getFooterAccountTriggerProps({
     'data-sidebar-footer-trigger': '',
     'data-sidebar-account': '',
     'data-communicating': Boolean(footerStatus.label) || undefined,
-    className: cn(
-      'sidebar-footer-account',
-      SIDEBAR_ENTRY_ROW_CLASS,
-      footerStatus.mark ? 'flex' : 'grid'
-    ),
+    className: cn('sidebar-footer-account', SIDEBAR_ENTRY_ROW_CLASS, 'grid'),
     children: (
       <>
         {footerStatus.mark ?? (

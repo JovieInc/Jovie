@@ -132,8 +132,11 @@
  */
 .sidebar-footer-logo {
   position: relative;
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  grid-column: 1 / -1;
+  justify-self: start;
+  align-items: center;
+  justify-content: center;
   height: var(--app-shell-sidebar-row-height);
   margin-inline-start: calc(-1 * var(--space-2));
   padding-inline: var(--space-2);
@@ -142,11 +145,16 @@
   transition: background-color var(--duration-subtle) var(--ease-subtle);
 }
 
+.sidebar-footer-wordmark {
+  flex: none;
+}
+
 .sidebar-footer-logo-mark {
   display: none;
 }
 
 .group[data-collapsible="icon"] .sidebar-footer-logo {
+  justify-self: center;
   width: var(--app-shell-sidebar-row-height);
   margin-inline-start: 0;
   padding-inline: 0;
