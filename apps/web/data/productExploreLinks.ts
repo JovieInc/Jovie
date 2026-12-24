@@ -38,7 +38,9 @@ export const PRODUCT_EXPLORE_GROUPS: readonly ProductExploreGroup[] = [
     links: [
       { href: APP_ROUTES.ARTIST_PROFILES, label: 'Profiles' },
       { href: APP_ROUTES.SOLUTIONS_ARTISTS, label: 'Solutions' },
+      { href: APP_ROUTES.LAUNCH, label: 'Release system' },
       { href: APP_ROUTES.COMPARE, label: 'Compare Jovie' },
+      { href: APP_ROUTES.ENGINEERING, label: 'Engineering' },
     ],
   },
 ];
