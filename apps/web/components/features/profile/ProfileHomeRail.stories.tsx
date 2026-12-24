@@ -18,6 +18,8 @@ const meta: Meta<typeof ProfileHomeRail> = {
         'releases',
         'hasTip',
         'pacArtPriority',
+        // Wired by ProfileCompactSurface to the next tab's list (JOV-17936).
+        'renderTrailing',
       ],
     },
   },

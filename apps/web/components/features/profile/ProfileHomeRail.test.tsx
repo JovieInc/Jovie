@@ -55,6 +55,42 @@ describe('ProfileHomeRail', () => {
     ).toBeNull();
   });
 
+  it('puts the next tab under the card in place of More Releases (JOV-17936)', () => {
+    const renderTrailing = vi.fn((slug: string | null) => (
+      <p data-testid='trailing-tab'>{slug}</p>
+    ));
+    render(
+      <ProfileHomeRail
+        artist={PROFILE_STORY_ARTIST}
+        releases={[
+          {
+            ...RELEASE_BASE,
+            id: 'new',
+            title: 'Raw Energy',
+            slug: 'raw-energy',
+            releaseDate: '2024-06-01T00:00:00.000Z',
+          },
+          {
+            ...RELEASE_BASE,
+            id: 'old',
+            title: 'Older Song',
+            slug: 'older-song',
+            releaseDate: '2022-01-01T00:00:00.000Z',
+          },
+        ]}
+        tourDates={[]}
+        hasPlayableDestinations
+        renderMode='interactive'
+        isSubscribed={false}
+        renderTrailing={renderTrailing}
+      />
+    );
+
+    // The featured release is passed so the list below never repeats it.
+    expect(screen.getByTestId('trailing-tab')).toHaveTextContent('raw-energy');
+    expect(screen.queryByTestId('profile-home-more-releases')).toBeNull();
+  });
+
   it('renders nothing when the profile has no card subject', () => {
     render(
       <ProfileHomeRail

@@ -299,11 +299,17 @@ test.describe('viewport sweep: phone Home order (JOV-17936)', () => {
           format(`${catalog.id} ${width}px`, violations)
         ).toEqual([]);
         // The card always has a subject here (release, else the next show
-        // or tip); only a real catalog adds rows under it.
+        // or tip); only a real catalog adds rows under it. Home is the top
+        // of Music, so those rows are the Music list (JOV-18075).
         expect(geometry.card).not.toBeNull();
         await expect(
-          page.getByTestId('profile-home-more-releases')
+          page
+            .getByTestId('profile-tab-pane-listen')
+            .getByTestId('profile-primary-tab-releases')
         ).toHaveCount(catalog.id === 'full' ? 1 : 0);
+        await expect(
+          page.getByTestId('profile-home-more-releases')
+        ).toHaveCount(0);
         await shot(page, width, `home-order-${catalog.id}`);
       });
     }

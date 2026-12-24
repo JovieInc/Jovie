@@ -172,7 +172,11 @@ describe('ProfileCompactSurface identity header layout', () => {
       "data-profile-home-mode={isHomeMode ? 'true' : undefined}"
     );
     expect(overflowSourceContents).toContain(
-      'setOverflowMode(surface.scrollHeight > surface.clientHeight + 1)'
+      'if (surface.scrollHeight > surface.clientHeight + 1) return true;'
+    );
+    // JOV-18075: an identity and tab strip that fill the region also count.
+    expect(overflowSourceContents).toContain(
+      'setOverflowMode(contentOverflows(surface))'
     );
     expect(overflowSourceContents).toContain('overflowProbeFrameRef');
     expect(contents).toMatch(
@@ -212,7 +216,7 @@ describe('ProfileCompactSurface identity header layout', () => {
       /:where\(\.profile-tab-strip\) \{[^}]*position:\s*sticky;/
     );
     expect(surface).toMatch(
-      /<ProfileIdentityHeader[\s\S]{0,1600}\/>\s*\{showTabStrip \? \(\s*<BottomTabBar/
+      /<ProfileIdentityHeader[\s\S]{0,1600}\/>\s*\{usesPanes \? \(\s*<ProfileTabPanes[\s\S]{0,200}renderTabBar=\{renderTabBar\}/
     );
     expect(surface).toContain('data-render-mode={renderMode}');
   });
