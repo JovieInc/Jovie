@@ -49,12 +49,10 @@ export function OnboardingStepHeading({
  * `trailing` replaces the bare mark when the mark opens the account menu.
  */
 export function OnboardingStepFrame({
-  leading,
   trailing,
   children,
   className,
 }: Readonly<{
-  leading?: ReactNode;
   trailing?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -72,10 +70,7 @@ export function OnboardingStepFrame({
         aria-hidden='true'
         className='system-b-onboarding-step-light pointer-events-none absolute inset-0 -z-10'
       />
-      <header className='relative flex min-h-14 shrink-0 items-start justify-between px-5 py-1.5 sm:min-h-16 sm:px-8 sm:py-2.5'>
-        {leading ? (
-          <div className='flex min-h-11 min-w-0 items-center'>{leading}</div>
-        ) : null}
+      <header className='relative flex min-h-14 shrink-0 items-start px-5 py-1.5 sm:min-h-16 sm:px-8 sm:py-2.5'>
         <div className='flex min-h-11 min-w-0 flex-1 items-center justify-end gap-2'>
           {trailing ?? <OnboardingStepMark />}
         </div>
