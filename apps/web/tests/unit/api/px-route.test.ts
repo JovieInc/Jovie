@@ -63,6 +63,7 @@ vi.mock('@/lib/utils/logger', () => ({
 }));
 
 const { POST } = await import('@/app/api/px/route');
+const { logger } = await import('@/lib/utils/logger');
 
 function buildRequest(headers: Record<string, string> = {}) {
   return new NextRequest('http://localhost/api/px', {
@@ -218,6 +219,43 @@ describe('POST /api/px', () => {
           referrer: 'https://jov.ie/',
         }),
       })
+    );
+  });
+
+  it('still reads the raw address for the duplicate check and claim link', async () => {
+    const pageUrl = 'https://jov.ie/someone-else/claim?token=Zx9PrivateCode42';
+    mockDbSelect.mockReturnValue({
+      from: () => ({
+        where: () => ({
+          limit: async () => [
+            {
+              id: '550e8400-e29b-41d4-a716-446655440000',
+              isPublic: true,
+              username: 'dualipa',
+            },
+          ],
+        }),
+      }),
+    });
+    mockDbInsert.mockReturnValue({
+      values: () => ({ returning: async () => [{ id: 'event-1' }] }),
+    });
+    const base = await buildRequest().json();
+
+    await POST(
+      new NextRequest('http://localhost/api/px', {
+        method: 'POST',
+        headers: { 'User-Agent': 'Mozilla/5.0' },
+        body: JSON.stringify({ ...base, pageUrl }),
+      })
+    );
+
+    expect(mockClaimTrafficWrite.mock.calls[0]?.[0]).toContain(pageUrl);
+    await vi.waitFor(() =>
+      expect(logger.warn).toHaveBeenCalledWith(
+        '[Pixel] Claim link username mismatch',
+        expect.objectContaining({ got: 'someone-else' })
+      )
     );
   });
 
