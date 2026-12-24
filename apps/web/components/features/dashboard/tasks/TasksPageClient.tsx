@@ -521,7 +521,8 @@ function TaskDocumentPanel({
   onDescriptionChange: (change: RichTextEditorChange) => void;
   onRetrySave: () => void;
   onResolveConflict: () => void;
-  onClose: () => void;
+  /** Back to the full list; absent while the list lives in the sidebar. */
+  onClose?: () => void;
   onOpenRelease: (task: TaskView) => void;
   onUpdateStatus: (taskId: string, status: TaskStatus) => void;
   onUpdatePriority: (taskId: string, priority: TaskPriority) => void;
@@ -581,14 +582,16 @@ function TaskDocumentPanel({
           aria-label={title || task.title}
           className='mx-auto flex w-full max-w-(--tasks-document-reading-width) flex-col gap-4 px-4 pb-24 pt-4 lg:px-8 lg:pt-8'
         >
-          <button
-            type='button'
-            onClick={onClose}
-            className='-ml-2 relative inline-flex h-8 items-center gap-1.5 self-start rounded-full px-2 text-app text-secondary-token transition-colors before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 hover:text-primary-token'
-          >
-            <ArrowLeft className='h-4 w-4' aria-hidden='true' />
-            Back
-          </button>
+          {onClose ? (
+            <button
+              type='button'
+              onClick={onClose}
+              className='-ml-2 relative inline-flex h-8 items-center gap-1.5 self-start rounded-full px-2 text-app text-secondary-token transition-colors before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 hover:text-primary-token'
+            >
+              <ArrowLeft className='h-4 w-4' aria-hidden='true' />
+              Back
+            </button>
+          ) : null}
           <div className='flex min-w-0 items-start gap-3'>
             <div className='min-w-0 flex-1'>
               <TaskTitleEditor value={title} onChange={onTitleChange} />
@@ -1301,7 +1304,7 @@ export function TasksPageClient() {
     Boolean(selectedTask) &&
     !selectedReleaseId;
   const taskIndex = useTaskSidebarIndexState({
-    isDocumentOpen: isTaskDocumentOpen,
+    isAvailable: !isBoardMode && isDesktopTaskLayout && !selectedReleaseId,
     tasks,
     sections: taskSections,
     openReleaseIds,
@@ -1321,6 +1324,9 @@ export function TasksPageClient() {
   }, [router]);
   const showTaskWorkbenchEmptyState =
     !isBoardMode && !isActiveListLoading && tasks.length === 0;
+  // With the list in the sidebar the page shows only loading and empty states.
+  const pageShowsTaskList =
+    !isTaskListInSidebar || isActiveListLoading || showTaskWorkbenchEmptyState;
   const selectedTaskIndex = effectiveSelectedTaskId
     ? navigableTasks.findIndex(task => task.id === effectiveSelectedTaskId)
     : -1;
@@ -1604,6 +1610,29 @@ export function TasksPageClient() {
     }
   }, [editorSaveStatus, isBoardMode, isLoading, selectedTaskId, tasks]);
 
+  // JOV-17988: with the list in the sidebar a task is always the document.
+  // Open the first one, or the row that took a removed task's place; never
+  // replace a task someone chose.
+  const indexPositionRef = useRef(0);
+  useEffect(() => {
+    if (!isTaskListInSidebar || isActiveListLoading) return;
+    const indexTasks = taskIndex.tasks;
+    if (selectedTaskId !== null) {
+      const position = indexTasks.findIndex(task => task.id === selectedTaskId);
+      if (position !== -1) indexPositionRef.current = position;
+      return;
+    }
+    const nextTask =
+      indexTasks[Math.min(indexPositionRef.current, indexTasks.length - 1)];
+    if (nextTask) openTaskDocument(nextTask);
+  }, [
+    isActiveListLoading,
+    isTaskListInSidebar,
+    openTaskDocument,
+    selectedTaskId,
+    taskIndex.tasks,
+  ]);
+
   const selectTaskByIndex = useCallback(
     (index: number) => {
       const nextTask = navigableTasks[index];
@@ -1785,12 +1814,12 @@ export function TasksPageClient() {
         return;
       }
 
-      if (selectedTask) {
+      if (selectedTask && !isTaskListInSidebar) {
         event.preventDefault();
         closeTaskDocument();
       }
     },
-    [closeTaskDocument, headerMode, selectedTask]
+    [closeTaskDocument, headerMode, isTaskListInSidebar, selectedTask]
   );
 
   const handleRowNavigationShortcut = useCallback(
@@ -1897,8 +1926,8 @@ export function TasksPageClient() {
   );
   useRegisterTaskSidebarIndex(taskIndex, {
     selectedTaskId: effectiveSelectedTaskId,
+    isLoading: isActiveListLoading,
     onOpenTask: openTaskDocument,
-    onCloseDocument: closeTaskDocument,
     renderActions: renderTaskRowActions,
     onShowAllYours: showAllYoursTasks,
     onToggleRelease: toggleOlderRelease,
@@ -2021,7 +2050,7 @@ export function TasksPageClient() {
           editorRevisionRef.current += 1;
           setEditorSaveStatus('idle');
         }}
-        onClose={closeTaskDocument}
+        onClose={isTaskListInSidebar ? undefined : closeTaskDocument}
         onOpenRelease={openReleaseSidebar}
         onUpdateStatus={(taskId, status) => updateTaskField(taskId, { status })}
         onUpdatePriority={(taskId, priority) =>
@@ -2143,11 +2172,11 @@ export function TasksPageClient() {
                   isTaskDocumentOpen
                     ? 'w-(--tasks-list-pane-width) flex-none border-r border-subtle'
                     : 'flex-1',
-                  showTaskListPane && !isTaskListInSidebar ? 'block' : 'hidden'
+                  showTaskListPane && pageShowsTaskList ? 'block' : 'hidden'
                 )}
               >
                 <div className='w-full px-1 pb-24'>
-                  {isTaskListInSidebar ? null : taskListContent}
+                  {pageShowsTaskList ? taskListContent : null}
                 </div>
               </div>
               {taskDocumentPanel ? (

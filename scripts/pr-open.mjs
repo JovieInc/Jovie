@@ -19,6 +19,7 @@ import { scrubPrText } from './lib/pr-prose.mjs';
 import {
   armShipping,
   runGithub as gh,
+  heldByConversion,
   holdParked,
   keepPublicationDraft,
   publicationPriority,
@@ -780,6 +781,8 @@ export async function main(
       if (parked) return 0;
       if (pr.baseRefName && pr.baseRefName !== 'main') return 0;
       const updated = { ...subject, number: pr.number, branch: pr.headRefName };
+      if (a.onGreen && !keepPublicationDraft(updated))
+        a.ready ||= heldByConversion(github, a, log);
       if (a.ready && current.isDraft !== false && capped(updated)) return 75;
       return armShipping(github, a, String(a.number), log);
     }

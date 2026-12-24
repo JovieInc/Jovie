@@ -16,6 +16,7 @@ import 'server-only';
  */
 import { LEGAL_ENTITY_NAME } from '@/constants/app';
 import { captureError } from '@/lib/error-tracking';
+import { hasConfirmedFanEmail } from '@/lib/notifications/audience-alert-state';
 import { isEmailSuppressed } from '@/lib/notifications/suppression';
 import { getSummerCard } from '@/lib/ovie/summer-cards.server';
 import { createRateLimiter, type RateLimiter } from '@/lib/rate-limit';
@@ -56,6 +57,7 @@ function productionDeps(): GatewayDeps {
     mailingAddress: process.env.LEGAL_MAILING_ADDRESS?.trim() || null,
     entityName: LEGAL_ENTITY_NAME,
     transport: resendTransport,
+    checkFanConsent: hasConfirmedFanEmail,
     testRecipientBlock: getEmailSendBlockReason,
     async readPause(stream) {
       try {

@@ -28,10 +28,12 @@ export type OnboardingUpgradeOfferKind =
 /**
  * True when the signed-in buyer already pays for the plan, so the offer says
  * so instead of selling it again. A failed lookup counts as not paying.
+ * The reverse trial every new claim starts carries Pro entitlements but is
+ * not a purchase: trialing artists are exactly who the offer is for.
  */
 export async function isAlreadyOnUpgradePlan(): Promise<boolean> {
   const entitlements = await getCurrentUserEntitlements().catch(() => null);
-  return entitlements?.isPro === true;
+  return entitlements?.isPro === true && entitlements.isTrialing !== true;
 }
 
 /**

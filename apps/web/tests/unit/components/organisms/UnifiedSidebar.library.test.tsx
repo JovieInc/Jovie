@@ -123,17 +123,12 @@ describe('UnifiedSidebar library route', () => {
     expect(nowPlayingBridgePropsMock).toHaveBeenCalledWith(
       expect.objectContaining({ collapsed: false })
     );
-    // Creator root is Home; header bell uses a qualified Home name.
-    const row = screen
-      .getByRole('link', { name: /^Home/ })
-      .closest('[data-sidebar-brand-row]');
-    expect(row).not.toContainElement(
-      screen.getByRole('button', { name: 'Search Sidebar' })
-    );
-    expect(screen.getByRole('link', { name: /^Home/ })).toHaveAttribute(
-      'href',
-      '/app'
-    );
+    // Electron's titlebar owns the Home bell, so the sidebar brand row adds
+    // no second Home entry (JOV-16959).
+    expect(
+      document.querySelector('[data-sidebar-brand-row]')
+    ).not.toContainElement(screen.queryByRole('link', { name: /^Home/ }));
+    expect(screen.queryByRole('link', { name: /^Home/ })).toBeNull();
   });
 
   it('preserves the generic route-override contract for legitimate consumers', async () => {

@@ -4879,10 +4879,6 @@
           {
             "key": "deezer",
             "url": "https://www.deezer.com/track/1560786272"
-          },
-          {
-            "key": "spotify",
-            "url": "https://open.spotify.com/track/0WNGsQ1oAuHzNTk8jivBKW"
           }
         ]
       },
@@ -4914,45 +4910,35 @@
             "results": []
           }
         },
-        "GET https://musicbrainz.org/ws/2/isrc/KRA381700253?fmt=json&inc=artist-credits%20releases": {
+        "GET https://musicbrainz.org/ws/2/isrc/KRA381700253?fmt=json": {
           "status": 200,
           "body": {
             "recordings": [
               {
-                "id": "9ad58f1e-e977-4599-925f-9fba9f30b48b",
+                "id": "839dc766-7b5d-42cc-8ec0-8913c08458c7",
                 "title": "봄날",
                 "artist-credit": [
                   {
-                    "name": "BTS",
-                    "artist": {
-                      "id": "0d79fe8e-ba27-4859-bb8c-2f255f346853",
-                      "name": "BTS"
-                    }
+                    "name": "BTS"
                   }
                 ]
               }
             ]
           }
         },
-        "GET https://musicbrainz.org/ws/2/recording/9ad58f1e-e977-4599-925f-9fba9f30b48b?fmt=json&inc=url-rels": {
+        "GET https://musicbrainz.org/ws/2/isrc/KRA381700253?fmt=json&inc=url-rels": {
           "status": 200,
           "body": {
-            "id": "9ad58f1e-e977-4599-925f-9fba9f30b48b",
-            "title": "봄날",
-            "relations": [
+            "recordings": [
               {
-                "type": "free streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://open.spotify.com/track/0WNGsQ1oAuHzNTk8jivBKW"
-                }
-              },
-              {
-                "type": "other databases",
-                "ended": false,
-                "url": {
-                  "resource": "https://utaitedb.net/S/40002"
-                }
+                "id": "839dc766-7b5d-42cc-8ec0-8913c08458c7",
+                "title": "봄날",
+                "artist-credit": [
+                  {
+                    "name": "BTS"
+                  }
+                ],
+                "relations": []
               }
             ]
           }
@@ -5024,31 +5010,37 @@
             "results": []
           }
         },
-        "GET https://musicbrainz.org/ws/2/isrc/JPU902403204?fmt=json&inc=artist-credits%20releases": {
+        "GET https://musicbrainz.org/ws/2/isrc/JPU902403204?fmt=json": {
           "status": 200,
           "body": {
             "recordings": [
               {
-                "id": "a6c65ad8-61f5-4061-b6e9-baa888c77a28",
+                "id": "a89a4059-d815-42dd-8eda-469539b0ec9b",
                 "title": "白日",
                 "artist-credit": [
                   {
-                    "name": "King Gnu",
-                    "artist": {
-                      "id": "338f5d97-3133-4bf8-a58e-068ff9b5405d",
-                      "name": "King Gnu"
-                    }
+                    "name": "King Gnu"
                   }
                 ]
               }
             ]
           }
         },
-        "GET https://musicbrainz.org/ws/2/recording/a6c65ad8-61f5-4061-b6e9-baa888c77a28?fmt=json&inc=url-rels": {
+        "GET https://musicbrainz.org/ws/2/isrc/JPU902403204?fmt=json&inc=url-rels": {
           "status": 200,
           "body": {
-            "id": "a6c65ad8-61f5-4061-b6e9-baa888c77a28",
-            "title": "白日"
+            "recordings": [
+              {
+                "id": "a89a4059-d815-42dd-8eda-469539b0ec9b",
+                "title": "白日",
+                "artist-credit": [
+                  {
+                    "name": "King Gnu"
+                  }
+                ],
+                "relations": []
+              }
+            ]
           }
         }
       }
@@ -5633,24 +5625,8 @@
         "isrc": "AUZS21100040",
         "providers": [
           {
-            "key": "apple_music",
-            "url": "https://music.apple.com/gb/song/1440764677"
-          },
-          {
-            "key": "qobuz",
-            "url": "https://open.qobuz.com/track/4739608"
-          },
-          {
-            "key": "spotify",
-            "url": "https://open.spotify.com/track/1qDrWA6lyx8cLECdZE7TV7"
-          },
-          {
             "key": "tidal",
             "url": "https://tidal.com/track/10813618"
-          },
-          {
-            "key": "youtube",
-            "url": "https://www.youtube.com/watch?v=8UVNT4wvIGY"
           },
           {
             "key": "youtube_music",
@@ -5686,108 +5662,50 @@
             "results": []
           }
         },
-        "GET https://musicbrainz.org/ws/2/isrc/AUZS21100040?fmt=json&inc=artist-credits%20releases": {
+        "GET https://musicbrainz.org/ws/2/isrc/AUZS21100040?fmt=json": {
           "status": 200,
           "body": {
             "recordings": [
               {
-                "id": "5b6ad1ba-9e08-4570-bcef-e3343519070a",
-                "title": "Somebody That I Used to Know",
+                "id": "dbbf17ab-b791-4458-85b1-9a0230f3dec9",
+                "title": "Somebody That I Used To Know",
                 "artist-credit": [
                   {
-                    "name": "Gotye",
-                    "artist": {
-                      "id": "6f6fd596-76e0-4b82-aa37-f558ac2d337b",
-                      "name": "Gotye"
-                    }
-                  },
-                  {
-                    "name": "Kimbra",
-                    "artist": {
-                      "id": "fad2875e-ba81-4637-b859-4684622dcb1c",
-                      "name": "Kimbra"
-                    }
+                    "name": "Gotye"
                   }
                 ]
               }
             ]
           }
         },
-        "GET https://musicbrainz.org/ws/2/recording/5b6ad1ba-9e08-4570-bcef-e3343519070a?fmt=json&inc=url-rels": {
+        "GET https://musicbrainz.org/ws/2/isrc/AUZS21100040?fmt=json&inc=url-rels": {
           "status": 200,
           "body": {
-            "id": "5b6ad1ba-9e08-4570-bcef-e3343519070a",
-            "title": "Somebody That I Used to Know",
-            "relations": [
+            "recordings": [
               {
-                "type": "free streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://music.youtube.com/watch?v=jg51kFe7CWU"
-                }
-              },
-              {
-                "type": "free streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://open.spotify.com/track/1qDrWA6lyx8cLECdZE7TV7"
-                }
-              },
-              {
-                "type": "free streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://www.deezer.com/track/14993990"
-                }
-              },
-              {
-                "type": "free streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://www.youtube.com/watch?v=8UVNT4wvIGY"
-                }
-              },
-              {
-                "type": "free streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://www.youtube.com/watch?v=jg51kFe7CWU"
-                }
-              },
-              {
-                "type": "purchase for download",
-                "ended": false,
-                "url": {
-                  "resource": "https://music.apple.com/gb/song/1440764677"
-                }
-              },
-              {
-                "type": "purchase for download",
-                "ended": false,
-                "url": {
-                  "resource": "https://open.qobuz.com/track/4739608"
-                }
-              },
-              {
-                "type": "streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://music.apple.com/gb/song/1440764677"
-                }
-              },
-              {
-                "type": "streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://open.qobuz.com/track/4739608"
-                }
-              },
-              {
-                "type": "streaming",
-                "ended": false,
-                "url": {
-                  "resource": "https://tidal.com/track/10813618"
-                }
+                "id": "dbbf17ab-b791-4458-85b1-9a0230f3dec9",
+                "title": "Somebody That I Used To Know",
+                "artist-credit": [
+                  {
+                    "name": "Gotye"
+                  }
+                ],
+                "relations": [
+                  {
+                    "type": "free streaming",
+                    "ended": false,
+                    "url": {
+                      "resource": "https://music.youtube.com/watch?v=jg51kFe7CWU"
+                    }
+                  },
+                  {
+                    "type": "streaming",
+                    "ended": false,
+                    "url": {
+                      "resource": "https://tidal.com/track/10813618"
+                    }
+                  }
+                ]
               }
             ]
           }

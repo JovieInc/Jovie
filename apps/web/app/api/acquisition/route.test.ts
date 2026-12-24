@@ -305,6 +305,44 @@ describe('POST /api/acquisition', () => {
     );
   });
 
+  it.each([
+    '/drop/Zx9PrivateCode42',
+    '/p/Zx9PrivateCode42',
+    '/v/Zx9PrivateCode42',
+    '/l/Zx9PrivateCode42',
+    '/l/Zx9PrivateCode42/claim',
+    '/claim/Zx9PrivateCode42',
+    '/claim/agent/Zx9PrivateCode42',
+    '/content-preview/v1?token=Zx9PrivateCode42',
+    '/waitlist/invite?token=Zx9PrivateCode42',
+    '/investor-portal/respond?t=Zx9PrivateCode42',
+    '/artist/claim?token=Zx9PrivateCode42',
+    '/signin?redirect_url=%2Fdrop%2FZx9PrivateCode42',
+  ])('never stores the private code an old tab sends: %s', async path => {
+    mockGetCachedAuth.mockResolvedValue({ userId: null });
+    const response = await POST(
+      new NextRequest('http://localhost/api/acquisition', {
+        method: 'POST',
+        body: JSON.stringify({
+          acquisitionId: '7f5bb735-8e88-4d78-ae32-5228cc12a8bb',
+          capturedAt: '2026-09-20T00:00:00.000Z',
+          currentPath: path,
+          firstTouch: {
+            source: 'instagram',
+            landingPath: path,
+            referrer: `https://jov.ie${path}`,
+          },
+        }),
+      })
+    );
+    expect(response.status).toBe(200);
+    const stored = JSON.stringify(mockExecute.mock.calls);
+    expect(stored).not.toContain('Zx9PrivateCode42');
+    expect(stored).toContain('instagram');
+    expect(stored).toContain('https://jov.ie/');
+    expect(stored).toContain('landingPath');
+  });
+
   it('rejects malformed ids without writing', async () => {
     mockGetCachedAuth.mockResolvedValue({ userId: null });
     expect((await POST(request('not-an-id'))).status).toBe(400);

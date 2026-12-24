@@ -1,0 +1,41 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { getEntitlementsMock } = vi.hoisted(() => ({
+  getEntitlementsMock: vi.fn(),
+}));
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/db', () => ({ db: {} }));
+vi.mock('@/lib/db/schema/analytics', () => ({ serverAnalyticsEvents: {} }));
+vi.mock('@/lib/server-analytics', () => ({ trackServerEvent: vi.fn() }));
+vi.mock('@/lib/entitlements/server', () => ({
+  getCurrentUserEntitlements: getEntitlementsMock,
+}));
+
+import { isAlreadyOnUpgradePlan } from './upgrade-offer';
+
+describe('isAlreadyOnUpgradePlan', () => {
+  beforeEach(() => {
+    getEntitlementsMock.mockReset();
+  });
+
+  it('is true for a buyer on a paid plan', async () => {
+    getEntitlementsMock.mockResolvedValue({ isPro: true, isTrialing: false });
+    await expect(isAlreadyOnUpgradePlan()).resolves.toBe(true);
+  });
+
+  it('is false during the reverse trial a new claim starts', async () => {
+    getEntitlementsMock.mockResolvedValue({ isPro: true, isTrialing: true });
+    await expect(isAlreadyOnUpgradePlan()).resolves.toBe(false);
+  });
+
+  it('is false on the free plan', async () => {
+    getEntitlementsMock.mockResolvedValue({ isPro: false, isTrialing: false });
+    await expect(isAlreadyOnUpgradePlan()).resolves.toBe(false);
+  });
+
+  it('is false when the entitlement lookup fails', async () => {
+    getEntitlementsMock.mockRejectedValue(new Error('billing down'));
+    await expect(isAlreadyOnUpgradePlan()).resolves.toBe(false);
+  });
+});

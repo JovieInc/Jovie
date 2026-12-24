@@ -73,7 +73,7 @@ for (const scenario of cases) {
     await expect(input).toHaveValue('My unfinished reply');
   });
 
-  test(`artist confirmation keeps the handle turn reachable: ${scenario.name}`, async ({
+  test(`artist confirmation keeps the address step reachable: ${scenario.name}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: scenario.width, height: 720 });
@@ -81,11 +81,6 @@ for (const scenario of cases) {
     await page.goto(
       '/iframe.html?id=features-onboarding-chatrecovery--second-turn&viewMode=story'
     );
-    const input = page.getByRole('textbox', { name: 'Chat Message Input' });
-    const send = page.getByRole('button', {
-      name: 'Send message',
-      exact: true,
-    });
     // A blank /start opens the Who are you? step (JOV-17962).
     const nameField = page.getByRole('combobox', { name: 'Who are you?' });
     await nameField.waitFor();
@@ -100,19 +95,20 @@ for (const scenario of cases) {
     await page.getByTestId('onboarding-who-use-link').click();
     await expect(page.getByTestId('submitted-turn-count')).toHaveText('1');
     await page.getByRole('button', { name: 'That’s Me' }).click();
-    // The confirm-artist turn ships the handle card in the same turn
-    // (JOV-10168), so the handle turn is reachable without typing a reply.
-    await expect(page.getByTestId('onboarding-edit-handle')).toBeVisible();
-    // The page keeps the real proposed handle, never the fabricated
-    // jov.ie/your-handle identity (JOV-10169).
+    // The confirm-artist turn ships the proposed handle (JOV-10168), so the
+    // address step opens without another request.
+    const address = page.getByRole('textbox', { name: 'Your Address' });
+    await expect(address).toHaveValue('unmarked');
+    // Never the fabricated jov.ie/your-handle identity (JOV-10169).
     await expect(page.locator('body')).not.toContainText('your-handle');
-    await input.fill('Set my profile handle');
-    await expect(send).toBeEnabled();
-    await send.scrollIntoViewIfNeeded();
+    await address.fill('unmarkedlive');
+    const next = page.getByRole('button', { name: 'Continue', exact: true });
+    await expect(next).toBeEnabled();
+    await next.scrollIntoViewIfNeeded();
 
-    // A synthetic DOM click misses the regression: the preview intercepted
-    // the physical pointer even though the Send control was enabled.
-    const receivesPointer = await send.evaluate(button => {
+    // A synthetic DOM click misses the regression: the preview once
+    // intercepted the physical pointer over the primary action.
+    const receivesPointer = await next.evaluate(button => {
       const rect = button.getBoundingClientRect();
       return button.contains(
         document.elementFromPoint(
@@ -122,16 +118,7 @@ for (const scenario of cases) {
       );
     });
     expect(receivesPointer).toBe(true);
-    await send.click();
-    await expect(page.getByTestId('submitted-turn-count')).toHaveText('2');
-    // Pen R6As7U: the handle field sits behind an explicit Change Handle.
-    const handleCards = page.getByTestId('onboarding-edit-handle');
-    await expect(handleCards).toHaveCount(2);
-    await handleCards.last().click();
-    await expect(
-      page.getByRole('textbox', { name: 'Proposed handle' })
-    ).toBeVisible();
-    await expect(input).toHaveValue('');
+    await expect(page.getByTestId('submitted-turn-count')).toHaveText('1');
     const options = page.getByRole('button', { name: 'Onboarding options' });
     await options.click();
     const signIn = page.getByRole('menuitem', { name: 'Sign in', exact: true });
@@ -143,7 +130,7 @@ for (const scenario of cases) {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toBeHidden();
     await expect(options).toBeFocused();
-    await expect(input).toHaveValue('');
+    await expect(address).toHaveValue('unmarkedlive');
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth

@@ -15,6 +15,7 @@ export class GatewayEmailProvider implements EmailProvider {
   async sendEmail(message: EmailMessage): Promise<NotificationChannelResult> {
     const result = await sendStreamEmail({
       stream: message.stream,
+      ...(message.fanArtistId && { fanArtistId: message.fanArtistId }),
       purpose: message.purpose,
       consent: { basis: message.consent },
       ...(message.approvalCardId && {

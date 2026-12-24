@@ -37,6 +37,19 @@ describe('onboarding source render fixtures', () => {
     expect(screen.getByRole('button', { name: 'That’s Me' })).toBeEnabled();
   });
 
+  it('opens step 3 on the suggested address', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
+          <OnboardingRenderFixture surfaceId='onboarding-address' />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
+    expect(
+      await screen.findByRole('textbox', { name: 'Your Address' })
+    ).toHaveValue('alexrivers');
+  });
+
   it('renders the retained waitlist artist search with an empty query', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>

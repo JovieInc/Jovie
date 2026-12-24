@@ -57,6 +57,34 @@ const MUSIC_STEP_MESSAGES: UIMessage[] = [
   },
 ];
 
+/** Step 3's turn: no artist, and the server's first suggestion. */
+const ADDRESS_STEP_MESSAGES: UIMessage[] = [
+  {
+    id: 'fixture-skip',
+    role: 'user',
+    parts: [{ type: 'text', text: 'Continue Without Spotify' }],
+    metadata: { onboardingEvent: 'artist_none_of_these' },
+  },
+  {
+    id: 'fixture-suggested',
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool-checkHandle',
+        toolCallId: 'fixture-check',
+        state: 'output-available',
+        input: { handle: 'alexrivers' },
+        output: { action: 'check_handle', handle: 'alexrivers' },
+      },
+    ],
+  },
+];
+
+const STEP_MESSAGES: Readonly<Record<string, UIMessage[]>> = {
+  music: MUSIC_STEP_MESSAGES,
+  address: ADDRESS_STEP_MESSAGES,
+};
+
 export function OnboardingRenderFixture({
   surfaceId,
 }: Readonly<{ surfaceId: string }>) {
@@ -121,7 +149,7 @@ export function OnboardingRenderFixture({
       ) : (
         <OnboardingShell
           sessionLabel='render-fixture'
-          initialMessages={state === 'music' ? MUSIC_STEP_MESSAGES : messages}
+          initialMessages={STEP_MESSAGES[state] ?? messages}
           entryProfile={{
             status: 'claimable',
             handle: 'alexrivers',

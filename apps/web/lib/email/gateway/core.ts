@@ -4,6 +4,7 @@
  * ./index.ts. Rule contract: docs/company/email-sending-streams.md.
  */
 import type { EmailStream, StreamEnv } from '../streams';
+import { type CheckFanConsent, canDeliverToFan } from './fan-consent';
 import {
   decideRuntime,
   type GatewayRejectCode,
@@ -48,6 +49,7 @@ export interface GatewayDeps {
   readonly mailingAddress: string | null;
   readonly entityName: string;
   readonly transport: EmailTransport;
+  readonly checkFanConsent?: CheckFanConsent;
   testRecipientBlock(to: string): string | null;
   readPause(stream: EmailStream): Promise<{ reason: string } | null>;
   cardStatus(cardId: string): Promise<RuntimeFacts['approval']>;
@@ -147,6 +149,17 @@ export async function runGateway(
             code: preRate.code,
             detail: preRate.detail,
           },
+      email.fromDomain
+    );
+  }
+  if (!(await canDeliverToFan(request, deps.checkFanConsent))) {
+    return done(
+      {
+        status: 'skipped',
+        stream,
+        code: 'fan-not-confirmed',
+        detail: 'No confirmed subscription for this artist and recipient',
+      },
       email.fromDomain
     );
   }

@@ -480,9 +480,9 @@
     "profile-hero-desktop": {
       "width": 1416,
       "height": 936,
-      "sourceHash": "d1f761c977f660fe42c25e4561ff3872a3c73c16f17631a5116193e62cb804cd",
+      "sourceHash": "984d121e0b5dcf328edb7941b5bb4f3fd4e8a1a8210b56976ed9f45d4aafab04",
       "specHash": "4212dc197785454d640d290e1cfca289c60fc44b0d35ac0604bfcfff43940c6f",
-      "renderedAt": "2026-12-24T17:40:15.294Z",
+      "renderedAt": "2026-12-24T20:28:00.293Z",
       "sources": [
         "apps/web/lib/tim-white.ts",
         "apps/web/components/features/home/home-surface-seed.ts",
@@ -575,9 +575,9 @@
     "setup-share-profile": {
       "width": 716,
       "height": 592,
-      "sourceHash": "a7084c874d1cc626c87b9903f86f1ccb6d6f9d392462f19c7480274c6e5a94cc",
+      "sourceHash": "cc15cae55491b50463d5cf08a411d4c3a0c3bf9680d92ca9a208e470a5952181",
       "specHash": "9c9ff12f5991b934c42edb3f9711af0379a252b053d837f81c27561107e09d9e",
-      "renderedAt": "2026-12-24T16:28:35.166Z",
+      "renderedAt": "2026-12-24T20:27:55.911Z",
       "sources": [
         "apps/web/components/features/demo/DemoTimWhiteProfileSurface.tsx",
         "apps/web/components/features/demo/demo-profile-showcase-states.ts",

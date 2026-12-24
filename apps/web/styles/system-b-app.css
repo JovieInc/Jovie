@@ -369,12 +369,12 @@ button:is(:hover, :focus-visible, [data-state="open"])
 }
 
 /* A name that needs a second line uses the gap below, so nothing moves. */
-.system-b-onboarding-step-heading:has(+ .system-b-onboarding-music-stage) > p {
+.system-b-onboarding-step-heading:has(+ .system-b-onboarding-step-stage) > p {
   height: 1.25rem;
 }
 
 /* Every state keeps this height, so the button never moves (JOV-17962). */
-.system-b-onboarding-music-stage {
+.system-b-onboarding-step-stage {
   display: flex;
   width: 100%;
   flex-shrink: 0;
@@ -438,7 +438,7 @@ button:is(:hover, :focus-visible, [data-state="open"])
 }
 
 @media (width >= 40rem) {
-  .system-b-onboarding-music-stage {
+  .system-b-onboarding-step-stage {
     height: min(14.75rem, max(5rem, 100dvh - 26rem));
     margin-top: clamp(1rem, 100dvh - 32rem, 2.25rem);
     margin-bottom: clamp(1rem, 100dvh - 32rem, 3rem);
@@ -456,6 +456,79 @@ button:is(:hover, :focus-visible, [data-state="open"])
     > :is(:first-child, :last-child) {
     display: block;
     height: 50%;
+  }
+}
+
+/* Step 3: the address is the page. The type shrinks to fit a long one, down
+   to the 16px that keeps iOS from zooming. */
+.system-b-onboarding-address-stage {
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
+}
+
+.system-b-onboarding-address-field {
+  --address-max: 2.125rem;
+
+  grid-row: 2;
+  max-width: 100%;
+  font-size: clamp(
+    1rem,
+    calc((min(100vw, 48rem) - 3rem) / (2.4 + var(--address-length) * 0.62)),
+    var(--address-max)
+  );
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+/* No box, as on step 1: the caret is the focus cue, and the transparent
+   outline turns visible in forced colors. */
+.system-b-onboarding-address-field > [data-component="composite-field"] {
+  min-height: 2.75rem;
+  padding: 0;
+}
+
+.system-b-onboarding-address-field
+  > [data-component="composite-field"]:has(input:focus-visible) {
+  outline: 2px solid transparent;
+  box-shadow: none;
+}
+
+/* The field is as wide as what it holds, so the whole address stays centered. */
+.system-b-onboarding-address-input {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.system-b-onboarding-address-input::after {
+  visibility: hidden;
+  padding-inline-end: 0.125em;
+  content: attr(data-value);
+  white-space: pre;
+}
+
+.system-b-onboarding-address-input > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  caret-color: var(--color-accent);
+}
+
+.system-b-onboarding-address-offers {
+  display: flex;
+  grid-row: 3;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.5rem;
+  padding-top: clamp(0.25rem, 100dvh - 30rem, 1rem);
+}
+
+@media (width >= 40rem) {
+  .system-b-onboarding-address-field {
+    --address-max: 3.5rem;
   }
 }
 

@@ -46,6 +46,20 @@ function readPickedArtistId(message: UIMessage | undefined): string | null {
   return link ? extractSpotifyArtistId(link) : null;
 }
 
+function answersWho(message: UIMessage): boolean {
+  return (
+    readPickedArtistId(message) !== null ||
+    hasWidgetEvent([message], ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE)
+  );
+}
+
+/** The visitor's latest answer to step 1: an artist pick or the way out. */
+export function findLastWhoAnswer(
+  messages: readonly UIMessage[]
+): UIMessage | undefined {
+  return messages.findLast(answersWho);
+}
+
 /**
  * Leaves out turns about an artist the visitor then replaced or turned down,
  * so its handle card can no longer be kept.
@@ -53,9 +67,6 @@ function readPickedArtistId(message: UIMessage | undefined): string | null {
 export function dropSupersededArtistTurns(
   messages: readonly UIMessage[]
 ): UIMessage[] {
-  const answersWho = (message: UIMessage) =>
-    readPickedArtistId(message) !== null ||
-    hasWidgetEvent([message], ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE);
   const last = messages.findLastIndex(answersWho);
   let superseded = false;
   return messages.filter((message, index) => {
