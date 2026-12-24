@@ -64,7 +64,6 @@ const {
 // Constants
 // ---------------------------------------------------------------------------
 
-/** The persona's on-screen handle is a reserved route, so the seed has its own. */
 const DEMO_USERNAME = 'ivolindqvist';
 const DEMO_DISPLAY_NAME = INTERNAL_DJ_DEMO_PERSONA.profile.displayName;
 const DEMO_EMAIL = 'demo@jov.ie';
