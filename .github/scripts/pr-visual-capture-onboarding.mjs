@@ -71,6 +71,7 @@ const DEPENDENCIES = new Set([
   'apps/web/lib/onboarding/claimed-state.ts',
   'apps/web/lib/onboarding/claim-waitlist-receipt.ts',
   'apps/web/lib/onboarding/post-keep-enrichment-notes.ts',
+  'apps/web/lib/chat/tools/forget-spotify-artist.ts',
   'apps/web/lib/chat/tools/onboarding-tool-impls.ts',
   'apps/web/lib/onboarding/conversation.server.ts',
   'apps/web/lib/queries/useArtistSearchQuery.ts',

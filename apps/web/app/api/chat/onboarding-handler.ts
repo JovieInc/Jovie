@@ -53,10 +53,10 @@ import {
   type PersistedToolEvent,
   toolEventToMessagePart,
 } from '@/lib/chat/tool-events';
+import { forgetSpotifyArtist } from '@/lib/chat/tools/forget-spotify-artist';
 import {
   buildOnboardingTools,
   createOnboardingTurnState,
-  forgetSpotifyArtist,
 } from '@/lib/chat/tools/onboarding-tool-impls';
 import type { ChatTelemetry } from '@/lib/chat/types';
 import { runAfterResponse } from '@/lib/customer-voice/after-response';

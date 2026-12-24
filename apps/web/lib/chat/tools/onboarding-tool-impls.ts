@@ -7,6 +7,7 @@ import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { WIDGET_COMPLETION_ACTIONS } from '@/lib/chat/onboarding-script/widget-events';
 import { TOOL_SCHEMAS } from '@/lib/chat/tool-schemas';
+import { forgetSpotifyArtist } from '@/lib/chat/tools/forget-spotify-artist';
 import {
   type AccessDecision,
   decideOnboardingAccess,
@@ -204,21 +205,6 @@ function restoreArtistFromOutput(
           typeof genre === 'string' && genre.trim().length > 0
       )
     : state.spotifyGenres;
-}
-
-/**
- * The visitor turned the artist down, so nothing about it may reach the
- * ownership check, the access decision or the claim (JOV-17962).
- */
-export function forgetSpotifyArtist(state: OnboardingTurnState): void {
-  state.spotifyArtistId = null;
-  state.spotifyArtistName = null;
-  state.spotifyImageUrl = null;
-  state.spotifyGenres = [];
-  state.spotifyPopularity = null;
-  state.spotifyFollowers = null;
-  state.artistMetrics = null;
-  state.catalogPreview = null;
 }
 
 function restoreInterviewSignal(
