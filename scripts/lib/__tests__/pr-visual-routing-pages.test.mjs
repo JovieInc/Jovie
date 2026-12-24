@@ -450,14 +450,11 @@ test('Customer Voice transport uses functional checks and preserves capture for 
   assert.deepEqual(routeChangedFiles([...backend, ui]).missingCoverage, [
     { file: ui, reason: 'unsupported-surface' },
   ]);
-  const handoff = [
-    'apps/web/lib/customer-voice/handoff-retry.ts',
-    'apps/web/lib/customer-voice/handoff-retry.test-support.ts',
-  ];
-  for (const file of handoff) {
-    assert.equal(routeChangedFiles([file]).shouldReview, false);
-  }
-  assert.deepEqual(routeChangedFiles([...handoff, ui]).missingCoverage, [
+  const handoff = 'apps/web/lib/customer-voice/handoff-retry.ts';
+  const support = 'apps/web/lib/customer-voice/handoff-retry.test-support.ts';
+  assert.equal(routeChangedFiles([handoff]).shouldReview, false);
+  assert.equal(routeChangedFiles([support]).shouldReview, false);
+  assert.deepEqual(routeChangedFiles([handoff, support, ui]).missingCoverage, [
     { file: ui, reason: 'unsupported-surface' },
   ]);
 });
