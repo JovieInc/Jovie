@@ -32,7 +32,7 @@
       "ref": "5f8995cc2232539f9e991e1f7c05064f63d2663a",
       "upstreamVersion": "1.113.1.0",
       "versionFile": "VERSION",
-      "note": "Jovie fork of upstream v0.14.5.0 (JOV-14996). Tracks release tags, not HEAD. Only admitted review prose is merged. The excluded checklist sections depend on unshipped gate and approval tools or overlap Jovie's timing rules. Jovie still uses the upstream-deleted red-team checklist and keeps it as an overlay. The other excluded specialists drive gstack bins we do not ship. Design and Greptile guidance likewise remain outside scope.",
+      "note": "Jovie fork of upstream v0.14.5.0 (JOV-14996). Tracks release tags, not HEAD. Only admitted review prose is merged. The excluded checklist sections depend on unshipped gate and approval tools or overlap Jovie's timing rules. Jovie still uses the upstream-deleted red-team checklist and keeps it as an overlay. The other excluded specialists drive gstack bins we do not ship. Design and Greptile guidance likewise remain outside scope. Our Forced-CRITICAL sentence omits the upstream exception for gstack-ship steps our ship skill does not have.",
       "previousRef": "746976e1d44a2f2c7ed774b7753bb05a03fc55d0",
       "resolvedAt": "2026-11-29"
     },
@@ -41,9 +41,14 @@
       "source": "vercel-labs/ai",
       "upstreamPath": "skills/ai-sdk",
       "localPaths": [".claude/skills/ai-sdk", ".agents/skills/ai-sdk"],
+      "scope": {
+        "excludeSections": {
+          "SKILL.md": ["## Client & UI Code: Import from `ai/ui`"]
+        }
+      },
       "ref": "a4646a769b08918b3e7c2da695894482584dc1a1",
       "lockName": "ai-sdk",
-      "note": "Upstream renamed skills/use-ai-sdk to skills/ai-sdk (vercel-labs/ai #25224); hand-merged onto the new path 2026-11-29, keeping the Jovie Repository Override.",
+      "note": "Upstream renamed skills/use-ai-sdk to skills/ai-sdk (vercel-labs/ai #25224); hand-merged onto the new path 2026-11-29, keeping the Jovie Repository Override. The excluded section and our intro edit drop `ai/ui`, which our pinned `ai` does not export; restore both when `ai` is upgraded to a version that does.",
       "previousRef": "3435be9d27ae7f7f48b896151d0cf9a7f9e53b55",
       "resolvedAt": "2026-11-29"
     },
