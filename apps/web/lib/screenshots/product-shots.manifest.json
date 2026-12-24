@@ -56,9 +56,9 @@
     "notifications-profile-home": {
       "width": 776,
       "height": 1580,
-      "sourceHash": "152be469eb1995494ae886ad7aae165e530de1134365a3b93df0dc4ea70884db",
+      "sourceHash": "67cc2a86fccd8cada593ae77baf548069711af2dfa7503ae89f64bcafd9ac2bd",
       "specHash": "76915c9932c8f148f29bf74749bfa860bb60f1cf4a49472b1f4d8897bfc0a979",
-      "renderedAt": "2026-12-24T22:53:00.115Z",
+      "renderedAt": "2026-12-24T23:46:45.246Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -67,8 +67,8 @@
         "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
       ],
       "bytes": {
-        "avif": 28248,
-        "webp": 40856
+        "avif": 27293,
+        "webp": 39646
       },
       "capture": {
         "dpr": 2,
@@ -83,9 +83,9 @@
     "notifications-release-page": {
       "width": 1108,
       "height": 612,
-      "sourceHash": "323aaba6cd5473cedc72c0cf7cdd76581774181affbe05acfa54f6f1532b3458",
+      "sourceHash": "77d77a85e0ab24f6029fd8cbc1b715a74aca15b6cb06b3cd5404f5c18bfa195c",
       "specHash": "3e36f717c2c3359666df22201339b9ae79c680db37f26036857d31b21a7d606f",
-      "renderedAt": "2026-12-24T22:52:50.251Z",
+      "renderedAt": "2026-12-24T23:46:31.551Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -110,9 +110,9 @@
     "notifications-signup": {
       "width": 856,
       "height": 1474,
-      "sourceHash": "35666df66755ddae5748aedc7adf8d490170d1884524c740533c8de85bb96d2f",
+      "sourceHash": "c11e4caf0395ef1b3a581861bd5c744a82ccea54adfd502e2fbbb8dc5de084e3",
       "specHash": "bde47adcd76c5d6c08e3c974ad614b5f32d13521580651e77793e7a6e9ddffae",
-      "renderedAt": "2026-12-24T22:52:47.086Z",
+      "renderedAt": "2026-12-24T23:46:27.146Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -121,8 +121,8 @@
         "apps/web/components/features/profile/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx"
       ],
       "bytes": {
-        "avif": 18423,
-        "webp": 31036
+        "avif": 16752,
+        "webp": 28134
       },
       "capture": {
         "dpr": 2,
@@ -187,9 +187,9 @@
     "pay-profile-phone": {
       "width": 776,
       "height": 1580,
-      "sourceHash": "152be469eb1995494ae886ad7aae165e530de1134365a3b93df0dc4ea70884db",
+      "sourceHash": "67cc2a86fccd8cada593ae77baf548069711af2dfa7503ae89f64bcafd9ac2bd",
       "specHash": "76915c9932c8f148f29bf74749bfa860bb60f1cf4a49472b1f4d8897bfc0a979",
-      "renderedAt": "2026-12-24T22:53:10.072Z",
+      "renderedAt": "2026-12-24T23:46:58.634Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -198,8 +198,8 @@
         "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
       ],
       "bytes": {
-        "avif": 28248,
-        "webp": 40856
+        "avif": 27293,
+        "webp": 39646
       },
       "capture": {
         "dpr": 2,
@@ -214,9 +214,9 @@
     "pay-qr-code": {
       "width": 744,
       "height": 628,
-      "sourceHash": "fb658bf574ad5d239f1cd10c78683eb4fe7ec669455a24f116d163744b58872d",
+      "sourceHash": "e4ffc3d82880d7881c63abc5d658c8d6b57f0606c8bc1854f56ed857e6ac730d",
       "specHash": "4e01775f41022a9886ff34c8739808c45b8f2ccc7f55a425af2f2ea8acf8311b",
-      "renderedAt": "2026-12-24T14:30:48.269Z",
+      "renderedAt": "2026-12-24T23:47:02.142Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
@@ -239,9 +239,9 @@
     "profile-hero-desktop": {
       "width": 1416,
       "height": 936,
-      "sourceHash": "984d121e0b5dcf328edb7941b5bb4f3fd4e8a1a8210b56976ed9f45d4aafab04",
+      "sourceHash": "d525d6ad20d68999f1cf35764ca647f0b7fd21f16c151d41a789b1f08c85f792",
       "specHash": "4212dc197785454d640d290e1cfca289c60fc44b0d35ac0604bfcfff43940c6f",
-      "renderedAt": "2026-12-24T20:28:00.293Z",
+      "renderedAt": "2026-12-24T23:46:17.564Z",
       "sources": [
         "apps/web/lib/tim-white.ts",
         "apps/web/components/features/home/home-surface-seed.ts",
