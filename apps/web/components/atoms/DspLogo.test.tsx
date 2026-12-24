@@ -54,6 +54,12 @@ describe('DspLogo', () => {
     render(<DspLogo provider='not-a-dsp' />);
     expect(screen.getByText('Not A Dsp')).toBeInTheDocument();
   });
+
+  it('does not treat a prototype key as a brand name', () => {
+    render(<DspLogo provider='constructor' />);
+    expect(screen.getByText('Constructor')).toBeInTheDocument();
+    expect(screen.queryByText('Object')).not.toBeInTheDocument();
+  });
 });
 
 describe('DspServiceIcon', () => {

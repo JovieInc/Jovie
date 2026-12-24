@@ -46,16 +46,25 @@ const BRAND_COLOR_TOKENS: Record<string, string> = Object.fromEntries([
 export const DSP_LOGO_CONFIG: Record<
   string,
   { name: string; color: string; iconPath: string }
-> = Object.fromEntries(
-  DSP_REGISTRY.map(entry => [
-    entry.key,
-    {
-      name: entry.name,
-      color: BRAND_COLOR_TOKENS[entry.key] ?? entry.color,
-      iconPath: providerIconPath(entry.key),
-    },
-  ])
+> = Object.assign(
+  Object.create(null),
+  Object.fromEntries(
+    DSP_REGISTRY.map(entry => [
+      entry.key,
+      {
+        name: entry.name,
+        color: BRAND_COLOR_TOKENS[entry.key] ?? entry.color,
+        iconPath: providerIconPath(entry.key),
+      },
+    ])
+  )
 );
+
+function logoConfig(provider: string) {
+  return Object.hasOwn(DSP_LOGO_CONFIG, provider)
+    ? DSP_LOGO_CONFIG[provider]
+    : undefined;
+}
 
 function DspLogoInner({
   provider,
@@ -63,7 +72,7 @@ function DspLogoInner({
   height = 20,
 }: Readonly<DspLogoProps>) {
   const mark = resolveProviderMark(provider);
-  const config = DSP_LOGO_CONFIG[provider] ?? {
+  const config = logoConfig(provider) ?? {
     name: mark.name,
     color: 'var(--color-text-primary-token)',
     iconPath: mark.paths.join(' '),
@@ -123,7 +132,7 @@ export function DspServiceIcon({
   tone?: 'brand' | 'mono';
 }>) {
   const mark = resolveProviderMark(provider);
-  const config = DSP_LOGO_CONFIG[provider];
+  const config = logoConfig(provider);
   const iconPath = config?.iconPath || mark.paths.join(' ');
   if (!iconPath) return null;
   return (

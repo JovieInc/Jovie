@@ -425,18 +425,24 @@ function buildProfileReadiness(profile: {
   };
 }
 
-const SOCIAL_LABELS: Record<string, string> = {
-  twitter: 'Twitter/X',
-  facebook: 'Facebook',
-  twitch: 'Twitch',
-  discord: 'Discord',
-  website: 'Website',
-};
+const SOCIAL_LABELS: Record<string, string> = Object.assign(
+  Object.create(null),
+  {
+    twitter: 'Twitter/X',
+    facebook: 'Facebook',
+    twitch: 'Twitch',
+    discord: 'Discord',
+    website: 'Website',
+  }
+);
 
 function formatProviderLabel(provider: string): string {
   return getDspDisplayName(provider) ?? provider;
 }
 
 function formatPlatformLabel(platform: string): string {
-  return SOCIAL_LABELS[platform] ?? getDspDisplayName(platform) ?? platform;
+  const social = Object.hasOwn(SOCIAL_LABELS, platform)
+    ? SOCIAL_LABELS[platform]
+    : undefined;
+  return social ?? getDspDisplayName(platform) ?? platform;
 }

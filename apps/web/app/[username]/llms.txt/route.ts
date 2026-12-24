@@ -159,11 +159,18 @@ export async function GET(_req: Request, { params }: RouteParams) {
   const isClaimed = profile.is_claimed === true;
   const hasUpcomingTour = await profileHasUpcomingTour(profile.id);
 
-  const SOCIAL_ONLY_NAMES: Record<string, string> = {
-    twitter: 'Twitter / X',
-    facebook: 'Facebook',
-    threads: 'Threads',
-  };
+  const SOCIAL_ONLY_NAMES: Record<string, string> = Object.assign(
+    Object.create(null),
+    {
+      twitter: 'Twitter / X',
+      facebook: 'Facebook',
+      threads: 'Threads',
+    }
+  );
+  const socialOnlyName = (platform: string): string | undefined =>
+    Object.hasOwn(SOCIAL_ONLY_NAMES, platform)
+      ? SOCIAL_ONLY_NAMES[platform]
+      : undefined;
 
   const dspLines: string[] = [];
   const socialLines: string[] = [];
@@ -173,7 +180,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
     const key = normalizePlatformKey(platform);
     const entry = key ? getRegistryEntry(key) : undefined;
     if (entry?.category === 'streaming') return 'dsp';
-    if (entry?.category === 'video' || SOCIAL_ONLY_NAMES[platform]) {
+    if (entry?.category === 'video' || socialOnlyName(platform)) {
       return 'social';
     }
     if (entry) return 'dsp';
@@ -185,7 +192,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
     const section = linkSection(platform);
     if (!section) return;
     const name =
-      getDspDisplayName(platform) ?? SOCIAL_ONLY_NAMES[platform] ?? platform;
+      getDspDisplayName(platform) ?? socialOnlyName(platform) ?? platform;
     const line = `- **${name}**: ${url.href}`;
     if (section === 'dsp') dspLines.push(line);
     else socialLines.push(line);
