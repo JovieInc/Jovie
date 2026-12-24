@@ -565,6 +565,7 @@
   "lib/music-resolver/in-house-text.test.ts",
   "lib/music-resolver/in-house.integration.test.ts",
   "lib/music-resolver/in-house.test.ts",
+  "lib/music-resolver/indexed-spotify-isrc.test.ts",
   "lib/music-resolver/indexed-url-track.test.ts",
   "lib/music-resolver/musicfetch-gate.test.ts",
   "lib/music-resolver/parity/chartmetric-endpoints.test.ts",

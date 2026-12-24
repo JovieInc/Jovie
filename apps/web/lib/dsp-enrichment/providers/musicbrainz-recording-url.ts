@@ -22,6 +22,8 @@ export interface MusicBrainzUrlRecording {
   readonly title: string;
   readonly artist: string;
   readonly isrcs: readonly string[];
+  /** Recording length in milliseconds, when MusicBrainz sent one. */
+  readonly durationMs?: number;
 }
 
 /**
@@ -120,11 +122,18 @@ export async function lookupMusicBrainzRecordingsByUrl(
     '';
   const title = detail.title?.trim() ?? '';
   if (!artist.trim() || !title) return [];
+  const durationMs =
+    typeof detail.length === 'number' &&
+    Number.isFinite(detail.length) &&
+    detail.length > 0
+      ? detail.length
+      : undefined;
   return [
     {
       id: responseId,
       title,
       artist: artist.trim(),
+      ...(durationMs ? { durationMs } : {}),
       isrcs: [
         ...new Set(
           (detail.isrcs ?? [])

@@ -167,7 +167,7 @@ function minimizeMusicBrainz(pathname, body) {
   const isrcs = minimizeIsrcs(body.isrcs);
   const credits = body['artist-credit'];
   return {
-    ...pick(body, ['id', 'title', 'name', 'resource']),
+    ...pick(body, ['id', 'title', 'name', 'resource', 'length']),
     ...(isrcs ? { isrcs } : {}),
     ...(credits ? { 'artist-credit': minimizeArtistCredit(credits) } : {}),
     ...(relations ? { relations } : {}),

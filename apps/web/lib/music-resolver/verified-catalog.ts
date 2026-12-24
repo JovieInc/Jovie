@@ -6,6 +6,7 @@ import {
   isCatalogProvider,
   UnsupportedCatalogSourceError,
 } from './catalog-url';
+import { confirmedRecordingIsrc } from './catalog-url-isrc';
 import { type CatalogTrack, PROVENANCE_CONFIDENCE } from './in-house-contracts';
 import { usableDuration } from './match-confidence';
 import {
@@ -204,8 +205,10 @@ export async function verifyCatalogUrl(
 
 /**
  * Spotify's Web API is the official read. When it is down, an indexed
- * recording still names the song. The ISRC stays off this row so the resolver
- * can adopt it without fanning out a different release.
+ * recording still names the song. Several ISRCs stay unresolved unless Deezer
+ * confirms exactly one for the same artist, title and duration. The ISRC
+ * stays off this row so the resolver can adopt it without fanning out a
+ * different release.
  */
 async function indexedSpotifyTrack(
   href: string,
@@ -218,7 +221,12 @@ async function indexedSpotifyTrack(
   );
   const recordings = await lookupMusicBrainzRecordingsByUrl(href, signal);
   const row = recordings.length === 1 ? recordings[0] : undefined;
-  if (!row || row.isrcs.length !== 1) return null;
+  if (!row) return null;
+  if (row.isrcs.length !== 1) {
+    // A single ISRC is the song. Several are releases: keep the recording
+    // only when Deezer names exactly one for this artist, title and duration.
+    if (!(await confirmedRecordingIsrc(row, signal))) return null;
+  }
   return {
     provider: 'spotify',
     title: row.title,
