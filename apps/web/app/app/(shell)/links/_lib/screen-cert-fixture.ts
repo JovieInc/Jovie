@@ -21,10 +21,10 @@ export const SCREEN_CERT_LINKS_SELECTED_TITLE = 'Night Ferry';
 export const SCREEN_CERT_LINKS_FIXTURE: readonly LinkRow[] = [
   {
     id: 'profile',
-    jovieUrl: 'https://jov.ie/ivolindqvist',
+    jovieUrl: 'https://jov.ie/artist',
     title: 'Ivo Lindqvist',
     type: 'Profile',
-    destination: 'https://jov.ie/ivolindqvist',
+    destination: 'https://jov.ie/artist',
     status: 'active',
     clicks: 42,
     clicksLabel: 'clicks',
@@ -35,7 +35,7 @@ export const SCREEN_CERT_LINKS_FIXTURE: readonly LinkRow[] = [
   },
   {
     id: SCREEN_CERT_LINKS_SELECTED_ID,
-    jovieUrl: 'https://jov.ie/ivolindqvist/night-ferry',
+    jovieUrl: 'https://jov.ie/artist/night-ferry',
     title: SCREEN_CERT_LINKS_SELECTED_TITLE,
     type: 'Release',
     destination:
@@ -53,7 +53,7 @@ export const SCREEN_CERT_LINKS_FIXTURE: readonly LinkRow[] = [
     jovieUrl: 'https://jov.ie/s/ivo-stockholm-poster',
     title: 'Stockholm show poster',
     type: 'Event',
-    destination: 'https://jov.ie/ivolindqvist/night-ferry',
+    destination: 'https://jov.ie/artist/night-ferry',
     status: 'active',
     clicks: 9,
     clicksLabel: 'scans',

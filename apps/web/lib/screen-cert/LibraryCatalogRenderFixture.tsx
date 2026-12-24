@@ -15,7 +15,7 @@ const BASE_ASSET: LibraryReleaseAsset = {
   previewVerification: 'verified',
   videoUrl: null,
   waveformSeed: 17,
-  smartLinkPath: '/ivolindqvist/night-ferry',
+  smartLinkPath: '/artist/night-ferry',
   releaseDate: '2026-04-28T00:00:00.000Z',
   releaseType: 'single',
   status: 'released',

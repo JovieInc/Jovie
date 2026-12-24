@@ -13,7 +13,7 @@ const mockRelease: Release = {
   artistNames: ['Ivo Lindqvist'],
   status: 'released',
   slug: 'night-ferry',
-  smartLinkPath: '/ivolindqvist/night-ferry',
+  smartLinkPath: '/artist/night-ferry',
   providers: [],
   releaseType: 'ep',
   isExplicit: false,
@@ -43,7 +43,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
 
     const control = screen.getByTestId('release-smart-link-control');
     expect(control).toHaveTextContent(profileHost);
-    expect(control).toHaveTextContent('ivolindqvist/night-ferry');
+    expect(control).toHaveTextContent('artist/night-ferry');
     expect(control.textContent ?? '').not.toMatch(/localhost|127\.0\.0\.1/u);
   });
 

@@ -16,7 +16,7 @@ const release: Release = {
   artistNames: ['Ivo Lindqvist'],
   status: 'released',
   slug: 'night-ferry',
-  smartLinkPath: '/ivolindqvist/night-ferry',
+  smartLinkPath: '/artist/night-ferry',
   providers: [],
   releaseType: 'ep',
   isExplicit: false,

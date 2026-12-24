@@ -11,7 +11,7 @@ const mockRelease: Release = {
   artistNames: ['Ivo Lindqvist'],
   status: 'released',
   slug: 'night-ferry',
-  smartLinkPath: '/ivolindqvist/night-ferry',
+  smartLinkPath: '/artist/night-ferry',
   providers: [],
   releaseType: 'ep',
   isExplicit: false,
@@ -115,8 +115,7 @@ export const LongContentCounts: Story = {
   args: {
     release: {
       ...mockRelease,
-      smartLinkPath:
-        '/ivolindqvist/night-ferry-extended-deluxe-anniversary-edition',
+      smartLinkPath: '/artist/night-ferry-extended-deluxe-anniversary-edition',
     },
     analyticsOverride: {
       totalClicks: 1_284_903_211,

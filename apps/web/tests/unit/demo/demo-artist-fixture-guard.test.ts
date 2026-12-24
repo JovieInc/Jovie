@@ -14,6 +14,7 @@ import {
   DEMO_ARTIST_PUBLIC_RELEASES,
   INTERNAL_DJ_DEMO_PERSONA,
 } from '@/lib/demo-personas';
+import { RESERVED_USERNAMES } from '@/lib/validation/username-core';
 
 const WEB_ROOT = process.cwd().endsWith('/apps/web')
   ? process.cwd()
@@ -101,6 +102,18 @@ describe('demo artist fixtures (JOV-17950)', () => {
     for (const [key, count] of Object.entries(found)) {
       expect(count, `${key} matched ${count} time(s)`).toBeLessThanOrEqual(
         BASELINE[key] ?? 0
+      );
+    }
+  });
+
+  it('shows no address or account someone else could own (JOV-17950)', () => {
+    const { profile, socialLinks } = INTERNAL_DJ_DEMO_PERSONA;
+    expect(RESERVED_USERNAMES).toContain(profile.handle);
+    expect(profile.venmoHandle).toBeNull();
+    for (const { platform, url } of socialLinks) {
+      if (platform === 'website') continue;
+      expect(new URL(url).pathname, platform).toMatch(
+        /^\/(?:(?:us\/)?search(?:\/.*)?)?$/u
       );
     }
   });
