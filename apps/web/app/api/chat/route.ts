@@ -48,11 +48,13 @@ import { tryHandleAnonymousOnboardingChat } from '@/app/api/chat/onboarding-hand
 import { buildArtistBioDraft } from '@/lib/ai/artist-bio-writer';
 import { isAiGatewayAvailable } from '@/lib/ai/gateway-availability';
 import {
+  ATTACHMENT_ONLY_MESSAGE_TEXT,
   CHAT_STREAM_FAILED_ERROR_CODE,
   CHAT_STREAM_FAILED_USER_MESSAGE,
   classifyChatStreamFailure,
   classifyGatewayAlert,
-  resolveChatStreamErrorMessage,
+  serializeChatStreamError,
+  toPublicChatFailure,
 } from '@/lib/ai/gateway-errors';
 import { createReleaseTool } from '@/lib/ai/tools/create-release';
 import { createImportBioFromUrlTool } from '@/lib/ai/tools/import-bio-from-url';
@@ -1222,7 +1224,7 @@ async function buildChatErrorResponse(
   conversationId: string | null,
   corsHeaders: Record<string, string>
 ) {
-  const failure = classifyChatStreamFailure(error);
+  const failure = toPublicChatFailure(classifyChatStreamFailure(error));
   const gatewayAlert = classifyGatewayAlert(error);
   await captureError(
     gatewayAlert?.title ?? 'Chat stream failed',
@@ -1567,7 +1569,7 @@ export async function POST(req: Request) {
         clientMessageId,
         source,
         toolIntent,
-        userMessage: userText || '(image attachment)',
+        userMessage: userText || ATTACHMENT_ONLY_MESSAGE_TEXT,
         userId: sessionContext.user.id,
         creatorProfileId: resolvedProfileId,
         audience: 'customer',
@@ -2331,7 +2333,7 @@ export async function POST(req: Request) {
           });
         }
       },
-      onError: error => resolveChatStreamErrorMessage(error),
+      onError: error => serializeChatStreamError(error, requestId),
     });
   } catch (error) {
     if (isClientDisconnect(error, req.signal)) {

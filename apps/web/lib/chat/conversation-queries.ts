@@ -44,6 +44,7 @@ export interface CreatorConversationMessageRow {
   readonly clientMessageId: string | null;
   readonly turnId: string | null;
   readonly turnStatus: string | null;
+  readonly turnErrorCode: string | null;
   readonly createdAt: Date;
   readonly toolCalls: ReturnType<typeof resolvePersistedToolEventsForDisplay>;
 }
@@ -162,6 +163,7 @@ export async function getCreatorConversationDetail(input: {
       clientMessageId: chatMessages.clientMessageId,
       turnId: chatMessages.turnId,
       turnStatus: chatTurns.status,
+      turnErrorCode: chatTurns.errorCode,
       createdAt: chatMessages.createdAt,
     })
     .from(chatMessages)
@@ -203,6 +205,7 @@ export async function getCreatorConversationDetail(input: {
       clientMessageId: row.clientMessageId,
       turnId: row.turnId,
       turnStatus: row.turnStatus,
+      turnErrorCode: row.turnErrorCode,
       createdAt: row.createdAt,
       toolCalls: resolvedToolCalls,
     };
