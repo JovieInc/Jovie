@@ -9,10 +9,6 @@ import {
   CAPTURE_UNTIL_SELECTORS,
   CLEAR_FOCUS_SCENARIO_IDS,
 } from '@/lib/screenshots/artist-profiles-page-scenarios';
-import type {
-  CaptureBox,
-  ScreenshotImageSize,
-} from '@/lib/screenshots/capture-content';
 import { CAPTURE_PADDING } from '@/lib/screenshots/dashboard-scenarios';
 import { parseWhatsNewFeed, WHATS_NEW_PATH } from '@/lib/whats-new';
 import {
@@ -20,6 +16,7 @@ import {
   SCREENSHOT_MOBILE_SAFE_AREA,
   SCREENSHOT_SCENARIOS,
   SCREENSHOT_VIEWPORTS,
+  type ScreenshotImageSize,
 } from '../../lib/screenshots/registry';
 import {
   isScreenshotManifestEntry,
@@ -31,6 +28,7 @@ import { optimizePngLosslessly, pngSize } from '../../scripts/png-optimization';
 import { syncScreenshotPublicExport } from '../../scripts/sync-screenshot-public-export';
 import { replaceWithAtomicSibling } from './atomic-output';
 import { assertCaptureContent, resolveCaptureClip } from './capture-clip';
+import type { CaptureBox } from './capture-content';
 import {
   assertImagesReadyForCapture,
   assertNoDevOverlays,

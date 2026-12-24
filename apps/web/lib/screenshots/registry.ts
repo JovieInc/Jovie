@@ -2,7 +2,6 @@ import { ARTIST_PROFILE_SECTION_SCREENSHOT_ORDER } from '@/data/artistProfilePag
 import { getCanonicalSurfaceForScreenshotId } from '@/lib/canonical-surfaces';
 import screenshotCatalogManifest from '../../screenshot-catalog/current/manifest.json';
 import { ARTIST_PROFILES_PAGE_SCENARIOS } from './artist-profiles-page-scenarios';
-import type { ScreenshotImageSize } from './capture-content';
 import { DASHBOARD_MARKETING_SCENARIOS } from './dashboard-scenarios';
 import { DESKTOP_PROFILE_READY_SELECTOR } from './profile-ready';
 import type {
@@ -575,6 +574,11 @@ function getPublicExportUrl(scenario: ScreenshotScenario) {
   const baseUrl = `${PUBLIC_EXPORT_URL_PREFIX}/${scenario.publicExportPath}`;
   const version = PUBLIC_EXPORT_VERSION_BY_ID.get(scenario.id);
   return version ? `${baseUrl}?v=${version}` : baseUrl;
+}
+
+export interface ScreenshotImageSize {
+  readonly width: number;
+  readonly height: number;
 }
 
 /** Real size of every catalog image, recorded in the manifest at capture. */

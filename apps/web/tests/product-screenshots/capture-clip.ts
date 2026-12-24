@@ -1,15 +1,15 @@
 import { expect, type Page } from '@playwright/test';
 import { CAPTURE_UNTIL_SELECTORS } from '@/lib/screenshots/artist-profiles-page-scenarios';
+import { CAPTURE_PADDING } from '@/lib/screenshots/dashboard-scenarios';
+import { SCREENSHOT_VIEWPORTS } from '@/lib/screenshots/registry';
+import type { ScreenshotScenario } from '@/lib/screenshots/types';
 import {
   type CaptureBox,
   findCutContent,
   isInsideCapture,
   MUST_SHOW_SELECTORS,
   readPaintedBoxes,
-} from '@/lib/screenshots/capture-content';
-import { CAPTURE_PADDING } from '@/lib/screenshots/dashboard-scenarios';
-import { SCREENSHOT_VIEWPORTS } from '@/lib/screenshots/registry';
-import type { ScreenshotScenario } from '@/lib/screenshots/types';
+} from './capture-content';
 
 export async function resolveCaptureClip(
   page: Page,

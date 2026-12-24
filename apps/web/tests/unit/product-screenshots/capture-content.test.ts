@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { SCREENSHOT_SCENARIOS } from '@/lib/screenshots/registry';
 import {
   findCutContent,
   isInsideCapture,
   MUST_SHOW_SELECTORS,
-} from '@/lib/screenshots/capture-content';
-import { SCREENSHOT_SCENARIOS } from '@/lib/screenshots/registry';
+} from '../../product-screenshots/capture-content';
 
 const box = (
   label: string,

@@ -1,8 +1,3 @@
-export interface ScreenshotImageSize {
-  readonly width: number;
-  readonly height: number;
-}
-
 export interface CaptureBox {
   readonly x: number;
   readonly y: number;
