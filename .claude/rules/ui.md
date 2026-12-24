@@ -476,6 +476,7 @@ absent.
 - The company line “Be found. Be understood.” is locked. The homepage H1 is “Make your work easy to find.” (Tim, 2026-11-29).
 - The homepage is never an audience route (Tim, 2026-11-29: “repeatedly i have insisted the homepage be icp agnoistic”). Never exempt a homepage file, and never propose music- or segment-specific homepage copy, headline options included.
 - `scripts/invariants/icp-language/check.mjs` is a blocking PR Ready check. Existing hits are a shrink-only baseline. See MKT-D16 in `docs/marketing/DESIGN_INVARIANTS.md`.
+- In-app surfaces apply the same rule per creator type (JOV-9679). Segment-specific advice, features and notifications live in the tagged registry `apps/web/lib/creator/segment-registry.ts`. `scripts/invariants/segment-language/check.mjs` ratchets untagged music words in in-app string literals (shrink-only). An unknown segment gets neutral language.
 
 ### Quiet Surfaces: Hard Bans (founder, 2026-10-28)
 

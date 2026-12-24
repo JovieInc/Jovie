@@ -9,7 +9,10 @@
 // raises an alert after GREEN_NOT_QUEUED_SLA_MS and is self-repaired with a
 // per-PR Green Enroll dispatch. The ratchet is zero unexplained.
 import { readFileSync } from 'node:fs';
-import { countAutomaticQueueRemovals } from './merge-queue-ejection-reenrollment.mjs';
+import {
+  countAutomaticQueueRemovals,
+  DEQUEUE_RELEASE_LABELS,
+} from './merge-queue-ejection-reenrollment.mjs';
 
 export const GREEN_NOT_QUEUED_CONTEXT = 'jovie-green-not-queued/v1';
 export const GREEN_NOT_QUEUED_SLA_MS = 5 * 60 * 1000;
@@ -86,6 +89,13 @@ export function holdReason({ pr, receipt, blocking, now }) {
   ) {
     return `human-dequeued:${removal.actor.login}`;
   }
+  // A lane's own dequeue stays the lane's until it clears its label (#29537).
+  const laneLabels = pr.labels.filter(name =>
+    DEQUEUE_RELEASE_LABELS.includes(name.toLowerCase())
+  );
+  if (reason === 'manual' && isBot(removal.actor) && laneLabels.length > 0) {
+    return `lane-dequeue:${laneLabels.join(',')}`;
+  }
   const failureReason = /^head-unchanged-since-removal:[^:]*:(.+)$/.exec(
     receipt?.reason ?? ''
   )?.[1];
@@ -96,8 +106,19 @@ export function holdReason({ pr, receipt, blocking, now }) {
   if (removals >= REENROLL_MAX_REMOVALS)
     return `reenroll-cap-exhausted:${removals}x`;
   if (now - removedAt < REENROLL_DWELL_MS) return 'reenroll-dwell';
+  // Any policy verdict on a group that failed at this head is that named rule,
+  // including reasons added after this list (TIM-181 failure-deferred, #29592).
+  if (failureReason && reason === 'failed_checks') {
+    return `merge-group-failed:${failureReason}`;
+  }
   return null;
 }
+
+const notGreenAt = receipt =>
+  receipt?.decision === 'skip' &&
+  /^(?:merge-state-not-admissible|head-moved):/.test(receipt.reason ?? '')
+    ? receipt.at
+    : undefined;
 
 /** Why an unnamed wait is unexplained (for the receipt and the alert). */
 function unexplainedReason(pr, receipt) {
@@ -154,7 +175,12 @@ export function measureGreenNotQueued({
     const receipt = byPr.get(pr.number);
     const named = holdReason({ pr, receipt, blocking, now });
     const since = Math.max(
-      ...[pr.headCommittedAt, pr.removals.at(-1)?.createdAt]
+      // A head this sweep read as not yet green turned green after that read (#29585).
+      ...[
+        pr.headCommittedAt,
+        pr.removals.at(-1)?.createdAt,
+        notGreenAt(receipt),
+      ]
         .map(value => Date.parse(value))
         .filter(Number.isFinite),
       Number.NEGATIVE_INFINITY

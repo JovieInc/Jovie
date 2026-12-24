@@ -9,6 +9,7 @@
  */
 
 import { computeRatePercent } from '@/lib/analytics/metrics';
+import { getDspDisplayName } from '@/lib/dsp-registry';
 
 export type PresenceMode = 'personal' | 'company';
 
@@ -270,23 +271,13 @@ const COPY_RULE_WORDS: Record<FixProposal['copyRule'], string> = {
   brand_voice: 'Keep any wording in our brand voice.',
 };
 
-const PLATFORM_NAMES: Readonly<Record<string, string>> = {
-  instagram: 'Instagram',
-  tiktok: 'TikTok',
-  x: 'X',
-  twitter: 'X',
-  youtube: 'YouTube',
-  soundcloud: 'SoundCloud',
-  spotify: 'Spotify',
-  apple_music: 'Apple Music',
-  bandcamp: 'Bandcamp',
-  facebook: 'Facebook',
-  threads: 'Threads',
-};
+/** twitter is not a registry provider; product copy still says X. */
+const LOCAL_PLATFORM_NAMES = new Map<string, string>([['twitter', 'X']]);
 
 function platformName(platform: string): string {
   return (
-    PLATFORM_NAMES[platform] ??
+    getDspDisplayName(platform) ??
+    LOCAL_PLATFORM_NAMES.get(platform) ??
     platform.replaceAll('_', ' ').replace(/^./, c => c.toUpperCase())
   );
 }

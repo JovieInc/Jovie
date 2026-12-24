@@ -3,6 +3,8 @@
 import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import { APP_ROUTES } from '@/constants/routes';
+import { HomeCatalogOverview } from './HomeCatalogOverview';
+import { useHomeCatalog } from './useHomeCatalog';
 
 export interface HomeSetupStep {
   readonly label: string;
@@ -14,7 +16,7 @@ export interface HomeSetupStep {
  * no checklist, no "Setup Complete" chip. The next release is the only call
  * to action, and every setup field stays in Settings.
  */
-export function HomeSetupComplete() {
+function HomePlanNextRelease() {
   return (
     <section
       aria-labelledby='home-chat-heading'
@@ -47,4 +49,31 @@ export function HomeSetupComplete() {
       </div>
     </section>
   );
+}
+
+function HomeFromCatalog({ profileId }: { readonly profileId: string }) {
+  const state = useHomeCatalog(profileId);
+  if (state.status === 'loading') {
+    return (
+      <div
+        aria-busy='true'
+        className='mx-auto w-full max-w-xl flex-1'
+        data-testid='home-catalog-loading'
+      />
+    );
+  }
+  if (state.status === 'none') return <HomePlanNextRelease />;
+  return <HomeCatalogOverview catalog={state.catalog} />;
+}
+
+/** A finished account leads with its own catalog (JOV-17992). Without a
+ * profile, or with no released music to show, Home asks for the next release.
+ */
+export function HomeSetupComplete({
+  profileId,
+}: {
+  readonly profileId?: string | null;
+}) {
+  if (!profileId) return <HomePlanNextRelease />;
+  return <HomeFromCatalog profileId={profileId} />;
 }
