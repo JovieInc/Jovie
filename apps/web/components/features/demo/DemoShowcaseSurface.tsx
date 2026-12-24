@@ -361,7 +361,7 @@ export function DemoShowcaseSurface({
             title='Your profile'
             prompt='Review your profile before going live.'
             enrichedProfile={DEMO_ENRICHED_PROFILE}
-            handle='soravale'
+            handle={INTERNAL_DJ_DEMO_PERSONA.profile.handle}
             onGoToDashboard={noop}
             isEnriching={false}
             existingAvatarUrl={DEMO_ENRICHED_PROFILE.imageUrl}
