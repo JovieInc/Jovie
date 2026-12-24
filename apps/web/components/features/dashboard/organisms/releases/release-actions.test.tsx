@@ -110,7 +110,9 @@ describe('shared release action capabilities', () => {
       onEdit: vi.fn(),
       onCopy: vi.fn(),
     });
-    const openMenu = items.find(item => item.id === 'open-release');
+    const openMenu = items.find(
+      item => 'id' in item && item.id === 'open-release'
+    );
     if (!openMenu || !('items' in openMenu)) {
       throw new Error('Expected open submenu');
     }
