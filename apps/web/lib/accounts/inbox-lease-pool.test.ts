@@ -161,6 +161,62 @@ describe('canary inbox addresses', () => {
     expect((await leaseInboxOk(t0)).email).toBe(pool[1]);
   });
 
+  const identities = async () =>
+    (
+      await database
+        .select({ id: baUsers.id })
+        .from(baUsers)
+        .orderBy(baUsers.id)
+    ).map(row => row.id);
+
+  const addIdentity = (id: string, email: string, createdAt: Date) =>
+    database
+      .insert(baUsers)
+      .values({ id, name: 'Walk', email, emailVerified: true, createdAt });
+
+  it('frees the address of a sign-up that never got its app user', async () => {
+    const leased = await leaseInboxOk(t0);
+    await addIdentity('ba-half', leased.email, hoursAfter(0.5));
+    await addIdentity('ba-stranger', 'fan@example.com', hoursAfter(0.5));
+    await addIdentity('ba-other-pool', pool[1] ?? '', hoursAfter(0.5));
+
+    await sweepInbox(hoursAfter(0.9));
+    expect(await identities()).toEqual([
+      'ba-half',
+      'ba-other-pool',
+      'ba-stranger',
+    ]);
+
+    expect(await sweepInbox(hoursAfter(2))).toMatchObject({
+      removed: 0,
+      leasesClosed: 1,
+    });
+    expect(await identities()).toEqual(['ba-other-pool', 'ba-stranger']);
+    expect((await leaseInboxOk(hoursAfter(3))).email).toBe(leased.email);
+  });
+
+  it('keeps a pool identity that is older than its lease', async () => {
+    const leased = await leaseInboxOk(t0);
+    await addIdentity('ba-older', leased.email, hoursAfter(-1));
+    await sweepInbox(hoursAfter(2));
+    expect(await identities()).toEqual(['ba-older']);
+  });
+
+  it('keeps a pool identity that belongs to an app user under another address', async () => {
+    const leased = await leaseInboxOk(t0);
+    await addIdentity('ba-linked', leased.email, hoursAfter(0.5));
+    const userId = await seedAccount('fan@example.com', {
+      createdAt: hoursAfter(0.5),
+    });
+    await client.query(
+      'update users set better_auth_user_id = $2 where id = $1',
+      [userId, 'ba-linked']
+    );
+    await sweepInbox(hoursAfter(2));
+    expect(await identities()).toContain('ba-linked');
+    expect(await isGone(userId)).toBe(false);
+  });
+
   it('refuses new leases while cleanup keeps failing, and recovers after it', async () => {
     for (const _ of pool) {
       const leased = await leaseInboxOk(t0);

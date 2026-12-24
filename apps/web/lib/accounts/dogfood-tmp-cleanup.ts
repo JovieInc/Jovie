@@ -36,6 +36,7 @@ import {
   isExpiredEphemeralDogfoodAccount,
 } from './dogfood-account';
 import {
+  forgetHalfCreatedInboxIdentities,
   forgetInboxWaitlistEntries,
   inboxAddressLabel,
   inboxLeasePool,
@@ -446,6 +447,7 @@ export async function runDogfoodTmpCleanup(
     }
 
     if (options.apply && familyName === 'leased') {
+      await forgetHalfCreatedInboxIdentities(tx, inboxPool, now);
       // Expired leases whose address never became an account close as
       // unused. A lease whose account still exists (skipped for billing or
       // uploads) stays open and is reported again on every run.

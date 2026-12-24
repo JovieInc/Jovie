@@ -271,10 +271,13 @@
     },
     {
       "id": "accounts.inbox-lease-pool",
-      "entity": "canary inbox account waitlist entry",
+      "entity": "canary inbox account leftovers",
       "module": "apps/web/lib/accounts/inbox-lease-pool.ts",
-      "exports": ["forgetInboxWaitlistEntries"],
-      "tables": ["waitlistEntries"]
+      "exports": [
+        "forgetHalfCreatedInboxIdentities",
+        "forgetInboxWaitlistEntries"
+      ],
+      "tables": ["baUsers", "waitlistEntries"]
     },
     {
       "id": "claim.decision-lease",
