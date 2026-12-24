@@ -123,10 +123,10 @@ describe('smartlink-track screen-cert fixture branch (JOV-7127)', () => {
       props: Record<string, unknown>;
     };
     expect(releaseLanding.props.release).toMatchObject({
-      title: 'Screen Cert Fixture Track',
+      title: 'Undertow',
     });
     expect(releaseLanding.props.parentRelease).toMatchObject({
-      title: 'Screen Cert Fixture Release',
+      title: 'Glass Coast',
       url: '/jovie-screen-fixture/screen-cert-release',
     });
   });
