@@ -165,6 +165,8 @@ export function ProfileInlineNotificationsCTA({
   triggerClassName: triggerClassNameProp,
   experimentVariant,
 }: ProfileInlineNotificationsCTAProps) {
+  const openKind =
+    presentation === 'inline' ? 'inline' : autoOpen ? 'automatic' : 'sheet';
   const { contentPreferences, artistEmail, subscriptionDetails } =
     useProfileNotifications();
   const {
@@ -194,6 +196,7 @@ export function ProfileInlineNotificationsCTA({
     channel,
   } = useSubscriptionForm({
     artist,
+    openKind,
     source,
     sourceContext,
     experimentVariant,
@@ -354,6 +357,7 @@ export function ProfileInlineNotificationsCTA({
     setIsFlowOpen(true);
     track('alert_cta_click', {
       ...analyticsBase,
+      open_kind: openKind,
       source: resolvedSource,
       alert_opt_in_variant: experimentVariant,
       flow_origin: isSubscribed ? 'manage' : 'subscribe',
@@ -378,6 +382,7 @@ export function ProfileInlineNotificationsCTA({
     handleEmailChange,
     isSubscribed,
     onManageNotifications,
+    openKind,
     openSubscription,
     primaryUserEmail,
     resolvedSource,
@@ -524,6 +529,10 @@ export function ProfileInlineNotificationsCTA({
 
   const handleEmailSubmit = useCallback(async () => {
     const result = await handleSubscribe();
+    if (result === 'check_email') {
+      handleClose();
+      return;
+    }
     if (result === 'pending_confirmation') {
       setStep('otp');
       return;

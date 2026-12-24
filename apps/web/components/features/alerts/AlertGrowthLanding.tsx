@@ -5,8 +5,10 @@ import { ArrowLeft, X } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
+import { SubscriptionConfirmedBanner } from '@/features/profile/SubscriptionConfirmedBanner';
 import { track } from '@/lib/analytics';
 import { captureError } from '@/lib/error-tracking';
+import { rememberSignup } from '@/lib/notifications/fan-confirmation-client';
 import {
   SMS_CONSENT_TEXT,
   SMS_CONSENT_VERSION,
@@ -113,6 +115,7 @@ export function AlertGrowthLanding({
   const [channel, setChannel] = useState<NotificationChannel>('sms');
   const [phoneInput, setPhoneInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
+  const [showReceipt, setShowReceipt] = useState(false);
   const [submitState, setSubmitState] = useState<SubmitState>({ kind: 'idle' });
 
   const subscribeMutation = useSubscribeNotificationsMutation();
@@ -180,14 +183,16 @@ export function AlertGrowthLanding({
       });
 
       try {
-        const response = await subscribeMutation.mutateAsync({
-          artistId: artist.id,
-          channel,
-          phone: phoneE164 ?? undefined,
-          email: email ?? undefined,
-          countryCode: isSms ? US_COUNTRY_CODE : undefined,
-          source,
-        });
+        const submit = () =>
+          subscribeMutation.mutateAsync({
+            artistId: artist.id,
+            channel,
+            phone: phoneE164 ?? undefined,
+            email: email ?? undefined,
+            countryCode: isSms ? US_COUNTRY_CODE : undefined,
+            source,
+          });
+        const response = await submit();
 
         track('alerts_landing_subscribe_success', {
           channel,
@@ -196,7 +201,14 @@ export function AlertGrowthLanding({
           pending_confirmation: response.pendingConfirmation ?? false,
         });
 
-        if (response.pendingConfirmation) {
+        if (
+          channel === 'email' &&
+          response.pendingConfirmation &&
+          response.requiresOtp === false
+        ) {
+          rememberSignup(artist.id, response, submit);
+          setSubmitState({ kind: 'idle' });
+        } else if (response.pendingConfirmation) {
           setSubmitState({ kind: 'pending_confirmation', channel });
         } else {
           setSubmitState({ kind: 'subscribed', channel });
@@ -268,7 +280,11 @@ export function AlertGrowthLanding({
           </p>
         </header>
 
-        {isDone ? (
+        <SubscriptionConfirmedBanner
+          artistId={artist.id}
+          onVisible={setShowReceipt}
+        />
+        {showReceipt ? null : isDone ? (
           <SubscribedState
             channel={
               submitState.kind === 'pending_confirmation' ||
@@ -467,7 +483,7 @@ function SubscribedState({
         <p className='text-secondary-token mt-2 text-sm'>
           {channel === 'sms'
             ? 'We sent a confirmation. Reply YES to lock it in.'
-            : 'We emailed a 6-digit code. Open the email to confirm.'}
+            : 'Check your email to confirm updates.'}
         </p>
       </div>
     );

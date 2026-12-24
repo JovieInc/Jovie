@@ -7,6 +7,7 @@ import {
   type CountryOption,
 } from '@/features/profile/notifications';
 import { track } from '@/lib/analytics';
+import type { FanOpenKind } from '@/lib/analytics/signup-funnel';
 import { captureError } from '@/lib/error-tracking';
 import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
 import { useNotifications } from '@/lib/hooks/useNotifications';
@@ -15,6 +16,7 @@ import {
   getNotificationSubscribeSuccessMessage,
   NOTIFICATION_COPY,
 } from '@/lib/notifications/client';
+import { rememberSignup } from '@/lib/notifications/fan-confirmation-client';
 import {
   normalizeSubscriptionEmail,
   normalizeSubscriptionPhone,
@@ -35,6 +37,7 @@ import { buildPhoneE164, getMaxNationalDigits } from './utils';
 
 interface UseSubscriptionFormOptions {
   artist: Artist;
+  openKind?: FanOpenKind;
   source?: NotificationSource;
   sourceContext?: NotificationSourceContext;
   experimentVariant?: ProfileAlertOptInVariant;
@@ -70,7 +73,7 @@ interface UseSubscriptionFormReturn {
   handleFieldBlur: () => void;
   handleOtpChange: (value: string) => void;
   handleSubscribe: () => Promise<
-    'error' | 'pending_confirmation' | 'subscribed'
+    'error' | 'pending_confirmation' | 'subscribed' | 'check_email'
   >;
   handleVerifyOtp: (overrideCode?: string) => Promise<'error' | 'subscribed'>;
   handleResendOtp: () => Promise<boolean>;
@@ -103,6 +106,7 @@ const resolveInlineErrorMessage = (
 export function useSubscriptionForm({
   artist,
   source: sourceProp,
+  openKind,
   sourceContext,
   experimentVariant,
 }: UseSubscriptionFormOptions): UseSubscriptionFormReturn {
@@ -288,7 +292,7 @@ export function useSubscriptionForm({
   }, [channel, clearError, phoneInput, emailInput, validateCurrent]);
 
   const handleConfirmSubscription = useCallback(async (): Promise<
-    'error' | 'pending_confirmation' | 'subscribed'
+    'error' | 'pending_confirmation' | 'subscribed' | 'check_email'
   > => {
     if (isSubmitting) return 'error';
 
@@ -315,7 +319,7 @@ export function useSubscriptionForm({
         throw new Error('Please enter a valid phone number');
       }
 
-      const response = await subscribeMutation.mutateAsync({
+      const payload = {
         artistId: artist.id,
         channel,
         email: channel === 'email' ? trimmedEmail : undefined,
@@ -323,7 +327,10 @@ export function useSubscriptionForm({
         countryCode: channel === 'sms' ? country.code : undefined,
         source,
         sourceContext: analyticsBase,
-      });
+        openKind,
+      };
+      const submit = () => subscribeMutation.mutateAsync(payload);
+      const response = await submit();
 
       track('notifications_subscribe_success', {
         ...analyticsBase,
@@ -336,6 +343,10 @@ export function useSubscriptionForm({
       if (response.pendingConfirmation) {
         // Double opt-in: show pending confirmation state
         setNotificationsState('pending_confirmation');
+        if (channel === 'email' && response.requiresOtp === false) {
+          rememberSignup(artist.id, response, submit);
+          return 'check_email';
+        }
         setOtpStep('verify');
         setResendCooldownEnd(Date.now() + OTP_RESEND_COOLDOWN_MS);
         showSuccess('Enter the 6-digit code we sent to your email.');
@@ -389,6 +400,7 @@ export function useSubscriptionForm({
     country.dialCode,
     emailInput,
     experimentVariant,
+    openKind,
     isSubmitting,
     phoneInput,
     source,

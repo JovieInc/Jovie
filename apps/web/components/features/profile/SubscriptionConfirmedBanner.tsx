@@ -1,45 +1,97 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Banner } from '@/components/feedback/Banner';
+import { Banner, type BannerProps } from '@/components/feedback/Banner';
+import { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
 
-/**
- * Shows a success banner when the user arrives via the email confirmation link.
- * Reads `?subscribed=confirmed` from the URL and auto-dismisses after 8 seconds.
- *
- * Rendered out of flow (absolute overlay over the profile content column) so
- * appearing and auto-dismissing never shift the profile layout — the fan's
- * post-subscribe visit renders once, unperturbed (JOV-6454). Mirrors the
- * BannerViewport idiom: a pointer-events-none shell with a pointer-events-auto
- * card, inset to the column's own padding via CSS variables.
- */
-export function SubscriptionConfirmedBanner() {
-  const [visible, setVisible] = useState(false);
+function notice({
+  view,
+  confirm,
+  resend,
+}: ReturnType<typeof useFanConfirmation>): BannerProps {
+  const again = resend && { label: 'Resend', onClick: resend };
+  switch (view) {
+    case 'confirm':
+      return {
+        title: 'Confirm email updates',
+        description: 'Get new music and show announcements.',
+        action: { label: 'Confirm', onClick: confirm },
+      };
+    case 'saving':
+      return { title: 'Confirming your email…' };
+    case 'retry':
+      return {
+        title: 'Couldn’t confirm your email',
+        variant: 'error',
+        action: { label: 'Try Again', onClick: confirm },
+      };
+    case 'invalid':
+      return {
+        title: 'This link is no longer valid',
+        description: 'Sign up again for a new link.',
+        variant: 'warning',
+      };
+    case 'failed':
+      return {
+        title: 'You’re on the list',
+        description: 'We couldn’t send the email. Try again in a moment.',
+        variant: 'warning',
+        action: again,
+      };
+    case 'sending':
+      return { title: 'Sending another link…' };
+    case 'pending':
+      return {
+        title: 'You’re on the list',
+        description: 'Check your email to confirm updates.',
+        action: again,
+      };
+    default:
+      return {
+        variant: 'success',
+        title: 'Notifications on!',
+        description: "You'll receive updates from this artist.",
+      };
+  }
+}
+
+export function SubscriptionConfirmedBanner({
+  artistId = '',
+  onVisible,
+}: {
+  readonly artistId?: string;
+  readonly onVisible?: (visible: boolean) => void;
+} = {}) {
+  const confirmation = useFanConfirmation(artistId);
+  const [legacy, setLegacy] = useState(false);
+  const visible = Boolean(confirmation.view || legacy);
 
   useEffect(() => {
-    const subscribed =
+    setLegacy(
       new URLSearchParams(globalThis.location.search).get('subscribed') ===
-      'confirmed';
-    if (subscribed) {
-      setVisible(true);
-      const timer = globalThis.setTimeout(() => setVisible(false), 8000);
-      return () => globalThis.clearTimeout(timer);
-    }
+        'confirmed'
+    );
   }, []);
+  useEffect(() => onVisible?.(visible), [visible, onVisible]);
 
   if (!visible) return null;
 
   return (
     <div
-      className='pointer-events-none absolute inset-x-0 top-0 z-30 px-(--page-pad)'
+      className={
+        onVisible
+          ? undefined
+          : 'pointer-events-none absolute inset-x-0 top-0 z-30 mx-auto w-full max-w-lg px-4'
+      }
       style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.5rem)' }}
       data-testid='subscription-confirmed-banner-viewport'
     >
       <Banner
-        variant='success'
-        title='Notifications on!'
-        description="You'll receive updates from this artist."
-        onDismiss={() => setVisible(false)}
+        {...notice(confirmation)}
+        onDismiss={() => {
+          setLegacy(false);
+          confirmation.dismiss();
+        }}
         className='pointer-events-auto'
         testId='subscription-confirmed-banner'
       />
