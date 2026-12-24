@@ -524,15 +524,25 @@ describe('MusicBrainz Provider', () => {
 
   it('keeps the timeout active while reading a stalled response body', async () => {
     vi.useFakeTimers();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+      const deadline = new AbortController();
+      setTimeout(() => deadline.abort(), 0);
+      return deadline.signal;
+    });
     vi.mocked(fetch).mockImplementation(
       async () => new Response(new ReadableStream())
     );
-    const result = expect(getMusicBrainzArtist(TIM_ID)).rejects.toMatchObject({
-      errorCode: 'TIMEOUT',
-    });
-    await vi.runAllTimersAsync();
-    await result;
-    expect(fetch).toHaveBeenCalledTimes(3);
+    try {
+      const result = expect(getMusicBrainzArtist(TIM_ID)).rejects.toMatchObject(
+        { errorCode: 'TIMEOUT' }
+      );
+      await vi.runAllTimersAsync();
+      await result;
+      expect(timeout).toHaveBeenCalledWith(10_000);
+      expect(fetch).toHaveBeenCalledTimes(3);
+    } finally {
+      timeout.mockRestore();
+    }
   });
 
   it('rejects malformed JSON without retrying it', async () => {

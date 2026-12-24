@@ -133,11 +133,8 @@ export async function musicBrainzRequest<T>(
   }
 
   const url = `${MUSICBRAINZ_API_BASE}${endpoint}${endpoint.includes('?') ? '&' : '?'}fmt=json`;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  const requestSignal = signal
-    ? AbortSignal.any([controller.signal, signal])
-    : controller.signal;
+  const deadline = AbortSignal.timeout(timeoutMs);
+  const requestSignal = signal ? AbortSignal.any([deadline, signal]) : deadline;
   let response: Response | undefined;
   try {
     response = await fetch(url, {
@@ -167,7 +164,7 @@ export async function musicBrainzRequest<T>(
     if (error instanceof MusicBrainzError) throw error;
     if (signal?.aborted) throw new CallerCancellationError();
     if (
-      controller.signal.aborted ||
+      deadline.aborted ||
       (error instanceof Error && error.name === 'AbortError')
     ) {
       throw new MusicBrainzError('Request timeout', undefined, 'TIMEOUT');
@@ -176,7 +173,6 @@ export async function musicBrainzRequest<T>(
       `MusicBrainz request failed: ${error instanceof Error ? error.message : 'Unknown error'}`
     );
   } finally {
-    clearTimeout(timeoutId);
     if (response?.body && !response.body.locked)
       void response.body.cancel().catch(() => {});
   }
