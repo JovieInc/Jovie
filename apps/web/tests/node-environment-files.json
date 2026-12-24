@@ -568,6 +568,7 @@
   "lib/music-resolver/in-house.test.ts",
   "lib/music-resolver/indexed-spotify-isrc.test.ts",
   "lib/music-resolver/indexed-url-track.test.ts",
+  "lib/music-resolver/music-youtube-catalog-url.test.ts",
   "lib/music-resolver/musicfetch-gate.test.ts",
   "lib/music-resolver/parity/chartmetric-endpoints.test.ts",
   "lib/music-resolver/parity/evaluate.test.ts",

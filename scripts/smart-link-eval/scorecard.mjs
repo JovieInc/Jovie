@@ -383,6 +383,8 @@ export function renderScorecard({
     'These positives stay misses. Do not change identityAccuracy so a rejection counts as a pass, and do not drop these rows when the scorecard is regenerated.',
     '',
     '- am-10, am-14: iTunes resolves the title and artist. MusicBrainz has no url-rel, and no ISRC comes back.',
+    '- yt-01: the music.youtube.com URL names one recording with several ISRCs. The YouTube path abstains. That one-ISRC adoption stays Spotify-only.',
+    '- yt-15: MusicBrainz credits 米津玄師 and Deezer confirms Kenshi Yonezu for the same ISRC. The name check abstains.',
     '- yt-20: the artist and ISRC JPU902403204 match, but the title is the Dome Tour recording, not 白日.',
     '',
     'A Spotify URL with several ISRCs adopts one only when Deezer confirms that same artist, title and duration. Zero matches, several matches, a missing duration, or a Deezer outage abstain, and the ISRC stays off the catalog row. sp-15 still abstains: two ISRCs confirm the same artist, title and duration.',
