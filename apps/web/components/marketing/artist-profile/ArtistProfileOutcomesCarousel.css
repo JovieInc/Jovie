@@ -47,18 +47,18 @@
 
 @media (max-width: 63.99rem) {
   .ap-outcomes__phones .ap-phone-frame__screen {
-    aspect-ratio: auto;
-    height: 28rem;
+    aspect-ratio: 2 / 3;
+    height: auto;
   }
 
   .ap-outcomes__phones .ap-outcomes__shot {
     object-fit: cover;
-    object-position: 50% 40%;
+    object-position: 50% 82%;
   }
 
-  /* The pay sheet rises from the bottom edge. */
-  .ap-outcomes__phone[data-mode="live-support"] .ap-outcomes__shot {
-    object-position: 50% 84%;
+  /* The show list starts higher than the cover card and the pay sheet. */
+  .ap-outcomes__phone[data-mode="touring"] .ap-outcomes__shot {
+    object-position: 50% 57%;
   }
 }
 
