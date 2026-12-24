@@ -97,6 +97,7 @@ const ONBOARDING =
 const PROFILE = 'apps/web/components/features/profile';
 const ONBOARDING_COPY =
   'apps/web/components/features/dashboard/organisms/onboarding-v2/shared/types.ts';
+const AUDIENCE = 'apps/web/components/features/dashboard/audience';
 const DEMO_ARTIST_SOURCES = [
   'apps/web/lib/demo-artist.ts',
   'apps/web/lib/demo-artist-releases.ts',
@@ -221,26 +222,31 @@ export const PRODUCT_SHOTS = [
   },
   {
     id: 'notifications-audience',
-    title: 'Notifications, the audience list',
-    alt: 'The Audience list in Jovie: listeners by name, with how engaged each one is and when they were last seen.',
-    route: '/demo/audience',
+    title: 'Notifications, the audience',
+    alt: 'The Audience screen in Jovie: how many people have signed up, their growth over 90 days, then each person by name with where they are and what they did last.',
+    route: '/demo/showcase/audience',
     viewport: 'desktop',
     theme: 'dark',
-    waitFor: '[data-testid="table-column-compacts"]',
-    // Name to last seen, nine whole rows: the avatar column stays out.
+    waitFor: '[data-testid="audience-overview-growth"]',
+    // The count down to the fifth person, whole rows only.
     crop: [
-      'tbody tr[data-index="0"] td:nth-child(2) :text-is("Alex Rivera")',
-      'tbody tr[data-index="0"] td:nth-child(4)',
-      'tbody tr[data-index="8"] td:nth-child(4)',
+      '[data-testid="audience-overview"] section',
+      '[data-testid="audience-overview-person"]:nth-child(5)',
     ],
-    padding: { top: 0, right: 0, bottom: 0, left: 4 },
     frame: 'bare',
-    displayWidth: 912,
+    displayWidth: 1124,
+    mobile: {
+      crop: [
+        '[data-testid="audience-overview"] section',
+        '[data-testid="audience-overview-person"]:nth-child(5)',
+      ],
+      displayWidth: 358,
+    },
     sources: [
-      ...DEMO_ARTIST_SOURCES,
-      `${DEMO}/DemoAudienceWorkspace.tsx`,
-      `${DEMO}/mock-dashboard-data.ts`,
-      `${DEMO}/demo-surface-fixtures.ts`,
+      `${DEMO}/DemoShowcaseSurface.tsx`,
+      `${AUDIENCE}/AudienceOverview.tsx`,
+      `${AUDIENCE}/AudienceOverview.fixtures.ts`,
+      'apps/web/lib/audience/overview.ts',
     ],
     placements: ['/artist-notifications'],
   },

@@ -69,6 +69,20 @@ describe('picture loading', () => {
   });
 });
 
+describe('phone capture', () => {
+  it('serves the phone capture below 48rem when the shot has one', () => {
+    const { container } = render(
+      <ArtistNotificationsPicture
+        shot={getProductShot('notifications-audience')}
+        sizes='1124px'
+      />
+    );
+    expect(container.querySelector('source')?.getAttribute('srcset')).toContain(
+      'notifications-audience--mobile.webp'
+    );
+  });
+});
+
 describe('release email', () => {
   it('shows the template that is sent, inert and without scripts', () => {
     const { container } = render(<ArtistNotificationsReleaseEmail />);

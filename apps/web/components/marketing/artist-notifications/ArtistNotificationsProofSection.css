@@ -31,18 +31,20 @@
   }
 }
 
-/* The list keeps its reading size on a phone and runs off the right edge. */
+/* The Audience screen on its own surface, its last row fading out. */
 .an-audience {
+  max-width: 73.25rem;
+  margin-inline: auto;
   overflow: hidden;
-  padding: var(--space-2) 0 var(--space-2) var(--space-4);
-  border-radius: var(--radius-xl);
+  padding: var(--space-5) var(--space-4) 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--app-shell-content-surface);
-  mask-image: linear-gradient(to right, black 72%, transparent);
+  mask-image: linear-gradient(to bottom, black 78%, transparent);
 }
 
 .an-audience__img {
-  width: 36rem;
-  max-width: none;
+  display: block;
+  width: 100%;
   height: auto;
   border-radius: 0;
   /* The panel is the picture's edge, so the shared image outline would draw a
@@ -52,14 +54,7 @@
 
 @media (min-width: 48rem) {
   .an-audience {
-    max-width: 57rem;
-    padding: var(--space-3) var(--space-6);
-    margin-inline: auto;
-    mask-image: none;
-  }
-
-  .an-audience__img {
-    width: 100%;
+    padding: var(--space-6) var(--space-6) 0;
   }
 }
 

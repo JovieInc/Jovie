@@ -663,8 +663,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'centered',
         chooseWhen:
           'items.length=3 AND emphasis=high (breadth survey before depth)',
-        exemplar: { route: '/pay', section: 'benefits' },
-        status: 'active',
+        status: 'unproven',
       },
       {
         id: '4-equal',

@@ -1023,15 +1023,11 @@ describe('current-main Pen source contracts (JOV-4961)', () => {
       status: 'active',
       exemplar: { route: '/artist-profiles', section: 'outcomes' },
     });
-    expect(variant('feature-grid', '3-large')).toMatchObject({
-      status: 'active',
-      exemplar: { route: '/pay', section: 'benefits' },
-    });
     expect(variant('feature-grid', '4-equal')).toMatchObject({
       status: 'active',
       exemplar: { route: '/pay', section: 'use-cases' },
     });
-    for (const unsupported of ['6-compact', 'icon-list']) {
+    for (const unsupported of ['3-large', '6-compact', 'icon-list']) {
       expect(variant('feature-grid', unsupported)?.status).toBe('unproven');
     }
   });

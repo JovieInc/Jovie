@@ -1,5 +1,6 @@
 export const DEMO_SHOWCASE_SURFACE_IDS = [
   'analytics',
+  'audience',
   'earnings',
   'links',
   'releases',

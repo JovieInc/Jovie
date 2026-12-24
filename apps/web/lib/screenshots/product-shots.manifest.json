@@ -2,27 +2,52 @@
   "schema": "jovie.product-shots/v1",
   "shots": {
     "notifications-audience": {
-      "width": 1324,
-      "height": 792,
-      "sourceHash": "32ad822d9bee914dd3fdb4f5445f9cd2b97e0224331614e957316211b18b1308",
-      "specHash": "7c245c5bc684da03041c6382613bfafb85394f718721bf9832a3a3545f216e12",
-      "renderedAt": "2026-12-24T05:10:38.644Z",
+      "width": 2248,
+      "height": 938,
+      "sourceHash": "3623f6b9089357f23145ba10310f334d72cd8b24c8f9d6d4730d82a0816452b0",
+      "specHash": "3c5db591a815edcdd938878520f27ecd4b897ec70285388dafbcdbf827532b0d",
+      "renderedAt": "2026-12-24T05:28:04.631Z",
       "sources": [
-        "apps/web/lib/demo-artist.ts",
-        "apps/web/lib/demo-artist-releases.ts",
-        "apps/web/components/features/demo/DemoAudienceWorkspace.tsx",
-        "apps/web/components/features/demo/mock-dashboard-data.ts",
-        "apps/web/components/features/demo/demo-surface-fixtures.ts"
+        "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.fixtures.ts",
+        "apps/web/lib/audience/overview.ts"
       ],
       "bytes": {
-        "avif": 17695,
-        "webp": 29942
+        "avif": 17956,
+        "webp": 34418
       },
       "capture": {
         "dpr": 2,
-        "cssWidth": 662,
-        "cssHeight": 396,
-        "minTextPx": 12,
+        "cssWidth": 1124,
+        "cssHeight": 469,
+        "minTextPx": 10,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "notifications-audience--mobile": {
+      "width": 716,
+      "height": 1002,
+      "sourceHash": "3623f6b9089357f23145ba10310f334d72cd8b24c8f9d6d4730d82a0816452b0",
+      "specHash": "50c13c39a2580498ea881dfd872b9112fa3ef1a9b04e10ff590f73a7001e6f50",
+      "renderedAt": "2026-12-24T05:28:10.473Z",
+      "sources": [
+        "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.tsx",
+        "apps/web/components/features/dashboard/audience/AudienceOverview.fixtures.ts",
+        "apps/web/lib/audience/overview.ts"
+      ],
+      "bytes": {
+        "avif": 14287,
+        "webp": 24736
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 358,
+        "cssHeight": 501,
+        "minTextPx": 10,
         "truncated": [],
         "emptyArt": [],
         "artSlots": []
@@ -87,6 +112,33 @@
             "h": 350
           }
         ]
+      }
+    },
+    "notifications-signup": {
+      "width": 856,
+      "height": 1474,
+      "sourceHash": "337b26134f2aa2ba996bc601833f42a0528fd1f0d10dcf63ff2f9a6883936f9f",
+      "specHash": "bde47adcd76c5d6c08e3c974ad614b5f32d13521580651e77793e7a6e9ddffae",
+      "renderedAt": "2026-12-24T05:27:54.207Z",
+      "sources": [
+        "apps/web/lib/demo-artist.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/components/features/demo/DemoPublicProfileSurface.tsx",
+        "apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx",
+        "apps/web/components/features/profile/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx"
+      ],
+      "bytes": {
+        "avif": 18974,
+        "webp": 31760
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 428,
+        "cssHeight": 737,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
       }
     },
     "profile-hero-desktop": {

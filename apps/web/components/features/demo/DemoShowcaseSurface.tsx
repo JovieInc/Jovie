@@ -10,6 +10,8 @@ import {
 } from '@/app/app/(shell)/dashboard/releases/config';
 import { OnboardingExperienceShell } from '@/components/features/onboarding/OnboardingExperienceShell';
 import { AppShellContentPanel } from '@/components/organisms/AppShellContentPanel';
+import { AudienceOverview } from '@/features/dashboard/audience/AudienceOverview';
+import { makeAudienceOverview } from '@/features/dashboard/audience/AudienceOverview.fixtures';
 import { DashboardPay } from '@/features/dashboard/dashboard-pay';
 import { InsightsPanelView } from '@/features/dashboard/insights/InsightsPanel';
 import { GroupedLinksManager } from '@/features/dashboard/organisms/GroupedLinksManager';
@@ -213,6 +215,21 @@ export function DemoShowcaseSurface({
             isGenerating={false}
             testId='demo-showcase-analytics'
           />
+        </DemoAuthShell>
+      );
+    case 'audience':
+      return (
+        <DemoAuthShell>
+          <AppShellContentPanel
+            frame='none'
+            contentPadding='none'
+            surfaceMode='table'
+            data-testid='demo-showcase-audience'
+          >
+            <div className='min-h-0 flex-1'>
+              <AudienceOverview {...makeAudienceOverview(1204, 312, 86)} />
+            </div>
+          </AppShellContentPanel>
         </DemoAuthShell>
       );
     case 'earnings':

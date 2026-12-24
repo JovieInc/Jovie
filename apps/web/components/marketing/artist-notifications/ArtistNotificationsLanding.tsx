@@ -51,7 +51,7 @@ export function ArtistNotificationsLanding({
             <div className='an-audience'>
               <ArtistNotificationsPicture
                 shot={getProductShot('notifications-audience')}
-                sizes='(min-width: 1024px) 912px, (min-width: 768px) 90vw, 576px'
+                sizes='(min-width: 1220px) 1124px, 92vw'
                 className='an-audience__img'
               />
             </div>
