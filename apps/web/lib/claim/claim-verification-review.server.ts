@@ -24,6 +24,15 @@ import {
 import { refundFirstMonthAndCancel } from '@/lib/stripe/claim-rejection-refund';
 import { logger } from '@/lib/utils/logger';
 import {
+  CLAIM_DECISION_LEASE_MS,
+  ClaimDecisionLeaseLostError,
+  claimLeaseSql,
+  claimStatusSql,
+  DECISION_LEASE_KEY,
+  holdsDecisionLease,
+  withoutDecisionLease,
+} from './claim-decision-lease.server';
+import {
   CLAIM_VERIFICATION_CARD_PREFIX,
   CLAIM_VERIFICATION_SETTINGS_KEY,
   type ClaimVerificationDecision,
@@ -116,6 +125,31 @@ export async function fileClaimVerificationCard(input: {
   }
 }
 
+/**
+ * Closes a claim's card as the system, without deciding the claim: deciding
+ * can refund, email the artist and count a rejection. A card already settled
+ * or never filed needs nothing. Throws when the card may still be open.
+ */
+export async function closeClaimVerificationCard(input: {
+  readonly profileId: string;
+  readonly reopenCount: number;
+  readonly comment: string;
+  readonly closedBy: string;
+}): Promise<void> {
+  const result = await decideSummerCard({
+    id: summerCardId(
+      claimVerificationCardKey(input.profileId, input.reopenCount)
+    ),
+    decision: 'reject',
+    resolution: 'default',
+    comment: input.comment,
+    decidedBy: input.closedBy,
+  });
+  if (result.outcome !== 'not_found' && result.card.status === 'pending') {
+    throw new Error('The card is still open');
+  }
+}
+
 export interface ClaimVerificationListItem {
   readonly profileId: string;
   readonly handle: string;
@@ -170,36 +204,6 @@ export type ClaimVerificationDecisionResult =
   | { readonly outcome: 'in_progress' };
 
 /**
- * A decision reserves the claim before any side effect (Stripe refund, identity
- * link), so approve and reject can never both run. A decision that crashes
- * mid-flight frees the claim after this long.
- */
-export const CLAIM_DECISION_LEASE_MS = 10 * 60 * 1000;
-const DECISION_LEASE_KEY = 'decisionLease';
-
-const claimStatusSql = drizzleSql`${creatorProfiles.settings}->${CLAIM_VERIFICATION_SETTINGS_KEY}->>'status'`;
-const claimLeaseSql = drizzleSql`${creatorProfiles.settings}->${CLAIM_VERIFICATION_SETTINGS_KEY}->${DECISION_LEASE_KEY}`;
-
-function holdsDecisionLease(leaseId: string) {
-  return drizzleSql`${claimLeaseSql}->>'id' = ${leaseId}`;
-}
-
-/** Settings with the transient lease removed, so it never reaches a record. */
-function withoutDecisionLease(settings: unknown): Record<string, unknown> {
-  const base =
-    settings && typeof settings === 'object' && !Array.isArray(settings)
-      ? (settings as Record<string, unknown>)
-      : {};
-  const raw = base[CLAIM_VERIFICATION_SETTINGS_KEY];
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
-  const { [DECISION_LEASE_KEY]: _lease, ...record } = raw as Record<
-    string,
-    unknown
-  >;
-  return { ...base, [CLAIM_VERIFICATION_SETTINGS_KEY]: record };
-}
-
-/**
  * Atomically reserve a pending claim for one decision. Returns the settings as
  * locked (fresh, not a stale snapshot), or null when the claim is no longer
  * pending or another live decision holds it.
@@ -251,13 +255,6 @@ async function releaseClaimDecision(
     await captureError('Claim decision lease release failed', error, {
       route: 'lib/claim/claim-verification-review.server',
     });
-  }
-}
-
-class ClaimDecisionLeaseLostError extends Error {
-  constructor() {
-    super('Claim decision lease lost before the decision was recorded');
-    this.name = 'ClaimDecisionLeaseLostError';
   }
 }
 
