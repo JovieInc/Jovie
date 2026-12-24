@@ -33,7 +33,11 @@ import {
   type NotificationSourceContext,
   resolveNotificationSource,
 } from './types';
-import { buildPhoneE164, getMaxNationalDigits } from './utils';
+import {
+  buildPhoneE164,
+  getMaxNationalDigits,
+  resolveInlineErrorMessage,
+} from './utils';
 
 interface UseSubscriptionFormOptions {
   artist: Artist;
@@ -51,7 +55,6 @@ export type SubscriptionErrorOrigin =
   | null;
 
 interface UseSubscriptionFormReturn {
-  // State
   country: CountryOption;
   setCountry: (country: CountryOption) => void;
   phoneInput: string;
@@ -66,7 +69,6 @@ interface UseSubscriptionFormReturn {
   resendCooldownEnd: number;
   isResending: boolean;
 
-  // Handlers
   handleChannelChange: (next: NotificationChannel) => void;
   handlePhoneChange: (value: string) => void;
   handleEmailChange: (value: string) => void;
@@ -79,7 +81,6 @@ interface UseSubscriptionFormReturn {
   handleResendOtp: () => Promise<boolean>;
   handleKeyDown: React.KeyboardEventHandler<HTMLInputElement>;
 
-  // From profile notifications context
   notificationsState: string;
   notificationsEnabled: boolean;
   channel: NotificationChannel;
@@ -91,17 +92,6 @@ interface UseSubscriptionFormReturn {
 }
 
 const OTP_RESEND_COOLDOWN_MS = 30_000;
-
-const resolveInlineErrorMessage = (
-  error: unknown,
-  fallbackMessage: string
-): string => {
-  if (!(error instanceof Error) || !error.message.trim()) {
-    return fallbackMessage;
-  }
-
-  return error.message === 'Server error' ? fallbackMessage : error.message;
-};
 
 export function useSubscriptionForm({
   artist,
@@ -341,7 +331,6 @@ export function useSubscriptionForm({
       });
 
       if (response.pendingConfirmation) {
-        // Double opt-in: show pending confirmation state
         setNotificationsState('pending_confirmation');
         if (channel === 'email' && response.requiresOtp === false) {
           rememberSignup(artist.id, response, submit);
@@ -352,7 +341,6 @@ export function useSubscriptionForm({
         showSuccess('Enter the 6-digit code we sent to your email.');
         return 'pending_confirmation';
       } else {
-        // Single opt-in: immediate success
         setSubscribedChannels(prev => ({ ...prev, [channel]: true }));
 
         setSubscriptionDetails(prev => ({
@@ -371,7 +359,6 @@ export function useSubscriptionForm({
         'submit'
       );
 
-      // Track error in Sentry for monitoring
       void captureError('Notification subscription failed', err, {
         artistId: artist.id,
         artistHandle: artist.handle,
@@ -546,7 +533,6 @@ export function useSubscriptionForm({
     updateError,
   ]);
 
-  // Clean up OTP auto-clear timer on unmount
   useEffect(() => {
     return () => {
       if (otpClearTimerRef.current) clearTimeout(otpClearTimerRef.current);
@@ -556,7 +542,6 @@ export function useSubscriptionForm({
   const handleSubscribe = useCallback(async () => {
     if (isSubmitting) return 'error' as const;
 
-    // Track button click intent (before validation)
     track('subscribe_click', {
       ...analyticsBase,
       channel,

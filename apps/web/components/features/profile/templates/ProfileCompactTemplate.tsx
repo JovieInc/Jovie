@@ -1117,8 +1117,6 @@ export function ProfileCompactTemplate({
   // heading in home mode, or its own sr-only heading in non-home modes), so
   // a shell h1 duplicates it (two h1s in the a11y tree in listen/tour/
   // subscribe/releases modes, violating the one-h1 guardrail).
-  const shouldRenderTemplateHeading = isDesktopLayout;
-
   const surface = (
     <ProfileNotificationsContext.Provider value={notificationsContextValue}>
       {allowFanCapture && showSubscriptionConfirmedBanner ? (
@@ -1138,7 +1136,7 @@ export function ProfileCompactTemplate({
         onHeroImageLoadError={() => setHeroImageError(true)}
         isDesktopLayout={isDesktopLayout}
         desktopSurfaceReady={desktopSurfaceReady}
-        shouldRenderHeading={shouldRenderTemplateHeading}
+        shouldRenderHeading={isDesktopLayout}
         profileAccentStyle={profileAccentStyle}
         showClaimFooter={showClaimFooter}
         claimFooterHref={claimFooterHref}
