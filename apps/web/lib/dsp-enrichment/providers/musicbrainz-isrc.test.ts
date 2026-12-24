@@ -78,4 +78,17 @@ describe('MusicBrainz ISRC recording selection', () => {
     await lookupMusicBrainzRecordingUrlRels('GBAYE1101143');
     expect(String(vi.mocked(fetch).mock.calls[1]?.[0])).toContain(chosen?.id);
   });
+
+  it('breaks an equal-strength tie on MBID, and skips a recording with no id', () => {
+    const tied = [
+      { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', title: 'Same' },
+      { id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', title: 'Same' },
+      { title: 'No id' },
+    ];
+    expect(selectMusicBrainzRecording(tied)?.id).toBe(
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    );
+    expect(selectMusicBrainzRecording([])).toBeUndefined();
+    expect(selectMusicBrainzRecording([{ title: 'No id' }])).toBeUndefined();
+  });
 });
