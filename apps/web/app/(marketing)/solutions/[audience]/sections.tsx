@@ -6,9 +6,12 @@ import { ArtistProfileFaq } from '@/components/marketing/artist-profile/ArtistPr
 import { ArtistProfileFinalCta } from '@/components/marketing/artist-profile/ArtistProfileFinalCta';
 import { ArtistProfileHeroAdaptiveIntro } from '@/components/marketing/artist-profile/ArtistProfileHeroAdaptiveIntro';
 import { ArtistProfileHowItWorks } from '@/components/marketing/artist-profile/ArtistProfileHowItWorks';
-import { ArtistProfileAnnotatedTruth } from '@/components/marketing/artist-profile/ArtistProfileLandingPage';
+import {
+  ArtistProfileAnnotatedTruth,
+  ArtistProfileOutcomesSection,
+  ArtistProfileShowcaseSection,
+} from '@/components/marketing/artist-profile/ArtistProfileLandingPage';
 import { ArtistProfileOpinionatedSection } from '@/components/marketing/artist-profile/ArtistProfileOpinionatedSection';
-import { ArtistProfileOutcomesCarousel } from '@/components/marketing/artist-profile/ArtistProfileOutcomesCarousel';
 import { ArtistProfileReleaseCycleGallery } from '@/components/marketing/artist-profile/ArtistProfileSocialProof';
 import { LoadPicturesWhenIdle } from '@/components/marketing/artist-profile/LoadPicturesWhenIdle';
 import { FaqSection } from '@/components/marketing/FaqSection';
@@ -18,7 +21,6 @@ import { MarketingHero } from '@/components/marketing/MarketingHero';
 import { MarketingPageShell } from '@/components/marketing/MarketingPageShell';
 import { MarketingPlatformSpecBento } from '@/components/marketing/MarketingPlatformSpecBento';
 import { MarketingScreenshot } from '@/components/marketing/MarketingScreenshot';
-import { MarketingShippedSitesShowcase } from '@/components/marketing/MarketingShippedSitesShowcase';
 import { MarketingTerminalCta } from '@/components/site/MarketingTerminalCta';
 import { ARTIST_PROFILE_COPY as copy } from '@/data/artistProfileCopy';
 import { ARTIST_PROFILE_SECTION_TEST_IDS as testIds } from '@/data/artistProfilePageOrder';
@@ -535,14 +537,7 @@ const ARTIST_SOLUTIONS_SECTION_RENDERERS = {
   },
   'artist-outcomes': {
     sectionId: 'feature-grid',
-    render: () => (
-      <div data-testid={testIds.outcomes}>
-        <ArtistProfileOutcomesCarousel
-          outcomes={copy.outcomes}
-          modes={copy.adaptive.modes}
-        />
-      </div>
-    ),
+    render: () => <ArtistProfileOutcomesSection copy={copy} />,
   },
   'artist-capture': {
     sectionId: 'capture',
@@ -574,14 +569,7 @@ const ARTIST_SOLUTIONS_SECTION_RENDERERS = {
   },
   'shipped-sites-showcase': {
     sectionId: 'product-gallery',
-    render: () => (
-      <div data-testid={testIds.showcase}>
-        <MarketingShippedSitesShowcase
-          testId='artist-profile-shipped-sites-showcase'
-          layout='stage'
-        />
-      </div>
-    ),
+    render: () => <ArtistProfileShowcaseSection />,
   },
   'platform-spec-bento': {
     sectionId: 'spec-wall',

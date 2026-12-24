@@ -136,6 +136,15 @@ describe('ArtistProfileLandingPage', () => {
     expect(
       screen.queryByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.faq)
     ).not.toBeInTheDocument();
+    for (const [section, variant] of [
+      ['feature-grid', '4-equal'],
+      ['capture', 'centered-demo'],
+      ['how-it-works', '3-step-strip'],
+      ['product-gallery', 'single-stage'],
+    ])
+      expect(
+        screen.getByTestId(`marketing-section-${section}`)
+      ).toHaveAttribute('data-marketing-variant', variant);
     await expectNoA11yViolations(container);
   });
 });

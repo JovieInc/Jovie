@@ -242,4 +242,16 @@ describe('DemoTimWhiteProfileSurface', () => {
       'h-158'
     );
   });
+
+  it('shows the shared demo artist, with Night Ferry out or Paper Satellites next', async () => {
+    const live = await renderSurface('archetype=ivo');
+    expect(live).toMatchObject({
+      artist: expect.objectContaining({ name: 'Ivo Lindqvist' }),
+      latestRelease: expect.objectContaining({ title: 'Night Ferry' }),
+    });
+
+    cleanup();
+    const before = await renderSurface('archetype=ivo&release=presave');
+    expect(before?.latestRelease).toMatchObject({ title: 'Paper Satellites' });
+  });
 });
