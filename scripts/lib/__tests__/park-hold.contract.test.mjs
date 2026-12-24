@@ -190,11 +190,21 @@ test('an incomplete hold is a failure, never a silent park', () => {
   );
 });
 
-for (const [name, flags, held, fresh] of [
-  ['--park', ['--park'], true, true],
-  ['--park and no fresh checks', ['--park'], true, false],
-  ['--park and --on-green', ['--park', '--on-green'], true, true],
-  ['no park', [], false, true],
+for (const { name, flags, held, fresh } of [
+  { name: '--park', flags: ['--park'], held: true, fresh: true },
+  {
+    name: '--park and no fresh checks',
+    flags: ['--park'],
+    held: true,
+    fresh: false,
+  },
+  {
+    name: '--park and --on-green',
+    flags: ['--park', '--on-green'],
+    held: true,
+    fresh: true,
+  },
+  { name: 'no park', flags: [], held: false, fresh: true },
 ])
   test(`pr:open update with ${name} ${held ? 'holds' : 'does not touch'} the PR`, async () => {
     const { repo, cleanup } = localRepo();
