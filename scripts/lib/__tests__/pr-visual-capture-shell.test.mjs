@@ -12,7 +12,7 @@ import { ACCOUNT_CAPTURE_ROUTE } from '../../../.github/scripts/pr-visual-captur
 function shellFixture(mobile = false, beforeWait = () => {}) {
   const elements = new Map();
   const waits = [];
-  const hydration = { done: true, polls: 0, onPoll: () => {} };
+  const hydration = { done: true, polls: 0, onPoll: (_polls = 0) => {} };
   const add = (id, parent, tag, attrs = {}, shown = true, text = '') => {
     elements.set(id, { id, parent, tag, attrs, shown, text });
   };
