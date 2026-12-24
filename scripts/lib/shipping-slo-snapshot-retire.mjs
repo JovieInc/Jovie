@@ -1,8 +1,10 @@
 /**
  * Close older shipping-SLO snapshot PRs after this run has a replacement,
  * or when main already has the snapshot. Match the producer account and the
- * exact bot/shipping-slo-snapshot-<run>-<attempt> head. A failed close never
- * fails the snapshot run. Branches are left in place.
+ * exact bot/shipping-slo-snapshot-<run>-<attempt> head. A close deferred
+ * only for write spacing is retried once after that interval. Any other
+ * failed close is logged and left open, and never fails the snapshot run.
+ * Branches are left in place.
  *
  * api-budget: github-search 1/hr - one snapshot list per daily shipping-slo run
  * api-budget: github-app-graphql 100/hr - one view per listed older snapshot, list capped at 100
@@ -43,20 +45,41 @@ export function isProducerCommit(author) {
   return isProducerLogin(author.login);
 }
 
+const WRITE_SPACING = /write-spacing/;
+const SPACING_UNTIL = /until (\d{4}-\d{2}-\d{2}T[\d:.]+Z)/;
+
+function spacingWaitMs(result) {
+  const until = SPACING_UNTIL.exec(result?.stderr ?? '')?.[1];
+  const target = until ? Date.parse(until) : Number.NaN;
+  const wait = Number.isFinite(target) ? target - Date.now() + 50 : 1000;
+  return Math.min(1200, Math.max(0, wait));
+}
+
 function snapshotGh(args) {
-  return spawnSync(
-    process.execPath,
-    [
-      'packages/api-client/cli.ts',
-      'gh',
-      '--priority',
-      'report',
-      '--once',
-      '--',
-      ...args,
-    ],
-    { encoding: 'utf8' }
+  const run = () =>
+    spawnSync(
+      process.execPath,
+      [
+        'packages/api-client/cli.ts',
+        'gh',
+        '--priority',
+        'report',
+        '--once',
+        '--',
+        ...args,
+      ],
+      { encoding: 'utf8' }
+    );
+  const first = run();
+  if (!first || first.status === 0 || !WRITE_SPACING.test(first.stderr ?? ''))
+    return first;
+  Atomics.wait(
+    new Int32Array(new SharedArrayBuffer(4)),
+    0,
+    0,
+    spacingWaitMs(first)
   );
+  return run();
 }
 
 function log(line) {
