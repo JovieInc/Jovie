@@ -12,6 +12,7 @@ import {
 import type { ProfileUtilities } from '@/features/profile/contracts';
 import { ProfileCompactTemplate } from '@/features/profile/templates/ProfileCompactTemplate';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
+import type { Artist } from '@/types/db';
 import { PublicProfileUtilities } from './PublicProfileUtilities';
 
 const STREAMING_PLATFORMS: ReadonlySet<string> = new Set([
@@ -21,15 +22,15 @@ const STREAMING_PLATFORMS: ReadonlySet<string> = new Set([
   'soundcloud',
 ]);
 
-const NO_STREAMING_FIELDS = {
+const NO_STREAMING_FIELDS: Partial<Artist> = {
   spotify_id: '',
-  spotify_url: null,
-  apple_music_url: null,
-  youtube_url: null,
-  deezer_id: null,
-  tidal_id: null,
-  soundcloud_id: null,
-} as const;
+  spotify_url: undefined,
+  apple_music_url: undefined,
+  youtube_url: undefined,
+  deezer_id: undefined,
+  tidal_id: undefined,
+  soundcloud_id: undefined,
+};
 
 export interface PublicProfileFixtureProps {
   readonly displayName?: string;
@@ -78,7 +79,7 @@ export function PublicProfileFixture({
   const artist = {
     ...HOMEPAGE_PROFILE_PREVIEW_ARTIST,
     ...(noMusic ? NO_STREAMING_FIELDS : {}),
-    ...(invented ? { image_url: null } : {}),
+    ...(invented ? { image_url: undefined } : {}),
     id: '123e4567-e89b-12d3-a456-426614174000',
     name:
       displayName ??
