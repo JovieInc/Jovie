@@ -101,6 +101,7 @@
     {
       "id": "gateway-key-jovie-production",
       "label": "AI Gateway key budget: Jovie_Production",
+      "gatewayKeyName": "Jovie_Production",
       "provider": "vercel",
       "owner": "jovie-web",
       "kind": "capped-spend",
@@ -123,6 +124,7 @@
     {
       "id": "gateway-key-golden-path-review",
       "label": "AI Gateway key budget: jovie-golden-path-review",
+      "gatewayKeyName": "jovie-golden-path-review",
       "provider": "vercel",
       "owner": "ci",
       "kind": "capped-spend",

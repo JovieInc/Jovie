@@ -12,10 +12,13 @@ import { scheduleAfter } from '@/lib/next/schedule-after';
 import { isSpotifyAvailable, spotifyClient } from '@/lib/spotify';
 import { logger } from '@/lib/utils/logger';
 import {
+  markClaimPaymentReversed,
+  markClaimVerificationPaid,
+} from './claim-payment';
+import {
   buildClaimVerificationRequest,
   type ClaimVerificationRecord,
   isClaimVerificationOpen,
-  markClaimVerificationPaid,
   readClaimVerification,
   requiresClaimVerification,
   withClaimVerification,
@@ -151,12 +154,11 @@ export function scheduleClaimVerificationCard(input: {
 }
 
 /** Serialize payment with reach resolution, retaining the current proof and settings. */
-async function persistClaimPayment(input: {
+async function persistClaimChange(input: {
   profileId: string;
   expected: ClaimVerificationRecord;
   expectedUserId?: string | null;
-  paidAt: Date;
-  acquisitionId?: string | null;
+  change: (current: ClaimVerificationRecord) => ClaimVerificationRecord | null;
 }) {
   return runAtomicDbOperation(
     async tx => {
@@ -180,22 +182,18 @@ async function persistClaimPayment(input: {
           row.userId !== input.expectedUserId)
       )
         return null;
-      const paid = markClaimVerificationPaid(
-        current,
-        input.paidAt,
-        input.acquisitionId
-      );
-      if (paid)
+      const next = input.change(current);
+      if (next)
         await tx
           .update(creatorProfiles)
           .set({
-            settings: withClaimVerification(row.settings, paid),
+            settings: withClaimVerification(row.settings, next),
             updatedAt: new Date(),
           })
           .where(eq(creatorProfiles.id, input.profileId));
       return {
-        record: paid ?? current,
-        transitioned: Boolean(paid),
+        record: next ?? current,
+        transitioned: Boolean(next),
         handle: row.handle,
       };
     },
@@ -281,12 +279,12 @@ export async function requestClaimVerification(input: {
   }
   if (existing && existing.spotifyArtistId === input.spotifyArtistId) {
     const receipt = input.paid
-      ? await persistClaimPayment({
+      ? await persistClaimChange({
           profileId: input.profileId,
           expected: existing,
           expectedUserId: row.userId,
-          paidAt: now,
-          acquisitionId: input.acquisitionId,
+          change: current =>
+            markClaimVerificationPaid(current, now, input.acquisitionId),
         })
       : { record: existing, transitioned: false, handle: row.handle };
     if (!receipt)
@@ -373,6 +371,7 @@ export async function markClaimVerificationsPaid(input: {
   readonly appUserId: string;
   readonly paidAt: Date;
   readonly acquisitionId: string | null | undefined;
+  readonly subscriptionId?: string;
 }): Promise<number> {
   const rows = await db
     .select({
@@ -387,12 +386,17 @@ export async function markClaimVerificationsPaid(input: {
   for (const row of rows) {
     const current = readClaimVerification(row.settings);
     if (!current) continue;
-    const receipt = await persistClaimPayment({
+    const receipt = await persistClaimChange({
       profileId: row.id,
       expected: current,
       expectedUserId: input.appUserId,
-      paidAt: input.paidAt,
-      acquisitionId: input.acquisitionId,
+      change: record =>
+        markClaimVerificationPaid(
+          record,
+          input.paidAt,
+          input.acquisitionId,
+          input.subscriptionId
+        ),
     });
     if (!receipt) continue;
     const { record: pending } = receipt;
@@ -410,6 +414,7 @@ export async function markClaimVerificationsPaid(input: {
         profileId: row.id,
         handle: receipt.handle,
         record: pending,
+        requesterEmail: await readRequesterEmail(row.id),
       });
     }
   }
@@ -422,4 +427,51 @@ export async function markClaimVerificationsPaid(input: {
     );
   }
   return transitioned;
+}
+
+/**
+ * A refund or dispute on the payment behind an undecided claim: the review card
+ * must stop promising a refund. Throws on failure so Stripe retries.
+ */
+export async function markClaimPaymentsReversed(input: {
+  /** Unset when billing could not name the user; there is no claim to update. */
+  readonly appUserId: string | undefined;
+  readonly subscriptionId: string;
+  readonly reversedAt: Date;
+}): Promise<void> {
+  const { appUserId } = input;
+  if (!appUserId) return;
+  const rows = await db
+    .select({ id: creatorProfiles.id, settings: creatorProfiles.settings })
+    .from(creatorProfiles)
+    .where(eq(creatorProfiles.userId, appUserId));
+  for (const row of rows) {
+    const current = readClaimVerification(row.settings);
+    if (current?.status !== 'pending_verification') continue;
+    const receipt = await persistClaimChange({
+      profileId: row.id,
+      expected: current,
+      expectedUserId: appUserId,
+      change: record =>
+        markClaimPaymentReversed(
+          record,
+          input.subscriptionId,
+          input.reversedAt
+        ),
+    });
+    // Also on a retry, when the record already says reversed.
+    if (
+      receipt?.record.paymentReversedAt === undefined ||
+      receipt.record.status !== 'pending_verification' ||
+      isReachHold(receipt.record)
+    ) {
+      continue;
+    }
+    await fileClaimVerificationCard({
+      profileId: row.id,
+      handle: receipt.handle,
+      record: receipt.record,
+      requesterEmail: await readRequesterEmail(row.id),
+    });
+  }
 }

@@ -37,6 +37,8 @@ const NON_SCREEN_ROOT =
   /(?:^|\/)(?:route|opengraph-image|twitter-image|icon|apple-icon|manifest|sitemap|robots)\.(?:tsx?|jsx?|mjs|json)$/u;
 /** Intercepting routes are not route groups. Dropping them invents `/`. */
 const INTERCEPT = /\/\(\.+/u;
+/** The capture has no database, so the Ovie privacy lock covers these pages. */
+const ADMIN_PAGE = /^\/app\/admin(?:\/|$)/u;
 
 /** @type {Map<string, ReturnType<typeof buildIndex>>} */
 const indexes = new Map();
@@ -223,7 +225,8 @@ export function captureRoutesForFile(file, root = REPO_ROOT) {
   if (!index.known.has(file)) return null;
 
   const pages = allowed(index.staticReach.get(file), file, index.homeFiles);
-  if (pages.length) return { routes: pages.slice(0, MAX_SCREENS) };
+  const open = pages.filter(url => !ADMIN_PAGE.test(url));
+  if (open.length) return { routes: open.slice(0, MAX_SCREENS) };
 
   const story = index.storyReach.get(file);
   if (story) return { routes: [story] };
@@ -239,6 +242,7 @@ export function captureRoutesForFile(file, root = REPO_ROOT) {
     );
     if (children.length) return { routes: children.slice(0, MAX_SCREENS) };
   }
+  if (pages.length) return { routes: pages.slice(0, MAX_SCREENS) };
 
   if (CONVENTION.test(file)) {
     const url = staticPageUrl(file, index.serves);
