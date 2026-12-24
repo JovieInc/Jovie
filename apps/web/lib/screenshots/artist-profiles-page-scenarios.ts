@@ -77,8 +77,8 @@ export const ARTIST_PROFILES_PAGE_SCENARIOS: readonly ScreenshotScenarioSeed[] =
   ];
 
 export const ARTIST_PROFILES_PAGE_EXPORT_DIMENSIONS = {
-  'demo-artist-handle-desktop.png': { width: 1344, height: 412 },
-  'demo-artist-handle-phone.png': { width: 632, height: 386 },
+  'demo-artist-handle-desktop.png': { width: 1344, height: 338 },
+  'demo-artist-handle-phone.png': { width: 632, height: 312 },
   'demo-artist-profile-desktop.png': { width: 2388, height: 888 },
   'demo-artist-profile-music-phone.png': { width: 780, height: 1688 },
   'demo-artist-profile-release-phone.png': { width: 780, height: 1688 },
