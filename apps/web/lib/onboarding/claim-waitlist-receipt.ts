@@ -2,7 +2,7 @@ import { getCachedCurrentUser } from '@/lib/auth/cached';
 import { pickWaitlistPrimarySocialUrl } from '@/lib/onboarding/apply-post-keep-enrichment';
 import { deriveClaimedOnboardingStateFromMessageRows } from '@/lib/onboarding/claimed-state';
 import type { PostKeepEnrichmentNotes } from '@/lib/onboarding/post-keep-enrichment-notes';
-import { normalizeEmail } from '@/lib/utils/email';
+import { isCompanyDomainEmail, normalizeEmail } from '@/lib/utils/email';
 import { waitlistRequestSchema } from '@/lib/validation/schemas';
 import {
   submitWaitlistAccessRequest,
@@ -79,12 +79,15 @@ async function createWaitlistReceipt(params: {
   });
   if (!primarySocialUrl) throw new WaitlistIntakeRequiredError();
 
+  const isOwnAccount =
+    currentUser.emailVerified === true && isCompanyDomainEmail(emailRaw);
+
   const goldenPathAdmission = await decideGoldenPathAdmissionForArtist(
     {
       spotifyArtistId: state.artist?.id ?? null,
       reach: state.artist?.followers ?? null,
     },
-    { waitForChecks: true }
+    { waitForChecks: true, isOwnAccount }
   );
 
   const admissionScore = scoreAdmissionCandidate({
@@ -122,6 +125,7 @@ async function createWaitlistReceipt(params: {
     goldenPathAdmission,
     deferWhenUndecided: true,
     admissionScore,
+    isOwnAccount,
     source: 'onboarding_chat_claim',
   });
   await mergePostKeepEnrichmentOntoWaitlistEntry({
