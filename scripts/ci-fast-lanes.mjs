@@ -464,6 +464,16 @@ export const SOURCE_GUARDS = Object.freeze([
     prOnly: false,
   }),
   Object.freeze({
+    // JOV-17978: a job whose if: needs an event its workflow never starts on
+    // is skipped on every run and reads as fine (ci-pen-diff, Nov 8 to Dec 23).
+    id: 'dead-event-jobs',
+    command:
+      'node scripts/invariants/dead-event-jobs.mjs check && cd scripts && node --test invariants/dead-event-jobs.test.mjs',
+    inputs:
+      /^(?:\.github\/workflows\/[^/]+\.ya?ml|scripts\/invariants\/dead-event-jobs[.\w-]*|scripts\/ci-fast-lanes\.mjs)$/u,
+    prOnly: true,
+  }),
+  Object.freeze({
     // Every GitHub cron, Vercel cron and lanes clock needs a live entry in
     // canon/automation-registry.jsonl (Tim 2026-10-20: all automation registered,
     // measured and auditable), and the dead-man liveness contract stays green.
