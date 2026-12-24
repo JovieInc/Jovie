@@ -124,6 +124,8 @@ export const OVIE_DATA_FILES = [
 export const OVIE_HOME_DATA_FILES = [
   // Acquisition predicate and generated preview-env list: data, no paint.
   'apps/web/lib/acquisition/eligibility.ts',
+  // JOV-INV-026: budget rows and source hashes read only by CI scripts.
+  'apps/web/lib/ovie/generated/performance-invariants-v1.json',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
   'apps/web/lib/ovie/home/company-tiles.ts',
   // Ovie Home story-first adapters and the revenue-blocker JSON route return
