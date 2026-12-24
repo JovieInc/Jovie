@@ -1,11 +1,11 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { recordOnboardingUpgradeOfferDecision } from '@/app/onboarding/actions/upgrade-offer';
-import { UpgradeProfilePreview } from '@/components/organisms/billing/UpgradeProfilePreview';
+import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
 import { UpgradeScreen } from '@/components/organisms/billing/UpgradeScreen';
 import {
   emitProofClaimEvent,
@@ -31,6 +31,24 @@ import {
   UPGRADE_ACTIVE_SUMMARY,
   UPGRADE_OFFER_LINES,
 } from './checkout-copy';
+
+// The artist's live page template is heavy; it loads after the offer paints
+// so the upgrade page's first JavaScript stays inside its route budget.
+const UpgradeProfilePreview = dynamic(
+  () =>
+    import('@/components/organisms/billing/UpgradeProfilePreview').then(
+      module => module.UpgradeProfilePreview
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className='min-h-96 w-full flex-1 rounded-t-3xl border border-b-0 border-subtle bg-page'
+        aria-hidden
+      />
+    ),
+  }
+);
 
 interface OnboardingCheckoutClientProps {
   readonly plan: PlanIntentTier;
@@ -229,20 +247,13 @@ export function OnboardingCheckoutClient({
 
   if (alreadyOnPlan) {
     return (
-      <UpgradeScreen
+      <UpgradeConfirmation
+        kind='success'
+        title={`You're on ${planName}`}
+        subtitle={UPGRADE_ACTIVE_SUMMARY}
+        primary={{ label: 'Continue', href: returnTo }}
         preview={previewNode}
-        data-testid='onboarding-checkout-already-on-plan'
-      >
-        <h1 className='text-balance text-2xl font-medium tracking-tight text-primary-token sm:text-3xl'>
-          {`You're on ${planName}`}
-        </h1>
-        <p className='mt-2 text-sm text-secondary-token'>
-          {UPGRADE_ACTIVE_SUMMARY}
-        </p>
-        <Button asChild variant='primary' size='lg' className='mt-6'>
-          <Link href={returnTo}>Continue</Link>
-        </Button>
-      </UpgradeScreen>
+      />
     );
   }
 

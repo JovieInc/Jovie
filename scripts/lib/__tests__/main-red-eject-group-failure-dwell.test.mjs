@@ -4,6 +4,7 @@
 // while ten groups stacked on the red head. Now the group failure starts the
 // dwell, and the CI wake from the next failed group (#29412, 19:01:44Z) frees
 // it. Every other stuck-head safeguard is unchanged.
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { marker } from '../main-red-eject.mjs';
 import {
@@ -31,6 +32,8 @@ const RED_ISO = '2026-12-22T18:56:23.000Z';
 
 let checkRuns = [];
 let comments = [];
+let groupRuns = [];
+const holds = [];
 
 const entry = {
   id: ENTRY_ID,
@@ -65,6 +68,8 @@ vi.mock('../../../packages/api-client/gh.ts', () => ({
           },
         },
       });
+    if (line.includes(`runs?event=merge_group&head_sha=${GROUP_SHA}`))
+      return okJson({ workflow_runs: groupRuns });
     if (line.includes(`commits/${GROUP_SHA}/check-runs`))
       return okJson({ check_runs: checkRuns });
     if (
@@ -86,6 +91,12 @@ vi.mock('node:child_process', async importOriginal => {
   let states = [];
   return {
     ...actual,
+    execFileSync: vi.fn((_command, args) => {
+      const event = JSON.parse(readFileSync(args[2], 'utf8'));
+      holds.push({ run: event.workflow_run.id, args, before: ghCalls.length });
+      if (event.workflow_run.id === 13) throw new Error('hold write failed');
+      return '{"statusWritten":true}';
+    }),
     spawnSync: vi.fn((_command, args) => {
       const line = args.join(' ');
       backendCalls.push(line);
@@ -157,6 +168,8 @@ beforeEach(() => {
   ghCalls.length = 0;
   checkRuns = [];
   comments = [];
+  groupRuns = [];
+  holds.length = 0;
   vi.stubEnv('GH_TOKEN', 'installation-token');
   vi.stubEnv('GITHUB_REPOSITORY', 'JovieInc/Jovie');
 });
@@ -229,6 +242,51 @@ describe('#29411 replay: the group failure starts the UNMERGEABLE dwell', () => 
       });
       expect(out).toMatchObject({ stuck: false, recorded: true });
       expect(dequeued()).toBe(false);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
+describe('#29647 replay: an unmergeable removal records the failure hold (JOV-18041)', () => {
+  const failed = { id: 12, status: 'completed', conclusion: 'failure' };
+  const remove = () => {
+    checkRuns = [prReadyRed];
+    return stuckHead({ doApply: true, now: at('2026-12-22T19:02:05Z') });
+  };
+
+  it('replays the hold for the group run before Green Enroll is dispatched', async () => {
+    groupRuns = [
+      failed,
+      { id: 11, status: 'completed', conclusion: 'success' },
+    ];
+    expect(await remove()).toMatchObject({ dequeued: true });
+    expect(holds).toHaveLength(1);
+    expect(holds[0].run).toBe(12);
+    expect(holds[0].args[0]).toMatch(/merge-group-failure-hold\.mjs$/);
+    expect(holds[0].args[3]).toBe('--own-failure-only');
+    const enroll = ghCalls.findIndex(line =>
+      line.includes('merge-queue-green-enroll.yml')
+    );
+    expect(enroll).toBeGreaterThanOrEqual(holds[0].before);
+  });
+
+  it.each([
+    ['a real conflict with no group run', []],
+    ['a green rerun', [failed, { ...failed, id: 13, conclusion: 'success' }]],
+    ['a timed-out run', [{ ...failed, conclusion: 'timed_out' }]],
+  ])('writes no hold for %s', async (_label, runs) => {
+    groupRuns = runs;
+    expect(await remove()).toMatchObject({ dequeued: true });
+    expect(holds).toHaveLength(0);
+  });
+
+  it('warns and finishes the removal when the hold cannot be written', async () => {
+    groupRuns = [{ ...failed, id: 13 }];
+    const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await remove()).toMatchObject({ dequeued: true });
+      expect(warn.mock.calls.join()).toContain('eject-hold-unrecorded: #29411');
     } finally {
       warn.mockRestore();
     }

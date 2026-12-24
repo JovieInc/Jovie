@@ -1,5 +1,6 @@
 'use client';
 
+import { ClientProviders } from '@/components/providers/ClientProviders';
 import { StaticArtistPage } from '@/features/profile/StaticArtistPage';
 import {
   previewArtistName,
@@ -28,20 +29,22 @@ export function UpgradeProfilePreview({ preview }: UpgradeProfilePreviewProps) {
         {`${name}'s page at jov.ie/${preview.artist.username}`}
       </figcaption>
       <div className='pointer-events-none absolute inset-0' inert aria-hidden>
-        <StaticArtistPage
-          presentation='compact-preview'
-          showPreviewLabel={false}
-          mode='profile'
-          artist={toPreviewArtistRecord(preview.artist)}
-          socialLinks={[]}
-          contacts={[]}
-          subtitle=''
-          showBackButton={false}
-          showFooter={false}
-          allowFanCapture={false}
-          hideMoreMenu
-          releases={preview.releases}
-        />
+        <ClientProviders forceSignedOutDefaults skipCoreProviders>
+          <StaticArtistPage
+            presentation='compact-preview'
+            showPreviewLabel={false}
+            mode='profile'
+            artist={toPreviewArtistRecord(preview.artist)}
+            socialLinks={[]}
+            contacts={[]}
+            subtitle=''
+            showBackButton={false}
+            showFooter={false}
+            allowFanCapture={false}
+            hideMoreMenu
+            releases={preview.releases}
+          />
+        </ClientProviders>
       </div>
     </figure>
   );

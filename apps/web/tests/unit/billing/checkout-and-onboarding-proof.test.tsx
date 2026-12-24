@@ -68,7 +68,7 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
     mocks.searchParams.mockReturnValue(new URLSearchParams());
   });
 
-  it('retains <50k unproven artist displayName, catalog preview, and proof-pending terms without claiming live', () => {
+  it('retains <50k unproven artist displayName, catalog preview, and proof-pending terms without claiming live', async () => {
     const { container } = render(
       <OnboardingCheckoutClient
         plan='pro'
@@ -105,7 +105,7 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
       />
     );
 
-    expect(screen.getByText('Small Indie Artist')).toBeInTheDocument();
+    expect(await screen.findByText('Small Indie Artist')).toBeInTheDocument();
     expect(screen.getByText('First Light')).toBeInTheDocument();
     expect(screen.getByTestId('checkout-go-live-terms')).toHaveTextContent(
       PROOF_PENDING_TERMS

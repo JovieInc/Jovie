@@ -179,6 +179,7 @@ describe('stuckHead failing-head pass', () => {
       'api graphql': queue(state, sha, 10, source),
       'check-runs': { check_runs: checks },
       'branch=main&event=push': mainCi(main),
+      'runs?event=merge_group&head_sha=': { workflow_runs: [] },
       'issues/23966/comments': {},
     };
   };
@@ -227,6 +228,11 @@ describe('stuckHead failing-head pass', () => {
     routes[`statuses/${PR_HEAD_SHA}`] = {};
     const out = await stuckHead({ doApply: true });
     expect(out).toMatchObject({ failingHead: true, dequeued: true });
+    expect(
+      calls.some(c =>
+        c.includes(`runs?event=merge_group&head_sha=${MERGE_GROUP_SHA}`)
+      )
+    ).toBe(true);
     expect(dequeuePullRequest).toHaveBeenCalledWith(
       expect.objectContaining({ number: 23966 })
     );

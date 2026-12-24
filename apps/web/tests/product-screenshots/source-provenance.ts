@@ -44,6 +44,27 @@ export function resolveScreenshotSourceGitSha({
   }
 }
 
+const RUN_SOURCE_SHA_ENV = 'SCREENSHOT_RUN_SOURCE_GIT_SHA';
+
+/**
+ * Playwright starts a new worker after every failed test. By then the run has
+ * written its own pictures, so a worker that checks the tree itself finds it
+ * dirty and records no commit. Resolve the commit once, before any capture,
+ * and pass it to every worker through the environment.
+ */
+export function recordScreenshotRunSource(
+  env: NodeJS.ProcessEnv = process.env,
+  resolve: () => string | null = () => resolveScreenshotSourceGitSha()
+): void {
+  env[RUN_SOURCE_SHA_ENV] = resolve() ?? '';
+}
+
+export function readScreenshotRunSource(
+  env: NodeJS.ProcessEnv = process.env
+): string | null {
+  return normalizeGitSha(env[RUN_SOURCE_SHA_ENV]);
+}
+
 export function resolveScreenshotEvidence({
   capturedAt,
   imageChanged,
