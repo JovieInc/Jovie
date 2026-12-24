@@ -9,10 +9,10 @@ describe('DemoPublicProfileSurface', () => {
     render(<DemoPublicProfileSurface />);
 
     const release = INTERNAL_DJ_DEMO_PERSONA.releases.find(
-      entry => entry.id === 'calvin-96-months'
+      entry => entry.id === 'ivo-night-ferry'
     );
     if (!release)
-      throw new Error('Registered demo catalog is missing 96 Months');
+      throw new Error('Registered demo catalog is missing Night Ferry');
     const cards = screen.getAllByTestId('profile-pac');
     expect(cards).toHaveLength(1);
     const card = cards[0];

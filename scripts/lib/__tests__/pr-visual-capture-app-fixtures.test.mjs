@@ -54,7 +54,7 @@ function pageFixture({
 describe('app render fixture producers', () => {
   it('requires a visible seeded row to certify the Releases showcase', async () => {
     const route = '/demo/showcase/releases';
-    const title = "I'm Not Alone Remixes";
+    const title = 'First Frost';
     const observed = await prepareLaunchCapture(pageFixture(), route);
     expect(observed).toEqual({
       state: 'releases-populated',
