@@ -28,9 +28,12 @@ describe('DspProviderIcon', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('draws monogram letters for a provider with no published glyph', () => {
-    const { container } = render(<DspProviderIcon provider='bugs' />);
-    expect(container.querySelector('text')).toHaveTextContent('B');
+  it('draws a registry glyph, not a question mark, for every enrichment id', () => {
+    for (const provider of DSP_PROVIDER_IDS) {
+      const { container } = render(<DspProviderIcon provider={provider} />);
+      expect(container.querySelector('.lucide-circle-help')).toBeNull();
+      expect(container.querySelector('svg path')).toBeTruthy();
+    }
   });
 
   it('renders every provider with its label accessibly', async () => {
