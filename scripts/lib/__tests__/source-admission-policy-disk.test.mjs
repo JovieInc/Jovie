@@ -45,7 +45,7 @@ test('trusted source-read guards reject a deleted test on an old head and execut
       { mode: 0o755 }
     );
     // This fixture has no launch, profile, art-direction, ICP-language, copy, or oasdiff
-    // inventory, no anti-slop registry, no apps/web/lib/domain/write-registry.json,
+    // inventory, no anti-slop registry or design rule sources, no apps/web/lib/domain/write-registry.json,
     // no typescript (test-hygiene). The copied scripts are bootstrap support,
     // not an external-API policy fixture or another script-contract run. Those
     // nested scans took 2.2s and 1.2s per invocation locally (JOV-16231).
@@ -61,7 +61,7 @@ case "$*" in
   *scripts/external-api-guard.mjs*|*scripts/model-id-guard.mjs*|*scripts/metric-owners-guard.mjs*|*scripts/ai-call-guard.mjs*|*scripts/cost-hotpath-guard.mjs*|*scripts/subscription-cli-guard.mjs*|*scripts/price-literal-guard.mjs*|*scripts/wall-clock-test-guard.mjs*|*scripts/hermetic-ci-guard.mjs*|*scripts/lib/queue-drift-guards.mjs*|*scripts/lib/script-contract-affected.mjs*)
     [ "$PWD" = "$SOURCE_CHECKOUT" ] || exit 9
     exit 0 ;;
-  scripts/artist-launch-contract.mjs*|*scripts/artist-launch-contract.test.mjs|*scripts/artist-profile-conformance.mjs*|*scripts/artist-profile-conformance.test.mjs|*scripts/invariants/art-direction/*|*scripts/invariants/icp-language/*|*scripts/invariants/copy-leak/*|*scripts/invariants/oasdiff-breaking-change.mjs*|*scripts/invariants/oasdiff-breaking-change.test.mjs*|*scripts/domain-write-guard.mjs*|scripts/test-hygiene.mjs*|*scripts/anti-slop/*)
+  scripts/artist-launch-contract.mjs*|*scripts/artist-launch-contract.test.mjs|*scripts/artist-profile-conformance.mjs*|*scripts/artist-profile-conformance.test.mjs|*scripts/invariants/art-direction/*|*scripts/invariants/icp-language/*|*scripts/invariants/copy-leak/*|*scripts/invariants/oasdiff-breaking-change.mjs*|*scripts/invariants/oasdiff-breaking-change.test.mjs*|*scripts/domain-write-guard.mjs*|scripts/test-hygiene.mjs*|*scripts/anti-slop/*|scripts/design/rulebook.mjs)
     [ "$PWD" = "$SOURCE_CHECKOUT" ] || exit 9
     exit 0 ;;
 esac
