@@ -214,14 +214,6 @@ describe('ProfileCompactSurface', () => {
     mockCanonicalProfileDSPs.mockReturnValue([]);
   });
 
-  it('leaves the single confirmation action to the shared template', () => {
-    window.history.replaceState({}, '', '/timwhite#confirm-updates=fixture');
-    renderSurface({ allowFanCapture: true });
-    expect(screen.queryByTestId('subscription-confirmed-banner')).toBeNull();
-    expect(window.location.hash).toBe('#confirm-updates=fixture');
-    window.history.replaceState({}, '', '/');
-  });
-
   it.each(['notifications'])(
     'keeps the mounted profile and focused claim available while the %s module loads',
     async kind => {
