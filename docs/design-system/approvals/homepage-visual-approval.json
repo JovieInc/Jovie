@@ -2,16 +2,17 @@
   "schema": "jovie-homepage-baseline-approval/v1",
   "approvedBy": "tim",
   "approvedAt": "2026-12-23T05:49:20Z",
-  "approvalMessage": "linear:tim-white-2026-12-23T05:49:20Z",
+  "approvalRef": "JovieInc/Jovie#29540 (Tim, Linear, 2026-12-23T05:49:20Z)",
   "question": "Ship JovieInc/Jovie#29540 (centred hero shot, dead space cut, scroll-gated reveals removed)?",
   "answer": "jovie#29540 is better than what is live, so ship it. Refresh the homepage pictures in this PR. The Mac screen shows through the phone: give the phone an opaque base under its mask.",
   "evidence": [
     "Before: homepage-*.png baselines from 2026-11-28 (the 88.75rem hero and the chapter index strip), which the merge-queue compare ejects above 8%",
     "Change: centred hero over one full-bleed shot, about 1,140px shorter at 1440; headline and subhead copy unchanged",
     "Fix in this receipt's sources: the hero phone has an opaque canvas base under its mask, so the Mac screen no longer shows through its Spotify and Apple Music rows (checked locally at 1440x1400, dark)",
-    "Baselines are rendered by the Approved homepage baselines (branch) job in CI, not locally"
+    "Baselines are rendered by the Approved homepage baselines (branch) job in CI, not locally",
+    "Re-pinned after merging main (546bdc1f83): main changed only apps/web/components/homepage/hero-light/, which renders on /product, not /, so the / picture Tim approved is unchanged"
   ],
   "pr": 29540,
   "reviewedCommit": "b4019355029346e5a2431640089e053f0acf53f9",
-  "sourcesDigest": "4b904d147086d1c1b53540160e96961cc5199174fff3e355e7a14468ed07b672"
+  "sourcesDigest": "fedee020dba13f75d0d9e66434e0e59f7e44df19575e64621bb2fc5e18139e65"
 }

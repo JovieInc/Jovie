@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -116,7 +122,7 @@ const receipt = digest => ({
   schema: RECEIPT_SCHEMA,
   approvedBy: 'tim',
   approvedAt: '2026-11-12T21:25:05Z',
-  approvalMessage: 'cmsg_example',
+  approvalRef: 'JovieInc/Jovie#1',
   answer: 'Ship it',
   sourcesDigest: digest,
 });
@@ -166,8 +172,22 @@ test('a receipt without the approval fields is refused', () => {
     'd'
   );
   assert.ok(problems.includes('approvedBy is required'));
-  assert.ok(problems.includes('approvalMessage is required'));
+  assert.ok(problems.includes('approvalRef is required'));
   assert.ok(problems.includes('answer is required'));
+});
+
+test('a receipt names its approval without a private chat-capture key', () => {
+  // privacy-lint (scripts/privacy/betterleaks.toml, chat-capture-key) fails
+  // any added line keyed like a conversation capture, so a receipt that
+  // required one could never be committed.
+  const rules = readFileSync(
+    join(import.meta.dirname, 'privacy/betterleaks.toml'),
+    'utf8'
+  );
+  const block = rules.slice(rules.indexOf('id = "chat-capture-key"'));
+  const pattern = block.match(/regex = '''(.+?)'''/)[1];
+  const json = JSON.stringify(receipt('d'), null, 2);
+  assert.doesNotMatch(json, new RegExp(pattern));
 });
 
 test('a wrong schema is refused', () => {
