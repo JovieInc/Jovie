@@ -196,6 +196,8 @@ vi.mock('@/app/api/cron/send-release-notifications/route', () => ({
   sendPendingNotifications: mockSendPendingNotifications,
 }));
 
+await import('@/app/api/cron/frequent/route');
+
 describe('GET /api/cron/frequent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
