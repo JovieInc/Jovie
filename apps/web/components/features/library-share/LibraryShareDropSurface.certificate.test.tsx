@@ -78,6 +78,57 @@ describe('LibraryShareDropSurface certificate', () => {
     await expectNoA11yViolations(container);
   });
 
+  it.each([
+    ['tries run out', 429, 'Too many attempts. Try again in a few minutes.'],
+    ['the attempt check is down', 503, 'Something went wrong. Try again.'],
+    ['the server fails', 500, 'Something went wrong. Try again.'],
+  ])('says what happened when %s', async (_name, status, message) => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(null, { status }))
+    );
+    const { container } = render(
+      <LibraryShareDropSurface view={lockedView} initialUnlocked={false} />
+    );
+
+    await user.type(screen.getByLabelText('Passphrase'), 'guess');
+    await user.click(screen.getByRole('button', { name: 'Unlock files' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(message);
+    expect(alert).not.toHaveTextContent(/incorrect/i);
+    expect(screen.getByLabelText('Passphrase')).toBeEnabled();
+    expect(refresh).not.toHaveBeenCalled();
+    await expectNoA11yViolations(container);
+  });
+
+  it('recovers from a dropped request without a reload', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <LibraryShareDropSurface view={lockedView} initialUnlocked={false} />
+    );
+
+    await user.type(screen.getByLabelText('Passphrase'), 'open sesame');
+    await user.click(screen.getByRole('button', { name: 'Unlock files' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not reach Jovie. Check your connection and try again.'
+    );
+    expect(screen.getByLabelText('Passphrase')).toBeEnabled();
+    expect(screen.getByLabelText('Passphrase')).toHaveValue('open sesame');
+
+    await user.click(screen.getByRole('button', { name: 'Unlock files' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('tells the visitor an expired drop needs a fresh link', async () => {
     const { container } = render(
       <LibraryShareDropSurface
