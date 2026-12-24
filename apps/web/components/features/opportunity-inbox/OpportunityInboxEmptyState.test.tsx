@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { OpportunityInboxEmptyState } from './OpportunityInboxEmptyState';
+import {
+  listHomeSetupSteps,
+  OpportunityInboxEmptyState,
+} from './OpportunityInboxEmptyState';
 
 vi.mock('./FounderReviewRecorder', () => ({
   FounderReviewRecorder: () => <div data-testid='founder-recorder' />,
@@ -45,6 +48,29 @@ describe('OpportunityInboxEmptyState', () => {
       '/app/chat'
     );
     expect(screen.queryByTestId('founder-recorder')).not.toBeInTheDocument();
+  });
+});
+
+describe('listHomeSetupSteps', () => {
+  it('keeps setup order and prefers the verified next action over default copy', () => {
+    const steps = listHomeSetupSteps({
+      profileComplete: false,
+      musicConnected: true,
+      linksAdded: false,
+      profileAction: {
+        id: 'avatar',
+        label: 'Add A Profile Photo',
+        description: 'Help fans recognize you.',
+        href: '/app/settings/profile-photo',
+      },
+    });
+
+    expect(steps.map(step => [step.label, step.complete])).toEqual([
+      ['Add A Profile Photo', false],
+      ['Add Your Music Platforms', true],
+      ['Add Your Links', false],
+    ]);
+    expect(steps[0].href).toBe('/app/settings/profile-photo');
   });
 });
 

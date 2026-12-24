@@ -136,7 +136,7 @@ function BriefList({
               {row.href ? (
                 <Link
                   href={row.href}
-                  className='focus-ring-themed -mx-2 flex min-h-9 items-center gap-4 rounded-md px-2 text-app hover:bg-surface-1'
+                  className='focus-ring-themed -mx-2 flex min-h-9 items-center max-sm:min-h-11 gap-4 rounded-md px-2 text-app hover:bg-surface-1'
                 >
                   {content}
                 </Link>
