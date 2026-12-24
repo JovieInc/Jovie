@@ -25,6 +25,7 @@ import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 import type { InsightCategory } from '@/types/insights';
 import { DemoAuthShell } from './DemoAuthShell';
 import { DemoClientProviders } from './DemoClientProviders';
+import { DemoPublicProfileSurface } from './DemoPublicProfileSurface';
 import { DemoReleaseLandingSurface } from './DemoReleaseLandingSurface';
 import { DemoReleasePresaveSurface } from './DemoReleasePresaveSurface';
 import { DemoReleasesExperience } from './DemoReleasesExperience';
@@ -263,6 +264,8 @@ export function DemoShowcaseSurface({
       return <DemoReleasePresaveSurface />;
     case 'release-tasks':
       return <DemoReleaseTasksSurface />;
+    case 'demo-artist-profile':
+      return <DemoPublicProfileSurface audience='signed-in' />;
     case 'tim-white-profile':
       return <DemoTimWhiteProfileSurface />;
     case 'music-ai-command':

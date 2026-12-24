@@ -179,7 +179,7 @@ const { DemoReleasesExperience } = await import(
 // Vitest's cold module transforms as part of the track-number regression.
 await import('@/components/organisms/release-sidebar');
 
-const LEADING_RELEASE_TITLE = "I'm Not Alone Remixes";
+const LEADING_RELEASE_TITLE = 'Night Ferry';
 
 function renderDemo() {
   return render(
@@ -207,7 +207,9 @@ async function openReleaseDrawer(
   options?: { readonly requireSidebar?: boolean }
 ) {
   const releasesMatrix = await openReleasesMatrix();
-  const releaseRow = within(releasesMatrix).getByRole('listitem', {
+  // The lead single shares its title with its remix and video rows; the
+  // first match is the lead row.
+  const [releaseRow] = within(releasesMatrix).getAllByRole('listitem', {
     name: new RegExp(title),
   });
 
@@ -243,7 +245,7 @@ describe('DemoReleasesExperience', () => {
         document.querySelector('[data-shell-release-row]')
       ).toHaveTextContent('The Deep End')
     );
-    expect(screen.queryByText("I'm Not Alone Remixes")).toBeNull();
+    expect(screen.queryByText('Night Ferry')).toBeNull();
   });
 
   it('uses the canonical founder catalog when the capturePlayer prop opts in', async () => {
@@ -259,7 +261,7 @@ describe('DemoReleasesExperience', () => {
         document.querySelector('[data-shell-release-row]')
       ).toHaveTextContent('The Deep End')
     );
-    expect(screen.queryByText("I'm Not Alone Remixes")).toBeNull();
+    expect(screen.queryByText('Night Ferry')).toBeNull();
   });
 
   it(
@@ -303,7 +305,7 @@ describe('DemoReleasesExperience', () => {
     async () => {
       renderDemo();
 
-      await openReleaseDrawer('96 Months', { requireSidebar: true });
+      await openReleaseDrawer('Glass Coast', { requireSidebar: true });
       const tracksCard = await screen.findByTestId('release-tracks-card');
       fireEvent.click(
         within(tracksCard).getByRole('button', { name: 'Tracks' })
@@ -316,33 +318,29 @@ describe('DemoReleasesExperience', () => {
 
       expect(trackButtons).toEqual(['1', '2', '3', '4', '5', '6']);
       expect(
-        screen.getByTestId('release-track-control-calvin-96-months-track-1')
+        screen.getByTestId('release-track-control-ivo-glass-coast-track-1')
       ).toHaveTextContent('1');
       expect(
-        screen.getByTestId('release-track-control-calvin-96-months-track-9')
+        screen.getByTestId('release-track-control-ivo-glass-coast-track-7')
       ).toHaveTextContent('4');
       expect(
-        screen.getByTestId('release-track-control-calvin-96-months-track-11')
+        screen.getByTestId('release-track-control-ivo-glass-coast-track-9')
       ).toHaveTextContent('5');
       expect(
-        screen.getByTestId('release-track-control-calvin-96-months-track-13')
+        screen.getByTestId('release-track-control-ivo-glass-coast-track-11')
       ).toHaveTextContent('6');
+      expect(within(tracklist).getByText('Glass Coast')).toBeInTheDocument();
       expect(
-        within(tracklist).getByText('Free (with Ellie Goulding)')
+        within(tracklist).getByText('Ferry Terminal, 4 AM')
       ).toBeInTheDocument();
       expect(
-        within(tracklist).getByText('Miracle (with Ellie Goulding)')
+        within(tracklist).getByText('Salt and Sodium')
       ).toBeInTheDocument();
       expect(
-        within(tracklist).getByText('Desire (with Sam Smith)')
+        within(tracklist).getByText('Lighthouse Keeper')
       ).toBeInTheDocument();
-      expect(
-        within(tracklist).getByText(
-          "Lovers In A Past Life (with Rag'n'Bone Man)"
-        )
-      ).toBeInTheDocument();
+      expect(within(tracklist).queryByText('7')).not.toBeInTheDocument();
       expect(within(tracklist).queryByText('9')).not.toBeInTheDocument();
-      expect(within(tracklist).queryByText('11')).not.toBeInTheDocument();
       expect(within(tracklist).queryByText('13')).not.toBeInTheDocument();
     },
     FULL_SHELL_TIMEOUT_MS

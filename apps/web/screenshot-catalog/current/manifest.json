@@ -795,8 +795,8 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-11-24T15:42:13.830Z",
-    "gitSha": "b87d48941a15debaa675d8aefde96ba050db1074",
+    "capturedAt": "2026-12-23T06:47:11.000Z",
+    "gitSha": "27db290f4640c51b54789ff8123e1da62f1a394e",
     "imagePath": "public-profile-desktop.png",
     "publicExportPath": "profile-desktop.png"
   },
@@ -812,8 +812,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-11-24T15:42:17.687Z",
-    "gitSha": "b87d48941a15debaa675d8aefde96ba050db1074",
+    "capturedAt": "2026-12-23T06:47:11.000Z",
+    "gitSha": "27db290f4640c51b54789ff8123e1da62f1a394e",
     "imagePath": "public-profile-mobile.png",
     "publicExportPath": "profile-phone.png"
   }

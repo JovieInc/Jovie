@@ -1,6 +1,10 @@
 import { buildDemoProfile } from '@/features/demo/mock-dashboard-data';
 import { StaticArtistPage } from '@/features/profile/StaticArtistPage';
-import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
+import {
+  INTERNAL_DJ_DEMO_PERSONA,
+  publicDemoReleases,
+  toPublicDemoPersona,
+} from '@/lib/demo-personas';
 import type { Artist, LegacySocialLink } from '@/types/db';
 import { DemoClientProviders } from './DemoClientProviders';
 
@@ -76,7 +80,7 @@ const DEMO_PUBLIC_SOCIAL_LINKS: readonly LegacySocialLink[] = [
     id: 'demo-social-instagram',
     artist_id: DEMO_PUBLIC_ARTIST.id,
     platform: 'instagram',
-    url: 'https://instagram.com/calvinharris',
+    url: 'https://instagram.com/ivolindqvist.music',
     clicks: 824,
     created_at: DEMO_PUBLIC_ARTIST.created_at,
   },
@@ -84,7 +88,7 @@ const DEMO_PUBLIC_SOCIAL_LINKS: readonly LegacySocialLink[] = [
     id: 'demo-social-youtube',
     artist_id: DEMO_PUBLIC_ARTIST.id,
     platform: 'youtube',
-    url: 'https://www.youtube.com/@CalvinHarris',
+    url: 'https://www.youtube.com/@ivolindqvist.music',
     clicks: 512,
     created_at: DEMO_PUBLIC_ARTIST.created_at,
   },
@@ -102,18 +106,58 @@ const DEMO_PUBLIC_SOCIAL_LINKS: readonly LegacySocialLink[] = [
     : []),
 ] as const;
 
-export function DemoPublicProfileSurface() {
+/**
+ * `public` is what marketing pages capture: "Example creator", no verified
+ * badge, no links or counts (`no-invented-customer.mjs`). `signed-in` is the
+ * account as its owner, tests and judges see it: Ivo Lindqvist (JOV-17950).
+ */
+export type DemoProfileAudience = 'public' | 'signed-in';
+
+const PUBLIC_DEMO_PERSONA = toPublicDemoPersona(INTERNAL_DJ_DEMO_PERSONA);
+
+const DEMO_EXAMPLE_ARTIST: Artist = {
+  ...DEMO_PUBLIC_ARTIST,
+  handle: PUBLIC_DEMO_PERSONA.profile.handle,
+  name: PUBLIC_DEMO_PERSONA.profile.displayName,
+  spotify_id: '',
+  spotify_url: undefined,
+  apple_music_url: undefined,
+  youtube_url: undefined,
+  venmo_handle: undefined,
+  is_verified: false,
+};
+
+const DEMO_PROFILE_BY_AUDIENCE = {
+  public: {
+    artist: DEMO_EXAMPLE_ARTIST,
+    releases: PUBLIC_DEMO_PERSONA.releases,
+    socialLinks: [],
+  },
+  'signed-in': {
+    artist: DEMO_PUBLIC_ARTIST,
+    releases: publicDemoReleases(INTERNAL_DJ_DEMO_PERSONA),
+    socialLinks: [...DEMO_PUBLIC_SOCIAL_LINKS],
+  },
+} as const;
+
+export function DemoPublicProfileSurface({
+  audience = 'public',
+}: Readonly<{ audience?: DemoProfileAudience }>) {
+  const { artist, releases, socialLinks } = DEMO_PROFILE_BY_AUDIENCE[audience];
   return (
     <DemoClientProviders>
-      <div data-testid='demo-showcase-public-profile'>
+      <div
+        data-testid='demo-showcase-public-profile'
+        data-demo-audience={audience}
+      >
         <StaticArtistPage
           presentation='compact-preview'
           mode='profile'
-          artist={DEMO_PUBLIC_ARTIST}
-          releases={INTERNAL_DJ_DEMO_PERSONA.releases}
-          socialLinks={[...DEMO_PUBLIC_SOCIAL_LINKS]}
+          artist={artist}
+          releases={releases}
+          socialLinks={[...socialLinks]}
           contacts={[]}
-          subtitle='Festival headliner, producer, and catalog powerhouse'
+          subtitle='Producer · Gothenburg'
           showBackButton={false}
           showFooter
           showSubscriptionConfirmedBanner={false}

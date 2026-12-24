@@ -35,18 +35,18 @@ export const DEMO_STATIC_AUDIENCE_ANALYTICS: DashboardAnalyticsResponse = {
   listen_clicks: 3_421,
   tip_link_visits: 624,
   top_cities: createCityCounts([
-    ['Los Angeles', 1_823],
-    ['New York', 1_456],
+    ['Stockholm', 1_823],
+    ['Berlin', 1_456],
     ['London', 987],
-    ['Toronto', 743],
-    ['Berlin', 612],
+    ['Copenhagen', 743],
+    ['Los Angeles', 612],
   ]),
   top_countries: createCountryCounts([
-    ['United States', 5_814],
-    ['United Kingdom', 1_704],
-    ['Canada', 943],
-    ['Germany', 731],
-    ['Australia', 418],
+    ['Sweden', 5_814],
+    ['Germany', 1_704],
+    ['United Kingdom', 943],
+    ['United States', 731],
+    ['Denmark', 418],
   ]),
   top_referrers: createReferrerCounts([
     ['Instagram', 4_521],
@@ -139,11 +139,11 @@ export const DEMO_INSIGHTS: InsightResponse[] = [
     insightType: 'city_growth',
     category: 'geographic',
     priority: 'medium',
-    title: 'Toronto is heating up',
+    title: 'Copenhagen is heating up',
     description:
       'Audience activity is up 38% over the last 30 days, outpacing every other top market.',
     actionSuggestion:
-      'Prioritize Toronto in your next run of paid traffic and shortlist it for tour routing.',
+      'Push the Vega show to Copenhagen listeners first and shortlist the city for the next run.',
     confidence: '0.91',
     createdAt: '2026-04-15T09:00:00.000Z',
     expiresAt: '2026-05-15T09:00:00.000Z',
@@ -183,7 +183,7 @@ export const DEMO_HANDLE_VALIDATION = {
   checking: false,
   error: null,
   clientValid: true,
-  suggestions: ['calvindemo', 'calvinharrisdemo'],
+  suggestions: ['ivolindqvist', 'ivolindqvistmusic'],
 };
 
 export const DEMO_ENRICHED_PROFILE: EnrichedProfileData = {
