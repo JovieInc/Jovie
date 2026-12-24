@@ -62,7 +62,6 @@ export const PRODUCT_SHOT_TEST_PRODUCERS = [
     'apps/web/components/features/home/homepage-profile-preview-fixture.ts',
     'apps/web/components/features/home/home-surface-seed.ts',
     'apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx',
-    'apps/web/components/features/profile/ProfileIdentityHeader.tsx',
-    'apps/web/components/features/profile/pac/ProfilePacCard.tsx',
+    'apps/web/components/features/profile/templates/ProfileDesktopSurface.tsx',
   ].map(shotSource),
 ];
