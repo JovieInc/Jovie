@@ -24,6 +24,10 @@ import {
 } from '@/lib/chat/prompts/onboarding';
 import type { SegmentScope } from '@/lib/creator/segment-registry';
 import { MUSIC_SEGMENTS } from '@/lib/creator/segments';
+import {
+  ACCOUNT_ARTIST_CONFLICT_TEXT,
+  OWNERSHIP_CONFLICT_TEXT,
+} from './ownership-conflict-copy';
 
 export type ScriptStepId =
   | 'greet'
@@ -79,13 +83,13 @@ function line(
 export const OWNERSHIP_CONFLICT_LINE = line(
   'ownership_conflict',
   'v1',
-  'This artist already has a Jovie profile. Sign in with the original account or use the verified profile claim flow.'
+  OWNERSHIP_CONFLICT_TEXT
 );
 
 export const ACCOUNT_ARTIST_CONFLICT_LINE = line(
   'ownership_conflict',
   'account_has_different_artist',
-  'This account is already linked to a different Spotify artist. Continue with that artist, or sign out to set up a separate account.'
+  ACCOUNT_ARTIST_CONFLICT_TEXT
 );
 
 export const SCRIPT_LINES: readonly ScriptLine[] = [

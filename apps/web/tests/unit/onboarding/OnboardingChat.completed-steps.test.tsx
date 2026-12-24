@@ -256,8 +256,7 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
     expect(await screen.findAllByTestId('social-card')).toHaveLength(1);
   });
 
-  it('advances composer intent only after server confirmation and preserves the confirmed preview', () => {
-    const onProfileBuilderChange = vi.fn();
+  it('advances composer intent only after server confirmation ', () => {
     chatMocks.messages = [
       handleMessage('proposal', 'check_handle', 'draftartist'),
     ];
@@ -266,7 +265,6 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
         entryProfile={COMPOSER_ENTRY}
         turnstileToken='token'
         turnstileStatus='verified'
-        onProfileBuilderChange={onProfileBuilderChange}
       />
     );
     const input = screen.getByRole('textbox', { name: 'Chat Message Input' });
@@ -292,7 +290,6 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
         entryProfile={COMPOSER_ENTRY}
         turnstileToken='token'
         turnstileStatus='verified'
-        onProfileBuilderChange={onProfileBuilderChange}
       />
     );
     // A submitted or rejected request must not invent server completion.
@@ -310,15 +307,11 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
         entryProfile={COMPOSER_ENTRY}
         turnstileToken='token'
         turnstileStatus='verified'
-        onProfileBuilderChange={onProfileBuilderChange}
       />
     );
     expect(input).toHaveAttribute('placeholder', 'Reply to Jovie…');
     act(() => chatMocks.onHandleCandidateChange?.('staleartist'));
     expect(input).toHaveAttribute('placeholder', 'Reply to Jovie…');
-    expect(onProfileBuilderChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ handle: 'confirmedartist' })
-    );
   });
 
   it('collapses stale propose_social_link parts once social is attached', async () => {

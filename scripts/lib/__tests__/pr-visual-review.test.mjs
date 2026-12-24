@@ -84,6 +84,7 @@ describe('bounded PR visual review contract', () => {
       shouldReview: true,
       routes: [
         '/demo',
+        '/renders/onboarding/music',
         '/renders/onboarding/picker',
         '/renders/onboarding/recovery',
         '/renders/onboarding/waitlist-reserved',

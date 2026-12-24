@@ -307,6 +307,35 @@ describe('confirmSpotifyArtist tool (JOV-7134)', () => {
   });
 });
 
+describe('a turned-down artist (JOV-17962)', () => {
+  it('restores no artist once the visitor starts from scratch', () => {
+    const skipped = {
+      id: 'skip',
+      role: 'assistant',
+      parts: [
+        {
+          type: 'tool-searchSpotifyArtist',
+          toolCallId: 'skip',
+          state: 'output-available',
+          input: { query: null },
+          output: { action: 'spotify_skipped', query: null },
+        },
+      ],
+    } as unknown as UIMessage;
+    const state = createOnboardingTurnState({
+      sessionId: 'rejected',
+      turnCount: 3,
+      messages: [assistantMessage, skipped],
+    });
+    expect(state).toMatchObject({
+      spotifyArtistId: null,
+      spotifyArtistName: null,
+      spotifyFollowers: null,
+      catalogPreview: null,
+    });
+  });
+});
+
 describe('adaptive job access and current offer', () => {
   it('does not reuse music qualification for a founder job or an unresolved priority', async () => {
     const state = createOnboardingTurnState({

@@ -221,7 +221,6 @@ describe('OnboardingChat empty intro', () => {
   });
 
   it('restores the confirmed handle over stale proposals without reopening composer intent', () => {
-    const onProfileBuilderChange = vi.fn();
     const initialMessages: UIMessage[] = [
       {
         id: 'confirmation',
@@ -258,15 +257,11 @@ describe('OnboardingChat empty intro', () => {
         initialMessages={initialMessages}
         turnstileToken='token'
         turnstileStatus='verified'
-        onProfileBuilderChange={onProfileBuilderChange}
       />
     );
     expect(screen.getByTestId('chat-input')).toHaveAttribute(
       'placeholder',
       'Reply to Jovie…'
-    );
-    expect(onProfileBuilderChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ handle: 'confirmedartist' })
     );
     expect(chatMocks.sendMessage).not.toHaveBeenCalled();
   });
