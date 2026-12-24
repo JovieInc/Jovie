@@ -143,7 +143,11 @@ export function storyKeys(storyFile, root = ROOT) {
   return keys;
 }
 
-/** Selected specs (relative to apps/web) for a list of changed repo paths. */
+/**
+ * Selected specs (relative to apps/web) for a list of changed repo paths.
+ * @param {string[]} changed
+ * @param {{ root?: string, ciYaml?: string }} [options]
+ */
 export function selectStorybookSpecs(changed, { root = ROOT, ciYaml } = {}) {
   const specs = queueStorybookSpecs(
     ciYaml ?? readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8')
