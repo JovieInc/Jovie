@@ -28,6 +28,7 @@ import {
 
 interface AlertGrowthLandingProps {
   readonly artist: Artist;
+  readonly smsEnabled?: boolean;
   /**
    * Optional explicit source-link code override (server-provided). When
    * omitted the component reads `?s=<code>` from the live URL via
@@ -47,22 +48,8 @@ interface AlertGrowthLandingProps {
 const SOURCE_CODE_CHARSET = /[^a-zA-Z0-9_-]/g;
 const SOURCE_CODE_MAX_LEN = 32;
 
-// NANP: US area codes (and exchange codes) start with 2-9; treating
-// anything that starts with 0 or 1 as US is how `+44 7700 ...` ends up
-// becoming a malformed `+1447700...`. Enforce the 10-digit form here.
 const US_NATIONAL_RE = /^[2-9]\d{9}$/;
 
-/**
- * Build a US E.164 number from raw user input or return null.
- *
- * Strict: only accepts a 10-digit US national number whose first digit
- * is 2-9 (NANP), or 11 digits starting with `1`, or `+1` followed by a
- * valid 10-digit national number. Anything else (a `+44` paste, a
- * `0`-prefixed national number, an empty string, etc.) returns null so
- * the form rejects it instead of mangling it into a malformed
- * `+1<international-digits>` string that Twilio would reject — or
- * worse, route to the wrong country and bill the artist for it.
- */
 function buildUsPhoneE164(input: string): string | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
@@ -107,10 +94,12 @@ function sanitizeSourceCode(raw: string | undefined): string | undefined {
 
 export function AlertGrowthLanding({
   artist,
+  smsEnabled = false,
   sourceCode: sourceCodeProp,
   exitHref,
 }: AlertGrowthLandingProps) {
-  const [channel, setChannel] = useState<NotificationChannel>('sms');
+  const [selectedChannel, setChannel] = useState<NotificationChannel>('sms');
+  const channel = smsEnabled ? selectedChannel : 'email';
   const [phoneInput, setPhoneInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
   const [submitState, setSubmitState] = useState<SubmitState>({ kind: 'idle' });
@@ -263,7 +252,8 @@ export function AlertGrowthLanding({
             Get Alerts First.
           </h1>
           <p className='text-secondary-token mt-3 max-w-[28rem] text-sm leading-5'>
-            Text or email alerts for new music, shows, and major updates from{' '}
+            {smsEnabled ? 'Text or email' : 'Email'} alerts for new music,
+            shows, and major updates from{' '}
             <span className='text-primary-token'>{artistName}</span>.
           </p>
         </header>
@@ -280,21 +270,23 @@ export function AlertGrowthLanding({
           />
         ) : (
           <form onSubmit={handleSubmit} className='space-y-5' noValidate>
-            <fieldset className='flex gap-2 border-0 p-0 m-0'>
-              <legend className='sr-only'>Choose a channel</legend>
-              <ChannelToggle
-                pressed={channel === 'sms'}
-                disabled={isPending}
-                label='Text Me'
-                onSelect={() => handleChannelChange('sms')}
-              />
-              <ChannelToggle
-                pressed={channel === 'email'}
-                disabled={isPending}
-                label='Email Me'
-                onSelect={() => handleChannelChange('email')}
-              />
-            </fieldset>
+            {smsEnabled ? (
+              <fieldset className='flex gap-2 border-0 p-0 m-0'>
+                <legend className='sr-only'>Choose a channel</legend>
+                <ChannelToggle
+                  pressed={channel === 'sms'}
+                  disabled={isPending}
+                  label='Text Me'
+                  onSelect={() => handleChannelChange('sms')}
+                />
+                <ChannelToggle
+                  pressed={channel === 'email'}
+                  disabled={isPending}
+                  label='Email Me'
+                  onSelect={() => handleChannelChange('email')}
+                />
+              </fieldset>
+            ) : null}
 
             <div className='space-y-2'>
               {channel === 'sms' ? (

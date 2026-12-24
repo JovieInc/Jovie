@@ -151,6 +151,8 @@ function resolveLocalImport(fromFile: string, specifier: string) {
 const IMPORT_PATTERN =
   /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
 
+const TYPE_ONLY_IMPORT = /^(?:import|export)\s+type\s/;
+
 function isScanned(file: string) {
   const rel = relative(WEB_ROOT, file);
   return (
@@ -167,6 +169,8 @@ function collectRouteSources(entryFiles: readonly string[]) {
     seen.add(file);
     const source = readFileSync(file, 'utf8');
     for (const match of source.matchAll(IMPORT_PATTERN)) {
+      // A type-only import renders nothing, so it adds no route markup.
+      if (TYPE_ONLY_IMPORT.test(match[0])) continue;
       const next = resolveLocalImport(file, match[1] ?? match[2]);
       if (next) queue.push(next);
     }

@@ -88,13 +88,12 @@ interface ProfileCompactTemplateProps {
     readonly revealDate?: Date | string | null;
     readonly releaseType: string;
   } | null;
-  readonly profileSettings?: {
-    readonly showOldReleases?: boolean;
-  } | null;
+  readonly profileSettings?: { readonly showOldReleases?: boolean } | null;
   readonly featuredPlaylistFallback?: ConfirmedFeaturedPlaylistFallback | null;
   readonly profileBanner?: ReactNode;
   readonly allowFanCapture?: boolean;
   readonly enableDynamicEngagement?: boolean;
+  readonly smsEnabled?: boolean;
   readonly subscribeTwoStep?: boolean;
   readonly alertOptInVariant?: ProfileAlertOptInVariant;
   readonly profilePacAssignment?: ProfilePacAssignment;
@@ -262,6 +261,7 @@ export function ProfileCompactTemplate({
   profileBanner,
   allowFanCapture = true,
   enableDynamicEngagement = false,
+  smsEnabled = false,
   subscribeTwoStep = false,
   alertOptInVariant = 'button',
   profilePacAssignment = DEFAULT_PROFILE_PAC_ASSIGNMENT,
@@ -534,7 +534,7 @@ export function ProfileCompactTemplate({
       visitTrackingToken,
       modeOverride: requestedMode,
       sourceOverride: initialSource,
-      smsEnabled: enableDynamicEngagement,
+      smsEnabled,
       analyticsEnabled: !embeddedPreview,
     });
 
