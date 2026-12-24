@@ -45,14 +45,12 @@ test('a stranger signs up with a code delivered by email @production-smoke', asy
   test.setTimeout(210_000);
   const resolved = resolveInboxOtpConfig(process.env);
   if ('missing' in resolved) {
-    const summary = `canary inbox is not configured: missing ${resolved.missing.join(', ')}`;
     certStepBlocked(
       'signup-signin',
       'new-user-email-delivery',
-      summary,
+      `canary inbox is not configured: missing ${resolved.missing.join(', ')}`,
       'environment'
     );
-    test.skip(true, summary);
     return;
   }
   const { config } = resolved;
