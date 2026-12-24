@@ -410,6 +410,27 @@
         "apps/web/components/features/profile/**"
       ],
       "viewports": {}
+    },
+    "/start": {
+      "scope": "golden-path",
+      "enforce": false,
+      "sources": ["apps/web/app/(dynamic)/start/*"],
+      "viewports": {}
+    },
+    "/app/chat": {
+      "scope": "golden-path",
+      "enforce": false,
+      "sources": ["apps/web/app/app/(shell)/chat/*"],
+      "viewports": {}
+    },
+    "/[username]/[slug]": {
+      "scope": "golden-path",
+      "enforce": false,
+      "sources": [
+        "apps/web/app/[username]/[slug]/*",
+        "apps/web/app/[username]/[slug]/_lib/**"
+      ],
+      "viewports": {}
     }
   }
 }

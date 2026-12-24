@@ -1,4 +1,5 @@
 import productShotManifest from './product-shots.manifest.json';
+import { DESKTOP_PROFILE_READY_SELECTOR } from './profile-ready';
 import type { ScreenshotTheme, ScreenshotViewport } from './types';
 
 /**
@@ -149,7 +150,7 @@ export const PRODUCT_SHOTS = [
   {
     id: 'setup-share-profile',
     title: 'Share your profile',
-    alt: "The share sheet on Tim White's Jovie profile: Copy Link, Instagram Story, X, Threads and Email.",
+    alt: "The share sheet on Tim White's Jovie profile: Copy Link, Instagram Story, X and Threads.",
     route: '/demo/showcase/tim-white-profile?state=share',
     viewport: 'desktop',
     theme: 'dark',
@@ -173,12 +174,13 @@ export const PRODUCT_SHOTS = [
     route: '/demo/showcase/tim-white-profile?release=live',
     viewport: 'desktop',
     theme: 'dark',
-    waitFor: '[data-testid="profile-compact-shell"]',
+    waitFor: DESKTOP_PROFILE_READY_SELECTOR,
     crop: [
-      '[data-testid="profile-identity-header"]',
-      '[data-testid="profile-pac"]',
+      '[data-testid="profile-desktop-cover"]',
+      '[data-testid="profile-header"]',
+      '[data-testid="profile-desktop-work"]',
     ],
-    padding: { top: 40, right: 48, bottom: 48, left: 48 },
+    padding: { top: 12, right: 12, bottom: 12, left: 12 },
     frame: 'bare',
     displayWidth: 912,
     sources: [
@@ -188,8 +190,7 @@ export const PRODUCT_SHOTS = [
       `${DEMO}/demo-profile-showcase-states.ts`,
       'apps/web/components/features/home/homepage-profile-preview-fixture.ts',
       `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
-      `${PROFILE}/ProfileIdentityHeader.tsx`,
-      `${PROFILE}/pac/ProfilePacCard.tsx`,
+      `${PROFILE}/templates/ProfileDesktopSurface.tsx`,
     ],
     placements: ['/artist-profiles', '/solutions/artists'],
   },

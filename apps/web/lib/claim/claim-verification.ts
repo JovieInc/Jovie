@@ -62,6 +62,12 @@ export interface ClaimVerificationRecord {
   /** Stage timestamps (ISO) so request → paid → decided is measurable. */
   readonly requestedAt: string;
   readonly paidAt: string | null;
+  /** Subscription that payment started, so it can be refunded after it ends. */
+  readonly paidSubscriptionId?: string;
+  /** When that payment was refunded or disputed (ISO); nothing is left to refund. */
+  readonly paymentReversedAt?: string;
+  /** Paid after we rejected the claim; a person must refund or approve it. */
+  readonly paidAfterRejection?: boolean;
   /** Spotify has not confirmed reach; payment never releases this hold. */
   readonly reachUnknown?: boolean;
   /** Consented funnel journey, when known, so decisions are funnel stages. */
@@ -393,27 +399,6 @@ export function isClaimVerificationOpen(
   );
 }
 
-/**
- * Record payment on an unpaid open request. An existing
- * payment or decided claim stays unchanged, keeping webhook retries idempotent.
- * Reach remains held until Spotify confirms it.
- */
-export function markClaimVerificationPaid(
-  record: ClaimVerificationRecord | null,
-  paidAt: Date,
-  acquisitionId?: string | null
-): ClaimVerificationRecord | null {
-  if (!record || record.paidAt !== null || !isClaimVerificationOpen(record)) {
-    return null;
-  }
-  return {
-    ...record,
-    status: 'pending_verification',
-    paidAt: paidAt.toISOString(),
-    acquisitionId: acquisitionId ?? record.acquisitionId ?? null,
-  };
-}
-
 export type ClaimVerificationDecision = 'approve' | 'reject';
 
 /**
@@ -428,6 +413,8 @@ export function decideClaimVerificationRecord(
     readonly decidedBy: string | null;
     readonly reason?: string | null;
     readonly refundId?: string | null;
+    /** Subscription this decision refunded and cancelled. */
+    readonly refundedSubscriptionId?: string | null;
   }
 ): ClaimVerificationRecord | null {
   if (record?.status !== 'pending_verification') return null;
@@ -438,6 +425,9 @@ export function decideClaimVerificationRecord(
     decidedBy: input.decidedBy,
     decisionReason: input.reason?.trim() || null,
     refundId: input.refundId ?? null,
+    ...(input.refundedSubscriptionId
+      ? { paidSubscriptionId: input.refundedSubscriptionId }
+      : {}),
   };
 }
 
