@@ -1,7 +1,9 @@
 import { getSessionCookie } from 'better-auth/cookies';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
+import { hasTestAuthSession } from '@/lib/auth/auth-session-cookies';
 import { authorizeHud } from '@/lib/auth/hud';
+import { isTestAuthBypassEnabled } from '@/lib/auth/test-mode';
 import { captureError } from '@/lib/error-tracking';
 import { scheduleAfter } from '@/lib/next/schedule-after';
 import { FORBIDDEN_QUERY_KEYS } from '@/lib/ovie/shipping-state';
@@ -59,11 +61,16 @@ function keepMeasuring(): void {
  * uses). Every unauthenticated poll of this route is a billed invocation, and
  * the HUD polls on a timer, so refuse the obvious ones before the session,
  * admin and privacy-lock reads. `true` on anything unexpected so a malformed
- * cookie still reaches the real check.
+ * cookie still reaches the real check. The dev/E2E bypass signs in with its own
+ * cookie, so it counts only where that bypass is enabled (never on Vercel).
  */
 function hasSessionCookie(request: NextRequest): boolean {
   try {
-    return Boolean(getSessionCookie(request));
+    return (
+      Boolean(getSessionCookie(request)) ||
+      (isTestAuthBypassEnabled() &&
+        hasTestAuthSession(request.headers.get('cookie') ?? ''))
+    );
   } catch {
     return true;
   }
