@@ -1,5 +1,20 @@
 import { DESKTOP_PROFILE_READY_SELECTOR } from './profile-ready';
-import type { ScreenshotScenarioSeed } from './types';
+import type { ScreenshotScenario } from './types';
+
+export interface ScreenshotScenarioInput
+  extends Omit<
+    ScreenshotScenario,
+    'fullPage' | 'groupLabel' | 'theme' | 'viewport'
+  > {
+  readonly fullPage?: boolean;
+  readonly theme?: ScreenshotScenario['theme'];
+  readonly viewport?: ScreenshotScenario['viewport'];
+}
+
+export type ScreenshotScenarioSeed = Omit<
+  ScreenshotScenarioInput,
+  'consumers' | 'group'
+>;
 
 const IVO_PROFILE_ROUTE = '/demo/showcase/tim-white-profile?archetype=ivo';
 const HANDLE_STEP_SELECTOR =
@@ -60,7 +75,6 @@ export const ARTIST_PROFILES_PAGE_SCENARIOS: readonly ScreenshotScenarioSeed[] =
       waitFor: '[data-testid="onboarding-handle-submit"]',
       captureTarget: 'locator',
       captureSelector: HANDLE_STEP_SELECTOR,
-      captureUntilSelector: HANDLE_FIELD_SELECTOR,
       publicExportPath: 'demo-artist-handle-desktop.png',
     },
     {
@@ -70,7 +84,6 @@ export const ARTIST_PROFILES_PAGE_SCENARIOS: readonly ScreenshotScenarioSeed[] =
       waitFor: '[data-testid="onboarding-handle-submit"]',
       captureTarget: 'locator',
       captureSelector: HANDLE_STEP_SELECTOR,
-      captureUntilSelector: HANDLE_FIELD_SELECTOR,
       viewport: 'mobile',
       publicExportPath: 'demo-artist-handle-phone.png',
     },
@@ -86,3 +99,14 @@ export const ARTIST_PROFILES_PAGE_EXPORT_DIMENSIONS = {
   'demo-artist-profile-signup.png': { width: 716, height: 788 },
   'demo-artist-profile-upcoming-phone.png': { width: 780, height: 1688 },
 } as const;
+
+/** End these locator captures at the bottom edge of the named element. */
+export const CAPTURE_UNTIL_SELECTORS: Readonly<Record<string, string>> = {
+  'demo-artist-handle-desktop': HANDLE_FIELD_SELECTOR,
+  'demo-artist-handle-mobile': HANDLE_FIELD_SELECTOR,
+};
+
+/** A sheet opened by URL starts with a keyboard focus ring; a tap does not. */
+export const CLEAR_FOCUS_SCENARIO_IDS: readonly string[] = [
+  'tim-white-profile-pay-mobile',
+];

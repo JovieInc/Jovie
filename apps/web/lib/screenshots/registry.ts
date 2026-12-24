@@ -4,14 +4,14 @@ import screenshotCatalogManifest from '../../screenshot-catalog/current/manifest
 import {
   ARTIST_PROFILES_PAGE_EXPORT_DIMENSIONS,
   ARTIST_PROFILES_PAGE_SCENARIOS,
+  type ScreenshotScenarioInput,
+  type ScreenshotScenarioSeed,
 } from './artist-profiles-page-scenarios';
 import { DESKTOP_PROFILE_READY_SELECTOR } from './profile-ready';
 import type {
   ScreenshotConsumer,
   ScreenshotGroup,
   ScreenshotScenario,
-  ScreenshotScenarioInput,
-  ScreenshotScenarioSeed,
 } from './types';
 
 export const SCREENSHOT_VIEWPORTS = {
