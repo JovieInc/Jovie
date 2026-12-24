@@ -6,6 +6,11 @@
 > Anchors `#recipe-{id}` are parity-asserted against the registry by the
 > manifest gate.
 
+Heroes are centred over one full-width stage, never text on one side with a
+picture on the other ([taste sheet](../design-system/TASTE.md) rule 12). The
+split and side-phone heroes named below are the shipped baseline, not a pattern
+to copy.
+
 12 recipes, two-tier (Design F10): `proven` (shipped reference route) vs `stub`
 (order + arc only; first implementation goes through human taste feedback
 then promotes). CI refuses `proven` without a reference route. (Charter's 11 +

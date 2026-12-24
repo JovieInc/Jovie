@@ -2424,6 +2424,7 @@ describe('source-read guard selection', () => {
       'synthetic-canary-liveness',
       'playbook-authoring',
       'icp-language',
+      'segment-language',
       'anti-slop',
       'external-api-guard',
       'domain-write-guard',
@@ -2525,18 +2526,11 @@ describe('source-read guard selection', () => {
         ).toContain("from 'node:test'");
         continue;
       }
-      if (guard.id === 'icp-language') {
-        expect(guard.command).toContain(
-          'node scripts/invariants/icp-language/check.mjs'
-        );
+      if (['icp-language', 'segment-language'].includes(guard.id)) {
+        const dir = `scripts/invariants/${guard.id}`;
+        expect(guard.command).toContain(`node ${dir}/check.mjs`);
         expect(
-          readFileSync(
-            join(
-              REPO_ROOT,
-              'scripts/invariants/icp-language/icp-language.test.mjs'
-            ),
-            'utf8'
-          )
+          readFileSync(join(REPO_ROOT, `${dir}/${guard.id}.test.mjs`), 'utf8')
         ).toContain("from 'node:test'");
         continue;
       }

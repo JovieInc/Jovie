@@ -11,6 +11,13 @@ inputs:
   parent_branch:
     description: 'Parent branch name (optional)'
     required: false
+  schema_only:
+    description: >-
+      'true' creates a schema-only branch: the parent's structure with none of
+      its rows. Use it for any job whose output leaves the runner (screenshots,
+      baselines), so production rows never reach it (JOV-17969).
+    required: false
+    default: 'false'
   role:
     description: 'Database role (optional, defaults to neondb_owner)'
     required: false
@@ -71,6 +78,7 @@ runs:
         NEON_PROJECT_ID: ${{ inputs.project_id }}
         BRANCH_NAME: ${{ inputs.branch_name }}
         PARENT_BRANCH: ${{ inputs.parent_branch }}
+        SCHEMA_ONLY: ${{ inputs.schema_only }}
         ROLE_NAME: ${{ inputs.role }}
         EXPIRES_AT: ${{ steps.compute-expiry.outputs.expires_at }}
         GITHUB_TOKEN: ${{ github.token }}

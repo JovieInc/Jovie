@@ -153,6 +153,18 @@ test('the shell privacy boundary and session identity capture the loaded shell',
   }
 });
 
+test('the shared public stage captures a profile and a smart link', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/organisms/public-surface/PublicSurfaceStage.tsx',
+    ]).routes,
+    [
+      '/demo/showcase/public-profile',
+      '/jovie-screen-fixture/screen-cert-release',
+    ]
+  );
+});
+
 test('the generated performance invariants pack has nothing to capture', () => {
   assert.deepEqual(
     routeChangedFiles([
