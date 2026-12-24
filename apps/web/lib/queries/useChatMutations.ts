@@ -36,6 +36,8 @@ export interface ChatMessage {
   clientMessageId?: string | null;
   turnId?: string | null;
   createdAt: string;
+  /** Set only when the AI refused this turn; drives the restored notice. */
+  turnErrorCode?: string;
   /** Founder Summer history only: this turn recorded no answer. */
   summerFailed?: true;
 }

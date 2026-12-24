@@ -204,7 +204,54 @@ export async function inspectMarketingOutcomeDom(
     // 8b. Fixed/sticky chrome (consent banner, sticky nav) must not sit
     //     over proof media in a designed section: either it overlaps the
     //     media in the first viewport, or the media would fit the
-    //     viewport but never fits the part the chrome leaves free.
+    //     viewport but never fits the part the chrome leaves free. Both
+    //     measure the part of the media its ancestors leave visible.
+    const px = (value: string): number => Number.parseFloat(value) || 0;
+    // The part of an element its ancestors leave visible, or null when they
+    // hide all of it. Only overflow hidden/clip crops, per axis; a scroller's
+    // content can still be reached. An ancestor crops only what it contains:
+    // an unpositioned parent does not crop an absolute child.
+    const croppedRectOf = (element: Element): DomRectParts | null => {
+      let { x, y, right, bottom } = rectOf(element);
+      let { position } = getComputedStyle(element);
+      for (
+        let parent = element.parentElement;
+        parent && parent !== document.body;
+        parent = parent.parentElement
+      ) {
+        const style = getComputedStyle(parent);
+        const containsFixed =
+          style.transform !== 'none' ||
+          style.translate !== 'none' ||
+          style.scale !== 'none' ||
+          style.rotate !== 'none' ||
+          style.perspective !== 'none' ||
+          style.filter !== 'none';
+        if (position === 'fixed' && !containsFixed) continue;
+        if (
+          position === 'absolute' &&
+          style.position === 'static' &&
+          !containsFixed
+        )
+          continue;
+        position = style.position;
+        if (style.display === 'inline' || style.display === 'contents')
+          continue;
+        const crops = (overflow: string): boolean =>
+          overflow === 'hidden' || overflow === 'clip';
+        const box = parent.getBoundingClientRect();
+        if (crops(style.overflowX)) {
+          x = Math.max(x, box.left + px(style.borderLeftWidth));
+          right = Math.min(right, box.right - px(style.borderRightWidth));
+        }
+        if (crops(style.overflowY)) {
+          y = Math.max(y, box.top + px(style.borderTopWidth));
+          bottom = Math.min(bottom, box.bottom - px(style.borderBottomWidth));
+        }
+      }
+      if (right <= x || bottom <= y) return null;
+      return { x, y, right, bottom, width: right - x, height: bottom - y };
+    };
     const proofMedia = designedSections.flatMap(section =>
       Array.from(section.querySelectorAll('img, video, canvas'))
         .filter(
@@ -214,7 +261,10 @@ export async function inspectMarketingOutcomeDom(
           const rect = rectOf(media);
           return rect.width >= 120 && rect.height >= 80;
         })
-        .map(media => ({ media, section }))
+        .flatMap(media => {
+          const mediaRect = croppedRectOf(media);
+          return mediaRect ? [{ media, mediaRect, section }] : [];
+        })
     );
     const overlays = Array.from(document.body.querySelectorAll('*')).filter(
       element => {
@@ -250,8 +300,7 @@ export async function inspectMarketingOutcomeDom(
     );
     const freeBand = window.innerHeight - stuckTop - stuckBottom;
     const overlayHits = new Set<string>();
-    for (const { media, section } of proofMedia) {
-      const mediaRect = rectOf(media);
+    for (const { media, mediaRect, section } of proofMedia) {
       const docTop = mediaRect.y + window.scrollY;
       const firstViewport =
         docTop < window.innerHeight && docTop + mediaRect.height > 0;
