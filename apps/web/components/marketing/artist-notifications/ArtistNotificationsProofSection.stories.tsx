@@ -12,8 +12,6 @@ const meta = {
   args: {
     headline: ARTIST_NOTIFICATIONS_COPY.reactivation.headline,
     body: ARTIST_NOTIFICATIONS_COPY.reactivation.subhead,
-    sectionId: 'feature-split',
-    sectionVariant: 'editorial',
     sectionOccurrence: 'release-email',
     children: <ArtistNotificationsReleaseEmail />,
   },

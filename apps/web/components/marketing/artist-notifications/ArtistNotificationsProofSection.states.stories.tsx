@@ -14,8 +14,6 @@ const meta = {
   args: {
     headline: ARTIST_NOTIFICATIONS_COPY.benefits.headline,
     body: ARTIST_NOTIFICATIONS_COPY.benefits.body,
-    sectionId: 'feature-split',
-    sectionVariant: 'editorial',
     sectionOccurrence: 'profile-home',
     children: (
       <MobileWebScreen className='an-phone'>

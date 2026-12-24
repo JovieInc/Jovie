@@ -15,19 +15,17 @@ describe('ArtistNotificationsProofSection', () => {
       <ArtistNotificationsProofSection
         headline='Capture every listener.'
         body='One sentence.'
-        sectionId='capture'
-        sectionVariant='product-demo'
-        sectionOccurrence='audience-list'
+        sectionOccurrence='audience-growth'
       >
         <ArtistNotificationsPicture shot={SHOT} sizes='390px' />
       </ArtistNotificationsProofSection>
     );
 
-    const section = screen.getByTestId('marketing-section-capture');
-    expect(section).toHaveAttribute('data-marketing-variant', 'product-demo');
+    const section = screen.getByTestId('marketing-section-feature-split');
+    expect(section).toHaveAttribute('data-marketing-variant', 'editorial');
     expect(section).toHaveAttribute(
       'data-marketing-occurrence',
-      'audience-list'
+      'audience-growth'
     );
     expect(section).toHaveAttribute(
       'data-marketing-owner',

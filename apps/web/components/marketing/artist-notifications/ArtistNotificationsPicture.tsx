@@ -1,11 +1,8 @@
 'use client';
 
-import { getImageProps } from 'next/image';
 import { ImageryStage } from '@/components/marketing/ImageryStage';
 import type { ProductShotImage } from '@/lib/screenshots/product-shots';
 import { useIdleReady } from './useIdleReady';
-
-const QUALITY = 85;
 
 interface ArtistNotificationsPictureProps {
   readonly shot: Pick<
@@ -26,26 +23,15 @@ export function ArtistNotificationsPicture({
   className,
 }: Readonly<ArtistNotificationsPictureProps>) {
   const ready = useIdleReady();
-  const phone = shot.mobile
-    ? getImageProps({
-        src: shot.mobile.webp,
-        alt: shot.alt,
-        width: shot.mobile.width,
-        height: shot.mobile.height,
-        sizes: '100vw',
-        quality: QUALITY,
-      }).props
-    : null;
 
   return (
     <picture>
-      {phone ? (
+      {shot.mobile ? (
         <source
           media='(max-width: 47.99rem)'
-          srcSet={phone.srcSet}
-          sizes={phone.sizes}
-          width={phone.width}
-          height={phone.height}
+          srcSet={shot.mobile.webp}
+          width={shot.mobile.width}
+          height={shot.mobile.height}
         />
       ) : null}
       <ImageryStage
@@ -54,7 +40,7 @@ export function ArtistNotificationsPicture({
         width={shot.width}
         height={shot.height}
         sizes={sizes}
-        quality={QUALITY}
+        quality={85}
         loading={ready ? 'eager' : 'lazy'}
         className={className}
       />

@@ -43,10 +43,7 @@ export function ArtistNotificationsLanding({
           <ArtistNotificationsProofSection
             headline={copy.capture.headline}
             body={copy.capture.subhead}
-            sectionId='capture'
-            sectionVariant='product-demo'
-            sectionOccurrence='audience-list'
-            penContractId={MARKETING_PEN_CONTRACT_IDS.section.capture}
+            sectionOccurrence='audience-growth'
           >
             <div className='an-screen an-screen--audience'>
               <ArtistNotificationsPicture
@@ -65,8 +62,6 @@ export function ArtistNotificationsLanding({
           <ArtistNotificationsProofSection
             headline={copy.reactivation.headline}
             body={copy.reactivation.subhead}
-            sectionId='feature-split'
-            sectionVariant='editorial'
             sectionOccurrence='release-email'
           >
             <ArtistNotificationsReleaseEmail />
@@ -77,8 +72,6 @@ export function ArtistNotificationsLanding({
           <ArtistNotificationsProofSection
             headline={copy.benefits.headline}
             body={copy.benefits.body}
-            sectionId='feature-split'
-            sectionVariant='editorial'
             sectionOccurrence='profile-home'
           >
             <MobileWebScreen className='an-phone'>
@@ -95,8 +88,6 @@ export function ArtistNotificationsLanding({
           <ArtistNotificationsProofSection
             headline={copy.specWall.headline}
             body={copy.specWall.subhead}
-            sectionId='feature-split'
-            sectionVariant='editorial'
             sectionOccurrence='release-page'
           >
             <div className='an-screen an-screen--listen'>

@@ -417,9 +417,9 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
-        'capture',
-        'product-demo',
-        'audience-list'
+        'feature-split',
+        'editorial',
+        'audience-growth'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
