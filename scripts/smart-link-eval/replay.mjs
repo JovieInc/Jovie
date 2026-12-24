@@ -164,10 +164,14 @@ function minimizeMusicBrainz(pathname, body) {
   if (!body || typeof body !== 'object') return null;
   if (pathname.startsWith('/ws/2/isrc/')) {
     return {
-      recordings: (body.recordings ?? []).map(recording => ({
-        ...pick(recording, ['id', 'title']),
-        'artist-credit': minimizeArtistCredit(recording['artist-credit']),
-      })),
+      recordings: (body.recordings ?? []).map(recording => {
+        const relations = minimizeRelations(recording.relations);
+        return {
+          ...pick(recording, ['id', 'title']),
+          'artist-credit': minimizeArtistCredit(recording['artist-credit']),
+          ...(relations ? { relations } : {}),
+        };
+      }),
     };
   }
   if (pathname.startsWith('/ws/2/url')) {
