@@ -40,6 +40,9 @@ const COMPONENTS = new Set([
   'OnboardingProfileRail',
   'OnboardingSpotifyArtistPickerCard',
   'OnboardingStartStepRail',
+  // JOV-17962: step 1 and the frame every setup step sits in.
+  'OnboardingStepFrame',
+  'OnboardingWhoStep',
   'OnboardingToolField',
   'OnboardingToolStatusCards',
   // ONB-70: Keep→auth card spacing (enrichment densify + auth-anchor stack)
