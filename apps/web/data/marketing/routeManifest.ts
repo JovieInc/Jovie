@@ -416,25 +416,28 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
         'split-screenshot-right'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx',
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
         'capture',
         'product-demo',
-        'fan-capture'
+        'audience-list'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileReactivationSection.tsx',
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
         'feature-split',
-        'editorial'
+        'editorial',
+        'release-email'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-notifications/ArtistNotificationsBenefitsSection.tsx',
-        'feature-grid',
-        '3-large'
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
+        'feature-split',
+        'editorial',
+        'release-page'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileSpecWall.tsx',
-        'spec-wall',
-        '5-screenshot-bento'
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
+        'feature-split',
+        'editorial',
+        'profile-home'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/FaqSection.tsx',
@@ -451,7 +454,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'mounted stamps 2026-10-15: split hero, product-demo capture, editorial reactivation, 3-large benefits, five-screenshot spec wall',
+        'mounted stamps 2026-12-24 (JOV-17949): split hero, then one real product picture per section: audience list, release email, release page, profile home',
     },
     status: 'active',
     specVersion: '1.0.0',

@@ -97,6 +97,10 @@ const ONBOARDING =
 const PROFILE = 'apps/web/components/features/profile';
 const ONBOARDING_COPY =
   'apps/web/components/features/dashboard/organisms/onboarding-v2/shared/types.ts';
+const DEMO_ARTIST_SOURCES = [
+  'apps/web/lib/demo-artist.ts',
+  'apps/web/lib/demo-artist-releases.ts',
+] as const;
 const STAGE = '[data-testid="onboarding-stage-framed"]';
 
 export const PRODUCT_SHOTS = [
@@ -193,6 +197,92 @@ export const PRODUCT_SHOTS = [
       `${PROFILE}/templates/ProfileDesktopSurface.tsx`,
     ],
     placements: ['/artist-profiles', '/solutions/artists'],
+  },
+  {
+    id: 'notifications-signup',
+    title: 'Notifications, sign-up open on the profile',
+    alt: "Ivo Lindqvist's Jovie profile with Get updates open: an email field and Submit.",
+    route: '/demo/showcase/public-profile?mode=subscribe',
+    // Desktop viewport: the compact profile renders at its 428px phone width
+    // there, which is the size the marketing phone shows it at.
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: '[data-testid="mobile-email-input"]',
+    crop: ['[data-testid="profile-compact-surface"]'],
+    frame: 'phone',
+    displayWidth: 430,
+    sources: [
+      ...DEMO_ARTIST_SOURCES,
+      `${DEMO}/DemoPublicProfileSurface.tsx`,
+      `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
+      `${PROFILE}/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx`,
+    ],
+    placements: ['/artist-notifications'],
+  },
+  {
+    id: 'notifications-audience',
+    title: 'Notifications, the audience list',
+    alt: 'The Audience list in Jovie: listeners by name, with how engaged each one is and when they were last seen.',
+    route: '/demo/audience',
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: '[data-testid="table-column-compacts"]',
+    // Name to last seen, nine whole rows: the avatar column stays out.
+    crop: [
+      'tbody tr[data-index="0"] td:nth-child(2) :text-is("Alex Rivera")',
+      'tbody tr[data-index="0"] td:nth-child(4)',
+      'tbody tr[data-index="8"] td:nth-child(4)',
+    ],
+    padding: { top: 0, right: 0, bottom: 0, left: 4 },
+    frame: 'bare',
+    displayWidth: 912,
+    sources: [
+      ...DEMO_ARTIST_SOURCES,
+      `${DEMO}/DemoAudienceWorkspace.tsx`,
+      `${DEMO}/mock-dashboard-data.ts`,
+      `${DEMO}/demo-surface-fixtures.ts`,
+    ],
+    placements: ['/artist-notifications'],
+  },
+  {
+    id: 'notifications-release-page',
+    title: 'Notifications, the release page',
+    alt: 'The Jovie release page for Night Ferry by Ivo Lindqvist, with Listen on Spotify selected.',
+    route: '/demo/showcase/release-landing',
+    viewport: 'mobile',
+    theme: 'dark',
+    waitFor: '[data-testid="smart-link-artwork"]',
+    crop: ['[data-testid="demo-showcase-release-landing"]'],
+    maxHeight: 776,
+    frame: 'phone',
+    displayWidth: 390,
+    sources: [
+      ...DEMO_ARTIST_SOURCES,
+      `${DEMO}/DemoReleaseLandingSurface.tsx`,
+      `${DEMO}/mock-release-data.ts`,
+      'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
+    ],
+    placements: ['/artist-notifications'],
+  },
+  {
+    id: 'notifications-profile-home',
+    title: 'Notifications, the profile they come back to',
+    alt: "Ivo Lindqvist's Jovie profile: Get Updates, then the new release Night Ferry with Listen now.",
+    route: '/demo/showcase/public-profile',
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: '[data-testid="profile-pac-featured-art"]',
+    crop: ['[data-testid="profile-compact-surface"]'],
+    maxHeight: 580,
+    frame: 'phone',
+    displayWidth: 430,
+    sources: [
+      ...DEMO_ARTIST_SOURCES,
+      `${DEMO}/DemoPublicProfileSurface.tsx`,
+      `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
+      `${PROFILE}/pac/ProfilePacCard.tsx`,
+    ],
+    placements: ['/artist-notifications'],
   },
 ] as const satisfies readonly ProductShotSpec[];
 

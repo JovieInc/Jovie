@@ -184,7 +184,7 @@ screenshot or icon; pure text = use `feature-grid` instead.
 **Rationale:** Jovie delta (prior-art §3). Closest industry name: Feature List
 / dense compact grid. Documented as a Jovie delta per charter delta #4.
 
-**Exemplar:** `/artist-notifications` (`spec-wall` — `5-screenshot-bento`,
+**Exemplar:** `/solutions/artists` (`spec-wall` — `5-screenshot-bento`,
 five screenshot-registry tiles), `/new` (`power-grid` — `bento`). The
 `dense-compact-grid` variant has no shipped exemplar on current main and is
 `unproven`.

@@ -1,6 +1,94 @@
 {
   "schema": "jovie.product-shots/v1",
   "shots": {
+    "notifications-audience": {
+      "width": 1324,
+      "height": 792,
+      "sourceHash": "32ad822d9bee914dd3fdb4f5445f9cd2b97e0224331614e957316211b18b1308",
+      "specHash": "7c245c5bc684da03041c6382613bfafb85394f718721bf9832a3a3545f216e12",
+      "renderedAt": "2026-12-24T05:10:38.644Z",
+      "sources": [
+        "apps/web/lib/demo-artist.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/components/features/demo/DemoAudienceWorkspace.tsx",
+        "apps/web/components/features/demo/mock-dashboard-data.ts",
+        "apps/web/components/features/demo/demo-surface-fixtures.ts"
+      ],
+      "bytes": {
+        "avif": 17695,
+        "webp": 29942
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 662,
+        "cssHeight": 396,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "notifications-profile-home": {
+      "width": 856,
+      "height": 1160,
+      "sourceHash": "a3e573d19bd7c3dc8185054a139940be35da3da46c7fb4c640da61c5654b60c5",
+      "specHash": "f81ab6a3579fad3034a2071c74ec88bc924172bd5741475d3933724ebf79b013",
+      "renderedAt": "2026-12-24T05:11:01.382Z",
+      "sources": [
+        "apps/web/lib/demo-artist.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/components/features/demo/DemoPublicProfileSurface.tsx",
+        "apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx",
+        "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
+      ],
+      "bytes": {
+        "avif": 12349,
+        "webp": 20660
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 428,
+        "cssHeight": 580,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "notifications-release-page": {
+      "width": 780,
+      "height": 1432,
+      "sourceHash": "0b2ba1969472a20a1ef124cb4a45880682ce1e20c3708908698f04ee8d258409",
+      "specHash": "89e4bd19de57cb32dbbbde337dbde52f6d3807b1cdc7a235ce35e3bff4d95238",
+      "renderedAt": "2026-12-24T05:10:52.424Z",
+      "sources": [
+        "apps/web/lib/demo-artist.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/components/features/demo/DemoReleaseLandingSurface.tsx",
+        "apps/web/components/features/demo/mock-release-data.ts",
+        "apps/web/app/r/[slug]/ReleaseLandingPage.tsx"
+      ],
+      "bytes": {
+        "avif": 24984,
+        "webp": 34856
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 390,
+        "cssHeight": 716,
+        "minTextPx": 14,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": [
+          {
+            "x": 20,
+            "y": 68,
+            "w": 350,
+            "h": 350
+          }
+        ]
+      }
+    },
     "profile-hero-desktop": {
       "width": 1416,
       "height": 936,
