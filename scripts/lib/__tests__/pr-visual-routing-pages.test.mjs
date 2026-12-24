@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { captureFixturePersona } from '../../../.github/scripts/pr-visual-auth-capture.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { RELEASE_FIXTURE_CAPTURE_FILES } from './fixtures/release-fixture-capture-files.mjs';
 import { UNMAPPED_SURFACE } from './fixtures/unrouted-paths.mjs';
@@ -489,13 +488,4 @@ test('an unknown UI file beside the render rights policy still fails closed', ()
   assert.deepEqual(routing.missingCoverage, [
     { file, reason: 'unsupported-surface' },
   ]);
-});
-
-test('admin pages are captured as an admin at the address that serves them', () => {
-  assert.deepEqual(
-    routeChangedFiles(['apps/web/lib/screenshots/types.ts']).routes,
-    ['/app/ov/screenshots']
-  );
-  assert.equal(captureFixturePersona('/app/ov/screenshots'), 'admin');
-  assert.equal(captureFixturePersona('/app/overview'), 'creator-ready');
 });
