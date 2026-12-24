@@ -88,11 +88,11 @@
       }
     },
     "setup-share-profile": {
-      "width": 764,
-      "height": 568,
-      "sourceHash": "2f331c43fa9416f4a8be898b9637e4216e37c077314edb4b3352b469284d3168",
+      "width": 716,
+      "height": 592,
+      "sourceHash": "7d79458125cad0933c78164f24d9d62eca03e12080498770fe2c22e90fd05fa8",
       "specHash": "b5e7b8c2e7283ac396ec5dfc619fad20ad240bb90a4f1c4cd23a2ef7f9d8b881",
-      "renderedAt": "2026-11-17T03:01:03.193Z",
+      "renderedAt": "2026-12-24T06:30:02.554Z",
       "sources": [
         "apps/web/components/features/demo/DemoTimWhiteProfileSurface.tsx",
         "apps/web/components/features/demo/demo-profile-showcase-states.ts",
@@ -101,14 +101,17 @@
         "apps/web/components/features/home/homepage-profile-preview-fixture.ts"
       ],
       "bytes": {
-        "avif": 4984,
-        "webp": 9286
+        "avif": 5078,
+        "webp": 9128
       },
-      "sourceEquivalence": {
-        "capturedSourceHash": "4dd22d0be44c03fa1ea538c10e0c92925d79748b1f19e0bf8789bb8549b404a5",
-        "sourceCommit": "jov-14240",
-        "change": "homepage-profile-preview-fixture.ts now reads TIM_WHITE_PROFILE.publicProfileHandle (tim) instead of .handle (timwhite). Image bytes stay the prior capture: the product-shot crop still paints the previous handle string until a dedicated re-render PR; this PR only refreshes the live fixture + marketing catalog phone PNG used on /solutions/artists. Merged with JOV-14241: homepage-profile-preview-fixture.ts also retargets the events-empty showcase helper and drawerView to menu; the cropped routes do not use state=events-empty, so captured pixels stay the prior render.",
-        "evidence": "code-diff of homepage-profile-preview-fixture.ts; catalog PNG tim-white-profile-live-mobile.png recaptured separately for marketing"
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 358,
+        "cssHeight": 296,
+        "minTextPx": 10,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
       }
     }
   }
