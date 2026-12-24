@@ -314,7 +314,7 @@ jobs:
         with:
           conclusion: ${{ steps.verified.outputs.advisory_report }}
           fingerprint: merge-queue-advisory-storybook
-          detail: "${{ steps.verified.outputs.advisory_report == 'failure' && format('Storybook Surface Matrix failed in the merge queue for {0}. The queue proof still holds, so staging and production both shipped. Advisory lane only. Repair the red lane. No release is held.', github.sha) || format('Storybook Surface Matrix passed in the merge queue for {0}. The open repair issue is resolved.', github.sha) }}"
+          detail: "${{ steps.verified.outputs.advisory_report == 'failure' && format('Storybook Surface Matrix failed in the merge queue for {0}. Advisory lane only. Repair the red lane. No release is held.', github.sha) || format('Storybook Surface Matrix passed in the merge queue for {0}. The open repair issue is resolved.', github.sha) }}"
           linear-api-key: ${{ secrets.LINEAR_API_KEY }}
           intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
   # Select unit capacity per CI run. Repository-variable failover cannot rescue

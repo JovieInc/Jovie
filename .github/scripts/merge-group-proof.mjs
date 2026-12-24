@@ -80,17 +80,31 @@ export function advisoryReportDecision(jobs) {
 }
 
 /**
- * Same decision for a jobs list that may be incomplete. A visible finished
- * failure is still filed. Anything else on an incomplete list is skip, so a
- * missing page cannot resolve an open issue.
+ * The post-queue report. Skip unless the list is complete and that attempt
+ * has exactly one successful PR Ready job. An ejected group must not file a
+ * main repair issue or close a real one. A lane that finished only as
+ * cancelled, with no real failure, is also skip: this workflow can see that
+ * conclusion, and a cancellation is not a red lane.
  * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
  * @param {{ complete?: boolean }} [options]
  * @returns {'skip' | 'failure' | 'success'}
  */
 export function advisoryReportFromJobs(jobs, { complete = true } = {}) {
-  const decision = advisoryReportDecision(jobs);
-  if (!complete && decision !== 'failure') return 'skip';
-  return decision;
+  if (!complete) return 'skip';
+  const list = jobs ?? [];
+  if (list.filter(isSuccessfulPrReady).length !== 1) return 'skip';
+  const decision = advisoryReportDecision(list);
+  if (decision !== 'failure') return decision;
+  const misses = list.filter(
+    job => advisory(job) && job?.status === 'completed' && !passed(job)
+  );
+  if (
+    misses.length > 0 &&
+    misses.every(job => job?.conclusion === 'cancelled')
+  ) {
+    return 'skip';
+  }
+  return 'failure';
 }
 
 /**

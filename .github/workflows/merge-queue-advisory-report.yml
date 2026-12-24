@@ -7,10 +7,12 @@ name: Merge Queue Advisory Report
 #
 # Reports the Storybook Surface Matrix lane after the merge-group CI run
 # finishes. Main does not wait for that lane. A job still running when main
-# looks neither files nor closes a repair issue. This run is the one report
-# for a failure or pass that finishes after that look. It is not a job in the
-# proving CI run, so a queued report cannot void the proof. Same fingerprint
-# as main's finished-lane report, so the two paths file one issue.
+# looks neither files nor closes a repair issue. This run reports only when
+# that attempt has exactly one successful PR Ready job. An ejected group, an
+# incomplete jobs list, and a lane that was only cancelled all skip. It is
+# not a job in the proving CI run, so a queued report cannot void the proof.
+# Same fingerprint as main's finished-lane report, so the two paths file one
+# issue. The issue text does not claim a deploy: this run cannot know that.
 
 on:
   workflow_run:
@@ -55,6 +57,6 @@ jobs:
         with:
           conclusion: ${{ steps.decide.outputs.conclusion }}
           fingerprint: merge-queue-advisory-storybook
-          detail: "${{ steps.decide.outputs.conclusion == 'failure' && format('Storybook Surface Matrix failed in the merge queue for {0}. The queue proof still holds, so staging and production both shipped. Advisory lane only. Repair the red lane. No release is held.', github.event.workflow_run.head_sha) || format('Storybook Surface Matrix passed in the merge queue for {0}. The open repair issue is resolved.', github.event.workflow_run.head_sha) }}"
+          detail: "${{ steps.decide.outputs.conclusion == 'failure' && format('Storybook Surface Matrix failed in the merge queue for {0}. Advisory lane only. Repair the red lane. No release is held.', github.event.workflow_run.head_sha) || format('Storybook Surface Matrix passed in the merge queue for {0}. The open repair issue is resolved.', github.event.workflow_run.head_sha) }}"
           linear-api-key: ${{ secrets.LINEAR_API_KEY }}
           intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

@@ -177,18 +177,63 @@ describe('merge-queue advisory report', () => {
     expect(team.creates).toBe(1);
   });
 
-  it('does not resolve from an incomplete list that only shows a pass', () => {
+  it('does not report from an incomplete list', () => {
+    const ready = {
+      name: 'PR Ready',
+      status: 'completed',
+      conclusion: 'success',
+    };
     expect(
       advisoryReportFromJobs([lane('completed', 'success')], {
         complete: false,
       })
     ).toBe('skip');
     expect(
-      advisoryReportFromJobs([lane('completed', 'failure')], {
+      advisoryReportFromJobs([ready, lane('completed', 'failure')], {
         complete: false,
       })
-    ).toBe('failure');
+    ).toBe('skip');
     expect(advisoryReportDecision([lane('completed', 'skipped')])).toBe('skip');
+  });
+
+  it('skips an ejected group with a failed Storybook lane', () => {
+    expect(advisoryReportFromJobs([lane('completed', 'failure')])).toBe('skip');
+  });
+
+  it('skips an ejected group with a passing Storybook lane', () => {
+    expect(advisoryReportFromJobs([lane('completed', 'success')])).toBe('skip');
+  });
+
+  it('files when the merged group has a failed Storybook lane', () => {
+    expect(
+      advisoryReportFromJobs([
+        { name: 'PR Ready', status: 'completed', conclusion: 'success' },
+        lane('completed', 'failure'),
+      ])
+    ).toBe('failure');
+  });
+
+  it('skips a Storybook lane that was only cancelled', () => {
+    expect(
+      advisoryReportFromJobs([
+        { name: 'PR Ready', status: 'completed', conclusion: 'success' },
+        lane('completed', 'cancelled'),
+      ])
+    ).toBe('skip');
+  });
+
+  it('still files when a cancelled shard sits beside a real failure', () => {
+    expect(
+      advisoryReportFromJobs([
+        { name: 'PR Ready', status: 'completed', conclusion: 'success' },
+        lane('completed', 'cancelled'),
+        {
+          name: 'Storybook Surface Matrix (combined) (2)',
+          status: 'completed',
+          conclusion: 'failure',
+        },
+      ])
+    ).toBe('failure');
   });
 });
 
@@ -231,6 +276,8 @@ describe('advisory report wiring', () => {
     expect(reporter.on.workflow_run.types).toEqual(['completed']);
     expect(laterReport.if).toBe("steps.decide.outputs.conclusion != 'skip'");
     expect(laterReport.with.fingerprint).toBe(FINGERPRINT);
+    expect(String(laterReport.with.detail)).not.toContain('shipped');
+    expect(String(mainReport.with.detail)).not.toContain('shipped');
     expect(reporter.jobs.report.if).toContain("event == 'merge_group'");
   });
 
