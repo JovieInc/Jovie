@@ -86,6 +86,14 @@ export interface ClaimVerificationRecord {
   readonly proofOnly?: boolean;
   /** Code the artist places on a page that belongs to their identity. */
   readonly proofCode?: string;
+  /** When that code was issued (ISO). It stops being accepted after 14 days. */
+  readonly proofCodeIssuedAt?: string;
+  /** Where the artist says they put the code. */
+  readonly proofPlace?: ProofPlace;
+  /** When they told us it is there (ISO); the review clock starts here. */
+  readonly proofSentAt?: string;
+  /** A reviewer could not settle it from what was sent (ISO). */
+  readonly moreProofRequestedAt?: string;
   /** Every automatic check, newest last, capped. Never stores page content. */
   readonly proofAttempts?: readonly ProofAttempt[];
   /** How ownership was proven. Absent on records written before 2026-11. */
@@ -105,6 +113,20 @@ export interface ClaimVerificationRecord {
   /** Rejections the artist answered with a new request. */
   readonly reopenCount?: number;
 }
+
+/**
+ * Places only the artist's own team can edit. A social account counts only
+ * when the artist's Spotify page links to it, which the reviewer checks.
+ */
+export const PROOF_PLACES = [
+  'spotify_bio',
+  'instagram_bio',
+  'x_bio',
+  'tiktok_bio',
+  'facebook_bio',
+] as const;
+
+export type ProofPlace = (typeof PROOF_PLACES)[number];
 
 export const PROOF_METHODS = [
   'instagram_oauth',
