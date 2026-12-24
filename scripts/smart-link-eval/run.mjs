@@ -348,11 +348,18 @@ export function main(argv = process.argv.slice(2)) {
     });
   }
   const baseline = readJson(PATHS.baseline, null);
+  const recordingIssues =
+    options.mode === 'offline' && !options.only
+      ? recordingRegressions(recordings)
+      : [];
   const regressions = options.only
     ? []
-    : baseline
-      ? compareToBaseline(metrics, baseline.metrics)
-      : ['score-floor.json missing'];
+    : [
+        ...(baseline
+          ? compareToBaseline(metrics, baseline.metrics)
+          : ['score-floor.json missing']),
+        ...recordingIssues,
+      ];
   if (staleFixture) {
     regressions.push(
       'regression fixture is stale: run `node scripts/smart-link-eval/run.mjs --offline` and commit scripts/smart-link-eval/fixtures/regressions.json'
