@@ -1,3 +1,5 @@
+// api-budget: github-actions-token 120/hr - one check-runs read per head that reaches enqueue in green enroll (about 100 runs/hr, at most one such head each) or victim rearm; one annotations read only when that run is red
+// api-budget: github-app-core 20/hr - the latest homepage baseline commit and its pull request, read only for a head whose run reports a real picture difference
 // JOV-18042: count the PR-side homepage picture check at queue entry.
 // Design Match's "Homepage snapshot carried" job renders the same spec the
 // queue compares (ci.yml Visual Snapshot Compare) and names its failure kind
