@@ -11,15 +11,15 @@
   border: 0;
 }
 
+/* The page keeps the hero's left edge down to the last button. */
+[data-page="download"] [data-testid="marketing-section-cta"] > div {
+  justify-content: flex-start;
+}
+
 @media (max-width: 39.99rem) {
   .download-shot {
     aspect-ratio: auto;
     max-block-size: 36rem;
-  }
-
-  /* Phones keep one left edge down to the last button. */
-  [data-page="download"] [data-testid="marketing-section-cta"] > div {
-    justify-content: flex-start;
   }
 }
 

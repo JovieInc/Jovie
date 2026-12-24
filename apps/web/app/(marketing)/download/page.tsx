@@ -181,7 +181,7 @@ export default function DownloadPage() {
           data-testid='download-workspace'
         >
           <MarketingContainer width='page' className='py-12 sm:py-16 lg:py-24'>
-            <div className='sm:text-center'>
+            <div>
               <h2
                 data-wrap='editorial-title'
                 className='marketing-type-section text-balance text-primary-token'
@@ -210,10 +210,7 @@ export default function DownloadPage() {
           aria-labelledby='download-install-heading'
           data-testid='download-install-details'
         >
-          <MarketingContainer
-            width='page'
-            className='py-12 sm:py-16 sm:text-center lg:py-24'
-          >
+          <MarketingContainer width='page' className='py-12 sm:py-16 lg:py-24'>
             <h2
               data-wrap='editorial-title'
               className='marketing-type-section text-balance text-primary-token'
@@ -248,8 +245,8 @@ export default function DownloadPage() {
             sectionVariant='objection-handler' /* copy-lint-allow: objection */
             items={DOWNLOAD_COPY.faq}
             heading={DOWNLOAD_COPY.faqHeading}
-            headingClassName='marketing-type-section text-primary-token sm:text-center'
-            className='mx-auto w-full max-w-3xl'
+            headingClassName='marketing-type-section text-primary-token'
+            className='w-full max-w-3xl'
             analyticsEventName='download_faq_opened'
             analyticsProperties={{ source: 'download' }}
           />
@@ -265,7 +262,7 @@ export default function DownloadPage() {
           className='bg-transparent'
         />
 
-        <MarketingContainer width='page' className='py-8 sm:text-center'>
+        <MarketingContainer width='page' className='py-8'>
           <p className={`text-xs leading-5 ${soft}`}>
             {DOWNLOAD_COPY.legal.hosted}{' '}
             <a
