@@ -1,5 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 
 // Render next/image as a plain img so JSDOM can render the hero media
@@ -25,6 +25,9 @@ vi.mock('next/image', () => ({
 
 import { ArtistProfileHero } from './ArtistProfileHero';
 import storyMeta from './ArtistProfileHero.stories';
+
+// The hero loads the profile on demand; have it ready before the first render.
+beforeAll(() => import('./ArtistProfileHeroScreen'));
 
 describe('ArtistProfileHero', () => {
   it('renders the shared phone hero with one claim action and the live profile', async () => {

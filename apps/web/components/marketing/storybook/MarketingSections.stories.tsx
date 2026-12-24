@@ -197,7 +197,7 @@ export const howItWorks: Story = {
   ),
 };
 
-export const artistProfileAssembly: Story = {
+export const ArtistProfileAssembly: Story = {
   name: 'artist-profile-assembly',
   render: () => (
     <SectionFrame sectionId='feature-split'>

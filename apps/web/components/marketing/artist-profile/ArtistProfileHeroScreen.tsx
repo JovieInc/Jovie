@@ -6,6 +6,11 @@ import { ProfileSurfacePreview } from '@/features/profile/ProfileSurfacePreview'
 
 const PROFILE = getIvoProfileFixture(false);
 
+// Undated, so the picture never depends on the visitor's clock.
+const NIGHT_FERRY = PROFILE.releases
+  .filter(release => release.slug === PROFILE.latestRelease.slug)
+  .map(release => ({ ...release, releaseDate: null }));
+
 /** The shared demo artist's profile, live, as a fan first sees it. */
 export function ArtistProfileHeroScreen() {
   return (
@@ -13,8 +18,7 @@ export function ArtistProfileHeroScreen() {
       <ProfileSurfacePreview
         artist={PROFILE.artist}
         socialLinks={PROFILE.socialLinks}
-        latestRelease={PROFILE.latestRelease}
-        releases={PROFILE.releases}
+        releases={NIGHT_FERRY}
         genres={PROFILE.artist.genres}
         profileHref={`/${PROFILE.artist.handle}`}
       />
