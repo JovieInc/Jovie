@@ -9,6 +9,7 @@ import {
   CAPTURE_UNTIL_SELECTORS,
   CLEAR_FOCUS_SCENARIO_IDS,
 } from '@/lib/screenshots/artist-profiles-page-scenarios';
+import { CAPTURE_PADDING } from '@/lib/screenshots/dashboard-scenarios';
 import { parseWhatsNewFeed, WHATS_NEW_PATH } from '@/lib/whats-new';
 import {
   getScreenshotScenario,
@@ -172,7 +173,7 @@ async function captureCatalogImage(
           page,
           scenario.captureSelector,
           nextPath,
-          scenario.capturePadding
+          CAPTURE_PADDING[scenario.id]
         );
       }
     } else if (scenario.cropAboveSelector) {

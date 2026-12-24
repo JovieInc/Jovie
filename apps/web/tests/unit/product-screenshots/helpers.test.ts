@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { describe, expect, it, vi } from 'vitest';
+import { CAPTURE_PADDING } from '@/lib/screenshots/dashboard-scenarios';
 import { getScreenshotScenario } from '@/lib/screenshots/registry';
 import {
   captureLocator,
@@ -21,10 +22,9 @@ describe('product screenshot helpers', () => {
   });
 
   it('keeps the page around a cropped element that has no inset of its own', async () => {
-    const scenario = getScreenshotScenario(
-      'dashboard-release-sidebar-platforms-desktop'
-    );
-    const padding = scenario?.capturePadding ?? 0;
+    const id = 'dashboard-release-sidebar-platforms-desktop';
+    expect(getScreenshotScenario(id)?.captureTarget).toBe('locator');
+    const padding = CAPTURE_PADDING[id] ?? 0;
     expect(padding).toBeGreaterThan(0);
     const target = {
       first: () => target,
