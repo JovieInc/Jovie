@@ -67,7 +67,6 @@ function DateBox({
   muted = false,
 }: Readonly<{
   readonly date: string;
-  /** The venue's IANA zone: the show's calendar day, whoever is viewing. */
   readonly timezone: string | null;
   readonly featured: boolean;
   /** Cancelled rows mute the whole row with tokens instead of container opacity. */

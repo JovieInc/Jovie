@@ -38,7 +38,7 @@ export function formatDay(
 ) {
   return (
     formatEventDateParts({ startDate: date, timezone })?.day.padStart(2, '0') ??
-    '—'
+    ''
   );
 }
 

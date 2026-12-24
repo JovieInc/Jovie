@@ -896,6 +896,39 @@ describe('ProfileDesktopSurface', () => {
     }
   );
 
+  it.each([
+    ['2030-12-30T04:00:00Z', 'America/Los_Angeles', 'Dec 29'],
+    ['2030-12-29T16:00:00Z', 'Asia/Tokyo', 'Dec 30'],
+    ['2030-12-29T16:00:00Z', null, 'Dec 29'],
+  ])(
+    'reads %s in %s as %s, the same day as the phone (A027)',
+    (startDate, timezone, label) => {
+      render(
+        <ProfileDesktopSurface
+          artist={artist}
+          socialLinks={[]}
+          contacts={contacts}
+          photoDownloadSizes={[]}
+          tourDates={[{ ...upcomingShowFixture, startDate, timezone }]}
+          drawerOpen={false}
+          drawerView='menu'
+          activeMode='profile'
+          onModeSelect={vi.fn()}
+          onDrawerOpenChange={vi.fn()}
+          onDrawerViewChange={vi.fn()}
+          onOpenMenu={vi.fn()}
+          onPlayClick={vi.fn()}
+          profileHref='/timwhite'
+        />
+      );
+      expect(
+        screen.getByRole('link', {
+          name: `Tickets for ${upcomingShowFixture.venueName} on ${label}`,
+        })
+      ).toBeInTheDocument();
+    }
+  );
+
   it('offers View Events only when upcoming dates exist', () => {
     const onModeSelect = vi.fn();
     render(
