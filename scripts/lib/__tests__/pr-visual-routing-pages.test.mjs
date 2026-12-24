@@ -450,6 +450,16 @@ test('Customer Voice transport uses functional checks and preserves capture for 
   assert.deepEqual(routeChangedFiles([...backend, ui]).missingCoverage, [
     { file: ui, reason: 'unsupported-surface' },
   ]);
+  const handoff = [
+    'apps/web/lib/customer-voice/handoff-retry.ts',
+    'apps/web/lib/customer-voice/handoff-retry.test-support.ts',
+  ];
+  for (const file of handoff) {
+    assert.equal(routeChangedFiles([file]).shouldReview, false);
+  }
+  assert.deepEqual(routeChangedFiles([...handoff, ui]).missingCoverage, [
+    { file: ui, reason: 'unsupported-surface' },
+  ]);
 });
 
 test('homepage artboard revisions are non-rendering and neighboring UI still fails closed', () => {
