@@ -865,27 +865,15 @@ describe('ProfileDesktopSurface', () => {
         updatedAt: '2026-01-01T00:00:00.000Z',
       });
 
-      render(
-        <ProfileDesktopSurface
-          artist={artist}
-          socialLinks={[]}
-          contacts={contacts}
-          photoDownloadSizes={[]}
-          tourDates={[
-            makeShow('show-1', 'The Echo', '2030-09-24T03:00:00Z'),
-            makeShow('show-2', 'The Wiltern', '2030-09-26T03:00:00Z'),
-          ]}
-          drawerOpen={false}
-          drawerView='menu'
-          activeMode={activeMode}
-          onModeSelect={vi.fn()}
-          onDrawerOpenChange={vi.fn()}
-          onDrawerViewChange={vi.fn()}
-          onOpenMenu={vi.fn()}
-          onPlayClick={vi.fn()}
-          profileHref='/timwhite'
-        />
-      );
+      renderDesktopSurface({
+        photoDownloadSizes: [],
+        tourDates: [
+          makeShow('show-1', 'The Echo', '2030-09-24T03:00:00Z'),
+          makeShow('show-2', 'The Wiltern', '2030-09-26T03:00:00Z'),
+        ],
+        activeMode,
+        onModeSelect: vi.fn(),
+      });
 
       expect(
         screen.getByRole('link', { name: 'Tickets for The Echo on Sep 23' })
@@ -893,6 +881,21 @@ describe('ProfileDesktopSurface', () => {
       expect(
         screen.queryAllByRole('link', { name: /^Tickets for The Wiltern/ })
       ).toHaveLength(activeMode === 'tour' ? 1 : 0);
+    }
+  );
+
+  it.each([
+    ['2030-12-30T04:00:00Z', 'America/Los_Angeles', 'Dec 29'],
+    ['2030-12-29T16:00:00Z', 'Asia/Tokyo', 'Dec 30'],
+  ])(
+    'reads %s in %s as %s, like the phone (A027)',
+    (startDate, timezone, label) => {
+      renderDesktopSurface({
+        tourDates: [{ ...upcomingShowFixture, startDate, timezone }],
+      });
+      expect(
+        screen.getByRole('link', { name: `Tickets for The Echo on ${label}` })
+      ).toBeInTheDocument();
     }
   );
 
@@ -968,6 +971,10 @@ describe('ProfileDesktopSurface', () => {
       within(lead).getByRole('link', { name: 'Listen to Training Season' })
     ).toHaveAttribute('href', '/timwhite/training-season');
     expect(within(lead).queryByRole('button')).not.toBeInTheDocument();
+    // JOV-17952: 45% on-media meta read 4.47:1 on the desktop surface (axe AA).
+    expect(within(lead).getByText('Single • 2026')).toHaveClass(
+      'text-on-media/65'
+    );
   });
 
   it('keeps portaled overlays closed while overlays are disabled (JOV-6452)', () => {

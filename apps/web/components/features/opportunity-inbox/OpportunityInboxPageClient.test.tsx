@@ -1,22 +1,7 @@
 vi.mock(
   '@/components/features/dashboard/organisms/jovie-work-feed/JovieWorkFeed',
-  () => ({
-    JovieWorkFeed: ({
-      profileId,
-      completedOnly,
-    }: {
-      profileId: string;
-      completedOnly: boolean;
-    }) => (
-      <div
-        data-testid='completed-work'
-        data-profile={profileId}
-        data-completed-only={String(completedOnly)}
-      >
-        Verified work
-      </div>
-    ),
-  })
+  async () =>
+    (await import('./opportunity-inbox-page-client-mocks')).jovieWorkFeedMock()
 );
 
 import {
@@ -164,6 +149,17 @@ describe('OpportunityInboxPageClient', () => {
     refreshMock.mockReset();
   });
 
+  it('keeps the catalog Home out while the queue has work (JOV-17992)', () => {
+    // No QueryClient here: mounting the catalog read would throw.
+    render(
+      <OpportunityInboxPageClient
+        inbox={ONE_CARD_INBOX}
+        profileId='profile-1'
+      />
+    );
+    expect(screen.queryByTestId('home-catalog-loading')).toBeNull();
+  });
+
   it('keeps route notices inside the same scroll pane as the Home content', () => {
     render(
       <OpportunityInboxPageClient
@@ -178,7 +174,7 @@ describe('OpportunityInboxPageClient', () => {
     const survey = screen.getByRole('button', { name: 'Send answer' });
     expect(scroll).toContainElement(content);
     expect(scroll).toContainElement(screen.getByText('Admin notice'));
-    expect(scroll).toContainElement(survey);
+    expect(content).toContainElement(survey);
     expect(chat.compareDocumentPosition(survey)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     );

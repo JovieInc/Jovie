@@ -51,21 +51,6 @@ const PreviewDataHydrator = dynamic(
   { ssr: false }
 );
 
-function HomeRightPanelHost({
-  connectedDSPs,
-  initialLinks,
-}: Readonly<{
-  connectedDSPs: readonly AvailableDSP[];
-  initialLinks: readonly ProfileSocialLink[];
-}>) {
-  return (
-    <PreviewDataHydrator
-      connectedDSPs={connectedDSPs}
-      initialLinks={[...initialLinks]}
-    />
-  );
-}
-
 export interface OpportunityInboxPageClientProps {
   readonly inbox: OpportunityInboxData;
   readonly profileId?: string | null;
@@ -470,9 +455,9 @@ export function OpportunityInboxPageClient({
       data-testid='opportunity-inbox-page'
     >
       <NavigationDestinationReady destination='inbox' />
-      <HomeRightPanelHost
+      <PreviewDataHydrator
         connectedDSPs={connectedDSPs}
-        initialLinks={initialLinks}
+        initialLinks={[...initialLinks]}
       />
       <div
         className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden'
@@ -572,7 +557,10 @@ export function OpportunityInboxPageClient({
               </p>
             )
           ) : null}
-          <div hidden={inboxView !== 'needs'}>
+          <div
+            hidden={inboxView !== 'needs'}
+            className={cn(showHomeSetup && 'flex flex-1 flex-col')}
+          >
             {pendingTourDates.length > 0 ? (
               <section
                 className='system-b-opportunity-inbox-feed'
@@ -666,7 +654,7 @@ export function OpportunityInboxPageClient({
             ) : null}
 
             {!hasReviewableItems && !inboxReadUnavailable ? (
-              <OpportunityInboxEmptyState setup={setup} />
+              <OpportunityInboxEmptyState setup={setup} profileId={profileId} />
             ) : null}
 
             <OpportunityInboxConfirmedTourDates items={confirmedTourDates} />
@@ -708,8 +696,13 @@ export function OpportunityInboxPageClient({
               </section>
             ) : null}
           </div>
-          {survey}
+          {showHomeSetup ? null : survey}
         </div>
+        {showHomeSetup && survey ? (
+          <div className='system-b-opportunity-inbox-page min-h-0'>
+            {survey}
+          </div>
+        ) : null}
       </div>
     </PageShell>
   );

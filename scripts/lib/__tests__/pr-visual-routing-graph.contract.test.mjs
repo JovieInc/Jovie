@@ -6,16 +6,44 @@ test('the import graph photographs a file on a screen that reaches it', () => {
   const file = 'apps/web/components/features/admin/leads/LeadPipelineKpis.tsx';
   assert.deepEqual(routeChangedFiles([file]), {
     shouldReview: true,
-    routes: ['/app/admin/growth'],
+    routes: ['/app/ov/growth'],
     reason: 'ui-change',
     review_status: 'advisory',
   });
+});
+
+test('a file only admin pages import is photographed on its story, not the locked page', () => {
+  for (const [file, story] of [
+    [
+      'ops/registry/spend.json',
+      'admin-capacity-board-states--long-content-aliases',
+    ],
+    [
+      'apps/web/app/app/(shell)/admin/actions.ts',
+      'features-admin-customerrecovery-customerrecoverypanel-states--long-content',
+    ],
+  ]) {
+    assert.deepEqual(routeChangedFiles([file]).routes, [
+      `/iframe.html?id=${story}&viewMode=story`,
+    ]);
+  }
 });
 
 test('a loading boundary is photographed on its static route, not the homepage', () => {
   assert.deepEqual(
     routeChangedFiles(['apps/web/app/(auth)/signin/loading.tsx']).routes,
     ['/signin']
+  );
+});
+
+test('the graph never photographs a development-only page the capture build 404s', () => {
+  const routes = routeChangedFiles([
+    'apps/web/components/site/MarketingChrome.css',
+  ]).routes;
+  assert.ok(routes.length > 0);
+  assert.ok(
+    routes.every(route => !route.startsWith('/exp/')),
+    routes.join()
   );
 });
 

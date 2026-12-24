@@ -134,7 +134,7 @@ describe('DemoAuthShell', () => {
     expect(screen.queryByTestId('capture-player')).toBeNull();
     expect(screen.getByTestId('demo-identity')).toHaveAttribute(
       'data-name',
-      'Calvin Harris'
+      'Ivo Lindqvist'
     );
     params.set('capturePlayer', '1');
     view.rerender(

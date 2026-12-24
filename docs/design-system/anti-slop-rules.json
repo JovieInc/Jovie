@@ -2023,6 +2023,38 @@
         "evidence": [],
         "coverageNote": "Lands as a ratchet: only new media is checked; existing assets are scored in the JOV-16603 baseline and none tilt today."
       }
+    },
+    {
+      "id": "ASR-070",
+      "title": "No two columns of words, no small product lost in half a screen",
+      "statement": "Marketing sections never set words in two columns, and never show a small product lost in half a screen. Copy beside one large real product is allowed only through the shared feature hero (phone 430px, panel 700px at 1.4x); a full app screen sits centred under the copy.",
+      "rationale": "Visitors read down one column of words; a second text column splits attention, and a small panel beside the copy shrinks the product. Layout follows what is shown: compact feature UI reads best large beside the copy, a full desktop screen under it (Tim, 2026-12-23).",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-23",
+        "ref": "JOV-17951",
+        "quote": "Choose layout based on what is being showcased."
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+          "apps/web/tests/unit/marketing/split-text-layout.baseline.json"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Flags MarketingHero variant='split' and every split catalog variant without media (two columns of words) everywhere. Split media variants (stamps and routeManifest.ts bindings) fail unless MarketingFeatureHero renders them as the phone or panel kind, and MarketingFeatureHero.css must hold the product at 700px x1.4 (panel) and 430px (phone) at desktop. Existing uses are a shrink-only baseline (split-text-layout.baseline.json); new ones fail. Hand-built two-column grids without a variant stamp are not scanned."
+      }
     }
   ],
   "judges": [

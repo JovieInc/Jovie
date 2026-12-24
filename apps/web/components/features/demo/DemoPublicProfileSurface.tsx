@@ -1,6 +1,9 @@
 import { buildDemoProfile } from '@/features/demo/mock-dashboard-data';
 import { StaticArtistPage } from '@/features/profile/StaticArtistPage';
-import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
+import {
+  DEMO_ARTIST_PUBLIC_RELEASES,
+  INTERNAL_DJ_DEMO_PERSONA,
+} from '@/lib/demo-personas';
 import type { Artist, LegacySocialLink } from '@/types/db';
 import { DemoClientProviders } from './DemoClientProviders';
 
@@ -76,7 +79,7 @@ const DEMO_PUBLIC_SOCIAL_LINKS: readonly LegacySocialLink[] = [
     id: 'demo-social-instagram',
     artist_id: DEMO_PUBLIC_ARTIST.id,
     platform: 'instagram',
-    url: 'https://instagram.com/calvinharris',
+    url: 'https://instagram.com/',
     clicks: 824,
     created_at: DEMO_PUBLIC_ARTIST.created_at,
   },
@@ -84,7 +87,7 @@ const DEMO_PUBLIC_SOCIAL_LINKS: readonly LegacySocialLink[] = [
     id: 'demo-social-youtube',
     artist_id: DEMO_PUBLIC_ARTIST.id,
     platform: 'youtube',
-    url: 'https://www.youtube.com/@CalvinHarris',
+    url: 'https://www.youtube.com/',
     clicks: 512,
     created_at: DEMO_PUBLIC_ARTIST.created_at,
   },
@@ -110,10 +113,10 @@ export function DemoPublicProfileSurface() {
           presentation='compact-preview'
           mode='profile'
           artist={DEMO_PUBLIC_ARTIST}
-          releases={INTERNAL_DJ_DEMO_PERSONA.releases}
+          releases={DEMO_ARTIST_PUBLIC_RELEASES}
           socialLinks={[...DEMO_PUBLIC_SOCIAL_LINKS]}
           contacts={[]}
-          subtitle='Festival headliner, producer, and catalog powerhouse'
+          subtitle='Stockholm producer. New single Night Ferry out now.'
           showBackButton={false}
           showFooter
           showSubscriptionConfirmedBanner={false}

@@ -101,7 +101,7 @@ describe('render surface shell composition', () => {
     await renderSurface('library-work');
     const surface = await screen.findByTestId('library-surface');
     fireEvent.click(
-      within(surface).getAllByText('Take Me Over', { exact: true })[0]
+      within(surface).getAllByText('Night Ferry', { exact: true })[0]
     );
     const inspector = screen.getByTestId('library-work-render-inspector');
     fireEvent.click(within(inspector).getByRole('tab', { name: 'Files' }));

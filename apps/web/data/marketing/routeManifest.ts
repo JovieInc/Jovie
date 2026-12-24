@@ -20,6 +20,7 @@ import {
   ROUTE_CAPABILITY_BINDINGS,
 } from '@/data/product-truth/registry';
 import { isRenderFixturePathname } from '@/lib/render-fixture-policy';
+import { findRetiredMarketingRedirect } from '@/lib/routing/retired-marketing-routes';
 import type { RecipeId } from './recipes';
 import { getMarketingRecipe } from './recipes';
 import type {
@@ -163,7 +164,7 @@ export function productEvidenceDeclarationIssue(
  */
 const EDITORIAL_HOME = 'apps/web/components/homepage/HomepageEditorial.tsx';
 
-export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
+const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
   // ── Proven recipes ────────────────────────────────────────────────────────
   {
     glob: '(home)/page.tsx',
@@ -737,7 +738,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'Link analytics ships on /product/link-analytics',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live smart-link analytics panel. Each click is counted, with the provider that received it and the time of the last click. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live smart-link analytics panel for the shared demo release. Each click is counted, with the provider that received it and the time of the last click. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -769,7 +770,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'UTM builder ship on /product/utm-links',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live UTM builder with a filled tracking link. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live UTM builder with a filled tracking link for the shared demo release. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -801,7 +802,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'Command palette ships on /product/command-palette',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live command palette. Cmd+K filters routes and skills from the workspace registry. An empty query shows five items in each group. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live command palette. Cmd+K filters routes and skills from the workspace registry. An empty query shows five items in each group. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -834,7 +835,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       source:
         'Release date and reveal date fields ship on /product/release-scheduling',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live release date and reveal date fields. A future release date is stored as scheduled. A blank reveal date keeps the page off the public profile until release day. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live release date and reveal date fields for the shared demo release. A future release date is stored as scheduled. A blank reveal date keeps the page off the public profile until release day. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -865,7 +866,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'DSP link rows ship on /product/dsp-links',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live DSP rows: a saved URL opens that service, and a missing service stays on Find. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live DSP rows for the shared demo release: a saved URL opens that service, and a missing service stays on Find. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -896,7 +897,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'ISRC field ship on /product/isrc',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live ISRC field with a release code and a track code. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live ISRC field with a release code and a track code for the shared demo release. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -928,7 +929,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'Pre-save countdown ship on /product/pre-save',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live countdown for a dated release. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is split-screenshot-right (shared feature hero, phone kind, JOV-17951). Copy left, the real product large on the right: the live countdown on the shared demo release, inside one phone. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -1019,7 +1020,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       source:
         'JOV-8188 source reconciliation 2026-10-11; JOV-6560 interactive dial owner',
       notes:
-        'Hero contains the interactive two-release dial; the three-step handoff is one how-it-works section, followed by the closing CTA. Mounted stamps are split-screenshot-right, 3-step-strip, and included-single. Native save proof remains separate.',
+        'Hero is the shared feature hero, phone kind (JOV-17951): copy left, the interactive two-release dial in one phone on the right. The three-step handoff is one how-it-works section, followed by the closing CTA. Mounted stamps are split-screenshot-right, 3-step-strip, and included-single. Native save proof remains separate.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -1897,6 +1898,31 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     noindex: true,
   },
 ] as const;
+
+/**
+ * JOV-17954: a culled route keeps its entry only until its page source is
+ * deleted. While both exist the entry is deprecated and its health check
+ * expects the one-hop 308 to the live destination.
+ */
+function retireCulledRoute(entry: RouteManifestEntry): RouteManifestEntry {
+  const probePath = entry.healthCheck?.path ?? entry.url;
+  const redirect = findRetiredMarketingRedirect(probePath);
+  if (!redirect) return entry;
+  return {
+    ...entry,
+    status: 'deprecated',
+    noindex: true,
+    healthCheck: {
+      path: probePath,
+      expected: 'redirect',
+      allowedFinalPaths: [redirect.destination],
+      requiresSharedChrome: false,
+    },
+  };
+}
+
+export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] =
+  MARKETING_ROUTE_MANIFEST_SOURCE.map(retireCulledRoute);
 
 export type MarketingRouteDisposition =
   | 'active-verified'

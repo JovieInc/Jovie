@@ -1,18 +1,22 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useContext, useId } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { ShellListRowButton } from '@/components/organisms/table';
 import {
-  formatTaskDay,
+  formatReleaseDay,
   type OlderReleaseTaskGroup,
   type TaskSections,
   YOURS_VISIBLE_LIMIT,
 } from '@/lib/tasks/task-sections';
 import type { TaskView } from '@/lib/tasks/types';
 import { cn } from '@/lib/utils';
-import { TaskLineRow, type TaskLineRowVariant } from './TaskListRow';
+import {
+  TaskLineDensityContext,
+  TaskLineRow,
+  type TaskLineRowVariant,
+} from './TaskListRow';
 
 export interface TaskSectionedListProps {
   readonly sections: TaskSections;
@@ -30,7 +34,8 @@ export interface TaskSectionedListProps {
   readonly className?: string;
 }
 
-const SECTION_HEADING_CLASSNAME = 'px-2 pb-1 text-xs text-tertiary-token';
+const SECTION_HEADING_CLASSNAME =
+  'sticky top-0 z-10 bg-(--app-shell-content-surface) px-2 py-1.5 text-xs text-tertiary-token';
 
 function variantForTask(task: TaskView): TaskLineRowVariant {
   if (task.status === 'done' || task.status === 'cancelled') return 'done';
@@ -104,7 +109,8 @@ function OlderReleaseLine({
   now?: Date;
 }>) {
   const panelId = useId();
-  const releaseDay = formatTaskDay(group.releaseDate, now);
+  const isNarrow = useContext(TaskLineDensityContext) !== 'full';
+  const releaseDay = isNarrow ? null : formatReleaseDay(group.releaseDate);
 
   return (
     <li>
@@ -134,7 +140,7 @@ function OlderReleaseLine({
         <span className='shrink-0 tabular-nums text-secondary-token'>
           {group.tasks.length} left
         </span>
-        <span aria-hidden='true' className='w-6 shrink-0' />
+        {isNarrow ? null : <span aria-hidden='true' className='w-6 shrink-0' />}
       </ShellListRowButton>
       {isOpen ? (
         <div id={panelId} className='pl-6'>
@@ -211,7 +217,7 @@ export function TaskSectionedList({
 
       {sections.olderReleases.length > 0 ? (
         <TaskSection
-          title='Older releases, tidy when you like'
+          title='Older work, tidy when you like'
           testId='task-section-older-releases'
         >
           <ul className='flex flex-col'>
@@ -247,6 +253,36 @@ export function TaskSectionedList({
           ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * The same list inside the shell sidebar beside the global icons (JOV-17988):
+ * title-only rows, and one quiet line when the filter matches nothing.
+ */
+export function TaskSidebarIndexList({
+  query,
+  ...listProps
+}: Readonly<TaskSectionedListProps & { query: string }>) {
+  const { sections } = listProps;
+  const isEmpty =
+    sections.yours.length +
+      sections.jovie.length +
+      sections.olderReleases.length +
+      sections.done.length ===
+    0;
+  return (
+    <div data-testid='tasks-contextual-index' className='pb-24'>
+      <TaskLineDensityContext.Provider value='index'>
+        {isEmpty && query.trim() ? (
+          <p className='px-2 py-2 text-xs text-tertiary-token' role='status'>
+            No tasks match “{query.trim()}”
+          </p>
+        ) : (
+          <TaskSectionedList {...listProps} />
+        )}
+      </TaskLineDensityContext.Provider>
     </div>
   );
 }

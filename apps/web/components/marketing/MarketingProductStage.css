@@ -1,0 +1,98 @@
+/* Centred-stage hero media (JOV-17951). The stage is the one accent: one
+   ion light, off-centre, behind its top edge; the frame is a 1px edge that
+   fades into the page at its foot. */
+.marketing-product-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  margin-top: 3rem;
+  text-align: left;
+  --stage-pad: 1.25rem;
+  --stage-foot: 5rem;
+}
+
+.marketing-product-stage[data-stage-fit="contain"] {
+  --stage-foot: 11rem;
+}
+
+.marketing-product-stage[data-stage-fit="screen"] {
+  --stage-pad: 0;
+  --stage-foot: 0;
+}
+
+.marketing-product-stage[data-stage-fit="screen"]
+  .marketing-product-stage__frame {
+  border-width: 0;
+  background: transparent;
+}
+
+.marketing-product-stage__light {
+  position: absolute;
+  z-index: -1;
+  top: -5rem;
+  left: 58%;
+  width: min(48rem, 92%);
+  height: 14rem;
+  translate: -50% 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 60%,
+    var(--color-accent-blue),
+    transparent 72%
+  );
+  opacity: 0.4;
+}
+
+.marketing-product-stage__frame {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  /* Alpha-only mask: the accent token is opaque, so only the fade shows. */
+  mask-image: linear-gradient(var(--color-accent-blue) 75%, transparent);
+}
+
+.marketing-product-stage[data-stage-fit="crop"]
+  .marketing-product-stage__frame {
+  max-height: 30rem;
+}
+
+.marketing-product-stage__content {
+  padding: var(--stage-pad) var(--stage-pad) var(--stage-foot);
+}
+
+@media (min-width: 640px) {
+  .marketing-product-stage {
+    --stage-pad: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .marketing-product-stage {
+    margin-top: 4rem;
+    --stage-pad: 2.5rem;
+  }
+
+  .marketing-product-stage[data-stage-fit="screen"] {
+    --stage-pad: 0;
+  }
+
+  .marketing-product-stage[data-stage-fit="screen"]
+    .marketing-product-stage__frame {
+    width: 100%;
+  }
+
+  .marketing-product-stage__frame {
+    width: 75%;
+  }
+
+  .marketing-product-stage[data-stage-fit="crop"]
+    .marketing-product-stage__frame {
+    max-height: 36rem;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .marketing-product-stage__light {
+    display: none;
+  }
+}

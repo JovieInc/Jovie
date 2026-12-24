@@ -1,4 +1,4 @@
-import { render, renderHook, screen } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -14,12 +14,20 @@ import {
 } from './SmartLinkShell';
 
 vi.mock('next/image', () => ({
-  default: (props: { readonly alt: string; readonly className?: string }) => (
-    <img alt={props.alt} className={props.className} />
+  default: (props: {
+    readonly alt: string;
+    readonly className?: string;
+    readonly onLoad?: React.ReactEventHandler<HTMLImageElement>;
+  }) => (
+    <img alt={props.alt} className={props.className} onLoad={props.onLoad} />
   ),
 }));
 
 describe('SmartLinkShell', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('frames a book cover at 2:3 and keeps release art square', () => {
     const { rerender } = render(
       <SmartLinkShell
@@ -109,6 +117,64 @@ describe('SmartLinkShell', () => {
     expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
     await user.click(menu);
     expect(onMenuOpen).toHaveBeenCalledOnce();
+  });
+
+  it('puts the content on the page with no card around it', () => {
+    render(
+      <SmartLinkShell artworkUrl='/art.jpg' showMenuButton={false}>
+        Listen
+      </SmartLinkShell>
+    );
+    const panel = screen.getByRole('main').firstElementChild;
+    expect(panel).not.toHaveClass('md:border');
+    expect(panel).not.toHaveClass('bg-(--profile-content-bg)');
+    expect(panel?.firstElementChild?.tagName).toBe('HEADER');
+  });
+
+  it('lights the page with one hue read from the loaded cover', () => {
+    const pixels = Array.from({ length: 100 }, () => [40, 90, 200, 255]).flat();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+      getImageData: () => ({ data: pixels }),
+    } as unknown as RenderingContext);
+    render(
+      <SmartLinkShell
+        artworkUrl='/art.jpg'
+        artworkAlt='Cover'
+        showMenuButton={false}
+      >
+        Listen
+      </SmartLinkShell>
+    );
+    const light = screen.getByTestId('smart-link-cover-light');
+    expect(light).not.toHaveAttribute('data-hue');
+    fireEvent.load(screen.getByRole('img', { name: 'Cover' }));
+    const hue = Number(light.getAttribute('data-hue'));
+    expect(hue).toBeGreaterThanOrEqual(210);
+    expect(hue).toBeLessThanOrEqual(240);
+    expect(light.style.getPropertyValue('--cover-hue')).toBe(String(hue));
+  });
+
+  it('falls back to a plain light when the cover pixels cannot be read', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      () => {
+        throw new DOMException('tainted', 'SecurityError');
+      }
+    );
+    render(
+      <SmartLinkShell
+        artworkUrl='/art.jpg'
+        artworkAlt='Cover'
+        showMenuButton={false}
+      >
+        Listen
+      </SmartLinkShell>
+    );
+    fireEvent.load(screen.getByRole('img', { name: 'Cover' }));
+    expect(screen.getByTestId('smart-link-cover-light')).toHaveAttribute(
+      'data-hue',
+      'none'
+    );
   });
 
   it('fits hero artwork with contain instead of cropping it', () => {

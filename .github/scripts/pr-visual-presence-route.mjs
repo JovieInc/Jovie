@@ -20,7 +20,28 @@ const PROFILE_RAIL_LINKS_STORY =
   'apps/web/components/features/dashboard/organisms/profile-contact-sidebar/ProfileRailDetails.stories.tsx';
 
 export const PRESENCE_SURFACE_FILE =
-  /^apps\/web\/(?:app\/app\/\(shell\)\/(?:profiles|presence)\/|components\/features\/presence\/(?:PresencePhotoSyncRail(?:\.stories)?\.tsx|presence-workspace\.module\.css)$|lib\/profile-surfaces\/|lib\/screen-cert\/PresenceProfilesRenderFixture\.tsx$)/;
+  /^apps\/web\/(?:app\/app\/\(shell\)\/(?:profiles|presence)\/|components\/features\/presence\/(?:PresencePhotoSyncRail(?:\.stories)?\.tsx|presence-workspace\.module\.css)$|lib\/profile-surfaces\/|lib\/presence-loop\/|lib\/screen-cert\/PresenceProfilesRenderFixture\.tsx$)/;
+
+/**
+ * The signed-in Presence pages read a database this capture does not have.
+ * The import graph still names them; photograph the fixture instead.
+ *
+ * The graph also names admin pages by their folder, `/app/admin/*`. The app
+ * serves those at `/app/ov/*` and redirects the folder path there
+ * (next.config.js), and a capture that redirects fails.
+ */
+const UNCAPTURABLE_PRESENCE_ROUTES = new Set([
+  '/app/presence',
+  '/app/dashboard/presence',
+  '/app/admin/presence',
+]);
+
+export function capturableSignedInRoute(url) {
+  if (UNCAPTURABLE_PRESENCE_ROUTES.has(url)) {
+    return PRESENCE_CONNECTIONS_CAPTURE_ROUTE;
+  }
+  return url ? url.replace(/^\/app\/admin(?=\/|$)/, '/app/ov') : url;
+}
 
 const PUBLIC_PROFILE_LINK_DEPENDENCIES = new Set([
   'apps/web/app/api/dashboard/social-links/route.shared.ts',

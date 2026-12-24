@@ -13,6 +13,7 @@ import {
   mockTask,
   mockTaskTwo,
 } from './tasks-page-client-fixtures';
+import { ShellIndexHarness } from './tasks-shell-index-harness';
 
 const {
   mockRouterPush,
@@ -791,6 +792,36 @@ describe('TasksPageClient', () => {
     vi.useRealTimers();
   });
 
+  describe('sidebar index (JOV-17988)', () => {
+    it.each([
+      ['open', { state: 'open', isMobile: false }, 'sidebar-index', 3],
+      ['folded', { state: 'closed', isMobile: false }, 'document', 0],
+      ['on a phone', { state: 'open', isMobile: true }, 'document', 0],
+    ] as const)(
+      'with the sidebar %s, places the open task list',
+      (_label, sidebar, layout, sidebarRows) => {
+        mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];
+        render(
+          <ShellIndexHarness sidebar={sidebar}>
+            <TasksPageClient />
+          </ShellIndexHarness>
+        );
+        openTask(mockTaskTwo);
+        const pane = screen.getByTestId('task-list-pane');
+        const rows = (root: HTMLElement) =>
+          within(root).queryAllByTestId(/^task-line-row-/);
+        expect(pane).toHaveAttribute('data-layout', layout);
+        expect(rows(pane)).toHaveLength(3 - sidebarRows);
+        expect(rows(screen.getByTestId('shell-index'))).toHaveLength(
+          sidebarRows
+        );
+        expect(
+          within(screen.getByTestId('task-document-pane')).getByRole('article')
+        ).toHaveAccessibleName(mockTaskTwo.title);
+      }
+    );
+  });
+
   it('renders a single unified filter menu button in the toolbar', () => {
     renderPage();
 
@@ -891,19 +922,14 @@ describe('TasksPageClient', () => {
     }
   });
 
-  it('shows one centred list and no second pane before a task is chosen', () => {
+  it('shows one full-width list and no second pane before a task is chosen', () => {
     renderPage();
 
     expect(screen.queryByTestId('task-document-pane')).not.toBeInTheDocument();
     expect(screen.queryByText('No Task Selected')).not.toBeInTheDocument();
     expect(screen.getByTestId('task-list-pane')).toHaveAttribute(
       'data-layout',
-      'centered'
-    );
-    expect(screen.getByTestId('task-list-pane').firstElementChild).toHaveClass(
-      'mx-auto',
-      'lg:max-w-(--tasks-list-column-max)',
-      'lg:px-6'
+      'list'
     );
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
   });
@@ -958,12 +984,61 @@ describe('TasksPageClient', () => {
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
     expect(screen.getByTestId('task-list-pane')).toHaveAttribute(
       'data-layout',
-      'with-panel'
+      'document'
     );
-    expect(screen.getByTestId('task-document-pane')).toHaveClass(
-      'absolute',
-      'right-2'
+  });
+
+  it('collapses the list to a narrow left column and makes the task the wide document', () => {
+    renderPage();
+
+    openTask(mockTaskTwo);
+
+    const list = screen.getByTestId('task-list-pane');
+    const documentPane = screen.getByTestId('task-document-pane');
+    expect(list).toHaveAttribute('data-task-list-density', 'narrow');
+    expect(list).toHaveClass(
+      'w-(--tasks-list-pane-width)',
+      'flex-none',
+      'border-r'
     );
+    expect(documentPane).toHaveClass('flex-1');
+    expect(documentPane).not.toHaveClass('absolute');
+    expect(documentPane.className).not.toMatch(/shadow-popover|right-2|w-96/);
+    expect(list.compareDocumentPosition(documentPane)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    expect(
+      within(documentPane).getByRole('article', { name: mockTaskTwo.title })
+    ).toHaveClass('max-w-(--tasks-document-reading-width)');
+    expect(queryTaskRow(mockTaskTwo.id)).toBeInTheDocument();
+  });
+
+  it('restores the full list, its scroll and focus when Back closes the document', async () => {
+    vi.useFakeTimers();
+    mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
+    renderPage();
+
+    const list = screen.getByTestId('task-list-pane');
+    list.scrollTop = 240;
+    openTask(mockTaskTwo);
+    list.scrollTop = 0;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    await act(async () => {
+      vi.advanceTimersByTime(32);
+    });
+    expect(screen.getByTestId('task-list-pane')).toHaveAttribute(
+      'data-layout',
+      'list'
+    );
+    expect(screen.getByTestId('task-list-pane').scrollTop).toBe(240);
+    expect(document.activeElement).toBe(
+      within(
+        screen.getByTestId(`task-line-row-${mockTaskTwo.id}`)
+      ).getAllByRole('button')[0]
+    );
+    expect(screen.queryByTestId('task-document-pane')).not.toBeInTheDocument();
   });
 
   it('lets the shared row frame own task selection state', () => {
@@ -1219,9 +1294,7 @@ describe('TasksPageClient', () => {
     renderPage();
     openTask();
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Open Release QA Release' })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'QA Release' }));
 
     expect(mockUseReleaseEntityQuery).toHaveBeenLastCalledWith(
       'profile-1',
