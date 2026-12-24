@@ -53,7 +53,7 @@ function HeroMedia({
   children: ReactNode;
 }>) {
   return (
-    <div className='marketing-feature-hero__media' data-hero-kind={kind}>
+    <div className='marketing-feature-hero__media'>
       <div aria-hidden='true' className='marketing-feature-hero__light' />
       {kind === 'phone' ? (
         <div className='marketing-feature-hero__phone'>
@@ -110,7 +110,7 @@ export function MarketingFeatureHero({
     <div
       data-accent='ion'
       data-hero-kind={kind}
-      className='marketing-feature-hero marketing-hero-dock relative overflow-hidden'
+      className='marketing-feature-hero marketing-hero-dock'
     >
       <MarketingHero
         variant='unstyled'
