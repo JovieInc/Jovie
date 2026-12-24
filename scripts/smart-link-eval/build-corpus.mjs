@@ -38,8 +38,19 @@ import {
   retryDelayMs,
 } from './provider-retry.mjs';
 import { sameArtist, sameTitle } from './score.mjs';
+import {
+  classifyUrl,
+  withYoutubeAlternates,
+  youtubeRelationUrls,
+} from './url-rels.mjs';
 
-export { isRefusalError, retryDelayMs };
+export {
+  classifyUrl,
+  isRefusalError,
+  retryDelayMs,
+  withYoutubeAlternates,
+  youtubeRelationUrls,
+};
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -68,24 +79,6 @@ export function needsRebuild(testCase) {
     isPlaceholder(identity.isrc) ||
     !/^live:/.test(identity.source ?? '')
   );
-}
-
-/** Which link a MusicBrainz url-rel points at, by host. */
-export function classifyUrl(resource) {
-  let host;
-  try {
-    host = new URL(resource).hostname.toLowerCase();
-  } catch {
-    return null;
-  }
-  if (host.endsWith('spotify.com')) return 'spotify';
-  if (host === 'youtu.be' || host.endsWith('youtube.com')) return 'youtube';
-  if (host.endsWith('tidal.com')) return 'tidal';
-  if (host.endsWith('deezer.com')) return 'deezer';
-  if (host.endsWith('music.apple.com') || host.endsWith('itunes.apple.com')) {
-    return 'apple_music';
-  }
-  return null;
 }
 
 /** Picks the first row whose own artist and title match the recall. */
@@ -244,12 +237,13 @@ async function musicBrainzRecording(identity, isrc) {
     `https://musicbrainz.org/ws/2/recording/${recording.id}?inc=url-rels&fmt=json`
   );
   const links = {};
+  const youtubeUrls = youtubeRelationUrls(full?.relations);
   for (const relation of full?.relations ?? []) {
     const resource = relation?.url?.resource;
     const kind = classifyUrl(resource);
     if (kind && !relation.ended && !links[kind]) links[kind] = resource;
   }
-  return { id: recording.id, links };
+  return { id: recording.id, links, youtubeUrls };
 }
 
 /** True when MusicBrainz ties a link to the given recording. */
@@ -389,7 +383,11 @@ export async function rebuildCase(testCase, date, fetchers) {
       'skipped: Apple Music catalog verification needs a developer token'
     ),
     youtube: links.youtube
-      ? present(links.youtube, `live: musicbrainz url-rel (${date})`)
+      ? withYoutubeAlternates(
+          present(links.youtube, `live: musicbrainz url-rel (${date})`),
+          mb?.youtubeUrls,
+          date
+        )
       : testCase.bucket === 'youtube' && !isIsrcInput
         ? present(input, inputSource)
         : unverified('no MusicBrainz url-rel'),
