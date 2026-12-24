@@ -261,8 +261,14 @@ export const TaskListRow = memo(function TaskListRow({
 
 export type TaskLineRowVariant = 'yours' | 'jovie' | 'done';
 
-/** Narrow: the list sits beside an open task, so rows drop what it belongs to. */
-export const TaskLineDensityContext = createContext<'full' | 'narrow'>('full');
+/**
+ * Narrow: the list sits beside an open task, so rows drop what it belongs to.
+ * Index: the list sits in the sidebar beside the global icons, so rows keep
+ * only the title.
+ */
+export const TaskLineDensityContext = createContext<
+  'full' | 'narrow' | 'index'
+>('full');
 
 interface TaskLineRowProps {
   readonly task: TaskView;
@@ -333,7 +339,8 @@ export const TaskLineRow = memo(function TaskLineRow({
   actionSlot,
   now,
 }: Readonly<TaskLineRowProps>) {
-  const isNarrow = useContext(TaskLineDensityContext) === 'narrow';
+  const density = useContext(TaskLineDensityContext);
+  const isNarrow = density !== 'full';
   const context = getTaskLineContext(task);
   const when = getTaskLineWhen(task, variant, now);
   const muted = variant === 'done';
@@ -367,7 +374,7 @@ export const TaskLineRow = memo(function TaskLineRow({
             </span>
           ) : null}
         </span>
-        {when ? (
+        {when && density !== 'index' ? (
           <span className='shrink-0 whitespace-nowrap tabular-nums text-secondary-token'>
             {when}
           </span>

@@ -172,4 +172,21 @@ describe('TaskLineRow', () => {
       /^Approve the pitch for First FrostToday$/
     );
   });
+
+  it('keeps only the title in the sidebar index beside the global icons', () => {
+    render(
+      <TaskLineDensityContext.Provider value='index'>
+        <TaskLineRow
+          task={DEMO_PITCH_TASK}
+          variant='yours'
+          onOpen={vi.fn()}
+          now={DEMO_TASKS_NOW}
+        />
+      </TaskLineDensityContext.Provider>
+    );
+
+    expect(screen.getByTestId('task-line-row-yours-pitch')).toHaveTextContent(
+      /^Approve the pitch for First Frost$/
+    );
+  });
 });

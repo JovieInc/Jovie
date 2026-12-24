@@ -247,3 +247,28 @@
 .group[data-collapsible="icon"] .sidebar-pen-settings-group [aria-expanded] {
   grid-template-columns: 1fr;
 }
+
+/*
+ * Contextual index (JOV-17988 pilot): the global nav keeps the folded rail's
+ * icon column beside a page's list, inside the open sidebar's footprint.
+ */
+[data-pen-sidebar] [data-sidebar-contextual-rail] .sidebar-pen-chat {
+  width: var(--space-10);
+  margin-inline: auto;
+}
+
+[data-pen-sidebar]
+  [data-sidebar-contextual-rail]
+  :is(.sidebar-pen-label, kbd, .sidebar-pen-settings-search) {
+  display: none;
+}
+
+[data-pen-sidebar]
+  [data-sidebar-contextual-rail]
+  :is(.sidebar-pen-nav [data-nav-section="primary"], .sidebar-pen-entry) {
+  padding-inline: 0;
+}
+
+[data-sidebar-contextual-list] {
+  --app-shell-content-surface: var(--color-bg-base);
+}

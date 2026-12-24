@@ -4,7 +4,16 @@ import { TooltipProvider } from '@jovie/ui';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  SidebarContext,
+  type SidebarContextValue,
+} from '@/components/shell/SidebarContext';
+import { SidebarContextualIndex } from '@/components/shell/SidebarContextualIndex';
 import { APP_ROUTES } from '@/constants/routes';
+import {
+  ShellSidebarOverrideProvider,
+  useShellContextualIndex,
+} from '@/contexts/ShellSidebarOverrideContext';
 import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
 import {
   mockHelperTask,
@@ -2354,5 +2363,202 @@ describe('TasksPageClient metadata controls (JOV-12567)', () => {
     );
     expect(source).toContain('sm:before:h-7 sm:before:min-w-0');
     expect(source).not.toContain('-mx-1 relative inline-flex h-8');
+  });
+});
+
+function ContextualSidebarHost() {
+  const index = useShellContextualIndex();
+  return index ? (
+    <SidebarContextualIndex search={index.search} nav={<span />}>
+      {index.content}
+    </SidebarContextualIndex>
+  ) : null;
+}
+
+function renderPageInShell(sidebar: Partial<SidebarContextValue> = {}) {
+  const value: SidebarContextValue = {
+    state: 'open',
+    open: true,
+    isPreview: false,
+    isFloating: false,
+    setOpen: vi.fn(),
+    openMobile: false,
+    setOpenMobile: vi.fn(),
+    isMobile: false,
+    toggleSidebar: vi.fn(),
+    ...sidebar,
+  };
+  return render(
+    <TooltipProvider>
+      <SidebarContext.Provider value={value}>
+        <ShellSidebarOverrideProvider>
+          <HeaderActionsProvider>
+            <aside data-testid='shell-sidebar'>
+              <ContextualSidebarHost />
+            </aside>
+            <HeaderActionsHost />
+            <TasksPageClient />
+          </HeaderActionsProvider>
+        </ShellSidebarOverrideProvider>
+      </SidebarContext.Provider>
+    </TooltipProvider>
+  );
+}
+
+function sidebarTaskIds() {
+  return within(screen.getByTestId('shell-sidebar'))
+    .queryAllByTestId(/^task-line-row-/)
+    .map(row => row.dataset.testid?.replace('task-line-row-', ''));
+}
+
+function openTaskInSidebarShell(task: TaskView) {
+  const row = within(screen.getByTestId('task-list-pane')).getByTestId(
+    `task-line-row-${task.id}`
+  );
+  const [button] = within(row).getAllByRole('button');
+  if (!button) throw new Error(`Task row ${task.id} has no button`);
+  act(() => {
+    fireEvent.click(button);
+  });
+}
+
+describe('TasksPageClient contextual sidebar index (JOV-17988)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    editorTestState.real = false;
+    mockUseAppFlag.mockReturnValue(false);
+    mockIsXlUp = true;
+    mockIs2xlUp = true;
+    mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];
+    mockListQueryData = null;
+    mockListQueryIsLoading = false;
+    mockListQueryIsError = false;
+    mockViewMode = 'list';
+    mockViewModeHydrated = true;
+  });
+
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+
+  it('keeps the full in-page list and the ordinary sidebar until a task opens', () => {
+    renderPageInShell();
+
+    expect(screen.queryByTestId('tasks-contextual-index')).toBeNull();
+    expect(screen.getByTestId('task-list-pane')).toHaveAttribute(
+      'data-layout',
+      'list'
+    );
+    expect(sidebarTaskIds()).toEqual([]);
+  });
+
+  it('moves the list into the open sidebar and keeps the task the wide document', () => {
+    renderPageInShell();
+
+    openTaskInSidebarShell(mockTaskTwo);
+
+    const pane = screen.getByTestId('task-list-pane');
+    expect(pane).toHaveAttribute('data-layout', 'sidebar-index');
+    expect(pane).toHaveClass('hidden');
+    expect(within(pane).queryAllByTestId(/^task-line-row-/)).toHaveLength(0);
+    expect(sidebarTaskIds()).toEqual(
+      expect.arrayContaining([
+        mockTaskTwo.id,
+        mockPitchTask.id,
+        mockJovieTask.id,
+      ])
+    );
+    expect(
+      within(screen.getByTestId('task-document-pane')).getByRole('article', {
+        name: mockTaskTwo.title,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('filters the sidebar list inline on every word, ignoring case and accents', () => {
+    renderPageInShell();
+    openTaskInSidebarShell(mockTaskTwo);
+
+    const search = screen.getByRole('searchbox', { name: 'Filter Tasks' });
+    fireEvent.change(search, { target: { value: 'SPOTIFY édit' } });
+    expect(sidebarTaskIds()).toEqual([mockPitchTask.id]);
+
+    fireEvent.change(search, { target: { value: 'nothing like this' } });
+    expect(sidebarTaskIds()).toEqual([]);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'No tasks match “nothing like this”'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Filter Tasks' }));
+    expect(sidebarTaskIds()).toHaveLength(3);
+  });
+
+  it('switches tasks with the arrow keys and opens the first match on Enter', () => {
+    renderPageInShell();
+    openTaskInSidebarShell(mockTaskTwo);
+
+    const ids = sidebarTaskIds();
+    const start = ids.indexOf(mockTaskTwo.id);
+    const search = screen.getByRole('searchbox', { name: 'Filter Tasks' });
+    const step = start < ids.length - 1 ? 'ArrowDown' : 'ArrowUp';
+    const expected = ids[step === 'ArrowDown' ? start + 1 : start - 1];
+
+    act(() => {
+      fireEvent.keyDown(search, { key: step });
+    });
+    expect(
+      within(screen.getByTestId('task-document-pane')).getByRole('article')
+    ).toHaveAccessibleName(
+      mockTasksData.find(task => task.id === expected)?.title ?? ''
+    );
+
+    fireEvent.change(search, { target: { value: 'spotify' } });
+    act(() => {
+      fireEvent.keyDown(search, { key: 'Enter' });
+    });
+    expect(
+      within(screen.getByTestId('task-document-pane')).getByRole('article')
+    ).toHaveAccessibleName(mockPitchTask.title);
+  });
+
+  it('clears the filter on Escape, then closes the document back to the full list', async () => {
+    renderPageInShell();
+    openTaskInSidebarShell(mockTaskTwo);
+
+    const search = screen.getByRole('searchbox', { name: 'Filter Tasks' });
+    fireEvent.change(search, { target: { value: 'spotify' } });
+    act(() => {
+      fireEvent.keyDown(search, { key: 'Escape' });
+    });
+    expect(search).toHaveValue('');
+    expect(screen.getByTestId('task-document-pane')).toBeInTheDocument();
+
+    act(() => {
+      fireEvent.keyDown(search, { key: 'Escape' });
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(32);
+    });
+    expect(screen.queryByTestId('tasks-contextual-index')).toBeNull();
+    expect(screen.getByTestId('task-list-pane')).toHaveAttribute(
+      'data-layout',
+      'list'
+    );
+  });
+
+  it.each([
+    ['the sidebar is folded', { state: 'closed' as const, open: false }],
+    ['on a phone', { isMobile: true }],
+  ])('keeps the in-page narrow list when %s', (_label, sidebar) => {
+    renderPageInShell(sidebar);
+    openTaskInSidebarShell(mockTaskTwo);
+
+    expect(screen.queryByTestId('tasks-contextual-index')).toBeNull();
+    expect(sidebarTaskIds()).toEqual([]);
+    expect(screen.getByTestId('task-list-pane')).toHaveAttribute(
+      'data-layout',
+      'document'
+    );
   });
 });

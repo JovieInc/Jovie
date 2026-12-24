@@ -25,8 +25,10 @@ import {
   type ComponentPropsWithoutRef,
   type FormEvent,
   forwardRef,
+  type KeyboardEvent as ReactKeyboardEvent,
   startTransition,
   useCallback,
+  useContext,
   useDeferredValue,
   useEffect,
   useMemo,
@@ -70,7 +72,13 @@ import {
 import { useViewMode } from '@/components/organisms/table/utils/useViewMode';
 import { WorkspacePage } from '@/components/organisms/WorkspacePage';
 import type { FilterPill } from '@/components/shell/pill-search.types';
+import { SidebarContext } from '@/components/shell/SidebarContext';
 import { APP_ROUTES } from '@/constants/routes';
+import {
+  type ShellSidebarOverride,
+  useHasShellSidebarOverrideHost,
+  useRegisterShellSidebarOverride,
+} from '@/contexts/ShellSidebarOverrideContext';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
@@ -107,6 +115,7 @@ import {
 import { readTaskDescriptionContent } from '@/lib/tasks/task-rich-text';
 import {
   buildTaskSections,
+  filterTasksByQuery,
   flattenTaskSections,
   formatTaskWhen,
   isTaskClosed,
@@ -1075,6 +1084,9 @@ export function TasksPageClient() {
     () => new Set()
   );
   const [showDone, setShowDone] = useState(false);
+  const [taskIndexQuery, setTaskIndexQuery] = useState('');
+  const sidebarContext = useContext(SidebarContext);
+  const hasShellIndexHost = useHasShellSidebarOverrideHost();
   const [showCancelledColumn, setShowCancelledColumn] = useState(false);
   const [draftTitle, setDraftTitle] = useState('');
   const [taskPendingDelete, setTaskPendingDelete] = useState<TaskView | null>(
@@ -1289,6 +1301,46 @@ export function TasksPageClient() {
     isDesktopTaskLayout &&
     Boolean(selectedTask) &&
     !selectedReleaseId;
+  // JOV-17988 pilot: with the desktop sidebar open, the list moves into the
+  // sidebar's own footprint beside the global icons. Folded or on a phone the
+  // page keeps its own narrow list.
+  const isTaskListInSidebar =
+    isTaskDocumentOpen &&
+    hasShellIndexHost &&
+    sidebarContext !== null &&
+    !sidebarContext.isMobile &&
+    sidebarContext.state === 'open';
+  const isTaskIndexFiltering = taskIndexQuery.trim() !== '';
+  const taskIndexSections = useMemo(
+    () =>
+      isTaskIndexFiltering
+        ? buildTaskSections(filterTasksByQuery(tasks, taskIndexQuery))
+        : taskSections,
+    [isTaskIndexFiltering, taskIndexQuery, taskSections, tasks]
+  );
+  const taskIndexOpenReleaseIds = useMemo(
+    () =>
+      isTaskIndexFiltering
+        ? new Set(taskIndexSections.olderReleases.map(group => group.releaseId))
+        : openReleaseIds,
+    [isTaskIndexFiltering, openReleaseIds, taskIndexSections]
+  );
+  const taskIndexTasks = useMemo(
+    () =>
+      flattenTaskSections(taskIndexSections, {
+        showAllYours: showAllYours || isTaskIndexFiltering,
+        openReleaseIds: taskIndexOpenReleaseIds,
+        showDone,
+      }),
+    [
+      isTaskIndexFiltering,
+      showAllYours,
+      showDone,
+      taskIndexOpenReleaseIds,
+      taskIndexSections,
+    ]
+  );
+  const navigableTasks = isTaskListInSidebar ? taskIndexTasks : visibleTasks;
   const clearFilters = useCallback(() => {
     setPills([]);
     setStatusFilter('all');
@@ -1301,11 +1353,11 @@ export function TasksPageClient() {
   const showTaskWorkbenchEmptyState =
     !isBoardMode && !isActiveListLoading && tasks.length === 0;
   const selectedTaskIndex = effectiveSelectedTaskId
-    ? visibleTasks.findIndex(task => task.id === effectiveSelectedTaskId)
+    ? navigableTasks.findIndex(task => task.id === effectiveSelectedTaskId)
     : -1;
   const canSelectPrevious = selectedTaskIndex > 0;
   const canSelectNext =
-    selectedTaskIndex !== -1 && selectedTaskIndex < visibleTasks.length - 1;
+    selectedTaskIndex !== -1 && selectedTaskIndex < navigableTasks.length - 1;
   const taskFilterCategories = useMemo(
     () => [
       {
@@ -1585,14 +1637,14 @@ export function TasksPageClient() {
 
   const selectTaskByIndex = useCallback(
     (index: number) => {
-      const nextTask = visibleTasks[index];
+      const nextTask = navigableTasks[index];
       if (!nextTask) {
         return;
       }
 
       openTaskDocument(nextTask);
     },
-    [openTaskDocument, visibleTasks]
+    [navigableTasks, openTaskDocument]
   );
 
   const selectPreviousTask = useCallback(() => {
@@ -1621,12 +1673,17 @@ export function TasksPageClient() {
 
   useEffect(() => {
     if (!isTaskDocumentOpen || !selectedTaskId) return;
-    taskListScrollRef.current
+    const listRoot = isTaskListInSidebar
+      ? document.querySelector<HTMLElement>(
+          '[data-sidebar-contextual-list="true"]'
+        )
+      : taskListScrollRef.current;
+    listRoot
       ?.querySelector<HTMLElement>(
         `[data-testid="task-line-row-${CSS.escape(selectedTaskId)}"]`
       )
       ?.scrollIntoView?.({ block: 'nearest' });
-  }, [isTaskDocumentOpen, selectedTaskId]);
+  }, [isTaskDocumentOpen, isTaskListInSidebar, selectedTaskId]);
 
   useEffect(() => {
     if (!selectedTaskEditorId || editorTaskId !== selectedTaskEditorId) {
@@ -1772,7 +1829,7 @@ export function TasksPageClient() {
       event.preventDefault();
 
       if (!selectedTask) {
-        selectTaskByIndex(action === 'next' ? 0 : visibleTasks.length - 1);
+        selectTaskByIndex(action === 'next' ? 0 : navigableTasks.length - 1);
         return;
       }
 
@@ -1788,7 +1845,7 @@ export function TasksPageClient() {
       selectPreviousTask,
       selectTaskByIndex,
       selectedTask,
-      visibleTasks.length,
+      navigableTasks.length,
     ]
   );
 
@@ -1869,6 +1926,121 @@ export function TasksPageClient() {
       onToggleDone={() => setShowDone(current => !current)}
     />
   );
+  const handleTaskIndexKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLInputElement>) => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (taskIndexTasks.length === 0) return;
+        const current = taskIndexTasks.findIndex(
+          task => task.id === selectedTaskId
+        );
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        const next =
+          current === -1
+            ? step === 1
+              ? 0
+              : taskIndexTasks.length - 1
+            : Math.min(Math.max(current + step, 0), taskIndexTasks.length - 1);
+        const nextTask = taskIndexTasks[next];
+        if (nextTask && nextTask.id !== selectedTaskId) {
+          openTaskDocument(nextTask);
+        }
+        return;
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        const selectedIsListed = taskIndexTasks.some(
+          task => task.id === selectedTaskId
+        );
+        const [firstMatch] = taskIndexTasks;
+        if (!selectedIsListed && firstMatch) {
+          openTaskDocument(firstMatch);
+          return;
+        }
+        document
+          .querySelector<HTMLTextAreaElement>(
+            '[data-testid="task-document-pane"] textarea[aria-label="Task Title"]'
+          )
+          ?.focus();
+        return;
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        if (taskIndexQuery) {
+          setTaskIndexQuery('');
+          return;
+        }
+        closeTaskDocument();
+      }
+    },
+    [
+      closeTaskDocument,
+      openTaskDocument,
+      selectedTaskId,
+      taskIndexQuery,
+      taskIndexTasks,
+    ]
+  );
+  const taskIndexOverride = useMemo<ShellSidebarOverride | null>(
+    () =>
+      isTaskListInSidebar
+        ? {
+            key: 'tasks-contextual-index',
+            layout: 'contextual',
+            search: {
+              label: 'Filter Tasks',
+              placeholder: 'Filter tasks',
+              value: taskIndexQuery,
+              onChange: setTaskIndexQuery,
+              onKeyDown: handleTaskIndexKeyDown,
+            },
+            content: (
+              <div data-testid='tasks-contextual-index' className='pb-24'>
+                <TaskLineDensityContext.Provider value='index'>
+                  {taskIndexTasks.length === 0 && isTaskIndexFiltering ? (
+                    <p
+                      className='px-2 py-2 text-xs text-tertiary-token'
+                      role='status'
+                    >
+                      No tasks match “{taskIndexQuery.trim()}”
+                    </p>
+                  ) : (
+                    <TaskSectionedList
+                      sections={taskIndexSections}
+                      selectedTaskId={effectiveSelectedTaskId}
+                      onOpenTask={openTaskDocument}
+                      renderActions={renderTaskRowActions}
+                      showAllYours={showAllYours || isTaskIndexFiltering}
+                      onShowAllYours={() => setShowAllYours(true)}
+                      openReleaseIds={taskIndexOpenReleaseIds}
+                      onToggleRelease={toggleOlderRelease}
+                      showDone={showDone}
+                      onToggleDone={() => setShowDone(current => !current)}
+                    />
+                  )}
+                </TaskLineDensityContext.Provider>
+              </div>
+            ),
+          }
+        : null,
+    [
+      effectiveSelectedTaskId,
+      handleTaskIndexKeyDown,
+      isTaskIndexFiltering,
+      isTaskListInSidebar,
+      openTaskDocument,
+      renderTaskRowActions,
+      showAllYours,
+      showDone,
+      taskIndexOpenReleaseIds,
+      taskIndexQuery,
+      taskIndexSections,
+      taskIndexTasks.length,
+      toggleOlderRelease,
+    ]
+  );
+  useRegisterShellSidebarOverride(taskIndexOverride);
   const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -2095,17 +2267,25 @@ export function TasksPageClient() {
               <div
                 ref={taskListScrollRef}
                 data-testid='task-list-pane'
-                data-layout={isTaskDocumentOpen ? 'document' : 'list'}
+                data-layout={
+                  isTaskListInSidebar
+                    ? 'sidebar-index'
+                    : isTaskDocumentOpen
+                      ? 'document'
+                      : 'list'
+                }
                 data-task-list-density={isTaskDocumentOpen ? 'narrow' : 'full'}
                 className={cn(
                   'min-h-0 min-w-0 overflow-y-auto overscroll-contain',
                   isTaskDocumentOpen
                     ? 'w-(--tasks-list-pane-width) flex-none border-r border-subtle'
                     : 'flex-1',
-                  showTaskListPane ? 'block' : 'hidden'
+                  showTaskListPane && !isTaskListInSidebar ? 'block' : 'hidden'
                 )}
               >
-                <div className='w-full px-1 pb-24'>{taskListContent}</div>
+                <div className='w-full px-1 pb-24'>
+                  {isTaskListInSidebar ? null : taskListContent}
+                </div>
               </div>
               {taskDocumentPanel ? (
                 <section
