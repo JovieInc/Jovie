@@ -65,15 +65,18 @@ export async function reachSignInCode({
     url => url.origin === origin && url.pathname === '/start',
     { timeout }
   );
-  await snap('claim chat');
+  await snap('who are you step');
 
   const input = page.getByLabel('Chat Message Input', { exact: true });
   const send = page.getByRole('button', {
     name: 'Send message',
     exact: true,
   });
-  await input.fill(ARTIST_SPOTIFY, { timeout });
-  await send.click({ timeout });
+  // A blank /start opens the Who are you? step (JOV-17962).
+  await page
+    .getByRole('combobox', { name: 'Who are you?', exact: true })
+    .fill(ARTIST_SPOTIFY, { timeout });
+  await page.getByTestId('onboarding-who-use-link').click({ timeout });
   await page
     .getByText(ARTIST, { exact: true })
     .filter({ visible: true })
