@@ -73,7 +73,6 @@ function SidebarHeaderNav({
   isDemoRoute,
   routeBackHref = APP_ROUTES.DASHBOARD,
   routeBackLabel = 'Back to App',
-  hidePenSidebarHeader = false,
 }: Readonly<{
   headerOwnsCollapsedToggle: boolean;
   /** Same derivation the nav uses to suppress its search-slot Home bell. */
@@ -83,7 +82,6 @@ function SidebarHeaderNav({
   isDemoRoute: boolean;
   routeBackHref?: string;
   routeBackLabel?: string;
-  hidePenSidebarHeader?: boolean;
 }>) {
   const { inboxNavigation, selectedProfile } = useDashboardData();
 
@@ -144,7 +142,6 @@ function SidebarHeaderNav({
         showActions={headerOwnsInbox && !isRouteSidebar}
         headerOwnsCollapsedToggle={headerOwnsCollapsedToggle}
         inboxNavigation={inboxNavigation}
-        titlebarOwnsBell={hidePenSidebarHeader}
       />
     </div>
   );
@@ -247,7 +244,6 @@ export function UnifiedSidebar({
             isDemoRoute={isDemoRoute}
             routeBackHref={sidebarOverride?.backHref}
             routeBackLabel={sidebarOverride?.backLabel}
-            hidePenSidebarHeader={hidePenSidebarHeader}
           />
         </SidebarHeader>
         {penRail && isInSettings ? (

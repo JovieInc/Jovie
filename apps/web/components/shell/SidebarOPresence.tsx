@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
+import { Logo } from '@/components/atoms/Logo';
 import {
   claimGesture,
   isEditableFocused,
@@ -76,6 +77,12 @@ export interface SidebarOPlayer {
 export interface SidebarFooterAccountStatus {
   readonly label?: string;
   readonly update?: SidebarOUpdate;
+  /**
+   * The Jovie logo the account button shows in place of the avatar, so the
+   * sidebar's bottom row is one button (Tim, Dec 24). The avatar appears only
+   * inside the menu.
+   */
+  readonly mark?: ReactNode;
 }
 
 /** The O as the floating composer's control (S4): it opens and closes it. */
@@ -221,8 +228,7 @@ export function SidebarOPresence({
       className='sidebar-o-glyph flex items-center justify-center'
     >
       <BrandLogo
-        size={account ? 'compact' : 'chrome'}
-        className={account ? 'size-(--app-shell-sidebar-icon-size)' : undefined}
+        size='chrome'
         tone='auto'
         variant={variant}
         rounded
@@ -237,6 +243,31 @@ export function SidebarOPresence({
   const visiblePlayer = account && !inert ? player : undefined;
 
   if (account) {
+    // The name while the sidebar is open; the mark alone when it folds to
+    // icons, where the name does not fit (JOV-17949). OV keeps its own mark.
+    const footerLogo = (
+      <span className='sidebar-footer-logo' data-sidebar-footer-logo=''>
+        {variant === 'jovie' ? (
+          <Logo
+            variant='word'
+            size='xs'
+            className='sidebar-footer-wordmark'
+            aria-hidden
+          />
+        ) : null}
+        <BrandLogo
+          size='compact'
+          className={cn(
+            'sidebar-footer-logo-mark size-(--app-shell-sidebar-icon-size)',
+            variant !== 'jovie' && 'sidebar-footer-logo-mark-only'
+          )}
+          tone='auto'
+          variant={variant}
+          rounded
+          aria-hidden
+        />
+      </span>
+    );
     return (
       <div
         data-sidebar-o-presence=''
@@ -251,8 +282,7 @@ export function SidebarOPresence({
       >
         <SidebarOPresencePenAccount
           footerRef={footerRef}
-          href={href}
-          glyph={glyph}
+          mark={footerLogo}
           visiblePlayer={visiblePlayer}
           collapsed={collapsed}
           inert={inert}

@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { createRef, Suspense } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { SidebarOPlayer } from './SidebarOPresence';
 import { SidebarOPresencePenAccount } from './SidebarOPresencePenAccount';
@@ -19,8 +18,7 @@ describe('SidebarOPresencePenAccount', () => {
     const { container } = render(
       <SidebarOPresencePenAccount
         footerRef={createRef()}
-        href='/app/chat'
-        glyph={<BrandLogo size='compact' variant='ov' rounded aria-hidden />}
+        mark={null}
         visiblePlayer={undefined}
         collapsed={false}
         inert={false}
@@ -36,7 +34,10 @@ describe('SidebarOPresencePenAccount', () => {
     );
 
     expect(document.querySelector('[data-sidebar-footer-row]')).not.toBeNull();
-    expect(screen.getByRole('link', { name: 'Open Chat' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Open user menu' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open Chat' })).toBeNull();
     await expectNoA11yViolations(container);
   });
 
@@ -45,8 +46,7 @@ describe('SidebarOPresencePenAccount', () => {
       <Suspense fallback={<p>Loading workspace</p>}>
         <SidebarOPresencePenAccount
           footerRef={createRef()}
-          href='/app/chat'
-          glyph={null}
+          mark={null}
           visiblePlayer={player}
           collapsed={false}
           inert={false}

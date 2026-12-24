@@ -92,7 +92,7 @@ export async function userButtonMock() {
   return {
     UserButton: (props: {
       readonly showUserInfo?: boolean;
-      readonly footerStatus?: object;
+      readonly footerStatus?: { readonly mark?: ReactNode };
       readonly canSwitchWorkspaces?: boolean;
     }) => {
       userButtonPropsMock(props);
@@ -103,11 +103,13 @@ export async function userButtonMock() {
           data-sidebar-account=''
           aria-label='Tim White account'
         >
-          <span
-            className='sidebar-footer-mark'
-            data-testid='footer-avatar'
-            data-seam=''
-          />
+          {props.footerStatus?.mark ?? (
+            <span
+              className='sidebar-footer-mark'
+              data-testid='footer-avatar'
+              data-seam=''
+            />
+          )}
         </button>
       ) : (
         <div data-testid='user-button' />

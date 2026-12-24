@@ -126,18 +126,53 @@
   transition: opacity var(--duration-subtle) var(--ease-subtle);
 }
 
-[data-sidebar-footer-trigger]:is(
-  :hover,
-  :focus-visible,
-  [aria-expanded="true"]
-) {
-  border-color: var(--color-border-subtle);
-  background: var(--color-bg-surface-1);
+/*
+ * The bottom button shows only the Jovie logo. Hover, focus and the open menu
+ * round a circle behind the logo; the row itself never lights (Tim, Dec 24).
+ */
+.sidebar-footer-logo {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  height: var(--app-shell-sidebar-row-height);
+  margin-inline-start: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
+  border-radius: 9999px;
+  color: rgb(var(--sidebar-rail-ink, var(--app-shell-sidebar-foreground-rgb)));
+  transition: background-color var(--duration-subtle) var(--ease-subtle);
+}
+
+.sidebar-footer-logo-mark {
+  display: none;
+}
+
+.group[data-collapsible="icon"] .sidebar-footer-logo {
+  width: var(--app-shell-sidebar-row-height);
+  margin-inline-start: 0;
+  padding-inline: 0;
+}
+
+.group[data-collapsible="icon"] .sidebar-footer-wordmark {
+  display: none;
+}
+
+.group[data-collapsible="icon"] .sidebar-footer-logo-mark,
+.sidebar-footer-logo-mark-only {
+  display: block;
 }
 
 [data-sidebar-footer-trigger]:is(:hover, :focus-visible, [aria-expanded="true"])
-  .sidebar-footer-mark {
-  opacity: 1;
+  .sidebar-footer-logo {
+  background: var(--color-sidebar-accent);
+}
+
+[data-sidebar-footer-trigger]:focus-visible {
+  outline: none;
+}
+
+[data-sidebar-footer-trigger]:focus-visible .sidebar-footer-logo {
+  outline: 2px solid var(--color-sidebar-ring);
+  outline-offset: -2px;
 }
 
 .sidebar-footer-play-mark {

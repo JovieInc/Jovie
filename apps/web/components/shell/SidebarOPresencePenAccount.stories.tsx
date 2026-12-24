@@ -1,7 +1,6 @@
 import '../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { createRef } from 'react';
-import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { SidebarOPresencePenAccount } from './SidebarOPresencePenAccount';
 
 const meta = {
@@ -25,18 +24,7 @@ function PenAccountFixture({ name }: { readonly name: string }) {
   return (
     <SidebarOPresencePenAccount
       footerRef={createRef()}
-      href='/app/chat'
-      glyph={
-        <span data-o-glyph='' className='sidebar-o-glyph flex justify-center'>
-          <BrandLogo
-            size='compact'
-            className='size-(--app-shell-sidebar-icon-size)'
-            variant='ov'
-            rounded
-            aria-hidden
-          />
-        </span>
-      }
+      mark={null}
       visiblePlayer={undefined}
       collapsed={false}
       inert={false}

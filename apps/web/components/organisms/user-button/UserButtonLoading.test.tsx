@@ -100,6 +100,22 @@ it('holds a single bare brand slot while the footer account loads', () => {
   ).toHaveLength(1);
 });
 
+it('shows the logo it is given instead of the avatar, as one button', () => {
+  render(
+    <PlainButton
+      {...getFooterAccountTriggerProps({
+        displayName: 'Tim',
+        footerStatus: { mark: <span data-testid='jovie-logo' /> },
+        dockStatus: undefined,
+      })}
+    />
+  );
+  const trigger = screen.getByRole('button', { name: 'Open user menu' });
+  expect(trigger).toContainElement(screen.getByTestId('jovie-logo'));
+  expect(trigger.querySelector('[data-size="xs"]')).toBeNull();
+  expect(trigger).not.toHaveTextContent('Tim');
+});
+
 it('takes keyboard focus as one footer account button named by its status', async () => {
   render(
     <PlainButton

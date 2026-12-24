@@ -1,7 +1,6 @@
 import '../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { RefObject } from 'react';
-import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { SidebarOPresenceAccountFooter } from './SidebarOPresenceAccountFooter';
 
 const footerRef = { current: null } as RefObject<HTMLDivElement | null>;
@@ -10,18 +9,6 @@ function FooterFixture({ name }: { readonly name: string }) {
   return (
     <SidebarOPresenceAccountFooter
       footerRef={footerRef}
-      href='/app/chat'
-      glyph={
-        <span data-o-glyph='' className='sidebar-o-glyph flex justify-center'>
-          <BrandLogo
-            size='compact'
-            className='size-(--app-shell-sidebar-icon-size)'
-            variant='ov'
-            rounded
-            aria-hidden
-          />
-        </span>
-      }
       visiblePlayer={null}
       account={
         <button
@@ -57,18 +44,6 @@ export const Empty: Story = {
   render: () => (
     <SidebarOPresenceAccountFooter
       footerRef={footerRef}
-      href='/app/chat'
-      glyph={
-        <span data-o-glyph='' className='sidebar-o-glyph flex justify-center'>
-          <BrandLogo
-            size='compact'
-            className='size-(--app-shell-sidebar-icon-size)'
-            variant='jovie'
-            rounded
-            aria-hidden
-          />
-        </span>
-      }
       visiblePlayer={null}
       account={null}
       statusLabel=''

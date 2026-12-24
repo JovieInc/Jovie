@@ -28,8 +28,6 @@ export interface SidebarHeaderActionsProps {
   readonly showActions: boolean;
   readonly headerOwnsCollapsedToggle: boolean;
   readonly inboxNavigation?: InboxNavigationAvailability;
-  /** Electron Pen rail: inbox bell is on DesktopTitlebar; keep a text Home link here. */
-  readonly titlebarOwnsBell?: boolean;
 }
 
 /**
@@ -43,14 +41,15 @@ export function SidebarHeaderActions({
   showActions,
   headerOwnsCollapsedToggle,
   inboxNavigation,
-  titlebarOwnsBell = false,
 }: SidebarHeaderActionsProps) {
   const isDesktop = useIsElectronRuntime();
   const { state, isMobile, isPreview, open: pinned } = useSidebar();
   const chromeHidden = state === 'closed' && !isMobile;
 
   const bellInTitlebar = penRail && isDesktop;
-  const showSidebarInbox = showActions && (!bellInTitlebar || titlebarOwnsBell);
+  // In the Mac app the titlebar owns the bell, and the Home icon in the rail
+  // owns Home, so the header adds no Home entry of its own (Tim, Dec 24).
+  const showSidebarInbox = showActions && !bellInTitlebar;
 
   return (
     <>
@@ -60,21 +59,15 @@ export function SidebarHeaderActions({
           className={cn(
             'flex shrink-0 items-center',
             SIDEBAR_HEADER_ACTIONS_GAP_CLASS,
-            penRail &&
-              (titlebarOwnsBell
-                ? 'sidebar-pen-header-home'
-                : 'sidebar-pen-header-bell')
+            penRail && 'sidebar-pen-header-bell'
           )}
           data-sidebar-header-actions='true'
         >
           <SidebarInboxLink
             availability={inboxNavigation}
             qualified={penRail}
-            textHome={titlebarOwnsBell}
           />
-          {penRail || titlebarOwnsBell ? null : (
-            <HeaderSearchSurfaceFromContext compact />
-          )}
+          {penRail ? null : <HeaderSearchSurfaceFromContext compact />}
         </RailStagedContent>
       ) : null}
       {isDesktop ? null : (

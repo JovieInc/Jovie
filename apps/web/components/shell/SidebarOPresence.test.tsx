@@ -397,7 +397,9 @@ it('keeps the account available alongside playback in the footer', async () => {
   );
   const view = render(<SidebarOPresence account={account} />);
   const footer = screen.getByTestId(SIDEBAR_O_PRESENCE_TEST_ID);
-  expect(screen.getByRole('link', { name: 'Open Chat' })).toBeVisible();
+  // One bottom button: the account trigger shows the logo, so the footer has
+  // no separate logo link (Tim, Dec 24).
+  expect(screen.queryByRole('link', { name: 'Open Chat' })).toBeNull();
   expect(
     screen.getByRole('button', { name: 'Tim White account' })
   ).toBeVisible();

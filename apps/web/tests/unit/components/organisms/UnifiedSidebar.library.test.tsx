@@ -123,16 +123,14 @@ describe('UnifiedSidebar library route', () => {
     expect(nowPlayingBridgePropsMock).toHaveBeenCalledWith(
       expect.objectContaining({ collapsed: false })
     );
-    // Creator root is Home; header bell uses a qualified Home name.
-    const row = screen
-      .getByRole('link', { name: /^Home/ })
-      .closest('[data-sidebar-brand-row]');
+    // In the Mac app the titlebar owns the bell and the rail's Home icon owns
+    // Home, so the brand row has no Home text button (Tim, Dec 24).
+    const row = document.querySelector('[data-sidebar-brand-row]');
+    expect(row).not.toBeNull();
+    expect(row).not.toHaveTextContent('Home');
+    expect(row?.querySelector('a[href="/app"]')).toBeNull();
     expect(row).not.toContainElement(
       screen.getByRole('button', { name: 'Search Sidebar' })
-    );
-    expect(screen.getByRole('link', { name: /^Home/ })).toHaveAttribute(
-      'href',
-      '/app'
     );
   });
 

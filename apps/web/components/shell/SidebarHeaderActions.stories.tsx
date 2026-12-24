@@ -108,11 +108,10 @@ export const ToggleOnly: Story = {
   args: { showActions: false },
 };
 
-/** Partial: Electron Pen keeps a text Home entry while the titlebar owns the bell. */
-export const PartialElectronHomeLink: Story = {
+/** Pen rail with a pending Home bell; in the Mac app the titlebar owns it and no Home text appears here. */
+export const PenRailHomeBell: Story = {
   args: {
     penRail: true,
-    titlebarOwnsBell: true,
     inboxNavigation: { state: 'available', pendingCount: 2 },
   },
 };

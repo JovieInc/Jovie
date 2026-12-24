@@ -151,6 +151,11 @@ describe('SidebarHeaderActions', () => {
       expect(
         screen.queryByRole('link', { name: /^Home — / })
       ).not.toBeInTheDocument();
+      // No Home text button either: the rail's Home icon owns Home (Tim, Dec 24).
+      expect(screen.queryByText('Home')).not.toBeInTheDocument();
+      expect(
+        document.querySelector('[data-sidebar-header-actions]')
+      ).toBeNull();
     } finally {
       electron.value = false;
     }

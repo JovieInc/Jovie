@@ -19,8 +19,8 @@ const SidebarBottomNowPlaying = dynamic(
 
 export interface SidebarOPresencePenAccountProps {
   readonly footerRef: RefObject<HTMLDivElement | null>;
-  readonly href: string;
-  readonly glyph: ReactNode;
+  /** The logo the account button shows. */
+  readonly mark: ReactNode;
   readonly visiblePlayer: SidebarOPlayer | undefined;
   readonly collapsed: boolean;
   readonly inert: boolean;
@@ -32,8 +32,7 @@ export interface SidebarOPresencePenAccountProps {
 
 export function SidebarOPresencePenAccount({
   footerRef,
-  href,
-  glyph,
+  mark,
   visiblePlayer,
   collapsed,
   inert,
@@ -45,8 +44,6 @@ export function SidebarOPresencePenAccount({
   return (
     <SidebarOPresenceAccountFooter
       footerRef={footerRef}
-      href={href}
-      glyph={glyph}
       visiblePlayer={
         visiblePlayer ? (
           <SidebarBottomNowPlaying
@@ -81,6 +78,7 @@ export function SidebarOPresencePenAccount({
         ) : null
       }
       account={account({
+        mark,
         label: revealed ? 'Syncing…' : showUpdate ? painted?.label : undefined,
         update: showUpdate && painted ? painted : undefined,
       })}
