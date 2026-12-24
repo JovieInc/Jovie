@@ -1,0 +1,55 @@
+import type { StreamEmailRequest } from './policy';
+
+const NON_FAN_MAIL = new Set([
+  'broadcast:changelog',
+  'broadcast:weekly-recap',
+  'cold:claim-invite',
+  'founder:customer-voice-reply',
+  'founder:verification-decision',
+  'inbox:inbox-routing-reply',
+  'lifecycle:founder-welcome',
+  'lifecycle:signup-recovery',
+  'transactional:auth-otp',
+  'transactional:changelog-subscribe-verify',
+  'transactional:content-universe-today',
+  'transactional:dsp-bio-update',
+  'transactional:dunning-payment-failed',
+  'transactional:dunning-payment-recovered',
+  'transactional:paid-welcome',
+  'transactional:promo-download-delivery',
+  'transactional:promo-download-otp',
+  'transactional:tip-thank-you',
+  'transactional:waitlist-invite',
+  'transactional:waitlist-joined',
+  'transactional:waitlist-welcome',
+  'transactional:welcome',
+  'transactional:winback-capability-shipped',
+  'transactional:xperi-allmusic-submission',
+]);
+
+export type CheckFanConsent = (
+  artistId: string,
+  email: string
+) => Promise<boolean>;
+
+export async function canDeliverToFan(
+  request: StreamEmailRequest,
+  check: CheckFanConsent | undefined
+): Promise<boolean> {
+  const { fanArtistId, stream, purpose, to } = request;
+  if (!fanArtistId && NON_FAN_MAIL.has(`${stream}:${purpose}`)) return true;
+  if (request.cc?.length) return false;
+  if (
+    !fanArtistId &&
+    stream === 'transactional' &&
+    purpose === 'fan-subscription-verify' &&
+    request.consent.basis === 'auth-request'
+  )
+    return true;
+  if (!fanArtistId || !check) return false;
+  try {
+    return (await check(fanArtistId, to.trim().toLowerCase())) === true;
+  } catch {
+    throw new Error('Unable to verify fan email consent');
+  }
+}

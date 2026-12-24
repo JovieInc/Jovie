@@ -69,7 +69,7 @@ const E2E_CHAT_FALLBACK_PROFILE = {
   userId: '00000000-0000-4000-8000-000000000101',
   username: 'e2e-chat-smoke',
   displayName: 'Ivo Lindqvist',
-  avatarUrl: '/img/demo-artists/ivo-lindqvist/avatar.webp',
+  avatarUrl: '/img/demo-artists/ivo-lindqvist/white-building.webp',
   spotifyUrl: 'https://open.spotify.com/artist/e2e',
   spotifyId: 'e2e',
   appleMusicUrl: null,
