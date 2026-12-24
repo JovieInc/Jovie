@@ -1,0 +1,139 @@
+'use client';
+
+import { Button } from '@jovie/ui';
+import dynamic from 'next/dynamic';
+import NextLink from 'next/link';
+import { useId } from 'react';
+import { getProfileUrl } from '@/constants/domains';
+import { APP_ROUTES } from '@/constants/routes';
+import { useShareLink } from '@/hooks/useShareLink';
+import { track } from '@/lib/analytics';
+import {
+  previewArtistName,
+  toPreviewArtistRecord,
+  type UpgradePreview,
+} from '@/lib/billing/upgrade-preview';
+import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
+import { useOnboardingCheckoutReturn } from '@/lib/onboarding/use-onboarding-checkout-return';
+import {
+  OnboardingStepFrame,
+  OnboardingStepHeading,
+} from './OnboardingStepFrame';
+
+// The live page template is heavy, so the words and buttons paint first.
+const ProfileSurfacePreview = dynamic(
+  () =>
+    import('@/features/profile/ProfileSurfacePreview').then(
+      module => module.ProfileSurfacePreview
+    ),
+  { ssr: false }
+);
+
+export interface OnboardingLiveStepProps {
+  /** The artist's own page, with their real releases. */
+  readonly preview: UpgradePreview;
+  /** False while the page stays private until we confirm who they are. */
+  readonly live: boolean;
+  /** Where Done goes. */
+  readonly doneHref: string;
+}
+
+/**
+ * Step 4 of setup (JOV-17962): their real page in a phone, and the two things
+ * to do with it. It says "live" only when the page is public.
+ */
+export function OnboardingLiveStep({
+  preview,
+  live,
+  doneHref,
+}: OnboardingLiveStepProps) {
+  const headingId = useId();
+  const { share, copied } = useShareLink();
+  useOnboardingCheckoutReturn(APP_ROUTES.START);
+  const { username } = preview.artist;
+  const name = previewArtistName(preview.artist);
+
+  const handleShare = async () => {
+    const method = await share({
+      title: name,
+      url: getProfileUrl(username),
+    });
+    track('onboarding_page_shared', { method });
+  };
+
+  return (
+    <OnboardingStepFrame
+      leading={
+        <Button
+          asChild
+          variant='ghost'
+          size='sm'
+          className='-ml-2.5 mt-2 shrink-0'
+        >
+          <NextLink href={doneHref} data-testid='onboarding-live-done'>
+            Done
+          </NextLink>
+        </Button>
+      }
+    >
+      <section
+        aria-labelledby={headingId}
+        className='flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-clip'
+        data-testid='onboarding-live-step'
+        data-onboarding-step='live'
+        data-live-state={live ? 'live' : 'pending'}
+      >
+        <div className='w-full shrink-0 px-4'>
+          <OnboardingStepHeading
+            id={headingId}
+            title={live ? 'Your page is live' : 'Your page is ready'}
+            detail={
+              live ? (
+                <span dir='ltr' className='break-all'>
+                  {`jov.ie/${username}`}
+                </span>
+              ) : (
+                'It goes live once we confirm it’s you'
+              )
+            }
+          />
+        </div>
+        <div className='system-b-onboarding-live-actions'>
+          {live ? (
+            <>
+              <Button type='button' className='min-w-28' onClick={handleShare}>
+                {copied ? 'Link Copied' : 'Share It'}
+              </Button>
+              <Button asChild variant='ghost'>
+                <NextLink href={`/${username}`}>Open Page</NextLink>
+              </Button>
+            </>
+          ) : (
+            <Button asChild>
+              <NextLink href={CLAIM_STATUS_HREF}>Confirm It’s You</NextLink>
+            </Button>
+          )}
+          <span role='status' className='sr-only'>
+            {copied ? 'Link copied' : ''}
+          </span>
+        </div>
+        <figure className='system-b-onboarding-live-phone bg-page'>
+          <figcaption className='sr-only'>
+            {`${name}’s page at jov.ie/${username}`}
+          </figcaption>
+          <div inert aria-hidden>
+            <ProfileSurfacePreview
+              artist={toPreviewArtistRecord(preview.artist)}
+              socialLinks={[]}
+              latestRelease={preview.releases[0]}
+              releases={preview.releases}
+              profileHref={`/${username}`}
+              hideHeaderSocialLinks
+              dataTestId='onboarding-live-page'
+            />
+          </div>
+        </figure>
+      </section>
+    </OnboardingStepFrame>
+  );
+}

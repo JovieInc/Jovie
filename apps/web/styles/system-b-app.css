@@ -532,6 +532,69 @@ button:is(:hover, :focus-visible, [data-state="open"])
   }
 }
 
+/* Step 4: the words sit above their page, which rises from the bottom edge
+   and is lit from behind instead of from above. */
+.system-b-onboarding-step-frame:has([data-onboarding-step="live"])
+  .system-b-onboarding-step-light {
+  background-image: radial-gradient(
+    ellipse 90% 45% at 50% 72%,
+    var(--color-accent-blue),
+    transparent
+  );
+  opacity: 0.28;
+}
+
+.system-b-onboarding-live-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: clamp(1rem, 100dvh - 32rem, 2.625rem);
+}
+
+.system-b-onboarding-live-phone {
+  width: min(20.625rem, 100% - 2rem);
+  height: max(10rem, 35dvh);
+  flex-shrink: 0;
+  overflow: hidden;
+  margin-top: auto;
+  border: 1px solid var(--color-border-subtle);
+  border-bottom: 0;
+  border-radius: 2.5rem 2.5rem 0 0;
+}
+
+/* A whole phone screen, cut hard by the bottom edge. */
+.system-b-onboarding-live-phone > div {
+  --cover-height: 24rem;
+  --page-pad: 1.125rem;
+
+  width: 100%;
+  height: 48rem;
+  pointer-events: none;
+}
+
+@media (width >= 40rem) {
+  .system-b-onboarding-step-frame:has([data-onboarding-step="live"])
+    .system-b-onboarding-step-light {
+    background-image: radial-gradient(
+      ellipse 45% 60% at 50% 72%,
+      var(--color-accent-blue),
+      transparent
+    );
+  }
+
+  .system-b-onboarding-live-actions {
+    margin-top: clamp(1rem, 100dvh - 32rem, 2.9375rem);
+  }
+
+  .system-b-onboarding-live-phone {
+    width: 25rem;
+    height: max(10rem, 34dvh);
+  }
+}
+
 /* The steps sit on the canvas: transcript and dock surfaces stay clear. */
 .system-b-onboarding-step-frame {
   --app-shell-content-surface: transparent;

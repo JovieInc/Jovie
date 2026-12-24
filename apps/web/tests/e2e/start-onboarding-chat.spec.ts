@@ -442,7 +442,7 @@ test.describe('canonical /start onboarding chat', () => {
     [1440, 900],
     [390, 844],
   ] as const) {
-    test(`steps 1 to 3 keep one headline height at ${width}x${height}`, async ({
+    test(`steps 1 to 4 keep one headline height at ${width}x${height}`, async ({
       page,
     }, testInfo) => {
       await page.setViewportSize({ width, height });
@@ -519,6 +519,11 @@ test.describe('canonical /start onboarding chat', () => {
       await expect(
         page.getByRole('combobox', { name: 'Who are you?' })
       ).toHaveValue('Test Artist');
+
+      // Step 4 sits behind sign-up, so its fixture stands in here.
+      await page.goto('/renders/onboarding/live');
+      await expect(headline).toHaveText('Your page is live');
+      expect((await headline.boundingBox())?.y).toBe(before?.y);
     });
   }
 

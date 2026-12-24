@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "Step 4 renders with its data from the server. Only the picture of the page arrives later, into a frame whose size is already fixed.",
+    "error": "A failed release read keeps the page and its address, shown by the EmptyReleases story. Any other failure uses the onboarding route's error screen.",
+    "offline": "Step 4 sends no request of its own.",
+    "disabled": "Neither action has a state in which it cannot be used."
+  }
+}
