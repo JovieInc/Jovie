@@ -23,7 +23,7 @@ const LONG_COPY: ArtistNotificationsLandingCopy = {
       'Reach every listener who ever opted in,',
       'on every release, tour date and drop, on autopilot.',
     ],
-    primaryCtaLabel: 'Claim your page and turn on release alerts',
+    primaryCtaLabel: 'Claim Your Profile and turn on release alerts',
   },
 };
 

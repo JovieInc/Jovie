@@ -30,10 +30,6 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 
-vi.mock('@/lib/db/schema/auth', () => ({
-  users: { plan: 'plan', id: 'id', isPro: 'isPro' },
-}));
-
 vi.mock('@/lib/db/schema/profiles', () => ({
   creatorProfiles: { id: 'id', userId: 'userId' },
 }));
@@ -58,6 +54,10 @@ vi.mock('@/lib/utils/pii-encryption', () => ({
 
 vi.mock('@/lib/tracking/forwarding/young-audience-suppress', () => ({
   profileHasYoungAudienceSuppress: vi.fn().mockResolvedValue(false),
+}));
+
+vi.mock('@/lib/tracking/forwarding/jovie-meta-profile', () => ({
+  isJovieMetaProfile: vi.fn().mockResolvedValue(true),
 }));
 
 const mockForwardToFacebook = vi.fn().mockResolvedValue({
