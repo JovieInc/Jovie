@@ -5,10 +5,11 @@ import { track } from '@/lib/analytics';
 
 /**
  * Sends one analytics event per click on any link or button that carries
- * `data-analytics-event`, with its `data-analytics-source` when set. One
- * delegated listener covers every marketing CTA, so server-rendered CTAs stay
- * server components. It only observes: navigation is never delayed or
- * cancelled, and the event means a click, not a finished download or signup.
+ * `data-analytics-event`. Its `data-analytics-source`, when set, is sent as
+ * `cta_location`. One delegated listener covers every marketing CTA, so
+ * server-rendered CTAs stay server components. It only observes: navigation is
+ * never delayed or cancelled, and the event means a click, not a finished
+ * download or signup.
  */
 export function MarketingClickBeacon() {
   useEffect(() => {
@@ -21,7 +22,7 @@ export function MarketingClickBeacon() {
       if (!analyticsEvent) return;
       track(
         analyticsEvent,
-        analyticsSource ? { source: analyticsSource } : undefined
+        analyticsSource ? { cta_location: analyticsSource } : undefined
       );
     };
 

@@ -73,7 +73,7 @@ describe('MarketingClickBeacon', () => {
       expect(gtag).toHaveBeenLastCalledWith(
         'event',
         'download_mac_dmg',
-        expect.objectContaining({ source: 'download_page_hero' })
+        expect.objectContaining({ cta_location: 'download_page_hero' })
       );
     }
   });
@@ -95,7 +95,7 @@ describe('MarketingClickBeacon', () => {
     expect(gtag).toHaveBeenCalledWith(
       'event',
       'download_mac_dmg',
-      expect.objectContaining({ source: 'download_page_footer' })
+      expect.objectContaining({ cta_location: 'download_page_footer' })
     );
   });
 
@@ -115,7 +115,7 @@ describe('MarketingClickBeacon', () => {
     expect(gtag).toHaveBeenCalledWith(
       'event',
       'landing_cta_claim_profile',
-      expect.objectContaining({ source: 'artist-profiles-final-cta' })
+      expect.objectContaining({ cta_location: 'artist-profiles-final-cta' })
     );
   });
 
