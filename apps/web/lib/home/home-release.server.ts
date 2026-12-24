@@ -52,6 +52,7 @@ async function loadNextStepTitle(
         eq(tasks.assigneeKind, 'human'),
         notInArray(tasks.status, ['backlog', 'done', 'cancelled']),
         isNull(tasks.deletedAt),
+        isNull(tasks.archivedAt),
         visibleTaskCondition()
       )
     )
@@ -72,7 +73,12 @@ async function toLeadRelease(
     artworkUrl: row.artworkUrl?.trim() ? row.artworkUrl : null,
     releaseDate: row.releaseDate?.toISOString() ?? null,
     upcoming,
-    nextStepTitle: upcoming ? await loadNextStepTitle(profileId, row.id) : null,
+    nextStepTitle: upcoming
+      ? await loadNextStepTitle(profileId, row.id).catch(error => {
+          logger.error('[home] next step read failed', error);
+          return null;
+        })
+      : null,
   };
 }
 

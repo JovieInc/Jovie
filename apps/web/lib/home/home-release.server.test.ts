@@ -85,6 +85,11 @@ describe('loadHomeReleaseLead', () => {
       title: 'Jovie task',
       assignee_kind: 'jovie',
     });
+    await addTask({
+      release_id: next,
+      title: 'Archived',
+      archived_at: '2026-12-01',
+    });
     await addTask({ release_id: next, title: 'Second', position: 2 });
     await addTask({ release_id: next, title: 'Approve pitch', position: 1 });
 
@@ -123,6 +128,23 @@ describe('loadHomeReleaseLead', () => {
     expect(await loadHomeReleaseLead(PROFILE, NOW)).toEqual({
       availability: 'available',
       release: null,
+    });
+  });
+
+  it('keeps the release when only its task read fails', async () => {
+    await addRelease({ release_date: '2027-01-16', title: 'First Frost' });
+    let reads = 0;
+    holder.db = {
+      select: (fields: never) => {
+        reads += 1;
+        if (reads > 1) throw new Error('tasks unavailable');
+        return db.select(fields);
+      },
+    };
+
+    expect((await loadHomeReleaseLead(PROFILE, NOW)).release).toMatchObject({
+      title: 'First Frost',
+      nextStepTitle: null,
     });
   });
 
