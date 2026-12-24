@@ -69,6 +69,29 @@ describe('ProfileCompactTemplate states', () => {
     vi.unstubAllGlobals();
   });
 
+  it('labels an embedded preview unless asked for a bare picture', async () => {
+    const { unmount } = renderTemplate({ embeddedPreview: true });
+    expect(
+      await screen.findByTestId('profile-preview-label')
+    ).toBeInTheDocument();
+    unmount();
+    renderTemplate({ embeddedPreview: true, showPreviewLabel: false });
+    expect(screen.queryByTestId('profile-preview-label')).toBeNull();
+  });
+
+  it('never writes its profile URL into the page an embedded preview sits in', async () => {
+    const push = vi.spyOn(globalThis.history, 'pushState');
+    const replace = vi.spyOn(globalThis.history, 'replaceState');
+    renderTemplate({ embeddedPreview: true, showPreviewLabel: false });
+    await screen.findAllByText(PROFILE_STORY_ARTIST.name);
+    const wrote = [...push.mock.calls, ...replace.mock.calls].some(call =>
+      String(call[2] ?? '').includes(PROFILE_STORY_ARTIST.handle)
+    );
+    expect(wrote).toBe(false);
+    push.mockRestore();
+    replace.mockRestore();
+  });
+
   it('shares the profile from the surface', async () => {
     const user = userEvent.setup();
     const share = vi.fn(async () => {});

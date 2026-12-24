@@ -7,24 +7,19 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { gitReadEnv } from '../../scripts/lib/__tests__/source-git-read.test-support.mjs';
 import { expression } from '../../scripts/lib/__tests__/source-guard-composite.test-support.mjs';
 import {
   proofRun,
   runProofReuse,
+  sourceValidationWorkflow,
 } from '../../scripts/lib/__tests__/source-proof-reuse.test-support.mjs';
 
-const { load } = createRequire(import.meta.url)('js-yaml');
-const workflow = load(
-  readFileSync(
-    resolve(import.meta.dirname, '../workflows/source-validation.yml'),
-    'utf8'
-  )
-);
+const workflow = sourceValidationWorkflow();
 const resolver = workflow.jobs['source-base'];
 const resolveStep = resolver.steps.find(step => step.id === 'resolve');
 const unit = workflow.jobs.unit;
@@ -100,6 +95,7 @@ function run(f, source, overrides = {}) {
     timeout: 15_000,
     env: {
       ...gitEnv,
+      ...gitReadEnv(workflow),
       SOURCE_REPOSITORY_URL: pathToFileURL(f.origin).href,
       SOURCE_HEAD_SHA: f.head,
       TARGET_BASE_REF: 'main',
