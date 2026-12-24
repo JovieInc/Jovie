@@ -18,6 +18,9 @@ const h = vi.hoisted(() => ({
   publish: vi.fn(),
   execute: vi.fn(),
   fill: vi.fn(),
+  getAlbum: vi.fn(),
+  upsertRecording: vi.fn(),
+  upsertReleaseTrack: vi.fn(),
   selectCalls: 0,
   releaseWhere: undefined as unknown,
 }));
@@ -26,6 +29,7 @@ vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 vi.mock('@/lib/dsp-enrichment/providers/apple-music', () => ({
   isAppleMusicAvailable: h.available,
   getArtistAlbums: h.albums,
+  getAlbum: h.getAlbum,
 }));
 vi.mock('@/lib/dsp-enrichment/apple-music-target', () => ({
   getBoundAppleMusicArtistId: h.bound,
@@ -34,6 +38,8 @@ vi.mock('./queries', () => ({
   upsertRelease: h.upsertRelease,
   upsertProviderLink: h.upsertProviderLink,
   fillMissingReleaseFields: h.fill,
+  upsertRecording: h.upsertRecording,
+  upsertReleaseTrack: h.upsertReleaseTrack,
 }));
 vi.mock('@/lib/works/shared-works.server', () => ({
   resolveIngestOwnership: h.resolveOwnership,
@@ -55,6 +61,7 @@ const selectChain = () => ({
       const rows = h.selectCalls === 1 ? h.library() : h.links();
       return Object.assign(Promise.resolve(rows), {
         orderBy: () => ({ limit: async () => h.due() }),
+        limit: async () => [],
       });
     },
   }),
@@ -129,6 +136,9 @@ describe('importMissingAppleMusicReleases', () => {
       },
     ]);
     h.links.mockReturnValue([]);
+    h.getAlbum.mockResolvedValue(null);
+    h.upsertRecording.mockResolvedValue({ id: 'rec-1', slug: 'song' });
+    h.upsertReleaseTrack.mockResolvedValue({ id: 'rt-1' });
   });
 
   it('fills a stub release that matches Apple by title and publishes it', async () => {
@@ -179,6 +189,69 @@ describe('importMissingAppleMusicReleases', () => {
       creatorProfileId: profileId,
       releaseId: 'stub',
     });
+  });
+
+  it("adds the album's songs to a linked release that has none (Don't Let Go, JOV-18073)", async () => {
+    h.library.mockReturnValue([
+      {
+        id: 'dont-let-go',
+        title: "Don't Let Go",
+        upc: '191079761869',
+        status: 'released',
+        deletedAt: null,
+        releaseDate: new Date('2017-10-02T00:00:00Z'),
+        artworkUrl: 'https://img/dlg.jpg',
+      },
+    ]);
+    h.albums.mockResolvedValue([
+      {
+        ...appleAlbum('1288342460', "Don't Let Go - Single"),
+        attributes: {
+          ...appleAlbum('1288342460', "Don't Let Go - Single").attributes,
+          upc: '191079761869',
+        },
+      },
+    ]);
+    h.getAlbum.mockResolvedValue({
+      id: '1288342460',
+      relationships: {
+        tracks: {
+          data: [
+            {
+              id: '1288344291',
+              type: 'songs',
+              attributes: {
+                name: "Don't Let Go",
+                artistName: 'Tim White & ONE&TWO',
+                isrc: 'QZ5FN1740492',
+                url: 'https://music.apple.com/us/song/1288344291',
+              },
+            },
+          ],
+        },
+      },
+    });
+
+    const result = await importMissingAppleMusicReleases(profileId);
+
+    expect(h.getAlbum).toHaveBeenCalledWith('1288342460');
+    expect(h.upsertReleaseTrack).toHaveBeenCalledWith(
+      expect.objectContaining({
+        releaseId: 'dont-let-go',
+        recordingId: 'rec-1',
+      })
+    );
+    expect(h.upsertRecording).toHaveBeenCalledWith(
+      expect.objectContaining({ isrc: 'QZ5FN1740492' })
+    );
+    expect(result).toMatchObject({ status: 'imported', tracksAdded: 1 });
+  });
+
+  it('adds songs to a newly imported Apple release', async () => {
+    h.library.mockReturnValue([]);
+    h.albums.mockResolvedValue([appleAlbum('77', 'The Deep End - Single')]);
+    await importMissingAppleMusicReleases(profileId);
+    expect(h.getAlbum).toHaveBeenCalledWith('77');
   });
 
   it('leaves a complete release alone', async () => {

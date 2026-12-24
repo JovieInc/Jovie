@@ -1,7 +1,6 @@
 /**
- * Tests for the cross-platform link discovery service: ISRC lookups, search
- * fallbacks, partial failures, MusicFetch outages, existing-provider skips and
- * batches. MusicBrainz links are covered in discovery-musicbrainz.test.ts.
+ * Link discovery: ISRC lookups, search fallbacks, partial failures, MusicFetch
+ * outages, skips and batches (free sources: discovery-free-sources.test.ts).
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,8 +8,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // ---------------------------------------------------------------------------
 // Mocks — must be declared before any module import that depends on them
 // ---------------------------------------------------------------------------
-
-vi.mock('server-only', () => ({}));
 
 // Apple Music provider (MusicKit)
 const mockIsAppleMusicAvailable = vi.fn(() => true);
@@ -79,14 +76,17 @@ const mockSetRecordingPreviewResolutionByIsrc = vi
   .mockResolvedValue(false);
 
 vi.mock('@/lib/discography/queries', () => ({
-  getTracksForRelease: (...args: unknown[]) => mockGetTracksForRelease(...args),
   upsertProviderLink: (...args: unknown[]) => mockUpsertProviderLink(...args),
   getReleaseById: (...args: unknown[]) => mockGetReleaseById(...args),
   updateRecordingPreviewByIsrc: (...args: unknown[]) =>
     mockUpdateRecordingPreviewByIsrc(...args),
   setRecordingPreviewResolutionByIsrc: (...args: unknown[]) =>
     mockSetRecordingPreviewResolutionByIsrc(...args),
-  updateTrackLyrics: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@/lib/discography/discovery-tracks', () => ({
+  getDiscoveryTracksForRelease: mockGetTracksForRelease,
+  saveDiscoveryTrackLyrics: vi.fn().mockResolvedValue(undefined),
 }));
 
 // ---------------------------------------------------------------------------
@@ -568,7 +568,7 @@ describe('discovery', () => {
         '@/lib/discography/discovery'
       );
 
-      const result = await discoverLinksForRelease('release-1', []);
+      const result = await discoverLinksForRelease('release-1', ['spotify']);
 
       expect(mockUpdateRecordingPreviewByIsrc).toHaveBeenCalledTimes(1);
       expect(mockUpdateRecordingPreviewByIsrc).toHaveBeenCalledWith(
