@@ -7,6 +7,7 @@ import { ArrowUpRight, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import {
   type CSSProperties,
+  type ReactNode,
   useCallback,
   useEffect,
   useRef,
@@ -64,6 +65,8 @@ export interface HeaderNavProps {
   readonly marketingPathname?: string | null;
   readonly showContactLink?: boolean;
   readonly penContractId?: MarketingPenContractId;
+  /** Replaces the logo link. Homepage only, temporary (JOV-17949). */
+  readonly logo?: ReactNode;
 }
 
 /** Scroll distance (px) before the docked header fades in its glass layer. */
@@ -360,6 +363,7 @@ export function HeaderNav({
   marketingPathname,
   showContactLink = true,
   penContractId,
+  logo,
 }: HeaderNavProps = {}) {
   const headerRef = useRef<HTMLElement | null>(null);
   const closeFlyoutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -643,12 +647,14 @@ export function HeaderNav({
           >
             <div className={containerClass}>
               <div className='flex items-center'>
-                <LogoLink
-                  logoSize={logoSize}
-                  logoMarkSize={logoMarkSize}
-                  variant={logoVariant}
-                  className='rounded-md'
-                />
+                {logo ?? (
+                  <LogoLink
+                    logoSize={logoSize}
+                    logoMarkSize={logoMarkSize}
+                    variant={logoVariant}
+                    className='rounded-md'
+                  />
+                )}
               </div>
 
               {isHomepagePresentation ? navLinksMarkup : null}

@@ -46,6 +46,8 @@ export interface PublicPageShellProps {
   readonly headerCta?: MarketingHeaderCta;
   /** Header shows Log in only, no primary CTA. */
   readonly headerHidePrimaryCta?: boolean;
+  /** Replaces the header logo. Homepage only, temporary (JOV-17949). */
+  readonly headerLogo?: ReactNode;
   readonly logoSize?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   readonly mainClassName?: string;
   /**
@@ -82,6 +84,7 @@ export function PublicPageShell({
   canonicalMarketingHeader = false,
   headerCta,
   headerHidePrimaryCta = false,
+  headerLogo,
   headerVariant = 'landing',
   logoSize = 'xs',
   mainClassName,
@@ -110,6 +113,7 @@ export function PublicPageShell({
         canonicalMarketing={canonicalMarketingHeader}
         chromeNav={chrome?.nav}
         logoSize={logoSize}
+        logo={headerLogo}
         navLinks={navLinks}
         primaryCta={headerCta}
         hidePrimaryCta={headerHidePrimaryCta}

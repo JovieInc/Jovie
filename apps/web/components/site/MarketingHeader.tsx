@@ -1,7 +1,7 @@
 // @coverage-via apps/web/tests/unit/marketing/support-route-header-contract.test.ts
 'use client';
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   type HeaderFlyoutMenu,
   HeaderNav,
@@ -80,6 +80,8 @@ export interface MarketingHeaderProps
   extends Readonly<{
     readonly canonicalMarketing?: boolean;
     readonly logoSize?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+    /** Replaces the logo link. Homepage only, temporary (JOV-17949). */
+    readonly logo?: ReactNode;
     readonly navLinks?: readonly MarketingHeaderNavLink[];
     /**
      * Published site-chrome nav (content record `site-chrome/main`). Replaces
@@ -144,6 +146,7 @@ function plainLinks(
 export function MarketingHeader({
   canonicalMarketing = false,
   logoSize = 'xs',
+  logo,
   navLinks,
   chromeNav,
   primaryCta,
@@ -218,6 +221,7 @@ export function MarketingHeader({
         presentation === 'marketing-glass' || isArtistProfiles ? 'sm' : logoSize
       }
       logoVariant='word'
+      logo={logo}
       authMode='public-static'
       marketingPathname={canonicalMarketing ? pathname : undefined}
       hideNav={isMinimal}

@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingHeader.tsx",
-  "sha256": "e4a23bc9b4e5f5f85d43b6e4af6d64b14df1486fe6cf459c601b85d9d946fa71",
-  "at": "2026-12-24T05:10:43.806Z",
-  "ref": "JOV-17949: header logo is the name alone (no mark, no scrolled swap). /pricing rendered at 390, 1024, 1280 and 1440 and compared with main; only the logo changed; MarketingHeader and PublicPageShell unit tests."
+  "sha256": "be01ffbf55b3d44aad61b8ee3eca054c5fd07e765ef80084afb627ca972441bf",
+  "at": "2026-12-24T08:32:58.586Z",
+  "ref": "JOV-17949: header logo is the name alone everywhere except the homepage, which passes its own temporary logo. /pricing checked at 390 and 1440 by marketing-header-interaction.spec.ts; MarketingHeader and PublicPageShell unit tests."
 }

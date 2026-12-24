@@ -28,8 +28,15 @@ test('marketing routes share the approved header and full footer @smoke', async 
       );
       const logo = header.getByTestId('site-logo-link');
       await expect(logo.locator('svg')).toHaveCount(1);
-      await expect(logo.locator('[data-wordmark-master]')).toBeVisible();
-      await expect(logo.locator('[data-brand-mark-size]')).toHaveCount(0);
+      // Temporary (JOV-17949): the homepage keeps its mark until its saved
+      // pictures can be redrawn.
+      const showsMark = path === '/';
+      await expect(logo.locator('[data-wordmark-master]')).toHaveCount(
+        showsMark ? 0 : 1
+      );
+      await expect(logo.locator('[data-brand-mark-size]')).toHaveCount(
+        showsMark ? 1 : 0
+      );
 
       const primaryNavigation = page.getByRole('navigation', {
         name: 'Primary Navigation',

@@ -395,7 +395,7 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
 - The logo is the name alone: its o is the mark. The mark alone is for app
   icons and spots too tight for the name. Never both side by side (Tim,
   2026-12-23, JOV-17949).
-- The header wordmark is 24px, the O opening into "Jovie" (Tim, 2026-12-04), and shares the control alignment. The standalone O mark stays 32px. Tokens: `--mk-wordmark-height`, `--mk-header-height` (64px).
+- The header wordmark is 24px, with no reveal or motion, and shares the control alignment. The standalone O mark stays 32px. Tokens: `--mk-wordmark-height`, `--mk-header-height` (64px).
 - Decorative icons and emoji have no border, ring, circle, or badge container.
 - Reuse one canonical component family; encode supported states as variants and
   consume instances. Do not create route-local masters.
