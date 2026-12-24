@@ -33,7 +33,6 @@
     "missing-accent:apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx",
     "missing-accent:apps/web/app/(marketing)/integrations/page.tsx",
     "missing-accent:apps/web/app/(marketing)/launch/page.tsx",
-    "missing-accent:apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx",
     "missing-accent:apps/web/app/(marketing)/solutions/[audience]/sections.tsx",
     "missing-accent:apps/web/app/(marketing)/support/SupportContent.tsx",
     "missing-accent:apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailPasteForm.tsx",
