@@ -127,6 +127,22 @@ describe('UnifiedSidebar certificate states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('ends the open customer rail in one Jovie logo button with no Open Chat link or Home text (Tim, Dec 24)', () => {
+    electronRuntimeMock.isElectronRuntime = true;
+    const { container } = renderUnifiedSidebar({ section: 'dashboard' });
+
+    const footer = container.querySelector('[data-sidebar="footer"]');
+    expect(footer?.querySelectorAll('[data-sidebar-account]')).toHaveLength(1);
+    expect(footer?.querySelector('[data-sidebar-footer-logo]')).not.toBeNull();
+    expect(footer?.querySelector('[data-testid="footer-avatar"]')).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'Open Chat' })
+    ).not.toBeInTheDocument();
+    expect(
+      container.querySelector('[data-sidebar-brand-row]')
+    ).not.toHaveTextContent('Home');
+  });
+
   // #28569 dropped the operator guard, so the brand row and the nav could both
   // give up the Home bell on /app/admin: the nav suppressed its search-slot bell
   // while the brand row rendered no inbox link. One owner per section, asserted
