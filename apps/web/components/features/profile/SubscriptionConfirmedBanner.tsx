@@ -4,11 +4,14 @@ import { useEffect, useState } from 'react';
 import { Banner, type BannerProps } from '@/components/feedback/Banner';
 import { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
 
-function notice({
+export function fanNotice({
   view,
   confirm,
   resend,
-}: ReturnType<typeof useFanConfirmation>): BannerProps {
+}: Pick<
+  ReturnType<typeof useFanConfirmation>,
+  'view' | 'confirm' | 'resend'
+>): BannerProps {
   const again = resend && { label: 'Resend', onClick: resend };
   switch (view) {
     case 'confirm':
@@ -87,7 +90,7 @@ export function SubscriptionConfirmedBanner({
       data-testid='subscription-confirmed-banner-viewport'
     >
       <Banner
-        {...notice(confirmation)}
+        {...fanNotice(confirmation)}
         onDismiss={() => {
           setLegacy(false);
           confirmation.dismiss();

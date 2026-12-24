@@ -39,6 +39,7 @@ import {
 } from '@/features/profile/profile-surface-state';
 import { getProfileModeDefinition } from '@/features/profile/registry';
 import type { PublicRelease } from '@/features/profile/releases/types';
+import { SubscriptionConfirmedBanner } from '@/features/profile/SubscriptionConfirmedBanner';
 import { shouldShowTabBackChevron } from '@/features/profile/sibling-tabs';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import type { UserLocation } from '@/hooks/useUserLocation';
@@ -201,6 +202,7 @@ interface ProfileCompactSurfaceProps {
   readonly creditSegments?: readonly EntityMentionSegment[];
   readonly photoDownloadSizes?: AvatarSize[];
   readonly tourDates?: TourDateViewModel[];
+  readonly showSubscriptionConfirmedBanner?: boolean;
   readonly viewerCountryCode?: string | null;
   readonly viewerLocation?: UserLocation | null;
   readonly resolveNearbyTour?: boolean;
@@ -304,6 +306,7 @@ export function ProfileCompactSurface({
   creditSegments,
   photoDownloadSizes = [],
   tourDates = [],
+  showSubscriptionConfirmedBanner = false,
   viewerCountryCode,
   viewerLocation,
   resolveNearbyTour = true,
@@ -761,6 +764,10 @@ export function ProfileCompactSurface({
               onFlowOpenChange={setIsNotificationsFlowOpen}
               onSubscriptionActivated={handleSubscriptionActivated}
             />
+          ) : null}
+
+          {allowFanCapture && showSubscriptionConfirmedBanner ? (
+            <SubscriptionConfirmedBanner />
           ) : null}
 
           <div

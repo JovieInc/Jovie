@@ -69,6 +69,21 @@ describe('ProfileCompactTemplate states', () => {
     vi.unstubAllGlobals();
   });
 
+  it('offers one confirmation action across both layouts without navigating away', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState({}, '', '/timwhite#confirm-updates=fixture');
+    renderTemplate({ showSubscriptionConfirmedBanner: true });
+    const action = await screen.findByRole('button', { name: 'Confirm' });
+    expect(window.location.hash).toBe('');
+    await user.click(action);
+    expect(
+      await screen.findByRole('button', { name: 'Try Again' })
+    ).toBeVisible();
+    expect(window.location.pathname).toBe('/timwhite');
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    window.history.replaceState({}, '', '/');
+  });
+
   it('labels an embedded preview unless asked for a bare picture', async () => {
     const { unmount } = renderTemplate({ embeddedPreview: true });
     expect(

@@ -58,6 +58,20 @@ describe('SubscriptionConfirmedBanner', () => {
     expect(sessionStorage.getItem('fan-confirmation:one')).toBe('status');
   });
 
+  it('handles a link opened in the current tab without requesting confirmation', () => {
+    const post = vi.fn();
+    vi.stubGlobal('fetch', post);
+    render(<SubscriptionConfirmedBanner artistId='same-tab' />);
+    window.history.replaceState({}, '', '/tim#confirm-updates=fixture');
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(location.hash).toBe('');
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeVisible();
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  });
+
   it('checks on return and on a fresh mount without storing a contact or management credential', async () => {
     const post = vi.fn(async () => Response.json({ state: 'confirmed' }));
     vi.stubGlobal('fetch', post);

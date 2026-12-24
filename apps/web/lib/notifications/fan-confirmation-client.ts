@@ -71,6 +71,7 @@ export function useFanConfirmation(artist: string) {
   const [state, setState] = useState<State>();
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    if (!artist) return;
     const token = currentFanLink();
     if (token) pending.set(artist, { view: 'confirm', token });
     else if (!pending.has(artist)) {
@@ -80,6 +81,12 @@ export function useFanConfirmation(artist: string) {
       } catch {}
     }
     const read = () => setState(pending.get(artist));
+    const onHashChange = () => {
+      const next = currentFanLink();
+      if (!next) return;
+      pending.set(artist, { view: 'confirm', token: next });
+      read();
+    };
     const refresh = async () => {
       const entry = pending.get(artist);
       if (!entry?.receipt || entry.view === 'sending' || document.hidden)
@@ -95,11 +102,13 @@ export function useFanConfirmation(artist: string) {
     read();
     void refresh();
     window.addEventListener(changed, read);
+    window.addEventListener('hashchange', onHashChange);
     window.addEventListener('pageshow', refresh);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       window.removeEventListener(changed, read);
+      window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('pageshow', refresh);
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
