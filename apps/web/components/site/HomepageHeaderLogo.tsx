@@ -7,8 +7,8 @@ import './HomepageHeaderLogo.css';
  * Temporary, homepage only (JOV-17949): the mark beside the name, as the
  * homepage showed it before every other page moved to the name alone. The
  * merge queue compares `/` with saved pictures that cannot be redrawn while
- * the visual check is paused. When it resumes, delete the `headerLogo` line in
- * `app/(home)/layout.tsx`, then the other HomepageHeaderLogo files.
+ * the visual check is paused. When it resumes, delete the `logo` prop in
+ * `PublicPageShell.tsx`, then the HomepageHeaderLogo files.
  */
 export function HomepageHeaderLogo() {
   return (

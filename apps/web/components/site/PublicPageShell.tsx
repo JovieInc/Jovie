@@ -4,6 +4,7 @@ import type { MarketingPageContract } from '@/data/marketing/pageContracts';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import type { ResolvedSiteChrome } from '@/lib/content-records/site-chrome.resolve';
 import { cn } from '@/lib/utils';
+import { HomepageHeaderLogo } from './HomepageHeaderLogo';
 import { MarketingFooter } from './MarketingFooter';
 import {
   MarketingHeader,
@@ -46,8 +47,6 @@ export interface PublicPageShellProps {
   readonly headerCta?: MarketingHeaderCta;
   /** Header shows Log in only, no primary CTA. */
   readonly headerHidePrimaryCta?: boolean;
-  /** Replaces the header logo. Homepage only, temporary (JOV-17949). */
-  readonly headerLogo?: ReactNode;
   readonly logoSize?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   readonly mainClassName?: string;
   /**
@@ -84,7 +83,6 @@ export function PublicPageShell({
   canonicalMarketingHeader = false,
   headerCta,
   headerHidePrimaryCta = false,
-  headerLogo,
   headerVariant = 'landing',
   logoSize = 'xs',
   mainClassName,
@@ -113,7 +111,11 @@ export function PublicPageShell({
         canonicalMarketing={canonicalMarketingHeader}
         chromeNav={chrome?.nav}
         logoSize={logoSize}
-        logo={headerLogo}
+        logo={
+          pageContract?.routeGlob === '(home)/page.tsx' ? (
+            <HomepageHeaderLogo />
+          ) : undefined
+        }
         navLinks={navLinks}
         primaryCta={headerCta}
         hidePrimaryCta={headerHidePrimaryCta}

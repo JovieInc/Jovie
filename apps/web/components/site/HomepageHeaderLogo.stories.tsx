@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { HomepageHeaderLogo } from './HomepageHeaderLogo';
 
 const meta = {
-  title: 'Homepage/HomepageHeaderLogo',
+  title: 'Site/HomepageHeaderLogo',
   component: HomepageHeaderLogo,
   parameters: { layout: 'centered' },
 } satisfies Meta<typeof HomepageHeaderLogo>;

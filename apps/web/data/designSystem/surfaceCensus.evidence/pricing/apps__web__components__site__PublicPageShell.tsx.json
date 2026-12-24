@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/PublicPageShell.tsx",
-  "sha256": "644431c24aa11976184f3411b6495459fa617d05a63600a75791143446c6814f",
-  "at": "2026-12-24T08:32:58.586Z",
-  "ref": "JOV-17949: header logo is the name alone everywhere except the homepage, which passes its own temporary logo. /pricing checked at 390 and 1440 by marketing-header-interaction.spec.ts; MarketingHeader and PublicPageShell unit tests."
+  "sha256": "d5407e785bb4afe8934980d4b34c2c71dc0712c9a97113e5d8617bac91aa0d32",
+  "at": "2026-12-24T10:22:50.248Z",
+  "ref": "JOV-17949: header logo is the name alone everywhere except the homepage, whose page contract selects a temporary logo. /pricing checked at 390 and 1440 by marketing-header-interaction.spec.ts; MarketingHeader and PublicPageShell unit tests."
 }

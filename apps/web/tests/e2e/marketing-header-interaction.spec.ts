@@ -136,7 +136,7 @@ test('marketing logo stays the name alone on desktop and mobile through scroll a
   }
 });
 
-// Temporary (JOV-17949): delete with app/(home)/HomepageHeaderLogo.tsx and add
+// Temporary (JOV-17949): delete with HomepageHeaderLogo.tsx and add
 // '/' to the test above.
 test('homepage logo keeps its 28px mark beside the name until its pictures are redrawn', async ({
   page,

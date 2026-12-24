@@ -6,7 +6,6 @@ import { ClientProviders } from '@/components/providers/ClientProviders';
 import { PublicPageShell } from '@/components/site/PublicPageShell';
 import { getMarketingPageContractForRouteGlob } from '@/data/marketing/pageContracts';
 import { getSiteChrome } from '@/lib/content-records/site-chrome.server';
-import { HomepageHeaderLogo } from './HomepageHeaderLogo';
 
 export const revalidate = false;
 
@@ -51,7 +50,6 @@ export default async function HomeLayout({
         footerShowCta={false}
         footerVariant='expanded'
         canonicalMarketingHeader
-        headerLogo={<HomepageHeaderLogo />}
         pageContract={HOME_PAGE_CONTRACT}
       >
         {children}
