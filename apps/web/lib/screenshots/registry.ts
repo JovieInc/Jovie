@@ -516,6 +516,8 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       captureSelector: '[data-testid="release-sidebar"]',
       interaction: 'open-first-release',
       publicExportPath: 'release-sidebar-detail.png',
+      // After the demo artist's lead release, so it reads as out.
+      fixedNow: '2026-12-20T16:00:00.000Z',
     },
     {
       id: 'dashboard-release-sidebar-platforms-desktop',
@@ -526,6 +528,8 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       captureSelector: '[data-testid="release-live-card"]',
       interaction: 'open-first-release',
       publicExportPath: 'release-sidebar-platforms.png',
+      // After the demo artist's lead release, so it reads as out.
+      fixedNow: '2026-12-20T16:00:00.000Z',
     },
     {
       id: 'dashboard-audience-desktop',
