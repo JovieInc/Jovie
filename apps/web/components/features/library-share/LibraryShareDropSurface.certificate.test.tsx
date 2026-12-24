@@ -78,6 +78,31 @@ describe('LibraryShareDropSurface certificate', () => {
     await expectNoA11yViolations(container);
   });
 
+  it.each([
+    ['tries run out', 429, 'Too many attempts. Try again in a few minutes.'],
+    ['the attempt check is down', 503, 'Something went wrong. Try again.'],
+    ['the server fails', 500, 'Something went wrong. Try again.'],
+  ])('says what happened when %s', async (_name, status, message) => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(null, { status }))
+    );
+    const { container } = render(
+      <LibraryShareDropSurface view={lockedView} initialUnlocked={false} />
+    );
+
+    await user.type(screen.getByLabelText('Passphrase'), 'guess');
+    await user.click(screen.getByRole('button', { name: 'Unlock files' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(message);
+    expect(alert).not.toHaveTextContent(/incorrect/i);
+    expect(screen.getByLabelText('Passphrase')).toBeEnabled();
+    expect(refresh).not.toHaveBeenCalled();
+    await expectNoA11yViolations(container);
+  });
+
   it('tells the visitor an expired drop needs a fresh link', async () => {
     const { container } = render(
       <LibraryShareDropSurface

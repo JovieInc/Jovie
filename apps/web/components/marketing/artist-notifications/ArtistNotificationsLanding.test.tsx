@@ -57,7 +57,7 @@ describe('ArtistNotificationsLanding', () => {
       ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.finalCta,
     ]);
     expect(container.querySelector('#how-it-works')).toBe(
-      screen.getByTestId(ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.reactivation)
+      screen.getByTestId(ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.capture)
     );
     await expectNoA11yViolations(container);
   });
@@ -83,9 +83,7 @@ describe('ArtistNotificationsLanding', () => {
     const { container } = render(<ArtistNotificationsLanding copy={copy} />);
 
     const heading = screen.getByRole('heading', { level: 1 });
-    for (const line of copy.hero.headlineLines ?? []) {
-      if (line) expect(heading).toHaveTextContent(line);
-    }
+    expect(heading).toHaveTextContent(copy.hero.headline);
     await expectNoA11yViolations(container);
   });
 

@@ -530,7 +530,6 @@ const ARTIST_SOLUTIONS_SECTION_RENDERERS = {
     render: () => (
       <ArtistProfileHeroAdaptiveIntro
         hero={copy.hero}
-        adaptive={copy.adaptive}
         logoPlacement={{ page: '/solutions/artists' }}
       />
     ),

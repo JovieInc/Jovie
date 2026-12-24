@@ -429,6 +429,7 @@ test.describe('Screenshot Catalog', () => {
 
       const nextManifestEntry: CatalogManifestEntry = {
         id: preparedScenario.id,
+        ...size,
         title: preparedScenario.title,
         group: preparedScenario.group,
         groupLabel: preparedScenario.groupLabel,
@@ -444,7 +445,6 @@ test.describe('Screenshot Catalog', () => {
         gitSha: evidence.gitSha,
         imagePath: `${preparedScenario.id}.png`,
         publicExportPath: preparedScenario.publicExportPath,
-        ...size,
       };
 
       manifestEntriesById.set(

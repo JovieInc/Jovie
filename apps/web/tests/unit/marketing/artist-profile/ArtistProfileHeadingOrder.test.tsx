@@ -59,7 +59,6 @@ function renderHeroThroughOutcomes() {
       <ArtistProfileHeroAdaptiveIntro
         hero={ARTIST_PROFILE_COPY.hero}
         logoPlacement={{ page: '/artist-profiles' }}
-        adaptive={ARTIST_PROFILE_COPY.adaptive}
       />
       <ArtistProfileOutcomesCarousel outcomes={ARTIST_PROFILE_COPY.outcomes} />
     </>
@@ -71,7 +70,7 @@ describe('artist-profiles heading order (JOV-2246)', () => {
     trackHomepageEvent.mockClear();
   });
 
-  it('emits defined analytics events from both hero actions', () => {
+  it('emits a defined analytics event from the hero claim action', () => {
     renderHeroThroughOutcomes();
     window.addEventListener('click', event => event.preventDefault(), {
       capture: true,
@@ -87,16 +86,6 @@ describe('artist-profiles heading order (JOV-2246)', () => {
       undefined
     );
 
-    fireEvent.click(
-      screen.getByRole('link', {
-        name: ARTIST_PROFILE_COPY.hero.secondaryCtaLabel,
-      })
-    );
-
-    expect(trackHomepageEvent).toHaveBeenLastCalledWith(
-      'artist_profiles_adaptive_cta_clicked',
-      { source: 'artist-profiles-hero' }
-    );
     expect(trackHomepageEvent).not.toHaveBeenCalledWith(undefined, undefined);
   });
 

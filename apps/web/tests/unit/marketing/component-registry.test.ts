@@ -1138,7 +1138,7 @@ describe('canonical molecule ownership receipt', () => {
     expect(receipt.schema).toBe('jovie.ui-molecule-ownership/v1');
     expect(receipt.scope).toBe('JOV-5308');
     expect(receipt.families.map(family => family.consumers.length)).toEqual([
-      19, 38, 2, 2,
+      19, 37, 2, 2,
     ]);
     expect(
       validateMoleculeOwnershipReceipt({
