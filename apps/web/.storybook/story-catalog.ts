@@ -16,6 +16,7 @@ export const FULL_CATALOG_STORIES = [
     directory: '../app/r',
     files: '[[]slug[]]/ReleaseLandingPage{,.states}.stories.tsx',
   },
+  '../app/billing/success/CheckoutSuccessClient.stories.tsx',
   '../app/billing/youtube-thumbnails/YoutubeThumbnailCheckoutClient.stories.tsx',
   '../app/claim/ClaimArtistSearch.stories.tsx',
   '../app/claim/page.stories.tsx',
