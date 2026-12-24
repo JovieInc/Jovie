@@ -1,0 +1,222 @@
+/**
+ * Scorecard contract (JOV-17367): target-service labels, the published vendor
+ * lists, and a render that never invents a vendor per-song result.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  musicfetchCoverage,
+  parseChartmetricDocsUrl,
+  parseChartmetricReference,
+  parseMusicfetchServices,
+  parseReviewedOn,
+  renderScorecard,
+  serviceVerdict,
+  tally,
+} from './scorecard.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '../..');
+
+function track(overrides = {}) {
+  return {
+    id: 'dz-01',
+    bucket: 'deezer',
+    negative: false,
+    input: 'https://www.deezer.com/track/1',
+    expected: {
+      identity: { isrc: 'USAAA0000001', artist: 'A', title: 'T' },
+      providers: {
+        deezer: {
+          status: 'present',
+          url: 'https://www.deezer.com/track/1',
+        },
+        spotify: {
+          status: 'present',
+          url: 'https://open.spotify.com/track/abc',
+        },
+      },
+    },
+    ...overrides,
+  };
+}
+
+describe('service verdict', () => {
+  it('counts a matching link as correct and a miss as abstained', () => {
+    const testCase = track();
+    assert.equal(
+      serviceVerdict(
+        testCase,
+        {
+          status: 'resolved',
+          providers: [{ key: 'deezer', url: 'https://www.deezer.com/track/1' }],
+        },
+        'deezer'
+      ),
+      'correct'
+    );
+    assert.equal(
+      serviceVerdict(testCase, { status: 'resolved', providers: [] }, 'deezer'),
+      'abstained'
+    );
+    assert.equal(
+      serviceVerdict(
+        testCase,
+        { status: 'upstream_failure', providers: [] },
+        'deezer'
+      ),
+      'abstained'
+    );
+  });
+
+  it('counts an unexpected id as wrong, including a hit plus an extra', () => {
+    const testCase = track();
+    assert.equal(
+      serviceVerdict(
+        testCase,
+        {
+          status: 'resolved',
+          providers: [
+            { key: 'deezer', url: 'https://www.deezer.com/track/1' },
+            { key: 'deezer', url: 'https://www.deezer.com/track/2' },
+          ],
+        },
+        'deezer'
+      ),
+      'wrong'
+    );
+  });
+
+  it('does not treat an unscored present expectation as a match', () => {
+    const testCase = track();
+    assert.equal(
+      serviceVerdict(
+        testCase,
+        {
+          status: 'resolved',
+          providers: [
+            { key: 'spotify', url: 'https://open.spotify.com/track/abc' },
+          ],
+        },
+        'spotify'
+      ),
+      'unsupported'
+    );
+    const counts = tally(
+      [testCase],
+      [{ scenario: 'base', caseId: 'dz-01' }],
+      'spotify'
+    );
+    assert.equal(counts.unsupported, 1);
+    assert.equal(counts.correct, 0);
+  });
+
+  it('leaves an expected rejection and a negative out of the target denominator', () => {
+    const rejected = track({
+      id: 'yt-01',
+      bucket: 'youtube',
+      input: 'https://www.youtube.com/watch?v=abc',
+    });
+    const negative = track({ id: 'ng-01', negative: 'fake_isrc' });
+    assert.equal(
+      serviceVerdict(rejected, { status: 'resolved', providers: [] }, 'deezer'),
+      null
+    );
+    assert.equal(
+      serviceVerdict(negative, { status: 'resolved', providers: [] }, 'deezer'),
+      null
+    );
+    const counts = tally(
+      [rejected, negative],
+      [
+        { scenario: 'base', caseId: 'yt-01' },
+        { scenario: 'base', caseId: 'ng-01' },
+      ],
+      'deezer'
+    );
+    assert.equal(counts.n, 0);
+  });
+});
+
+describe('published lists', () => {
+  const permissions = fs.readFileSync(
+    path.join(ROOT, 'apps/web/lib/music-resolver/parity/permissions.ts'),
+    'utf8'
+  );
+  const chartmetric = fs.readFileSync(
+    path.join(
+      ROOT,
+      'apps/web/lib/music-resolver/parity/chartmetric-endpoints.ts'
+    ),
+    'utf8'
+  );
+
+  it('reads the committed Musicfetch and Chartmetric lists', () => {
+    const services = parseMusicfetchServices(permissions);
+    assert.ok(services.includes('deezer'));
+    assert.ok(services.includes('apple-music'));
+    assert.equal(parseReviewedOn(permissions), '2026-10-08');
+    assert.equal(
+      parseChartmetricDocsUrl(permissions),
+      'https://apidocs.chartmetric.com/llms.txt'
+    );
+    assert.deepEqual(parseChartmetricReference(chartmetric), {
+      count: 157,
+      version: '1.0.1575',
+      retrievedOn: '2026-10-15',
+    });
+    assert.equal(musicfetchCoverage('deezer').mark, 'supported');
+    assert.equal(musicfetchCoverage('apple-music').mark, 'planned');
+    assert.equal(musicfetchCoverage('spotify').mark, 'not possible');
+    assert.equal(musicfetchCoverage('anghami').mark, 'not possible');
+  });
+
+  it('marks every published service and leaves vendor per-song results unknown', () => {
+    const services = parseMusicfetchServices(permissions);
+    const markdown = renderScorecard({
+      cases: [track()],
+      observations: [
+        {
+          scenario: 'base',
+          caseId: 'dz-01',
+          status: 'resolved',
+          providers: [{ key: 'deezer', url: 'https://www.deezer.com/track/1' }],
+        },
+      ],
+      musicfetchServices: services,
+      musicfetchReviewedOn: parseReviewedOn(permissions),
+      chartmetric: parseChartmetricReference(chartmetric),
+      chartmetricDocsUrl: parseChartmetricDocsUrl(permissions),
+    });
+    for (const slug of services) {
+      assert.match(markdown, new RegExp(`\\| ${slug} \\|`));
+    }
+    assert.match(markdown, /Per-song Musicfetch results are unknown/);
+    assert.match(markdown, /Per-song results are unknown/);
+    assert.match(markdown, /Coverage: not possible/);
+    assert.doesNotMatch(markdown, /Musicfetch matched \d+/);
+    assert.equal(
+      markdown,
+      renderScorecard({
+        cases: [track()],
+        observations: [
+          {
+            scenario: 'base',
+            caseId: 'dz-01',
+            status: 'resolved',
+            providers: [
+              { key: 'deezer', url: 'https://www.deezer.com/track/1' },
+            ],
+          },
+        ],
+        musicfetchServices: services,
+        musicfetchReviewedOn: parseReviewedOn(permissions),
+        chartmetric: parseChartmetricReference(chartmetric),
+        chartmetricDocsUrl: parseChartmetricDocsUrl(permissions),
+      })
+    );
+  });
+});

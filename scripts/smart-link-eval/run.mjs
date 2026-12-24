@@ -6,6 +6,7 @@
  *   node scripts/smart-link-eval/run.mjs --live      # free provider APIs, cached
  *   node scripts/smart-link-eval/run.mjs --live --record   # also refresh fixtures/recordings.json
  *   node scripts/smart-link-eval/run.mjs --offline --update-baseline
+ *   node scripts/smart-link-eval/run.mjs --scorecard
  *
  * Runs the engine's input parsing and resolution over fixtures/tracks.json, scores it,
  * replays each provider outage, writes failed cases to the engine's regression
@@ -30,6 +31,13 @@ import {
   SKIPPED_PROVIDERS,
   scoreRun,
 } from './score.mjs';
+import {
+  parseChartmetricDocsUrl,
+  parseChartmetricReference,
+  parseMusicfetchServices,
+  parseReviewedOn,
+  renderScorecard,
+} from './scorecard.mjs';
 import { selectSplit } from './split.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -61,6 +69,15 @@ export const PATHS = Object.freeze({
   config: path.join(HERE, './vitest.config.mts'),
   harness: path.join(HERE, './harness.eval.ts'),
   fixture: path.join(HERE, 'fixtures/regressions.json'),
+  scorecard: path.join(ROOT, 'docs/evals/smart-links/scorecard.md'),
+  musicfetchPermissions: path.join(
+    ROOT,
+    'apps/web/lib/music-resolver/parity/permissions.ts'
+  ),
+  chartmetricEndpoints: path.join(
+    ROOT,
+    'apps/web/lib/music-resolver/parity/chartmetric-endpoints.ts'
+  ),
   cache: path.join(ROOT, '.cache/smart-link-eval/http'),
 });
 
@@ -78,6 +95,7 @@ function parseArgs(argv) {
     updateBaseline: flags.has('--update-baseline'),
     // --check (CI): write nothing, and fail when the committed fixture is stale.
     check: flags.has('--check'),
+    scorecard: flags.has('--scorecard'),
     writeFixture: !flags.has('--no-fixture') && !flags.has('--check'),
     json: flags.has('--json'),
     scenarios: scenarioArg
@@ -364,6 +382,40 @@ export function main(argv = process.argv.slice(2)) {
     regressions.push(
       'regression fixture is stale: run `node scripts/smart-link-eval/run.mjs --offline` and commit scripts/smart-link-eval/fixtures/regressions.json'
     );
+  }
+  const fullRun = !options.only;
+  const permissions = fullRun
+    ? fs.readFileSync(PATHS.musicfetchPermissions, 'utf8')
+    : '';
+  const scorecard = fullRun
+    ? renderScorecard({
+        cases: corpus.cases,
+        observations: run.results,
+        territory: corpus.territory ?? 'US',
+        musicfetchServices: parseMusicfetchServices(permissions),
+        musicfetchReviewedOn: parseReviewedOn(permissions),
+        chartmetric: parseChartmetricReference(
+          fs.readFileSync(PATHS.chartmetricEndpoints, 'utf8')
+        ),
+        chartmetricDocsUrl: parseChartmetricDocsUrl(permissions),
+      })
+    : null;
+  const committedScorecard =
+    scorecard && fs.existsSync(PATHS.scorecard)
+      ? fs.readFileSync(PATHS.scorecard, 'utf8')
+      : '';
+  if (scorecard && options.check && committedScorecard !== scorecard) {
+    regressions.push(
+      'scorecard is stale: run `node scripts/smart-link-eval/run.mjs --scorecard` and commit docs/evals/smart-links/scorecard.md'
+    );
+  }
+  if (
+    scorecard &&
+    !options.check &&
+    (options.scorecard || options.writeFixture)
+  ) {
+    fs.mkdirSync(path.dirname(PATHS.scorecard), { recursive: true });
+    fs.writeFileSync(PATHS.scorecard, scorecard);
   }
   if (options.json) {
     console.log(
