@@ -15,7 +15,7 @@ export function failureBody({ repository, runId, attempt }) {
     MARKER,
     '### Homepage snapshot does not match the committed picture',
     '',
-    'This PR changes a snapshotted homepage surface, and its render differs from the committed baseline. The merge queue compares against the same baseline and will eject this PR until the PR carries the new picture.',
+    'This PR changes a snapshotted homepage surface, and its render differs from the committed baseline. The merge queue compares against the same baseline, so green enrollment holds this head until a new push, a green rerun of this job, or new homepage baselines on main.',
     '',
     'If the change is intended:',
     '',
@@ -40,6 +40,63 @@ export function resolvedBody({ repository, runId, attempt }) {
     '',
     `The homepage render matches the committed baseline as of https://github.com/${repository}/actions/runs/${runId}/attempts/${attempt}.`,
   ].join('\n');
+}
+
+// JOV-18042: the merge queue refuses a head only on a real picture
+// difference, so the job names which kind of red it is.
+export const PICTURE_DIFFERS_TITLE = 'Homepage picture differs';
+const PICTURE_ERRORS = [
+  /pixels \(ratio [0-9.]+ of all image pixels\) are different/u,
+  /Expected an image \d+px by \d+px, received \d+px by \d+px/u,
+  /A snapshot doesn't exist at /u,
+];
+const CAPTURE_ERRORS = [
+  /Failed to take two consecutive stable screenshots/u,
+  /Unable to capture screenshot/u,
+];
+
+function failedTests(suites, out = []) {
+  for (const suite of suites ?? []) {
+    for (const spec of suite.specs ?? []) {
+      for (const t of spec.tests ?? []) {
+        const last = (t.results ?? []).at(-1);
+        if (t.status === 'unexpected' && last)
+          out.push({ title: spec.title, result: last });
+      }
+    }
+    failedTests(suite.suites, out);
+  }
+  return out;
+}
+
+export function classifyReport(report, outcome) {
+  if (outcome === 'success') return { kind: 'match', tests: [] };
+  if (!report || !Array.isArray(report.suites))
+    return { kind: 'unreadable', tests: [] };
+  const failed = failedTests(report.suites);
+  if (failed.length === 0) return { kind: 'unreadable', tests: [] };
+  const differs = failed.filter(({ result }) => {
+    const messages = (result.errors ?? []).map(e => String(e?.message ?? ''));
+    if (messages.some(m => CAPTURE_ERRORS.some(re => re.test(m)))) return false;
+    return messages.some(m => PICTURE_ERRORS.some(re => re.test(m)));
+  });
+  if (differs.length > 0)
+    return { kind: 'picture-differs', tests: differs.map(f => f.title) };
+  return { kind: 'capture-error', tests: failed.map(f => f.title) };
+}
+
+export function classifyAnnotation({ kind, tests }) {
+  const names = tests
+    .slice(0, 5)
+    .join(', ')
+    .replace(/[\r\n%]/gu, ' ');
+  if (kind === 'picture-differs')
+    return `::error title=${PICTURE_DIFFERS_TITLE}::${names} differ from the committed baseline. The merge queue holds this head until a new push, a green rerun, or new homepage baselines on main.`;
+  if (kind === 'capture-error')
+    return `::warning title=Homepage capture error::${names} failed without a picture difference; the merge queue still admits this head.`;
+  if (kind === 'unreadable')
+    return '::warning title=Homepage result unreadable::No readable Playwright result; the merge queue still admits this head.';
+  return null;
 }
 
 async function api(path, { method = 'GET', body } = {}) {
@@ -94,7 +151,32 @@ async function main(mode) {
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${failureBody(run)}\n`);
     return 0;
   }
+  if (mode === 'classify') {
+    const { appendFileSync, readFileSync } = await import('node:fs');
+    let report = null;
+    try {
+      report = JSON.parse(readFileSync(process.env.REPORT_PATH, 'utf8'));
+    } catch {
+      report = null;
+    }
+    const verdict = classifyReport(report, process.env.COMPARE_OUTCOME);
+    const annotation = classifyAnnotation(verdict);
+    if (annotation) console.log(annotation);
+    console.log(`visual-baseline-carry: kind=${verdict.kind}`);
+    if (process.env.GITHUB_OUTPUT)
+      appendFileSync(process.env.GITHUB_OUTPUT, `kind=${verdict.kind}\n`);
+    return 0;
+  }
   if (mode === 'comment') {
+    if (
+      process.env.COMPARE_RESULT === 'failure' &&
+      process.env.COMPARE_KIND !== 'picture-differs'
+    ) {
+      console.log(
+        `visual-baseline-carry: comment unchanged (${process.env.COMPARE_KIND || 'unknown'} is not a picture difference)`
+      );
+      return 0;
+    }
     const failed = process.env.COMPARE_RESULT === 'failure';
     try {
       const outcome = await upsertComment({
@@ -111,7 +193,7 @@ async function main(mode) {
     }
     return 0;
   }
-  console.error('usage: visual-baseline-carry.mjs summary|comment');
+  console.error('usage: visual-baseline-carry.mjs summary|comment|classify');
   return 2;
 }
 

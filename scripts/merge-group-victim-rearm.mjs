@@ -5,18 +5,35 @@
 // implicated path is not victim evidence: #22280 was re-armed 35s later (JOV-7708).
 
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import {
   rearmBudgetIo,
   suppressByteBudgetRearms,
 } from './lib/byte-budget-rearm.mjs';
+import {
+  readHomepagePictureVerdict,
+  refusalMessage,
+} from './lib/homepage-picture-admission.mjs';
 import { AGGREGATE_JOBS } from './lib/merge-group-ahead-attribution.mjs';
 import {
   deferredRevisionFromReceipt,
   heldRevisionFromReceipt,
 } from './lib/merge-group-hold-receipts.mjs';
+import {
+  assertPullNumber,
+  commitRearmFailure,
+  isIntegrationPermissionDenied,
+  permissionDeniedRearm,
+} from './lib/merge-group-rearm-failure.mjs';
 import { rearmHold, rearmHoldFields } from './lib/rearm-holds.mjs';
 
+export {
+  commitRearmFailure,
+  isIntegrationPermissionDenied,
+  permissionDeniedRearm,
+  RearmPermissionError,
+  surfaceRearmFailure,
+} from './lib/merge-group-rearm-failure.mjs';
 export { deferredRevisionFromReceipt, heldRevisionFromReceipt };
 
 export const REARM_CONTEXT = 'jovie-queue-victim-rearm/v1';
@@ -264,58 +281,6 @@ export const ENQUEUE_PULL_REQUEST_MUTATION =
 
 const NODE_ID = /^[A-Za-z0-9+/=_-]{3,256}$/;
 
-function errorText(error) {
-  if (typeof error === 'string') return error;
-  if (!error || typeof error !== 'object') return '';
-  return ['message', 'stderr', 'stdout']
-    .map(key => {
-      const value = error[key];
-      if (typeof value === 'string') return value;
-      if (value instanceof Uint8Array)
-        return Buffer.from(value).toString('utf8');
-      return '';
-    })
-    .filter(Boolean)
-    .join('\n');
-}
-
-export function isIntegrationPermissionDenied(error) {
-  return /resource not accessible by integration/i.test(errorText(error));
-}
-
-function assertPullNumber(prNumber) {
-  if (!Number.isSafeInteger(prNumber) || prNumber < 1) {
-    fail('pr number is missing');
-  }
-  return prNumber;
-}
-
-export class RearmPermissionError extends Error {
-  /**
-   * @param {number} prNumber
-   * @param {unknown} [cause]
-   */
-  constructor(prNumber, cause) {
-    const number = assertPullNumber(prNumber);
-    const detail = `Rearm of #${number} denied: Resource not accessible by integration (enqueuePullRequest)`;
-    super(`::error::${detail}`, cause === undefined ? undefined : { cause });
-    this.name = 'RearmPermissionError';
-    /** @type {'ENQUEUE_PERMISSION_DENIED'} */
-    this.code = 'ENQUEUE_PERMISSION_DENIED';
-    /** @type {number} */
-    this.prNumber = number;
-    /** @type {string} */
-    this.annotation = `::error::${detail}`;
-    /** @type {string} */
-    this.summary = detail;
-  }
-}
-
-/** @param {number} prNumber @param {unknown} [cause] */
-export function permissionDeniedRearm(prNumber, cause) {
-  return new RearmPermissionError(prNumber, cause);
-}
-
 export function enqueuePullRequestArgs({ nodeId, headOid }) {
   if (!NODE_ID.test(String(nodeId ?? ''))) fail('pull request id is missing');
   const oid = String(headOid ?? '').toLowerCase();
@@ -364,45 +329,6 @@ export function enqueueVictim({ prNumber, nodeId, headOid, exec }) {
   return { position };
 }
 
-/** @returns {1} the step always fails; permission denials are annotated */
-export function surfaceRearmFailure(error, { writeError, writeSummary }) {
-  if (error instanceof RearmPermissionError) {
-    writeError(error.annotation);
-    writeSummary(error.summary);
-    return 1;
-  }
-  writeError(error instanceof Error ? error.message : String(error));
-  return 1;
-}
-
-/**
- * @param {unknown} error
- * @param {{
- *   env?: { GITHUB_STEP_SUMMARY?: string },
- *   stderr?: { write(line: string): void },
- *   appendFile?: (path: string, data: string) => void,
- * }} [io]
- */
-export function commitRearmFailure(
-  error,
-  {
-    env = process.env,
-    stderr = process.stderr,
-    appendFile = appendFileSync,
-  } = {}
-) {
-  return surfaceRearmFailure(error, {
-    writeError(line) {
-      stderr.write(line.endsWith('\n') ? line : `${line}\n`);
-    },
-    writeSummary(line) {
-      const summaryPath = env.GITHUB_STEP_SUMMARY;
-      if (!summaryPath) return;
-      appendFile(summaryPath, line.endsWith('\n') ? line : `${line}\n`);
-    },
-  });
-}
-
 export async function applyVictimRearms(decisions, io) {
   const applied = [];
   for (const decision of decisions) {
@@ -419,6 +345,16 @@ export async function applyVictimRearms(decisions, io) {
     const hold = rearmHold(current);
     if (hold) {
       console.log(`skip #${decision.prNumber}: ${hold}`);
+      continue;
+    }
+    // JOV-18042: the same homepage picture hold green enrollment applies.
+    const homepage = io.homepageVerdict
+      ? await io.homepageVerdict(decision.prNumber, current)
+      : null;
+    if (homepage?.action === 'refuse') {
+      console.log(
+        `skip ${refusalMessage(decision.prNumber, decision.headSha, homepage)}`
+      );
       continue;
     }
     // The cap counts successful enqueues only. A denied or failed mutation
@@ -673,6 +609,20 @@ function main() {
     targetUrl,
     readPullRequest(prNumber) {
       return readArmState(repository, prNumber);
+    },
+    homepageVerdict(_prNumber, current) {
+      return readHomepagePictureVerdict({
+        // The job token carries checks: read; the app token does not.
+        request: async path =>
+          JSON.parse(
+            gh(['api', path.replace(/^\//u, '')], {
+              ...process.env,
+              GH_TOKEN: process.env.CHECKS_TOKEN || process.env.GH_TOKEN,
+            })
+          ),
+        repository,
+        headSha: current?.headSha,
+      });
     },
     writeStatus({ sha, description, targetUrl: url }) {
       gh([
