@@ -133,6 +133,7 @@ jobs:
             .nvmrc
             packages/api-client
             scripts/merge-group-failure-hold.mjs
+            scripts/lib/merge-group-hold-notice.mjs
             scripts/lib/merge-group-hold-receipts.mjs
             scripts/lib/merge-queue-ejection-reenrollment.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
@@ -237,6 +238,7 @@ jobs:
             .nvmrc
             packages/api-client
             scripts/merge-group-failure-hold.mjs
+            scripts/lib/merge-group-hold-notice.mjs
             scripts/lib/merge-group-hold-receipts.mjs
             scripts/lib/merge-queue-ejection-reenrollment.mjs
             scripts/lib/merge-group-ahead-attribution.mjs

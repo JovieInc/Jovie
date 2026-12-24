@@ -237,7 +237,12 @@ async function prepareScenario(
   if (isOpenFirstRelease) {
     await prepareImagesForScreenshot(page);
     await waitForSettle(page, 2000);
-    await page.locator('[data-shell-release-row]').first().click();
+    // Only a release that is out has the live links these captures show.
+    await page
+      .locator('[data-shell-release-row]')
+      .filter({ hasNotText: /Scheduled|Draft/ })
+      .first()
+      .click();
     await expect(page.locator(scenario.waitFor).first()).toBeVisible({
       timeout: TIMEOUTS.SIDEBAR_VISIBLE,
     });

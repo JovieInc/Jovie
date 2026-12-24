@@ -10,7 +10,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { DEMO_EARNINGS_RESPONSE } from '@/features/demo/demo-surface-fixtures';
+import {
+  DEMO_AUDIENCE_ROWS,
+  DEMO_EARNINGS_RESPONSE,
+} from '@/features/demo/demo-surface-fixtures';
 import {
   FOUNDER_DEMO_PERSONA,
   INTERNAL_DJ_DEMO_PERSONA,
@@ -85,6 +88,7 @@ describe('demo persona fixtures (JOV-2077)', () => {
     const fixtureText = fixtureJson({
       releases: FOUNDER_DEMO_PERSONA.releases,
       earnings: DEMO_EARNINGS_RESPONSE,
+      audience: DEMO_AUDIENCE_ROWS,
     });
 
     expect(fixtureText).not.toContain('Jovie Demo');
