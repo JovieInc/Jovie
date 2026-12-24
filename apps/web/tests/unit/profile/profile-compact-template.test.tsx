@@ -2286,10 +2286,14 @@ describe('ProfileCompactTemplate', () => {
     );
 
     // JOV-7123: the editorial card resolves the newest catalog release as its
-    // subject; the rest of the catalog stays on the Music destination.
-    const homeRail = screen.getByTestId('profile-home-rail');
-    expect(homeRail).toHaveTextContent("Don't Look Down");
-    expect(homeRail).not.toHaveTextContent('Holding On');
+    // subject. JOV-17936: the next releases follow it as rows, never as a
+    // second card carousel.
+    const card = screen.getByTestId('profile-pac');
+    expect(card).toHaveTextContent("Don't Look Down");
+    expect(card).not.toHaveTextContent('Holding On');
+    const more = screen.getByTestId('profile-home-more-releases');
+    expect(more).toHaveTextContent('Holding On');
+    expect(more).not.toHaveTextContent("Don't Look Down");
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
   });
 

@@ -48,12 +48,20 @@ export async function verifyCatalogUrl(
       new RegExp(`^/${kind}/([A-Za-z0-9]{22})/?$`)
     )?.[1];
     if (!id || url.hostname !== 'open.spotify.com') return null;
+    const canonicalSpotifyUrl = `https://open.spotify.com/${kind}/${id}`;
     const { isSpotifyAvailable, spotifyClient } = await import(
       '@/lib/spotify/client'
     );
     signal.throwIfAborted();
-    if (!isSpotifyAvailable())
+    if (!isSpotifyAvailable()) {
+      const indexed = await indexedSpotifyTrack(
+        canonicalSpotifyUrl,
+        kind,
+        signal
+      );
+      if (indexed) return indexed;
       throw new Error('Spotify catalog source unavailable');
+    }
     let payload: unknown;
     try {
       payload = await spotifyClient.requestJson<unknown>(
@@ -63,6 +71,12 @@ export async function verifyCatalogUrl(
     } catch (error) {
       signal.throwIfAborted();
       if (record(error)?.status === 404) return null;
+      const indexed = await indexedSpotifyTrack(
+        canonicalSpotifyUrl,
+        kind,
+        signal
+      );
+      if (indexed) return indexed;
       throw error;
     }
     signal.throwIfAborted();
@@ -177,6 +191,35 @@ export async function verifyCatalogUrl(
     ...(durationMs ? { durationMs } : {}),
     provenance: 'input_url',
     confidence: PROVENANCE_CONFIDENCE.input_url,
+  };
+}
+
+/**
+ * Spotify's Web API is the official read. When it is down, an indexed
+ * recording still names the song. The ISRC stays off this row so the resolver
+ * can adopt it without fanning out a different release.
+ */
+async function indexedSpotifyTrack(
+  href: string,
+  kind: 'track' | 'album',
+  signal: AbortSignal
+): Promise<CatalogTrack | null> {
+  if (kind !== 'track') return null;
+  const { lookupMusicBrainzRecordingsByUrl } = await import(
+    '@/lib/dsp-enrichment/providers/musicbrainz-recording-url'
+  );
+  const recordings = await lookupMusicBrainzRecordingsByUrl(href, signal);
+  const row = recordings.length === 1 ? recordings[0] : undefined;
+  if (!row || row.isrcs.length !== 1) return null;
+  return {
+    provider: 'spotify',
+    title: row.title,
+    artist: row.artist,
+    url: href,
+    isrc: null,
+    upc: null,
+    provenance: 'musicbrainz_url_rel',
+    confidence: PROVENANCE_CONFIDENCE.musicbrainz_url_rel,
   };
 }
 

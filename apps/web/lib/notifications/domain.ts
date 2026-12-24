@@ -9,6 +9,10 @@ import {
 } from '@/lib/db/schema/analytics';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import {
+  getFanSubscriptionConfirmedEmail,
+  getFanSubscriptionVerifyEmail,
+} from '@/lib/email/templates/fan-subscription';
 import { captureError } from '@/lib/error-tracking';
 import {
   extractPayloadProps,
@@ -31,7 +35,6 @@ import {
 import { syncAudienceAlertState } from '@/lib/notifications/audience-alert-state';
 import {
   buildEmailOtpExpiry,
-  EMAIL_OTP_TTL_MINUTES,
   generateFanCaptureEmailOtpCode,
   hashEmailOtp,
   isValidEmailOtpFormat,
@@ -374,6 +377,7 @@ async function sendSubscriptionConfirmationEmail(
   const profileUrl = `${BASE_URL.replace(/\/$/, '')}/${artistProfile.username}`;
   const artistName =
     artistProfile.displayName || artistProfile.username || 'this artist';
+  const email = getFanSubscriptionConfirmedEmail({ artistName, profileUrl });
   const dedupKey = `notification_subscribe:${artist_id}:${normalizedEmail}`;
 
   return sendNotification(
@@ -386,16 +390,9 @@ async function sendSubscriptionConfirmationEmail(
         purpose: 'fan-subscription-confirmed',
         consent: 'opt-in',
       },
-      subject: `Notifications on for ${artistName} on Jovie`,
-      text: `Thanks for turning on notifications. We'll email you when ${artistName} releases new music.\n\nManage your notification settings anytime: ${profileUrl}/notifications`,
-      html: `
-        <p>Thanks for turning on notifications for <strong>${artistName}</strong>.</p>
-        <p>We'll email you when ${artistName} releases new music or updates their profile.</p>
-        <p style="margin:16px 0;">
-          <a href="${profileUrl}/notifications" style="padding:10px 16px;background:#000;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Manage notifications</a>
-        </p>
-        <p style="font-size:14px;color:#555;">If you didn't request this, you can ignore this email or unsubscribe from the artist page.</p>
-      `,
+      subject: email.subject,
+      text: email.text,
+      html: email.html,
       channels: ['email'],
       respectUserPreferences: false,
       dismissible: true,
@@ -418,6 +415,7 @@ async function sendSubscriptionVerificationEmail(
 ): Promise<Awaited<ReturnType<typeof sendNotification>>> {
   const artistName =
     artistProfile.displayName || artistProfile.username || 'this artist';
+  const email = getFanSubscriptionVerifyEmail({ artistName, otpCode });
   const dedupKey = `notification_verify:${artist_id}:${normalizedEmail}`;
 
   return sendNotification(
@@ -430,13 +428,9 @@ async function sendSubscriptionVerificationEmail(
         purpose: 'fan-subscription-verify',
         consent: 'auth-request',
       },
-      subject: `Your verification code for ${artistName}`,
-      text: `Use this code to confirm notifications for ${artistName}: ${otpCode}. This code expires in ${EMAIL_OTP_TTL_MINUTES} minutes.`,
-      html: `
-        <p>Use this code to confirm notifications for <strong>${artistName}</strong>.</p>
-        <p style="font-size:30px;letter-spacing:8px;font-weight:700;margin:20px 0;">${otpCode}</p>
-        <p style="font-size:14px;color:#555;">This code expires in ${EMAIL_OTP_TTL_MINUTES} minutes. If this wasn't you, you can ignore this email.</p>
-      `,
+      subject: email.subject,
+      text: email.text,
+      html: email.html,
       channels: ['email'],
       respectUserPreferences: false,
       dismissible: false,
