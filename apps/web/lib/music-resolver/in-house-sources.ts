@@ -134,7 +134,7 @@ function linkFromRelation(
   };
 }
 
-function linksFromRelations(
+export function linksFromRelations(
   relations: readonly MusicBrainzRelation[] | undefined
 ): ResolvedDspLink[] {
   return (relations ?? []).flatMap(relation => {

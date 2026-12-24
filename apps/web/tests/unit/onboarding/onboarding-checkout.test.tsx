@@ -4,7 +4,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { cloneElement, isValidElement, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { checkoutStartLabel } from '@/app/onboarding/checkout/checkout-copy';
+import { cadencePhrase } from '@/lib/billing/offer/claims';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
+import { getPlanDisplayName } from '@/lib/entitlements/registry';
+import { formatAmountNoCents } from '@/lib/utils/format-number';
 
 const {
   clearPlanIntentMock,
@@ -173,6 +177,31 @@ describe('OnboardingCheckoutClient', () => {
         has_annual: false,
         intent_source: 'paid_intent',
       })
+    );
+  });
+
+  it('renders what the production checkout certification checks', () => {
+    render(<OnboardingCheckoutClient {...defaultProps} />);
+
+    // Same values as tests/e2e/utils/prod-cert-checkout-entry.ts, so a copy
+    // change fails here before it reaches a production promotion.
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: getPlanDisplayName('pro'),
+      })
+    ).toBeInTheDocument();
+    const price = screen.getByTestId('onboarding-checkout-price');
+    expect(price).toHaveTextContent(
+      formatAmountNoCents(defaultProps.monthlyAmount)
+    );
+    expect(screen.getByTestId('onboarding-checkout-cadence')).toHaveTextContent(
+      cadencePhrase('month')
+    );
+    const start = screen.getByTestId('onboarding-checkout-start');
+    expect(start).toBeEnabled();
+    expect(start).toHaveAccessibleName(
+      checkoutStartLabel(price.textContent ?? '')
     );
   });
 

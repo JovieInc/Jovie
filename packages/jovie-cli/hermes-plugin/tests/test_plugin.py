@@ -117,6 +117,12 @@ def test_optional_arguments_are_left_out_when_absent():
     assert requests[0][2]["json"] == {"kind": "artist", "input": "Phoenix"}
 
 
+def test_degraded_reaches_the_model_unchanged():
+    partial = {**RESOLVED, "degraded": [{"source": "musicbrainz", "reason": "timeout"}]}
+    result, _ = call(reply(200, partial), kind="track", input="GBAYE9701274")
+    assert result == partial
+
+
 def test_ambiguous_returns_every_candidate_without_choosing():
     result, requests = call(reply(200, AMBIGUOUS))
     assert result == AMBIGUOUS
