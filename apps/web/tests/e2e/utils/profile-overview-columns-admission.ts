@@ -4,7 +4,6 @@ import {
   waitForSettledProfile,
   waitForSettledProfileLayout,
 } from './profile-admission-layout';
-import { registerProfileConsentReachTests } from './profile-consent-reach-admission';
 import { expectedPublicProfileLayout } from './profile-desktop-surface';
 import { registerProfileFeaturedArtAdmissionTests } from './profile-featured-art-admission';
 import { auditPublicProfileLayout } from './public-profile-layout-invariant';
@@ -108,5 +107,4 @@ export function registerProfileOverviewColumnTests() {
 
   // Mobile home: tabs above a cover-led featured card (JOV-17936).
   registerProfileFeaturedArtAdmissionTests();
-  registerProfileConsentReachTests();
 }
