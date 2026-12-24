@@ -2,11 +2,11 @@
   "schema": "jovie.product-shots/v1",
   "shots": {
     "profile-hero-desktop": {
-      "width": 1824,
-      "height": 1288,
-      "sourceHash": "46231dc6e3464d26bf94a57e662198b8d3ccf102e6d955d159ce7f104b70e47b",
-      "specHash": "5cbf2294d62a0fbff6fffc071a888fd69f92f9955e08c420ce51c3ecd713338e",
-      "renderedAt": "2026-12-06T10:22:05.675Z",
+      "width": 1416,
+      "height": 936,
+      "sourceHash": "3d48e2051662b8d945ad43d8a3d8c3a74171dc4fc04e2dc7d160aaaf36a26b99",
+      "specHash": "4212dc197785454d640d290e1cfca289c60fc44b0d35ac0604bfcfff43940c6f",
+      "renderedAt": "2026-12-24T02:55:53.718Z",
       "sources": [
         "apps/web/lib/tim-white.ts",
         "apps/web/components/features/home/home-surface-seed.ts",
@@ -14,21 +14,33 @@
         "apps/web/components/features/demo/demo-profile-showcase-states.ts",
         "apps/web/components/features/home/homepage-profile-preview-fixture.ts",
         "apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx",
-        "apps/web/components/features/profile/ProfileIdentityHeader.tsx",
-        "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
+        "apps/web/components/features/profile/templates/ProfileDesktopSurface.tsx"
       ],
       "bytes": {
-        "avif": 26549,
-        "webp": 43702
+        "avif": 21880,
+        "webp": 33896
       },
       "capture": {
         "dpr": 2,
-        "cssWidth": 912,
-        "cssHeight": 644,
-        "minTextPx": 14,
+        "cssWidth": 708,
+        "cssHeight": 468,
+        "minTextPx": 12,
         "truncated": [],
         "emptyArt": [],
-        "artSlots": []
+        "artSlots": [
+          {
+            "x": 12,
+            "y": 256,
+            "w": 128,
+            "h": 128
+          },
+          {
+            "x": 12,
+            "y": 404,
+            "w": 44,
+            "h": 44
+          }
+        ]
       }
     },
     "setup-claim-handle": {
