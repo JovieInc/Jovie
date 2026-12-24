@@ -1,29 +1,37 @@
-/* Light behind a smart-link cover (JOV-17957): one hue read from the cover,
-   fading to the page black. data-hue is "none" for a black and white cover,
-   which gets a plain soft white. The light fades in once the cover has loaded. */
+/* Light behind a smart-link cover (JOV-17957): one flat disc in a hue read
+   from the cover, blurred until it fades into the page black. A single fill
+   cannot mix hues. data-hue is "none" for a black and white cover, which gets a
+   plain soft white. The light fades in once the cover has loaded. */
 
 .smart-link-cover-light {
-  --cover-light: hsl(var(--cover-hue, 0) 52% 17%);
   position: absolute;
   inset: 0 0 auto;
   height: 100dvh;
+  overflow: hidden;
   pointer-events: none;
   opacity: 0;
-  background-image: radial-gradient(
-    ellipse max(28rem, 46vw) 38rem at 50% 12rem,
-    var(--cover-light),
-    color-mix(in srgb, var(--cover-light) 45%, transparent) 45%,
-    transparent 100%
-  );
   transition: opacity var(--duration-slower) var(--ease-subtle);
+}
+
+.smart-link-cover-light::before {
+  content: "";
+  position: absolute;
+  top: -4rem;
+  left: 50%;
+  width: min(44rem, 130vw);
+  height: 34rem;
+  border-radius: 50%;
+  background-color: hsl(var(--cover-hue, 0) 52% 18%);
+  filter: blur(7rem);
+  transform: translateX(-50%);
 }
 
 .smart-link-cover-light[data-hue] {
   opacity: 1;
 }
 
-.smart-link-cover-light[data-hue="none"] {
-  --cover-light: hsl(0 0% 11%);
+.smart-link-cover-light[data-hue="none"]::before {
+  background-color: hsl(0 0% 12%);
 }
 
 @media (prefers-reduced-motion: reduce) {
