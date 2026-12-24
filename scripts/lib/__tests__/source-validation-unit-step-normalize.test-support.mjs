@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import {
+  CHECKOUT_UNIT,
+  DISK_READ_GUARD,
+  FETCH_HEAD,
+  PREPARE_MERGED,
+  PRESERVE_MERGED,
   REUSE_STEP,
+  SETUP_MERGED_BROWSERS,
+  SETUP_MERGED_DEPS,
   SETUP_PLAYWRIGHT_AFTER_UNITS,
   SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
   UNIT_FLAKY_UPLOAD,
@@ -141,4 +148,42 @@ export function isPlaywrightWarmMovedToContracts(
     addedLength === 0 &&
     steps.some(step => step.name === SETUP_PLAYWRIGHT_BEFORE_CONTRACTS)
   );
+}
+
+/**
+ * CI-28: drop the unit 4/4 exception that kept checkout/fetch/guards live on
+ * metadata reuse. Transform baseline forms to the gated shape for deepEqual.
+ * @param {Step} step
+ * @param {{ requireCi28?: boolean }} [opts]
+ */
+export function normalizeUnit4x4ReuseGate(step, opts = {}) {
+  const name = step?.name;
+  let ifExpr = String(step.if ?? '');
+  if (name === CHECKOUT_UNIT || name === FETCH_HEAD) {
+    if (!ifExpr.includes("matrix.shard == '4/4'") && !opts.requireCi28) {
+      return step;
+    }
+    ifExpr = ifExpr
+      .replace(/\s*\|\|\s*matrix\.shard == '4\/4'/, '')
+      .replace(/matrix\.shard == '4\/4'\s*\|\|\s*/, '');
+    if (opts.requireCi28) {
+      assert.equal(ifExpr, "steps.reuse.outputs.reuse != 'true'");
+    }
+    return { ...step, if: ifExpr };
+  }
+  if (
+    name === PREPARE_MERGED ||
+    name === PRESERVE_MERGED ||
+    name === SETUP_MERGED_DEPS ||
+    name === SETUP_MERGED_BROWSERS ||
+    name === DISK_READ_GUARD
+  ) {
+    ifExpr = ensureMergedReuseGate(ifExpr);
+    if (opts.requireCi28) {
+      assert.match(ifExpr, /matrix\.shard == '4\/4'/);
+      assert.match(ifExpr, /steps\.reuse\.outputs\.reuse != 'true'/);
+    }
+    return { ...step, if: ifExpr };
+  }
+  return step;
 }

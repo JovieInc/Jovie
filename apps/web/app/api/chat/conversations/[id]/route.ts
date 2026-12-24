@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import {
+  GATEWAY_INSUFFICIENT_FUNDS_ERROR_CODE,
+  isAiRefusalErrorCode,
+} from '@/lib/ai/gateway-errors';
 import { getSessionContext } from '@/lib/auth/session';
 import { ownedConversationCondition } from '@/lib/chat/conversation-access';
 import { getCreatorConversationDetail } from '@/lib/chat/conversation-queries';
@@ -91,6 +95,9 @@ export async function GET(req: Request, { params }: RouteParams) {
       content: message.content,
       clientMessageId: message.clientMessageId,
       turnId: message.turnId,
+      ...(isAiRefusalErrorCode(message.turnErrorCode)
+        ? { turnErrorCode: GATEWAY_INSUFFICIENT_FUNDS_ERROR_CODE }
+        : {}),
       createdAt: message.createdAt,
       toolCalls: message.toolCalls.length > 0 ? message.toolCalls : null,
     }));

@@ -8,7 +8,7 @@ const ALLOWED_DIRECT_SURFACE_CONSUMERS = [
   'app/(marketing)/renders/[state]/MarketingStateRenderClient.tsx',
   'components/features/demo/DemoTimWhiteProfileSurface.tsx',
   'components/features/home/HomeProfileShowcase.tsx',
-  'components/features/profile/ProfilePreviewBento.tsx',
+  'components/features/profile/ProfileSurfacePreview.tsx',
   'components/features/profile/templates/ProfileCompactTemplate.tsx',
 ] as const;
 

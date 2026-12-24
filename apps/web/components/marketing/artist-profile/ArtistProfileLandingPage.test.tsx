@@ -110,8 +110,8 @@ describe('ArtistProfileLandingPage', () => {
       screen.getByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.hero)
     ).toBeInTheDocument();
     expect(
-      screen.getByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.adaptive)
-    ).toBeInTheDocument();
+      screen.getByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.outcomes)
+    ).toHaveAttribute('id', 'adaptive');
     expect(
       screen.getByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.outcomes)
     ).toBeInTheDocument();
