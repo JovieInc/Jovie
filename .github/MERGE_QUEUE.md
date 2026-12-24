@@ -2,10 +2,9 @@
 
 `main` merges through GitHub's native merge queue. The live repository variable
 is `MERGE_QUEUE_BACKEND=native`, and ruleset `Main Branch Protection`
-(`10512119`) owns queue admission and combined-head validation. Native GitHub is
-also the supported stack-construction path: dependent PRs may temporarily target
-their immediate parent, then are retargeted and rebased onto `main` after that
-parent lands. There is no second landing transport.
+(`10512119`) owns queue admission and combined-head validation. Dependent PRs
+may temporarily target their immediate parent, then are retargeted and rebased
+onto `main` after that parent lands. There is no second landing transport.
 
 Steward decisions (proven-culprit dequeue, flake handling, failure class to guard) live in
 [`canon/MERGE_QUEUE_STEWARD.md`](../canon/MERGE_QUEUE_STEWARD.md).
@@ -603,6 +602,12 @@ person or agent arming auto-merge by hand). When a parent merges,
 the parent's squash-merged commits, then dispatches green enroll's per-PR path
 for it, so admission (green head, holds, draft) stays in the single queue
 writer. `QUEUE_FREEZE=1` stops that dispatch; the retarget and rebase still run.
+
+GitHub refuses to enqueue a PR that belongs to one of its native stacks. Our
+tooling creates no such link. When a green, unheld root has one anyway, green
+enroll removes the link and enqueues that root alone (JOV-17568).
+Green enroll never enqueues or unlinks a PR whose body has
+`<!-- jovie-auto-ready: park -->`, draft or not. It logs `held: park-marker`.
 
 ## Runner pool variables
 

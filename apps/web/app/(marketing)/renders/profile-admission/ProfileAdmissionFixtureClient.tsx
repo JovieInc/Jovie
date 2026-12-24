@@ -87,8 +87,10 @@ export function ProfileAdmissionFixtureClient({
               searchParams.get('name') === 'unmarked' ? 'UNMARKED' : undefined
             }
             fanCapture={searchParams.get('rail') === 'on'}
+            invented={searchParams.get('person') === 'invented'}
             longName={searchParams.get('name') === 'long'}
             longTitles={searchParams.get('titles') === 'long'}
+            noMusic={searchParams.get('music') === 'none'}
             preview={searchParams.get('layout') === 'preview'}
             releases={(['one', 'none'] as const).find(
               count => count === searchParams.get('releases')
@@ -103,6 +105,12 @@ export function ProfileAdmissionFixtureClient({
                   : undefined
             }
           />
+          {searchParams.get('consent') === 'open' ? (
+            <CookieBannerSection
+              initialVisible
+              testOnlyPathname='/profile-admission-fixture'
+            />
+          ) : null}
         </div>
       ) : (
         <>

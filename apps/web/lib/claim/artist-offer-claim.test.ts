@@ -3,12 +3,14 @@ import {
   CLAIM_CHECKOUT_HREF,
   type ClaimArtist,
   type ClaimViewer,
+  claimStateHref,
   HIGH_PROFILE_FOLLOWER_THRESHOLD,
   isSpotifyArtistId,
   parseClaimPageState,
   requiresManualVerification,
   resolveClaimRedirect,
 } from './artist-offer-claim';
+import { CLAIM_STATUS_HREF } from './claim-status-href';
 
 const anonymous: ClaimViewer = {
   signedIn: false,
@@ -126,5 +128,6 @@ describe('self-serve artist claim routing', () => {
     expect(parseClaimPageState('checkout_canceled')).toBe('checkout_canceled');
     expect(parseClaimPageState(['already_claimed'])).toBe('already_claimed');
     expect(parseClaimPageState('<script>')).toBeNull();
+    expect(claimStateHref('status')).toBe(CLAIM_STATUS_HREF);
   });
 });

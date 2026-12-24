@@ -28,7 +28,7 @@ export const LongContentHeadline: Story = {
         'Reach every listener who ever opened your profile, on autopilot, for every release and every show',
       subhead:
         'Jovie notices new music and nearby shows and tells the fans who asked to hear about them, without a campaign to write or a list to export.',
-      primaryCtaLabel: 'Claim your page and turn on notifications',
+      primaryCtaLabel: 'Claim Your Profile and turn on notifications',
       primaryCtaHref: HERO.primaryCtaHref,
       floatingCards: HERO.floatingCards.map(card => ({
         ...card,

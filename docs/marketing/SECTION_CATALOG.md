@@ -61,11 +61,12 @@ the "chapter" pattern).
 
 **Rationale:** B2B C3 (one rigid template per section type). The classic grid
 variants (`3-large / 4-equal / 6-compact / icon-list`) map to Tailwind Plus
-exactly (prior-art §4) but have no shipped exemplar on current main — they
-remain registered as `unproven`.
+exactly (prior-art §4). `4-equal` ships on `/launch` (`deeplinks`). `3-large` stays
+`active` because live routes bind it, but it has no exemplar to copy.
+`6-compact` and `icon-list` remain `unproven`.
 
-**Exemplar:** `/artist-profiles` (`outcomes` section — "Built around fan
-outcomes.", `4-ledger` variant).
+**Exemplar:** `/download` (`4-ledger`); `/artist-profiles` (`outcomes` section, `4-equal`: the same profile on four
+phones, one per outcome, with no rules between them).
 
 **Variant notes:** `two-column-text` is the active source contract for a
 title/body acquisition grid that already renders as two textual columns. It
@@ -186,7 +187,7 @@ screenshot or icon; pure text = use `feature-grid` instead.
 **Rationale:** Jovie delta (prior-art §3). Closest industry name: Feature List
 / dense compact grid. Documented as a Jovie delta per charter delta #4.
 
-**Exemplar:** `/artist-notifications` (`spec-wall` — `5-screenshot-bento`,
+**Exemplar:** `/solutions/artists` (`spec-wall` — `5-screenshot-bento`,
 five screenshot-registry tiles), `/new` (`power-grid` — `bento`). The
 `dense-compact-grid` variant has no shipped exemplar on current main and is
 `unproven`.
@@ -201,7 +202,8 @@ newsletter-signup.
 the value of capture, with interaction states (submitting/success/error/
 already-subscribed) per Design F2 layout-shift contract.
 
-**Exemplar:** `/artist-profiles` (`capture` — "Capture Every Fan", `product-demo`).
+**Exemplar:** `/artist-notifications` (`capture`, `product-demo`);
+`/artist-profiles` (`capture`, `stacked-demo`: words over the sign-up sheet).
 
 ### #section-monetization
 

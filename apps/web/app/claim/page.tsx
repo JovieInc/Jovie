@@ -21,6 +21,9 @@ import { resolveInitialCookieBannerVisible } from '@/lib/cookies/banner-initial-
 import { getRootLayoutChromeState } from '@/lib/demo-recording';
 import { HomepageQueryProvider } from '../(home)/HomepageQueryProvider';
 import { ClaimArtistSearch } from './ClaimArtistSearch';
+import { getProofCodeAction, sendProofAction } from './status/actions';
+import { ClaimStatusScreen } from './status/ClaimStatusScreen';
+import { readClaimStatus } from './status/claim-status.server';
 
 const PRO_CLAIM = getPublicPriceClaim('pro');
 const PRICE_DISPLAY = formatPublicPriceDisplay(PRO_CLAIM);
@@ -41,7 +44,7 @@ interface StateCopy {
   readonly action: { readonly label: string; readonly href: string } | null;
 }
 
-const STATE_COPY: Record<ClaimPageState, StateCopy> = {
+const STATE_COPY: Record<Exclude<ClaimPageState, 'status'>, StateCopy> = {
   already_claimed: {
     title: 'Profile Already Claimed',
     body: 'If it is yours, sign in to manage it. Otherwise, search again.',
@@ -85,10 +88,8 @@ export default async function ClaimPage({
 }: Readonly<{
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }>) {
-  const state = parseClaimPageState((await searchParams).state);
-  const stateCopy = state ? STATE_COPY[state] : null;
-  // Another search cannot help an artist we turned down; only support can.
-  const canSearch = state !== 'turned_down';
+  const query = await searchParams;
+  const state = parseClaimPageState(query.state);
   // Paint the consent card with the HTML: on this thin page it is the largest
   // text, so mounting it after hydration made it the LCP element (~4.5s on the
   // throttled-mobile entry gate, budget 4000ms).
@@ -103,48 +104,67 @@ export default async function ClaimPage({
     // scroll here, so a min-height page would clip the card on short phones.
     <StandaloneProductPage width='sm' className='h-svh sm:pt-24'>
       {showCookieBanner ? <CookieBannerSection initialVisible /> : null}
-      <div className='space-y-4' data-testid='claim-page'>
-        {stateCopy ? (
-          <ContentSurfaceCard data-testid={`claim-state-${state}`}>
-            <ContentSectionHeader
-              headingLevel={canSearch ? undefined : 'h1'}
-              className='px-5 py-4 sm:px-6'
-              title={stateCopy.title}
-              subtitle={stateCopy.body}
-            />
-            {stateCopy.action ? (
-              <div className='px-5 py-4 sm:px-6'>
-                <Button asChild variant='secondary' size='lg'>
-                  <Link href={stateCopy.action.href}>
-                    {stateCopy.action.label}
-                  </Link>
-                </Button>
-              </div>
-            ) : null}
-          </ContentSurfaceCard>
-        ) : null}
+      {state === 'status' ? (
+        <ClaimStatusScreen
+          {...(await readClaimStatus(query.e))}
+          getCodeAction={getProofCodeAction}
+          sendProofAction={sendProofAction}
+        />
+      ) : (
+        <ClaimOffer state={state} />
+      )}
+    </StandaloneProductPage>
+  );
+}
 
-        {canSearch ? (
-          <ContentSurfaceCard className='overflow-hidden'>
-            <ContentSectionHeader
-              headingLevel='h1'
-              className='px-5 py-4 sm:px-6'
-              titleClassName='text-base'
-              subtitleClassName='mt-1 text-sm leading-5'
-              title='Claim Your Artist Profile'
-              subtitle={`${FREE_CLAIM.note} ${PRO_CLAIM.displayName} is ${PRICE_DISPLAY}. ${requireClaim('billing.cancel_short')}`}
-            />
-            <div className='px-5 py-5 sm:px-6'>
-              {/* /claim has no layout of its own and the root layout provides no
+function ClaimOffer({
+  state,
+}: Readonly<{ state: Exclude<ClaimPageState, 'status'> | null }>) {
+  const stateCopy = state ? STATE_COPY[state] : null;
+  // Another search cannot help an artist we turned down; only support can.
+  const canSearch = state !== 'turned_down';
+  return (
+    <div className='space-y-4' data-testid='claim-page'>
+      {stateCopy ? (
+        <ContentSurfaceCard data-testid={`claim-state-${state}`}>
+          <ContentSectionHeader
+            headingLevel={canSearch ? undefined : 'h1'}
+            className='px-5 py-4 sm:px-6'
+            title={stateCopy.title}
+            subtitle={stateCopy.body}
+          />
+          {stateCopy.action ? (
+            <div className='px-5 py-4 sm:px-6'>
+              <Button asChild variant='secondary' size='lg'>
+                <Link href={stateCopy.action.href}>
+                  {stateCopy.action.label}
+                </Link>
+              </Button>
+            </div>
+          ) : null}
+        </ContentSurfaceCard>
+      ) : null}
+
+      {canSearch ? (
+        <ContentSurfaceCard className='overflow-hidden'>
+          <ContentSectionHeader
+            headingLevel='h1'
+            className='px-5 py-4 sm:px-6'
+            titleClassName='text-base'
+            subtitleClassName='mt-1 text-sm leading-5'
+            title='Claim Your Artist Profile'
+            subtitle={`${FREE_CLAIM.note} ${PRO_CLAIM.displayName} is ${PRICE_DISPLAY}. ${requireClaim('billing.cancel_short')}`}
+          />
+          <div className='px-5 py-5 sm:px-6'>
+            {/* /claim has no layout of its own and the root layout provides no
                 QueryClientProvider, so the search hook would throw "No
                 QueryClient set" during SSR without this scoped client. */}
-              <HomepageQueryProvider>
-                <ClaimArtistSearch />
-              </HomepageQueryProvider>
-            </div>
-          </ContentSurfaceCard>
-        ) : null}
-      </div>
-    </StandaloneProductPage>
+            <HomepageQueryProvider>
+              <ClaimArtistSearch />
+            </HomepageQueryProvider>
+          </div>
+        </ContentSurfaceCard>
+      ) : null}
+    </div>
   );
 }
