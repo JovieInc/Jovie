@@ -56,7 +56,8 @@
 /* The page's own picture, out of focus (85 mm, f/4), in place of the light.
    It is drawn at a fixed multiple of the phone width (80rem beside a
    26.875rem phone), so its baked disc stays 0.295 x the phone width at
-   every size. Masks only fade it to the page black; no tint, filter or
+   every size. Masks only fade it to the page black (the mask stops use the
+   opaque accent token, as only their alpha counts); no tint, filter or
    blend. On phones it sits behind the phone and fades upward; from 1024px
    it is centred on the phone and fades to the left, so the words sit on
    near black. */
@@ -65,7 +66,11 @@
   z-index: -1;
   inset: 0;
   pointer-events: none;
-  mask-image: linear-gradient(to top, #000 28%, transparent 60%);
+  mask-image: linear-gradient(
+    to top,
+    var(--color-accent-blue) 28%,
+    transparent 60%
+  );
 }
 
 .marketing-feature-hero__backdrop img {
@@ -169,8 +174,8 @@
 @media (min-width: 1024px) {
   .marketing-feature-hero__backdrop {
     mask-image:
-      linear-gradient(to right, transparent 42%, #000 70%),
-      linear-gradient(to top, transparent, #000 22%);
+      linear-gradient(to right, transparent 42%, var(--color-accent-blue) 70%),
+      linear-gradient(to top, transparent, var(--color-accent-blue) 22%);
     mask-composite: intersect;
   }
 
