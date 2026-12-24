@@ -1,6 +1,7 @@
 import { DEMO_ARTIST_IVO_LINDQVIST } from '@/data/demoArtists';
 
-const LEAD = DEMO_ARTIST_IVO_LINDQVIST.releases[0]!;
+const LEAD = DEMO_ARTIST_IVO_LINDQVIST.releases[0];
+if (!LEAD) throw new Error('Demo lead release missing.');
 
 /**
  * The one demo release every /product/* release page shows (JOV-17951):

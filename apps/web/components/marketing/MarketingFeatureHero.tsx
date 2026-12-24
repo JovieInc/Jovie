@@ -6,6 +6,7 @@ import {
   type MarketingHeroLink,
 } from './MarketingCenteredStageHero';
 import { MarketingHero } from './MarketingHero';
+import type { MarketingProductStageProps } from './MarketingProductStage';
 import './MarketingFeatureHero.css';
 
 /**
@@ -37,6 +38,8 @@ export interface MarketingFeatureHeroProps {
   readonly quietLink?: MarketingHeroLink;
   /** Test id on the product frame. */
   readonly mediaTestId: string;
+  /** Wide kind only: how the stage holds the product (default crop). */
+  readonly stageFit?: MarketingProductStageProps['fit'];
   /** Any real product component or picture. */
   readonly children: ReactNode;
   /** Quiet content after the hero, such as the rest of the page copy. */
@@ -86,6 +89,7 @@ export function MarketingFeatureHero({
   primaryCta,
   quietLink,
   mediaTestId,
+  stageFit,
   children,
   footer,
 }: Readonly<MarketingFeatureHeroProps>) {
@@ -99,6 +103,7 @@ export function MarketingFeatureHero({
         primaryCta={primaryCta}
         quietLink={quietLink}
         stageTestId={mediaTestId}
+        stageFit={stageFit}
         footer={footer}
       >
         {children}
