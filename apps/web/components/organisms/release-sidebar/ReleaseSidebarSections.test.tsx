@@ -6,7 +6,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DspStatusEntry } from '@/components/atoms/DspBadge';
 import type { ProviderKey } from '@/lib/discography/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { ReleaseEntityHeader } from './ReleaseSidebarSections';
+import {
+  RELEASE_PANEL_INSET_X,
+  ReleaseEntityHeader,
+} from './ReleaseSidebarSections';
 import type { Release } from './types';
 
 vi.mock('@/components/atoms/Icon', () => ({
@@ -304,9 +307,9 @@ describe('ReleaseSidebarSections', () => {
       />
     );
 
-    // Title block and meta strip share one px-3 inset on the flat rail.
+    // Title block and meta strip sit on the panel's one shared inset.
     const metaStrip = screen.getByTestId('release-header-meta-strip');
-    expect(metaStrip.parentElement).toHaveClass('px-3', 'pt-3');
+    expect(metaStrip.parentElement).toHaveClass(RELEASE_PANEL_INSET_X, 'pt-3');
     expect(metaStrip.parentElement).toContainElement(
       screen.getByTestId('entity-header')
     );

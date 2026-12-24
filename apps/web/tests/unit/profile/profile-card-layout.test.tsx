@@ -13,6 +13,16 @@ function findImgSrcs(node: unknown): string[] {
   return [...own, ...findImgSrcs(el.props?.children)];
 }
 
+// Satori calls .trim() on every style value, so an undefined value crashes rendering.
+function findUndefinedStyleKeys(node: unknown): string[] {
+  if (!node || typeof node !== 'object') return [];
+  if (Array.isArray(node)) return node.flatMap(findUndefinedStyleKeys);
+  const el = node as { props?: Record<string, unknown> };
+  const style = (el.props?.style ?? {}) as Record<string, unknown>;
+  const own = Object.keys(style).filter(key => style[key] === undefined);
+  return [...own, ...findUndefinedStyleKeys(el.props?.children)];
+}
+
 describe('truncateText', () => {
   it('returns string unchanged when within limit', () => {
     expect(truncateText('hello', 10)).toBe('hello');
@@ -66,6 +76,16 @@ describe('profileCardLayout', () => {
     const result = profileCardLayout(baseData, { width: 1200, height: 630 });
     expect(result).toBeTruthy();
     expect(result.props).toBeDefined();
+  });
+
+  it.each([
+    { width: 1080, height: 1080 },
+    { width: 1080, height: 1920 },
+    { width: 1200, height: 630 },
+  ])('emits no undefined style values at %o', size => {
+    expect(findUndefinedStyleKeys(profileCardLayout(baseData, size))).toEqual(
+      []
+    );
   });
 
   it('handles missing avatar with letter fallback', () => {

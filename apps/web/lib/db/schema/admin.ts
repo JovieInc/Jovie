@@ -9,7 +9,6 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 
 // Admin audit log for tracking all admin actions (auth hardening)
@@ -113,22 +112,6 @@ export const adminCosts = pgTable(
     activeIdx: index('idx_admin_costs_is_active').on(table.isActive),
   })
 );
-
-// Schema validations
-export const insertAdminAuditLogSchema = createInsertSchema(adminAuditLog);
-export const selectAdminAuditLogSchema = createSelectSchema(adminAuditLog);
-
-export const insertCampaignSettingsSchema =
-  createInsertSchema(campaignSettings);
-export const selectCampaignSettingsSchema =
-  createSelectSchema(campaignSettings);
-export const insertAdminSystemSettingsSchema =
-  createInsertSchema(adminSystemSettings);
-export const selectAdminSystemSettingsSchema =
-  createSelectSchema(adminSystemSettings);
-
-export const insertAdminCostsSchema = createInsertSchema(adminCosts);
-export const selectAdminCostsSchema = createSelectSchema(adminCosts);
 
 // Types
 export type AdminAuditLog = typeof adminAuditLog.$inferSelect;

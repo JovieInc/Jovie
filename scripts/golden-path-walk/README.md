@@ -29,6 +29,42 @@ A fresh claim that still needs operator proof fails the walk. The live-profile
 step also requires the canary to be eligible for direct public URL visibility
 under the test-profile policy.
 
+### Does a new artist get in? (`signup-admission-prod-walk.yml`)
+
+`run-signup-admission.mjs` leases a test account, runs
+`flow-signup-admission.mjs` once on production and releases the lease. It
+passes when the claim succeeds without a waitlist, keeps the chosen handle and
+leaves the profile private until ownership is confirmed. It never approves or
+publishes the account.
+
+The workflow runs by hand, on `main`, one at a time. The repository is public,
+so the log holds only step names and one result: admitted, waitlisted,
+undecided or failed. Video, screenshots, the address and the claim response
+stay in a private folder that is deleted at the end. Read the reason from
+production with a read-only query, before the cleanup job removes the account:
+
+```sql
+SELECT e.status, a.reason, a.metadata->>'goldenPathHold' AS hold
+FROM test_account_leases l
+JOIN waitlist_entries e ON e.email_normalized = l.email
+JOIN waitlist_audit_logs a ON a.waitlist_entry_id = e.id
+WHERE l.owner = 'signup-admission' AND l.run_id = 'signup-<GitHub run id>'
+ORDER BY a.created_at;
+SELECT auto_accepted_today, auto_accept_daily_limit FROM waitlist_settings;
+```
+
+An admitted run files one card in the Ovie inbox titled "Verify artist claim:
+<artist>". Reject it by hand soon after the run, before the cleanup job removes
+the test account. Never approve it: approving links the artist to the test
+account and publishes the test page. Rejecting refunds nothing, because nothing
+was paid.
+
+What a real artist goes through that this run does not: the bot check on
+`/start` runs in Cloudflare's test mode, sign-in codes have a higher request
+limit, the code is read from the database instead of an inbox, the cookie
+banner is already answered, and the run stops before checkout and before
+ownership is confirmed.
+
 ### Dedicated launch walk: disabled
 
 Do not use this recorder or its shared artist pool for the dedicated launch

@@ -168,21 +168,9 @@ function ProfilePreviewCard({
             ) : null}
           </div>
 
-          <div className='w-full border-t border-subtle pt-3'>
-            <div className='flex items-center justify-between'>
-              <span className='text-app text-secondary-token'>
-                Jovie branding
-              </span>
-              <span className='text-2xs font-medium text-tertiary-token'>
-                Visible
-              </span>
-            </div>
-            <div className='mt-2 flex justify-center'>
-              <span className='rounded-full bg-surface-2 px-3 py-1 text-3xs font-medium text-tertiary-token'>
-                Powered by Jovie
-              </span>
-            </div>
-          </div>
+          <span className='rounded-full bg-surface-2 px-3 py-1 text-3xs font-medium text-tertiary-token'>
+            Powered by Jovie
+          </span>
         </div>
       </ContentSurfaceCard>
 

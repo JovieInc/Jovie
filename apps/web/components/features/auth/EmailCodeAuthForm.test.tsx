@@ -14,6 +14,7 @@ import {
   resetPostAuthHardNavigationForTests,
 } from '@/lib/auth/same-document-redirect';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
+import { expectedOtpSend } from './email-code-send.fixture';
 
 // ONB-74/76 chat email + send-code CTA coverage:
 // EmailCodeAuthForm.chat-cta.test.tsx
@@ -153,10 +154,9 @@ describe('EmailCodeAuthForm', () => {
         );
       });
 
-      expect(sendVerificationOtp).toHaveBeenCalledWith({
-        email: 'artist@example.com',
-        type: 'sign-in',
-      });
+      expect(sendVerificationOtp).toHaveBeenCalledWith(
+        expectedOtpSend('artist@example.com')
+      );
       expect(
         view.queryByText('Enter your email address.')
       ).not.toBeInTheDocument();
@@ -183,10 +183,9 @@ describe('EmailCodeAuthForm', () => {
     fireEvent.change(input, { target: { value: 'e2e+jov8342@example.com' } });
     fireEvent.submit(form);
     await waitFor(() => expect(sendVerificationOtp).toHaveBeenCalledTimes(1));
-    expect(sendVerificationOtp).toHaveBeenCalledWith({
-      email: 'e2e+jov8342@example.com',
-      type: 'sign-in',
-    });
+    expect(sendVerificationOtp).toHaveBeenCalledWith(
+      expectedOtpSend('e2e+jov8342@example.com')
+    );
     await waitFor(() =>
       expect(
         document.querySelector('[data-auth-email-code-step="code"]')

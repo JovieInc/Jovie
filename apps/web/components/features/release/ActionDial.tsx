@@ -20,10 +20,17 @@ import {
   ActionDialPickerHighlight,
   ActionDialRows,
   ActionDialSelectionCue,
+  actionDialAriaLabel,
   actionDialPrimaryChrome,
+  actionDialReelIcon,
   actionDialStreamIcon,
 } from '@/lib/dial/action-dial-chrome';
-import { DialEngine, type DialState } from '@/lib/dial/dial-engine';
+import {
+  DialEngine,
+  type DialState,
+  wrapDistance,
+} from '@/lib/dial/dial-engine';
+import { dialKeySlot } from '@/lib/dial/dial-keyboard';
 import {
   DIAL_HINT_SEEN_KEY,
   type DialGesture,
@@ -33,13 +40,13 @@ import {
   MIN_PULSE_GAP_MS,
   NO_HAPTIC,
   normalizeWheel,
-  PAGE_STEP,
   ROW_STEP_PX,
   readHintSeen,
+  reelFadeEdge,
+  reelWraps,
   rowIsTappable,
   rowLayout,
   TAP_SLOP_PX,
-  TYPEAHEAD_RESET_MS,
   WINDOW_RADIUS,
   writeHintSeen,
 } from '@/lib/dial/dial-layout';
@@ -53,6 +60,8 @@ export interface ActionDialOption {
   readonly id: string;
   readonly label: string;
   readonly icon?: ReactNode;
+  /** Release reel row mark; the full-colour `icon` stays on the action. */
+  readonly rowIcon?: ReactNode;
   readonly href?: string;
 }
 
@@ -69,7 +78,11 @@ interface ActionDialProps {
   readonly className?: string;
   readonly disabled?: boolean;
   readonly layout?: 'docked' | 'picker';
-  /** Public release reel bound to Pen master z5Ykm. */
+  /**
+   * Public release reel: a slot wheel. Every row is the same size, the chosen
+   * service sits in the middle, and with three or more the wheel wraps so a
+   * neighbour always shows above and below.
+   */
   readonly releaseReel?: boolean;
 }
 
@@ -89,6 +102,13 @@ export function ActionDial({
 }: Readonly<ActionDialProps>) {
   const count = options.length;
   const picker = layout === 'picker';
+  const wrap = releaseReel && !picker && reelWraps(count);
+  const fadeEdge = reelFadeEdge(count, wrap);
+  const distanceOf = useCallback(
+    (index: number, position: number) =>
+      wrap ? wrapDistance(index, position, count) : index - position,
+    [wrap, count]
+  );
   const selectedIndex = Math.max(
     0,
     options.findIndex(option => option.id === selectedId)
@@ -165,8 +185,8 @@ export function ActionDial({
         root.dataset.state = state;
       }
       for (const [index, row] of rowRefs.current) {
-        const distance = index - position;
-        const layout = rowLayout(distance, !picker, releaseReel);
+        const distance = distanceOf(index, position);
+        const layout = rowLayout(distance, !picker, releaseReel, fadeEdge);
         row.style.transform = `translate3d(0, ${layout.y}px, 0) scale(${layout.scale})`;
         row.style.opacity = String(layout.opacity);
         const tappable = rowIsTappable(distance);
@@ -176,12 +196,12 @@ export function ActionDial({
         }
       }
       for (const [index, icon] of iconRefs.current) {
-        const distance = index - position;
+        const distance = distanceOf(index, position);
         icon.style.transform = `translate3d(0, ${distance * 100}%, 0)`;
         icon.style.opacity = String(Math.max(0, 1 - Math.abs(distance)));
       }
     },
-    [picker, releaseReel]
+    [picker, releaseReel, fadeEdge, distanceOf]
   );
 
   const pulse = useCallback(() => {
@@ -210,6 +230,7 @@ export function ActionDial({
       count,
       position: positionRef.current,
       reducedMotion,
+      wrap,
       scheduler: dialBrowserScheduler,
       onFrame: paint,
       onIndexChange: index => {
@@ -242,7 +263,7 @@ export function ActionDial({
       engine.destroy();
       engineRef.current = null;
     };
-  }, [count, reducedMotion, paint, pulse, picker]);
+  }, [count, reducedMotion, paint, pulse, picker, wrap]);
 
   useLayoutEffect(() => {
     paint(positionRef.current, engineRef.current?.currentState ?? 'idle');
@@ -271,20 +292,20 @@ export function ActionDial({
       const delta = normalizeWheel(event);
       if (delta === 0) return;
       const position = engine.currentPosition;
-      const atStart = position <= 0 && delta < 0;
-      const atEnd = position >= count - 1 && delta > 0;
+      const atStart = !wrap && position <= 0 && delta < 0;
+      const atEnd = !wrap && position >= count - 1 && delta > 0;
       if ((atStart || atEnd) && engine.currentState === 'idle') return;
       event.preventDefault();
       markUsed();
       if (isWheelNotch(event)) {
-        engine.moveTo(engine.targetIndex + Math.sign(delta));
+        engine.moveTo(engine.targetSlot + Math.sign(delta));
       } else {
         engine.wheel(delta / ROW_STEP_PX, event.timeStamp);
       }
     };
     root.addEventListener('wheel', onWheel, { passive: false });
     return () => root.removeEventListener('wheel', onWheel);
-  }, [count, markUsed, picker]);
+  }, [count, markUsed, picker, wrap]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     const engine = engineRef.current;
@@ -347,55 +368,28 @@ export function ActionDial({
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const engine = engineRef.current;
     if (!engine || event.altKey || event.ctrlKey || event.metaKey) return;
-    const move = (index: number) =>
-      engine.moveTo(index, event.timeStamp, picker);
-    switch (event.key) {
-      case 'ArrowDown':
-        move(engine.targetIndex + 1);
-        break;
-      case 'ArrowUp':
-        move(engine.targetIndex - 1);
-        break;
-      case 'PageDown':
-        move(engine.targetIndex + PAGE_STEP);
-        break;
-      case 'PageUp':
-        move(engine.targetIndex - PAGE_STEP);
-        break;
-      case 'Home':
-        move(0);
-        break;
-      case 'End':
-        move(count - 1);
-        break;
-      default: {
-        if (event.key.length !== 1 || event.key === ' ') return;
-        const now = event.timeStamp;
-        const buffer = typeaheadRef.current;
-        buffer.text =
-          now - buffer.at > TYPEAHEAD_RESET_MS
-            ? event.key.toLowerCase()
-            : buffer.text + event.key.toLowerCase();
-        buffer.at = now;
-        const from = engine.targetIndex + (buffer.text.length === 1 ? 1 : 0);
-        for (let step = 0; step < count; step++) {
-          const index = (from + step) % count;
-          if (options[index]?.label.toLowerCase().startsWith(buffer.text)) {
-            markUsed();
-            move(index);
-            break;
-          }
-        }
-        return;
-      }
-    }
+    const slot = dialKeySlot(
+      event.key,
+      event.timeStamp,
+      engine,
+      options.map(option => option.label),
+      wrap,
+      typeaheadRef.current
+    );
+    const typed = event.key.length === 1;
+    if (slot === null) return;
     markUsed();
-    event.preventDefault();
+    engine.moveTo(slot, event.timeStamp, picker);
+    if (!typed) event.preventDefault();
   };
 
   const active = options[activeIndex] ?? options[0];
-  const first = Math.max(0, activeIndex - WINDOW_RADIUS);
-  const last = Math.min(count - 1, activeIndex + WINDOW_RADIUS);
+  // A wheel keeps every row mounted, in caller order, so the list a screen
+  // reader walks never reshuffles as the wheel turns.
+  const first = wrap ? 0 : Math.max(0, activeIndex - WINDOW_RADIUS);
+  const last = wrap
+    ? count - 1
+    : Math.min(count - 1, activeIndex + WINDOW_RADIUS);
   const windowed = useMemo(
     () =>
       options
@@ -409,32 +403,39 @@ export function ActionDial({
   const settled = options[restIndex] ?? active;
   const isPreferred = Boolean(preferredId && active.id === preferredId);
   const settledPreferred = Boolean(preferredId && settled.id === preferredId);
-  const actionIcon = actionDialStreamIcon(
+  // The reel's action follows the settled slot, so the link, its name and
+  // the remembered pick never point at a row that is still rolling past.
+  const target = releaseReel ? settled : active;
+  const rolledIcon = actionDialStreamIcon(
     count,
     active,
     <ActionDialIconTrack
       windowed={windowed}
       activeIndex={activeIndex}
       position={activeIndex}
+      distanceOf={distanceOf}
       iconRefs={iconRefs}
     />
   );
+  const actionIcon = actionDialReelIcon(releaseReel, rolledIcon);
 
   const handleActivate = () => {
-    const chosen = picker
-      ? active
-      : (options[activeIndexRef.current] ?? active);
+    const chosen =
+      picker || releaseReel
+        ? target
+        : (options[activeIndexRef.current] ?? active);
     onActivate?.(chosen.id);
   };
 
   const pick = (index: number, keyboardTime?: number) => {
+    const engine = engineRef.current;
     if (keyboardTime !== undefined) {
-      engineRef.current?.moveTo(index, keyboardTime, picker);
+      engine?.moveTo(engine.slotFor(index), keyboardTime, picker);
       return;
     }
     if (suppressClickRef.current) return;
     markUsed();
-    engineRef.current?.moveTo(index);
+    engine?.moveTo(engine.slotFor(index));
     listboxRef.current?.focus({ preventScroll: true });
   };
 
@@ -444,11 +445,11 @@ export function ActionDial({
       <SmartLinkProviderButton
         label={actionLabel}
         icon={actionIcon}
-        href={active.href}
-        providerKey={active.id}
+        href={target.href}
+        providerKey={target.id}
         primary
         disabled={disabled}
-        ariaLabel={`${actionLabel} with ${active.label}`}
+        ariaLabel={actionDialAriaLabel(actionLabel, target.label, releaseReel)}
         className={chrome.button}
         onClick={event => {
           if (!picker && suppressClickRef.current) {
@@ -522,6 +523,8 @@ export function ActionDial({
               preferredId={preferredId}
               picker={picker}
               releaseReel={releaseReel}
+              distanceOf={distanceOf}
+              fadeEdge={fadeEdge}
               rowRefs={rowRefs}
               onPick={pick}
             />

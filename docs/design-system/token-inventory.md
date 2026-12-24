@@ -225,6 +225,7 @@ These aliases keep current values but give public surfaces a single shared contr
 - `--app-shell-content-max-wide`
 - `--app-shell-content-max-reading`
 - `--app-shell-content-max-form`
+- `--app-shell-content-max-settings`
 - `--profile-shell-max-width`
 - `--profile-shell-header-max-width`
 - `--profile-shell-card-radius`

@@ -13,6 +13,7 @@ import {
   waitForSettledProfile,
   waitForSettledProfileLayout,
 } from './utils/profile-admission-layout';
+import { registerProfileDesktopEdgeTests } from './utils/profile-desktop-edges-admission';
 import {
   expectDesktopSurfaceBuildMatches,
   expectedPublicProfileLayout,
@@ -370,16 +371,13 @@ test.describe('public profile browser admission', () => {
     ).toBeVisible();
     await expect(page.getByTestId('profile-bottom-nav')).toHaveCount(0);
 
-    // Home overview grid: 4:5 cover left, with the caption, Selected work
-    // and Events in the center column. The admission fixture
-    // ships fan capture off, so the Get-updates/Payments side rail is
-    // legitimately absent here (rail-enabled=false) — the rail's own
-    // contract is pinned by the desktop-surface unit test with capture on.
+    // Home overview (JOV-17937): circular portrait and identity on top;
+    // Selected work left, Pay and Events right. The admission fixture ships fan capture
+    // off, so the Get updates row is legitimately absent here.
     const surface = page.getByTestId('profile-desktop-surface');
     await expect(surface).toHaveAttribute('data-mode', 'profile');
     const overview = page.getByTestId('profile-desktop-home-overview');
     await expect(overview).toBeVisible();
-    await expect(overview).toHaveAttribute('data-side-rail-enabled', 'false');
     const cover = page.getByTestId('profile-desktop-cover');
     await expect(cover).toBeVisible();
     const caption = overview.getByTestId('profile-desktop-caption');
@@ -399,17 +397,30 @@ test.describe('public profile browser admission', () => {
             `[data-testid="${testId}"]`
           ) as HTMLElement | null
         )?.getBoundingClientRect();
-        return rect ? { left: rect.left, width: rect.width } : null;
+        return rect
+          ? {
+              left: rect.left,
+              width: rect.width,
+              height: rect.height,
+              top: rect.top,
+              bottom: rect.bottom,
+            }
+          : null;
       };
       return {
         cover: box('profile-desktop-cover'),
         cards: box('profile-desktop-secondary-grid'),
-        rail: box('profile-desktop-side-rail'),
       };
     });
     expect(geometry.cover, 'cover must render').not.toBeNull();
     expect(geometry.cards, 'cards column must render').not.toBeNull();
-    expect(geometry.cover!.left).toBeLessThan(geometry.cards!.left);
+    // People are circular (Tim, 2026-12-23): the portrait is a circle in
+    // the header above the work, on the same left edge.
+    expect(geometry.cover!.width).toBeCloseTo(geometry.cover!.height, 0);
+    expect(geometry.cover!.bottom).toBeLessThanOrEqual(geometry.cards!.top + 1);
+    expect(
+      Math.abs(geometry.cover!.left - geometry.cards!.left)
+    ).toBeLessThanOrEqual(1);
 
     // The compact shell is fully unmounted at desktop widths.
     await expect(page.getByTestId('profile-compact-shell')).toHaveCount(0);
@@ -916,6 +927,7 @@ test.describe('public profile browser admission', () => {
 
   registerProfileNameAdmissionTests();
   registerProfileOverviewColumnTests();
+  registerProfileDesktopEdgeTests();
 
   test('deliberate red detects a desktop artist name escaping its cover', async ({
     page,

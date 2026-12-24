@@ -176,7 +176,7 @@ export const DEFAULT_SINGLE_RELEASE_PLAYBOOK: ReleasePlaybookTemplate =
         assigneeType: 'ai_workflow' as const,
       },
       {
-        title: 'Draft merch drop for release',
+        title: 'Draft merch launch for release',
         category: 'Merch',
         dueDaysOffset: -7,
         assigneeType: 'ai_workflow' as const,

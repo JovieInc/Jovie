@@ -35,9 +35,17 @@ describe('ComparisonPageContent', () => {
     for (const columnHeader of within(table).getAllByRole('columnheader')) {
       expect(columnHeader).toHaveClass('whitespace-nowrap');
     }
-    expect(within(table).getAllByRole('rowheader')[0]).toHaveClass(
-      'whitespace-nowrap'
-    );
+    // The feature name keeps one line. The note under it wraps: a 120-character
+    // note on one line pushes both product columns out of view.
+    for (const feature of data.features) {
+      expect(within(table).getByText(feature.name)).toHaveClass(
+        'whitespace-nowrap'
+      );
+      if (feature.note)
+        expect(
+          within(table).getByText(feature.note).closest('.whitespace-nowrap')
+        ).toBeNull();
+    }
     expect(
       screen.getByRole('heading', { level: 2, name: 'The Bottom Line' })
     ).toBeInTheDocument();

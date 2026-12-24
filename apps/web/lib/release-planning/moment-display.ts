@@ -27,7 +27,7 @@ export const MOMENT_LABEL: Readonly<Record<MomentType, string>> = {
   acoustic: 'Acoustic',
   lyric_video: 'Lyric video',
   visualizer: 'Visualizer',
-  merch_drop: 'Merch drop',
+  merch_drop: 'Merch launch',
   tour_tie_in: 'Tour tie-in',
   media_appearance: 'Media',
   anniversary: 'Anniversary',

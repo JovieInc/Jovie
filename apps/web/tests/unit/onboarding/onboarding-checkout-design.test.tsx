@@ -68,11 +68,15 @@ describe('upgrade page design rules (JOV-17930)', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows Jovie branding as a flat row, not a card inside the preview card', () => {
+  it('keeps the profile preview free of a nested bordered box', () => {
     render(<OnboardingCheckoutClient {...props} />);
-    const row = screen.getByText('Jovie branding').parentElement;
-    expect(row?.className).not.toMatch(/\bbg-|\bborder\b|rounded/);
-    expect(screen.getByText('Visible').className).not.toMatch(/\bbg-/);
+    const preview = screen.getByRole('img', {
+      name: 'Tim White',
+    }).parentElement;
+    expect(preview).not.toBeNull();
+    expect(
+      preview?.querySelector('[class*="border"][class*="bg-"]')
+    ).toBeNull();
   });
 
   it('keeps decorative icons off the accent color', () => {

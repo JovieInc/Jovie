@@ -174,7 +174,7 @@ describe('ReleaseTaskChecklist', () => {
     expect(screen.getByText('Submit to playlists')).toBeInTheDocument();
   });
 
-  it('keeps the checklist on one px-3 seam with its group headers and rows', () => {
+  it('keeps the progress strip, group headers and rows on one seam', () => {
     // The progress strip is a motion.div, which the shared test setup renders
     // as a bare passthrough, so the seam is pinned at source level.
     const source = readFileSync(
@@ -184,7 +184,12 @@ describe('ReleaseTaskChecklist', () => {
       ),
       'utf8'
     );
-    expect(source).toContain("'flex shrink-0 items-center gap-2 px-3 py-2'");
+    // Full page: everything sits on px-3. Compact side panel (JOV-17993): the
+    // panel owns the edge, so the strip drops its padding and the rows bleed
+    // their px-3 hover padding back out with -mx-3.
+    expect(source).toContain("'flex shrink-0 items-center gap-2 py-2'");
+    expect(source).toContain("isCompact ? 'px-0' : 'px-3'");
+    expect(source).toContain("isCompact && '-mx-3 min-h-0 overflow-y-auto'");
     expect(source).not.toMatch(/\bpx-4\b/);
   });
 });

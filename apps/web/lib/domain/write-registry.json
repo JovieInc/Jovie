@@ -200,6 +200,7 @@
         "approveWaitlistEntryInTx",
         "approvePaidWaitlistEntryInTx",
         "disapproveWaitlistEntryInTx",
+        "saveReturningAdmissionInTx",
         "stampWaitlistAcquisitionId"
       ],
       "tables": ["waitlistEntries", "creatorProfiles"]

@@ -208,6 +208,26 @@ describe('LibraryShareDropCreator', () => {
     expect(screen.getByTestId('library-share-comment-input')).toBeDisabled();
   });
 
+  it('labels the trigger and a failed request in share-file terms', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) })
+    );
+    render(
+      <LibraryShareDropCreator
+        releaseIds={['release-1']}
+        defaultTitle='Single'
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Share files' }));
+    fireEvent.click(screen.getByTestId('library-share-create-submit'));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Failed to create share page')
+    );
+  });
+
   it('refuses to deselect the last selected asset', () => {
     render(
       <LibraryShareDropCreator

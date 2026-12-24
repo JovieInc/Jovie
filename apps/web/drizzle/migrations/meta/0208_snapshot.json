@@ -1,6 +1,6 @@
 {
-  "id": "f5713ab3-15c9-4d16-b147-b6dd0d4be7a2",
-  "prevId": "156609bb-eaa8-4e5c-9b13-d151184f91fd",
+  "id": "1b11ef9e-3d24-4a82-952f-e2434a45229a",
+  "prevId": "fad8a6a5-0483-4691-992f-4b05f6aa9bb1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -36400,6 +36400,13 @@
           "notNull": true,
           "default": 1
         },
+        "useful_after_release": {
+          "name": "useful_after_release",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
@@ -40187,6 +40194,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "processed_by": {
+          "name": "processed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "processing_started_at": {
           "name": "processing_started_at",
           "type": "timestamp",
@@ -43756,6 +43769,124 @@
         "youtube_videos_creator_profile_id_creator_profiles_id_fk": {
           "name": "youtube_videos_creator_profile_id_creator_profiles_id_fk",
           "tableFrom": "youtube_videos",
+          "tableTo": "creator_profiles",
+          "columnsFrom": [
+            "creator_profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.merch_rights_checks": {
+      "name": "merch_rights_checks",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "creator_profile_id": {
+          "name": "creator_profile_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_key": {
+          "name": "source_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_type": {
+          "name": "source_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_text": {
+          "name": "source_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provenance_title": {
+          "name": "provenance_title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attestation_version": {
+          "name": "attestation_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attestation_text": {
+          "name": "attestation_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "confirmed_by_clerk_user_id": {
+          "name": "confirmed_by_clerk_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "confirmed_at": {
+          "name": "confirmed_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "merch_rights_checks_active_source_unique": {
+          "name": "merch_rights_checks_active_source_unique",
+          "columns": [
+            {
+              "expression": "creator_profile_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "source_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"merch_rights_checks\".\"revoked_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "merch_rights_checks_creator_profile_id_creator_profiles_id_fk": {
+          "name": "merch_rights_checks_creator_profile_id_creator_profiles_id_fk",
+          "tableFrom": "merch_rights_checks",
           "tableTo": "creator_profiles",
           "columnsFrom": [
             "creator_profile_id"

@@ -189,7 +189,8 @@ export const TYPOGRAPHY = {
     label: 'Body LG · Inter 400',
     spec: '22 / 1.4',
     fontVar: '--font-body',
-    sample: 'Streams, drops, tips, bookings, and fan capture in a single page.',
+    sample:
+      'Streams, launches, tips, bookings, and fan capture in a single page.',
     className: 'font-body font-normal leading-[1.4] text-secondary-token',
   },
   body: {

@@ -190,10 +190,10 @@ test('the combined onboarding diff fits twelve captures and preserves existing r
     'apps/web/lib/render-fixture-policy.ts',
   ]);
   assert.deepEqual(result.routes, [
-    '/',
     '/demo/showcase/public-profile',
     ...reviewRoutes,
     '/start',
+    '/unavailable',
   ]);
   assert.equal(result.missingCoverage, undefined);
   const captures = result.routes.flatMap(route =>
