@@ -8,6 +8,7 @@ import type {
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import { MarketingPhoneImage } from '../MarketingPhoneImage';
 import './ArtistProfileOutcomesCarousel.css';
+import { ArtistProfileOutcomePay } from './ArtistProfileOutcomePay';
 import { ArtistProfilePhoneFrame } from './ArtistProfilePhoneFrame';
 import { ArtistProfileSectionHeader } from './ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from './ArtistProfileSectionShell';
@@ -24,30 +25,34 @@ const OUTCOME_STATES: Partial<
     ArtistProfileLandingOutcomeCard['id'],
     {
       readonly modeId: ArtistProfileMode['id'];
-      readonly scenarioId: string;
-      readonly alt: string;
+      /** The captured profile state; without one, the live pay preview. */
+      readonly shot?: { readonly scenarioId: string; readonly alt: string };
     }
   >
 > = {
   'straight-to-listen': {
     modeId: 'release-day',
-    scenarioId: 'demo-artist-profile-release-mobile',
-    alt: "Ivo Lindqvist's Jovie profile leading with Night Ferry and a Listen now button.",
+    shot: {
+      scenarioId: 'demo-artist-profile-release-mobile',
+      alt: "Ivo Lindqvist's Jovie profile leading with Night Ferry and a Listen now button.",
+    },
   },
   'local-dates-first': {
     modeId: 'touring',
-    scenarioId: 'demo-artist-profile-shows-mobile',
-    alt: "Ivo Lindqvist's Jovie profile listing upcoming shows with ticket buttons.",
+    shot: {
+      scenarioId: 'demo-artist-profile-shows-mobile',
+      alt: "Ivo Lindqvist's Jovie profile listing upcoming shows with ticket buttons.",
+    },
   },
   'support-without-friction': {
     modeId: 'live-support',
-    scenarioId: 'tim-white-profile-pay-mobile',
-    alt: 'The pay sheet on a Jovie profile with three amounts to choose from.',
   },
   'capture-the-fan': {
     modeId: 'upcoming-release',
-    scenarioId: 'demo-artist-profile-upcoming-mobile',
-    alt: "Ivo Lindqvist's Jovie profile before Paper Satellites is out, with a Get Updates button.",
+    shot: {
+      scenarioId: 'demo-artist-profile-upcoming-mobile',
+      alt: "Ivo Lindqvist's Jovie profile before Paper Satellites is out, with a Get Updates button.",
+    },
   },
 };
 
@@ -87,13 +92,17 @@ function OutcomePhones({
           >
             {state ? (
               <ArtistProfilePhoneFrame size='fluid' cropBelowDesktop>
-                <MarketingPhoneImage
-                  fill
-                  scenarioId={state.scenarioId}
-                  altOverride={state.alt}
-                  sizes='(min-width: 1024px) 276px, (min-width: 640px) 44vw, 92vw'
-                  className='ap-outcomes__shot'
-                />
+                {state.shot ? (
+                  <MarketingPhoneImage
+                    fill
+                    scenarioId={state.shot.scenarioId}
+                    altOverride={state.shot.alt}
+                    sizes='(min-width: 1024px) 276px, (min-width: 640px) 44vw, 92vw'
+                    className='ap-outcomes__shot'
+                  />
+                ) : (
+                  <ArtistProfileOutcomePay />
+                )}
               </ArtistProfilePhoneFrame>
             ) : null}
             <h3 className='ap-outcomes__title mt-6 text-balance text-xl font-semibold text-primary-token'>

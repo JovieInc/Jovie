@@ -45,7 +45,7 @@
     object-position: 50% 82%;
   }
 
-  /* The show list starts higher than the cover card and the pay sheet. */
+  /* The show list starts higher than the cover card. */
   .ap-outcomes__phone[data-mode="touring"] .ap-outcomes__shot {
     object-position: 50% 57%;
   }
@@ -66,6 +66,18 @@
   .ap-outcomes__phones {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     max-width: none;
+  }
+
+  /* Four across, the phones are narrower than a real one. Shrink the live pay
+     content as one piece to match the pictures beside it. */
+  .ap-outcomes__pay {
+    zoom: 0.6;
+  }
+}
+
+@media (min-width: 80rem) {
+  .ap-outcomes__pay {
+    zoom: 0.74;
   }
 }
 
