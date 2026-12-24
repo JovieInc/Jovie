@@ -48,7 +48,7 @@ export function SmartLinksLanding() {
         id='how-it-works'
         aria-labelledby='smart-links-how'
         data-accent='ion'
-        className='py-16 sm:py-22'
+        className='py-16 text-center sm:py-22'
         data-testid='marketing-section-how-it-works'
         data-marketing-variant='3-step-strip'
         data-marketing-owner='apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx'
