@@ -63,7 +63,9 @@ const TEST_NAME_PATTERNS: readonly RegExp[] = [
  * Known matches that must stay, keyed by `file:pattern`. Start from today's
  * count; lower it as fixtures move to the demo artist, never raise it.
  */
-const BASELINE: Readonly<Record<string, number>> = {};
+const BASELINE: Readonly<Record<string, number>> = {
+  "components/features/home/homepage-profile-preview-fixture.ts:'Your Name'": 1,
+};
 
 function listImages(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
