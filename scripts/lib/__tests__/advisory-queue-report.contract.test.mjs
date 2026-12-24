@@ -239,11 +239,11 @@ describe('merge-queue advisory report', () => {
 
 describe('advisory report wiring', () => {
   const ci =
-    /** @type {{ jobs: Record<string, { needs?: string[], steps: Array<{ name?: string, if?: string, uses?: string, with?: { conclusion?: string, fingerprint?: string } }> }> }} */ (
+    /** @type {{ jobs: Record<string, { needs?: string[], steps: Array<{ name?: string, if?: string, uses?: string, with?: { conclusion?: string, fingerprint?: string, detail?: string } }> }> }} */ (
       load(readFileSync('.github/workflows/ci.yml', 'utf8'))
     );
   const reporter =
-    /** @type {{ on: { workflow_run: { workflows: string[], types: string[] } }, jobs: { report: { if?: string, steps: Array<{ if?: string, uses?: string, with?: { fingerprint?: string } }> } } }} */ (
+    /** @type {{ on: { workflow_run: { workflows: string[], types: string[] } }, jobs: { report: { if?: string, steps: Array<{ if?: string, uses?: string, with?: { fingerprint?: string, detail?: string } }> } } }} */ (
       load(
         readFileSync(
           '.github/workflows/merge-queue-advisory-report.yml',
