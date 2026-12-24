@@ -214,10 +214,7 @@ const FAMILIES: Record<TestAccountCleanupFamily, FamilyRules> = {
 };
 
 /** The family, also accepting exactly the pool's addresses. */
-function withInboxPool(
-  family: FamilyRules,
-  pool: readonly string[]
-): FamilyRules {
+function withInboxPool(family: FamilyRules, pool: string[]): FamilyRules {
   return {
     ...family,
     isExpired: (email, createdAt, now) =>

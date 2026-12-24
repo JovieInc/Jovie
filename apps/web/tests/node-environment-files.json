@@ -70,6 +70,7 @@
   "lib/a11y-gates/wcag-standard.test.ts",
   "lib/accounts/dogfood-account.test.ts",
   "lib/accounts/dogfood-tmp-cleanup.test.ts",
+  "lib/accounts/inbox-lease-pool.test.ts",
   "lib/accounts/leased-claim-card.server.test.ts",
   "lib/accounts/test-account-cleanup-run.test.ts",
   "lib/accounts/test-account-grants.test.ts",
