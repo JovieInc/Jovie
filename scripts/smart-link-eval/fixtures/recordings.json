@@ -7613,6 +7613,13 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/USYFZ1784001?fmt=json": {
+      "status": 404,
+      "body": {
+        "recordings": []
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/USYFZ1784001?fmt=json&inc=artist-credits%20releases": {
       "status": 404,
       "body": {
@@ -7620,7 +7627,28 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/USYFZ1784001?fmt=json&inc=url-rels": {
+      "status": 404,
+      "body": {
+        "recordings": []
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/XXZZZ2699999?fmt=json": {
+      "status": 404,
+      "body": {
+        "recordings": []
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/XXZZZ2699999?fmt=json&inc=artist-credits%20releases": {
+      "status": 404,
+      "body": {
+        "recordings": []
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/XXZZZ2699999?fmt=json&inc=url-rels": {
       "status": 404,
       "body": {
         "recordings": []
