@@ -51,7 +51,7 @@ export function SmartLinksDemo() {
 
   return (
     <div
-      className='mx-auto w-full max-w-sm rounded-4xl border border-white/10 bg-surface-0 p-4 shadow-card-elevated sm:p-6'
+      className='mx-auto w-full max-w-sm p-4 sm:p-6'
       data-testid='smart-links-demo'
     >
       <div className='relative mx-auto aspect-square w-full max-w-62 overflow-hidden rounded-xl bg-surface-2'>

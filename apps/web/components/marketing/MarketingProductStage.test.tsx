@@ -14,7 +14,6 @@ describe('MarketingProductStage', () => {
     expect(frame).toHaveTextContent('Live product');
     const stage = container.firstElementChild;
     expect(stage).toHaveAttribute('data-stage-fit', 'crop');
-    expect(stage).toHaveAttribute('data-stage-subject', 'panel');
     expect(
       stage?.querySelectorAll('.marketing-product-stage__light')
     ).toHaveLength(1);
@@ -31,17 +30,5 @@ describe('MarketingProductStage', () => {
       'contain'
     );
     expect(screen.getByRole('button', { name: 'Try it' })).toBeVisible();
-  });
-
-  it('marks phone shots so mobile lifts them inside the stage', () => {
-    const { container } = render(
-      <MarketingProductStage testId='stage' fit='contain' subject='phone'>
-        <p>Phone card</p>
-      </MarketingProductStage>
-    );
-    expect(container.firstElementChild).toHaveAttribute(
-      'data-stage-subject',
-      'phone'
-    );
   });
 });

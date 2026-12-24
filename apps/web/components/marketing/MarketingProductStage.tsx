@@ -10,12 +10,6 @@ export interface MarketingProductStageProps {
    * controls must stay reachable).
    */
   readonly fit?: 'crop' | 'contain';
-  /**
-   * phone: the product is a phone-shaped card; on mobile it sits higher in
-   * the stage (--marketing-phone-stage-lift) so more of its screen shows in
-   * the first viewport. The stage box itself does not move.
-   */
-  readonly subject?: 'panel' | 'phone';
   readonly className?: string;
   readonly children: React.ReactNode;
 }
@@ -28,7 +22,6 @@ export interface MarketingProductStageProps {
 export function MarketingProductStage({
   testId,
   fit = 'crop',
-  subject = 'panel',
   className,
   children,
 }: Readonly<MarketingProductStageProps>) {
@@ -36,7 +29,6 @@ export function MarketingProductStage({
     <div
       className={cn('marketing-product-stage', className)}
       data-stage-fit={fit}
-      data-stage-subject={subject}
     >
       <div aria-hidden='true' className='marketing-product-stage__light' />
       <div

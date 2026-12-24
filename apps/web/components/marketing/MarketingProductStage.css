@@ -49,13 +49,6 @@
   padding: var(--stage-pad) var(--stage-pad) var(--stage-foot);
 }
 
-/* Optical crop: lift a phone within the clipped frame. A transform, so the
-   stage, the hero text and the sections after it keep their boxes. */
-.marketing-product-stage[data-stage-subject="phone"]
-  .marketing-product-stage__content {
-  translate: 0 calc(-1 * var(--marketing-phone-stage-lift, 0rem));
-}
-
 @media (min-width: 640px) {
   .marketing-product-stage {
     --stage-pad: 2rem;
