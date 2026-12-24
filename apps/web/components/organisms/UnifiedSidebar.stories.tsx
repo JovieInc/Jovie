@@ -8,7 +8,6 @@ import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { withSignedInSession } from '@/.storybook/signed-in-session';
-import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { DashboardDataProvider } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { ChatsPageClient } from '@/app/app/(shell)/threads/ThreadsPageClient';
 import { DashboardHeader } from '@/components/features/dashboard/organisms/DashboardHeader';
@@ -26,6 +25,7 @@ import { AppFlagProvider } from '@/lib/flags/client';
 import { APP_FLAG_DEFAULTS } from '@/lib/flags/contracts';
 import { queryKeys } from '@/lib/queries/keys';
 import { UnifiedSidebar } from './UnifiedSidebar';
+import { unifiedSidebarStoryData as dashboardData } from './UnifiedSidebar.fixture';
 
 function SidebarStoryFrame({
   children,
@@ -96,47 +96,6 @@ queryClient.setQueryData(queryKeys.admin.lists.sidebar(), {
   ],
   smartViews: [{ id: 'favorites', name: 'Favorites', count: 4 }],
 });
-
-const dashboardData: DashboardData = {
-  user: { id: 'story-user' },
-  creatorProfiles: [
-    {
-      id: 'story-profile',
-      avatarUrl: null,
-      displayName: 'Tim White',
-      username: 'timwhite',
-      usernameNormalized: 'timwhite',
-    } as DashboardData['creatorProfiles'][number],
-  ],
-  selectedProfile: {
-    id: 'story-profile',
-    avatarUrl: null,
-    displayName: 'Tim White',
-    username: 'timwhite',
-    usernameNormalized: 'timwhite',
-  } as DashboardData['selectedProfile'],
-  needsOnboarding: false,
-  sidebarCollapsed: false,
-  hasSocialLinks: false,
-  hasMusicLinks: false,
-  isAdmin: false,
-  tippingStats: {
-    tipClicks: 0,
-    qrTipClicks: 0,
-    linkTipClicks: 0,
-    tipsSubmitted: 0,
-    totalReceivedCents: 0,
-    monthReceivedCents: 0,
-  },
-  profileCompletion: {
-    percentage: 0,
-    completedCount: 0,
-    totalCount: 0,
-    steps: [],
-    profileIsLive: false,
-  },
-  inboxNavigation: { state: 'empty', pendingCount: 0 },
-};
 
 const meta: Meta<typeof UnifiedSidebar> = {
   title: 'Organisms/UnifiedSidebar',

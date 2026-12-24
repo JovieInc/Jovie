@@ -55,9 +55,9 @@ function FilterDemo({ initial = '' }: { readonly initial?: string }) {
 }
 
 /** A page with a contextual list puts its filter in the same row. */
-export const Filter: Story = { render: () => <FilterDemo /> };
+export const EmptyFilter: Story = { render: () => <FilterDemo /> };
 
-export const FilterWithQuery: Story = {
+export const LongContentFilter: Story = {
   render: () => <FilterDemo initial='First Frost pitch for the winter EP' />,
 };
 

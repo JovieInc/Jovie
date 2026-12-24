@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   HeaderActionsProvider,
@@ -74,5 +76,29 @@ describe('SidebarSearchRow', () => {
     expect(
       document.querySelectorAll('.sidebar-search-trigger-label')
     ).toHaveLength(2);
+  });
+
+  it('keeps typed text and focus through a parent rerender and blur', async () => {
+    function Host({ tick }: { readonly tick: number }) {
+      const [value, setValue] = useState('');
+      return (
+        <div data-tick={tick}>
+          <SidebarSearchRow
+            search={{ label: 'Filter Tasks', value, onChange: setValue }}
+          />
+        </div>
+      );
+    }
+    const { rerender } = render(<Host tick={0} />);
+    const input = screen.getByRole('searchbox', { name: 'Filter Tasks' });
+    await userEvent.type(input, 'frost');
+    rerender(<Host tick={1} />);
+    expect(input).toHaveValue('frost');
+    expect(input).toHaveFocus();
+    input.blur();
+    rerender(<Host tick={2} />);
+    expect(screen.getByRole('searchbox', { name: 'Filter Tasks' })).toHaveValue(
+      'frost'
+    );
   });
 });
