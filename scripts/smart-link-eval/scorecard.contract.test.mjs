@@ -208,6 +208,20 @@ describe('published lists', () => {
     assert.match(markdown, /Per-song results are unknown/);
     assert.match(markdown, /Coverage: not possible/);
     assert.doesNotMatch(markdown, /Musicfetch matched \d+/);
+    assert.match(markdown, /## Known gaps/);
+    assert.match(markdown, /am-10, am-14/);
+    assert.match(markdown, /yt-20/);
+    assert.match(markdown, /identity miss, not a pass/);
+    assert.doesNotMatch(markdown, /not an identity miss/);
+    assert.doesNotMatch(markdown, /not a missed link/);
+    const corpus = JSON.parse(
+      fs.readFileSync(path.join(HERE, 'fixtures/tracks.json'), 'utf8')
+    );
+    for (const id of ['am-10', 'am-14', 'yt-20']) {
+      const row = corpus.cases.find(testCase => testCase.id === id);
+      assert.ok(row, `${id} left the corpus`);
+      assert.notEqual(row.negative, true);
+    }
     assert.equal(
       markdown,
       renderScorecard({

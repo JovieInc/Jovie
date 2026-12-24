@@ -142,6 +142,31 @@ export async function fileClaimVerificationCard(input: {
   }
 }
 
+/**
+ * Closes a claim's card as the system, without deciding the claim: deciding
+ * can refund, email the artist and count a rejection. A card already settled
+ * or never filed needs nothing. Throws when the card may still be open.
+ */
+export async function closeClaimVerificationCard(input: {
+  readonly profileId: string;
+  readonly reopenCount: number;
+  readonly comment: string;
+  readonly closedBy: string;
+}): Promise<void> {
+  const result = await decideSummerCard({
+    id: summerCardId(
+      claimVerificationCardKey(input.profileId, input.reopenCount)
+    ),
+    decision: 'reject',
+    resolution: 'default',
+    comment: input.comment,
+    decidedBy: input.closedBy,
+  });
+  if (result.outcome !== 'not_found' && result.card.status === 'pending') {
+    throw new Error('The card is still open');
+  }
+}
+
 export interface ClaimVerificationListItem {
   readonly profileId: string;
   readonly handle: string;

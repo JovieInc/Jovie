@@ -378,6 +378,15 @@ export function renderScorecard({
   }
   lines.push(
     '',
+    '## Known gaps',
+    '',
+    'These positives stay misses. Do not change identityAccuracy so a rejection counts as a pass, and do not drop these rows when the scorecard is regenerated.',
+    '',
+    '- am-10, am-14: iTunes resolves the title and artist. MusicBrainz has no url-rel, and no ISRC comes back.',
+    '- yt-20: the artist and ISRC JPU902403204 match, but the title is the Dome Tour recording, not 白日.',
+    '',
+    'Multi-ISRC recordings sp-01 and sp-15 come after YouTube and Tidal URL lookup. One later option is to resolve the recording and keep the ISRC Deezer confirms for the same artist and title.',
+    '',
     '## Outage',
     '',
     'A case another provider already covers, that still resolves when this provider is down. Rate is kept / eligible. The rate is reported, not a failing floor. The failing check is the committed survivor list: a case that resolved under this outage on the committed recording must still resolve.',

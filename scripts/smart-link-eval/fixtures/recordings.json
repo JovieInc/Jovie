@@ -5754,11 +5754,37 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/recording/17689d01-d1ed-4769-b680-f8fe016271ec?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "id": "17689d01-d1ed-4769-b680-f8fe016271ec",
+        "title": "Levels"
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/recording/1a4f00b0-7552-40b2-893f-817922d8f42e?fmt=json&inc=url-rels": {
       "status": 200,
       "body": {
         "id": "1a4f00b0-7552-40b2-893f-817922d8f42e",
         "title": "J’ai demandé à la lune"
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/recording/1a67e215-a19e-40c9-9b12-732de134bf5f?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "1a67e215-a19e-40c9-9b12-732de134bf5f",
+        "title": "Blinding Lights",
+        "isrcs": ["USUG11904206"],
+        "artist-credit": [
+          {
+            "name": "The Weeknd",
+            "artist": {
+              "id": "c8b03190-306c-4120-bb0b-6f2ebfc06ea9",
+              "name": "The Weeknd"
+            }
+          }
+        ]
       },
       "origin": "live:2026-12-24"
     },
@@ -5835,6 +5861,31 @@
             "ended": false,
             "url": {
               "resource": "https://tidal.com/track/68641616"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/recording/38e06968-af06-44ea-9eba-a1a275832767?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "38e06968-af06-44ea-9eba-a1a275832767",
+        "title": "Uptown Funk",
+        "isrcs": ["GBARL1401524"],
+        "artist-credit": [
+          {
+            "name": "Mark Ronson",
+            "artist": {
+              "id": "c3c82bdc-d9e7-4836-9746-c24ead47ca19",
+              "name": "Mark Ronson"
+            }
+          },
+          {
+            "name": "Bruno Mars",
+            "artist": {
+              "id": "afb680f2-b6eb-4cd7-a70b-a63b25c763d5",
+              "name": "Bruno Mars"
             }
           }
         ]
@@ -5930,6 +5981,24 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/recording/53969964-673a-4407-9396-3087be9245f6?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "53969964-673a-4407-9396-3087be9245f6",
+        "title": "As It Was",
+        "isrcs": ["USSM12200612"],
+        "artist-credit": [
+          {
+            "name": "Harry Styles",
+            "artist": {
+              "id": "7eb1ce54-a355-41f9-8d68-e018b096d427",
+              "name": "Harry Styles"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/recording/574eafc0-6909-4278-94fa-083ea5aefc61?fmt=json&inc=url-rels": {
       "status": 200,
       "body": {
@@ -5955,6 +6024,24 @@
             "ended": false,
             "url": {
               "resource": "https://tidal.com/track/460988016"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/recording/57a6dff3-daee-4e63-bc82-6bd6f5df2957?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "57a6dff3-daee-4e63-bc82-6bd6f5df2957",
+        "title": "夜に駆ける",
+        "isrcs": ["JPP301900716"],
+        "artist-credit": [
+          {
+            "name": "YOASOBI",
+            "artist": {
+              "id": "df6c619f-4334-43e2-8b6a-4a32af1e4f85",
+              "name": "YOASOBI"
             }
           }
         ]
@@ -6772,6 +6859,29 @@
       },
       "origin": "live:2026-12-23"
     },
+    "GET https://musicbrainz.org/ws/2/recording/a5efcc7d-b28a-4917-bc4c-a23b6c59dee2?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "a5efcc7d-b28a-4917-bc4c-a23b6c59dee2",
+        "title": "プラスティック・ラブ",
+        "isrcs": [
+          "JPAM08401200",
+          "JPWP00800498",
+          "JPWP01801549",
+          "JPWP02000926"
+        ],
+        "artist-credit": [
+          {
+            "name": "竹内まりや",
+            "artist": {
+              "id": "02bdc7ec-d102-4698-85e2-789a42d40b9c",
+              "name": "竹内まりや"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/recording/a6c65ad8-61f5-4061-b6e9-baa888c77a28?fmt=json&inc=url-rels": {
       "status": 200,
       "body": {
@@ -6933,6 +7043,67 @@
       "body": {
         "id": "d6d23026-0379-479e-8e40-d7a56ef63015",
         "title": "Motion Sickness"
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/recording/d7500dd6-b815-4299-88c6-3fbda358f1fc?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "d7500dd6-b815-4299-88c6-3fbda358f1fc",
+        "title": "Shape of You",
+        "isrcs": ["GBAHS1600463", "GBAHS1700003", "GBAHS1700050"],
+        "artist-credit": [
+          {
+            "name": "Ed Sheeran",
+            "artist": {
+              "id": "b8a7c51f-362c-4dcb-a259-bc6e0095f0a6",
+              "name": "Ed Sheeran"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/recording/d8721fd8-6f1c-4c6e-8b0e-52e9b88169fc?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "d8721fd8-6f1c-4c6e-8b0e-52e9b88169fc",
+        "title": "Chamber of Reflection",
+        "isrcs": ["QMMZN1300568"],
+        "artist-credit": [
+          {
+            "name": "Mac DeMarco",
+            "artist": {
+              "id": "f2492c31-54a8-4347-a1fc-f81f72873bbf",
+              "name": "Mac DeMarco"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/recording/d89febab-647a-4403-a157-1b25c515ab24?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "d89febab-647a-4403-a157-1b25c515ab24",
+        "title": "Old Town Road (remix)",
+        "isrcs": ["USSM11902498"],
+        "artist-credit": [
+          {
+            "name": "Lil Nas X",
+            "artist": {
+              "id": "0b30341b-b59d-4979-8130-b66c0e475321",
+              "name": "Lil Nas X"
+            }
+          },
+          {
+            "name": "Billy Ray Cyrus",
+            "artist": {
+              "id": "63e8d6f9-e247-45c9-aaf2-e079cddbdd54",
+              "name": "Billy Ray Cyrus"
+            }
+          }
+        ]
       },
       "origin": "live:2026-12-24"
     },
@@ -7138,6 +7309,126 @@
       "status": 200,
       "body": {
         "urls": []
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fopen.spotify.com%2Ftrack%2F00uqj8HXl0hWr3tnxC0NZ5": {
+      "status": 200,
+      "body": {
+        "resource": "https://open.spotify.com/track/00uqj8HXl0hWr3tnxC0NZ5",
+        "relations": [
+          {
+            "ended": false,
+            "recording": {
+              "id": "1a67e215-a19e-40c9-9b12-732de134bf5f"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fopen.spotify.com%2Ftrack%2F0FE9t6xYkqWXU2ahLh6D8X": {
+      "status": 200,
+      "body": {
+        "resource": "https://open.spotify.com/track/0FE9t6xYkqWXU2ahLh6D8X",
+        "relations": [
+          {
+            "ended": false,
+            "recording": {
+              "id": "d7500dd6-b815-4299-88c6-3fbda358f1fc"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fopen.spotify.com%2Ftrack%2F1Z1fN0KFNu0aG2EpbBVwvN": {
+      "status": 200,
+      "body": {
+        "resource": "https://open.spotify.com/track/1Z1fN0KFNu0aG2EpbBVwvN",
+        "relations": [
+          {
+            "ended": false,
+            "recording": {
+              "id": "a5efcc7d-b28a-4917-bc4c-a23b6c59dee2"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fopen.spotify.com%2Ftrack%2F2YpeDb67231RjR0MgVLzsG": {
+      "status": 200,
+      "body": {
+        "resource": "https://open.spotify.com/track/2YpeDb67231RjR0MgVLzsG",
+        "relations": [
+          {
+            "ended": false,
+            "recording": {
+              "id": "d89febab-647a-4403-a157-1b25c515ab24"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fopen.spotify.com%2Ftrack%2F32OlwWuMpZ6b0aN2RZOeMS": {
+      "status": 200,
+      "body": {
+        "resource": "https://open.spotify.com/track/32OlwWuMpZ6b0aN2RZOeMS",
+        "relations": [
+          {
+            "ended": false,
+            "recording": {
+              "id": "38e06968-af06-44ea-9eba-a1a275832767"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fopen.spotify.com%2Ftrack%2F4Dvkj6JhhA12EX05fT7y2e": {
+      "status": 200,
+      "body": {
+        "resource": "https://open.spotify.com/track/4Dvkj6JhhA12EX05fT7y2e",
+        "relations": [
+          {
+            "ended": false,
+            "recording": {
+              "id": "53969964-673a-4407-9396-3087be9245f6"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fopen.spotify.com%2Ftrack%2F5oeOWXjH8NZFOWP0SpSXqV": {
+      "status": 200,
+      "body": {
+        "resource": "https://open.spotify.com/track/5oeOWXjH8NZFOWP0SpSXqV",
+        "relations": [
+          {
+            "ended": false,
+            "recording": {
+              "id": "d8721fd8-6f1c-4c6e-8b0e-52e9b88169fc"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fopen.spotify.com%2Ftrack%2F6MCjmGYlw6mQVWRFVgBRvB": {
+      "status": 200,
+      "body": {
+        "resource": "https://open.spotify.com/track/6MCjmGYlw6mQVWRFVgBRvB",
+        "relations": [
+          {
+            "ended": false,
+            "recording": {
+              "id": "57a6dff3-daee-4e63-bc82-6bd6f5df2957"
+            }
+          }
+        ]
       },
       "origin": "live:2026-12-24"
     },
