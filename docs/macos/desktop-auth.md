@@ -206,10 +206,22 @@ focused task's geometry contract, not global control-spacing rules.
 
 Native bounds are centered within the active display work area. Narrow displays
 use a 2:1 content fallback, with a 280px preferred minimum height; smaller work
-areas take precedence over minimums and aspect ratio. The renderer scrolls for
-selected code/QR steps, long text, or text scaling; it never clips Back or Cancel
-to preserve a decorative ratio. No state-driven native resize or auth protocol
-change is introduced.
+areas take precedence over minimums and aspect ratio. On macOS the window uses
+an inset title bar (`hiddenInset`) so the dark surface owns the whole window;
+a 28px drag strip along the top keeps it movable. The document itself never
+scrolls (`globals.css`), so `MacCinematicSurface` is the scroll container for
+long text or text scaling; it never clips Back or Cancel to preserve a
+decorative ratio. No state-driven native resize or auth protocol change is
+introduced.
+
+The phone step must fit the native window as painted, with no scrolling, at
+840x350, 840x322 and 680x340, at 1x and 2x. It places the QR beside its
+instructions: a 192px white tile on the left whose 4-module quiet zone is drawn
+inside the SVG, and on the right the heading, the return-code field with
+Continue on one row, Back To Sign-in Options and Cancel Sign-in, then the
+status. When its container is narrower than 32rem (the `/signin` route handoff, narrow work areas) it stacks and the surface scrolls.
+`tests/e2e/desktop-auth-layout.spec.ts` asserts zero scroll overflow and that the QR, field, Continue, Back and Cancel are fully in
+view; Dec 23 staging reproduced 508px of content in the 350px window.
 
 Ship now: the compact bounded shell and equivalent auth states. Re-evaluate when
 exact installed Mac evidence shows clipped controls or conflicting emphasis;
@@ -231,9 +243,10 @@ For an enrolled returning user, Touch ID is the selected method. The same three-
 | Copying | Equal option rows, with copy disabled and honest in-progress label | Copying the sign-in link... Browser invocation is suppressed during the copy. |
 | Copied | Copy Sign-in Link Again plus the other supported peer rows | Sign-in link copied. Paste it into any browser. |
 | Clipboard failed | Same option group | The sign-in link could not be copied. Try again. |
-| QR loading | Selected phone step only, with Back and Cancel Sign-in | Creating the QR code... Browser reopening is not a competing primary. |
-| QR ready | QR of the sign-in link (176px, white card) / Enter A Code / Back / Cancel Sign-in | Finish signing in on your phone, then enter the code it shows. Enter A Code is direct and does not require a browser-step detour. |
-| QR failed | Enter A Code / Back / Cancel Sign-in | The QR code could not be created. Choose another sign-in option. |
+| QR loading | Tile placeholder beside code input / Continue / Back / Cancel Sign-in | Creating the QR code... Browser reopening is not a competing primary. |
+| QR ready | QR of the sign-in link (192px white tile, 4-module quiet zone) beside code input / Continue / Back / Cancel Sign-in | Finish signing in on your phone, then enter the code it shows. The input takes focus; Continue is the only primary. |
+| QR code wrong, expired or offline | Same, input keeps focus and the QR stays | The matching code-entry message below. |
+| QR failed | Code input / Continue / Back / Cancel Sign-in | The QR code could not be created. Choose another sign-in option. |
 | Code entry | Canonical code input (XXXX-XXXX) / Continue / Back / Cancel Sign-in | The input receives focus. Browser reopening is absent. |
 | Code wrong | Same, input keeps focus | That code did not match. Check it and try again. |
 | Code expired | Same | This sign-in expired. Open the browser again for a new code. Back returns to the option group without cancelling the attempt. |
