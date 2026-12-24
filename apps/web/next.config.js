@@ -23,9 +23,7 @@ const {
 const {
   legacyReleaseRedirects,
 } = require('./lib/routing/legacy-release-redirects');
-const {
-  retiredMarketingRedirects,
-} = require('./lib/routing/retired-marketing-redirects');
+const retiredMarketingRedirects = require('./lib/routing/retired-marketing-redirects.json');
 const {
   writeBuildDeployedAt,
 } = require('./scripts/write-build-deployed-at.cjs');
@@ -596,7 +594,7 @@ const nextConfig = {
         destination: '/artist-profiles',
         statusCode: 301,
       },
-      ...retiredMarketingRedirects,
+      ...retiredMarketingRedirects.map(r => ({ ...r, permanent: true })),
       {
         source: '/engagement-engine',
         destination: '/artist-notifications',
