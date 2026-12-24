@@ -51,7 +51,7 @@ for (const route of [APP_ROUTES.WAITLIST, '/error/user-creation-failed']) {
       ) {
         await expect(page.getByRole('main')).toHaveCount(1);
         await expect(
-          page.getByRole('textbox', { name: /chat message input/i })
+          page.getByRole('combobox', { name: 'Who are you?' })
         ).toBeEditable();
         return;
       }

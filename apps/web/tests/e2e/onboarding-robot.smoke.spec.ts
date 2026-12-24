@@ -6,10 +6,7 @@ import {
   readOnboardingRobotState,
   waitForOnboardingRobotEvents,
 } from './helpers/onboarding-robot';
-import {
-  chatComposerInputLocator,
-  waitForHydration,
-} from './utils/smoke-test-utils';
+import { waitForHydration } from './utils/smoke-test-utils';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -28,10 +25,11 @@ test.describe('Onboarding Robot PR Smoke', () => {
       ONBOARDING_FUNNEL_EVENTS.ONBOARDING_STARTED,
     ]);
 
-    const composerInput = chatComposerInputLocator(page);
-    await expect(composerInput).toBeVisible({ timeout: 30_000 });
-    await composerInput.fill('I am launching a test artist');
-    await page.getByRole('button', { name: 'Send message' }).click();
+    // A blank /start opens the Who are you? step (JOV-17962); its quiet
+    // no-Spotify way out is a real first turn through /api/chat.
+    const whoInput = page.getByRole('combobox', { name: 'Who are you?' });
+    await expect(whoInput).toBeEditable({ timeout: 30_000 });
+    await page.getByTestId('onboarding-who-scratch').click();
 
     await expect(
       page.getByText('I found enough signal to keep going')

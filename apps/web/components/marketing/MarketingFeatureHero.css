@@ -38,7 +38,11 @@
 .marketing-feature-hero__light {
   position: absolute;
   z-index: -1;
-  inset: -20% -25%;
+  /* The top edge is a fixed length, not a share of the media height, so
+     the light keeps its origin while the panel or phone grows after load.
+     A percentage top moved it up and counted as layout shift (CLS 0.149
+     on a cold /product/command-palette load at 1440px). */
+  inset: calc(-1 * var(--space-28)) -25% -20%;
   pointer-events: none;
   opacity: 0.32;
   background: radial-gradient(

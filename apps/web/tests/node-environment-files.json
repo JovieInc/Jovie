@@ -981,6 +981,7 @@
   "tests/lib/dsp-enrichment/",
   "tests/lib/dsp.test.ts",
   "tests/lib/dsp/distributor-coverage.test.ts",
+  "tests/lib/dsp/ingested-field-ledger.test.ts",
   "tests/lib/dsp/registry.test.ts",
   "tests/lib/dsp/url-only-hex.test.ts",
   "tests/lib/environment-validation.test.ts",

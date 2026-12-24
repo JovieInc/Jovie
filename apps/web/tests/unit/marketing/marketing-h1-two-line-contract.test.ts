@@ -38,6 +38,10 @@ describe('marketing H1 two-visual-line contract', () => {
     expect(globals).not.toContain(
       ':where(.home-viewport, .system-b-marketing) h1:not(.sr-only)'
     );
+    // At 200% text or zoom on a phone the clamp lifts, so no word is hidden.
+    expect(globals).toMatch(
+      /@media \(min-width: 20em\) \{\s*\.marketing-h1-max-two-lines,/
+    );
     expect(posterHero.match(/marketing-h1-max-two-lines/g)).toHaveLength(1);
     expect(marketingHero.match(/marketing-h1-max-two-lines/g)).toHaveLength(2);
     expect(posterHero).not.toContain('aria-label=');
