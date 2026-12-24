@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { DEMO_PROFILE_ID } from '@/lib/demo-personas';
 import { useTrackingMutation } from '@/lib/queries/useTrackingMutation';
+import { useProfileAnalyticsEnabled } from '@/lib/tracking/profile-analytics-context';
 
 export function useTipPageTracking({
   artistHandle,
@@ -13,6 +14,7 @@ export function useTipPageTracking({
   mode?: string | null;
   source?: string | null;
 }) {
+  const analyticsEnabled = useProfileAnalyticsEnabled();
   const trackTip = useTrackingMutation({
     endpoint: '/api/track',
   });
@@ -23,6 +25,7 @@ export function useTipPageTracking({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (!analyticsEnabled) return;
     if (!artistHandle) return;
     if (mode !== 'pay') return;
 
@@ -32,7 +35,7 @@ export function useTipPageTracking({
       target: 'tip_page',
       source,
     });
-  }, [artistHandle, mode, source]);
+  }, [analyticsEnabled, artistHandle, mode, source]);
 }
 
 /**
@@ -70,6 +73,7 @@ export function useProfileVisitTracking(
   artistId?: string,
   trackingToken?: string
 ) {
+  const analyticsEnabled = useProfileAnalyticsEnabled();
   const trackVisit = useTrackingMutation({
     endpoint: '/api/audience/visit',
   });
@@ -80,6 +84,7 @@ export function useProfileVisitTracking(
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (!analyticsEnabled) return;
     if (!artistId) return;
     // Demo previews have no backing profile row — the visit endpoints reject
     // demo-profile with 400 and real visits would pollute audience analytics
@@ -126,7 +131,7 @@ export function useProfileVisitTracking(
     return () => {
       cancelled = true;
     };
-  }, [artistId, trackingToken]);
+  }, [analyticsEnabled, artistId, trackingToken]);
 }
 
 export function usePopstateReset(callback: () => void) {
