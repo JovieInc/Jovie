@@ -117,6 +117,11 @@ const certStateStories = [
     'apps/web/components/features/feedback/ErrorDetails.states.stories.tsx',
     'features-feedback-errordetails-states--error-with-digest',
   ],
+  // Page error recovery (JOV-17986): the fatal state with its one retry action.
+  [
+    'apps/web/components/features/feedback/PageErrorState.stories.tsx',
+    'feedback-pageerrorstate--dashboard-fatal-error-desktop',
+  ],
 ];
 
 // dsc-01 slice D (book + admin): the same state-story shape on operator
@@ -213,6 +218,10 @@ const certStateStoryAliases = [
   [
     'apps/web/components/features/feedback/ErrorDetails.tsx',
     'features-feedback-errordetails-states--error-with-digest',
+  ],
+  [
+    'apps/web/components/features/feedback/PageErrorState.tsx',
+    'feedback-pageerrorstate--dashboard-fatal-error-desktop',
   ],
 ];
 

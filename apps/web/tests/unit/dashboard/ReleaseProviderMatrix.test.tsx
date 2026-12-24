@@ -17,6 +17,7 @@ import {
   RightPanelProvider,
   useRightPanel,
 } from '@/contexts/RightPanelContext';
+import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
 
 /**
  * ReleaseProviderMatrix Component Tests
@@ -361,13 +362,17 @@ vi.mock('@/components/organisms/release-sidebar', () => ({
   ReleaseSidebar: ({
     release,
     onReleaseChange,
+    width,
   }: {
     release: { title: string; id: string } | null;
     onReleaseChange?: (release: { title: string; id: string }) => void;
+    width?: number;
   }) =>
     release ? (
       <div>
-        <div data-testid='release-sidebar'>{`${release.id}:${release.title}`}</div>
+        <div data-testid='release-sidebar' data-width={width}>
+          {`${release.id}:${release.title}`}
+        </div>
         <button
           type='button'
           data-testid='release-sidebar-update'
@@ -1085,6 +1090,11 @@ describe('ReleaseProviderMatrix', () => {
           'created-release:Created Release'
         );
       });
+      // Every side panel shares one width (JOV-17993).
+      expect(screen.getByTestId('release-sidebar')).toHaveAttribute(
+        'data-width',
+        String(SIDEBAR_WIDTH)
+      );
 
       fireEvent.click(screen.getByTestId('release-sidebar-update'));
 

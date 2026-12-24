@@ -142,7 +142,10 @@ describe('SettingsContactsSection', () => {
     );
 
     expect(screen.getByText('Team Contacts')).toBeInTheDocument();
-    expect(document.querySelector('.px-4.py-4')).toHaveClass('sm:px-5');
+    expect(
+      document.querySelector('[data-settings-panel-body]')
+    ).toBeInTheDocument();
+    expect(document.querySelector('.px-4.py-4')).toBeNull();
   });
 
   it('keeps contact load errors recoverable without a nested card', () => {

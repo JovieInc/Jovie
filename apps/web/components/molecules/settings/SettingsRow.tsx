@@ -45,16 +45,15 @@ function getRowState(disabled: boolean, gated: boolean): SettingsRowState {
 
 const TITLE_CLASS = {
   idle: 'text-primary-token',
-  destructive: 'text-error-text',
   disabled: 'text-(--color-text-disabled-token)',
   gated: 'text-tertiary-token',
 } as const;
 
 /**
- * SettingsRow is the one settings row: a title, one muted line of
- * description and one control on the right. Rows stack inside a
- * SettingsGroup, which owns the rounded surface and the hairline dividers,
- * so a row carries no chrome, icon or className overrides of its own.
+ * SettingsRow is the one settings row: a name on the left, one muted line of
+ * description and one value, switch or small button on the right. Rows stack
+ * inside a SettingsGroup with no inset, so both edges line up with the
+ * column. A destructive row stays neutral: only its confirm dialog is red.
  */
 export function SettingsRow({
   title,
@@ -69,7 +68,6 @@ export function SettingsRow({
 }: Readonly<SettingsRowProps>) {
   const state = getRowState(disabled, Boolean(gated));
   const ids = id ? settingsRowIds(id, Boolean(description)) : undefined;
-  const titleKey = state === 'idle' && tone === 'destructive' ? tone : state;
   const trailing = gated ? (
     <SettingsPlanGateLabel
       planName={gated.planName ?? PRO_PLAN_DISPLAY_NAME}
@@ -87,11 +85,11 @@ export function SettingsRow({
       aria-disabled={disabled || undefined}
       data-testid={testId}
     >
-      <div className='flex items-center gap-4 px-4 py-3.5'>
+      <div className='flex min-h-10 items-center gap-4 py-2'>
         <div className='min-w-0 flex-1'>
           <p
             id={ids?.titleId}
-            className={cn('text-sm font-medium', TITLE_CLASS[titleKey])}
+            className={cn('text-sm font-medium', TITLE_CLASS[state])}
           >
             {title}
           </p>
@@ -114,7 +112,7 @@ export function SettingsRow({
           <div className='flex shrink-0 items-center'>{trailing}</div>
         ) : null}
       </div>
-      {children ? <div className='px-4 pb-3.5'>{children}</div> : null}
+      {children ? <div className='pb-3'>{children}</div> : null}
     </div>
   );
 }

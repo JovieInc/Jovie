@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
+import { registerAudienceStoryRoutes } from './pr-visual-story-capture-audience.mjs';
 import {
   certConsumerStories,
   pageStories,
@@ -12,6 +13,7 @@ import {
 } from './pr-visual-story-capture-design-review-inbox.mjs';
 import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
 import { registerHudShipperStoryRoutes } from './pr-visual-story-capture-hud-shipper.mjs';
+import { registerReleaseStoryRoutes } from './pr-visual-story-capture-releases.mjs';
 
 const featurePath = ([file, id]) => [
   `apps/web/components/features/${file}`,
@@ -48,6 +50,7 @@ storyRoutes.set(
   '/iframe.html?id=features-admin-lists-ovielistworkspace--members-and-suggestions&viewMode=story'
 );
 
+registerAudienceStoryRoutes(storyRoutes);
 registerDesignReviewInboxStoryRoutes(storyRoutes);
 registerHudShipperStoryRoutes(storyRoutes);
 registerOvieHudInboxStoryRoutes(storyRoutes);
@@ -135,6 +138,7 @@ for (const file of [
   storyRoutes.set(file, faceApprovalTaskStory);
 }
 registerGrowthStoryRoutes(storyRoutes);
+registerReleaseStoryRoutes(storyRoutes);
 
 // Costs is operator-only. Capture the actual ledger with synthetic readings.
 const companyBurnRoute =

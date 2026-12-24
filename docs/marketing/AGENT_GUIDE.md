@@ -1,5 +1,7 @@
 # Marketing Agent Guide
 
+Read the [taste sheet](../design-system/TASTE.md) first. Where this guide disagrees, the taste sheet wins.
+
 > **You are an autonomous agent about to generate a Jovie marketing page.**
 > Read `DESIGN.md` first; it is the higher design authority. This is the sole
 > marketing-domain entrypoint, paired with `apps/web/data/marketing/` (the

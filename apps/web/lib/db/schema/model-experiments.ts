@@ -8,7 +8,6 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 
 /**
  * Per-workflow model A/B bake-off + cost-aware auto-promotion (GH #11462).
@@ -135,9 +134,6 @@ export const modelPromotions = pgTable(
     recentIdx: index('model_promotions_created_idx').on(table.createdAt),
   })
 );
-
-export const insertModelExperimentSchema = createInsertSchema(modelExperiments);
-export const selectModelExperimentSchema = createSelectSchema(modelExperiments);
 
 export type ModelExperiment = typeof modelExperiments.$inferSelect;
 export type NewModelExperiment = typeof modelExperiments.$inferInsert;

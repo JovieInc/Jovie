@@ -55,6 +55,7 @@ describe('DataPrivacySection', () => {
     rerender(wrap(<DataPrivacySection />));
     expect(screen.getByRole('button', { name: 'Exporting...' })).toBeDisabled();
     await expectNoA11yViolations(container);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('only deletes once DELETE is typed, then signs out', async () => {
