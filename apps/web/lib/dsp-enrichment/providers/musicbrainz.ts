@@ -214,13 +214,14 @@ export async function browseMusicBrainzCatalog(
 
 export async function lookupMusicBrainzByIsrc(
   isrc: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  waitForQuota = false
 ): Promise<MusicBrainzRecording[]> {
   try {
     const response = await executeWithCircuitBreaker(async () => {
       return musicBrainzRequest<{ recordings: MusicBrainzRecording[] }>(
         `/isrc/${encodeURIComponent(isrc)}?inc=artist-credits+releases`,
-        false,
+        waitForQuota,
         signal
       );
     }, signal);
@@ -631,7 +632,8 @@ export async function lookupMusicBrainzIsrcId(
  */
 export async function lookupMusicBrainzIsrcRecording(
   isrc: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  waitForQuota = true
 ): Promise<MusicBrainzIsrcRecording> {
   try {
     // One attempt. withRetry would start another 25s read after a timeout.
@@ -643,7 +645,7 @@ export async function lookupMusicBrainzIsrcRecording(
         }>;
       }>(
         `/isrc/${encodeURIComponent(isrc)}?inc=url-rels`,
-        true,
+        waitForQuota,
         signal,
         undefined,
         MUSICBRAINZ_URL_REL_TIMEOUT_MS
@@ -668,9 +670,14 @@ export async function lookupMusicBrainzIsrcRecording(
 
 export async function lookupMusicBrainzRecordingUrlRels(
   isrc: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  waitForQuota = false
 ): Promise<NonNullable<MusicBrainzArtist['relations']>> {
-  const recording = await lookupMusicBrainzIsrcRecording(isrc, signal);
+  const recording = await lookupMusicBrainzIsrcRecording(
+    isrc,
+    signal,
+    waitForQuota
+  );
   return recording.relations;
 }
 

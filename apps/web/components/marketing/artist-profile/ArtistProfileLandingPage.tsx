@@ -11,6 +11,7 @@ import { ArtistProfileCaptureSection } from './ArtistProfileCaptureSection';
 import { ArtistProfileFinalCta } from './ArtistProfileFinalCta';
 import { ArtistProfileHeroAdaptiveIntro } from './ArtistProfileHeroAdaptiveIntro';
 import { ArtistProfileHowItWorks } from './ArtistProfileHowItWorks';
+import { ArtistProfileOutcomePay } from './ArtistProfileOutcomePay';
 import { ArtistProfileOutcomesCarousel } from './ArtistProfileOutcomesCarousel';
 import { ArtistProfilePhoneFrame } from './ArtistProfilePhoneFrame';
 import { ArtistProfileSectionHeader } from './ArtistProfileSectionHeader';
@@ -177,7 +178,10 @@ export function ArtistProfileOutcomesSection({
     <div id='adaptive' data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.outcomes}>
       <ArtistProfileOutcomesCarousel
         outcomes={copy.outcomes}
-        modes={copy.adaptive.modes}
+        phones={{
+          modes: copy.adaptive.modes,
+          paySheet: <ArtistProfileOutcomePay />,
+        }}
       />
     </div>
   );
