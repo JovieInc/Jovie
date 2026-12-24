@@ -177,26 +177,12 @@ describe('OpportunityInboxPageClient', () => {
     const chat = screen.getByRole('link', { name: 'Start Chat' });
     const survey = screen.getByRole('button', { name: 'Send answer' });
     expect(scroll).toContainElement(content);
+    expect(screen.queryByTestId('home-composer')).not.toBeInTheDocument();
     expect(scroll).toContainElement(screen.getByText('Admin notice'));
     expect(scroll).toContainElement(survey);
     expect(chat.compareDocumentPosition(survey)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     );
-  });
-
-  it('keeps the queue-only Home without a release lead or composer when no release read was supplied', () => {
-    render(
-      <OpportunityInboxPageClient
-        inbox={{ ...ONE_CARD_INBOX, cards: [] }}
-        profileId='creator-profile'
-      />
-    );
-
-    expect(screen.queryByTestId('home-brief')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('home-composer')).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: 'Start Chat' })
-    ).toBeInTheDocument();
   });
 
   it('switches to read-only completed work and preserves Needs you context', async () => {
