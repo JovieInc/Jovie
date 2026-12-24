@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { APP_ROUTES } from '@/constants/routes';
 import type { ArtistProofStage } from '@/lib/claim/artist-proof';
+import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 
 type OpenStage = Exclude<ArtistProofStage, 'approved'>;
 
@@ -16,7 +16,7 @@ const STAGE_LABELS: Record<OpenStage, string> = {
 export function ClaimStatusLink({ stage }: Readonly<{ stage: OpenStage }>) {
   return (
     <Link
-      href={APP_ROUTES.CLAIM_STATUS}
+      href={CLAIM_STATUS_HREF}
       prefetch={false}
       data-testid='claim-status-link'
       className='focus-ring-themed mb-2 flex min-h-11 items-center justify-between gap-3 rounded-md border border-subtle px-3 py-2 text-app font-caption text-primary-token transition-colors duration-subtle hover:bg-surface-0'

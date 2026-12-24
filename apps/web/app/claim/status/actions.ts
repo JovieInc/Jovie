@@ -1,13 +1,13 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { APP_ROUTES } from '@/constants/routes';
 import { getOptionalAuth } from '@/lib/auth/cached';
 import { isProofPlace } from '@/lib/claim/artist-proof';
 import {
   issueArtistProofCode,
   sendArtistProof,
 } from '@/lib/claim/artist-proof.server';
+import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { captureError } from '@/lib/error-tracking';
 import { claimTokenAccessLimiter } from '@/lib/rate-limit';
 import { type ClaimStatusError, claimStatusSignInHref } from './claim-status';
@@ -23,12 +23,10 @@ async function changeProof(
     if (limit.success) error = await change(userId);
   } catch (cause) {
     await captureError('Artist proof change failed', cause, {
-      route: APP_ROUTES.CLAIM_STATUS,
+      route: CLAIM_STATUS_HREF,
     });
   }
-  redirect(
-    error ? `${APP_ROUTES.CLAIM_STATUS}?e=${error}` : APP_ROUTES.CLAIM_STATUS
-  );
+  redirect(error ? `${CLAIM_STATUS_HREF}&e=${error}` : CLAIM_STATUS_HREF);
 }
 
 export async function getProofCodeAction() {
@@ -39,12 +37,11 @@ export async function getProofCodeAction() {
   });
 }
 
-export async function sendProofAction(formData: FormData) {
+export async function sendProofAction(code: string, formData: FormData) {
   await changeProof(async appUserId => {
     const place = formData.get('place');
     if (!isProofPlace(place)) return 'no_place';
-    const code = String(formData.get('code') ?? '');
-    return (await sendArtistProof(appUserId, { code, place }))
+    return (await sendArtistProof(appUserId, { code: String(code), place }))
       ? null
       : 'old_code';
   });

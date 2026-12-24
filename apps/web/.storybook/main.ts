@@ -267,6 +267,10 @@ const config: StorybookConfig = {
           replacement: require.resolve('./better-auth-mock.ts'),
         },
         {
+          find: '@/lib/claim/artist-proof.server',
+          replacement: require.resolve('./artist-proof-mock.ts'),
+        },
+        {
           find: '@/lib/auth/require-auth',
           replacement: require.resolve('./require-auth-mock.ts'),
         },

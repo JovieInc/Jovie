@@ -1,4 +1,5 @@
 import { APP_ROUTES } from '@/constants/routes';
+import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 
 export const CLAIM_STATUS_ERRORS = {
   no_place: 'Choose where you put the code, then send it again.',
@@ -15,5 +16,5 @@ export function parseClaimStatusError(value: unknown): ClaimStatusError | null {
 }
 
 export function claimStatusSignInHref(): string {
-  return `${APP_ROUTES.SIGNIN}?${new URLSearchParams({ redirect_url: APP_ROUTES.CLAIM_STATUS })}`;
+  return `${APP_ROUTES.SIGNIN}?${new URLSearchParams({ redirect_url: CLAIM_STATUS_HREF })}`;
 }

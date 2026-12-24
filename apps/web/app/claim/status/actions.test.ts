@@ -42,10 +42,10 @@ const landsOn = async (action: Promise<unknown>) => {
   }
   throw new Error('no redirect');
 };
-const send = (values: Record<string, string>) => {
+const send = ({ code, ...values }: { code: string; place: string }) => {
   const form = new FormData();
   for (const [key, value] of Object.entries(values)) form.set(key, value);
-  return landsOn(sendProofAction(form));
+  return landsOn(sendProofAction(code, form));
 };
 
 describe('claim status actions', () => {
@@ -60,18 +60,20 @@ describe('claim status actions', () => {
   it('sends signed-out visitors to sign in and back', async () => {
     h.userId = null;
     expect(await landsOn(getProofCodeAction())).toBe(
-      '/signin?redirect_url=%2Fclaim%2Fstatus'
+      '/signin?redirect_url=%2Fclaim%3Fstate%3Dstatus'
     );
     expect(h.issue).not.toHaveBeenCalled();
   });
 
   it('gets a code for the signed-in artist', async () => {
-    expect(await landsOn(getProofCodeAction())).toBe('/claim/status');
+    expect(await landsOn(getProofCodeAction())).toBe('/claim?state=status');
     expect(h.issue).toHaveBeenCalledWith('user_1');
   });
 
   it('sends the code and place the artist named', async () => {
-    expect(await send({ code: 'abc', place: 'x_bio' })).toBe('/claim/status');
+    expect(await send({ code: 'abc', place: 'x_bio' })).toBe(
+      '/claim?state=status'
+    );
     expect(h.send).toHaveBeenCalledWith('user_1', {
       code: 'abc',
       place: 'x_bio',
@@ -80,7 +82,7 @@ describe('claim status actions', () => {
 
   it('asks for a place we accept', async () => {
     expect(await send({ code: 'abc', place: 'myspace' })).toBe(
-      '/claim/status?e=no_place'
+      '/claim?state=status&e=no_place'
     );
     expect(h.send).not.toHaveBeenCalled();
   });
@@ -88,20 +90,20 @@ describe('claim status actions', () => {
   it('says when the code no longer works', async () => {
     h.send.mockResolvedValue(false);
     expect(await send({ code: 'old', place: 'x_bio' })).toBe(
-      '/claim/status?e=old_code'
+      '/claim?state=status&e=old_code'
     );
   });
 
   it('says nothing was saved when limited or broken', async () => {
     h.limited = true;
     expect(await landsOn(getProofCodeAction())).toBe(
-      '/claim/status?e=not_saved'
+      '/claim?state=status&e=not_saved'
     );
     expect(h.issue).not.toHaveBeenCalled();
     h.limited = false;
     h.issue.mockRejectedValue(new Error('down'));
     expect(await landsOn(getProofCodeAction())).toBe(
-      '/claim/status?e=not_saved'
+      '/claim?state=status&e=not_saved'
     );
     expect(h.capture).toHaveBeenCalled();
   });

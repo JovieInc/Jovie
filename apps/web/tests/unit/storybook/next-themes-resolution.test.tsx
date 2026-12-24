@@ -57,6 +57,7 @@ describe('Storybook next-themes resolution', () => {
       '../app/claim/ClaimArtistSearch.stories.tsx',
       '../app/claim/page.stories.tsx',
       '../app/claim/status/ClaimStatusScreen.stories.tsx',
+      '../app/claim/status/CopyProofText.stories.tsx',
       '../app/onboarding/checkout/OnboardingCheckoutClient.stories.tsx',
       '../app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
       {

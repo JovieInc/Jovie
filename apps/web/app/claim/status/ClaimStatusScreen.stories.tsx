@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { StandaloneProductPage } from '@/components/organisms/StandaloneProductPage';
 import {
   artistProofStage,
   withMoreProofRequested,
@@ -9,6 +10,7 @@ import {
   buildClaimVerificationRequest,
   type ClaimVerificationRecord,
 } from '@/lib/claim/claim-verification';
+import { USERNAME_MAX_LENGTH } from '@/lib/validation/username-core';
 import { ClaimStatusScreen } from './ClaimStatusScreen';
 
 const NOW = new Date('2026-12-24T08:00:00.000Z');
@@ -44,6 +46,13 @@ const meta = {
   title: 'Claim/ClaimStatusScreen',
   component: ClaimStatusScreen,
   parameters: { layout: 'fullscreen' },
+  decorators: [
+    Story => (
+      <StandaloneProductPage width='sm' className='h-svh sm:pt-24'>
+        <Story />
+      </StandaloneProductPage>
+    ),
+  ],
   args: {
     proof: proofOf(withCode),
     now: NOW,
@@ -67,6 +76,26 @@ export const CodeIssued: Story = {};
 
 /** The artist sent an old code. */
 export const ErrorOldCode: Story = { args: { error: 'old_code' } };
+
+/** The change was not saved. */
+export const ErrorNotSaved: Story = { args: { error: 'not_saved' } };
+
+/** The longest handle we allow still leaves the code readable. */
+export const LongContentHandle: Story = {
+  args: {
+    proof: { ...proofOf(withCode), handle: 'n'.repeat(USERNAME_MAX_LENGTH) },
+  },
+};
+
+export const RtlCodeIssued: Story = {
+  decorators: [
+    Story => (
+      <div dir='rtl'>
+        <Story />
+      </div>
+    ),
+  ],
+};
 
 /** Proof is in and a person is checking it. */
 export const ProofSent: Story = { args: { proof: proofOf(sent) } };

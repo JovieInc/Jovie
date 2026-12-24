@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
   artistProofStage,
@@ -10,6 +11,7 @@ import {
   buildClaimVerificationRequest,
   type ClaimVerificationRecord,
 } from '@/lib/claim/claim-verification';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ClaimStatusScreen } from './ClaimStatusScreen';
 
 const NOW = new Date('2026-12-24T08:00:00.000Z');
@@ -31,7 +33,11 @@ const sent = withProofSent(withCode, {
 
 const show = (
   record: ClaimVerificationRecord | null,
-  { now = NOW, error = null as 'old_code' | null } = {}
+  {
+    now = NOW,
+    error = null as 'old_code' | null,
+    sendProofAction = vi.fn(),
+  } = {}
 ) =>
   render(
     <ClaimStatusScreen
@@ -46,7 +52,7 @@ const show = (
       now={now}
       error={error}
       getCodeAction={vi.fn()}
-      sendProofAction={vi.fn()}
+      sendProofAction={sendProofAction}
     />
   );
 const page = () => screen.getByTestId('claim-status').textContent;
@@ -63,6 +69,31 @@ describe('ClaimStatusScreen', () => {
     expect(
       screen.getByRole('button', { name: 'I Added The Text' })
     ).toBeEnabled();
+  });
+
+  it('sends the code shown with the place the artist picked', async () => {
+    const sendProofAction = vi.fn();
+    const { container } = show(withCode, { sendProofAction });
+    await expectNoA11yViolations(container);
+    await userEvent.click(screen.getByRole('radio', { name: 'X bio' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'I Added The Text' })
+    );
+    await waitFor(() => expect(sendProofAction).toHaveBeenCalledOnce());
+    const [code, form] = sendProofAction.mock.calls[0];
+    expect(code).toBe('code-1');
+    expect(form.get('place')).toBe('x_bio');
+  });
+
+  it.each([
+    ['no claim', null],
+    ['no code yet', asked],
+    ['proof sent', sent],
+    ['turned down', { ...sent, status: 'rejected' as const }],
+    ['approved', { ...sent, status: 'verified' as const }],
+  ])('has no axe violations with %s', async (_name, record) => {
+    const { container } = show(record, { error: 'old_code' });
+    await expectNoA11yViolations(container);
   });
 
   it('offers a new code once the old one runs out', () => {

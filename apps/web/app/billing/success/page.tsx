@@ -22,6 +22,7 @@ import { CheckoutUnlockCards } from '@/components/organisms/billing/CheckoutUnlo
 import { StandaloneProductPage } from '@/components/organisms/StandaloneProductPage';
 import { APP_ROUTES } from '@/constants/routes';
 import { page, track } from '@/lib/analytics';
+import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
 import { useBillingStatusQuery } from '@/lib/queries';
 import {
@@ -380,7 +381,7 @@ export default function CheckoutSuccessPage() {
                 </Button>
                 {proofPending ? (
                   <Button asChild variant='secondary' size='lg'>
-                    <Link href={APP_ROUTES.CLAIM_STATUS}>Confirm It’s You</Link>
+                    <Link href={CLAIM_STATUS_HREF}>Confirm It’s You</Link>
                   </Button>
                 ) : null}
                 {isOnboardingUpgrade || isArtistVisibilitySuccess ? null : (

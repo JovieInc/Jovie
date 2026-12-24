@@ -12,7 +12,7 @@ it.each([
   const { container } = render(<ClaimStatusLink stage={stage} />);
   expect(screen.getByRole('link', { name })).toHaveAttribute(
     'href',
-    '/claim/status'
+    '/claim?state=status'
   );
   await expectNoA11yViolations(container);
 });

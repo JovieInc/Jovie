@@ -3,7 +3,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
-import { StandaloneProductPage } from '@/components/organisms/StandaloneProductPage';
 import { SUPPORT_EMAIL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import {
@@ -22,7 +21,7 @@ export interface ClaimStatusScreenProps {
   readonly now: Date;
   readonly error: ClaimStatusError | null;
   readonly getCodeAction: () => Promise<void>;
-  readonly sendProofAction: (formData: FormData) => Promise<void>;
+  readonly sendProofAction: (code: string, formData: FormData) => Promise<void>;
 }
 
 const REVIEW_PROMISE =
@@ -86,8 +85,7 @@ function ProofForm({
   return (
     <>
       <CopyProofText text={proofPasteText(handle, code)} />
-      <form action={sendProofAction} className='space-y-4'>
-        <input type='hidden' name='code' value={code} />
+      <form action={sendProofAction.bind(null, code)} className='space-y-4'>
         <fieldset className='space-y-3'>
           <legend
             id='proof-place'
@@ -124,17 +122,14 @@ function ProofForm({
 /** The artist's own view of their claim. Nothing here decides it. */
 export function ClaimStatusScreen(props: ClaimStatusScreenProps) {
   return (
-    // h-svh makes the page its own scroll container, like /claim.
-    <StandaloneProductPage width='sm' className='h-svh sm:pt-24'>
-      <div className='space-y-4'>
-        {props.error ? (
-          <p className='text-sm text-error' role='alert'>
-            {CLAIM_STATUS_ERRORS[props.error]}
-          </p>
-        ) : null}
-        <ClaimStatus {...props} />
-      </div>
-    </StandaloneProductPage>
+    <div className='space-y-4'>
+      {props.error ? (
+        <p className='text-sm text-error' role='alert'>
+          {CLAIM_STATUS_ERRORS[props.error]}
+        </p>
+      ) : null}
+      <ClaimStatus {...props} />
+    </div>
   );
 }
 
