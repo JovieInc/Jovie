@@ -12,6 +12,7 @@ import {
   inspectImageContrast,
 } from '../e2e/utils/image-contrast-detector';
 import { installPublicRouteMocks } from '../e2e/utils/public-surface-helpers';
+import { waitForCookieCard } from '../e2e/utils/route-dom-cookie-card';
 import {
   inspectRouteDom,
   installLayoutShiftObserver,
@@ -685,8 +686,8 @@ test('certifies every marketing route and public-profile open state', async ({
             await expect(
               page.locator(target.expectedRuntimeSelector).first()
             ).toBeVisible({ timeout: 20_000 });
-            await page.waitForTimeout(250);
-
+            phase = 'cookie card';
+            await waitForCookieCard(page);
             phase = 'route DOM inspection';
             const snapshot = await inspectRouteDom(page, {
               surface: 'marketing',

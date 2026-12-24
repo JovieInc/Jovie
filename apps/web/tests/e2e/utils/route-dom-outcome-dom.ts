@@ -16,7 +16,7 @@ type DomRectParts = Record<
 export async function inspectMarketingOutcomeDom(
   page: Page
 ): Promise<RouteDomFinding[]> {
-  return page.evaluate(() => {
+  const { findings, optedOutCovers } = await page.evaluate(async () => {
     const findings: RouteDomFinding[] = [];
     const root = document.querySelector('main') ?? document.body;
     const round = (value: number): number => Math.round(value * 100) / 100;
@@ -202,10 +202,11 @@ export async function inspectMarketingOutcomeDom(
     }
 
     // 8b. Fixed/sticky chrome (consent banner, sticky nav) must not sit
-    //     over proof media in a designed section: either it overlaps the
-    //     media in the first viewport, or the media would fit the
-    //     viewport but never fits the part the chrome leaves free. Both
-    //     measure the part of the media its ancestors leave visible.
+    //     over proof media in a designed section. Media that leads the page
+    //     may not be covered in the first viewport. Later media may be, but
+    //     only if a visitor can scroll it clear with the chrome still open.
+    //     No media may fit the viewport yet never fit the part the chrome
+    //     leaves free. All measure the part its ancestors leave visible.
     const px = (value: string): number => Number.parseFloat(value) || 0;
     // The part of an element its ancestors leave visible, or null when they
     // hide all of it. Only overflow hidden/clip crops, per axis; a scroller's
@@ -266,24 +267,26 @@ export async function inspectMarketingOutcomeDom(
           return mediaRect ? [{ media, mediaRect, section }] : [];
         })
     );
-    const overlays = Array.from(document.body.querySelectorAll('*')).filter(
-      element => {
-        if (!visibleIn(element)) return false;
-        const style = getComputedStyle(element);
-        if (style.position !== 'fixed' && style.position !== 'sticky')
-          return false;
-        if (style.pointerEvents === 'none') return false;
-        const rect = rectOf(element);
-        return rect.width >= 120 && rect.height >= 24;
-      }
-    );
-    const topOverlays = overlays.filter(element => {
-      const rect = rectOf(element);
-      return (
-        !overlays.some(other => other !== element && other.contains(element)) &&
-        rect.height < window.innerHeight * 0.6
+    const readTopOverlays = (): Element[] => {
+      const overlays = Array.from(document.body.querySelectorAll('*')).filter(
+        element => {
+          if (!visibleIn(element)) return false;
+          const style = getComputedStyle(element);
+          if (style.position !== 'fixed' && style.position !== 'sticky')
+            return false;
+          if (style.pointerEvents === 'none') return false;
+          const rect = rectOf(element);
+          return rect.width >= 120 && rect.height >= 24;
+        }
       );
-    });
+      return overlays.filter(
+        element =>
+          !overlays.some(
+            other => other !== element && other.contains(element)
+          ) && rectOf(element).height < window.innerHeight * 0.6
+      );
+    };
+    const topOverlays = readTopOverlays();
     const stuckTop = Math.max(
       0,
       ...topOverlays
@@ -299,6 +302,102 @@ export async function inspectMarketingOutcomeDom(
         .map(rect => window.innerHeight - rect.y)
     );
     const freeBand = window.innerHeight - stuckTop - stuckBottom;
+    // Media that leads the page: everything in the section holding the h1,
+    // and the first proof on the page.
+    const pageHeading = Array.from(document.querySelectorAll('h1')).find(
+      visibleIn
+    );
+    const leadSection = designedSections
+      .filter(section => pageHeading && section.contains(pageHeading))
+      .at(-1);
+    const leadsPage = (media: Element): boolean =>
+      media === proofMedia[0]?.media || leadSection?.contains(media) === true;
+    const scrollPageTo = async (top: number): Promise<void> => {
+      window.scrollTo({ top, left: window.scrollX, behavior: 'instant' });
+      await new Promise<void>(resolve => {
+        const fallback = setTimeout(resolve, 200);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            clearTimeout(fallback);
+            resolve();
+          })
+        );
+      });
+    };
+    // Really scroll, because headers and lazy content react to it, and look
+    // for one position that shows all of the media clear of the chrome.
+    const scrollsClear = async (
+      media: Element,
+      section: Element,
+      atRest: DomRectParts
+    ): Promise<boolean> => {
+      const startY = window.scrollY;
+      const docTop = atRest.y + startY;
+      const docBottom = atRest.bottom + startY;
+      const isClear = (): boolean => {
+        const rect = croppedRectOf(media);
+        return (
+          rect !== null &&
+          rect.height >= atRest.height - 1 &&
+          rect.y >= 0 &&
+          rect.bottom <= window.innerHeight &&
+          readTopOverlays().every(overlay => {
+            if (section.contains(overlay) || overlay.contains(media))
+              return true;
+            const other = rectOf(overlay);
+            return (
+              rect.right <= other.x ||
+              rect.x >= other.right ||
+              rect.bottom <= other.y ||
+              rect.y >= other.bottom
+            );
+          })
+        );
+      };
+      const furthest =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const last = Math.min(furthest, Math.floor(docTop));
+      const positions = [
+        Math.ceil(docBottom - (window.innerHeight - stuckBottom)),
+        Math.floor(docTop - stuckTop),
+      ].filter(top => top >= 0 && top <= last);
+      for (
+        let top = Math.max(0, Math.ceil(docBottom - window.innerHeight));
+        top <= last;
+        top += 8
+      )
+        positions.push(top);
+      try {
+        for (const top of positions) {
+          await scrollPageTo(top);
+          if (isClear()) return true;
+        }
+        return false;
+      } finally {
+        await scrollPageTo(startY);
+      }
+    };
+    // The share of the media in the first viewport that the overlay hides.
+    const coveredShare = (mediaRect: DomRectParts, overlay: Element) => {
+      const docTop = mediaRect.y + window.scrollY;
+      const overlayRect = rectOf(overlay);
+      const ix = Math.max(
+        0,
+        Math.min(mediaRect.right, overlayRect.right) -
+          Math.max(mediaRect.x, overlayRect.x)
+      );
+      const iy = Math.max(
+        0,
+        Math.min(docTop + mediaRect.height, overlayRect.bottom) -
+          Math.max(docTop, overlayRect.y)
+      );
+      const visibleHeight = Math.max(
+        1,
+        Math.min(docTop + mediaRect.height, window.innerHeight) -
+          Math.max(docTop, 0)
+      );
+      return (ix * iy) / (mediaRect.width * visibleHeight);
+    };
     const overlayHits = new Set<string>();
     for (const { media, mediaRect, section } of proofMedia) {
       const docTop = mediaRect.y + window.scrollY;
@@ -306,28 +405,14 @@ export async function inspectMarketingOutcomeDom(
         docTop < window.innerHeight && docTop + mediaRect.height > 0;
       for (const overlay of topOverlays) {
         if (section.contains(overlay) || overlay.contains(media)) continue;
-        const overlayRect = rectOf(overlay);
-        const ix = Math.max(
-          0,
-          Math.min(mediaRect.right, overlayRect.right) -
-            Math.max(mediaRect.x, overlayRect.x)
-        );
-        const iy = Math.max(
-          0,
-          Math.min(docTop + mediaRect.height, overlayRect.bottom) -
-            Math.max(docTop, overlayRect.y)
-        );
-        const visibleHeight = Math.max(
-          1,
-          Math.min(docTop + mediaRect.height, window.innerHeight) -
-            Math.max(docTop, 0)
-        );
-        const covered = (ix * iy) / (mediaRect.width * visibleHeight);
-        if (firstViewport && covered >= 0.15) {
+        const covered = coveredShare(mediaRect, overlay);
+        if (!firstViewport || covered < 0.15) continue;
+        const share = `${describe(overlay)} covers ${describe(media)} in ${sectionName(section)} (${Math.round(covered * 100)}%, first viewport)`;
+        if (leadsPage(media)) overlayHits.add(share);
+        else if (!(await scrollsClear(media, section, mediaRect)))
           overlayHits.add(
-            `${describe(overlay)} covers ${describe(media)} in ${sectionName(section)} (${Math.round(covered * 100)}%, first viewport)`
+            `${share} and no scroll position shows all of it clear`
           );
-        }
       }
       if (
         mediaRect.height <= window.innerHeight &&
@@ -348,6 +433,40 @@ export async function inspectMarketingOutcomeDom(
         measurements: { freeBand: round(freeBand) },
       });
     }
-    return findings;
+    // Opted-out media never fails, but a covered one is still worth seeing.
+    const optedOutCovers = designedSections.flatMap(section =>
+      Array.from(section.querySelectorAll('img, video, canvas'))
+        .filter(
+          media =>
+            optedOut(media) &&
+            isRendered(media) &&
+            !media.closest('[aria-hidden="true"], [inert]') &&
+            rectOf(media).width >= 120 &&
+            rectOf(media).height >= 80
+        )
+        .flatMap(media => {
+          const rect = croppedRectOf(media);
+          if (!rect || rect.y + window.scrollY >= window.innerHeight) return [];
+          const covered = Math.max(
+            0,
+            ...topOverlays.map(overlay => coveredShare(rect, overlay))
+          );
+          const source =
+            media instanceof HTMLImageElement ? media.currentSrc : '';
+          const picture =
+            media.getAttribute('alt') || source || describe(media);
+          return covered >= 0.15
+            ? [
+                `${picture} in ${sectionName(section)} (${Math.round(covered * 100)}%)`,
+              ]
+            : [];
+        })
+    );
+    return { findings, optedOutCovers };
   });
+  for (const cover of optedOutCovers)
+    console.warn(
+      `[overlay-on-proof] warning only, opted out: ${new URL(page.url()).pathname} has fixed chrome over ${cover}`
+    );
+  return findings;
 }
