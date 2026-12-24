@@ -36,6 +36,7 @@ import {
   getReleaseEmailCanaryStatus,
   runReleaseEmailCanary,
 } from '@/lib/canaries/release-email.server';
+import { remindClaimProofReviews } from '@/lib/claim/claim-proof-reminder.server';
 import { reconcileOrphanedAcceptedActions } from '@/lib/connectors/workflows/reconcile-orphaned-approved-actions';
 import { verifyCronRequest } from '@/lib/cron/auth';
 import { getOutreachBatchSize } from '@/lib/cron/outreach-batch-size';
@@ -229,6 +230,9 @@ export async function GET(request: Request) {
     'summerCardDefaults',
     async () => ({ ...(await settleSummerCards(new Date())) })
   );
+  results.claimProofReminder = await runSubJob('claimProofReminder', () =>
+    remindClaimProofReviews()
+  );
   // Welcome cards per admitted visitor; sends only the ones Tim approved.
   results.founderWelcome = await runSubJob('founderWelcome', founderWelcomeJob);
 
@@ -394,29 +398,12 @@ export async function GET(request: Request) {
 
   // 7. Warm Spotify alphabet cache — every 6 hours
   const hour = new Date().getHours();
-  if (hour % 6 === 0 && minute < 15) {
-    try {
-      const warmResult = await warmAlphabetCache();
-      results.alphabetCache = {
-        success: true,
-        data: warmResult as unknown as Record<string, unknown>,
-      };
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Unknown error';
-      logger.error('[frequent-cron] Alphabet cache warming failed:', error);
-      await captureError(
-        'Frequent cron: alphabet cache warming failed',
-        error,
-        {
-          route: '/api/cron/frequent',
-          subjob: 'alphabetCache',
-        }
-      );
-      results.alphabetCache = { success: false, error: msg };
-    }
-  } else {
-    results.alphabetCache = { success: true, skipped: true };
-  }
+  results.alphabetCache =
+    hour % 6 === 0 && minute < 15
+      ? await runSubJob('alphabetCache', async () => ({
+          ...(await warmAlphabetCache()),
+        }))
+      : { success: true, skipped: true };
 
   // 8. Recover accepted suggested_actions missing workflow_runs enqueue
   results.workflowApprovalRecovery = await runSubJob(

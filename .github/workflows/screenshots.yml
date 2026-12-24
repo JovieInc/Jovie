@@ -1339,7 +1339,9 @@ jobs:
           else
             PR_URL=$(gh pr create \
               --title "chore: update product screenshots" \
-              --body "Auto-generated screenshot update triggered by ${GITHUB_SHA::8}.")
+              --body "Auto-generated screenshot update triggered by ${GITHUB_SHA::8}.
+
+          <!-- customer-changelog/v1 {\"releaseWorthy\":false} -->")
             python3 scripts/shipping_origin.py emit-automation \
               --pr "$PR_URL" --head-sha "$(git rev-parse HEAD)"
             if hold_screenshot_merge_queue; then

@@ -122,6 +122,22 @@ export function isProofReviewOnTime(
   );
 }
 
+/** Six hours before the promise runs out, for a proof not reminded about yet. */
+export const PROOF_REMINDER_LEAD_MS = 6 * 3_600_000;
+
+export function isProofReminderDue(
+  record: ClaimVerificationRecord,
+  now: Date
+): boolean {
+  return (
+    record.status === 'pending_verification' &&
+    record.proofSentAt !== undefined &&
+    record.proofReminderFor !== record.proofSentAt &&
+    now.getTime() >=
+      Date.parse(record.proofSentAt) + PROOF_REVIEW_MS - PROOF_REMINDER_LEAD_MS
+  );
+}
+
 export const PROOF_PLACE_LABELS: Readonly<Record<ProofPlace, string>> = {
   spotify_bio: 'Spotify bio',
   instagram_bio: 'Instagram bio',

@@ -9,6 +9,7 @@ import {
   CAPTURE_UNTIL_SELECTORS,
   CLEAR_FOCUS_SCENARIO_IDS,
 } from '@/lib/screenshots/artist-profiles-page-scenarios';
+import { CAPTURE_PADDING } from '@/lib/screenshots/dashboard-scenarios';
 import { parseWhatsNewFeed, WHATS_NEW_PATH } from '@/lib/whats-new';
 import {
   getScreenshotScenario,
@@ -29,6 +30,7 @@ import {
   assertImagesReadyForCapture,
   assertNoDevOverlays,
   CATALOG_OUTPUT_DIR,
+  captureLocator,
   hideTransientUI,
   PUBLIC_EXPORT_DIR,
   prepareImagesForScreenshot,
@@ -167,7 +169,12 @@ async function captureCatalogImage(
           clip: { ...box, height: end.y + end.height - box.y },
         });
       } else {
-        await target.screenshot({ path: nextPath, type: 'png' });
+        await captureLocator(
+          page,
+          scenario.captureSelector,
+          nextPath,
+          CAPTURE_PADDING[scenario.id]
+        );
       }
     } else if (scenario.cropAboveSelector) {
       const box = await page

@@ -240,8 +240,8 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
   },
   {
     url: '/pay',
-    input: { useCase: 'claim-conversion', conversion: 'claim-handle' },
-    why: 'hero renders ClaimHandleForm',
+    input: { useCase: 'aha-capture', captureId: 'pay-hero' },
+    why: 'hero mounts the live pay content as the aha capture',
   },
   {
     url: '/product',
