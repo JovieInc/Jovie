@@ -25,7 +25,9 @@ proof makes the claim non-arguable before the visitor invests scroll effort.
 **Variant notes:** `centered-stage` (formerly `centered-phone`) is the
 artist-recipe default (one product shot on a lit stage = hero-weight proof). `centered-handle-claim` is the Linktree-style
 claim bar (creator R2 — unproven; first use requires humanOptIn). `split-screenshot-right`
-is the recipe homepage default. `centered-none` is the SEO/blog-landing interior
+is retired as a default: a hero is centred over one full-width stage
+([taste sheet](../design-system/TASTE.md) rule 12), and existing split heroes
+are the baseline to remove. `centered-none` is the SEO/blog-landing interior
 hero. `centered-stage` is the /product/* feature-page and /smart-links hero:
 a centred headline, one line and one claim CTA over one full-width lit stage
 holding the live product component (JOV-17951; no left and right split text,

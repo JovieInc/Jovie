@@ -55,6 +55,7 @@ test('creator API changes capture the rendered profile read failure', () => {
 
 test('resolver evidence matching is non-rendering without exempting neighboring UI', () => {
   const files = [
+    'apps/web/lib/music-resolver/catalog-url-isrc.ts',
     'apps/web/lib/music-resolver/in-house-contracts.ts',
     'apps/web/lib/music-resolver/in-house-sources.ts',
     'apps/web/lib/music-resolver/in-house.ts',
@@ -151,4 +152,16 @@ test('the shell privacy boundary and session identity capture the loaded shell',
       file
     );
   }
+});
+
+test('the shared public stage captures a profile and a smart link', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/organisms/public-surface/PublicSurfaceStage.tsx',
+    ]).routes,
+    [
+      '/demo/showcase/public-profile',
+      '/jovie-screen-fixture/screen-cert-release',
+    ]
+  );
 });
