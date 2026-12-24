@@ -1,4 +1,6 @@
+import '../../../../styles/system-b-app.css';
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import {
   createDashboardQueryClient,
   DASHBOARD_FIXTURE_PROFILE_ID,
@@ -11,6 +13,7 @@ import {
   createDemoEightyOpenTasks,
   createDemoManyYours,
   createDemoTask,
+  DEMO_JOVIE,
   DEMO_PITCH_TASK,
   DEMO_YOURS,
 } from '@/lib/tasks/fixtures/task-sections';
@@ -84,20 +87,52 @@ export const EightyOpenAcrossOldReleases: Story = {
   decorators: [withSeededTasks(createDemoEightyOpenTasks())],
 };
 
+const LONG_TITLE_TASK = createDemoTask({
+  id: 'long-title',
+  title:
+    'Confirm the Copenhagen set time with the promoter, the sound engineer, the lighting crew and the support act before the poster goes to print next week',
+  releaseTitle: 'Night Ferry (Live)',
+  releaseId: 'release-night-ferry-live',
+  dueAt: new Date(),
+});
+
 /** Long content: a very long title stays on one line. */
 export const VeryLongTitle: Story = {
   parameters: seededParameters,
-  decorators: [
-    withSeededTasks([
-      createDemoTask({
-        id: 'long-title',
-        title:
-          'Confirm the Copenhagen set time with the promoter, the sound engineer, the lighting crew and the support act before the poster goes to print next week',
-        releaseTitle: 'Night Ferry (Live)',
-        releaseId: 'release-night-ferry-live',
-        dueAt: new Date(),
-      }),
-      ...DEMO_YOURS.slice(1),
-    ]),
-  ],
+  decorators: [withSeededTasks([LONG_TITLE_TASK, ...DEMO_YOURS.slice(1)])],
+};
+
+/** Opens one task the way an artist does: a click on its row. */
+async function openTaskRow(canvasElement: HTMLElement, taskId: string) {
+  const canvas = within(canvasElement);
+  const row = await canvas.findByTestId(`task-line-row-${taskId}`);
+  await userEvent.click(within(row).getAllByRole('button')[0]!);
+  await expect(await canvas.findByTestId('task-document-pane')).toBeVisible();
+}
+
+/** The First Frost pitch open as the document: draft, then Approve. */
+export const PitchApprovalOpen: Story = {
+  parameters: seededParameters,
+  decorators: [withSeededTasks([...DEMO_YOURS, ...DEMO_JOVIE])],
+  play: async ({ canvasElement }) => {
+    await openTaskRow(canvasElement, DEMO_PITCH_TASK.id);
+  },
+};
+
+/** Sixty tasks with one open: the list stays as a narrow left column. */
+export const SixtyTasksOpen: Story = {
+  parameters: seededParameters,
+  decorators: [withSeededTasks(createDemoManyYours(60))],
+  play: async ({ canvasElement }) => {
+    await openTaskRow(canvasElement, 'many-5');
+  },
+};
+
+/** A very long title open as the document wraps instead of clipping. */
+export const VeryLongTitleOpen: Story = {
+  parameters: seededParameters,
+  decorators: [withSeededTasks([LONG_TITLE_TASK, ...DEMO_YOURS.slice(1)])],
+  play: async ({ canvasElement }) => {
+    await openTaskRow(canvasElement, LONG_TITLE_TASK.id);
+  },
 };

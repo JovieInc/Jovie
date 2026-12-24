@@ -117,9 +117,6 @@ export function TaskWorkspaceHeaderBar({
       onClick={mode === 'create' ? undefined : onCreateTask}
       className={TASK_TOOLBAR_TEXT_BUTTON_CLASSNAME}
     >
-      {mode === 'default' ? (
-        <Plus className='h-3.5 w-3.5' aria-hidden='true' />
-      ) : null}
       {mode === 'create' ? 'Create' : 'New Task'}
     </Button>
   );
@@ -148,7 +145,15 @@ export function TaskWorkspaceHeaderBar({
           shortcutHint='S'
           buttonClassName={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
         />
-        {primaryAction}
+        <PageToolbarActionButton
+          ariaLabel='New Task'
+          label='New Task'
+          tooltipLabel='New Task'
+          onClick={onCreateTask}
+          iconOnly
+          icon={<Plus className='h-3.5 w-3.5' />}
+          className={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
+        />
         <DisplayMenuDropdown
           viewMode={viewMode}
           availableViewModes={['board', 'list']}
