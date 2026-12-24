@@ -1948,6 +1948,7 @@
   "tests/unit/marketing/cta-neutral-style-guard.test.ts",
   "tests/unit/marketing/demovideo-system-b-style-guard.test.ts",
   "tests/unit/marketing/download-artist-notifications-filler-guard.test.ts",
+  "tests/unit/marketing/download-system-b-style-guard.test.ts",
   "tests/unit/marketing/editorial-backgrounds.test.ts",
   "tests/unit/marketing/email-signup-deferred-turnstile.test.ts",
   "tests/unit/marketing/factory-run-record-gate.test.ts",
