@@ -142,6 +142,14 @@ export class MemoryRateLimiter {
     };
   }
 
+  /** Give back one charge taken in the window that ends at `resetTime`. */
+  refund(identifier: string, resetTime: number): void {
+    const existing = rateLimitStore.get(`${this.config.prefix}:${identifier}`);
+    if (existing?.resetTime === resetTime && existing.count > 0) {
+      existing.count -= 1;
+    }
+  }
+
   /**
    * Reset the rate limit for an identifier (useful for testing)
    */

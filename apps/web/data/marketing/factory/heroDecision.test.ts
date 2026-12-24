@@ -222,7 +222,7 @@ describe('route hero audit', () => {
         "/": "wrong-variant: left-none -> centered-homepage",
         "/about": "ok: left-content",
         "/artist-notifications": "ok: f-layout-desktop-screenshot",
-        "/artist-profiles": "ok: split-link-claim",
+        "/artist-profiles": "ok: f-layout-desktop-screenshot",
         "/blog": "ok: left-content",
         "/blog/category/*": "ok: left-content",
         "/card": "ok: left-content",
@@ -242,7 +242,7 @@ describe('route hero audit', () => {
         "/product/release-scheduling": "ok: f-layout-desktop-screenshot",
         "/product/utm-links": "ok: f-layout-desktop-screenshot",
         "/smart-links": "ok: f-layout-desktop-screenshot",
-        "/solutions/*": "ok: split-link-claim",
+        "/solutions/*": "ok: f-layout-desktop-screenshot",
         "/support": "ok: left-content",
       }
     `);

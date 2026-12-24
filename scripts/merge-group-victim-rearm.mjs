@@ -6,7 +6,6 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { ADMISSION_BLOCKING_LABELS } from './lib/admission-hold-labels.mjs';
 import {
   rearmBudgetIo,
   suppressByteBudgetRearms,
@@ -26,6 +25,7 @@ import {
   isIntegrationPermissionDenied,
   permissionDeniedRearm,
 } from './lib/merge-group-rearm-failure.mjs';
+import { rearmHold, rearmHoldFields } from './lib/rearm-holds.mjs';
 
 export {
   commitRearmFailure,
@@ -60,8 +60,6 @@ const BUDGET_FILE = /([A-Za-z0-9_./-]+\.md): \d+ bytes exceeds \d+/;
 // controller admits the same states; requiring CLEAN stranded victims whose
 // head carried a pending lane receipt.
 export const REARM_MERGE_STATES = new Set(['CLEAN', 'HAS_HOOKS', 'UNSTABLE']);
-// Rearming a held PR enqueues it, and a held member fails every group.
-const BLOCKING = new Set(ADMISSION_BLOCKING_LABELS);
 
 function fail(message) {
   throw new Error(`merge-group-victim-rearm: ${message}`);
@@ -209,10 +207,8 @@ export function planVictimRearms({
     if (candidate.baseRefName !== 'main' || candidate.isCrossRepository) {
       return skip('base');
     }
-    if (candidate.labelsTruncated) return skip('labels');
-    if ((candidate.labels ?? []).some(label => BLOCKING.has(label))) {
-      return skip('blocking-label');
-    }
+    const hold = rearmHold(candidate);
+    if (hold) return skip(hold);
     if (candidate.inQueue || candidate.autoMerge) return skip('already-armed');
     if (!REARM_MERGE_STATES.has(candidate.mergeStateStatus)) {
       return skip('head-not-green');
@@ -342,10 +338,13 @@ export async function applyVictimRearms(decisions, io) {
       current?.headSha !== decision.headSha ||
       current.inQueue ||
       current.autoMerge ||
-      !REARM_MERGE_STATES.has(current.mergeStateStatus) ||
-      current.labelsTruncated === true ||
-      (current.labels ?? []).some(label => BLOCKING.has(label))
+      !REARM_MERGE_STATES.has(current.mergeStateStatus)
     ) {
+      continue;
+    }
+    const hold = rearmHold(current);
+    if (hold) {
+      console.log(`skip #${decision.prNumber}: ${hold}`);
       continue;
     }
     // JOV-18042: the same homepage picture hold green enrollment applies.
@@ -421,7 +420,7 @@ function loadCandidates(repository, headSha, frontPr) {
       'api',
       'graphql',
       '-f',
-      `query=query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){number state isDraft baseRefName headRefOid mergeStateStatus isInMergeQueue isCrossRepository autoMergeRequest{enabledAt} labels(first:100){pageInfo{hasNextPage} nodes{name}}}}}`,
+      `query=query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){number state isDraft body baseRefName headRefOid mergeStateStatus isInMergeQueue isCrossRepository autoMergeRequest{enabledAt} labels(first:100){pageInfo{hasNextPage} nodes{name}}}}}`,
       '-F',
       `owner=${owner}`,
       '-F',
@@ -443,10 +442,7 @@ function loadCandidates(repository, headSha, frontPr) {
       inQueue: data?.isInMergeQueue === true,
       isCrossRepository: data?.isCrossRepository === true,
       autoMerge: Boolean(data?.autoMergeRequest),
-      labelsTruncated: data?.labels?.pageInfo?.hasNextPage === true,
-      labels: (data?.labels?.nodes ?? []).map(label =>
-        String(label.name ?? '').toLowerCase()
-      ),
+      ...rearmHoldFields(data),
       dequeue: lastDequeue(repository, prNumber),
       files: files.rows.map(file => file.filename).filter(Boolean),
       filesTruncated: files.truncated,
@@ -537,7 +533,7 @@ function readArmState(repository, prNumber) {
     'api',
     'graphql',
     '-f',
-    'query=query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){id headRefOid mergeStateStatus isInMergeQueue autoMergeRequest{enabledAt} labels(first:100){pageInfo{hasNextPage} nodes{name}}}}}',
+    'query=query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){id body headRefOid mergeStateStatus isInMergeQueue autoMergeRequest{enabledAt} labels(first:100){pageInfo{hasNextPage} nodes{name}}}}}',
     '-F',
     `owner=${owner}`,
     '-F',
@@ -551,10 +547,7 @@ function readArmState(repository, prNumber) {
     mergeStateStatus: data?.mergeStateStatus,
     inQueue: data?.isInMergeQueue === true,
     autoMerge: Boolean(data?.autoMergeRequest),
-    labelsTruncated: data?.labels?.pageInfo?.hasNextPage === true,
-    labels: (data?.labels?.nodes ?? []).map(label =>
-      String(label.name ?? '').toLowerCase()
-    ),
+    ...rearmHoldFields(data),
   };
 }
 
