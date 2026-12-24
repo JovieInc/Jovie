@@ -29,23 +29,22 @@ vi.mock('next/image', () => ({
 }));
 
 describe('Artist profile section delegation', () => {
-  it('keeps one left-aligned hero with the mode-morphing mock inside, and no unpermissioned logo strip', () => {
+  it('keeps one left-aligned hero with the live profile inside, and no unpermissioned logo strip', () => {
     render(
       <ArtistProfileHeroAdaptiveIntro
         hero={ARTIST_PROFILE_COPY.hero}
-        adaptive={ARTIST_PROFILE_COPY.adaptive}
         logoPlacement={{ page: '/artist-profiles' }}
       />
     );
     const hero = screen.getByTestId('marketing-section-hero');
     expect(hero.tagName).toBe('SECTION');
-    expect(hero).toHaveAttribute('data-marketing-variant', 'left-phone');
-    expect(
-      screen.getByTestId('artist-profile-section-adaptive')
-    ).toBeInTheDocument();
-    expect(
-      hero.contains(screen.getByTestId('artist-profile-section-adaptive'))
-    ).toBe(true);
+    expect(hero).toHaveAttribute(
+      'data-marketing-variant',
+      'split-screenshot-right'
+    );
+    expect(hero).toContainElement(
+      screen.getByTestId('artist-profile-hero-product')
+    );
     // Cut sections no longer mount a second feature-split phone.
     expect(screen.queryByTestId('marketing-section-feature-split')).toBeNull();
     // No brand has granted permission for this page (JOV-7795).

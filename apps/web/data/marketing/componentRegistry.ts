@@ -262,18 +262,10 @@ const SECTION_RESOLUTIONS = {
     ),
     occurrenceProofs: [
       {
-        variantId: 'left-phone',
-        componentPath: 'apps/web/components/marketing/MarketingPosterHero.tsx',
-        rootBinding: 'sectionVariant={sectionVariant}',
-        delegatedProofs: [
-          {
-            source:
-              'apps/web/components/marketing/artist-profile/ArtistProfileHero.tsx',
-            binding: "sectionVariant='left-phone'",
-            occurrences: 1,
-            kind: 'source',
-          },
-        ],
+        variantId: 'split-screenshot-right',
+        componentPath:
+          'apps/web/components/marketing/artist-profile/ArtistProfileHero.tsx',
+        rootBinding: "kind='phone'",
       },
       {
         variantId: 'centered-none',

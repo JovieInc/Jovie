@@ -12,8 +12,10 @@
  * - Deezer: /track/{id} and /track/isrc:{isrc} return a track object, or the
  *   DataException 800 error Deezer uses for "no data". A track that is not
  *   playable in the US is returned with readable: false.
- * - MusicBrainz: /isrc/{isrc} returns one recording; its url-rels carry the
- *   expected YouTube and Tidal links.
+ * - MusicBrainz: one /isrc/{isrc}?inc=url-rels read returns the recording and
+ *   the expected YouTube and Tidal url-rels. The older artist-credits read and
+ *   the second /recording/{id}?inc=url-rels hop stay answered so a recorded
+ *   two-request trace still replays.
  * - Apple (iTunes lookup): an id lookup returns the song row, which carries
  *   no ISRC field. An ISRC lookup returns no rows (undocumented endpoint;
  *   Apple expectations are skipped).
@@ -98,6 +100,14 @@ export function buildContractResponses(cases, territory = 'US') {
         404,
         { error: 'Not Found' }
       );
+      put(`https://musicbrainz.org/ws/2/isrc/${isrc}?fmt=json`, 404, {
+        error: 'Not Found',
+      });
+      put(
+        `https://musicbrainz.org/ws/2/isrc/${isrc}?inc=url-rels&fmt=json`,
+        404,
+        { error: 'Not Found' }
+      );
       continue;
     }
     if (testCase.negative === 'removed_track') {
@@ -108,6 +118,15 @@ export function buildContractResponses(cases, territory = 'US') {
     if (!identity) continue;
     const providers = testCase.expected.providers;
     const mbid = contractMbid(testCase.id);
+    put(`https://musicbrainz.org/ws/2/isrc/${identity.isrc}?fmt=json`, 200, {
+      recordings: [
+        {
+          id: mbid,
+          title: identity.title,
+          'artist-credit': [{ name: identity.artist }],
+        },
+      ],
+    });
     put(
       `https://musicbrainz.org/ws/2/isrc/${identity.isrc}?inc=artist-credits releases&fmt=json`,
       200,
@@ -140,6 +159,22 @@ export function buildContractResponses(cases, territory = 'US') {
       `https://musicbrainz.org/ws/2/recording/${mbid}?inc=url-rels&fmt=json`,
       200,
       { id: mbid, relations }
+    );
+    // The engine reads url-rels on the ISRC itself. A second recording hop
+    // does not fit after a slow first call, so this is the answer it needs.
+    put(
+      `https://musicbrainz.org/ws/2/isrc/${identity.isrc}?inc=url-rels&fmt=json`,
+      200,
+      {
+        recordings: [
+          {
+            id: mbid,
+            title: identity.title,
+            'artist-credit': [{ name: identity.artist }],
+            relations,
+          },
+        ],
+      }
     );
     const deezer = providers.deezer;
     const deezerId =

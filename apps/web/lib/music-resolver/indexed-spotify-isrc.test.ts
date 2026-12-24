@@ -6,6 +6,7 @@ vi.mock('server-only', () => ({}));
 const lookups = vi.hoisted(() => ({
   byUrl: vi.fn(),
   deezer: vi.fn(),
+  aliases: vi.fn(),
 }));
 
 vi.mock('@/lib/spotify/client', () => ({
@@ -17,6 +18,9 @@ vi.mock('@/lib/dsp-enrichment/providers/musicbrainz-recording-url', () => ({
 }));
 vi.mock('@/lib/discography/provider-links', () => ({
   lookupDeezerByIsrcOutcome: lookups.deezer,
+}));
+vi.mock('@/lib/dsp-enrichment/providers/musicbrainz-artist-aliases', () => ({
+  lookupMusicBrainzArtistNameAliases: lookups.aliases,
 }));
 
 import { resolveInHouse } from './in-house';
@@ -66,6 +70,8 @@ describe('indexed Spotify multi-ISRC', () => {
   beforeEach(() => {
     lookups.byUrl.mockReset();
     lookups.deezer.mockReset();
+    lookups.aliases.mockReset();
+    lookups.aliases.mockResolvedValue([]);
     lookups.byUrl.mockResolvedValue([RECORDING]);
     lookups.deezer.mockImplementation(async (isrc: string) => {
       if (isrc === 'GBAHS1600463') {
@@ -165,5 +171,39 @@ describe('indexed Spotify multi-ISRC', () => {
       'Spotify catalog source unavailable'
     );
     expect(lookups.deezer).not.toHaveBeenCalled();
+  });
+
+  it('adopts the one confirmed ISRC when Deezer uses an exact name alias', async () => {
+    const artistId = '09d4a85c-4916-4b4e-bc96-c4cfcf371046';
+    lookups.byUrl.mockResolvedValue([
+      {
+        ...RECORDING,
+        title: 'KICK BACK',
+        artist: '米津玄師',
+        artistId,
+      },
+    ]);
+    lookups.aliases.mockResolvedValue(['Kenshi Yonezu']);
+    lookups.deezer.mockImplementation(async (isrc: string) =>
+      isrc === 'GBAHS1600463'
+        ? deezer({
+            title: 'KICK BACK',
+            artistName: 'Kenshi Yonezu',
+            durationMs: 233_000,
+          })
+        : { status: 'not_found' }
+    );
+
+    await expect(
+      verifyCatalogUrl(URL, 'spotify', 'track')
+    ).resolves.toMatchObject({
+      title: 'KICK BACK',
+      artist: '米津玄師',
+      isrc: null,
+    });
+    expect(lookups.aliases).toHaveBeenCalledWith(
+      artistId,
+      expect.any(AbortSignal)
+    );
   });
 });

@@ -1,0 +1,185 @@
+#!/usr/bin/env node
+/**
+ * Queue Storybook specs a pull request touches, so Source Validation runs
+ * them before the merge queue does (JOV-18056).
+ *
+ * The Storybook Surface Matrix runs only in the merge queue and on main.
+ * Jovie#29670 edited tests/e2e/storybook-marketing-h1.spec.ts, broke it, and
+ * merged: the queue lane is advisory, and main's release gate then failed.
+ *
+ * The spec list is the one ci.yml's ci-storybook-surfaces step runs, read
+ * from the workflow so the PR and queue lists cannot drift. A spec is
+ * selected when the PR changes:
+ *   - the spec file itself;
+ *   - a story file whose title slug is the prefix of a story id the spec
+ *     names (`'marketing-sections-marketingposterhero--overlong-headline'`);
+ *   - a module that story file imports (relative, `@/` or `@jovie/ui`),
+ *     one level deep;
+ *
+ * Usage: node scripts/lib/storybook-pr-specs.mjs [changed paths...]
+ * Without paths it reads `git diff --name-only $BASE_SHA...HEAD`.
+ * Prints the selected specs relative to apps/web, one per line.
+ */
+
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const WEB = 'apps/web';
+const STORY_ROOTS = ['apps/web', 'packages/ui'];
+const EXTENSIONS = [
+  '',
+  '.tsx',
+  '.ts',
+  '.jsx',
+  '.js',
+  '.css',
+  '/index.tsx',
+  '/index.ts',
+];
+
+/** Specs (relative to apps/web) in ci.yml's Storybook Surface Matrix step. */
+export function queueStorybookSpecs(ciYaml) {
+  const start = ciYaml.indexOf('\n  ci-storybook-surfaces:\n');
+  if (start === -1) throw new Error('ci.yml has no ci-storybook-surfaces job');
+  const next = ciYaml.slice(start + 1).search(/\n {2}[a-z0-9-]+:\n/);
+  const job =
+    next === -1 ? ciYaml.slice(start) : ciYaml.slice(start, start + 1 + next);
+  const specs = [
+    ...job.matchAll(/\btests\/e2e\/storybook-[\w.-]+\.spec\.ts\b/g),
+  ].map(match => match[0]);
+  if (specs.length === 0)
+    throw new Error('ci-storybook-surfaces names no specs');
+  return [...new Set(specs)];
+}
+
+/** Storybook's id slug for a title or story name. */
+export function storySlug(title) {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Kebab-case runs a spec names that could be a story id prefix: the part
+ * before `--` in `'ui-atoms-badge--tones'`, `id=organisms-x--${story}`, or a
+ * `STORY_PREFIX = 'features-onboarding-onboardingprofilerail'` constant.
+ * Only runs equal to a story title slug select anything.
+ */
+export function storyIdPrefixes(specSource) {
+  return [
+    ...new Set(
+      [...specSource.matchAll(/[a-z0-9]+(?:-[a-z0-9]+)+/g)].map(
+        match => match[0]
+      )
+    ),
+  ];
+}
+
+function walk(directory, found = []) {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) walk(path, found);
+    else if (/\.stories\.[jt]sx?$/.test(entry.name)) found.push(path);
+  }
+  return found;
+}
+
+/** Story files keyed by their title slug. */
+export function storyFilesBySlug(root = ROOT) {
+  const bySlug = new Map();
+  for (const storyRoot of STORY_ROOTS) {
+    const directory = join(root, storyRoot);
+    if (!existsSync(directory)) continue;
+    for (const file of walk(directory)) {
+      // Story args can carry a `title` too; the meta title is a path.
+      const titles = [
+        ...readFileSync(file, 'utf8').matchAll(
+          /\btitle:\s*(['"`])([^'"`]+)\1/g
+        ),
+      ].map(match => match[2]);
+      const title = titles.find(value => value.includes('/')) ?? titles[0];
+      if (!title) continue;
+      const slug = storySlug(title);
+      const files = bySlug.get(slug) ?? [];
+      files.push(relative(root, file));
+      bySlug.set(slug, files);
+    }
+  }
+  return bySlug;
+}
+
+function resolveImport(fromFile, specifier, root) {
+  let base;
+  if (specifier.startsWith('.')) base = join(dirname(fromFile), specifier);
+  else if (specifier.startsWith('@/')) base = join(WEB, specifier.slice(2));
+  else if (specifier === '@jovie/ui') base = 'packages/ui';
+  else if (specifier.startsWith('@jovie/ui/'))
+    base = join('packages/ui', specifier.slice('@jovie/ui/'.length));
+  else return null;
+  for (const extension of EXTENSIONS) {
+    const candidate = base + extension;
+    const absolute = join(root, candidate);
+    if (existsSync(absolute) && statSync(absolute).isFile()) return candidate;
+  }
+  return null;
+}
+
+/** Repository paths whose change selects this story file's specs. */
+export function storyKeys(storyFile, root = ROOT) {
+  const source = readFileSync(join(root, storyFile), 'utf8');
+  const keys = new Set([storyFile]);
+  for (const match of source.matchAll(
+    /^\s*import\s+(?:type\s+)?(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]/gm
+  )) {
+    if (/^import\s+type\b/.test(match[0].trim())) continue;
+    const resolved = resolveImport(storyFile, match[1], root);
+    if (resolved) keys.add(resolved);
+  }
+  return keys;
+}
+
+/**
+ * Selected specs (relative to apps/web) for a list of changed repo paths.
+ * @param {string[]} changed
+ * @param {{ root?: string, ciYaml?: string }} [options]
+ */
+export function selectStorybookSpecs(changed, { root = ROOT, ciYaml } = {}) {
+  const specs = queueStorybookSpecs(
+    ciYaml ?? readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8')
+  );
+  const changedSet = new Set(changed);
+  const bySlug = storyFilesBySlug(root);
+  return specs.filter(spec => {
+    const specPath = join(WEB, spec);
+    if (changedSet.has(specPath)) return true;
+    const absolute = join(root, specPath);
+    if (!existsSync(absolute)) return false;
+    for (const prefix of storyIdPrefixes(readFileSync(absolute, 'utf8')))
+      for (const storyFile of bySlug.get(prefix) ?? [])
+        for (const key of storyKeys(storyFile, root))
+          if (changedSet.has(key)) return true;
+    return false;
+  });
+}
+
+function changedFromGit() {
+  const base = process.env.BASE_SHA;
+  if (!base) throw new Error('BASE_SHA is required without changed paths');
+  const result = spawnSync('git', ['diff', '--name-only', `${base}...HEAD`], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  if (result.status !== 0) throw new Error(`git diff failed: ${result.stderr}`);
+  return result.stdout.split('\n').filter(Boolean);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const args = process.argv.slice(2);
+  const selected = selectStorybookSpecs(args.length ? args : changedFromGit());
+  if (selected.length) process.stdout.write(`${selected.join('\n')}\n`);
+}

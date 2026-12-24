@@ -12,10 +12,16 @@ import { ArtistProfilePhoneFrame } from './ArtistProfilePhoneFrame';
 import { ArtistProfileSectionHeader } from './ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from './ArtistProfileSectionShell';
 
+interface ArtistProfileOutcomePhones {
+  readonly modes: readonly ArtistProfileMode[];
+  /** The live pay content, shown as a sheet over the Support phone. */
+  readonly paySheet: ReactNode;
+}
+
 interface ArtistProfileOutcomesCarouselProps {
   readonly outcomes: ArtistProfileLandingCopy['outcomes'];
   /** Show each outcome as the profile state that delivers it. */
-  readonly modes?: readonly ArtistProfileMode[];
+  readonly phones?: ArtistProfileOutcomePhones;
 }
 
 /** The profile on a phone in the state that delivers each outcome. */
@@ -41,8 +47,9 @@ const OUTCOME_STATES: Partial<
   },
   'support-without-friction': {
     modeId: 'live-support',
-    scenarioId: 'tim-white-profile-pay-mobile',
-    alt: 'The pay sheet on a Jovie profile with three amounts to choose from.',
+    // Dimmed behind the pay sheet, which carries the description.
+    scenarioId: 'demo-artist-profile-release-mobile',
+    alt: '',
   },
   'capture-the-fan': {
     modeId: 'upcoming-release',
@@ -69,10 +76,12 @@ function OutcomeList({
 function OutcomePhones({
   cards,
   modes,
-}: Readonly<{
-  cards: readonly ArtistProfileLandingOutcomeCard[];
-  modes: readonly ArtistProfileMode[];
-}>) {
+  paySheet,
+}: Readonly<
+  {
+    cards: readonly ArtistProfileLandingOutcomeCard[];
+  } & ArtistProfileOutcomePhones
+>) {
   return (
     <OutcomeList className='ap-outcomes__phones'>
       {cards.map(card => {
@@ -94,6 +103,9 @@ function OutcomePhones({
                   sizes='(min-width: 1024px) 276px, (min-width: 640px) 44vw, 92vw'
                   className='ap-outcomes__shot'
                 />
+                {state.modeId === 'live-support' ? (
+                  <div className='ap-outcomes__sheet'>{paySheet}</div>
+                ) : null}
               </ArtistProfilePhoneFrame>
             ) : null}
             <h3 className='ap-outcomes__title mt-6 text-balance text-xl font-semibold text-primary-token'>
@@ -111,11 +123,11 @@ function OutcomePhones({
 
 export function ArtistProfileOutcomesCarousel({
   outcomes,
-  modes,
+  phones,
 }: Readonly<ArtistProfileOutcomesCarouselProps>) {
   const ledgerRows = outcomes.landingCards.slice(0, 4);
 
-  if (modes) {
+  if (phones) {
     return (
       <ArtistProfileSectionShell
         sectionId='feature-grid'
@@ -129,7 +141,7 @@ export function ArtistProfileOutcomesCarousel({
           headline={outcomes.headline}
           body={outcomes.body}
         />
-        <OutcomePhones cards={ledgerRows} modes={modes} />
+        <OutcomePhones cards={ledgerRows} {...phones} />
       </ArtistProfileSectionShell>
     );
   }

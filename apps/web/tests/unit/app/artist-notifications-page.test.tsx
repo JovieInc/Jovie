@@ -8,7 +8,6 @@ import { ARTIST_NOTIFICATIONS_SECTION_ORDER } from '@/data/artistNotificationsPa
 import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing/routeManifest';
 import { resolveMarketingRoutePolicy } from '@/lib/marketing/route-publication-policy';
 import { isSitemapIndexableMarketingRoute } from '@/lib/seo/sitemap-publication';
-import { segmentedAccessibleName } from '@/tests/utils/accessible-name';
 
 function expectArtistNotificationsSectionOrder() {
   const sectionTestIds = ARTIST_NOTIFICATIONS_SECTION_ORDER.map(
@@ -57,7 +56,7 @@ describe('ArtistNotificationsPage', () => {
     );
     expect(
       heroSection.getByRole('heading', {
-        name: segmentedAccessibleName('Reach listeners.', 'On autopilot.'),
+        name: 'Reach listeners. On autopilot.',
       })
     ).toBeInTheDocument();
     expect(

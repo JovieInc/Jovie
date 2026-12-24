@@ -387,7 +387,7 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
           await expect(page.getByTestId('checkout-success-paid')).toHaveCount(
             0
           );
-          await expect(page.getByText(/You're on .+: unlocked/)).toHaveCount(0);
+          await expect(page.getByText(/^You're on /)).toHaveCount(0);
           return 'success return claims payment only when Stripe reports the session complete';
         }
       );

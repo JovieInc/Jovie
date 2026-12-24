@@ -18,6 +18,11 @@ export const UPGRADE_OFFER_LINES = [
 export const UPGRADE_ACTIVE_SUMMARY =
   'Countdown pages and full numbers are on.';
 
+/** The checkout button, with the price it will charge. */
+export function checkoutStartLabel(price: string): string {
+  return `Start for ${price}`;
+}
+
 export function getAnnualSavingsPercent(
   monthlyAmount: number,
   annualAmount: number

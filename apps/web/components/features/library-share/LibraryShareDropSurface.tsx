@@ -5,7 +5,10 @@ import { useCallback } from 'react';
 import type { LibraryShareDropPublicView } from '@/lib/library-share/types';
 import { LibraryShareAssetLayouts } from './LibraryShareAssetLayouts';
 import { LibraryShareDropHeader } from './LibraryShareDropHeader';
-import { LibrarySharePassphraseGate } from './LibrarySharePassphraseGate';
+import {
+  LibrarySharePassphraseGate,
+  type LibraryShareUnlockResult,
+} from './LibrarySharePassphraseGate';
 
 interface LibraryShareDropSurfaceProps {
   readonly view: LibraryShareDropPublicView;
@@ -20,7 +23,7 @@ export function LibraryShareDropSurface({
   const unlocked = initialUnlocked || !view.requiresPassphrase;
 
   const handleUnlock = useCallback(
-    async (passphrase: string) => {
+    async (passphrase: string): Promise<LibraryShareUnlockResult> => {
       const response = await fetch(
         `/api/library/share-drops/${view.token}/unlock`,
         {
@@ -30,12 +33,14 @@ export function LibraryShareDropSurface({
         }
       );
 
-      if (!response.ok) return false;
+      if (response.status === 429) return 'too-many-attempts';
+      if (response.status >= 500) return 'server-error';
+      if (!response.ok) return 'incorrect';
 
       // The contents arrive with the refresh, once the server has checked the
       // unlock; the gate stays up until then.
       router.refresh();
-      return true;
+      return 'unlocked';
     },
     [router, view.token]
   );

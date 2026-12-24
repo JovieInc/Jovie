@@ -40,7 +40,7 @@ export async function assertBillingSuccessCapture(page, timeout) {
   const receipt = page.getByTestId('checkout-success-paid');
   await receipt.waitFor({ state: 'visible', timeout });
   const returnLink = receipt.getByRole('link', {
-    name: 'Return to your conversation',
+    name: 'Return To Your Conversation',
     exact: true,
   });
   await returnLink.waitFor({ state: 'visible', timeout });

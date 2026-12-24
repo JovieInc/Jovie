@@ -127,7 +127,11 @@ export function UpgradeConfirmation({
               <div className='mt-6 flex flex-wrap items-center justify-center gap-3'>
                 <PrimaryAction href={primary.href} label={primary.label} />
                 {secondary ? (
-                  <Link href={secondary.href} className={SECONDARY_LINK_CLASS}>
+                  <Link
+                    href={secondary.href}
+                    prefetch={false}
+                    className={SECONDARY_LINK_CLASS}
+                  >
                     {secondary.label}
                   </Link>
                 ) : null}
@@ -200,6 +204,10 @@ function PrimaryAction({ label, href, onClick, testId }: PrimaryActionProps) {
     >
       {href === undefined ? (
         label
+      ) : /^https?:\/\//.test(href) ? (
+        <a href={href} data-testid={testId}>
+          {label}
+        </a>
       ) : (
         <Link href={href} data-testid={testId}>
           {label}

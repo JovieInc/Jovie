@@ -88,6 +88,7 @@ import {
   isRecord,
   isRecoverableSummerHistoryFailure,
   readRecoveryError,
+  storedAiRefusal,
   TITLE_POLL_MAX_DURATION_MS,
   toError,
 } from './chat-controller-helpers';
@@ -1073,12 +1074,24 @@ export function useJovieChatController({
     });
     lastConversationLoadFailureRef.current = null;
     loadedConversationIdsRef.current.add(activeConversationId);
+
+    const refusal =
+      !hasLoaded && !activeClientTurnIdRef.current && !chatErrorRef.current
+        ? storedAiRefusal(existingConversation.messages, draft.getSnapshot())
+        : null;
+    if (refusal) {
+      setChatError(refusal);
+      setInput(refusal.failedMessage);
+    }
   }, [
     activeConversationId,
     dispatchTimelineEvent,
-    existingConversation?.conversation?.id,
+    draft,
+    existingConversation,
     persistedTimelineMessages,
     chatMode,
+    setChatError,
+    setInput,
   ]);
 
   useEffect(() => {

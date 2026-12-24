@@ -172,13 +172,11 @@ function sendToSentry(params: {
           : String(context.route);
     }
 
-    // Named error classes (e.g. auth_rls_set_config_failed) for Sentry filtering.
-    if (typeof context?.error_class === 'string' && context.error_class) {
-      tags.error_class = context.error_class;
-    }
-
-    if (typeof context?.remediation === 'string' && context.remediation) {
-      tags.remediation = context.remediation;
+    // Sentry rules filter on tags only, so error classes (e.g.
+    // auth_rls_set_config_failed) and alert names must be tags, not extra.
+    for (const key of ['error_class', 'alert', 'remediation']) {
+      const value = context?.[key];
+      if (typeof value === 'string' && value) tags[key] = value;
     }
 
     const quotaFailure = isRedisQuotaFailure(error);

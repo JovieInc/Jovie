@@ -4,9 +4,9 @@
     "notifications-audience": {
       "width": 2336,
       "height": 570,
-      "sourceHash": "3623f6b9089357f23145ba10310f334d72cd8b24c8f9d6d4730d82a0816452b0",
+      "sourceHash": "cb6a48d8d635d14924201cebba620e477ea2836d0b43ab097bc46670daec8161",
       "specHash": "04284cfb9ac5de0c5751ca6df900ea2c0920d37fa2232fc0ecb0ce3d264cc094",
-      "renderedAt": "2026-12-24T06:00:50.029Z",
+      "renderedAt": "2026-12-24T17:40:28.715Z",
       "sources": [
         "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
         "apps/web/components/features/dashboard/audience/AudienceOverview.tsx",
@@ -30,9 +30,9 @@
     "notifications-audience--mobile": {
       "width": 772,
       "height": 474,
-      "sourceHash": "3623f6b9089357f23145ba10310f334d72cd8b24c8f9d6d4730d82a0816452b0",
+      "sourceHash": "cb6a48d8d635d14924201cebba620e477ea2836d0b43ab097bc46670daec8161",
       "specHash": "459c3b40a22f8d05862c52862a6a0cb0e81e23682df134fc588df9bd04a4d6f4",
-      "renderedAt": "2026-12-24T06:00:52.269Z",
+      "renderedAt": "2026-12-24T17:40:31.140Z",
       "sources": [
         "apps/web/components/features/demo/DemoShowcaseSurface.tsx",
         "apps/web/components/features/dashboard/audience/AudienceOverview.tsx",
@@ -83,9 +83,9 @@
     "notifications-release-page": {
       "width": 1108,
       "height": 612,
-      "sourceHash": "2cf8e6128d604d1ee70f6972986f96787f84046dabc1c03999536e110261c003",
+      "sourceHash": "55c6dad43362580fd16eebf0bd415bee517a74c38fcee728a4991ae287a10fb9",
       "specHash": "3e36f717c2c3359666df22201339b9ae79c680db37f26036857d31b21a7d606f",
-      "renderedAt": "2026-12-24T06:00:55.517Z",
+      "renderedAt": "2026-12-24T17:40:35.174Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -94,8 +94,8 @@
         "apps/web/app/r/[slug]/ReleaseLandingPage.tsx"
       ],
       "bytes": {
-        "avif": 5753,
-        "webp": 10836
+        "avif": 6472,
+        "webp": 11346
       },
       "capture": {
         "dpr": 2,
@@ -110,9 +110,9 @@
     "notifications-signup": {
       "width": 856,
       "height": 1474,
-      "sourceHash": "8228c74dd1a2fb0103ccbb26a9201fefa1fcd9e34bfabf080b5b95726e0340fb",
+      "sourceHash": "55698fe389a5b0963c12c55cb195aee935707f91b2d734e23542884a6e7eea0e",
       "specHash": "bde47adcd76c5d6c08e3c974ad614b5f32d13521580651e77793e7a6e9ddffae",
-      "renderedAt": "2026-12-24T10:12:33.045Z",
+      "renderedAt": "2026-12-24T17:40:25.037Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -121,8 +121,8 @@
         "apps/web/components/features/profile/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx"
       ],
       "bytes": {
-        "avif": 18707,
-        "webp": 31260
+        "avif": 18423,
+        "webp": 31036
       },
       "capture": {
         "dpr": 2,
@@ -239,9 +239,9 @@
     "profile-hero-desktop": {
       "width": 1416,
       "height": 936,
-      "sourceHash": "3d48e2051662b8d945ad43d8a3d8c3a74171dc4fc04e2dc7d160aaaf36a26b99",
+      "sourceHash": "984d121e0b5dcf328edb7941b5bb4f3fd4e8a1a8210b56976ed9f45d4aafab04",
       "specHash": "4212dc197785454d640d290e1cfca289c60fc44b0d35ac0604bfcfff43940c6f",
-      "renderedAt": "2026-12-24T02:55:53.718Z",
+      "renderedAt": "2026-12-24T20:28:00.293Z",
       "sources": [
         "apps/web/lib/tim-white.ts",
         "apps/web/components/features/home/home-surface-seed.ts",
@@ -252,8 +252,8 @@
         "apps/web/components/features/profile/templates/ProfileDesktopSurface.tsx"
       ],
       "bytes": {
-        "avif": 21880,
-        "webp": 33896
+        "avif": 24617,
+        "webp": 36770
       },
       "capture": {
         "dpr": 2,
@@ -281,9 +281,9 @@
     "setup-claim-handle": {
       "width": 696,
       "height": 376,
-      "sourceHash": "5727c652dcd5ebdf0b6b3de0caa78d5c9c18af7607f08f7fccf4176c72772ac7",
+      "sourceHash": "3066d28cc27ac684aa957e702dbf5f6a576a9fcced10c32c9d9245b07b827a53",
       "specHash": "8e8165321af2f58428e0d98ae5f458702ea14d0331883630a01c31630c875ffd",
-      "renderedAt": "2026-12-06T16:41:02.708Z",
+      "renderedAt": "2026-12-24T17:40:04.550Z",
       "sources": [
         "apps/web/lib/tim-white.ts",
         "apps/web/components/features/dashboard/organisms/onboarding/OnboardingHandleStep.tsx",
@@ -292,8 +292,8 @@
         "apps/web/components/features/onboarding/OnboardingExperienceShell.tsx"
       ],
       "bytes": {
-        "avif": 6238,
-        "webp": 10496
+        "avif": 8156,
+        "webp": 11820
       },
       "capture": {
         "dpr": 2,
@@ -308,9 +308,9 @@
     "setup-connect-music": {
       "width": 972,
       "height": 530,
-      "sourceHash": "d27ff1afe3d85b07771656f611165c14e24d068446e91313ae647c0a8c600c0e",
+      "sourceHash": "f5939ebe71b740d27f1238f20fa81c909f40ec4fea6774af844401302a92bceb",
       "specHash": "cc187de12e7d6b300efb2e132d4520b657a8c2f8ae04e359d7589c5978325b90",
-      "renderedAt": "2026-11-02T12:28:41.638Z",
+      "renderedAt": "2026-12-24T17:40:08.669Z",
       "sources": [
         "apps/web/components/features/dashboard/organisms/onboarding/OnboardingDspStep.tsx",
         "apps/web/components/features/dashboard/organisms/onboarding-v2/shared/types.ts",
@@ -318,16 +318,25 @@
         "apps/web/components/features/onboarding/OnboardingExperienceShell.tsx"
       ],
       "bytes": {
-        "avif": 7449,
-        "webp": 13098
+        "avif": 10992,
+        "webp": 15938
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 486,
+        "cssHeight": 265,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
       }
     },
     "setup-share-profile": {
       "width": 716,
       "height": 592,
-      "sourceHash": "a7084c874d1cc626c87b9903f86f1ccb6d6f9d392462f19c7480274c6e5a94cc",
+      "sourceHash": "cc15cae55491b50463d5cf08a411d4c3a0c3bf9680d92ca9a208e470a5952181",
       "specHash": "9c9ff12f5991b934c42edb3f9711af0379a252b053d837f81c27561107e09d9e",
-      "renderedAt": "2026-12-24T16:28:35.166Z",
+      "renderedAt": "2026-12-24T20:27:55.911Z",
       "sources": [
         "apps/web/components/features/demo/DemoTimWhiteProfileSurface.tsx",
         "apps/web/components/features/demo/demo-profile-showcase-states.ts",

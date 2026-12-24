@@ -20,6 +20,7 @@ vi.mock('@/lib/analytics/runtime-aware', () => ({
   trackEvent: vi.fn().mockResolvedValue(undefined),
 }));
 
+import { classifyGatewayAlert } from '@/lib/ai/gateway-errors';
 import {
   captureError,
   captureWarning,
@@ -284,5 +285,42 @@ describe('captureError Sentry fingerprint', () => {
       fingerprint?: string[];
     };
     expect(options.fingerprint).toBeUndefined();
+  });
+});
+
+describe('captureError alert tag', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getClient.mockReturnValue({});
+  });
+
+  it.each([
+    [
+      'API key budget exceeded. Current spend: $20.00, limit: $20.00.',
+      'ai_gateway_budget',
+    ],
+    [
+      'A positive credit balance is required for all requests',
+      'ai_gateway_insufficient_funds',
+    ],
+  ])(
+    'sends one event tagged with the alert name for: %s',
+    async (raw, alert) => {
+      const gatewayAlert = classifyGatewayAlert(new Error(raw));
+      expect(gatewayAlert).not.toBeNull();
+      await captureError(gatewayAlert!.title, gatewayAlert!.error, {
+        feature: 'ai-chat',
+        alert: gatewayAlert!.alert,
+      });
+
+      expect(captureException).toHaveBeenCalledTimes(1);
+      expect(captureException.mock.calls[0][1].tags).toMatchObject({ alert });
+    }
+  );
+
+  it('adds no alert tag when the caller names no alert', async () => {
+    await captureError('Boom', new Error('boom'), { feature: 'ai-chat' });
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureException.mock.calls[0][1].tags).not.toHaveProperty('alert');
   });
 });

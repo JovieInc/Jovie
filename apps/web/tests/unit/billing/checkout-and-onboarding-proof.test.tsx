@@ -57,7 +57,7 @@ vi.mock('@/app/onboarding/actions/upgrade-offer', () => ({
   recordOnboardingUpgradeOfferDecision: vi.fn().mockResolvedValue(undefined),
 }));
 
-import CheckoutSuccessPage from '@/app/billing/success/page';
+import { CheckoutSuccessClient as CheckoutSuccessPage } from '@/app/billing/success/CheckoutSuccessClient';
 import { OnboardingCheckoutClient } from '@/app/onboarding/checkout/OnboardingCheckoutClient';
 
 describe('Item 1 & Item 5 — private proof-pending checkout & open-session recovery', () => {
@@ -141,9 +141,7 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
       await screen.findByTestId('checkout-success-recovery')
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        /your checkout session is still open\. complete payment to activate your plan\./i
-      )
+      screen.getByText(/nothing was charged\. your checkout is still open/i)
     ).toBeInTheDocument();
     expect(screen.getByTestId('checkout-resume-open-session')).toHaveAttribute(
       'href',
@@ -182,12 +180,14 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
 
     expect(await screen.findByText(PROOF_PENDING_TERMS)).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Your plan is active' })
+      screen.getByRole('heading', { name: "You're on Artist Presence" })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: /live/i })
     ).not.toBeInTheDocument();
-    expect(screen.queryByTestId('paid-share-prompt')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Open Page' })
+    ).not.toBeInTheDocument();
   });
 
   it('does not declare paid success on direct navigation even when billing is already pro', () => {
@@ -205,7 +205,7 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
 
     expect(screen.getByTestId('checkout-success-recovery')).toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: 'Your plan is active' })
+      screen.queryByRole('heading', { name: /you're on/i })
     ).not.toBeInTheDocument();
     expect(screen.queryByText(PROOF_PENDING_TERMS)).not.toBeInTheDocument();
   });

@@ -55,7 +55,7 @@ vi.mock('@/lib/queries', () => ({
   useBillingStatusQuery: useBillingStatusQueryMock,
 }));
 
-import CheckoutSuccessPage from './page';
+import { CheckoutSuccessClient as CheckoutSuccessPage } from './CheckoutSuccessClient';
 
 function setSearchParams(query: string) {
   searchParamsMock.mockReturnValue(new URLSearchParams(query));
@@ -224,7 +224,7 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
     expect(
       await screen.findByTestId('checkout-success-status')
     ).toHaveTextContent('Payment confirmed');
-    expect(screen.getByRole('link', { name: 'Billing page' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Billing' })).toHaveAttribute(
       'href',
       '/billing'
     );
@@ -261,10 +261,9 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
     expect(
       screen.queryByRole('button', { name: /retry checkout/i })
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /go home/i })).toHaveAttribute(
-      'href',
-      '/'
-    );
+    expect(
+      screen.getByRole('link', { name: /contact support/i })
+    ).toHaveAttribute('href', '/support');
   });
 
   it('keeps direct navigation in recovery with no conversion events while billing is still loading', () => {
@@ -280,5 +279,27 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
       'subscription_success',
       expect.any(Object)
     );
+  });
+
+  it('maps legacy founding -> Pro when it matches the validated session plan', async () => {
+    setSearchParams('session_id=cs_test&plan_id=founding');
+    mockValidatedSessionPlan('pro');
+    mockBilling(null);
+    render(<CheckoutSuccessPage />);
+    expect(
+      await screen.findByRole('heading', {
+        name: /you're on artist presence/i,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('maps legacy growth -> Max when it matches the validated session plan', async () => {
+    setSearchParams('session_id=cs_test&plan_id=growth');
+    mockValidatedSessionPlan('max');
+    mockBilling(null);
+    render(<CheckoutSuccessPage />);
+    expect(
+      await screen.findByRole('heading', { name: /you're on max/i })
+    ).toBeInTheDocument();
   });
 });

@@ -12,6 +12,7 @@ export const dynamicParams = false;
 const ONBOARDING_RENDER_STATES = [
   'picker',
   'music',
+  'address',
   'recovery',
   'waitlist-reserved',
   'waitlist-artist-search',

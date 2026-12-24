@@ -134,7 +134,7 @@ describe('MarketingFeatureHero', () => {
     expect(inset).toMatch(/^calc\(-1 \* var\(--space-\d+\)\) -25% -20%$/);
   });
 
-  it('gives the phone height to bottom padding under the cookie card on phones, so the hero height never changes', () => {
+  it('fits the phone window between the copy and the cookie card on phones, with a fixed one-screen hero', () => {
     const css = readFileSync(
       join(__dirname, 'MarketingFeatureHero.css'),
       'utf8'
@@ -144,10 +144,12 @@ describe('MarketingFeatureHero', () => {
     )?.[1];
     expect(phones).toBeDefined();
     expect(phones).toMatch(
-      /__section\s*\{\s*padding-bottom: var\(--cookie-banner-h, 0px\);/
+      /__section\s*\{[^}]*height: 100svh;\s*padding-bottom: var\(--cookie-banner-h, 0px\);/
     );
+    expect(phones).not.toMatch(/min-height: 100svh|max-height: 100svh/);
     expect(phones).toMatch(
-      /__phone\s*\{\s*height: calc\(\s*var\(--feature-hero-phone-show\) - var\(--cookie-banner-h, 0px\)\s*\);/
+      /__media\s*\{\s*flex: 0 1 var\(--feature-hero-phone-show\);\s*min-height: var\(--space-32\);/
     );
+    expect(phones).toMatch(/__phone\s*\{\s*height: auto;/);
   });
 });
