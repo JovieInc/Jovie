@@ -1,13 +1,7 @@
 /**
- * Cross-platform link discovery service
- *
- * Discovers streaming platform links for releases using ISRC lookups.
- * Supports:
- * - Apple Music (via MusicKit API, with iTunes fallback)
- * - Deezer (via public API)
- * - All other DSPs via Musicfetch API (supplementary)
- * - Other DSPs from the MusicBrainz recording that owns the ISRC (free)
- * - Search URL fallbacks for any DSPs not resolved by the above
+ * Cross-platform link discovery: ISRC lookups on Apple Music (MusicKit, then
+ * iTunes), Deezer, Spotify, Musicfetch and MusicBrainz recording links, with
+ * search URL fallbacks for the rest.
  */
 
 import { invalidateSmartLinkContentCache } from '@/lib/cache/releases';
@@ -24,6 +18,11 @@ import {
   saveDiscoveredLink,
 } from './discovery-links';
 import {
+  type DiscoveryTrack,
+  getDiscoveryTracksForRelease,
+  saveDiscoveryTrackLyrics,
+} from './discovery-tracks';
+import {
   isMusicfetchAvailable,
   lookupByIsrc as musicfetchLookupByIsrc,
 } from './musicfetch';
@@ -35,10 +34,8 @@ import {
 } from './provider-links';
 import {
   getReleaseById,
-  getTracksForRelease,
   setRecordingPreviewResolutionByIsrc,
   updateRecordingPreviewByIsrc,
-  updateTrackLyrics,
   upsertProviderLink,
 } from './queries';
 import type { ProviderKey } from './types';
@@ -227,7 +224,7 @@ export async function discoverLinksForRelease(
   existingProviders: string[] = [],
   options: DiscoverLinksOptions = {}
 ): Promise<DiscoveryResult> {
-  const tracks = await getTracksForRelease(releaseId);
+  const tracks = await getDiscoveryTracksForRelease(releaseId);
   const result: DiscoveryResult = {
     releaseId,
     discovered: [],
@@ -316,7 +313,7 @@ export async function discoverLinksForRelease(
 
 async function discoverLinksForTrack(
   releaseId: string,
-  trackWithIsrc: Awaited<ReturnType<typeof getTracksForRelease>>[number] & {
+  trackWithIsrc: DiscoveryTrack & {
     isrc: string;
   },
   existingProviders: string[],
@@ -467,8 +464,11 @@ async function discoverLinksForTrack(
           }
 
           // Persist lyrics to the track if returned
-          if (musicfetchResult.lyrics && trackWithIsrc.id) {
-            await updateTrackLyrics(trackWithIsrc.id, musicfetchResult.lyrics);
+          if (musicfetchResult.lyrics) {
+            await saveDiscoveryTrackLyrics(
+              trackWithIsrc,
+              musicfetchResult.lyrics
+            );
           }
 
           for (const [providerKey, url] of Object.entries(
@@ -514,6 +514,24 @@ async function discoverLinksForTrack(
   }
 
   await Promise.all(lookupPromises);
+  const needsSpotifyLink =
+    !existingSet.has('spotify') &&
+    !result.discovered.some(link => link.provider === 'spotify');
+  const spotifyMatch =
+    needsSpotifyLink || !musicfetchPreviewUrl
+      ? await lookupSpotifyByIsrc(isrc, { market: storefront.toUpperCase() })
+      : null;
+  if (spotifyMatch && needsSpotifyLink) {
+    await saveDiscoveredLink({
+      releaseId,
+      providerId: 'spotify',
+      url: spotifyMatch.url,
+      externalId: spotifyMatch.trackId,
+      source: 'spotify_isrc',
+      isrc,
+      result,
+    });
+  }
   await discoverMusicBrainzRecordingLinks({
     releaseId,
     isrc,
@@ -522,15 +540,10 @@ async function discoverLinksForTrack(
   });
 
   if (trackWithIsrc.creatorProfileId) {
-    let spotifyPreviewUrl: string | null = null;
-
-    if (!musicfetchPreviewUrl) {
-      attemptedPreviewSources.push('spotify');
-      const spotifyResult = await lookupSpotifyByIsrc(isrc, {
-        market: storefront.toUpperCase(),
-      });
-      spotifyPreviewUrl = spotifyResult?.previewUrl ?? null;
-    }
+    if (!musicfetchPreviewUrl) attemptedPreviewSources.push('spotify');
+    const spotifyPreviewUrl = musicfetchPreviewUrl
+      ? null
+      : (spotifyMatch?.previewUrl ?? null);
 
     const previewCandidates: Array<{
       previewUrl: string;

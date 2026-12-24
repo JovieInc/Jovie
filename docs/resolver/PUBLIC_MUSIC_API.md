@@ -19,7 +19,7 @@ Send JSON with `Content-Type: application/json`. `kind` defaults to `artist`.
 | Resolve a known artist | `{"input":"51972833-bb04-46b7-9401-45a5ab449ebd"}` | Exact MusicBrainz artist ID; supported HTTPS artist URLs also work. |
 | Find a namesake safely | `{"input":"Tim White"}` | Returns real candidates when ambiguous. Resubmit the chosen candidate's exact URL; never select by confidence alone. |
 | Resolve a recording | `{"kind":"track","input":"Karma Police","artist":"Radiohead","territory":"GB"}` | Track URL or ISRC can replace title/artist. Territory is a two-letter country code. |
-| Resolve an album | `{"kind":"album","input":"OK Computer","artist":"Radiohead"}` | Album URL or 12–14 digit UPC can replace title/artist. |
+| Resolve an album | `{"kind":"album","input":"OK Computer","artist":"Radiohead"}` | Album URL or 12-14 digit UPC can replace title/artist. |
 
 `territory` and `artist` are rejected for artist resolution. Other unknown fields
 are rejected: `fields`, acceptable age, wait budget, idempotency keys and maximum
@@ -29,7 +29,15 @@ projections apply; this endpoint adds no source fields.
 
 `resolved`, `no_match` and `ambiguous` return HTTP 200 with the domain object
 directly. Results include links and provenance, real candidates and available
-MusicBrainz metadata. Missing identifiers remain null. The existing aggregate
+MusicBrainz metadata. Missing identifiers remain null. A partial answer stays
+`resolved`. `degraded`, when present, names a source whose links did not arrive.
+A recording id already read stays in `mbid`. Reasons:
+`musicbrainz` with `unavailable` (the lookup failed without a timeout or a 429,
+including HTTP 503), `timeout` (the lookup exceeded its budget), or
+`rate_limited` (HTTP 429 from MusicBrainz or the one-request-per-second limiter;
+a closed quota store still throws 429, so it is `rate_limited`). Absence of `degraded` means
+no source reported a failure. It does not change `status`, `kind`, `links`, or
+`candidates`. The existing aggregate
 confidence is a heuristic, not calibrated assurance. Public artist metadata is
 limited to core identity fields; release groups and expanded social relationships
 are unavailable. These provider IDs are not persisted canonical entity IDs;

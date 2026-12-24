@@ -140,6 +140,52 @@
   opacity: 1;
 }
 
+/* One footer button shows the brand mark: hover puts a circle over the mark
+   only, never a box around the row (Tim, Dec 24, JOV-16959). */
+[data-sidebar-footer-trigger][data-sidebar-footer-logo] {
+  outline: none;
+}
+
+[data-sidebar-footer-trigger][data-sidebar-footer-logo]:is(
+  :hover,
+  :focus-visible,
+  [aria-expanded="true"]
+) {
+  border-color: transparent;
+  background: transparent;
+}
+
+[data-sidebar-footer-logo] .sidebar-footer-mark-slot {
+  position: relative;
+}
+
+[data-sidebar-footer-logo] .sidebar-footer-mark-slot::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--app-shell-sidebar-row-height);
+  height: var(--app-shell-sidebar-row-height);
+  border-radius: var(--radius-full);
+  background: var(--color-sidebar-accent);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity var(--duration-subtle) var(--ease-subtle);
+}
+
+[data-sidebar-footer-trigger][data-sidebar-footer-logo]:is(
+    :hover,
+    [aria-expanded="true"]
+  )
+  .sidebar-footer-mark-slot::before {
+  opacity: 1;
+}
+
+[data-sidebar-footer-trigger][data-sidebar-footer-logo]:focus-visible
+  .sidebar-footer-mark-slot::before {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--color-sidebar-ring);
+}
+
 .sidebar-footer-play-mark {
   position: absolute;
   color: rgb(var(--sidebar-rail-ink, var(--app-shell-sidebar-foreground-rgb)));
@@ -228,7 +274,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sidebar-footer-mark {
+  .sidebar-footer-mark,
+  [data-sidebar-footer-logo] .sidebar-footer-mark-slot::before {
     transition: none;
   }
 
