@@ -21,6 +21,24 @@ result; live acceptance must verify that boundary with a legitimate Jovie email
 and a spoofed email carrying a forged pass header. Until both receipts exist,
 the mailbox is not commissioned. Do not relax the check to make a test pass.
 
+## Stranger sign-up runs (JOV-17790)
+
+The production certification signs up a new address on every run:
+`<mailbox>+synthetic-canary-<run>@<canary domain>`, on the same mailbox and
+domain as `CANARY_EMAIL`. Each run address has its own five-minute KV entry
+(`run:<tag>`), and `POST /latest` returns only the code sent to the address in
+the request. Any other address is still refused. No new variable is needed.
+
+The mail route must deliver those subaddresses to this Worker: turn on
+subaddressing in Email Routing settings and add one rule for the untagged
+mailbox (`<mailbox>@<canary domain>`). The existing rule for the retained
+waitlist address takes precedence and stays as it is. Leave the catch-all off
+and the parent domain's MX records alone.
+
+KV can cache a miss for about a minute, so a code may become readable later than
+it arrived. Delivery time is computed from the Worker's `receivedAtMs`, never
+from when the poll succeeded.
+
 ## Adopt-first decision — September 29, 2026
 
 **Compose** the already-approved Cloudflare Email Routing + Worker + KV stack.

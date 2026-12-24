@@ -7,6 +7,10 @@
  * Credential and mutation endpoints remain durably rate-limited below.
  */
 import { env } from '@/lib/env-server';
+import {
+  getActiveSyntheticPrincipal,
+  isControlledSyntheticMailbox,
+} from '@/lib/synthetic/principals';
 import { isProdcertCanaryEmail } from '@/lib/synthetic/prodcert-identities';
 
 /**
@@ -97,6 +101,19 @@ async function readOtpRequestEmail(request: Request): Promise<string | null> {
 const PRODCERT_CANARY_OTP_RULE = { window: 60, max: 10 } as const;
 
 /**
+ * The stranger walk that receives its code by real email (JOV-17790) runs in
+ * the same smoke, on the same IP bucket, as the canaries above. It qualifies
+ * only on the configured canary mailbox, so a tag on any other mailbox keeps
+ * the 3/60s window.
+ */
+function isInboxCanaryEmail(email: string): boolean {
+  return (
+    isControlledSyntheticMailbox(email, env.E2E_PROD_SIGNUP_EMAIL_BASE) &&
+    getActiveSyntheticPrincipal(email, 'auth')?.actorId === 'canary'
+  );
+}
+
+/**
  * Function form (better-auth@1.6.23 resolves `(request, currentRule)`;
  * returning `false` disables limiting for that request).
  *
@@ -124,7 +141,7 @@ async function deterministicTestOtpRule(
     );
     return false;
   }
-  if (email && isProdcertCanaryEmail(email)) {
+  if (email && (isProdcertCanaryEmail(email) || isInboxCanaryEmail(email))) {
     return PRODCERT_CANARY_OTP_RULE;
   }
   return { window: 60, max: 3 };

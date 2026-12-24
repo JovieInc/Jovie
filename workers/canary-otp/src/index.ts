@@ -12,11 +12,26 @@ export interface Env {
 const TTL_MS = 300_000;
 const MAX_MAIL_BYTES = 65_536;
 const STATE_KEY = 'latest';
+const RUN_TAG = /^synthetic-canary-[a-z0-9]{6,32}$/;
 
 interface OtpState {
   otp: string;
   receivedAtMs: number;
   issuedAtMs: number;
+}
+
+// The retained waitlist identity keeps its one key. Each stranger sign-up run
+// has its own subaddress of the same mailbox and its own key, so concurrent
+// runs can never read each other's code. Every other address is refused.
+function stateKeyFor(address: string, canaryEmail: string): string | null {
+  if (address === canaryEmail) return STATE_KEY;
+  const [canaryLocal, domain] = canaryEmail.split('@');
+  const mailbox = canaryLocal.split('+')[0];
+  const prefix = `${mailbox}+`;
+  const suffix = `@${domain}`;
+  if (!address.startsWith(prefix) || !address.endsWith(suffix)) return null;
+  const tag = address.slice(prefix.length, -suffix.length);
+  return RUN_TAG.test(tag) ? `run:${tag}` : null;
 }
 
 function authenticatedSender(
@@ -129,7 +144,8 @@ export default {
       message.setReject('Canary unavailable');
       return;
     }
-    if (message.to !== env.CANARY_EMAIL || message.rawSize > MAX_MAIL_BYTES) {
+    const stateKey = stateKeyFor(message.to, env.CANARY_EMAIL);
+    if (!stateKey || message.rawSize > MAX_MAIL_BYTES) {
       message.setReject('Mail not accepted');
       return;
     }
@@ -163,7 +179,7 @@ export default {
     }
     // Never acknowledge receipt on failed persistence; the provider can retry.
     // No full messages, addresses, tokens, or OTPs are logged.
-    await env.OTP_STATE.put(STATE_KEY, JSON.stringify(state), {
+    await env.OTP_STATE.put(stateKey, JSON.stringify(state), {
       expirationTtl: TTL_MS / 1000,
     });
   },
@@ -188,6 +204,7 @@ export default {
       return reply(401);
     }
     let sinceMs: number;
+    let stateKey: string | null;
     try {
       const data: unknown = JSON.parse(
         new TextDecoder().decode(await boundedBody(request.body, 1024))
@@ -200,7 +217,11 @@ export default {
       ) {
         return reply(400);
       }
-      if (data.email !== env.CANARY_EMAIL) return reply(403);
+      stateKey =
+        typeof data.email === 'string'
+          ? stateKeyFor(data.email, env.CANARY_EMAIL)
+          : null;
+      if (!stateKey) return reply(403);
       if (typeof data.sinceMs !== 'number' || !Number.isFinite(data.sinceMs))
         return reply(400);
       sinceMs = data.sinceMs;
@@ -210,7 +231,7 @@ export default {
       return reply(400);
     }
     try {
-      const state = await env.OTP_STATE.get<OtpState>(STATE_KEY, 'json');
+      const state = await env.OTP_STATE.get<OtpState>(stateKey, 'json');
       const now = Date.now();
       if (
         !state ||

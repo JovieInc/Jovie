@@ -301,4 +301,61 @@ test('real TTL remains enforced independently if KV still exposes an expired ent
   assert.equal((await worker.fetch(request(), env)).status, 404);
 });
 
+test('each stranger run reads only the code sent to its own subaddress', async t => {
+  const { env } = setup(t);
+  const store = new Map();
+  env.OTP_STATE = {
+    async put(key, value, options) {
+      assert.equal(options.expirationTtl, 300);
+      store.set(key, JSON.parse(value));
+    },
+    async get(key) {
+      return store.get(key) ?? null;
+    },
+  };
+  const runA = 'signup+synthetic-canary-run111111@canary.example.com';
+  const runB = 'signup+synthetic-canary-run222222@canary.example.com';
+  const raw = code =>
+    `From: no-reply@jov.ie\r\nDate: ${new Date(now).toUTCString()}\r\n\r\nYour Jovie verification code: ${code}`;
+  const read = async to =>
+    worker.fetch(request({ email: to, sinceMs: now - 1000 }), env);
+
+  await worker.email(mail({ to: runA }, raw('111111')), env);
+  assert.equal((await read(runB)).status, 404);
+  assert.equal((await read(email)).status, 404);
+  await worker.email(mail({ to: runB }, raw('222222')), env);
+  await worker.email(mail(), env);
+  assert.equal((await (await read(runA)).json()).otp, '111111');
+  assert.equal((await (await read(runB)).json()).otp, '222222');
+  assert.equal((await (await read(email)).json()).otp, '123456');
+});
+
+test('refuses addresses outside the canary run pattern for delivery and reads', async t => {
+  const { env, kv } = setup(t);
+  for (const to of [
+    'signup@canary.example.com',
+    'signup+synthetic-canary-abc@canary.example.com',
+    'signup+synthetic-canary-RUN111111@canary.example.com',
+    'signup+synthetic-canary-run111111+x@canary.example.com',
+    'signup+synthetic-grokbot-run111111@canary.example.com',
+    'other+synthetic-canary-run111111@canary.example.com',
+    'signup+synthetic-canary-run111111@example.com',
+    'signup+synthetic-canary-run111111@evil.canary.example.com',
+  ]) {
+    const message = mail({ to });
+    await worker.email(message, env);
+    assert.equal(message.rejected, 'Mail not accepted');
+    assert.equal(
+      (await worker.fetch(request({ email: to, sinceMs: now }), env)).status,
+      403
+    );
+  }
+  assert.equal(
+    (await worker.fetch(request({ email: 42, sinceMs: now }), env)).status,
+    403
+  );
+  assert.equal(kv.writes, 0);
+  assert.equal(kv.reads, 0);
+});
+
 test.afterEach(() => mock.restoreAll());

@@ -1453,7 +1453,7 @@ test.describe('Production Auth Smoke @production-smoke', () => {
         return new URL(page.url()).pathname;
       },
       pathname =>
-        `new synthetic user verified an email OTP and landed on ${pathname}`
+        `new synthetic user verified a code read from the database (email delivery not proven) and landed on ${pathname}`
     );
 
     // JOV-9625 outcome cert: the fresh user reaches first value through the
