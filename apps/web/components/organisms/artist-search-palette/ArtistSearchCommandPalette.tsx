@@ -13,6 +13,7 @@ import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
+import { requireDspDisplayName } from '@/lib/dsp-registry';
 import {
   type AppleMusicArtistResult,
   type SpotifyArtistResult,
@@ -25,24 +26,27 @@ import { getInitials } from '@/lib/utils/initials';
 type DspProvider = 'spotify' | 'apple_music';
 type ArtistResult = SpotifyArtistResult | AppleMusicArtistResult;
 
-const PROVIDER_CONFIG = {
-  spotify: {
-    accent: 'var(--color-brand-spotify)',
-    label: 'Spotify',
-    platform: 'spotify' as const,
-    placeholder: 'Search Spotify artists...',
-    manualPlaceholder: 'https://open.spotify.com/artist/...',
-    urlPattern: /(?:open\.)?spotify\.com\/artist\/([a-zA-Z0-9]{22})/,
-  },
-  apple_music: {
+function providerSearchConfig(provider: DspProvider) {
+  const label = requireDspDisplayName(provider);
+  if (provider === 'spotify') {
+    return {
+      accent: 'var(--color-brand-spotify)',
+      label,
+      platform: 'spotify' as const,
+      placeholder: `Search ${label} artists...`,
+      manualPlaceholder: 'https://open.spotify.com/artist/...',
+      urlPattern: /(?:open\.)?spotify\.com\/artist\/([a-zA-Z0-9]{22})/,
+    };
+  }
+  return {
     accent: 'var(--color-brand-apple)',
-    label: 'Apple Music',
+    label,
     platform: 'applemusic' as const,
-    placeholder: 'Search Apple Music artists...',
+    placeholder: `Search ${label} artists...`,
     manualPlaceholder: 'https://music.apple.com/artist/...',
     urlPattern: /music\.apple\.com\/[a-z]{2}\/artist\/[^/]+\/(\d+)/,
-  },
-} as const;
+  };
+}
 
 const SKELETON_KEYS = ['skeleton-1', 'skeleton-2', 'skeleton-3'] as const;
 
@@ -169,7 +173,7 @@ export function ArtistSearchCommandPalette({
   title,
   description,
 }: ArtistSearchCommandPaletteProps) {
-  const config = PROVIDER_CONFIG[provider];
+  const config = providerSearchConfig(provider);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -203,7 +207,7 @@ function ArtistSearchDialogBody({
   ArtistSearchCommandPaletteProps,
   'provider' | 'onArtistSelect' | 'onOpenChange'
 >) {
-  const config = PROVIDER_CONFIG[provider];
+  const config = providerSearchConfig(provider);
   const [manualUrl, setManualUrl] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
