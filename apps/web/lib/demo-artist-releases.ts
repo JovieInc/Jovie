@@ -28,7 +28,7 @@ export const DEMO_ARTIST_PUBLIC_HANDLE = 'artist';
 export const DEMO_ARTIST_COVERS = {
   nightFerry: `${IVO_ART}/night-ferry.webp`,
   paperSatellites: `${IVO_ART}/paper-satellites.webp`,
-  slowWeather: `${IVO_ART}/slow-weather.webp`,
+  slowWeather: `${IVO_ART}/rainy-window.webp`,
   firstFrost: `${IVO_ART}/first-frost.webp`,
   glassCoast: `${IVO_ART}/glass-coast.webp`,
   lowSun: `${IVO_ART}/low-sun.webp`,
