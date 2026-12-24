@@ -63,7 +63,7 @@ describe('DemoPublicProfileSurface', () => {
       activeSubtitle: 'Artist profile',
     });
     expect(state.heroImageUrl).toBe(
-      '/img/demo-artists/ivo-lindqvist/avatar.webp'
+      '/img/demo-artists/ivo-lindqvist/white-building.webp'
     );
 
     render(
