@@ -5,6 +5,7 @@ import { MarketingEmailSignup } from '@/components/marketing/MarketingEmailSignu
 import { ClientProviders } from '@/components/providers/ClientProviders';
 import { PublicPageShell } from '@/components/site/PublicPageShell';
 import { MarketingEnhancements } from '@/features/home/MarketingEnhancements';
+import { MarketingClickBeacon } from '@/features/tracking/MarketingClickBeacon';
 import { getSiteChrome } from '@/lib/content-records/site-chrome.server';
 
 export const revalidate = false;
@@ -26,6 +27,7 @@ export default async function MarketingLayout({
       >
         {children}
         <MarketingEnhancements />
+        <MarketingClickBeacon />
         <div aria-hidden='true' className='marketing-noise' />
       </PublicPageShell>
     </ClientProviders>
