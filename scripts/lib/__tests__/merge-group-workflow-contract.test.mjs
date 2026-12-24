@@ -1055,16 +1055,24 @@ describe('merge_group workflow contract', () => {
     }
   });
 
-  it('emits an explicit full_web_units merge suite scope after PR Ready (JOV-10687)', () => {
-    const scope = getJobBlock(CI_WORKFLOW, 'ci-merge-suite-scope');
-    expect(scope).toContain('name: Merge Suite Scope / full_web_units');
-    expect(scope).toContain('ci-merge-group-ready');
-    expect(scope).toContain("needs.ci-merge-group-ready.result == 'success'");
-    expect(scope).toContain('full_web_units');
-    expect(scope).toContain(
+  it('records full_web_units inside PR Ready before GitHub can merge (JOV-17980)', () => {
+    expect(CI_WORKFLOW).not.toContain('\n  ci-merge-suite-scope:');
+    const ready = getJobBlock(CI_WORKFLOW, 'ci-merge-group-ready');
+    const claim = getStepBlock(ready, 'Merge Suite Scope / full_web_units');
+    expect(ready.indexOf('name: Evaluate combined-head checks')).toBeLessThan(
+      ready.indexOf('name: Merge Suite Scope / full_web_units')
+    );
+    expect(claim).toContain(
+      "steps.evaluate.outputs.suite_scope == 'full_web_units'"
+    );
+    expect(claim).toContain(
       'Cannot claim full_web_units without successful Unit Tests'
     );
-    expect(scope).toContain('runs-on: ubuntu-24.04');
+    expect(claim).not.toContain('runs-on:');
+    expect(claim).not.toContain('timeout-minutes:');
+    expect(claim).not.toContain('permissions:');
+    expect(ready).toContain('timeout-minutes: 2');
+    expect(ready).toContain('suite_scope=full_web_units');
     expect(CI_WORKFLOW).toContain('ordinary_admission');
   });
 
