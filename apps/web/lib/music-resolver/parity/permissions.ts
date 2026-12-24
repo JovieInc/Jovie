@@ -68,6 +68,8 @@ export const TIDAL_OEMBED_TERMS_REVIEWED_ON = '2026-12-23';
 /**
  * YouTube Terms dated 2022-01-05 permit showing videos through the embeddable
  * player. Automated access otherwise needs prior written permission.
+ * This blocks oEmbed identity only. A MusicBrainz url-rel that Deezer confirms
+ * is a different source and may name a YouTube or Tidal catalog URL.
  * youtube.com/oembed is the oEmbed.com-listed embed endpoint, not a documented
  * API Service (developers.google.com/youtube/oembed was 404 on review). Title
  * and author_name used to confirm an ISRC, without showing the player, are not

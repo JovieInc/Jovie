@@ -75,4 +75,23 @@ describe('ArtistProfileOutcomesCarousel', () => {
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
+
+  it('shows each outcome as the profile state that delivers it, with no rules between', async () => {
+    const { container } = render(
+      <ArtistProfileOutcomesCarousel
+        outcomes={ARTIST_PROFILE_COPY.outcomes}
+        modes={ARTIST_PROFILE_COPY.adaptive.modes}
+      />
+    );
+    expect(
+      screen.getByTestId('marketing-section-feature-grid')
+    ).toHaveAttribute('data-marketing-variant', '4-equal');
+    const cards = screen.getAllByTestId('artist-profile-outcome-card');
+    expect(cards).toHaveLength(4);
+    for (const card of cards) {
+      expect(within(card).getAllByRole('img')).toHaveLength(1);
+      expect(card.className).not.toMatch(/border|divide/);
+    }
+    await expectNoA11yViolations(container);
+  });
 });

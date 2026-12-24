@@ -201,8 +201,6 @@ describe('shared public resolver boundary', () => {
   });
 
   it.each([
-    { input: 'https://tidal.com/browse/track/42', kind: 'track' },
-    { input: 'https://music.youtube.com/watch?v=dQw4w9WgXcQ', kind: 'track' },
     { input: 'https://soundcloud.com/artist/song', kind: 'track' },
     {
       input: 'https://music.amazon.com/albums/B00XYZ',
@@ -215,6 +213,23 @@ describe('shared public resolver boundary', () => {
         { error: { code: 'UNSUPPORTED_INPUT', retryable: false } }
       );
       expect(resolve).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    'https://music.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://tidal.com/track/42',
+  ])(
+    'sends a %s track URL to the resolver instead of rejecting it',
+    async input => {
+      resolve.mockResolvedValue({ ...richResult, status: 'no_match' });
+      await resolvePublicMusic(
+        musicResolveSchema.parse({ input, kind: 'track' })
+      );
+      expect(resolve).toHaveBeenCalledWith(
+        { kind: 'track', url: input, territory: undefined },
+        expect.anything()
+      );
     }
   );
 

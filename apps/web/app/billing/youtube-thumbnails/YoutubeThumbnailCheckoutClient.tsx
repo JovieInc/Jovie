@@ -3,8 +3,8 @@
 import { Button } from '@jovie/ui';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import { ClaimTerms } from '@/app/claim/ClaimTerms';
 import { track } from '@/lib/analytics';
-import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
 import { useCheckoutMutation } from '@/lib/queries';
 
 export function YoutubeThumbnailCheckoutClient({
@@ -82,14 +82,7 @@ export function YoutubeThumbnailCheckoutClient({
         </div>
       </div>
 
-      {proofPending ? (
-        <p
-          className='mt-5 text-sm text-secondary-token'
-          data-testid='checkout-go-live-terms'
-        >
-          {PROOF_PENDING_TERMS}
-        </p>
-      ) : null}
+      {proofPending ? <ClaimTerms className='mt-5' /> : null}
       {wasCancelled ? (
         <p className='mt-5 text-sm text-secondary-token' role='status'>
           Checkout was cancelled. Nothing was charged.

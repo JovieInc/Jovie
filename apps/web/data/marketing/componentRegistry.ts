@@ -325,7 +325,7 @@ const SECTION_RESOLUTIONS = {
       'ArtistProfileOutcomesCarousel',
       MARKETING_PEN_CONTRACT_IDS.section.featureGrid,
       'penContractId={MARKETING_PEN_CONTRACT_IDS.section.featureGrid}',
-      1,
+      2,
       [
         {
           source:
@@ -408,7 +408,7 @@ const SECTION_RESOLUTIONS = {
       'ArtistProfileHowItWorks',
       MARKETING_PEN_CONTRACT_IDS.section.howItWorks,
       'penContractId={MARKETING_PEN_CONTRACT_IDS.section.howItWorks}',
-      1,
+      2,
       [
         {
           source:
@@ -550,7 +550,7 @@ const SECTION_RESOLUTIONS = {
       'MarketingShippedSitesShowcase',
       MARKETING_PEN_CONTRACT_IDS.section.productGallery,
       'penContractId={MARKETING_PEN_CONTRACT_IDS.section.productGallery}',
-      1,
+      2,
       [
         {
           source:
@@ -620,7 +620,7 @@ const SECTION_RESOLUTIONS = {
       'ArtistProfileCaptureSection',
       MARKETING_PEN_CONTRACT_IDS.section.capture,
       'penContractId={MARKETING_PEN_CONTRACT_IDS.section.capture}',
-      2,
+      3,
       [
         {
           source:

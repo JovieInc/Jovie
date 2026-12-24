@@ -32,6 +32,7 @@ function fakePage(
   const locator = {
     first: () => locator,
     waitFor: vi.fn(async () => undefined),
+    scrollIntoViewIfNeeded: vi.fn(async () => undefined),
     evaluate: vi.fn(async () => ({
       left: 2,
       top: 3,
@@ -128,46 +129,19 @@ describe('product-shot renderer operational paths', () => {
     }
   });
 
-  it('does not wait on a lazy image inside a hidden container', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'shot-hidden-image-'));
-    writeFileSync(join(root, 'source.ts'), 'fixture source\n');
-    const png = await sharp({
-      create: { width: 16, height: 16, channels: 3, background: '#334455' },
-    })
-      .png()
-      .toBuffer();
-    const { page } = fakePage(png);
-    const decodeHidden = vi.fn(() => new Promise<void>(() => undefined));
-    const decodeVisible = vi.fn(async () => undefined);
-    vi.stubGlobal('document', {
-      fonts: { ready: Promise.resolve() },
-      images: [
-        {
-          complete: false,
-          checkVisibility: () => false,
-          decode: decodeHidden,
-        },
-        {
-          complete: false,
-          checkVisibility: () => true,
-          decode: decodeVisible,
-        },
-      ],
-    });
-    page.evaluate.mockImplementationOnce(async (fn?: unknown) => {
-      await (fn as () => Promise<void>)();
-      return { width: 100, height: 100 };
-    });
-    try {
-      await renderShot(page as unknown as Page, 'http://localhost:3000', spec, {
-        outDir: join(root, 'output'),
-        repoRoot: root,
-      });
-    } finally {
-      vi.unstubAllGlobals();
-    }
-    expect(decodeHidden).not.toHaveBeenCalled();
-    expect(decodeVisible).toHaveBeenCalledOnce();
+  it('fails the shot when fonts or images never finish loading', async () => {
+    const outDir = join(mkdtempSync(join(tmpdir(), 'shot-hang-')), 'output');
+    const { page } = fakePage(Buffer.alloc(0));
+    page.evaluate.mockImplementationOnce(() => new Promise(() => undefined));
+
+    await expect(
+      renderShot(page as unknown as Page, 'http://localhost:3000', spec, {
+        outDir,
+        readyTimeoutMs: 20,
+      })
+    ).rejects.toThrow('unit-fixture: fonts or images still loading after 20ms');
+    expect(page.screenshot).not.toHaveBeenCalled();
+    expect(existsSync(outDir)).toBe(false);
   });
 
   it('fails the capture instead of resampling a crop wider than displayWidth', async () => {
@@ -238,6 +212,15 @@ describe('product-shot renderer operational paths', () => {
       renderShot(page as unknown as Page, 'http://localhost:3000', spec)
     ).rejects.toThrow('route unavailable');
     expect(page.screenshot).not.toHaveBeenCalled();
+  });
+
+  it('scrolls every crop target into view before measuring any of them', async () => {
+    const { page, locator } = fakePage(Buffer.from('unused'));
+    await cropBox(page as unknown as Page, { ...spec, crop: ['main', 'nav'] });
+    expect(locator.scrollIntoViewIfNeeded).toHaveBeenCalledTimes(2);
+    expect(
+      locator.scrollIntoViewIfNeeded.mock.invocationCallOrder[1]
+    ).toBeLessThan(locator.evaluate.mock.invocationCallOrder[0] ?? 0);
   });
 
   it('rejects a crop with no painted box', async () => {

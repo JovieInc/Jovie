@@ -23,10 +23,11 @@ import {
 } from '@/lib/profile/spotify-profile-identity';
 import { refundFirstMonthAndCancel } from '@/lib/stripe/claim-rejection-refund';
 import { logger } from '@/lib/utils/logger';
+import { proofReviewFacts, proofReviewLines } from './artist-proof';
 import {
   ClaimDecisionLeaseLostError,
+  claimFactsUnchanged,
   holdsDecisionLease,
-  paymentUnchanged,
   releaseClaimDecision,
   reserveClaimDecision,
 } from './claim-decision-lease.server';
@@ -50,12 +51,7 @@ export function claimVerificationCardKey(profileId: string, round = 0): string {
   return `${CLAIM_VERIFICATION_CARD_PREFIX}${profileId}${round > 0 ? `.r${round}` : ''}`;
 }
 
-/** Profile id from a claim card's idempotency key, or null for other cards. */
-export function profileIdFromClaimCardKey(key: string): string | null {
-  return key.startsWith(CLAIM_VERIFICATION_CARD_PREFIX)
-    ? key.slice(CLAIM_VERIFICATION_CARD_PREFIX.length).split('.')[0] || null
-    : null;
-}
+export { profileIdFromClaimCardKey } from './claim-card-key';
 
 const NOTHING_TO_REFUND = 'there is nothing to refund.';
 
@@ -66,7 +62,8 @@ function httpsOnly(url: string): string | null {
 /**
  * File the review card. The payload is derived only from the stored record,
  * so webhook retries replay the same card instead of conflicting. A waiting
- * card is rewritten when the artist pays; a decided card never changes.
+ * card is rewritten when the artist pays or sends proof; a decided card never
+ * changes.
  */
 export async function fileClaimVerificationCard(input: {
   readonly profileId: string;
@@ -92,28 +89,30 @@ export async function fileClaimVerificationCard(input: {
       kind: 'decision',
       product: 'jov',
       title: `Verify artist claim: ${artist}`.slice(0, 120),
-      body: (record.proofOnly && record.paidAt === null
-        ? [
-            `@${input.handle} was admitted free and asked to link ${artist} (${record.reach.value.toLocaleString('en-US')} Spotify followers). Their page is private until you approve.`,
-            `Account email: ${input.requesterEmail ?? 'unknown'}. Requested ${record.requestedAt}. Nothing was paid.`,
-            `Approve links the artist and publishes the page. Reject keeps the page private; ${NOTHING_TO_REFUND}`,
-          ]
-        : [
-            `@${input.handle} paid $12 and asked to link ${artist} (${record.reach.value.toLocaleString('en-US')} Spotify followers, threshold ${record.reach.threshold.toLocaleString('en-US')}).`,
-            `Requested ${record.requestedAt}, paid ${record.paidAt ?? 'unknown'}.`,
-            ...(input.requesterEmail
-              ? [`Account email: ${input.requesterEmail}.`]
-              : []),
-            ...(record.paidAfterRejection
-              ? [
-                  'We rejected this claim before, and this payment was not refunded.',
-                ]
-              : []),
-            record.paymentReversedAt
-              ? `That payment was refunded or disputed ${record.paymentReversedAt}. Approve links the artist to their profile. Reject leaves the artist unlinked; ${NOTHING_TO_REFUND}`
-              : 'Approve links the artist to their profile. Reject refunds the first month and cancels the subscription.',
-          ]
-      ).join('\n'),
+      body: [
+        ...(record.proofOnly && record.paidAt === null
+          ? [
+              `@${input.handle} was admitted free and asked to link ${artist} (${record.reach.value.toLocaleString('en-US')} Spotify followers). Their page is private until you approve.`,
+              `Account email: ${input.requesterEmail ?? 'unknown'}. Requested ${record.requestedAt}. Nothing was paid.`,
+              `Approve links the artist and publishes the page. Reject keeps the page private; ${NOTHING_TO_REFUND}`,
+            ]
+          : [
+              `@${input.handle} paid $12 and asked to link ${artist} (${record.reach.value.toLocaleString('en-US')} Spotify followers, threshold ${record.reach.threshold.toLocaleString('en-US')}).`,
+              `Requested ${record.requestedAt}, paid ${record.paidAt ?? 'unknown'}.`,
+              ...(input.requesterEmail
+                ? [`Account email: ${input.requesterEmail}.`]
+                : []),
+              ...(record.paidAfterRejection
+                ? [
+                    'We rejected this claim before, and this payment was not refunded.',
+                  ]
+                : []),
+              record.paymentReversedAt
+                ? `That payment was refunded or disputed ${record.paymentReversedAt}. Approve links the artist to their profile. Reject leaves the artist unlinked; ${NOTHING_TO_REFUND}`
+                : 'Approve links the artist to their profile. Reject refunds the first month and cancels the subscription.',
+            ]),
+        ...proofReviewLines(record),
+      ].join('\n'),
       recommendation:
         'Approve only with ownership evidence (artist email domain, verified social, distributor account). Otherwise reject.',
       defaultIfSilent:
@@ -122,6 +121,7 @@ export async function fileClaimVerificationCard(input: {
       amountUsd: null,
       preflightReceiptId: null,
       evidence,
+      facts: proofReviewFacts(record),
       // No automatic default (coordinator decision 2026-10-21): auto-reject
       // would turn away a paying customer and auto-approve would defeat the
       // guard. The card escalates on Home at 24h and 48h instead.
@@ -130,9 +130,11 @@ export async function fileClaimVerificationCard(input: {
     },
     new Date(),
     {
-      // A payment or its reversal changes what a waiting card must say. An
-      // unpaid filing never revises, so a late one cannot erase a payment.
-      revisePending: record.paidAt !== null,
+      // A payment, its reversal or the artist's proof changes what a waiting
+      // card must say. A filing with none of them never revises, so a late one
+      // cannot erase any.
+      revisePending:
+        record.paidAt !== null || proofReviewLines(record).length > 0,
     }
   );
   if (result.outcome === 'conflict') {
@@ -304,7 +306,7 @@ async function linkVerifiedArtist(input: {
   readonly settings: unknown;
   readonly next: ClaimVerificationRecord;
   readonly leaseId: string;
-  readonly paidAt: string | null;
+  readonly seen: ClaimVerificationRecord;
 }): Promise<string[]> {
   const { next } = input;
   const base =
@@ -339,7 +341,7 @@ async function linkVerifiedArtist(input: {
         and(
           eq(creatorProfiles.id, input.profileId),
           holdsDecisionLease(input.leaseId),
-          paymentUnchanged(input.paidAt)
+          claimFactsUnchanged(input.seen)
         )
       )
       .returning({ id: creatorProfiles.id });
@@ -472,7 +474,7 @@ export async function decideClaimVerification(input: {
           settings,
           next,
           leaseId,
-          paidAt: current.paidAt,
+          seen: current,
         });
       } catch (error) {
         if (error instanceof SpotifyProfileIdentityConflictError) {
@@ -492,7 +494,7 @@ export async function decideClaimVerification(input: {
           and(
             eq(creatorProfiles.id, input.profileId),
             holdsDecisionLease(leaseId),
-            paymentUnchanged(current.paidAt)
+            claimFactsUnchanged(current)
           )
         )
         .returning({ id: creatorProfiles.id });
@@ -503,8 +505,8 @@ export async function decideClaimVerification(input: {
     // retried reject reuses the Stripe idempotency key, so it never refunds
     // twice.
     await releaseClaimDecision(input.profileId, leaseId);
-    // The artist paid while this decision ran, or another decision took over.
-    // The reviewer decides again on the claim as it now stands.
+    // The artist paid or sent proof while this decision ran, or another
+    // decision took over. The reviewer decides again on the claim as it stands.
     if (error instanceof ClaimDecisionLeaseLostError) {
       return { outcome: 'in_progress' };
     }

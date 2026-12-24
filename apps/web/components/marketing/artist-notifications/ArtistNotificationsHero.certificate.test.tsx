@@ -54,7 +54,7 @@ describe('ArtistNotificationsHero states', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', {
-        name: 'Claim your page and turn on notifications',
+        name: 'Claim Your Profile and turn on notifications',
       })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import {
   assertAuthenticatedShell,
@@ -265,6 +267,39 @@ test('the final assertion accepts a painted shell behind a producer dialog', asy
     await assertAuthenticatedShell(fixture.page, '/app/tasks');
     fixture.elements.get('frame').shown = false;
     await assert.rejects(assertAuthenticatedShell(fixture.page, '/app/tasks'));
+  }
+});
+
+test('a page behind the Ovie privacy lock is not evidence', async t => {
+  const out = mkdtempSync(path.join(tmpdir(), 'visual-lock-'));
+  const before = process.env.PR_VISUAL_OUT;
+  process.env.PR_VISUAL_OUT = out;
+  t.after(() => {
+    if (before === undefined) delete process.env.PR_VISUAL_OUT;
+    else process.env.PR_VISUAL_OUT = before;
+    rmSync(out, { recursive: true });
+  });
+  writeFileSync(
+    path.join(out, 'routing.json'),
+    JSON.stringify({
+      files: ['README.md', 'apps/web/lib/admin/screenshots.ts'],
+    })
+  );
+  for (const mobile of [false, true]) {
+    const fixture = shellFixture(mobile);
+    await waitForAuthenticatedShell(fixture.page, '/app/ov/screenshots');
+    await assertAuthenticatedShell(fixture.page, '/app/ov/screenshots');
+    fixture.elements.set('lock', {
+      id: 'lock',
+      parent: 'page',
+      tag: 'div',
+      attrs: { 'data-workspace-lock': 'true' },
+      shown: true,
+    });
+    await assert.rejects(
+      assertAuthenticatedShell(fixture.page, '/app/ov/screenshots'),
+      /privacy lock covered the capture of \/app\/ov\/screenshots, so the picture shows none of apps\/web\/lib\/admin\/screenshots\.ts\. Add a Storybook story/
+    );
   }
 });
 

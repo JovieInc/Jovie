@@ -248,7 +248,7 @@
     },
     ".claude/rules/pr-stacking.md": {
       "owner": "@itstimwhite",
-      "claim": "Small main-based roots and dependent native stacks follow canonical PR flow.",
+      "claim": "Small main-based roots and dependent parent-branch stacks follow canonical PR flow.",
       "sources": [
         {
           "path": "docs/PR_FLOW.md",

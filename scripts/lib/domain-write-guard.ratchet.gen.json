@@ -195,7 +195,7 @@
       "creatorProfiles": 3
     },
     "apps/web/lib/claim/claim-verification.server.ts": {
-      "creatorProfiles": 3
+      "creatorProfiles": 2
     },
     "apps/web/lib/db/batch.ts": {
       "socialLinks": 1

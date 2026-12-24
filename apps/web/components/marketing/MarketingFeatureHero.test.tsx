@@ -133,4 +133,21 @@ describe('MarketingFeatureHero', () => {
     const inset = rule?.[1].match(/inset:\s*([^;]+);/)?.[1].trim();
     expect(inset).toMatch(/^calc\(-1 \* var\(--space-\d+\)\) -25% -20%$/);
   });
+
+  it('gives the phone height to bottom padding under the cookie card on phones, so the hero height never changes', () => {
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureHero.css'),
+      'utf8'
+    );
+    const phones = css.match(
+      /@media \(max-width: 767\.98px\) \{([\s\S]*?)\n\}/
+    )?.[1];
+    expect(phones).toBeDefined();
+    expect(phones).toMatch(
+      /__section\s*\{\s*padding-bottom: var\(--cookie-banner-h, 0px\);/
+    );
+    expect(phones).toMatch(
+      /__phone\s*\{\s*height: calc\(\s*var\(--feature-hero-phone-show\) - var\(--cookie-banner-h, 0px\)\s*\);/
+    );
+  });
 });
