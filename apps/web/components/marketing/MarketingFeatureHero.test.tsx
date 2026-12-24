@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -120,5 +122,15 @@ describe('MarketingFeatureHero', () => {
     expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
     expect(hero.closest('[data-hero-kind]')).toBeNull();
     expect(screen.getByTestId('media')).toHaveTextContent('Live rows');
+  });
+
+  it('keeps the light origin fixed while the media grows, so it never counts as layout shift', () => {
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureHero.css'),
+      'utf8'
+    );
+    const rule = css.match(/\.marketing-feature-hero__light\s*\{([^}]*)\}/);
+    const inset = rule?.[1].match(/inset:\s*([^;]+);/)?.[1].trim();
+    expect(inset).toMatch(/^calc\(-1 \* var\(--space-\d+\)\) -25% -20%$/);
   });
 });
