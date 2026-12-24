@@ -9,6 +9,11 @@
  */
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import {
+  PRODUCT_SCREENSHOT_CAPTURE_PAGE_PATHS,
+  PRODUCTION_BLOCKED_PAGE_EXACT,
+  PRODUCTION_BLOCKED_PAGE_PREFIXES,
+} from '../../apps/web/lib/security/production-blocked-routes.ts';
 import { createImportClosureReader } from '../../scripts/lib/component-import-closure.mjs';
 import { renderingRoots } from '../../scripts/lib/rendering-reachability.mjs';
 import { buildAppRouteIndex } from './pr-visual-capture-first-party-status.mjs';
@@ -35,6 +40,15 @@ const INTERCEPT = /\/\(\.+/u;
 /** @type {Map<string, ReturnType<typeof buildIndex>>} */
 const indexes = new Map();
 
+/** The capture build is a production build: development-only pages 404 there. */
+function productionBlocked(url) {
+  if (PRODUCT_SCREENSHOT_CAPTURE_PAGE_PATHS.includes(url)) return false;
+  return (
+    PRODUCTION_BLOCKED_PAGE_EXACT.includes(url) ||
+    PRODUCTION_BLOCKED_PAGE_PREFIXES.some(prefix => url.startsWith(prefix))
+  );
+}
+
 function staticPageUrl(file, serves) {
   if (INTERCEPT.test(file) || file.includes('[')) return null;
   const rel = file
@@ -51,7 +65,7 @@ function staticPageUrl(file, serves) {
       !segment.startsWith('@')
   );
   const url = `/${kept.join('/')}`.replace(/\/$/u, '') || '/';
-  return serves(url) ? url : null;
+  return serves(url) && !productionBlocked(url) ? url : null;
 }
 
 function rememberShortest(map, file, url) {
