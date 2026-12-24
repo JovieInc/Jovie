@@ -26,7 +26,7 @@ import {
 
 const registry = [
   {
-    id: 'web.marketing-launch',
+    id: 'web.marketing-smart-links',
     platform: 'web',
     owner: 'm',
     sources: [],
@@ -191,7 +191,7 @@ fi
     const ledger = auditScreens({ registry });
     const byId = Object.fromEntries(ledger.screens.map(s => [s.id, s.verdict]));
     assert.deepEqual(byId, {
-      'web.marketing-launch': 'missing-evidence',
+      'web.marketing-smart-links': 'missing-evidence',
       'web.homepage': 'missing-evidence',
       'web.tasks': 'missing-evidence',
       'web.public-profile': 'red',
@@ -206,7 +206,7 @@ fi
       registry,
       routeDom: new Map([
         [
-          '/launch',
+          '/smart-links',
           [
             {
               viewport: 'mobile',
@@ -241,7 +241,7 @@ fi
     });
     const byId = Object.fromEntries(ledger.screens.map(s => [s.id, s]));
     assert.equal(byId['web.homepage'].verdict, 'green');
-    assert.deepEqual(byId['web.marketing-launch'].findings, [
+    assert.deepEqual(byId['web.marketing-smart-links'].findings, [
       'mobile: clipped-heading h1#hero-heading',
     ]);
     assert.equal(
@@ -374,7 +374,7 @@ fi
       headSha: 'abcdef0123456789',
       routeDom: new Map([
         [
-          '/launch',
+          '/smart-links',
           [
             {
               viewport: 'desktop',
@@ -388,7 +388,7 @@ fi
     assert.deepEqual(
       plans.map(plan => plan.fingerprint),
       [
-        'screen-audit:web.marketing-launch',
+        'screen-audit:web.marketing-smart-links',
         'screen-audit:web.public-profile',
         'screen-audit:uncovered',
         'screen-audit:missing-evidence',
@@ -405,7 +405,7 @@ fi
       const dom = join(root, 'route-dom-certification-sha', 'marketing');
       mkdirSync(dom, { recursive: true });
       writeFileSync(
-        join(dom, 'launch-desktop.json'),
+        join(dom, 'smart-links-desktop.json'),
         JSON.stringify({
           findings: [{ kind: 'clipped-heading', elements: ['h2'] }],
         })
@@ -417,10 +417,10 @@ fi
           sourceGitSha: 'abc',
           receipts: [
             {
-              route: '/launch',
+              route: '/smart-links',
               viewport: 'desktop',
               state: 'default',
-              snapshotPath: 'marketing/launch-desktop.json',
+              snapshotPath: 'marketing/smart-links-desktop.json',
             },
           ],
         })
@@ -438,7 +438,7 @@ fi
       const loaded = loadArtifacts(root);
       assert.equal(loaded.headSha, 'abc');
       assert.equal(
-        loaded.routeDom.get('/launch')[0].findings[0].kind,
+        loaded.routeDom.get('/smart-links')[0].findings[0].kind,
         'clipped-heading'
       );
       assert.ok(loaded.proofs.has('web.tasks'));
@@ -451,7 +451,7 @@ fi
   it('builds the per-PR manifest from changed paths', () => {
     const manifest = changedScreenManifest(
       [
-        'apps/web/app/(marketing)/launch/page.tsx',
+        'apps/web/app/(marketing)/smart-links/page.tsx',
         'apps/web/app/brand-new/page.tsx',
         'README.md',
       ],
@@ -460,7 +460,7 @@ fi
     assert.equal(manifest.schema, 'screen-audit-manifest/v1');
     assert.deepEqual(
       manifest.screens.map(s => [s.screenId, s.producer]),
-      [['web.marketing-launch', 'marketing-route']]
+      [['web.marketing-smart-links', 'marketing-route']]
     );
     assert.deepEqual(manifest.unregistered, [
       'apps/web/app/brand-new/page.tsx',
@@ -476,7 +476,7 @@ fi
     const root = mkdtempSync(join(tmpdir(), 'screen-audit-cli-'));
     try {
       const changed = join(root, 'changed.txt');
-      writeFileSync(changed, 'apps/web/app/(marketing)/launch/page.tsx\n');
+      writeFileSync(changed, 'apps/web/app/(marketing)/smart-links/page.tsx\n');
       const manifest = spawnSync(
         process.execPath,
         [script, '--changed', changed],
@@ -485,7 +485,7 @@ fi
       assert.equal(manifest.status, 0, manifest.stderr);
       assert.equal(
         JSON.parse(manifest.stdout).screens[0].screenId,
-        'web.marketing-launch'
+        'web.marketing-smart-links'
       );
 
       const out = join(root, 'ledger.json');
