@@ -5,7 +5,11 @@ const COMPONENT_CHECKER_PREFIX = '/exp/component-checker?id=';
 export const COMPONENT_CHECKER_CAPTURE_ROUTE = `${COMPONENT_CHECKER_PREFIX}marketing-hero`;
 
 export function captureFixturePersona(route) {
-  if (route.startsWith(COMPONENT_CHECKER_PREFIX)) return 'admin';
+  if (
+    route.startsWith(COMPONENT_CHECKER_PREFIX) ||
+    /^\/app\/ov(?:[/?]|$)/.test(route)
+  )
+    return 'admin';
   return route.startsWith('/app/') ||
     route === BILLING_SUCCESS_CAPTURE_ROUTE ||
     route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE
