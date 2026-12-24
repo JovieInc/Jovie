@@ -1,7 +1,8 @@
 import '../../fixtures/release-landing-page';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
+import { LISTEN_COOKIE } from '@/constants/app';
 import { NEVER_SAY_A_WORD_OPAQUE_PROFILE_FIXTURE } from '@/lib/profile/opaque-internal-profile-handle';
 
 import { defaultProps } from '../../fixtures/release-landing-page-data';
@@ -10,6 +11,10 @@ import { defaultProps } from '../../fixtures/release-landing-page-data';
 // Tests (@critical)
 // ---------------------------------------------------------------------------
 describe('@critical ReleaseLandingPage', () => {
+  afterEach(() => {
+    document.cookie = `${LISTEN_COOKIE}=; path=/; max-age=0`;
+  });
+
   it('renders release title and artist name', () => {
     render(<ReleaseLandingPage {...defaultProps} />);
     expect(screen.getByText('Midnight Drive')).toBeDefined();
@@ -40,11 +45,11 @@ describe('@critical ReleaseLandingPage', () => {
     );
   });
 
-  it('makes the first available DSP the Stream Now primary action', () => {
+  it('makes the first available DSP the Listen primary action', () => {
     render(<ReleaseLandingPage {...defaultProps} />);
     const buttons = screen.getAllByTestId('provider-button');
 
-    expect(buttons[0]).toHaveAttribute('data-label', 'Stream Now');
+    expect(buttons[0]).toHaveAttribute('data-label', 'Listen');
     expect(buttons[0]).toHaveAttribute('data-primary', 'true');
     expect(
       screen.getByRole('group', { name: 'Choose a streaming service' })
