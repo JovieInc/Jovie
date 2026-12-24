@@ -86,6 +86,8 @@ export default async function ClaimPage({
 }>) {
   const state = parseClaimPageState((await searchParams).state);
   const stateCopy = state ? STATE_COPY[state] : null;
+  // Another search cannot help an artist we turned down; only support can.
+  const canSearch = state !== 'turned_down';
   // Paint the consent card with the HTML: on this thin page it is the largest
   // text, so mounting it after hydration made it the LCP element (~4.5s on the
   // throttled-mobile entry gate, budget 4000ms).
@@ -104,12 +106,13 @@ export default async function ClaimPage({
         {stateCopy ? (
           <ContentSurfaceCard data-testid={`claim-state-${state}`}>
             <ContentSectionHeader
-              density='compact'
+              headingLevel={canSearch ? undefined : 'h1'}
+              className='px-5 py-4 sm:px-6'
               title={stateCopy.title}
               subtitle={stateCopy.body}
             />
             {stateCopy.action ? (
-              <div className='px-5 pb-5 sm:px-6'>
+              <div className='px-5 py-4 sm:px-6'>
                 <Button asChild variant='secondary' size='lg'>
                   <Link href={stateCopy.action.href}>
                     {stateCopy.action.label}
@@ -120,24 +123,26 @@ export default async function ClaimPage({
           </ContentSurfaceCard>
         ) : null}
 
-        <ContentSurfaceCard className='overflow-hidden'>
-          <ContentSectionHeader
-            headingLevel='h1'
-            className='px-5 py-4 sm:px-6'
-            titleClassName='text-base'
-            subtitleClassName='mt-1 text-sm leading-5'
-            title='Claim Your Artist Profile'
-            subtitle={`${FREE_CLAIM.note} ${PRO_CLAIM.displayName} is ${PRICE_DISPLAY}. Cancel anytime.`}
-          />
-          <div className='px-5 py-5 sm:px-6'>
-            {/* /claim has no layout of its own and the root layout provides no
+        {canSearch ? (
+          <ContentSurfaceCard className='overflow-hidden'>
+            <ContentSectionHeader
+              headingLevel='h1'
+              className='px-5 py-4 sm:px-6'
+              titleClassName='text-base'
+              subtitleClassName='mt-1 text-sm leading-5'
+              title='Claim Your Artist Profile'
+              subtitle={`${FREE_CLAIM.note} ${PRO_CLAIM.displayName} is ${PRICE_DISPLAY}. Cancel anytime.`}
+            />
+            <div className='px-5 py-5 sm:px-6'>
+              {/* /claim has no layout of its own and the root layout provides no
                 QueryClientProvider, so the search hook would throw "No
                 QueryClient set" during SSR without this scoped client. */}
-            <HomepageQueryProvider>
-              <ClaimArtistSearch />
-            </HomepageQueryProvider>
-          </div>
-        </ContentSurfaceCard>
+              <HomepageQueryProvider>
+                <ClaimArtistSearch />
+              </HomepageQueryProvider>
+            </div>
+          </ContentSurfaceCard>
+        ) : null}
       </div>
     </StandaloneProductPage>
   );
