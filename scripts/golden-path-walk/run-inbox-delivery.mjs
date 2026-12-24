@@ -36,7 +36,9 @@ export function inboxAddresses(mailboxBase) {
 }
 
 /**
- * Lease an address, sign up once, release the lease whatever happened.
+ * Lease an address and sign up once. The lease is released early only when no
+ * sign-up can still be in flight: a failed walk may have one that lands late,
+ * and an account made after its lease closes is never cleaned up.
  * @param {{
  *   env: Record<string, string | undefined>,
  *   lease: (action: string, body: object) => Promise<any>,
@@ -66,12 +68,14 @@ export async function runInboxDelivery({ env, lease, walk, print, runId }) {
     return false;
   }
   let passed = false;
+  let settled = false;
   try {
     if (
       !inboxAddresses(env.E2E_PROD_SIGNUP_EMAIL_BASE ?? '').includes(
         leased.email
       )
     ) {
+      settled = true;
       print('result: blocked; the leased address is not on the canary inbox');
     } else {
       const { deliveryMs, exitCode } = await walk(leased.email);
@@ -79,6 +83,7 @@ export async function runInboxDelivery({ env, lease, walk, print, runId }) {
         exitCode === 0 &&
         Number.isSafeInteger(deliveryMs) &&
         (deliveryMs ?? -1) >= 0;
+      settled = passed;
       print(
         passed
           ? `result: an emailed code signed up a new account; delivered in ${deliveryMs} ms`
@@ -87,16 +92,19 @@ export async function runInboxDelivery({ env, lease, walk, print, runId }) {
     }
   } catch {
     print('result: failed');
-  } finally {
-    try {
-      await lease('release', {
-        leaseId: leased.leaseId,
-        releaseToken: leased.releaseToken,
-      });
-      print('test account: released for cleanup');
-    } catch {
-      print('test account: not released; its lease expires within an hour');
-    }
+  }
+  if (!settled) {
+    print('test account: kept until its lease expires within an hour');
+    return false;
+  }
+  try {
+    await lease('release', {
+      leaseId: leased.leaseId,
+      releaseToken: leased.releaseToken,
+    });
+    print('test account: released for cleanup');
+  } catch {
+    print('test account: not released; its lease expires within an hour');
   }
   return passed;
 }

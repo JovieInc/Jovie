@@ -110,14 +110,18 @@ describe('inbox delivery proof', () => {
         throw new Error(`${EMAIL} ${TOKEN}`);
       },
     ],
-  ])('fails on %s without printing private values', async (_, walk) => {
-    const { lines, passed } = run({ walk });
-    expect(await passed).toBe(false);
-    expect(lines).toEqual([
-      'result: failed',
-      'test account: released for cleanup',
-    ]);
-  });
+  ])(
+    'fails on %s, keeps the lease and prints no private values',
+    async (_, walk) => {
+      const { lines, deps, passed } = run({ walk });
+      expect(await passed).toBe(false);
+      expect(deps.lease).toHaveBeenCalledTimes(1);
+      expect(lines).toEqual([
+        'result: failed',
+        'test account: kept until its lease expires within an hour',
+      ]);
+    }
+  );
 
   it('offers exactly two addresses on the untagged mailbox', () => {
     expect(inboxAddresses('Signup+other@Canary.Example.Test')).toEqual([

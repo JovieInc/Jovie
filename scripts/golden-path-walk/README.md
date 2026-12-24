@@ -70,7 +70,9 @@ ownership is confirmed.
 `run-inbox-delivery.mjs` leases one of two addresses on the canary inbox
 (`workers/canary-otp`), signs up once with the code that arrived there, checks
 that the account was created after the code was requested, and releases the
-lease. It has no database access and never retries.
+lease. After a failed run it keeps the lease until it expires within an hour,
+because a late sign-up on a closed lease would never be cleaned up. It has no
+database access and never retries.
 
 It runs on the 12-hour certification clock event, apart from release
 certification. A pass means only that an emailed code signed up a new account.

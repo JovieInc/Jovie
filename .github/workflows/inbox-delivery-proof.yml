@@ -1,6 +1,6 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
-# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main against https://jov.ie. Signs up one leased address on the canary inbox with an emailed code and releases the lease. No database access. The lease secret and the receive-only inbox token are scoped to the proof step. A failed clock run files one deduplicated Linear repair issue. No deploy, alias, merge, flag or GitHub mutation, no certification receipt and no artifact upload.
+# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main against https://jov.ie. Signs up one leased address on the canary inbox with an emailed code and releases the lease, or lets it expire after a failed run. No database access. The lease secret and the receive-only inbox token are scoped to the proof step. A failed clock run files one deduplicated Linear repair issue. No deploy, alias, merge, flag or GitHub mutation, no certification receipt and no artifact upload.
 # removal-trigger: Delete once sign-in email delivery is proven by a provider-side receipt.
 name: Inbox Delivery Proof
 
