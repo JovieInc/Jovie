@@ -25,6 +25,7 @@ import {
 } from '@/lib/db/schema/content';
 import { joviePlaylists } from '@/lib/db/schema/playlists';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { getPublishedEngineeringStories } from '@/lib/engineering-publication';
 import { env } from '@/lib/env-server';
 import { filterPublicDiscoveryIdentities } from '@/lib/profile/public-profile-indexing-policy';
 import { publicReleaseEligibilitySqlPredicate } from '@/lib/profile/public-release-eligibility';
@@ -231,11 +232,13 @@ function sitemapEntry(
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [catalog, blogPosts, changelogReleases] = await Promise.all([
-    getSitemapCatalog(),
-    getBlogPosts(),
-    getChangelogReleases(),
-  ]);
+  const [catalog, blogPosts, changelogReleases, engineeringStories] =
+    await Promise.all([
+      getSitemapCatalog(),
+      getBlogPosts(),
+      getChangelogReleases(),
+      getPublishedEngineeringStories(),
+    ]);
 
   const blogLastModified = latestContentRevision(
     ...blogPosts.map(post => post.updatedDate ?? post.date)
@@ -243,6 +246,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const changelogLastModified = latestContentRevision(
     ...changelogReleases.map(release =>
       release.date ? `${release.date}T00:00:00Z` : undefined
+    )
+  );
+  const engineeringLastModified = latestContentRevision(
+    ...engineeringStories.map(story =>
+      story.source ? `${story.source.date}T00:00:00Z` : undefined
     )
   );
 
@@ -283,6 +291,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const editorialPages: MetadataRoute.Sitemap = [
     sitemapEntry('/blog', blogLastModified),
     sitemapEntry('/changelog', changelogLastModified),
+    sitemapEntry(APP_ROUTES.ENGINEERING, engineeringLastModified),
   ];
 
   editorialPages.push(
@@ -333,6 +342,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       )
     );
   }
+
+  editorialPages.push(
+    ...engineeringStories.flatMap(story =>
+      story.source
+        ? [
+            sitemapEntry(
+              `${APP_ROUTES.ENGINEERING}/${story.slug}`,
+              toContentRevisionDate(`${story.source.date}T00:00:00Z`)
+            ),
+          ]
+        : []
+    )
+  );
 
   const profilePages: MetadataRoute.Sitemap = catalog.profiles.map(profile =>
     sitemapEntry(

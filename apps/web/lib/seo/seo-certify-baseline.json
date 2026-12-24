@@ -2,6 +2,7 @@
   "schema": "jovie.seo-certify-baseline/v1",
   "failures": {
     "/": ["geo:geo-sibling-links"],
+    "/ai": ["agentic:structured-data"],
     "/api-versioning": ["geo:geo-jsonld-type", "geo:geo-sibling-links"],
     "/artist-notifications": [
       "agentic:structured-data",
@@ -19,11 +20,18 @@
       "geo:geo-jsonld-type",
       "geo:geo-sibling-links"
     ],
+    "/card": ["agentic:structured-data"],
     "/changelog/26.8.1": ["geo:geo-last-updated"],
     "/cli": ["copy:copy-lint", "geo:geo-sibling-links"],
     "/compare/linktree": ["geo:geo-last-updated", "geo:geo-sibling-links"],
     "/developers": ["geo:geo-jsonld-type"],
     "/download": ["geo:geo-jsonld-type", "geo:geo-sibling-links"],
+    "/engineering": [
+      "agentic:structured-data",
+      "geo:geo-jsonld-type",
+      "geo:geo-sibling-links"
+    ],
+    "/launch": ["copy:copy-lint", "geo:geo-sibling-links"],
     "/pay": [
       "agentic:structured-data",
       "geo:geo-jsonld-type",

@@ -270,11 +270,27 @@ test.describe('Content Gate — Public Pages', () => {
 
     const routes = [
       {
+        // /ai is the public, noindex AI brief (#19086), no longer a
+        // token-gated investor-portal redirect.
+        path: '/ai',
+        name: 'AI brief',
+        expectedUrl: /\/ai$/,
+        readyText: /the ai operating system behind every jovie profile/i,
+        minLength: 250,
+      },
+      {
         path: APP_ROUTES.ARTIST_NOTIFICATIONS,
         name: 'Artist notifications',
         expectedUrl: /\/artist-notifications$/,
         readyText: /capture every listener\.|reach listeners\./i,
         minLength: 150,
+      },
+      {
+        path: APP_ROUTES.LAUNCH,
+        name: 'Launch',
+        expectedUrl: /\/launch$/,
+        readyText: /your entire music career/i,
+        minLength: 250,
       },
       {
         path: APP_ROUTES.LAUNCH_PRICING,

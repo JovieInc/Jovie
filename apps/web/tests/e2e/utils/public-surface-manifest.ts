@@ -129,6 +129,11 @@ const AUTH_INTERACTIONS = [
   { id: 'header-navigation', optional: true },
 ] as const satisfies readonly PublicInteractionSpec[];
 
+const MARKETING_CONVERSION_INTERACTIONS = [
+  { id: 'cookie-banner', optional: true },
+  { id: 'header-navigation', optional: true },
+] as const satisfies readonly PublicInteractionSpec[];
+
 function replacePathToken(
   template: string,
   token: string,
@@ -244,6 +249,18 @@ const MARKETING_SURFACES = [
     interactions: GLOBAL_INTERACTIONS,
   },
   {
+    id: 'marketing-ai',
+    family: 'marketing',
+    expectedState: 'ok',
+    path: APP_ROUTES.AI,
+    readySelectors: ['h1', 'main'],
+    mainSelector: 'main',
+    minMainTextLength: 120,
+    lighthouse: false,
+    perfGroups: ['marketing-public'],
+    interactions: GLOBAL_INTERACTIONS,
+  },
+  {
     id: 'marketing-artist-profiles',
     family: 'marketing',
     expectedState: 'ok',
@@ -266,6 +283,18 @@ const MARKETING_SURFACES = [
     lighthouse: true,
     perfGroups: ['marketing-public'],
     interactions: GLOBAL_INTERACTIONS,
+  },
+  {
+    id: 'marketing-launch',
+    family: 'marketing',
+    expectedState: 'ok',
+    path: APP_ROUTES.LAUNCH,
+    readySelectors: ['h1', 'main'],
+    mainSelector: 'main',
+    minMainTextLength: 120,
+    lighthouse: false,
+    perfGroups: ['marketing-public'],
+    interactions: MARKETING_CONVERSION_INTERACTIONS,
   },
   {
     id: 'marketing-launch-pricing',

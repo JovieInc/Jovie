@@ -215,6 +215,7 @@ test.describe('Marketing auth-entry prefetch boundary', () => {
     '/artist-profiles',
     '/artist-notifications',
     '/smart-links',
+    '/launch',
   ]) {
     test(`auth-entry waits for visitor intent on ${route}`, async ({
       page,

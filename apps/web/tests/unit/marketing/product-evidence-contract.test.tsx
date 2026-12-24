@@ -186,6 +186,7 @@ const RENDERERS: Readonly<Record<string, () => ReactElement>> = {
   '(marketing)/product/utm-links/page.tsx': () => <UtmLinksLanding />,
   '(marketing)/product/isrc/page.tsx': () => <IsrcLanding />,
   '(marketing)/product/pre-save/page.tsx': () => <PreSaveLanding />,
+  '(marketing)/card/page.tsx': () => <JovieCardLanding />,
   '(marketing)/smart-links/page.tsx': () => <SmartLinksLanding />,
 };
 

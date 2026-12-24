@@ -14,7 +14,7 @@ import { isReservedUsername } from '@/lib/validation/username-core';
 import { metadata } from './page';
 
 describe('/card marketing route', () => {
-  it('retires the page behind a permanent redirect (JOV-17954)', () => {
+  it('publishes one canonical feature-page route', () => {
     expect(APP_ROUTES.CARD).toBe('/card');
     // Withheld until Jovie Card ships (data/marketing/withheldRoutes.ts).
     expect(getExactPublishedMarketingPaths()).not.toContain('/card');
@@ -23,15 +23,15 @@ describe('/card marketing route', () => {
     const route = MARKETING_ROUTE_MANIFEST.find(entry => entry.url === '/card');
     expect(route).toMatchObject({
       glob: '(marketing)/card/page.tsx',
-      status: 'deprecated',
+      status: 'active',
       recipeId: 'feature',
-      noindex: true,
       healthCheck: {
         path: '/card',
-        expected: 'redirect',
-        allowedFinalPaths: ['/artist-profiles'],
+        expected: 'page',
+        waitFor: '[data-testid="marketing-section-hero"]',
       },
     });
+    expect(route?.noindex).toBeUndefined();
     expect(route?.aliasOf).toBeUndefined();
   });
 

@@ -15,15 +15,12 @@ const retiredMarketingRedirects = [
   { source: '/alternatives/linktree', destination: '/compare/linktree' },
   { source: '/alternatives/:slug*', destination: '/compare' },
   { source: '/values', destination: '/about' },
-  // Pages with nothing to show, sent to the closest live page.
-  { source: '/launch', destination: '/' },
-  { source: '/ai', destination: '/artist-profiles' },
-  { source: '/card', destination: '/artist-profiles' },
+  // Pages with nothing to show and little traffic, sent to the closest live
+  // page. /launch, /card, /ai and /engineering stay live: each had real
+  // traffic in the 90 days before the cull (JOV-17954 acceptance rule).
   { source: '/integrations', destination: '/developers' },
   { source: '/youtube-thumbnails', destination: '/product' },
   { source: '/instant-merch', destination: '/product' },
-  { source: '/engineering', destination: '/blog' },
-  { source: '/engineering/:path*', destination: '/blog' },
 ].map(route => ({ ...route, permanent: /** @type {const} */ (true) }));
 
 module.exports = { retiredMarketingRedirects };

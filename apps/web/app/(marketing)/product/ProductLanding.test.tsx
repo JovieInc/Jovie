@@ -219,7 +219,9 @@ describe('ProductLanding explore links', () => {
       '/product/command-palette',
       '/product/release-scheduling',
       '/solutions/artists',
+      '/launch',
       '/compare',
+      '/engineering',
     ]) {
       expect(hrefs).toContain(href);
     }

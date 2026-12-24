@@ -73,8 +73,10 @@ for (const lines of [2, 3]) {
 // complete text and two natural lines so removing a clamp cannot hide a failure.
 for (const route of [
   '/about',
+  '/ai',
   '/artist-notifications',
   '/download',
+  '/launch',
   '/voice',
 ]) {
   const viewports = [

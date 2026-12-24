@@ -3835,10 +3835,9 @@ if (p.endsWith('/zip')) {
       ],
       viewports: ['desktop', 'mobile'],
     });
-    // JOV-17954: /engineering now 308s to /blog, so it has no capture.
     assert.equal(
       SCREEN_MARKETING_ROUTES['web.engineering-publication'],
-      undefined
+      '/engineering'
     );
 
     const result = evaluateChangedScreens({

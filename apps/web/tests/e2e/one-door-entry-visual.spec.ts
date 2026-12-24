@@ -8,6 +8,7 @@ import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 
 const claim = getClaimProfileIntent();
 for (const { route, cta, href } of [
+  { route: '/launch', cta: 'Request access', href: '/start' },
   { route: '/brand', cta: claim.label, href: claim.href },
 ]) {
   test(`${route} sends its primary CTA to /start`, async ({

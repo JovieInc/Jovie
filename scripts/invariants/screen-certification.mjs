@@ -74,7 +74,9 @@ export const SCREEN_MARKETING_ROUTES = Object.freeze({
   'web.marketing-isrc': '/product/isrc',
   'web.marketing-pre-save': '/product/pre-save',
   'web.marketing-link-analytics': '/product/link-analytics',
+  'web.marketing-card': '/card',
   'web.marketing-smart-links': '/smart-links',
+  'web.marketing-launch': '/launch',
   'web.marketing-about': '/about',
   'web.marketing-support': '/support',
   'web.developers': '/developers',
@@ -82,12 +84,22 @@ export const SCREEN_MARKETING_ROUTES = Object.freeze({
   'web.proof-methodology': '/proof/methodology',
   'web.api-versioning-policy': '/api-versioning',
   'web.cli-landing': '/cli',
-  // JOV-17954: the culled marketing routes (/card, /launch, /values,
-  // /integrations, /engineering, /ai, /alternatives, /instant-merch,
-  // /youtube-thumbnails) now 308 to a live page, so they are no longer
-  // capture targets. Their screens stay registered but unmapped until the
-  // page sources are deleted.
+  // JOV-7110: web.engineering-publication used to cover both engineering
+  // routes as one screen, but the schema binds one route per screen. Split
+  // into the index (this binding) and preview (below) screens; only the
+  // index is bound here — /engineering/preview is production-blocked
+  // (lib/security/production-blocked-routes.ts) and noindex, so it renders
+  // not-found in this workflow's production build and is excluded from
+  // MARKETING_EXACT_PUBLIC_ROUTE_TARGETS. web.engineering-preview keeps its
+  // registry row (source changes still demand proof) but has no producer on
+  // this workflow until one exists.
+  'web.engineering-publication': '/engineering',
+  'web.marketing-ai': '/ai',
   'web.marketing-compare': '/compare',
+  // JOV-17954: /values, /integrations, /alternatives, /instant-merch and
+  // /youtube-thumbnails now 308 to a live page, so they are no longer capture
+  // targets. Their screens stay registered but unmapped until the page
+  // sources are deleted.
   'web.blog': '/blog',
   'web.changelog': '/changelog',
   'web.waitlist': '/waitlist',

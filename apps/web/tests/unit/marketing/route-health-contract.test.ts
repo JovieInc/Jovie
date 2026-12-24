@@ -275,7 +275,7 @@ describe('marketing route health contract', () => {
     expect(
       MARKETING_ROUTE_DISPOSITION_LEDGER.find(entry => entry.url === '/ai')
         ?.disposition
-    ).toBe('deprecated');
+    ).toBe('noindex');
     expect(
       MARKETING_ROUTE_DISPOSITION_LEDGER.find(entry => entry.url === '/renders')
         ?.disposition
@@ -434,15 +434,14 @@ describe('marketing route health contract', () => {
     }
   });
 
-  it('probes retired engineering stories for their one-hop redirect (JOV-17954)', () => {
+  it('records an exact not-found probe when no published dynamic fixture exists', () => {
     expect(
       MARKETING_ROUTE_HEALTH_TARGETS.find(
         target => target.glob === '(marketing)/engineering/[slug]/page.tsx'
       )
     ).toMatchObject({
       path: '/engineering/verified-changelog',
-      expected: 'redirect',
-      allowedFinalPaths: ['/blog'],
+      expected: 'not-found',
       requiresSharedChrome: false,
     });
   });
