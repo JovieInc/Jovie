@@ -47,7 +47,7 @@
   z-index: -1;
   inset: -10% 0 10% 38%;
   background: radial-gradient(
-    closest-side,
+    ellipse closest-side,
     var(--color-accent-blue),
     transparent
   );
@@ -57,10 +57,8 @@
 }
 
 .product-pages__phone {
-  display: block;
-}
-
-.product-pages__phone img {
+  width: 100%;
+  height: auto;
   border: 1px solid var(--color-border-subtle);
 }
 

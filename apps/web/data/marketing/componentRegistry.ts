@@ -584,12 +584,6 @@ const SECTION_RESOLUTIONS = {
       },
       {
         variantId: 'release-rail',
-        componentPath:
-          'apps/web/components/marketing/ConnectedComponentsGallery.tsx',
-        rootBinding: "sectionVariant='release-rail'",
-      },
-      {
-        variantId: 'release-rail',
         componentPath: 'apps/web/app/(marketing)/product/ProductLanding.tsx',
         rootBinding: "sectionVariant='release-rail'",
       },

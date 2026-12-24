@@ -2,6 +2,7 @@ import { HomepageHeroCanvas } from '@/components/homepage/hero-light/HomepageHer
 import { MarketingPageShell } from '@/components/marketing';
 import { ArtistProfileSectionHeader } from '@/components/marketing/artist-profile/ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from '@/components/marketing/artist-profile/ArtistProfileSectionShell';
+import { ImageryStage } from '@/components/marketing/ImageryStage';
 import { MarketingCtaSection } from '@/components/site/MarketingCtaSection';
 import { CONNECTED_COMPONENTS_COPY } from '@/data/connectedComponentsCopy';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
@@ -41,18 +42,16 @@ function ProductPages() {
         {pages.shots.map(id => {
           const shot = getProductShot(id);
           return (
-            <picture key={id} className='product-pages__phone'>
-              <source srcSet={shot.avif} type='image/avif' />
-              <img
-                src={shot.webp}
-                alt={shot.alt}
-                width={shot.width}
-                height={shot.height}
-                loading='lazy'
-                decoding='async'
-                className='marketing-rounded-frame h-auto w-full'
-              />
-            </picture>
+            <ImageryStage
+              key={id}
+              src={shot.webp}
+              alt={shot.alt}
+              width={shot.width}
+              height={shot.height}
+              loading='lazy'
+              unoptimized
+              className='product-pages__phone marketing-rounded-frame'
+            />
           );
         })}
       </div>

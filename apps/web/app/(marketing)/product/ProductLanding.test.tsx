@@ -234,7 +234,7 @@ describe('ProductLanding connected pages', () => {
 
     expect(screen.queryByTestId('connected-components-gallery')).toBeNull();
     expect(
-      screen.getByTestId('product-pages-stage').querySelectorAll('picture')
+      screen.getByTestId('product-pages-stage').querySelectorAll('img')
     ).toHaveLength(PRODUCT_COPY.pages.shots.length);
   });
 });
