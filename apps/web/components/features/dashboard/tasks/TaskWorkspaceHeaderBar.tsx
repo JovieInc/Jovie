@@ -152,7 +152,6 @@ export function TaskWorkspaceHeaderBar({
           onClick={onCreateTask}
           iconOnly
           icon={<Plus className='h-3.5 w-3.5' />}
-          className={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
         />
         <DisplayMenuDropdown
           viewMode={viewMode}
