@@ -16,7 +16,6 @@
     "components/features/visibility-audit/VisibilityAuditOffer.tsx",
     "components/homepage/HomepageCertifiedSections.tsx",
     "components/homepage/HomepageTrackedLink.tsx",
-    "components/homepage/hero-light/HomepageHeroCanvas.tsx",
     "components/molecules/BlogMarkdownReader.tsx",
     "components/organisms/AboutPageContent.tsx",
     "components/organisms/BlogAuthorPage.tsx",
