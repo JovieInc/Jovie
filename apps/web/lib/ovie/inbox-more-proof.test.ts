@@ -8,7 +8,7 @@ const NOW = '2026-10-02T10:00:00.000Z';
 const card: SummerCard = {
   id: 'card',
   idempotencyKey: 'card-key',
-  kind: 'access',
+  kind: 'decision',
   product: 'jov',
   title: 'Verify artist claim',
   body: 'Artist claim',

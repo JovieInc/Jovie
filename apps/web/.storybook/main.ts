@@ -228,11 +228,7 @@ const config: StorybookConfig = {
           replacement: require.resolve('./dashboard-actions-mock.ts'),
         },
         {
-          find: '@/app/app/(shell)/dashboard/actions/dashboard-data',
-          replacement: require.resolve('./dashboard-actions-mock.ts'),
-        },
-        {
-          find: '@/app/app/(shell)/dashboard/actions/creator-profile',
+          find: /^@\/app\/app\/\(shell\)\/dashboard\/actions\/(dashboard-data|creator-profile)$/,
           replacement: require.resolve('./dashboard-actions-mock.ts'),
         },
         {
