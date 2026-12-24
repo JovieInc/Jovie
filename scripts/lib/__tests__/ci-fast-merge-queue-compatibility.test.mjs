@@ -20,7 +20,6 @@ const BASELINE_RUNNER_GROUPS = [
     jobs: [
       'runner-image-offline-proof',
       'ci-path-changes',
-      'ci-pen-diff',
       'ci-visual-snapshot-compare',
       'ci-visual-snapshot-homepage',
       'ci-visual-marketing-dom',
@@ -154,7 +153,6 @@ const BASELINE_AGGREGATOR_NEEDS = {
     'ci-visual-snapshot-homepage',
     'ci-visual-marketing-dom',
     'ci-visual-marketing-routes',
-    'ci-pen-diff',
     'ci-slop-guard',
   ],
   'ci-merge-group-ready': [

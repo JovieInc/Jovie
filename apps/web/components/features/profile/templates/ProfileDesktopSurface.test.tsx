@@ -968,6 +968,10 @@ describe('ProfileDesktopSurface', () => {
       within(lead).getByRole('link', { name: 'Listen to Training Season' })
     ).toHaveAttribute('href', '/timwhite/training-season');
     expect(within(lead).queryByRole('button')).not.toBeInTheDocument();
+    // JOV-17952: 45% on-media meta read 4.47:1 on the desktop surface (axe AA).
+    expect(within(lead).getByText('Single • 2026')).toHaveClass(
+      'text-on-media/65'
+    );
   });
 
   it('keeps portaled overlays closed while overlays are disabled (JOV-6452)', () => {
