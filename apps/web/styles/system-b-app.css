@@ -376,24 +376,23 @@ button:is(:hover, :focus-visible, [data-state="open"])
   line-height: 2.25rem;
 }
 
-/* The host owns the type; the caret shows focus in this one field, and the
-   outline stays for forced colors only. */
-.system-b-onboarding-who-input > input {
-  background: transparent;
-  color: var(--color-text-primary-token);
-  caret-color: var(--color-accent);
-  font: inherit;
-  letter-spacing: -0.02em;
-  text-align: center;
+/* The approved step draws no box: the caret is the focus cue, and the frame's
+   transparent outline turns visible in forced colors. */
+.system-b-onboarding-who-input > [data-component="composite-field"] {
+  min-height: 0;
+  padding: 0;
 }
 
-.system-b-onboarding-who-input > input::placeholder {
-  color: var(--color-text-tertiary-token);
-}
-
-.system-b-onboarding-who-input > input:focus-visible {
+.system-b-onboarding-who-input
+  > [data-component="composite-field"]:has(input:focus-visible) {
   outline: 2px solid transparent;
   box-shadow: none;
+}
+
+.system-b-onboarding-who-input input {
+  caret-color: var(--color-accent);
+  letter-spacing: -0.02em;
+  text-align: center;
 }
 
 .system-b-onboarding-who-input.text-base {

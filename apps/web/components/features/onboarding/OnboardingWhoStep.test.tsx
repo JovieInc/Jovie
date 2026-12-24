@@ -230,7 +230,9 @@ describe('OnboardingWhoStep', () => {
     search.query = long;
     renderStep({ initialQuery: long });
     const input = screen.getByRole('combobox', { name: 'Who are you?' });
-    expect(input.parentElement).toHaveClass('text-base');
+    expect(input.closest('.system-b-onboarding-who-input')).toHaveClass(
+      'text-base'
+    );
     expect(input).toHaveAttribute('maxLength', '120');
   });
 

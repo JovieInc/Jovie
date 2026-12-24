@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, HostDrawnInput } from '@jovie/ui';
+import { Button, CompositeField, HostDrawnInput } from '@jovie/ui';
 import Image from 'next/image';
 import {
   type KeyboardEvent,
@@ -248,30 +248,32 @@ export function OnboardingWhoStep({
           (pastedLink || query.length > LONG_QUERY_CHARS) && 'text-base'
         )}
       >
-        <HostDrawnInput
-          ref={fieldRef}
-          aria-labelledby={headingId}
-          type='text'
-          dir='auto'
-          role='combobox'
-          aria-autocomplete='list'
-          aria-expanded={showMatches}
-          aria-controls={listId}
-          aria-describedby={`${detailId} ${statusId}`}
-          aria-activedescendant={
-            activeArtist ? `${listId}-${activeArtist.id}` : undefined
-          }
-          data-onboarding-who-input
-          value={query}
-          maxLength={INPUT_MAX_CHARS}
-          onChange={event => setQuery(event.target.value)}
-          onKeyDown={onKeyDown}
-          autoComplete='off'
-          autoCapitalize='words'
-          spellCheck={false}
-          placeholder='Your artist name'
-          className='w-full min-w-0'
-        />
+        <CompositeField shape='md'>
+          <HostDrawnInput
+            ref={fieldRef}
+            aria-labelledby={headingId}
+            type='text'
+            dir='auto'
+            role='combobox'
+            aria-autocomplete='list'
+            aria-expanded={showMatches}
+            aria-controls={listId}
+            aria-describedby={`${detailId} ${statusId}`}
+            aria-activedescendant={
+              activeArtist ? `${listId}-${activeArtist.id}` : undefined
+            }
+            data-onboarding-who-input
+            value={query}
+            maxLength={INPUT_MAX_CHARS}
+            onChange={event => setQuery(event.target.value)}
+            onKeyDown={onKeyDown}
+            autoComplete='off'
+            autoCapitalize='words'
+            spellCheck={false}
+            placeholder='Your artist name'
+            className='w-full min-w-0'
+          />
+        </CompositeField>
       </div>
 
       <div className='system-b-onboarding-who-results flex w-full flex-col items-center'>
