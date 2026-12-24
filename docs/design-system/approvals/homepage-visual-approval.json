@@ -1,8 +1,8 @@
 {
   "schema": "jovie-homepage-baseline-approval/v1",
   "approvedBy": "tim",
-  "approvedAt": "2026-12-23T05:49:20Z",
-  "approvalRef": "JovieInc/Jovie#29540 (Tim, Linear, 2026-12-23T05:49:20Z)",
+  "approvedAt": "2026-12-24T05:32:12Z",
+  "approvalRef": "JovieInc/Jovie#29540 (Tim, Linear, 2026-12-23T05:49:20Z; A043 check 2026-12-24T05:32:12Z)",
   "question": "Ship JovieInc/Jovie#29540 (centred hero shot, dead space cut, scroll-gated reveals removed)?",
   "answer": "jovie#29540 is better than what is live, so ship it. Refresh the homepage pictures in this PR. The Mac screen shows through the phone: give the phone an opaque base under its mask.",
   "evidence": [
@@ -10,9 +10,10 @@
     "Change: centred hero over one full-bleed shot, about 1,140px shorter at 1440; headline and subhead copy unchanged",
     "Fix in this receipt's sources: the hero phone has an opaque canvas base under its mask, so the Mac screen no longer shows through its Spotify and Apple Music rows (checked locally at 1440x1400, dark)",
     "Baselines are rendered by the Approved homepage baselines (branch) job in CI, not locally",
-    "Re-pinned after merging main (546bdc1f83): main changed only apps/web/components/homepage/hero-light/, which renders on /product, not /, so the / picture Tim approved is unchanged"
+    "Re-pinned after merging main (546bdc1f83): main changed only apps/web/components/homepage/hero-light/, which renders on /product, not /, so the / picture Tim approved is unchanged",
+    "A043 (Tim's second audit, 2026-12-24T05:32Z): it passes when the first phone screen shows the release page with its title, cover and main button readable. At 390x844 the hero now starts 16px higher, the phone 32px higher, and the phone holds its fall-off to 75%, so the cover, The Deep End title and Listen Everywhere are all on the first screen (checked locally, dark). Desktop is unchanged"
   ],
   "pr": 29540,
-  "reviewedCommit": "b4019355029346e5a2431640089e053f0acf53f9",
-  "sourcesDigest": "fedee020dba13f75d0d9e66434e0e59f7e44df19575e64621bb2fc5e18139e65"
+  "reviewedCommit": "3d31252ee3debf7e855019202f3044bde4300bb8",
+  "sourcesDigest": "a6b1c600f295be75cfd178509e77c466b03b0efea6daf8fa43d890660dbd77e7"
 }
