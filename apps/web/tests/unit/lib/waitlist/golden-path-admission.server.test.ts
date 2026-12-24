@@ -130,6 +130,24 @@ describe('golden-path admission server reads', () => {
     });
   });
 
+  it('lets our own account past a full day, but not past any other hold', async () => {
+    const own = { isOwnAccount: true };
+    mocks.settings.mockResolvedValue({ ...roomy, autoAcceptedToday: 10 });
+    expect((await decideGoldenPathAdmissionForArtist(artist, own)).admit).toBe(
+      true
+    );
+    mocks.bugReports.mockResolvedValue([{ open: 10 }]);
+    expect((await decideGoldenPathAdmissionForArtist(artist, own)).reason).toBe(
+      'hold_support_load'
+    );
+    mocks.bugReports.mockResolvedValue([{ open: 0 }]);
+    mocks.learnings.mockResolvedValue(3);
+    resetGoldenPathAdmissionCaches();
+    expect((await decideGoldenPathAdmissionForArtist(artist, own)).reason).toBe(
+      'hold_open_learnings'
+    );
+  });
+
   it('holds when the cohort-learnings throttle is closed or unreadable', async () => {
     mocks.learnings.mockResolvedValue(3);
     expect(await decideGoldenPathAdmissionForArtist(artist)).toEqual({

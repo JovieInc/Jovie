@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ProfileHomeRail } from './ProfileHomeRail';
@@ -177,5 +177,88 @@ describe('ProfileHomeRail', () => {
       /Profile Highlights From/
     );
     await expectNoA11yViolations(container);
+  });
+  describe('more releases under the featured card (JOV-17936)', () => {
+    const catalog = [
+      '2024-06-01',
+      '2023-05-01',
+      '2022-04-01',
+      '2021-03-01',
+      '2020-02-01',
+    ].map((date, index) => ({
+      ...RELEASE_BASE,
+      id: `release-${index}`,
+      title: `Release ${index}`,
+      slug: `release-${index}`,
+      releaseDate: `${date}T00:00:00.000Z`,
+    }));
+
+    it('lists the next releases newest first, without the featured one', () => {
+      render(
+        <ProfileHomeRail
+          artist={PROFILE_STORY_ARTIST}
+          releases={catalog}
+          tourDates={[]}
+          hasPlayableDestinations
+          isSubscribed={false}
+        />
+      );
+
+      expect(screen.getByTestId('profile-pac')).toHaveTextContent('Release 0');
+      const more = screen.getByTestId('profile-home-more-releases');
+      expect(more).toHaveAccessibleName('More Releases');
+      const rows = within(more).getAllByRole('link');
+      expect(rows.map(row => row.getAttribute('href'))).toEqual([
+        '/timwhite/release-1',
+        '/timwhite/release-2',
+        '/timwhite/release-3',
+      ]);
+      expect(within(more).queryByText('Latest')).toBeNull();
+    });
+
+    it('shows no list for a profile with one release', () => {
+      render(
+        <ProfileHomeRail
+          artist={PROFILE_STORY_ARTIST}
+          releases={catalog.slice(0, 1)}
+          tourDates={[]}
+          hasPlayableDestinations
+          isSubscribed={false}
+        />
+      );
+
+      expect(screen.getByTestId('profile-pac')).toHaveTextContent('Release 0');
+      expect(screen.queryByTestId('profile-home-more-releases')).toBeNull();
+    });
+
+    it('shows neither card nor list for a profile with no releases', () => {
+      render(
+        <ProfileHomeRail
+          artist={PROFILE_STORY_ARTIST}
+          releases={[]}
+          tourDates={[]}
+          hasPlayableDestinations
+          isSubscribed={false}
+        />
+      );
+
+      expect(screen.queryByTestId('profile-pac')).toBeNull();
+      expect(screen.queryByTestId('profile-home-more-releases')).toBeNull();
+    });
+
+    it('keeps embedded previews to the single card', () => {
+      render(
+        <ProfileHomeRail
+          artist={PROFILE_STORY_ARTIST}
+          releases={catalog}
+          tourDates={[]}
+          hasPlayableDestinations
+          renderMode='preview'
+          isSubscribed={false}
+        />
+      );
+
+      expect(screen.queryByTestId('profile-home-more-releases')).toBeNull();
+    });
   });
 });

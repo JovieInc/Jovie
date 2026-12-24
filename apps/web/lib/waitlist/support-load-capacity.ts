@@ -4,9 +4,8 @@
  * and passes the stored daily auto-accept limit; this returns the limit that
  * admission may use today. Fails closed: an unreadable count narrows.
  *
- * Demand already narrows admission through the ranked queue (best leads first,
- * `isOutrankedByQueue`), so this module only covers how much the team can
- * support right now.
+ * Demand is bounded by the daily limit itself (first come, first served), so
+ * this module only covers how much the team can support right now.
  */
 
 /** Open verifiable bug reports in the window at which the daily limit halves. */
