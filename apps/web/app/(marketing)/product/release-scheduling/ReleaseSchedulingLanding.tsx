@@ -6,6 +6,8 @@ export function ReleaseSchedulingLanding() {
   return (
     <ProductFeatureLanding
       slug='release-scheduling'
+      kind='panel'
+      showRelease
       owner='apps/web/app/(marketing)/product/release-scheduling/ReleaseSchedulingLanding.tsx'
       copy={RELEASE_SCHEDULING_COPY}
     >
