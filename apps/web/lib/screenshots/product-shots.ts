@@ -98,10 +98,9 @@ const PROFILE = 'apps/web/components/features/profile';
 const ONBOARDING_COPY =
   'apps/web/components/features/dashboard/organisms/onboarding-v2/shared/types.ts';
 const AUDIENCE = 'apps/web/components/features/dashboard/audience';
-const DEMO_ARTIST_SOURCES = [
-  'apps/web/lib/demo-artist.ts',
-  'apps/web/lib/demo-artist-releases.ts',
-] as const;
+const DEMO_ARTIST = 'apps/web/lib/demo-artist.ts';
+const DEMO_RELEASES = 'apps/web/lib/demo-artist-releases.ts';
+const RELEASE_LANDING = 'apps/web/app/r/[slug]/ReleaseLandingPage.tsx';
 const STAGE = '[data-testid="onboarding-stage-framed"]';
 
 export const PRODUCT_SHOTS = [
@@ -213,7 +212,8 @@ export const PRODUCT_SHOTS = [
     frame: 'phone',
     displayWidth: 430,
     sources: [
-      ...DEMO_ARTIST_SOURCES,
+      DEMO_ARTIST,
+      DEMO_RELEASES,
       `${DEMO}/DemoPublicProfileSurface.tsx`,
       `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
       `${PROFILE}/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx`,
@@ -265,10 +265,11 @@ export const PRODUCT_SHOTS = [
     frame: 'bare',
     displayWidth: 554,
     sources: [
-      ...DEMO_ARTIST_SOURCES,
+      DEMO_ARTIST,
+      DEMO_RELEASES,
       `${DEMO}/DemoReleaseLandingSurface.tsx`,
       `${DEMO}/mock-release-data.ts`,
-      'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
+      RELEASE_LANDING,
     ],
     placements: ['/artist-notifications'],
   },
@@ -285,7 +286,8 @@ export const PRODUCT_SHOTS = [
     frame: 'phone',
     displayWidth: 430,
     sources: [
-      ...DEMO_ARTIST_SOURCES,
+      DEMO_ARTIST,
+      DEMO_RELEASES,
       `${DEMO}/DemoPublicProfileSurface.tsx`,
       `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
       `${PROFILE}/pac/ProfilePacCard.tsx`,
