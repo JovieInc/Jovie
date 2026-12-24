@@ -11,6 +11,7 @@ import {
 } from './tests/e2e/utils/e2e-retry-budget';
 import {
   E2E_DEFAULT_GEO_HEADERS,
+  syntheticTrafficHeaders,
   vercelAutomationHeaders,
 } from './tests/e2e/utils/vercel-automation-headers';
 import { resolveWebServerWarmupProfile } from './tests/e2e/utils/warmup-profile';
@@ -185,6 +186,7 @@ export default defineConfig({
     actionTimeout: isSmokeOnly ? 20_000 : 30_000, // Increased for slow page loads
     extraHTTPHeaders: {
       ...vercelAutomation.headers,
+      ...syntheticTrafficHeaders(baseURL),
       ...E2E_DEFAULT_GEO_HEADERS,
     },
     // Reuse authenticated session from global setup

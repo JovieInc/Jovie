@@ -2,6 +2,9 @@
   "ci": {
     "collect": {
       "numberOfRuns": 3,
+      "settings": {
+        "extraHeaders": { "x-synthetic-monitoring": "lighthouse" }
+      },
       "url": [
         "http://localhost:3000/",
         "http://localhost:3000/legal/privacy",

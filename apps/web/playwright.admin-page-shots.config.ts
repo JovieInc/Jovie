@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { syntheticTrafficHeaders } from './tests/e2e/utils/vercel-automation-headers';
 
 /**
  * Dedicated config for `.github/workflows/admin-page-shots.yml`. The capture
@@ -22,6 +23,7 @@ export default defineConfig({
   timeout: 240_000,
   use: {
     baseURL,
+    extraHTTPHeaders: syntheticTrafficHeaders(baseURL),
     trace: 'off',
     video: 'off',
     screenshot: 'off',

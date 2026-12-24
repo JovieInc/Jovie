@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { worktreeMetadata } from './scripts/playwright-worktree';
+import { syntheticTrafficHeaders } from './tests/e2e/utils/vercel-automation-headers';
 import { resolveWebServerWarmupProfile } from './tests/e2e/utils/warmup-profile';
 
 const isCI = !!process.env.CI;
@@ -46,6 +47,7 @@ export default defineConfig({
   reporter: isCI ? 'line' : 'html',
   use: {
     baseURL,
+    extraHTTPHeaders: syntheticTrafficHeaders(baseURL),
     trace: isCI ? 'off' : 'on-first-retry',
     video: isCI ? 'off' : 'retain-on-failure',
     // Keep public contexts genuinely signed out. Tests that exercise protected
