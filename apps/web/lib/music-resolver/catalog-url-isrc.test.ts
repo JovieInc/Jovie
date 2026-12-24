@@ -77,7 +77,7 @@ describe('Apple URL ISRC recovery', () => {
       isrc: 'GBARL9300135',
       artist: 'Rick Astley',
     });
-    expect(agreed.links.map(link => link.url)).toContain(deezer.url);
+    expect(agreed.links.map(link => link.url)).toEqual([appleUrl.url]);
 
     const urlOnly = await resolveInHouse(
       { kind: 'track', url: appleUrl.url },
@@ -88,6 +88,7 @@ describe('Apple URL ISRC recovery', () => {
       })
     );
     expect(urlOnly.isrc).toBe('GBARL9300135');
+    expect(urlOnly.links.map(link => link.url)).toEqual([appleUrl.url]);
 
     lookup.mockRejectedValue(new Error('musicbrainz down'));
     const searchOnly = await resolveInHouse(
@@ -99,6 +100,7 @@ describe('Apple URL ISRC recovery', () => {
       })
     );
     expect(searchOnly.isrc).toBe('GBARL9300135');
+    expect(searchOnly.links.map(link => link.url)).toEqual([appleUrl.url]);
   });
 
   it('abstains when the URL recording and the duration search disagree, or duration does not agree', async () => {
