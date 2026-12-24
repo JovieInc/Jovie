@@ -69,3 +69,7 @@ export const ThreeTabs: Story = {};
 export const NoEvents: Story = {
   args: { tabs: ['listen', 'about'] },
 };
+
+export const EmptyAboutOnly: Story = {
+  args: { tabs: ['about'] },
+};

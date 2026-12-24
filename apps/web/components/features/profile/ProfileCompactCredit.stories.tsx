@@ -25,6 +25,26 @@ export const ProofClaim: Story = {
   args: { proofClaimCta: { href: '/timwhite/claim', label: 'Claim yours' } },
 };
 
-export const BrandingRemoved: Story = {
+export const EmptyBrandingRemoved: Story = {
   args: { hideJovieBranding: true },
+};
+
+export const LongContentClaimLabel: Story = {
+  args: {
+    proofClaimCta: {
+      href: '/timwhite/claim',
+      label: 'Claim your free artist profile today',
+    },
+  },
+};
+
+export const RtlProofClaim: Story = {
+  args: { proofClaimCta: { href: '/timwhite/claim', label: 'Claim yours' } },
+  decorators: [
+    Story => (
+      <div dir='rtl'>
+        <Story />
+      </div>
+    ),
+  ],
 };

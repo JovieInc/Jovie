@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { ProfilePrimaryTab } from './contracts';
 import { BottomTabBar } from './nav/BottomTabBar';
 import {
@@ -75,8 +76,9 @@ describe('ProfileTabPanes (JOV-17936)', () => {
     ).toEqual(['tour', 'about']);
   });
 
-  it('lights Home only at the very top of the first tab', () => {
-    render(<Harness />);
+  it('lights Home only at the very top of the first tab', async () => {
+    const { container } = render(<Harness />);
+    await expectNoA11yViolations(container);
     expect(lit()).toEqual(['Home']);
     scrollTo(HOME_LIT_MAX_SCROLL_PX + 4);
     expect(lit()).toEqual(['Music']);
@@ -113,8 +115,9 @@ describe('ProfileTabPanes (JOV-17936)', () => {
     expect(lit()).toEqual(['Home']);
   });
 
-  it('opens a tab link on that tab, with only it reachable', () => {
-    render(<Harness initialTab='about' />);
+  it('opens a tab link on that tab, with only it reachable', async () => {
+    const { container } = render(<Harness initialTab='about' />);
+    await expectNoA11yViolations(container);
     expect(lit()).toEqual(['About']);
     expect(screen.getByTestId('profile-tab-pane-about')).not.toHaveAttribute(
       'aria-hidden'

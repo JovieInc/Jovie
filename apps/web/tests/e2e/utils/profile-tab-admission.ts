@@ -39,7 +39,7 @@ async function scrollTop(page: Page) {
   return scrollRegion(page).evaluate(element => Math.round(element.scrollTop));
 }
 
-/** A real touch drag, so pointer events and touch-action behave as on a phone. */
+/** A real touch drag through the Chromium DevTools protocol (the profile lane is Chromium). */
 async function swipe(
   page: Page,
   dx: number,
@@ -85,11 +85,6 @@ export function registerProfileTabAdmissionTests() {
   }
 
   test.describe('phone profile tabs swipe', () => {
-    test.skip(
-      ({ browserName }) => browserName !== 'chromium',
-      'Touch drags are driven through the Chromium DevTools protocol.'
-    );
-
     test('Home lights only at the top and swipes walk Music, Events and About', async ({
       page,
     }) => {
