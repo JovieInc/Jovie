@@ -44,9 +44,12 @@ describe('SharedViewPage', () => {
     expect(screen.queryByTestId('view-signup-card')).toBeNull();
     expect(track).not.toHaveBeenCalled();
     const signUp = await screen.findByRole('link', { name: 'Sign up' });
-    expect(track).toHaveBeenCalledWith('shared_view_viewed', {
-      signedIn: false,
-    });
+    // The card commits before React flushes the passive effect that tracks.
+    await waitFor(() =>
+      expect(track).toHaveBeenCalledWith('shared_view_viewed', {
+        signedIn: false,
+      })
+    );
     expect(signUp.getAttribute('href')).toBe('/signup?ref=view');
     fireEvent.click(signUp);
     expect(track).toHaveBeenCalledWith('shared_view_signup_click');
