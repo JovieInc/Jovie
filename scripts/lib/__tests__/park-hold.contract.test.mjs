@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
+import { GITHUB_API } from '../../../packages/api-client/github.ts';
 import {
   applyVictimRearms,
   planVictimRearms,
@@ -214,7 +215,7 @@ const suites = ({ pushedAt }) => ({
           head: {
             sha: head,
             ref: 'target-branch',
-            repo: { url: 'https://api.github.com/repos/JovieInc/Jovie' },
+            repo: { url: `${GITHUB_API}/repos/JovieInc/Jovie` },
           },
         },
       ],
