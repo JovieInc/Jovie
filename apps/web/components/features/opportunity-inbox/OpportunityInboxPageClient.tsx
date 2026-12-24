@@ -51,21 +51,6 @@ const PreviewDataHydrator = dynamic(
   { ssr: false }
 );
 
-function HomeRightPanelHost({
-  connectedDSPs,
-  initialLinks,
-}: Readonly<{
-  connectedDSPs: readonly AvailableDSP[];
-  initialLinks: readonly ProfileSocialLink[];
-}>) {
-  return (
-    <PreviewDataHydrator
-      connectedDSPs={connectedDSPs}
-      initialLinks={[...initialLinks]}
-    />
-  );
-}
-
 export interface OpportunityInboxPageClientProps {
   readonly inbox: OpportunityInboxData;
   readonly profileId?: string | null;
@@ -470,9 +455,9 @@ export function OpportunityInboxPageClient({
       data-testid='opportunity-inbox-page'
     >
       <NavigationDestinationReady destination='inbox' />
-      <HomeRightPanelHost
+      <PreviewDataHydrator
         connectedDSPs={connectedDSPs}
-        initialLinks={initialLinks}
+        initialLinks={[...initialLinks]}
       />
       <div
         className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden'
