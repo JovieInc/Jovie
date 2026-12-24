@@ -85,7 +85,7 @@ export const LiveProfileWithCatalog: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByTestId('upgrade-profile-preview')
+      await canvas.findByTestId('upgrade-profile-preview')
     ).toHaveTextContent("Signal Artist's page at jov.ie/signalartist");
   },
 };
@@ -97,7 +97,9 @@ export const ProofPendingLowReachWithCatalog: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByTestId('upgrade-profile-preview')).toBeVisible();
+    await expect(
+      await canvas.findByTestId('upgrade-profile-preview')
+    ).toBeVisible();
     await expect(canvas.getByTestId('checkout-go-live-terms')).toBeVisible();
   },
 };
