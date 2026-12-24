@@ -8,13 +8,13 @@ Territory: US. Object type: track. Release, edition and artist resolution are un
 
 | Split | n | Correct identity | Wrong artist |
 |---|---|---|---|
-| all | 61 | 0.5902 | 0 |
-| dev | 47 | 0.617 | 0 |
+| all | 61 | 0.6885 | 0 |
+| dev | 47 | 0.7447 | 0 |
 | holdout | 14 | 0.5 | 0 |
 
 Correct identity by input, all cases. A scored URL and another input in the same bucket are counted apart. A YouTube or Tidal URL is an expected rejection, not an identity miss.
 
-- Spotify: scored URL 0/8, rejected URL 0/0, other input 3/3
+- Spotify: scored URL 6/8, rejected URL 0/0, other input 3/3
 - Apple Music: scored URL 7/12, rejected URL 0/0, other input 4/4
 - YouTube: scored URL 0/0, rejected URL 4/4, other input 2/4
 - Tidal: scored URL 0/0, rejected URL 6/6, other input 4/4
