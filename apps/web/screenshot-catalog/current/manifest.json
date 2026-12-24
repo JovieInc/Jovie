@@ -124,8 +124,8 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-12-24T20:14:35.376Z",
-    "gitSha": "14eec5446d667db037bf74227ddf72eca5791627",
+    "capturedAt": "2026-12-24T21:09:28.896Z",
+    "gitSha": "ca79e1b7272eae71b1b17ca196d3302ea9fa8edd",
     "imagePath": "artist-profile-outcomes-section-desktop.png"
   },
   {
@@ -199,8 +199,8 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T20:14:59.624Z",
-    "gitSha": "14eec5446d667db037bf74227ddf72eca5791627",
+    "capturedAt": "2026-12-24T21:09:56.697Z",
+    "gitSha": "ca79e1b7272eae71b1b17ca196d3302ea9fa8edd",
     "imagePath": "tim-white-profile-live-desktop.png",
     "publicExportPath": "tim-white-profile-live-desktop.png"
   },
@@ -215,8 +215,8 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-12-24T20:15:03.676Z",
-    "gitSha": "14eec5446d667db037bf74227ddf72eca5791627",
+    "capturedAt": "2026-12-24T21:10:01.173Z",
+    "gitSha": "ca79e1b7272eae71b1b17ca196d3302ea9fa8edd",
     "imagePath": "tim-white-profile-mainstream-desktop.png",
     "publicExportPath": "tim-white-profile-mainstream-desktop.png"
   },
@@ -277,8 +277,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-12-24T20:15:19.220Z",
-    "gitSha": "14eec5446d667db037bf74227ddf72eca5791627",
+    "capturedAt": "2026-12-24T21:10:17.965Z",
+    "gitSha": "ca79e1b7272eae71b1b17ca196d3302ea9fa8edd",
     "imagePath": "tim-white-profile-listen-fallback-mobile.png"
   },
   {
@@ -500,8 +500,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T20:16:13.030Z",
-    "gitSha": "14eec5446d667db037bf74227ddf72eca5791627",
+    "capturedAt": "2026-12-24T21:11:37.915Z",
+    "gitSha": "ca79e1b7272eae71b1b17ca196d3302ea9fa8edd",
     "imagePath": "tim-white-profile-pay-mobile.png",
     "publicExportPath": "tim-white-profile-pay-phone.png"
   },
@@ -548,8 +548,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T20:16:24.732Z",
-    "gitSha": "14eec5446d667db037bf74227ddf72eca5791627",
+    "capturedAt": "2026-12-24T21:11:50.644Z",
+    "gitSha": "ca79e1b7272eae71b1b17ca196d3302ea9fa8edd",
     "imagePath": "tim-white-profile-contact-mobile.png",
     "publicExportPath": "tim-white-profile-contact-phone.png"
   },
@@ -564,8 +564,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T20:16:28.535Z",
-    "gitSha": "14eec5446d667db037bf74227ddf72eca5791627",
+    "capturedAt": "2026-12-24T21:11:54.854Z",
+    "gitSha": "ca79e1b7272eae71b1b17ca196d3302ea9fa8edd",
     "imagePath": "tim-white-profile-tour-nearby-mobile.png",
     "publicExportPath": "tim-white-profile-tour-nearby-phone.png"
   },
@@ -580,8 +580,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T20:16:32.342Z",
-    "gitSha": "14eec5446d667db037bf74227ddf72eca5791627",
+    "capturedAt": "2026-12-24T21:11:58.926Z",
+    "gitSha": "ca79e1b7272eae71b1b17ca196d3302ea9fa8edd",
     "imagePath": "tim-white-profile-alerts-fallback-mobile.png",
     "publicExportPath": "tim-white-profile-alerts-fallback-phone.png"
   },
@@ -628,8 +628,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T18:30:22.135Z",
-    "gitSha": "90a3cd031a9b36cf4c66710496d6ab28518a3223",
+    "capturedAt": "2026-12-24T21:12:11.468Z",
+    "gitSha": "ca79e1b7272eae71b1b17ca196d3302ea9fa8edd",
     "imagePath": "tim-white-profile-presave-mobile.png",
     "publicExportPath": "tim-white-profile-presave-phone.png"
   },

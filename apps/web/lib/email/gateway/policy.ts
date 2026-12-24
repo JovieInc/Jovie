@@ -29,6 +29,7 @@ export interface EmailAttachmentInput {
 
 export interface StreamEmailRequest {
   readonly stream: EmailStream;
+  readonly fanArtistId?: string;
   /** Why this message exists (`auth-otp`, `dunning-payment-failed`). Tagged on provider events. */
   readonly purpose: string;
   readonly to: string;
@@ -69,6 +70,7 @@ export type GatewayRejectCode =
   | 'approval-not-approved';
 
 export type GatewaySkipCode =
+  | 'fan-not-confirmed'
   | 'stream-paused'
   | 'approval-pending'
   | 'suppressed'

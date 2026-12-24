@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { MarketingFeatureHero } from './MarketingFeatureHero';
+import { MarketingFeatureHeroBackdrop } from './MarketingFeatureHeroBackdrop';
 
 const meta = {
   title: 'Marketing/Heroes/MarketingFeatureHero',
@@ -59,6 +60,14 @@ export const Phone: Story = {
         <p className='text-sm text-tertiary-token'>Example creator</p>
       </div>
     ),
+  },
+};
+
+/** The release's own picture, out of focus, in place of the soft light. */
+export const PhoneWithBackdrop: Story = {
+  args: {
+    ...Phone.args,
+    backdrop: <MarketingFeatureHeroBackdrop picture='rainy-window' />,
   },
 };
 

@@ -175,6 +175,43 @@ describe('UnifiedSidebar certificate states', () => {
   });
 });
 
+describe('UnifiedSidebar one Home and one footer button (JOV-16959)', () => {
+  afterEach(() => {
+    resetUnifiedSidebarTestState();
+  });
+
+  it.each(['dashboard', 'ov'] as const)(
+    'adds no second Home entry to the Electron %s sidebar',
+    section => {
+      electronRuntimeMock.isElectronRuntime = true;
+      renderUnifiedSidebar({
+        pathname:
+          section === 'ov' ? APP_ROUTES.ADMIN_CHAT : APP_ROUTES.DASHBOARD,
+        section,
+      });
+      expect(
+        document.querySelector('[data-sidebar-header-actions="true"]')
+      ).toBeNull();
+      expect(screen.queryAllByRole('link', { name: /Home/ })).toHaveLength(0);
+    }
+  );
+
+  it.each(['dashboard', 'ov'] as const)(
+    'shows the brand mark in the one %s footer button',
+    section => {
+      renderUnifiedSidebar({
+        pathname:
+          section === 'ov' ? APP_ROUTES.ADMIN_CHAT : APP_ROUTES.DASHBOARD,
+        section,
+      });
+      const footer = screen.getByTestId('sidebar-o-presence');
+      expect(footer.querySelectorAll('a')).toHaveLength(0);
+      const account = screen.getByTestId('user-button');
+      expect(account.querySelector('[data-brand-variant]')).not.toBeNull();
+    }
+  );
+});
+
 describe('UnifiedSidebar contextual index', () => {
   afterEach(() => {
     resetUnifiedSidebarTestState();

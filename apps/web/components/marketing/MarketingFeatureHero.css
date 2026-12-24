@@ -3,6 +3,7 @@
    behind the product, in the one ion accent. No lines, no second frame. */
 .marketing-feature-hero {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
   --feature-hero-gap: var(--space-6);
   --feature-hero-panel-width: min(100%, 21.875rem);
@@ -50,6 +51,37 @@
     var(--color-accent-blue),
     transparent 80%
   );
+}
+
+/* The page's own picture, out of focus (85 mm, f/4), in place of the light.
+   It is drawn at a fixed multiple of the phone width (80rem beside a
+   26.875rem phone), so its baked disc stays 0.295 x the phone width at
+   every size. Masks only fade it to the page black (the mask stops use the
+   opaque accent token, as only their alpha counts); no tint, filter or
+   blend. Below 1024px it fills the product's own column, edge to edge, and
+   fades in over the gap above the phone, so it never reaches the words
+   however short the screen. */
+.marketing-feature-hero__backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--feature-hero-gap)) calc(-1 * var(--ds-public-gutter)) 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    var(--color-accent-blue) 20%
+  );
+}
+
+.marketing-feature-hero__backdrop img {
+  position: absolute;
+  top: calc(var(--feature-hero-gap) + 15rem);
+  left: 50%;
+  width: calc(var(--feature-hero-phone-width) * 2.9767);
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%);
 }
 
 /* The panel is scaled as one piece, so its type grows with it. */
@@ -140,7 +172,40 @@
   }
 }
 
+/* From 1024px the picture spans the hero below the header, centred on the
+   phone. It fades in under the header and out to the left, so the header
+   and the words sit on near black. The product column stops being its
+   positioning box and stacking context, so it sits behind the copy. */
+@media (min-width: 1024px) {
+  .marketing-feature-hero__media:has(> .marketing-feature-hero__backdrop) {
+    position: static;
+    isolation: auto;
+  }
+
+  .marketing-feature-hero__backdrop {
+    inset: var(--marketing-dock-offset, 0px) 0 0;
+    overflow: visible;
+    mask-image:
+      linear-gradient(to right, transparent 42%, var(--color-accent-blue) 70%),
+      linear-gradient(to bottom, transparent, var(--color-accent-blue) 24%),
+      linear-gradient(to top, transparent, var(--color-accent-blue) 22%);
+    mask-composite: intersect;
+  }
+
+  /* Centred on the phone: the container's right edge less half a phone. */
+  .marketing-feature-hero__backdrop img {
+    top: 50%;
+    left: calc(
+      50% +
+      min(50% - var(--ds-public-gutter), var(--ds-public-content-max) / 2) -
+      var(--feature-hero-phone-width) /
+      2
+    );
+  }
+}
+
 @media (prefers-contrast: more) {
+  .marketing-feature-hero__backdrop,
   .marketing-feature-hero__light {
     display: none;
   }
