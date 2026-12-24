@@ -134,6 +134,7 @@ function OlderReleaseLine({
         <span className='shrink-0 tabular-nums text-secondary-token'>
           {group.tasks.length} left
         </span>
+        <span aria-hidden='true' className='w-6 shrink-0' />
       </ShellListRowButton>
       {isOpen ? (
         <div id={panelId} className='pl-6'>

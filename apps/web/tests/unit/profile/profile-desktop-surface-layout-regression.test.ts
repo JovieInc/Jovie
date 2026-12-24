@@ -19,7 +19,7 @@ const DESIGN_SYSTEM_CSS = resolve(process.cwd(), 'styles/design-system.css');
 describe('ProfileDesktopSurface layout contract', () => {
   it('sizes the home overview to its content and pins the branding clear of it (JOV-11623)', () => {
     const source = readFileSync(SURFACE_SOURCE, 'utf8');
-    expect(source).toContain("'grid min-h-0 min-w-0 flex-none gap-8");
+    expect(source).toContain("'flex min-h-0 min-w-0 flex-none flex-col gap-8'");
     expect(source).not.toContain("'grid min-h-0 min-w-0 flex-1 gap-");
     // The branding follows the content: mt-auto pinned it to the bottom of
     // the fold and left a 270px empty band under short tabs like About
@@ -43,16 +43,16 @@ describe('ProfileDesktopSurface layout contract', () => {
 
   // jov.ie/tim at 1440px: the Get-updates/Payments rail painted over the
   // Selected-work/Events cards because nowrap titles widened an implicit
-  // `auto` track. JOV-17937 keeps both columns on minmax(0,…) tracks, every
-  // column min-w-0, and wraps titles to two lines instead of cutting them.
+  // `auto` track. JOV-17937 keeps the work and aside columns on 12-column
+  // tracks, every column min-w-0, and wraps titles instead of cutting them.
   it('keeps both overview columns on shrinkable tracks and wraps titles', () => {
     const source = readFileSync(SURFACE_SOURCE, 'utf8');
-    expect(source).toContain('[@media(min-width:1180px)]:grid-cols-12');
     expect(source).toContain(
-      "className='flex min-h-0 min-w-0 flex-col gap-5 [@media(min-width:1180px)]:col-span-5'\n        data-testid='profile-desktop-identity'"
+      "className='grid min-h-0 min-w-0 gap-8 [@media(min-width:1180px)]:grid-cols-12'\n        data-testid='profile-desktop-columns'"
     );
+    expect(source).toContain("'flex min-h-0 min-w-0 flex-col gap-6',");
     expect(source).toContain(
-      "className='flex min-h-0 min-w-0 flex-col gap-6 [@media(min-width:1180px)]:col-span-7'\n        data-testid='profile-desktop-secondary-grid'"
+      "className='flex min-h-0 min-w-0 flex-col gap-6 [@media(min-width:1180px)]:col-span-5'\n            data-testid='profile-desktop-aside'"
     );
     expect(source).not.toContain('profile-desktop-side-rail');
     expect(source).toContain(

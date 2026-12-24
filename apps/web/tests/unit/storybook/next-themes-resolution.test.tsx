@@ -117,6 +117,12 @@ describe('Storybook next-themes resolution', () => {
         'Partial',
         'LongContent',
         'Rtl',
+        'WheelOneService',
+        'WheelTwoServices',
+        'WheelThreeServices',
+        'WheelFiveServices',
+        'WheelNineServices',
+        'WheelPandoraToYouTubeMusic',
       ],
     };
     for (const [file, exports] of Object.entries(releaseStoryExports)) {

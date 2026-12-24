@@ -67,6 +67,17 @@ describe('DspServiceIcon', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('draws a mono mark in the surrounding text colour', () => {
+    const { container } = render(
+      <DspServiceIcon provider='pandora' tone='mono' className='size-5' />
+    );
+    const svg = container.querySelector('svg');
+    expect(svg).toHaveAttribute('data-dsp-icon', 'pandora');
+    expect(svg).toHaveAttribute('fill', 'currentColor');
+    expect(svg).not.toHaveClass('system-b-dsp-service-icon');
+    expect(svg).toHaveClass('size-5');
+  });
+
   it('keeps a single style={} in DspLogo.tsx (System B inline-style ratchet)', () => {
     const __filename = fileURLToPath(import.meta.url);
     const __dirname = dirname(__filename);

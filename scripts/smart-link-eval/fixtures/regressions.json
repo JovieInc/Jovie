@@ -335,189 +335,6 @@
       "responses": {}
     },
     {
-      "id": "sp-17",
-      "category": "major",
-      "negative": null,
-      "input": "USUG12004749",
-      "failures": ["youtube:missing", "tidal:missing"],
-      "expected": {
-        "identity": {
-          "isrc": "USUG12004749",
-          "artist": "Olivia Rodrigo",
-          "title": "drivers license",
-          "source": "live: deezer search + track (2026-12-12)",
-          "confirmedBy": "musicbrainz recording 143f1c88-f47f-4f37-b25d-614c74269dea"
-        },
-        "providers": {
-          "youtube": {
-            "status": "present",
-            "url": "https://music.youtube.com/watch?v=l0txe6yk8Kc"
-          },
-          "tidal": {
-            "status": "present",
-            "url": "https://tidal.com/track/184786871"
-          },
-          "deezer": {
-            "status": "present",
-            "url": "https://www.deezer.com/track/1378342592",
-            "alternates": ["https://www.deezer.com/track/1242779142"]
-          }
-        }
-      },
-      "observed": {
-        "parsed": {
-          "kind": "track",
-          "source": "isrc"
-        },
-        "status": "resolved",
-        "title": "drivers license",
-        "artist": "Olivia Rodrigo",
-        "isrc": "USUG12004749",
-        "providers": [
-          {
-            "key": "deezer",
-            "url": "https://www.deezer.com/track/1242779142"
-          }
-        ]
-      },
-      "responses": {
-        "GET https://api.deezer.com/track/isrc:USUG12004749": {
-          "status": 200,
-          "body": {
-            "id": 1242779142,
-            "type": "track",
-            "readable": true,
-            "title": "drivers license",
-            "isrc": "USUG12004749",
-            "link": "https://www.deezer.com/track/1242779142",
-            "artist": {
-              "id": 11152580,
-              "name": "Olivia Rodrigo"
-            },
-            "album": {
-              "id": 207404162,
-              "link": "https://www.deezer.com/album/207404162"
-            }
-          }
-        },
-        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=USUG12004749": {
-          "status": 200,
-          "body": {
-            "resultCount": 0,
-            "results": []
-          }
-        },
-        "GET https://musicbrainz.org/ws/2/isrc/USUG12004749?fmt=json&inc=artist-credits%20releases": {
-          "status": 503,
-          "body": {
-            "recordings": []
-          }
-        }
-      }
-    },
-    {
-      "id": "sp-19",
-      "category": "remix_edition",
-      "negative": null,
-      "input": "GBAHT2000942",
-      "failures": ["tidal:missing"],
-      "expected": {
-        "identity": {
-          "isrc": "GBAHT2000942",
-          "artist": "Dua Lipa",
-          "artistAliases": ["Dua Lipa feat. DaBaby"],
-          "title": "Levitating (feat. DaBaby)",
-          "source": "live: deezer search + track (2026-12-12)",
-          "confirmedBy": "musicbrainz recording 85f842b8-6817-4721-a85c-8b4dde1e8814"
-        },
-        "providers": {
-          "tidal": {
-            "status": "present",
-            "url": "https://tidal.com/track/171413018"
-          },
-          "deezer": {
-            "status": "present",
-            "url": "https://www.deezer.com/track/1093313332"
-          }
-        }
-      },
-      "observed": {
-        "parsed": {
-          "kind": "track",
-          "source": "isrc"
-        },
-        "status": "resolved",
-        "title": "Levitating (feat. DaBaby)",
-        "artist": "Dua Lipa",
-        "isrc": "GBAHT2000942",
-        "providers": [
-          {
-            "key": "deezer",
-            "url": "https://www.deezer.com/track/1093313332"
-          }
-        ]
-      },
-      "responses": {
-        "GET https://api.deezer.com/track/isrc:GBAHT2000942": {
-          "status": 200,
-          "body": {
-            "id": 1093313332,
-            "type": "track",
-            "readable": true,
-            "title": "Levitating (feat. DaBaby)",
-            "isrc": "GBAHT2000942",
-            "link": "https://www.deezer.com/track/1093313332",
-            "artist": {
-              "id": 8706544,
-              "name": "Dua Lipa"
-            },
-            "album": {
-              "id": 176151062,
-              "link": "https://www.deezer.com/album/176151062"
-            }
-          }
-        },
-        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=GBAHT2000942": {
-          "status": 200,
-          "body": {
-            "resultCount": 0,
-            "results": []
-          }
-        },
-        "GET https://musicbrainz.org/ws/2/isrc/GBAHT2000942?fmt=json&inc=artist-credits%20releases": {
-          "status": 200,
-          "body": {
-            "recordings": [
-              {
-                "id": "85f842b8-6817-4721-a85c-8b4dde1e8814",
-                "title": "Levitating",
-                "artist-credit": [
-                  {
-                    "name": "Dua Lipa",
-                    "artist": {
-                      "id": "6f1a58bf-9b1b-49cf-a44a-6cefad7ae04f",
-                      "name": "Dua Lipa"
-                    }
-                  },
-                  {
-                    "name": "DaBaby",
-                    "artist": {
-                      "id": "87ae83df-6173-40cc-a0f2-bad543faa6aa",
-                      "name": "DaBaby"
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        "GET https://musicbrainz.org/ws/2/recording/85f842b8-6817-4721-a85c-8b4dde1e8814?fmt=json&inc=url-rels": {
-          "status": 503,
-          "body": {}
-        }
-      }
-    },
-    {
       "id": "am-01",
       "category": "major",
       "negative": null,
@@ -1312,36 +1129,27 @@
       }
     },
     {
-      "id": "am-17",
+      "id": "yt-17",
       "category": "major",
       "negative": null,
-      "input": "USUM71607007",
-      "failures": ["youtube:missing", "tidal:missing"],
+      "input": "GBAYE1101143",
+      "failures": ["tidal:missing"],
       "expected": {
         "identity": {
-          "isrc": "USUM71607007",
-          "artist": "Luis Fonsi",
-          "artistAliases": [
-            "Luis Fonsi & Daddy Yankee",
-            "Luis Fonsi feat. Daddy Yankee"
-          ],
-          "title": "Despacito",
+          "isrc": "GBAYE1101143",
+          "artist": "Coldplay",
+          "title": "Paradise",
           "source": "live: deezer search + track (2026-12-12)",
-          "confirmedBy": "musicbrainz recording 1109d8da-ce4a-4739-9414-242dc3e9b81c"
+          "confirmedBy": "musicbrainz recording 574eafc0-6909-4278-94fa-083ea5aefc61"
         },
         "providers": {
-          "youtube": {
-            "status": "present",
-            "url": "https://music.youtube.com/watch?v=FWOXAPI5kZg"
-          },
           "tidal": {
             "status": "present",
-            "url": "https://tidal.com/track/103378046"
+            "url": "https://tidal.com/track/460988016"
           },
           "deezer": {
             "status": "present",
-            "url": "https://www.deezer.com/track/623698142",
-            "alternates": ["https://www.deezer.com/track/142342961"]
+            "url": "https://www.deezer.com/track/14299589"
           }
         }
       },
@@ -1351,134 +1159,69 @@
           "source": "isrc"
         },
         "status": "resolved",
-        "title": "Despacito",
-        "artist": "Luis Fonsi",
-        "isrc": "USUM71607007",
+        "title": "Paradise",
+        "artist": "Coldplay",
+        "isrc": "GBAYE1101143",
         "providers": [
           {
             "key": "deezer",
-            "url": "https://www.deezer.com/track/142342961"
+            "url": "https://www.deezer.com/track/14299589"
           }
         ]
       },
       "responses": {
-        "GET https://api.deezer.com/track/isrc:USUM71607007": {
+        "GET https://api.deezer.com/track/isrc:GBAYE1101143": {
           "status": 200,
           "body": {
-            "id": 142342961,
+            "id": 14299589,
             "type": "track",
             "readable": true,
-            "title": "Despacito",
-            "isrc": "USUM71607007",
-            "link": "https://www.deezer.com/track/142342961",
+            "title": "Paradise",
+            "isrc": "GBAYE1101143",
+            "link": "https://www.deezer.com/track/14299589",
             "artist": {
-              "id": 6707,
-              "name": "Luis Fonsi"
+              "id": 892,
+              "name": "Coldplay"
             },
             "album": {
-              "id": 15385399,
-              "link": "https://www.deezer.com/album/15385399"
+              "id": 1312875,
+              "link": "https://www.deezer.com/album/1312875"
             }
           }
         },
-        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=USUM71607007": {
+        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=GBAYE1101143": {
           "status": 200,
           "body": {
             "resultCount": 0,
             "results": []
           }
         },
-        "GET https://musicbrainz.org/ws/2/isrc/USUM71607007?fmt=json&inc=artist-credits%20releases": {
-          "status": 503,
-          "body": {
-            "recordings": []
-          }
-        }
-      }
-    },
-    {
-      "id": "am-19",
-      "category": "non_latin",
-      "negative": null,
-      "input": "JPPC01900265",
-      "failures": ["youtube:missing"],
-      "expected": {
-        "identity": {
-          "isrc": "JPPC01900265",
-          "artist": "OFFICIAL HIGE DANDISM",
-          "artistAliases": ["Official髭男dism"],
-          "title": "Pretender",
-          "source": "live: deezer search + track (2026-12-12)",
-          "confirmedBy": "musicbrainz recording 665f6806-11bd-41c7-b2fc-daf4c153f906"
-        },
-        "providers": {
-          "youtube": {
-            "status": "present",
-            "url": "https://music.youtube.com/watch?v=37W7Y2RRyiM"
-          },
-          "deezer": {
-            "status": "present",
-            "url": "https://www.deezer.com/track/1073671352",
-            "alternates": ["https://www.deezer.com/track/670897462"]
-          }
-        }
-      },
-      "observed": {
-        "parsed": {
-          "kind": "track",
-          "source": "isrc"
-        },
-        "status": "resolved",
-        "title": "Pretender",
-        "artist": "OFFICIAL HIGE DANDISM",
-        "isrc": "JPPC01900265",
-        "providers": [
-          {
-            "key": "deezer",
-            "url": "https://www.deezer.com/track/670897462"
-          }
-        ]
-      },
-      "responses": {
-        "GET https://api.deezer.com/track/isrc:JPPC01900265": {
-          "status": 200,
-          "body": {
-            "id": 670897462,
-            "type": "track",
-            "readable": true,
-            "title": "Pretender",
-            "isrc": "JPPC01900265",
-            "link": "https://www.deezer.com/track/670897462",
-            "artist": {
-              "id": 7579730,
-              "name": "OFFICIAL HIGE DANDISM"
-            },
-            "album": {
-              "id": 94810632,
-              "link": "https://www.deezer.com/album/94810632"
-            }
-          }
-        },
-        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=JPPC01900265": {
-          "status": 200,
-          "body": {
-            "resultCount": 0,
-            "results": []
-          }
-        },
-        "GET https://musicbrainz.org/ws/2/isrc/JPPC01900265?fmt=json&inc=artist-credits%20releases": {
+        "GET https://musicbrainz.org/ws/2/isrc/GBAYE1101143?fmt=json&inc=artist-credits%20releases": {
           "status": 200,
           "body": {
             "recordings": [
               {
-                "id": "665f6806-11bd-41c7-b2fc-daf4c153f906",
-                "title": "Pretender",
+                "id": "fc1d88d9-8ed1-46f5-bf12-2e2374230204",
+                "title": "Paradise",
                 "artist-credit": [
                   {
-                    "name": "Official髭男dism",
+                    "name": "Coldplay",
                     "artist": {
-                      "id": "6dddd7a2-5583-49d0-a8b2-9ee46d04f27e",
-                      "name": "Official髭男dism"
+                      "id": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+                      "name": "Coldplay"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "574eafc0-6909-4278-94fa-083ea5aefc61",
+                "title": "Paradise",
+                "artist-credit": [
+                  {
+                    "name": "Coldplay",
+                    "artist": {
+                      "id": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+                      "name": "Coldplay"
                     }
                   }
                 ]
@@ -1486,9 +1229,13 @@
             ]
           }
         },
-        "GET https://musicbrainz.org/ws/2/recording/665f6806-11bd-41c7-b2fc-daf4c153f906?fmt=json&inc=url-rels": {
-          "status": 503,
-          "body": {}
+        "GET https://musicbrainz.org/ws/2/recording/fc1d88d9-8ed1-46f5-bf12-2e2374230204?fmt=json&inc=url-rels": {
+          "status": 200,
+          "body": {
+            "id": "fc1d88d9-8ed1-46f5-bf12-2e2374230204",
+            "title": "Paradise",
+            "relations": []
+          }
         }
       }
     },
@@ -1527,6 +1274,10 @@
           {
             "key": "deezer",
             "url": "https://www.deezer.com/track/1560786272"
+          },
+          {
+            "key": "spotify",
+            "url": "https://open.spotify.com/track/0WNGsQ1oAuHzNTk8jivBKW"
           }
         ]
       },
@@ -1578,8 +1329,27 @@
           }
         },
         "GET https://musicbrainz.org/ws/2/recording/9ad58f1e-e977-4599-925f-9fba9f30b48b?fmt=json&inc=url-rels": {
-          "status": 503,
-          "body": {}
+          "status": 200,
+          "body": {
+            "id": "9ad58f1e-e977-4599-925f-9fba9f30b48b",
+            "title": "봄날",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/0WNGsQ1oAuHzNTk8jivBKW"
+                }
+              },
+              {
+                "type": "other databases",
+                "ended": false,
+                "url": {
+                  "resource": "https://utaitedb.net/S/40002"
+                }
+              }
+            ]
+          }
         }
       }
     },
@@ -1668,83 +1438,11 @@
           }
         },
         "GET https://musicbrainz.org/ws/2/recording/a6c65ad8-61f5-4061-b6e9-baa888c77a28?fmt=json&inc=url-rels": {
-          "status": 503,
-          "body": {}
-        }
-      }
-    },
-    {
-      "id": "td-17",
-      "category": "major",
-      "negative": null,
-      "input": "USUG12400910",
-      "failures": ["tidal:missing"],
-      "expected": {
-        "identity": {
-          "isrc": "USUG12400910",
-          "artist": "Kendrick Lamar",
-          "title": "Not Like Us",
-          "source": "live: deezer search + track (2026-12-12)",
-          "confirmedBy": "musicbrainz recording 167b0a18-8923-4f64-82dd-30fb57e6216f"
-        },
-        "providers": {
-          "tidal": {
-            "status": "present",
-            "url": "https://tidal.com/track/361394619"
-          },
-          "deezer": {
-            "status": "present",
-            "url": "https://www.deezer.com/track/2783963122"
-          }
-        }
-      },
-      "observed": {
-        "parsed": {
-          "kind": "track",
-          "source": "isrc"
-        },
-        "status": "resolved",
-        "title": "Not Like Us",
-        "artist": "Kendrick Lamar",
-        "isrc": "USUG12400910",
-        "providers": [
-          {
-            "key": "deezer",
-            "url": "https://www.deezer.com/track/2783963122"
-          }
-        ]
-      },
-      "responses": {
-        "GET https://api.deezer.com/track/isrc:USUG12400910": {
           "status": 200,
           "body": {
-            "id": 2783963122,
-            "type": "track",
-            "readable": true,
-            "title": "Not Like Us",
-            "isrc": "USUG12400910",
-            "link": "https://www.deezer.com/track/2783963122",
-            "artist": {
-              "id": 525046,
-              "name": "Kendrick Lamar"
-            },
-            "album": {
-              "id": 582140742,
-              "link": "https://www.deezer.com/album/582140742"
-            }
-          }
-        },
-        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=USUG12400910": {
-          "status": 200,
-          "body": {
-            "resultCount": 0,
-            "results": []
-          }
-        },
-        "GET https://musicbrainz.org/ws/2/isrc/USUG12400910?fmt=json&inc=artist-credits%20releases": {
-          "status": 503,
-          "body": {
-            "recordings": []
+            "id": "a6c65ad8-61f5-4061-b6e9-baa888c77a28",
+            "title": "白日",
+            "relations": []
           }
         }
       }
@@ -1754,7 +1452,7 @@
       "category": "remix_edition",
       "negative": null,
       "input": "AUZS21100040",
-      "failures": ["not_resolved:not_found"],
+      "failures": ["deezer:missing"],
       "expected": {
         "identity": {
           "isrc": "AUZS21100040",
@@ -1767,7 +1465,11 @@
         "providers": {
           "youtube": {
             "status": "present",
-            "url": "https://music.youtube.com/watch?v=jg51kFe7CWU"
+            "url": "https://music.youtube.com/watch?v=jg51kFe7CWU",
+            "alternates": [
+              "https://www.youtube.com/watch?v=8UVNT4wvIGY",
+              "https://www.youtube.com/watch?v=jg51kFe7CWU"
+            ]
           },
           "tidal": {
             "status": "present",
@@ -1784,11 +1486,36 @@
           "kind": "track",
           "source": "isrc"
         },
-        "status": "not_found",
-        "title": null,
-        "artist": null,
-        "isrc": null,
-        "providers": []
+        "status": "resolved",
+        "title": "Somebody That I Used To Know (feat. Kimbra)",
+        "artist": "Gotye",
+        "isrc": "AUZS21100040",
+        "providers": [
+          {
+            "key": "apple_music",
+            "url": "https://music.apple.com/gb/song/1440764677"
+          },
+          {
+            "key": "qobuz",
+            "url": "https://open.qobuz.com/track/4739608"
+          },
+          {
+            "key": "spotify",
+            "url": "https://open.spotify.com/track/1qDrWA6lyx8cLECdZE7TV7"
+          },
+          {
+            "key": "tidal",
+            "url": "https://tidal.com/track/10813618"
+          },
+          {
+            "key": "youtube",
+            "url": "https://www.youtube.com/watch?v=8UVNT4wvIGY"
+          },
+          {
+            "key": "youtube_music",
+            "url": "https://music.youtube.com/watch?v=jg51kFe7CWU"
+          }
+        ]
       },
       "responses": {
         "GET https://api.deezer.com/track/isrc:AUZS21100040": {
@@ -1845,432 +1572,82 @@
           }
         },
         "GET https://musicbrainz.org/ws/2/recording/5b6ad1ba-9e08-4570-bcef-e3343519070a?fmt=json&inc=url-rels": {
-          "status": 503,
-          "body": {}
-        }
-      }
-    },
-    {
-      "id": "dz-02",
-      "category": "major",
-      "negative": null,
-      "input": "https://www.deezer.com/track/3157972",
-      "failures": ["youtube:missing", "tidal:missing"],
-      "expected": {
-        "identity": {
-          "isrc": "GBAYE0800265",
-          "artist": "Coldplay",
-          "title": "Viva La Vida",
-          "source": "live: deezer search + track (2026-12-12)",
-          "confirmedBy": "musicbrainz recording 307ce9da-5690-4e21-ab71-9d12ea106e52"
-        },
-        "providers": {
-          "youtube": {
-            "status": "present",
-            "url": "https://music.youtube.com/watch?v=ALsvdSA9tOU"
-          },
-          "tidal": {
-            "status": "present",
-            "url": "https://tidal.com/track/68641616"
-          },
-          "deezer": {
-            "status": "present",
-            "url": "https://www.deezer.com/track/3157972"
-          }
-        }
-      },
-      "observed": {
-        "parsed": {
-          "kind": "track",
-          "source": "url"
-        },
-        "status": "resolved",
-        "title": "Viva La Vida",
-        "artist": "Coldplay",
-        "isrc": "GBAYE0800265",
-        "providers": [
-          {
-            "key": "deezer",
-            "url": "https://www.deezer.com/track/3157972"
-          }
-        ]
-      },
-      "responses": {
-        "GET https://api.deezer.com/track/3157972": {
           "status": 200,
           "body": {
-            "id": 3157972,
-            "type": "track",
-            "readable": true,
-            "title": "Viva La Vida",
-            "isrc": "GBAYE0800265",
-            "link": "https://www.deezer.com/track/3157972",
-            "artist": {
-              "id": 892,
-              "name": "Coldplay"
-            },
-            "album": {
-              "id": 303627,
-              "link": "https://www.deezer.com/album/303627"
-            }
-          }
-        },
-        "GET https://api.deezer.com/track/isrc:GBAYE0800265": {
-          "status": 200,
-          "body": {
-            "id": 3157972,
-            "type": "track",
-            "readable": true,
-            "title": "Viva La Vida",
-            "isrc": "GBAYE0800265",
-            "link": "https://www.deezer.com/track/3157972",
-            "artist": {
-              "id": 892,
-              "name": "Coldplay"
-            },
-            "album": {
-              "id": 303627,
-              "link": "https://www.deezer.com/album/303627"
-            }
-          }
-        },
-        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=GBAYE0800265": {
-          "status": 200,
-          "body": {
-            "resultCount": 0,
-            "results": []
-          }
-        },
-        "GET https://musicbrainz.org/ws/2/isrc/GBAYE0800265?fmt=json&inc=artist-credits%20releases": {
-          "status": 200,
-          "body": {
-            "recordings": [
+            "id": "5b6ad1ba-9e08-4570-bcef-e3343519070a",
+            "title": "Somebody That I Used to Know",
+            "relations": [
               {
-                "id": "307ce9da-5690-4e21-ab71-9d12ea106e52",
-                "title": "Viva la Vida",
-                "artist-credit": [
-                  {
-                    "name": "Coldplay",
-                    "artist": {
-                      "id": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
-                      "name": "Coldplay"
-                    }
-                  }
-                ]
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=jg51kFe7CWU"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/1qDrWA6lyx8cLECdZE7TV7"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/14993990"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.youtube.com/watch?v=8UVNT4wvIGY"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.youtube.com/watch?v=jg51kFe7CWU"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/gb/song/1440764677"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/4739608"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/gb/song/1440764677"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/4739608"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/10813618"
+                }
               }
             ]
-          }
-        },
-        "GET https://musicbrainz.org/ws/2/recording/307ce9da-5690-4e21-ab71-9d12ea106e52?fmt=json&inc=url-rels": {
-          "status": 503,
-          "body": {}
-        }
-      }
-    },
-    {
-      "id": "dz-04",
-      "category": "major",
-      "negative": null,
-      "input": "https://www.deezer.com/track/67238735",
-      "failures": ["youtube:missing", "tidal:missing"],
-      "expected": {
-        "identity": {
-          "isrc": "USQX91300108",
-          "artist": "Daft Punk",
-          "artistAliases": ["Daft Punk feat. Pharrell Williams"],
-          "title": "Get Lucky (feat. Pharrell Williams and Nile Rodgers)",
-          "source": "live: deezer search + track (2026-12-12)",
-          "confirmedBy": "musicbrainz recording 833f00e1-781f-4edd-90e4-e52712618862"
-        },
-        "providers": {
-          "youtube": {
-            "status": "present",
-            "url": "https://music.youtube.com/watch?v=4D7u5KF7SP8"
-          },
-          "tidal": {
-            "status": "present",
-            "url": "https://tidal.com/track/20115564"
-          },
-          "deezer": {
-            "status": "present",
-            "url": "https://www.deezer.com/track/67238735"
-          }
-        }
-      },
-      "observed": {
-        "parsed": {
-          "kind": "track",
-          "source": "url"
-        },
-        "status": "resolved",
-        "title": "Get Lucky (feat. Pharrell Williams and Nile Rodgers)",
-        "artist": "Daft Punk",
-        "isrc": "USQX91300108",
-        "providers": [
-          {
-            "key": "deezer",
-            "url": "https://www.deezer.com/track/67238735"
-          }
-        ]
-      },
-      "responses": {
-        "GET https://api.deezer.com/track/67238735": {
-          "status": 200,
-          "body": {
-            "id": 67238735,
-            "type": "track",
-            "readable": true,
-            "title": "Get Lucky (feat. Pharrell Williams and Nile Rodgers)",
-            "isrc": "USQX91300108",
-            "link": "https://www.deezer.com/track/67238735",
-            "artist": {
-              "id": 27,
-              "name": "Daft Punk"
-            },
-            "album": {
-              "id": 6575789,
-              "link": "https://www.deezer.com/album/6575789"
-            }
-          }
-        },
-        "GET https://api.deezer.com/track/isrc:USQX91300108": {
-          "status": 200,
-          "body": {
-            "id": 67238735,
-            "type": "track",
-            "readable": true,
-            "title": "Get Lucky (feat. Pharrell Williams and Nile Rodgers)",
-            "isrc": "USQX91300108",
-            "link": "https://www.deezer.com/track/67238735",
-            "artist": {
-              "id": 27,
-              "name": "Daft Punk"
-            },
-            "album": {
-              "id": 6575789,
-              "link": "https://www.deezer.com/album/6575789"
-            }
-          }
-        },
-        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=USQX91300108": {
-          "status": 200,
-          "body": {
-            "resultCount": 0,
-            "results": []
-          }
-        },
-        "GET https://musicbrainz.org/ws/2/isrc/USQX91300108?fmt=json&inc=artist-credits%20releases": {
-          "status": 200,
-          "body": {
-            "recordings": [
-              {
-                "id": "833f00e1-781f-4edd-90e4-e52712618862",
-                "title": "Get Lucky",
-                "artist-credit": [
-                  {
-                    "name": "Daft Punk",
-                    "artist": {
-                      "id": "056e4f3e-d505-4dad-8ec1-d04f521cbb56",
-                      "name": "Daft Punk"
-                    }
-                  },
-                  {
-                    "name": "Pharrell Williams",
-                    "artist": {
-                      "id": "149f91ef-1287-46da-9a8e-87fee02f1471",
-                      "name": "Pharrell Williams"
-                    }
-                  },
-                  {
-                    "name": "Nile Rodgers",
-                    "artist": {
-                      "id": "c6d571dd-c0ae-4ac8-9500-780b1b9b25e5",
-                      "name": "Nile Rodgers"
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        "GET https://musicbrainz.org/ws/2/recording/833f00e1-781f-4edd-90e4-e52712618862?fmt=json&inc=url-rels": {
-          "status": 503,
-          "body": {}
-        }
-      }
-    },
-    {
-      "id": "dz-05",
-      "category": "major",
-      "negative": null,
-      "input": "https://www.deezer.com/track/576851222",
-      "failures": ["tidal:missing"],
-      "expected": {
-        "identity": {
-          "isrc": "FRZ041800369",
-          "artist": "Aya Nakamura",
-          "title": "Djadja",
-          "source": "live: deezer search + track (2026-12-12)",
-          "confirmedBy": "musicbrainz recording c03f39a0-c875-445c-a5f8-03b0be6adab0"
-        },
-        "providers": {
-          "tidal": {
-            "status": "present",
-            "url": "https://tidal.com/track/120402349"
-          },
-          "deezer": {
-            "status": "present",
-            "url": "https://www.deezer.com/track/576851222"
-          }
-        }
-      },
-      "observed": {
-        "parsed": {
-          "kind": "track",
-          "source": "url"
-        },
-        "status": "resolved",
-        "title": "Djadja",
-        "artist": "Aya Nakamura",
-        "isrc": "FRZ041800369",
-        "providers": [
-          {
-            "key": "deezer",
-            "url": "https://www.deezer.com/track/576851222"
-          }
-        ]
-      },
-      "responses": {
-        "GET https://api.deezer.com/track/576851222": {
-          "status": 200,
-          "body": {
-            "id": 576851222,
-            "type": "track",
-            "readable": true,
-            "title": "Djadja",
-            "isrc": "FRZ041800369",
-            "link": "https://www.deezer.com/track/576851222",
-            "artist": {
-              "id": 8909272,
-              "name": "Aya Nakamura"
-            },
-            "album": {
-              "id": 77129912,
-              "link": "https://www.deezer.com/album/77129912"
-            }
-          }
-        },
-        "GET https://api.deezer.com/track/isrc:FRZ041800369": {
-          "status": 200,
-          "body": {
-            "id": 576851222,
-            "type": "track",
-            "readable": true,
-            "title": "Djadja",
-            "isrc": "FRZ041800369",
-            "link": "https://www.deezer.com/track/576851222",
-            "artist": {
-              "id": 8909272,
-              "name": "Aya Nakamura"
-            },
-            "album": {
-              "id": 77129912,
-              "link": "https://www.deezer.com/album/77129912"
-            }
-          }
-        },
-        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=FRZ041800369": {
-          "status": 200,
-          "body": {
-            "resultCount": 0,
-            "results": []
-          }
-        },
-        "GET https://musicbrainz.org/ws/2/isrc/FRZ041800369?fmt=json&inc=artist-credits%20releases": {
-          "status": 503,
-          "body": {
-            "recordings": []
-          }
-        }
-      }
-    },
-    {
-      "id": "dz-17",
-      "category": "major",
-      "negative": null,
-      "input": "GBAHT1901121",
-      "failures": ["youtube:missing", "tidal:missing"],
-      "expected": {
-        "identity": {
-          "isrc": "GBAHT1901121",
-          "artist": "Dua Lipa",
-          "title": "Don't Start Now",
-          "source": "live: deezer search + track (2026-12-12)",
-          "confirmedBy": "musicbrainz recording 6090c671-606f-4704-85c6-8a0c33763a3d"
-        },
-        "providers": {
-          "youtube": {
-            "status": "present",
-            "url": "https://music.youtube.com/watch?v=htg8v0g_4e4"
-          },
-          "tidal": {
-            "status": "present",
-            "url": "https://tidal.com/track/171413002"
-          },
-          "deezer": {
-            "status": "present",
-            "url": "https://www.deezer.com/track/1124841652",
-            "alternates": ["https://www.deezer.com/track/793163542"]
-          }
-        }
-      },
-      "observed": {
-        "parsed": {
-          "kind": "track",
-          "source": "isrc"
-        },
-        "status": "resolved",
-        "title": "Don't Start Now",
-        "artist": "Dua Lipa",
-        "isrc": "GBAHT1901121",
-        "providers": [
-          {
-            "key": "deezer",
-            "url": "https://www.deezer.com/track/793163542"
-          }
-        ]
-      },
-      "responses": {
-        "GET https://api.deezer.com/track/isrc:GBAHT1901121": {
-          "status": 200,
-          "body": {
-            "id": 793163542,
-            "type": "track",
-            "readable": true,
-            "title": "Don't Start Now",
-            "isrc": "GBAHT1901121",
-            "link": "https://www.deezer.com/track/793163542",
-            "artist": {
-              "id": 8706544,
-              "name": "Dua Lipa"
-            },
-            "album": {
-              "id": 117053822,
-              "link": "https://www.deezer.com/album/117053822"
-            }
-          }
-        },
-        "GET https://itunes.apple.com/lookup?country=us&entity=song&isrc=GBAHT1901121": {
-          "status": 200,
-          "body": {
-            "resultCount": 0,
-            "results": []
-          }
-        },
-        "GET https://musicbrainz.org/ws/2/isrc/GBAHT1901121?fmt=json&inc=artist-credits%20releases": {
-          "status": 503,
-          "body": {
-            "recordings": []
           }
         }
       }
@@ -2282,7 +1659,19 @@
       "provider": "deezer"
     },
     {
+      "caseId": "dz-02",
+      "provider": "deezer"
+    },
+    {
       "caseId": "dz-03",
+      "provider": "deezer"
+    },
+    {
+      "caseId": "dz-04",
+      "provider": "deezer"
+    },
+    {
+      "caseId": "dz-05",
       "provider": "deezer"
     },
     {
@@ -2292,6 +1681,10 @@
     {
       "caseId": "dz-14",
       "provider": "deezer"
+    },
+    {
+      "caseId": "td-20",
+      "provider": "musicbrainz"
     }
   ]
 }

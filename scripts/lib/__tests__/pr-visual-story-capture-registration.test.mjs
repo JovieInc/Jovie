@@ -124,10 +124,10 @@ describe('founder demo story registration', () => {
 });
 
 describe('tasks toolbar story registration', () => {
-  it('captures the scrolling assignment tabs beside the live tasks page', () => {
+  it('captures the long open count beside the live tasks page', () => {
     const base = `${FEATURES}/dashboard/tasks/TaskWorkspaceHeaderBar`;
     const id =
-      'features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-assignment-subviews';
+      'features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-large-count';
     expect(declaredStoryIds(`${base}.states.stories.tsx`)).toContain(id);
     const result = routeChangedFiles([
       `${base}.tsx`,
