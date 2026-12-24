@@ -12,7 +12,7 @@ import {
 export const GENERIC_LINK_PATH =
   'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1';
 
-/** Disc used when a registry logo is a monogram (circle + letters, no path). */
+/** Circle used when a registry logo is a monogram (circle plus letters, no path). */
 const MONOGRAM_DISC_PATH = 'M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20';
 
 const PATH_RE = /<path\b[^>]*\sd="([^"]+)"/g;
