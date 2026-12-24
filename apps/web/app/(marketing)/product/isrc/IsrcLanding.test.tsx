@@ -30,10 +30,7 @@ describe('IsrcLanding', () => {
 
     const hero = screen.getByTestId('marketing-section-hero');
     expect(hero.tagName).toBe('SECTION');
-    expect(hero).toHaveAttribute(
-      'data-marketing-variant',
-      'split-screenshot-right'
-    );
+    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
     expect(hero).toHaveAttribute(
       'data-marketing-owner',
       'apps/web/app/(marketing)/product/isrc/IsrcLanding.tsx'

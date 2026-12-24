@@ -30,6 +30,9 @@ body:has(.marketing-chrome),
     var(--marketing-chrome-margin),
     calc((100% - var(--marketing-chrome-content-max)) / 2)
   );
+  /* How far a phone product shot rides up inside its own hero stage. Mobile
+     only (set below); hero text and stage boxes never move. */
+  --marketing-phone-stage-lift: 0rem;
 }
 
 .marketing-chrome {
@@ -57,6 +60,7 @@ body:has(.marketing-chrome) .public-container:not(.public-container--bleed),
   body:has(.marketing-chrome),
   .marketing-chrome {
     --marketing-chrome-margin: 1rem;
+    --marketing-phone-stage-lift: var(--space-8);
   }
 }
 

@@ -6,6 +6,9 @@ export const PRODUCT_PAGE_COPY = {
   explore: {
     heading: 'Explore',
   },
+  feature: {
+    relatedLinksLabel: 'Related pages',
+  },
   isrcEditor: {
     primaryLabel: 'Primary',
   },
