@@ -59,7 +59,7 @@ export function SidebarContextualIndex({
               type='button'
               onClick={() => search.onChange('')}
               aria-label={`Clear ${search.label}`}
-              className='focus-ring-themed mr-(--app-shell-sidebar-inset) inline-flex size-6 shrink-0 items-center justify-center rounded-md text-sidebar-item-icon hover:text-sidebar-item-foreground'
+              className='focus-ring-themed press mr-(--app-shell-sidebar-inset) inline-flex size-6 shrink-0 items-center justify-center rounded-md text-sidebar-item-icon hover:text-sidebar-item-foreground'
             >
               <X className='size-3.5' aria-hidden='true' />
             </button>
