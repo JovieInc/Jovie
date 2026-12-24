@@ -66,6 +66,16 @@ describe('AddReleaseSidebar', () => {
     expect(baseProps.onCreated).not.toHaveBeenCalled();
   });
 
+  it('renders its dates through the shared release schedule fields', () => {
+    render(<AddReleaseSidebar {...baseProps} />);
+
+    // /product/release-scheduling shows this same component (JOV-17951).
+    expect(screen.getByTestId('release-schedule-fields')).toContainElement(
+      screen.getByLabelText('Release Date')
+    );
+    expect(screen.queryByLabelText('Reveal Date')).not.toBeInTheDocument();
+  });
+
   it('starts a fresh form after the drawer closes and reopens', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<AddReleaseSidebar {...baseProps} />);

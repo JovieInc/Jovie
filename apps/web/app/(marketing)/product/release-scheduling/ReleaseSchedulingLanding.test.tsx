@@ -31,6 +31,7 @@ vi.mock('@/components/atoms/Calendar', () => ({
 }));
 
 import { formatDatePickerValue } from '@/components/molecules/DatePicker';
+import { RELEASE_SCHEDULE_FIELDS_COPY } from '@/components/molecules/ReleaseScheduleFields';
 import {
   getReleaseSchedulingFixture,
   RELEASE_SCHEDULING_COPY,
@@ -75,12 +76,19 @@ describe('ReleaseSchedulingLanding', () => {
       getReleaseSchedulingFixture().releaseDate
     );
     const releaseTrigger = screen.getByRole('button', {
-      name: RELEASE_SCHEDULING_COPY.fields.releaseDate,
+      name: RELEASE_SCHEDULE_FIELDS_COPY.releaseDate,
     });
     expect(releaseTrigger).toHaveTextContent(releaseDate);
     await user.click(releaseTrigger);
     await user.click(screen.getByTestId('calendar-select-date'));
     expect(releaseTrigger).toHaveTextContent('May 20, 2030');
+    expect(
+      screen.getByRole('button', {
+        name: RELEASE_SCHEDULE_FIELDS_COPY.revealDate,
+      })
+    ).toHaveTextContent(
+      formatDatePickerValue(getReleaseSchedulingFixture().revealDate)
+    );
 
     for (const link of RELEASE_SCHEDULING_COPY.links) {
       expect(screen.getByRole('link', { name: link.label })).toHaveAttribute(

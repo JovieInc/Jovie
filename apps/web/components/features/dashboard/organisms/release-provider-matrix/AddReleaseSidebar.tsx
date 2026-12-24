@@ -15,15 +15,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@jovie/ui';
-import { startOfToday } from 'date-fns';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRelease } from '@/app/app/(shell)/dashboard/releases/actions';
 import { Icon } from '@/components/atoms/Icon';
 import { toast } from '@/components/feedback';
-import {
-  DatePicker,
-  parseDatePickerValue,
-} from '@/components/molecules/DatePicker';
 import {
   DrawerCardActionBar,
   DrawerFormField,
@@ -33,6 +28,7 @@ import {
   EntitySidebarShell,
 } from '@/components/molecules/drawer';
 import { GenrePicker } from '@/components/molecules/GenrePicker';
+import { ReleaseScheduleFields } from '@/components/molecules/ReleaseScheduleFields';
 import { AvatarUploadable } from '@/components/organisms/AvatarUploadable';
 import { ReleaseFields } from '@/components/organisms/release-sidebar/ReleaseFields';
 import type { ReleaseViewModel } from '@/lib/discography/types';
@@ -46,10 +42,6 @@ const RELEASE_TYPE_OPTIONS = [
 ] as const;
 
 type ReleaseType = (typeof RELEASE_TYPE_OPTIONS)[number]['value'];
-
-function parseDateValue(value: string): Date | undefined {
-  return parseDatePickerValue(value);
-}
 
 export interface AddReleaseSidebarProps {
   readonly isOpen: boolean;
@@ -94,12 +86,6 @@ function AddReleaseSidebarForm({
   const releaseTypeLabel =
     RELEASE_TYPE_OPTIONS.find(option => option.value === releaseType)?.label ??
     'Single';
-
-  // Show reveal date field when release date is in the future
-  const isFutureRelease = useMemo(() => {
-    const parsedReleaseDate = parseDateValue(releaseDate);
-    return parsedReleaseDate ? parsedReleaseDate > startOfToday() : false;
-  }, [releaseDate]);
 
   const replaceStagedArtworkPreview = useCallback((nextUrl: string | null) => {
     setStagedArtworkPreviewUrl(nextUrl);
@@ -356,28 +342,12 @@ function AddReleaseSidebarForm({
             </Select>
           </DrawerFormField>
 
-          <DrawerFormField label='Release Date' htmlFor='release-date'>
-            <DatePicker
-              id='release-date'
-              value={releaseDate}
-              onChange={setReleaseDate}
-              disablePortal
-            />
-          </DrawerFormField>
-
-          {isFutureRelease && (
-            <DrawerFormField label='Reveal Date' htmlFor='reveal-date'>
-              <DatePicker
-                id='reveal-date'
-                value={revealDate}
-                onChange={setRevealDate}
-              />
-              <p className='mt-1 text-2xs text-tertiary-token'>
-                Leave blank to keep this off the public profile until release
-                day.
-              </p>
-            </DrawerFormField>
-          )}
+          <ReleaseScheduleFields
+            releaseDate={releaseDate}
+            revealDate={revealDate}
+            onReleaseDateChange={setReleaseDate}
+            onRevealDateChange={setRevealDate}
+          />
 
           <DrawerFormField label='Genres'>
             <GenrePicker

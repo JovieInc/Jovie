@@ -818,7 +818,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       source:
         'Release date and reveal date fields ship on /product/release-scheduling',
       notes:
-        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live release date and reveal date fields for the shared demo release. A future release date is stored as scheduled. A blank reveal date keeps the page off the public profile until release day. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the release date and reveal date fields of the add-release form (ReleaseScheduleFields, shared with AddReleaseSidebar) for the shared demo release. A future release date is stored as scheduled. A blank reveal date keeps the page off the public profile until release day. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -826,7 +826,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
-      componentPath: 'apps/web/components/molecules/DatePicker.tsx',
+      componentPath: 'apps/web/components/molecules/ReleaseScheduleFields.tsx',
       testId: 'release-schedule-fields',
     },
     healthCheck: {

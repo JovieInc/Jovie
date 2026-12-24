@@ -225,6 +225,9 @@ vi.mock('@/components/atoms/Calendar', () => ({
 }));
 
 vi.mock('@jovie/ui', () => ({
+  Label: ({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) => (
+    <label htmlFor={htmlFor}>{children}</label>
+  ),
   PlainButton: ({
     children,
     ...props

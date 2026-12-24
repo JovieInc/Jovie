@@ -126,7 +126,9 @@ describe('DatePicker', () => {
 describe('date picker consolidation', () => {
   const COMPONENTS = join(__dirname, '../../../components');
   const CONSUMERS = [
-    'features/dashboard/organisms/release-provider-matrix/AddReleaseSidebar.tsx',
+    // AddReleaseSidebar's release and reveal dates (shared with
+    // /product/release-scheduling).
+    'molecules/ReleaseScheduleFields.tsx',
     'features/dashboard/organisms/tour-dates/TourDateSidebar.tsx',
   ];
 

@@ -39,12 +39,6 @@ export const RELEASE_SCHEDULING_COPY = {
   headline: 'Release scheduling',
   support:
     'A future release date is stored as scheduled. Leave the reveal date blank to keep the page off the public profile until release day. After the reveal date, the page counts down to release.',
-  fields: {
-    releaseDate: 'Release Date',
-    revealDate: 'Reveal Date',
-    revealHelp:
-      'Leave blank to keep this off the public profile until release day.',
-  },
   links: [
     { href: APP_ROUTES.PRODUCT, label: 'Product' },
     { href: APP_ROUTES.SMART_LINKS, label: 'Smart Links' },

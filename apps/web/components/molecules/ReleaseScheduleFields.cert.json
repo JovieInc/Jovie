@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Both labels and the help line are fixed RELEASE_SCHEDULE_FIELDS_COPY strings and the values are formatted dates, so no caller text can run long."
+  }
+}

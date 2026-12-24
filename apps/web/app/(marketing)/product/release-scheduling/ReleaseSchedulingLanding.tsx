@@ -1,9 +1,9 @@
-import { ReleaseScheduleFields } from '@/components/features/release/ReleaseScheduleFields';
 import {
   getReleaseSchedulingFixture,
   RELEASE_SCHEDULING_COPY,
 } from '@/data/releaseSchedulingCopy';
 import { ProductFeatureLanding } from '../ProductFeatureLanding';
+import { ReleaseSchedulingFields } from './ReleaseSchedulingFields';
 
 export function ReleaseSchedulingLanding() {
   return (
@@ -14,7 +14,7 @@ export function ReleaseSchedulingLanding() {
       owner='apps/web/app/(marketing)/product/release-scheduling/ReleaseSchedulingLanding.tsx'
       copy={RELEASE_SCHEDULING_COPY}
     >
-      <ReleaseScheduleFields fixture={getReleaseSchedulingFixture()} />
+      <ReleaseSchedulingFields fixture={getReleaseSchedulingFixture()} />
     </ProductFeatureLanding>
   );
 }

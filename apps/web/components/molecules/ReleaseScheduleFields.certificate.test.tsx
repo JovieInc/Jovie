@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/components/atoms/Calendar', () => ({
@@ -15,19 +16,32 @@ vi.mock('@/components/atoms/Calendar', () => ({
 }));
 
 import { formatDatePickerValue } from '@/components/molecules/DatePicker';
-import {
-  getReleaseSchedulingFixture,
-  RELEASE_SCHEDULING_COPY,
-} from '@/data/releaseSchedulingCopy';
+import { getReleaseSchedulingFixture } from '@/data/releaseSchedulingCopy';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { ReleaseScheduleFields } from './ReleaseScheduleFields';
+import {
+  RELEASE_SCHEDULE_FIELDS_COPY,
+  ReleaseScheduleFields,
+} from './ReleaseScheduleFields';
 
-const { fields } = RELEASE_SCHEDULING_COPY;
+const fields = RELEASE_SCHEDULE_FIELDS_COPY;
 const fixture = getReleaseSchedulingFixture();
+
+function Harness() {
+  const [releaseDate, setReleaseDate] = useState<string>(fixture.releaseDate);
+  const [revealDate, setRevealDate] = useState<string>(fixture.revealDate);
+  return (
+    <ReleaseScheduleFields
+      releaseDate={releaseDate}
+      revealDate={revealDate}
+      onReleaseDateChange={setReleaseDate}
+      onRevealDateChange={setRevealDate}
+    />
+  );
+}
 
 describe('ReleaseScheduleFields certificate', () => {
   it('labels both date pickers and stays axe-clean', async () => {
-    const { container } = render(<ReleaseScheduleFields />);
+    const { container } = render(<Harness />);
 
     expect(
       screen.getByRole('button', { name: fields.releaseDate })
@@ -42,7 +56,7 @@ describe('ReleaseScheduleFields certificate', () => {
     const user = userEvent.setup();
     const { container } = render(
       <div dir='rtl' lang='ar'>
-        <ReleaseScheduleFields />
+        <Harness />
       </div>
     );
 

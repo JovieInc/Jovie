@@ -11,7 +11,6 @@
     "components/features/pricing/MarketingPricingPlans.tsx",
     "components/features/pricing/PricingComparisonChart.tsx",
     "components/features/release/ReleaseArtworkImage.tsx",
-    "components/features/release/ReleaseScheduleFields.tsx",
     "components/features/tracking/EditorialRetargeting.tsx",
     "components/features/visibility-audit/VisibilityAuditOffer.tsx",
     "components/homepage/HomepageCertifiedSections.tsx",
