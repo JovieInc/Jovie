@@ -1,6 +1,7 @@
 'use client';
 
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
+import type { AboutFacts } from '@/lib/profile/person-facts/about';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist } from '@/types/db';
 import type { PressPhoto } from '@/types/press-photos';
@@ -17,6 +18,8 @@ export interface AboutViewProps {
   readonly creditSegments?: readonly EntityMentionSegment[];
   /** Public booking/contact entries shown on the About destination. */
   readonly contacts?: readonly PublicContact[];
+  /** Public person facts for the Lead, Details and Contact blocks. */
+  readonly aboutFacts?: AboutFacts | null;
 }
 
 /**
@@ -32,6 +35,7 @@ export function AboutView({
   bioSegments,
   creditSegments,
   contacts,
+  aboutFacts,
 }: AboutViewProps) {
   return (
     <AboutSection
@@ -42,6 +46,7 @@ export function AboutView({
       bioSegments={bioSegments}
       creditSegments={creditSegments}
       contacts={contacts}
+      aboutFacts={aboutFacts}
     />
   );
 }

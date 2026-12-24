@@ -96,7 +96,7 @@ async function readMusicBrainzJson<T>(
   }
 }
 
-async function musicBrainzRequest<T>(
+export async function musicBrainzRequest<T>(
   endpoint: string,
   waitForQuota = false,
   signal?: AbortSignal,
@@ -180,7 +180,7 @@ async function musicBrainzRequest<T>(
   }
 }
 
-async function executeWithCircuitBreaker<T>(
+export async function executeWithCircuitBreaker<T>(
   fn: () => Promise<T>,
   signal?: AbortSignal
 ): Promise<T> {
@@ -325,10 +325,10 @@ export function isMusicBrainzId(value: string): boolean {
 }
 
 /** Merged MBIDs are aliases only when the upstream canonical URL proves it. */
-function musicBrainzResponseId(
+export function musicBrainzResponseId(
   response: Response | undefined,
   requestedId: string,
-  kind: 'artist' | 'release'
+  kind: 'artist' | 'release' | 'recording'
 ): string | null {
   if (!response?.redirected) return requestedId;
   try {
