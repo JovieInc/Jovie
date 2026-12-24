@@ -48,20 +48,21 @@ export function ProductFeatureLanding({
         stageTestId={`${slug}-panel`}
         footer={
           moreLinks.length > 0 ? (
-            <nav
+            <ul
               aria-label={PRODUCT_PAGE_COPY.feature.relatedLinksLabel}
               className='mt-12 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm'
             >
               {moreLinks.map(link => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className='focus-ring-themed rounded-full text-tertiary-token underline-offset-4 hover:text-primary-token hover:underline'
-                >
-                  {link.label}
-                </Link>
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className='focus-ring-themed rounded-full text-tertiary-token underline-offset-4 hover:text-primary-token hover:underline'
+                  >
+                    {link.label}
+                  </Link>
+                </li>
               ))}
-            </nav>
+            </ul>
           ) : null
         }
       >
