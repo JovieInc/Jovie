@@ -23,7 +23,7 @@ const model = (name, cost) => ({ model: name, total_cost: cost });
 describe('routing.json shape', () => {
   it('declares a ceiling for every Gateway-key caller and never routes banned providers', () => {
     const ceilings = declaredCeilings(routing);
-    expect(ceilings.Jovie_Production).toBeCloseTo(0.8);
+    expect(ceilings.Jovie_Production).toBeCloseTo(2);
     expect(ceilings['jovie-golden-path-review']).toBeUndefined();
     expect(ceilings[OIDC_KEY]).toBeGreaterThan(0);
     for (const m of declaredGatewayModels(routing))
@@ -100,14 +100,14 @@ describe('evaluateRouting', () => {
   it('flags a declared key spending above its Gateway ceiling', () => {
     const { findings } = evaluateRouting({
       ...calm,
-      keyRows: [row('Jovie_Production', 2.8)],
+      keyRows: [row('Jovie_Production', 5.6)],
     });
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({
       type: 'gateway-over-ceiling',
       severity: 'high',
       subject: 'Jovie_Production',
-      usdPerDay: 1.4,
+      usdPerDay: 2.8,
     });
   });
 
@@ -117,13 +117,13 @@ describe('evaluateRouting', () => {
       keyRows: [
         {
           api_key_name: 'Jovie_Production',
-          total_cost: 2.8,
+          total_cost: 5.6,
           request_count: 3000,
         },
       ],
     });
     expect(result.byKey.Jovie_Production).toMatchObject({
-      usdPerDay: 1.4,
+      usdPerDay: 2.8,
       requestsPerDay: 1500,
     });
     expect(result.findings[0]).toMatchObject({
