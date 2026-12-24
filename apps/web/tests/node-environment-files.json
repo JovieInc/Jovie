@@ -395,6 +395,7 @@
   "lib/cron/outreach-batch-size.test.ts",
   "lib/customer-changelog-editorial.test.ts",
   "lib/customer-changelog.test.ts",
+  "lib/customer-voice/capture.marker-failure.test.ts",
   "lib/customer-voice/capture.server.test.ts",
   "lib/customer-voice/classify.test.ts",
   "lib/customer-voice/handoff-retry.query.test.ts",

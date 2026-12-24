@@ -322,9 +322,12 @@ async function notifySummer(
     },
     new Date()
   );
+  // The marker write above can fail. This is the write that remains, and the
+  // candidate query drops a row whose handoffEligible is not true.
   await writeContext(
     id,
     {
+      handoffEligible: true,
       ...(settled.code ? { code: settled.code } : {}),
       ...(settled.delivery ? { delivery: settled.delivery } : {}),
       retry: settled.retry,
