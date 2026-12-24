@@ -1,0 +1,851 @@
+{
+  "apps/web/app/app/(shell)/admin/_components/AdminScoreboardSection.tsx": {
+    "label": 1
+  },
+  "apps/web/app/app/(shell)/admin/actions.ts": {
+    "dsp": 2
+  },
+  "apps/web/app/app/(shell)/admin/chat-playground/ChatUiPlayground.tsx": {
+    "album": 4,
+    "release": 8,
+    "spotify": 1,
+    "streaming": 2
+  },
+  "apps/web/app/app/(shell)/admin/investors/links/InvestorLinksManager.tsx": {
+    "label": 2
+  },
+  "apps/web/app/app/(shell)/admin/outbound/page.tsx": {
+    "artists": 1
+  },
+  "apps/web/app/app/(shell)/admin/platform-connections/PlatformConnectionsClient.tsx": {
+    "playlist": 5,
+    "spotify": 2
+  },
+  "apps/web/app/app/(shell)/admin/platform-connections/actions.ts": {
+    "playlist": 7,
+    "spotify": 3
+  },
+  "apps/web/app/app/(shell)/admin/platform-connections/page.tsx": {
+    "playlist": 3,
+    "spotify": 1
+  },
+  "apps/web/app/app/(shell)/admin/playlists/AdminPlaylistsContent.tsx": {
+    "playlists": 1
+  },
+  "apps/web/app/app/(shell)/admin/playlists/page.tsx": {
+    "playlists": 1
+  },
+  "apps/web/app/app/(shell)/admin/playlists/playlist-actions.ts": {
+    "playlists": 1
+  },
+  "apps/web/app/app/(shell)/admin/releases/page.tsx": {
+    "releases": 1
+  },
+  "apps/web/app/app/(shell)/admin/revenue-lift/RevenueLiftDashboardView.tsx": {
+    "artists": 1
+  },
+  "apps/web/app/app/(shell)/admin/share-studio/page.tsx": {
+    "label": 3
+  },
+  "apps/web/app/app/(shell)/calendar/CalendarPageClient.tsx": {
+    "label": 1
+  },
+  "apps/web/app/app/(shell)/calendar/page.tsx": {
+    "releases": 1
+  },
+  "apps/web/app/app/(shell)/chat/ChatEntityRightPanelHost.tsx": {
+    "music": 2,
+    "release": 3
+  },
+  "apps/web/app/app/(shell)/contacts/page.tsx": {
+    "artist": 1
+  },
+  "apps/web/app/app/(shell)/dashboard/actions/creator-profile.ts": {
+    "label": 1
+  },
+  "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts": {
+    "artist": 1,
+    "music": 2
+  },
+  "apps/web/app/app/(shell)/dashboard/presence/actions.ts": {
+    "artist": 1
+  },
+  "apps/web/app/app/(shell)/dashboard/release-plan/page.tsx": {
+    "release": 1
+  },
+  "apps/web/app/app/(shell)/dashboard/releases/ReleaseCatalogPageClient.tsx": {
+    "releases": 2
+  },
+  "apps/web/app/app/(shell)/dashboard/releases/[releaseId]/downloads/PromoDownloadsTable.tsx": {
+    "release": 1
+  },
+  "apps/web/app/app/(shell)/dashboard/releases/actions.ts": {
+    "artist": 1,
+    "dsp": 3,
+    "music": 9,
+    "release": 8,
+    "releases": 5,
+    "spotify": 9
+  },
+  "apps/web/app/app/(shell)/dashboard/releases/catalog-task-actions.ts": {
+    "release": 1
+  },
+  "apps/web/app/app/(shell)/dashboard/releases/task-actions.ts": {
+    "release": 1
+  },
+  "apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts": {
+    "artist": 1,
+    "release": 3,
+    "spotify": 1
+  },
+  "apps/web/app/app/(shell)/dashboard/tasks/playbook-actions.ts": {
+    "release": 1
+  },
+  "apps/web/app/app/(shell)/dashboard/tour-dates/actions.ts": {
+    "artist": 2
+  },
+  "apps/web/app/app/(shell)/library/ArtistRulesSheet.tsx": {
+    "artist": 3,
+    "label": 1
+  },
+  "apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx": {
+    "label": 1
+  },
+  "apps/web/app/app/(shell)/library/DocumentReleasePicker.tsx": {
+    "release": 6,
+    "releases": 1
+  },
+  "apps/web/app/app/(shell)/library/LibraryImportMenu.tsx": {
+    "spotify": 1
+  },
+  "apps/web/app/app/(shell)/library/LibraryLoadingState.tsx": {
+    "release": 1
+  },
+  "apps/web/app/app/(shell)/library/LibrarySurface.tsx": {
+    "music": 1,
+    "release": 7,
+    "releases": 4,
+    "spotify": 2
+  },
+  "apps/web/app/app/(shell)/library/PostReleasePanel.tsx": {
+    "artist": 1
+  },
+  "apps/web/app/app/(shell)/library/ReleaseDocumentsPanel.tsx": {
+    "release": 1
+  },
+  "apps/web/app/app/(shell)/library/library-applied-filters.ts": {
+    "release": 1
+  },
+  "apps/web/app/app/(shell)/library/library-browser-actions.ts": {
+    "label": 1
+  },
+  "apps/web/app/app/(shell)/library/library-data.ts": {
+    "artist": 1,
+    "release": 1
+  },
+  "apps/web/app/app/(shell)/library/library-entity-actions.ts": {
+    "artist": 1,
+    "release": 2
+  },
+  "apps/web/app/app/(shell)/library/library-media-viewer-items.ts": {
+    "label": 1
+  },
+  "apps/web/app/app/(shell)/library/library-saved-views.ts": {
+    "dsp": 1,
+    "release": 1,
+    "releases": 1
+  },
+  "apps/web/app/app/(shell)/library/page.tsx": {
+    "dsp": 1,
+    "release": 2
+  },
+  "apps/web/app/app/(shell)/links/LinksPageClient.tsx": {
+    "release": 1,
+    "releases": 1
+  },
+  "apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts": {
+    "artist": 1
+  },
+  "apps/web/app/app/(shell)/links/links-data.ts": {
+    "releases": 1
+  },
+  "apps/web/app/app/(shell)/profiles/AddConnectionRail.tsx": {
+    "artist": 1
+  },
+  "apps/web/app/app/(shell)/profiles/IdentityConfirmationSection.tsx": {
+    "dsp": 1
+  },
+  "apps/web/app/app/(shell)/profiles/PresenceOutcomes.tsx": {
+    "artist": 1
+  },
+  "apps/web/app/app/(shell)/profiles/PresencePhotoSyncRail.tsx": {
+    "label": 1
+  },
+  "apps/web/app/app/(shell)/profiles/ProfilesWorkspace.tsx": {
+    "label": 2
+  },
+  "apps/web/app/app/(shell)/profiles/connection-chat-context.ts": {
+    "label": 1
+  },
+  "apps/web/app/app/(shell)/releases/[releaseId]/tasks/ArtworkFaceReviewPanel.tsx": {
+    "release": 1
+  },
+  "apps/web/app/app/(shell)/releases/[releaseId]/tasks/ReleaseTasksRoute.tsx": {
+    "release": 2
+  },
+  "apps/web/app/app/(shell)/releases/[releaseId]/tasks/artwork-face-review-action.ts": {
+    "release": 2
+  },
+  "apps/web/app/app/(shell)/releases/[releaseId]/tasks/error.tsx": {
+    "release": 1
+  },
+  "apps/web/app/app/(shell)/releases/[releaseId]/tasks/face-approval-actions.ts": {
+    "labels": 1,
+    "release": 2
+  },
+  "apps/web/app/app/(shell)/settings/profile/ArtistProfileContent.tsx": {
+    "artist": 1,
+    "music": 1
+  },
+  "apps/web/app/app/(shell)/settings/referral/ReferralLinkRowView.tsx": {
+    "artists": 1
+  },
+  "apps/web/app/app/money/MoneyTrendChart.tsx": {
+    "label": 1
+  },
+  "apps/web/components/features/dashboard/dashboard-nav/config.ts": {
+    "artist": 1,
+    "artists": 1,
+    "release": 1
+  },
+  "apps/web/components/features/dashboard/molecules/MatchConfidenceBreakdown.tsx": {
+    "albums": 1,
+    "artist": 1,
+    "music": 1
+  },
+  "apps/web/components/features/dashboard/molecules/artist-search-mode/UniversalLinkInputArtistSearchMode.tsx": {
+    "artist": 1,
+    "artists": 2,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/molecules/universalLinkInput.constants.ts": {
+    "artist": 1,
+    "music": 2,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/ListenNowForm.tsx": {
+    "music": 2,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/ReleaseTablePendingShell.tsx": {
+    "release": 1,
+    "releases": 1
+  },
+  "apps/web/components/features/dashboard/organisms/SettingsContactsSection.tsx": {
+    "artist": 1
+  },
+  "apps/web/components/features/dashboard/organisms/artist-selection-form/ArtistSelectionForm.tsx": {
+    "artist": 4,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/artist-selection-form/useArtistSelectionForm.ts": {
+    "artist": 1
+  },
+  "apps/web/components/features/dashboard/organisms/audience-member-sidebar/utils.ts": {
+    "music": 1,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/dsp-presence/AddPlatformDialog.tsx": {
+    "artist": 1
+  },
+  "apps/web/components/features/dashboard/organisms/dsp-presence/DspPresenceSidebar.tsx": {
+    "artist": 1,
+    "label": 2,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/dsp-presence/DspPresenceSummary.tsx": {
+    "spotify": 1,
+    "streaming": 1
+  },
+  "apps/web/components/features/dashboard/organisms/dsp-presence/DspPresenceTable.tsx": {
+    "artist": 1,
+    "label": 1
+  },
+  "apps/web/components/features/dashboard/organisms/dsp-presence/DspPresenceView.tsx": {
+    "dsp": 1,
+    "streaming": 1
+  },
+  "apps/web/components/features/dashboard/organisms/dsp-presence/MismatchCard.tsx": {
+    "artist": 1,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/grouped-links/GroupedLinksManager.tsx": {
+    "music": 1
+  },
+  "apps/web/components/features/dashboard/organisms/jovie-work-feed/JovieWorkFeed.tsx": {
+    "release": 1
+  },
+  "apps/web/components/features/dashboard/organisms/links/YouTubeCrossCategoryPrompt.tsx": {
+    "music": 1
+  },
+  "apps/web/components/features/dashboard/organisms/links/config/suggestion-config.ts": {
+    "music": 2,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/links/utils/link-display-utils.ts": {
+    "music": 1
+  },
+  "apps/web/components/features/dashboard/organisms/listen-now-form/ListenNowForm.tsx": {
+    "music": 2,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/listen-now-form/useMusicLinksForm.ts": {
+    "music": 2
+  },
+  "apps/web/components/features/dashboard/organisms/onboarding-v2/OnboardingV2DiscoverySteps.tsx": {
+    "artist": 1,
+    "dsp": 3,
+    "dsps": 1,
+    "music": 1,
+    "release": 2,
+    "releases": 1
+  },
+  "apps/web/components/features/dashboard/organisms/onboarding-v2/OnboardingV2Steps.tsx": {
+    "artist": 3,
+    "music": 1,
+    "spotify": 2
+  },
+  "apps/web/components/features/dashboard/organisms/onboarding-v2/onboardingV2Model.ts": {
+    "dsp": 1,
+    "release": 1,
+    "releases": 2,
+    "spotify": 3
+  },
+  "apps/web/components/features/dashboard/organisms/onboarding-v2/shared/onboardingDashboardQuery.ts": {
+    "releases": 1,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/onboarding-v2/shared/types.ts": {
+    "music": 1,
+    "releases": 1
+  },
+  "apps/web/components/features/dashboard/organisms/onboarding-v2/shared/useOnboardingSubmit.ts": {
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/onboarding-v2/useOnboardingV2Artist.ts": {
+    "spotify": 3
+  },
+  "apps/web/components/features/dashboard/organisms/onboarding-v2/useOnboardingV2Discovery.ts": {
+    "dsp": 2
+  },
+  "apps/web/components/features/dashboard/organisms/onboarding/OnboardingDspStep.tsx": {
+    "artist": 2
+  },
+  "apps/web/components/features/dashboard/organisms/onboarding/profile-review-guards.ts": {
+    "artist": 1
+  },
+  "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/ProfileAboutTab.tsx": {
+    "releases": 4
+  },
+  "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/ProfileContactSidebarSections.tsx": {
+    "label": 1
+  },
+  "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/SuggestedDspMatches.tsx": {
+    "artist": 1,
+    "dsp": 7,
+    "label": 2
+  },
+  "apps/web/components/features/dashboard/organisms/profile-form/ProfileForm.tsx": {
+    "artist": 2,
+    "music": 1
+  },
+  "apps/web/components/features/dashboard/organisms/profile-form/useProfileForm.ts": {
+    "artist": 2
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/AddReleaseSidebar.tsx": {
+    "artist": 1,
+    "release": 11
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/AppleMusicSyncBanner.tsx": {
+    "music": 1,
+    "release": 4
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/ImportProgressBanner.tsx": {
+    "music": 1,
+    "release": 7,
+    "releases": 4,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/MobileReleaseList.tsx": {
+    "album": 1,
+    "release": 4
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/NewReleaseHeaderAction.tsx": {
+    "release": 1,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown.tsx": {
+    "labels": 3,
+    "release": 1,
+    "releases": 2
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleasePlanWizard.tsx": {
+    "album": 1,
+    "dj": 1,
+    "label": 3,
+    "release": 4
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseProviderMatrix.tsx": {
+    "music": 1,
+    "release": 9
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseProviderMatrixNotices.tsx": {
+    "spotify": 3
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseTable.tsx": {
+    "release": 3,
+    "releases": 1
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseTableSubheader.tsx": {
+    "release": 1,
+    "releases": 1
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseTableWithTracks.tsx": {
+    "release": 5,
+    "releases": 1
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseWorkflowOverlays.tsx": {
+    "release": 2
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleasesEmptyState.tsx": {
+    "artist": 1,
+    "music": 3,
+    "releases": 1,
+    "spotify": 1,
+    "streaming": 2
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/SmartLinkGateBanner.tsx": {
+    "release": 4
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/SpotifyConnectDialog.tsx": {
+    "artist": 1,
+    "artists": 2,
+    "spotify": 6
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/apple-music-connection.ts": {
+    "music": 1
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.tsx": {
+    "dsp": 2
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/hooks/useExpandedTracks.ts": {
+    "release": 1
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/release-deletion.ts": {
+    "release": 2
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/release-plan-generation.ts": {
+    "release": 3
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/release-table-row-styles.ts": {
+    "release": 1
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/releases-empty-state/hooks/useSpotifyConnect.ts": {
+    "artist": 1
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx": {
+    "release": 5
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx": {
+    "release": 2,
+    "spotify": 4
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/useReleaseProviderMatrix.ts": {
+    "label": 1,
+    "labels": 1,
+    "music": 1,
+    "release": 3,
+    "releases": 1,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/utils/exportReleases.ts": {
+    "music": 2,
+    "release": 1,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/release-provider-matrix/utils/release-table-renderers.tsx": {
+    "release": 1
+  },
+  "apps/web/components/features/dashboard/organisms/releases/ReleaseEditDialog.tsx": {
+    "release": 1
+  },
+  "apps/web/components/features/dashboard/organisms/releases/cells/AvailabilityCell.tsx": {
+    "dsp": 2,
+    "label": 1
+  },
+  "apps/web/components/features/dashboard/organisms/releases/cells/PopularityCell.tsx": {
+    "spotify": 2
+  },
+  "apps/web/components/features/dashboard/organisms/releases/cells/SmartLinkCell.tsx": {
+    "release": 2
+  },
+  "apps/web/components/features/dashboard/organisms/releases/release-actions.tsx": {
+    "album": 1,
+    "music": 2,
+    "release": 5
+  },
+  "apps/web/components/features/dashboard/organisms/settings-profile-section/SettingsProfileSection.tsx": {
+    "label": 2,
+    "spotify": 1
+  },
+  "apps/web/components/features/dashboard/organisms/tour-dates/TourDatesEmptyState.tsx": {
+    "artist": 4
+  },
+  "apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx": {
+    "release": 1
+  },
+  "apps/web/components/features/dashboard/release-tasks/ReleaseTaskEmptyState.tsx": {
+    "release": 2
+  },
+  "apps/web/components/features/dashboard/release-tasks/ReleaseTaskPage.tsx": {
+    "release": 1,
+    "releases": 1
+  },
+  "apps/web/components/features/dashboard/release-tasks/ReleaseTaskPastReleaseState.tsx": {
+    "release": 1
+  },
+  "apps/web/components/features/dashboard/tasks/TaskReleasePanel.tsx": {
+    "release": 7
+  },
+  "apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx": {
+    "release": 1
+  },
+  "apps/web/components/features/dashboard/tasks/TasksPageClient.tsx": {
+    "release": 4
+  },
+  "apps/web/components/features/dashboard/tasks/TasksUpgradeInterstitial.tsx": {
+    "release": 4,
+    "releases": 1
+  },
+  "apps/web/components/features/dashboard/tasks/task-action-registry.tsx": {
+    "release": 1
+  },
+  "apps/web/components/jovie/chat-empty-starters.ts": {
+    "release": 1
+  },
+  "apps/web/components/jovie/components/AudioPreviewStrip.tsx": {
+    "release": 2
+  },
+  "apps/web/components/jovie/components/ChatAlbumArtCard.tsx": {
+    "album": 3,
+    "release": 2
+  },
+  "apps/web/components/jovie/components/ChatAlbumArtSwipeReview.tsx": {
+    "album": 1
+  },
+  "apps/web/components/jovie/components/ChatComposerToolbar.tsx": {
+    "release": 1
+  },
+  "apps/web/components/jovie/components/ChatPitchCard.tsx": {
+    "music": 2
+  },
+  "apps/web/components/jovie/components/FileAttachmentChip.tsx": {
+    "label": 1
+  },
+  "apps/web/components/jovie/components/ImageAttachmentChip.tsx": {
+    "label": 1
+  },
+  "apps/web/components/jovie/components/SlashCommandMenu.tsx": {
+    "album": 1
+  },
+  "apps/web/components/jovie/components/SuggestedProfilesCarousel.tsx": {
+    "playlist": 2
+  },
+  "apps/web/components/jovie/components/SuggestedPrompts.tsx": {
+    "album": 3
+  },
+  "apps/web/components/jovie/components/VideoAttachmentChip.tsx": {
+    "label": 1
+  },
+  "apps/web/components/jovie/components/artist-provider.tsx": {
+    "spotify": 1
+  },
+  "apps/web/components/jovie/components/entity-mappers.ts": {
+    "spotify": 1
+  },
+  "apps/web/components/jovie/components/picker-rows.tsx": {
+    "artist": 1,
+    "release": 1
+  },
+  "apps/web/components/jovie/components/source-evidence.fixtures.ts": {
+    "artist": 1
+  },
+  "apps/web/components/jovie/fixtures/tool-states.ts": {
+    "album": 1
+  },
+  "apps/web/components/jovie/hooks/useSuggestedProfiles.ts": {
+    "artist": 1,
+    "music": 1
+  },
+  "apps/web/components/jovie/living-interface/decision.fixture.ts": {
+    "music": 1
+  },
+  "apps/web/components/jovie/profile-chat-follow-ups.ts": {
+    "release": 2
+  },
+  "apps/web/components/jovie/release-calendar/ReleaseCalendar.tsx": {
+    "release": 1
+  },
+  "apps/web/components/jovie/source-fact-labels.ts": {
+    "spotify": 1
+  },
+  "apps/web/components/jovie/starter-actions.ts": {
+    "album": 2,
+    "artist": 3,
+    "release": 4
+  },
+  "apps/web/components/jovie/tool-ui.tsx": {
+    "label": 4
+  },
+  "apps/web/components/jovie/types.ts": {
+    "album": 1,
+    "release": 2
+  },
+  "apps/web/lib/chat/album-art-capability.ts": {
+    "album": 4
+  },
+  "apps/web/lib/chat/artist-context.server.ts": {
+    "artist": 1
+  },
+  "apps/web/lib/chat/artist-jobs.ts": {
+    "album": 1,
+    "release": 6,
+    "releases": 3
+  },
+  "apps/web/lib/chat/capability-request.ts": {
+    "artist": 1
+  },
+  "apps/web/lib/chat/command-registry.ts": {
+    "release": 1,
+    "releases": 1
+  },
+  "apps/web/lib/chat/discography-prompt.ts": {
+    "artist": 2,
+    "release": 3,
+    "releases": 1
+  },
+  "apps/web/lib/chat/entity-hydration.ts": {
+    "artist": 2,
+    "label": 1,
+    "music": 1,
+    "release": 1
+  },
+  "apps/web/lib/chat/grounding-guard.ts": {
+    "artist": 1,
+    "spotify": 2
+  },
+  "apps/web/lib/chat/infer-audio-entity.ts": {
+    "release": 6
+  },
+  "apps/web/lib/chat/knowledge/retrieval.ts": {
+    "music": 2
+  },
+  "apps/web/lib/chat/knowledge/topics.ts": {
+    "album": 1,
+    "artist": 1,
+    "music": 1,
+    "playlist": 3,
+    "release": 5,
+    "song": 1
+  },
+  "apps/web/lib/chat/locked-tools.ts": {
+    "label": 3
+  },
+  "apps/web/lib/chat/onboarding-actions.ts": {
+    "label": 1
+  },
+  "apps/web/lib/chat/onboarding-script/artist-search-turn.ts": {
+    "spotify": 1
+  },
+  "apps/web/lib/chat/onboarding-script/classifier.ts": {
+    "artist": 1
+  },
+  "apps/web/lib/chat/onboarding-script/route.ts": {
+    "spotify": 1
+  },
+  "apps/web/lib/chat/onboarding-script/script.ts": {
+    "artist": 5,
+    "spotify": 9
+  },
+  "apps/web/lib/chat/onboarding-script/spotify-skip-turn.ts": {
+    "spotify": 2
+  },
+  "apps/web/lib/chat/onboarding-script/widget-events.ts": {
+    "artists": 1,
+    "spotify": 1
+  },
+  "apps/web/lib/chat/pinned-opportunity.ts": {
+    "artist": 1
+  },
+  "apps/web/lib/chat/post-selection-writing-brief.ts": {
+    "artist": 1
+  },
+  "apps/web/lib/chat/prompt-disclosure-guard.ts": {
+    "artist": 2,
+    "music": 4
+  },
+  "apps/web/lib/chat/prompts/app-chat-contract.ts": {
+    "artist": 6,
+    "dsp": 1,
+    "playlist": 1,
+    "release": 8,
+    "releases": 1,
+    "spotify": 4
+  },
+  "apps/web/lib/chat/prompts/onboarding-contract.ts": {
+    "dsp": 1,
+    "music": 1,
+    "spotify": 1
+  },
+  "apps/web/lib/chat/prompts/onboarding.ts": {
+    "artist": 3,
+    "dsp": 1,
+    "musicians": 1,
+    "release": 1
+  },
+  "apps/web/lib/chat/release-chat-prompts.ts": {
+    "album": 1
+  },
+  "apps/web/lib/chat/releases.ts": {
+    "release": 2
+  },
+  "apps/web/lib/chat/route-audio-upload.ts": {
+    "release": 2
+  },
+  "apps/web/lib/chat/run.ts": {
+    "artist": 3
+  },
+  "apps/web/lib/chat/skills/index.generated.ts": {
+    "artist": 2,
+    "artists": 1,
+    "release": 2,
+    "spotify": 1
+  },
+  "apps/web/lib/chat/skills/registry.ts": {
+    "artist": 1,
+    "artists": 1
+  },
+  "apps/web/lib/chat/skills/tools.ts": {
+    "artist": 2
+  },
+  "apps/web/lib/chat/system-prompt.ts": {
+    "album": 1,
+    "artist": 14,
+    "dj": 1,
+    "label": 1,
+    "music": 2,
+    "release": 5,
+    "releases": 3,
+    "song": 1,
+    "spotify": 3,
+    "streaming": 3
+  },
+  "apps/web/lib/chat/tool-errors.ts": {
+    "album": 1,
+    "artist": 1
+  },
+  "apps/web/lib/chat/tool-schemas.ts": {
+    "album": 1,
+    "artist": 20,
+    "release": 3,
+    "spotify": 5
+  },
+  "apps/web/lib/chat/tool-ui-registry.ts": {
+    "album": 4,
+    "artist": 4,
+    "release": 4,
+    "spotify": 8
+  },
+  "apps/web/lib/chat/tools/album-art.ts": {
+    "album": 5,
+    "artist": 2,
+    "release": 2
+  },
+  "apps/web/lib/chat/tools/canvas-status.ts": {
+    "artist": 1,
+    "release": 6,
+    "releases": 2
+  },
+  "apps/web/lib/chat/tools/format-lyrics.ts": {
+    "music": 2
+  },
+  "apps/web/lib/chat/tools/merch-tools.ts": {
+    "artist": 4
+  },
+  "apps/web/lib/chat/tools/onboarding-tool-impls.ts": {
+    "artist": 3,
+    "spotify": 6
+  },
+  "apps/web/lib/chat/tools/propose-video-recording.ts": {
+    "artist": 3,
+    "label": 1
+  },
+  "apps/web/lib/chat/tools/release-pitch.ts": {
+    "artist": 2,
+    "release": 9,
+    "releases": 1,
+    "spotify": 1
+  },
+  "apps/web/lib/chat/tools/retouch-image.ts": {
+    "artist": 2
+  },
+  "apps/web/lib/chat/tools/tasks.ts": {
+    "release": 2
+  },
+  "apps/web/lib/chat/transcript-window.ts": {
+    "artist": 3
+  },
+  "apps/web/lib/chat/turn-app-prompt.ts": {
+    "release": 1
+  },
+  "apps/web/lib/chat/turns.ts": {
+    "streaming": 1
+  },
+  "apps/web/lib/insights/chat-presentation.ts": {
+    "release": 1
+  },
+  "apps/web/lib/insights/empty-state-copy.ts": {
+    "release": 1
+  },
+  "apps/web/lib/notifications/client.ts": {
+    "artist": 2,
+    "music": 2
+  },
+  "apps/web/lib/notifications/domain.ts": {
+    "artist": 3,
+    "releases": 2
+  },
+  "apps/web/lib/notifications/email-quota-counters.ts": {
+    "release": 1
+  },
+  "apps/web/lib/notifications/release-email-cap.ts": {
+    "release": 2
+  },
+  "apps/web/lib/notifications/release-events.ts": {
+    "release": 1
+  },
+  "apps/web/lib/notifications/response.ts": {
+    "artist": 1
+  },
+  "apps/web/lib/notifications/sms-commands.ts": {
+    "artist": 1,
+    "release": 1
+  },
+  "apps/web/lib/notifications/sms-consent-shared.ts": {
+    "release": 1
+  },
+  "apps/web/lib/notifications/templates/release-day-sms.ts": {
+    "artist": 3,
+    "release": 1
+  }
+}
