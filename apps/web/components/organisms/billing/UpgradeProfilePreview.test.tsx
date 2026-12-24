@@ -1,5 +1,5 @@
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
 import { UpgradeProfilePreview } from './UpgradeProfilePreview';
@@ -9,6 +9,29 @@ import {
 } from './upgrade-story-fixtures';
 
 describe('UpgradeProfilePreview', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sends no visit or engagement analytics, because it is not a fan visit', async () => {
+    const fetchMock = vi.fn(async () => new Response('{}'));
+    const beacon = vi.fn(() => true);
+    vi.stubGlobal('fetch', fetchMock);
+    Object.defineProperty(globalThis.navigator, 'sendBeacon', {
+      configurable: true,
+      value: beacon,
+    });
+    render(<UpgradeProfilePreview preview={STORY_PREVIEW} />);
+    await screen.findByTestId('upgrade-profile-preview');
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(0));
+    const urls = [...fetchMock.mock.calls, ...beacon.mock.calls].map(call =>
+      String(call[0])
+    );
+    expect(
+      urls.filter(url => /audience\/visit|pac-event|\/api\/track/.test(url))
+    ).toEqual([]);
+  });
+
   it("labels the artist's own page by name and address, and is not interactive", async () => {
     const { container } = render(
       <UpgradeProfilePreview preview={STORY_PREVIEW} />
@@ -16,7 +39,9 @@ describe('UpgradeProfilePreview', () => {
     const figure = screen.getByTestId('upgrade-profile-preview');
     expect(figure.tagName).toBe('FIGURE');
     expect(
-      screen.getByText("Ivo Lindqvist's page at jov.ie/ivolindqvist")
+      screen.getByText(
+        `Ivo Lindqvist's page at jov.ie/${STORY_PREVIEW.artist.username}`
+      )
     ).toBeInTheDocument();
     const page = container.querySelector('[inert]');
     expect(page).not.toBeNull();

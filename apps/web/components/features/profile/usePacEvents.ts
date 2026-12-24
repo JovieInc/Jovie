@@ -29,6 +29,7 @@ import {
   type PacEventExtras,
   type PacState,
 } from '@/lib/tracking/pac-events-shared';
+import { useProfileAnalyticsEnabled } from '@/lib/tracking/profile-analytics-context';
 
 const EXPOSURE_VISIBILITY_THRESHOLD = 0.5;
 const EXPOSURE_OBSERVER_THRESHOLDS = [0, 0.25, 0.5];
@@ -84,8 +85,10 @@ export function usePacEvents({
   profileId,
   assignment,
   state = 'idle',
-  enabled = true,
+  enabled: enabledByCaller = true,
 }: UsePacEventsOptions): PacEventsApi {
+  const analyticsEnabled = useProfileAnalyticsEnabled();
+  const enabled = enabledByCaller && analyticsEnabled;
   const variantId = useMemo(() => buildPacVariantId(assignment), [assignment]);
 
   const stateRef = useRef<PacState>(state);
