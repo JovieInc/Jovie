@@ -1112,8 +1112,8 @@ export function ProfileCompactTemplate({
   // Only the desktop layout needs the shell-level sr-only h1: there the
   // compact surface renders its heading as a <p> (renderSemanticHeading is
   // false), so the shell h1 is the document's single h1. On mobile the
-  // compact surface ALWAYS renders exactly one h1 itself — the visible hero
-  // heading in home mode, or its own sr-only heading in non-home modes — so
+  // compact surface always renders exactly one h1 itself (the visible hero
+  // heading in home mode, or its own sr-only heading in non-home modes), so
   // a shell h1 duplicates it (two h1s in the a11y tree in listen/tour/
   // subscribe/releases modes, violating the one-h1 guardrail).
   const shouldRenderTemplateHeading = isDesktopLayout;
