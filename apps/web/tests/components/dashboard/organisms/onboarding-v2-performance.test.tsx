@@ -526,18 +526,15 @@ describe('Onboarding screen performance budgets', () => {
           <OnboardingCheckoutClient
             annualAmount={19000}
             annualPriceId='price_annual'
-            avatarUrl={null}
-            displayName='Perf Budget'
             isDefaultUpsell
             monthlyAmount={1900}
             monthlyPriceId='price_monthly'
             plan='pro'
             profileId={null}
             spotifyFollowers={15000}
-            username='perf-budget'
           />
         ),
-      /Upgrade to/i
+      /Artist Presence/i
     );
 
     expect(renderTime).toBeLessThan(

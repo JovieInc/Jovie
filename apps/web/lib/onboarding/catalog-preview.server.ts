@@ -9,6 +9,7 @@ import {
   type CatalogPreviewSourceAlbum,
   ONBOARDING_CATALOG_PREVIEW_LIMIT,
   type OnboardingCatalogPreview,
+  readFirstReleaseYear,
 } from './catalog-preview';
 
 interface AlbumsPage {
@@ -53,18 +54,21 @@ export async function fetchOnboardingCatalogPreview(
   if (!spotifyArtistIdSchema.safeParse(spotifyArtistId).success) return null;
 
   try {
+    const requestPage = (group: string, limit: number, offset: number) =>
+      spotifyClient.requestJson<AlbumsPage>(
+        `/artists/${encodeURIComponent(spotifyArtistId)}/albums?${new URLSearchParams(
+          {
+            include_groups: group,
+            limit: String(limit),
+            offset: String(offset),
+            market: 'US',
+          }
+        )}`
+      );
+    const groups = ['album', 'single'] as const;
     const pages = await Promise.all(
-      (['album', 'single'] as const).map(group =>
-        spotifyClient.requestJson<AlbumsPage>(
-          `/artists/${encodeURIComponent(spotifyArtistId)}/albums?${new URLSearchParams(
-            {
-              include_groups: group,
-              limit: String(ONBOARDING_CATALOG_PREVIEW_LIMIT),
-              offset: '0',
-              market: 'US',
-            }
-          )}`
-        )
+      groups.map(group =>
+        requestPage(group, ONBOARDING_CATALOG_PREVIEW_LIMIT, 0)
       )
     );
     const albums = pages.flatMap(page => page.items ?? []);
@@ -73,7 +77,23 @@ export async function fetchOnboardingCatalogPreview(
         sum + (Number.isSafeInteger(page.total) ? Number(page.total) : 0),
       0
     );
-    return buildOnboardingCatalogPreview(albums, total);
+    // Each group is newest first, so its last entry is its oldest. Without
+    // both ends the year would be a guess, so it is left out.
+    const oldest = await Promise.all(
+      pages.map(async (page, index) => {
+        const count = page.total ?? 0;
+        return count > (page.items?.length ?? 0)
+          ? ((await requestPage(groups[index], 1, count - 1)).items ?? [])
+          : [];
+      })
+    ).catch(() => null);
+    const firstReleaseYear = oldest
+      ? readFirstReleaseYear([...albums, ...oldest.flat()])
+      : null;
+    return {
+      ...buildOnboardingCatalogPreview(albums, total),
+      ...(firstReleaseYear ? { firstReleaseYear } : {}),
+    };
   } catch (error) {
     logger.warn('Onboarding catalog preview lookup failed', {
       error,

@@ -2,7 +2,11 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { DemoPublicProfileSurface } from './DemoPublicProfileSurface';
+import {
+  DEMO_PUBLIC_ARTIST,
+  DEMO_PUBLIC_SOCIAL_LINKS,
+  DemoPublicProfileSurface,
+} from './DemoPublicProfileSurface';
 
 describe('DemoPublicProfileSurface', () => {
   it('renders one featured card from the registered artist catalog', () => {
@@ -48,5 +52,15 @@ describe('DemoPublicProfileSurface', () => {
     const { container } = render(<DemoPublicProfileSurface />);
 
     await expectNoA11yViolations(container);
+  });
+
+  it('shares its artist and links with the other demo profile surface', () => {
+    expect(DEMO_PUBLIC_ARTIST).toMatchObject({
+      name: INTERNAL_DJ_DEMO_PERSONA.profile.displayName,
+      handle: INTERNAL_DJ_DEMO_PERSONA.profile.handle,
+    });
+    expect(DEMO_PUBLIC_SOCIAL_LINKS.length).toBeGreaterThan(0);
+    for (const link of DEMO_PUBLIC_SOCIAL_LINKS)
+      expect(link.artist_id).toBe(DEMO_PUBLIC_ARTIST.id);
   });
 });

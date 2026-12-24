@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { HelpNavDrawer } from './HelpNavDrawer';
 import { HelpSearchTrigger } from './HelpSearchTrigger';
 import { HelpThemeToggle } from './HelpThemeToggle';
-import { JovieMark } from './JovieMark';
+import { JovieWordmark } from './JovieWordmark';
 import type { HelpNavItem } from './types';
 
 /**
@@ -16,8 +16,7 @@ export function HelpTopbar({ nav }: { nav: HelpNavItem[] }) {
       <div className='help-topbar-side'>
         <HelpNavDrawer nav={nav} />
         <Link href='/' className='help-brand'>
-          <JovieMark />
-          <span className='help-brand-name'>Jovie</span>
+          <JovieWordmark />
           <span className='help-brand-sep' aria-hidden='true' />
           <span className='help-brand-product'>Help Center</span>
         </Link>

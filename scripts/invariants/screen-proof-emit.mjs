@@ -116,6 +116,15 @@ export function emitScreenProof({
       'producer provenance requires positive run, attempt, and job IDs plus local-production-build'
     );
   }
+  const measuredIds = Array.isArray(measurements?.viewports)
+    ? measurements.viewports.map(viewport => viewport?.id)
+    : [];
+  const extra = measuredIds.filter(id => !screen.viewports.includes(id));
+  if (extra.length > 0) {
+    throw new Error(
+      `${screenId} proof has unregistered viewports: ${extra.join(', ')}`
+    );
+  }
   const root = resolve(artifactRoot);
   const bundleAbs = resolve(root, bundle);
   if (bundleAbs !== root && !bundleAbs.startsWith(`${root}/`)) {

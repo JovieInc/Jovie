@@ -29,6 +29,7 @@ const managedWebServerPort = managedWebServerUrl.port;
 export default defineConfig({
   captureGitInfo: { commit: false, diff: false },
   testDir: './tests/product-screenshots',
+  globalSetup: './tests/product-screenshots/global-setup.ts',
   testMatch: [
     '**/catalog.spec.ts',
     '**/marketing-routes.spec.ts',

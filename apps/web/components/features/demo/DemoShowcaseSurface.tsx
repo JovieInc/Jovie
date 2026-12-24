@@ -10,8 +10,11 @@ import {
 } from '@/app/app/(shell)/dashboard/releases/config';
 import { OnboardingExperienceShell } from '@/components/features/onboarding/OnboardingExperienceShell';
 import { AppShellContentPanel } from '@/components/organisms/AppShellContentPanel';
+import { AudienceOverview } from '@/features/dashboard/audience/AudienceOverview';
+import { makeAudienceOverview } from '@/features/dashboard/audience/AudienceOverview.fixtures';
 import { DashboardPay } from '@/features/dashboard/dashboard-pay';
 import { InsightsPanelView } from '@/features/dashboard/insights/InsightsPanel';
+import { EarningsTab } from '@/features/dashboard/organisms/EarningsTab';
 import { GroupedLinksManager } from '@/features/dashboard/organisms/GroupedLinksManager';
 import { convertDbLinkToDetected } from '@/features/dashboard/organisms/links/utils/link-transformers';
 import { OnboardingDspStep } from '@/features/dashboard/organisms/onboarding/OnboardingDspStep';
@@ -44,6 +47,7 @@ import { DEMO_DASHBOARD_DATA } from './mock-dashboard-data';
 import {
   DEMO_RELEASE_SIDEBAR_FIXTURES,
   DEMO_RELEASE_VIEW_MODELS,
+  DEMO_RELEASED_VIEW_MODELS,
 } from './mock-release-data';
 import { SettingsDemoHarness } from './SettingsDemoHarness';
 import type { DemoShowcaseSurfaceId } from './showcase-surfaces';
@@ -215,6 +219,21 @@ export function DemoShowcaseSurface({
           />
         </DemoAuthShell>
       );
+    case 'audience':
+      return (
+        <DemoAuthShell>
+          <AppShellContentPanel
+            frame='none'
+            contentPadding='none'
+            surfaceMode='table'
+            data-testid='demo-showcase-audience'
+          >
+            <div className='min-h-0 flex-1'>
+              <AudienceOverview {...makeAudienceOverview(1204, 312, 86)} />
+            </div>
+          </AppShellContentPanel>
+        </DemoAuthShell>
+      );
     case 'earnings':
       return (
         <SettingsDemoHarness
@@ -222,7 +241,11 @@ export function DemoShowcaseSurface({
           earningsData={DEMO_EARNINGS_RESPONSE}
         >
           <div data-testid='demo-showcase-earnings'>
-            <DashboardPay />
+            {searchParams.get('view') === 'qr' ? (
+              <EarningsTab />
+            ) : (
+              <DashboardPay />
+            )}
           </div>
         </SettingsDemoHarness>
       );
@@ -249,6 +272,10 @@ export function DemoShowcaseSurface({
 
       return <DemoReleasesShowcaseState state={state} />;
     }
+    case 'released-catalog':
+      return (
+        <DemoReleasesExperience captureReleases={DEMO_RELEASED_VIEW_MODELS} />
+      );
     case 'settings':
       return (
         <DemoShowcasePanel testId='demo-showcase-settings'>
@@ -339,7 +366,7 @@ export function DemoShowcaseSurface({
             title='Your profile'
             prompt='Review your profile before going live.'
             enrichedProfile={DEMO_ENRICHED_PROFILE}
-            handle='soravale'
+            handle={INTERNAL_DJ_DEMO_PERSONA.profile.handle}
             onGoToDashboard={noop}
             isEnriching={false}
             existingAvatarUrl={DEMO_ENRICHED_PROFILE.imageUrl}

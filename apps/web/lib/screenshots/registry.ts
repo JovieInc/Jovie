@@ -1,6 +1,11 @@
 import { ARTIST_PROFILE_SECTION_SCREENSHOT_ORDER } from '@/data/artistProfilePageOrder';
 import { getCanonicalSurfaceForScreenshotId } from '@/lib/canonical-surfaces';
 import screenshotCatalogManifest from '../../screenshot-catalog/current/manifest.json';
+import {
+  ARTIST_PROFILES_PAGE_EXPORT_DIMENSIONS,
+  ARTIST_PROFILES_PAGE_SCENARIOS,
+} from './artist-profiles-page-scenarios';
+import { DASHBOARD_MARKETING_SCENARIOS } from './dashboard-scenarios';
 import { DESKTOP_PROFILE_READY_SELECTOR } from './profile-ready';
 import type {
   ScreenshotConsumer,
@@ -73,7 +78,7 @@ interface ScreenshotScenarioInput
   readonly viewport?: ScreenshotScenario['viewport'];
 }
 
-type ScreenshotScenarioSeed = Omit<
+export type ScreenshotScenarioSeed = Omit<
   ScreenshotScenarioInput,
   'consumers' | 'group'
 >;
@@ -221,7 +226,6 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       captureTarget: 'locator',
       captureSelector: '[data-testid="profile-compact-shell"]',
       viewport: 'mobile',
-      publicExportPath: 'artist-spec-opinionated-design-mobile.png',
     },
     {
       id: 'artist-spec-creator-menu-mobile',
@@ -241,7 +245,6 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       captureTarget: 'locator',
       captureSelector: '[data-testid="demo-press-assets-capture"]',
       viewport: 'mobile',
-      publicExportPath: 'artist-spec-press-assets-mobile.png',
     },
     ...ARTIST_PROFILE_SECTION_SCREENSHOT_SCENARIOS,
     {
@@ -277,7 +280,6 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       route: '/demo/showcase/tim-white-profile?archetype=sparse',
       waitFor: '[data-testid="demo-showcase-tim-white-profile"]',
       viewport: 'mobile',
-      publicExportPath: 'tim-white-profile-sparse-phone.png',
     },
     {
       id: 'tim-white-profile-video-mobile',
@@ -338,6 +340,7 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       viewport: 'mobile',
       publicExportPath: 'profile-state-capture.png',
     },
+    ...ARTIST_PROFILES_PAGE_SCENARIOS,
     ...TIM_WHITE_PROFILE_MOBILE_VARIANTS.map(timWhiteProfileMobile),
     {
       id: 'tim-white-profile-tour-nearby-mobile',
@@ -450,77 +453,7 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
     },
   ]),
   ...defineScenarios('dashboard', ADMIN_MARKETING_AND_INVESTOR, [
-    {
-      id: 'design-studio-music-ai-command-desktop',
-      title: 'Design Studio — Music AI Command Surface',
-      route: '/demo/showcase/music-ai-command',
-      waitFor: '[data-testid="demo-showcase-music-ai-command"]',
-      publicExportPath: 'design-studio-music-ai-command.png',
-    },
-    {
-      id: 'design-studio-shell-lyrics-desktop',
-      title: 'Design Studio — Lyrics View',
-      route: '/demo/showcase/shell-lyrics',
-      waitFor: '[data-testid="demo-showcase-shell-lyrics"]',
-      publicExportPath: 'design-studio-shell-lyrics.png',
-    },
-    {
-      id: 'design-studio-shell-library-desktop',
-      title: 'Design Studio — Library View',
-      route: '/demo/showcase/shell-library',
-      waitFor: '[data-testid="demo-showcase-shell-library"]',
-      publicExportPath: 'design-studio-shell-library.png',
-    },
-    {
-      id: 'design-studio-shell-track-desktop',
-      title: 'Design Studio — Track View',
-      route: '/demo/showcase/shell-track',
-      waitFor: '[data-testid="demo-showcase-shell-track"]',
-      publicExportPath: 'design-studio-shell-track.png',
-    },
-    {
-      id: 'dashboard-releases-desktop',
-      title: 'Releases Dashboard',
-      route: '/demo',
-      waitFor: '[data-testid="releases-matrix"]',
-      publicExportPath: 'releases-dashboard-full.png',
-      playerTimestamp: '1:18',
-      fixedNow: '2026-06-12T16:00:00.000Z',
-    },
-    {
-      id: 'dashboard-releases-sidebar-desktop',
-      title: 'Releases With Sidebar',
-      route: '/demo',
-      waitFor: '[data-testid="release-sidebar"]',
-      interaction: 'open-first-release',
-      publicExportPath: 'releases-dashboard-sidebar.png',
-      playerTimestamp: '1:42',
-      fixedNow: '2026-06-12T16:00:00.000Z',
-    },
-    {
-      id: 'dashboard-release-sidebar-detail-desktop',
-      title: 'Release Sidebar Detail',
-      route: '/demo',
-      waitFor: '[data-testid="release-sidebar"]',
-      captureTarget: 'locator',
-      captureSelector: '[data-testid="release-sidebar"]',
-      interaction: 'open-first-release',
-      publicExportPath: 'release-sidebar-detail.png',
-      // After the demo artist's lead release, so it reads as out.
-      fixedNow: '2026-12-20T16:00:00.000Z',
-    },
-    {
-      id: 'dashboard-release-sidebar-platforms-desktop',
-      title: 'Release Sidebar Platforms',
-      route: '/demo',
-      waitFor: '[data-testid="release-live-card"]',
-      captureTarget: 'locator',
-      captureSelector: '[data-testid="release-live-card"]',
-      interaction: 'open-first-release',
-      publicExportPath: 'release-sidebar-platforms.png',
-      // After the demo artist's lead release, so it reads as out.
-      fixedNow: '2026-12-20T16:00:00.000Z',
-    },
+    ...DASHBOARD_MARKETING_SCENARIOS,
     {
       id: 'dashboard-audience-desktop',
       title: 'Audience CRM',
@@ -664,11 +597,12 @@ const PUBLIC_EXPORT_DIMENSIONS: Record<
   'artist-spec-audience-quality-desktop.png': { width: 1682, height: 876 },
   'artist-spec-creator-menu-mobile.png': { width: 680, height: 528 },
   'artist-spec-geo-insights-desktop.png': { width: 720, height: 1690 },
-  'artist-spec-opinionated-design-mobile.png': { width: 780, height: 1688 },
-  'artist-spec-press-assets-mobile.png': { width: 700, height: 648 },
   'artist-spec-sync-settings-desktop.png': { width: 1442, height: 1120 },
   'artist-spec-tracked-links-desktop.png': { width: 1840, height: 948 },
   'audience-crm.png': { width: 2880, height: 1800 },
+  ...ARTIST_PROFILES_PAGE_EXPORT_DIMENSIONS,
+  'audience-overview-phone.png': { width: 780, height: 786 },
+  'audience-overview.png': { width: 2880, height: 780 },
   'profile-desktop.png': { width: 2880, height: 1800 },
   'profile-phone.png': { width: 780, height: 1688 },
   'profile-state-capture.png': { width: 716, height: 824 },
@@ -723,7 +657,10 @@ export function getMarketingExportImage(id: string): MarketingExportImage {
   // Locator captures crop to a sub-region of the viewport — their dimensions
   // are arbitrary, not viewport×2. Fail loudly instead of silently advertising
   // distorted dimensions to next/image.
-  if (scenario.captureTarget === 'locator' && !known) {
+  if (
+    (scenario.captureTarget === 'locator' || scenario.cropAboveSelector) &&
+    !known
+  ) {
     throw new Error(
       `Missing PUBLIC_EXPORT_DIMENSIONS entry for locator capture: ${scenario.publicExportPath}`
     );

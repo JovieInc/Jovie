@@ -178,6 +178,7 @@ import { ThreadVideoCard } from '@/components/shell/ThreadVideoCard';
 import { ThreadView as ShellThreadView } from '@/components/shell/ThreadView';
 import { Tooltip } from '@/components/shell/Tooltip';
 import { TypeBadge } from '@/components/shell/TypeBadge';
+import { Wordmark } from '@/lib/brand/primitives';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { dropDateMeta } from '@/lib/format-drop-date';
 import { relativeDate as formatRelativeDate } from '@/lib/format-relative-date';
@@ -3100,14 +3101,8 @@ function Sidebar({
           ) : (
             <UserMenu hideInternalTools={hideInternalTools}>
               <span className='flex-1 inline-flex items-center gap-2.5 h-7 pl-3 pr-2 rounded-md hover:bg-surface-1/60 transition-colors duration-subtle ease-out cursor-pointer min-w-0'>
-                <BrandLogo
-                  size='compact'
-                  rounded={false}
-                  className='shrink-0 text-primary-token'
-                  aria-hidden
-                />
-                <span className='text-app font-semibold tracking-tighter text-primary-token flex-1 truncate'>
-                  Jovie
+                <span className='flex-1 text-primary-token'>
+                  <Wordmark height={14} title='Jovie' />
                 </span>
                 <ChevronDown
                   className='h-3 w-3 text-quaternary-token shrink-0'

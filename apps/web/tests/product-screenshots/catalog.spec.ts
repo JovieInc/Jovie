@@ -5,6 +5,11 @@ import {
   APP_FLAG_OVERRIDES_COOKIE,
   FF_OVERRIDES_KEY,
 } from '@/lib/flags/overrides';
+import {
+  CAPTURE_UNTIL_SELECTORS,
+  CLEAR_FOCUS_SCENARIO_IDS,
+} from '@/lib/screenshots/artist-profiles-page-scenarios';
+import { CAPTURE_PADDING } from '@/lib/screenshots/dashboard-scenarios';
 import { parseWhatsNewFeed, WHATS_NEW_PATH } from '@/lib/whats-new';
 import {
   getScreenshotScenario,
@@ -25,6 +30,7 @@ import {
   assertImagesReadyForCapture,
   assertNoDevOverlays,
   CATALOG_OUTPUT_DIR,
+  captureLocator,
   hideTransientUI,
   PUBLIC_EXPORT_DIR,
   prepareImagesForScreenshot,
@@ -34,8 +40,8 @@ import {
 } from './helpers';
 import { captureOnlyWhenImagesReady } from './image-prep-policy';
 import {
+  readScreenshotRunSource,
   resolveScreenshotEvidence,
-  resolveScreenshotSourceGitSha,
 } from './source-provenance';
 
 const SCREENSHOT_FLAG_OVERRIDES = JSON.stringify({});
@@ -151,9 +157,36 @@ async function captureCatalogImage(
 ) {
   return replaceWithAtomicSibling(catalogPath, async nextPath => {
     if (scenario.captureTarget === 'locator' && scenario.captureSelector) {
-      await page.locator(scenario.captureSelector).first().screenshot({
+      const target = page.locator(scenario.captureSelector).first();
+      const untilSelector = CAPTURE_UNTIL_SELECTORS[scenario.id];
+      if (untilSelector) {
+        const box = await target.boundingBox();
+        const end = await page.locator(untilSelector).first().boundingBox();
+        if (!box || !end) throw new Error(`${scenario.id}: nothing to crop`);
+        await page.screenshot({
+          path: nextPath,
+          type: 'png',
+          clip: { ...box, height: end.y + end.height - box.y },
+        });
+      } else {
+        await captureLocator(
+          page,
+          scenario.captureSelector,
+          nextPath,
+          CAPTURE_PADDING[scenario.id]
+        );
+      }
+    } else if (scenario.cropAboveSelector) {
+      const box = await page
+        .locator(scenario.cropAboveSelector)
+        .first()
+        .boundingBox();
+      if (!box) throw new Error(`${scenario.id}: crop element is not visible`);
+      const { width } = SCREENSHOT_VIEWPORTS[scenario.viewport];
+      await page.screenshot({
         path: nextPath,
         type: 'png',
+        clip: { x: 0, y: 0, width, height: Math.floor(box.y) },
       });
     } else {
       await page.screenshot({
@@ -211,6 +244,8 @@ async function prepareScenario(
   if (captureShellPlayer) {
     route.searchParams.set('capturePlayer', '1');
     route.searchParams.set('playerTimestamp', scenario.playerTimestamp!);
+  }
+  if (scenario.group === 'dashboard' && scenario.captureTarget !== 'locator') {
     // The capture starts with the current notice already read, just as a
     // returning signed-in creator. No product chrome is painted over/hidden.
     const response = await page.request.get(WHATS_NEW_PATH);
@@ -314,13 +349,19 @@ async function prepareScenario(
   }
   await waitForSettle(page);
   await hideTransientUI(page);
+  if (CLEAR_FOCUS_SCENARIO_IDS.includes(scenario.id)) {
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur();
+    });
+  }
   await assertNoDevOverlays(page);
 
   return scenario;
 }
 
 let manifestEntriesById = new Map<string, ScreenshotManifestEntry>();
-const gitSha = resolveScreenshotSourceGitSha();
+const gitSha = readScreenshotRunSource();
 
 test.describe('Screenshot Catalog', () => {
   // One worker still runs these in order (playwright.config.screenshots.ts),

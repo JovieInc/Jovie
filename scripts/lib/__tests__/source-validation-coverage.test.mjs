@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { gitReadEnv } from './source-git-read.test-support.mjs';
 import { sourceValidationWorkflow } from './source-proof-reuse.test-support.mjs';
 
 test('route budgets build only when the diff can change build output', () => {
@@ -124,6 +125,7 @@ test('route budgets build only when the diff can change build output', () => {
         encoding: 'utf8',
         env: {
           ...process.env,
+          ...gitReadEnv(workflow),
           EXPECTED_HEAD: git('rev-parse', 'HEAD'),
           GITHUB_OUTPUT: output,
         },

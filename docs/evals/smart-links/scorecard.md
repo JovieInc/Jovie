@@ -8,51 +8,51 @@ Territory: US. Object type: track. Release, edition and artist resolution are un
 
 | Split | n | Correct identity | Wrong artist |
 |---|---|---|---|
-| all | 61 | 0.6885 | 0 |
-| dev | 47 | 0.7447 | 0 |
-| holdout | 14 | 0.5 | 0 |
+| all | 61 | 0.7869 | 0 |
+| dev | 47 | 0.8511 | 0 |
+| holdout | 14 | 0.5714 | 0 |
 
-Correct identity by input, all cases. A scored URL and another input in the same bucket are counted apart. A rejected YouTube or Tidal URL is an identity miss, not a pass.
+Correct identity by input, all cases. A scored URL and another input in the same bucket are counted apart. A YouTube or Tidal URL that does not resolve is an identity miss, not a pass.
 
-- Spotify: scored URL 6/8, rejected URL 0/0, other input 3/3
+- Spotify: scored URL 7/8, rejected URL 0/0, other input 3/3
 - Apple Music: scored URL 7/12, rejected URL 0/0, other input 4/4
-- YouTube: scored URL 0/0, rejected URL 4/4, other input 2/4
-- Tidal: scored URL 0/0, rejected URL 6/6, other input 4/4
+- YouTube: scored URL 2/4, rejected URL 0/0, other input 2/4
+- Tidal: scored URL 3/6, rejected URL 0/0, other input 4/4
 - Deezer: scored URL 12/12, rejected URL 0/0, other input 4/4
 
 ## Target service
 
-Each identity-scored case is one of correct, wrong, abstained or unsupported. n is that count. A YouTube or Tidal URL input is rejected before a target link is emitted, so it is not in this denominator. It remains an identity miss, counted above. A negative is not a target outcome, so it is not in n either. Unsupported is not a miss and not a match. Abstained is a present expectation with no emitted link. Wrong is an emitted id the catalog does not want.
+Each identity-scored case is one of correct, wrong, abstained or unsupported. n is that count. A negative is not a target outcome, so it is not in n. Unsupported is not a miss and not a match. Abstained is a present expectation with no emitted link. Wrong is an emitted id the catalog does not want.
 
 | Service | Split | n | correct | wrong | abstained | unsupported |
 |---|---|---|---|---|---|---|
-| Spotify | all | 51 | 0 | 0 | 0 | 51 |
-| Spotify | dev | 39 | 0 | 0 | 0 | 39 |
-| Spotify | holdout | 12 | 0 | 0 | 0 | 12 |
-| Apple Music | all | 51 | 0 | 0 | 0 | 51 |
-| Apple Music | dev | 39 | 0 | 0 | 0 | 39 |
-| Apple Music | holdout | 12 | 0 | 0 | 0 | 12 |
-| YouTube | all | 51 | 10 | 0 | 9 | 32 |
-| YouTube | dev | 39 | 9 | 0 | 8 | 22 |
-| YouTube | holdout | 12 | 1 | 0 | 1 | 10 |
-| Tidal | all | 51 | 14 | 0 | 16 | 21 |
-| Tidal | dev | 39 | 12 | 0 | 12 | 15 |
-| Tidal | holdout | 12 | 2 | 0 | 4 | 6 |
-| Deezer | all | 51 | 30 | 0 | 21 | 0 |
-| Deezer | dev | 39 | 23 | 0 | 16 | 0 |
-| Deezer | holdout | 12 | 7 | 0 | 5 | 0 |
+| Spotify | all | 61 | 0 | 0 | 0 | 61 |
+| Spotify | dev | 47 | 0 | 0 | 0 | 47 |
+| Spotify | holdout | 14 | 0 | 0 | 0 | 14 |
+| Apple Music | all | 61 | 0 | 0 | 0 | 61 |
+| Apple Music | dev | 47 | 0 | 0 | 0 | 47 |
+| Apple Music | holdout | 14 | 0 | 0 | 0 | 14 |
+| YouTube | all | 61 | 12 | 0 | 13 | 36 |
+| YouTube | dev | 47 | 11 | 0 | 11 | 25 |
+| YouTube | holdout | 14 | 1 | 0 | 2 | 11 |
+| Tidal | all | 61 | 18 | 0 | 21 | 22 |
+| Tidal | dev | 47 | 16 | 0 | 15 | 16 |
+| Tidal | holdout | 14 | 2 | 0 | 6 | 6 |
+| Deezer | all | 61 | 30 | 0 | 31 | 0 |
+| Deezer | dev | 47 | 23 | 0 | 24 | 0 |
+| Deezer | holdout | 14 | 7 | 0 | 7 | 0 |
 
 Unweighted abstention among judgeable cases (abstained / correct + wrong + abstained), all cases. Demand weight is unknown, so this is not a listener ranking. A service with no judgeable expectation is omitted, not ranked as zero.
 
 | Service | Eligible | Abstained | Unweighted gap |
 |---|---|---|---|
-| Tidal | 30 | 16 | 16/30 |
-| YouTube | 19 | 9 | 9/19 |
-| Deezer | 51 | 21 | 21/51 |
+| Tidal | 39 | 21 | 21/39 |
+| YouTube | 25 | 13 | 13/25 |
+| Deezer | 61 | 31 | 31/61 |
 
 ## Input by target
 
-US tracks, all cases. YouTube and Tidal URL inputs are excluded from this table because the engine rejects them before a target link. They remain identity misses, counted above.
+US tracks, all cases. A YouTube or Tidal URL that does not resolve stays an identity miss, counted above.
 
 | Input | Target | n | correct | wrong | abstained | unsupported |
 |---|---|---|---|---|---|---|
@@ -66,16 +66,16 @@ US tracks, all cases. YouTube and Tidal URL inputs are excluded from this table 
 | Apple Music | YouTube | 16 | 2 | 0 | 5 | 9 |
 | Apple Music | Tidal | 16 | 1 | 0 | 7 | 8 |
 | Apple Music | Deezer | 16 | 4 | 0 | 12 | 0 |
-| YouTube | Spotify | 4 | 0 | 0 | 0 | 4 |
-| YouTube | Apple Music | 4 | 0 | 0 | 0 | 4 |
-| YouTube | YouTube | 4 | 0 | 0 | 0 | 4 |
-| YouTube | Tidal | 4 | 0 | 0 | 1 | 3 |
-| YouTube | Deezer | 4 | 4 | 0 | 0 | 0 |
-| Tidal | Spotify | 4 | 0 | 0 | 0 | 4 |
-| Tidal | Apple Music | 4 | 0 | 0 | 0 | 4 |
-| Tidal | YouTube | 4 | 2 | 0 | 0 | 2 |
-| Tidal | Tidal | 4 | 3 | 0 | 0 | 1 |
-| Tidal | Deezer | 4 | 3 | 0 | 1 | 0 |
+| YouTube | Spotify | 8 | 0 | 0 | 0 | 8 |
+| YouTube | Apple Music | 8 | 0 | 0 | 0 | 8 |
+| YouTube | YouTube | 8 | 2 | 0 | 2 | 4 |
+| YouTube | Tidal | 8 | 1 | 0 | 3 | 4 |
+| YouTube | Deezer | 8 | 4 | 0 | 4 | 0 |
+| Tidal | Spotify | 10 | 0 | 0 | 0 | 10 |
+| Tidal | Apple Music | 10 | 0 | 0 | 0 | 10 |
+| Tidal | YouTube | 10 | 2 | 0 | 2 | 6 |
+| Tidal | Tidal | 10 | 6 | 0 | 3 | 1 |
+| Tidal | Deezer | 10 | 3 | 0 | 7 | 0 |
 | Deezer | Spotify | 16 | 0 | 0 | 0 | 16 |
 | Deezer | Apple Music | 16 | 0 | 0 | 0 | 16 |
 | Deezer | YouTube | 16 | 5 | 0 | 0 | 11 |
@@ -84,35 +84,37 @@ US tracks, all cases. YouTube and Tidal URL inputs are excluded from this table 
 
 ## Unsupported inputs
 
-A YouTube or Tidal URL that comes back unsupported is an identity miss. This table only counts whether the engine rejected the input. It is not a pass.
+No input family is an expected rejection. A YouTube or Tidal URL that does not resolve is an identity miss, counted above. This table is empty until a new unsupported family exists.
 
 | Split | n | Rejected |
 |---|---|---|
-| all | 10 | 10 |
-| dev | 8 | 8 |
-| holdout | 2 | 2 |
+| all | 0 | 0 |
+| dev | 0 | 0 |
+| holdout | 0 | 0 |
 
 ## Known gaps
 
 These positives stay misses. Do not change identityAccuracy so a rejection counts as a pass, and do not drop these rows when the scorecard is regenerated.
 
 - am-10, am-14: iTunes resolves the title and artist. MusicBrainz has no url-rel, and no ISRC comes back.
+- yt-01: the music.youtube.com URL names one recording with several ISRCs. The YouTube path abstains. That one-ISRC adoption stays Spotify-only.
+- yt-15: MusicBrainz credits 米津玄師 and Deezer confirms Kenshi Yonezu for the same ISRC. The name check abstains.
 - yt-20: the artist and ISRC JPU902403204 match, but the title is the Dome Tour recording, not 白日.
 
-Multi-ISRC recordings sp-01 and sp-15 come after YouTube and Tidal URL lookup. One later option is to resolve the recording and keep the ISRC Deezer confirms for the same artist and title.
+A Spotify URL with several ISRCs adopts one only when Deezer confirms that same artist, title and duration. Zero matches, several matches, a missing duration, or a Deezer outage abstain, and the ISRC stays off the catalog row. sp-15 still abstains: two ISRCs confirm the same artist, title and duration.
 
 ## Outage
 
-A case another provider already covers, that still resolves when this provider is down. Rate is kept / eligible.
+A case another provider already covers, that still resolves when this provider is down. Rate is kept / eligible. The rate is reported, not a failing floor. The failing check is the committed survivor list: a case that resolved under this outage on the committed recording must still resolve.
 
 | Provider | All | Dev | Holdout |
 |---|---|---|---|
-| Spotify | 31/31 | 24/24 | 7/7 |
-| Apple Music | 31/31 | 24/24 | 7/7 |
-| Deezer | 8/15 | 8/13 | 0/2 |
-| MusicBrainz | 30/31 | 23/24 | 7/7 |
-| YouTube | 31/31 | 24/24 | 7/7 |
-| Tidal | 31/31 | 24/24 | 7/7 |
+| Spotify | 36/36 | 29/29 | 7/7 |
+| Apple Music | 36/36 | 29/29 | 7/7 |
+| Deezer | 14/21 | 14/19 | 0/2 |
+| MusicBrainz | 30/36 | 23/29 | 7/7 |
+| YouTube | 34/34 | 27/27 | 7/7 |
+| Tidal | 33/33 | 26/26 | 7/7 |
 
 Latency is not frozen here. Replay timing is wall clock, not a catalog fact. The eval run reports it and does not gate on it.
 
@@ -148,11 +150,11 @@ Musicfetch documented services, terms reviewed 2026-10-08. Per-song Musicfetch r
 | shazam | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
 | soundcloud | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
 | spotify | not possible | Spotify is used only through its Web API. This eval has no credentials and does not scrape, so a present expectation stays unscored. |
-| tidal | supported | Scored when a MusicBrainz url-rel verifies the recording. A Tidal URL input is rejected today, and that rejection is an identity miss. |
+| tidal | supported | Scored when a MusicBrainz url-rel verifies the recording. A Tidal URL input is an identity case. A miss stays a miss. |
 | tiktok | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
 | trebel | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
 | yandex | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
-| youtube | supported | Scored when a MusicBrainz url-rel verifies the recording. A YouTube URL input is rejected today, and that rejection is an identity miss. |
+| youtube | supported | Scored when a MusicBrainz url-rel verifies the recording. A YouTube URL input is an identity case. A miss stays a miss. |
 | youtube-music | supported | Same family as youtube. The engine maps youtube_music to youtube, and this eval scores music.youtube.com links as youtube. |
 
 One published service name is withheld in this public doc. The generator still classifies that slug as not possible, for the same reason as the other unmeasured services.

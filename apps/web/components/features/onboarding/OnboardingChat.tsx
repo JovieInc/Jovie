@@ -62,14 +62,14 @@ import {
   type StartEntryProfile,
 } from '@/lib/onboarding/start-entry-profile';
 import { formatArtistSelectionMessage } from '@/lib/onboarding/tool-artifact-format';
+import { extractSpotifyArtistId } from '@/lib/spotify/artist-id';
 import { cn } from '@/lib/utils';
 import {
   OnboardingChatEmptyIntro,
-  OnboardingComposerAmbientMark,
   type OnboardingEntryMode,
 } from './OnboardingChatEmptyIntro';
 import { OnboardingMessageRecoveryRow } from './OnboardingMessageRecoveryRow';
-import { OnboardingProfilePeekStrip } from './OnboardingProfilePeekStrip';
+import { OnboardingMusicStep } from './OnboardingMusicStep';
 import { OnboardingSecurityCheckRecovery } from './OnboardingSecurityCheckRecovery';
 import type { OnboardingTurnstileStatus } from './OnboardingTurnstile';
 import { OnboardingWhoStep } from './OnboardingWhoStep';
@@ -112,7 +112,7 @@ import {
   scheduleOnboardingConversationPreload,
   ToolPartsRenderer,
 } from './onboardingConversationChunks';
-import type { OnboardingProfileBuilderState } from './onboardingProfileRailState';
+import { dropSupersededArtistTurns } from './onboardingMusicStepTurn';
 import type { OnboardingArtistSelection } from './onboardingToolArtifactTypes';
 import {
   findOpenArtistPickerQuery,
@@ -121,6 +121,7 @@ import {
   type PendingSend,
   type SubmitOutcome,
 } from './onboardingWhoStepTurn';
+import { useOnboardingMusicStep } from './useOnboardingMusicStep';
 
 const STARTER_VERIFICATION_INSTRUCTION = 'One quick check before we send';
 
@@ -157,15 +158,10 @@ interface OnboardingChatProps {
   readonly onTurnstileRejected?: () => void;
   /** Fires after a submitted user turn reaches the ready state. */
   readonly onConversationActivity?: () => void;
-  /** Emits selected/matched profile state for the progressive builder rail. */
-  readonly onProfileBuilderChange?: (
-    state: OnboardingProfileBuilderState
-  ) => void;
-  /**
-   * Shell-resolved preview state (entry handle fallback included) for the
-   * mobile peek strip. lg+ keeps the side rail; 390 must not push inputs.
-   */
-  readonly profilePeekState?: OnboardingProfileBuilderState | null;
+  /** Where an existing profile's owner signs in; null when signed in. */
+  readonly signInHref?: string | null;
+  /** The header's Back action, or null on a step that has none. */
+  readonly onBackChange?: (back: (() => void) | null) => void;
   /** Validated URL-provided context for an automatic first message. */
   readonly starterHandoff?: StartEntryHandoff | null;
   /** The real page behind `?handle=`; drafts (never sends) the claim message. */
@@ -682,8 +678,8 @@ export function OnboardingChat({
   headerOverlay = false,
   intentId,
   onConversationActivity,
-  onProfileBuilderChange,
-  profilePeekState = null,
+  signInHref = null,
+  onBackChange,
   onTurnstileRejected,
   onTurnstileRequired,
   starterHandoff,
@@ -842,6 +838,14 @@ export function OnboardingChat({
   );
   const isStreaming = status === 'streaming';
   const isBusy = isSubmitted || isStreaming || interactionDisabled;
+  const clearSelectedArtist = useCallback(() => setSelectedArtist(null), []);
+  const musicStep = useOnboardingMusicStep({
+    messages,
+    selectedArtist,
+    isBusy,
+    onReopenWhoStep: clearSelectedArtist,
+    onBackChange,
+  });
   useEffect(() => {
     onBusyChange?.(isSubmitted || isStreaming);
   }, [isSubmitted, isStreaming, onBusyChange]);
@@ -865,7 +869,8 @@ export function OnboardingChat({
     !isTurnstileTokenUsable(turnstileToken, turnstileStatus);
   const lastMessage = messages[messages.length - 1];
   const shouldShowThinking = isBusy && lastMessage?.role === 'user';
-  const displayMessages = getDisplayMessages(messages, shouldShowThinking);
+  const liveTurns = dropSupersededArtistTurns(messages);
+  const displayMessages = getDisplayMessages(liveTurns, shouldShowThinking);
   const lastAssistantMessageId = findLastAssistantMessageId(displayMessages);
   const {
     isStuckToBottom,
@@ -967,12 +972,6 @@ export function OnboardingChat({
     [submitText]
   );
 
-  const handleSuggestionSelect = (prompt: string) => {
-    // Verification resumes the send from the editable composer draft.
-    setComposerInput(prompt);
-    handleSubmit();
-  };
-
   const handleInputChange = useCallback(
     (nextInput: string) => {
       setComposerInput(nextInput);
@@ -994,8 +993,11 @@ export function OnboardingChat({
     submitText(failedMessage, lastAttemptedMetadataRef.current);
   }, [chatError?.failedMessage, submitText]);
 
+  const { reconsider: reconsiderArtist, rejectedArtist } = musicStep;
   const handleArtistSelect = useCallback(
     (artist: OnboardingArtistSelection) => {
+      // The server already confirmed this one, so step 2 just reopens.
+      if (reconsiderArtist(artist.id)) return;
       // The Spotify id rides as message metadata (not visible text) so the
       // server — LLM tools and the deterministic fallback engine alike — can
       // confirm the exact artist without parsing the display name. The pick
@@ -1008,7 +1010,7 @@ export function OnboardingChat({
       );
       setWhoChoicePending(outcome === 'pending');
     },
-    [submitText]
+    [reconsiderArtist, submitText]
   );
 
   const handleConfirmHandle = useCallback(
@@ -1055,10 +1057,6 @@ export function OnboardingChat({
     () => deriveProfileBuilderState({ handleDraft, messages, selectedArtist }),
     [handleDraft, messages, selectedArtist]
   );
-
-  useEffect(() => {
-    onProfileBuilderChange?.(profileBuilderState);
-  }, [onProfileBuilderChange, profileBuilderState]);
 
   useEffect(() => {
     if (hasInjectedStarterPromptRef.current) return;
@@ -1244,8 +1242,6 @@ export function OnboardingChat({
   const hasConversationStarted = messages.length > 0 || hasSentFirst;
   const shouldDockComposer =
     chatError !== null || userTurnCount > 1 || selectedArtist !== null;
-  const showBlankEntry =
-    entryMode === 'blank' && !hasConversationStarted && !shouldDockComposer;
   const isSecurityCheckRecovery = chatError?.errorCode === 'TURNSTILE_REQUIRED';
   // Withdrawing the starter banner (token usable, automation bypass, first
   // send) used to collapse the bottom-anchored composer box ~24px after first
@@ -1307,10 +1303,8 @@ export function OnboardingChat({
     onAddEntity: chipTray.addEntity,
   } as const;
   const sendLocalError = chatError;
-  const peekState = profilePeekState ?? profileBuilderState;
   const onboardingComposerSurface = (
     <div className='mx-auto w-full max-w-[45rem]'>
-      <OnboardingProfilePeekStrip state={peekState} className='mb-2' />
       {isSecurityCheckRecovery || !flowStatus ? null : (
         <div ref={starterBannerWrapRef}>{flowStatus}</div>
       )}
@@ -1349,12 +1343,35 @@ export function OnboardingChat({
     </div>
   );
 
+  if (musicStep.view) {
+    return (
+      <section
+        ref={chatSectionRef}
+        className='system-b-onboarding-chat relative flex h-full min-h-0 flex-1 flex-col overflow-y-auto'
+        aria-label='Set Up Your Page'
+        data-testid='onboarding-chat'
+        data-onboarding-step='music'
+      >
+        <OnboardingMusicStep
+          {...musicStep.view}
+          disabled={isBusy}
+          signInHref={signInHref}
+          onConfirm={musicStep.accept}
+          onReject={musicStep.reject}
+        />
+      </section>
+    );
+  }
+
   const openPickerQuery = findOpenArtistPickerQuery(messages);
   const whoStepActive = isWhoStepActive({
     messages,
     isBlankEntry: entryMode === 'blank',
-    artistKnown: selectedArtist !== null || profileBuilderState.artist !== null,
+    artistKnown:
+      selectedArtist !== null ||
+      (profileBuilderState.artist !== null && !rejectedArtist),
     openPickerQuery,
+    rejectedArtist: rejectedArtist !== null,
   });
   if (whoStepActive) {
     return (
@@ -1367,13 +1384,14 @@ export function OnboardingChat({
       >
         <div className='flex min-h-full flex-1 flex-col items-center'>
           <OnboardingWhoStep
-            initialQuery={openPickerQuery ?? ''}
+            initialQuery={rejectedArtist?.query ?? openPickerQuery ?? ''}
             disabled={isBusy || whoChoicePending}
             onSelectArtist={handleArtistSelect}
             onStartFromScratch={() =>
               handleNoneOfTheseArtists(CONTINUE_WITHOUT_SPOTIFY_COPY)
             }
             onSubmitLink={url => {
+              if (reconsiderArtist(extractSpotifyArtistId(url))) return;
               // The draft holds the link so a pending check can resend it.
               setComposerInput(url);
               setWhoChoicePending(submitText(url) === 'pending');
@@ -1438,47 +1456,29 @@ export function OnboardingChat({
             // column by 64px with no input, which Chromium 1280×720 scores
             // as 0.1503125. The docked composer is the later width change.
             shouldDockComposer ? 'max-w-[44rem]' : 'max-w-[52rem]',
-            !showBlankEntry && !shouldDockComposer && 'h-full justify-center'
+            !shouldDockComposer && 'h-full justify-center'
           )}
         >
-          {showBlankEntry ? (
-            <OnboardingChatEmptyIntro
-              mode='blank'
-              composer={
-                <div
-                  className='relative isolate w-full'
-                  data-testid='onboarding-centered-composer'
-                >
-                  <OnboardingComposerAmbientMark />
-                  <div className='relative z-10'>
-                    {onboardingComposerSurface}
-                  </div>
-                </div>
-              }
-              onSuggestionSelect={handleSuggestionSelect}
-            />
-          ) : (
-            <OnboardingMessageRegion
-              composerPickerOpen={composerPickerOpen}
-              displayMessages={displayMessages}
-              entryMode={entryMode}
-              entryProfile={entryProfile}
-              onTryAnotherName={focusComposer}
-              hasConversationStarted={hasConversationStarted}
-              isBusy={isBusy}
-              isStreaming={isStreaming}
-              lastAssistantMessageId={lastAssistantMessageId}
-              onboardingComposerSurface={onboardingComposerSurface}
-              onHandleCandidateChange={setHandleDraft}
-              onConfirmHandle={handleConfirmHandle}
-              onAttachAccount={handleAttachAccount}
-              onNoneOfTheseArtists={handleNoneOfTheseArtists}
-              onSelectArtist={handleArtistSelect}
-              selectedArtistId={profileBuilderState.artist?.id ?? null}
-              shouldDockComposer={shouldDockComposer}
-              pinThreadToTop={hasInitialStarterPrompt}
-            />
-          )}
+          <OnboardingMessageRegion
+            composerPickerOpen={composerPickerOpen}
+            displayMessages={displayMessages}
+            entryMode={entryMode}
+            entryProfile={entryProfile}
+            onTryAnotherName={focusComposer}
+            hasConversationStarted={hasConversationStarted}
+            isBusy={isBusy}
+            isStreaming={isStreaming}
+            lastAssistantMessageId={lastAssistantMessageId}
+            onboardingComposerSurface={onboardingComposerSurface}
+            onHandleCandidateChange={setHandleDraft}
+            onConfirmHandle={handleConfirmHandle}
+            onAttachAccount={handleAttachAccount}
+            onNoneOfTheseArtists={handleNoneOfTheseArtists}
+            onSelectArtist={handleArtistSelect}
+            selectedArtistId={profileBuilderState.artist?.id ?? null}
+            shouldDockComposer={shouldDockComposer}
+            pinThreadToTop={hasInitialStarterPrompt}
+          />
         </div>
       </section>
 

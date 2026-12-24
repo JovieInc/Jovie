@@ -1,15 +1,14 @@
 // @coverage-via apps/web/tests/unit/marketing/support-route-header-contract.test.ts
 'use client';
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import type { LogoVariant } from '@/components/atoms/Logo';
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   type HeaderFlyoutMenu,
   HeaderNav,
   type HeaderNavCta,
 } from '@/components/organisms/HeaderNav';
 import { usePublicPathname } from '@/lib/navigation/use-public-pathname';
-// After HeaderNav (and LogoLink) styles, before the header overrides.
+// After HeaderNav styles, before the header overrides.
 import './MarketingChrome.css';
 import './MarketingHeader.css';
 import { APP_ROUTES } from '@/constants/routes';
@@ -18,10 +17,6 @@ import {
   CANONICAL_PUBLIC_SHELL_EVENTS,
 } from '@/data/canonicalPublicShellOptimization';
 import { getHomepageFrontDoorCtaContract } from '@/data/homepageFrontDoorCta';
-import {
-  type MarketingHeaderBrand,
-  resolveMarketingHeaderBrand,
-} from '@/data/marketing/headerBrand';
 import { HOME_MARKETING_HEADER_CTA } from '@/data/marketing/headerCta';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import {
@@ -38,7 +33,7 @@ export interface MarketingHeaderChromeNav {
 
 export type MarketingHeaderVariant = 'landing' | 'minimal' | 'homepage';
 export interface MarketingHeaderNavLink extends MarketingNavLink {
-  readonly treatment?: 'wordmark' | 'leading';
+  readonly treatment?: 'leading';
 }
 export type MarketingHeaderCta = HeaderNavCta;
 
@@ -46,8 +41,8 @@ export type MarketingHeaderCta = HeaderNavCta;
 // the same declared order; only the desktop shell adds visual treatment.
 // The Customers flyout renders between the wordmark and these links, so the
 // desktop order is Customers, Product, Pricing (Pen header, 2026-09-26).
-// LogoLink is the home control. Do not add a separate "Jovie" text nav link
-// beside the mark on inner marketing pages (JOV-14240).
+// LogoLink is the home control and shows the name alone: its o is the mark, so
+// never pair it with a mark or a "Jovie" nav link (JOV-14240, JOV-17949).
 const MARKETING_GLASS_DESKTOP_LINKS: readonly MarketingHeaderNavLink[] =
   MARKETING_NAV_LINKS.map((link): MarketingHeaderNavLink => ({ ...link }));
 const MARKETING_GLASS_FLYOUT_MENUS: readonly HeaderFlyoutMenu[] = [
@@ -83,15 +78,10 @@ export function resolveMarketingHeaderPrimaryCta(
 
 export interface MarketingHeaderProps
   extends Readonly<{
-    /**
-     * Brand presentation. Defaults to the per-page config in
-     * `data/marketing/headerBrand.ts` (icon-only when the hero H1 already
-     * says "Jovie").
-     */
-    readonly brand?: MarketingHeaderBrand;
     readonly canonicalMarketing?: boolean;
     readonly logoSize?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-    readonly logoVariant?: LogoVariant;
+    /** Replaces the logo link. Homepage only, temporary (JOV-17949). */
+    readonly logo?: ReactNode;
     readonly navLinks?: readonly MarketingHeaderNavLink[];
     /**
      * Published site-chrome nav (content record `site-chrome/main`). Replaces
@@ -101,8 +91,6 @@ export interface MarketingHeaderProps
     readonly primaryCta?: MarketingHeaderCta;
     /** Show Log in only (the invite-only homepage has one CTA, in the hero). */
     readonly hidePrimaryCta?: boolean;
-    /** Wordmark beside the mark at the left (the homepage); the centre nav drops it. */
-    readonly leftWordmark?: boolean;
     readonly showHomepageCenterNav?: boolean;
     readonly variant?: MarketingHeaderVariant;
   }> {}
@@ -156,15 +144,13 @@ function plainLinks(
 }
 
 export function MarketingHeader({
-  brand,
   canonicalMarketing = false,
   logoSize = 'xs',
-  logoVariant = 'word',
+  logo,
   navLinks,
   chromeNav,
   primaryCta,
   hidePrimaryCta = false,
-  leftWordmark = false,
   showHomepageCenterNav = true,
   variant = 'landing',
 }: MarketingHeaderProps) {
@@ -215,7 +201,6 @@ export function MarketingHeader({
   const hasSimpleNav = isMinimal || (centerNavEnabled && useCanonicalSimpleNav);
   const centerNavDisabled = !centerNavEnabled;
   const hideCenterNav = isMinimal || centerNavDisabled;
-  const iconOnly = resolveMarketingHeaderBrand(pathname, brand) === 'icon';
   const navConfig = resolveNavConfig(
     hasSimpleNav,
     centerNavDisabled,
@@ -227,13 +212,6 @@ export function MarketingHeader({
     (canonicalMarketing
       ? HOME_MARKETING_HEADER_CTA
       : resolveMarketingHeaderPrimaryCta(pathname));
-  // leftWordmark (the homepage) renders the mark with its reveal wordmark;
-  // MarketingChrome shows the wordmark at rest and hides it once scrolled.
-  const resolvedLogoVariant = leftWordmark
-    ? 'icon'
-    : presentation === 'marketing-glass' || isArtistProfiles || iconOnly
-      ? 'icon'
-      : logoVariant;
 
   const header = (
     <HeaderNav
@@ -242,9 +220,8 @@ export function MarketingHeader({
       logoSize={
         presentation === 'marketing-glass' || isArtistProfiles ? 'sm' : logoSize
       }
-      logoVariant={resolvedLogoVariant}
-      logoMarkSize='marketing'
-      logoReveal={resolvedLogoVariant === 'icon'}
+      logoVariant='word'
+      logo={logo}
       authMode='public-static'
       marketingPathname={canonicalMarketing ? pathname : undefined}
       hideNav={isMinimal}

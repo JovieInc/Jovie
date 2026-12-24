@@ -1,7 +1,13 @@
-import { ACCOUNT_CAPTURE_ROUTE } from './pr-visual-capture-surfaces.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  ACCOUNT_CAPTURE_ROUTE,
+  routeChangedFiles,
+} from './pr-visual-capture-surfaces.mjs';
 
 const AUTHENTICATED_SHELL_WAIT_MS = 30_000;
 const NEW_CHAT_EMPTY_WAIT_MS = 15_000;
+const HYDRATION_POLL_MS = 50;
 const visible = locator => locator.filter({ visible: true });
 
 function authenticatedShell(page, route) {
@@ -55,6 +61,25 @@ function isChatRoute(route) {
   return route === '/app/chat' || route.startsWith('/app/chat/');
 }
 
+/**
+ * Streamed chrome paints before React owns it. Until then a client update, such
+ * as the session response, can swap it back to the skeleton (JOV-18016).
+ */
+async function waitForHydratedNavigation(page, navigation) {
+  const deadline = Date.now() + AUTHENTICATED_SHELL_WAIT_MS;
+  while (
+    !(await navigation.evaluateAll(links =>
+      links.some(link =>
+        Object.keys(link).some(key => key.startsWith('__reactProps$'))
+      )
+    ))
+  ) {
+    if (Date.now() >= deadline)
+      throw new Error('Captured app shell navigation never hydrated');
+    await page.waitForTimeout(HYDRATION_POLL_MS);
+  }
+}
+
 /** Wait for loaded chrome, never the initial streaming skeleton. */
 export async function waitForAuthenticatedShell(page, route) {
   if (!route.startsWith('/app/')) return;
@@ -67,6 +92,7 @@ export async function waitForAuthenticatedShell(page, route) {
     state: 'visible',
     timeout: AUTHENTICATED_SHELL_WAIT_MS,
   });
+  await waitForHydratedNavigation(page, shell.navigation);
   if (isChatRoute(route)) {
     // JOV-7150: the loading greeting-region has no loaded h2 -text marker.
     await shell.greeting.first().waitFor({
@@ -74,6 +100,17 @@ export async function waitForAuthenticatedShell(page, route) {
       timeout: NEW_CHAT_EMPTY_WAIT_MS,
     });
   }
+}
+
+/** The PR's changed files that this page was opened to show. */
+function filesShownOn(route) {
+  const record = join(
+    process.env.PR_VISUAL_OUT ?? 'pr-visual-artifacts',
+    'routing.json'
+  );
+  if (!existsSync(record)) return [];
+  const { files } = JSON.parse(readFileSync(record, 'utf8'));
+  return files.filter(file => routeChangedFiles([file]).routes.includes(route));
 }
 
 /** Recheck the same live chrome after the strict route-state producer. */
@@ -92,5 +129,13 @@ export async function assertAuthenticatedShell(page, route) {
   }
   if ((await shell.navigation.count()) === 0) {
     throw new Error('Captured app route did not render authenticated shell');
+  }
+  if (
+    (await visible(page.locator('[data-workspace-lock="true"]')).count()) > 0
+  ) {
+    const files = filesShownOn(route).join(', ') || 'the changed file';
+    throw new Error(
+      `The Ovie privacy lock covered the capture of ${route}, so the picture shows none of ${files}. Add a Storybook story for that component.`
+    );
   }
 }

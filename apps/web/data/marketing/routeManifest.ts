@@ -266,23 +266,23 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx',
         'feature-grid',
-        '4-ledger'
+        '4-equal'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx',
         'capture',
-        'product-demo',
+        'stacked-demo',
         'fan-capture'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileHowItWorks.tsx',
         'how-it-works',
-        'split-setup'
+        '3-step-strip'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/MarketingShippedSitesShowcase.tsx',
         'product-gallery',
-        'profile-grid',
+        'single-stage',
         'product-examples'
       ),
       approvedVariantBinding(
@@ -296,7 +296,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'JOV-14242 six-section homepage-system artist LP',
       notes:
-        'Six sections: left-phone hero with one mode-morphing mock, outcomes, capture, how-it-works, shipped sites, final CTA. Demo galleries are product examples, not customer adoption.',
+        'Six sections: left-phone hero with one mode-morphing mock, outcomes on four phones, capture, how-it-works, one whole profile, final CTA (JOV-17949). Demo galleries are product examples, not customer adoption.',
     },
     status: 'active',
     specVersion: '1.1.0',
@@ -361,23 +361,23 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx',
         'feature-grid',
-        '4-ledger'
+        '4-equal'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx',
         'capture',
-        'product-demo',
+        'stacked-demo',
         'fan-capture'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileHowItWorks.tsx',
         'how-it-works',
-        'split-setup'
+        '3-step-strip'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/MarketingShippedSitesShowcase.tsx',
         'product-gallery',
-        'profile-grid',
+        'single-stage',
         'product-examples'
       ),
       approvedVariantBinding(
@@ -417,25 +417,28 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'split-screenshot-right'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx',
-        'capture',
-        'product-demo',
-        'fan-capture'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileReactivationSection.tsx',
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
         'feature-split',
-        'editorial'
+        'editorial',
+        'audience-growth'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-notifications/ArtistNotificationsBenefitsSection.tsx',
-        'feature-grid',
-        '3-large'
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
+        'feature-split',
+        'editorial',
+        'release-email'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileSpecWall.tsx',
-        'spec-wall',
-        '5-screenshot-bento'
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
+        'feature-split',
+        'editorial',
+        'profile-home'
+      ),
+      approvedVariantBinding(
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
+        'feature-split',
+        'editorial',
+        'release-page'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/FaqSection.tsx',
@@ -452,7 +455,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'mounted stamps 2026-10-15: split hero, product-demo capture, editorial reactivation, 3-large benefits, five-screenshot spec wall',
+        'mounted stamps 2026-12-24 (JOV-17949): split hero, then one real product picture per section: audience count and chart, release email, profile home, release page',
     },
     status: 'active',
     specVersion: '1.0.0',
@@ -475,24 +478,6 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'split-screenshot-right'
       ),
       approvedVariantBinding(
-        'apps/web/app/(marketing)/download/page.tsx',
-        'feature-grid',
-        'two-column-text',
-        'platforms'
-      ),
-      approvedVariantBinding(
-        'apps/web/app/(marketing)/download/page.tsx',
-        'feature-grid',
-        '4-ledger',
-        'workflow'
-      ),
-      approvedVariantBinding(
-        'apps/web/app/(marketing)/download/page.tsx',
-        'feature-grid',
-        '3-large',
-        'install-details'
-      ),
-      approvedVariantBinding(
         'apps/web/components/marketing/FaqSection.tsx',
         'faq',
         'objection-handler'
@@ -507,7 +492,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'mounted stamps 2026-10-15: screenshot hero, two-column platforms, four-item workflow, three-card install details',
+        'mounted stamps 2026-12-24: screenshot hero, faq and closing CTA; the releases picture and the requirements list match no approved variant, so they carry no stamp',
     },
     status: 'active',
     specVersion: '1.0.0',
@@ -524,9 +509,9 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     recipeId: 'feature',
     renderedSections: [
       approvedVariantBinding(
-        'apps/web/components/features/pay/PayLanding.tsx',
+        'apps/web/app/(marketing)/pay/PayHero.tsx',
         'hero',
-        'split-claim-card'
+        'split-screenshot-right'
       ),
       approvedVariantBinding(
         'apps/web/components/features/pay/PayLanding.tsx',
@@ -535,14 +520,14 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       ),
       approvedVariantBinding(
         'apps/web/components/features/pay/PayLanding.tsx',
-        'feature-grid',
-        '3-large',
+        'feature-split',
+        'editorial',
         'benefits'
       ),
       approvedVariantBinding(
         'apps/web/components/features/pay/PayLanding.tsx',
-        'feature-grid',
-        '4-equal',
+        'feature-split',
+        'editorial',
         'use-cases'
       ),
       approvedVariantBinding(
@@ -556,7 +541,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'source binding audit 2026-09-01',
       notes:
-        'PayLanding uses MarketingHero, two feature-card sections, a use-case feature grid, and a terminal claim form. This records source reality without asserting full feature-recipe parity.',
+        'PayHero mounts MarketingFeatureHero (phone) with the live PaySection, three sections that each show one captured product picture, and a terminal claim form. This records source reality without asserting full feature-recipe parity.',
     },
     status: 'active',
     specVersion: '1.0.0',
@@ -564,9 +549,8 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
-      componentPath:
-        'apps/web/components/features/home/claim-handle/ClaimHandleForm.tsx',
-      testId: 'claim-handle-form',
+      componentPath: 'apps/web/app/(marketing)/pay/PayHero.tsx',
+      testId: 'pay-hero',
     },
     healthCheck: {
       path: '/pay',

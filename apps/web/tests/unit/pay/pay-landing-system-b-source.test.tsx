@@ -47,7 +47,7 @@ describe('pay landing System B source contract', () => {
     expect(source).not.toContain('@/constants/routes');
     expect(source).toContain('MarketingPageShell');
     expect(source).toContain('bg-base text-primary-token');
-    expect(source.match(/<ClaimHandleForm/g) ?? []).toHaveLength(2);
+    expect(source.match(/<ClaimHandleForm/g) ?? []).toHaveLength(1);
   });
 
   it('keeps headings clear of the two-line H1 clamp and the card rows', async () => {
@@ -59,23 +59,39 @@ describe('pay landing System B source contract', () => {
     expect(source).not.toMatch(/homepage-section-stack mt-0/);
   });
 
-  it('shows the real pay sheet in the hero, not an empty field', () => {
+  it('shows the live pay content in the shared phone hero, for looking only', () => {
+    const request = vi.spyOn(globalThis, 'fetch');
     render(<PayLanding />);
 
-    const hero = screen.getByTestId('pay-hero');
-    const shot = within(hero).getByTestId('pay-hero-product');
-    const image = within(shot).getByRole('img');
-    // Registry capture of the live profile pay state (Tim White, ?mode=pay).
-    expect(decodeURIComponent(image.getAttribute('src') ?? '')).toContain(
-      'tim-white-profile-pay-phone'
+    const hero = screen.getByTestId('marketing-section-hero');
+    expect(hero).toHaveAttribute(
+      'data-marketing-variant',
+      'split-screenshot-right'
     );
-    expect(image.getAttribute('alt')).toBeTruthy();
+    const preview = within(screen.getByTestId('pay-hero')).getByRole('img');
+    expect(hero).toContainElement(preview);
+    expect(preview).toHaveAccessibleName(/^The pay screen/);
+    expect(preview).toHaveTextContent('Pay Ivo Lindqvist');
+    expect(preview).toHaveTextContent('Send $10 in Venmo.');
+    expect(preview).not.toHaveTextContent('Tim White');
+    for (const control of preview.querySelectorAll('button, a, input')) {
+      expect(control.closest('[inert]')).not.toBeNull();
+    }
+    expect(document.querySelectorAll('h1')).toHaveLength(1);
+    expect(request).not.toHaveBeenCalled();
+    request.mockRestore();
+    expect(
+      within(hero).getByRole('link', { name: 'Claim your profile' })
+    ).toHaveAttribute('data-primary-action', 'true');
+    expect(
+      within(hero).getByRole('link', { name: 'See how it works' })
+    ).toHaveAttribute('href', '#how-it-works');
   });
 
   it('keeps the final claim section to the handle form action path', () => {
     render(<PayLanding />);
 
-    expect(screen.getByTestId('pay-hero')).toHaveAttribute(
+    expect(screen.getByTestId('marketing-section-hero')).toHaveAttribute(
       'aria-labelledby',
       'pay-hero-heading'
     );
@@ -107,21 +123,15 @@ describe('pay landing System B source contract', () => {
     expect(finalControls).toHaveLength(2);
   });
 
-  it('bleeds the hero glow under the docked header without moving the copy', () => {
-    render(<PayLanding />);
+  it('keeps one accent light across the page', () => {
+    const { container } = render(<PayLanding />);
 
-    const dock = screen.getByTestId('pay-hero').parentElement;
-    expect(dock?.tagName).toBe('SECTION');
-    expect(dock).toHaveClass(
-      'marketing-hero-dock',
-      'marketing-hero-dock--inset'
+    const accents = [...container.querySelectorAll('[data-accent]')].map(
+      element => element.getAttribute('data-accent')
     );
-    expect(dock).toHaveAttribute('data-testid', 'marketing-section-hero');
-    expect(dock).toHaveAttribute('data-marketing-variant', 'split-claim-card');
-    expect(dock?.querySelector(':scope > .hero-glow')).not.toBeNull();
-    // Matte hero: no per-route photograph layer behind the copy (2026-10-29).
-    // The product shot (MarketingPhoneImage, #23613) is content, not backdrop.
-    expect(dock?.querySelector('[class*="hero-photo"]')).toBeNull();
+    expect(accents).toEqual(['ion']);
+    expect(container.querySelector('.hero-glow')).toBeNull();
+    expect(container.querySelector('[class*="hero-photo"]')).toBeNull();
   });
 
   it('gives the hero H1 enough measure to paint both Pen lines', () => {
@@ -137,18 +147,41 @@ describe('pay landing System B source contract', () => {
     expect(heading.className).not.toMatch(/max-w-\[\d+ch\]/);
   });
 
-  it('keeps the benefits H2 descender-safe at the desktop leading', () => {
-    render(<PayLanding />);
+  it('keeps every section H2 on the descender-safe section type', () => {
+    const { container } = render(<PayLanding />);
 
-    // JOV-7230: .marketing-h2-linear drops to line-height:1 at 1280px+, which
-    // clips the descenders of "Payments are just the beginning." The named
-    // leading token overrides it (JOV-6848 descender rule).
-    const heading = screen.getByRole('heading', {
-      name: /payments are just the beginning/i,
-    });
-    expect(heading.className).toMatch(
-      /\bxl:leading-(?:tight|snug|normal|relaxed|loose)\b/
-    );
+    // JOV-7230: .marketing-h2-linear drops to line-height 1 at 1280px+, which
+    // clips descenders. .marketing-type-section holds 1.12 at every width.
+    const headings = container.querySelectorAll('h2');
+    expect(headings).toHaveLength(4);
+    for (const heading of headings) {
+      expect(heading).toHaveClass('marketing-type-section');
+      expect(heading.className).not.toMatch(/marketing-h2-linear|leading-none/);
+    }
+  });
+
+  it('proves each section with a captured picture, not boxed text (JOV-17949)', () => {
+    const { container } = render(<PayLanding />);
+
+    for (const [selector, shot] of [
+      ['#how-it-works', 'pay-qr-code'],
+      ['[data-marketing-occurrence="benefits"]', 'pay-profile-phone'],
+      ['[data-marketing-occurrence="use-cases"]', 'pay-audience'],
+    ] as const) {
+      const section = container.querySelector(selector) as HTMLElement;
+      const images = [...section.querySelectorAll('img')];
+      expect(images.length, selector).toBeGreaterThan(0);
+      expect(
+        decodeURIComponent(images[0]?.getAttribute('src') ?? '')
+      ).toContain(`/product-shots/${shot}.webp`);
+      // Only the first-screen picture may load eagerly.
+      for (const image of images) {
+        expect(image).toHaveAttribute('loading', 'lazy');
+      }
+      expect(section.querySelectorAll('p'), selector).toHaveLength(1);
+    }
+    expect(container.querySelector('.homepage-surface-card')).toBeNull();
+    expect(container.querySelector('.homepage-section-intro')).toBeNull();
   });
 });
 

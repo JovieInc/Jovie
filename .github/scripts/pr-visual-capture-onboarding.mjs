@@ -1,4 +1,5 @@
 export const ONBOARDING_CAPTURE_ROUTES = [
+  'music',
   'picker',
   'recovery',
   'waitlist-reserved',
@@ -11,9 +12,12 @@ const MAC_SIGNIN_HANDBACK_FILE =
   'apps/web/app/(auth)/auth/macos/complete/page.tsx';
 
 const CHECKOUT_FILES = new Set(
-  ['OnboardingCheckoutClient.tsx', 'checkout-copy.ts'].map(
-    name => `apps/web/app/onboarding/checkout/${name}`
-  )
+  [
+    'OnboardingCheckoutClient.tsx',
+    'checkout-copy.ts',
+    'OnboardingCheckoutColumn.tsx',
+    'OnboardingCheckoutFrame.tsx',
+  ].map(name => `apps/web/app/onboarding/checkout/${name}`)
 );
 
 const WAITLIST_SEARCH_ROUTE = '/renders/onboarding/waitlist-artist-search';
@@ -39,10 +43,15 @@ const COMPONENTS = new Set([
   'OnboardingSessionBoundary',
   'OnboardingProfileRail',
   'OnboardingSpotifyArtistPickerCard',
+  // JOV-17962: deleted with the chat box; a deletion still photographs /start.
   'OnboardingStartStepRail',
   // JOV-17962: step 1 and the frame every setup step sits in.
   'OnboardingStepFrame',
   'OnboardingWhoStep',
+  // JOV-17962: step 2, the artist's own covers.
+  'OnboardingMusicStep',
+  'onboardingMusicStepTurn',
+  'useOnboardingMusicStep',
   'onboardingChatTransport',
   'onboardingChatTurnState',
   'onboardingWhoStepTurn',
@@ -65,6 +74,7 @@ const DEPENDENCIES = new Set([
   'apps/web/lib/onboarding/claimed-state.ts',
   'apps/web/lib/onboarding/claim-waitlist-receipt.ts',
   'apps/web/lib/onboarding/post-keep-enrichment-notes.ts',
+  'apps/web/lib/chat/tools/forget-spotify-artist.ts',
   'apps/web/lib/chat/tools/onboarding-tool-impls.ts',
   'apps/web/lib/onboarding/conversation.server.ts',
   'apps/web/lib/queries/useArtistSearchQuery.ts',
@@ -135,6 +145,14 @@ export async function installOnboardingCapture(page, route) {
   await page.route('**/api/onboarding/conversation', request =>
     request.fulfill({ json: {} })
   );
+  // Step 2's covers, drawn here so a review never waits on Spotify's CDN.
+  await page.route('https://i.scdn.co/image/render-cover-*', request => {
+    const hue = 178 + 40 * Number(request.request().url().at(-1));
+    return request.fulfill({
+      contentType: 'image/svg+xml',
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="hsl(${hue} 35% 30%)"/></svg>`,
+    });
+  });
   await page.route('**/api/spotify/search?*', request => {
     if (new URL(request.request().url()).searchParams.get('q') === 'Alex New')
       return new Promise(() => {});
@@ -175,11 +193,9 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
   const state = `onboarding-${route.split('/').at(-1)}`;
   const visible = locator => locator.waitFor({ state: 'visible', timeout });
   if (route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE) {
-    const offer = page.getByTestId('onboarding-checkout-offer-card');
+    const offer = page.getByTestId('onboarding-checkout-offer-lines');
     await visible(offer);
-    await visible(
-      page.getByRole('button', { name: 'Upgrade to Artist Presence' })
-    );
+    await visible(page.getByTestId('onboarding-checkout-start'));
     return { state, presentationOnly: true };
   }
   await visible(page.getByTestId(state));
@@ -218,6 +234,12 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
       throw new Error('Previous-query artist remained selectable');
     await field.fill('Alex');
     await visible(enabledMatch);
+  } else if (state.endsWith('music')) {
+    const step = page.getByTestId('onboarding-music-step');
+    await visible(step.getByRole('heading', { name: 'Is this you?' }));
+    await visible(step.getByText('Alex Rivers', { exact: true }));
+    await visible(step.getByRole('img', { name: 'Release 1' }));
+    await visible(step.getByRole('button', { name: 'That’s Me' }));
   } else if (state.endsWith('recovery')) {
     await visible(
       page.getByRole('heading', {
@@ -236,14 +258,6 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
     );
   }
   if (state.includes('picker')) {
-    // The phone preview strip sits on the composer, which step 1 replaces.
-    if (page.viewportSize().width >= 1024) {
-      const preview = page.getByTestId('onboarding-profile-rail');
-      await visible(preview);
-      await visible(preview.getByText('Alex Rivers', { exact: true }).first());
-      if ((await preview.getAttribute('data-preview-state')) !== 'ready')
-        throw new Error('Profile rail did not contain an artist');
-    }
     await visible(page.getByTestId('onboarding-who-scratch'));
   }
   return { state, presentationOnly: true };

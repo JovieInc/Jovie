@@ -97,7 +97,7 @@ describe('ProfileCompactSurface states', () => {
     // on-media is the fixed #ffffff in light and dark.
     const cta = screen.getByTestId('profile-proof-claim-bar-cta');
     expect(cta).toHaveClass(
-      'text-on-media/88',
+      'text-on-media/62',
       'hover:text-on-media',
       'focus-visible:ring-on-media/70'
     );

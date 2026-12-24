@@ -7,6 +7,7 @@ describe('demo Work list surface route', () => {
     'apps/web/components/features/demo/DemoReleasesExperience.tsx',
     'apps/web/components/features/demo/mock-release-data.ts',
     'apps/web/components/features/demo/DemoShowcaseSurface.tsx',
+    'apps/web/components/features/demo/showcase-surfaces.ts',
     'apps/web/lib/db/queries/analytics.ts',
     'apps/web/lib/discography/types.ts',
   ])('captures the releases showcase for %s', file => {
@@ -102,6 +103,17 @@ describe('Person facts visual routing', () => {
       reason: 'ui-change',
       review_status: 'advisory',
     });
+  });
+});
+
+describe('screenshot scenario data', () => {
+  it.each([
+    'apps/web/lib/screenshots/dashboard-scenarios.ts',
+    'apps/web/lib/screenshots/registry.ts',
+  ])('asks for no picture of %s', file => {
+    const result = routeChangedFiles([file]);
+    expect(result.shouldReview).toBe(false);
+    expect(result).not.toHaveProperty('missingCoverage');
   });
 });
 
