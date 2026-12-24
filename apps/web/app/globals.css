@@ -818,7 +818,14 @@ body {
   /* The clamp holds only while the viewport is at least 20em wide (320px
      at default text size). With text at 200% on a phone the viewport is
      narrower than that in em, so the headline grows past two lines instead
-     of hiding words (WCAG 1.4.4, JOV-17951). */
+     of hiding words (WCAG 1.4.4, JOV-17951). The descender allowance and
+     word wrapping apply at every width, so the unclamped headline keeps its
+     ink inside the box and no word runs past the viewport (JOV-18055). */
+  .marketing-h1-max-two-lines,
+  :where(.home-viewport, .system-b-marketing) :where(h1:not(.sr-only)) {
+    padding-block-end: 0.16em;
+    overflow-wrap: break-word;
+  }
   @media (min-width: 20em) {
     .marketing-h1-max-two-lines,
     :where(.home-viewport, .system-b-marketing) :where(h1:not(.sr-only)) {
@@ -827,7 +834,6 @@ body {
          second line box; the em allowance keeps "y", "g", and "p" whole. The
          line clamp still hides any third line. */
       max-block-size: calc(2 * 1lh + 0.16em);
-      padding-block-end: 0.16em;
       overflow: hidden;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
