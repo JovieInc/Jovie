@@ -24,9 +24,9 @@ const meta = {
     subtitle: 'Countdown pages and full numbers are on.',
     primary: {
       label: 'Open Countdown Page',
-      href: '/ivolindqvist/paper-satellites',
+      href: '/artist/paper-satellites',
     },
-    secondary: { label: 'Open Page', href: '/ivolindqvist' },
+    secondary: { label: 'Open Page', href: '/artist' },
     status: 'Payment confirmed.',
     verification: {
       label: 'Request Verified Badge',
@@ -44,7 +44,7 @@ export const PaidWithReleaseComing: Story = {};
 
 export const PaidNothingComing: Story = {
   args: {
-    primary: { label: 'Open Page', href: '/ivolindqvist' },
+    primary: { label: 'Open Page', href: '/artist' },
     secondary: { label: 'Open Jovie', href: '/app' },
   },
 };

@@ -665,7 +665,6 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'centered',
         chooseWhen:
           'items.length=3 AND emphasis=high (breadth survey before depth)',
-        exemplar: { route: '/artist-notifications', section: 'benefits' },
         status: 'active',
       },
       {
@@ -1637,8 +1636,8 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         density: 'large',
         alignment: 'left',
         chooseWhen:
-          'default for spec-wall; tiles.length=5 AND every tile carries a screenshot-registry visual (shipped /artist-notifications spec-wall body)',
-        exemplar: { route: '/artist-notifications', section: 'spec-wall' },
+          'default for spec-wall; tiles.length=5 AND every tile carries a screenshot-registry visual (shipped /solutions/artists spec-wall body)',
+        exemplar: { route: '/solutions/artists', section: 'spec-wall' },
         status: 'active',
       },
       {

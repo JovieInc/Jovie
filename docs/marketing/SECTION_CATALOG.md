@@ -61,8 +61,8 @@ the "chapter" pattern).
 
 **Rationale:** B2B C3 (one rigid template per section type). The classic grid
 variants (`3-large / 4-equal / 6-compact / icon-list`) map to Tailwind Plus
-exactly (prior-art §4) but have no shipped exemplar on current main — they
-remain registered as `unproven`.
+exactly (prior-art §4). `3-large` stays `active` because live routes bind it,
+but it has no exemplar to copy. `6-compact` and `icon-list` remain `unproven`.
 
 **Exemplar:** `/download` (`4-ledger`); `/artist-profiles` (`outcomes` section, `4-equal`: the same profile on four
 phones, one per outcome, with no rules between them).
@@ -186,7 +186,7 @@ screenshot or icon; pure text = use `feature-grid` instead.
 **Rationale:** Jovie delta (prior-art §3). Closest industry name: Feature List
 / dense compact grid. Documented as a Jovie delta per charter delta #4.
 
-**Exemplar:** `/artist-notifications` (`spec-wall` — `5-screenshot-bento`,
+**Exemplar:** `/solutions/artists` (`spec-wall` — `5-screenshot-bento`,
 five screenshot-registry tiles), `/new` (`power-grid` — `bento`). The
 `dense-compact-grid` variant has no shipped exemplar on current main and is
 `unproven`.
