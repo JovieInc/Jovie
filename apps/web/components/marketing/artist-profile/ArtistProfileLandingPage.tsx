@@ -174,7 +174,7 @@ export function ArtistProfileOutcomesSection({
   copy,
 }: Readonly<{ copy: ArtistProfileLandingCopy }>) {
   return (
-    <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.outcomes}>
+    <div id='adaptive' data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.outcomes}>
       <ArtistProfileOutcomesCarousel
         outcomes={copy.outcomes}
         modes={copy.adaptive.modes}
@@ -208,7 +208,6 @@ export function ArtistProfileLandingPage({
     <>
       <ArtistProfileHeroAdaptiveIntro
         hero={copy.hero}
-        adaptive={copy.adaptive}
         logoPlacement={logoPlacement}
       />
       <ArtistProfileOutcomesSection copy={copy} />

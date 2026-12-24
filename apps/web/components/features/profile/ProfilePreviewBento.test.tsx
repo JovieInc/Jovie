@@ -7,12 +7,20 @@ import { PROFILE_STORY_ARTIST } from './profile-story-fixture';
 vi.mock('@/features/profile/templates/ProfileCompactSurface', () => ({
   ProfileCompactSurface: ({
     dataTestId,
+    headerSocialLinksOverride,
+    renderMode,
     releases = [],
   }: {
     dataTestId?: string;
+    headerSocialLinksOverride?: readonly unknown[];
+    renderMode?: string;
     releases?: readonly { id: string; title: string }[];
   }) => (
-    <div data-testid={dataTestId ?? 'profile-compact-surface'}>
+    <div
+      data-testid={dataTestId ?? 'profile-compact-surface'}
+      data-render-mode={renderMode}
+      data-header-links={headerSocialLinksOverride?.length ?? 'profile'}
+    >
       {releases.map(release => (
         <span key={release.id}>{release.title}</span>
       ))}
@@ -78,6 +86,14 @@ describe('ProfilePreviewBento', () => {
 
     expect(screen.getByTestId('phone-preview')).toBeInTheDocument();
     expect(screen.getByTestId('profile-compact-surface')).toBeInTheDocument();
+  });
+
+  it('shows the profile as a still preview without header social icons', () => {
+    renderBento({ surfaceTestId: 'bento-surface' });
+
+    const surface = screen.getByTestId('bento-surface');
+    expect(surface).toHaveAttribute('data-render-mode', 'preview');
+    expect(surface).toHaveAttribute('data-header-links', '0');
   });
 
   it('shows the live badge, caption, and footer when provided', () => {

@@ -221,17 +221,17 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
   ...['/artist-profiles', '/solutions/*'].map(
     (url): HeroRouteIntent => ({
       url,
-      input: { useCase: 'claim-conversion', conversion: 'claim-profile' },
-      why: 'artist landing page converts by claiming a profile',
+      input: { useCase: 'aha-capture', captureId: 'artist-profile-live' },
+      why: 'hero mounts the live artist profile as the aha capture',
     })
   ),
   {
     url: '/artist-notifications',
     input: {
       useCase: 'aha-capture',
-      captureId: 'artist-notifications-card-stage',
+      captureId: 'artist-notifications-hero-phone',
     },
-    why: 'hero mounts the notification card stage as the aha capture',
+    why: 'hero mounts the open sign-up sheet as the aha capture',
   },
   {
     url: '/download',
