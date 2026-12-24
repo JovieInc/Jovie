@@ -117,20 +117,20 @@ function minimizeIsrcs(value) {
 
 function minimizeRelations(relations) {
   if (!Array.isArray(relations)) return undefined;
-  const kept = relations.flatMap(relation => {
+  const kept = [];
+  for (const relation of relations) {
     if (relation?.url?.resource) {
-      return [
-        {
-          type: relation.type,
-          ended: Boolean(relation.ended),
-          url: { resource: relation.url.resource },
-        },
-      ];
+      kept.push({
+        type: relation.type,
+        ended: Boolean(relation.ended),
+        url: { resource: relation.url.resource },
+      });
+      continue;
     }
     const id = relation?.recording?.id;
-    if (typeof id !== 'string' || !id) return [];
-    return [{ ended: Boolean(relation.ended), recording: { id } }];
-  });
+    if (typeof id !== 'string' || !id) continue;
+    kept.push({ ended: Boolean(relation.ended), recording: { id } });
+  }
   return kept.length > 0 ? kept : undefined;
 }
 

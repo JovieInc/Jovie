@@ -207,15 +207,15 @@ describe('replay storage', () => {
     ]);
     assert.deepEqual(body.artist, { id: 27, name: 'Daft Punk' });
     assert.equal(minimizeResponse('https://example.com/x', { a: 1 }), null);
-    assert.equal(
+    const deezer = /** @type {{ duration?: number }} */ (
       minimizeResponse('https://api.deezer.com/track/1', {
         id: 1,
         duration: 213,
         preview: 'https://cdns-preview.example/secret.mp3',
-      }).duration,
-      213
+      })
     );
-    assert.deepEqual(
+    assert.equal(deezer.duration, 213);
+    const apple = /** @type {{ results: Array<Record<string, unknown>> }} */ (
       minimizeResponse('https://itunes.apple.com/lookup?id=1&entity=song', {
         results: [
           {
@@ -224,28 +224,33 @@ describe('replay storage', () => {
             previewUrl: 'https://audio.example/secret.m4a',
           },
         ],
-      }).results[0],
-      { trackName: 'Song', trackTimeMillis: 213000 }
+      })
     );
-    const recording = minimizeResponse(
-      'https://musicbrainz.org/ws/2/recording/8f3471b5-7e6a-48da-86a9-c1c07a0f47ae?inc=artist-credits+isrcs',
-      {
-        id: '8f3471b5-7e6a-48da-86a9-c1c07a0f47ae',
-        title: 'Never Gonna Give You Up',
-        length: 213000,
-        isrcs: ['GBARL9300135'],
-        'artist-credit': [
-          {
-            name: 'Rick Astley',
-            artist: {
-              id: 'db92a151-1ac2-438b-bc43-b82e149ddd50',
+    assert.deepEqual(apple.results[0], {
+      trackName: 'Song',
+      trackTimeMillis: 213000,
+    });
+    const recording = /** @type {Record<string, unknown>} */ (
+      minimizeResponse(
+        'https://musicbrainz.org/ws/2/recording/8f3471b5-7e6a-48da-86a9-c1c07a0f47ae?inc=artist-credits+isrcs',
+        {
+          id: '8f3471b5-7e6a-48da-86a9-c1c07a0f47ae',
+          title: 'Never Gonna Give You Up',
+          length: 213000,
+          isrcs: ['GBARL9300135'],
+          'artist-credit': [
+            {
               name: 'Rick Astley',
-              country: 'GB',
+              artist: {
+                id: 'db92a151-1ac2-438b-bc43-b82e149ddd50',
+                name: 'Rick Astley',
+                country: 'GB',
+              },
             },
-          },
-        ],
-        tags: [{ name: 'pop' }],
-      }
+          ],
+          tags: [{ name: 'pop' }],
+        }
+      )
     );
     assert.deepEqual(recording.isrcs, ['GBARL9300135']);
     assert.equal(recording.length, undefined);
