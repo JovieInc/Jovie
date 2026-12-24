@@ -525,7 +525,7 @@ test.describe('marketing mounted-section deliberate-red coverage', () => {
         if (mutation === 'occurrence')
           container.insertBefore(children[2], children[1]);
         if (mutation === 'variant')
-          children[0].setAttribute('data-marketing-variant', 'centered-phone');
+          children[0].setAttribute('data-marketing-variant', 'centered-stage');
         if (mutation === 'unregistered') {
           const extra = document.createElement('section');
           extra.textContent = 'Unregistered production section';

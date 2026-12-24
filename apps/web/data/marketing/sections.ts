@@ -104,7 +104,7 @@ export type VariantAlignment = 'centered' | 'left';
  * A variant is a typed tuple over orthogonal axes (prior-art §4 recommendation),
  * NOT an arbitrary name. The variant id is DERIVED mechanically from the tuple
  * (kebab): `{layout}[-{media}[-{mediaPosition}]][-{columns}{density?}`.
- * Examples: `hero/centered-phone`, `feature-grid/4-ledger`, `feature-split/phone-right`.
+ * Examples: `hero/centered-stage`, `feature-grid/4-ledger`, `feature-split/phone-right`.
  * No surveyed system types its variants; this is the Jovie delta that prevents
  * the shadcn/Relume variant-explosion failure mode (245 heroes, 311 features).
  */
@@ -442,16 +442,6 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         status: 'active',
       },
       {
-        id: 'centered-phone',
-        layout: 'centered',
-        media: 'phone',
-        alignment: 'centered',
-        chooseWhen:
-          'audience=artist AND recipe=artist-lp AND assetClass=product-screenshot tier≥1 (fallback when not claim-handle)',
-        exemplar: { route: '/artist-profiles', section: 'hero' },
-        status: 'active',
-      },
-      {
         id: 'left-phone',
         layout: 'split',
         media: 'phone',
@@ -471,6 +461,17 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         chooseWhen:
           'audience=general OR recipe=homepage AND assetClass=product-screenshot tier≥1',
         exemplar: { route: '/new', section: 'hero' },
+        status: 'active',
+      },
+      {
+        id: 'centered-stage',
+        layout: 'centered',
+        media: 'screenshot',
+        mediaPosition: 'bottom',
+        alignment: 'centered',
+        chooseWhen:
+          'centred copy over one full-width lit stage holding the live product (JOV-17951): explicit source binding on /product/* feature pages and /smart-links; auto-selected when audience=artist AND recipe=artist-lp AND assetClass=product-screenshot tier≥1 (fallback when not claim-handle; replaces centered-phone)',
+        exemplar: { route: '/product/dsp-links', section: 'hero' },
         status: 'active',
       },
       {

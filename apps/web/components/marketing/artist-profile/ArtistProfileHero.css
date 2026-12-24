@@ -50,6 +50,9 @@
   width: min(22rem, 92vw);
   margin: 1.5rem 0 2rem;
   padding-inline: var(--space-3);
+  /* Optical crop on mobile: the phone rides up under the stage's top edge
+     (overflow hidden) so more of its screen is in the first viewport. */
+  translate: 0 calc(-1 * var(--marketing-phone-stage-lift, 0rem));
 }
 
 @media (min-width: 64rem) {
