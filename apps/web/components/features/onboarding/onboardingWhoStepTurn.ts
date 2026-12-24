@@ -58,16 +58,23 @@ export function isWhoStepActive({
   isBlankEntry,
   artistKnown,
   openPickerQuery,
+  rejectedArtist = false,
 }: Readonly<{
   messages: readonly UIMessage[];
   isBlankEntry: boolean;
   artistKnown: boolean;
   openPickerQuery: string | null;
+  /** Step 2 sent the visitor back to say who they are. */
+  rejectedArtist?: boolean;
 }>): boolean {
   if (
     artistKnown ||
     hasWidgetEvent(messages, ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE)
   )
     return false;
-  return (isBlankEntry && messages.length === 0) || openPickerQuery !== null;
+  return (
+    rejectedArtist ||
+    (isBlankEntry && messages.length === 0) ||
+    openPickerQuery !== null
+  );
 }

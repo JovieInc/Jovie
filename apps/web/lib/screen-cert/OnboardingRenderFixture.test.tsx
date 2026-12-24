@@ -20,10 +20,21 @@ describe('onboarding source render fixtures', () => {
       screen.queryByRole('textbox', { name: 'Chat Message Input' })
     ).toBeNull();
     expect(
-      await screen.findByTestId('onboarding-profile-rail')
-    ).toHaveAttribute('data-preview-state', 'ready');
-    // The phone preview strip belongs to the composer, which step 1 replaces.
-    expect(screen.queryByTestId('onboarding-profile-peek-strip')).toBeNull();
+      screen.queryByRole('complementary', { name: 'Profile Preview' })
+    ).toBeNull();
+  });
+
+  it('opens step 2 on the confirmed artist with real covers', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
+          <OnboardingRenderFixture surfaceId='onboarding-music' />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
+    expect(await screen.findByText('Alex Rivers')).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Release 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'That’s Me' })).toBeEnabled();
   });
 
   it('renders the retained waitlist artist search with an empty query', () => {

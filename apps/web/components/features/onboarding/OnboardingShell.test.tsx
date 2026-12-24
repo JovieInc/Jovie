@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type ReactNode, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   useOnboardingClaimHandoffStatus,
@@ -14,7 +14,6 @@ vi.mock('@/components/organisms/sidebar', () => ({
   ),
 }));
 
-const builderState = vi.hoisted(() => ({ current: null as unknown }));
 const chatProps = vi.hoisted(() => ({
   current: null as null | {
     onConversationActivity: () => void;
@@ -22,6 +21,7 @@ const chatProps = vi.hoisted(() => ({
     onTurnstileRejected: () => void;
     turnstileToken: string | null;
     turnstileHasSiteKey: boolean;
+    onBackChange?: (back: (() => void) | null) => void;
   },
 }));
 
@@ -29,19 +29,13 @@ vi.mock('@/components/features/onboarding/OnboardingChat', () => ({
   OnboardingChat: (
     props: {
       readonly headerOverlay?: boolean;
-      readonly onProfileBuilderChange?: (state: never) => void;
       readonly turnstilePanel: ReactNode;
     } & NonNullable<typeof chatProps.current>
   ) => {
     const handoffStatus = useOnboardingClaimHandoffStatus();
     const retryClaim = useOnboardingClaimRetry();
     chatProps.current = props;
-    const { headerOverlay, onProfileBuilderChange, turnstilePanel } = props;
-    useEffect(() => {
-      if (builderState.current) {
-        onProfileBuilderChange?.(builderState.current as never);
-      }
-    }, [onProfileBuilderChange]);
+    const { headerOverlay, turnstilePanel } = props;
     return (
       <>
         <div
@@ -121,8 +115,6 @@ function nextStepTranscript(
   ];
 }
 
-const RAIL_TEST_ID = 'onboarding-profile-rail';
-await import('./OnboardingProfileRail'); // warm the lazy rail chunk
 const STARTED_CONVERSATION = [
   {
     id: 'm1',
@@ -203,7 +195,6 @@ describe('OnboardingShell status', () => {
   beforeEach(() => {
     claimState.value = 'error';
     claimState.trigger = 0;
-    builderState.current = null;
     chatProps.current = null;
     turnstileProps.current = null;
   });
@@ -381,52 +372,35 @@ describe('OnboardingShell status', () => {
     expect(chat).toHaveAttribute('data-header-overlay', 'false');
   });
 
-  it('shows the side profile preview for a non-artist with a public profile (JOV-3379)', async () => {
-    builderState.current = {
-      artist: null,
-      artistConfirmed: false,
-      handleConfirmed: false,
-      handle: 'avery',
-      socialLinks: ['https://instagram.com/avery'],
-    };
+  it.each([
+    MEGARAN_ENTRY,
+    { status: 'available', handle: 'newartist' },
+  ] as const)(
+    'draws one step with no side preview for ?handle=$handle (JOV-17962)',
+    entryProfile => {
+      render(
+        <OnboardingShell sessionLabel='pending' entryProfile={entryProfile} />
+      );
+      expect(screen.getByRole('main')).toContainElement(
+        screen.getByTestId('onboarding-chat')
+      );
+      expect(
+        screen.queryByRole('complementary', { name: 'Profile Preview' })
+      ).toBeNull();
+    }
+  );
+
+  it('puts Back in the header only while a step offers it (JOV-17962)', async () => {
+    const back = vi.fn();
     render(<OnboardingShell sessionLabel='pending' />);
-    builderState.current = null;
-    expect(await screen.findByTestId(RAIL_TEST_ID)).toBeInTheDocument();
-  });
-
-  it('previews the prebuilt page behind /start?handle= before the chat knows anything (JOV-7753)', async () => {
-    render(
-      <OnboardingShell sessionLabel='pending' entryProfile={MEGARAN_ENTRY} />
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    act(() => chatProps.current?.onBackChange?.(back));
+    await userEvent.click(
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Back' })
     );
-    expect(await screen.findByTestId(RAIL_TEST_ID)).toBeInTheDocument();
-  });
-
-  it('shows the draft profile for an open handle from the first paint (Pen R6As7U)', async () => {
-    render(
-      <OnboardingShell
-        sessionLabel='pending'
-        entryProfile={{ status: 'available', handle: 'newartist' }}
-      />
-    );
-
-    const rail = await screen.findByTestId(RAIL_TEST_ID);
-    expect(
-      within(rail).getByRole('heading', { name: 'Your Profile' })
-    ).toBeInTheDocument();
-    expect(within(rail).getByText('jov.ie/newartist')).toBeInTheDocument();
-  });
-
-  it('keeps the profile preview beside the steps inside the frame main', async () => {
-    render(
-      <OnboardingShell sessionLabel='pending' entryProfile={MEGARAN_ENTRY} />
-    );
-    const preview = await screen.findByTestId(RAIL_TEST_ID);
-    const main = screen.getByRole('main');
-    expect(main).toContainElement(preview);
-    expect(main).toContainElement(screen.getByTestId('onboarding-chat'));
-    expect(
-      screen.getByTestId('onboarding-chat').closest('[data-onboarding-session]')
-    ).not.toContainElement(preview);
+    expect(back).toHaveBeenCalledOnce();
+    act(() => chatProps.current?.onBackChange?.(null));
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
   });
 
   it('retries claim after a completed turn while retaining sign-in access', async () => {

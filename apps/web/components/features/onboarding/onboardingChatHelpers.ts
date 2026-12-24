@@ -12,6 +12,7 @@ import {
   isGatewayInsufficientFundsError,
 } from '@/lib/ai/gateway-errors';
 import {
+  ONBOARDING_WIDGET_EVENTS,
   type OnboardingWidgetEventType,
   parseWidgetEventFromMetadata,
 } from '@/lib/chat/onboarding-script/widget-events';
@@ -332,6 +333,14 @@ export function deriveProfileBuilderState({
 
   for (const message of messages) {
     profileDraft = readOnboardingProfileDraft(message.metadata) ?? profileDraft;
+    if (
+      hasWidgetEvent([message], ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE)
+    ) {
+      // The visitor turned the artist and its handle down.
+      artist = null;
+      artistConfirmed = false;
+      handle = null;
+    }
     for (const part of getToolParts(message)) {
       const output = part.output;
       profileDraft = readOnboardingProfileDraft(output) ?? profileDraft;

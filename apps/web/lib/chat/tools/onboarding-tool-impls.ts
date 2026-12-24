@@ -5,7 +5,9 @@ import { z } from 'zod';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
+import { WIDGET_COMPLETION_ACTIONS } from '@/lib/chat/onboarding-script/widget-events';
 import { TOOL_SCHEMAS } from '@/lib/chat/tool-schemas';
+import { forgetSpotifyArtist } from '@/lib/chat/tools/forget-spotify-artist';
 import {
   type AccessDecision,
   decideOnboardingAccess,
@@ -262,6 +264,8 @@ export function deriveOnboardingTurnStateFromMessages(
         if (state.profileDraft?.selectedSource)
           state.publicProfileUrl = state.profileDraft.selectedSource.url;
         restoreArtistFromOutput(state, part.output);
+        if (part.output.action === WIDGET_COMPLETION_ACTIONS.SPOTIFY_SKIPPED)
+          forgetSpotifyArtist(state);
         if (
           part.output.action === 'propose_social_link' &&
           typeof part.output.url === 'string' &&
@@ -331,14 +335,8 @@ export async function buildConfirmSpotifyArtistOutput(
   spotifyArtistId: string,
   state: OnboardingTurnState
 ): Promise<ConfirmSpotifyArtistOutput> {
+  forgetSpotifyArtist(state);
   state.spotifyArtistId = spotifyArtistId;
-  state.spotifyArtistName = null;
-  state.spotifyImageUrl = null;
-  state.spotifyGenres = [];
-  state.spotifyPopularity = null;
-  state.spotifyFollowers = null;
-  state.artistMetrics = null;
-  state.catalogPreview = null;
   let artist: Awaited<ReturnType<typeof getSpotifyArtist>> = null;
   // Fetched alongside the artist; never throws (null on failure).
   const catalogPromise = fetchOnboardingCatalogPreview(spotifyArtistId);
