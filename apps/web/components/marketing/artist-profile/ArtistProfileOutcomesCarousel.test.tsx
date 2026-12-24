@@ -1,10 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ArtistProfileOutcomesCarousel } from './ArtistProfileOutcomesCarousel';
 
 const OUTCOMES = ARTIST_PROFILE_COPY.outcomes;
+
+// The pay sheet loads on demand; have it ready before the first render.
+beforeAll(() => import('../PaySheetPreview'));
 
 describe('ArtistProfileOutcomesCarousel', () => {
   it('renders at most four outcome rows under the header without step numerals', async () => {
@@ -74,6 +77,18 @@ describe('ArtistProfileOutcomesCarousel', () => {
       screen.getByRole('heading', { name: 'مبني حول نتائج الجمهور.' })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('shows Support as the live pay sheet for the demo artist, never a real person', async () => {
+    const { container } = render(
+      <ArtistProfileOutcomesCarousel
+        outcomes={ARTIST_PROFILE_COPY.outcomes}
+        modes={ARTIST_PROFILE_COPY.adaptive.modes}
+      />
+    );
+    const support = await screen.findByRole('img', { name: /^The pay screen/ });
+    expect(support).toHaveTextContent('Pay Ivo Lindqvist');
+    expect(container.innerHTML).not.toMatch(/tim-white|Tim White/);
   });
 
   it('shows each outcome as the profile state that delivers it, with no rules between', async () => {

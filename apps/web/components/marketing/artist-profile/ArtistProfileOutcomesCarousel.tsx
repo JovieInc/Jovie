@@ -25,7 +25,7 @@ const OUTCOME_STATES: Partial<
     ArtistProfileLandingOutcomeCard['id'],
     {
       readonly modeId: ArtistProfileMode['id'];
-      /** The captured profile state; without one, the live pay preview. */
+      /** The captured profile state; without one, the live pay sheet over the profile. */
       readonly shot?: { readonly scenarioId: string; readonly alt: string };
     }
   >
@@ -101,7 +101,18 @@ function OutcomePhones({
                     className='ap-outcomes__shot'
                   />
                 ) : (
-                  <ArtistProfileOutcomePay />
+                  <>
+                    <MarketingPhoneImage
+                      fill
+                      scenarioId='demo-artist-profile-release-mobile'
+                      altOverride=''
+                      sizes='(min-width: 1024px) 276px, (min-width: 640px) 44vw, 92vw'
+                      className='ap-outcomes__behind'
+                    />
+                    <div className='ap-outcomes__sheet'>
+                      <ArtistProfileOutcomePay />
+                    </div>
+                  </>
                 )}
               </ArtistProfilePhoneFrame>
             ) : null}
