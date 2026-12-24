@@ -53,6 +53,23 @@ describe('CookieBannerSection uncertain region flags', () => {
     }
   );
 
+  it('anchors public profile consent in CSS without measuring the tab strip (JOV-17936)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
+    const mod = await import('@/components/organisms/CookieBannerSection');
+    setCookie('jv_cc_required=1');
+    render(
+      <mod.CookieBannerSection testOnlyPathname='/profile-admission-fixture' />
+    );
+    expect(screen.getByTestId('cookie-banner')).toHaveClass(
+      'cookie-banner-card--above-public-profile-dock'
+    );
+    const rootStyle = document.documentElement.style;
+    expect(rootStyle.getPropertyValue('--cookie-banner-dock-clearance')).toBe(
+      ''
+    );
+    expect(rootStyle.getPropertyValue('--cookie-banner-h')).toBe('');
+  });
+
   it.each([false, true])(
     'renders no consent actions when GPC already opts out (initialVisible=%s)',
     async initialVisible => {
