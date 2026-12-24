@@ -29,7 +29,7 @@
 }
 
 .ap-stage__surface img {
-  border-radius: 0;
+  border-radius: var(--radius-sm);
   outline: none;
 }
 
