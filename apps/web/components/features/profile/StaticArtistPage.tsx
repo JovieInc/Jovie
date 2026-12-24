@@ -15,7 +15,6 @@ import type { PublicMerchCard } from '@/lib/merch/types';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
 import type { ConfirmedFeaturedPlaylistFallback } from '@/lib/profile/featured-playlist-fallback';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
-import { ProfileAnalyticsContext } from '@/lib/tracking/profile-analytics-context';
 import type { AvatarSize } from '@/lib/utils/avatar-sizes';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist, LegacySocialLink } from '@/types/db';
@@ -191,19 +190,13 @@ export function StaticArtistPage({
       showPreviewLabel={showPreviewLabel}
     />
   );
-  const surface =
-    presentation === 'compact-preview' ? (
-      <ProfileAnalyticsContext value={false}>{profile}</ProfileAnalyticsContext>
-    ) : (
-      profile
-    );
   return (
     <PublicProfileUtilities
       handle={viewModel.artist.handle}
       artistName={viewModel.artist.name}
       utilities={presentation === 'full-public' ? utilities : undefined}
     >
-      {surface}
+      {profile}
     </PublicProfileUtilities>
   );
 }

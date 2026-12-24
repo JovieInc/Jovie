@@ -9,12 +9,14 @@ export function useTipPageTracking({
   artistHandle,
   mode,
   source,
+  enabled = true,
 }: {
   artistHandle?: string;
   mode?: string | null;
   source?: string | null;
+  enabled?: boolean;
 }) {
-  const analyticsEnabled = useProfileAnalyticsEnabled();
+  const analyticsEnabled = useProfileAnalyticsEnabled() && enabled;
   const trackTip = useTrackingMutation({
     endpoint: '/api/track',
   });
@@ -71,9 +73,10 @@ function extractUtmParams():
 
 export function useProfileVisitTracking(
   artistId?: string,
-  trackingToken?: string
+  trackingToken?: string,
+  enabled = true
 ) {
-  const analyticsEnabled = useProfileAnalyticsEnabled();
+  const analyticsEnabled = useProfileAnalyticsEnabled() && enabled;
   const trackVisit = useTrackingMutation({
     endpoint: '/api/audience/visit',
   });
