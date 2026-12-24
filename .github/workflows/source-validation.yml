@@ -2133,7 +2133,6 @@ jobs:
           else
             echo 'ui=true' >> "$GITHUB_OUTPUT"
           fi
-          echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
       - name: Setup Node.js and pnpm
         if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
         uses: ./.github/actions/setup-node-pnpm
@@ -2154,9 +2153,11 @@ jobs:
         id: storybook
         if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
         env:
-          BASE_SHA: ${{ steps.scope.outputs.base_sha }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
+          BASE_SHA="$(git merge-base "origin/$BASE_REF" HEAD)"
+          export BASE_SHA
           specs="$(node scripts/lib/storybook-pr-specs.mjs | tr '\n' ' ' | sed 's/ *$//')"
           echo "Selected Storybook specs: ${specs:-none}"
           echo "specs=$specs" >> "$GITHUB_OUTPUT"
