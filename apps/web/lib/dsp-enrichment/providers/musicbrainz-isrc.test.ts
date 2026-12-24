@@ -1,0 +1,81 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('server-only', () => ({}));
+
+const { mockExecute, mockLimit } = vi.hoisted(() => ({
+  mockExecute: vi.fn((fn: () => Promise<unknown>) => fn()),
+  mockLimit: vi.fn(),
+}));
+
+vi.mock('@/lib/rate-limit', () => ({
+  musicBrainzLookupLimiter: { limit: mockLimit },
+}));
+
+vi.mock('@/lib/dsp-enrichment/circuit-breakers', () => ({
+  musicBrainzCircuitBreaker: {
+    execute: mockExecute,
+    getState: vi.fn(() => 'CLOSED'),
+    getStats: vi.fn(() => ({ state: 'CLOSED' })),
+  },
+}));
+
+vi.mock('@/lib/utils/logger', () => ({
+  logger: { warn: vi.fn() },
+}));
+
+import { lookupMusicBrainzRecordingUrlRels } from './musicbrainz';
+import { selectMusicBrainzRecording } from './musicbrainz-isrc';
+
+const PARADISE = [
+  {
+    id: 'fc1d88d9-8ed1-46f5-bf12-2e2374230204',
+    title: 'Paradise',
+    'artist-credit': [
+      {
+        name: 'Coldplay',
+        artist: { id: 'cc197bad-dc9c-440d-a5b5-d52ba2e14234' },
+      },
+    ],
+  },
+  {
+    id: '574eafc0-6909-4278-94fa-083ea5aefc61',
+    title: 'Paradise',
+    length: 240000,
+    'artist-credit': [
+      {
+        name: 'Coldplay',
+        artist: { id: 'cc197bad-dc9c-440d-a5b5-d52ba2e14234' },
+      },
+    ],
+    releases: [{ id: 'release-1' }],
+  },
+];
+
+describe('MusicBrainz ISRC recording selection', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockLimit.mockResolvedValue({
+      success: true,
+      limit: 1,
+      remaining: 1,
+      reset: new Date(),
+    });
+    vi.stubGlobal('fetch', vi.fn());
+  });
+
+  it('picks the same recording when MusicBrainz reverses the ISRC body', async () => {
+    const chosen = selectMusicBrainzRecording(PARADISE);
+    expect(selectMusicBrainzRecording([...PARADISE].reverse())?.id).toBe(
+      chosen?.id
+    );
+    expect(chosen?.id).toBe('574eafc0-6909-4278-94fa-083ea5aefc61');
+
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        Response.json({ recordings: [...PARADISE].reverse() })
+      )
+      .mockResolvedValueOnce(Response.json({ relations: [] }));
+    await lookupMusicBrainzRecordingUrlRels('GBAYE1101143');
+    expect(String(vi.mocked(fetch).mock.calls[1]?.[0])).toContain(chosen?.id);
+  });
+});

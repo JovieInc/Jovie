@@ -51,7 +51,6 @@ import {
   lookupMusicBrainzReleaseByBarcode,
   MusicBrainzError,
   matchMusicBrainzArtistByName,
-  selectMusicBrainzRecording,
 } from './musicbrainz';
 
 const TIM_ID = '51972833-bb04-46b7-9401-45a5ab449ebd';
@@ -614,47 +613,6 @@ describe('MusicBrainz Provider', () => {
       lookupMusicBrainzRecordingUrlRels('USABC1234567')
     ).resolves.toEqual([]);
   });
-
-  it('picks the same ISRC recording when MusicBrainz shuffles the body', async () => {
-    const recordings = [
-      {
-        id: 'fc1d88d9-8ed1-46f5-bf12-2e2374230204',
-        title: 'Paradise',
-        'artist-credit': [
-          {
-            name: 'Coldplay',
-            artist: { id: 'cc197bad-dc9c-440d-a5b5-d52ba2e14234' },
-          },
-        ],
-      },
-      {
-        id: '574eafc0-6909-4278-94fa-083ea5aefc61',
-        title: 'Paradise',
-        length: 240000,
-        'artist-credit': [
-          {
-            name: 'Coldplay',
-            artist: { id: 'cc197bad-dc9c-440d-a5b5-d52ba2e14234' },
-          },
-        ],
-        releases: [{ id: 'release-1' }],
-      },
-    ];
-    const chosen = selectMusicBrainzRecording(recordings);
-    expect(selectMusicBrainzRecording([...recordings].reverse())?.id).toBe(
-      chosen?.id
-    );
-    expect(chosen?.id).toBe('574eafc0-6909-4278-94fa-083ea5aefc61');
-
-    const shuffled = [...recordings].reverse();
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(Response.json({ recordings: shuffled }))
-      .mockResolvedValueOnce(Response.json({ relations: [] }));
-    await lookupMusicBrainzRecordingUrlRels('GBAYE1101143');
-    const detailUrl = String(vi.mocked(fetch).mock.calls[1]?.[0]);
-    expect(detailUrl).toContain(chosen?.id);
-  });
-
   it.each(['fr', 'pt-br', 'zh-hant-tw'])(
     'resolves Spotify intl-%s share URLs using the exact canonical artist ID',
     async locale => {

@@ -96,6 +96,47 @@ export function omittedAliasLookups(requests, responses) {
   );
 }
 
+function baseAliasRequests(results) {
+  return (results ?? [])
+    .filter(row => !row.scenario || row.scenario === 'base')
+    .flatMap(row => row.requests ?? []);
+}
+
+/** Offline gate: a committed refusal or stripped alias is not an answer. */
+export function recordingRegressions(recordings) {
+  const refused = musicBrainzRefusals(recordings);
+  const incomplete = incompleteAliasRecordings(recordings);
+  const issues = [];
+  if (refused.length > 0) {
+    issues.push(
+      `recordings contain ${refused.length} MusicBrainz 503/429 responses; re-record before scoring (${refused.slice(0, 3).join(', ')})`
+    );
+  }
+  if (incomplete.length > 0) {
+    issues.push(
+      `recordings store ${incomplete.length} artist-alias responses without alias name and type (${incomplete.slice(0, 3).join(', ')})`
+    );
+  }
+  return issues;
+}
+
+/** Why a live recording must not be written, or null when it is complete. */
+export function liveRecordingRefusal(recorded, merged, replayResults) {
+  const freshRefusals = musicBrainzRefusals(recorded);
+  if (freshRefusals.length > 0) {
+    return `refusing to record ${freshRefusals.length} MusicBrainz 503/429 responses: ${freshRefusals.slice(0, 8).join(', ')}`;
+  }
+  const stripped = incompleteAliasRecordings(recorded);
+  if (stripped.length > 0) {
+    return `refusing to record ${stripped.length} artist-alias responses without alias name and type: ${stripped.slice(0, 8).join(', ')}`;
+  }
+  const omitted = omittedAliasLookups(baseAliasRequests(replayResults), merged);
+  if (omitted.length > 0) {
+    return `refusing to record: the engine requests an artist-alias URL the recording omits: ${omitted.slice(0, 8).join(', ')}`;
+  }
+  return null;
+}
+
 function runningAsCli() {
   const entry = process.argv[1];
   if (!entry) return false;
