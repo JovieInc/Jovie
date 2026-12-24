@@ -1981,6 +1981,7 @@
   "tests/unit/marketing/marketing-h1-two-line-contract.test.ts",
   "tests/unit/marketing/marketing-headline-line-clamp-guard.test.ts",
   "tests/unit/marketing/marketing-not-found-system-b-style-guard.test.ts",
+  "tests/unit/marketing/marketing-product-parts-app-usage.test.ts",
   "tests/unit/marketing/marketing-route-source-invariants.test.ts",
   "tests/unit/marketing/marketing-static-flags.test.ts",
   "tests/unit/marketing/marketing-terminal-cta-stage.test.ts",
