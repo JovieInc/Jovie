@@ -86,6 +86,7 @@ describe('ClaimStatusScreen', () => {
       screen.getByRole('heading', { name: 'We need more proof' })
     ).toBeVisible();
     expect(screen.getByTestId('proof-text')).toHaveTextContent('code-2');
+    expect(page()).toContain('Replace the old code with this one');
   });
 
   it('mentions a refund only when there was one', () => {

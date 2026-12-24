@@ -25,6 +25,9 @@ export interface ClaimStatusScreenProps {
   readonly sendProofAction: (formData: FormData) => Promise<void>;
 }
 
+const REVIEW_PROMISE =
+  'A person reviews your proof within 24 hours after you send it.';
+
 const DATE = new Intl.DateTimeFormat('en-US', {
   month: 'long',
   day: 'numeric',
@@ -213,8 +216,8 @@ function ClaimStatus({
           title={more ? 'We need more proof' : "Confirm it's you"}
           body={
             active
-              ? `${more ? "We couldn't tell it's you from what you sent. " : ''}Add this text to one of the bios below, then tell us where it is. A person checks it within 24 hours, then your artist profile can go live.`
-              : 'Get a code and add it to a bio only your team can edit. A person checks it within 24 hours of you sending it.'
+              ? `${more ? "We couldn't tell it's you from what you sent. Replace the old code with this one, then tell us where you put it." : 'Add this text to one of the bios below, then tell us where it is.'} ${REVIEW_PROMISE}`
+              : `Get a code and add it to a bio only your team can edit. ${REVIEW_PROMISE}`
           }
         >
           {active ? (

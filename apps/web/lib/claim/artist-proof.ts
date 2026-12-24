@@ -177,11 +177,17 @@ export function proofReviewFacts(record: ClaimVerificationRecord): string[] {
   const due = new Date(Date.parse(record.proofSentAt) + PROOF_REVIEW_MS);
   const refunds = record.paidAt !== null && !record.paymentReversedAt;
   return [
-    `Look for ${record.proofCode} in their ${PROOF_PLACE_LABELS[record.proofPlace]}.`,
-    ...(record.proofPlace === 'spotify_bio'
-      ? []
-      : ['It counts only if the artist on Spotify links to that account.']),
-    `Decide by ${REVIEW_TIME.format(due)} Pacific.${refunds ? ' Reject refunds the first month.' : ''}`,
+    `Look for ${record.proofCode} in their ${PROOF_PLACE_LABELS[record.proofPlace]}.${
+      record.proofPlace === 'spotify_bio'
+        ? ''
+        : ' Their Spotify artist page must link to it.'
+    }`,
+    `Decide by ${REVIEW_TIME.format(due)} Pacific.`,
+    ...(refunds
+      ? [
+          'Rejecting this claim cancels the subscription and refunds the first month.',
+        ]
+      : []),
   ];
 }
 
@@ -190,7 +196,10 @@ export function cardAwaitsProofReview(body: string): boolean {
   return /^(We asked for more proof \S+ )?Proof sent /m.test(body);
 }
 
-/** Text to paste. It names the claim so a tricked artist can tell. */
+/**
+ * Text to paste. It names the claim so a tricked artist can tell. Everything
+ * up to the code fits TikTok's 80 characters, the shortest bio we accept.
+ */
 export function proofPasteText(handle: string, code: string): string {
-  return `Jovie code for claiming jov.ie/${handle}: ${code}. Didn't start this claim? Don't post this.`;
+  return `Jovie claim for jov.ie/${handle}: ${code}. Didn't start this claim? Don't post this.`;
 }

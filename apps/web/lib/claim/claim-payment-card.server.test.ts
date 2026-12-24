@@ -332,8 +332,7 @@ describe('an admitted artist who pays while their claim waits', () => {
       expect(after?.body).toContain(`Look for ${code} in their X bio.`);
       expect(after?.body).toContain('Decide by');
       expect(after?.facts).toEqual([
-        `Look for ${code} in their X bio.`,
-        'It counts only if the artist on Spotify links to that account.',
+        `Look for ${code} in their X bio. Their Spotify artist page must link to it.`,
         expect.stringMatching(/^Decide by .+ Pacific\.$/u),
       ]);
       expect(after?.createdAt).toBe(before?.createdAt);
@@ -360,6 +359,11 @@ describe('an admitted artist who pays while their claim waits', () => {
       await pay('sub_1');
       expect((await card())?.body).toContain('Reject refunds the first month');
       expect((await card())?.body).toContain('in their Spotify bio.');
+      expect((await card())?.facts).toEqual([
+        expect.stringMatching(/in their Spotify bio\.$/u),
+        expect.stringMatching(/^Decide by .+ Pacific\.$/u),
+        'Rejecting this claim cancels the subscription and refunds the first month.',
+      ]);
     });
 
     it('makes the reviewer decide again when proof lands mid-approval', async () => {

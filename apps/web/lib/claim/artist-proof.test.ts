@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { USERNAME_MAX_LENGTH } from '@/lib/validation/username-core';
 import {
   activeProofCode,
   artistProofStage,
@@ -75,6 +76,12 @@ describe('proof codes', () => {
     expect(text).toContain('jov.ie/mid');
     expect(text).toContain(CODE);
     expect(text).toContain("Didn't start this claim? Don't post this.");
+  });
+
+  it('fits everything up to the code in a TikTok bio, even for the longest handle', () => {
+    const text = proofPasteText('a'.repeat(USERNAME_MAX_LENGTH), CODE);
+
+    expect(text.indexOf(CODE) + CODE.length).toBeLessThanOrEqual(80);
   });
 });
 
