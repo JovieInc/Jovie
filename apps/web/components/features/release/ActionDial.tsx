@@ -18,10 +18,11 @@ import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import {
   ActionDialIconTrack,
   ActionDialPickerHighlight,
-  ActionDialReelLogo,
   ActionDialRows,
   ActionDialSelectionCue,
+  actionDialAriaLabel,
   actionDialPrimaryChrome,
+  actionDialReelIcon,
   actionDialStreamIcon,
 } from '@/lib/dial/action-dial-chrome';
 import {
@@ -416,11 +417,7 @@ export function ActionDial({
       iconRefs={iconRefs}
     />
   );
-  const actionIcon = releaseReel ? (
-    <ActionDialReelLogo>{rolledIcon}</ActionDialReelLogo>
-  ) : (
-    rolledIcon
-  );
+  const actionIcon = actionDialReelIcon(releaseReel, rolledIcon);
 
   const handleActivate = () => {
     const chosen =
@@ -452,11 +449,7 @@ export function ActionDial({
         providerKey={target.id}
         primary
         disabled={disabled}
-        ariaLabel={
-          releaseReel
-            ? `${actionLabel} on ${target.label}`
-            : `${actionLabel} with ${target.label}`
-        }
+        ariaLabel={actionDialAriaLabel(actionLabel, target.label, releaseReel)}
         className={chrome.button}
         onClick={event => {
           if (!picker && suppressClickRef.current) {

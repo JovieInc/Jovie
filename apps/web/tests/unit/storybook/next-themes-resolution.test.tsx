@@ -117,6 +117,7 @@ describe('Storybook next-themes resolution', () => {
         'WheelThreeServices',
         'WheelFiveServices',
         'WheelNineServices',
+        'WheelPandoraToYouTubeMusic',
       ],
     };
     for (const [file, exports] of Object.entries(releaseStoryExports)) {

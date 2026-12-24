@@ -55,18 +55,29 @@ export function actionDialPrimaryChrome(
  * Release reel action logo: pinned to the action's left inset so the label
  * stays on the centre line whatever service is chosen.
  */
-export function ActionDialReelLogo({
-  children,
-}: Readonly<{ children: ReactNode }>) {
+export function actionDialReelIcon(
+  releaseReel: boolean,
+  icon: ReactNode
+): ReactNode {
+  if (!releaseReel) return icon;
   return (
     <span
       className='pointer-events-none absolute inset-y-0 left-4 flex items-center'
       data-testid='action-dial-reel-logo'
       aria-hidden='true'
     >
-      {children}
+      {icon}
     </span>
   );
+}
+
+/** The release reel names its action "Listen on Spotify"; other dials say "with". */
+export function actionDialAriaLabel(
+  actionLabel: string,
+  label: string,
+  releaseReel: boolean
+): string {
+  return `${actionLabel} ${releaseReel ? 'on' : 'with'} ${label}`;
 }
 
 export function ActionDialPickerHighlight() {
