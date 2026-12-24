@@ -47,7 +47,8 @@ def jovie_resolve_music(
     artist: str | None = None,
     territory: str | None = None,
 ) -> object:
-    """Find the public streaming links and identifiers for one artist, track or album.
+    """Look up a music artist, song (track) or album and find its public streaming links, such as
+    Spotify, Apple Music or Deezer, and its identifiers.
 
     `input` is a music link, an ISRC (track), a UPC (album) or a name. A track or album name also
     needs `artist`. `territory` is an optional two-letter country code for tracks and albums.

@@ -54,10 +54,10 @@ hermes plugins validate packages/jovie-cli/hermes-plugin --require-sdk
 ```
 
 The tests use the SDK's offline test host and never contact Jovie. Run them from a Hermes
-Agent source checkout, with the path to this repository in `JOVIE`:
+Agent source checkout, with the path to your copy of this repository:
 
 ```sh
-scripts/run_tests.sh "$JOVIE/packages/jovie-cli/hermes-plugin/tests/test_plugin.py"
+scripts/run_tests.sh /path/to/jovie/packages/jovie-cli/hermes-plugin/tests/test_plugin.py
 ```
 
-This directory is licensed under [Apache-2.0](LICENSE), as is `@jovie/cli`.
+This directory is licensed under Apache-2.0, as is `@jovie/cli`.
