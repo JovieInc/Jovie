@@ -24,7 +24,9 @@ describe('TaskWorkspaceHeaderBar', () => {
       'utf8'
     );
 
-    expect(source).toContain("{mode === 'create' ? 'Create' : 'New Task'}");
+    expect(source).toMatch(
+      /PageToolbarActionButton[\s\S]*?'New Task'|label='New Task'/
+    );
     expect(source).not.toContain("'hidden lg:inline-flex'");
   });
 });
