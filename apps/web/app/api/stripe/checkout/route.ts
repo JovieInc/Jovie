@@ -23,6 +23,7 @@ import {
   CLAIM_FLOW_COOKIE,
   claimStateHref,
 } from '@/lib/claim/artist-offer-claim';
+import { checkoutClaimDetour } from '@/lib/claim/checkout-claim-gate.server';
 import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
@@ -198,6 +199,7 @@ export async function POST(request: NextRequest) {
 
     const parsedBody = await parseJsonBody<{
       humanConfirmed?: unknown;
+      proofTermsShown?: unknown;
       priceId?: unknown;
       referralCode?: unknown;
       returnTo?: unknown;
@@ -339,6 +341,18 @@ export async function POST(request: NextRequest) {
       publicEnv.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
       env
     );
+    const claimDetour = await checkoutClaimDetour({
+      appUserId: userId,
+      termsShown: parsedBody.data.proofTermsShown === true,
+      youtubeThumbnails: checkoutSource === 'youtube_thumbnails',
+      returnTo: normalizeUpgradeReturnTo(rawReturnTo),
+    });
+    if (claimDetour) {
+      return NextResponse.json(
+        { url: `${baseUrl}${claimDetour}` },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
     const idempotencyBucket = Math.floor(Date.now() / (5 * 60 * 1000));
 
     // Self-serve claim (/claim/start) returns to the billing success state,
