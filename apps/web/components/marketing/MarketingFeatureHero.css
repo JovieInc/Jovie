@@ -1,0 +1,136 @@
+/* Shared feature hero, phone and panel kinds (JOV-17951). Copy on the
+   left of the first screen, the real product large on the right. One light
+   behind the product, in the one ion accent. No lines, no second frame. */
+.marketing-feature-hero {
+  position: relative;
+  overflow: hidden;
+  --feature-hero-gap: var(--space-6);
+  --feature-hero-panel-width: min(100%, 21.875rem);
+  --feature-hero-panel-scale: 1;
+  --feature-hero-phone-width: 19.875rem;
+  --feature-hero-phone-show: 30rem;
+}
+
+.marketing-feature-hero__section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--feature-hero-gap);
+  padding-top: calc(var(--marketing-dock-offset, 0px) + var(--space-8));
+  padding-bottom: var(--space-16);
+}
+
+.marketing-feature-hero[data-hero-kind="phone"]
+  .marketing-feature-hero__section {
+  padding-bottom: 0;
+}
+
+.marketing-feature-hero__copy {
+  max-width: 31.25rem;
+}
+
+.marketing-feature-hero__media {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+}
+
+.marketing-feature-hero__light {
+  position: absolute;
+  z-index: -1;
+  /* The top edge is a fixed length, not a share of the media height, so
+     the light keeps its origin while the panel or phone grows after load.
+     A percentage top moved it up and counted as layout shift (CLS 0.149
+     on a cold /product/command-palette load at 1440px). */
+  inset: calc(-1 * var(--space-28)) -25% -20%;
+  pointer-events: none;
+  opacity: 0.32;
+  background: radial-gradient(
+    ellipse 40% 42% at 58% 44%,
+    var(--color-accent-blue),
+    transparent 80%
+  );
+}
+
+/* The panel is scaled as one piece, so its type grows with it. */
+.marketing-feature-hero__panel {
+  width: calc(
+    var(--feature-hero-panel-width) /
+    var(--feature-hero-panel-scale)
+  );
+  zoom: var(--feature-hero-panel-scale);
+  padding: var(--space-5);
+}
+
+/* The phone rises from the bottom edge of the first screen: its top shows,
+   its foot is cut by the screen edge. */
+.marketing-feature-hero__phone {
+  width: var(--feature-hero-phone-width);
+  height: var(--feature-hero-phone-show);
+  overflow: hidden;
+}
+
+/* On phones the cookie card sits over the bottom of the first
+   screen. The phone gives up that height to the section's bottom padding,
+   so the picture ends above the card while the hero keeps its height and
+   the phone keeps its top: nothing moves when the card opens or closes.
+   --cookie-banner-h is published by CookieBannerSection and unset when no
+   card shows. */
+@media (max-width: 767.98px) {
+  .marketing-feature-hero[data-hero-kind="phone"]
+    .marketing-feature-hero__section {
+    padding-bottom: var(--cookie-banner-h, 0px);
+  }
+
+  .marketing-feature-hero[data-hero-kind="phone"]
+    .marketing-feature-hero__phone {
+    height: calc(var(--feature-hero-phone-show) - var(--cookie-banner-h, 0px));
+  }
+}
+
+@media (min-width: 1024px) {
+  .marketing-feature-hero {
+    --feature-hero-gap: var(--space-12);
+    --feature-hero-panel-width: 43.75rem;
+    --feature-hero-panel-scale: 1.5;
+    --feature-hero-phone-width: 26.875rem;
+    --feature-hero-phone-show: 45rem;
+  }
+
+  .marketing-feature-hero__section {
+    grid-template-columns: minmax(0, 1fr) minmax(
+        0,
+        var(--feature-hero-panel-width)
+      );
+    align-items: center;
+    min-height: 100svh;
+    padding-bottom: var(--space-8);
+  }
+
+  .marketing-feature-hero[data-hero-kind="phone"]
+    .marketing-feature-hero__section {
+    grid-template-columns: minmax(0, 1fr) var(--feature-hero-phone-width);
+    padding-bottom: 0;
+  }
+
+  .marketing-feature-hero__media {
+    justify-content: flex-end;
+  }
+
+  /* The phone sits on the bottom edge of the first screen. */
+  .marketing-feature-hero[data-hero-kind="phone"]
+    .marketing-feature-hero__media {
+    align-self: end;
+  }
+
+  .marketing-feature-hero[data-hero-kind="phone"]
+    .marketing-feature-hero__copy {
+    padding-bottom: var(--space-16);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .marketing-feature-hero__light {
+    display: none;
+  }
+}

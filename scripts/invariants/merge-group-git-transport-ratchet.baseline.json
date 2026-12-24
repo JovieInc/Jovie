@@ -51,10 +51,6 @@
     "checkout": 1,
     "fetch": 0
   },
-  "ci.yml#ci-pen-diff": {
-    "checkout": 1,
-    "fetch": 0
-  },
   "ci.yml#ci-visual-snapshot-compare": {
     "checkout": 1,
     "fetch": 0

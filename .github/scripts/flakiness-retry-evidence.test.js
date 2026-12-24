@@ -176,12 +176,9 @@ test('confirmed workflow evidence dedupes the issue and each recurrence through 
         description: variables.description,
       };
       data = { issueCreate: { success: true, issue } };
-    } else if (query.includes('ListLinearIssueComments')) {
-      data = {
-        issue: {
-          comments: { nodes: comments, pageInfo: { hasNextPage: false } },
-        },
-      };
+    } else if (query.includes('FindLinearCommentMarker')) {
+      const nodes = comments.filter(c => c.body.includes(variables.marker));
+      data = { issue: { comments: { nodes } } };
     } else if (query.includes('AddLinearIssueComment')) {
       const comment = { id: 'comment-fixture', body: variables.body };
       comments.push(comment);

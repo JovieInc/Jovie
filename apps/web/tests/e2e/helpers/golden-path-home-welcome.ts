@@ -40,7 +40,7 @@ export type BoundingBox = NonNullable<
  *
  * `greetsName`, when given, is the name the signed-in identity must be greeted
  * by. The greeting is captured only once it names them: under E2E the chat
- * page renders a stand-in profile ("E2E Chat Smoke") while the dashboard data
+ * page renders a stand-in profile ("Ivo Lindqvist", handle e2e-chat-smoke) while the dashboard data
  * has no profile yet, and freezing that stand-in as the "initial" greeting
  * made the later swap to the real artist read as the welcome moving (Golden
  * Path run 45436250396: "Good afternoon, UNMARKED." vs the captured stand-in).

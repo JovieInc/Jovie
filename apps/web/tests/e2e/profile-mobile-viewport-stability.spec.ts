@@ -780,11 +780,11 @@ test.describe('Public Profile Mock Home Release Card Layout @smoke @critical', (
         ).toBeGreaterThanOrEqual(layout.hero.bottom - 1);
       }
 
-      // Fully visible above the bottom tab bar inside the profile shell — no
-      // clipping, no scrolling needed for the primary content. (The demo
-      // phone frame itself can extend past the browser viewport — that is
-      // the showcase page's own presentation, so containment is asserted
-      // against the shell and tab bar, not the window.)
+      // JOV-17936: the card starts on the first screen, inside the profile
+      // shell and under the tab strip; it sizes to its content, so a tall
+      // cover may continue below the fold and the page scrolls to it.
+      // The demo phone frame can extend past the browser viewport, so
+      // containment is asserted against the shell, not the window.
       const shell = await page.evaluate(() => {
         const el = document.querySelector<HTMLElement>(
           '[data-testid="profile-compact-surface"]'
@@ -795,19 +795,19 @@ test.describe('Public Profile Mock Home Release Card Layout @smoke @critical', (
       });
       if (shell) {
         expect(
-          layout.pac.bottom,
-          `${viewport.label} featured card should stay inside the profile shell`
-        ).toBeLessThanOrEqual(shell.bottom + 1);
+          layout.pac.top,
+          `${viewport.label} featured card should start inside the profile shell`
+        ).toBeGreaterThanOrEqual(shell.top - 1);
         expect(
           layout.pac.top,
-          `${viewport.label} featured card should stay inside the profile shell`
-        ).toBeGreaterThanOrEqual(shell.top - 1);
+          `${viewport.label} featured card should start on the first screen`
+        ).toBeLessThan(shell.bottom);
       }
       if (layout.tabBar) {
         expect(
-          layout.pac.bottom,
-          `${viewport.label} featured card should clear the bottom tab bar`
-        ).toBeLessThanOrEqual(layout.tabBar.top + 1);
+          layout.tabBar.top,
+          `${viewport.label} the tab strip should sit above the featured card`
+        ).toBeLessThanOrEqual(layout.pac.top);
       }
 
       // Stability: the card's bounding box must not move once rendered.
@@ -886,8 +886,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
         const dockHost = document.querySelector<HTMLElement>(
           '[data-testid="profile-tab-bar"]'
         );
-        const glassDock = dockHost?.querySelector<HTMLElement>('nav');
-        const glassStyle = glassDock ? getComputedStyle(glassDock) : null;
+        const tabStyle = dockHost ? getComputedStyle(dockHost) : null;
         const pacRect = pac?.getBoundingClientRect();
         const railRect = rail?.getBoundingClientRect();
         const targetsOf = (root: Element | null | undefined) =>
@@ -912,15 +911,15 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
                 insideRail: Boolean(rail?.contains(pac)),
                 width: pac.offsetWidth,
                 railWidth: railRect ? railRect.right - railRect.left : null,
-                aboveDock: Boolean(
+                belowTabs: Boolean(
                   pacRect &&
                     dockHost &&
                     (() => {
-                      const dockRect = dockHost.getBoundingClientRect();
+                      const tabsRect = dockHost.getBoundingClientRect();
                       // Compact tab chrome is CSS-hidden at >=1180px
-                      // (JOV-5995); only a visible dock constrains the card.
-                      if (dockRect.height === 0) return true;
-                      return pacRect.bottom <= dockRect.top + 1;
+                      // (JOV-5995); only a visible strip orders the card.
+                      if (tabsRect.height === 0) return true;
+                      return pacRect.top >= tabsRect.bottom - 1;
                     })()
                 ),
                 targets: targetsOf(pac),
@@ -929,11 +928,11 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
           pacCopyFits: modeCard
             ? modeCard.scrollHeight <= modeCard.clientHeight + 1
             : false,
-          glassDock: glassStyle
+          tabStrip: tabStyle
             ? {
-                backdropFilter: glassStyle.backdropFilter,
-                backgroundColor: glassStyle.backgroundColor,
-                borderColor: glassStyle.borderColor,
+                position: tabStyle.position,
+                borderBottomWidth: tabStyle.borderBottomWidth,
+                boxShadow: tabStyle.boxShadow,
               }
             : null,
         };
@@ -973,12 +972,11 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
         `${viewport.label} featured card copy does not clip behind its action`
       ).toBe(true);
       expect(
-        geometry.pac?.aboveDock,
-        `${viewport.label} featured card clears the bottom dock`
+        geometry.pac?.belowTabs,
+        `${viewport.label} featured card sits under the tab strip (JOV-17936)`
       ).toBe(true);
-      // The Calvin demo deliberately has no photo: its default-avatar URL
-      // resolves to initials. An unexpectedly missing real photo must never
-      // satisfy this contract; the image fixture below has separate guards.
+      // The demo artist (Ivo Lindqvist) has a real photo, so the portrait
+      // must load it. Initials fallback is covered by ProfileIdentityHeader.
       expect(
         portrait,
         `${viewport.label}: ${JSON.stringify(portrait)}`
@@ -986,21 +984,17 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
         count: 1,
         circular: true,
         mediaFills: true,
-        fallbackText: 'CH',
-        image: { count: 0 },
+        image: { count: 1, loaded: true, objectFit: 'cover', fills: true },
       });
+      // JOV-17936: a flat sticky tab strip, no divider or shadow.
       expect(
-        geometry.glassDock?.backdropFilter,
-        `${viewport.label} dock keeps real backdrop blur`
-      ).not.toBe('none');
-      expect(
-        geometry.glassDock?.backgroundColor,
-        `${viewport.label} dock keeps a translucent surface`
-      ).not.toBe('rgba(0, 0, 0, 0)');
-      expect(
-        geometry.glassDock?.borderColor,
-        `${viewport.label} dock keeps its hairline`
-      ).not.toBe('rgba(0, 0, 0, 0)');
+        geometry.tabStrip,
+        `${viewport.label} tab strip is a flat sticky row`
+      ).toEqual({
+        position: 'sticky',
+        borderBottomWidth: '0px',
+        boxShadow: 'none',
+      });
     }
   });
 
@@ -1059,7 +1053,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
     }
   });
 
-  test('late cookie consent measurement never reflows the profile stage or covers the dock', async ({
+  test('late cookie consent measurement never reflows the profile stage or covers the tabs', async ({
     page,
   }) => {
     const viewports = [
@@ -1157,17 +1151,6 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
           '--cookie-banner-h',
           '146px'
         );
-
-        // Mirror CookieBannerSection: tablet consent anchors above the dock.
-        const dockTop = document
-          .querySelector('[data-testid="profile-tab-bar"]')
-          ?.getBoundingClientRect().top;
-        if (dockTop !== undefined) {
-          document.documentElement.style.setProperty(
-            '--cookie-banner-dock-clearance',
-            `${Math.max(8, window.innerHeight - dockTop + 8)}px`
-          );
-        }
 
         const banner = document.createElement('aside');
         banner.setAttribute('aria-label', 'Cookie Consent');
@@ -1289,7 +1272,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
 
       if (viewport.width < 768) {
         expect(after.banner, 'phone consent card should render').not.toBeNull();
-        expect(after.dock, 'phone dock should render').not.toBeNull();
+        expect(after.dock, 'phone tab strip should render').not.toBeNull();
         expect(
           Math.abs(
             ((after.banner?.left ?? 0) + (after.banner?.right ?? 0)) / 2 -
@@ -1298,9 +1281,11 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
           `${viewport.label} consent card should stay centered with the profile`
         ).toBeLessThanOrEqual(1);
         expect(
-          after.banner?.bottom ?? Number.POSITIVE_INFINITY,
-          'phone consent card should clear the glass dock'
-        ).toBeLessThanOrEqual((after.dock?.top ?? 0) - 8);
+          after.banner?.top ?? Number.NEGATIVE_INFINITY,
+          'phone consent card should sit below the tab strip, not over it'
+        ).toBeGreaterThanOrEqual(
+          after.dock?.bottom ?? Number.POSITIVE_INFINITY
+        );
       }
 
       if (after.banner && after.identity) {
@@ -1324,7 +1309,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
           after.banner.bottom > after.dock.top;
         expect(
           overlapsHorizontally && overlapsVertically,
-          `${viewport.label} consent card must not cover the glass dock`
+          `${viewport.label} consent card must not cover the tab strip`
         ).toBe(false);
       }
 
@@ -1439,10 +1424,10 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
           `${viewport.label} Customize spans the action row`
         ).toBe(after.actions.right);
       }
-      // JOV-7114 intentionally lets the phone consent card cover the featured
-      // action until consent is resolved. Tablet and desktop placements still
-      // keep the primary action clear.
-      if (viewport.width >= 768) {
+      // JOV-7114 lets the phone consent card cover the featured action until
+      // consent is resolved; since JOV-17936 the compact tablet profile has
+      // the phone's order, so only the desktop layout keeps the action clear.
+      if (viewport.width >= 1180) {
         expect(
           after.primaryAction,
           `${viewport.label} primary profile action must render for overlap verification`
@@ -1505,7 +1490,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
 
   // JOV-5845 / JOV-7123: the keyboard smoke point now lives on the featured
   // editorial card (the carousel it traversed is gone). Tab must land inside
-  // the card with a visible, hittable focus ring, then reach profile nav.
+  // the card with a visible, hittable focus ring, and activate profile nav.
   test('keyboard focus reaches the editorial card and activates profile navigation', async ({
     browserName,
     page,
@@ -1529,12 +1514,30 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
       page.locator('[data-visitor-assignment-resolved]').first()
     ).toHaveAttribute('data-visitor-assignment-resolved', 'true');
     const focusNextKey = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
-    let focusedCard = false;
-    for (let attempt = 0; attempt < 12; attempt += 1) {
-      await page.keyboard.press(focusNextKey);
-      focusedCard = await page.evaluate(() =>
+    const activeIsEvents = () =>
+      page.evaluate(
+        () => document.activeElement?.getAttribute('aria-label') === 'Events'
+      );
+    const activeInCard = () =>
+      page.evaluate(() =>
         Boolean(document.activeElement?.closest('[data-testid="profile-pac"]'))
       );
+    // JOV-17936: tabs sit between the identity and the card in focus order.
+    let focusedEvents = false;
+    let passedCard = false;
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      await page.keyboard.press(focusNextKey);
+      passedCard ||= await activeInCard();
+      focusedEvents = await activeIsEvents();
+      if (focusedEvents) break;
+    }
+    expect(focusedEvents).toBe(true);
+    expect(passedCard, 'tabs come before the card in focus order').toBe(false);
+
+    let focusedCard = false;
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      await page.keyboard.press(focusNextKey);
+      focusedCard = await activeInCard();
       if (focusedCard) break;
     }
     expect(focusedCard).toBe(true);
@@ -1553,17 +1556,9 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
     expect(cardFocus.height).toBeGreaterThanOrEqual(44);
     expect(cardFocus.focusVisible).toBe(true);
 
-    let focusedEvents = false;
-    for (let attempt = 0; attempt < 8; attempt += 1) {
-      await page.keyboard.press(focusNextKey);
-      focusedEvents = await page.evaluate(
-        () => document.activeElement?.getAttribute('aria-label') === 'Events'
-      );
-      if (focusedEvents) break;
-    }
-    expect(focusedEvents).toBe(true);
+    await page.getByRole('button', { name: 'Events', exact: true }).focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/calvin-demo\?mode=tour$/);
+    await expect(page).toHaveURL(/\/artist\?mode=tour$/);
     await expect(
       page.getByRole('region', { name: 'Events', exact: true })
     ).toBeVisible();

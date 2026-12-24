@@ -14,6 +14,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 
+import { gitReadEnv } from './source-git-read.test-support.mjs';
+
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const CLASSIFIER = 'scripts/lib/product-lane-classifier.mjs';
 const { load } = createRequire(import.meta.url)('js-yaml');
@@ -86,17 +88,25 @@ function runStep(prPaths, { patchClassifier = false } = {}) {
     git(work, 'commit', '-q', '-m', 'pr');
     const runnerTemp = join(root, 'runner-temp');
     mkdirSync(runnerTemp);
+    const githubOutput = join(root, 'github-output.txt');
+    writeFileSync(githubOutput, '');
     const result = spawnSync('bash', ['-c', step.run], {
       cwd: work,
       encoding: 'utf8',
       env: {
         ...env,
+        ...gitReadEnv(workflow),
         RUNNER_TEMP: runnerTemp,
         BASE_BRANCH: 'main',
         EXPECTED_HEAD: git(work, 'rev-parse', 'HEAD'),
+        GITHUB_OUTPUT: githubOutput,
       },
     });
-    return { status: result.status, output: result.stdout + result.stderr };
+    return {
+      status: result.status,
+      output: result.stdout + result.stderr,
+      outputs: readFileSync(githubOutput, 'utf8'),
+    };
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -122,7 +132,19 @@ function assertRequiredClassifier(source) {
   assert.equal(classifiers.length, 1);
   const classifier = classifiers[0];
   assert.equal(classifier.if, "matrix.lane == 'types'");
+  assert.equal(classifier.id, 'product-lanes');
   assert.equal(classifier['continue-on-error'], undefined);
+  const budget = job.steps.find(
+    (/** @type {any} */ candidate) =>
+      candidate.name === 'Check desktop bundle budget'
+  );
+  assert.ok(budget, 'source PR must check the desktop bundle budget');
+  assert.equal(
+    budget.if,
+    "matrix.lane == 'types' && steps.product-lanes.outputs.run_macos == 'true'"
+  );
+  assert.equal(budget.run, 'pnpm --filter @jovie/desktop run test:bundle-size');
+  assert.equal(budget['continue-on-error'], undefined);
   assert.match(
     classifier.run,
     /git show "\$trusted_ref:scripts\/lib\/product-lane-classifier\.mjs"/
@@ -245,4 +267,37 @@ test('mapped paths pass', () => {
     'scripts/example.mjs',
   ]);
   assert.equal(status, 0, output);
+});
+
+const DESKTOP_BUNDLE_PR_29602 = [
+  'apps/desktop/scripts/desktop-shell-contract.test.mjs',
+  'apps/desktop/src/main.ts',
+  'apps/web/.storybook/story-catalog.ts',
+  'apps/web/app/desktop-auth/DesktopAuthClient.test.tsx',
+  'apps/web/app/desktop-auth/DesktopAuthClient.tsx',
+  'apps/web/app/desktop-auth/DesktopAuthCodeForm.tsx',
+  'apps/web/app/desktop-auth/DesktopAuthPhoneStep.cert.json',
+  'apps/web/app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
+  'apps/web/app/desktop-auth/DesktopAuthPhoneStep.test.tsx',
+  'apps/web/app/desktop-auth/DesktopAuthPhoneStep.tsx',
+  'apps/web/app/desktop-auth/DesktopAuthSharedView.tsx',
+  'apps/web/app/desktop-auth/MacCinematicSurface.test.tsx',
+  'apps/web/app/desktop-auth/MacCinematicSurface.tsx',
+  'apps/web/lib/utils/qr-code.ts',
+  'apps/web/tests/e2e/desktop-auth-layout.spec.ts',
+  'apps/web/tests/unit/app/desktop-auth-page.test.tsx',
+  'apps/web/tests/unit/storybook/next-themes-resolution.test.tsx',
+  'docs/macos/desktop-auth.md',
+];
+
+test('jovie#29602 changed files publish run_macos so the bundle check runs', () => {
+  const { status, output, outputs } = runStep(DESKTOP_BUNDLE_PR_29602);
+  assert.equal(status, 0, output);
+  assert.match(outputs, /^run_macos=true$/m);
+});
+
+test('a web-only change publishes run_macos=false so the bundle check does not run', () => {
+  const { status, output, outputs } = runStep(['apps/web/app/about/page.tsx']);
+  assert.equal(status, 0, output);
+  assert.match(outputs, /^run_macos=false$/m);
 });

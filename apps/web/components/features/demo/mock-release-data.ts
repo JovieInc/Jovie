@@ -12,7 +12,9 @@ import type {
   ReleaseSidebarTrack,
 } from '@/components/organisms/release-sidebar/types';
 import {
+  DEMO_ARTIST_PUBLIC_HANDLE,
   type DemoPersona,
+  demoDateFromToday,
   FOUNDER_DEMO_PERSONA,
   INTERNAL_DJ_DEMO_PERSONA,
 } from '@/lib/demo-personas';
@@ -55,7 +57,7 @@ function makeReleaseViewModels(
 ): ReleaseViewModel[] {
   const publicHandle =
     persona.id === INTERNAL_DJ_DEMO_PERSONA.id
-      ? 'calvinharris'
+      ? DEMO_ARTIST_PUBLIC_HANDLE
       : persona.profile.handle;
 
   return persona.releases.map(release => ({
@@ -64,7 +66,7 @@ function makeReleaseViewModels(
     title: release.title,
     artistNames: [...release.artistNames],
     releaseDate: release.releaseDate,
-    status: 'released' as const,
+    status: release.status ?? 'released',
     artworkUrl: release.artworkUrl,
     slug: release.slug,
     smartLinkPath: `/${publicHandle}/${release.slug}`,
@@ -87,6 +89,10 @@ function makeReleaseViewModels(
 
 export const DEMO_RELEASE_VIEW_MODELS: ReleaseViewModel[] =
   makeReleaseViewModels(INTERNAL_DJ_DEMO_PERSONA, 'demo-profile');
+
+/** Only what is out: the releases the same artist's public page lists. */
+export const DEMO_RELEASED_VIEW_MODELS: ReleaseViewModel[] =
+  DEMO_RELEASE_VIEW_MODELS.filter(release => release.status === 'released');
 
 export const FOUNDER_DEMO_RELEASE_VIEW_MODELS: ReleaseViewModel[] =
   makeReleaseViewModels(FOUNDER_DEMO_PERSONA, 'demo-founder-profile');
@@ -201,26 +207,22 @@ export const FOUNDER_DEMO_RELEASE_SIDEBAR_FIXTURES = makeFounderSidebarFixtures(
 // ── Audience members (50+ entries for rich demo) ────────────────────────────
 
 const CITIES = [
-  'Los Angeles, US',
-  'New York, US',
-  'London, UK',
-  'Portland, OR',
-  'Tokyo, JP',
-  'Berlin, DE',
-  'Toronto, CA',
-  'Sydney, AU',
-  'Seoul, KR',
   'Stockholm, SE',
-  'Paris, FR',
-  'Amsterdam, NL',
-  'Austin, TX',
-  'Chicago, IL',
-  'Nashville, TN',
-  'Miami, FL',
-  'Seattle, WA',
-  'Melbourne, AU',
-  'Oslo, NO',
   'Copenhagen, DK',
+  'Berlin, DE',
+  'London, UK',
+  'Oslo, NO',
+  'Amsterdam, NL',
+  'New York, US',
+  'Toronto, CA',
+  'Gothenburg, SE',
+  'Paris, FR',
+  'Los Angeles, US',
+  'Helsinki, FI',
+  'Melbourne, AU',
+  'Tokyo, JP',
+  'Chicago, US',
+  'Reykjavik, IS',
 ];
 
 const SOURCES = [
@@ -237,7 +239,7 @@ const SOURCES = [
 ];
 
 const ACTIONS = [
-  'Played Night Drive',
+  'Played Night Ferry',
   'Saved to library',
   'Shared profile',
   'Subscribed',
@@ -246,74 +248,32 @@ const ACTIONS = [
   'Clicked Apple Music',
   'Tipped $5',
   'Tipped $10',
-  'Played Neon Nights',
-  'Pre-saved Midnight Express',
+  'Played Slow Weather',
+  'Pre-saved Paper Satellites',
   'Downloaded vCard',
   'Opened smart link',
-  'Played The Sound',
+  'Played Glass Coast',
   'Followed on Spotify',
   'Added to playlist',
   'Clicked YouTube',
-  'Viewed tour dates',
+  'Bought Stockholm tickets',
   'Signed up for SMS',
   'Opened email',
 ];
 
 const NAMES = [
-  'alex.rivera@gmail.com',
-  'jordan_beats',
-  'maya.chen@outlook.com',
-  'sam_music_fan',
-  'olivia.k@hey.com',
-  'dj_night_owl',
-  'lena.park@icloud.com',
-  'kai.nomura@proton.me',
-  'mira_dreamwave',
-  'ren.takashi@gmail.com',
-  'leo.park@me.com',
-  'nova_synth',
-  'ash.morgan@yahoo.com',
-  'zara_grooves',
-  'finn.oconnor@gmail.com',
-  'luna_beats42',
-  'river.stone@pm.me',
-  'eliot_bass',
-  'jade.wu@hotmail.com',
-  'phoenix_sounds',
-  'casey.jones@gmail.com',
-  'indie_wren',
-  'blake.harper@icloud.com',
-  'sky_frequencies',
-  'reese.taylor@gmail.com',
-  'echo_chamber',
-  'drew.patel@outlook.com',
-  'vinyl_jules',
-  'rowan.lee@proton.me',
-  'drift_audio',
-  'sage.brown@gmail.com',
-  'pulse_rider',
-  'quinn.murphy@hey.com',
-  'neon_fox',
-  'avery.kim@me.com',
-  'bass_pilgrim',
-  'jules.martinez@gmail.com',
-  'wave_walker',
-  'morgan.cruz@outlook.com',
-  'ambient_owl',
-  'terry.nguyen@gmail.com',
-  'sonic_drift',
-  'pat.anderson@pm.me',
-  'rhythm_sage',
-  'cam.white@icloud.com',
-  'groove_atlas',
-  'alex.thompson@hey.com',
-  'synth_nomad',
-  'jessie.garcia@gmail.com',
-  'deep_current',
-  'riley.davis@outlook.com',
-  'tone_shift',
-  'chris.wilson@proton.me',
-  'freq_rider',
+  'Alex Rivera',
+  'Jordan Ellis',
+  'Maya Chen',
+  'Sam Okafor',
+  'Olivia Kask',
+  'Nils Berg',
+  'Lena Park',
+  'Kai Nomura',
+  'Mira Solberg',
+  'Ren Takashi',
+  'Leo Park',
+  'Nova Ahmed',
 ];
 
 const INTENT_TAGS: Record<string, string[]> = {
@@ -322,7 +282,9 @@ const INTENT_TAGS: Record<string, string[]> = {
 };
 
 const DEMO_DEVICE_TYPES = ['mobile', 'desktop', 'tablet'] as const;
-const DEMO_AUDIENCE_BASE_TIME = new Date('2026-04-15T18:00:00.000Z');
+const DEMO_AUDIENCE_BASE_TIME = new Date(
+  `${demoDateFromToday(-1)}T18:00:00.000Z`
+);
 
 function getDeterministicPurchaseCount(index: number): number {
   return index < 10 ? index % 3 : 0;
@@ -342,7 +304,6 @@ function makeAudienceMember(index: number): AudienceMember {
   const [cityName, countryCode] = city.split(', ');
   const source = SOURCES[index % SOURCES.length];
   const action = ACTIONS[index % ACTIONS.length];
-  const hasEmail = name.includes('@');
   const intentLevels: AudienceMember['intentLevel'][] = [
     'high',
     'medium',
@@ -376,9 +337,10 @@ function makeAudienceMember(index: number): AudienceMember {
     referrerHistory: [{ url: source, timestamp: lastSeen.toISOString() }],
     utmParams:
       index % 4 === 0
-        ? { source: 'ig', medium: 'social', campaign: 'spring26' }
+        ? { source: 'ig', medium: 'social', campaign: 'night-ferry' }
         : {},
-    email: hasEmail ? name : null,
+    // No address: a placeholder one reads as fake in captures.
+    email: null,
     // Fictional demo rows; treated as shared so the demo shows contact details.
     emailVisibleToArtist: true,
     phone: index % 5 === 0 ? `+1555${String(1000 + index).slice(0, 4)}` : null,

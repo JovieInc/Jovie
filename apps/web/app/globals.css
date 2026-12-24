@@ -815,17 +815,29 @@ body {
      remains in the DOM and accessibility tree; this is a visual constraint,
      not an alternate or shortened accessible label. The shell fallback stays
      at zero specificity so an explicitly composed heading can override it. */
+  /* The clamp holds only while the viewport is at least 20em wide (320px
+     at default text size). With text at 200% on a phone the viewport is
+     narrower than that in em, so the headline grows past two lines instead
+     of hiding words (WCAG 1.4.4, JOV-17951). The descender allowance and
+     word wrapping apply at every width, so the unclamped headline keeps its
+     ink inside the box and no word runs past the viewport (JOV-18055). */
   .marketing-h1-max-two-lines,
   :where(.home-viewport, .system-b-marketing) :where(h1:not(.sr-only)) {
-    display: -webkit-box;
-    /* 2026-10-20: tight display leading (1.06) puts descenders below the
-       second line box; the em allowance keeps "y", "g", and "p" whole. The
-       line clamp still hides any third line. */
-    max-block-size: calc(2 * 1lh + 0.16em);
     padding-block-end: 0.16em;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    overflow-wrap: break-word;
+  }
+  @media (min-width: 20em) {
+    .marketing-h1-max-two-lines,
+    :where(.home-viewport, .system-b-marketing) :where(h1:not(.sr-only)) {
+      display: -webkit-box;
+      /* 2026-10-20: tight display leading (1.06) puts descenders below the
+         second line box; the em allowance keeps "y", "g", and "p" whole. The
+         line clamp still hides any third line. */
+      max-block-size: calc(2 * 1lh + 0.16em);
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
   }
   /* The same ink allowance is needed by clamped section/CTA headings.
      Their tight Satoshi leading can crop descenders even with no hidden line. */
@@ -958,6 +970,12 @@ body {
   .marketing-card {
     @apply relative p-6 rounded-2xl border transition-colors;
     border-color: var(--color-border-subtle);
+  }
+  .marketing-quiet-link {
+    @apply rounded-full text-sm text-secondary-token underline-offset-4 hover:text-primary-token hover:underline;
+  }
+  .marketing-related-link {
+    @apply rounded-full text-tertiary-token underline-offset-4 hover:text-primary-token hover:underline;
   }
   .marketing-cta {
     @apply relative inline-flex items-center justify-center rounded bg-btn-primary text-btn-primary-foreground px-6 py-3 text-sm transition-colors duration-normal;

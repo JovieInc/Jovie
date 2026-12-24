@@ -161,103 +161,6 @@ export function validStackRoot(root) {
 }
 
 /**
- * @param {GithubRunner} github
- * @param {string} cwd
- * @param {number} parentNumber
- * @param {number} childNumber
- */
-export function linkPullRequestToStack(github, cwd, parentNumber, childNumber) {
-  const parent = fetchPullRequest(github, cwd, parentNumber);
-  const child = fetchPullRequest(github, cwd, childNumber);
-  if (parent.state !== 'OPEN') {
-    throw new Error(`stack: parent PR #${parentNumber} must be open`);
-  }
-  if (
-    !child.isDraft ||
-    child.state !== 'OPEN' ||
-    child.isCrossRepository ||
-    parent.isCrossRepository
-  )
-    throw new Error('stack: expected a same-repository open draft child');
-  if (child.baseRefName !== parent.headRefName) {
-    throw new Error(
-      `stack: child #${childNumber} must target parent head ${parent.headRefName}, not ${child.baseRefName}`
-    );
-  }
-  const stackNumber = readStackNumber(github, cwd, parentNumber);
-  if (stackNumber) {
-    appendToStack(github, cwd, stackNumber, [childNumber]);
-    return { stackNumber, action: 'append' };
-  }
-  if (parent.baseRefName === 'main') {
-    const created = createStack(github, cwd, [parentNumber, childNumber]);
-    return { stackNumber: created, action: 'create' };
-  }
-  throw new Error(
-    `stack: parent #${parentNumber} is not on main and has no GitHub stack; link the parent to a root stack first`
-  );
-}
-
-/** @param {GithubRunner} github @param {string} cwd @param {number} prNumber */
-function readStackNumber(github, cwd, prNumber) {
-  const result = github(cwd, [
-    'api',
-    `repos/${REPOSITORY}/pulls/${prNumber}`,
-    '--jq',
-    '.stack.number',
-  ]);
-  if (result.status !== 0)
-    throw new Error('stack: unable to determine parent stack');
-  const value = result.stdout.trim();
-  return value && value !== 'null' ? Number(value) : null;
-}
-
-/** @param {GithubRunner} github @param {string} cwd @param {number[]} pullRequests */
-function createStack(github, cwd, pullRequests) {
-  const payload = JSON.stringify({ pull_requests: pullRequests });
-  const result = github(
-    cwd,
-    ['api', `repos/${REPOSITORY}/stacks`, '--method', 'POST', '--input', '-'],
-    { input: payload, once: true }
-  );
-  if (result.status !== 0) {
-    throw new Error(
-      `stack: create failed: ${(result.stderr || result.stdout).trim()}`
-    );
-  }
-  const stack = JSON.parse(result.stdout);
-  if (!stack?.number) throw new Error('stack: create returned no stack number');
-  return stack.number;
-}
-
-/**
- * @param {GithubRunner} github
- * @param {string} cwd
- * @param {number} stackNumber
- * @param {number[]} pullRequests
- */
-function appendToStack(github, cwd, stackNumber, pullRequests) {
-  const payload = JSON.stringify({ pull_requests: pullRequests });
-  const result = github(
-    cwd,
-    [
-      'api',
-      `repos/${REPOSITORY}/stacks/${stackNumber}/add`,
-      '--method',
-      'POST',
-      '--input',
-      '-',
-    ],
-    { input: payload, once: true }
-  );
-  if (result.status !== 0) {
-    throw new Error(
-      `stack: append failed: ${(result.stderr || result.stdout).trim()}`
-    );
-  }
-}
-
-/**
  * @param {{ base: string, ready?: boolean, forceStackLand?: boolean, draft?: boolean }} flags
  */
 export function assertStackPublicationAllowed({ base, ready }) {
@@ -362,16 +265,9 @@ export function gitRebaseUpdateRefs(
 }
 
 /**
- * api-budget: github-user-core 20/hr - ten publications with one stack lookup and one write each.
  * api-budget: github-user-graphql 150/hr - ten publications with up to fifteen PR reads and edits each.
  */
 export function defaultGithub(cwd, args, options = {}) {
-  const { input, once, ...opts } = options;
-  /** @type {import('node:child_process').SpawnSyncOptionsWithStringEncoding} */
-  const spawnOpts = { cwd, encoding: 'utf8', ...opts };
-  if (input !== undefined) {
-    spawnOpts.input = input;
-  }
   return spawnSync(
     'node',
     [
@@ -379,10 +275,9 @@ export function defaultGithub(cwd, args, options = {}) {
       'gh',
       '--priority',
       'default',
-      ...(once ? ['--once'] : []),
       '--',
       ...args,
     ],
-    spawnOpts
+    { cwd, encoding: 'utf8', ...options }
   );
 }

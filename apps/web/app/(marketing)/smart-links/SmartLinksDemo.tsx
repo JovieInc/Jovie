@@ -3,24 +3,27 @@
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { DSP_LOGO_CONFIG, DspServiceIcon } from '@/components/atoms/DspLogo';
-import { SMART_LINKS_PAGE_COPY } from '@/data/marketing/smartLinksPageCopy';
+import { DEMO_ARTIST_IVO_LINDQVIST } from '@/data/demoArtists';
+import {
+  LIVE_EXAMPLE_HREF,
+  SMART_LINKS_PAGE_COPY,
+} from '@/data/marketing/smartLinksPageCopy';
 import {
   ActionDial,
   type ActionDialOption,
 } from '@/features/release/ActionDial';
 
-const RELEASES = [
-  {
-    title: 'Never Say A Word',
-    art: '/img/releases/never-say-a-word.jpg',
-    href: '/tim/never-say-a-word?noredirect=1',
-  },
-  {
-    title: 'The Deep End',
-    art: '/img/releases/the-deep-end.jpg',
-    href: '/tim/the-deep-end?noredirect=1',
-  },
-] as const;
+/**
+ * The shared demo artist's two latest releases (JOV-17951). The dial opens
+ * the live example smart link, so the action stays real.
+ */
+const RELEASES = DEMO_ARTIST_IVO_LINDQVIST.releases
+  .slice(0, 2)
+  .map(release => ({
+    title: release.title,
+    art: release.src,
+    href: LIVE_EXAMPLE_HREF,
+  }));
 
 const SERVICES = [
   { id: 'spotify', label: 'Spotify' },
@@ -51,7 +54,7 @@ export function SmartLinksDemo() {
 
   return (
     <div
-      className='mx-auto w-full max-w-sm rounded-4xl border border-white/10 bg-surface-0 p-4 shadow-card-elevated sm:p-6'
+      className='mx-auto w-full max-w-sm p-4 sm:p-6'
       data-testid='smart-links-demo'
     >
       <div className='relative mx-auto aspect-square w-full max-w-62 overflow-hidden rounded-xl bg-surface-2'>

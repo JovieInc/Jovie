@@ -213,7 +213,7 @@ export const GOLDEN_PATH_CLAIMS: readonly GoldenPathClaim[] = [
     step: 'upgrade',
     route: APP_ROUTES.ONBOARDING_CHECKOUT,
     source: CHECKOUT_CLIENT,
-    copy: 'Found From Your Profile',
+    copy: 'Found from your profile',
     nature: 'outcome',
     capabilityIds: ['public-profile'],
     evidence: { class: 'computed', slot: 'assembled-profile' },

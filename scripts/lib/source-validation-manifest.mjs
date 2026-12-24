@@ -300,6 +300,11 @@ export const NOT_LOCAL = Object.freeze([
     match: '@jovie/cli',
     reason: 'CLI publication gate, only on CLI/API path changes; CI',
   },
+  {
+    match: 'test:bundle-size',
+    reason:
+      'local preflight already runs the derived step; CI runs it only on the mac-selected types lane',
+  },
 ]);
 
 /** Normalise one shell word-run to a comparable command string. */

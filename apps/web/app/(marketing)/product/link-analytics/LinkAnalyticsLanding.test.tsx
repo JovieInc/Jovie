@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -30,6 +30,7 @@ import {
   LINK_ANALYTICS_SSR_NOW,
 } from '@/lib/marketing/linkAnalyticsFixture';
 import { formatShortDateUTC } from '@/lib/utils/date-formatting';
+import { splitSupport } from '../ProductFeatureLanding';
 import { LinkAnalyticsLanding } from './LinkAnalyticsLanding';
 
 describe('LinkAnalyticsLanding', () => {
@@ -52,7 +53,10 @@ describe('LinkAnalyticsLanding', () => {
     expect(heading).toHaveTextContent(LINK_ANALYTICS_COPY.headline);
     expect(heading).toHaveAttribute('data-wrap', 'editorial-title');
     expect(heading.className).not.toMatch(/line-clamp/);
-    expect(screen.getByText(LINK_ANALYTICS_COPY.support)).toBeVisible();
+    // The first sentence leads the hero; the rest follows below it.
+    const support = splitSupport(LINK_ANALYTICS_COPY.support);
+    expect(within(hero).getByText(support.lead)).toBeVisible();
+    if (support.rest) expect(screen.getByText(support.rest)).toBeVisible();
 
     const analytics = screen.getByTestId('release-smart-link-analytics');
     expect(analytics).toBeVisible();

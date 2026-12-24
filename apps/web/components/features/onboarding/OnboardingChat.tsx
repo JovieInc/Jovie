@@ -5,7 +5,7 @@ import { useSourceFactsByMessage } from '@/components/jovie/source-evidence-cont
 // @coverage-via apps/web/tests/unit/onboarding/OnboardingChat.empty-intro.test.tsx
 
 import { useChat } from '@ai-sdk/react';
-import { DefaultChatTransport, type UIMessage } from 'ai';
+import type { UIMessage } from 'ai';
 import type { ReactNode } from 'react';
 import {
   Suspense,
@@ -46,6 +46,7 @@ import {
 } from '@/lib/chat/onboarding-script/auth-cta-intent';
 import { parseEnrichmentStepCtaIntent } from '@/lib/chat/onboarding-script/enrichment-cta-intent';
 import {
+  CONTINUE_WITHOUT_SPOTIFY_COPY,
   ONBOARDING_WIDGET_EVENTS,
   type SpotifySkipActionLabel,
   WIDGET_COMPLETION_ACTIONS,
@@ -71,6 +72,7 @@ import { OnboardingMessageRecoveryRow } from './OnboardingMessageRecoveryRow';
 import { OnboardingProfilePeekStrip } from './OnboardingProfilePeekStrip';
 import { OnboardingSecurityCheckRecovery } from './OnboardingSecurityCheckRecovery';
 import type { OnboardingTurnstileStatus } from './OnboardingTurnstile';
+import { OnboardingWhoStep } from './OnboardingWhoStep';
 import { isOnboardingLocalAutomationBypassRuntime } from './onboardingAutomationBypass';
 import {
   deriveProfileBuilderState,
@@ -92,6 +94,12 @@ import {
   THINKING_PLACEHOLDER_ID,
   type ToolPart,
 } from './onboardingChatHelpers';
+import { OnboardingChatTransport } from './onboardingChatTransport';
+import {
+  getDisplayMessages,
+  getOnboardingComposerPlaceholder,
+  isTurnstileTokenUsable,
+} from './onboardingChatTurnState';
 import {
   ChatMessage,
   ChatProposeCheckoutCard,
@@ -106,6 +114,13 @@ import {
 } from './onboardingConversationChunks';
 import type { OnboardingProfileBuilderState } from './onboardingProfileRailState';
 import type { OnboardingArtistSelection } from './onboardingToolArtifactTypes';
+import {
+  findOpenArtistPickerQuery,
+  isWhoStepActive,
+  isWhoStepChoice,
+  type PendingSend,
+  type SubmitOutcome,
+} from './onboardingWhoStepTurn';
 
 const STARTER_VERIFICATION_INSTRUCTION = 'One quick check before we send';
 
@@ -162,67 +177,6 @@ interface OnboardingChatProps {
    */
   readonly headerOverlay?: boolean;
 }
-
-class OnboardingChatTransport extends DefaultChatTransport<UIMessage> {
-  private readonly turnstileState: { token: string | null };
-
-  constructor(conversationId: string | null) {
-    const turnstileState = { token: null as string | null };
-    super({
-      api: '/api/chat',
-      body: {
-        mode: 'onboarding' as const,
-        ...(conversationId ? { onboardingConversationId: conversationId } : {}),
-      },
-      prepareSendMessagesRequest: ({ messages, body }) => ({
-        body: {
-          ...body,
-          mode: 'onboarding' as const,
-          messages: messages.slice(-50),
-          ...(turnstileState.token
-            ? { turnstileToken: turnstileState.token }
-            : {}),
-        },
-      }),
-      fetch: async (input, init) => {
-        // Last-resort guard: if a future AI SDK transport drops `mode`,
-        // anonymous /start must still hit the onboarding gate, not 401.
-        const rawBody = init?.body;
-        if (typeof rawBody === 'string') {
-          try {
-            const parsed: unknown = JSON.parse(rawBody);
-            if (
-              parsed &&
-              typeof parsed === 'object' &&
-              !Array.isArray(parsed) &&
-              (parsed as { mode?: unknown }).mode !== 'onboarding'
-            ) {
-              return await globalThis.fetch(input, {
-                ...init,
-                body: JSON.stringify({
-                  ...(parsed as Record<string, unknown>),
-                  mode: 'onboarding',
-                }),
-              });
-            }
-          } catch {
-            // Leave the original body alone if it is not JSON.
-          }
-        }
-        return await globalThis.fetch(input, init);
-      },
-    });
-    this.turnstileState = turnstileState;
-  }
-
-  setTurnstileToken(token: string | null): void {
-    this.turnstileState.token = token;
-  }
-}
-
-const BLOCKED_TURNSTILE_TOKEN_STATUSES: ReadonlySet<
-  OnboardingTurnstileStatus | undefined
-> = new Set(['expired', 'timeout', 'error', 'unsupported', 'unconfigured']);
 
 type OnboardingToolRendererArgs = {
   readonly part: ToolPart;
@@ -395,19 +349,10 @@ function renderOnboardingTools({
   selectedArtistId,
   handleStepDone,
   socialStepDone,
-}: {
+}: Omit<OnboardingToolRendererArgs, 'part' | 'key'> & {
   readonly messageId: string;
   readonly toolParts: readonly ToolPart[];
   readonly hasMessageText: boolean;
-  readonly isBusy: boolean;
-  readonly onHandleCandidateChange: (handle: string | null) => void;
-  readonly onConfirmHandle: (handle: string) => void;
-  readonly onAttachAccount: (url: string) => void;
-  readonly onNoneOfTheseArtists: (actionLabel: SpotifySkipActionLabel) => void;
-  readonly onSelectArtist: (artist: OnboardingArtistSelection) => void;
-  readonly selectedArtistId: string | null;
-  readonly handleStepDone: boolean;
-  readonly socialStepDone: boolean;
 }) {
   const genericParts: ToolPart[] = [];
   const cards: ReactNode[] = [];
@@ -576,46 +521,10 @@ function OnboardingMessageList({
   );
 }
 
-function isTurnstileTokenUsable(
-  token: string | null,
-  status: OnboardingTurnstileStatus | undefined
-): boolean {
-  if (!token) return false;
-  return !BLOCKED_TURNSTILE_TOKEN_STATUSES.has(status);
-}
-
-function getDisplayMessages(
-  messages: readonly UIMessage[],
-  shouldShowThinking: boolean
-): readonly UIMessage[] {
-  if (!shouldShowThinking) {
-    return messages;
-  }
-
-  return [
-    ...messages,
-    {
-      id: THINKING_PLACEHOLDER_ID,
-      role: 'assistant',
-      parts: [],
-    },
-  ];
-}
-
 interface OnboardingFlowStatusProps {
   readonly shouldShowTurnstileBanner: boolean;
   readonly turnstilePanel: ReactNode;
   readonly sizeStarterInstruction: boolean;
-}
-
-function getOnboardingComposerPlaceholder(
-  handleDraft: string | null,
-  hasConversationStarted: boolean
-) {
-  if (handleDraft) return 'Confirm handle or type a different one…';
-  return hasConversationStarted
-    ? 'Reply to Jovie…'
-    : 'Artist, release, or link...';
 }
 
 function OnboardingFlowStatus({
@@ -831,6 +740,9 @@ export function OnboardingChat({
   const hasTrackedChatStartedRef = useRef(false);
   const hasTrackedChatCompletedRef = useRef(false);
   const lastAttemptedMessageRef = useRef<string | null>(null);
+  const lastAttemptedMetadataRef = useRef<Record<string, unknown> | undefined>(
+    undefined
+  );
   const hasInjectedStarterPromptRef = useRef(hasInitialStarterPrompt);
   const hasAutoSubmittedStarterPromptRef = useRef(false);
   const hasRequestedStarterVerificationRef = useRef(false);
@@ -840,6 +752,10 @@ export function OnboardingChat({
   const wasAwaitingTurnstileRetryRef = useRef(false);
   const wasSecurityCheckRecoveryRef = useRef(false);
   const pendingVerifiedSubmitRef = useRef(false);
+  // A step-1 choice made before the security check finished keeps its
+  // metadata; resending only the visible text would lose the artist id.
+  const pendingVerifiedSendRef = useRef<PendingSend | null>(null);
+  const [whoChoicePending, setWhoChoicePending] = useState(false);
   const starterBannerWrapRef = useRef<HTMLDivElement>(null);
   const [heldBannerHeight, setHeldBannerHeight] = useState(0);
   const [localAutomationBypass, setLocalAutomationBypass] = useState<
@@ -884,6 +800,7 @@ export function OnboardingChat({
       const metadata = extractErrorMetadata(error);
       const message = getPreferredErrorMessage(error, type, metadata);
       const failedMessage = lastAttemptedMessageRef.current ?? undefined;
+      const failedWhoChoice = isWhoStepChoice(lastAttemptedMetadataRef.current);
       setChatError({
         type,
         message: getOnboardingErrorMessage(message, metadata.errorCode, type),
@@ -892,8 +809,12 @@ export function OnboardingChat({
         requestId: metadata.requestId,
         failedMessage,
       });
+      if (failedWhoChoice) {
+        // Step 1 comes back with the error and its retry, not a composer.
+        setSelectedArtist(null);
+      }
       if (failedMessage) {
-        setComposerInput(failedMessage);
+        if (!failedWhoChoice) setComposerInput(failedMessage);
         setMessages(current => [
           ...rollbackFailedUserTurn(current, failedMessage),
         ]);
@@ -964,16 +885,23 @@ export function OnboardingChat({
   });
 
   const submitText = useCallback(
-    (rawText: string, metadata?: Record<string, unknown>) => {
+    (
+      rawText: string,
+      metadata?: Record<string, unknown>,
+      onSent?: () => void
+    ): SubmitOutcome => {
       const text = composeMessage(chipTray.chips, rawText).trim();
-      if (!text || isBusy || localAutomationBypass === null) return;
+      if (!text || isBusy || localAutomationBypass === null) return 'ignored';
       if (isAwaitingFirstToken) {
         setVerificationRequested(true);
         onTurnstileRequired?.(STARTER_VERIFICATION_INSTRUCTION);
         pendingVerifiedSubmitRef.current = true;
+        pendingVerifiedSendRef.current = metadata
+          ? { text, metadata, onSent }
+          : null;
         pendingStarterPromptRef.current = null;
         hasAutoSubmittedStarterPromptRef.current = true;
-        return;
+        return 'pending';
       }
       // ONB-74/76: when Reserve/Claim AuthShell is visible, free-text that
       // mirrors Email / Continue with Google|Apple / Send / Sign-in / Trouble
@@ -987,7 +915,7 @@ export function OnboardingChat({
         if (authCta && authVisible && dispatchOnboardingAuthCta(authCta)) {
           chipTray.clear();
           setComposerInput('');
-          return;
+          return 'ignored';
         }
         const enrichmentCta = parseEnrichmentStepCtaIntent(text);
         if (
@@ -997,12 +925,13 @@ export function OnboardingChat({
         ) {
           chipTray.clear();
           setComposerInput('');
-          return;
+          return 'ignored';
         }
       }
       // JOV-12023: the starter auto-send has no gesture, so submit warms too.
       preloadOnboardingConversationChunks();
       lastAttemptedMessageRef.current = text;
+      lastAttemptedMetadataRef.current = metadata;
       setChatError(null);
       notifyJankSend();
       if (!hasTrackedChatStartedRef.current) {
@@ -1012,9 +941,11 @@ export function OnboardingChat({
         });
       }
       sendMessage({ text, ...(metadata ? { metadata } : {}) });
+      onSent?.();
       chipTray.clear();
       setHasSentFirst(true);
       setComposerInput('');
+      return 'sent';
     },
     [
       chipTray,
@@ -1060,18 +991,22 @@ export function OnboardingChat({
   const handleRetry = useCallback(() => {
     const failedMessage = chatError?.failedMessage;
     if (!failedMessage) return;
-    submitText(failedMessage);
+    submitText(failedMessage, lastAttemptedMetadataRef.current);
   }, [chatError?.failedMessage, submitText]);
 
   const handleArtistSelect = useCallback(
     (artist: OnboardingArtistSelection) => {
-      setSelectedArtist(artist);
       // The Spotify id rides as message metadata (not visible text) so the
       // server — LLM tools and the deterministic fallback engine alike — can
-      // confirm the exact artist without parsing the display name.
-      submitText(formatArtistSelectionMessage(artist.name), {
-        spotifyArtistId: artist.id,
-      });
+      // confirm the exact artist without parsing the display name. The pick
+      // counts once it is actually sent, so a pending security check keeps
+      // the visitor on the step that asked for it.
+      const outcome = submitText(
+        formatArtistSelectionMessage(artist.name),
+        { spotifyArtistId: artist.id },
+        () => setSelectedArtist(artist)
+      );
+      setWhoChoicePending(outcome === 'pending');
     },
     [submitText]
   );
@@ -1107,7 +1042,11 @@ export function OnboardingChat({
         onboardingEvent: ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE,
       } as const;
       setSelectedArtist(null);
-      submitText(widgetEventDisplayText(payload, actionLabel), payload);
+      const outcome = submitText(
+        widgetEventDisplayText(payload, actionLabel),
+        payload
+      );
+      setWhoChoicePending(outcome === 'pending');
     },
     [submitText]
   );
@@ -1201,6 +1140,13 @@ export function OnboardingChat({
       return;
     }
     pendingVerifiedSubmitRef.current = false;
+    const pendingSend = pendingVerifiedSendRef.current;
+    pendingVerifiedSendRef.current = null;
+    setWhoChoicePending(false);
+    if (pendingSend) {
+      submitText(pendingSend.text, pendingSend.metadata, pendingSend.onSent);
+      return;
+    }
     submitText(latestInputRef.current);
   }, [isAwaitingFirstToken, isBusy, localAutomationBypass, submitText]);
 
@@ -1217,9 +1163,12 @@ export function OnboardingChat({
     if (!chatError.failedMessage || isBusy) return;
 
     wasAwaitingTurnstileRetryRef.current = false;
-    const failedMessage = latestInputRef.current;
+    const failedMetadata = lastAttemptedMetadataRef.current;
+    const failedMessage = isWhoStepChoice(failedMetadata)
+      ? chatError.failedMessage
+      : latestInputRef.current;
     setChatError(null);
-    submitText(failedMessage);
+    submitText(failedMessage, failedMetadata);
   }, [
     chatError,
     isAwaitingFirstToken,
@@ -1400,10 +1349,66 @@ export function OnboardingChat({
     </div>
   );
 
+  const openPickerQuery = findOpenArtistPickerQuery(messages);
+  const whoStepActive = isWhoStepActive({
+    messages,
+    isBlankEntry: entryMode === 'blank',
+    artistKnown: selectedArtist !== null || profileBuilderState.artist !== null,
+    openPickerQuery,
+  });
+  if (whoStepActive) {
+    return (
+      <section
+        ref={chatSectionRef}
+        className='system-b-onboarding-chat relative flex h-full min-h-0 flex-1 flex-col overflow-y-auto'
+        aria-label='Set Up Your Page'
+        data-testid='onboarding-chat'
+        data-onboarding-step='who'
+      >
+        <div className='flex min-h-full flex-1 flex-col items-center'>
+          <OnboardingWhoStep
+            initialQuery={openPickerQuery ?? ''}
+            disabled={isBusy || whoChoicePending}
+            onSelectArtist={handleArtistSelect}
+            onStartFromScratch={() =>
+              handleNoneOfTheseArtists(CONTINUE_WITHOUT_SPOTIFY_COPY)
+            }
+            onSubmitLink={url => {
+              // The draft holds the link so a pending check can resend it.
+              setComposerInput(url);
+              setWhoChoicePending(submitText(url) === 'pending');
+            }}
+            verification={isSecurityCheckRecovery ? null : flowStatus}
+            recovery={
+              isSecurityCheckRecovery ? (
+                <OnboardingSecurityCheckRecovery
+                  status={turnstileStatus}
+                  verification={flowStatus}
+                  onRetry={() => {
+                    setVerificationRequested(true);
+                    onTurnstileRejected?.();
+                  }}
+                  isBusy={isBusy}
+                />
+              ) : sendLocalError ? (
+                <OnboardingMessageRecoveryRow
+                  chatError={sendLocalError}
+                  handleRetry={handleRetry}
+                  isBusy={isBusy}
+                  isSubmitted={isSubmitted}
+                />
+              ) : null
+            }
+          />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       ref={chatSectionRef}
-      className='system-b-onboarding-chat relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-(--app-shell-content-surface)'
+      className='system-b-onboarding-chat relative flex h-full min-h-0 flex-1 flex-col overflow-hidden'
       aria-label='Jovie Onboarding Chat'
       data-testid='onboarding-chat'
       data-starter-handoff={hasInitialStarterPrompt ? 'true' : undefined}

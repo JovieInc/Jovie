@@ -25,7 +25,7 @@ import {
 } from './pr-visual-capture-task-states.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
-const DEMO_RELEASE_TITLE = "I'm Not Alone Remixes";
+export const DEMO_RELEASE_TITLE = 'First Frost';
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 async function prepareAccount(page, timeout) {

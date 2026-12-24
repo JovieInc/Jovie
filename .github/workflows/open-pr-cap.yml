@@ -59,6 +59,7 @@ jobs:
             scripts/lib/lane-admission.mjs
             scripts/lib/marketing-fast-track.mjs
             scripts/lib/open-pr-cap.mjs
+            scripts/lib/open-pr-rest.mjs
             scripts/lib/pr-lanes.mjs
           sparse-checkout-cone-mode: false
 

@@ -17,6 +17,7 @@ export function createNextConfigTestRequire(input: {
       case 'path':
         return repoRequire('node:path');
       case '../../version.json':
+      case './lib/routing/retired-marketing-redirects.json':
         return JSON.parse(
           readFileSync(resolve(configDirectory, specifier), 'utf8')
         );

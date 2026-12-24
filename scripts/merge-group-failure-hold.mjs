@@ -3,7 +3,6 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { runGh } from '../packages/api-client/gh.ts';
 import { isTransientAdmissionFailureMessage } from './lib/merge-group-admission.mjs';
 import {
   attributeAgainstAheadRun,
@@ -16,12 +15,21 @@ import {
   readAheadGroup,
   readStructuralSource,
 } from './lib/merge-group-evidence-read.mjs';
+import {
+  holdDequeueReason,
+  notifyUnqueuedHold,
+  ownerNoticeForRun,
+  recordDequeueReason,
+  recordHoldNotice,
+} from './lib/merge-group-hold-notice.mjs';
 import { writeFailureDeferral } from './lib/merge-group-hold-receipts.mjs';
 import {
   DETERMINISTIC_MERGE_GROUP_FAILURE_STEPS,
   MERGE_GROUP_FAILURE_CONCLUSIONS,
   RETRYABLE_PRODUCT_FAILURE_STEPS,
 } from './lib/merge-queue-guard.mjs';
+
+export { recordDequeueReason };
 
 export const FAILURE_HOLD_SCHEMA = 'jovie-merge-group-failure-hold/v1';
 export const FAILURE_HOLD_CONTEXT = 'jovie-queue-failure-hold/v1';
@@ -1004,12 +1012,10 @@ export function supersededByLiveEntry(pr, sourceHeadSha, groupHeadSha) {
 // HEADGREEN grouping (live ruleset 10512119, 2026-10-29): only the group head's
 // build gates the merge, so a failed build of an entry that still has entries
 // queued behind it, on the same live synthetic commit, did not eject it and a
-// later head can still land it. Holding it (durable failure status, dequeue,
-// auto-merge off) would turn a one-off intermediate flake into the ejection
-// HEADGREEN exists to avoid. The last queued entry has nothing behind it, so
-// its failure still holds, and so does a deterministic-source failure (a PR
-// that is itself broken must not wait to eject everyone behind it). Missing
-// queue data fails closed to the old behavior.
+// later head can still land it. Holding it would turn a one-off intermediate
+// flake into the ejection HEADGREEN exists to avoid. The last queued entry
+// still holds, and so do a deterministic-source failure and any own failure at
+// position 1 on main (JOV-18041). Missing queue data fails closed to a hold.
 export function coveredByLaterEntry(pr, sourceHeadSha, groupHeadSha) {
   const entry = pr?.mergeQueueEntry;
   const total = entry?.mergeQueue?.entries?.totalCount;
@@ -1053,8 +1059,8 @@ export function aheadEntryUnproven({
 // Dequeue denial is non-fatal: this token cannot call dequeuePullRequest, and
 // GitHub already removes the PR when the merge_group run fails.
 /**
- * @param {{ repository: string, run: object, timeline: object[], failedSteps?: string[], statuses?: object[], annotationText?: string, changedFiles?: string[], mainSha?: string, admissionText?: string, fetchTimeoutText?: string, aheadGroup?: AheadGroup, structuralSource?: { path: string, line: number } | null }} input
- * @param {{ writeStatus: Function, readPullRequest: Function, dequeuePullRequest: Function, disableAutoMerge: Function, recordDequeue?: Function }} io
+ * @param {{ repository: string, run: object, timeline: object[], failedSteps?: string[], statuses?: object[], annotationText?: string, changedFiles?: string[], mainSha?: string, admissionText?: string, fetchTimeoutText?: string, aheadGroup?: AheadGroup, structuralSource?: { path: string, line: number } | null, ownerNotice?: { job?: string, line?: string } | null }} input
+ * @param {{ writeStatus: Function, readPullRequest: Function, dequeuePullRequest: Function, disableAutoMerge: Function, recordDequeue?: Function, recordHold?: Function }} io
  */
 export async function applyMergeGroupFailure(
   {
@@ -1070,6 +1076,7 @@ export async function applyMergeGroupFailure(
     fetchTimeoutText = '',
     aheadGroup,
     structuralSource,
+    ownerNotice = null,
   },
   {
     writeStatus,
@@ -1077,6 +1084,7 @@ export async function applyMergeGroupFailure(
     dequeuePullRequest,
     disableAutoMerge,
     recordDequeue,
+    recordHold,
   }
 ) {
   const front = validateRun(run, repository);
@@ -1172,7 +1180,7 @@ export async function applyMergeGroupFailure(
     !failedSteps?.includes?.(WORKFLOW_LOAD_STEP) &&
     classification !== 'deterministic-source' &&
     !(
-      classification === 'retryable-product' &&
+      !NON_ATTRIBUTABLE_CLASSES.has(classification) &&
       current?.mergeQueueEntry?.position === 1 &&
       aheadGroup?.baseOnMain === true
     ) &&
@@ -1268,16 +1276,23 @@ export async function applyMergeGroupFailure(
   const queued = () =>
     currentMatches() && current.isInMergeQueue && current.mergeQueueEntry;
   if (queued()) current = await readPullRequest(front.prNumber);
+  let holdNotified = false;
   if (queued()) {
     try {
       await recordDequeue?.({
         number: front.prNumber,
         head: sourceHeadSha,
         code: 'poison',
-        reason: structural
-          ? `merge-group failure hold: run ${run.id} matched ${structuralSource.path}:${structuralSource.line} in PR head ${sourceHeadSha.slice(0, 12)} and group diff against ${front.baseSha.slice(0, 12)}`
-          : `merge-group failure hold: run ${run.id} failed for head ${sourceHeadSha.slice(0, 12)}`,
+        reason: holdDequeueReason(
+          structural,
+          structuralSource,
+          run.id,
+          sourceHeadSha,
+          front.baseSha,
+          ownerNotice
+        ),
       });
+      holdNotified = Boolean(recordDequeue);
     } catch (error) {
       console.error(
         `::warning::merge-group-failure-hold could not record the dequeue reason: ${errorText(error).slice(0, 200)}`
@@ -1322,7 +1337,15 @@ export async function applyMergeGroupFailure(
     }
     if (dequeueOutcome !== 'already-terminal')
       current = await readPullRequest(front.prNumber);
-  }
+  } else
+    holdNotified = await notifyUnqueuedHold(
+      recordHold,
+      currentMatches() && failureNumber === 1,
+      front.prNumber,
+      sourceHeadSha,
+      ownerNotice,
+      run.id
+    );
   if (structural && queued() && dequeueOutcome === 'inaccessible') {
     await writeStatus({
       sha: groupHeadSha,
@@ -1386,6 +1409,7 @@ export async function applyMergeGroupFailure(
     dequeued,
     dequeueOutcome,
     autoMergeDisabled,
+    holdNotified,
     ...(groupEjected ? { groupEjected } : {}),
   };
 }
@@ -1396,35 +1420,6 @@ function gh(args) {
     maxBuffer: 64 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-}
-
-export async function recordDequeueReason(
-  { repository, number, code, reason, head },
-  { run = runGh, now = () => new Date().toISOString() } = {}
-) {
-  const record = {
-    code,
-    reason,
-    actor: 'merge-group-failure-hold',
-    at: now(),
-    head,
-    outcome: 'requested',
-  };
-  const result = await run(
-    [
-      'api',
-      '-X',
-      'POST',
-      `repos/${repository}/issues/${number}/comments`,
-      '-f',
-      `body=Dequeue requested (${code}): ${reason}\n<!-- queue-dequeue ${JSON.stringify(record)} -->`,
-    ],
-    { priority: 'repair' }
-  );
-  if (result.code !== 0)
-    throw new Error(
-      result.stderr || `reason recording failed (${result.code})`
-    );
 }
 
 function ghJson(args) {
@@ -1723,11 +1718,9 @@ function withAheadAttribution(repository, jobs, aheadGroup) {
 }
 
 async function main(argv) {
-  if (argv.length !== 2 || argv[0] !== '--event-path') {
-    fail(
-      'usage: merge-group-failure-hold.mjs --event-path <workflow-run-event>'
-    );
-  }
+  const ownFailureOnly = argv[2] === '--own-failure-only';
+  if (argv.length !== (ownFailureOnly ? 3 : 2) || argv[0] !== '--event-path')
+    fail('usage: --event-path <workflow-run-event> [--own-failure-only]');
   const event = JSON.parse(readFileSync(argv[1], 'utf8'));
   const repository = event?.repository?.full_name;
   const eventRunId = event?.workflow_run?.id;
@@ -1789,6 +1782,9 @@ async function main(argv) {
     admissionText,
     fetchTimeoutText,
   });
+  const notOwn = [...NON_ATTRIBUTABLE_CLASSES, TRANSIENT_ADMISSION_CLASS];
+  if (ownFailureOnly && notOwn.includes(preview))
+    return void process.stdout.write(`{"skipped":true,"class":"${preview}"}\n`);
   const mainSha =
     preview === 'base-branch'
       ? String(
@@ -1840,6 +1836,7 @@ async function main(argv) {
             ghJson
           )
         : undefined,
+      ownerNotice: ownerNoticeForRun(jobs, run, repository, gh),
     },
     {
       writeStatus,
@@ -1855,6 +1852,8 @@ async function main(argv) {
           { id }
         ),
       recordDequeue: data => recordDequeueReason({ repository, ...data }),
+      recordHold: data =>
+        recordHoldNotice({ repository, ...data }, { graphql }),
     }
   );
   const serialized = JSON.stringify(result);

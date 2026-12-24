@@ -223,17 +223,15 @@ async function scoutPromise(
 
   // --- Promise-specific deep check: the anonymous onboarding turn ---
   if (promise.id === 'anonymous-signup-onboarding-starts') {
-    const composer = page.getByRole('textbox', {
-      name: /chat message input/i,
-    });
-    // Wait for hydration: the composer is server-rendered but only editable
+    const nameField = page.getByRole('combobox', { name: /who are you/i });
+    // Wait for hydration: the field is server-rendered but only editable
     // once the client mounts. Poll up to 20s before declaring the init broken.
-    const editable = await composer
+    const editable = await nameField
       .waitFor({ state: 'visible', timeout: 20_000 })
-      .then(() => composer.isEditable())
+      .then(() => nameField.isEditable())
       .catch(() => false);
     if (!editable) {
-      evidence.push('composer never became editable');
+      evidence.push('name field never became editable');
       return {
         promiseId: promise.id,
         route,
@@ -243,9 +241,8 @@ async function scoutPromise(
         beforeShot: before.shot,
       };
     }
-    await composer.fill('I make indie pop, help me set up my profile.');
     await page
-      .getByRole('button', { name: /send message/i })
+      .getByTestId('onboarding-who-scratch')
       .click()
       .catch(() => {});
     // Wait for a reply, a known fallback, or give up (infinite/error).
@@ -340,10 +337,8 @@ function proposeTest(finding: Finding): string {
     `  expect(resp?.status() ?? 0).toBeLessThan(400);`,
     finding.classification === 'ai-contract-failure'
       ? [
-          `  const composer = page.getByRole('textbox', { name: /chat message input/i });`,
-          `  await expect(composer).toBeEditable();`,
-          `  await composer.fill('test answer');`,
-          `  await page.getByRole('button', { name: /send message/i }).click();`,
+          `  await expect(page.getByRole('combobox', { name: /who are you/i })).toBeEditable();`,
+          `  await page.getByTestId('onboarding-who-scratch').click();`,
           `  const reply = page.getByTestId('chat-message-reply');`,
           `  const fallback = page.getByText(/temporary issue|still connecting|temporarily unavailable/i);`,
           `  await expect(reply.or(fallback).first()).toBeVisible({ timeout: 45_000 });`,

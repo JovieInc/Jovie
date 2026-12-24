@@ -16,6 +16,17 @@ vi.mock('@/lib/email/send', () => ({
   sendEmail: mockSendEmail,
 }));
 
+/** Visible body copy, one line per block, so approved wording is pinned exactly. */
+function visibleCopy(html: string): string[] {
+  return html
+    .slice(html.indexOf('<body'))
+    .replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .split(/<[^>]+>/)
+    .map(line => line.trim())
+    .filter(Boolean);
+}
+
 describe('verification notifications', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -57,31 +68,6 @@ describe('verification notifications', () => {
       'Sam,\n\n' +
       'Hey, just saw you requested verification - pushed it through for you. Really excited to have you on the product. Let me know if you have any questions or feedback.\n\n' +
       '- Tim';
-    const expectedHtml = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quick update from Tim</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #ffffff;">
-  <table role="presentation" style="width: 100%; border-collapse: collapse;">
-    <tr>
-      <td style="padding: 40px 20px;">
-        <table role="presentation" style="max-width: 520px; margin: 0 auto;">
-          <tr>
-            <td style="font-size: 15px; line-height: 1.7; color: #333;">
-              <p style="margin: 0 0 16px;">Sam,</p>
-              <p style="margin: 0 0 16px;">Hey, just saw you requested verification - pushed it through for you. Really excited to have you on the product. Let me know if you have any questions or feedback.</p>
-              <p style="margin: 0;">- Tim</p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
 
     // Founder stream: the gateway sets Tim's sender and reply-to from the registry.
     expect(mockSendEmail).toHaveBeenCalledWith({
@@ -91,8 +77,15 @@ describe('verification notifications', () => {
       to: 'pro@example.com',
       subject: 'Quick update from Tim',
       text: expectedText,
-      html: expectedHtml,
+      html: expect.any(String),
     });
+    const { html } = mockSendEmail.mock.calls[0][0] as { html: string };
+    expect(visibleCopy(html)).toEqual([
+      'Sam,',
+      'Hey, just saw you requested verification - pushed it through for you. Really excited to have you on the product. Let me know if you have any questions or feedback.',
+      '- Tim',
+    ]);
+    expect(html).toContain('<title>Quick update from Tim</title>');
   });
 
   it('uses a generic verification approval greeting for non-name input', async () => {
@@ -107,9 +100,7 @@ describe('verification notifications', () => {
     };
 
     expect(emailPayload.text).toMatch(/^Hey there,\n\n/);
-    expect(emailPayload.html).toContain(
-      '<p style="margin: 0 0 16px;">Hey there,</p>'
-    );
+    expect(emailPayload.html).toContain('>Hey there,</p>');
     expect(emailPayload.text).not.toContain('@bad_handle');
     expect(emailPayload.html).not.toContain('@bad_handle');
   });

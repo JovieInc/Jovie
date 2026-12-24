@@ -9,7 +9,11 @@ import {
 } from '@/lib/tasks/fixtures/task-sections';
 import type { TaskView } from '@/lib/tasks/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { TaskLineRow, TaskListRow } from './TaskListRow';
+import {
+  TaskLineDensityContext,
+  TaskLineRow,
+  TaskListRow,
+} from './TaskListRow';
 
 const task: TaskView = {
   id: 'task-1',
@@ -150,5 +154,40 @@ describe('TaskLineRow', () => {
 
     expect(screen.getByText(title)).toHaveClass('truncate');
     expect(screen.getByText('Show')).toHaveClass('truncate');
+  });
+
+  it('drops what it belongs to beside an open task, keeping title and when', () => {
+    render(
+      <TaskLineDensityContext.Provider value='narrow'>
+        <TaskLineRow
+          task={DEMO_PITCH_TASK}
+          variant='yours'
+          onOpen={vi.fn()}
+          now={DEMO_TASKS_NOW}
+        />
+      </TaskLineDensityContext.Provider>
+    );
+
+    expect(screen.getByTestId('task-line-row-yours-pitch')).toHaveTextContent(
+      /^Approve the pitch for First FrostToday$/
+    );
+  });
+
+  it('keeps only the title in the sidebar index beside the global icons', () => {
+    render(
+      <TaskLineDensityContext.Provider value='index'>
+        <TaskLineRow
+          task={DEMO_PITCH_TASK}
+          variant='yours'
+          onOpen={vi.fn()}
+          now={DEMO_TASKS_NOW}
+        />
+      </TaskLineDensityContext.Provider>
+    );
+
+    const row = screen.getByTestId('task-line-row-yours-pitch');
+    expect(row).toHaveTextContent(/^Approve the pitch for First Frost$/);
+    // Row actions fade in on this row's hover or focus, not the sidebar's.
+    expect(row).toHaveClass('group');
   });
 });

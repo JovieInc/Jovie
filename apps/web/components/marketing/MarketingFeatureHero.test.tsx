@@ -1,0 +1,153 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  MarketingFeatureHero,
+  type MarketingFeatureHeroKind,
+} from './MarketingFeatureHero';
+
+vi.mock('next/link', () => ({
+  default: ({
+    href,
+    children,
+    prefetch: _prefetch,
+    ...props
+  }: {
+    href: string;
+    prefetch?: boolean;
+    children: React.ReactNode;
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+function renderHero(kind: MarketingFeatureHeroKind) {
+  return render(
+    <MarketingFeatureHero
+      kind={kind}
+      headingId='t'
+      owner='apps/web/components/marketing/MarketingFeatureHero.test.tsx'
+      title='DSP links'
+      support='One outbound link per service.'
+      primaryCta={{ href: '/start', label: 'Claim your profile' }}
+      quietLink={{ href: '/product', label: 'Product' }}
+      mediaTestId='media'
+      footer={<p>More copy</p>}
+    >
+      <p>Live rows</p>
+    </MarketingFeatureHero>
+  );
+}
+
+describe('MarketingFeatureHero', () => {
+  it.each(['phone', 'panel'] as const)(
+    'sets the copy before the large %s product, as one F-layout hero',
+    kind => {
+      renderHero(kind);
+      const hero = screen.getByTestId('marketing-section-hero');
+      expect(hero).toHaveAttribute(
+        'data-marketing-variant',
+        'split-screenshot-right'
+      );
+      const root = hero.closest('[data-hero-kind]');
+      expect(root).toHaveAttribute('data-hero-kind', kind);
+      expect(root).toHaveAttribute('data-accent', 'ion');
+
+      const title = within(hero).getByRole('heading', { level: 1 });
+      expect(title).toHaveClass('marketing-h1-max-two-lines');
+      expect(within(hero).getAllByRole('link')).toHaveLength(2);
+      expect(
+        within(hero).getByRole('link', { name: 'Claim your profile' })
+      ).toHaveAttribute('data-primary-action', 'true');
+
+      const media = screen.getByTestId('media');
+      expect(media).toHaveTextContent('Live rows');
+      expect(
+        title.compareDocumentPosition(media) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(screen.getByText('More copy')).toBeVisible();
+    }
+  );
+
+  it('puts a panel in one frame and a phone in the device screen', () => {
+    const { unmount } = renderHero('panel');
+    expect(screen.getByTestId('media')).toHaveClass(
+      'marketing-feature-hero__panel',
+      'marketing-rounded-frame'
+    );
+    unmount();
+    renderHero('phone');
+    expect(screen.getByTestId('media')).not.toHaveClass(
+      'marketing-rounded-frame'
+    );
+    expect(
+      screen.getByTestId('media').closest('.marketing-feature-hero__phone')
+    ).not.toBeNull();
+  });
+
+  it.each(['panel', 'wide'] as const)(
+    'takes a ready-made primary button on the %s kind',
+    kind => {
+      render(
+        <MarketingFeatureHero
+          kind={kind}
+          headingId='t'
+          owner='apps/web/components/marketing/MarketingFeatureHero.test.tsx'
+          title='Download'
+          support='One line.'
+          primaryCta={
+            <button type='button' data-tracking='download_mac_dmg'>
+              Download for Mac
+            </button>
+          }
+          mediaTestId='media'
+        >
+          <p>App</p>
+        </MarketingFeatureHero>
+      );
+      const hero = screen.getByTestId('marketing-section-hero');
+      expect(
+        within(hero).getByRole('button', { name: 'Download for Mac' })
+      ).toHaveAttribute('data-tracking', 'download_mac_dmg');
+      expect(within(hero).queryAllByRole('link')).toHaveLength(0);
+    }
+  );
+
+  it('centres the copy over a full-width stage for the wide kind', () => {
+    renderHero('wide');
+    const hero = screen.getByTestId('marketing-section-hero');
+    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
+    expect(hero.closest('[data-hero-kind]')).toBeNull();
+    expect(screen.getByTestId('media')).toHaveTextContent('Live rows');
+  });
+
+  it('keeps the light origin fixed while the media grows, so it never counts as layout shift', () => {
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureHero.css'),
+      'utf8'
+    );
+    const rule = css.match(/\.marketing-feature-hero__light\s*\{([^}]*)\}/);
+    const inset = rule?.[1].match(/inset:\s*([^;]+);/)?.[1].trim();
+    expect(inset).toMatch(/^calc\(-1 \* var\(--space-\d+\)\) -25% -20%$/);
+  });
+
+  it('gives the phone height to bottom padding under the cookie card on phones, so the hero height never changes', () => {
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureHero.css'),
+      'utf8'
+    );
+    const phones = css.match(
+      /@media \(max-width: 767\.98px\) \{([\s\S]*?)\n\}/
+    )?.[1];
+    expect(phones).toBeDefined();
+    expect(phones).toMatch(
+      /__section\s*\{\s*padding-bottom: var\(--cookie-banner-h, 0px\);/
+    );
+    expect(phones).toMatch(
+      /__phone\s*\{\s*height: calc\(\s*var\(--feature-hero-phone-show\) - var\(--cookie-banner-h, 0px\)\s*\);/
+    );
+  });
+});

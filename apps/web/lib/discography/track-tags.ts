@@ -1,3 +1,5 @@
+import { requireDspDisplayName } from '@/lib/dsp-registry';
+
 export const TRACK_TAG_LABELS = {
   title: 'Title',
   artists: 'Artists',
@@ -15,7 +17,7 @@ export const TRACK_TAG_FIELDS = Object.keys(
 export const TRACK_TAG_SOURCES = {
   user: 'Edited by you',
   file_tags: 'From file tags',
-  apple_music: 'Apple Music',
+  apple_music: requireDspDisplayName('apple_music'),
   measured: 'Measured',
 } as const;
 

@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { UTM_LINKS_COPY, UTM_LINKS_RESULT_URL } from '@/data/utmLinksCopy';
+import { splitSupport } from '../ProductFeatureLanding';
 import { UtmLinksLanding } from './UtmLinksLanding';
 
 vi.mock('next/link', () => ({
@@ -37,10 +38,12 @@ describe('UtmLinksLanding', () => {
     expect(hero.closest('[data-accent="ion"]')).not.toBeNull();
     const heading = screen.getByRole('heading', { level: 1 });
     expect(heading).toHaveTextContent(UTM_LINKS_COPY.headline);
-    expect(heading).toHaveAttribute('data-wrap', 'editorial-title');
-    expect(heading).toHaveClass('product-feature-title');
-    expect(heading).not.toHaveClass('line-clamp-2');
-    expect(screen.getByText(UTM_LINKS_COPY.support)).toBeVisible();
+    // The feature hero H1 is written to two lines and bounded there.
+    expect(heading).toHaveClass('marketing-h1-max-two-lines');
+    // The first sentence leads the hero; the rest follows below it.
+    const support = splitSupport(UTM_LINKS_COPY.support);
+    expect(within(hero).getByText(support.lead)).toBeVisible();
+    if (support.rest) expect(screen.getByText(support.rest)).toBeVisible();
 
     const builder = within(hero).getByTestId('utm-builder');
     expect(builder).toBeVisible();
@@ -68,11 +71,14 @@ describe('UtmLinksLanding', () => {
     render(<UtmLinksLanding />);
 
     // CI saw utm-links-panel grow 424px -> 775px at ~370ms and drag the
-    // centered copy down (CLS 0.0686). Columns top-align on md+, so panel
-    // height can never move the copy, and the builder reserves its final
+    // centered copy down (CLS 0.0686). The stage sits below the copy, so
+    // panel height can never move it, and the builder reserves its final
     // block size before the client island paints.
-    const hero = screen.getByTestId('marketing-section-hero');
-    expect(hero).toHaveClass('md:items-start');
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(
+      title.compareDocumentPosition(screen.getByTestId('utm-links-panel')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
 
     const reserve = screen
       .getByTestId('utm-links-panel')

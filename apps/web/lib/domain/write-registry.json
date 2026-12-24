@@ -270,6 +270,20 @@
       "tables": ["creatorProfiles"]
     },
     {
+      "id": "claim.decision-lease",
+      "entity": "claim decision lease",
+      "module": "apps/web/lib/claim/claim-decision-lease.server.ts",
+      "exports": ["reserveClaimDecision", "releaseClaimDecision"],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "claim.record",
+      "entity": "claim record",
+      "module": "apps/web/lib/claim/claim-record-store.server.ts",
+      "exports": ["persistClaimChange"],
+      "tables": ["creatorProfiles"]
+    },
+    {
       "id": "claim.finalize",
       "entity": "claim",
       "module": "apps/web/lib/claim/finalize.ts",

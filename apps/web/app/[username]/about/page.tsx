@@ -19,6 +19,8 @@ import {
   type EntityMentionContext,
   linkEntityMentions,
 } from '@/lib/profile/entity-mentions';
+import type { AboutFacts } from '@/lib/profile/person-facts/about';
+import { getPublicAboutFacts } from '@/lib/profile/person-facts/person-facts.server';
 import { toPublicArtist } from '@/lib/profile/public-profile-settings';
 import { resolveSpotifyArtistIdentity } from '@/lib/spotify/artist-id';
 import { logger } from '@/lib/utils/logger';
@@ -187,9 +189,31 @@ export default async function AboutPage({ params }: Props) {
     }
   })();
 
-  const [creditSegments, bioSegments] = await Promise.all([
+  // Role-specific About blocks read public facts only through
+  // getPublicPersonFacts. Failures drop the blocks, never the page.
+  const aboutFactsPromise = (async (): Promise<AboutFacts | null> => {
+    try {
+      const publicFacts = await getPublicAboutFacts(profile.id);
+      if (!publicFacts) return null;
+      return {
+        ...publicFacts,
+        unit:
+          profileSettings.personFactsUnit === 'metric' ? 'metric' : 'imperial',
+      };
+    } catch (error) {
+      logger.error(
+        'Error loading public about facts',
+        { error, profileId: profile.id, route: '/[username]/about' },
+        'public-profile'
+      );
+      return null;
+    }
+  })();
+
+  const [creditSegments, bioSegments, aboutFacts] = await Promise.all([
     creditSegmentsPromise,
     bioSegmentsPromise,
+    aboutFactsPromise,
   ]);
 
   return (
@@ -206,6 +230,7 @@ export default async function AboutPage({ params }: Props) {
         bioSegments={bioSegments}
         creditSegments={creditSegments}
         contacts={contacts}
+        aboutFacts={aboutFacts}
       />
     </ProfileIntentPage>
   );

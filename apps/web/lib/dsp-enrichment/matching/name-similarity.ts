@@ -172,8 +172,9 @@ export function normalizeArtistName(name: string): string {
     // Normalize Unicode (NFD decomposition then remove diacritics)
     .normalize('NFD')
     .replaceAll(/[\u0300-\u036f]/g, '')
-    // Remove special characters except spaces
-    .replaceAll(/[^\w\s]/g, '')
+    // Remove punctuation and symbols. Letters and digits in every script
+    // stay, so Arabic, Hebrew, Cyrillic or CJK names still compare.
+    .replaceAll(/[^\p{L}\p{N}_\s]/gu, '')
     // Replace multiple spaces with single space
     .replaceAll(/\s+/g, ' ')
     // Trim whitespace

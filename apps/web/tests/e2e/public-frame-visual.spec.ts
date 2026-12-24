@@ -35,7 +35,6 @@ const PUBLIC_PAGES: readonly { route: string; edge: string | null }[] = [
   { route: '/solutions/artists', edge: 'main h1' },
   { route: '/brand', edge: 'main h1' },
   { route: '/support', edge: 'main h1' },
-  { route: '/integrations', edge: 'main h1' },
   { route: '/changelog', edge: 'main h1' },
   { route: '/legal/terms', edge: 'main .public-legal-content' },
 ];

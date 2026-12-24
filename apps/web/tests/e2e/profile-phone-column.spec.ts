@@ -55,10 +55,16 @@ for (const viewport of PHONE_COLUMN_VIEWPORTS) {
       contentBox.y + contentBox.height,
       'content region must end inside the phone card'
     ).toBeLessThanOrEqual(surfaceBox.y + surfaceBox.height + 1);
+    // JOV-17936: the tabs live inside the scroll box, above the content,
+    // so no dock covers it.
     expect(
-      contentBox.y + contentBox.height,
-      'the floating dock must not cover the visible content scroll box'
-    ).toBeLessThanOrEqual(navigationBox.y + 1);
+      navigationBox.y,
+      'the tab strip must sit inside the content scroll box'
+    ).toBeGreaterThanOrEqual(contentBox.y - 1);
+    expect(
+      navigationBox.y + navigationBox.height,
+      'the tab strip must sit inside the content scroll box'
+    ).toBeLessThanOrEqual(contentBox.y + contentBox.height + 1);
 
     // Whatever overflows the card must be reachable by scrolling it.
     const { clientHeight, scrollHeight, overflowY } = await content.evaluate(

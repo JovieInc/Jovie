@@ -176,7 +176,7 @@ export const HERO_CODE_BINDING_BY_VARIANT = {
  */
 export const UNLOCKED_HERO_CODE_VARIANTS = [
   // centered-handle-claim retired from unlocked (unused in route manifest).
-  'centered-phone',
+  'centered-stage',
   'centered-none',
   // Freed when split-link-claim locked to left-phone (JOV-14242). /pay and
   // /product still bind this until they converge on the locked claim hero.
@@ -244,16 +244,6 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
     why: 'hero renders ClaimHandleForm',
   },
   {
-    url: '/instant-merch',
-    input: { useCase: 'aha-capture', captureId: 'chat-merch-option-card' },
-    why: 'hero mounts the merch review carousel as the aha capture',
-  },
-  {
-    url: '/youtube-thumbnails',
-    input: { useCase: 'informational' },
-    why: 'paste-first form sits below a copy-only hero',
-  },
-  {
     url: '/product',
     input: { useCase: 'claim-conversion', conversion: 'claim-handle' },
     why: 'hero renders ProductClaimCard',
@@ -319,11 +309,9 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
   },
   ...[
     '/about',
-    '/values',
     '/support',
     '/compare',
     '/compare/*',
-    '/alternatives/*',
     '/blog',
     '/blog/category/*',
   ].map(
