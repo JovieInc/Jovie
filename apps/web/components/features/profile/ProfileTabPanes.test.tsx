@@ -3,7 +3,10 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProfilePrimaryTab } from './contracts';
 import { BottomTabBar } from './nav/BottomTabBar';
-import { getProfileContentTabs } from './nav/visible-profile-tabs';
+import {
+  getProfileContentTabs,
+  type ProfileContentTab,
+} from './nav/visible-profile-tabs';
 import { HOME_LIT_MAX_SCROLL_PX, ProfileTabPanes } from './ProfileTabPanes';
 
 vi.mock('@/lib/hooks/useReducedMotion', () => ({
@@ -16,7 +19,7 @@ function Harness({
   onTabChange = () => {},
 }: {
   readonly initialTab?: ProfilePrimaryTab;
-  readonly tabs?: ProfilePrimaryTab[];
+  readonly tabs?: ProfileContentTab[];
   readonly onTabChange?: (tab: ProfilePrimaryTab) => void;
 }) {
   const [tab, setTab] = useState<ProfilePrimaryTab>(initialTab);

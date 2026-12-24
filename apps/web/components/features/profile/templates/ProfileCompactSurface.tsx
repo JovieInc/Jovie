@@ -501,7 +501,7 @@ export function ProfileCompactSurface({
   const usesPanes =
     showTabStrip &&
     renderMode === 'interactive' &&
-    (isHomeMode || contentTabs.includes(activeVisiblePrimaryTab));
+    (isHomeMode || contentTabs.some(tab => tab === activeVisiblePrimaryTab));
   const IdentityHeading =
     renderMode === 'preview' || !renderSemanticHeading ? 'p' : 'h1';
   const isMenuActive =
@@ -671,7 +671,7 @@ export function ProfileCompactSurface({
     />
   );
   const renderTabPanel = (
-    mode: ProfilePrimaryTab,
+    mode: Exclude<typeof activeVisiblePrimaryTab, 'profile'>,
     featuredSlug?: string | null
   ) => {
     const listed = featuredSlug

@@ -1,5 +1,10 @@
-import { getPermittedPublicProfileNavigation } from '@/lib/profile/route-config';
-import type { ProfilePrimaryTab } from '../contracts';
+import {
+  type BottomTabKey,
+  getPermittedPublicProfileNavigation,
+} from '@/lib/profile/route-config';
+
+/** A tab that holds content and swipes: every destination but Home. */
+export type ProfileContentTab = Exclude<BottomTabKey, 'profile'>;
 
 /** The destinations a profile shows, in strip order (JOV-14241, JOV-17936). */
 export function getVisibleProfileTabs({
@@ -15,8 +20,8 @@ export function getVisibleProfileTabs({
 /** The swipeable tabs in strip order: every visible tab but Home. */
 export function getProfileContentTabs(
   options: Readonly<{ hasTourDates: boolean; hasMusic?: boolean }>
-): ProfilePrimaryTab[] {
+): ProfileContentTab[] {
   return getVisibleProfileTabs(options)
     .map(tab => tab.id)
-    .filter(id => id !== 'profile');
+    .filter((id): id is ProfileContentTab => id !== 'profile');
 }

@@ -262,6 +262,27 @@ describe('BottomTabBar — interaction handlers', () => {
 
     expect(onTabSelect).toHaveBeenCalledWith('listen');
   });
+
+  it('moves one tab with the arrow keys and stops at the ends (JOV-17936)', () => {
+    const onTabSelect = vi.fn();
+    render(
+      <BottomTabBar {...makeProps({ onTabSelect, activeTab: 'listen' })} />
+    );
+    const music = screen.getByRole('button', { name: 'Music' });
+    fireEvent.keyDown(music, { key: 'ArrowRight' });
+    expect(onTabSelect).toHaveBeenLastCalledWith('tour');
+    expect(screen.getByRole('button', { name: 'Events' })).toHaveFocus();
+    fireEvent.keyDown(music, { key: 'ArrowLeft' });
+    expect(onTabSelect).toHaveBeenLastCalledWith('profile');
+    onTabSelect.mockClear();
+    render(
+      <BottomTabBar {...makeProps({ onTabSelect, activeTab: 'about' })} />
+    );
+    fireEvent.keyDown(screen.getAllByRole('button', { name: 'About' })[1], {
+      key: 'ArrowRight',
+    });
+    expect(onTabSelect).not.toHaveBeenCalled();
+  });
 });
 
 // ---------------------------------------------------------------------------

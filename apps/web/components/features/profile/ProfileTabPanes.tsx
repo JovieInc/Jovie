@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 import type { ProfilePrimaryTab } from './contracts';
+import type { ProfileContentTab } from './nav/visible-profile-tabs';
 
 /**
  * Phone profile tabs as one scroll plus side-by-side panes (JOV-17936, Tim
@@ -48,7 +49,7 @@ type Stage = {
 
 export interface ProfileTabPanesProps {
   /** Content tabs in strip order, Home excluded (e.g. listen, tour, about). */
-  readonly tabs: readonly ProfilePrimaryTab[];
+  readonly tabs: readonly ProfileContentTab[];
   /** The URL's tab; 'profile' and the first content tab share pane 0. */
   readonly activeTab: ProfilePrimaryTab;
   readonly onTabChange: (tab: ProfilePrimaryTab) => void;
@@ -56,14 +57,17 @@ export interface ProfileTabPanesProps {
     litTab: ProfilePrimaryTab,
     onSelect: (tab: ProfilePrimaryTab) => void
   ) => ReactNode;
-  readonly renderPane: (tab: ProfilePrimaryTab, index: number) => ReactNode;
+  readonly renderPane: (tab: ProfileContentTab, index: number) => ReactNode;
 }
 
 function paneIndexOf(
-  tabs: readonly ProfilePrimaryTab[],
+  tabs: readonly ProfileContentTab[],
   tab: ProfilePrimaryTab
 ): number {
-  return Math.max(0, tabs.indexOf(tab));
+  return Math.max(
+    0,
+    tabs.findIndex(candidate => candidate === tab)
+  );
 }
 
 /** Press-photo strips and other sideways scrollers keep their own swipe. */

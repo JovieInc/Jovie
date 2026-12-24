@@ -1,3 +1,4 @@
+// @coverage-via apps/web/components/features/profile/templates/ProfileCompactSurface.test.tsx
 import { ArrowRight } from 'lucide-react';
 import { FooterBranding } from '@/components/molecules/FooterBranding';
 import { ProofClaimCtaLink } from '@/features/profile/ProofClaimCtaLink';
