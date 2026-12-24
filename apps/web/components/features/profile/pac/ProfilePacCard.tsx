@@ -62,6 +62,7 @@ const FEATURED_FALLBACK_ACCENT: ProfileCardAccentAssignment = {
 };
 
 import { featuredArtLoadHints } from './featured-art-hints';
+import { resolvePacArt } from './pac-art';
 import {
   hasReachedListenThreshold,
   type PacContext,
@@ -896,32 +897,18 @@ export function ProfilePacCard({
   const usesFullWidthCaptureLayout =
     isProfileLandscape && (isCaptureState || state.kind === 'success');
 
-  // Art zone: state-relevant artwork. The merch state shows the merch image;
-  // every other state shows the release artwork (artist image as fallback).
-  const artImageUrl =
-    state.kind === 'merch'
-      ? (merchCard?.primaryImageUrl ??
-        release?.artworkUrl ??
-        artist.image_url ??
-        null)
-      : (release?.artworkUrl ?? artist.image_url ?? null);
-  const artImageAlt =
-    state.kind === 'merch'
-      ? (merchCard?.title ?? 'Merch')
-      : release
-        ? `${release.title} artwork`
-        : artist.name;
-  const isReleaseArtwork =
-    state.kind !== 'merch' && Boolean(release?.artworkUrl);
-  // People are circular, artwork square (Tim, 2026-12-23): when the art
-  // zone falls back to the artist's photo, it is a circle.
-  const isPersonArt =
-    !isReleaseArtwork &&
-    Boolean(artist.image_url) &&
-    artImageUrl === artist.image_url;
-  const fallbackArtRadiusClassName = isPersonArt
-    ? 'rounded-full'
-    : 'rounded-(--profile-action-radius)';
+  const {
+    url: artImageUrl,
+    alt: artImageAlt,
+    isReleaseArtwork,
+    isPersonArt,
+    fallbackRadiusClassName: fallbackArtRadiusClassName,
+  } = resolvePacArt({
+    stateKind: state.kind,
+    release: release ?? null,
+    merchCard: merchCard ?? null,
+    artist,
+  });
 
   // Exposure ref on the outer card (callback ref).
   const sectionRef = useCallback(

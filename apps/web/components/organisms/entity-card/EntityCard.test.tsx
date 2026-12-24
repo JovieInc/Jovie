@@ -451,6 +451,34 @@ describe('ProfilePacCard landscape states', () => {
     }
   );
 
+  it('shows the artist photo fallback as a circle and release art square (JOV-17937)', () => {
+    const { container, rerender } = render(
+      <ProfilePacCard
+        artist={pacArtist}
+        assignment={DEFAULT_PROFILE_PAC_ASSIGNMENT}
+        layout='profile-landscape'
+        renderMode='preview'
+        captureEnabled={false}
+        hasTip
+      />
+    );
+    const artFrame = () =>
+      container.querySelector('[data-testid="profile-pac"] > div');
+    expect(artFrame()).toHaveClass('rounded-full');
+
+    rerender(
+      <ProfilePacCard
+        artist={pacArtist}
+        release={pacRelease}
+        assignment={DEFAULT_PROFILE_PAC_ASSIGNMENT}
+        layout='profile-landscape'
+        renderMode='preview'
+        captureEnabled={false}
+      />
+    );
+    expect(artFrame()).not.toHaveClass('rounded-full');
+  });
+
   it('never prompts, submits, or emits capture events when capture is disabled', async () => {
     render(
       <ProfilePacCard

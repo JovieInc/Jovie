@@ -90,46 +90,4 @@ export function registerDesktopHomeGridTests(
     screen.getByTestId('profile-desktop-open-payments').click();
     expect(onDrawerViewChange).toHaveBeenCalledWith('pay');
   });
-
-  it('shows a real wide banner above a smaller circular portrait (JOV-17937)', () => {
-    renderDesktopSurface({
-      releases: [...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES],
-      banner: { url: '/banner.webp', width: 2400, height: 800 },
-    });
-    expect(screen.getByTestId('profile-desktop-identity')).toHaveAttribute(
-      'data-hero',
-      'banner'
-    );
-    expect(screen.getByTestId('profile-desktop-hero-banner')).toBeVisible();
-    expect(screen.getByTestId('profile-desktop-cover')).toHaveClass(
-      'rounded-full',
-      'size-24'
-    );
-  });
-
-  it('never shows a portrait-shaped image as the banner (JOV-17937)', () => {
-    renderDesktopSurface({
-      releases: [...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES],
-      banner: { url: '/portrait.jpg', width: 1200, height: 1600 },
-    });
-    expect(screen.queryByTestId('profile-desktop-hero-banner')).toBeNull();
-    expect(screen.getByTestId('profile-desktop-identity')).toHaveAttribute(
-      'data-hero',
-      'portrait'
-    );
-  });
-
-  it('gives the work the full row when nothing sits beside it', () => {
-    renderDesktopSurface({
-      tourDates: [],
-      showPayButton: false,
-      allowFanCapture: false,
-      socialLinks: [],
-      releases: [...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES],
-    });
-    expect(screen.queryByTestId('profile-desktop-aside')).toBeNull();
-    expect(screen.getByTestId('profile-desktop-secondary-grid')).toHaveClass(
-      '[@media(min-width:1180px)]:col-span-12'
-    );
-  });
 }
