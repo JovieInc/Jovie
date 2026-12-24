@@ -72,9 +72,11 @@ export function OnboardingStepFrame({
         aria-hidden='true'
         className='system-b-onboarding-step-light pointer-events-none absolute inset-0 -z-10'
       />
-      <header className='relative flex h-14 shrink-0 items-center justify-between px-5 sm:h-16 sm:px-8'>
-        <div className='flex min-w-0 items-center'>{leading}</div>
-        <div className='flex min-w-0 items-center justify-end gap-2'>
+      <header className='relative flex min-h-14 shrink-0 items-start justify-between px-5 py-1.5 sm:min-h-16 sm:px-8 sm:py-2.5'>
+        {leading ? (
+          <div className='flex min-h-11 min-w-0 items-center'>{leading}</div>
+        ) : null}
+        <div className='flex min-h-11 min-w-0 flex-1 items-center justify-end gap-2'>
           {trailing ?? <OnboardingStepMark />}
         </div>
       </header>

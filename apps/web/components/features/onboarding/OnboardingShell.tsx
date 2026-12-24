@@ -379,11 +379,11 @@ export function OnboardingIdentityConflict({
   }, [visible]);
   return (
     <div
-      className='relative flex min-w-0 justify-end'
+      className='flex w-full min-w-0 shrink-0 flex-col'
       data-testid='onboarding-identity-recovery-slot'
     >
       <div
-        className='flex h-11 min-w-0 shrink-0 items-center justify-end gap-3'
+        className='flex h-11 w-full min-w-0 shrink-0 items-center justify-end gap-3'
         data-testid='onboarding-sign-in-header'
       >
         {visible ? (
@@ -408,7 +408,7 @@ export function OnboardingIdentityConflict({
       </div>
       {visible && expanded ? (
         <div
-          className='absolute right-0 top-full z-popover flex w-72 flex-col items-start gap-2 rounded-xl bg-surface-1 p-3 text-left shadow-card'
+          className='ml-auto flex w-full max-w-72 flex-col items-start gap-2 py-3'
           id={detailsId}
           data-testid='onboarding-identity-conflict'
         >
