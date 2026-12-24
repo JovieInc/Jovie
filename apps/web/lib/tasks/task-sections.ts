@@ -154,6 +154,13 @@ const DAY_MONTH_YEAR_FORMAT = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 });
 
+const RELEASE_DAY_FORMAT = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
 /** "2 May 2024", or "16 January" within the current year. */
 export function formatTaskDay(
   value: Date | string | null | undefined,
@@ -164,6 +171,18 @@ export function formatTaskDay(
   return date.getFullYear() === now.getFullYear()
     ? DAY_MONTH_FORMAT.format(date)
     : DAY_MONTH_YEAR_FORMAT.format(date);
+}
+
+/**
+ * The day a release came out. Release dates are calendar days stored at UTC
+ * midnight, so they are read in UTC; local time shows the day before in the
+ * Americas.
+ */
+export function formatReleaseDay(
+  value: Date | string | null | undefined
+): string | null {
+  const date = toDate(value);
+  return date ? RELEASE_DAY_FORMAT.format(date) : null;
 }
 
 /** "Today", "Tomorrow", "Friday", "3 days late", or a day for later dates. */

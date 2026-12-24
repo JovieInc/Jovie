@@ -74,6 +74,7 @@ describe('old-PR rule plan', () => {
         pr(5, 20, { headRefName: 'no-slash-branch' }),
         pr(6, 20, { headRefName: 'glm/sidebar' }),
         pr(7, 20, { inMergeQueue: true }),
+        pr(8, 20, { labels: ['approved-design'] }),
       ],
       { nowMs: NOW, policy }
     );
