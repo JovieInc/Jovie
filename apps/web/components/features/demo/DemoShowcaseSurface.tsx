@@ -25,6 +25,7 @@ import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 import type { InsightCategory } from '@/types/insights';
 import { DemoAuthShell } from './DemoAuthShell';
 import { DemoClientProviders } from './DemoClientProviders';
+import { DemoPublicProfileSurface } from './DemoPublicProfileSurface';
 import { DemoReleaseLandingSurface } from './DemoReleaseLandingSurface';
 import { DemoReleasePresaveSurface } from './DemoReleasePresaveSurface';
 import { DemoReleasesExperience } from './DemoReleasesExperience';
@@ -48,10 +49,7 @@ import {
 import { SettingsDemoHarness } from './SettingsDemoHarness';
 import type { DemoShowcaseSurfaceId } from './showcase-surfaces';
 
-type DemoRenderableSurfaceId = Exclude<
-  DemoShowcaseSurfaceId,
-  'public-profile' | 'demo-artist-profile'
->;
+type DemoRenderableSurfaceId = Exclude<DemoShowcaseSurfaceId, 'public-profile'>;
 
 // Studio previews pull in the full registry; other demo surfaces do not need it.
 const DemoDesignStudioShowcase = dynamic(() =>
@@ -266,6 +264,8 @@ export function DemoShowcaseSurface({
       return <DemoReleasePresaveSurface />;
     case 'release-tasks':
       return <DemoReleaseTasksSurface />;
+    case 'demo-artist-profile':
+      return <DemoPublicProfileSurface audience='signed-in' />;
     case 'tim-white-profile':
       return <DemoTimWhiteProfileSurface />;
     case 'music-ai-command':

@@ -218,7 +218,7 @@ describe('DemoTimWhiteProfileSurface', () => {
       artist: expect.objectContaining({
         id: 'homepage-template-profile',
         handle: 'you',
-        name: 'Example artist',
+        name: 'Example creator',
         is_verified: false,
       }),
       contacts: [],

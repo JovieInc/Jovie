@@ -1,12 +1,14 @@
 import {
-  buildDemoArtistReleases,
   buildDemoArtistShows,
   DEMO_ARTIST_AVATAR_SRC,
   DEMO_ARTIST_NAME,
   DEMO_ARTIST_SOCIAL_LINKS,
-  type DemoArtistCredit,
   PUBLIC_DEMO_ARTIST_NAME,
 } from '@/lib/demo-artist';
+import {
+  buildDemoArtistReleases,
+  type DemoArtistCredit,
+} from '@/lib/demo-artist-catalog';
 import type { ProviderKey } from '@/lib/discography/types';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 
@@ -350,7 +352,7 @@ export function publicDemoReleases(persona: DemoPersona): DemoPersonaRelease[] {
 
 /**
  * The demo artist as a public marketing page shows it: the same covers and
- * catalog, named "Example artist", with no follower count or popularity
+ * catalog, named "Example creator", with no follower count or popularity
  * (`no-invented-customer.mjs`).
  */
 export function toPublicDemoPersona(persona: DemoPersona): DemoPersona {

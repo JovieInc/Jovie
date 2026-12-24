@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import { providerConfig } from '@/app/app/(shell)/dashboard/releases/config';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
-import type { DemoArtistCredit } from '@/lib/demo-artist';
+import type { DemoArtistCredit } from '@/lib/demo-artist-catalog';
 import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
 import { DemoClientProviders } from './DemoClientProviders';
 import { DEMO_RELEASE_VIEW_MODELS } from './mock-release-data';

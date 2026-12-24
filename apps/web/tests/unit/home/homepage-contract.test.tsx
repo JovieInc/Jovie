@@ -261,7 +261,7 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(sources.length).toBeGreaterThan(0);
     expect(sources.filter(src => !allowed.includes(src))).toEqual([]);
     expect([...new Set(sources)].sort()).toEqual([...new Set(allowed)].sort());
-    expect(container.textContent).not.toContain('Example artist');
+    expect(container.textContent).not.toContain('Example creator');
     // The profile capture is the template identity: no face on `/`.
     expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');
   });

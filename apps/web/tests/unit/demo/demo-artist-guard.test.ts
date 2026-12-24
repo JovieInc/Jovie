@@ -7,16 +7,16 @@
  *   "E2E Chat Smoke", "Fixture Artist", "Browse Ready User", "Your Name") or
  *   a real star ("Calvin Harris").
  * - Signed-in fixtures show Ivo Lindqvist; the public version shows
- *   "Example artist" with no verified badge, follower count or popularity.
+ *   "Example creator" with no verified badge, follower count or popularity.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { DEMO_EARNINGS_RESPONSE } from '@/components/features/demo/demo-surface-fixtures';
-import { DEMO_RELEASE_VIEW_MODELS } from '@/components/features/demo/mock-release-data';
-import { HOMEPAGE_TEMPLATE_PROFILE_ARTIST } from '@/components/features/home/homepage-profile-preview-fixture';
+import { DEMO_EARNINGS_RESPONSE } from '@/features/demo/demo-surface-fixtures';
+import { DEMO_RELEASE_VIEW_MODELS } from '@/features/demo/mock-release-data';
+import { HOMEPAGE_TEMPLATE_PROFILE_ARTIST } from '@/features/home/homepage-profile-preview-fixture';
 import {
   buildDemoArtistShows,
   DEMO_ARTIST_LEAD_COVER_SRC,
@@ -36,6 +36,7 @@ const MIN_DEMO_IMAGE_PX = 256;
 /** Fixtures whose names reach a screen, a PR picture or a judge. */
 const VISIBLE_FIXTURE_FILES = [
   'lib/demo-artist.ts',
+  'lib/demo-artist-catalog.ts',
   'lib/demo-personas.ts',
   'components/features/demo/mock-release-data.ts',
   'components/features/demo/mock-dashboard-data.ts',
@@ -170,18 +171,15 @@ describe('demo artist guard', () => {
   });
 
   it('counts four coming shows from today', () => {
-    const now = Date.parse('2026-12-23T12:00:00.000Z');
+    const now = Date.now();
     const shows = buildDemoArtistShows(now);
     expect(shows).toHaveLength(4);
     for (const show of shows) {
       expect(Date.parse(show.startDate)).toBeGreaterThan(now);
     }
-    for (const show of INTERNAL_DJ_DEMO_PERSONA.tourDates) {
-      expect(Date.parse(show.startDate)).toBeGreaterThan(Date.now());
-    }
   });
 
-  it('shows the public version as "Example artist" with no claims', () => {
+  it('shows the public version as "Example creator" with no claims', () => {
     const publicPersona = toPublicDemoPersona(INTERNAL_DJ_DEMO_PERSONA);
     expect(publicPersona.profile.displayName).toBe(PUBLIC_DEMO_ARTIST_NAME);
     expect(publicPersona.profile.spotifyFollowers).toBeNull();

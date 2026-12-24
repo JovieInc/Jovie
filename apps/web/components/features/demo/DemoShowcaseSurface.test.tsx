@@ -66,4 +66,18 @@ describe('DemoShowcaseSurface', () => {
     expect(input).toHaveValue('newhandle');
     expect(input).toHaveFocus();
   });
+
+  it("shows the demo artist's audience insight on the analytics surface", async () => {
+    render(<DemoShowcaseSurface surface='analytics' />);
+    expect(
+      await screen.findByText('Copenhagen is heating up')
+    ).toBeInTheDocument();
+  });
+
+  it('renders the signed-in demo artist profile', async () => {
+    render(<DemoShowcaseSurface surface='demo-artist-profile' />);
+    expect(
+      await screen.findByTestId('demo-showcase-public-profile')
+    ).toHaveAttribute('data-demo-audience', 'signed-in');
+  });
 });

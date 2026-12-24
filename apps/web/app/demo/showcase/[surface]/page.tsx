@@ -32,11 +32,7 @@ export default async function DemoShowcasePage({
   }
 
   if (surface === 'public-profile') {
-    return <DemoPublicProfileSurface audience='public' />;
-  }
-
-  if (surface === 'demo-artist-profile') {
-    return <DemoPublicProfileSurface audience='signed-in' />;
+    return <DemoPublicProfileSurface />;
   }
 
   return <DemoShowcaseSurface surface={surface} />;

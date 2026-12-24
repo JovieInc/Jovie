@@ -45,14 +45,14 @@ describe('DemoPublicProfileSurface', () => {
     );
   });
 
-  it('shows the public version as Example artist with no badge or links', async () => {
+  it('shows the public version as Example creator with no badge or links', async () => {
     const { DemoPublicProfileSurface } = await import(
       '@/features/demo/DemoPublicProfileSurface'
     );
     render(<DemoPublicProfileSurface />);
     const props = mockStaticArtistPage.mock
       .calls[0]?.[0] as StaticArtistPageProps;
-    expect(props.artist.name).toBe('Example artist');
+    expect(props.artist.name).toBe('Example creator');
     expect(props.artist.is_verified).toBe(false);
     expect(props.socialLinks).toEqual([]);
     expect(JSON.stringify(props)).not.toContain('Ivo Lindqvist');

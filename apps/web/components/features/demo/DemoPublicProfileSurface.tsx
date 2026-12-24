@@ -16,7 +16,7 @@ function rgbToHex(rgb: readonly number[]) {
 }
 
 /**
- * `public` is what marketing pages capture: "Example artist", no verified
+ * `public` is what marketing pages capture: "Example creator", no verified
  * badge, no counts (`no-invented-customer.mjs`). `signed-in` is the account
  * as its owner, tests and judges see it: Ivo Lindqvist (JOV-17950).
  */

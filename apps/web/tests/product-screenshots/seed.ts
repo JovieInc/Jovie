@@ -653,7 +653,6 @@ export async function seedScreenshotData() {
     })
     .where(eq(creatorProfiles.id, profile.id));
   console.log(`  ✓ Updated profile display name to "${DEMO_ARTIST_NAME}"\n`);
-
   // Ensure all required providers exist
   console.log('  Ensuring providers exist...');
   for (const provider of REQUIRED_PROVIDERS) {

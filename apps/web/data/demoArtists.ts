@@ -2,14 +2,14 @@
  * The homepage example slot for marketing surfaces.
  *
  * The fallback for the featured slot: when no opted-in artist is certified
- * (`data/featuredArtists.ts`), the slot shows "Example artist" (handle
+ * (`data/featuredArtists.ts`), the slot shows "Example creator" (handle
  * `example`). It is not a named person and it does not show a verified badge.
  * Tim (2026-11-12) is featured himself for now, so this is the fallback.
  *
  * Rules for every entry here:
  * - `demo: true`. Nothing in this file is a real person, artist, label or
  *   release. Swap a slot to a real artist only through an opt-in record.
- * - The visible name is "Example artist". A personal name reads as a customer.
+ * - The visible name is "Example creator". A personal name reads as a customer.
  * - The image folder slug stays `ivo-lindqvist` so the rendered stills do not
  *   move. Imagery is procedural night stills from
  *   `scripts/demo-artists/render-demo-covers.py`:
@@ -37,44 +37,44 @@ const IVO = '/img/demo-artists/ivo-lindqvist';
 export const DEMO_ARTIST_IVO_LINDQVIST: DemoArtist = {
   demo: true,
   slug: 'ivo-lindqvist',
-  name: 'Example artist',
+  name: 'Example creator',
   handle: 'example',
   profileDisplay: 'jov.ie/example',
   avatarSrc: `${IVO}/avatar.webp`,
   releases: [
     {
       title: 'Slow Weather',
-      byline: 'Example artist',
+      byline: 'Example creator',
       year: '2026',
       src: `${IVO}/slow-weather.webp`,
     },
     {
       title: 'Night Ferry',
-      byline: 'Example artist',
+      byline: 'Example creator',
       year: '2025',
       src: `${IVO}/night-ferry.webp`,
     },
     {
       title: 'Glass Coast',
-      byline: 'Example artist',
+      byline: 'Example creator',
       year: '2025',
       src: `${IVO}/glass-coast.webp`,
     },
     {
       title: 'Paper Satellites',
-      byline: 'Example artist',
+      byline: 'Example creator',
       year: '2024',
       src: `${IVO}/paper-satellites.webp`,
     },
     {
       title: 'Low Sun',
-      byline: 'Example artist',
+      byline: 'Example creator',
       year: '2024',
       src: `${IVO}/low-sun.webp`,
     },
     {
       title: 'First Frost',
-      byline: 'Example artist',
+      byline: 'Example creator',
       year: '2023',
       src: `${IVO}/first-frost.webp`,
     },
@@ -107,13 +107,13 @@ export function isDemoArtist(artist: { readonly demo?: boolean }): boolean {
 
 /**
  * Whose the mockups are, for labels: "Tim White’s" for a real artist, "an
- * example artist’s" for a demo, so a label never names an invented person.
+ * example creator’s" for a demo, so a label never names an invented person.
  */
 export function featuredArtistPossessive(artist: {
   readonly demo?: boolean;
   readonly name: string;
 }): string {
-  return isDemoArtist(artist) ? 'an example artist’s' : `${artist.name}’s`;
+  return isDemoArtist(artist) ? 'an example creator’s' : `${artist.name}’s`;
 }
 
 const capitalize = (text: string) =>

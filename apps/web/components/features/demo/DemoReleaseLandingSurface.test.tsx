@@ -20,14 +20,16 @@ vi.mock('./DemoClientProviders', () => ({
 
 vi.mock('@/app/r/[slug]/ReleaseLandingPage', () => ({
   ReleaseLandingPage: ({
+    credits,
     providers,
     release,
   }: {
+    readonly credits?: unknown;
     readonly providers: { label: string; url: string }[];
     readonly release: { title: string };
   }) => (
     <div data-testid='release-landing-page'>
-      {releaseLandingProps({ providers, release })}
+      {releaseLandingProps({ credits, providers, release })}
       <h1>{release.title}</h1>
       {providers.map(provider => (
         <a key={provider.url} href={provider.url}>
@@ -94,5 +96,21 @@ describe('DemoReleaseLandingSurface', () => {
     await user.tab();
 
     await expectNoA11yViolations(container);
+  });
+
+  it("credits the demo artist's lead single from its persona release", () => {
+    render(<DemoReleaseLandingSurface />);
+
+    const { credits } = releaseLandingProps.mock.calls[0]?.[0] as {
+      credits: { label: string; entries: { name: string }[] }[];
+    };
+    expect(credits.map(group => [group.label, group.entries[0]?.name])).toEqual(
+      [
+        ['Primary artist', 'Ivo Lindqvist'],
+        ['Producer', 'Ivo Lindqvist'],
+        ['Mix engineer', 'Mira Holm'],
+        ['Mastering engineer', 'Jonas Ek'],
+      ]
+    );
   });
 });
