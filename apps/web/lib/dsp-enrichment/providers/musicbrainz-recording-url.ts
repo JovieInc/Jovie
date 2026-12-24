@@ -10,6 +10,7 @@ import {
 } from './musicbrainz';
 
 const ISRC_PATTERN = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
+const STOREFRONT_PREFIX = new RegExp(`^/intl-${'[a-z]'}+(?:-${'[a-z]'}+)*/`);
 const APPLE_MUSIC_HOSTS = new Set([
   'music.apple.com',
   'itunes.apple.com',
@@ -169,7 +170,7 @@ function musicBrainzRecordingResources(url: URL): string[] {
   }
   if (url.hostname === 'open.spotify.com') {
     const id = /^\/track\/([A-Za-z0-9]{22})\/?$/.exec(
-      url.pathname.replace(/^\/intl-[a-z]+(?:-[a-z]+)*\//, '/')
+      url.pathname.replace(STOREFRONT_PREFIX, '/')
     )?.[1];
     return id ? [`https://open.spotify.com/track/${id}`] : [];
   }
