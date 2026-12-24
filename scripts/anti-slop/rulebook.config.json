@@ -1,0 +1,110 @@
+{
+  "note": "Authored inputs for scripts/anti-slop/rulebook.mjs. Rules live in their own sources; this file only orders sources, sets check tiers a source does not state, and owns the Pen lint thresholds.",
+  "precedence": {
+    "taste-sheet": 100,
+    "invariant": 90,
+    "design-md": 80,
+    "anti-slop": 70,
+    "art-direction": 60,
+    "interface": 50,
+    "direction": 20,
+    "candidate": 10
+  },
+  "designMdSections": {
+    "Authority and precedence": "not-rules",
+    "Do not fuck with art (founder-locked 2026-08-13)": "rules",
+    "Icon and Text Alignment": "rules",
+    "Enforcement": "not-rules",
+    "Layout Shift Prevention (Visual Stability)": "rules"
+  },
+  "tiers": {
+    "TASTE-01": "human",
+    "TASTE-04": "vision-fast",
+    "TASTE-05": "vision-fast",
+    "TASTE-06": "deterministic",
+    "TASTE-08": "deterministic",
+    "TASTE-09": "deterministic",
+    "TASTE-10": "deterministic",
+    "TASTE-13": "deterministic",
+    "TASTE-14": "deterministic",
+    "TASTE-16": "deterministic",
+    "TASTE-21": "vision-fast",
+    "TASTE-22": "deterministic",
+    "TASTE-23": "deterministic",
+    "TASTE-24": "deterministic",
+    "TASTE-28": "vision-fast",
+    "TASTE-31": "human",
+    "TASTE-32": "human",
+    "INV-019/logo-visible-bounds-normalization": "deterministic",
+    "INV-019/marketing-o-mark-32": "deterministic",
+    "INV-019/no-serif-product-source": "deterministic",
+    "INV-019/text-aware-contrast": "deterministic",
+    "INV-019/contextual-control-sizing": "deterministic",
+    "INV-019/do-not-fuck-with-art": "vision-fast",
+    "INV-019/background-never-focal": "vision-fast",
+    "ADB-02": "vision-fast",
+    "ADB-04": "deterministic",
+    "ADB-13": "vision-fast"
+  },
+  "penChecks": {
+    "spacing": {
+      "rules": ["ASR-029"],
+      "params": { "scale": [0, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160] }
+    },
+    "rhythm": {
+      "rules": ["ASR-029"],
+      "params": { "gaps": [128, 160, 192], "tolerance": 2 }
+    },
+    "edges": {
+      "rules": ["TASTE-14"],
+      "params": { "left": 96, "right": 1344, "minRoot": 1200, "tolerance": 2 }
+    },
+    "headerLine": { "rules": ["ASR-029"], "params": { "drift": 1 } },
+    "siblings": { "rules": ["TASTE-14"], "params": { "min": 3 } },
+    "overlap": { "rules": ["ASR-026"], "params": {} },
+    "headings": {
+      "rules": ["TASTE-10", "ASR-050"],
+      "params": {
+        "h2Size": 40,
+        "h2Lines": 2,
+        "h3Size": 24,
+        "h3Lines": 3,
+        "eyebrowSize": 14,
+        "eyebrowLines": 1
+      }
+    },
+    "contrast": {
+      "rules": ["INV-019/text-aware-contrast"],
+      "params": { "normal": 4.5, "large": 3, "largeSize": 24 }
+    },
+    "colorFill": {
+      "rules": ["TASTE-05", "ASR-054"],
+      "params": { "chroma": 40, "dot": 24 }
+    },
+    "focalPoint": { "rules": ["ASR-054"], "params": { "set": 3 } },
+    "closingField": {
+      "rules": ["TASTE-05"],
+      "params": { "hueMin": 200, "hueMax": 300, "same": 0.05 }
+    },
+    "gridLines": { "rules": ["TASTE-13", "ASR-049"], "params": { "lines": 3 } },
+    "strayLine": { "rules": ["TASTE-13", "ASR-051"], "params": {} },
+    "mediaAspect": {
+      "rules": ["ASR-057"],
+      "params": {
+        "ratios": [2, 2.4, 1.7777777777777777],
+        "tolerance": 0.02,
+        "minWidth": 240
+      }
+    },
+    "flatControl": {
+      "rules": ["TASTE-23"],
+      "params": { "minHeight": 20, "maxHeight": 72, "maxWidth": 520 }
+    },
+    "sharedControl": { "rules": ["TASTE-25"], "params": {} },
+    "brandCasing": { "rules": ["ASR-056"], "params": {} },
+    "homeHeadline": {
+      "rules": ["ASR-055"],
+      "params": { "text": "Make your work easy to find." }
+    }
+  }
+}

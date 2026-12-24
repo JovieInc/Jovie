@@ -69,6 +69,8 @@ describe('TaskSectionedList', () => {
     expect(lowSun).toHaveTextContent('Low Sun');
     expect(lowSun).toHaveTextContent('14 March 2019');
     expect(lowSun).toHaveTextContent('12 left');
+    expect(lowSun.lastElementChild).toHaveAttribute('aria-hidden', 'true');
+    expect(lowSun.lastElementChild).toHaveClass('w-6');
     expect(screen.getByRole('button', { name: '41 Done' })).toHaveAttribute(
       'aria-expanded',
       'false'
