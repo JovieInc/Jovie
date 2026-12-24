@@ -26,14 +26,21 @@ const forbiddenStaticBypassPatterns = [
 const requiredSharedPrimitives = [
   'MarketingContainer',
   'homepage-section-eyebrow',
-  'public-action-primary',
-  'public-action-secondary',
+  'MarketingPhoneImage',
+  'marketing-type-section',
   'FaqSection',
 ] as const;
-const currentProofScenario =
-  "getMarketingExportImage('dashboard-releases-desktop')";
-const retiredProofScenario =
-  "getMarketingExportImage('shell-v1-releases-desktop')";
+const currentProofScenarios = [
+  'audience-overview-desktop',
+  'audience-overview-mobile',
+  'release-catalog-desktop',
+  'release-catalog-mobile',
+] as const;
+const retiredProofScenarios = [
+  'dashboard-releases-desktop',
+  'dashboard-audience-desktop',
+  'shell-v1-releases-desktop',
+] as const;
 
 describe('download page System B source contract', () => {
   it('keeps download page visuals on named System B primitives', () => {
@@ -76,9 +83,12 @@ describe('download page System B source contract', () => {
   it('describes the current public demo proof without authenticated detail claims', () => {
     const source = readFileSync(resolve(process.cwd(), pageSourcePath), 'utf8');
 
-    expect(source).toContain(currentProofScenario);
-    expect(source).not.toContain(retiredProofScenario);
-    expect(source).toContain('Jovie public demo showing the releases catalog');
+    for (const scenario of currentProofScenarios) {
+      expect(source).toContain(`'${scenario}'`);
+    }
+    for (const scenario of retiredProofScenarios) {
+      expect(source).not.toContain(scenario);
+    }
     expect(source).not.toMatch(/authenticated releases|release details/i);
   });
 
