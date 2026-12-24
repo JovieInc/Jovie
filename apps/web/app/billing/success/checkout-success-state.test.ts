@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
 import {
   resolveCheckoutSuccessCopy,
@@ -82,6 +83,19 @@ describe('resolvePaidSuccessActions', () => {
     returnChatHref: null,
     nextStep: COUNTDOWN,
   };
+
+  it('offers a way to confirm the claim while proof is pending', () => {
+    expect(
+      resolvePaidSuccessActions({
+        ...base,
+        canOpenPage: false,
+        proofPending: true,
+      })
+    ).toEqual({
+      primary: { label: 'Open Jovie', href: '/app' },
+      secondary: { label: "Confirm It's You", href: CLAIM_STATUS_HREF },
+    });
+  });
 
   it('leads with the countdown page when a release is coming', () => {
     expect(resolvePaidSuccessActions(base)).toEqual({

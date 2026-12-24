@@ -1,6 +1,7 @@
 import { UPGRADE_ACTIVE_SUMMARY } from '@/app/onboarding/checkout/checkout-copy';
 import { APP_ROUTES } from '@/constants/routes';
 import type { UpgradeNextStep } from '@/lib/billing/upgrade-preview';
+import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import {
   getPlanDisplayName,
@@ -101,9 +102,29 @@ export interface PaidSuccessAction {
  * The one most useful step after paying (JOV-17982), and a quiet second one.
  * A chat upgrade goes back to its conversation; a buyer without a link claims
  * one; a page still waiting for proof opens the app; otherwise the countdown
- * page when a release is coming, else the artist's own page.
+ * page when a release is coming, else the artist's own page. An artist still
+ * waiting for proof gets a quiet way to confirm it's them.
  */
 export function resolvePaidSuccessActions(input: {
+  readonly plan: PaidPlanId;
+  readonly needsProfile: boolean;
+  readonly proofPending?: boolean;
+  readonly canOpenPage: boolean;
+  readonly returnChatHref: string | null;
+  readonly nextStep: UpgradeNextStep | null;
+}): {
+  readonly primary: PaidSuccessAction;
+  readonly secondary: PaidSuccessAction | null;
+} {
+  const actions = resolvePaidSuccessActionsForPage(input);
+  if (!input.proofPending || actions.secondary) return actions;
+  return {
+    primary: actions.primary,
+    secondary: { label: "Confirm It's You", href: CLAIM_STATUS_HREF },
+  };
+}
+
+function resolvePaidSuccessActionsForPage(input: {
   readonly plan: PaidPlanId;
   readonly needsProfile: boolean;
   readonly canOpenPage: boolean;

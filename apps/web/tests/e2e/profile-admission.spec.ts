@@ -1204,4 +1204,46 @@ test.describe('public profile browser admission', () => {
     await expect(runDspInteraction(page)).resolves.toBe(true);
     expect(runtimeErrors).toEqual([]);
   });
+  // JOVI-256: open tablet consent may overlap the action at rest, never trap it.
+  for (const [size, height, query] of [
+    ['900x1000 short', 1000, '&releases=none&events=empty'],
+    ['900x700', 700, ''],
+    ['red', 700, '&releases=none&events=empty'],
+  ] as const) {
+    test(`tablet consent keeps the action reachable: ${size} (JOVI-256)`, async ({
+      page,
+    }) => {
+      await installPublicRouteMocks(page);
+      await page.setExtraHTTPHeaders({ 'x-vercel-ip-country': 'DE' });
+      await page.setViewportSize({ width: 900, height });
+      await page.goto(
+        `/renders/profile-admission?layout=public&consent=open${query}`
+      );
+      await waitForSettledProfileLayout(page, 'compact');
+      if (size === 'red') {
+        await page.addStyleTag({
+          content:
+            '.profile-content-scroll-region { padding: 0 !important; scroll-padding: 0 !important; }',
+        });
+      }
+      const top = (selector: string) =>
+        page
+          .locator(selector)
+          .last()
+          .evaluate(e => e.getBoundingClientRect().toJSON());
+      const banner = await top('[data-testid="cookie-banner"]');
+      const under = async (selector: string) =>
+        (await top(selector)).bottom > banner.top;
+      const action = '[data-testid="profile-pac"] :is(a, button):visible';
+      const identity = await under('h1');
+      await page.locator(action).last().focus();
+      const focused = await under(action);
+      await page
+        .getByTestId('profile-content-scroll')
+        .evaluate(e => e.scrollTo({ top: e.scrollHeight }));
+      const scrolled = await under(action);
+      const red = size === 'red';
+      expect([identity, focused, scrolled]).toEqual([false, red, red]);
+    });
+  }
 });

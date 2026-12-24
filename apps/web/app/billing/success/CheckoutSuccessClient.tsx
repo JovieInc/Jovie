@@ -168,6 +168,7 @@ export function CheckoutSuccessClient({
       ? resolvePaidSuccessActions({
           plan: view.plan,
           needsProfile,
+          proofPending,
           canOpenPage,
           returnChatHref: receipt.returnChatHref,
           nextStep,

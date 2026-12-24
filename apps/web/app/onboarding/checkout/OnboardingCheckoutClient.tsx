@@ -4,6 +4,7 @@ import { Button } from '@jovie/ui';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { ClaimTerms } from '@/app/claim/ClaimTerms';
 import { recordOnboardingUpgradeOfferDecision } from '@/app/onboarding/actions/upgrade-offer';
 import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
 import { UpgradeScreen } from '@/components/organisms/billing/UpgradeScreen';
@@ -21,7 +22,6 @@ import {
   requireClaim,
 } from '@/lib/billing/offer/claims';
 import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
-import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
 import { getEntitlements } from '@/lib/entitlements/registry';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import { cn } from '@/lib/utils';
@@ -325,12 +325,7 @@ export function OnboardingCheckoutClient({
         {requireClaim('price.free')}
       </p>
       {proofPending ? (
-        <p
-          className='mt-4 text-xs leading-5 text-tertiary-token'
-          data-testid='checkout-go-live-terms'
-        >
-          {PROOF_PENDING_TERMS}
-        </p>
+        <ClaimTerms className='mt-4 text-xs leading-5 text-tertiary-token' />
       ) : null}
     </UpgradeScreen>
   );
