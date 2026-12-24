@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CreatorPlacementsPanel } from './CreatorPlacementsPanel';
@@ -84,19 +85,28 @@ function respond(body: unknown, status = 200) {
 
 afterEach(() => vi.unstubAllGlobals());
 
+function mount() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <CreatorPlacementsPanel
+        profileId={PROFILE}
+        releaseId={RELEASE}
+        disabled={false}
+      />
+    </QueryClientProvider>
+  );
+}
+
 describe('CreatorPlacementsPanel', () => {
   it('shows provider-reported videos with views and availability', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => respond({ placements }))
     );
-    render(
-      <CreatorPlacementsPanel
-        profileId={PROFILE}
-        releaseId={RELEASE}
-        disabled={false}
-      />
-    );
+    mount();
     expect(await screen.findByText(/1 video from 1 channel/)).toBeTruthy();
     expect(
       screen.getByText(/Reported by Thematic, last observed Mar 1, 2024/)
@@ -114,7 +124,8 @@ describe('CreatorPlacementsPanel', () => {
 
   it('imports only songs the artist confirmed', async () => {
     const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
-      if (!init?.method) return respond({ placements });
+      if (!init?.method || init.method === 'GET')
+        return respond({ placements });
       const body = JSON.parse(String(init.body));
       return body.mode === 'preview'
         ? respond({ preview })
@@ -130,13 +141,7 @@ describe('CreatorPlacementsPanel', () => {
           });
     });
     vi.stubGlobal('fetch', fetchMock);
-    render(
-      <CreatorPlacementsPanel
-        profileId={PROFILE}
-        releaseId={RELEASE}
-        disabled={false}
-      />
-    );
+    mount();
     await screen.findByText(/1 video from 1 channel/);
     const file = new File(['Song,Video URL\n'], 'export.csv', {
       type: 'text/csv',

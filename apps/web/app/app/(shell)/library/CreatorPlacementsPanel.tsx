@@ -1,7 +1,8 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { ProviderIcon } from '@/components/atoms/ProviderIcon';
 import { toast } from '@/components/feedback';
 import { DspQuietRow } from '@/components/molecules/inspector';
@@ -10,6 +11,8 @@ import type {
   PlacementImportResult,
   ReleaseVideoPlacementsView,
 } from '@/lib/library/creator-placements/types';
+import { REALTIME_CACHE } from '@/lib/queries/cache-strategies';
+import { FetchError, fetchWithTimeout } from '@/lib/queries/fetch';
 
 const panelCopy = 'system-b-library-drawer-panel-copy';
 const placementsEndpoint = '/api/library/creator-placements';
@@ -43,10 +46,17 @@ function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-async function readJson<T>(
-  response: Response
-): Promise<T & { error?: string }> {
-  return (await response.json().catch(() => ({}))) as T & { error?: string };
+function postPlacements<T>(body: Record<string, unknown>): Promise<T> {
+  return fetchWithTimeout<T>(placementsEndpoint, {
+    method: 'POST',
+    timeout: 120_000,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
 }
 
 function PlacementImporter({
@@ -63,7 +73,6 @@ function PlacementImporter({
   const [preview, setPreview] = useState<PlacementImportPreview | null>(null);
   const [mappings, setMappings] = useState<Record<string, string>>({});
   const [observedOn, setObservedOn] = useState(todayIsoDate);
-  const [busy, setBusy] = useState(false);
 
   const reset = () => {
     setCsvText(null);
@@ -72,76 +81,60 @@ function PlacementImporter({
     if (inputRef.current) inputRef.current.value = '';
   };
 
-  const choose = async (file: File | undefined) => {
-    if (!file) return;
-    setBusy(true);
-    try {
+  const previewMutation = useMutation({
+    mutationFn: async (file: File) => {
       const text = await file.text();
-      const response = await fetch(placementsEndpoint, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'preview',
-          creatorProfileId: profileId,
-          csvText: text,
-        }),
+      const result = await postPlacements<{ preview: PlacementImportPreview }>({
+        mode: 'preview',
+        creatorProfileId: profileId,
+        csvText: text,
       });
-      const result = await readJson<{ preview?: PlacementImportPreview }>(
-        response
-      );
-      if (!response.ok || !result.preview) {
-        throw new Error(result.error ?? 'The export could not be read');
-      }
+      return { text, preview: result.preview };
+    },
+    onSuccess: ({ text, preview: next }) => {
       setCsvText(text);
-      setPreview(result.preview);
+      setPreview(next);
       setMappings(
         Object.fromEntries(
-          result.preview.songs
+          next.songs
             .filter(song => song.suggestedRecordingId)
             .map(song => [song.songKey, song.suggestedRecordingId as string])
         )
       );
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Import failed');
+    },
+    onError: error => {
+      toast.error(errorMessage(error, 'The export could not be read'));
       reset();
-    } finally {
-      setBusy(false);
-    }
-  };
+    },
+  });
 
-  const confirm = async () => {
-    if (!csvText) return;
-    setBusy(true);
-    try {
-      const response = await fetch(placementsEndpoint, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'import',
-          creatorProfileId: profileId,
-          csvText,
-          observedAt: `${observedOn}T00:00:00Z`,
-          mappings: Object.fromEntries(
-            Object.entries(mappings).filter(([, id]) => id !== unmatchedValue)
-          ),
-        }),
-      });
-      const result = await readJson<{ result?: PlacementImportResult }>(
-        response
-      );
-      if (!response.ok || !result.result) {
-        throw new Error(result.error ?? 'Import failed');
-      }
+  const importMutation = useMutation({
+    mutationFn: (text: string) =>
+      postPlacements<{ result: PlacementImportResult }>({
+        mode: 'import',
+        creatorProfileId: profileId,
+        csvText: text,
+        observedAt: `${observedOn}T00:00:00Z`,
+        mappings: Object.fromEntries(
+          Object.entries(mappings).filter(([, id]) => id !== unmatchedValue)
+        ),
+      }),
+    onSuccess: ({ result }) => {
       toast.success(
-        `Imported ${count(result.result.placementCount, 'placement')} across ${count(result.result.uniqueVideoCount, 'video')}`
+        `Imported ${count(result.placementCount, 'placement')} across ${count(result.uniqueVideoCount, 'video')}`
       );
       reset();
       onImported();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Import failed');
-    } finally {
-      setBusy(false);
-    }
+    },
+    onError: error => toast.error(errorMessage(error, 'Import failed')),
+  });
+
+  const busy = previewMutation.isPending || importMutation.isPending;
+  const choose = (file: File | undefined) => {
+    if (file) previewMutation.mutate(file);
+  };
+  const confirm = () => {
+    if (csvText) importMutation.mutate(csvText);
   };
 
   const recordingTitle = new Map(
@@ -161,7 +154,7 @@ function PlacementImporter({
         accept='.csv,text/csv'
         className='sr-only'
         aria-label='Thematic Export CSV'
-        onChange={event => void choose(event.target.files?.[0])}
+        onChange={event => choose(event.target.files?.[0])}
       />
       {preview ? (
         <div className='space-y-2'>
@@ -242,7 +235,7 @@ function PlacementImporter({
               size='sm'
               variant='secondary'
               disabled={disabled || busy || confirmedCount === 0 || !observedOn}
-              onClick={() => void confirm()}
+              onClick={confirm}
             >
               Import {confirmedCount}{' '}
               {confirmedCount === 1 ? 'title' : 'titles'}
@@ -275,40 +268,42 @@ export function CreatorPlacementsPanel({
   readonly disabled: boolean;
   readonly closedTabIndex?: number;
 }) {
-  const [view, setView] = useState<ReleaseVideoPlacementsView | null>(null);
-  const [loadState, setLoadState] = useState<
-    'loading' | 'loaded' | 'missing' | 'error'
-  >('loading');
-  const [reloadKey, setReloadKey] = useState(0);
-  const reload = useCallback(() => setReloadKey(key => key + 1), []);
-
-  useEffect(() => {
-    if (!profileId || disabled) return;
-    const abortController = new AbortController();
-    setLoadState('loading');
-    fetch(
-      `${placementsEndpoint}?${new URLSearchParams({ creatorProfileId: profileId, releaseId })}`,
-      { signal: abortController.signal }
-    )
-      .then(async response => {
-        if (response.status === 404) {
-          setLoadState('missing');
-          return;
-        }
-        const result = await readJson<{
-          placements?: ReleaseVideoPlacementsView;
-        }>(response);
-        if (!response.ok || !result.placements) throw new Error('load failed');
-        setView(result.placements);
-        setLoadState('loaded');
-      })
-      .catch(error => {
-        if (!(error instanceof DOMException && error.name === 'AbortError')) {
-          setLoadState('error');
-        }
-      });
-    return () => abortController.abort();
-  }, [disabled, profileId, releaseId, reloadKey]);
+  const client = useQueryClient();
+  const queryKey = [
+    'library-creator-placements',
+    profileId,
+    releaseId,
+  ] as const;
+  const query = useQuery({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      try {
+        const result = await fetchWithTimeout<{
+          placements: ReleaseVideoPlacementsView;
+        }>(
+          `${placementsEndpoint}?${new URLSearchParams({ creatorProfileId: profileId ?? '', releaseId })}`,
+          { signal, timeout: 30_000 }
+        );
+        return result.placements;
+      } catch (error) {
+        if (error instanceof FetchError && error.status === 404) return null;
+        throw error;
+      }
+    },
+    ...REALTIME_CACHE,
+    retry: false,
+    refetchOnWindowFocus: false,
+    enabled: Boolean(profileId) && !disabled,
+  });
+  const view = query.data ?? null;
+  const loadState = query.isError
+    ? 'error'
+    : query.isSuccess
+      ? view
+        ? 'loaded'
+        : 'missing'
+      : 'loading';
+  const reload = () => void client.invalidateQueries({ queryKey });
 
   if (!profileId || loadState === 'missing') return null;
 
