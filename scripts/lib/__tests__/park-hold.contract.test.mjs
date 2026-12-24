@@ -223,7 +223,7 @@ const suites = ({ pushedAt }) => ({
 });
 
 /** Run `pr:open update 42` against a fake PR. */
-async function update(flags, out, state = {}, fresh = true) {
+async function update(flags, out, state = {}, fresh = true, deps = {}) {
   const { repo, cleanup } = localRepo();
   const pr = fakePullRequest(state);
   const target = {
@@ -286,6 +286,7 @@ async function update(flags, out, state = {}, fresh = true) {
         execute: fakeDiffRunner,
         diagnose: () => {},
         pause: async () => {},
+        ...deps,
       }
     );
     return { pr, code, edits };
@@ -359,3 +360,22 @@ for (const { name, flags, state, pushedAt, readied } of [
     assert.deepEqual(pr.steps, readied ? [['ready', '42', '--repo']] : []);
     assert.equal(/Marking it ready/.test(out.join('\n')), readied);
   });
+
+test('pr:open update --on-green keeps a converted draft over the open-PR limit', async () => {
+  const out = [];
+  const { pr, code } = await update(
+    ['--on-green'],
+    out,
+    {
+      isDraft: true,
+      armed: false,
+      convertedAt: CONVERTED_AT,
+      pushedAt: '2026-12-24T09:00:00Z',
+    },
+    true,
+    { cap: () => ({ allowed: false, count: 39, cap: 20, message: 'full' }) }
+  );
+  assert.equal(code, 75, out.join('\n'));
+  assert.deepEqual(pr.steps, []);
+  assert.equal(pr.live.isDraft, true);
+});
