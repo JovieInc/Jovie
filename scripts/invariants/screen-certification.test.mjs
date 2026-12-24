@@ -293,9 +293,10 @@ describe('JOV-INV-018 screen-certification/v2', () => {
       assert.equal(result.entry.id, id);
       assert.deepEqual(result.entry.viewports, ['desktop', 'mobile']);
     }
+    // JOV-17954: /integrations now 308s to /developers, so it has no capture.
     assert.equal(
       SCREEN_MARKETING_ROUTES['web.marketing-integrations'],
-      '/integrations'
+      undefined
     );
     assert.equal(SCREEN_MARKETING_ROUTES['web.ov-integrations'], undefined);
     assert.equal(SCREEN_PROOF_ROUTES['web.ov-integrations'], undefined);
@@ -2931,11 +2932,6 @@ if (p.endsWith('/zip')) {
   it('keeps every JOV-7110 registry-gap screen bound to the manifest route it is already captured at', () => {
     const cases = [
       ['web.voice', '/voice', 'apps/web/app/(marketing)/voice/page.tsx'],
-      [
-        'web.instant-merch',
-        '/instant-merch',
-        'apps/web/app/(marketing)/instant-merch/page.tsx',
-      ],
     ];
     for (const [screenId, route, sourcePath] of cases) {
       const root = mkdtempSync(join(tmpdir(), 'screen-registry-gap-'));
@@ -3839,9 +3835,10 @@ if (p.endsWith('/zip')) {
       ],
       viewports: ['desktop', 'mobile'],
     });
+    // JOV-17954: /engineering now 308s to /blog, so it has no capture.
     assert.equal(
       SCREEN_MARKETING_ROUTES['web.engineering-publication'],
-      '/engineering'
+      undefined
     );
 
     const result = evaluateChangedScreens({
