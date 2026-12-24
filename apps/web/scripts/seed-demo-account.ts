@@ -64,7 +64,7 @@ const {
 // Constants
 // ---------------------------------------------------------------------------
 
-const DEMO_USERNAME = INTERNAL_DJ_DEMO_PERSONA.profile.handle;
+const DEMO_USERNAME = 'ivolindqvist';
 const DEMO_DISPLAY_NAME = INTERNAL_DJ_DEMO_PERSONA.profile.displayName;
 const DEMO_EMAIL = 'demo@jov.ie';
 const DEMO_REFERRED_EMAILS = Array.from(

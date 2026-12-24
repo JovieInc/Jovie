@@ -29,7 +29,7 @@ import {
 } from './pr-visual-work-capture.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
-const LIBRARY_FIXTURE_TITLES = ['Take Me Over', 'Night Drive', 'Summer Lights'];
+const LIBRARY_ROWS = ['Night Ferry', 'Harbour Static', 'Paper Satellites'];
 // Columns with no production source (signed-in audit DE-04) must never return.
 const DATALESS_LIBRARY_COLUMNS = /^(?:BPM|Key|Energy|Rating)$/;
 const DEAD_END_COPY = /unavailable|not available|coming soon/i;
@@ -80,7 +80,7 @@ async function prepareFounderFunnelCapture(page, timeout) {
 async function prepareLibraryCatalog(page, timeout) {
   const fixture = visible(page.getByTestId('library-catalog-render-fixture'));
   await fixture.waitFor({ state: 'visible', timeout });
-  for (const title of LIBRARY_FIXTURE_TITLES)
+  for (const title of LIBRARY_ROWS)
     await visible(fixture.getByText(title, { exact: true })).waitFor({
       state: 'visible',
       timeout,
@@ -95,18 +95,18 @@ async function prepareLibraryCatalog(page, timeout) {
     throw new Error('Library catalog rendered dead-end copy');
   return {
     state: 'library-catalog-row-states',
-    rows: LIBRARY_FIXTURE_TITLES,
+    rows: LIBRARY_ROWS,
     presentationOnly: true,
   };
 }
 
-const LIBRARY_WORK_TITLES = [
-  ...LIBRARY_FIXTURE_TITLES,
-  'Take Me Over Tee',
-  'Night Drive (Official Video)',
+export const LIBRARY_WORK_TITLES = [
+  ...LIBRARY_ROWS,
+  'Night Ferry Tee',
+  'Night Ferry (Official Video)',
 ];
-const LIBRARY_WORK_SELECTED = 'Take Me Over';
-const LIBRARY_WORK_AUDIO_DRAFT = 'Night Drive';
+const LIBRARY_WORK_SELECTED = 'Night Ferry';
+const LIBRARY_WORK_AUDIO_DRAFT = 'Harbour Static';
 const LIBRARY_WORK_PREVIEW = 'https://cdn.invalid/preview.mp3';
 const LIBRARY_WORK_AUDIO_BYTES = fileURLToPath(
   new URL(
@@ -252,7 +252,7 @@ async function prepareMetadataAgent(page, timeout) {
   const fixture = visible(page.getByTestId('metadata-agent-render-fixture'));
   await fixture.waitFor({ state: 'visible', timeout });
   await fixture
-    .getByRole('heading', { name: 'Xperi Submission Ops For Take Me Over' })
+    .getByRole('heading', { name: 'Xperi Submission Ops For Night Ferry' })
     .waitFor({ state: 'visible', timeout });
   await visible(fixture.getByText('Missing Fields', { exact: true })).waitFor({
     state: 'visible',
@@ -262,7 +262,7 @@ async function prepareMetadataAgent(page, timeout) {
     throw new Error('Metadata agent rendered dead-end copy');
   return {
     state: 'metadata-agent-prepared-package',
-    releaseTitle: 'Take Me Over',
+    releaseTitle: 'Night Ferry',
     presentationOnly: true,
   };
 }
@@ -447,7 +447,7 @@ export function hasAppFixtureCaptureState(route, observed) {
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return (
       observed?.state === 'library-catalog-row-states' &&
-      LIBRARY_FIXTURE_TITLES.every(title => observed.rows?.includes(title)) &&
+      LIBRARY_ROWS.every(title => observed.rows?.includes(title)) &&
       observed.presentationOnly === true
     );
   if (route === RELEASE_AUDIO_CAPTURE_ROUTE)
@@ -475,7 +475,7 @@ export function hasAppFixtureCaptureState(route, observed) {
   if (route === METADATA_AGENT_CAPTURE_ROUTE)
     return (
       observed?.state === 'metadata-agent-prepared-package' &&
-      observed.releaseTitle === 'Take Me Over' &&
+      observed.releaseTitle === 'Night Ferry' &&
       observed.presentationOnly === true
     );
   if (route === REFERRAL_LINK_CAPTURE_ROUTE)
