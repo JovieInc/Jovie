@@ -1,9 +1,10 @@
-import { Button } from '@jovie/ui';
-import Link from 'next/link';
-import { isValidElement, type ReactElement, type ReactNode } from 'react';
-import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
+import type { ReactElement, ReactNode } from 'react';
 import { MobileWebScreen } from './device/DeviceScreen';
-import { MarketingCenteredStageHero } from './MarketingCenteredStageHero';
+import {
+  MarketingCenteredStageHero,
+  MarketingHeroCopy,
+  type MarketingHeroLink,
+} from './MarketingCenteredStageHero';
 import { MarketingHero } from './MarketingHero';
 import './MarketingFeatureHero.css';
 
@@ -22,12 +23,6 @@ export type MarketingFeatureHeroKind = 'phone' | 'panel' | 'wide';
  */
 const SIDE_HERO_VARIANT = 'split-screenshot-right';
 
-interface HeroLink {
-  readonly href: string;
-  readonly label: string;
-  readonly prefetch?: boolean;
-}
-
 export interface MarketingFeatureHeroProps {
   readonly kind: MarketingFeatureHeroKind;
   readonly headingId: string;
@@ -37,9 +32,9 @@ export interface MarketingFeatureHeroProps {
   /** One sentence under the headline. */
   readonly support: string;
   /** A link, or a ready-made primary button such as a tracked download. */
-  readonly primaryCta: HeroLink | ReactElement;
+  readonly primaryCta: MarketingHeroLink | ReactElement;
   /** The one quiet link beside the primary button. */
-  readonly quietLink?: HeroLink;
+  readonly quietLink?: MarketingHeroLink;
   /** Test id on the product frame. */
   readonly mediaTestId: string;
   /** Any real product component or picture. */
@@ -126,43 +121,14 @@ export function MarketingFeatureHero({
         sectionOwner={owner}
       >
         <div className='marketing-feature-hero__copy'>
-          <h1
-            id={headingId}
-            data-wrap='editorial-title'
-            className='marketing-h1-max-two-lines marketing-type-display text-balance text-primary-token'
-          >
-            {title}
-          </h1>
-          <p className='marketing-type-lede mt-5 text-pretty text-secondary-token'>
-            {support}
-          </p>
-          <div className='mt-8 flex flex-wrap items-center gap-x-6 gap-y-3'>
-            {isValidElement(primaryCta) ? (
-              primaryCta
-            ) : (
-              <Button asChild variant='primary' size='md'>
-                <Link
-                  href={primaryCta.href}
-                  prefetch={resolveMarketingAuthPrefetch(
-                    primaryCta.href,
-                    primaryCta.prefetch
-                  )}
-                  data-primary-action='true'
-                >
-                  {primaryCta.label}
-                </Link>
-              </Button>
-            )}
-            {quietLink ? (
-              <Link
-                href={quietLink.href}
-                prefetch={quietLink.prefetch}
-                className='focus-ring-themed rounded-full text-sm text-secondary-token underline-offset-4 hover:text-primary-token hover:underline'
-              >
-                {quietLink.label}
-              </Link>
-            ) : null}
-          </div>
+          <MarketingHeroCopy
+            align='left'
+            headingId={headingId}
+            title={title}
+            support={support}
+            primaryCta={primaryCta}
+            quietLink={quietLink}
+          />
         </div>
         <HeroMedia kind={kind} mediaTestId={mediaTestId}>
           {children}
