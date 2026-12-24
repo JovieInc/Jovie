@@ -46,6 +46,8 @@ import { captureCustomerVoice } from './capture.server';
 import { listHandoffCandidates } from './handoff-retry.server';
 
 const id = '00000000-0000-4000-8000-000000000097';
+const capturedAt = '2026-12-22T17:00:00.000Z';
+const listedAt = new Date('2026-12-22T18:00:00.000Z');
 
 beforeAll(async () => {
   await database.open!.exec(`
@@ -60,7 +62,7 @@ beforeAll(async () => {
   await database.open!.query(
     `insert into feedback_items (id, source, message, context, updated_at)
      values ($1, 'dashboard', 'saved before the handoff', '{}'::jsonb, $2)`,
-    [id, '2026-12-22T17:00:00.000Z']
+    [id, capturedAt]
   );
 });
 
@@ -83,7 +85,7 @@ it('keeps a row eligible when the marker write fails and Summer returns 500', as
       channel: 'feedback',
       text: 'The handoff marker did not save.',
       feedbackItemId: id,
-      receivedAt: new Date('2026-12-22T17:00:00.000Z'),
+      receivedAt: new Date(capturedAt),
     })
   ).resolves.toBeNull();
 
@@ -94,7 +96,7 @@ it('keeps a row eligible when the marker write fails and Summer returns 500', as
     expect.any(Error),
     { id }
   );
-  const listed = await listHandoffCandidates(new Date());
+  const listed = await listHandoffCandidates(listedAt);
   expect(listed.map(row => row.id)).toEqual([id]);
   expect(listed[0]?.customerVoice.handoffEligible).toBe(true);
   expect(listed[0]?.customerVoice.retry?.attempts).toBe(1);
