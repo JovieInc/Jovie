@@ -5,12 +5,13 @@
 // dwell, and the CI wake from the next failed group (#29412, 19:01:44Z) frees
 // it. Every other stuck-head safeguard is unchanged.
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { marker } from '../main-red-eject.mjs';
 import {
   earliestSince,
   groupFailureSince,
 } from '../main-red-eject-group-failure.mjs';
+import { stubLinear } from './helpers/linear-fake.mjs';
 
 const backendCalls = [];
 const ghCalls = [];
@@ -77,7 +78,6 @@ vi.mock('../../../packages/api-client/gh.ts', () => ({
       !line.includes('-X POST')
     )
       return okJson(comments);
-    if (line.includes('labels=main-health-incident')) return okJson([]);
     if (line.includes('-X POST')) return okJson({ number: 1 });
     if (line.includes('workflow run')) return okJson('');
     return { code: 1, stdout: '', stderr: `unrouted gh call: ${line}` };
@@ -172,6 +172,11 @@ beforeEach(() => {
   holds.length = 0;
   vi.stubEnv('GH_TOKEN', 'installation-token');
   vi.stubEnv('GITHUB_REPOSITORY', 'JovieInc/Jovie');
+  stubLinear();
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe('#29411 replay: the group failure starts the UNMERGEABLE dwell', () => {
