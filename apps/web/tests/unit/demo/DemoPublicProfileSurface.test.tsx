@@ -38,14 +38,14 @@ describe('DemoPublicProfileSurface', () => {
         socialLinks: expect.arrayContaining([
           expect.objectContaining({
             platform: 'venmo',
-            url: 'https://venmo.com/calvin-demo',
+            url: 'https://venmo.com/ivolindqvist',
           }),
         ]),
       })
     );
   });
 
-  it('intentionally renders initials for the default no-photo compact fixture', async () => {
+  it('renders the demo artist photo in the compact fixture', async () => {
     const { DemoPublicProfileSurface } = await import(
       '@/features/demo/DemoPublicProfileSurface'
     );
@@ -59,7 +59,9 @@ describe('DemoPublicProfileSurface', () => {
       hasPlayableDestinations: true,
       activeSubtitle: 'Artist profile',
     });
-    expect(state.heroImageUrl).toBeNull();
+    expect(state.heroImageUrl).toBe(
+      '/img/demo-artists/ivo-lindqvist/avatar.webp'
+    );
 
     render(
       <ProfileIdentityHeader
@@ -71,7 +73,6 @@ describe('DemoPublicProfileSurface', () => {
       />
     );
     const portrait = screen.getByTestId('profile-identity-portrait');
-    expect(portrait).toHaveTextContent('CH');
-    expect(portrait.querySelector('img')).toBeNull();
+    expect(portrait.querySelector('img')).not.toBeNull();
   });
 });

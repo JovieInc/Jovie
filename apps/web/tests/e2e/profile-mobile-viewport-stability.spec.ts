@@ -976,9 +976,8 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
         geometry.pac?.aboveDock,
         `${viewport.label} featured card clears the bottom dock`
       ).toBe(true);
-      // The Calvin demo deliberately has no photo: its default-avatar URL
-      // resolves to initials. An unexpectedly missing real photo must never
-      // satisfy this contract; the image fixture below has separate guards.
+      // The demo artist (Ivo Lindqvist) has a real photo, so the portrait
+      // must load it. Initials fallback is covered by ProfileIdentityHeader.
       expect(
         portrait,
         `${viewport.label}: ${JSON.stringify(portrait)}`
@@ -986,8 +985,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
         count: 1,
         circular: true,
         mediaFills: true,
-        fallbackText: 'CH',
-        image: { count: 0 },
+        image: { count: 1, loaded: true, objectFit: 'cover', fills: true },
       });
       expect(
         geometry.glassDock?.backdropFilter,
@@ -1563,7 +1561,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
     }
     expect(focusedEvents).toBe(true);
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/calvin-demo\?mode=tour$/);
+    await expect(page).toHaveURL(/\/ivolindqvist\?mode=tour$/);
     await expect(
       page.getByRole('region', { name: 'Events', exact: true })
     ).toBeVisible();

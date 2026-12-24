@@ -4,6 +4,7 @@ import {
   TEST_ACCOUNT_CLEANUP_FAMILIES,
   type TestAccountCleanupFamily,
 } from '@/lib/accounts/dogfood-tmp-cleanup';
+import { closeLeasedClaimCard } from '@/lib/accounts/leased-claim-card.server';
 import { type AccessPolicy, defineRoute } from '@/lib/api/route-pipeline';
 import { invalidateProfileCache } from '@/lib/cache/profile';
 import { verifyCronRequest } from '@/lib/cron/auth';
@@ -62,6 +63,7 @@ export const GET = defineRoute(
           apply,
           family,
           inventory,
+          closeClaimCard: closeLeasedClaimCard,
           // Same cache busting as account deletion: freed handles show as
           // available and removed profiles stop serving.
           afterRemoval: async handles => {
@@ -77,6 +79,7 @@ export const GET = defineRoute(
         family,
         matched: report.matched,
         removed: report.removed,
+        skippedOpenClaimCard: report.skippedOpenClaimCard ?? 0,
       });
       return NextResponse.json(
         { success: true, ...report },

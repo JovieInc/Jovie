@@ -8,9 +8,15 @@ import { installPublicRouteMocks } from './public-surface-helpers';
 
 async function openFeaturedProfile(
   page: Page,
-  viewport: { width: number; height: number }
+  viewport: { width: number; height: number },
+  { blockImages = false } = {}
 ) {
   await installPublicRouteMocks(page);
+  if (blockImages) {
+    await page.route(/\/_next\/image|\.(png|jpe?g|webp|avif)(\?|$)/, route =>
+      route.abort()
+    );
+  }
   await page.setViewportSize(viewport);
   await page.goto('/renders/profile-admission?layout=public&state=claimed', {
     waitUntil: 'domcontentloaded',
@@ -27,7 +33,8 @@ export function registerProfileFeaturedArtAdmissionTests() {
     test(`featured card leads with a full-width cover under the tabs at ${viewport.width}x${viewport.height} (JOV-17936)`, async ({
       page,
     }) => {
-      await openFeaturedProfile(page, viewport);
+      // Images blocked: the cover holds its square before the image loads.
+      await openFeaturedProfile(page, viewport, { blockImages: true });
       const geometry = await readProfileHomeGeometry(page);
       expect(auditProfileHomeOrder(geometry)).toEqual([]);
       if (!geometry.card || !geometry.art) {
@@ -38,6 +45,9 @@ export function registerProfileFeaturedArtAdmissionTests() {
       expect(geometry.art.right - geometry.art.left).toBe(
         geometry.card.right - geometry.card.left - 32
       );
+      const artHeight = geometry.art.bottom - geometry.art.top;
+      const artWidth = geometry.art.right - geometry.art.left;
+      expect(Math.abs(artHeight - artWidth)).toBeLessThanOrEqual(1);
     });
   }
 
@@ -59,5 +69,28 @@ export function registerProfileFeaturedArtAdmissionTests() {
       await readProfileHomeGeometry(page)
     ).map(violation => violation.code);
     expect(codes).toContain('card_edges_misaligned');
+  });
+
+  test('deliberate red: a cover without its aspect ratio loses its reserved space', async ({
+    page,
+  }) => {
+    await openFeaturedProfile(
+      page,
+      { width: 390, height: 844 },
+      { blockImages: true }
+    );
+    await page.addStyleTag({
+      content:
+        '[data-testid="profile-pac-featured-art"] { aspect-ratio: auto !important; }',
+    });
+    await page.evaluate(
+      () =>
+        new Promise<void>(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    );
+    const { art } = await readProfileHomeGeometry(page);
+    if (!art) throw new Error('featured art missing');
+    expect(art.bottom - art.top).toBeLessThan(art.right - art.left);
   });
 }
