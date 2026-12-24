@@ -2,11 +2,15 @@
 
 import { useState } from 'react';
 import { DatePicker } from '@/components/molecules/DatePicker';
-import { RELEASE_SCHEDULING_COPY } from '@/data/releaseSchedulingCopy';
+import {
+  getReleaseSchedulingFixture,
+  RELEASE_SCHEDULING_COPY,
+} from '@/data/releaseSchedulingCopy';
 
 /** Live release date and reveal date fields from the release form. */
 export function ReleaseScheduleFields() {
-  const { fields, fixture } = RELEASE_SCHEDULING_COPY;
+  const { fields } = RELEASE_SCHEDULING_COPY;
+  const [fixture] = useState(getReleaseSchedulingFixture);
   const [releaseDate, setReleaseDate] = useState<string>(fixture.releaseDate);
   const [revealDate, setRevealDate] = useState<string>(fixture.revealDate);
 
