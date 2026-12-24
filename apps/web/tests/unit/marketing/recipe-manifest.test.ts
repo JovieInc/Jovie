@@ -1346,7 +1346,7 @@ describe('marketing adversarial-review invariants', () => {
   it('F1: variant axis tuples are unique within a section OR have distinct chooseWhen predicates (content variants allowed)', () => {
     // The typed-axis model prevents LAYOUT explosion. Two variants with the same
     // axis tuple are allowed ONLY if they differ semantically (distinct chooseWhen)
-    // — e.g. hero/centered-phone (artist-recipe default) vs hero/centered-handle-claim
+    // — e.g. hero/centered-stage (artist-recipe default) vs hero/centered-handle-claim
     // (Linktree-style claim bar — same layout, different content slot). The
     // chooseWhen predicate is the disambiguator, checked first by the resolver.
     for (const section of MARKETING_SECTIONS) {
