@@ -590,7 +590,7 @@ export default client;
         ignored: [
           '**/app/.well-known/workflow/**',
           '**/.well-known/workflow/**',
-          '**/node_modules/**',
+          '**/{node_modules,.next}/**',
         ],
       },
     };
