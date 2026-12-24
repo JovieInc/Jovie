@@ -185,7 +185,7 @@ export function ProfileDrawerShell({
                   <p
                     id={subtitleId}
                     className={cn(
-                      'truncate text-3xs font-[440] leading-[1.1] tracking-tight text-tertiary-token',
+                      'truncate text-2xs font-[440] leading-[1.1] tracking-tight text-tertiary-token',
                       centerTitle && 'text-center'
                     )}
                   >
@@ -228,7 +228,7 @@ export function ProfileDrawerShell({
               {subtitle ? (
                 <p
                   id={subtitleId}
-                  className='mt-0.5 truncate text-3xs font-[440] leading-[1.1] tracking-tight text-tertiary-token'
+                  className='mt-0.5 truncate text-2xs font-[440] leading-[1.1] tracking-tight text-tertiary-token'
                 >
                   {subtitle}
                 </p>
@@ -258,7 +258,7 @@ export function ProfileDrawerShell({
               {subtitle ? (
                 <p
                   id={subtitleId}
-                  className='mt-1 truncate text-3xs font-[440] leading-[1.1] tracking-tight text-tertiary-token'
+                  className='mt-1 truncate text-2xs font-[440] leading-[1.1] tracking-tight text-tertiary-token'
                 >
                   {subtitle}
                 </p>
