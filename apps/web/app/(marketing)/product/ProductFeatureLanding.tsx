@@ -34,10 +34,9 @@ export function splitSupport(support: string): {
   readonly lead: string;
   readonly rest: string;
 } {
-  const match = /^(.+?[.!?])\s+(.+)$/su.exec(support.trim());
-  return match
-    ? { lead: match[1]!, rest: match[2]! }
-    : { lead: support.trim(), rest: '' };
+  const text = support.trim();
+  const [, lead, rest] = /^(.+?[.!?])\s+(.+)$/su.exec(text) ?? [];
+  return lead && rest ? { lead, rest } : { lead: text, rest: '' };
 }
 
 /**
