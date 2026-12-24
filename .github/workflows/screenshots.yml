@@ -1105,7 +1105,11 @@ jobs:
 
   publish:
     name: Publish Screenshot Catalog
-    needs: [generate, product-shots-freshness]
+    # Runs after certify, pass or fail. While any job waits for a runner GitHub
+    # reports the whole run as queued, and certification only trusts a same-run
+    # producer when the run is in progress. Publish waiting in parallel turned
+    # every certification red (run 51562240518).
+    needs: [generate, product-shots-freshness, certify]
     # Captures from a dispatch on any other ref describe unmerged source.
     if: >-
       ${{ !cancelled() && github.ref == 'refs/heads/main' &&

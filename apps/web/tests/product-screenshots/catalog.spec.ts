@@ -34,8 +34,8 @@ import {
 } from './helpers';
 import { captureOnlyWhenImagesReady } from './image-prep-policy';
 import {
+  readScreenshotRunSource,
   resolveScreenshotEvidence,
-  resolveScreenshotSourceGitSha,
 } from './source-provenance';
 
 const SCREENSHOT_FLAG_OVERRIDES = JSON.stringify({});
@@ -334,7 +334,7 @@ async function prepareScenario(
 }
 
 let manifestEntriesById = new Map<string, ScreenshotManifestEntry>();
-const gitSha = resolveScreenshotSourceGitSha();
+const gitSha = readScreenshotRunSource();
 
 test.describe('Screenshot Catalog', () => {
   // One worker still runs these in order (playwright.config.screenshots.ts),
