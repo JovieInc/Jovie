@@ -86,7 +86,7 @@ export function UpgradeConfirmation({
         {kind === 'recovery' ? (
           <div className='mt-6 flex flex-wrap items-center justify-center gap-3'>
             {openCheckoutUrl ? (
-              <Button asChild variant='primary' size='lg'>
+              <PrimaryAction>
                 <a
                   href={openCheckoutUrl}
                   data-testid='checkout-resume-open-session'
@@ -94,19 +94,29 @@ export function UpgradeConfirmation({
                   {/* ui-casing-allow: recovery action sentence case (Tim, 2026-09-28) */}
                   Try again
                 </a>
-              </Button>
+              </PrimaryAction>
             ) : null}
-            {onCheckAgain ? (
+            {onCheckAgain && openCheckoutUrl ? (
               <Button
                 type='button'
                 size='lg'
-                variant={openCheckoutUrl ? 'tertiary' : 'primary'}
+                variant='tertiary'
                 onClick={onCheckAgain}
                 data-testid='checkout-check-again'
               >
-                {/* ui-casing-allow: recovery action sentence case (Tim, 2026-09-28) */}
-                Check again
+                {CHECK_AGAIN_LABEL}
               </Button>
+            ) : null}
+            {onCheckAgain && !openCheckoutUrl ? (
+              <PrimaryAction>
+                <button
+                  type='button'
+                  onClick={onCheckAgain}
+                  data-testid='checkout-check-again'
+                >
+                  {CHECK_AGAIN_LABEL}
+                </button>
+              </PrimaryAction>
             ) : null}
             <Link href={APP_ROUTES.BILLING} className={SECONDARY_LINK_CLASS}>
               {/* ui-casing-allow: recovery action sentence case (Tim, 2026-09-28) */}
@@ -123,9 +133,9 @@ export function UpgradeConfirmation({
           <>
             {primary ? (
               <div className='mt-6 flex flex-wrap items-center justify-center gap-3'>
-                <Button asChild variant='primary' size='lg'>
+                <PrimaryAction>
                   <Link href={primary.href}>{primary.label}</Link>
-                </Button>
+                </PrimaryAction>
                 {secondary ? (
                   <Link href={secondary.href} className={SECONDARY_LINK_CLASS}>
                     {secondary.label}
@@ -172,5 +182,17 @@ export function UpgradeConfirmation({
         ) : null}
       </div>
     </UpgradeScreen>
+  );
+}
+
+// ui-casing-allow: recovery action sentence case (Tim, 2026-09-28)
+const CHECK_AGAIN_LABEL = 'Check again';
+
+/** The screen's one primary action; every state renders at most one. */
+function PrimaryAction({ children }: { readonly children: ReactNode }) {
+  return (
+    <Button asChild variant='primary' size='lg'>
+      {children}
+    </Button>
   );
 }
