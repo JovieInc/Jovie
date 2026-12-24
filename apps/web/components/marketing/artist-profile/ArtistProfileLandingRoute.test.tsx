@@ -1,5 +1,4 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 import { ARTIST_PROFILE_SECTION_ORDER } from '@/data/artistProfilePageOrder';
@@ -28,12 +27,26 @@ describe('ArtistProfileLandingRoute', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('keeps the mounted mode switcher interactive', async () => {
-    const user = userEvent.setup();
+  it('sends the quiet hero link to every outcome, each on its own profile state', () => {
     render(<ArtistProfileLandingRoute {...storyMeta.args} />);
-    const mode = ARTIST_PROFILE_COPY.adaptive.modes[1];
-    const [tab] = screen.getAllByRole('tab', { name: mode.label });
-    await user.click(tab);
-    expect(tab).toHaveAttribute('aria-selected', 'true');
+    const target = screen
+      .getByRole('link', { name: ARTIST_PROFILE_COPY.hero.secondaryCtaLabel })
+      .getAttribute('href');
+    const outcomes = document.querySelector<HTMLElement>(String(target));
+    expect(outcomes).not.toBeNull();
+    const cards = within(outcomes as HTMLElement).getAllByTestId(
+      'artist-profile-outcome-card'
+    );
+    expect(
+      cards.map(card => [
+        within(card).getByRole('heading', { level: 3 }).textContent,
+        within(card).getByRole('img').getAttribute('alt'),
+      ])
+    ).toEqual([
+      ['Listen', expect.stringContaining('Listen now button')],
+      ['Show Up', expect.stringContaining('upcoming shows')],
+      ['Support', expect.stringContaining('pay sheet')],
+      ['Stay Close', expect.stringContaining('before Paper Satellites is out')],
+    ]);
   });
 });

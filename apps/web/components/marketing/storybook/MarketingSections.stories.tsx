@@ -148,10 +148,7 @@ export const hero: Story = {
         }}
       />
       <div className='border-t border-subtle'>
-        <ArtistProfileHero
-          hero={ARTIST_PROFILE_COPY.hero}
-          adaptive={ARTIST_PROFILE_COPY.adaptive}
-        />
+        <ArtistProfileHero hero={ARTIST_PROFILE_COPY.hero} />
       </div>
     </SectionFrame>
   ),
@@ -204,10 +201,7 @@ export const artistProfileAssembly: Story = {
   name: 'artist-profile-assembly',
   render: () => (
     <SectionFrame sectionId='feature-split'>
-      <ArtistProfileHero
-        hero={ARTIST_PROFILE_COPY.hero}
-        adaptive={ARTIST_PROFILE_COPY.adaptive}
-      />
+      <ArtistProfileHero hero={ARTIST_PROFILE_COPY.hero} />
     </SectionFrame>
   ),
 };
