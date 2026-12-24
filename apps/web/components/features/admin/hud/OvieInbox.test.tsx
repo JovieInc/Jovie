@@ -1,7 +1,13 @@
 // @coverage-via apps/web/components/features/admin/hud/OvieInbox.markdown.test.tsx
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fixtureInventory } from '@/lib/ovie/certifications/fixtures';
@@ -122,6 +128,16 @@ describe('Ovie Inbox', () => {
     mount(response([item]));
     await screen.findByRole('button', { name: 'Approve' });
     expect(screen.queryByLabelText('Note (optional)')).not.toBeInTheDocument();
+  });
+
+  it('offers Ask For More Proof only on a claim with proof to check', async () => {
+    mount(response([item]));
+    await screen.findByRole('button', { name: 'Approve' });
+    const ask = { name: 'Ask For More Proof' };
+    expect(screen.queryByRole('button', ask)).not.toBeInTheDocument();
+    cleanup();
+    mount(response([{ ...item, moreProofProfileId: 'profile-1' }]));
+    expect(await screen.findByRole('button', ask)).toBeEnabled();
   });
 
   it('preserves Refresh when the page supplies the Inbox heading', async () => {

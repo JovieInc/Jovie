@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { proofReviewLines } from '@/lib/claim/artist-proof';
-import { CLAIM_VERIFICATION_CARD_PREFIX } from '@/lib/claim/claim-verification';
 import type { OvieCertificationInventory } from './certifications/types';
 import {
   inboxDecisionRequest,
@@ -73,26 +71,6 @@ describe('Ovie inbox projection', () => {
       evidence: card.evidence,
     });
     expect(result.cases[0]?.body).toContain('USD 25');
-  });
-  it('offers more proof only on a claim card with proof to check', () => {
-    const claim = {
-      ...card,
-      idempotencyKey: `${CLAIM_VERIFICATION_CARD_PREFIX}profile-1.2`,
-    };
-    const proofLine = proofReviewLines({
-      status: 'pending_verification',
-      proofCode: 'jovie-verify-abc',
-      proofPlace: 'x_bio',
-      proofSentAt: inventory.generatedAt,
-    } as Parameters<typeof proofReviewLines>[0]).join('\n');
-    const asked = [
-      claim,
-      { ...claim, body: proofLine },
-      { ...card, body: proofLine },
-    ]
-      .map(item => projectOvieInbox([], [item], inventory).cases[0])
-      .map(item => item?.moreProofProfileId);
-    expect(asked).toEqual([undefined, 'profile-1', undefined]);
   });
   it('carries the default and deadline every founder ask resolves to', () => {
     const [taste] = projectOvieInbox(

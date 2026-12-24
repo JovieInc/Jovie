@@ -7,7 +7,7 @@ import { ClaimStatusScreen } from './ClaimStatusScreen';
 import { claimStatusSignInHref, parseClaimStatusError } from './claim-status';
 
 export const metadata: Metadata = {
-  title: "Confirm it's you",
+  title: 'Confirm it’s you',
   description: 'Prove an artist profile is yours and see where your claim is.',
   robots: { index: false, follow: false },
 };

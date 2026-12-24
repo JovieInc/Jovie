@@ -108,10 +108,10 @@ function ProofForm({
             ))}
           </RadioGroup>
         </fieldset>
-        <p className='text-sm text-secondary-token'>
+        <p className='text-pretty text-sm text-secondary-token'>
           Anywhere other than Spotify counts only if your Spotify artist page
-          links to that account. If the text doesn&apos;t fit, end it right
-          after the code. This code works until {DATE.format(expiresAt)}.
+          links to that account. If the text doesn’t fit, end it right after the
+          code. This code works until {DATE.format(expiresAt)}.
         </p>
         <Button type='submit' variant='primary' size='lg'>
           I Added The Text
@@ -148,7 +148,7 @@ function ClaimStatus({
     return (
       <StatusCard
         title='Nothing to confirm'
-        body="You don't have an artist claim waiting on you."
+        body='You don’t have an artist claim waiting on you.'
       >
         <LinkButton href={APP_ROUTES.DASHBOARD}>Open Dashboard</LinkButton>
       </StatusCard>
@@ -159,17 +159,16 @@ function ClaimStatus({
     case 'being_checked':
       return (
         <StatusCard
-          title="We're checking your proof"
+          title='We’re checking your proof'
           body={
             isProofReviewOnTime(record, now)
               ? 'A person checks it within 24 hours of when you sent it. Leave the text in place until we finish.'
-              : "This is taking longer than the 24 hours we promised. You don't need to send anything else. Leave the text in place until we finish."
+              : 'This is taking longer than the 24 hours we promised. You don’t need to send anything else. Leave the text in place until we finish.'
           }
         >
           {record.proofPlace ? (
-            <p className='text-sm text-secondary-token'>
-              You told us it&apos;s in your{' '}
-              {PROOF_PLACE_LABELS[record.proofPlace]}.
+            <p className='text-pretty text-sm text-secondary-token'>
+              You told us it’s in your {PROOF_PLACE_LABELS[record.proofPlace]}.
             </p>
           ) : null}
           <LinkButton href={APP_ROUTES.DASHBOARD}>Open Dashboard</LinkButton>
@@ -178,7 +177,7 @@ function ClaimStatus({
     case 'approved':
       return (
         <StatusCard
-          title="We confirmed it's you"
+          title='We confirmed it’s you'
           body={
             record.proofSentAt
               ? 'You can take the text out of your bio now.'
@@ -193,7 +192,7 @@ function ClaimStatus({
     case 'not_confirmed':
       return (
         <StatusCard
-          title="We couldn't confirm it's you"
+          title='We couldn’t confirm it’s you'
           body={`We turned down your claim to this artist profile.${
             record.refundId
               ? ' We canceled your subscription and refunded your first month.'
@@ -213,10 +212,10 @@ function ClaimStatus({
       const more = stage === 'more_proof_needed';
       return (
         <StatusCard
-          title={more ? 'We need more proof' : "Confirm it's you"}
+          title={more ? 'We need more proof' : 'Confirm it’s you'}
           body={
             active
-              ? `${more ? "We couldn't tell it's you from what you sent. Replace the old code with this one, then tell us where you put it." : 'Add this text to one of the bios below, then tell us where it is.'} ${REVIEW_PROMISE}`
+              ? `${more ? 'We couldn’t tell it’s you from what you sent. Replace the old code with this one, then tell us where you put it.' : 'Add this text to one of the bios below, then tell us where it is.'} ${REVIEW_PROMISE}`
               : `Get a code and add it to a bio only your team can edit. ${REVIEW_PROMISE}`
           }
         >

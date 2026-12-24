@@ -8,6 +8,7 @@
  *
  * Pure module: no I/O.
  */
+import { CLAIM_REJECTION_REFUND_LINE } from '@/lib/billing/offer/claim-rejection';
 import {
   type ClaimVerificationRecord,
   PROOF_PLACES,
@@ -183,11 +184,7 @@ export function proofReviewFacts(record: ClaimVerificationRecord): string[] {
         : ' Their Spotify artist page must link to it.'
     }`,
     `Decide by ${REVIEW_TIME.format(due)} Pacific.`,
-    ...(refunds
-      ? [
-          'Rejecting this claim cancels the subscription and refunds the first month.',
-        ]
-      : []),
+    ...(refunds ? [CLAIM_REJECTION_REFUND_LINE] : []),
   ];
 }
 

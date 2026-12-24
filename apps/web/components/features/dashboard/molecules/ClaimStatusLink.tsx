@@ -6,10 +6,10 @@ import type { ArtistProofStage } from '@/lib/claim/artist-proof';
 type OpenStage = Exclude<ArtistProofStage, 'approved'>;
 
 const STAGE_LABELS: Record<OpenStage, string> = {
-  proof_needed: "Confirm it's you",
+  proof_needed: 'Confirm it’s you',
   more_proof_needed: 'We need more proof',
-  being_checked: "We're checking your proof",
-  not_confirmed: "We couldn't confirm it's you",
+  being_checked: 'We’re checking your proof',
+  not_confirmed: 'We couldn’t confirm it’s you',
 };
 
 /** Where the artist's claim stands, until it is approved. */

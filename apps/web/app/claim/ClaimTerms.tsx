@@ -15,7 +15,7 @@ export function ClaimTerms({ className }: { readonly className?: string }) {
         href={APP_ROUTES.CLAIM_STATUS}
         className='text-primary-token underline underline-offset-2'
       >
-        See how to confirm it&apos;s you
+        See how to confirm it’s you
       </Link>
     </p>
   );

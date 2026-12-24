@@ -3,7 +3,7 @@ import { APP_ROUTES } from '@/constants/routes';
 export const CLAIM_STATUS_ERRORS = {
   no_place: 'Choose where you put the code, then send it again.',
   old_code: 'That code no longer works. Use the one on this page.',
-  not_saved: "We couldn't save that. Try again in a minute.",
+  not_saved: 'We couldn’t save that. Try again in a minute.',
 } as const;
 
 export type ClaimStatusError = keyof typeof CLAIM_STATUS_ERRORS;

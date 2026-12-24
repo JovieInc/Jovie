@@ -21,3 +21,23 @@ export const ProofNeeded: Story = { args: { stage: 'proof_needed' } };
 export const BeingChecked: Story = { args: { stage: 'being_checked' } };
 export const MoreProofNeeded: Story = { args: { stage: 'more_proof_needed' } };
 export const NotConfirmed: Story = { args: { stage: 'not_confirmed' } };
+export const LongContentNarrow: Story = {
+  args: { stage: 'not_confirmed' },
+  decorators: [
+    Story => (
+      <div className='w-40'>
+        <Story />
+      </div>
+    ),
+  ],
+};
+export const Rtl: Story = {
+  args: { stage: 'not_confirmed' },
+  decorators: [
+    Story => (
+      <div dir='rtl'>
+        <Story />
+      </div>
+    ),
+  ],
+};
