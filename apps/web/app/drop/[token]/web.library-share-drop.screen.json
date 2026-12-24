@@ -1,0 +1,10 @@
+{
+  "id": "web.library-share-drop",
+  "platform": "web",
+  "owner": "library-share",
+  "sources": [
+    "apps/web/app/drop/[token]/page.tsx",
+    "apps/web/app/drop/[token]/not-found.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

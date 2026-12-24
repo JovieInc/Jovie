@@ -126,6 +126,15 @@ describe('HeaderNav states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('keeps Log in clear of the button beside it on marketing pages', () => {
+    render(
+      <HeaderNav authMode='public-static' presentation='marketing-glass' />
+    );
+    expect(
+      within(primaryNav()).getByRole('link', { name: 'Log in' }).parentElement
+    ).toHaveClass('gap-4');
+  });
+
   it('renders the minimal sign-in text link without a public CTA', async () => {
     const { container } = render(
       <HeaderNav

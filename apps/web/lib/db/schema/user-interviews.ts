@@ -8,7 +8,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 
 export const userInterviewStatusEnumValues = [
@@ -109,9 +108,6 @@ export const userInterviews = pgTable(
     ),
   })
 );
-
-export const insertUserInterviewSchema = createInsertSchema(userInterviews);
-export const selectUserInterviewSchema = createSelectSchema(userInterviews);
 
 export type UserInterview = typeof userInterviews.$inferSelect;
 export type NewUserInterview = typeof userInterviews.$inferInsert;

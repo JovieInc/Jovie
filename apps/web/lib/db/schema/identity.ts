@@ -18,7 +18,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { creatorProfiles } from './profiles';
 
 export const artistIdentityLinks = pgTable(
@@ -74,12 +73,6 @@ export const artistIdentityLinks = pgTable(
     ),
   })
 );
-
-// Schema validations
-export const insertArtistIdentityLinkSchema =
-  createInsertSchema(artistIdentityLinks);
-export const selectArtistIdentityLinkSchema =
-  createSelectSchema(artistIdentityLinks);
 
 // Types
 export type ArtistIdentityLink = typeof artistIdentityLinks.$inferSelect;

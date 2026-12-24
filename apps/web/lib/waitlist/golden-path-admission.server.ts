@@ -33,7 +33,10 @@ import { countOpenBugReports } from '@/lib/waitlist/support-load.server';
 import { decideSupportLoadCapacity } from '@/lib/waitlist/support-load-capacity';
 
 const THROTTLE_CACHE_MS = 60_000;
-let throttleCache: { open: boolean; expiresAt: number } | null = null;
+let throttleCache: {
+  hold: GoldenPathAdmissionReason | null;
+  expiresAt: number;
+} | null = null;
 
 /**
  * An anonymous chat turn reads the cache only: it never waits on the
@@ -64,13 +67,16 @@ async function readVerdict(
 }
 
 /** Cohort-learnings throttle, read outside any transaction and cached briefly. */
-async function isLearningsThrottleOpen(now = Date.now()): Promise<boolean> {
-  if (throttleCache && throttleCache.expiresAt > now) return throttleCache.open;
-  const open = await countOpenCohortLearnings()
-    .then(count => count !== null && count < MAX_OPEN_COHORT_LEARNINGS)
-    .catch(() => false);
-  throttleCache = { open, expiresAt: now + THROTTLE_CACHE_MS };
-  return open;
+async function readLearningsHold(
+  now = Date.now()
+): Promise<GoldenPathAdmissionReason | null> {
+  if (throttleCache && throttleCache.expiresAt > now) return throttleCache.hold;
+  const count = await countOpenCohortLearnings().catch(() => null);
+  let hold: GoldenPathAdmissionReason | null = null;
+  if (count === null) hold = 'hold_learnings_unavailable';
+  else if (count >= MAX_OPEN_COHORT_LEARNINGS) hold = 'hold_open_learnings';
+  throttleCache = { hold, expiresAt: now + THROTTLE_CACHE_MS };
+  return hold;
 }
 
 /** Test seam: forget the cached throttle read. */
@@ -120,14 +126,12 @@ export interface GoldenPathTurnContext {
 export async function readGoldenPathTurnContext(
   options: { readonly waitForChecks?: boolean } = {}
 ): Promise<GoldenPathTurnContext> {
-  const [verdict, capacityHold, throttleOpen] = await Promise.all([
+  const [verdict, capacityHold, learningsHold] = await Promise.all([
     readVerdict(options.waitForChecks === true),
     readCapacityHold(),
-    isLearningsThrottleOpen(),
+    readLearningsHold(),
   ]);
-  const holdReason =
-    capacityHold ?? (throttleOpen ? null : 'hold_open_learnings');
-  return { verdict, holdReason };
+  return { verdict, holdReason: capacityHold ?? learningsHold };
 }
 
 /**

@@ -1,6 +1,7 @@
 // iOS files with no drawn output.
 export const NATIVE_FILES = [
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
+  'apps/ios/Jovie/Core/AudienceHighlightsRepository.swift',
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
   'apps/ios/JovieTests/ChatRepositoryTests.swift',

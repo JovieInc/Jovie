@@ -389,6 +389,7 @@ describe('visual baseline refresh (JOV-12638)', () => {
       'desktop-shell-certification.spec.ts',
       'admin-visual-regression.spec.ts',
       'desktop-app-screens.spec.ts',
+      'desktop-app-heavy-catalog-screens.spec.ts',
       'storybook-elevation.spec.ts',
       'storybook-chat-history-switcher.spec.ts',
       'storybook-audience-table.spec.ts',
@@ -402,7 +403,11 @@ describe('visual baseline refresh (JOV-12638)', () => {
     // Capture-only suites never write baselines.
     expect(
       entries.filter(entry => entry.update !== 'true').map(entry => entry.suite)
-    ).toEqual(['profile-visual-audit', 'electron-titlebar-geometry']);
+    ).toEqual([
+      'profile-visual-audit',
+      'electron-titlebar-geometry',
+      'desktop-app-heavy-catalog-screens',
+    ]);
     // The whole job never stops on a red suite, and every entry reports.
     expect(suites.if).toContain('!cancelled()');
     const record = suites.steps.find(

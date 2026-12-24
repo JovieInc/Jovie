@@ -236,6 +236,9 @@ jobs:
           - { suite: admin-visual-regression, spec: admin-visual-regression.spec.ts, server: app, update: 'true', persona: admin }
           # Signed-in creator screens at 1512 and 1440 (JOV-12411 alignment pass)
           - { suite: desktop-app-screens, spec: desktop-app-screens.spec.ts, server: app, update: 'true', persona: creator-ready }
+          # Mac window (1470x920), folded sidebar, heavy made-up catalog (JOV-17993):
+          # panel width and 16px edge-inset assertions gate; captures stay run-local.
+          - { suite: desktop-app-heavy-catalog-screens, spec: desktop-app-heavy-catalog-screens.spec.ts, server: app, update: 'false', persona: creator-heavy }
           # Surface elevation matrix (JOV-2156) and chat history switcher,
           # Storybook iframe screenshots independent of the app server.
           - { suite: storybook-elevation, spec: storybook-elevation.spec.ts, server: storybook, update: 'true', persona: admin }

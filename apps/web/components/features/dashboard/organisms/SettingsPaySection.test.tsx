@@ -74,6 +74,7 @@ describe('SettingsPaySection certificate', () => {
     expect(push).toHaveBeenCalledWith(APP_ROUTES.SETTINGS_PAYMENTS);
     expect(open).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('manages an incomplete setup at its manage link', async () => {

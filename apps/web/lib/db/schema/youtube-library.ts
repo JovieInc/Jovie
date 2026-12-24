@@ -26,7 +26,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { discogRecordings, discogReleases } from './content';
 import { creatorProfiles } from './profiles';
 
@@ -256,34 +255,6 @@ export const youtubeVideoReleaseLinks = pgTable(
       table.videoId
     ),
   })
-);
-
-// ============================================================================
-// Schema Validations
-// ============================================================================
-
-export const insertYoutubeVideoSchema = createInsertSchema(youtubeVideos);
-export const selectYoutubeVideoSchema = createSelectSchema(youtubeVideos);
-
-export const insertYoutubeVideoMetricSnapshotSchema = createInsertSchema(
-  youtubeVideoMetricSnapshots
-);
-export const selectYoutubeVideoMetricSnapshotSchema = createSelectSchema(
-  youtubeVideoMetricSnapshots
-);
-
-export const insertYoutubeThumbnailVersionSchema = createInsertSchema(
-  youtubeThumbnailVersions
-);
-export const selectYoutubeThumbnailVersionSchema = createSelectSchema(
-  youtubeThumbnailVersions
-);
-
-export const insertYoutubeVideoReleaseLinkSchema = createInsertSchema(
-  youtubeVideoReleaseLinks
-);
-export const selectYoutubeVideoReleaseLinkSchema = createSelectSchema(
-  youtubeVideoReleaseLinks
 );
 
 // ============================================================================
