@@ -18,14 +18,14 @@ export async function lookupIsrcUrlRels(input: {
   ) => readonly ResolvedDspLink[];
   readonly record: ProviderHealth['record'];
 }): Promise<IsrcUrlRelLookup> {
-  const { lookupMusicBrainzIsrcRecording } = await import(
-    '@/lib/dsp-enrichment/providers/musicbrainz'
-  );
   const budget = AbortSignal.timeout(MUSICBRAINZ_URL_REL_BUDGET_MS);
   const limited = input.signal
     ? AbortSignal.any([input.signal, budget])
     : budget;
   try {
+    const { lookupMusicBrainzIsrcRecording } = await import(
+      '@/lib/dsp-enrichment/providers/musicbrainz'
+    );
     const recording = await lookupMusicBrainzIsrcRecording(input.isrc, limited);
     return {
       links: input.linksFromRelations(recording.relations ?? []),

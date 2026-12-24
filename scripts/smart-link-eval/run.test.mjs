@@ -402,6 +402,51 @@ describe('replay storage', () => {
       idFromUrl('youtube', 'https://youtu.be/dQw4w9WgXcQ'),
       'dQw4w9WgXcQ'
     );
+    const isrcKey = replayKey(
+      'https://musicbrainz.org/ws/2/isrc/GBAHS1600463?inc=url-rels&fmt=json'
+    );
+    const recording = responses[isrcKey]?.body?.recordings?.[0];
+    assert.equal(
+      recording?.relations?.some(
+        relation =>
+          relation.url?.resource ===
+          'https://music.youtube.com/watch?v=xTvyyoF_LZY'
+      ),
+      true,
+      'the one-request ISRC read must carry the YouTube url-rel'
+    );
+  });
+
+  it('keeps url-rels when an ISRC recording is minimized', () => {
+    const minimized =
+      /** @type {{ recordings: Array<{ relations: Array<{ url: { resource: string } }>; length?: number }> }} */ (
+        minimizeResponse(
+          'https://musicbrainz.org/ws/2/isrc/GBAHS1600463?inc=url-rels&fmt=json',
+          {
+            recordings: [
+              {
+                id: '8d5ac86a-bca6-4e10-a915-f6807628a05e',
+                title: 'Song',
+                length: 180000,
+                relations: [
+                  {
+                    type: 'free streaming',
+                    ended: false,
+                    url: {
+                      resource: 'https://music.youtube.com/watch?v=J6yWZUv9QJA',
+                    },
+                  },
+                ],
+              },
+            ],
+          }
+        )
+      );
+    assert.equal(
+      minimized.recordings[0].relations[0].url.resource,
+      'https://music.youtube.com/watch?v=J6yWZUv9QJA'
+    );
+    assert.equal(minimized.recordings[0].length, undefined);
   });
 });
 

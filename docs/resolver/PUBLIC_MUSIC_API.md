@@ -19,7 +19,7 @@ Send JSON with `Content-Type: application/json`. `kind` defaults to `artist`.
 | Resolve a known artist | `{"input":"51972833-bb04-46b7-9401-45a5ab449ebd"}` | Exact MusicBrainz artist ID; supported HTTPS artist URLs also work. |
 | Find a namesake safely | `{"input":"Tim White"}` | Returns real candidates when ambiguous. Resubmit the chosen candidate's exact URL; never select by confidence alone. |
 | Resolve a recording | `{"kind":"track","input":"Karma Police","artist":"Radiohead","territory":"GB"}` | Track URL or ISRC can replace title/artist. Territory is a two-letter country code. |
-| Resolve an album | `{"kind":"album","input":"OK Computer","artist":"Radiohead"}` | Album URL or 12–14 digit UPC can replace title/artist. |
+| Resolve an album | `{"kind":"album","input":"OK Computer","artist":"Radiohead"}` | Album URL or 12-14 digit UPC can replace title/artist. |
 
 `territory` and `artist` are rejected for artist resolution. Other unknown fields
 are rejected: `fields`, acceptable age, wait budget, idempotency keys and maximum

@@ -19,6 +19,10 @@ vi.mock('@/lib/discography/provider-links', () => {
   };
 });
 vi.mock('@/lib/dsp-enrichment/providers/musicbrainz', () => ({
+  lookupMusicBrainzIsrcRecording: vi.fn(async () => ({
+    id: null,
+    relations: [],
+  })),
   lookupMusicBrainzRecordingUrlRels: vi.fn(async () => []),
   lookupMusicBrainzReleaseByBarcode: vi.fn(async () => null),
 }));
