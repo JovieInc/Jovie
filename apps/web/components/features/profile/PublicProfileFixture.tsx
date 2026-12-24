@@ -16,6 +16,8 @@ import { PublicProfileUtilities } from './PublicProfileUtilities';
 
 export interface PublicProfileFixtureProps {
   readonly displayName?: string;
+  /** Gives the profile a real wide banner (desktop adaptive hero). */
+  readonly banner?: boolean;
   /** Turns fan capture on so the desktop Get-updates/Payments rail mounts. */
   readonly fanCapture?: boolean;
   /** Swaps in release titles far wider than any desktop overview column. */
@@ -38,6 +40,7 @@ export interface PublicProfileFixtureProps {
  * desktop/mobile ownership contract without depending on a database row.
  */
 export function PublicProfileFixture({
+  banner = false,
   displayName,
   fanCapture = false,
   longTitles = false,
@@ -116,6 +119,15 @@ export function PublicProfileFixture({
                 : 'organic_unclaimed'
           }
         />
+      }
+      profileHeroBanner={
+        banner
+          ? {
+              url: '/images/mock-profile/banner-wide.webp',
+              width: 2400,
+              height: 800,
+            }
+          : null
       }
       embeddedPreview={preview}
     />

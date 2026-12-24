@@ -913,6 +913,15 @@ export function ProfilePacCard({
         : artist.name;
   const isReleaseArtwork =
     state.kind !== 'merch' && Boolean(release?.artworkUrl);
+  // People are circular, artwork square (Tim, 2026-12-23): when the art
+  // zone falls back to the artist's photo, it is a circle.
+  const isPersonArt =
+    !isReleaseArtwork &&
+    Boolean(artist.image_url) &&
+    artImageUrl === artist.image_url;
+  const fallbackArtRadiusClassName = isPersonArt
+    ? 'rounded-full'
+    : 'rounded-(--profile-action-radius)';
 
   // Exposure ref on the outer card (callback ref).
   const sectionRef = useCallback(
@@ -955,9 +964,10 @@ export function ProfilePacCard({
                   'relative h-26 w-26 overflow-hidden bg-surface-2',
                   isReleaseArtwork
                     ? getArtworkRadiusClassName('default')
-                    : 'rounded-(--profile-action-radius)'
+                    : fallbackArtRadiusClassName
                 )}
                 data-testid='profile-pac-featured-art'
+                data-shape={isPersonArt ? 'circle' : undefined}
               >
                 {artImageUrl ? (
                   <ImageWithFallback
@@ -1023,7 +1033,7 @@ export function ProfilePacCard({
                 'self-stretch w-auto',
                 isReleaseArtwork
                   ? getArtworkRadiusClassName('default')
-                  : 'rounded-(--profile-action-radius)',
+                  : fallbackArtRadiusClassName,
                 usesFullWidthCaptureLayout && 'invisible'
               )
             : 'w-full border-b border-subtle'

@@ -17,8 +17,8 @@ import { installPublicRouteMocks } from './public-surface-helpers';
 const FIXTURE_ROUTE =
   '/renders/profile-admission?layout=public&state=claimed&rail=on&titles=long';
 const COLUMN_TEST_IDS = [
-  'profile-desktop-identity',
   'profile-desktop-secondary-grid',
+  'profile-desktop-aside',
 ] as const;
 
 export function registerProfileOverviewColumnTests() {
@@ -41,10 +41,10 @@ export function registerProfileOverviewColumnTests() {
       if (layout === 'desktop') {
         await expect(
           page
-            .getByTestId('profile-desktop-secondary-grid')
+            .getByTestId('profile-desktop-aside')
             .getByTestId('profile-desktop-alerts-card')
         ).toBeVisible();
-        const [identity, work] = await page.evaluate(
+        const [work, aside] = await page.evaluate(
           testIds =>
             testIds.map(testId => {
               const rect = document
@@ -54,11 +54,11 @@ export function registerProfileOverviewColumnTests() {
             }),
           [...COLUMN_TEST_IDS]
         );
-        expect(identity, 'identity column must render').not.toBeNull();
         expect(work, 'work column must render').not.toBeNull();
+        expect(aside, 'aside column must render').not.toBeNull();
         // Two side-by-side columns, left to right, none sharing pixels.
-        expect(identity!.right).toBeLessThanOrEqual(work!.left + 1);
-        expect(work!.right).toBeLessThanOrEqual(width + 1);
+        expect(work!.right).toBeLessThanOrEqual(aside!.left + 1);
+        expect(aside!.right).toBeLessThanOrEqual(width + 1);
       }
 
       // Card-level proof: no card leaves its column, no two cards in
@@ -91,16 +91,13 @@ export function registerProfileOverviewColumnTests() {
     ).toBe('desktop');
     await waitForSettledProfileLayout(page, layout);
     expect((await auditPublicProfileLayout(page)).violations).toEqual([]);
-    // Recreate the shipped bug: a work card spills out of its column and
-    // paints under the neighbouring column.
-    await page
-      .getByTestId('profile-desktop-secondary-grid')
-      .evaluate(column => {
-        const card = column.firstElementChild;
-        if (!(card instanceof HTMLElement))
-          throw new Error('work card missing');
-        card.style.marginLeft = '-160px';
-      });
+    // Recreate the shipped bug: a support card spills out of its column
+    // and paints over the neighbouring work column.
+    await page.getByTestId('profile-desktop-aside').evaluate(column => {
+      const card = column.firstElementChild;
+      if (!(card instanceof HTMLElement)) throw new Error('aside card missing');
+      card.style.marginLeft = '-160px';
+    });
     const codes = (await auditPublicProfileLayout(page)).violations.map(
       violation => violation.code
     );

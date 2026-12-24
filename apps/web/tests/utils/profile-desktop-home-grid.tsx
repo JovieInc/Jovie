@@ -9,7 +9,7 @@ import type { ProfileDesktopSurface } from '@/features/profile/templates/Profile
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import type { LegacySocialLink } from '@/types/db';
 
-/** JOV-17937: the two-column D9kdx home grid, photo and identity left. */
+/** JOV-17937: adaptive hero (circle portrait or real banner), work and support below. */
 export function registerDesktopHomeGridTests(
   renderDesktopSurface: (
     props: Partial<ComponentProps<typeof ProfileDesktopSurface>>
@@ -39,16 +39,13 @@ export function registerDesktopHomeGridTests(
       'data-mode',
       'profile'
     );
-    expect(screen.getByTestId('profile-desktop-home-overview')).toHaveClass(
-      '[@media(min-width:1180px)]:grid-cols-12'
-    );
-    expect(screen.queryByTestId('profile-desktop-side-rail')).toBeNull();
-    // The photo stretches with the row so the identity column ends on the
-    // work column's last row; the caption is never set on the photo.
+    // Adaptive hero (Tim, 2026-12-23): no banner, so the person is a
+    // circle beside the name; the work and support sit in two columns.
     const identity = screen.getByTestId('profile-desktop-identity');
-    expect(identity).toHaveClass('[@media(min-width:1180px)]:col-span-5');
+    expect(identity).toHaveAttribute('data-hero', 'portrait');
+    expect(screen.queryByTestId('profile-desktop-hero-banner')).toBeNull();
     const cover = screen.getByTestId('profile-desktop-cover');
-    expect(cover).toHaveClass('flex-1', 'min-h-80');
+    expect(cover).toHaveClass('rounded-full', 'size-40');
     expect(within(cover).queryByTestId('profile-desktop-caption')).toBeNull();
     expect(identity).toContainElement(
       screen.getByTestId('profile-desktop-caption')
@@ -56,15 +53,21 @@ export function registerDesktopHomeGridTests(
     expect(screen.getByTestId('profile-desktop-action-row')).toHaveClass(
       'flex-nowrap'
     );
+    expect(screen.getByTestId('profile-desktop-columns')).toHaveClass(
+      '[@media(min-width:1180px)]:grid-cols-12'
+    );
+    expect(screen.queryByTestId('profile-desktop-side-rail')).toBeNull();
 
     const secondary = screen.getByTestId('profile-desktop-secondary-grid');
     expect(secondary).toHaveClass(
       'min-w-0',
       '[@media(min-width:1180px)]:col-span-7'
     );
+    const aside = screen.getByTestId('profile-desktop-aside');
+    expect(aside).toHaveClass('[@media(min-width:1180px)]:col-span-5');
     const work = within(secondary).getByText('Selected work');
-    const pay = within(secondary).getByText('Pay Tim White');
-    const events = within(secondary).getByText('Events');
+    const pay = within(aside).getByText('Pay Tim White');
+    const events = within(aside).getByText('Events');
     expect(
       work.compareDocumentPosition(pay) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
@@ -86,5 +89,47 @@ export function registerDesktopHomeGridTests(
     expect(screen.getByText('Send support directly.')).toBeVisible();
     screen.getByTestId('profile-desktop-open-payments').click();
     expect(onDrawerViewChange).toHaveBeenCalledWith('pay');
+  });
+
+  it('shows a real wide banner above a smaller circular portrait (JOV-17937)', () => {
+    renderDesktopSurface({
+      releases: [...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES],
+      banner: { url: '/banner.webp', width: 2400, height: 800 },
+    });
+    expect(screen.getByTestId('profile-desktop-identity')).toHaveAttribute(
+      'data-hero',
+      'banner'
+    );
+    expect(screen.getByTestId('profile-desktop-hero-banner')).toBeVisible();
+    expect(screen.getByTestId('profile-desktop-cover')).toHaveClass(
+      'rounded-full',
+      'size-24'
+    );
+  });
+
+  it('never shows a portrait-shaped image as the banner (JOV-17937)', () => {
+    renderDesktopSurface({
+      releases: [...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES],
+      banner: { url: '/portrait.jpg', width: 1200, height: 1600 },
+    });
+    expect(screen.queryByTestId('profile-desktop-hero-banner')).toBeNull();
+    expect(screen.getByTestId('profile-desktop-identity')).toHaveAttribute(
+      'data-hero',
+      'portrait'
+    );
+  });
+
+  it('gives the work the full row when nothing sits beside it', () => {
+    renderDesktopSurface({
+      tourDates: [],
+      showPayButton: false,
+      allowFanCapture: false,
+      socialLinks: [],
+      releases: [...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES],
+    });
+    expect(screen.queryByTestId('profile-desktop-aside')).toBeNull();
+    expect(screen.getByTestId('profile-desktop-secondary-grid')).toHaveClass(
+      '[@media(min-width:1180px)]:col-span-12'
+    );
   });
 }
