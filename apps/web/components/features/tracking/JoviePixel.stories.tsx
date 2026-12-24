@@ -1,9 +1,21 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { JoviePixel } from './JoviePixel';
 
+/** Storybook has no /api/px, so accept the beacon without sending it. */
+function stubBeacon() {
+  Object.defineProperty(navigator, 'sendBeacon', {
+    configurable: true,
+    value: () => true,
+  });
+  return () => {
+    Reflect.deleteProperty(navigator, 'sendBeacon');
+  };
+}
+
 const meta = {
   title: 'Tracking/JoviePixel',
   component: JoviePixel,
+  beforeEach: stubBeacon,
   decorators: [
     Story => (
       <>
