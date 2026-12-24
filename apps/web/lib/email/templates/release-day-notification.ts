@@ -13,6 +13,7 @@ import {
   emailFooterLine,
   emailFooterLink,
   emailHeading,
+  emailLink,
   emailParagraph,
   renderEmailLayout,
 } from '../layout';
@@ -124,11 +125,16 @@ export function getReleaseDayNotificationHtml(
     artworkUrl,
     username,
     slug,
+    streamingLinks,
     subscriberName,
   } = data;
   const releaseUrl = buildReleaseUrl(username, slug);
   const safeReleaseTitle = escapeHtml(releaseTitle);
   const safeSubscriberName = subscriberName ? escapeHtml(subscriberName) : null;
+  const serviceLinks = streamingLinks
+    .slice(0, 4)
+    .map(link => emailLink(link.url, getProviderLabel(link.providerId)))
+    .join(' &middot; ');
 
   return renderEmailLayout({
     title: `${artistName} just launched new music`,
@@ -141,6 +147,9 @@ export function getReleaseDayNotificationHtml(
       emailHeading(`${artistName} just launched new music`),
       emailParagraph(`"<strong>${safeReleaseTitle}</strong>" is out now.`),
       emailButton(releaseUrl, 'View all platforms'),
+      serviceLinks
+        ? emailParagraph(`Listen here: ${serviceLinks}`, { tone: 'secondary' })
+        : '',
     ].join(''),
     footerHtml: [
       emailFooterLine("You're getting this because you asked to be notified."),
