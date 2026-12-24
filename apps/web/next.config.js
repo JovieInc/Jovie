@@ -23,6 +23,7 @@ const {
 const {
   legacyReleaseRedirects,
 } = require('./lib/routing/legacy-release-redirects');
+const retiredMarketingRedirects = require('./lib/routing/retired-marketing-redirects.json');
 const {
   writeBuildDeployedAt,
 } = require('./scripts/write-build-deployed-at.cjs');
@@ -593,14 +594,7 @@ const nextConfig = {
         destination: '/artist-profiles',
         statusCode: 301,
       },
-      // No /solutions index page exists; send it to the shipped solutions
-      // route instead of falling through to profile resolution ("Profile
-      // not found").
-      {
-        source: '/solutions',
-        destination: '/solutions/artists',
-        permanent: true,
-      },
+      ...retiredMarketingRedirects.map(r => ({ ...r, permanent: true })),
       {
         source: '/engagement-engine',
         destination: '/artist-notifications',

@@ -33,8 +33,10 @@ const UNCAPTURABLE_PRESENCE_ROUTES = new Set([
 ]);
 
 export function capturableSignedInRoute(url) {
-  if (!url || !UNCAPTURABLE_PRESENCE_ROUTES.has(url)) return url;
-  return PRESENCE_CONNECTIONS_CAPTURE_ROUTE;
+  if (UNCAPTURABLE_PRESENCE_ROUTES.has(url)) {
+    return PRESENCE_CONNECTIONS_CAPTURE_ROUTE;
+  }
+  return url;
 }
 
 const PUBLIC_PROFILE_LINK_DEPENDENCIES = new Set([

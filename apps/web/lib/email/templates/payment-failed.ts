@@ -8,6 +8,13 @@
 import { APP_NAME } from '@/constants/app';
 import { getAppUrl } from '@/constants/domains';
 import { formatAmount } from '@/lib/utils/format-number';
+import {
+  emailButton,
+  emailFooterLine,
+  emailList,
+  emailParagraph,
+  renderEmailLayout,
+} from '../layout';
 import { escapeHtml } from '../utils';
 
 export interface PaymentFailedTemplateData {
@@ -114,88 +121,51 @@ export function getPaymentFailedHtml(data: PaymentFailedTemplateData): string {
   const billingUrl = buildBillingUrl();
   const amount = formatAmount(amountDue, currency);
   const safeName = escapeHtml(userName);
+  const safePlanName = escapeHtml(planName);
 
-  const urgencyBanner =
+  const urgencyNotice =
     attemptCount >= 3 || (daysRemaining && daysRemaining <= 3)
-      ? `
-    <div style="background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 16px; margin: 16px 0;">
-      <p style="color: #991b1b; margin: 0; font-weight: 600;">
-        ⚠️ Final Notice: Your Pro access will be cancelled if payment is not received soon.
-      </p>
-    </div>
-  `
+      ? emailParagraph(
+          '<strong>Final Notice: Your Pro access will be cancelled if payment is not received soon.</strong>'
+        )
       : '';
 
   const daysMessage = daysRemaining
-    ? `<p style="color: #6b7280; font-size: 14px;">You have <strong>${daysRemaining} days</strong> to update your payment method.</p>`
+    ? emailParagraph(
+        `You have <strong>${daysRemaining} days</strong> to update your payment method.`,
+        { tone: 'secondary' }
+      )
     : '';
 
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Payment Failed - ${APP_NAME}</title>
-</head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1f2937; max-width: 600px; margin: 0 auto; padding: 20px;">
-
-  <div style="text-align: center; margin-bottom: 32px;">
-    <h1 style="color: #111827; font-size: 24px; font-weight: 700; margin: 0;">
-      ${APP_NAME}
-    </h1>
-  </div>
-
-  <div style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 32px;">
-
-    <h2 style="color: #111827; font-size: 20px; font-weight: 600; margin: 0 0 16px 0;">
-      Payment didn't go through
-    </h2>
-
-    ${urgencyBanner}
-
-    <p style="margin: 0 0 16px 0;">
-      Hi ${safeName},
-    </p>
-
-    <p style="margin: 0 0 16px 0;">
-      We tried to charge <strong>${amount}</strong> for your <strong>${escapeHtml(planName)}</strong> subscription, but the payment didn't go through.
-    </p>
-
-    ${daysMessage}
-
-    <p style="margin: 0 0 24px 0;">
-      Please update your payment method to keep your ${planName} features:
-    </p>
-
-    <div style="text-align: center; margin: 24px 0;">
-      <a href="${billingUrl}"
-         style="display: inline-block; background-color: #4f46e5; color: #ffffff; font-weight: 600; padding: 12px 32px; border-radius: 8px; text-decoration: none; font-size: 16px;">
-        Update Payment Method
-      </a>
-    </div>
-
-    <div style="background-color: #f9fafb; border-radius: 8px; padding: 16px; margin: 24px 0;">
-      <p style="margin: 0 0 8px 0; font-weight: 600; color: #374151;">
-        What happens if you don't update:
-      </p>
-      <ul style="margin: 0; padding-left: 20px; color: #6b7280;">
-        <li>Advanced analytics will be unavailable</li>
-        <li>Contact export will be disabled</li>
-      </ul>
-    </div>
-
-    <p style="margin: 24px 0 0 0; color: #6b7280;">
-      If you have any questions, just reply to this email.
-    </p>
-
-  </div>
-
-  <div style="text-align: center; margin-top: 32px; color: #9ca3af; font-size: 12px;">
-    <p style="margin: 0;">
-      © ${new Date().getFullYear()} ${APP_NAME}. All rights reserved.
-    </p>
-  </div>
-
-</body>
-</html>`;
+  return renderEmailLayout({
+    title: `Payment Failed - ${APP_NAME}`,
+    heading: "Payment didn't go through",
+    bodyHtml: [
+      urgencyNotice,
+      emailParagraph(`Hi ${safeName},`),
+      emailParagraph(
+        `We tried to charge <strong>${amount}</strong> for your <strong>${safePlanName}</strong> subscription, but the payment didn't go through.`
+      ),
+      daysMessage,
+      emailParagraph(
+        `Please update your payment method to keep your ${safePlanName} features:`
+      ),
+      emailButton(billingUrl, 'Update Payment Method'),
+      emailParagraph("<strong>What happens if you don't update:</strong>", {
+        tone: 'secondary',
+      }),
+      emailList([
+        'Advanced analytics will be unavailable',
+        'Contact export will be disabled',
+      ]),
+      emailParagraph('If you have any questions, just reply to this email.', {
+        tone: 'secondary',
+      }),
+    ].join(''),
+    footerHtml: [
+      emailFooterLine(
+        `© ${new Date().getFullYear()} ${APP_NAME}. All rights reserved.`
+      ),
+    ],
+  });
 }

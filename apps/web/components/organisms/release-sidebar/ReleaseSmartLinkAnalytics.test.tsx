@@ -7,13 +7,13 @@ import { ReleaseSmartLinkAnalytics } from './ReleaseSmartLinkAnalytics';
 import type { Release } from './types';
 
 const mockRelease: Release = {
-  profileId: 'profile-calvin',
-  id: 'release-im-not-alone-remixes',
-  title: "I'm Not Alone Remixes",
-  artistNames: ['Calvin Harris'],
+  profileId: 'profile-ivo',
+  id: 'release-night-ferry',
+  title: 'Night Ferry',
+  artistNames: ['Ivo Lindqvist'],
   status: 'released',
-  slug: 'im-not-alone-remixes',
-  smartLinkPath: '/calvinharris/im-not-alone-remixes',
+  slug: 'night-ferry',
+  smartLinkPath: '/artist/night-ferry',
   providers: [],
   releaseType: 'ep',
   isExplicit: false,
@@ -31,7 +31,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
         analyticsOverride={{
           totalClicks: 12,
           last7DaysClicks: 3,
@@ -43,7 +43,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
 
     const control = screen.getByTestId('release-smart-link-control');
     expect(control).toHaveTextContent(profileHost);
-    expect(control).toHaveTextContent('calvinharris/im-not-alone-remixes');
+    expect(control).toHaveTextContent('artist/night-ferry');
     expect(control.textContent ?? '').not.toMatch(/localhost|127\.0\.0\.1/u);
   });
 
@@ -74,7 +74,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
       />
     );
 
@@ -88,7 +88,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     const html = renderToString(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
         analyticsOverride={{
           totalClicks: 12,
           last7DaysClicks: 3,
@@ -106,7 +106,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
         analyticsOverride={{
           totalClicks: 12,
           last7DaysClicks: 3,
@@ -125,7 +125,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
       />
     );
 
