@@ -18,11 +18,11 @@ export type ScreenshotScenarioSeed = Omit<
 
 const IVO_PROFILE_ROUTE = '/demo/showcase/tim-white-profile?archetype=ivo';
 const HANDLE_STEP_SELECTOR =
-  '[data-testid="onboarding-stage-framed"]:has(form) div:has(> form)';
+  'div:has(> form [data-testid="onboarding-handle-submit"])';
 
 // The suggested handles under the field are not reserved names: stop above them.
 const HANDLE_FIELD_SELECTOR =
-  '[data-testid="onboarding-stage-framed"]:has(form) form fieldset > :first-child';
+  'form:has([data-testid="onboarding-handle-submit"]) fieldset > :first-child';
 
 /**
  * Every picture on /artist-profiles (JOV-17949): the shared demo artist

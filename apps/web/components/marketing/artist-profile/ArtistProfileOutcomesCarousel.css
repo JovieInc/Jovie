@@ -47,8 +47,8 @@
 
 @media (max-width: 63.99rem) {
   .ap-outcomes__phones .ap-phone-frame__screen {
-    aspect-ratio: 2 / 3;
-    height: auto;
+    aspect-ratio: auto;
+    height: min(150vw - var(--space-12), 36rem);
   }
 
   .ap-outcomes__phones .ap-outcomes__shot {
@@ -70,6 +70,12 @@
   .ap-outcomes__phones {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     max-width: 44rem;
+  }
+}
+
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .ap-outcomes__phones .ap-phone-frame__screen {
+    height: min(75vw - var(--space-12), 31.5rem);
   }
 }
 
