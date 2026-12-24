@@ -1,7 +1,10 @@
 /**
- * Catalog URLs whose identity Jovie verifies against the provider itself.
- * `verified-catalog.ts` implements exactly these; every other DSP URL family is
- * unsupported input, never an upstream outage (TIM-10, F1).
+ * Catalog URLs whose identity Jovie verifies. Spotify, Apple Music and Deezer
+ * are read from the provider. YouTube and Tidal are named by a MusicBrainz
+ * url-rel that Deezer confirms. oEmbed is not a catalog source: those identity
+ * calls stay rights-blocked. `verified-catalog.ts` implements exactly these
+ * sources; every other DSP URL family is unsupported input, never an upstream
+ * outage (TIM-10, F1).
  */
 export const CATALOG_PROVIDERS = [
   'spotify',
@@ -12,6 +15,29 @@ export const CATALOG_PROVIDERS = [
 ] as const;
 
 export type CatalogProvider = (typeof CATALOG_PROVIDERS)[number];
+
+/** Provider API read, or an indexed MusicBrainz url-rel. Never oEmbed. */
+export const CATALOG_IDENTITY_SOURCES = {
+  spotify: 'provider_catalog',
+  apple_music: 'provider_catalog',
+  deezer: 'provider_catalog',
+  youtube: 'musicbrainz_url',
+  tidal: 'musicbrainz_url',
+} as const satisfies Record<
+  CatalogProvider,
+  'provider_catalog' | 'musicbrainz_url'
+>;
+
+export type CatalogIdentitySource =
+  (typeof CATALOG_IDENTITY_SOURCES)[CatalogProvider];
+
+export function catalogIdentitySource(
+  provider: string
+): CatalogIdentitySource | null {
+  return isCatalogProvider(provider)
+    ? CATALOG_IDENTITY_SOURCES[provider]
+    : null;
+}
 
 export type CatalogEntity = 'track' | 'album';
 

@@ -2,6 +2,7 @@ import 'server-only';
 
 import { sameCatalogName } from './catalog-names';
 import {
+  catalogIdentitySource,
   isCatalogProvider,
   UnsupportedCatalogSourceError,
 } from './catalog-url';
@@ -38,6 +39,12 @@ export async function verifyCatalogUrl(
     ? AbortSignal.any([AbortSignal.timeout(8_000), callerSignal])
     : AbortSignal.timeout(8_000);
   signal.throwIfAborted();
+  if (catalogIdentitySource(provider) === 'musicbrainz_url') {
+    if (provider !== 'youtube' && provider !== 'tidal') {
+      throw new UnsupportedCatalogSourceError(provider);
+    }
+    return indexedUrlTrack(provider, href, kind, signal);
+  }
   let item: Record<string, unknown> | null;
   let canonicalUrl: string;
   let title: unknown;
@@ -173,10 +180,6 @@ export async function verifyCatalogUrl(
     artist = record(item.artist)?.name;
     ids = item;
     canonicalUrl = `https://www.deezer.com/${kind}/${id}`;
-  } else if (provider === 'youtube' || provider === 'tidal') {
-    const indexed = await indexedUrlTrack(provider, href, kind, signal);
-    if (!indexed) return null;
-    return indexed;
   } else throw new UnsupportedCatalogSourceError(provider);
   const name = text(title);
   const artistName = text(artist);
