@@ -34,6 +34,37 @@ export function empty(
   };
 }
 
+function deezerTrackId(url: string): string | null {
+  try {
+    return /\/track\/(\d+)\/?$/.exec(new URL(url).pathname)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A MusicBrainz Deezer url-rel is not an identity. Emit it only when Deezer's
+ * own ISRC lookup returned that same playable track. An unreadable lookup is
+ * still the canonical track: do not substitute a different url-rel.
+ */
+export function dropUnverifiedDeezerRels(
+  links: readonly ResolvedDspLink[]
+): ResolvedDspLink[] {
+  const withheld = links.find(link => link.provenance === 'deezer_unreadable');
+  const verified = links.find(
+    link => link.provider === 'deezer' && link.provenance === 'deezer_isrc'
+  );
+  const checked = withheld != null || verified != null;
+  const canonical = deezerTrackId(withheld?.url ?? verified?.url ?? '');
+  return links.filter(link => {
+    if (link.provenance === 'deezer_unreadable') return false;
+    if (link.provider !== 'deezer' || link.provenance !== 'musicbrainz_url_rel')
+      return true;
+    if (!checked) return true;
+    return canonical != null && deezerTrackId(link.url) === canonical;
+  });
+}
+
 export function finish(
   kind: InHouseEntityKind,
   status: InHouseResolution['status'],
@@ -50,7 +81,7 @@ export function finish(
   entityConfidence?: number
 ): InHouseResolution {
   const byProvider = new Map<string, ResolvedDspLink>();
-  for (const link of links) {
+  for (const link of dropUnverifiedDeezerRels(links)) {
     const current = byProvider.get(link.provider);
     if (!current || link.confidence > current.confidence) {
       byProvider.set(link.provider, link);

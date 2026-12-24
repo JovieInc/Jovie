@@ -7,7 +7,11 @@ import {
 } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { APP_ROUTES } from '@/constants/routes';
 import type { OpportunityInboxData } from '@/lib/connectors/opportunity-inbox-types';
-import { NO_RELEASE_LEAD, UPCOMING_RELEASE_LEAD } from './home-brief.fixtures';
+import {
+  NO_RELEASE_LEAD,
+  UNKNOWN_RELEASE_LEAD,
+  UPCOMING_RELEASE_LEAD,
+} from './home-brief.fixtures';
 import { OpportunityInboxPageClient } from './OpportunityInboxPageClient';
 
 const pushMock = vi.hoisted(() => vi.fn());
@@ -62,6 +66,23 @@ const EMPTY_INBOX: OpportunityInboxData = {
   emptyActionCards: [],
 };
 
+const ONE_CARD_INBOX: OpportunityInboxData = {
+  ...EMPTY_INBOX,
+  cards: [
+    {
+      id: 'card-1',
+      signalType: 'other',
+      typeLabel: 'Suggestion',
+      createdAt: '2026-06-28T10:00:00.000Z',
+      title: 'Book a Detroit show',
+      why: 'Detroit listeners are growing.',
+      primaryActionLabel: 'Review pitch',
+      status: 'pending',
+      category: 'suggestion',
+    },
+  ],
+};
+
 describe('OpportunityInboxPageClient Home brief', () => {
   afterEach(() => pushMock.mockReset());
 
@@ -99,7 +120,7 @@ describe('OpportunityInboxPageClient Home brief', () => {
     expect(screen.queryByText('Your Inbox Is Clear')).not.toBeInTheDocument();
   });
 
-  it('lets the release lead replace finished setup but keeps unfinished setup first', () => {
+  it('leads with the release whether setup is finished or not', () => {
     const finished = {
       selectedProfile: { id: 'creator-profile' },
       profileCompletion: { percentage: 100, steps: [] },
@@ -145,9 +166,42 @@ describe('OpportunityInboxPageClient Home brief', () => {
         />
       </DashboardDataContext.Provider>
     );
-    expect(screen.queryByTestId('home-brief')).not.toBeInTheDocument();
+    expect(screen.getByTestId('home-brief-release')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Make Jovie Yours' })
+      screen.queryByRole('heading', { name: 'Make Jovie Yours' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('falls back to the existing empty state when the release read failed', () => {
+    render(
+      <OpportunityInboxPageClient
+        inbox={EMPTY_INBOX}
+        profileId='creator-profile'
+        releaseLead={UNKNOWN_RELEASE_LEAD}
+      />
+    );
+
+    expect(screen.queryByText('No releases yet.')).not.toBeInTheDocument();
+    expect(
+      screen.getByTestId('opportunity-inbox-empty-state')
     ).toBeInTheDocument();
+  });
+
+  it('moves focus to the release lead after the last card is cleared', async () => {
+    render(
+      <OpportunityInboxPageClient
+        inbox={ONE_CARD_INBOX}
+        profileId='creator-profile'
+        releaseLead={UPCOMING_RELEASE_LEAD}
+      />
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /dismiss|reject/i })
+    );
+
+    expect(
+      screen.getByRole('link', { name: 'Open Release Plan' })
+    ).toHaveFocus();
   });
 });

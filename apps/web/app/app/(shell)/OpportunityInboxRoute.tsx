@@ -3,13 +3,14 @@ import { OpportunityInboxPageClient } from '@/components/features/opportunity-in
 import { PmfSurveyCard } from '@/components/features/pmf-survey/PmfSurveyCard';
 import { APP_ROUTES } from '@/constants/routes';
 import { checkIsAdmin } from '@/lib/admin/middleware';
+import { loadReleaseDraftInboxItems } from '@/lib/approvals/release-draft-inbox.server';
 import { buildAppShellSignInUrl } from '@/lib/auth/build-app-shell-signin-url';
 import {
-  loadHomeReleaseLead,
   loadOpportunityInboxData,
   loadOpportunityInboxTourDateSections,
 } from '@/lib/connectors/opportunity-inbox-data';
 import type { AvailableDSP } from '@/lib/dsp';
+import { loadHomeReleaseLead } from '@/lib/home/home-release.server';
 import type { HomeReleaseLead } from '@/lib/home/home-release-types';
 import { shouldShowPmfSurvey } from '@/lib/pmf/prompt.server';
 import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
@@ -22,6 +23,7 @@ import {
 } from './dashboard/actions';
 import { PipelineBottleneckBannerLazy } from './PipelineBottleneckBannerLazy';
 import { dismissPmfSurvey, submitPmfSurveyAnswer } from './pmf-survey-actions';
+import { ReleaseDraftInboxSectionLazy } from './ReleaseDraftInboxSectionLazy';
 
 /**
  * Resolve the selected profile plus the data needed to hydrate the profile
@@ -86,6 +88,7 @@ export async function OpportunityInboxRoute({
   const profileRailSeedPromise = resolveProfileRailSeed(clerkUserId);
   const inboxPromise = loadOpportunityInboxData(clerkUserId);
   const pmfSurveyPromise = shouldShowPmfSurvey({ now: new Date() });
+  const releaseDraftsPromise = loadReleaseDraftInboxItems(clerkUserId);
   const profileRailSeed = await profileRailSeedPromise;
 
   const initialLinksPromise = profileRailSeed.profileId
@@ -104,6 +107,7 @@ export async function OpportunityInboxRoute({
     tourDates,
     isAdmin,
     showPmfSurvey,
+    releaseDrafts,
     releaseLead,
   ] = await Promise.all([
     inboxPromise,
@@ -111,6 +115,7 @@ export async function OpportunityInboxRoute({
     tourDatesPromise,
     adminPromise,
     pmfSurveyPromise,
+    releaseDraftsPromise,
     releaseLeadPromise,
   ]);
 
@@ -152,11 +157,14 @@ export async function OpportunityInboxRoute({
       connectedDSPs={connectedDSPs}
       releaseLead={releaseLead}
       notices={
-        isAdmin ? (
-          <div className='h-24 shrink-0 px-6 py-2'>
-            <PipelineBottleneckBannerLazy isAdmin={isAdmin} />
-          </div>
-        ) : null
+        <>
+          {isAdmin ? (
+            <div className='h-24 shrink-0 px-6 py-2'>
+              <PipelineBottleneckBannerLazy isAdmin={isAdmin} />
+            </div>
+          ) : null}
+          <ReleaseDraftInboxSectionLazy items={releaseDrafts} />
+        </>
       }
       survey={
         showPmfSurvey ? (

@@ -405,12 +405,7 @@ export function OpportunityInboxPageClient({
     hasNotes: notesOpen || Boolean(notes),
   });
   const showHomeSetup = Boolean(setup);
-  const setupIncomplete = Boolean(
-    setup &&
-      !(setup.profileComplete && setup.musicConnected && setup.linksAdded)
-  );
-  // Finished setup is not a task: the release lead takes Home over.
-  const showHomeBrief = Boolean(profileId && releaseLead && !setupIncomplete);
+  const showHomeBrief = Boolean(profileId && releaseLead);
   const openChatWithMessage = useCallback(
     (text: string) => {
       router.push(`${APP_ROUTES.CHAT}?q=${encodeURIComponent(text)}`);
@@ -438,7 +433,7 @@ export function OpportunityInboxPageClient({
       stackKeyboardControlRef.current ??
       signalFilterRefs.current[signalFilterFocusIndex] ??
       inboxPageRef.current?.querySelector<HTMLElement>(
-        '[data-testid="opportunity-inbox-tour-date-review"] button, [data-testid="opportunity-inbox-empty-state"] a, [data-testid="opportunity-inbox-empty-state"] button, [data-testid="opportunity-inbox-availability"] button'
+        '[data-testid="opportunity-inbox-tour-date-review"] button, [data-testid="home-brief"] a, [data-testid="opportunity-inbox-empty-state"] a, [data-testid="opportunity-inbox-empty-state"] button, [data-testid="opportunity-inbox-availability"] button'
       );
 
     recoveryTarget?.focus();
@@ -563,7 +558,11 @@ export function OpportunityInboxPageClient({
           ) : null}
           <div hidden={inboxView !== 'needs'} className='space-y-8'>
             {showHomeBrief && profileId && releaseLead ? (
-              <HomeBrief profileId={profileId} releaseLead={releaseLead} />
+              <HomeBrief
+                profileId={profileId}
+                releaseLead={releaseLead}
+                setup={setup}
+              />
             ) : null}
             {pendingTourDates.length > 0 ? (
               <section
@@ -657,7 +656,9 @@ export function OpportunityInboxPageClient({
               )
             ) : null}
 
-            {!hasReviewableItems && !inboxReadUnavailable && !showHomeBrief ? (
+            {!hasReviewableItems &&
+            !inboxReadUnavailable &&
+            releaseLead?.availability !== 'available' ? (
               <OpportunityInboxEmptyState setup={setup} />
             ) : null}
 

@@ -61,7 +61,7 @@ describe('Founder demo reduced motion', () => {
 });
 
 describe('Founder demo approval step', () => {
-  it('shows the Approve drop button mid-timeline and keeps it inert to clicks', async () => {
+  it('shows the Approve launch button mid-timeline and keeps it inert to clicks', async () => {
     const user = userEvent.setup();
     motionPreference.reduced = false;
     let tick: FrameRequestCallback | undefined;
@@ -76,7 +76,7 @@ describe('Founder demo approval step', () => {
     now.mockReturnValue(50_000);
     act(() => tick?.(50_000));
 
-    const approve = screen.getByRole('button', { name: 'Approve Drop' });
+    const approve = screen.getByRole('button', { name: 'Approve Launch' });
     await user.click(approve);
     expect(approve).toBeInTheDocument();
     expect(approve.className).not.toContain('--linear-btn');

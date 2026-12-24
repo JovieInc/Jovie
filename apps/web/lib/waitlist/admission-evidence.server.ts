@@ -68,11 +68,5 @@ export async function holdStaleGoldenPathAdmission(
     options
   );
   if (!evidenceHold) return decision;
-  return {
-    admit: false,
-    reason:
-      evidenceHold === 'golden_path_not_green'
-        ? 'hold_golden_path_not_green'
-        : 'hold_open_learnings',
-  };
+  return { admit: false, reason: `hold_${evidenceHold}` };
 }

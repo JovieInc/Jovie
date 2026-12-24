@@ -16,6 +16,7 @@ import {
 import { db } from '@/lib/db';
 import { discogReleases } from '@/lib/db/schema/content';
 import { tasks } from '@/lib/db/schema/tasks';
+import { visibleTaskCondition } from '@/lib/release-tasks/launch-task-visibility';
 import { logger } from '@/lib/utils/logger';
 import {
   type HomeLeadRelease,
@@ -50,7 +51,8 @@ async function loadNextStepTitle(
         eq(tasks.releaseId, releaseId),
         eq(tasks.assigneeKind, 'human'),
         notInArray(tasks.status, ['backlog', 'done', 'cancelled']),
-        isNull(tasks.deletedAt)
+        isNull(tasks.deletedAt),
+        visibleTaskCondition()
       )
     )
     .orderBy(asc(tasks.position))
@@ -111,7 +113,10 @@ export async function loadHomeReleaseLead(
           ne(discogReleases.status, 'draft'),
           or(
             lte(discogReleases.releaseDate, now),
-            isNull(discogReleases.releaseDate)
+            and(
+              isNull(discogReleases.releaseDate),
+              eq(discogReleases.status, 'released')
+            )
           )
         )
       )

@@ -1,6 +1,13 @@
 import type { JovieWorkItem } from '@/lib/activity/jovie-work-feed';
 import type { HomeReleaseLead } from '@/lib/home/home-release-types';
 import type { DashboardAnalyticsResponse } from '@/types/analytics';
+import type { HomeSetupProgress } from './OpportunityInboxEmptyState';
+
+export const UNFINISHED_SETUP: HomeSetupProgress = {
+  profileComplete: true,
+  musicConnected: true,
+  linksAdded: false,
+};
 
 export const UPCOMING_RELEASE_LEAD: HomeReleaseLead = {
   availability: 'available',

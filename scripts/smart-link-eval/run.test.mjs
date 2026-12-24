@@ -12,8 +12,9 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { needsRebuild } from './build-corpus.mjs';
 import { buildContractResponses, idFromUrl } from './contract.mjs';
+import { musicBrainzRefusals } from './provider-retry.mjs';
 import { minimizeResponse, providerForHost, replayKey } from './replay.mjs';
-import { ENGINE_SOURCES } from './run.mjs';
+import { ENGINE_SOURCES, recordingRegressions } from './run.mjs';
 import {
   compareToBaseline,
   judgeCase,
@@ -230,6 +231,26 @@ describe('replay storage', () => {
       idFromUrl('youtube', 'https://youtu.be/dQw4w9WgXcQ'),
       'dQw4w9WgXcQ'
     );
+  });
+});
+
+describe('MusicBrainz refusal gate', () => {
+  it('treats a recorded 503 as a failed recording, never an answer', () => {
+    const clean = {
+      'GET https://musicbrainz.org/ws/2/recording/1': { status: 200, body: {} },
+      'GET https://api.deezer.com/track/1': { status: 503, body: {} },
+    };
+    assert.deepEqual(musicBrainzRefusals(clean), []);
+    assert.deepEqual(recordingRegressions(clean), []);
+    const refused = {
+      ...clean,
+      'GET https://musicbrainz.org/ws/2/isrc/USABC1234567': {
+        status: 503,
+        body: { recordings: [] },
+      },
+    };
+    assert.equal(musicBrainzRefusals(refused).length, 1);
+    assert.match(recordingRegressions(refused)[0], /1 MusicBrainz 503/);
   });
 });
 

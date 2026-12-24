@@ -1,7 +1,5 @@
 import 'server-only';
 
-export { loadHomeReleaseLead } from '@/lib/home/home-release.server';
-
 import {
   and,
   desc,

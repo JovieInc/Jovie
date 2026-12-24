@@ -16,25 +16,12 @@ export interface HomeSetupProgress {
   readonly musicAction?: ProfileCompletionStep;
 }
 
-/** Home setup uses only verified profile, music and link facts. Chat history
- * is not available here, so starting a conversation is a separate next action.
- */
-export function OpportunityInboxEmptyState({
-  setup,
-}: {
-  readonly setup?: HomeSetupProgress;
-}) {
-  if (!setup) {
-    return (
-      <EmptyState
-        heading='Your Inbox Is Clear'
-        action={{ href: APP_ROUTES.CHAT, label: 'Start Chat' }}
-        testId='opportunity-inbox-empty-state'
-      />
-    );
-  }
+export type HomeSetupLinkStep = HomeSetupStep & { readonly href: string };
 
-  const steps: (HomeSetupStep & { readonly href: string })[] = [
+export function listHomeSetupSteps(
+  setup: HomeSetupProgress
+): HomeSetupLinkStep[] {
+  return [
     {
       label: 'Complete Your Profile',
       description: 'Add your name, photo, and handle.',
@@ -56,6 +43,27 @@ export function OpportunityInboxEmptyState({
       complete: setup.linksAdded,
     },
   ];
+}
+
+/** Home setup uses only verified profile, music and link facts. Chat history
+ * is not available here, so starting a conversation is a separate next action.
+ */
+export function OpportunityInboxEmptyState({
+  setup,
+}: {
+  readonly setup?: HomeSetupProgress;
+}) {
+  if (!setup) {
+    return (
+      <EmptyState
+        heading='Your Inbox Is Clear'
+        action={{ href: APP_ROUTES.CHAT, label: 'Start Chat' }}
+        testId='opportunity-inbox-empty-state'
+      />
+    );
+  }
+
+  const steps = listHomeSetupSteps(setup);
   const completedCount = steps.filter(step => step.complete).length;
 
   if (completedCount === steps.length) {

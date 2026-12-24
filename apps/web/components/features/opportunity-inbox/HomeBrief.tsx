@@ -3,13 +3,24 @@
 import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
-import { APP_ROUTES, buildReleaseTasksRoute } from '@/constants/routes';
+import {
+  APP_ROUTES,
+  buildLibraryWorkRoute,
+  buildReleaseTasksRoute,
+} from '@/constants/routes';
 import type { JovieWorkItem } from '@/lib/activity/jovie-work-feed';
 import { formatReleaseDate } from '@/lib/discography/formatting';
-import type { HomeReleaseLead } from '@/lib/home/home-release-types';
+import type {
+  HomeLeadRelease,
+  HomeReleaseLead,
+} from '@/lib/home/home-release-types';
 import { useDashboardAnalyticsQuery } from '@/lib/queries/useDashboardAnalyticsQuery';
 import { useJovieWorkFeedQuery } from '@/lib/queries/useJovieWorkFeedQuery';
 import type { DashboardAnalyticsResponse } from '@/types/analytics';
+import {
+  type HomeSetupProgress,
+  listHomeSetupSteps,
+} from './OpportunityInboxEmptyState';
 
 const WORK_ROW_LIMIT = 3;
 const ARTWORK_SIZE = 120;
@@ -17,6 +28,37 @@ const ARTWORK_SIZE = 120;
 export interface HomeBriefProps {
   readonly profileId: string;
   readonly releaseLead: HomeReleaseLead;
+  readonly setup?: HomeSetupProgress;
+}
+
+/** The one step a release needs: its own open task, then unfinished setup. */
+export function selectLeadStep(
+  release: HomeLeadRelease,
+  setup?: HomeSetupProgress
+): { detail: string | null; label: string; href: string } {
+  const setupStep = setup
+    ? listHomeSetupSteps(setup).find(step => !step.complete)
+    : undefined;
+  if (setupStep && !release.nextStepTitle) {
+    return {
+      detail: setupStep.description,
+      label: setupStep.label,
+      href: setupStep.href,
+    };
+  }
+  return release.upcoming
+    ? {
+        detail: release.nextStepTitle
+          ? `Next step: ${release.nextStepTitle}`
+          : null,
+        label: 'Open Release Plan',
+        href: buildReleaseTasksRoute(release.id),
+      }
+    : {
+        detail: null,
+        label: 'Open Release',
+        href: buildLibraryWorkRoute(release.id),
+      };
 }
 
 interface BriefRow {
@@ -115,12 +157,13 @@ function BriefList({
  * Home's lead (JOV-17956): the release that matters now and the one step it
  * needs, then what Jovie is working on and this week's measured numbers.
  */
-export function HomeBrief({ profileId, releaseLead }: HomeBriefProps) {
+export function HomeBrief({ profileId, releaseLead, setup }: HomeBriefProps) {
   const workQuery = useJovieWorkFeedQuery({ profileId, range: '7d' });
   const analyticsQuery = useDashboardAnalyticsQuery({ range: '7d' });
   return (
     <HomeBriefView
       releaseLead={releaseLead}
+      setup={setup}
       workItems={workQuery.data}
       analytics={analyticsQuery.data}
     />
@@ -129,6 +172,7 @@ export function HomeBrief({ profileId, releaseLead }: HomeBriefProps) {
 
 export interface HomeBriefViewProps {
   readonly releaseLead: HomeReleaseLead;
+  readonly setup?: HomeSetupProgress;
   readonly workItems?: readonly JovieWorkItem[];
   readonly analytics?: DashboardAnalyticsResponse;
 }
@@ -136,16 +180,18 @@ export interface HomeBriefViewProps {
 /** Presentational Home lead; every list hides when it has nothing real. */
 export function HomeBriefView({
   releaseLead,
+  setup,
   workItems,
   analytics,
 }: HomeBriefViewProps) {
   const workRows = selectActiveWork(workItems);
   const weekRows = selectWeekRows(analytics);
   const release = releaseLead.release;
+  const step = release ? selectLeadStep(release, setup) : null;
 
   return (
     <div className='space-y-8' data-testid='home-brief'>
-      {release ? (
+      {release && step ? (
         <section
           aria-labelledby='home-brief-release-title'
           className='flex items-center gap-5 max-sm:gap-4'
@@ -171,20 +217,14 @@ export function HomeBriefView({
             >
               {release.title}
             </h1>
-            {release.nextStepTitle ? (
+            {step.detail ? (
               <p className='line-clamp-2 text-app text-secondary-token'>
-                Next step: {release.nextStepTitle}
+                {step.detail}
               </p>
             ) : null}
             <div className='pt-3'>
               <Button asChild variant='primary'>
-                {release.upcoming ? (
-                  <Link href={buildReleaseTasksRoute(release.id)}>
-                    Open Release Plan
-                  </Link>
-                ) : (
-                  <Link href={APP_ROUTES.RELEASES}>View Releases</Link>
-                )}
+                <Link href={step.href}>{step.label}</Link>
               </Button>
             </div>
           </div>

@@ -99,10 +99,6 @@ vi.mock('@/lib/connectors/opportunity-inbox-data', () => ({
   loadOpportunityInboxData: mocks.loadOpportunityInboxData,
   loadOpportunityInboxTourDateSections:
     mocks.loadOpportunityInboxTourDateSections,
-  loadHomeReleaseLead: async () => ({
-    availability: 'available',
-    release: null,
-  }),
 }));
 
 vi.mock('@/lib/profile-dsps', () => ({

@@ -44,7 +44,7 @@ const DEFS: readonly ClaimDef[] = [
     id: 'price.free',
     appliesTo: () => true,
     render: () =>
-      'Your Jovie profile stays free forever. Downgrading restores Jovie branding and keeps audience capture.',
+      'Your Jovie profile stays free forever and keeps audience capture.',
   },
   {
     id: 'price.pro',

@@ -8,6 +8,7 @@ import {
   LATEST_RELEASE_LEAD,
   LONG_TITLE_RELEASE_LEAD,
   NO_RELEASE_LEAD,
+  UNFINISHED_SETUP,
   UNKNOWN_RELEASE_LEAD,
   UPCOMING_RELEASE_LEAD,
 } from './home-brief.fixtures';
@@ -54,7 +55,7 @@ export const WorkingArtist: Story = {
 /** New artist after import: newest release, nothing scheduled yet. */
 export const NewArtist: Story = {
   decorators: [withShell],
-  args: { releaseLead: LATEST_RELEASE_LEAD },
+  args: { releaseLead: LATEST_RELEASE_LEAD, setup: UNFINISHED_SETUP },
 };
 
 /** Loading: the lead is server-read; lists stay out until their data lands. */

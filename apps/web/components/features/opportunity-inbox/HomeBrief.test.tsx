@@ -1,6 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { APP_ROUTES, buildReleaseTasksRoute } from '@/constants/routes';
+import {
+  APP_ROUTES,
+  buildLibraryWorkRoute,
+  buildReleaseTasksRoute,
+} from '@/constants/routes';
 import { HomeBriefView, selectActiveWork, selectWeekRows } from './HomeBrief';
 import {
   HOME_WEEK_ANALYTICS,
@@ -8,6 +12,7 @@ import {
   HOME_ZERO_ANALYTICS,
   LATEST_RELEASE_LEAD,
   NO_RELEASE_LEAD,
+  UNFINISHED_SETUP,
   UNKNOWN_RELEASE_LEAD,
   UPCOMING_RELEASE_LEAD,
 } from './home-brief.fixtures';
@@ -83,10 +88,39 @@ describe('HomeBriefView', () => {
     );
     expect(screen.getByText(/^Latest release, /)).toBeInTheDocument();
     expect(screen.queryByText(/^Next step:/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'View Releases' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open Release' })).toHaveAttribute(
       'href',
-      APP_ROUTES.RELEASES
+      buildLibraryWorkRoute('release-night-ferry')
     );
+  });
+
+  it('gives a new artist their newest release and the first unfinished setup step', () => {
+    render(
+      <HomeBriefView
+        releaseLead={LATEST_RELEASE_LEAD}
+        setup={UNFINISHED_SETUP}
+      />
+    );
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Night Ferry' })
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual([
+      'Add Your Links',
+    ]);
+  });
+
+  it('puts the release’s own open step ahead of unfinished setup', () => {
+    render(
+      <HomeBriefView
+        releaseLead={UPCOMING_RELEASE_LEAD}
+        setup={UNFINISHED_SETUP}
+      />
+    );
+
+    expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual([
+      'Open Release Plan',
+    ]);
   });
 
   it('gives an artist with no releases one line and one action', () => {
