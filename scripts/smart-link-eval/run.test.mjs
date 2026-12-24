@@ -18,6 +18,7 @@ import { ENGINE_SOURCES, recordingRegressions } from './run.mjs';
 import {
   compareToBaseline,
   judgeCase,
+  outageKeptRegressions,
   projectScoredUrl,
   sameArtist,
   sameTitle,
@@ -225,10 +226,34 @@ describe('baseline gate', () => {
       ).length,
       1
     );
-    assert.equal(
-      compareToBaseline({ ...metrics, outage: { musicbrainz: 0.5 } }, baseline)
-        .length,
-      1
+    assert.deepEqual(
+      compareToBaseline({ ...metrics, outage: { musicbrainz: 0.5 } }, baseline),
+      []
+    );
+  });
+
+  it('fails when a previously surviving outage case is lost, not when the ratio drops', () => {
+    const floor = {
+      metrics: baseline,
+      outageKept: { musicbrainz: ['td-01', 'td-02'] },
+    };
+    const kept = {
+      musicbrainz: { keptIds: ['td-01', 'td-02'], rate: 0.5 },
+    };
+    assert.deepEqual(outageKeptRegressions(kept, floor), []);
+    assert.match(
+      outageKeptRegressions(
+        { musicbrainz: { keptIds: ['td-01'], rate: 1 } },
+        floor
+      )[0],
+      /lost previously surviving td-02/
+    );
+    assert.match(
+      outageKeptRegressions(
+        { musicbrainz: { keptIds: ['td-01'] } },
+        { metrics: baseline }
+      )[0],
+      /missing committed survivor list/
     );
   });
 });
