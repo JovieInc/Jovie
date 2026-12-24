@@ -270,6 +270,13 @@
       "tables": ["creatorProfiles"]
     },
     {
+      "id": "accounts.inbox-lease-pool",
+      "entity": "canary inbox account waitlist entry",
+      "module": "apps/web/lib/accounts/inbox-lease-pool.ts",
+      "exports": ["forgetInboxWaitlistEntries"],
+      "tables": ["waitlistEntries"]
+    },
+    {
       "id": "claim.decision-lease",
       "entity": "claim decision lease",
       "module": "apps/web/lib/claim/claim-decision-lease.server.ts",
