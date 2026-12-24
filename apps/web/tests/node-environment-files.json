@@ -549,6 +549,7 @@
   "lib/music-resolver/artist-identity-confidence.test.ts",
   "lib/music-resolver/catalog-names.test.ts",
   "lib/music-resolver/catalog-upc-sources.test.ts",
+  "lib/music-resolver/catalog-url-isrc.test.ts",
   "lib/music-resolver/catalog-verification.test.ts",
   "lib/music-resolver/in-house-album-url.test.ts",
   "lib/music-resolver/in-house-degradation.test.ts",

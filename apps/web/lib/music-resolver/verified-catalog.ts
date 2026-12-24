@@ -5,6 +5,7 @@ import {
   UnsupportedCatalogSourceError,
 } from './catalog-url';
 import { type CatalogTrack, PROVENANCE_CONFIDENCE } from './in-house-contracts';
+import { usableDuration } from './match-confidence';
 import {
   matchesNumericId,
   readProviderJson,
@@ -161,6 +162,7 @@ export async function verifyCatalogUrl(
   const name = text(title);
   const artistName = text(artist);
   if (!name || !artistName) return null;
+  const durationMs = kind === 'track' ? catalogDurationMs(item) : undefined;
   return {
     provider,
     title: name,
@@ -172,7 +174,18 @@ export async function verifyCatalogUrl(
         : null,
     upc:
       kind === 'album' ? identifier(ids?.upc, /^(?:\d{8}|\d{12,14})$/) : null,
+    ...(durationMs ? { durationMs } : {}),
     provenance: 'input_url',
     confidence: PROVENANCE_CONFIDENCE.input_url,
   };
+}
+
+function catalogDurationMs(
+  item: Record<string, unknown> | null
+): number | undefined {
+  return (
+    usableDuration(item?.trackTimeMillis) ??
+    usableDuration(item?.duration_ms) ??
+    usableDuration(item?.duration, 1_000)
+  );
 }
