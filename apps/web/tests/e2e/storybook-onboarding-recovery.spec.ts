@@ -99,20 +99,13 @@ for (const scenario of cases) {
     );
     await page.getByTestId('onboarding-who-use-link').click();
     await expect(page.getByTestId('submitted-turn-count')).toHaveText('1');
+    await page.getByRole('button', { name: 'That’s Me' }).click();
     // The confirm-artist turn ships the handle card in the same turn
     // (JOV-10168), so the handle turn is reachable without typing a reply.
     await expect(page.getByTestId('onboarding-edit-handle')).toBeVisible();
-    // The preview renders the confirmed artist with the real proposed
-    // handle, never the fabricated jov.ie/your-handle identity (JOV-10169).
-    // JOV-14243: lg+ keeps the side rail; below lg the peek strip replaces
-    // the old inline phone preview so the composer is never pushed.
-    const rail = page.getByTestId(
-      scenario.width >= 1024
-        ? 'onboarding-profile-rail'
-        : 'onboarding-profile-peek-strip'
-    );
-    await expect(rail).toBeVisible();
-    await expect(rail).not.toContainText('your-handle');
+    // The page keeps the real proposed handle, never the fabricated
+    // jov.ie/your-handle identity (JOV-10169).
+    await expect(page.locator('body')).not.toContainText('your-handle');
     await input.fill('Set my profile handle');
     await expect(send).toBeEnabled();
     await send.scrollIntoViewIfNeeded();
