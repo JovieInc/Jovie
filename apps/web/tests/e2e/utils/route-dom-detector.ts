@@ -883,7 +883,7 @@ export async function inspectRouteDom(
     options.surface === 'marketing'
       ? [
           ...(await inspectPaintedOrphans(page)),
-          ...(await inspectMarketingOutcomeDom(page)),
+          ...(await inspectMarketingOutcomeDom(page, options.routePath)),
           ...(await inspectBlankMedia(page)),
         ]
       : [];

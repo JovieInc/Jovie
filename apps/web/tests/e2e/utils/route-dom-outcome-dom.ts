@@ -14,7 +14,8 @@ type DomRectParts = Record<
  * after its own marketing findings; the helpers below match the ones there.
  */
 export async function inspectMarketingOutcomeDom(
-  page: Page
+  page: Page,
+  routePath = new URL(page.url()).pathname
 ): Promise<RouteDomFinding[]> {
   const { findings, optedOutCovers } = await page.evaluate(async () => {
     const findings: RouteDomFinding[] = [];
@@ -452,7 +453,11 @@ export async function inspectMarketingOutcomeDom(
             ...topOverlays.map(overlay => coveredShare(rect, overlay))
           );
           const source =
-            media instanceof HTMLImageElement ? media.currentSrc : '';
+            media instanceof HTMLImageElement
+              ? decodeURIComponent(media.currentSrc).match(
+                  /[^/=]+\.(?:avif|webp|png|jpe?g|svg)/
+                )?.[0]
+              : null;
           const picture =
             media.getAttribute('alt') || source || describe(media);
           return covered >= 0.15
@@ -466,7 +471,7 @@ export async function inspectMarketingOutcomeDom(
   });
   for (const cover of optedOutCovers)
     console.warn(
-      `[overlay-on-proof] warning only, opted out: ${new URL(page.url()).pathname} has fixed chrome over ${cover}`
+      `[overlay-on-proof] warning only, opted out: ${routePath} has fixed chrome over ${cover}`
     );
   return findings;
 }
