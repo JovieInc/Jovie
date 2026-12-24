@@ -9,6 +9,7 @@ export const DEMO_RELEASES_CAPTURE_FILES = new Set([
   'apps/web/components/features/demo/DemoAuthShell.tsx',
   'apps/web/components/features/demo/DemoReleasesExperience.tsx',
   'apps/web/components/features/demo/DemoShowcaseSurface.tsx',
+  'apps/web/components/features/demo/showcase-surfaces.ts',
   'apps/web/lib/db/queries/analytics.ts',
   'apps/web/lib/discography/types.ts',
   'apps/web/components/features/demo/DemoReleasesExperience.stories.tsx',

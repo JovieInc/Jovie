@@ -3,6 +3,10 @@ import { type FormEvent, forwardRef, type ReactNode, useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OnboardingChat } from '@/components/features/onboarding/OnboardingChat';
 
+// A blank /start opens the "Who are you?" step (JOV-17962). Composer
+// mechanics are exercised on the handle-entry composer, which keeps it.
+const COMPOSER_ENTRY = { status: 'available', handle: 'test-handle' } as const;
+
 interface MockPart {
   readonly type: string;
   readonly text?: string;
@@ -183,7 +187,11 @@ function handleMessage(
 
 function renderChat() {
   return render(
-    <OnboardingChat turnstileToken='token' turnstileStatus='verified' />
+    <OnboardingChat
+      entryProfile={COMPOSER_ENTRY}
+      turnstileToken='token'
+      turnstileStatus='verified'
+    />
   );
 }
 
@@ -255,6 +263,7 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
     ];
     const view = render(
       <OnboardingChat
+        entryProfile={COMPOSER_ENTRY}
         turnstileToken='token'
         turnstileStatus='verified'
         onProfileBuilderChange={onProfileBuilderChange}
@@ -280,6 +289,7 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
     ];
     view.rerender(
       <OnboardingChat
+        entryProfile={COMPOSER_ENTRY}
         turnstileToken='token'
         turnstileStatus='verified'
         onProfileBuilderChange={onProfileBuilderChange}
@@ -297,6 +307,7 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
     ];
     view.rerender(
       <OnboardingChat
+        entryProfile={COMPOSER_ENTRY}
         turnstileToken='token'
         turnstileStatus='verified'
         onProfileBuilderChange={onProfileBuilderChange}
@@ -471,7 +482,11 @@ describe('OnboardingChat docked composer scroll (JOV-10131)', () => {
       userTurn('u3', 'unmarkedpave'),
     ];
     rerender(
-      <OnboardingChat turnstileToken='token' turnstileStatus='verified' />
+      <OnboardingChat
+        entryProfile={COMPOSER_ENTRY}
+        turnstileToken='token'
+        turnstileStatus='verified'
+      />
     );
     expect(chatMocks.setStuckToBottom).toHaveBeenCalledExactlyOnceWith(true);
 

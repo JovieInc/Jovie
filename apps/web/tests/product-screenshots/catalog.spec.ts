@@ -34,8 +34,8 @@ import {
 } from './helpers';
 import { captureOnlyWhenImagesReady } from './image-prep-policy';
 import {
+  readScreenshotRunSource,
   resolveScreenshotEvidence,
-  resolveScreenshotSourceGitSha,
 } from './source-provenance';
 
 const SCREENSHOT_FLAG_OVERRIDES = JSON.stringify({});
@@ -155,6 +155,18 @@ async function captureCatalogImage(
         path: nextPath,
         type: 'png',
       });
+    } else if (scenario.cropAboveSelector) {
+      const box = await page
+        .locator(scenario.cropAboveSelector)
+        .first()
+        .boundingBox();
+      if (!box) throw new Error(`${scenario.id}: crop element is not visible`);
+      const { width } = SCREENSHOT_VIEWPORTS[scenario.viewport];
+      await page.screenshot({
+        path: nextPath,
+        type: 'png',
+        clip: { x: 0, y: 0, width, height: Math.floor(box.y) },
+      });
     } else {
       await page.screenshot({
         path: nextPath,
@@ -211,6 +223,8 @@ async function prepareScenario(
   if (captureShellPlayer) {
     route.searchParams.set('capturePlayer', '1');
     route.searchParams.set('playerTimestamp', scenario.playerTimestamp!);
+  }
+  if (scenario.group === 'dashboard' && scenario.captureTarget !== 'locator') {
     // The capture starts with the current notice already read, just as a
     // returning signed-in creator. No product chrome is painted over/hidden.
     const response = await page.request.get(WHATS_NEW_PATH);
@@ -320,7 +334,7 @@ async function prepareScenario(
 }
 
 let manifestEntriesById = new Map<string, ScreenshotManifestEntry>();
-const gitSha = resolveScreenshotSourceGitSha();
+const gitSha = readScreenshotRunSource();
 
 test.describe('Screenshot Catalog', () => {
   // One worker still runs these in order (playwright.config.screenshots.ts),

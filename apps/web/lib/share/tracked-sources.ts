@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { createElement, type ReactNode } from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
+import { getDspDisplayName, getRegistryEntry } from '@/lib/dsp-registry';
 import {
   ALL_UTM_PRESETS,
   buildUTMUrl,
@@ -76,7 +77,6 @@ const SOCIAL_ICON_MAP: Record<string, string> = {
   facebook: 'facebook',
   youtube: 'youtube',
   spotify: 'spotify',
-  apple_music: 'apple_music',
   threads: 'threads',
   discord: 'discord',
   soundcloud: 'soundcloud',
@@ -104,7 +104,8 @@ function getSourceGroup(source: string): TrackedShareSourceGroup {
 }
 
 function formatSourceLabel(source: string): string {
-  if (source === 'apple_music') return 'Apple Music';
+  const registryName = getDspDisplayName(source);
+  if (registryName) return registryName;
   if (source === 'email_blast') return 'Email Blast';
   if (source === 'qr_code') return 'QR Code';
   return source
@@ -115,7 +116,8 @@ function formatSourceLabel(source: string): string {
 }
 
 export function getTrackedShareIcon(source: string): ReactNode {
-  const socialPlatform = SOCIAL_ICON_MAP[source];
+  const socialPlatform =
+    SOCIAL_ICON_MAP[source] ?? (getRegistryEntry(source) ? source : undefined);
   if (socialPlatform) {
     return createElement(SocialIcon, {
       platform: socialPlatform,

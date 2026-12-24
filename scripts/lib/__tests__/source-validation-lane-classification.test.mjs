@@ -14,6 +14,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 
+import { gitReadEnv } from './source-git-read.test-support.mjs';
+
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const CLASSIFIER = 'scripts/lib/product-lane-classifier.mjs';
 const { load } = createRequire(import.meta.url)('js-yaml');
@@ -93,6 +95,7 @@ function runStep(prPaths, { patchClassifier = false } = {}) {
       encoding: 'utf8',
       env: {
         ...env,
+        ...gitReadEnv(workflow),
         RUNNER_TEMP: runnerTemp,
         BASE_BRANCH: 'main',
         EXPECTED_HEAD: git(work, 'rev-parse', 'HEAD'),
