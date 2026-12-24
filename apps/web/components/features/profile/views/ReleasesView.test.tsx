@@ -127,4 +127,26 @@ describe('ReleasesView certificate', () => {
     );
     await expectNoA11yViolations(container);
   });
+  it('lists rows on Home without a Latest badge and reports the home tab (JOV-17936)', async () => {
+    const user = userEvent.setup();
+    render(
+      <ReleasesView
+        releases={releases}
+        artistId='artist-1'
+        artistHandle='timwhite'
+        artistName='Tim White'
+        routeTab='home'
+        showLatestBadge={false}
+        dataTestId='home-rows'
+      />
+    );
+
+    expect(screen.getByTestId('home-rows')).toBeInTheDocument();
+    expect(screen.queryByText('Latest')).toBeNull();
+    await user.click(screen.getByRole('link', { name: /Never Say A Word/ }));
+    expect(track).toHaveBeenCalledWith(
+      'release_click',
+      expect.objectContaining({ current_route_tab: 'home', is_latest: false })
+    );
+  });
 });

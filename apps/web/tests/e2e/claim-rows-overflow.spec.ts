@@ -4,7 +4,7 @@ import { expectNoDocumentOverflow } from './utils/mobile-overflow';
 /**
  * Claim search rows at phone width, light and dark: an unclaimed artist ends
  * in a visible Claim button, the signed-in owner's artist offers Open instead,
- * every row keeps a 44px tap target, and nothing scrolls sideways. Search is
+ * names that differ only at the end stay readable in full, every row keeps a 44px tap target, and nothing scrolls sideways. Search is
  * stubbed so the check does not depend on Spotify or a signed-in session.
  */
 
@@ -18,6 +18,13 @@ const RESULTS = [
     url: '',
     popularity: 0,
     followers: 48_000,
+  },
+  {
+    id: 'taken-1',
+    name: 'An Unclaimed Artist With A Very Long Stage Name Live',
+    url: '',
+    popularity: 0,
+    isClaimed: true,
   },
   {
     id: 'mine-1',
@@ -43,12 +50,26 @@ test.describe('claim search rows at phone width', () => {
           route.fulfill({ json: RESULTS })
         );
 
-        await page.goto('/claim', { waitUntil: 'domcontentloaded' });
-        await page.getByTestId('claim-artist-search').fill('artist');
+        await page.goto('/claim', { waitUntil: 'networkidle' });
+        await page
+          .getByTestId('claim-artist-search')
+          .pressSequentially('artist');
 
         const cta = page.getByTestId('claim-artist-option-cta');
         await expect(cta).toBeVisible();
         await expect(cta).toHaveText('Claim');
+
+        for (const { name } of RESULTS) {
+          const artistName = page.getByText(name, { exact: true });
+          await expect(artistName).toBeVisible();
+          const { scrollWidth, clientWidth } = await artistName.evaluate(
+            element => ({
+              scrollWidth: element.scrollWidth,
+              clientWidth: element.clientWidth,
+            })
+          );
+          expect(scrollWidth, name).toBeLessThanOrEqual(clientWidth);
+        }
 
         const owned = page.getByTestId('claim-artist-owned');
         await expect(owned).toContainText('Open');

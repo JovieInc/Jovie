@@ -1,22 +1,38 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { protectedBaselineReason } from '../../scripts/invariants/pen-diff-lib.mjs';
 import {
-  adoptCommand,
   failureBody,
+  REFRESH_COMMAND,
   upsertComment,
 } from './visual-baseline-carry.mjs';
 
 const run = { repository: 'JovieInc/Jovie', runId: '42', attempt: '1' };
 
-test('failure body names the exact adopt command for the run', () => {
-  assert.equal(adoptCommand('42'), 'node scripts/visual-baseline-adopt.mjs 42');
-  assert.equal(
-    adoptCommand('42', '3'),
-    'node scripts/visual-baseline-adopt.mjs 42 --attempt 3'
+const repoFile = path =>
+  readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+
+test('failure body names the approved homepage route, not the adopt tool that refuses it', () => {
+  const body = failureBody(run);
+  assert.ok(body.includes(REFRESH_COMMAND));
+  assert.match(body, /homepage-baseline-approval\.mjs digest/);
+  assert.doesNotMatch(body, /node scripts\/visual-baseline-adopt\.mjs/);
+  assert.match(body, /actions\/runs\/42\/attempts\/1/);
+});
+
+test('the named route exists, and the adopt tool still refuses homepage pictures', () => {
+  assert.match(
+    repoFile('.github/workflows/visual-regression.yml'),
+    /^ {6}approved_homepage_baselines:$/m
   );
-  const body = failureBody({ ...run, attempt: '2' });
-  assert.match(body, /visual-baseline-adopt\.mjs 42 --attempt 2/);
-  assert.match(body, /merge queue/);
+  assert.ok(
+    protectedBaselineReason(
+      'apps/web/tests/e2e/__snapshots__/visual-regression.spec.ts/homepage-1440.png',
+      JSON.parse(repoFile('docs/design-system/pen-bindings.json')),
+      JSON.parse(repoFile('scripts/invariants/pen-diff.config.json'))
+    )
+  );
 });
 
 function fakeApi(comments) {
