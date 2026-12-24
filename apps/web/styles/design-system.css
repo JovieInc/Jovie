@@ -928,10 +928,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     transform: translateX(-50%);
   }
 
-  /* The open card may overlap the featured action at rest, but never trap
-     it: the scroll region reserves the card's footprint (published by
-     CookieBannerSection) so the action scrolls, and keyboard focus lands,
-     clear of it (JOVI-256). */
+  /* The open card never traps the featured action: the scroll region
+     reserves its footprint so scroll and focus clear it (JOVI-256). */
   .profile-content-scroll-region {
     padding-bottom: max(
       var(--profile-bottom-nav-height),
