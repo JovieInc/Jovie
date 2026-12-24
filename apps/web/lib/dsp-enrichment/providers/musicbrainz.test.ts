@@ -46,6 +46,7 @@ import {
   getMusicBrainzArtist,
   lookupMusicBrainzArtistsByUrl,
   lookupMusicBrainzByIsrc,
+  lookupMusicBrainzRecordingsByUrl,
   lookupMusicBrainzRecordingUrlRels,
   lookupMusicBrainzReleaseByBarcode,
   MusicBrainzError,
@@ -146,6 +147,50 @@ describe('MusicBrainz Provider', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(mockLimit).toHaveBeenCalledTimes(3);
     expect(mockExecute).toHaveBeenCalledTimes(3);
+  });
+
+  it('reads one recording ISRC from an Apple URL and abstains when several recordings match', async () => {
+    const apple = 'https://music.apple.com/us/album/1559885420?i=1559885421';
+    const recordingId = '8f3471b5-7e6a-48da-86a9-c1c07a0f47ae';
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        Response.json({
+          urls: [
+            {
+              resource: apple,
+              relations: [
+                { recording: { id: recordingId } },
+                { ended: true, recording: { id: OTHER_TIM_ID } },
+              ],
+            },
+          ],
+        })
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          id: recordingId,
+          title: 'Never Gonna Give You Up',
+          isrcs: ['gbarl9300135'],
+          'artist-credit': [{ name: 'Rick Astley' }],
+        })
+      );
+    await expect(lookupMusicBrainzRecordingsByUrl(apple)).resolves.toEqual([
+      {
+        id: recordingId,
+        title: 'Never Gonna Give You Up',
+        artist: 'Rick Astley',
+        isrcs: ['GBARL9300135'],
+      },
+    ]);
+
+    mockResponse({
+      resource: apple,
+      relations: [
+        { recording: { id: recordingId } },
+        { recording: { id: OTHER_TIM_ID } },
+      ],
+    });
+    await expect(lookupMusicBrainzRecordingsByUrl(apple)).resolves.toEqual([]);
   });
 
   it('deduplicates URL identities and rejects ended or malformed relationships', async () => {

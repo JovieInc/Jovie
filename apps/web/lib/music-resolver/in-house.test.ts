@@ -99,6 +99,86 @@ describe('in-house cross-DSP resolver', () => {
     }
   );
 
+  it('adopts an ISRC for an Apple URL only when the URL recording and the duration search agree or one abstains', async () => {
+    const appleUrl = {
+      ...apple,
+      title: 'Never Gonna Give You Up',
+      artist: 'Rick Astley',
+      url: 'https://music.apple.com/us/album/1559885420?i=1559885421',
+      isrc: null,
+      durationMs: 213_000,
+      provenance: 'input_url',
+    };
+    const deezer = {
+      ...appleUrl,
+      provider: 'deezer',
+      url: 'https://www.deezer.com/track/3786363472',
+      isrc: 'GBARL9300135',
+      provenance: 'exact_name',
+    };
+    const agreed = await resolveInHouse(
+      { kind: 'track', url: appleUrl.url },
+      sources({
+        trackByUrl: async () => appleUrl,
+        recordingIsrcByUrl: async () => 'GBARL9300135',
+        searchTracks: async () => [deezer],
+        trackByIsrc: async () => [deezer],
+      })
+    );
+    expect(agreed).toMatchObject({
+      status: 'resolved',
+      isrc: 'GBARL9300135',
+      artist: 'Rick Astley',
+    });
+    expect(agreed.links.map(link => link.url)).toContain(deezer.url);
+
+    const urlOnly = await resolveInHouse(
+      { kind: 'track', url: appleUrl.url },
+      sources({
+        trackByUrl: async () => appleUrl,
+        recordingIsrcByUrl: async () => 'GBARL9300135',
+        searchTracks: async () => [],
+        trackByIsrc: async () => [deezer],
+      })
+    );
+    expect(urlOnly.isrc).toBe('GBARL9300135');
+
+    const searchOnly = await resolveInHouse(
+      { kind: 'track', url: appleUrl.url },
+      sources({
+        trackByUrl: async () => appleUrl,
+        recordingIsrcByUrl: async () => {
+          throw new Error('musicbrainz down');
+        },
+        searchTracks: async () => [deezer],
+        trackByIsrc: async () => [deezer],
+      })
+    );
+    expect(searchOnly.isrc).toBe('GBARL9300135');
+
+    const disagreed = await resolveInHouse(
+      { kind: 'track', url: appleUrl.url },
+      sources({
+        trackByUrl: async () => appleUrl,
+        recordingIsrcByUrl: async () => 'USRC17607839',
+        searchTracks: async () => [deezer],
+        trackByIsrc: async () => [deezer],
+      })
+    );
+    expect(disagreed.isrc).toBeNull();
+    expect(disagreed.links.map(link => link.provider)).toEqual(['apple_music']);
+
+    const remix = await resolveInHouse(
+      { kind: 'track', url: appleUrl.url },
+      sources({
+        trackByUrl: async () => appleUrl,
+        recordingIsrcByUrl: async () => null,
+        searchTracks: async () => [{ ...deezer, durationMs: 180_000 }],
+      })
+    );
+    expect(remix.isrc).toBeNull();
+  });
+
   it('resolves a track ISRC across Spotify, Apple Music, Deezer, and MusicBrainz', async () => {
     const result = await resolveInHouse(
       { kind: 'track', isrc: 'USRC17607839' },

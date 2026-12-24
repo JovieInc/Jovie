@@ -69,6 +69,79 @@ async function fanOutIsrc(
   return [...seed, ...linksFromTracks(tracks), ...rels];
 }
 
+/**
+ * An Apple catalog row often has the song and no ISRC, so the URL cannot fan
+ * out. Adopt an ISRC only when the indexed URL recording and a duration-checked
+ * search agree, or one of them abstains. A disagreement abstains.
+ */
+async function isrcForUrlIdentity(
+  direct: CatalogTrack,
+  sources: InHouseSources,
+  territory: string
+): Promise<string | null> {
+  const [fromUrl, fromSearch] = await Promise.all([
+    recordedUrlIsrc(direct, sources),
+    isrcFromCatalogSearch(direct, sources, territory),
+  ]);
+  if (fromUrl && fromSearch && fromUrl !== fromSearch) return null;
+  return fromUrl ?? fromSearch;
+}
+
+async function recordedUrlIsrc(
+  direct: CatalogTrack,
+  sources: InHouseSources
+): Promise<string | null> {
+  if (!sources.recordingIsrcByUrl) return null;
+  try {
+    return (
+      (await sources.recordingIsrcByUrl(direct.url, {
+        artist: direct.artist,
+        title: direct.title,
+      })) ?? null
+    );
+  } catch {
+    return null;
+  }
+}
+
+async function isrcFromCatalogSearch(
+  direct: CatalogTrack,
+  sources: InHouseSources,
+  territory: string
+): Promise<string | null> {
+  if (!direct.durationMs) return null;
+  let hits: readonly CatalogTrack[];
+  try {
+    hits = await sources.searchTracks(direct.artist, direct.title, territory);
+  } catch {
+    return null;
+  }
+  const assessed = assessTrackSearch(
+    { title: direct.title, artist: direct.artist },
+    hits.filter(hit => hit.url !== direct.url)
+  );
+  if (!assessed.isrc) return null;
+  const agreed = assessed.tracks.some(hit => {
+    if (hit.isrc?.toUpperCase() !== assessed.isrc) return false;
+    const score = scoreCatalogMatch(
+      'track',
+      {
+        title: direct.title,
+        artist: direct.artist,
+        durationMs: direct.durationMs,
+      },
+      hit
+    );
+    return (
+      score.rejectReason === null &&
+      score.reasons.includes('artist_exact') &&
+      score.reasons.includes('title_exact') &&
+      score.reasons.includes('duration_agreement')
+    );
+  });
+  return agreed ? assessed.isrc : null;
+}
+
 async function resolveTrack(
   query: Extract<InHouseQuery, { kind: 'track' }>,
   sources: InHouseSources
@@ -104,8 +177,10 @@ async function resolveTrack(
         confidence: direct.confidence,
       },
     ];
-    const links = direct.isrc
-      ? await fanOutIsrc(sources, direct.isrc, territory, seed)
+    const isrc =
+      direct.isrc ?? (await isrcForUrlIdentity(direct, sources, territory));
+    const links = isrc
+      ? await fanOutIsrc(sources, isrc, territory, seed)
       : seed;
     return finish(
       'track',
@@ -113,7 +188,7 @@ async function resolveTrack(
       {
         title: direct.title,
         artist: direct.artist,
-        isrc: direct.isrc,
+        isrc,
         upc: direct.upc,
         mbid: null,
       },

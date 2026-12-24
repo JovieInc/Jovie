@@ -196,4 +196,13 @@ export interface InHouseSources {
   artistByUrl(url: string): Promise<readonly ArtistCandidate[]>;
   artistByMbid(mbid: string): Promise<ArtistCandidate | null>;
   urlRelsForIsrc(isrc: string): Promise<readonly ResolvedDspLink[]>;
+  /**
+   * ISRC of the one indexed recording for this URL, already checked against
+   * the catalog artist and title. Null abstains. Optional so test doubles
+   * that predate the lookup still type-check; a missing method abstains.
+   */
+  recordingIsrcByUrl?(
+    url: string,
+    identity: { readonly artist: string; readonly title: string }
+  ): Promise<string | null>;
 }
