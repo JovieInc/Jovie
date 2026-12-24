@@ -1369,6 +1369,9 @@ function showDesktopAuthHandoff(
     fullscreenable: false,
     title: 'Jovie Sign In',
     backgroundColor: APP_BACKGROUND_COLOR,
+    // The dark handoff surface owns the full window; a light native title
+    // bar clashed with it and took 28px from the QR step (JOV-6709).
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     modal: false,
     webPreferences: {
       contextIsolation: true,
