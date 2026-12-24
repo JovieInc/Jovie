@@ -127,6 +127,9 @@ export const OVIE_HOME_DATA_FILES = [
   // JOV-INV-026: budget rows and source hashes read only by CI scripts.
   'apps/web/lib/ovie/generated/performance-invariants-v1.json',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
+  // Generated performance-budget receipt (performance-factory.mjs); scripts
+  // and workflows read it, no app module imports it.
+  'apps/web/lib/ovie/generated/performance-invariants-v1.json',
   'apps/web/lib/ovie/home/company-tiles.ts',
   // Ovie Home story-first adapters and the revenue-blocker JSON route return
   // data for OvieHomeCanvas; unit suites prove copy/joins (SSOO-61). Operator
