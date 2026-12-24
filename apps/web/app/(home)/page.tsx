@@ -175,6 +175,7 @@ export default async function HomePage() {
   const spec = await getLiveContent(MARKETING_PAGE_KIND, 'home');
   return (
     <HomePageShell>
+      <style>{'.hv3-hero { padding-top: 480px !important; }'}</style>
       <HomepageSpecSections sections={spec.data.sections} />
     </HomePageShell>
   );
