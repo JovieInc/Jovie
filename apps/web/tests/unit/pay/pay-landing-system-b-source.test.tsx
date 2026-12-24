@@ -137,18 +137,41 @@ describe('pay landing System B source contract', () => {
     expect(heading.className).not.toMatch(/max-w-\[\d+ch\]/);
   });
 
-  it('keeps the benefits H2 descender-safe at the desktop leading', () => {
-    render(<PayLanding />);
+  it('keeps every section H2 on the descender-safe section type', () => {
+    const { container } = render(<PayLanding />);
 
-    // JOV-7230: .marketing-h2-linear drops to line-height:1 at 1280px+, which
-    // clips the descenders of "Payments are just the beginning." The named
-    // leading token overrides it (JOV-6848 descender rule).
-    const heading = screen.getByRole('heading', {
-      name: /payments are just the beginning/i,
-    });
-    expect(heading.className).toMatch(
-      /\bxl:leading-(?:tight|snug|normal|relaxed|loose)\b/
-    );
+    // JOV-7230: .marketing-h2-linear drops to line-height 1 at 1280px+, which
+    // clips descenders. .marketing-type-section holds 1.12 at every width.
+    const headings = container.querySelectorAll('h2');
+    expect(headings).toHaveLength(4);
+    for (const heading of headings) {
+      expect(heading).toHaveClass('marketing-type-section');
+      expect(heading.className).not.toMatch(/marketing-h2-linear|leading-none/);
+    }
+  });
+
+  it('proves each section with a captured picture, not boxed text (JOV-17949)', () => {
+    const { container } = render(<PayLanding />);
+
+    for (const [selector, shot] of [
+      ['#how-it-works', 'pay-qr-code'],
+      ['[data-marketing-occurrence="benefits"]', 'pay-profile-phone'],
+      ['[data-marketing-occurrence="use-cases"]', 'pay-audience'],
+    ] as const) {
+      const section = container.querySelector(selector) as HTMLElement;
+      const images = [...section.querySelectorAll('img')];
+      expect(images.length, selector).toBeGreaterThan(0);
+      expect(
+        decodeURIComponent(images[0]?.getAttribute('src') ?? '')
+      ).toContain(`/product-shots/${shot}.webp`);
+      // Only the first-screen picture may load eagerly.
+      for (const image of images) {
+        expect(image).toHaveAttribute('loading', 'lazy');
+      }
+      expect(section.querySelectorAll('p'), selector).toHaveLength(1);
+    }
+    expect(container.querySelector('.homepage-surface-card')).toBeNull();
+    expect(container.querySelector('.homepage-section-intro')).toBeNull();
   });
 });
 

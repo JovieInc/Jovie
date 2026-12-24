@@ -61,8 +61,9 @@ the "chapter" pattern).
 
 **Rationale:** B2B C3 (one rigid template per section type). The classic grid
 variants (`3-large / 4-equal / 6-compact / icon-list`) map to Tailwind Plus
-exactly (prior-art §4). `3-large` stays `active` because live routes bind it,
-but it has no exemplar to copy. `6-compact` and `icon-list` remain `unproven`.
+exactly (prior-art §4). `4-equal` ships on `/launch` (`deeplinks`). `3-large` stays
+`active` because live routes bind it, but it has no exemplar to copy.
+`6-compact` and `icon-list` remain `unproven`.
 
 **Exemplar:** `/download` (`4-ledger`); `/artist-profiles` (`outcomes` section, `4-equal`: the same profile on four
 phones, one per outcome, with no rules between them).
