@@ -7,6 +7,7 @@ import { PlayIcon } from '@/components/atoms/PlayIcon';
 import { SeekBar } from '@/components/atoms/SeekBar';
 import { toast } from '@/components/feedback';
 import { useTrackAudioPlayer } from '@/components/organisms/release-sidebar/useTrackAudioPlayer';
+import { previewSourceLabel } from '@/lib/discography/preview-source-label';
 import type {
   PreviewSource,
   PreviewVerification,
@@ -81,15 +82,8 @@ export function SmartLinkAudioPreview({
     duration > 0 ? formatDuration(Math.round(duration) * 1000) : null;
   let fallbackSourceLabel: string | null = null;
   if (previewVerification === 'fallback') {
-    const sourceLabels: Record<string, string> = {
-      spotify: 'Spotify preview',
-      apple_music: 'Apple Music preview',
-      deezer: 'Deezer preview',
-      musicfetch: 'MusicFetch preview',
-      audio_url: 'Stored audio',
-    };
     fallbackSourceLabel =
-      (previewSource && sourceLabels[previewSource]) ?? 'Fallback preview';
+      previewSourceLabel(previewSource) ?? 'Fallback preview';
   }
 
   let statusLabel = isPlaying ? 'Pause preview' : 'Play preview';
@@ -135,7 +129,7 @@ export function SmartLinkAudioPreview({
               duration={duration}
               onSeek={seek}
               disabled={!canScrub}
-              className='h-1.5 w-full'
+              track='compact'
             />
           </div>
           <div className='flex h-3.5 items-center justify-between text-3xs tabular-nums text-secondary-token'>

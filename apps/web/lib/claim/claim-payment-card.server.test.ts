@@ -64,6 +64,13 @@ import {
   summerCardRevision,
 } from '@/lib/ovie/summer-card-digest';
 import { getSummerCard } from '@/lib/ovie/summer-card-filing.server';
+import { cardAwaitsProofReview } from './artist-proof';
+import {
+  issueArtistProofCode,
+  readArtistProof,
+  requestMoreProof,
+  sendArtistProof,
+} from './artist-proof.server';
 import {
   buildClaimVerificationRequest,
   readClaimVerification,
@@ -302,5 +309,125 @@ describe('an admitted artist who pays while their claim waits', () => {
     await expect(pay('sub_1')).resolves.toBe(0);
     await expect(card()).resolves.toEqual(decided);
     expect((await claim())?.status).toBe('verified');
+  });
+
+  describe('and proves who they are', () => {
+    const sendProof = async (place: 'spotify_bio' | 'x_bio' = 'spotify_bio') =>
+      sendArtistProof(userId, {
+        code: (await claim())?.proofCode ?? '',
+        place,
+      });
+
+    it('puts the code and where to look on the waiting card', async () => {
+      const before = await card();
+      await expect(issueArtistProofCode(userId)).resolves.toBe(true);
+      const code = (await claim())?.proofCode;
+      expect(code).toBeTruthy();
+      expect((await card())?.body).toContain('has not told us it is in place');
+
+      await expect(sendProof('x_bio')).resolves.toBe(true);
+
+      const after = await card();
+      expect(after?.status).toBe('pending');
+      expect(after?.body).toContain(`Look for ${code} in their X bio.`);
+      expect(after?.body).toContain('Decide by');
+      expect(after?.facts).toEqual([
+        `Look for ${code} in their X bio. Their Spotify artist page must link to it.`,
+        expect.stringMatching(/^Decide by .+ Pacific\.$/u),
+      ]);
+      expect(after?.createdAt).toBe(before?.createdAt);
+      const [profile] = await h.db.select().from(creatorProfiles);
+      expect(profile?.isPublic).toBe(false);
+      expect((await claim())?.status).toBe('pending_verification');
+      expect(h.refund).not.toHaveBeenCalled();
+    });
+
+    it('keeps a code that still works, and refuses a wrong one', async () => {
+      await issueArtistProofCode(userId);
+      const code = (await claim())?.proofCode;
+      await expect(issueArtistProofCode(userId)).resolves.toBe(false);
+      await expect(
+        sendArtistProof(userId, { code: 'old', place: 'x_bio' })
+      ).resolves.toBe(false);
+      expect((await claim())?.proofCode).toBe(code);
+      expect((await claim())?.proofSentAt).toBeUndefined();
+    });
+
+    it('shows both the payment and the proof, whichever came first', async () => {
+      await issueArtistProofCode(userId);
+      await sendProof();
+      await pay('sub_1');
+      expect((await card())?.body).toContain('Reject refunds the first month');
+      expect((await card())?.body).toContain('in their Spotify bio.');
+      expect((await card())?.facts).toEqual([
+        expect.stringMatching(/in their Spotify bio\.$/u),
+        expect.stringMatching(/^Decide by .+ Pacific\.$/u),
+        'Rejecting this claim cancels the subscription and refunds the first month.',
+      ]);
+    });
+
+    it('makes the reviewer decide again when proof lands mid-approval', async () => {
+      await issueArtistProofCode(userId);
+      h.beforeLink.mockImplementationOnce(async () => {
+        await sendProof();
+      });
+
+      await expect(decide('approve')).resolves.toEqual({
+        outcome: 'in_progress',
+      });
+      expect((await claim())?.proofSentAt).toBeTruthy();
+      await expect(decide('approve')).resolves.toMatchObject({
+        outcome: 'decided',
+      });
+    });
+
+    it('asks for more proof without deciding anything', async () => {
+      await issueArtistProofCode(userId);
+      await expect(requestMoreProof(profileId)).resolves.toBe(false);
+      await sendProof();
+      const old = (await claim())?.proofCode ?? '';
+
+      await expect(requestMoreProof(profileId)).resolves.toBe(true);
+
+      const record = await claim();
+      expect(record?.status).toBe('pending_verification');
+      expect(record?.proofCode).not.toBe(old);
+      expect(record?.proofSentAt).toBeUndefined();
+      expect((await readArtistProof(userId))?.stage).toBe('more_proof_needed');
+      const waiting = await card();
+      expect(waiting?.status).toBe('pending');
+      expect(waiting?.body).toContain('We asked for more proof');
+      expect(cardAwaitsProofReview(waiting?.body ?? '')).toBe(false);
+      expect(h.refund).not.toHaveBeenCalled();
+
+      await expect(
+        sendArtistProof(userId, { code: old, place: 'x_bio' })
+      ).resolves.toBe(false);
+      await expect(sendProof()).resolves.toBe(true);
+      expect(cardAwaitsProofReview((await card())?.body ?? '')).toBe(true);
+    });
+
+    it('leaves a decided claim and its card alone', async () => {
+      await issueArtistProofCode(userId);
+      const code = (await claim())?.proofCode ?? '';
+      await decide('reject');
+      const decided = await card();
+      await expect(
+        sendArtistProof(userId, { code, place: 'x_bio' })
+      ).resolves.toBe(false);
+      await expect(issueArtistProofCode(userId)).resolves.toBe(false);
+      expect(await card()).toEqual(decided);
+      expect((await readArtistProof(userId))?.stage).toBe('not_confirmed');
+    });
+
+    it('never shows or changes a claim for another account', async () => {
+      const [other] = await h.db
+        .insert(users)
+        .values({ email: 'other@example.test', userStatus: 'active' })
+        .returning({ id: users.id });
+      await expect(readArtistProof(other!.id)).resolves.toBeNull();
+      await expect(issueArtistProofCode(other!.id)).resolves.toBe(false);
+      expect((await claim())?.proofCodeIssuedAt).toBeUndefined();
+    });
   });
 });

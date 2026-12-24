@@ -47,6 +47,9 @@ interface PublicProfileLayoutShellProps {
    *  Marks the viewport so the global html/body scroll lock in globals.css
    *  skips it — only the real outer profile document may lock (JOV-4932). */
   readonly embedded?: boolean;
+  /** Embedded previews only: false drops the "Preview" label and exit link,
+   *  for a preview that is a picture of the page rather than a way into it. */
+  readonly showPreviewLabel?: boolean;
 }
 
 export function PublicProfileLayoutShell({
@@ -66,6 +69,7 @@ export function PublicProfileLayoutShell({
   claimFooterLabel,
   proofClaim = false,
   embedded = false,
+  showPreviewLabel = true,
 }: Readonly<PublicProfileLayoutShellProps>) {
   // The background blur stage is 84px blurred and 28% opaque — a CSS radial
   // gradient using the artist accent color is visually identical and eliminates
@@ -123,7 +127,8 @@ export function PublicProfileLayoutShell({
             <h1 className='sr-only'>{artistName}</h1>
           ) : null}
           <div className='public-profile-layout-compact-slot'>
-            {isDesktopLayout && desktopSurfaceReady ? null : embedded ? (
+            {isDesktopLayout && desktopSurfaceReady ? null : embedded &&
+              showPreviewLabel ? (
               <div className='profile-preview-frame flex h-full min-h-0 w-full flex-col overflow-hidden rounded-(--profile-shell-card-radius) border border-(--profile-panel-border) bg-(--profile-content-bg) shadow-(--profile-panel-shadow)'>
                 <div className='flex min-h-11 shrink-0 items-center justify-between border-(--profile-panel-border) border-b px-4'>
                   <span

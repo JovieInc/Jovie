@@ -62,7 +62,14 @@ const SCHEMA = 'jovie.provider-walk-ratchet/v1';
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 const GENERIC_LINK_PATH =
   'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1';
-const MAP_KEY = /apple_music: *['{]/;
+/**
+ * `apple_music` is the sentinel for a hardcoded display-name map. A quoted
+ * product name, including `name: 'Apple Music'` inside the provider object,
+ * is a name map. URL placeholders, seed URLs, key echoes, package ids,
+ * limiter keys, icon paths, rate limits, segment weights, and host lists
+ * are not.
+ */
+const QUOTED_PROVIDER_VALUE = /apple_music:\s*(['"`])([^'"`]*)\1/;
 const SKIP_DIRS = new Set([
   'node_modules',
   'dist',
@@ -289,6 +296,49 @@ function walk(): WalkEntry[] {
   return entries;
 }
 
+function isNonDisplayName(value: string): boolean {
+  if (value.length === 0) return true;
+  if (value === 'apple_music' || value.startsWith('apple_music:')) return true;
+  if (
+    value.includes('://') ||
+    value.startsWith('http') ||
+    value.startsWith('/')
+  ) {
+    return true;
+  }
+  if (value.includes('@')) return true;
+  if (value.startsWith('music-resolver:') || value.startsWith('com.')) {
+    return true;
+  }
+  if (!/[A-Za-z]/.test(value)) return true;
+  return !value.includes(' ') && value === value.toLowerCase();
+}
+
+function providerObjectBody(source: string, key: string): string | null {
+  const start = source.search(new RegExp(`\\b${key}:\\s*\\{`));
+  if (start < 0) return null;
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  for (let index = open; index < source.length; index += 1) {
+    const char = source[index];
+    if (char === '{') depth += 1;
+    else if (char === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(open + 1, index);
+    }
+  }
+  return null;
+}
+
+function isProviderDisplayNameMap(source: string): boolean {
+  const match = QUOTED_PROVIDER_VALUE.exec(source);
+  if (match && !isNonDisplayName(match[2] ?? '')) return true;
+  const body = providerObjectBody(source, 'apple_music');
+  if (!body) return false;
+  const name = body.match(/\bname:\s*(['"`])([^'"`]+)\1/);
+  return name !== null && !isNonDisplayName(name[2] ?? '');
+}
+
 function listMapFiles(): string[] {
   const hits: string[] = [];
   const visit = (dir: string) => {
@@ -304,7 +354,7 @@ function listMapFiles(): string[] {
       if (name.includes('.test.') || name.includes('.stories.')) continue;
       const rel = relative(repoRoot, path);
       if (REGISTRY_FILES.has(rel)) continue;
-      if (MAP_KEY.test(readFileSync(path, 'utf8'))) hits.push(rel);
+      if (isProviderDisplayNameMap(readFileSync(path, 'utf8'))) hits.push(rel);
     }
   };
   visit(resolve(repoRoot, 'apps'));
@@ -328,6 +378,44 @@ function formatEntry(entry: WalkEntry): string {
   const reason = entry.reason ? ` (${entry.reason})` : '';
   return `${entry.provider}/${entry.layer}: ${entry.status}${reason}`;
 }
+
+describe('display-name map detector', () => {
+  it('flags a quoted product name and ignores non-name provider keys', () => {
+    expect(isProviderDisplayNameMap("apple_music: 'Apple Music preview'")).toBe(
+      true
+    );
+    expect(isProviderDisplayNameMap('apple_music: "Apple Music"')).toBe(true);
+    expect(isProviderDisplayNameMap("apple_music: 'apple_music'")).toBe(false);
+    expect(
+      isProviderDisplayNameMap(
+        "apple_music: 'https://music.apple.com/artist/...'"
+      )
+    ).toBe(false);
+    expect(
+      isProviderDisplayNameMap("apple_music: 'music-resolver:apple-music'")
+    ).toBe(false);
+    expect(
+      isProviderDisplayNameMap("apple_music: 'com.apple.android.music'")
+    ).toBe(false);
+    expect(isProviderDisplayNameMap("slice('apple_music:'.length)")).toBe(
+      false
+    );
+  });
+
+  it('catches a quoted product name in a name field and ignores a URL placeholder', () => {
+    const nameMap = `
+      apple_music: {
+        name: 'Apple Music',
+        webFallback: 'https://music.apple.com/artist/{artistId}',
+      },
+    `;
+    const placeholder = `
+      apple_music: 'https://music.apple.com/artist/...',
+    `;
+    expect(isProviderDisplayNameMap(nameMap)).toBe(true);
+    expect(isProviderDisplayNameMap(placeholder)).toBe(false);
+  });
+});
 
 describe('provider walk ratchet', () => {
   it('reproduces the baseline and rejects new gaps or map-file growth', () => {
