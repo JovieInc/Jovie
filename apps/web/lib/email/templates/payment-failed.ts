@@ -126,7 +126,7 @@ export function getPaymentFailedHtml(data: PaymentFailedTemplateData): string {
   const urgencyNotice =
     attemptCount >= 3 || (daysRemaining && daysRemaining <= 3)
       ? emailParagraph(
-          '<strong>⚠️ Final Notice: Your Pro access will be cancelled if payment is not received soon.</strong>'
+          '<strong>Final Notice: Your Pro access will be cancelled if payment is not received soon.</strong>'
         )
       : '';
 
