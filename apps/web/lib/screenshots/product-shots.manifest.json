@@ -3,24 +3,25 @@
   "shots": {
     "product-profile-phone": {
       "width": 772,
-      "height": 960,
-      "sourceHash": "db86e449d15bb46cd65cfc557def388b4b9a134b76d0402339163d84252827a6",
-      "specHash": "8d30c780f240d1a91fa9661b8da9b55b6a1e64e1941a4bd2cba2a2944585d0d3",
-      "renderedAt": "2026-12-24T06:00:12.547Z",
+      "height": 1360,
+      "sourceHash": "7c1b995bec20bea5ad7ae950f467b9a5a44d2618956ce9377cb891b88bc071ad",
+      "specHash": "8bc24a9bdbb9057bba9e24c61fc832e6f76875b39240afa4799f2611251a8c6d",
+      "renderedAt": "2026-12-24T09:31:07.203Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
         "apps/web/components/features/demo/DemoPublicProfileSurface.tsx",
-        "apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx"
+        "apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx",
+        "apps/web/components/features/profile/ProfileHomeRail.tsx"
       ],
       "bytes": {
-        "avif": 10373,
-        "webp": 17594
+        "avif": 26524,
+        "webp": 38422
       },
       "capture": {
         "dpr": 2,
         "cssWidth": 386,
-        "cssHeight": 480,
+        "cssHeight": 680,
         "minTextPx": 12,
         "truncated": [],
         "emptyArt": [],
@@ -32,7 +33,7 @@
       "height": 960,
       "sourceHash": "c49970feadabe44ff546828173c046bbcb47773394a186404b0bcfc7b5e33b37",
       "specHash": "ff6deeed790a513ca5c3e0b92905108c823a436de742ccba166e6576a92e0a15",
-      "renderedAt": "2026-12-24T06:00:07.183Z",
+      "renderedAt": "2026-12-24T09:30:56.640Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -65,7 +66,7 @@
       "height": 1280,
       "sourceHash": "69d84e7e071da691e03334bc35699bbea48336aba87b6f85f08e8f778aff11db",
       "specHash": "e8caf07c1a282f4e386c1323d200101f41db7b72ae0e9d0d52a414f81087b9e3",
-      "renderedAt": "2026-12-24T06:46:25.156Z",
+      "renderedAt": "2026-12-24T09:26:13.913Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -173,7 +174,7 @@
       "height": 1236,
       "sourceHash": "d55734eddb2dfee7cbe3e83addb2434ddbfd2fd10db7c2dcecf4f4a3b92e2dc9",
       "specHash": "0b2c06c2e12a5f999f15f512e09a0f44923500dd00953becf63a0f83cc229075",
-      "renderedAt": "2026-12-24T06:46:32.241Z",
+      "renderedAt": "2026-12-24T09:26:20.676Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",

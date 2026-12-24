@@ -61,6 +61,7 @@ export const PRODUCT_SHOT_TEST_PRODUCERS = [
     'apps/web/components/features/share/PublicShareMenu.tsx',
     'apps/web/components/features/home/homepage-profile-preview-fixture.ts',
     'apps/web/components/features/home/home-surface-seed.ts',
+    'apps/web/components/features/profile/ProfileHomeRail.tsx',
     'apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx',
     'apps/web/components/features/profile/templates/ProfileDesktopSurface.tsx',
     'apps/web/lib/demo-artist.ts',

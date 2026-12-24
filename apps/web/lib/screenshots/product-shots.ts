@@ -296,7 +296,8 @@ export const PRODUCT_SHOTS = [
     crop: ['[data-testid="profile-compact-surface"]'],
     // Inside the surface's own hairline.
     padding: { top: 0, right: -1, bottom: 0, left: -1 },
-    maxHeight: 480,
+    // Through the featured release's title and artist.
+    maxHeight: 680,
     frame: 'bare',
     displayWidth: 386,
     sources: [
@@ -304,6 +305,7 @@ export const PRODUCT_SHOTS = [
       DEMO_CATALOG,
       `${DEMO}/DemoPublicProfileSurface.tsx`,
       `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
+      `${PROFILE}/ProfileHomeRail.tsx`,
     ],
     placements: ['/product'],
   },

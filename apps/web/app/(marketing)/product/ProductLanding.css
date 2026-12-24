@@ -48,6 +48,7 @@
   isolation: isolate;
   display: grid;
   gap: var(--space-6);
+  align-items: center;
   justify-content: center;
   grid-template-columns: minmax(0, 24.125rem);
   margin-top: var(--space-12);
