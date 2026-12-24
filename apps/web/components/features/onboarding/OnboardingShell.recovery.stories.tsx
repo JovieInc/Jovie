@@ -18,6 +18,8 @@ function RecoveryFixture() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const originalFetch = globalThis.fetch;
+    const originalBeacon = navigator.sendBeacon;
+    navigator.sendBeacon = () => true;
     const previousE2eMode = document.documentElement.dataset.e2eMode;
     document.documentElement.dataset.e2eMode = '1';
     let count = 0;
@@ -108,6 +110,7 @@ function RecoveryFixture() {
     setReady(true);
     return () => {
       globalThis.fetch = originalFetch;
+      navigator.sendBeacon = originalBeacon;
       if (previousE2eMode === undefined) {
         delete document.documentElement.dataset.e2eMode;
       } else {
