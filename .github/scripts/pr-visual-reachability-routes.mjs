@@ -22,6 +22,7 @@ import {
   statesStoryRoute,
 } from './pr-visual-colocated-story.mjs';
 import { CODE_FLAGS_PATH } from './pr-visual-off-flag-capture.mjs';
+import { capturableSignedInRoute } from './pr-visual-presence-route.mjs';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
 const HOME_PAGE = 'apps/web/app/(home)/page.tsx';
@@ -180,7 +181,7 @@ export function applyCapturePlacement(file, routes, missingCoverage) {
     return true;
   }
   const placement = captureRoutesForFile(file);
-  const page = pageRoute(placement);
+  const page = capturableSignedInRoute(pageRoute(placement));
   if (page) {
     routes.add(page);
     return true;
