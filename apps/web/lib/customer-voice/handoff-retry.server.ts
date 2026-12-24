@@ -6,8 +6,8 @@ import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { feedbackItems } from '@/lib/db/schema/feedback';
 import { captureError } from '@/lib/error-tracking';
-import { fetchSummerShadow } from '@/lib/ovie/summer-shadow-client';
 import { logger } from '@/lib/utils/logger';
+import { postCustomerVoiceEvent } from './capture.server';
 import {
   ALERT_CALL_BUDGET_MS,
   CLAIM_LEASE_MS,
@@ -15,13 +15,10 @@ import {
   type HandoffCandidate,
   type HandoffClaim,
   type HandoffRetryState,
-  parseSummerPayload,
   readHandoffRetry,
-  type SummerHttpResult,
   type UnconfirmedReport,
 } from './handoff-retry';
 import { runCustomerVoiceHandoffRetry } from './handoff-retry-run';
-import { customerVoiceSignatureHeaders } from './signature';
 
 const LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000;
 const QUERY_HEADROOM_MS = 10_000;
@@ -64,7 +61,7 @@ export async function customerVoiceHandoffRetryCronJob(input: {
     claim: (id, claim) => claimHandoff(id, claim, input.now),
     commit: (id, token, retry, acceptance) =>
       commitHandoff(id, token, retry, input.now, acceptance),
-    sendToSummer: sendSavedBody,
+    sendToSummer: postCustomerVoiceEvent,
     reportUnconfirmed,
   });
   logger.info('[customer-voice] handoff retry', {
@@ -206,20 +203,6 @@ export async function commitHandoff(
     )
     .returning({ id: feedbackItems.id });
   return Boolean(row);
-}
-
-async function sendSavedBody(body: string): Promise<SummerHttpResult> {
-  const response = await fetchSummerShadow('/ovie/v1/customer-voice/events', {
-    method: 'POST',
-    body,
-    headers: customerVoiceSignatureHeaders(body),
-  });
-  const parsed = await response.json().catch(() => null);
-  return {
-    httpOk: response.ok,
-    httpStatus: response.status,
-    result: parseSummerPayload(parsed),
-  };
 }
 
 function toCandidate(row: {

@@ -16,6 +16,7 @@ import {
   beginHandoffAttempt,
   type HandoffRetryState,
   parseSummerPayload,
+  type SummerHttpResult,
   settleCaptureAttempt,
   summerAcceptedStage,
 } from './handoff-retry';
@@ -192,6 +193,21 @@ export async function recordCustomerVoiceStage(
   await writeContext(id, patch, stage, at);
 }
 
+export async function postCustomerVoiceEvent(
+  body: string
+): Promise<SummerHttpResult> {
+  const response = await fetchSummerShadow('/ovie/v1/customer-voice/events', {
+    method: 'POST',
+    body,
+    headers: customerVoiceSignatureHeaders(body),
+  });
+  return {
+    httpOk: response.ok,
+    httpStatus: response.status,
+    result: parseSummerPayload(await response.json().catch(() => null)),
+  };
+}
+
 /**
  * Capture and hand to Summer. Never throws: capture failures are reported to
  * Sentry so a customer request path is never broken by this loop.
@@ -307,21 +323,8 @@ async function notifySummer(
   } catch (error) {
     await captureError('Customer voice handoff marker failed', error, { id });
   }
-  const response = await fetchSummerShadow('/ovie/v1/customer-voice/events', {
-    method: 'POST',
-    body: requestBody,
-    headers: customerVoiceSignatureHeaders(requestBody),
-  });
-  const parsed = parseSummerPayload(await response.json().catch(() => null));
-  const settled = settleCaptureAttempt(
-    retry,
-    {
-      httpOk: response.ok,
-      httpStatus: response.status,
-      result: parsed,
-    },
-    new Date()
-  );
+  const posted = await postCustomerVoiceEvent(requestBody);
+  const settled = settleCaptureAttempt(retry, posted, new Date());
   // The marker write above can fail. This is the write that remains, and the
   // candidate query drops a row whose handoffEligible is not true.
   await writeContext(
