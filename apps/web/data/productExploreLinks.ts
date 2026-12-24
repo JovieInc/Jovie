@@ -36,6 +36,7 @@ export const PRODUCT_EXPLORE_GROUPS: readonly ProductExploreGroup[] = [
     id: 'more',
     title: 'More',
     links: [
+      { href: APP_ROUTES.ARTIST_PROFILES, label: 'Profiles' },
       { href: APP_ROUTES.SOLUTIONS_ARTISTS, label: 'Solutions' },
       { href: APP_ROUTES.COMPARE, label: 'Compare Jovie' },
     ],
