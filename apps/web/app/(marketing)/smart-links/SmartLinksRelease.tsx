@@ -21,17 +21,25 @@ import { LIVE_EXAMPLE_HREF } from '@/data/marketing/smartLinksPageCopy';
  * show the same release (Tim, 2026-12-24). The dial opens the live example
  * smart link, so the action stays real.
  */
-export const SMART_LINKS_RELEASES = DEMO_ARTIST_IVO_LINDQVIST.releases
-  .slice(0, 2)
-  .map(release => ({
+const [FIRST, SECOND] = DEMO_ARTIST_IVO_LINDQVIST.releases;
+if (!FIRST || !SECOND) throw new Error('Demo releases missing.');
+
+function demoRelease(release: typeof FIRST) {
+  return {
     title: release.title,
     art: release.src,
-    backdrop: release.src
-      .split('/')
-      .pop()!
-      .replace(/\.webp$/, '') as MarketingFeatureHeroBackdropPicture,
+    backdrop: release.src.replace(
+      /^.*\/|\.webp$/g,
+      ''
+    ) as MarketingFeatureHeroBackdropPicture,
     href: LIVE_EXAMPLE_HREF,
-  }));
+  };
+}
+
+export const SMART_LINKS_RELEASES = [
+  demoRelease(FIRST),
+  demoRelease(SECOND),
+] as const;
 
 type SmartLinksReleaseState = Readonly<{
   index: number;
@@ -60,7 +68,9 @@ export function SmartLinksReleaseProvider({
 
 export function useSmartLinksRelease() {
   const { index, toggle } = useContext(SmartLinksReleaseContext);
-  return { index, release: SMART_LINKS_RELEASES[index]!, toggle };
+  const release =
+    index === 0 ? SMART_LINKS_RELEASES[0] : SMART_LINKS_RELEASES[1];
+  return { index, release, toggle };
 }
 
 /** The hero backdrop for whichever release the phone shows. */
