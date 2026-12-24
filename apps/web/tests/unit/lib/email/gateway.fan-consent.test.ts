@@ -29,7 +29,6 @@ vi.mock('@/lib/utils/email', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/utils/email')>()),
   getEmailSendBlockReason: () => null,
 }));
-vi.mock('@/lib/auth/session', () => ({ setupDbSession: vi.fn() }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 vi.mock('@/lib/ovie/summer-cards.server', () => ({ getSummerCard: vi.fn() }));
 vi.mock('@/lib/notifications/suppression', () => ({
@@ -37,9 +36,6 @@ vi.mock('@/lib/notifications/suppression', () => ({
 }));
 vi.mock('@/lib/rate-limit', () => ({
   createRateLimiter: () => ({ limit: async () => ({ success: true }) }),
-}));
-vi.mock('@/lib/utils/logger', () => ({
-  logger: { info: vi.fn(), error: vi.fn() },
 }));
 
 import { sendStreamEmail } from '@/lib/email/gateway';
