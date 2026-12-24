@@ -14,8 +14,8 @@ export interface ArtistNotificationsLandingCopy {
   };
   readonly hero: {
     readonly headline: string;
-    readonly headlineLines?: readonly [string, string?];
-    readonly subhead?: string;
+    readonly subhead: string;
+    readonly quietLinkLabel: string;
     readonly primaryCtaLabel: string;
     readonly primaryCtaHref: string;
     readonly floatingCards: readonly {
@@ -46,7 +46,8 @@ export const ARTIST_NOTIFICATIONS_COPY = {
   },
   hero: {
     headline: 'Reach listeners. On autopilot.',
-    headlineLines: ['Reach listeners.', 'On autopilot.'],
+    subhead: 'Turn new music and nearby shows into repeat visits.',
+    quietLinkLabel: 'See how it works',
     primaryCtaLabel: 'Claim Your Profile',
     primaryCtaHref: CLAIM_HREF,
     floatingCards: [
