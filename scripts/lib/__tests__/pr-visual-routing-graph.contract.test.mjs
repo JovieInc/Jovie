@@ -6,7 +6,7 @@ test('the import graph photographs a file on a screen that reaches it', () => {
   const file = 'apps/web/components/features/admin/leads/LeadPipelineKpis.tsx';
   assert.deepEqual(routeChangedFiles([file]), {
     shouldReview: true,
-    routes: ['/app/admin/growth'],
+    routes: ['/app/ov/growth'],
     reason: 'ui-change',
     review_status: 'advisory',
   });

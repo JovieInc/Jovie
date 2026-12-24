@@ -21,7 +21,7 @@ function makeTask(
 ): ReleaseTaskView {
   return {
     id,
-    releaseId: 'rel-revival',
+    releaseId: 'rel-paper-satellites',
     creatorProfileId: 'demo-profile',
     templateItemId: null,
     title,
@@ -141,7 +141,7 @@ export function DemoReleaseTasksSurface() {
                   Demo · Apr 2, 2026
                 </p>
                 <h2 className='mt-2 text-2xl font-[580] tracking-[-0.03em] text-primary-token text-balance'>
-                  Revival
+                  Paper Satellites
                 </h2>
                 <p className='mt-2 max-w-[34rem] text-sm leading-6 text-secondary-token'>
                   Every launch task stays attached to the release, from creative

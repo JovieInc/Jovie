@@ -198,27 +198,29 @@ describe('POST /api/onboarding/claim for an artist our own checks held', () => {
     });
   });
 
-  it.each(['hold_golden_path_not_green', 'hold_learnings_unavailable'])(
-    'admits them on return after %s, using one daily slot',
-    async hold => {
-      await seedHeldArtist(hold);
+  it.each([
+    'hold_golden_path_not_green',
+    'hold_learnings_unavailable',
+    'hold_capacity_full',
+    'hold_outranked',
+  ])('admits them on return after %s, using one daily slot', async hold => {
+    await seedHeldArtist(hold);
 
-      const { status, body } = await claim();
+    const { status, body } = await claim();
 
-      expect(status).toBe(200);
-      expect(body).toMatchObject({ readyForCheckout: true });
-      expect((await readUser())?.userStatus).toBe('waitlist_approved');
-      expect((await readEntry())?.status).toBe('approved');
-      expect(await usedSlots()).toBe(1);
-      expect(h.activateTrial).toHaveBeenCalledExactlyOnceWith(h.userId);
-      const log = await h.db.select().from(waitlistAuditLogs);
-      expect(log.map(row => row.toStatus).sort()).toEqual([
-        'approved',
-        'waitlisted',
-      ]);
-      await expectNoEmailQueued();
-    }
-  );
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ readyForCheckout: true });
+    expect((await readUser())?.userStatus).toBe('waitlist_approved');
+    expect((await readEntry())?.status).toBe('approved');
+    expect(await usedSlots()).toBe(1);
+    expect(h.activateTrial).toHaveBeenCalledExactlyOnceWith(h.userId);
+    const log = await h.db.select().from(waitlistAuditLogs);
+    expect(log.map(row => row.toStatus).sort()).toEqual([
+      'approved',
+      'waitlisted',
+    ]);
+    await expectNoEmailQueued();
+  });
 
   it('keeps them held while the checks are still red, then admits them', async () => {
     await seedHeldArtist('hold_golden_path_not_green');
@@ -248,8 +250,21 @@ describe('POST /api/onboarding/claim for an artist our own checks held', () => {
     expect(await usedSlots()).toBe(10);
   });
 
+  it('keeps an artist held for a full day waiting until places open again', async () => {
+    await seedHeldArtist('hold_capacity_full');
+    await h.db.update(waitlistSettings).set({ autoAcceptedToday: 10 });
+
+    expect((await claim()).body).toEqual({ claimed: 0 });
+    await expectStillHeld();
+
+    await h.db
+      .update(waitlistSettings)
+      .set({ autoAcceptResetsAt: new Date(Date.now() - 1000) });
+    expect((await claim()).body).toMatchObject({ readyForCheckout: true });
+    expect(await usedSlots()).toBe(1);
+  });
+
   it.each([
-    'hold_capacity_full',
     'hold_open_learnings',
     'hold_support_load',
     'hold_high_profile_needs_verification',
