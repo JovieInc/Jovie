@@ -69,6 +69,7 @@ export function MarketingShippedSitesShowcase({
       >
         <div data-testid={testId}>
           <ArtistProfileSectionHeader
+            align='left'
             headline={SHIPPED_SITES_SHOWCASE_COPY.headline}
             body={SHIPPED_SITES_SHOWCASE_COPY.stageBody}
           />

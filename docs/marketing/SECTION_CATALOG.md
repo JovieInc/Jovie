@@ -200,8 +200,7 @@ the value of capture, with interaction states (submitting/success/error/
 already-subscribed) per Design F2 layout-shift contract.
 
 **Exemplar:** `/artist-notifications` (`capture`, `product-demo`);
-`/artist-profiles` (`capture`, `centered-demo`: words centred over the sign-up
-sheet).
+`/artist-profiles` (`capture`, `stacked-demo`: words over the sign-up sheet).
 
 ### #section-monetization
 

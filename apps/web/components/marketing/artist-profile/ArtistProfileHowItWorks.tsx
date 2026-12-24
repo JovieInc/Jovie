@@ -12,7 +12,7 @@ import { ArtistProfileSectionShell } from './ArtistProfileSectionShell';
 
 interface ArtistProfileHowItWorksProps {
   readonly howItWorks: ArtistProfileLandingCopy['howItWorks'];
-  /** `stage` centres the words over the real first setup step. */
+  /** `stage` sets the words over the real first setup step. */
   readonly layout?: 'split' | 'stage';
 }
 
@@ -55,6 +55,7 @@ export function ArtistProfileHowItWorks({
         penContractId={MARKETING_PEN_CONTRACT_IDS.section.howItWorks}
       >
         <ArtistProfileSectionHeader
+          align='left'
           headline={howItWorks.headline}
           body={howItWorks.body}
         />

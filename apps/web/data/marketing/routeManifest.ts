@@ -270,7 +270,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx',
         'capture',
-        'centered-demo',
+        'stacked-demo',
         'fan-capture'
       ),
       approvedVariantBinding(
@@ -295,7 +295,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'JOV-14242 six-section homepage-system artist LP',
       notes:
-        'Six sections: left-phone hero with one mode-morphing mock, outcomes on four phones, centred capture, how-it-works, one whole profile, final CTA (JOV-17949). Demo galleries are product examples, not customer adoption.',
+        'Six sections: left-phone hero with one mode-morphing mock, outcomes on four phones, capture, how-it-works, one whole profile, final CTA (JOV-17949). Demo galleries are product examples, not customer adoption.',
     },
     status: 'active',
     specVersion: '1.1.0',
@@ -365,7 +365,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx',
         'capture',
-        'centered-demo',
+        'stacked-demo',
         'fan-capture'
       ),
       approvedVariantBinding(

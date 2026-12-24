@@ -92,7 +92,7 @@ describe('ArtistProfileCaptureSection', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('centres the capture words over one sign-up sheet, never a working form', async () => {
+  it('sets the capture words over one sign-up sheet, never a working form', async () => {
     const { container } = render(
       <ArtistProfileCaptureSection
         capture={ARTIST_PROFILE_COPY.capture}
@@ -101,7 +101,7 @@ describe('ArtistProfileCaptureSection', () => {
     );
     expect(screen.getByTestId('marketing-section-capture')).toHaveAttribute(
       'data-marketing-variant',
-      'centered-demo'
+      'stacked-demo'
     );
     expect(screen.getAllByRole('img')).toHaveLength(1);
     expect(container.querySelector('input, button')).toBeNull();

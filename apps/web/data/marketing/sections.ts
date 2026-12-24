@@ -16,7 +16,7 @@
  * section = minor bump; removing/deprecating one = major bump + lifecycle field.
  */
 
-import { CENTERED_CAPTURE_DEMO, SINGLE_STAGE_GALLERY } from './stageVariants';
+import { SINGLE_STAGE_GALLERY, STACKED_CAPTURE_DEMO } from './stageVariants';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Primitive enums / unions
@@ -1723,7 +1723,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         exemplar: { route: '/artist-notifications', section: 'capture' },
         status: 'active',
       },
-      CENTERED_CAPTURE_DEMO,
+      STACKED_CAPTURE_DEMO,
       {
         id: 'email-only',
         layout: 'centered',

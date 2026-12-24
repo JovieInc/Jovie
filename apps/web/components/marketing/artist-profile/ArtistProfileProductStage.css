@@ -1,4 +1,4 @@
-/* One picture under a centred heading: no frame and no box round it. */
+/* One picture that proves its heading: no frame and no box round it. */
 .ap-stage {
   position: relative;
   isolation: isolate;
@@ -6,11 +6,11 @@
   margin: clamp(var(--space-10), 5vw, var(--space-16)) auto 0;
 }
 
-.ap-stage[data-size="sheet"] {
+.ap-stage[data-size="sheet"] img {
   max-width: 22.375rem;
 }
 
-.ap-stage[data-size="field"] {
+.ap-stage[data-size="field"] img {
   max-width: 42rem;
 }
 
@@ -18,6 +18,7 @@
   display: block;
   width: 100%;
   height: auto;
+  margin-inline: auto;
 }
 
 /* These shots are cropped to the component itself, so the page gives them the
@@ -50,7 +51,7 @@
     display: block;
   }
 
-  .ap-stage[data-size="wide"] .ap-stage__surface {
+  .ap-stage:not([data-size="field"]) .ap-stage__surface {
     padding: 0;
     background: none;
   }
@@ -64,9 +65,7 @@
 .ap-how-it-works__beats {
   display: grid;
   gap: var(--space-4);
-  max-width: 48rem;
-  margin: clamp(var(--space-10), 4vw, var(--space-12)) auto 0;
-  text-align: center;
+  margin-top: clamp(var(--space-10), 4vw, var(--space-12));
 }
 
 @media (min-width: 48rem) {

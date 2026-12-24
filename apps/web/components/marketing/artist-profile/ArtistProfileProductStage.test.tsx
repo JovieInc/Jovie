@@ -5,7 +5,7 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ArtistProfileProductStage } from './ArtistProfileProductStage';
 
 describe('ArtistProfileProductStage', () => {
-  it('shows one captured sheet with no surface behind it', async () => {
+  it('shows one captured sheet on the app surface', async () => {
     const { container } = render(
       <ArtistProfileProductStage
         size='sheet'
@@ -14,7 +14,9 @@ describe('ArtistProfileProductStage', () => {
       />
     );
     expect(screen.getAllByRole('img')).toHaveLength(1);
-    expect(container.querySelector('.ap-stage__surface')).toBeNull();
+    expect(
+      container.querySelector('.ap-stage__surface img')
+    ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 

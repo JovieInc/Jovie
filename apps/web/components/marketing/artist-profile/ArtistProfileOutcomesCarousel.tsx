@@ -125,6 +125,7 @@ export function ArtistProfileOutcomesCarousel({
         penContractId={MARKETING_PEN_CONTRACT_IDS.section.featureGrid}
       >
         <ArtistProfileSectionHeader
+          align='left'
           headline={outcomes.headline}
           body={outcomes.body}
         />

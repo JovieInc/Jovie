@@ -138,7 +138,7 @@ describe('ArtistProfileLandingPage', () => {
     ).not.toBeInTheDocument();
     for (const [section, variant] of [
       ['feature-grid', '4-equal'],
-      ['capture', 'centered-demo'],
+      ['capture', 'stacked-demo'],
       ['how-it-works', '3-step-strip'],
       ['product-gallery', 'single-stage'],
     ])

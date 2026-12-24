@@ -15,7 +15,7 @@ interface ArtistProfileCaptureSectionProps {
   readonly capture:
     | ArtistProfileCaptureVisualCopy
     | ArtistProfileLandingCopy['capture'];
-  /** `stage` centres the words over the sign-up sheet. */
+  /** `stage` sets the words over the sign-up sheet alone. */
   readonly layout?: 'split' | 'stage';
 }
 
@@ -55,13 +55,14 @@ export function ArtistProfileCaptureSection({
     return (
       <ArtistProfileSectionShell
         sectionId='capture'
-        sectionVariant='centered-demo'
+        sectionVariant='stacked-demo'
         sectionOwner='apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx'
         sectionOccurrence='fan-capture'
         id={id}
         penContractId={MARKETING_PEN_CONTRACT_IDS.section.capture}
       >
         <ArtistProfileSectionHeader
+          align='left'
           headline={capture.headline}
           body={capture.body}
         />

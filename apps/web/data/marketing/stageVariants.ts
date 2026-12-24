@@ -1,24 +1,24 @@
 import type { MarketingVariant } from './sections';
 
-/** Centred words over one whole product picture (JOV-17949). */
+/** Words over one whole product picture (JOV-17949). */
 export const SINGLE_STAGE_GALLERY: MarketingVariant = {
   id: 'single-stage',
-  layout: 'centered',
+  layout: 'contained',
   media: 'screenshot',
-  alignment: 'centered',
+  alignment: 'left',
   chooseWhen:
     'explicit source-owned gallery that proves itself with one whole product render; no automatic selection',
   exemplar: { route: '/artist-profiles', section: 'product-examples' },
   status: 'active',
 };
 
-export const CENTERED_CAPTURE_DEMO: MarketingVariant = {
-  id: 'centered-demo',
-  layout: 'centered',
+export const STACKED_CAPTURE_DEMO: MarketingVariant = {
+  id: 'stacked-demo',
+  layout: 'contained',
   media: 'phone',
-  alignment: 'centered',
+  alignment: 'left',
   chooseWhen:
-    'explicit source-owned capture demo with the sign-up sheet centred under the words; no automatic selection',
+    'explicit source-owned capture demo with the sign-up sheet on one stage under the words; no automatic selection',
   exemplar: { route: '/artist-profiles', section: 'capture' },
   status: 'active',
 };

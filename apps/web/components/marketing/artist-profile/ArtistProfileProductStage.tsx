@@ -17,7 +17,7 @@ const SIZES = {
   wide: '(min-width: 1280px) 1194px, 92vw',
 } as const;
 
-/** The one picture that proves a section, under its centred heading. */
+/** The one picture that proves a section, under its heading. */
 export function ArtistProfileProductStage({
   scenarioId,
   alt,
@@ -27,7 +27,7 @@ export function ArtistProfileProductStage({
 }: Readonly<ArtistProfileProductStageProps>) {
   return (
     <figure className='ap-stage' data-size={size} data-testid={testId}>
-      <div className={size === 'sheet' ? undefined : 'ap-stage__surface'}>
+      <div className='ap-stage__surface'>
         <MarketingPhoneImage
           scenarioId={scenarioId}
           altOverride={alt}
