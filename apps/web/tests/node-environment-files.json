@@ -2065,6 +2065,7 @@
   "tests/unit/privacy/exposure.test.ts",
   "tests/unit/product-screenshots/app-shell-degraded-tolerance.test.ts",
   "tests/unit/product-screenshots/atomic-output.test.ts",
+  "tests/unit/product-screenshots/capture-content.test.ts",
   "tests/unit/product-screenshots/catalog-image-prep.test.ts",
   "tests/unit/product-screenshots/screenshot-cleanliness.test.ts",
   "tests/unit/product-screenshots/screenshot-player-timestamps.test.ts",
