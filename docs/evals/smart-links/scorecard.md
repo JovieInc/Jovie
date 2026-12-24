@@ -8,15 +8,15 @@ Territory: US. Object type: track. Release, edition and artist resolution are un
 
 | Split | n | Correct identity | Wrong artist |
 |---|---|---|---|
-| all | 61 | 0.7541 | 0 |
-| dev | 47 | 0.8085 | 0 |
+| all | 61 | 0.7869 | 0 |
+| dev | 47 | 0.8511 | 0 |
 | holdout | 14 | 0.5714 | 0 |
 
 Correct identity by input, all cases. A scored URL and another input in the same bucket are counted apart. A YouTube or Tidal URL that does not resolve is an identity miss, not a pass.
 
 - Spotify: scored URL 7/8, rejected URL 0/0, other input 3/3
 - Apple Music: scored URL 7/12, rejected URL 0/0, other input 4/4
-- YouTube: scored URL 0/4, rejected URL 0/0, other input 2/4
+- YouTube: scored URL 2/4, rejected URL 0/0, other input 2/4
 - Tidal: scored URL 3/6, rejected URL 0/0, other input 4/4
 - Deezer: scored URL 12/12, rejected URL 0/0, other input 4/4
 
@@ -32,8 +32,8 @@ Each identity-scored case is one of correct, wrong, abstained or unsupported. n 
 | Apple Music | all | 61 | 0 | 0 | 0 | 61 |
 | Apple Music | dev | 47 | 0 | 0 | 0 | 47 |
 | Apple Music | holdout | 14 | 0 | 0 | 0 | 14 |
-| YouTube | all | 61 | 10 | 0 | 15 | 36 |
-| YouTube | dev | 47 | 9 | 0 | 13 | 25 |
+| YouTube | all | 61 | 12 | 0 | 13 | 36 |
+| YouTube | dev | 47 | 11 | 0 | 11 | 25 |
 | YouTube | holdout | 14 | 1 | 0 | 2 | 11 |
 | Tidal | all | 61 | 18 | 0 | 21 | 22 |
 | Tidal | dev | 47 | 16 | 0 | 15 | 16 |
@@ -46,8 +46,8 @@ Unweighted abstention among judgeable cases (abstained / correct + wrong + absta
 
 | Service | Eligible | Abstained | Unweighted gap |
 |---|---|---|---|
-| YouTube | 25 | 15 | 15/25 |
 | Tidal | 39 | 21 | 21/39 |
+| YouTube | 25 | 13 | 13/25 |
 | Deezer | 61 | 31 | 31/61 |
 
 ## Input by target
@@ -68,7 +68,7 @@ US tracks, all cases. A YouTube or Tidal URL that does not resolve stays an iden
 | Apple Music | Deezer | 16 | 4 | 0 | 12 | 0 |
 | YouTube | Spotify | 8 | 0 | 0 | 0 | 8 |
 | YouTube | Apple Music | 8 | 0 | 0 | 0 | 8 |
-| YouTube | YouTube | 8 | 0 | 0 | 4 | 4 |
+| YouTube | YouTube | 8 | 2 | 0 | 2 | 4 |
 | YouTube | Tidal | 8 | 1 | 0 | 3 | 4 |
 | YouTube | Deezer | 8 | 4 | 0 | 4 | 0 |
 | Tidal | Spotify | 10 | 0 | 0 | 0 | 10 |
@@ -97,6 +97,8 @@ No input family is an expected rejection. A YouTube or Tidal URL that does not r
 These positives stay misses. Do not change identityAccuracy so a rejection counts as a pass, and do not drop these rows when the scorecard is regenerated.
 
 - am-10, am-14: iTunes resolves the title and artist. MusicBrainz has no url-rel, and no ISRC comes back.
+- yt-01: the music.youtube.com URL names one recording with several ISRCs. The YouTube path abstains. That one-ISRC adoption stays Spotify-only.
+- yt-15: MusicBrainz credits 米津玄師 and Deezer confirms Kenshi Yonezu for the same ISRC. The name check abstains.
 - yt-20: the artist and ISRC JPU902403204 match, but the title is the Dome Tour recording, not 白日.
 
 A Spotify URL with several ISRCs adopts one only when Deezer confirms that same artist, title and duration. Zero matches, several matches, a missing duration, or a Deezer outage abstain, and the ISRC stays off the catalog row. sp-15 still abstains: two ISRCs confirm the same artist, title and duration.
@@ -107,12 +109,12 @@ A case another provider already covers, that still resolves when this provider i
 
 | Provider | All | Dev | Holdout |
 |---|---|---|---|
-| Spotify | 34/34 | 27/27 | 7/7 |
-| Apple Music | 34/34 | 27/27 | 7/7 |
-| Deezer | 12/19 | 12/17 | 0/2 |
-| MusicBrainz | 30/34 | 23/27 | 7/7 |
+| Spotify | 36/36 | 29/29 | 7/7 |
+| Apple Music | 36/36 | 29/29 | 7/7 |
+| Deezer | 14/21 | 14/19 | 0/2 |
+| MusicBrainz | 30/36 | 23/29 | 7/7 |
 | YouTube | 34/34 | 27/27 | 7/7 |
-| Tidal | 31/31 | 24/24 | 7/7 |
+| Tidal | 33/33 | 26/26 | 7/7 |
 
 Latency is not frozen here. Replay timing is wall clock, not a catalog fact. The eval run reports it and does not gate on it.
 
