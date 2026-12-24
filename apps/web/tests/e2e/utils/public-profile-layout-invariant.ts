@@ -146,34 +146,18 @@ export async function auditPublicProfileLayout(page: Page) {
     const homeOverview = visible(
       '[data-testid="profile-desktop-home-overview"]'
     )[0];
-    const sideRail = visible('[data-testid="profile-desktop-side-rail"]')[0];
-    if (
-      ownsDesktop &&
-      homeOverview?.dataset.sideRailEnabled === 'false' &&
-      sideRail
-    ) {
-      violations.push({
-        code: 'desktop_empty_side_rail',
-        detail: 'desktop overview reserved a visible side rail without content',
-      });
-    }
-
-    // Home overview columns (cover | Caption + Selected work + Events | Get updates +
-    // Payments) must never paint over each other. The cards are translucent,
-    // so an overlap shows both columns at once (jov.ie/tim at 1440px, where
-    // nowrap release titles widened the center cards past their track).
+    // Home overview columns (photo + identity | Selected work + Get updates +
+    // Pay + Events, JOV-17937) must never paint over each other. The cards
+    // are translucent, so an overlap shows both columns at once (jov.ie/tim
+    // at 1440px, where nowrap release titles widened cards past their track).
     if (ownsDesktop && homeOverview) {
       const columns = [
-        'profile-desktop-cover',
+        'profile-desktop-identity',
         'profile-desktop-secondary-grid',
-        'profile-desktop-side-rail',
       ].flatMap(testId => {
         const column = visible(`[data-testid="${testId}"]`)[0];
         if (!column) return [];
-        const cards =
-          testId === 'profile-desktop-cover'
-            ? [column]
-            : Array.from(column.children).filter(isVisible);
+        const cards = Array.from(column.children).filter(isVisible);
         return [{ testId, column, cards }];
       });
       const describe = (rect: DOMRect) =>
@@ -216,25 +200,24 @@ export async function auditPublicProfileLayout(page: Page) {
           }
         }
       }
-      // The cover is narrower than its track (4:5, height-driven), so only
-      // the center/rail gutter is the grid's own column gap.
-      const center = columns.find(
-        column => column.testId === 'profile-desktop-secondary-grid'
+      // Both columns fill their tracks, so the gutter is the grid's gap.
+      const identity = columns.find(
+        column => column.testId === 'profile-desktop-identity'
       );
-      const rail = columns.find(
-        column => column.testId === 'profile-desktop-side-rail'
+      const work = columns.find(
+        column => column.testId === 'profile-desktop-secondary-grid'
       );
       const columnGap = Number.parseFloat(
         getComputedStyle(homeOverview).columnGap
       );
-      if (center && rail && Number.isFinite(columnGap)) {
+      if (identity && work && Number.isFinite(columnGap)) {
         const gutter =
-          rail.column.getBoundingClientRect().left -
-          center.column.getBoundingClientRect().right;
+          work.column.getBoundingClientRect().left -
+          identity.column.getBoundingClientRect().right;
         if (Math.abs(gutter - columnGap) > 1) {
           violations.push({
             code: 'desktop_column_gutter',
-            detail: `center/rail gutter is ${gutter.toFixed(1)}px; the overview column gap is ${columnGap}px`,
+            detail: `identity/work gutter is ${gutter.toFixed(1)}px; the overview column gap is ${columnGap}px`,
           });
         }
       }
@@ -348,7 +331,7 @@ export async function auditPublicProfileLayout(page: Page) {
       ) {
         const scrollBox = scrollPane.getBoundingClientRect();
         const overviewCards = visible(
-          '[data-testid="profile-desktop-secondary-grid"] > section, [data-testid="profile-desktop-side-rail"] > section'
+          '[data-testid="profile-desktop-secondary-grid"] > section'
         );
         for (const card of overviewCards) {
           const cardBox = card.getBoundingClientRect();

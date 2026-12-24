@@ -46,3 +46,6 @@ export function parseUnverifiedTurnstileToken(
     ? (status as TurnstileClientFailureStatus)
     : 'unknown';
 }
+
+/** Request header that carries the send-code bot-check token (JOV-17917). */
+export const BOT_CHECK_TOKEN_HEADER = 'x-jovie-bot-check';

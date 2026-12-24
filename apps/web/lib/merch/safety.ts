@@ -29,6 +29,8 @@ type MerchCardSellabilityInput = Pick<
   | 'printful'
 > & {
   readonly qualityReview?: Record<string, unknown> | null;
+  /** True only when an unrevoked artist rights check covers the source. */
+  readonly rightsCheckCleared?: boolean;
 };
 
 export interface MerchOrderSellabilityInput {
@@ -95,7 +97,10 @@ export function getMerchCardSellability(
     reasons.push('Missing mockups.');
   }
   reasons.push(
-    ...getMerchContentReviewBlockers(card.qualityReview),
+    ...getMerchContentReviewBlockers(
+      card.qualityReview,
+      card.rightsCheckCleared === true
+    ),
     ...getMerchSellability(
       {
         currency: card.currency,
@@ -158,11 +163,13 @@ export function isMerchMockupPublishable(
  */
 export function getMerchCardPublishBlockers(
   card: MerchCardSellabilityInput,
-  qualityReview?: Record<string, unknown> | null
+  qualityReview?: Record<string, unknown> | null,
+  rightsCheckCleared = false
 ): string[] {
   const reasons = getMerchCardSellability({
     ...card,
     qualityReview: qualityReview ?? undefined,
+    rightsCheckCleared,
   }).reasons;
   const mockupBlocker = getMerchMockupPublishBlocker(qualityReview);
   return mockupBlocker && !reasons.includes(mockupBlocker)

@@ -108,22 +108,33 @@ type LinearIssue = {
   state: { type: string };
 };
 
+type RelatedIssue = LinearIssue & { comments?: { nodes: { body: string }[] } };
+
+const claimedByOther = (issue: RelatedIssue, captain: string) => {
+  const claim = issue.comments?.nodes
+    .map(c => /^captain=(\w+)/i.exec(c.body ?? '')?.[1])
+    .filter(Boolean)
+    .at(-1);
+  return Boolean(claim) && claim?.toLowerCase() !== captain.toLowerCase();
+};
+
 export async function charterOf(
   client: LinearClient,
   id: string | null,
-  charters: Set<string>
+  charters: Set<string>,
+  captain = ''
 ): Promise<Charter> {
   if (!id) return { open: 0, next: null, movedAt: null };
   const { issue } = await client.graphql<{
     issue: LinearIssue & {
-      relations: { nodes: { type: string; relatedIssue: LinearIssue }[] };
-      inverseRelations: { nodes: { type: string; issue: LinearIssue }[] };
+      relations: { nodes: { type: string; relatedIssue: RelatedIssue }[] };
+      inverseRelations: { nodes: { type: string; issue: RelatedIssue }[] };
       comments: { nodes: { body: string; createdAt: string }[] };
     };
   }>(
     `query Charter($id:String!){issue(id:$id){identifier title priority state{type}
-      relations(first:50){nodes{type relatedIssue{identifier title priority state{type}}}}
-      inverseRelations(first:50){nodes{type issue{identifier title priority state{type}}}}
+      relations(first:50){nodes{type relatedIssue{identifier title priority state{type} comments(last:5){nodes{body}}}}}
+      inverseRelations(first:50){nodes{type issue{identifier title priority state{type} comments(last:5){nodes{body}}}}}
       comments(last:10){nodes{body createdAt}}}}`,
     { id }
   );
@@ -152,6 +163,7 @@ export async function charterOf(
   const rank = (p: number) => p || 5;
   const lanes = related
     .filter(r => !CLOSED.includes(r.state.type))
+    .filter(r => !claimedByOther(r, captain))
     .sort((a, b) => rank(a.priority) - rank(b.priority));
   const top = lanes[0] ?? issue;
   return {
@@ -205,7 +217,7 @@ export async function gather(
         entry,
         t,
         said,
-        await charterOf(client, entry.charter, charters)
+        await charterOf(client, entry.charter, charters, entry.name)
       )
     );
   }

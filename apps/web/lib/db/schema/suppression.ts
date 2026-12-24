@@ -8,7 +8,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { notificationSubscriptions } from './analytics';
 import { users } from './auth';
 import {
@@ -219,34 +218,6 @@ export const unsubscribeTokens = pgTable(
     ),
   })
 );
-
-// Schema validations
-export const insertEmailSuppressionSchema =
-  createInsertSchema(emailSuppressions);
-export const selectEmailSuppressionSchema =
-  createSelectSchema(emailSuppressions);
-
-export const insertWebhookEventSchema = createInsertSchema(webhookEvents);
-export const selectWebhookEventSchema = createSelectSchema(webhookEvents);
-
-export const insertNotificationDeliveryLogSchema = createInsertSchema(
-  notificationDeliveryLog
-);
-export const selectNotificationDeliveryLogSchema = createSelectSchema(
-  notificationDeliveryLog
-);
-
-export const insertCategorySubscriptionSchema = createInsertSchema(
-  categorySubscriptions
-);
-export const selectCategorySubscriptionSchema = createSelectSchema(
-  categorySubscriptions
-);
-
-export const insertUnsubscribeTokenSchema =
-  createInsertSchema(unsubscribeTokens);
-export const selectUnsubscribeTokenSchema =
-  createSelectSchema(unsubscribeTokens);
 
 // Types
 export type EmailSuppression = typeof emailSuppressions.$inferSelect;

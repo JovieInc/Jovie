@@ -75,6 +75,20 @@ describe('PublicProfileFixture', () => {
     }
   );
 
+  it.each([
+    ['one', 1],
+    ['none', 0],
+  ] as const)(
+    'trims the catalog to %s release for desktop fill checks (JOV-17937)',
+    (releases, count) => {
+      render(<PublicProfileFixture releases={releases} />);
+      const titles = screen
+        .getByTestId('profile-template')
+        .getAttribute('data-release-titles');
+      expect(titles ? titles.split('|') : []).toHaveLength(count);
+    }
+  );
+
   it('renders the single-word clipping regression through the real fixture props', () => {
     render(<PublicProfileFixture displayName='UNMARKED' />);
 

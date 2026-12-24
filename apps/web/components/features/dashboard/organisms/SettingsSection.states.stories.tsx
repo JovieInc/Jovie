@@ -21,7 +21,7 @@ const meta = {
       <SettingsPanel
         title='Audience verification'
         description='Control whether new fans must confirm their email.'
-        bodyClassName='px-4 py-4 sm:px-5'
+        bodyClassName='space-y-2'
       >
         <p className='text-app text-secondary-token'>Settings content</p>
       </SettingsPanel>

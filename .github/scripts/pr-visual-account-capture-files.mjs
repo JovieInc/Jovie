@@ -4,6 +4,7 @@ export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
 export const ACCOUNT_CAPTURE_FILES = new Set([
   'apps/web/app/api/auth/[...all]/route.ts',
   'apps/web/app/app/(shell)/settings/account/page.tsx',
+  'apps/web/app/app/(shell)/settings/layout.tsx',
   'apps/web/app/app/(shell)/settings/notifications/page.tsx',
   'apps/web/components/features/dashboard/organisms/SettingsBillingSection.tsx',
   'apps/web/components/features/dashboard/organisms/SettingsNotificationsSection.tsx',

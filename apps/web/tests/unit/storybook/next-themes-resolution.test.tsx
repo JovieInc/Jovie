@@ -55,6 +55,10 @@ describe('Storybook next-themes resolution', () => {
       },
       '../app/claim/ClaimArtistSearch.stories.tsx',
       {
+        directory: '../app/drop',
+        files: '[[]token[]]/not-found.stories.tsx',
+      },
+      {
         directory: '../app/app',
         files: '[(]shell[)]/chat/ChatEntityRightPanelHost.stories.tsx',
       },

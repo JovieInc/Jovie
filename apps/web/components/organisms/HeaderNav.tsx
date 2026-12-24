@@ -208,7 +208,7 @@ function GlassAuthActions({
   hidePublicCta?: boolean;
 }>) {
   return (
-    <div className='flex items-center gap-1'>
+    <div className='flex items-center gap-4'>
       {showContactLink ? (
         <Link
           href={APP_ROUTES.SUPPORT}

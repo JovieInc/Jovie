@@ -148,6 +148,7 @@ import {
   getTaskStatusVisual,
   TASK_STATUS_LABEL_CLASSNAME,
 } from './task-presentation';
+import { useTaskReleasePanel } from './useTaskReleasePanel';
 
 const columnHelper = createColumnHelper<TaskView>();
 
@@ -910,15 +911,36 @@ function TaskTitleEditor({
 
 function TaskEmptyState({
   hasFilters,
+  jovieTaskCount,
   onClearFilters,
+  onShowJovieTasks,
   onOpenComposer,
   onOpenReleases,
 }: Readonly<{
   hasFilters: boolean;
+  /** Tasks Jovie holds while the list is scoped to the artist's own. */
+  jovieTaskCount: number;
   onClearFilters: () => void;
+  onShowJovieTasks: () => void;
   onOpenComposer: () => void;
   onOpenReleases: () => void;
 }>) {
+  if (!hasFilters && jovieTaskCount > 0) {
+    return (
+      <TableEmptyState
+        heading='Nothing Needs You Right Now'
+        description={
+          jovieTaskCount === 1
+            ? 'Jovie has 1 task in hand.'
+            : `Jovie has ${jovieTaskCount} tasks in hand.`
+        }
+        className='min-h-90'
+        action={{ label: 'See Jovie Tasks', onClick: onShowJovieTasks }}
+        secondaryAction={{ label: 'New Task', onClick: onOpenComposer }}
+      />
+    );
+  }
+
   return (
     <TableEmptyState
       heading={
@@ -1302,9 +1324,8 @@ export function TasksPageClient() {
     null
   );
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const [selectedReleaseId, setSelectedReleaseId] = useState<string | null>(
-    null
-  );
+  const { selectedReleaseId, openReleasePanel, closeReleasePanel } =
+    useTaskReleasePanel(selectedTaskId);
   const [editorTitle, setEditorTitle] = useState('');
   const [editorDescription, setEditorDescription] = useState('');
   const [editorDescriptionContent, setEditorDescriptionContent] =
@@ -1461,6 +1482,18 @@ export function TasksPageClient() {
 
     return [...filtered].sort(compareTasksByBoardOrder);
   }, [assigneeFilter, taskSubviewBaseTasks]);
+  const jovieTaskCount = useMemo(
+    () =>
+      assigneeFilter === 'human'
+        ? taskSubviewBaseTasks.filter(task => task.assigneeKind === 'jovie')
+            .length
+        : 0,
+    [assigneeFilter, taskSubviewBaseTasks]
+  );
+  const showJovieTasks = useCallback(() => {
+    setAssigneeFilter('jovie');
+    setMobileScope('all');
+  }, []);
   const activeTaskSubview = getTaskSubviewForAssigneeFilter(assigneeFilter);
   const setTaskSubview = useCallback((subview: TaskSubviewId) => {
     setAssigneeFilter(getAssigneeFilterForTaskSubview(subview));
@@ -1679,11 +1712,25 @@ export function TasksPageClient() {
     selectedTask?.mutationVersion,
   ]);
 
-  const openReleaseSidebar = useCallback((task: TaskView) => {
-    if (task.releaseId) {
-      setSelectedReleaseId(task.releaseId);
-    }
-  }, []);
+  // The release panel belongs to the chosen row: opening a task's release
+  // also chooses that task, so the highlighted row and the panel agree.
+  const openReleaseSidebar = useCallback(
+    (task: TaskView) => {
+      if (!task.releaseId) return;
+      if (
+        selectedTaskEditorId &&
+        task.id !== selectedTaskEditorId &&
+        editorSaveStatus !== 'idle' &&
+        editorSaveStatus !== 'saved'
+      ) {
+        toast.error('Wait for this task to save before opening another task.');
+        return;
+      }
+      setSelectedTaskId(task.id);
+      openReleasePanel(task.id, task.releaseId);
+    },
+    [editorSaveStatus, openReleasePanel, selectedTaskEditorId]
+  );
 
   const openTaskDocument = useCallback(
     (task: TaskView) => {
@@ -1698,12 +1745,13 @@ export function TasksPageClient() {
       }
       setHeaderMode(current => (current === 'create' ? 'default' : current));
       if (!canShowTaskDocumentAlongsideReleaseSidebar) {
-        setSelectedReleaseId(null);
+        closeReleasePanel();
       }
       setSelectedTaskId(task.id);
     },
     [
       canShowTaskDocumentAlongsideReleaseSidebar,
+      closeReleasePanel,
       editorSaveStatus,
       selectedTaskEditorId,
     ]
@@ -1770,12 +1818,6 @@ export function TasksPageClient() {
     },
     [moveTask]
   );
-
-  // Close release sidebar when the active task changes — the sidebar is only
-  // useful alongside the task that owns the release.
-  useEffect(() => {
-    setSelectedReleaseId(null);
-  }, [effectiveSelectedTaskId]);
 
   useEffect(() => {
     if (!selectedReleaseId || canShowTaskDocumentAlongsideReleaseSidebar) {
@@ -2043,7 +2085,7 @@ export function TasksPageClient() {
     };
   }, [handleCloseShortcut, handleRowNavigationShortcut]);
 
-  const closeReleaseSidebar = useCallback(() => setSelectedReleaseId(null), []);
+  const closeReleaseSidebar = closeReleasePanel;
   const releasePanelStatus = getReleasePanelStatus(selectedReleaseQuery);
   const refetchRelease = selectedReleaseQuery.refetch;
   const sidebarPanel = useMemo(() => {
@@ -2158,7 +2200,9 @@ export function TasksPageClient() {
         <div className='w-full max-w-[26rem] px-6 py-8'>
           <TaskEmptyState
             hasFilters={hasFilters}
+            jovieTaskCount={jovieTaskCount}
             onClearFilters={clearFilters}
+            onShowJovieTasks={showJovieTasks}
             onOpenComposer={() => setHeaderMode('create')}
             onOpenReleases={openReleases}
           />
@@ -2193,7 +2237,9 @@ export function TasksPageClient() {
         emptyState={
           <TaskEmptyState
             hasFilters={hasFilters}
+            jovieTaskCount={jovieTaskCount}
             onClearFilters={clearFilters}
+            onShowJovieTasks={showJovieTasks}
             onOpenComposer={() => setHeaderMode('create')}
             onOpenReleases={openReleases}
           />
@@ -2212,7 +2258,9 @@ export function TasksPageClient() {
       <div className='px-4 pt-6'>
         <TaskEmptyState
           hasFilters={hasFilters || mobileScope !== 'all'}
+          jovieTaskCount={jovieTaskCount}
           onClearFilters={clearFilters}
+          onShowJovieTasks={showJovieTasks}
           onOpenComposer={() => setHeaderMode('create')}
           onOpenReleases={openReleases}
         />

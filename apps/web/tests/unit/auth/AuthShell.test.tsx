@@ -84,6 +84,7 @@ vi.mock('@/lib/utils/logger', () => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
+import { AUTH_EMAIL_METHOD_LABEL as AUTH_EMAIL } from '@/components/features/auth/AuthProviderButtons';
 import { AuthShell } from '@/components/features/auth/AuthShell';
 import { APP_ROUTES } from '@/constants/routes';
 import {
@@ -216,7 +217,7 @@ describe('AuthShell — Better Auth SSO + email-code contract', () => {
     ).not.toBeNull();
   });
 
-  it('renders the full-page shell as the Pen oaz9c column: no card, centered identity', () => {
+  it('renders the full-page shell as the Pen odZZY column: no card, centered identity, three method rows', () => {
     const { container } = render(<AuthShell mode='sign-in' />);
     const card = container.querySelector('[data-auth-surface-card]');
     expect(card).not.toBeNull();
@@ -226,9 +227,12 @@ describe('AuthShell — Better Auth SSO + email-code contract', () => {
     expect(identity).toHaveClass('items-center');
     expect(identity).toHaveClass('text-center');
     expect(container.querySelector('[aria-label="Go to homepage"]')).toBeNull();
-    const divider = container.querySelector('[data-auth-method-divider]');
-    expect(divider?.textContent).toContain('or use email');
-    expect(divider?.textContent).toBe('or use email');
+    expect(container.querySelector('[data-auth-method-divider]')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    const faces = '[data-auth-provider-slots] [data-auth-provider-face]';
+    expect(
+      [...container.querySelectorAll(faces)].map(face => face.textContent)
+    ).toEqual(['Continue with Google', 'Continue with Apple', AUTH_EMAIL]);
   });
 
   it('renders the page-surface headline at the Pen oaz9c scale', () => {
@@ -537,7 +541,7 @@ describe('AuthShell — Better Auth SSO + email-code contract', () => {
     expect(
       screen.getByRole('heading', { name: 'Log in to Jovie' })
     ).toBeInTheDocument();
-    expect(screen.getByText('or use email')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: AUTH_EMAIL })).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'Trouble signing in?' })
     ).toHaveAttribute('href', APP_ROUTES.SUPPORT);
@@ -580,14 +584,12 @@ describe('AuthShell — Better Auth SSO + email-code contract', () => {
 
     const serverMarkup = renderToStaticMarkup(<AuthShell mode='sign-in' />);
     expect(serverMarkup).toContain('data-auth-shell-ready="true"');
-    expect(serverMarkup).toContain('Send sign-in code');
+    expect(serverMarkup).toContain(AUTH_EMAIL);
 
     render(<AuthShell mode='sign-up' />);
-    await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: /send sign-in code/i })
-      ).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByRole('button', { name: AUTH_EMAIL })
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /google/i })).toBeInTheDocument();
   });
 

@@ -53,8 +53,8 @@ describe('insights surfaces', () => {
     expect(
       screen.getByText('Schedule a show announcement for Austin.')
     ).toBeInTheDocument();
-    expect(screen.getByText('High priority')).toBeInTheDocument();
+    expect(screen.queryByText('High priority')).toBeNull();
     expect(screen.getByText('actions-insight-1')).toBeInTheDocument();
-    expect(screen.getByText('Confidence: 87%')).toBeInTheDocument();
+    expect(screen.queryByText(/Confidence/)).toBeNull();
   });
 });

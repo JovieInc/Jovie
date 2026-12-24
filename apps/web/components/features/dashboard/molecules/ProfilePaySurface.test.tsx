@@ -81,6 +81,7 @@ describe('ProfilePaySurface', () => {
     );
     expect(await screen.findByText('Payment link copied.')).toBeInTheDocument();
     await expectNoA11yViolations(container);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('reports a failed copy', async () => {

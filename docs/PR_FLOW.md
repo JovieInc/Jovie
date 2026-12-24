@@ -549,13 +549,15 @@ Related: [`pr-stacking.md`](../.claude/rules/pr-stacking.md),
 ## Local AI review (Sentry Warden)
 
 AI code review runs LOCALLY through Sentry Warden (`warden.toml`), never as a
-remote gate. The husky pre-commit hook runs `warden --staged` on the staged diff
-through `scripts/hooks/warden-local-review.sh` (advisory rung
-`warden-local-review` in the gate ladder). The pre-push branch review is off by
-default, because every commit was already reviewed; `WARDEN_PUSH_REVIEW=on`
-turns it on. A missing credential or CLI only warns: commits and pushes proceed, and
-Warden must never be wired as a status check, branch-protection rule, or merge
-gate (no `.github/workflows/warden.yml` in this repo).
+remote gate. The husky pre-commit hook can run `warden --staged` on the staged
+diff through `scripts/hooks/warden-local-review.sh` (advisory rung
+`warden-local-review` in the gate ladder). That commit hook is off unless
+`WARDEN_LOCAL_REVIEW` is `warn` or `strict`. Unset means off: the hook does not
+fetch a Vercel token and does not call a model. The pre-push branch review is
+unchanged and still off unless `WARDEN_PUSH_REVIEW=on`. A missing credential or
+CLI only warns: commits and pushes proceed, and Warden must never be wired as a
+status check, branch-protection rule, or merge gate (no
+`.github/workflows/warden.yml` in this repo).
 
 **Cloud agents.** Cloud agent containers have no Vercel sign-in, so the commit
 hook can't reach Token Pass there. Their pushes (`claude/`, `codex/`, `cursor/`
@@ -572,8 +574,10 @@ over 300 changed lines (generated files and lockfiles not counted), and every
 push after the day's first 25 runs, and says so in the summary. The review
 code and `warden.toml` are taken from main, so a pushed branch can't change
 what reviews it. `WARDEN_LOCAL_REVIEW`
-switches behavior: `off` skips, `warn` (default) reports findings and proceeds,
-`strict` fails the hook on a non-zero Warden exit.
+switches the commit hook: unset or `off` skips (no token fetch, no model call),
+`warn` reports findings and proceeds, and `strict` fails the hook on a non-zero
+Warden exit. `WARDEN_PUSH_REVIEW=on` still runs a branch review when the commit
+hook is unset. Explicit `off` disables both.
 
 **Model and cost.** Every Warden call (agent and auxiliary) uses GLM 5.3 Flash
 through Vercel AI Gateway, pinned in `warden.toml` as
