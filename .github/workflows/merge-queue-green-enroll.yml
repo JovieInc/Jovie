@@ -1757,6 +1757,7 @@ jobs:
           sparse-checkout: |
             .nvmrc
             scripts/merge-group-victim-rearm.mjs
+            scripts/lib/merge-group-rearm-failure.mjs
             scripts/lib/byte-budget-admission.mjs
             scripts/lib/homepage-picture-admission.mjs
             scripts/lib/byte-budget-rearm.mjs
