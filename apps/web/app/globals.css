@@ -965,6 +965,12 @@ body {
     @apply relative p-6 rounded-2xl border transition-colors;
     border-color: var(--color-border-subtle);
   }
+  .marketing-quiet-link {
+    @apply rounded-full text-sm text-secondary-token underline-offset-4 hover:text-primary-token hover:underline;
+  }
+  .marketing-related-link {
+    @apply rounded-full text-tertiary-token underline-offset-4 hover:text-primary-token hover:underline;
+  }
   .marketing-cta {
     @apply relative inline-flex items-center justify-center rounded bg-btn-primary text-btn-primary-foreground px-6 py-3 text-sm transition-colors duration-normal;
     font-weight: var(--font-weight-medium);
