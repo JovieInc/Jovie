@@ -1,6 +1,7 @@
 // @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/brand-casing.baseline.json","semantic":"combine-safe"}
 // @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/cinematic-aspect.baseline.json","semantic":"combine-safe"}
 // @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/per-item-accent.baseline.json","semantic":"combine-safe"}
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/split-text-layout.baseline.json","semantic":"combine-safe"}
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -26,13 +27,16 @@ import {
   findLightOnLight,
   findOffCinematicAspects,
   findPerItemAccents,
+  findSplitTextLayouts,
   hexChroma,
   isCinematicRatio,
   keysFor,
   listAccentFiles,
   listBrandCopyFiles,
   listDesignRuleFiles,
+  listSplitLayoutFiles,
   parseAspect,
+  SPLIT_LAYOUT_VARIANT_IDS,
   scanDesignRules,
 } from './design-rules-guards';
 
@@ -364,5 +368,65 @@ describe('no-repeated-headlines', () => {
     );
     expect(entries.length).toBeGreaterThan(5);
     expect(duplicateClosingHeadlines(entries)).toEqual(KNOWN_REPEATS);
+  });
+});
+
+describe('no-split-text-layouts (ASR-070, ratcheted)', () => {
+  const splitBaselinePath = path.join(
+    __dirname,
+    'split-text-layout.baseline.json'
+  );
+
+  it('reads split variants from the catalog, not a copied list', () => {
+    expect(SPLIT_LAYOUT_VARIANT_IDS.has('split-screenshot-right')).toBe(true);
+    expect(SPLIT_LAYOUT_VARIANT_IDS.has('centered-stage')).toBe(false);
+  });
+
+  it('flags the split shell, split stamps and split manifest bindings', () => {
+    const source = [
+      "<MarketingHero variant='split' sectionVariant='split-screenshot-right' />",
+      "<section data-marketing-variant='split-claim-card' />",
+      "<MarketingHero variant='centered' sectionVariant='centered-stage' />",
+      "approvedVariantBinding('apps/web/a.tsx', 'hero', 'split-screenshot-right')",
+      "approvedVariantBinding('apps/web/b.tsx', 'hero', 'centered-stage')",
+      "// <MarketingHero variant='split' />",
+    ].join('\n');
+    expect(findSplitTextLayouts(source, 'a.tsx').map(hit => hit.text)).toEqual([
+      "variant='split'",
+      'split-screenshot-right',
+      'split-claim-card',
+      'apps/web/a.tsx split-screenshot-right',
+    ]);
+  });
+
+  it('keeps the feature pages and /smart-links off split layouts', () => {
+    const owned =
+      /\(marketing\)\/(?:product\/(?:ProductFeatureLanding|[a-z-]+\/)|smart-links\/)/u;
+    const hits = scanDesignRules(
+      repoRoot,
+      findSplitTextLayouts,
+      listSplitLayoutFiles
+    );
+    expect(
+      hits.filter(hit => owned.test(hit.file) || owned.test(hit.text))
+    ).toEqual([]);
+  });
+
+  it('never grows past the baseline', () => {
+    const keys = keysFor(
+      scanDesignRules(repoRoot, findSplitTextLayouts, listSplitLayoutFiles)
+    );
+    const baseline = JSON.parse(
+      readFileSync(splitBaselinePath, 'utf8')
+    ) as WarnBaseline;
+    expect(baseline.count).toBe(baseline.violations.length);
+    const next = tightenBaseline(baseline, keys);
+    if (next.tightened) {
+      writeFileSync(
+        splitBaselinePath,
+        `${JSON.stringify(next.baseline, null, 2)}\n`
+      );
+    }
+    expect(next.added).toEqual([]);
   });
 });

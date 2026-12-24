@@ -1,0 +1,93 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('server-only', () => ({}));
+
+const { mockExecute, mockLimit } = vi.hoisted(() => ({
+  mockExecute: vi.fn((fn: () => Promise<unknown>) => fn()),
+  mockLimit: vi.fn(),
+}));
+
+vi.mock('@/lib/rate-limit', () => ({
+  musicBrainzLookupLimiter: { limit: mockLimit },
+}));
+
+vi.mock('@/lib/dsp-enrichment/circuit-breakers', () => ({
+  musicBrainzCircuitBreaker: {
+    execute: mockExecute,
+    getState: vi.fn(() => 'CLOSED'),
+    getStats: vi.fn(() => ({})),
+  },
+}));
+
+vi.mock('@/lib/utils/logger', () => ({
+  logger: { warn: vi.fn() },
+}));
+
+import { lookupMusicBrainzRecordingsByUrl } from './musicbrainz-recording-url';
+
+const APPLE = 'https://music.apple.com/us/album/1559885420?i=1559885421';
+const RECORDING = '8f3471b5-7e6a-48da-86a9-c1c07a0f47ae';
+const OTHER = '8ac57f9f-0188-450a-b177-db336e5c2870';
+
+describe('MusicBrainz recording URL lookup', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockExecute.mockImplementation(fn => fn());
+    mockLimit.mockResolvedValue({
+      success: true,
+      limit: 1,
+      remaining: 1,
+      reset: new Date(),
+    });
+    vi.stubGlobal('fetch', vi.fn());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('reads one recording ISRC from an Apple URL and abstains when several recordings match', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        Response.json({
+          urls: [
+            {
+              resource: APPLE,
+              relations: [
+                { recording: { id: RECORDING } },
+                { ended: true, recording: { id: OTHER } },
+              ],
+            },
+          ],
+        })
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          id: RECORDING,
+          title: 'Never Gonna Give You Up',
+          isrcs: ['gbarl9300135'],
+          'artist-credit': [{ name: 'Rick Astley' }],
+        })
+      );
+
+    await expect(lookupMusicBrainzRecordingsByUrl(APPLE)).resolves.toEqual([
+      {
+        id: RECORDING,
+        title: 'Never Gonna Give You Up',
+        artist: 'Rick Astley',
+        isrcs: ['GBARL9300135'],
+      },
+    ]);
+
+    vi.mocked(fetch).mockResolvedValue(
+      Response.json({
+        resource: APPLE,
+        relations: [
+          { recording: { id: RECORDING } },
+          { recording: { id: OTHER } },
+        ],
+      })
+    );
+    await expect(lookupMusicBrainzRecordingsByUrl(APPLE)).resolves.toEqual([]);
+  });
+});

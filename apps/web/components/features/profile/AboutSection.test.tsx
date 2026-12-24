@@ -120,4 +120,102 @@ describe('AboutSection text contrast contract (JOV-8873)', () => {
     expect(screen.queryByText('Selected Credits')).toBeNull();
     expect(screen.queryByTestId('profile-about-credits')).toBeNull();
   });
+
+  describe('role facts (JOV-16631)', () => {
+    const modelFacts = {
+      roles: ['model'],
+      unit: 'imperial' as const,
+      facts: [
+        { fieldKey: 'mother_agency', value: { text: 'Atelier Nord, Paris' } },
+        { fieldKey: 'height', value: { mm: 1778 } },
+        { fieldKey: 'divisions', value: { items: ['Fashion', 'Commercial'] } },
+      ],
+    };
+
+    it('renders lead, details and a Book action into contact when contacts exist', () => {
+      render(
+        <AboutSection
+          artist={PROFILE_STORY_ARTIST}
+          contacts={[bookingContact]}
+          aboutFacts={modelFacts}
+        />
+      );
+
+      const lead = screen.getByTestId('profile-about-lead');
+      expect(lead).toHaveTextContent('Where to book');
+      expect(lead).toHaveTextContent('Atelier Nord, Paris');
+      expect(screen.getByRole('link', { name: 'Book' })).toHaveAttribute(
+        'href',
+        '/timwhite?mode=contact'
+      );
+      const details = screen.getByTestId('profile-about-details');
+      expect(details).toHaveTextContent(`Height5'10", 178 cm`);
+      expect(details).toHaveTextContent('DivisionsFashion, Commercial');
+      expect(screen.queryByText(/on request/i)).toBeNull();
+      expect(screen.queryByRole('button', { name: /request/i })).toBeNull();
+    });
+
+    it('renders no Book action when the profile has no contact route', () => {
+      render(
+        <AboutSection
+          artist={PROFILE_STORY_ARTIST}
+          contacts={[]}
+          aboutFacts={modelFacts}
+        />
+      );
+      expect(screen.getByTestId('profile-about-lead')).toBeVisible();
+      expect(screen.queryByRole('link', { name: 'Book' })).toBeNull();
+    });
+
+    it('leaves out a block with no data, title included', () => {
+      render(
+        <AboutSection
+          artist={PROFILE_STORY_ARTIST}
+          aboutFacts={{
+            ...modelFacts,
+            facts: [{ fieldKey: 'height', value: { mm: 1778 } }],
+          }}
+        />
+      );
+      expect(screen.queryByTestId('profile-about-lead')).toBeNull();
+      expect(screen.getByTestId('profile-about-details')).toBeVisible();
+      expect(screen.queryByTestId('profile-about-role-contacts')).toBeNull();
+    });
+
+    it('renders no role blocks without public facts or a supported role', () => {
+      const { rerender } = render(
+        <AboutSection
+          artist={PROFILE_STORY_ARTIST}
+          aboutFacts={{ ...modelFacts, facts: [] }}
+        />
+      );
+      expect(screen.queryByTestId('profile-about-lead')).toBeNull();
+      expect(screen.queryByTestId('profile-about-details')).toBeNull();
+
+      rerender(
+        <AboutSection
+          artist={PROFILE_STORY_ARTIST}
+          aboutFacts={{ ...modelFacts, roles: ['artist'] }}
+        />
+      );
+      expect(screen.queryByTestId('profile-about-lead')).toBeNull();
+      expect(screen.queryByTestId('profile-about-details')).toBeNull();
+    });
+
+    it('shows role facts for a profile with no bio instead of the empty state', () => {
+      render(
+        <AboutSection
+          artist={{
+            ...PROFILE_STORY_ARTIST,
+            tagline: '',
+            location: null,
+            hometown: null,
+          }}
+          aboutFacts={modelFacts}
+        />
+      );
+      expect(screen.queryByText('No information available yet.')).toBeNull();
+      expect(screen.getByTestId('profile-about-details')).toBeVisible();
+    });
+  });
 });

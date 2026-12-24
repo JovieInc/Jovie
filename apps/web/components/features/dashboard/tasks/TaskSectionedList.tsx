@@ -212,7 +212,7 @@ export function TaskSectionedList({
 
       {sections.olderReleases.length > 0 ? (
         <TaskSection
-          title='Older releases, tidy when you like'
+          title='Older work, tidy when you like'
           testId='task-section-older-releases'
         >
           <ul className='flex flex-col'>
