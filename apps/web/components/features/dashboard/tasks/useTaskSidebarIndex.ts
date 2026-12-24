@@ -39,19 +39,19 @@ export interface TaskSidebarIndexState {
 }
 
 /**
- * JOV-17988: with a task open and the desktop sidebar open, the task list
- * moves into the sidebar's own footprint beside the global icons. Folded or
- * on a phone the page keeps its own narrow list.
+ * JOV-17988: on the desktop list with the sidebar open, the task list always
+ * lives in the sidebar's own footprint beside the global icons. Folded or on
+ * a phone the page keeps its own list.
  */
 export function useTaskSidebarIndexState({
-  isDocumentOpen,
+  isAvailable,
   tasks,
   sections,
   openReleaseIds,
   showAllYours,
   showDone,
 }: {
-  readonly isDocumentOpen: boolean;
+  readonly isAvailable: boolean;
   readonly tasks: readonly TaskView[];
   readonly sections: TaskSections;
   readonly openReleaseIds: ReadonlySet<string>;
@@ -62,7 +62,7 @@ export function useTaskSidebarIndexState({
   const sidebar = useContext(SidebarContext);
   const hasHost = useHasShellSidebarOverrideHost();
   const isActive =
-    isDocumentOpen &&
+    isAvailable &&
     hasHost &&
     sidebar !== null &&
     !sidebar.isMobile &&
@@ -112,22 +112,23 @@ export const TASK_DOCUMENT_TITLE_ID = 'task-document-title';
 /**
  * Puts the index in the shell sidebar while it is active. The filter row
  * moves with ArrowUp and ArrowDown, opens the first match on Enter (or
- * focuses the open task's title), and clears then closes on Escape.
+ * focuses the open task's title), and clears then leaves the field on Escape.
  */
 export function useRegisterTaskSidebarIndex(
   index: TaskSidebarIndexState,
   {
     selectedTaskId,
+    isLoading,
     onOpenTask,
-    onCloseDocument,
     renderActions,
     onShowAllYours,
     onToggleRelease,
     onToggleDone,
   }: {
     readonly selectedTaskId: string | null;
+    /** While tasks load the index shows no rows and no empty line. */
+    readonly isLoading: boolean;
     readonly onOpenTask: (task: TaskView) => void;
-    readonly onCloseDocument: () => void;
     readonly renderActions?: (task: TaskView) => ReactNode;
     readonly onShowAllYours: () => void;
     readonly onToggleRelease: (releaseId: string) => void;
@@ -168,10 +169,10 @@ export function useRegisterTaskSidebarIndex(
           setQuery('');
           return;
         }
-        onCloseDocument();
+        event.currentTarget.blur();
       }
     },
-    [onCloseDocument, onOpenTask, query, selectedTaskId, setQuery, tasks]
+    [onOpenTask, query, selectedTaskId, setQuery, tasks]
   );
 
   const override = useMemo<ShellSidebarOverride | null>(
@@ -189,6 +190,7 @@ export function useRegisterTaskSidebarIndex(
             },
             content: createElement(TaskSidebarIndexList, {
               query,
+              isLoading,
               sections: index.sections,
               selectedTaskId,
               onOpenTask,
@@ -209,6 +211,7 @@ export function useRegisterTaskSidebarIndex(
       index.showAllYours,
       index.showDone,
       isActive,
+      isLoading,
       onOpenTask,
       onShowAllYours,
       onToggleDone,

@@ -27,9 +27,12 @@ async function preparePopulatedTasks(page, timeout) {
   );
   await workspace.waitFor({ state: 'visible', timeout });
   const has = page.getByText(TASKS_CAPTURE_FIXTURE_TITLE, { exact: true });
-  const row = visible(
-    workspace.locator('[data-testid^="task-line-row-"]').filter({ has })
-  );
+  const rowSelector = '[data-testid^="task-line-row-"]';
+  // On desktop the list lives in the shell sidebar beside the icons (JOV-17988).
+  const rows = workspace
+    .locator(rowSelector)
+    .or(page.getByTestId('tasks-contextual-index').locator(rowSelector));
+  const row = visible(rows.filter({ has }));
   await row.waitFor({ state: 'visible', timeout });
   await row.getByText(TASKS_CAPTURE_FIXTURE_TITLE, { exact: true }).click({
     timeout,

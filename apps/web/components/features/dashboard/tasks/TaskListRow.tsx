@@ -270,6 +270,16 @@ export const TaskLineDensityContext = createContext<
   'full' | 'narrow' | 'index'
 >('full');
 
+/**
+ * In the sidebar index every line takes the global icons' row pitch, so rows
+ * and icons share centre lines (JOV-17988).
+ */
+export function taskLineHeightClass(
+  density: 'full' | 'narrow' | 'index'
+): string {
+  return density === 'index' ? 'h-(--app-shell-sidebar-row-height)' : 'h-9';
+}
+
 interface TaskLineRowProps {
   readonly task: TaskView;
   readonly variant: TaskLineRowVariant;
@@ -349,7 +359,10 @@ export const TaskLineRow = memo(function TaskLineRow({
     <ShellListRowFrame
       data-testid={`task-line-row-${task.id}`}
       isSelected={isSelected}
-      className='group group/row flex h-9 items-center gap-1 pr-1'
+      className={cn(
+        'group group/row flex items-center gap-1 pr-1',
+        taskLineHeightClass(density)
+      )}
     >
       <ShellListRowButton
         interaction='none'

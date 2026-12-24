@@ -53,6 +53,30 @@ describe('SidebarContextualIndex', () => {
     ).toBeNull();
   });
 
+  it('draws the magnifier inside the field on the icon column, and lets the rail glow show', () => {
+    renderIndex();
+
+    const input = screen.getByRole('searchbox', { name: 'Filter Tasks' });
+    const magnifier = document.querySelector(
+      '[data-sidebar-contextual-search] svg'
+    );
+    const field = input.closest('.relative.min-w-0');
+    expect(field).toContainElement(magnifier as HTMLElement);
+    expect(magnifier?.closest('label')).toHaveClass(
+      'absolute',
+      'w-(--sidebar-contextual-icon-column)'
+    );
+    expect(
+      document.querySelector('[data-sidebar-contextual-search]')
+    ).toHaveClass('px-(--sidebar-contextual-edge)');
+    expect(
+      document.querySelector('[data-sidebar-contextual-list]')
+    ).toHaveClass('pe-(--sidebar-contextual-edge)');
+    expect(
+      document.querySelector('[data-sidebar-contextual-rail]')
+    ).not.toHaveClass('overflow-hidden');
+  });
+
   it('clears a query with the clear control', () => {
     const { onChange } = renderIndex('frost');
 

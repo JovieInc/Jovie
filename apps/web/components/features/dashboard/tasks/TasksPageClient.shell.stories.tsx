@@ -92,7 +92,7 @@ const meta = {
 
 export default meta;
 
-/** Eighty open tasks, inside the real app shell. */
+/** Eighty open tasks in the real app shell: the first opens on its own. */
 export const EightyOpen: StoryObj<typeof meta> = {};
 
 /** Opens one task the way an artist does, then checks the sidebar index. */
@@ -114,7 +114,7 @@ export const PitchOpen: StoryObj<typeof meta> = {
   },
 };
 
-/** No tasks: the full page stays, nothing moves into the sidebar. */
+/** No tasks: the sidebar keeps its search and says so; the page shows the empty state. */
 export const NoTasks: StoryObj<typeof meta> = {
   parameters: { tasks: [] },
 };
