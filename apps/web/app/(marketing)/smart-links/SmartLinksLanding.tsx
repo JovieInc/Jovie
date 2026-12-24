@@ -50,7 +50,7 @@ export function SmartLinksLanding() {
         id='how-it-works'
         aria-labelledby='smart-links-how'
         data-accent='ion'
-        className='py-16 text-center sm:py-22'
+        className='py-16 sm:py-22'
         data-testid='marketing-section-how-it-works'
         data-marketing-variant='3-step-strip'
         data-marketing-owner='apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx'
@@ -77,7 +77,7 @@ export function SmartLinksLanding() {
 
       <section
         aria-labelledby='smart-links-cta'
-        className='py-16 text-center sm:py-22'
+        className='py-16 sm:py-22'
         data-testid='marketing-section-cta'
         data-marketing-variant='included-single'
         data-marketing-owner='apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx'
@@ -89,7 +89,7 @@ export function SmartLinksLanding() {
           >
             {hero.ctaTitle}
           </h2>
-          <p className='mx-auto mt-4 max-w-xl text-base leading-7 text-secondary-token'>
+          <p className='mt-4 max-w-xl text-base leading-7 text-secondary-token'>
             {hero.ctaBody}
           </p>
           <div className='mt-8'>
