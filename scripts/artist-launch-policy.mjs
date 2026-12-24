@@ -113,6 +113,7 @@ export const SURFACES = [
       '/claim',
       '/claim/[token]',
       '/claim/start',
+      '/claim/status',
       '/onboarding',
       '/api/onboarding/claim',
     ],

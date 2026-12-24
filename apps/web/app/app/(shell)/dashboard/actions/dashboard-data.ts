@@ -18,6 +18,7 @@ import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile'
 import { resolveUserState } from '@/lib/auth/gate';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { CACHE_TAGS, CACHE_TTL } from '@/lib/cache/tags';
+import type { ArtistProofStage } from '@/lib/claim/artist-proof';
 import { isProofBlockingPublication } from '@/lib/claim/claim-verification';
 import {
   type LegacyNudge,
@@ -183,6 +184,8 @@ export interface DashboardData<Profile = DashboardProfile> {
    * Null when the selected profile is not a legacy claim. No UI reads it yet.
    */
   legacyNudge?: LegacyNudge | null;
+  /** Where the selected profile's artist claim stands; null without one. */
+  claimStage?: ArtistProofStage | null;
 }
 
 export type ServerDashboardData = DashboardData<CreatorProfile>;

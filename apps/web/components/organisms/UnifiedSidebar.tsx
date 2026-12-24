@@ -30,6 +30,7 @@ import { SidebarDockStatusProvider } from '@/components/shell/sidebar-dock-statu
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
 import { useShellSidebarOverride } from '@/contexts/ShellSidebarOverrideContext';
 import { DashboardNav } from '@/features/dashboard/dashboard-nav';
+import { ClaimStatusLink } from '@/features/dashboard/molecules/ClaimStatusLink';
 import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCompletionCard';
 import { useProfileData } from '@/hooks/useProfileData';
 import { usesElectronPenTitlebarHeader } from '@/lib/app-shell/electron-pen-titlebar';
@@ -159,6 +160,7 @@ export function UnifiedSidebar({
   const {
     user,
     profileCompletion,
+    claimStage,
     selectedProfile: dockProfile,
   } = useDashboardData();
   const sidebarOverride = useShellSidebarOverride();
@@ -190,11 +192,10 @@ export function UnifiedSidebar({
   const isSidebarCollapsed = sidebarState === 'closed';
   // JOV-8137: the completion widget persists on every page's sidebar until
   // the profile hits 100%, then disappears. Missing data reads as complete.
+  const showCreatorCards =
+    !isOperatorSection && !isRouteSidebar && !isDemoRoute;
   const showProfileCompletionWidget =
-    !isOperatorSection &&
-    !isRouteSidebar &&
-    !isDemoRoute &&
-    (profileCompletion?.percentage ?? 100) < 100;
+    showCreatorCards && (profileCompletion?.percentage ?? 100) < 100;
 
   return (
     <Sidebar
@@ -302,6 +303,11 @@ export function UnifiedSidebar({
               )}
             </SidebarGroupContent>
           </SidebarGroup>
+          {showCreatorCards && claimStage && claimStage !== 'approved' ? (
+            <div className='group-data-[collapsible=icon]:hidden px-(--app-shell-sidebar-inset)'>
+              <ClaimStatusLink stage={claimStage} />
+            </div>
+          ) : null}
           {/* JOV-8137: the completion widget persists on every page's sidebar
         until the profile hits 100% — it hides itself once complete. */}
           {showProfileCompletionWidget ? (

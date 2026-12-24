@@ -281,6 +281,8 @@ export const APP_ROUTES = {
   /** Self-serve $12/month artist profile: find or create, then checkout. */
   CLAIM: '/claim',
   CLAIM_START: '/claim/start',
+  /** Where an artist proves a claim is theirs and sees where it stands. */
+  CLAIM_STATUS: '/claim/status',
 
   // Billing
   BILLING: '/billing',

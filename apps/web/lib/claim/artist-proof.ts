@@ -121,6 +121,43 @@ export function isProofReviewOnTime(
   );
 }
 
+export const PROOF_PLACE_LABELS: Readonly<Record<ProofPlace, string>> = {
+  spotify_bio: 'Spotify bio',
+  instagram_bio: 'Instagram bio',
+  x_bio: 'X bio',
+  tiktok_bio: 'TikTok bio',
+  facebook_bio: 'Facebook bio',
+};
+
+/** What the reviewer reads on the card. Empty until the artist takes part. */
+export function proofReviewLines(record: ClaimVerificationRecord): string[] {
+  if (!record.proofCode || !(record.proofCodeIssuedAt || record.proofSentAt)) {
+    return [];
+  }
+  const asked = record.moreProofRequestedAt
+    ? `We asked for more proof ${record.moreProofRequestedAt}. `
+    : '';
+  if (!record.proofSentAt || !record.proofPlace) {
+    return [
+      `${asked}The artist has a code but has not told us it is in place. Their 24 hours have not started.`,
+    ];
+  }
+  const due = new Date(Date.parse(record.proofSentAt) + PROOF_REVIEW_MS);
+  return [
+    `${asked}Proof sent ${record.proofSentAt}. Decide by ${due.toISOString()}.`,
+    `Look for ${record.proofCode} in their ${PROOF_PLACE_LABELS[record.proofPlace]}.${
+      record.proofPlace === 'spotify_bio'
+        ? ''
+        : ' It counts only if the artist on Spotify links to that account.'
+    }`,
+  ];
+}
+
+/** True for a claim card that is waiting on us to check sent proof. */
+export function cardAwaitsProofReview(body: string): boolean {
+  return /^(We asked for more proof \S+ )?Proof sent /m.test(body);
+}
+
 /** Text to paste. It names the claim so a tricked artist can tell. */
 export function proofPasteText(handle: string, code: string): string {
   return `Jovie code for claiming jov.ie/${handle}: ${code}. Didn't start this claim? Don't post this.`;

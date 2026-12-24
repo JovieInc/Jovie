@@ -5,6 +5,7 @@ import { BadgeCheck, BarChart3, CalendarClock, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { ClaimTerms } from '@/app/claim/ClaimTerms';
 import { recordOnboardingUpgradeOfferDecision } from '@/app/onboarding/actions/upgrade-offer';
 import { Avatar } from '@/components/molecules/Avatar/Avatar';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
@@ -17,7 +18,6 @@ import { PROOF_CLAIM_FUNNEL_EVENTS } from '@/lib/acquisition/proof-claim-funnel'
 import { track } from '@/lib/analytics';
 import { AUTH_SURFACE, FORM_LAYOUT } from '@/lib/auth/constants';
 import { clearPlanIntent, type PlanIntentTier } from '@/lib/auth/plan-intent';
-import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
 import { getEntitlements, getLimit } from '@/lib/entitlements/registry';
 import type { OnboardingCatalogPreview } from '@/lib/onboarding/catalog-preview';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
@@ -453,14 +453,7 @@ export function OnboardingCheckoutClient({
           <CatalogPreviewCard catalog={catalog} canClaimLive={canClaimLive} />
         ) : null}
 
-        {proofPending ? (
-          <p
-            className='mb-6 text-sm text-secondary-token'
-            data-testid='checkout-go-live-terms'
-          >
-            {PROOF_PENDING_TERMS}
-          </p>
-        ) : null}
+        {proofPending ? <ClaimTerms className='mb-6' /> : null}
 
         <ClaimTimeProofCard findings={proofFindings} />
 

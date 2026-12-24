@@ -378,6 +378,13 @@ export default function CheckoutSuccessPage() {
                         })}
                   </Link>
                 </Button>
+                {proofPending ? (
+                  <Button asChild variant='secondary' size='lg'>
+                    <Link href={APP_ROUTES.CLAIM_STATUS}>
+                      Confirm It&apos;s You
+                    </Link>
+                  </Button>
+                ) : null}
                 {isOnboardingUpgrade || isArtistVisibilitySuccess ? null : (
                   <Button asChild variant='ghost' size='sm'>
                     <Link href={APP_ROUTES.RELEASES}>View your releases</Link>
