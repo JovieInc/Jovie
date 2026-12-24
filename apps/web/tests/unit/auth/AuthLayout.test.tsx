@@ -68,6 +68,7 @@ vi.mock('@/lib/flags/server', () => ({
 
 vi.mock('@/components/molecules/LoadingSkeleton', () => ({
   AuthFormSkeleton: () => <div>Loading auth form</div>,
+  LoadingSkeleton: () => <div aria-hidden='true' />,
 }));
 
 import AuthRouteLayout from '@/app/(auth)/layout';
@@ -137,14 +138,18 @@ describe('AuthLayout', () => {
     expect(screen.getByRole('main')).toHaveTextContent('Account setup error');
   });
 
-  it.each([
-    ['account recovery', ErrorPageLoading],
-    ['onboarding checkout', OnboardingCheckoutLoading],
-  ])('keeps one main landmark while standalone %s loads', (_, Loading) => {
-    render(<Loading />);
+  it('keeps one main landmark while standalone account recovery loads', () => {
+    render(<ErrorPageLoading />);
 
     expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(screen.getByRole('main')).toHaveTextContent('Loading auth form');
+  });
+
+  it('keeps one main landmark while the upgrade page loads (JOV-17982)', () => {
+    render(<OnboardingCheckoutLoading />);
+
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
   });
 
   it('keeps the homepage logo link available when the split rail is shown', async () => {

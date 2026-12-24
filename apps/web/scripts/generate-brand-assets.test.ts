@@ -1,9 +1,9 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, describe, expect, it } from 'vitest';
-import { renderDesktopAppIcon } from './generate-brand-assets';
+import { brandNameSvgs, renderDesktopAppIcon } from './generate-brand-assets';
 
 const fixtureRoots: string[] = [];
 
@@ -11,6 +11,33 @@ afterEach(async () => {
   await Promise.all(
     fixtureRoots.splice(0).map(root => rm(root, { recursive: true }))
   );
+});
+
+describe('saved name files', () => {
+  it.each(Object.entries(brandNameSvgs()))(
+    '%s is exactly what the generator draws',
+    async (file, svg) => {
+      const saved = await readFile(
+        join(__dirname, '../public/brand', file),
+        'utf8'
+      );
+      expect(
+        saved,
+        'Run: pnpm --filter @jovie/web exec tsx scripts/generate-brand-assets.ts --name-only'
+      ).toBe(`${svg}\n`);
+    }
+  );
+
+  it('draws the lockup as the name alone, five letters and no extra mark', () => {
+    const files = brandNameSvgs();
+    expect(files['Jovie-Lockup-Black.svg']).toBe(
+      files['Jovie-Wordmark-Black.svg']
+    );
+    expect(files['Jovie-Lockup-Cream.svg']).toBe(
+      files['Jovie-Wordmark-Cream.svg']
+    );
+    expect(files['Jovie-Lockup-Cream.svg']?.match(/<path /g)).toHaveLength(5);
+  });
 });
 
 async function renderIcon(size: number): Promise<ReturnType<typeof sharp>> {

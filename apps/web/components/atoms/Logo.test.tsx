@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { compactPath } from '@/lib/brand/compact-path';
+import { wordmarkGeometry } from '@/lib/brand/tokens';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { Logo } from './Logo';
 
@@ -23,6 +25,21 @@ describe('Logo', () => {
     const [word, alt] = container.querySelectorAll('svg');
     expect(word.innerHTML).toBe(alt.innerHTML);
   });
+
+  // The header inlines this outline in every prerendered page, and those pages
+  // have an HTML size limit.
+  it.each(['sm', 'xs'] as const)(
+    'writes the short outline at size %s',
+    size => {
+      const { container } = render(<Logo size={size} />);
+      const { glyphs } = wordmarkGeometry(size === 'xs' ? 16 : 24);
+      const drawn = Array.from(container.querySelectorAll('path'), path =>
+        path.getAttribute('d')
+      );
+      expect(drawn).toEqual(glyphs.map(glyph => compactPath(glyph.d)));
+      expect(drawn.join('').length).toBeLessThan(1150);
+    }
+  );
 
   it('uses the Text master below 24 px', () => {
     render(<Logo size='xs' />);

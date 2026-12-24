@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { render as renderBare, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
@@ -52,6 +52,13 @@ describe('UpgradeProfilePreview', () => {
     expect(screen.queryByTestId('profile-preview-label')).toBeNull();
     expect(screen.queryByTestId('profile-preview-exit')).toBeNull();
     await expectNoA11yViolations(container);
+  });
+
+  it("draws without the host page's providers, so any page can lazy-load it", async () => {
+    renderBare(<UpgradeProfilePreview preview={STORY_PREVIEW} />);
+    expect(
+      await screen.findByTestId('upgrade-profile-preview')
+    ).toHaveTextContent('Ivo Lindqvist');
   });
 
   it('keeps a very long name inside the frame', () => {
