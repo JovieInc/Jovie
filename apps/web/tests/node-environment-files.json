@@ -697,6 +697,7 @@
   "lib/presentation/date-time.test.ts",
   "lib/presentation/quantity.test.ts",
   "lib/printful/client.test.ts",
+  "lib/profile-banner-exports.test.ts",
   "lib/profile-facts/profile-facts.test.ts",
   "lib/profile-meta-pixel.test.ts",
   "lib/profile-search/",
