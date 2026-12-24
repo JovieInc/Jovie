@@ -6,7 +6,10 @@ import { OnboardingProfileReviewStep } from '@/components/features/dashboard/org
 import { ShellReleaseRow } from '@/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow';
 import { ProfileIdentityHeader } from '@/components/features/profile/ProfileIdentityHeader';
 import { contentFixture } from '@/lib/agent-os/design-taste-jury/content-fixture';
-import { ONBOARDING_CATALOG_PREVIEW_LIMIT } from '@/lib/onboarding/catalog-preview';
+import {
+  ONBOARDING_CATALOG_PREVIEW_LIMIT,
+  toPreviewPublicReleases,
+} from '@/lib/onboarding/catalog-preview';
 
 type Props = {
   readonly state: Parameters<typeof contentFixture>[0];
@@ -45,16 +48,26 @@ function ContentStress({ state, surface }: Props) {
           annualPriceId='price_annual_pro'
           monthlyAmount={1900}
           annualAmount={18000}
-          displayName={artist}
-          username={handle}
-          avatarUrl={media}
           spotifyFollowers={followers}
           isDefaultUpsell
           profileLive
           proofPending={false}
-          catalog={{
-            total: releases.length,
-            releases: releases.slice(0, ONBOARDING_CATALOG_PREVIEW_LIMIT),
+          preview={{
+            artist: {
+              id: profileId,
+              username: handle,
+              displayName: artist,
+              avatarUrl: media,
+              bio: null,
+              isVerified: false,
+            },
+            releases: toPreviewPublicReleases(
+              {
+                total: releases.length,
+                releases: releases.slice(0, ONBOARDING_CATALOG_PREVIEW_LIMIT),
+              },
+              artist
+            ),
           }}
         />
       );

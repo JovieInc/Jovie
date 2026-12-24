@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { APP_ROUTES, buildLibraryViewRoute } from '@/constants/routes';
+import { requireClaim } from '@/lib/billing/offer/claims';
 import {
   certStep,
   certStepBlocked,
@@ -275,22 +276,22 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     await expect(
       page.getByText(artistName, { exact: true }).first()
     ).toBeVisible();
-    await expect(page.getByTestId('checkout-catalog-preview')).toContainText(
+    await expect(page.getByTestId('upgrade-profile-preview')).toContainText(
       importedReleaseTitle
     );
     await expect(page.getByTestId('onboarding-checkout-skip')).toHaveText(
-      'Keep My Free Profile'
+      'Not Now'
     );
     await certStep('onboarding', 'cone-free-ownership-understood', async () => {
       await expect(
-        page.getByText('Your public profile stays live and free forever.', {
+        page.getByText(requireClaim('price.free'), {
           exact: true,
         })
       ).toBeVisible();
       await expect(
         page.getByText(artistName, { exact: true }).first()
       ).toBeVisible();
-      await expect(page.getByTestId('checkout-catalog-preview')).toContainText(
+      await expect(page.getByTestId('upgrade-profile-preview')).toContainText(
         importedReleaseTitle
       );
       expect(await readOwnership()).toMatchObject(owned);

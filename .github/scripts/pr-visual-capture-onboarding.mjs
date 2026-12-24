@@ -11,9 +11,12 @@ const MAC_SIGNIN_HANDBACK_FILE =
   'apps/web/app/(auth)/auth/macos/complete/page.tsx';
 
 const CHECKOUT_FILES = new Set(
-  ['OnboardingCheckoutClient.tsx', 'checkout-copy.ts'].map(
-    name => `apps/web/app/onboarding/checkout/${name}`
-  )
+  [
+    'OnboardingCheckoutClient.tsx',
+    'checkout-copy.ts',
+    'OnboardingCheckoutColumn.tsx',
+    'OnboardingCheckoutFrame.tsx',
+  ].map(name => `apps/web/app/onboarding/checkout/${name}`)
 );
 
 const WAITLIST_SEARCH_ROUTE = '/renders/onboarding/waitlist-artist-search';
@@ -176,11 +179,9 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
   const state = `onboarding-${route.split('/').at(-1)}`;
   const visible = locator => locator.waitFor({ state: 'visible', timeout });
   if (route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE) {
-    const offer = page.getByTestId('onboarding-checkout-offer-card');
+    const offer = page.getByTestId('onboarding-checkout-offer-lines');
     await visible(offer);
-    await visible(
-      page.getByRole('button', { name: 'Upgrade to Artist Presence' })
-    );
+    await visible(page.getByTestId('onboarding-checkout-start'));
     return { state, presentationOnly: true };
   }
   await visible(page.getByTestId(state));

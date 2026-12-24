@@ -3,6 +3,7 @@ import 'server-only';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { serverAnalyticsEvents } from '@/lib/db/schema/analytics';
+import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import {
   type ServerAnalyticsDelivery,
   trackServerEvent,
@@ -23,6 +24,15 @@ export const ONBOARDING_UPGRADE_OFFER_EVENTS = {
 
 export type OnboardingUpgradeOfferKind =
   keyof typeof ONBOARDING_UPGRADE_OFFER_EVENTS;
+
+/**
+ * True when the signed-in buyer already pays for the plan, so the offer says
+ * so instead of selling it again. A failed lookup counts as not paying.
+ */
+export async function isAlreadyOnUpgradePlan(): Promise<boolean> {
+  const entitlements = await getCurrentUserEntitlements().catch(() => null);
+  return entitlements?.isPro === true;
+}
 
 /**
  * True when this profile already has any offer receipt (seen, accepted, or
