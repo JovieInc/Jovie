@@ -1,8 +1,10 @@
 /**
  * When a Linear initiative may get its own Capy captain, and when that captain
  * is finished. A model reads and builds; this file decides. Rules and tiers:
- * initiative-gate.md. No I/O: callers pass the facts in and act on the answer.
+ * initiative-gate.md. `admit` and `review` do no I/O: callers pass the facts in
+ * and act on the answer. `prove` runs the Check and reviews it in one step.
  */
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import defaults from './initiative-gate.json' with { type: 'json' };
@@ -157,10 +159,7 @@ export function review(
   const frozen = byTime.find(p => Date.parse(p.at) <= start)?.check;
   // Only proof from another model family, taken after the captain started.
   const proofs = byTime.filter(
-    p =>
-      p.check === frozen &&
-      family(p.model) !== family(captain.model) &&
-      Date.parse(p.at) > start
+    p => family(p.model) !== family(captain.model) && Date.parse(p.at) > start
   );
   const lastRed = proofs.map(p => p.exit !== 0).lastIndexOf(true);
   const green = proofs.slice(lastRed + 1);
@@ -174,6 +173,9 @@ export function review(
       action: 'return',
       reasons: [`charged $${captain.chargedDollars}`],
     };
+  // No later pass can count, so end now instead of idling until the deadline.
+  if (proofs.some(p => p.check !== frozen))
+    return { action: 'return', reasons: ['Check changed after the start'] };
   if (held) return { action: 'close', reasons: [] };
   if (it.targetDate && at >= Date.parse(it.targetDate) + 24 * HOUR)
     return { action: 'return', reasons: ['target date passed'] };
@@ -192,16 +194,47 @@ export function review(
   return { action: 'continue', reasons: [] };
 }
 
-// node scripts/ovie-factory/initiative-gate.mts admit|review < facts.json
+/** Runs the initiative's Check here and records what ran, on which commit. */
+export function prove(it: Initiative, model: string, cwd: string): Proof {
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+  const [bin, ...args] = (command(contract(it.content).Check) ?? '').split(
+    /\s+/
+  );
+  const file = args.find(arg => git('ls-files', '--', arg) === arg);
+  if (!file) throw new Error('Check names no file in the repo');
+  const run = spawnSync(bin, args, { cwd, stdio: ['ignore', 2, 2] });
+  return {
+    exit: run.status ?? 127,
+    sha: git('rev-parse', 'HEAD'),
+    at: new Date().toISOString(),
+    model,
+    check: git('hash-object', file),
+  };
+}
+
+// node scripts/ovie-factory/initiative-gate.mts admit|review|prove < facts.json
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const facts = JSON.parse(readFileSync(0, 'utf8'));
-  const verdict =
-    process.argv[2] === 'admit'
-      ? admit(facts.initiative, facts.running, facts.now)
-      : process.argv[2] === 'review'
-        ? review(facts.initiative, facts.captain, facts.now)
-        : null;
-  if (!verdict)
-    throw new Error('Usage: initiative-gate.mts admit|review < facts.json');
-  console.log(JSON.stringify(verdict));
+  const verb = process.argv[2];
+  if (verb === 'admit')
+    console.log(
+      JSON.stringify(admit(facts.initiative, facts.running, facts.now))
+    );
+  else if (verb === 'review')
+    console.log(
+      JSON.stringify(review(facts.initiative, facts.captain, facts.now))
+    );
+  else if (verb === 'prove') {
+    // A proof always comes with its verdict, so none can sit unread.
+    const proof = prove(facts.initiative, facts.model, process.cwd());
+    const proofs = [...(facts.initiative.proofs ?? []), proof];
+    const verdict = facts.captain
+      ? review({ ...facts.initiative, proofs }, facts.captain, proof.at)
+      : admit({ ...facts.initiative, proofs }, facts.running ?? [], proof.at);
+    console.log(JSON.stringify({ proof, ...verdict }));
+  } else
+    throw new Error(
+      'Usage: initiative-gate.mts admit|review|prove < facts.json'
+    );
 }

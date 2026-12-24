@@ -29,6 +29,22 @@ const baseMember: AudienceMember = {
 };
 
 describe('AudienceFanCell', () => {
+  it('identifies an unconfirmed fan without showing a contact address', () => {
+    render(
+      <AudienceFanCell
+        member={{
+          ...baseMember,
+          displayName: null,
+          email: null,
+          emailPending: true,
+          emailVisibleToArtist: false,
+        }}
+      />
+    );
+    expect(screen.getByText('Subscriber')).toBeInTheDocument();
+    expect(screen.getByText('Email pending')).toBeInTheDocument();
+  });
+
   it('renders display name and email when emailVisibleToArtist is true', () => {
     render(
       <AudienceFanCell member={{ ...baseMember, emailVisibleToArtist: true }} />

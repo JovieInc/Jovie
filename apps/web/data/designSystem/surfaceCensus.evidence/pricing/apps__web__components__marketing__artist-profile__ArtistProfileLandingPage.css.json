@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "aa1cd792a6bc7292bcc3834264b8209911a5146fb14d0df180d6fc6c904562ed",
-  "at": "2026-12-24T00:03:01.346Z",
-  "ref": "JOV-17938: paid-card accent quieted from Ion border to surface step + inset top highlight; rendered /pricing checked at 390 and 1440 dark"
+  "sha256": "3fc42706d032eedf62be6cf246e8497b48d6683821438ea9570457e634a8c6ff",
+  "at": "2026-12-24T21:11:43.690Z",
+  "ref": "JOV-18035: /pricing full page at 390 and 1440 is pixel-identical before and after the /launch grid rule in ArtistProfileLandingPage.css"
 }

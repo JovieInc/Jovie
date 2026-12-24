@@ -3,27 +3,12 @@
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { DSP_LOGO_CONFIG, DspServiceIcon } from '@/components/atoms/DspLogo';
-import { DEMO_ARTIST_IVO_LINDQVIST } from '@/data/demoArtists';
-import {
-  LIVE_EXAMPLE_HREF,
-  SMART_LINKS_PAGE_COPY,
-} from '@/data/marketing/smartLinksPageCopy';
+import { SMART_LINKS_PAGE_COPY } from '@/data/marketing/smartLinksPageCopy';
 import {
   ActionDial,
   type ActionDialOption,
 } from '@/features/release/ActionDial';
-
-/**
- * The shared demo artist's two latest releases (JOV-17951). The dial opens
- * the live example smart link, so the action stays real.
- */
-const RELEASES = DEMO_ARTIST_IVO_LINDQVIST.releases
-  .slice(0, 2)
-  .map(release => ({
-    title: release.title,
-    art: release.src,
-    href: LIVE_EXAMPLE_HREF,
-  }));
+import { useSmartLinksRelease } from './SmartLinksRelease';
 
 const SERVICES = [
   { id: 'spotify', label: 'Spotify' },
@@ -32,10 +17,9 @@ const SERVICES = [
 ] as const;
 
 export function SmartLinksDemo() {
-  const [releaseIndex, setReleaseIndex] = useState(0);
+  const { index: releaseIndex, release, toggle } = useSmartLinksRelease();
   const [selectedId, setSelectedId] = useState('spotify');
   const [preferredId, setPreferredId] = useState<string | null>(null);
-  const release = RELEASES[releaseIndex]!;
   const options = useMemo<ActionDialOption[]>(
     () =>
       SERVICES.map(service => {
@@ -61,9 +45,9 @@ export function SmartLinksDemo() {
         <Image
           src={release.art}
           alt={`${release.title} cover art`}
-          fill
-          className='object-contain'
-          sizes='248px'
+          width={248}
+          height={248}
+          className='size-full object-contain'
         />
       </div>
       <div className='mt-4 text-center'>
@@ -91,7 +75,7 @@ export function SmartLinksDemo() {
       <div className='mt-2 flex items-center justify-center border-t border-white/10 pt-4'>
         <button
           type='button'
-          onClick={() => setReleaseIndex(index => (index === 0 ? 1 : 0))}
+          onClick={toggle}
           className='text-sm font-medium text-primary-token underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
         >
           {releaseIndex === 0
