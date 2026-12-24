@@ -39,11 +39,6 @@ const founderPrincipalHash = createHash('sha256')
   .update('00000000-0000-4000-8000-000000000123')
   .digest('base64url');
 
-vi.mock('@sentry/nextjs', async importOriginal => ({
-  ...(await importOriginal<typeof import('@sentry/nextjs')>()),
-  flush: vi.fn().mockResolvedValue(true),
-}));
-
 vi.mock('@/app/api/chat/onboarding-handler', () => ({
   tryHandleAnonymousOnboardingChat:
     hoisted.tryHandleAnonymousOnboardingChatMock,
@@ -498,10 +493,11 @@ describe('POST /api/chat guard wiring', () => {
       const refusal = Object.assign(new Error('Project budget exceeded.'), {
         name: 'GatewayBudgetExceededError',
       });
-      // The stream reports the refusal, then the same error reaches the route.
       hoisted.executeChatTurnMock.mockImplementation(async input => {
         await input.onStreamError(refusal, { replyStarted: false });
-        throw refusal;
+        return {
+          streamResult: { toUIMessageStreamResponse: () => new Response() },
+        };
       });
 
       await POST(

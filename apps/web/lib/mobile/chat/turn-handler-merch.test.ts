@@ -95,11 +95,6 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 
-const refundWeekly = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/rate-limit/limiters', () => ({
-  aiChatWeeklyPlanAwareLimiter: { refund: refundWeekly },
-}));
-
 vi.mock('@/lib/utils/logger', () => ({
   logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
@@ -383,6 +378,12 @@ describe('handleMobileChatTurn merch honesty (PR-5)', () => {
   });
 
   it('gives back the weekly message only when the AI refuses before a reply', async () => {
+    const { aiChatWeeklyPlanAwareLimiter } = await import(
+      '@/lib/rate-limit/limiters'
+    );
+    const refundWeekly = vi
+      .spyOn(aiChatWeeklyPlanAwareLimiter, 'refund')
+      .mockResolvedValue(true);
     const charge = { success: true, backend: 'redis' };
     hoisted.checkAiChatRateLimitForPlan.mockResolvedValue(charge);
     const refusal = Object.assign(new Error('Project budget exceeded.'), {

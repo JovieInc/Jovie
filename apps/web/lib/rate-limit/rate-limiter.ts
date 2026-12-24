@@ -279,7 +279,7 @@ export class RateLimiter {
       await withTimeout(redisLimiter.limit(identifier, { rate: -1 }), {
         timeoutMs: REDIS_RATE_LIMIT_TIMEOUT_MS,
         context: `rate-limit-refund:${this.config.name}`,
-        timeoutMessage: `[RateLimit:${this.config.name}] Redis refund timeout`,
+        timeoutMessage: `[RateLimit:${this.config.name}] Redis timeout`,
       });
       return true;
     } catch (error) {
