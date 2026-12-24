@@ -90,8 +90,9 @@ case.
 ## How to use it
 
 ```bash
-node scripts/smart-link-eval/run.mjs --offline           # score, gate, rewrite the fixture
-node scripts/smart-link-eval/run.mjs --offline --check   # CI: also fail on a stale fixture
+node scripts/smart-link-eval/run.mjs --offline           # score, gate, rewrite the fixture and the scorecard
+node scripts/smart-link-eval/run.mjs --scorecard         # rewrite docs/evals/smart-links/scorecard.md
+node scripts/smart-link-eval/run.mjs --offline --check   # CI: also fail on a stale fixture or scorecard
 node scripts/smart-link-eval/run.mjs --live --record     # free APIs, cached in .cache/, refresh recordings.json
 node scripts/smart-link-eval/run.mjs --offline --update-baseline  # raise the floor
 ```
