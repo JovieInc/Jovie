@@ -164,9 +164,22 @@ canonical profile navigation check certifies this as
 
 Compact profiles render the tab strip in the page, under the identity header
 (photo, name, one action row) and above the first card (Pen `D9kdx`; Tim,
-Dec 22, JOV-17936). Each tab shows its word (Home, Music, Events, About), not
-an icon alone. The strip sticks under the floating top chrome while the page
-scrolls and takes a flat scrim only while stuck. There is no bottom dock.
+Dec 22, JOV-17936). The order is photo and name, buttons, tabs, content.
+
+Each tab is an icon from the app's Lucide set, about 20px at one line weight:
+house (Home), music note (Music), calendar (Events) and person (About). The
+word stays the accessible name (`aria-label`), so keyboard and screen reader
+use is unchanged (Tim, Dec 23, 8:26 PM PT: "Icons"). The tabs split the row
+into equal columns, each at least 44px tall, and two, three or four tabs all
+fill the row. The selected icon is near white with a short 2px line under it;
+the others are grey. No pill, no box, no divider line. The row leaves 16px
+before the first cover or row.
+
+A tab with nothing in it is not drawn: no Events without events (§2.3), and
+no Music when the profile has no releases and no streaming links.
+
+The strip sticks under the floating top chrome while the page scrolls and
+takes a flat scrim only while stuck. There is no bottom bar.
 
 Content inside Category 1 routes applies only the bottom safe-area inset,
 `CONTENT_SAFE_AREA_BOTTOM_PADDING` (`pb-[var(--profile-bottom-nav-height)]`),

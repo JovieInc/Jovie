@@ -57,15 +57,39 @@ describe('public profile tab strip (JOV-17936)', () => {
     }
   });
 
-  it('shows words in 44px targets and marks one active page', () => {
+  it('shows icons named by their words in 44px targets and marks one active page', () => {
     expect(NAV).toContain(
       'profile-tab-strip__grid relative grid h-11 items-center'
     );
     expect(NAV).toContain('profile-tab-strip__item relative flex h-full');
     expect(NAV).toContain("aria-current={isActive ? 'page' : undefined}");
-    expect(NAV).toContain("'profile-tab-strip__label truncate'");
+    expect(NAV).toContain('aria-label={label}');
+    expect(NAV).toContain("from 'lucide-react'");
+    expect(NAV).toContain("'profile-tab-strip__icon size-5 shrink-0'");
     expect(NAV).not.toContain('sr-only');
-    expect(NAV).not.toContain('lucide-react');
+  });
+
+  it('marks the active tab with a short 2px line, 16px above the content, no divider (Tim, Dec 23)', () => {
+    const lens = CSS.slice(CSS.indexOf(':where(.profile-tab-strip__lens) {'));
+    expect(lens.slice(0, 600)).toMatch(/bottom:\s*0;/);
+    expect(lens.slice(0, 600)).toMatch(/height:\s*var\(--space-0-5\);/);
+    const line = CSS.slice(
+      CSS.indexOf(':where(.profile-tab-strip__lens)::after {')
+    );
+    expect(line.slice(0, 300)).toMatch(/width:\s*var\(--space-5\);/);
+    expect(line.slice(0, 300)).toMatch(
+      /background:\s*var\(--color-on-media\);/
+    );
+    const strip = CSS.slice(CSS.indexOf(':where(.profile-tab-strip) {'));
+    const stripRule = strip.slice(0, strip.indexOf('}'));
+    expect(stripRule).toMatch(
+      /padding:\s*0 var\(--page-pad\) var\(--space-4\);/
+    );
+    expect(stripRule).not.toContain('box-shadow');
+    const stuck = CSS.slice(
+      CSS.indexOf(':where(.profile-tab-strip[data-stuck="true"]) {')
+    );
+    expect(stuck.slice(0, stuck.indexOf('}'))).not.toContain('box-shadow');
   });
 
   it('has reduced transparency, contrast, forced-colors, and motion fallbacks', () => {

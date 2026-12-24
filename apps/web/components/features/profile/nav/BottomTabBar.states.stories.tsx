@@ -41,8 +41,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Partial: the menu is open, so no destination is active and the lens hides.
- * Events stays visible even without events.
+ * Partial: the menu is open, so no destination is active and the underline
+ * hides.
  */
 export const PartialNoActiveDestination: Story = {
   args: { isMenuOpen: true },
@@ -57,13 +57,17 @@ const NarrowFrame: Decorator = function NarrowFrame(Story) {
 };
 
 /**
- * Long content: all four words, the 600-weight active label included, in a
- * 280px column, narrower than the 320px phone floor. Labels truncate inside
- * their 44px cells instead of wrapping or overlapping.
+ * Long content: all four icon tabs in a 280px column, narrower than the 320px
+ * phone floor. Each cell stays at least 44px wide and tall.
  */
 export const LongContentNarrowColumn: Story = {
   args: { activeTab: 'tour', hasTourDates: true },
   decorators: [NarrowFrame],
+};
+
+/** Two tabs: no events and no music, so Home and About split the row. */
+export const TwoTabs: Story = {
+  args: { activeTab: 'about', hasTourDates: false, hasMusic: false },
 };
 
 /** Right-to-left: the strip in an Arabic document direction. */

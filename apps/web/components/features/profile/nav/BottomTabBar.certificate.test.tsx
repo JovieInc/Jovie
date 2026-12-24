@@ -64,14 +64,14 @@ describe('BottomTabBar certificate', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('keeps a right-to-left document axe-clean with visible labels', async () => {
+  it('keeps a right-to-left document axe-clean with named icon tabs', async () => {
     const { container } = render(
       <div dir='rtl' lang='ar'>
         <BottomTabBar activeTab='about' hasTourDates onTabSelect={vi.fn()} />
       </div>
     );
 
-    expect(screen.getByText('About')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'About' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'About' })).toHaveAttribute(
       'aria-current',
       'page'

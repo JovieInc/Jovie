@@ -278,8 +278,8 @@ test.describe('viewport sweep: public profile', () => {
 test.describe('viewport sweep: phone Home order (JOV-17936)', () => {
   const CATALOGS = [
     { id: 'full', query: '' },
-    { id: 'one-release', query: '&catalog=one' },
-    { id: 'no-releases', query: '&catalog=none' },
+    { id: 'one-release', query: '&releases=one' },
+    { id: 'no-releases', query: '&releases=none' },
   ] as const;
 
   for (const width of [320, 390, 430] as const) {

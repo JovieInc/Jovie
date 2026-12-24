@@ -486,6 +486,14 @@ export function ProfileCompactSurface({
   );
   const hasTip = surfaceState.hasTip;
   const hasReleases = surfaceState.hasReleases;
+  // Music opens streaming links, the catalog or the playlist fallback; with
+  // none of them the tab would open an empty page, so it is not drawn.
+  const hasMusicDestination =
+    mergedDSPs.length > 0 ||
+    releases.length > 0 ||
+    Boolean(latestRelease) ||
+    Boolean(featuredPlaylistFallback) ||
+    catalogLoadFailed;
   const IdentityHeading =
     renderMode === 'preview' || !renderSemanticHeading ? 'p' : 'h1';
   const isMenuActive =
@@ -829,6 +837,7 @@ export function ProfileCompactSurface({
               <BottomTabBar
                 activeTab={visibleNavTab}
                 hasTourDates={hasTourDates}
+                hasMusic={hasMusicDestination}
                 showAlerts={allowFanCapture}
                 isMenuOpen={isMenuActive}
                 onTabSelect={handleTabSelect}

@@ -57,14 +57,41 @@ describe('BottomTabBar — tab rendering', () => {
     expect(screen.queryByRole('button', { name: 'Get updates' })).toBeNull();
   });
 
-  it('shows each destination as a visible word, not an icon', () => {
-    const { container } = render(<BottomTabBar {...makeProps()} />);
-    expect(container.querySelector('svg')).toBeNull();
+  it('draws each destination as one icon named by its word (Tim, Dec 23)', () => {
+    render(<BottomTabBar {...makeProps()} />);
     for (const name of ['Home', 'Music', 'Events', 'About']) {
       const tab = screen.getByRole('button', { name });
-      expect(tab).toHaveTextContent(name);
-      expect(tab.querySelector('.sr-only')).toBeNull();
+      const icons = tab.querySelectorAll('svg');
+      expect(icons).toHaveLength(1);
+      expect(icons[0]).toHaveAttribute('aria-hidden', 'true');
+      expect(icons[0]).toHaveClass('size-5');
+      expect(icons[0]).toHaveAttribute('stroke-width', '1.75');
+      expect(tab).toHaveTextContent('');
     }
+  });
+
+  it('hides Music when the profile has no music (JOV-17936)', () => {
+    render(<BottomTabBar {...makeProps({ hasMusic: false })} />);
+    expect(screen.queryByRole('button', { name: 'Music' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ hasTourDates: true, hasMusic: true }, 4],
+    [{ hasTourDates: false, hasMusic: true }, 3],
+    [{ hasTourDates: false, hasMusic: false }, 2],
+  ])('splits the row into equal columns for %o', (flags, count) => {
+    const { container } = render(<BottomTabBar {...makeProps(flags)} />);
+    expect(screen.getAllByRole('button')).toHaveLength(count);
+    const grid = container.querySelector<HTMLElement>(
+      '[style*="grid-template-columns"]'
+    );
+    expect(grid?.style.gridTemplateColumns).toBe(
+      `repeat(${count}, minmax(0, 1fr))`
+    );
+    expect(screen.getByTestId('profile-bottom-nav-indicator').style.width).toBe(
+      `${100 / count}%`
+    );
   });
 
   it('hides Events when hasTourDates is false (JOV-14241)', () => {
@@ -128,11 +155,12 @@ describe('BottomTabBar — active state', () => {
     expect(homeBtn.getAttribute('aria-current')).toBeNull();
   });
 
-  it('marks the active tab with font-semibold class on label', () => {
+  it('keeps one icon weight for active and inactive tabs', () => {
     render(<BottomTabBar {...makeProps({ activeTab: 'about' })} />);
-    const aboutBtn = screen.getByRole('button', { name: 'About' });
-    const span = aboutBtn.querySelector('span');
-    expect(span?.className).toContain('font-semibold');
+    const weights = screen
+      .getAllByRole('button')
+      .map(tab => tab.querySelector('svg')?.getAttribute('stroke-width'));
+    expect(new Set(weights)).toEqual(new Set(['1.75']));
   });
 
   it('does not promote Get updates into a destination when subscribe is requested', () => {
@@ -147,12 +175,11 @@ describe('BottomTabBar — active state', () => {
     }
   });
 
-  it('uses font-medium class on inactive tab labels', () => {
+  it('draws no pill or box behind the active icon', () => {
     render(<BottomTabBar {...makeProps({ activeTab: 'profile' })} />);
-    const musicBtn = screen.getByRole('button', { name: 'Music' });
-    const span = musicBtn.querySelector('span');
-    expect(span?.className).toContain('font-medium');
-    expect(span?.className).not.toContain('font-semibold');
+    const home = screen.getByRole('button', { name: 'Home' });
+    expect(home.className).not.toMatch(/\bbg-/);
+    expect(home.className).not.toMatch(/\bborder\b/);
   });
 
   it('marks the profile tab active by default', () => {
@@ -258,7 +285,7 @@ describe('BottomTabBar — grid layout', () => {
     expect(grid?.getAttribute('style')).toContain('repeat(3,');
   });
 
-  it('gives every labelled cell the full 44px row as its hit area', () => {
+  it('gives every named cell the full 44px row as its hit area', () => {
     const { container } = render(<BottomTabBar {...makeProps()} />);
     const grid = container.querySelector('[style*="grid-template-columns"]');
     expect(grid?.className).toContain('h-11');
@@ -266,7 +293,9 @@ describe('BottomTabBar — grid layout', () => {
     const buttons = container.querySelectorAll('button');
     for (const btn of buttons) {
       expect(btn.className).toContain('h-full');
-      expect(btn).toHaveAttribute('aria-label', btn.textContent);
+      expect(btn.getAttribute('aria-label')).toMatch(
+        /^(Home|Music|Events|About)$/
+      );
     }
   });
 

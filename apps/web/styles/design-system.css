@@ -2372,17 +2372,15 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   z-index: 15;
   top: var(--profile-tab-strip-top);
   margin-inline: calc(var(--page-pad) * -1);
-  padding: var(--space-1) var(--page-pad) var(--space-3);
+  /* 16px of room under the row before the first cover or row (JOV-17936). */
+  padding: 0 var(--page-pad) var(--space-4);
   background: transparent;
-  box-shadow: inset 0 calc(var(--space-px) * -1) 0 transparent;
-  transition:
-    background-color var(--duration-subtle) var(--ease-subtle),
-    box-shadow var(--duration-subtle) var(--ease-subtle);
+  transition: background-color var(--duration-subtle) var(--ease-subtle);
 }
 
+/* Stuck: one flat scrim, no divider line. */
 :where(.profile-tab-strip[data-stuck="true"]) {
   background: var(--profile-tab-strip-bg);
-  box-shadow: inset 0 calc(var(--space-px) * -1) 0 var(--profile-panel-border);
 }
 
 :where(.profile-tab-strip)::before {
@@ -2419,21 +2417,29 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* One shared flat lens marks the active destination. BottomTabBar drives
-   its translateX/scale with a spring; CSS owns only fill and visibility. */
+/* One short 2px underline marks the active destination. The indicator is
+   one column wide; BottomTabBar drives its translateX with a spring, and the
+   line is centred in it. No pill and no box behind the icon. */
 :where(.profile-tab-strip__lens) {
   position: absolute;
   z-index: 0;
-  top: 50%;
+  bottom: 0;
   left: 0;
-  height: var(--space-9);
-  margin-top: calc(var(--space-9) / -2);
-  border-radius: var(--radius-full);
-  background: var(--profile-dock-active-bg);
+  display: flex;
+  justify-content: center;
+  height: var(--space-0-5);
   pointer-events: none;
   transform-origin: 50% 50%;
   will-change: transform;
   transition: opacity var(--duration-subtle) var(--ease-subtle);
+}
+
+:where(.profile-tab-strip__lens)::after {
+  width: var(--space-5);
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-on-media);
+  content: "";
 }
 
 :where(.profile-tab-strip__lens[data-visible="false"]) {
@@ -2581,7 +2587,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     background: var(--profile-dock-solid-bg);
   }
 
-  :where(.profile-tab-strip__lens, .profile-glass-pill) {
+  :where(.profile-glass-pill) {
     background: var(--profile-dock-active-bg);
     box-shadow: inset 0 0 0 var(--space-px) var(--profile-dock-solid-border);
   }
@@ -2602,12 +2608,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   background: var(--profile-dock-solid-bg);
 }
 
-:root[data-reduced-transparency="true"] .profile-tab-strip__lens,
-:root.high-contrast .profile-tab-strip__lens {
-  background: var(--profile-dock-active-bg);
-  box-shadow: inset 0 0 0 var(--space-px) var(--profile-dock-solid-border);
-}
-
 :root[data-reduced-transparency="true"] .profile-glass-pill,
 :root.high-contrast .profile-glass-pill {
   background: var(--profile-dock-solid-bg);
@@ -2625,7 +2625,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     background: var(--profile-dock-solid-bg);
   }
 
-  :where(.profile-tab-strip__lens, .profile-glass-pill) {
+  :where(.profile-glass-pill) {
     background: var(--profile-dock-active-bg);
     box-shadow: inset 0 0 0 var(--space-px) var(--profile-dock-solid-border);
   }
@@ -2649,8 +2649,9 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     display: none;
   }
 
-  :where(.profile-tab-strip__lens) {
-    display: none;
+  :where(.profile-tab-strip__lens)::after {
+    background: Highlight;
+    forced-color-adjust: none;
   }
 
   :where(.profile-tab-strip__item) {

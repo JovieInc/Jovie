@@ -13,28 +13,46 @@
  *
  * Spec: docs/public-profile-surface-spec.md §2
  *
- * Destinations (JOV-6198 shared contract), shown as words:
- *   1. Home   (mode: profile)
- *   2. Music  (mode: listen)
- *   3. Events (mode: tour), only when the profile has events
- *   4. About  (mode: about)
- * Get updates is an action, not a destination.
+ * Destinations (JOV-6198 shared contract), shown as icons with the word as
+ * the accessible name (Tim, Dec 23, 8:26 PM PT: "Icons"):
+ *   1. Home   (mode: profile) — House
+ *   2. Music  (mode: listen), only when there is music — Music2
+ *   3. Events (mode: tour), only when the profile has events — CalendarDays
+ *   4. About  (mode: about) — UserRound
+ * Get updates is an action, not a destination. Two, three or four tabs all
+ * split the row into equal columns.
  *
  * The strip is clear at rest so it reads as part of the page, and takes a
- * flat scrim with a hairline only while it is stuck over scrolled content.
+ * flat scrim only while it is stuck over scrolled content. No divider line.
  *
- * One flat lens slides between tabs on a spring (transform only, driven by
- * motion values). Buttons never fake 3D, so the strip and the lens carry no
- * sheen, rim or bevel. Reduced motion snaps.
+ * A short 2px underline slides between tabs on a spring (transform only,
+ * driven by motion values). No pill, no box, no bevel. Reduced motion snaps.
  */
 
 import { PlainButton } from '@jovie/ui';
+import {
+  CalendarDays,
+  House,
+  type LucideIcon,
+  Music2,
+  UserRound,
+} from 'lucide-react';
 import { motion, useSpring, useTransform, useVelocity } from 'motion/react';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
-import { getPermittedPublicProfileNavigation } from '@/lib/profile/route-config';
+import {
+  type BottomTabKey,
+  getPermittedPublicProfileNavigation,
+} from '@/lib/profile/route-config';
 import { cn } from '@/lib/utils';
 import type { ProfilePrimaryTab } from '../contracts';
+
+const TAB_ICONS: Readonly<Record<BottomTabKey, LucideIcon>> = {
+  profile: House,
+  listen: Music2,
+  tour: CalendarDays,
+  about: UserRound,
+};
 
 /**
  * Lens travel spring. Damping ratio ~0.8: quick, a hint of overshoot, no
@@ -165,33 +183,37 @@ function useStuckToScrollTop(
 // ---------------------------------------------------------------------------
 
 interface TabStripItemProps {
+  readonly icon: LucideIcon;
   readonly label: string;
   readonly isActive: boolean;
   readonly onSelect: () => void;
 }
 
-/** One destination: its visible word on a full-height 44px cell. */
-function TabStripItem({ label, isActive, onSelect }: TabStripItemProps) {
+/** One destination: its icon on a full-height 44px cell, named by its word. */
+function TabStripItem({
+  icon: Icon,
+  label,
+  isActive,
+  onSelect,
+}: TabStripItemProps) {
   return (
     <PlainButton
       type='button'
       onClick={onSelect}
       className={cn(
-        'profile-tab-strip__item relative flex h-full min-w-0 touch-manipulation items-center justify-center rounded-full px-2 text-center text-app transition-colors duration-subtle ease-subtle',
+        'profile-tab-strip__item relative flex h-full min-w-0 touch-manipulation items-center justify-center rounded-md transition-colors duration-subtle ease-subtle',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
         isActive ? 'text-on-media' : 'text-on-media/60 hover:text-on-media/80'
       )}
       aria-current={isActive ? 'page' : undefined}
       aria-label={label}
+      title={label}
     >
-      <span
-        className={cn(
-          'profile-tab-strip__label truncate',
-          isActive ? 'font-semibold' : 'font-medium'
-        )}
-      >
-        {label}
-      </span>
+      <Icon
+        aria-hidden='true'
+        className='profile-tab-strip__icon size-5 shrink-0'
+        strokeWidth={1.75}
+      />
     </PlainButton>
   );
 }
@@ -211,6 +233,12 @@ export interface BottomTabBarProps {
    * When false, Events is omitted from the compact nav (JOV-14241).
    */
   readonly hasTourDates: boolean;
+
+  /**
+   * When false, Music is omitted: no releases and no streaming links, so the
+   * tab would open an empty page (JOV-17936).
+   */
+  readonly hasMusic?: boolean;
 
   /** Retained for API compatibility. Fan-capture gates the action, not dests. */
   readonly showAlerts?: boolean;
@@ -236,11 +264,12 @@ export interface BottomTabBarProps {
 
 /**
  * Tab strip for the public profile compact surface. Every cell is a full 44px
- * hit target with its label visible.
+ * hit target, drawn as an icon and named by its word.
  */
 export function BottomTabBar({
   activeTab,
   hasTourDates,
+  hasMusic = true,
   showAlerts: _showAlerts = true,
   isMenuOpen = false,
   onTabSelect,
@@ -248,7 +277,8 @@ export function BottomTabBar({
   className,
 }: BottomTabBarProps) {
   const visibleTabs = getPermittedPublicProfileNavigation().filter(
-    tab => tab.id !== 'tour' || hasTourDates
+    tab =>
+      (tab.id !== 'tour' || hasTourDates) && (tab.id !== 'listen' || hasMusic)
   );
   const columnCount = visibleTabs.length;
   const reducedMotion = useReducedMotion();
@@ -291,6 +321,7 @@ export function BottomTabBar({
             return (
               <TabStripItem
                 key={tab.id}
+                icon={TAB_ICONS[tab.id]}
                 label={tab.label}
                 isActive={isActive}
                 onSelect={() => onTabSelect(tab.id)}
