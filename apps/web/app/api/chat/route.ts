@@ -1893,18 +1893,15 @@ export async function POST(req: Request) {
 
   // Rate limiting - plan-aware weekly quota + burst protection. For clients
   // that send clientTurnId, reservation/replay happens before quota charging.
-  const quotaOptions = {
+  const rateLimitResult = await checkAiChatRateLimitForPlan(userId, userPlan, {
     skipWeeklyQuota: isWeeklyQuotaExemptCanaryEmail(accountContext.email),
-  };
-  const rateLimitResult = await checkAiChatRateLimitForPlan(
-    userId,
-    userPlan,
-    quotaOptions
-  );
+  });
   const refundWeeklyMessage = createWeeklyMessageRefund(
     userId,
     userPlan,
-    quotaOptions.skipWeeklyQuota ? null : rateLimitResult
+    isWeeklyQuotaExemptCanaryEmail(accountContext.email)
+      ? null
+      : rateLimitResult
   );
   if (!rateLimitResult.success) {
     const rateLimitMessage =
