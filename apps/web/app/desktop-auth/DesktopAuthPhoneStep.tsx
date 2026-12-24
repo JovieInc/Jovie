@@ -30,14 +30,14 @@ export function DesktopAuthPhoneStep({
 }: DesktopAuthPhoneStepProps) {
   return (
     <div
-      className='flex w-full max-w-2xl flex-col items-center'
+      className='@container flex w-full max-w-2xl flex-col items-center'
       data-auth-selected-method='qr'
       data-testid='desktop-auth-hierarchy'
     >
       <section
         ref={sectionRef}
         aria-label='Phone Sign-in Instructions'
-        className='flex w-full flex-col items-center gap-6 focus-visible:outline-none sm:flex-row sm:items-center sm:gap-8'
+        className='flex w-full flex-col items-center gap-6 focus-visible:outline-none @lg:flex-row @lg:items-center @lg:gap-8'
         data-desktop-auth-state={
           qrError ? 'qr-error' : qrSvg ? 'qr' : 'qr-loading'
         }
@@ -60,7 +60,7 @@ export function DesktopAuthPhoneStep({
             data-testid='desktop-auth-qr-tile'
           />
         )}
-        <div className='flex w-full min-w-0 flex-1 flex-col items-center sm:items-start'>
+        <div className='flex w-full min-w-0 flex-1 flex-col items-center @lg:items-start'>
           <DesktopAuthHeading align='start' copy={supportingCopy} />
           {children}
           {status}
@@ -79,7 +79,7 @@ export function DesktopAuthPhoneStepActions({
   readonly onBack: () => void;
 }) {
   return (
-    <div className='mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-start'>
+    <div className='mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 @lg:justify-start'>
       <Button type='button' variant='link' size='sm' onClick={onBack}>
         Back To Sign-in Options
       </Button>

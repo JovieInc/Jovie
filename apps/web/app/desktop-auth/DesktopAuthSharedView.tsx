@@ -11,7 +11,7 @@ export function DesktopAuthHeading({
     <header
       className={
         align === 'start'
-          ? 'flex flex-col items-center justify-start gap-2 text-center sm:items-start sm:text-start'
+          ? 'flex flex-col items-center justify-start gap-2 text-center @lg:items-start @lg:text-start'
           : 'flex flex-col items-center justify-start gap-2'
       }
     >

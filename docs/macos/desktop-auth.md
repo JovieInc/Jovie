@@ -219,7 +219,7 @@ The phone step must fit the native window as painted, with no scrolling, at
 instructions: a 192px white tile on the left whose 4-module quiet zone is drawn
 inside the SVG, and on the right the heading, the return-code field with
 Continue on one row, Back To Sign-in Options and Cancel Sign-in, then the
-status. Below the `sm` breakpoint it stacks and the surface scrolls.
+status. When its container is narrower than 32rem (the `/signin` route handoff, narrow work areas) it stacks and the surface scrolls.
 `tests/e2e/desktop-auth-layout.spec.ts` asserts zero scroll overflow and that the QR, field, Continue, Back and Cancel are fully in
 view; Dec 23 staging reproduced 508px of content in the 350px window.
 

@@ -52,7 +52,7 @@ export function DesktopAuthRouteHandoff() {
       testId='desktop-auth-route-handoff'
       shellKind={AUTH_SHELL_KIND.desktopReturnHandoff}
     >
-      <section className='relative z-10 flex w-full flex-col items-center px-6 py-4 text-center'>
+      <section className='relative z-10 flex w-full max-w-90 flex-col items-center px-6 py-4 text-center'>
         <DesktopAuthHandoffActions
           onOpenStateChange={setOpenState}
           resolveAuthUrl={resolveAuthUrl}

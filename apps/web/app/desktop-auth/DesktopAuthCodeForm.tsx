@@ -67,7 +67,7 @@ export function DesktopAuthCodeForm({
     <form
       className={
         isInline
-          ? 'mt-4 flex w-full flex-col items-center gap-3 sm:items-start'
+          ? 'mt-4 flex w-full flex-col items-center gap-3 @lg:items-start'
           : 'mt-5 flex w-full flex-col items-center justify-center gap-4'
       }
       data-desktop-auth-layout={layout}
@@ -91,7 +91,7 @@ export function DesktopAuthCodeForm({
       <div
         className={
           isInline
-            ? 'flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-start'
+            ? 'flex flex-wrap items-center justify-center gap-x-4 gap-y-2 @lg:justify-start'
             : 'flex flex-wrap items-center justify-center gap-x-4 gap-y-4'
         }
       >
