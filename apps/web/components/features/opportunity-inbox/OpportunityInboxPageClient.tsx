@@ -572,7 +572,10 @@ export function OpportunityInboxPageClient({
               </p>
             )
           ) : null}
-          <div hidden={inboxView !== 'needs'}>
+          <div
+            hidden={inboxView !== 'needs'}
+            className={cn(showHomeSetup && 'flex flex-1 flex-col')}
+          >
             {pendingTourDates.length > 0 ? (
               <section
                 className='system-b-opportunity-inbox-feed'
@@ -666,7 +669,7 @@ export function OpportunityInboxPageClient({
             ) : null}
 
             {!hasReviewableItems && !inboxReadUnavailable ? (
-              <OpportunityInboxEmptyState setup={setup} />
+              <OpportunityInboxEmptyState setup={setup} profileId={profileId} />
             ) : null}
 
             <OpportunityInboxConfirmedTourDates items={confirmedTourDates} />
