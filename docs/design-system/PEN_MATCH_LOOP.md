@@ -15,7 +15,7 @@ by pilot evidence.
 
 | Stage | Authority and evidence |
 | --- | --- |
-| Author | Pen owns composition. Figma file `9EtbM0FIxqViEJkLJy10qD` supports exploration, token-variable exports, Code Connect and imports. A Figma frame shared for review is a proposal. |
+| Author | The approved picture on main owns composition ([taste sheet](./TASTE.md)). Pen is where reps are drawn. Figma file `9EtbM0FIxqViEJkLJy10qD` supports exploration, token-variable exports, Code Connect and imports. A Figma frame shared for review is a proposal. |
 | Approve | Tim selects a Pen reference. The existing `/` binding records Tim's November 8 approval of `home-canonical-v3`. For the 390px hero the bound artifact is the `index.html` entry of `home-canonical-v3`, frame selector `data-section=hero`, with still SHA-256 `b4ddfb89fc4050fbd6b5a8fc706586c6f34578011bd22ce4910de05c86c58c7e`. |
 | Implement | The route and hero source are owned in code. The `apps/web/app/(home)/page.tsx` route renders `HomepageStoryHero` from `apps/web/components/homepage/HomepageEditorial.tsx` through `HomepageSpecSections.tsx`. The shared hero identity is registered in `apps/web/data/marketing/componentRegistry.ts`. Code owns tokens, shared variants and behavior. The current CSS/compiler write path emits live values, and `design.tokens.json` is a generated projection. |
 | Verify | `pnpm design:pen-refs --route /` resolves the recorded owner and rehashes the committed stills. JOV-6038 owns the editable-to-production round trip. Bind the delivered SHA, matching viewport/state render, and interaction and accessibility results to the approved revision. Preserve JOV-14446 comparator custody. |
