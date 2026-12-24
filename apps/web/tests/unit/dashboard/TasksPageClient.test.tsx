@@ -13,6 +13,7 @@ import {
   mockTask,
   mockTaskTwo,
 } from './tasks-page-client-fixtures';
+import { ShellIndexHarness } from './tasks-shell-index-harness';
 
 const {
   mockRouterPush,
@@ -789,6 +790,36 @@ describe('TasksPageClient', () => {
   afterEach(() => {
     vi.clearAllTimers();
     vi.useRealTimers();
+  });
+
+  describe('sidebar index (JOV-17988)', () => {
+    it.each([
+      ['open', { state: 'open', isMobile: false }, 'sidebar-index', 3],
+      ['folded', { state: 'closed', isMobile: false }, 'document', 0],
+      ['on a phone', { state: 'open', isMobile: true }, 'document', 0],
+    ] as const)(
+      'with the sidebar %s, places the open task list',
+      (_label, sidebar, layout, sidebarRows) => {
+        mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];
+        render(
+          <ShellIndexHarness sidebar={sidebar}>
+            <TasksPageClient />
+          </ShellIndexHarness>
+        );
+        openTask(mockTaskTwo);
+        const pane = screen.getByTestId('task-list-pane');
+        const rows = (root: HTMLElement) =>
+          within(root).queryAllByTestId(/^task-line-row-/);
+        expect(pane).toHaveAttribute('data-layout', layout);
+        expect(rows(pane)).toHaveLength(3 - sidebarRows);
+        expect(rows(screen.getByTestId('shell-index'))).toHaveLength(
+          sidebarRows
+        );
+        expect(
+          within(screen.getByTestId('task-document-pane')).getByRole('article')
+        ).toHaveAccessibleName(mockTaskTwo.title);
+      }
+    );
   });
 
   it('renders a single unified filter menu button in the toolbar', () => {

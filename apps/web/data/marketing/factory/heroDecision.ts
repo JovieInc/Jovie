@@ -244,16 +244,6 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
     why: 'hero renders ClaimHandleForm',
   },
   {
-    url: '/instant-merch',
-    input: { useCase: 'aha-capture', captureId: 'chat-merch-option-card' },
-    why: 'hero mounts the merch review carousel as the aha capture',
-  },
-  {
-    url: '/youtube-thumbnails',
-    input: { useCase: 'informational' },
-    why: 'paste-first form sits below a copy-only hero',
-  },
-  {
     url: '/product',
     input: { useCase: 'claim-conversion', conversion: 'claim-handle' },
     why: 'hero renders ProductClaimCard',
@@ -319,11 +309,9 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
   },
   ...[
     '/about',
-    '/values',
     '/support',
     '/compare',
     '/compare/*',
-    '/alternatives/*',
     '/blog',
     '/blog/category/*',
   ].map(

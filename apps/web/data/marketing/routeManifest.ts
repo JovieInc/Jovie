@@ -20,6 +20,7 @@ import {
   ROUTE_CAPABILITY_BINDINGS,
 } from '@/data/product-truth/registry';
 import { isRenderFixturePathname } from '@/lib/render-fixture-policy';
+import { findRetiredMarketingRedirect } from '@/lib/routing/retired-marketing-routes';
 import type { RecipeId } from './recipes';
 import { getMarketingRecipe } from './recipes';
 import type {
@@ -163,7 +164,7 @@ export function productEvidenceDeclarationIssue(
  */
 const EDITORIAL_HOME = 'apps/web/components/homepage/HomepageEditorial.tsx';
 
-export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
+const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
   // ── Proven recipes ────────────────────────────────────────────────────────
   {
     glob: '(home)/page.tsx',
@@ -1897,6 +1898,31 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     noindex: true,
   },
 ] as const;
+
+/**
+ * JOV-17954: a culled route keeps its entry only until its page source is
+ * deleted. While both exist the entry is deprecated and its health check
+ * expects the one-hop 308 to the live destination.
+ */
+function retireCulledRoute(entry: RouteManifestEntry): RouteManifestEntry {
+  const probePath = entry.healthCheck?.path ?? entry.url;
+  const redirect = findRetiredMarketingRedirect(probePath);
+  if (!redirect) return entry;
+  return {
+    ...entry,
+    status: 'deprecated',
+    noindex: true,
+    healthCheck: {
+      path: probePath,
+      expected: 'redirect',
+      allowedFinalPaths: [redirect.destination],
+      requiresSharedChrome: false,
+    },
+  };
+}
+
+export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] =
+  MARKETING_ROUTE_MANIFEST_SOURCE.map(retireCulledRoute);
 
 export type MarketingRouteDisposition =
   | 'active-verified'

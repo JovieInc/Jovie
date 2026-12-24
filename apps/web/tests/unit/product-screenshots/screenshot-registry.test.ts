@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ARTIST_PROFILE_SECTION_SCREENSHOT_ORDER } from '@/data/artistProfilePageOrder';
@@ -46,6 +46,36 @@ describe('screenshot registry', () => {
       expect(scenario.waitFor.length).toBeGreaterThan(0);
       expect(scenario.consumers).toContain('admin');
     }
+  });
+
+  it('waits only for test ids the app still renders', () => {
+    const webRoot = resolve(__dirname, '../../..');
+    const source = globSync('{app,components,data}/**/*.{ts,tsx}', {
+      cwd: webRoot,
+      exclude: path => /\.(test|stories)\.tsx?$/.test(String(path)),
+    })
+      .map(path => readFileSync(resolve(webRoot, path), 'utf8'))
+      .join('\n');
+    // Composed from the phone state id, so the full string is never a literal.
+    const composed = ['homepage-phone-state-'];
+    const testIds = new Set(
+      SCREENSHOT_SCENARIOS.flatMap(({ waitFor, captureSelector }) =>
+        [
+          ...`${waitFor} ${captureSelector ?? ''}`.matchAll(
+            /data-testid="([^"]+)"/g
+          ),
+        ].map(match => match[1])
+      )
+    );
+
+    const missing = [...testIds].filter(
+      testId =>
+        !source.includes(testId) &&
+        !composed.some(
+          prefix => testId.startsWith(prefix) && source.includes(prefix)
+        )
+    );
+    expect(missing).toEqual([]);
   });
 
   it('maps canonical surface screenshots back to the canonical surface registry', () => {
