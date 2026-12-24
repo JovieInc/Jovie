@@ -8,6 +8,7 @@
  */
 
 import { LEGAL_ENTITY_NAME } from '@/constants/app';
+import { emailFooterLine } from './theme';
 import { escapeHtml } from './utils';
 
 function resolveSenderIdentity(): string {
@@ -20,5 +21,5 @@ export function getEmailPostalFooterText(): string {
 }
 
 export function getEmailPostalFooterHtml(): string {
-  return `<p style="margin: 12px 0 0; font-size: 11px; color: #999; text-align: center;">${escapeHtml(resolveSenderIdentity())}</p>`;
+  return emailFooterLine(escapeHtml(resolveSenderIdentity()));
 }

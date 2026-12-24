@@ -90,6 +90,10 @@ function makeReleaseViewModels(
 export const DEMO_RELEASE_VIEW_MODELS: ReleaseViewModel[] =
   makeReleaseViewModels(INTERNAL_DJ_DEMO_PERSONA, 'demo-profile');
 
+/** Only what is out: the releases the same artist's public page lists. */
+export const DEMO_RELEASED_VIEW_MODELS: ReleaseViewModel[] =
+  DEMO_RELEASE_VIEW_MODELS.filter(release => release.status === 'released');
+
 export const FOUNDER_DEMO_RELEASE_VIEW_MODELS: ReleaseViewModel[] =
   makeReleaseViewModels(FOUNDER_DEMO_PERSONA, 'demo-founder-profile');
 

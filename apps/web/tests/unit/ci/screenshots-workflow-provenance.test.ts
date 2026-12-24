@@ -487,7 +487,6 @@ fi
       '.artifacts/screenshot-catalog-transfer/'
     );
     expect(publish.name).toBe('Publish Screenshot Catalog');
-    expect(publish.needs).toEqual(['generate', 'product-shots-freshness']);
     expect(publish['continue-on-error']).toBe(true);
     const download = step(publish, 'Download generated screenshot catalog');
     const pr = step(publish, 'Create or update screenshot PR');

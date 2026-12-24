@@ -97,4 +97,26 @@ test.describe('shared marketing H1 visual-line contract', () => {
       expect((await measureHeading(heading)).lines).toBe(3);
     });
   }
+
+  test('200% zoom on a 390 phone grows the headline instead of hiding words', async ({
+    page,
+  }) => {
+    // 200% zoom on a 390px phone leaves a 195px CSS viewport (about 12em),
+    // under the 20em floor of the two-line clamp (WCAG 1.4.4).
+    await page.setViewportSize({ width: 195, height: 422 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`/iframe.html?id=${STORY_ID}&viewMode=story`, {
+      waitUntil: 'domcontentloaded',
+    });
+    const heading = page.getByRole('heading', {
+      level: 1,
+      name: LONG_HEADING,
+      exact: true,
+    });
+    await expect(heading).toBeVisible({ timeout: 60_000 });
+    await settleLayout(page);
+    const metrics = await measureHeading(heading);
+    expect(metrics.lines).toBeGreaterThan(2);
+    expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight + 1);
+  });
 });
