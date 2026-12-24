@@ -56,9 +56,9 @@
     "notifications-profile-home": {
       "width": 776,
       "height": 1580,
-      "sourceHash": "152be469eb1995494ae886ad7aae165e530de1134365a3b93df0dc4ea70884db",
+      "sourceHash": "67cc2a86fccd8cada593ae77baf548069711af2dfa7503ae89f64bcafd9ac2bd",
       "specHash": "76915c9932c8f148f29bf74749bfa860bb60f1cf4a49472b1f4d8897bfc0a979",
-      "renderedAt": "2026-12-24T22:53:00.115Z",
+      "renderedAt": "2026-12-24T23:36:07.322Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -67,8 +67,8 @@
         "apps/web/components/features/profile/pac/ProfilePacCard.tsx"
       ],
       "bytes": {
-        "avif": 28248,
-        "webp": 40856
+        "avif": 27293,
+        "webp": 39646
       },
       "capture": {
         "dpr": 2,
@@ -110,9 +110,9 @@
     "notifications-signup": {
       "width": 856,
       "height": 1474,
-      "sourceHash": "35666df66755ddae5748aedc7adf8d490170d1884524c740533c8de85bb96d2f",
+      "sourceHash": "c11e4caf0395ef1b3a581861bd5c744a82ccea54adfd502e2fbbb8dc5de084e3",
       "specHash": "bde47adcd76c5d6c08e3c974ad614b5f32d13521580651e77793e7a6e9ddffae",
-      "renderedAt": "2026-12-24T22:52:47.086Z",
+      "renderedAt": "2026-12-24T23:35:49.360Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -121,8 +121,8 @@
         "apps/web/components/features/profile/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx"
       ],
       "bytes": {
-        "avif": 18423,
-        "webp": 31036
+        "avif": 16752,
+        "webp": 28134
       },
       "capture": {
         "dpr": 2,
