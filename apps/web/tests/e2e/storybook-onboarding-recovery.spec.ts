@@ -86,14 +86,18 @@ for (const scenario of cases) {
       name: 'Send message',
       exact: true,
     });
-    await input.waitFor();
+    // A blank /start opens the Who are you? step (JOV-17962).
+    const nameField = page.getByRole('combobox', { name: 'Who are you?' });
+    await nameField.waitFor();
     await page.evaluate(theme => {
       document.documentElement.classList.toggle('dark', theme === 'dark');
       document.documentElement.dataset.theme = theme;
     }, scenario.theme);
 
-    await input.fill('https://open.spotify.com/artist/1ZlSI1juLMMN1HU8X7RViN');
-    await send.click();
+    await nameField.fill(
+      'https://open.spotify.com/artist/1ZlSI1juLMMN1HU8X7RViN'
+    );
+    await page.getByTestId('onboarding-who-use-link').click();
     await expect(page.getByTestId('submitted-turn-count')).toHaveText('1');
     // The confirm-artist turn ships the handle card in the same turn
     // (JOV-10168), so the handle turn is reachable without typing a reply.

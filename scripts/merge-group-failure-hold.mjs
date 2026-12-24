@@ -1012,12 +1012,10 @@ export function supersededByLiveEntry(pr, sourceHeadSha, groupHeadSha) {
 // HEADGREEN grouping (live ruleset 10512119, 2026-10-29): only the group head's
 // build gates the merge, so a failed build of an entry that still has entries
 // queued behind it, on the same live synthetic commit, did not eject it and a
-// later head can still land it. Holding it (durable failure status, dequeue,
-// auto-merge off) would turn a one-off intermediate flake into the ejection
-// HEADGREEN exists to avoid. The last queued entry has nothing behind it, so
-// its failure still holds, and so does a deterministic-source failure (a PR
-// that is itself broken must not wait to eject everyone behind it). Missing
-// queue data fails closed to the old behavior.
+// later head can still land it. Holding it would turn a one-off intermediate
+// flake into the ejection HEADGREEN exists to avoid. The last queued entry
+// still holds, and so do a deterministic-source failure and any own failure at
+// position 1 on main (JOV-18041). Missing queue data fails closed to a hold.
 export function coveredByLaterEntry(pr, sourceHeadSha, groupHeadSha) {
   const entry = pr?.mergeQueueEntry;
   const total = entry?.mergeQueue?.entries?.totalCount;
@@ -1182,7 +1180,7 @@ export async function applyMergeGroupFailure(
     !failedSteps?.includes?.(WORKFLOW_LOAD_STEP) &&
     classification !== 'deterministic-source' &&
     !(
-      classification === 'retryable-product' &&
+      !NON_ATTRIBUTABLE_CLASSES.has(classification) &&
       current?.mergeQueueEntry?.position === 1 &&
       aheadGroup?.baseOnMain === true
     ) &&
@@ -1720,11 +1718,9 @@ function withAheadAttribution(repository, jobs, aheadGroup) {
 }
 
 async function main(argv) {
-  if (argv.length !== 2 || argv[0] !== '--event-path') {
-    fail(
-      'usage: merge-group-failure-hold.mjs --event-path <workflow-run-event>'
-    );
-  }
+  const ownFailureOnly = argv[2] === '--own-failure-only';
+  if (argv.length !== (ownFailureOnly ? 3 : 2) || argv[0] !== '--event-path')
+    fail('usage: --event-path <workflow-run-event> [--own-failure-only]');
   const event = JSON.parse(readFileSync(argv[1], 'utf8'));
   const repository = event?.repository?.full_name;
   const eventRunId = event?.workflow_run?.id;
@@ -1786,6 +1782,9 @@ async function main(argv) {
     admissionText,
     fetchTimeoutText,
   });
+  const notOwn = [...NON_ATTRIBUTABLE_CLASSES, TRANSIENT_ADMISSION_CLASS];
+  if (ownFailureOnly && notOwn.includes(preview))
+    return void process.stdout.write(`{"skipped":true,"class":"${preview}"}\n`);
   const mainSha =
     preview === 'base-branch'
       ? String(

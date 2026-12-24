@@ -8,9 +8,9 @@ import {
 import type { UIMessage } from 'ai';
 import { type FormEvent, forwardRef, type ReactNode, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { OnboardingChat } from '@/components/features/onboarding/OnboardingChat';
 import type { OnboardingTurnstileStatus } from '@/components/features/onboarding/OnboardingTurnstile';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
+import { ComposerEntryChat as OnboardingChat } from './composer-entry-chat';
 
 const chatMocks = vi.hoisted(() => ({
   messages: [] as UIMessage[],
