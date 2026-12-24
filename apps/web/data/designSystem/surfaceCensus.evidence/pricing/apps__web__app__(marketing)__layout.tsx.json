@@ -1,6 +1,6 @@
 {
   "file": "apps/web/app/(marketing)/layout.tsx",
-  "sha256": "fca72403f44c332f38aea24c822c01295f080beee60376369f2803cf7e7b9bb2",
-  "at": "2026-12-09T06:02:22.065Z",
-  "ref": "apps/web/app/(marketing)/layout.tsx,apps/web/components/site/PublicPageShell.tsx"
+  "sha256": "1e0f04200de1417365fd616de5b5c8d93807a92b1d2d3616a89fd586776ecfb7",
+  "at": "2026-12-24T14:18:03.584Z",
+  "ref": "JOV-18035: the marketing layout mounts MarketingClickBeacon, which renders no markup. /pricing captured full page at 390, 768, 1024 and 1440 with and without it: byte-identical, no page errors."
 }
