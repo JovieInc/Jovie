@@ -16,8 +16,9 @@ vi.mock('@/lib/db/legacy-transaction', () => ({
     fn: (tx: unknown) => Promise<unknown>,
     options: { actorId: string }
   ) =>
+    // Production binds the actor identity on the application role; catalog
+    // tables enable RLS without policies, so only the placement policies apply.
     (state.db as DbType).transaction(async tx => {
-      await tx.execute(drizzleSql`SET LOCAL ROLE test_app_user`);
       await tx.execute(
         drizzleSql`SELECT set_config('app.clerk_user_id', ${options.actorId}, true)`
       );
@@ -237,17 +238,20 @@ describe.skipIf(!process.env.DATABASE_URL)('creator placement import', () => {
         releaseId: releaseA,
       })
     ).resolves.toBeNull();
-    const visible = await db.transaction(async tx => {
-      await tx.execute(drizzleSql`SET LOCAL ROLE test_app_user`);
-      await tx.execute(
-        drizzleSql`SELECT set_config('app.clerk_user_id', ${userB}, true)`
-      );
-      return rowsOf<{ n: number }>(
+    const visibleTo = (userId: string) =>
+      db.transaction(async tx => {
+        await tx.execute(drizzleSql`SET LOCAL ROLE test_app_user`);
         await tx.execute(
-          drizzleSql`SELECT count(*)::int AS n FROM creator_video_placements`
-        )
-      );
-    });
-    expect(visible[0]?.n).toBe(0);
+          drizzleSql`SELECT set_config('app.clerk_user_id', ${userId}, true)`
+        );
+        const [row] = rowsOf<{ n: number }>(
+          await tx.execute(
+            drizzleSql`SELECT count(*)::int AS n FROM creator_video_placements`
+          )
+        );
+        return row?.n;
+      });
+    expect(await visibleTo(userA)).toBe(3);
+    expect(await visibleTo(userB)).toBe(0);
   });
 });
