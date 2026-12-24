@@ -3,7 +3,13 @@
  * `verified-catalog.ts` implements exactly these; every other DSP URL family is
  * unsupported input, never an upstream outage (TIM-10, F1).
  */
-export const CATALOG_PROVIDERS = ['spotify', 'apple_music', 'deezer'] as const;
+export const CATALOG_PROVIDERS = [
+  'spotify',
+  'apple_music',
+  'deezer',
+  'youtube',
+  'tidal',
+] as const;
 
 export type CatalogProvider = (typeof CATALOG_PROVIDERS)[number];
 
@@ -47,6 +53,8 @@ const APPLE_ID = /^[1-9]\d*$/;
 const SPOTIFY_PATH = /^\/(track|album)\/([A-Za-z0-9]{22})\/?$/;
 const APPLE_PATH = /^\/([a-z]{2})\/(song|album)\/(?:[^/]+\/)?([1-9]\d*)\/?$/;
 const DEEZER_PATH = /^\/(?:[a-z]{2}\/)?(track|album)\/([1-9]\d*)\/?$/;
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+const TIDAL_TRACK = /^\/(?:browse\/)?track\/([1-9]\d*)\/?$/;
 
 function entity(value: string | undefined): CatalogEntity | null {
   return value === 'track' || value === 'album' ? value : null;
@@ -102,7 +110,38 @@ export function catalogUrlTarget(value: string): CatalogUrlTarget | null {
     return kind && id ? target('deezer', kind, id) : null;
   }
 
+  const youtubeId = youtubeVideoId(url);
+  if (youtubeId) return target('youtube', 'track', youtubeId);
+  const tidalId = tidalTrackId(url);
+  if (tidalId) return target('tidal', 'track', tidalId);
+
   return null;
+}
+
+function youtubeVideoId(url: URL): string | null {
+  const host = url.hostname.toLowerCase();
+  if (host === 'youtu.be') {
+    const [id, extra] = url.pathname.split('/').filter(Boolean);
+    return id && !extra && YOUTUBE_ID.test(id) ? id : null;
+  }
+  if (
+    host === 'youtube.com' ||
+    host === 'www.youtube.com' ||
+    host === 'm.youtube.com' ||
+    host === 'music.youtube.com'
+  ) {
+    if (url.pathname !== '/watch') return null;
+    const id = url.searchParams.get('v');
+    return id && YOUTUBE_ID.test(id) ? id : null;
+  }
+  return null;
+}
+
+function tidalTrackId(url: URL): string | null {
+  const host = url.hostname.toLowerCase();
+  if (!['tidal.com', 'www.tidal.com', 'listen.tidal.com'].includes(host))
+    return null;
+  return TIDAL_TRACK.exec(url.pathname)?.[1] ?? null;
 }
 
 /** Only provider artist identifiers prove equivalence; a matching name cannot. */

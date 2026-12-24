@@ -16,12 +16,12 @@ export const SKIPPED_PROVIDERS = Object.freeze({
 });
 
 /**
- * DSP URL families the create path rejects on purpose: no catalog verifier
- * exists for them, so a rejected input is the correct outcome, not a miss.
- * If one of these gains a verifier, dropping it from this list is the marker
- * that the eval must start scoring its identities again.
+ * DSP URL families the create path rejects on purpose. YouTube and Tidal
+ * track URLs have an indexed-recording verifier, so they are identity cases:
+ * a rejection is a miss, not a pass. Drop a family from this list when it
+ * gains a verifier, which is the marker that the eval scores it again.
  */
-export const UNSUPPORTED_INPUT_BUCKETS = Object.freeze(['youtube', 'tidal']);
+export const UNSUPPORTED_INPUT_BUCKETS = Object.freeze([]);
 
 const FAMILY = {
   spotify: 'spotify',
