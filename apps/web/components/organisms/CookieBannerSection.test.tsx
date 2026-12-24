@@ -53,7 +53,7 @@ describe('CookieBannerSection uncertain region flags', () => {
     }
   );
 
-  it('anchors public profile consent in CSS without measuring the tab strip (JOV-17936)', async () => {
+  it('reserves public profile consent on its own property, never the tab strip (JOV-17936)', async () => {
     vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
     const mod = await import('@/components/organisms/CookieBannerSection');
     setCookie('jv_cc_required=1');
@@ -68,6 +68,9 @@ describe('CookieBannerSection uncertain region flags', () => {
       ''
     );
     expect(rootStyle.getPropertyValue('--cookie-banner-h')).toBe('');
+    expect(
+      rootStyle.getPropertyValue('--cookie-banner-profile-reserve')
+    ).not.toBe('');
   });
 
   it.each([false, true])(

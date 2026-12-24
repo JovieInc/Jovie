@@ -105,6 +105,12 @@ export function ProfileAdmissionFixtureClient({
                   : undefined
             }
           />
+          {searchParams.get('consent') === 'open' ? (
+            <CookieBannerSection
+              initialVisible
+              testOnlyPathname='/profile-admission-fixture'
+            />
+          ) : null}
         </div>
       ) : (
         <>

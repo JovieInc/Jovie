@@ -103,7 +103,7 @@ describe('CookieBannerSection consent sync', () => {
     expect(phoneRule).toContain('bottom: var(--profile-bottom-nav-height);');
   });
 
-  it('measures no tab strip and reserves no space for public profile consent (JOV-17936)', async () => {
+  it('publishes a profile-only consent reserve without measuring the tab strip (JOV-17936)', async () => {
     vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
     const mod = await import('@/components/organisms/CookieBannerSection');
     setCookie('jv_cc_required=1');
@@ -113,7 +113,6 @@ describe('CookieBannerSection consent sync', () => {
     tabs.dataset.testid = 'profile-tab-bar';
     tabs.getBoundingClientRect = () => ({ top: 234 }) as DOMRect;
     document.body.append(tabs);
-    vi.spyOn(globalThis, 'innerHeight', 'get').mockReturnValue(1024);
 
     const { unmount } = render(
       <mod.CookieBannerSection testOnlyPathname='/profile-admission-fixture' />
@@ -124,8 +123,15 @@ describe('CookieBannerSection consent sync', () => {
       ''
     );
     expect(rootStyle.getPropertyValue('--cookie-banner-h')).toBe('');
+    // jsdom has no layout: 0px card + 16px fallback inset + 12px gap.
+    expect(rootStyle.getPropertyValue('--cookie-banner-profile-reserve')).toBe(
+      '28px'
+    );
 
     unmount();
+    expect(rootStyle.getPropertyValue('--cookie-banner-profile-reserve')).toBe(
+      ''
+    );
     tabs.remove();
   });
 
@@ -142,6 +148,10 @@ describe('CookieBannerSection consent sync', () => {
     expect(tabletRule).toContain('top: auto;');
     expect(tabletRule).toContain('bottom: var(--page-pad);');
     expect(tabletRule).not.toContain('--cookie-banner-dock-clearance');
+    // JOVI-256: the open card never traps the featured action.
+    expect(css).toMatch(
+      /@media \(min-width: 768px\) and \(max-width: 1179px\)[\s\S]*?\.profile-content-scroll-region \{[^}]*scroll-padding-bottom: var\(--cookie-banner-profile-reserve, 0px\)/
+    );
   });
 
   it('calls setConsentState accepted on acceptAll', async () => {

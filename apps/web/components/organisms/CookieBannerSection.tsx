@@ -183,25 +183,21 @@ export function CookieBannerSection({
   }, [visible, isSavingConsent]);
 
   // Publish banner height + its rendered bottom offset + a separation gap as a
-  // CSS custom property on :root so non-profile floating surfaces can reserve
-  // the exact space occupied by the fixed card. Public profiles place consent
-  // in a top overlay lane; publishing that rect as a bottom reservation would
-  // incorrectly reserve almost the entire viewport.
+  // CSS custom property on :root so floating surfaces can reserve the exact
+  // space occupied by the fixed card. Public profiles publish their own
+  // property: the compact tablet profile reserves it as scroll room, so the
+  // featured action can always be scrolled clear of an open card (JOVI-256).
   useEffect(() => {
     if (typeof document === 'undefined') return;
 
     const root = document.documentElement;
 
-    if (!visible || isSuppressedPath || customize) {
-      root.style.removeProperty('--cookie-banner-h');
-      return;
-    }
+    const property = shouldClearProfileDock
+      ? '--cookie-banner-profile-reserve'
+      : '--cookie-banner-h';
 
-    // Public profiles anchor consent to the bottom of the screen in CSS
-    // (JOV-17936: the tab strip sits above the card, so there is no bottom
-    // dock to measure), and nothing reserves space for it.
-    if (shouldClearProfileDock) {
-      root.style.removeProperty('--cookie-banner-h');
+    if (!visible || isSuppressedPath || customize) {
+      root.style.removeProperty(property);
       return;
     }
 
@@ -225,7 +221,7 @@ export function CookieBannerSection({
           ? Math.max(0, globalThis.innerHeight - bounds.bottom)
           : DEFAULT_BANNER_BOTTOM_INSET_PX;
       root.style.setProperty(
-        '--cookie-banner-h',
+        property,
         `${bounds.height + renderedBottomInset + BANNER_SEPARATION_GAP_PX}px`
       );
     };
@@ -239,7 +235,7 @@ export function CookieBannerSection({
     return () => {
       ro.disconnect();
       globalThis.removeEventListener('resize', update);
-      root.style.removeProperty('--cookie-banner-h');
+      root.style.removeProperty(property);
     };
   }, [visible, isSuppressedPath, shouldClearProfileDock, customize]);
 
