@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { Logo } from '@/components/atoms/Logo';
 import { APP_NAME } from '@/constants/app';
-import './HomepageHeaderLogo.css';
 
 /**
  * Temporary, homepage only (JOV-17949): the mark beside the name, as the
  * homepage showed it before every other page moved to the name alone. The
  * merge queue compares `/` with saved pictures that cannot be redrawn while
  * the visual check is paused. When it resumes, delete the `logo` prop in
- * `PublicPageShell.tsx`, then the HomepageHeaderLogo files.
+ * `PublicPageShell.tsx`, then the HomepageHeaderLogo files and the
+ * styles at the end of `MarketingHeader.css`.
  */
 export function HomepageHeaderLogo() {
   return (

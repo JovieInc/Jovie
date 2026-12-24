@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { HomepageHeaderLogo } from './HomepageHeaderLogo';
+import './MarketingHeader.css';
 
 const meta = {
   title: 'Site/HomepageHeaderLogo',
