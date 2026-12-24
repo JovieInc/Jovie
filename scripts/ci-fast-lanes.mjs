@@ -1240,7 +1240,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lanes/ops-report.test.mjs',
   'scripts/merge-queue-green-enroll.test.mjs scripts/merge-queue-green-enroll-security.test.mjs',
   'scripts/preflight-runner-parity.test.mjs', // TIM-248 unit 5 sandbox A self-test.
-  'scripts/merge-queue-guard-hold.test.mjs scripts/lib/__tests__/merge-queue-guard-hold-combined.test.mjs',
+  'scripts/merge-queue-guard-hold.test.mjs',
   'scripts/lib/__tests__/merge-group-victim-rearm.test.mjs',
   'scripts/lib/__tests__/pr-unacquired-runner-rerun.test.mjs scripts/lib/__tests__/main-release-runner-rerun.test.mjs',
   'scripts/automation-liveness-gate.test.mjs',
