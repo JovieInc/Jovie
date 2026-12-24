@@ -4,7 +4,8 @@
  * JOV-13071 / release autonomy: close queue-only `gap` exemptions by running
  * the same command on pull_request when the diff touches that lane's inputs.
  * Twins: typecheck (Wave 2), remaining cheap lanes (Wave 3), and the Ovie
- * typecheck/build and deterministic eval lanes (JOV-17595 slice 1).
+ * typecheck/build and deterministic eval lanes (JOV-17595 slice 1), and the
+ * remaining group's structural commands on the merged tree (JOV-17305).
  */
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
@@ -47,8 +48,16 @@ export const EVAL_INPUTS =
   /^(\.github\/(workflows\/ci\.yml|scripts\/(ci\/[^/]+\.sh|detect-ci-path-changes\.sh|select-ci-structural-lane\.sh))|apps\/web\/tests\/eval\/promptfoo\/|apps\/web\/tests\/eval\/golden\/|apps\/web\/vitest\.config\.golden-eval\.mts|apps\/web\/scripts\/run-golden-eval-set-ci\.sh|apps\/web\/lib\/chat\/|apps\/web\/app\/api\/chat\/|apps\/web\/data\/onboarding-script-promotions\/|apps\/web\/package.*\.json|package.*\.json|pnpm-lock\.yaml)/;
 
 /**
+ * The queue runs the structural lane on every group that is not documentation
+ * only (select-ci-structural-lane.sh), including scripts-only groups whose
+ * coverage floors the remaining twin above never reads (#29537 ejected on
+ * scripts/lib/linear-sync-on-merge.mjs statement coverage).
+ */
+const DOCUMENTATION = /\.mdx?$/;
+
+/**
  * @param {readonly string[]} files
- * @returns {{ typecheck: boolean, remaining: boolean, ovie: boolean, evals: boolean }}
+ * @returns {{ typecheck: boolean, remaining: boolean, structural: boolean, ovie: boolean, evals: boolean }}
  */
 export function selectMqParityScope(files) {
   return {
@@ -60,6 +69,9 @@ export function selectMqParityScope(files) {
     ),
     remaining: files.some(
       file => REMAINING_INPUTS.test(file) || MQ_PARITY_TOOLING.test(file)
+    ),
+    structural: files.some(
+      file => !DOCUMENTATION.test(file) || MQ_PARITY_TOOLING.test(file)
     ),
     ovie: files.some(
       file => OVIE_INPUTS.test(file) || MQ_PARITY_TOOLING.test(file)

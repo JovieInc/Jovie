@@ -78,7 +78,6 @@ for (const route of [
   '/download',
   '/launch',
   '/voice',
-  '/youtube-thumbnails',
 ]) {
   const viewports = [
     { name: 'desktop', size: SCREENSHOT_VIEWPORTS.desktop },

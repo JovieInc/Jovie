@@ -13,22 +13,10 @@ export function confidenceBadgeClass(confidence: number): string {
   return 'bg-surface-1 border border-subtle text-error';
 }
 
+/** Icon ids that are not the platform key. Identity ids fall through to the key. */
 export const ICON_PLATFORM_MAP: Record<string, string> = {
-  spotify: 'spotify',
-  apple_music: 'apple_music',
-  deezer: 'deezer',
   youtube_music: 'youtube',
-  tidal: 'tidal',
-  soundcloud: 'soundcloud',
   amazon_music: 'amazon',
   musicbrainz: 'website',
-  instagram: 'instagram',
   twitter: 'x',
-  tiktok: 'tiktok',
-  facebook: 'facebook',
-  youtube: 'youtube',
-  twitch: 'twitch',
-  discord: 'discord',
-  bandcamp: 'bandcamp',
-  website: 'website',
 };
