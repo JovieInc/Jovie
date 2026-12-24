@@ -2,6 +2,8 @@
    left of the first screen, the real product large on the right. One light
    behind the product, in the one ion accent. No lines, no second frame. */
 .marketing-feature-hero {
+  position: relative;
+  overflow: hidden;
   --feature-hero-gap: var(--space-6);
   --feature-hero-panel-width: min(100%, 21.875rem);
   --feature-hero-panel-scale: 1;
