@@ -711,8 +711,13 @@ export function OpportunityInboxPageClient({
               </section>
             ) : null}
           </div>
-          {survey}
+          {showHomeSetup ? null : survey}
         </div>
+        {showHomeSetup && survey ? (
+          <div className='system-b-opportunity-inbox-page min-h-0'>
+            {survey}
+          </div>
+        ) : null}
       </div>
     </PageShell>
   );
