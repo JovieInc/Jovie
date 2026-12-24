@@ -5,7 +5,7 @@ import { type ReactNode, useId } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { ShellListRowButton } from '@/components/organisms/table';
 import {
-  formatTaskDay,
+  formatReleaseDay,
   type OlderReleaseTaskGroup,
   type TaskSections,
   YOURS_VISIBLE_LIMIT,
@@ -30,7 +30,8 @@ export interface TaskSectionedListProps {
   readonly className?: string;
 }
 
-const SECTION_HEADING_CLASSNAME = 'px-2 pb-1 text-xs text-tertiary-token';
+const SECTION_HEADING_CLASSNAME =
+  'sticky top-0 z-10 bg-(--app-shell-content-surface) px-2 py-1.5 text-xs text-tertiary-token';
 
 function variantForTask(task: TaskView): TaskLineRowVariant {
   if (task.status === 'done' || task.status === 'cancelled') return 'done';
@@ -104,7 +105,7 @@ function OlderReleaseLine({
   now?: Date;
 }>) {
   const panelId = useId();
-  const releaseDay = formatTaskDay(group.releaseDate, now);
+  const releaseDay = formatReleaseDay(group.releaseDate);
 
   return (
     <li>
