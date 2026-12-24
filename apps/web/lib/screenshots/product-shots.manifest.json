@@ -6,7 +6,7 @@
       "height": 960,
       "sourceHash": "db86e449d15bb46cd65cfc557def388b4b9a134b76d0402339163d84252827a6",
       "specHash": "8d30c780f240d1a91fa9661b8da9b55b6a1e64e1941a4bd2cba2a2944585d0d3",
-      "renderedAt": "2026-12-24T05:44:08.662Z",
+      "renderedAt": "2026-12-24T06:00:12.547Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -32,7 +32,7 @@
       "height": 960,
       "sourceHash": "c49970feadabe44ff546828173c046bbcb47773394a186404b0bcfc7b5e33b37",
       "specHash": "ff6deeed790a513ca5c3e0b92905108c823a436de742ccba166e6576a92e0a15",
-      "renderedAt": "2026-12-24T05:44:02.461Z",
+      "renderedAt": "2026-12-24T06:00:07.183Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
