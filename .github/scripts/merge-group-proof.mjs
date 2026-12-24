@@ -104,6 +104,33 @@ export function resolveMergeSuiteScope(jobs) {
     : null;
 }
 
+/**
+ * True when the queue run is still going and its suite-scope claim is the only
+ * proof missing. PR Ready merges the commit, but the claim is a separate job
+ * that starts after it. When runners are busy, main reads the run before that
+ * job has a runner.
+ * @param {Record<string, unknown>} run
+ * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
+ * @param {string} sha
+ */
+export function awaitsOnlyMergeSuiteScope(run, jobs, sha) {
+  if (!isExactQueueRun(run, sha) || !ACTIVE.has(String(run.status))) {
+    return false;
+  }
+  const isClaim = job =>
+    String(job.name ?? '').startsWith(MERGE_SUITE_SCOPE_JOB_PREFIX);
+  const claims = jobs.filter(isClaim);
+  const others = jobs.filter(job => !isClaim(job));
+  return (
+    claims.length <= 1 &&
+    claims.every(job => ACTIVE.has(job.status) && job.conclusion == null) &&
+    others.filter(job => job.name === 'PR Ready').length === 1 &&
+    others.some(isSuccessfulPrReady) &&
+    requiredQueueJobsPassed(others) &&
+    hasCompleteWebMatrix(others)
+  );
+}
+
 function hasCompleteWebMatrix(jobs) {
   const shards = jobs.filter(job =>
     /^Unit Tests \(\d+\/\d+\)|^Unit Tests \(packages\/ui\)$/.test(job.name)
