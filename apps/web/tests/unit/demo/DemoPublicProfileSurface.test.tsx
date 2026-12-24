@@ -25,12 +25,12 @@ describe('DemoPublicProfileSurface', () => {
     mockStaticArtistPage.mockClear();
   });
 
-  it('passes a Venmo social link to the demo public profile surface', async () => {
+  it('passes a Venmo social link to the signed-in demo profile surface', async () => {
     const { DemoPublicProfileSurface } = await import(
       '@/features/demo/DemoPublicProfileSurface'
     );
 
-    render(<DemoPublicProfileSurface />);
+    render(<DemoPublicProfileSurface audience='signed-in' />);
 
     expect(mockStaticArtistPage).toHaveBeenCalledTimes(1);
     expect(mockStaticArtistPage).toHaveBeenCalledWith(
@@ -38,14 +38,27 @@ describe('DemoPublicProfileSurface', () => {
         socialLinks: expect.arrayContaining([
           expect.objectContaining({
             platform: 'venmo',
-            url: 'https://venmo.com/calvin-demo',
+            url: 'https://venmo.com/ivolindqvist',
           }),
         ]),
       })
     );
   });
 
-  it('intentionally renders initials for the default no-photo compact fixture', async () => {
+  it('shows the public version as Example artist with no badge or links', async () => {
+    const { DemoPublicProfileSurface } = await import(
+      '@/features/demo/DemoPublicProfileSurface'
+    );
+    render(<DemoPublicProfileSurface />);
+    const props = mockStaticArtistPage.mock
+      .calls[0]?.[0] as StaticArtistPageProps;
+    expect(props.artist.name).toBe('Example artist');
+    expect(props.artist.is_verified).toBe(false);
+    expect(props.socialLinks).toEqual([]);
+    expect(JSON.stringify(props)).not.toContain('Ivo Lindqvist');
+  });
+
+  it('renders the demo artist avatar still in the compact fixture', async () => {
     const { DemoPublicProfileSurface } = await import(
       '@/features/demo/DemoPublicProfileSurface'
     );
@@ -59,7 +72,9 @@ describe('DemoPublicProfileSurface', () => {
       hasPlayableDestinations: true,
       activeSubtitle: 'Artist profile',
     });
-    expect(state.heroImageUrl).toBeNull();
+    expect(state.heroImageUrl).toBe(
+      '/img/demo-artists/ivo-lindqvist/avatar.webp'
+    );
 
     render(
       <ProfileIdentityHeader
@@ -71,7 +86,6 @@ describe('DemoPublicProfileSurface', () => {
       />
     );
     const portrait = screen.getByTestId('profile-identity-portrait');
-    expect(portrait).toHaveTextContent('CH');
-    expect(portrait.querySelector('img')).toBeNull();
+    expect(portrait.querySelector('img')).not.toBeNull();
   });
 });

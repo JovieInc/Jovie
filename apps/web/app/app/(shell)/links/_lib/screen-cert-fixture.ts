@@ -13,16 +13,17 @@
  * Never import this module from a non-fixture code path, and never widen
  * the admission check beyond the exact reserved profile id.
  */
+import { DEMO_ARTIST_NAME } from '@/lib/demo-artist';
 import type { LinkRow } from '../links-model';
 
 export const SCREEN_CERT_LINKS_SELECTED_ID = 'release-screen-cert-1';
-export const SCREEN_CERT_LINKS_SELECTED_TITLE = 'Midnight City';
+export const SCREEN_CERT_LINKS_SELECTED_TITLE = 'Night Ferry';
 
 export const SCREEN_CERT_LINKS_FIXTURE: readonly LinkRow[] = [
   {
     id: 'profile',
     jovieUrl: 'https://jov.ie/screen-cert',
-    title: 'Screen Cert Artist',
+    title: DEMO_ARTIST_NAME,
     type: 'Profile',
     destination: 'https://jov.ie/screen-cert',
     status: 'active',
@@ -35,14 +36,14 @@ export const SCREEN_CERT_LINKS_FIXTURE: readonly LinkRow[] = [
   },
   {
     id: SCREEN_CERT_LINKS_SELECTED_ID,
-    jovieUrl: 'https://jov.ie/screen-cert/midnight-city',
+    jovieUrl: 'https://jov.ie/screen-cert/night-ferry',
     title: SCREEN_CERT_LINKS_SELECTED_TITLE,
     type: 'Release',
-    destination: 'https://open.spotify.com/album/screen-cert-midnight',
+    destination: 'https://open.spotify.com/album/screen-cert-night-ferry',
     status: 'active',
     clicks: 17,
     clicksLabel: '7d clicks',
-    campaign: 'Fall Tour',
+    campaign: 'Winter Tour',
     utmSummary: 'qr_code / print',
     entityHref: '/app/releases/screen-cert-release-1/tasks',
     createdAt: '2026-11-01T00:00:00.000Z',
@@ -50,14 +51,14 @@ export const SCREEN_CERT_LINKS_FIXTURE: readonly LinkRow[] = [
   {
     id: 'source-screen-cert-poster',
     jovieUrl: 'https://jov.ie/s/screen-cert-poster',
-    title: 'Fall tour poster',
+    title: 'Pustervik show poster',
     type: 'Event',
-    destination: 'https://jov.ie/screen-cert/midnight-city',
+    destination: 'https://jov.ie/screen-cert/night-ferry',
     status: 'active',
     clicks: 9,
     clicksLabel: 'scans',
-    campaign: 'Fall Tour',
-    utmSummary: 'qr_code / print / fall-tour',
+    campaign: 'Winter Tour',
+    utmSummary: 'qr_code / print / winter-tour',
     entityHref: null,
     createdAt: '2026-11-02T00:00:00.000Z',
   },

@@ -4,17 +4,18 @@ import '@/styles/system-b-app.css';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
 import { LIBRARY_CATALOG_TABLE_COLUMNS } from '@/components/features/library/library-catalog-columns';
 import { UnifiedTable } from '@/components/organisms/table';
+import { DEMO_ARTIST_COVERS, DEMO_ARTIST_NAME } from '@/lib/demo-artist';
 
 const BASE_ASSET: LibraryReleaseAsset = {
   id: 'fixture-release-released',
-  title: 'Take Me Over',
-  artist: 'Fixture Artist',
-  artworkUrl: null,
+  title: 'Night Ferry',
+  artist: DEMO_ARTIST_NAME,
+  artworkUrl: DEMO_ARTIST_COVERS.nightFerry,
   previewUrl: 'https://cdn.invalid/preview.mp3',
   previewVerification: 'verified',
   videoUrl: null,
   waveformSeed: 17,
-  smartLinkPath: '/fixture/take-me-over',
+  smartLinkPath: '/fixture/night-ferry',
   releaseDate: '2026-04-28T00:00:00.000Z',
   releaseType: 'single',
   status: 'released',
@@ -32,14 +33,14 @@ const BASE_ASSET: LibraryReleaseAsset = {
     },
   ],
   hasLyrics: true,
-  hasArtwork: false,
+  hasArtwork: true,
   hasVideoLinks: false,
   assetKinds: ['preview', 'lyrics', 'providers'],
-  genres: ['Progressive House'],
+  genres: ['Melodic House'],
   spotifyPopularity: 68,
   targetPlaylistCount: 2,
   isExplicit: false,
-  label: null,
+  label: 'Harbour Tapes',
   upc: null,
   distributor: null,
   totalDurationMs: 212_000,
@@ -56,7 +57,8 @@ export const LIBRARY_CATALOG_FIXTURE_ASSETS: readonly LibraryReleaseAsset[] = [
   {
     ...BASE_ASSET,
     id: 'fixture-release-draft',
-    title: 'Night Drive',
+    title: 'Undertow',
+    artworkUrl: DEMO_ARTIST_COVERS.undertow,
     previewUrl: null,
     previewVerification: undefined,
     status: 'draft',
@@ -69,7 +71,8 @@ export const LIBRARY_CATALOG_FIXTURE_ASSETS: readonly LibraryReleaseAsset[] = [
   {
     ...BASE_ASSET,
     id: 'fixture-release-upcoming',
-    title: 'Summer Lights',
+    title: 'Harbour Lights',
+    artworkUrl: DEMO_ARTIST_COVERS.harbourLights,
     releaseDate: '2027-06-01T00:00:00.000Z',
     previewUrl: null,
     previewVerification: undefined,

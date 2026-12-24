@@ -33,6 +33,7 @@ import {
   supportsDirectProfileClaim,
 } from '@/lib/claim/visitor-state';
 import { toPublicContacts } from '@/lib/contacts/mapper';
+import { DEMO_ARTIST_NAME } from '@/lib/demo-artist';
 import {
   getCreditedArtistsWithProfiles,
   getStructuredReleaseCollaborators,
@@ -119,7 +120,7 @@ interface ArtistPageContentProps {
 function ScreenCertFixtureProfilePage() {
   return (
     <main>
-      <h1 className='text-balance'>Screen Cert Fixture</h1>
+      <h1 className='text-balance'>{DEMO_ARTIST_NAME}</h1>
     </main>
   );
 }
@@ -622,7 +623,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (isScreenCertSmartLinkProfileRequest(username)) {
     return {
-      title: 'Screen Cert Fixture | Jovie',
+      title: `${DEMO_ARTIST_NAME} | Jovie`,
       robots: { index: false, follow: false },
     };
   }

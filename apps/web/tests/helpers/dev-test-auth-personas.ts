@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-http';
 import type { DevTestAuthPersona } from '@/lib/auth/dev-test-auth-types';
+import { DEMO_ARTIST_NAME } from '@/lib/demo-artist';
 import {
   DEFAULT_TEST_AVATAR_URL,
   ensureCreatorProfileRecord,
@@ -20,7 +21,7 @@ const DEFAULT_CREATOR_VENMO = 'browse-test-user';
 
 const DEFAULT_READY_CREATOR_EMAIL = 'browse-ready+clerk_test@jov.ie';
 const DEFAULT_READY_CREATOR_USERNAME = 'browse-ready-user';
-const DEFAULT_READY_CREATOR_FULL_NAME = 'Browse Ready User';
+const DEFAULT_READY_CREATOR_FULL_NAME = DEMO_ARTIST_NAME;
 const DEFAULT_READY_CREATOR_BIO =
   'Stable creator profile with a publishable baseline for perf measurement.';
 const DEFAULT_READY_CREATOR_VENMO = 'browse-ready-user';

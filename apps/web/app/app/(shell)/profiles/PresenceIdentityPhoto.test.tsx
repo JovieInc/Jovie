@@ -31,7 +31,7 @@ describe('PresenceIdentityPhoto', () => {
     const { getByTestId } = render(
       <PresenceIdentityPhoto
         size='sm'
-        artistName='Browse Ready User'
+        artistName='Ivo Lindqvist'
         subject={{
           kind: 'social',
           platform: 'venmo',

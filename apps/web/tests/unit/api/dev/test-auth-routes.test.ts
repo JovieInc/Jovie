@@ -350,7 +350,7 @@ describe('dev test-auth routes', () => {
       clerkUserId: 'user_creator_ready',
       email: 'browse-ready+clerk_test@jov.ie',
       username: 'browse-ready-user',
-      fullName: 'Browse Ready User',
+      fullName: 'Ivo Lindqvist',
       isAdmin: false,
       profilePath: '/browse-ready-user',
     });
@@ -438,7 +438,7 @@ describe('dev test-auth routes', () => {
       clerkUserId: 'user_creator_ready',
       email: 'browse-ready+clerk_test@jov.ie',
       username: 'browse-ready-user',
-      fullName: 'Browse Ready User',
+      fullName: 'Ivo Lindqvist',
       isAdmin: false,
       profilePath: '/browse-ready-user',
     });
@@ -558,7 +558,7 @@ describe('dev test-auth routes', () => {
       clerkUserId: 'synthetic_creator_ready',
       email: 'browse-ready+clerk_test@jov.ie',
       username: 'browse-ready-user',
-      fullName: 'Browse Ready User',
+      fullName: 'Ivo Lindqvist',
       isAdmin: false,
       profilePath: '/browse-ready-user',
     });
@@ -665,7 +665,7 @@ describe('dev test-auth routes', () => {
       clerkUserId: 'user_creator_ready',
       email: 'browse-ready+clerk_test@jov.ie',
       username: 'browse-ready-user',
-      fullName: 'Browse Ready User',
+      fullName: 'Ivo Lindqvist',
       isAdmin: false,
       profilePath: '/browse-ready-user',
     });
@@ -702,7 +702,7 @@ describe('dev test-auth routes', () => {
       clerkUserId: 'user_creator_ready',
       email: 'browse-ready+clerk_test@jov.ie',
       username: 'browse-ready-user',
-      fullName: 'Browse Ready User',
+      fullName: 'Ivo Lindqvist',
       isAdmin: false,
       profilePath: '/browse-ready-user',
     });
@@ -824,7 +824,7 @@ describe('dev test-auth routes', () => {
       clerkUserId: 'user_creator_ready',
       email: 'browse-ready+clerk_test@jov.ie',
       username: 'browse-ready-user',
-      fullName: 'Browse Ready User',
+      fullName: 'Ivo Lindqvist',
       isAdmin: false,
       profilePath: '/browse-ready-user',
     });
@@ -975,7 +975,7 @@ describe('dev test-auth routes', () => {
       clerkUserId: 'user_creator_ready',
       email: 'browse-ready+clerk_test@jov.ie',
       username: 'browse-ready-user',
-      fullName: 'Browse Ready User',
+      fullName: 'Ivo Lindqvist',
       isAdmin: false,
       profilePath: '/browse-ready-user',
     });
@@ -1007,7 +1007,7 @@ describe('dev test-auth routes', () => {
       clerkUserId: 'user_creator_ready',
       email: 'browse-ready+clerk_test@jov.ie',
       username: 'browse-ready-user',
-      fullName: 'Browse Ready User',
+      fullName: 'Ivo Lindqvist',
       isAdmin: false,
       profilePath: '/browse-ready-user',
     });
@@ -1045,7 +1045,7 @@ describe('dev test-auth routes', () => {
       clerkUserId: 'user_creator_ready',
       email: 'browse-ready+clerk_test@jov.ie',
       username: 'browse-ready-user',
-      fullName: 'Browse Ready User',
+      fullName: 'Ivo Lindqvist',
       isAdmin: false,
       profilePath: '/browse-ready-user',
     });

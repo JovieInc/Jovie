@@ -5,27 +5,42 @@ import { useSearchParams } from 'next/navigation';
 import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import { providerConfig } from '@/app/app/(shell)/dashboard/releases/config';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
+import type { DemoArtistCredit } from '@/lib/demo-artist';
 import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
 import { DemoClientProviders } from './DemoClientProviders';
 import { DEMO_RELEASE_VIEW_MODELS } from './mock-release-data';
 
 const RELEASE = DEMO_RELEASE_VIEW_MODELS[0];
 const ARTIST = INTERNAL_DJ_DEMO_PERSONA.profile;
-const DEMO_CREDITS: readonly SmartLinkCreditGroup[] = [
-  {
-    role: 'producer',
-    label: 'Producer',
-    entries: [
-      {
-        artistId: 'credit-producer-1',
-        name: ARTIST.displayName,
-        handle: ARTIST.handle,
-        role: 'producer',
-        position: 1,
-      },
-    ],
-  },
-] as const;
+const CREDIT_LABELS: Record<DemoArtistCredit['role'], string> = {
+  main_artist: 'Primary artist',
+  producer: 'Producer',
+  remixer: 'Remixer',
+  mix_engineer: 'Mix engineer',
+  mastering_engineer: 'Mastering engineer',
+};
+
+const RELEASE_CREDITS =
+  INTERNAL_DJ_DEMO_PERSONA.releases.find(entry => entry.id === RELEASE.id)
+    ?.credits ?? [];
+
+const DEMO_CREDITS: readonly SmartLinkCreditGroup[] = (
+  Object.keys(CREDIT_LABELS) as DemoArtistCredit['role'][]
+)
+  .map(role => ({
+    role,
+    label: CREDIT_LABELS[role],
+    entries: RELEASE_CREDITS.filter(credit => credit.role === role).map(
+      (credit, index) => ({
+        artistId: `credit-${role}-${index + 1}`,
+        name: credit.name,
+        handle: credit.name === ARTIST.displayName ? ARTIST.handle : null,
+        role,
+        position: index + 1,
+      })
+    ),
+  }))
+  .filter(group => group.entries.length > 0);
 
 export function DemoReleaseLandingSurface() {
   const searchParams = useSearchParams();

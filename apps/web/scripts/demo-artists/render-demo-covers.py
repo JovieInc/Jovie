@@ -291,13 +291,16 @@ def film(img: V3, seed: int, exposure=0.95, streak=1.2, bloom=1.0, grain=0.018, 
 
 # Each record gets its own light, the way a real catalog would: an ember
 # sunset, a teal night with sodium lamps, a rose storm, an aqua morning,
-# violet star trails and a pastel dawn. The tints are light split-tones, not
+# violet star trails and a pastel dawn. The
+# later six stay in the blue and violet night family so the signed-in
+# catalog reads as one artist's run of records. The tints are light split-tones, not
 # one house grade, so the catalog reads as six records rather than one.
 EMBER = vec(1.0, 0.45, 0.18)
 TEAL = vec(0.10, 0.75, 0.70)
 VIOLET = vec(0.55, 0.35, 1.0)
 SODIUM = vec(1.0, 0.68, 0.32)
 COOL_LIGHT = vec(0.92, 0.97, 1.0)
+BLUE = vec(0.25, 0.45, 1.0)
 
 
 def low_sun() -> V3:
@@ -389,6 +392,84 @@ def avatar() -> V3:
     return film(s.render(), 7, exposure=0.85, bloom=0.5, streak=0.6, tint=(EMBER, 0.12))
 
 
+def harbour_lights() -> V3:
+    lights = [
+        {"at": (-9.0 + i * 0.55, 0.3 + (0.05 if i % 3 == 0 else 0.0)), "size": 0.0014, "power": 6.0, "color": SODIUM}
+        for i in range(14)
+    ]
+    s = Scene(
+        horizon=vec(0.04, 0.08, 0.22), zenith=vec(0.004, 0.006, 0.03), light=vec(1.0, 0.7, 0.35),
+        sun=(30.0, -10.0), sun_radius=0, glow=0.0, haze=0.8,
+        stars={"power": 0.5},
+        lights=lights,
+        water={"seed": 47, "chop": 0.006, "glitter": 0.0},
+        pitch=2.5,
+    )
+    return film(s.render(), 8, exposure=1.3, streak=1.4, tint=(BLUE, 0.16))
+
+
+def blue_hour() -> V3:
+    s = Scene(
+        horizon=vec(0.30, 0.38, 0.72), zenith=vec(0.02, 0.04, 0.16), light=vec(0.75, 0.85, 1.0),
+        sun=(4.0, -3.0), sun_radius=0, glow=0.7, haze=0.55,
+        clouds={"seed": 53, "cover": 0.58, "sharp": 2.6, "top": 0.3, "lit": 0.9, "base": vec(0.03, 0.04, 0.1)},
+        water={"seed": 59, "chop": 0.004, "glitter": 0.3},
+        pitch=4.0,
+    )
+    return film(s.render(), 9, exposure=1.05, streak=0.5, tint=(BLUE, 0.14))
+
+
+def northern_line() -> V3:
+    s = Scene(
+        horizon=vec(0.05, 0.10, 0.24), zenith=vec(0.006, 0.01, 0.04), light=vec(0.8, 0.9, 1.0),
+        sun=(0.0, -20.0), sun_radius=0, glow=0.0, haze=0.4,
+        stars={"trails": True, "pole": (-6.0, 30.0), "density": 640.0, "cut": 0.5, "span": 0.8, "power": 1.0, "color": vec(0.7, 0.82, 1.0)},
+        ridges=[
+            {"base": 0.06, "amp": 0.03, "freq": 2.2, "seed": 61, "fog": 0.2, "over_water": False, "slope": 0.12},
+            {"base": 0.02, "amp": 0.05, "freq": 3.0, "seed": 67, "fog": 0.05, "over_water": False, "offset": 3.0},
+        ],
+        pitch=24.0, fov=55,
+    )
+    return film(s.render(), 10, exposure=1.2, streak=0.6, tint=(BLUE, 0.12))
+
+
+def still_water() -> V3:
+    s = Scene(
+        horizon=vec(0.40, 0.46, 0.70), zenith=vec(0.10, 0.12, 0.34), light=vec(0.95, 0.92, 1.0),
+        sun=(-6.0, 0.6), sun_radius=0.01, sun_power=2.0, glow=0.6, haze=0.6,
+        ridges=[
+            {"base": 0.03, "amp": 0.02, "freq": 1.8, "seed": 71, "fog": 0.75, "color": vec(0.14, 0.15, 0.3)},
+            {"base": 0.015, "amp": 0.03, "freq": 2.6, "seed": 73, "fog": 0.45, "offset": 6.0, "color": vec(0.05, 0.06, 0.14)},
+        ],
+        water={"seed": 79, "chop": 0.0015, "glitter": 0.6},
+        pitch=2.0,
+    )
+    return film(s.render(), 11, exposure=0.95, streak=0.4, vignette=0.32, tint=(VIOLET, 0.08))
+
+
+def undertow() -> V3:
+    s = Scene(
+        horizon=vec(0.12, 0.10, 0.28), zenith=vec(0.02, 0.015, 0.06), light=vec(0.8, 0.7, 1.0),
+        sun=(-14.0, 2.0), sun_radius=0, glow=0.5, haze=0.5,
+        clouds={"seed": 83, "cover": 0.4, "sharp": 4.0, "top": 0.8, "scale": 0.6, "sx": 0.6, "sz": 0.2, "lit": 1.0, "lining": 0.1, "opacity": 0.96, "base": vec(0.03, 0.02, 0.06)},
+        water={"seed": 89, "chop": 0.02, "length": 1.4},
+        pitch=7.0,
+    )
+    return film(s.render(), 12, exposure=1.1, streak=0.5, tint=(VIOLET, 0.16))
+
+
+def afterglow() -> V3:
+    s = Scene(
+        horizon=vec(0.42, 0.20, 0.52), zenith=vec(0.03, 0.02, 0.10), light=vec(0.95, 0.70, 1.0),
+        sun=(2.0, -1.0), sun_radius=0, glow=1.0, haze=0.5,
+        clouds={"seed": 97, "cover": 0.55, "top": 0.25, "lit": 1.2},
+        ridges=[{"base": 0.018, "amp": 0.025, "freq": 2.8, "seed": 101, "fog": 0.3, "slope": 0.08}],
+        water={"seed": 103, "chop": 0.006, "glitter": 0.5},
+        pitch=3.5,
+    )
+    return film(s.render(), 13, exposure=1.0, streak=0.7, tint=(VIOLET, 0.12))
+
+
 COVERS = {
     "slow-weather": (slow_weather, SIZE),
     "night-ferry": (night_ferry, SIZE),
@@ -396,6 +477,12 @@ COVERS = {
     "paper-satellites": (paper_satellites, SIZE),
     "low-sun": (low_sun, SIZE),
     "first-frost": (first_frost, SIZE),
+    "harbour-lights": (harbour_lights, SIZE),
+    "blue-hour": (blue_hour, SIZE),
+    "northern-line": (northern_line, SIZE),
+    "still-water": (still_water, SIZE),
+    "undertow": (undertow, SIZE),
+    "afterglow": (afterglow, SIZE),
     "avatar": (avatar, 256),
 }
 

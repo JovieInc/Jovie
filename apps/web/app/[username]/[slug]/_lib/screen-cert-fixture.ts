@@ -20,6 +20,11 @@
  * admission check beyond the exact reserved username.
  */
 import {
+  DEMO_ARTIST_AVATAR_SRC,
+  DEMO_ARTIST_LEAD_COVER_SRC,
+  DEMO_ARTIST_NAME,
+} from '@/lib/demo-artist';
+import {
   isRenderFixtureEnabled,
   type RenderFixtureEnv,
 } from '@/lib/render-fixture-policy';
@@ -51,13 +56,20 @@ type FixtureCreator = NonNullable<
 >;
 type FixtureContent = NonNullable<Awaited<ReturnType<typeof getContentBySlug>>>;
 
+/** Same labels as `CREDIT_ROLE_LABELS` in `./data`, which tests mock. */
+const SCREEN_CERT_CREDIT_LABELS = {
+  producer: 'Producer',
+  mix_engineer: 'Mix engineer',
+  mastering_engineer: 'Mastering engineer',
+} as const;
+
 export const SCREEN_CERT_SMARTLINK_FIXTURE_CREATOR: FixtureCreator = {
   id: 'screen-cert-fixture-creator',
   userId: null,
-  displayName: 'Screen Cert Fixture',
+  displayName: DEMO_ARTIST_NAME,
   username: SCREEN_CERT_SMARTLINK_USERNAME,
   usernameNormalized: SCREEN_CERT_SMARTLINK_USERNAME,
-  avatarUrl: null,
+  avatarUrl: DEMO_ARTIST_AVATAR_SRC,
   settings: null,
   spotifyUrl: null,
   appleMusicUrl: null,
@@ -67,25 +79,41 @@ export const SCREEN_CERT_SMARTLINK_FIXTURE_CREATOR: FixtureCreator = {
   isClaimed: true,
 };
 
-/** Generic, already-shipped placeholder artwork (`DemoReleaseLandingSurface` uses the same asset family). */
-const SCREEN_CERT_SMARTLINK_ARTWORK_URL = '/images/demo/artwork-1.png';
+/** The demo artist's lead cover (`lib/demo-artist.ts`). */
+const SCREEN_CERT_SMARTLINK_ARTWORK_URL = DEMO_ARTIST_LEAD_COVER_SRC;
 
 export const SCREEN_CERT_SMARTLINK_RELEASE_CONTENT: FixtureContent = {
   type: 'release',
   id: 'screen-cert-fixture-release',
-  title: 'Screen Cert Fixture Release',
+  title: 'Night Ferry',
   slug: SCREEN_CERT_SMARTLINK_RELEASE_SLUG,
   artworkUrl: SCREEN_CERT_SMARTLINK_ARTWORK_URL,
-  releaseDate: new Date('2025-01-01T00:00:00.000Z'),
+  releaseDate: new Date('2026-11-27T00:00:00.000Z'),
   revealDate: null,
   providerLinks: [
     {
       providerId: 'spotify',
-      url: 'https://open.spotify.com/search/Screen%20Cert%20Fixture',
+      url: 'https://open.spotify.com/search/Night%20Ferry%20Ivo%20Lindqvist',
     },
     {
       providerId: 'apple_music',
-      url: 'https://music.apple.com/us/search?term=Screen%20Cert%20Fixture',
+      url: 'https://music.apple.com/us/search?term=Night%20Ferry%20Ivo%20Lindqvist',
+    },
+    {
+      providerId: 'youtube_music',
+      url: 'https://music.youtube.com/search?q=Night+Ferry+Ivo+Lindqvist',
+    },
+    {
+      providerId: 'amazon_music',
+      url: 'https://music.amazon.com/search/Night%20Ferry%20Ivo%20Lindqvist',
+    },
+    {
+      providerId: 'tidal',
+      url: 'https://listen.tidal.com/search?q=Night%20Ferry%20Ivo%20Lindqvist',
+    },
+    {
+      providerId: 'deezer',
+      url: 'https://www.deezer.com/search/Night%20Ferry%20Ivo%20Lindqvist',
     },
   ],
   artworkSizes: null,
@@ -97,9 +125,58 @@ export const SCREEN_CERT_SMARTLINK_RELEASE_CONTENT: FixtureContent = {
   releaseId: null,
   releaseSlug: null,
   releaseTitle: null,
-  credits: undefined,
-  primaryArtists: undefined,
-  durationMs: 210_000,
+  credits: [
+    {
+      role: 'producer',
+      label: SCREEN_CERT_CREDIT_LABELS.producer,
+      entries: [
+        {
+          artistId: 'screen-cert-credit-producer',
+          name: DEMO_ARTIST_NAME,
+          handle: SCREEN_CERT_SMARTLINK_USERNAME,
+          role: 'producer',
+          position: 1,
+        },
+      ],
+    },
+    {
+      role: 'mix_engineer',
+      label: SCREEN_CERT_CREDIT_LABELS.mix_engineer,
+      entries: [
+        {
+          artistId: 'screen-cert-credit-mix',
+          name: 'Mira Holm',
+          handle: null,
+          role: 'mix_engineer',
+          position: 1,
+        },
+      ],
+    },
+    {
+      role: 'mastering_engineer',
+      label: SCREEN_CERT_CREDIT_LABELS.mastering_engineer,
+      entries: [
+        {
+          artistId: 'screen-cert-credit-mastering',
+          name: 'Jonas Ek',
+          handle: null,
+          role: 'mastering_engineer',
+          position: 1,
+        },
+      ],
+    },
+  ],
+  primaryArtists: [
+    {
+      artistId: 'screen-cert-credit-primary',
+      name: DEMO_ARTIST_NAME,
+      handle: SCREEN_CERT_SMARTLINK_USERNAME,
+      role: 'main_artist',
+      position: 1,
+      isPrimary: true,
+    },
+  ],
+  durationMs: 236_000,
   isrc: null,
   upc: null,
   trackNumber: null,
@@ -109,7 +186,7 @@ export const SCREEN_CERT_SMARTLINK_TRACK_CONTENT: FixtureContent = {
   ...SCREEN_CERT_SMARTLINK_RELEASE_CONTENT,
   type: 'track',
   id: 'screen-cert-fixture-track',
-  title: 'Screen Cert Fixture Track',
+  title: 'Night Ferry (Aster Vale Remix)',
   slug: SCREEN_CERT_SMARTLINK_TRACK_SLUG,
   releaseId: SCREEN_CERT_SMARTLINK_RELEASE_CONTENT.id,
   releaseSlug: SCREEN_CERT_SMARTLINK_RELEASE_CONTENT.slug,

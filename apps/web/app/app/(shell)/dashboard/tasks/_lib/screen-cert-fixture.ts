@@ -13,6 +13,8 @@
  * Never import this module from a non-fixture code path, and never widen
  * the admission check beyond the exact reserved profile id.
  */
+
+import { DEMO_ARTIST_TASKS } from '@/lib/demo-artist';
 import {
   SCREEN_CERT_APP_SHELL_PROFILE_ID,
   SCREEN_CERT_APP_SHELL_USER_ID,
@@ -27,8 +29,8 @@ const DAY = 24 * HOUR;
  * see `SCREEN_CERT_TASKS_SELECTED_ID` below.
  */
 export const SCREEN_CERT_TASKS_SELECTED_ID = 'screen-cert-task-1';
-export const SCREEN_CERT_TASKS_SELECTED_TITLE =
-  "Approve single artwork for 'Neon Skyline'";
+export const SCREEN_CERT_TASKS_SELECTED_TITLE: string =
+  DEMO_ARTIST_TASKS[0].title;
 
 /**
  * Built fresh on every call, not once at module load: the UI renders
@@ -79,8 +81,7 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
       id: SCREEN_CERT_TASKS_SELECTED_ID,
       taskNumber: 101,
       title: SCREEN_CERT_TASKS_SELECTED_TITLE,
-      description:
-        'Final crop from the photo shoot is ready — confirm before it goes to distributors.',
+      description: DEMO_ARTIST_TASKS[0].description,
       status: 'in_progress',
       priority: 'high',
       category: 'release',
@@ -89,8 +90,8 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
     baseTask({
       id: 'screen-cert-task-2',
       taskNumber: 102,
-      title: 'Draft press release for album announcement',
-      description: 'Cover the release date, lead single, and tour teaser.',
+      title: DEMO_ARTIST_TASKS[1].title,
+      description: DEMO_ARTIST_TASKS[1].description,
       status: 'todo',
       priority: 'urgent',
       assigneeKind: 'jovie',
@@ -103,7 +104,7 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
     baseTask({
       id: 'screen-cert-task-3',
       taskNumber: 103,
-      title: 'Schedule Spotify pre-save campaign',
+      title: DEMO_ARTIST_TASKS[2].title,
       status: 'todo',
       priority: 'medium',
       category: 'release',
@@ -112,20 +113,20 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
     baseTask({
       id: 'screen-cert-task-4',
       taskNumber: 104,
-      title: 'Review AI-drafted artist bio',
-      description: 'Check tone and factual accuracy before publishing.',
+      title: DEMO_ARTIST_TASKS[3].title,
+      description: DEMO_ARTIST_TASKS[3].description,
       status: 'in_progress',
       priority: 'low',
       assigneeKind: 'jovie',
       assigneeUserId: null,
       agentType: 'copywriter',
       agentStatus: 'awaiting_review',
-      category: 'profile',
+      category: 'release',
     }),
     baseTask({
       id: 'screen-cert-task-5',
       taskNumber: 105,
-      title: 'Confirm venue for release show',
+      title: DEMO_ARTIST_TASKS[4].title,
       status: 'backlog',
       priority: 'medium',
       category: 'touring',
@@ -133,7 +134,7 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
     baseTask({
       id: 'screen-cert-task-6',
       taskNumber: 106,
-      title: 'Upload mastered audio files to distributor',
+      title: DEMO_ARTIST_TASKS[5].title,
       status: 'done',
       priority: 'high',
       category: 'release',
@@ -143,20 +144,20 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
     baseTask({
       id: 'screen-cert-task-7',
       taskNumber: 107,
-      title: 'Send updated press kit to Pitchfork',
+      title: DEMO_ARTIST_TASKS[6].title,
       status: 'cancelled',
       priority: 'none',
       assigneeKind: 'jovie',
       assigneeUserId: null,
       agentType: 'outreach',
       agentStatus: 'failed',
-      agentError: 'Contact bounced — no longer accepting submissions.',
+      agentError: 'The curator inbox is closed for submissions this month.',
       category: 'press',
     }),
     baseTask({
       id: 'screen-cert-task-8',
       taskNumber: 108,
-      title: 'Reply to fan DM about merch drop',
+      title: DEMO_ARTIST_TASKS[7].title,
       status: 'todo',
       priority: 'low',
       category: 'fan-relations',

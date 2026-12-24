@@ -17,6 +17,7 @@ import { neon } from '@neondatabase/serverless';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/neon-http';
 import * as schema from '@/lib/db/schema';
+import { DEMO_ARTIST_NAME } from '@/lib/demo-artist';
 
 const {
   creatorProfiles,
@@ -647,11 +648,11 @@ export async function seedScreenshotData() {
   await db
     .update(creatorProfiles)
     .set({
-      displayName: 'Calvin Harris',
-      bio: 'Festival-headlining DJ building momentum with every release.',
+      displayName: DEMO_ARTIST_NAME,
+      bio: 'Night-drive electronic producer from Gothenburg. Records at the harbour and releases on his own label.',
     })
     .where(eq(creatorProfiles.id, profile.id));
-  console.log('  ✓ Updated profile display name to "Calvin Harris"\n');
+  console.log(`  ✓ Updated profile display name to "${DEMO_ARTIST_NAME}"\n`);
 
   // Ensure all required providers exist
   console.log('  Ensuring providers exist...');

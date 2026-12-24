@@ -17,6 +17,7 @@ import {
   RightPanelProvider,
   useRightPanel,
 } from '@/contexts/RightPanelContext';
+import { DEMO_ARTIST_NAME } from '@/lib/demo-artist';
 import { workVersionsQueryKey } from '@/lib/queries/useWorkVersionsQuery';
 import { LIBRARY_CATALOG_FIXTURE_ASSETS } from './LibraryCatalogRenderFixture';
 import {
@@ -25,7 +26,7 @@ import {
   LIBRARY_WORK_FIXTURE_WORK_REF,
 } from './library-work-versions-fixture';
 
-const FIXTURE_ARTIST = 'Fixture Artist';
+const FIXTURE_ARTIST = DEMO_ARTIST_NAME;
 
 // Built by the same mappers the Work page loader uses, so each row carries
 // the fields production rows carry.
@@ -34,8 +35,8 @@ const [FIXTURE_MERCH_ASSET] = buildLibraryMerchAssets(
     {
       id: 'fixture-merch-tee',
       status: 'live',
-      title: 'Take Me Over Tee',
-      description: 'Heavyweight tee with the single artwork.',
+      title: 'Night Ferry Tee',
+      description: 'Heavyweight tee with the Night Ferry cover.',
       productType: 'T-Shirt',
       primaryImageUrl: '',
       mockupUrls: [],
@@ -59,7 +60,7 @@ const [FIXTURE_VIDEO_ASSET] = buildLibraryYouTubeAssets(
     {
       id: 'fixture-video',
       videoId: 'fixture-video-id',
-      title: 'Night Drive (Official Video)',
+      title: 'Night Ferry (Official Video)',
       url: 'https://www.youtube.invalid/watch?v=fixture-video-id',
       publishedAt: '2026-05-02T00:00:00.000Z',
       durationSeconds: 215,
@@ -85,7 +86,7 @@ export const LIBRARY_WORK_FIXTURE_SMART_LINK = '/renders/streams-latest';
 
 // The selected release carries a uuid so the Files tab resolves its version
 // stack, which the fixture client seeds into its cache, so no request runs.
-const FIXTURE_SELECTED_TITLE = 'Take Me Over';
+const FIXTURE_SELECTED_TITLE = 'Night Ferry';
 
 export const LIBRARY_WORK_FIXTURE_ASSETS: readonly LibraryReleaseAsset[] = [
   ...LIBRARY_CATALOG_FIXTURE_ASSETS.map(asset => ({
@@ -101,10 +102,10 @@ export const LIBRARY_WORK_FIXTURE_ASSETS: readonly LibraryReleaseAsset[] = [
     [
       {
         ...fixtureDocument,
-        title: 'Night Drive script',
+        title: 'Night Ferry video script',
         kind: 'script',
         plainText:
-          'Streetlights pass over the windshield.\nThe radio fades into the first verse.',
+          'Harbour lamps slide past the ferry window.\nThe engine hum fades into the first synth.',
       },
     ],
     FIXTURE_ARTIST,

@@ -8,6 +8,11 @@ import type {
   ProfileShowcaseStateId,
 } from '@/features/profile/contracts';
 import type { PublicRelease } from '@/features/profile/releases/types';
+import {
+  DEMO_ARTIST_AVATAR_SRC,
+  DEMO_ARTIST_LEAD_COVER_SRC,
+  PUBLIC_DEMO_ARTIST_NAME,
+} from '@/lib/demo-artist';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import type { PublicContact } from '@/types/contacts';
@@ -943,16 +948,17 @@ export function getPreviewActiveMode(
  * Template identity for the homepage hero capture (`template-profile-live-mobile`).
  * No real person on `/` (Tim, 2026-10-26) and no real third-party act: the
  * profile is the visitor's own, `jov.ie/you`, matching the hero's claim field.
- * The avatar falls back to the product's monogram (no `image_url`), and the
- * release art is an abstract mark with no face and no lettering.
+ * It wears the demo artist's public face (`lib/demo-artist.ts`): the name
+ * "Example artist", his avatar still and his lead cover, with no verified
+ * badge or counts (JOV-17950).
  */
 export const HOMEPAGE_TEMPLATE_PROFILE_ARTIST: Artist = {
   id: 'homepage-template-profile',
   owner_user_id: 'homepage-template-owner',
   handle: 'you',
   spotify_id: '',
-  name: 'Your Name',
-  image_url: undefined,
+  name: PUBLIC_DEMO_ARTIST_NAME,
+  image_url: DEMO_ARTIST_AVATAR_SRC,
   tagline: '',
   settings: {},
   theme: {
@@ -1001,9 +1007,9 @@ export const HOMEPAGE_TEMPLATE_PROFILE_SOCIAL_LINKS: readonly LegacySocialLink[]
 export const HOMEPAGE_TEMPLATE_RELEASE_AGE_DAYS = 12;
 
 export const HOMEPAGE_TEMPLATE_PROFILE_RELEASE = {
-  title: 'First Light',
-  slug: 'first-light',
-  artworkUrl: '/img/releases/first-light.jpg',
+  title: 'Night Ferry',
+  slug: 'night-ferry',
+  artworkUrl: DEMO_ARTIST_LEAD_COVER_SRC,
   releaseType: 'single',
 } as const;
 

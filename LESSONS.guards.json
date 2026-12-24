@@ -272,9 +272,9 @@
         },
         {
           "kind": "test",
-          "path": "apps/web/tests/unit/marketing/calvin-demo-identity-guard.test.ts",
-          "anchor": "keeps the internal DJ persona free of Blessings, Clementine, and Tim White credits",
-          "reason": "Asserts the Calvin Harris demo persona never reintroduces the founder-collision titles or credits."
+          "path": "apps/web/tests/unit/demo/demo-artist-guard.test.ts",
+          "anchor": "keeps the demo artist free of founder-name collisions",
+          "reason": "Asserts the signed-in demo artist persona (formerly Calvin Harris, now Ivo Lindqvist, JOV-17950) never reintroduces the founder-collision titles or credits."
         }
       ]
     },

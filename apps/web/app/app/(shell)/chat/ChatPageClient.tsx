@@ -48,6 +48,7 @@ import {
   isChatThreadSurfacePath,
   syncChatThreadUrlWithoutNavigation,
 } from '@/lib/chat/sync-chat-thread-url';
+import { DEMO_ARTIST_AVATAR_SRC, DEMO_ARTIST_NAME } from '@/lib/demo-artist';
 import { env } from '@/lib/env-client';
 import { useNotifications } from '@/lib/hooks/useNotifications';
 import {
@@ -68,8 +69,8 @@ const E2E_CHAT_FALLBACK_PROFILE = {
   id: E2E_DASHBOARD_PROFILE_ID,
   userId: '00000000-0000-4000-8000-000000000101',
   username: 'e2e-chat-smoke',
-  displayName: 'E2E Chat Smoke',
-  avatarUrl: null,
+  displayName: DEMO_ARTIST_NAME,
+  avatarUrl: DEMO_ARTIST_AVATAR_SRC,
   spotifyUrl: 'https://open.spotify.com/artist/e2e',
   spotifyId: 'e2e',
   appleMusicUrl: null,

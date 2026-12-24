@@ -30,6 +30,7 @@ import { users } from '@/lib/db/schema/auth';
 import { baUsers } from '@/lib/db/schema/better-auth';
 import { discogReleases } from '@/lib/db/schema/content';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { DEMO_ARTIST_NAME } from '@/lib/demo-artist';
 import {
   DEVELOPMENT_ONLY_ERROR,
   isExplicitDevelopmentEnvironment,
@@ -144,7 +145,7 @@ const DEFAULT_CREATOR_VENMO = 'browse-test-user';
 const DEFAULT_READY_CREATOR_EMAIL =
   DEFAULT_DEV_TEST_AUTH_EMAILS['creator-ready'];
 const DEFAULT_READY_CREATOR_USERNAME = 'browse-ready-user';
-const DEFAULT_READY_CREATOR_FULL_NAME = 'Browse Ready User';
+const DEFAULT_READY_CREATOR_FULL_NAME = DEMO_ARTIST_NAME;
 const DEFAULT_READY_CREATOR_BIO =
   'Stable creator profile with a publishable baseline for perf measurement.';
 const DEFAULT_READY_CREATOR_VENMO = 'browse-ready-user';
@@ -565,7 +566,7 @@ async function ensurePersonaProfile(
           platform,
           platformType: 'social',
           url,
-          displayText: `Browse Ready User on ${platform}`,
+          displayText: `${DEFAULT_READY_CREATOR_FULL_NAME} on ${platform}`,
           isActive: true,
           sortOrder: 10,
           state: 'active',

@@ -51,6 +51,7 @@ import {
   type TippingStats,
 } from '@/lib/db/server';
 import { sqlAny } from '@/lib/db/sql-helpers';
+import { DEMO_ARTIST_AVATAR_SRC, DEMO_ARTIST_NAME } from '@/lib/demo-artist';
 import {
   type BioLinkActivation,
   getBioLinkActivationWindowEnd,
@@ -597,12 +598,12 @@ function createE2EDashboardCoreData(clerkUserId: string): CoreData {
     creatorType: 'artist',
     username: 'e2e-chat-smoke',
     usernameNormalized: 'e2e-chat-smoke',
-    displayName: 'E2E Chat Smoke',
+    displayName: DEMO_ARTIST_NAME,
     bio: null,
     careerHighlights: null,
     targetPlaylists: null,
     venmoHandle: null,
-    avatarUrl: null,
+    avatarUrl: DEMO_ARTIST_AVATAR_SRC,
     spotifyUrl: 'https://open.spotify.com/artist/e2e',
     appleMusicUrl: null,
     youtubeUrl: null,

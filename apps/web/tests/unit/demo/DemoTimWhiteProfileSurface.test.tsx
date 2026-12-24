@@ -199,7 +199,6 @@ describe('DemoTimWhiteProfileSurface', () => {
     expect(props).toMatchObject({
       artist: expect.objectContaining({
         name: 'North Window',
-        image_url: undefined,
         is_verified: false,
       }),
       socialLinks: [],
@@ -219,7 +218,8 @@ describe('DemoTimWhiteProfileSurface', () => {
       artist: expect.objectContaining({
         id: 'homepage-template-profile',
         handle: 'you',
-        image_url: undefined,
+        name: 'Example artist',
+        is_verified: false,
       }),
       contacts: [],
       releases: [],
@@ -227,7 +227,7 @@ describe('DemoTimWhiteProfileSurface', () => {
       showPayButton: false,
       showTourButton: false,
       latestRelease: expect.objectContaining({
-        id: 'demo-template-first-light',
+        id: 'demo-template-night-ferry',
         creatorProfileId: 'homepage-template-profile',
       }),
     });

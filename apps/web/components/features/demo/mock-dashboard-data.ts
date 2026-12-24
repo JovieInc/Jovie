@@ -179,7 +179,7 @@ function demoProfiles(
   return { creatorProfiles: [selectedProfile], selectedProfile };
 }
 
-/** Default dashboard data using the internal Calvin Harris demo persona. */
+/** Default dashboard data for the signed-in demo artist, Ivo Lindqvist. */
 export const DEMO_DASHBOARD_DATA: DashboardData = {
   user: { id: 'demo-user-001' },
   ...demoProfiles(DEMO_PROFILE),

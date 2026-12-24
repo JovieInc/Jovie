@@ -328,7 +328,7 @@ describe('dev-test-auth.server', () => {
     expect(mockEnsureBetterAuthTestUser).toHaveBeenCalledWith(
       expect.objectContaining({
         email: 'browse-ready+clerk_test@jov.ie',
-        fullName: 'Browse Ready User',
+        fullName: 'Ivo Lindqvist',
       })
     );
     expect(mockEnsureUserRecord).toHaveBeenCalledWith(
@@ -360,7 +360,7 @@ describe('dev-test-auth.server', () => {
       clerkUserId: 'ba_user_clerk',
       email: 'browse-ready+clerk_test@jov.ie',
       username: 'browse-ready-user',
-      fullName: 'Browse Ready User',
+      fullName: 'Ivo Lindqvist',
       isAdmin: false,
       profilePath: '/browse-ready-user',
     });

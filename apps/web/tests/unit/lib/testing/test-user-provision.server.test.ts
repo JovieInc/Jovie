@@ -91,7 +91,7 @@ describe('test-user-provision.server', () => {
     await expect(
       ensureBetterAuthTestUser({
         email: 'browse-ready+clerk_test@jov.ie',
-        fullName: 'Browse Ready User',
+        fullName: 'Ivo Lindqvist',
       })
     ).resolves.toBe(
       getDeterministicTestBetterAuthUserId('browse-ready+clerk_test@jov.ie')
