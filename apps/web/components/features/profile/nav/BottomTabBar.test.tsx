@@ -10,6 +10,7 @@
  *  - Fan-capture flags do not hide Home · Music · Events · About
  *  - One shared flat lens follows the active tab (spring or snap)
  *  - Labels are visible words, and the strip marks itself stuck (JOV-17936)
+ *  - Arrow keys: BottomTabBar.arrows.test.tsx (JOV-17936)
  */
 
 import {
@@ -261,27 +262,6 @@ describe('BottomTabBar — interaction handlers', () => {
     await user.keyboard('{Enter}');
 
     expect(onTabSelect).toHaveBeenCalledWith('listen');
-  });
-
-  it('moves one tab with the arrow keys and stops at the ends (JOV-17936)', () => {
-    const onTabSelect = vi.fn();
-    render(
-      <BottomTabBar {...makeProps({ onTabSelect, activeTab: 'listen' })} />
-    );
-    const music = screen.getByRole('button', { name: 'Music' });
-    fireEvent.keyDown(music, { key: 'ArrowRight' });
-    expect(onTabSelect).toHaveBeenLastCalledWith('tour');
-    expect(screen.getByRole('button', { name: 'Events' })).toHaveFocus();
-    fireEvent.keyDown(music, { key: 'ArrowLeft' });
-    expect(onTabSelect).toHaveBeenLastCalledWith('profile');
-    onTabSelect.mockClear();
-    render(
-      <BottomTabBar {...makeProps({ onTabSelect, activeTab: 'about' })} />
-    );
-    fireEvent.keyDown(screen.getAllByRole('button', { name: 'About' })[1], {
-      key: 'ArrowRight',
-    });
-    expect(onTabSelect).not.toHaveBeenCalled();
   });
 });
 
