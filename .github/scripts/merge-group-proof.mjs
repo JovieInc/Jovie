@@ -49,14 +49,48 @@ const advisory = job =>
   ADVISORY_QUEUE_JOBS.some(pattern => pattern.test(String(job?.name ?? '')));
 
 /**
- * Names of advisory jobs without a confirmed pass. They are reported, not
- * enforced: nothing downstream holds a release on them.
+ * Names of advisory jobs that finished without a pass. A job that is still
+ * running is not a failure: main must not file a repair issue for it, and
+ * must not close one either. The finished outcome is reported after the
+ * queue run completes.
  * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
  */
 export function advisoryQueueFailures(jobs) {
   return (jobs ?? [])
-    .filter(job => !passed(job) && advisory(job))
+    .filter(job => advisory(job) && job?.status === 'completed' && !passed(job))
     .map(job => String(job.name));
+}
+
+/**
+ * What the advisory repair report should do with the jobs main or the
+ * finished queue run can see. skip neither files nor resolves. failure files
+ * one issue. success resolves the open issue. A missing lane, a lane that
+ * has not finished, or a lane that was skipped is skip: an unread or
+ * unselected lane must not close an open repair issue.
+ * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
+ * @returns {'skip' | 'failure' | 'success'}
+ */
+export function advisoryReportDecision(jobs) {
+  const lanes = (jobs ?? []).filter(advisory);
+  if (lanes.length === 0) return 'skip';
+  if (lanes.some(job => job?.status !== 'completed')) return 'skip';
+  if (lanes.some(job => !passed(job))) return 'failure';
+  if (lanes.some(job => job?.conclusion === 'success')) return 'success';
+  return 'skip';
+}
+
+/**
+ * Same decision for a jobs list that may be incomplete. A visible finished
+ * failure is still filed. Anything else on an incomplete list is skip, so a
+ * missing page cannot resolve an open issue.
+ * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
+ * @param {{ complete?: boolean }} [options]
+ * @returns {'skip' | 'failure' | 'success'}
+ */
+export function advisoryReportFromJobs(jobs, { complete = true } = {}) {
+  const decision = advisoryReportDecision(jobs);
+  if (!complete && decision !== 'failure') return 'skip';
+  return decision;
 }
 
 /**
@@ -160,9 +194,9 @@ function hasCompleteWebMatrix(jobs) {
  * Exact merge-group PR Ready proof that may authorize main to skip duplicate lanes.
  * PR Ready checks the selected lanes and records the suite claim as its last
  * step, so the claim exists before GitHub merges. A listed advisory job that
- * is still running is named for the repair report; main does not wait for it,
- * and a later failure of that same job was already reported. The next clean
- * proof resolves the issue.
+ * is still running does not void the proof, and it neither files nor closes
+ * a repair issue. Main does not wait. The queue run reports that lane after
+ * it finishes: a failure files one issue, and a pass resolves the open one.
  * @param {{
  *   sha: string,
  *   runs: Array<Record<string, unknown>>,

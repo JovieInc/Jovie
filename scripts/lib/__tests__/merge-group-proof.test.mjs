@@ -4,6 +4,7 @@ import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import {
   advisoryQueueFailures,
+  advisoryReportDecision,
   hasExactSuccessfulMergeGroupProof,
   MERGE_SUITE_SCOPE_FULL,
   MERGE_SUITE_SCOPE_ORDINARY,
@@ -126,9 +127,8 @@ describe('merge-group proof with advisory jobs', () => {
       jobsByRun: new Map([[RUN_ID, jobs]]),
     };
     expect(hasExactSuccessfulMergeGroupProof(input)).toBe(true);
-    expect(advisoryQueueFailures(jobs)).toContain(
-      'Storybook Surface Matrix (combined) (1)'
-    );
+    expect(advisoryQueueFailures(jobs)).toEqual([]);
+    expect(advisoryReportDecision(jobs)).toBe('skip');
     jobs.push(job('Build + Layout (combined)', 'failure'));
     expect(hasExactSuccessfulMergeGroupProof(input)).toBe(false);
   });
@@ -220,6 +220,7 @@ describe('merge-group proof with advisory jobs', () => {
       proofRunId: RUN_ID,
       proofRunAttempt: 1,
       advisoryFailures: ['Storybook Surface Matrix (combined) (1)'],
+      advisoryReport: 'failure',
       currentMainSha: SHA,
       disposition: 'proven',
     });
@@ -250,7 +251,7 @@ const fullMatrix = () => [
 ];
 
 describe('suite claim recorded inside PR Ready', () => {
-  it('accepts the claim step and still names an advisory job that is running', () => {
+  it('accepts the claim step while an advisory job is still running', () => {
     const jobs = [
       readyWithClaim(),
       {
@@ -260,9 +261,8 @@ describe('suite claim recorded inside PR Ready', () => {
       },
     ];
     expect(proves(jobs)).toBe(true);
-    expect(advisoryQueueFailures(jobs)).toEqual([
-      'Storybook Surface Matrix (combined) (1)',
-    ]);
+    expect(advisoryQueueFailures(jobs)).toEqual([]);
+    expect(advisoryReportDecision(jobs)).toBe('skip');
   });
 
   it('falls back when the claim step is skipped, failed, missing, or unreadable', () => {

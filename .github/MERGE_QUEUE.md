@@ -95,7 +95,12 @@ golden-path, and extended-smoke lanes are hosted manual, scheduled,
 repository-event, or post-merge work. They
 never start from the source-PR event and are not required source `PR Ready`
 leaves. On `merge_group`, **Storybook Surface Matrix** runs only when
-`run_storybook_a11y` selects UI/story paths (not every `run_web` diff), and
+`run_storybook_a11y` selects UI/story paths (not every `run_web` diff). A job
+still running when main looks neither files nor closes a repair issue, and
+main does not wait for it. `merge-queue-advisory-report.yml` reports that lane
+once after the queue CI run finishes: a failure files one issue, and a pass
+resolves the open one. The same fingerprint means main's finished-lane report
+and that later report are one issue.
 **Visual Snapshot Compare** runs only when `run_homepage_visual` or
 `run_marketing_dom` is true (JOV-17165). Main push and nightly/scheduled lanes
 still own full-surface Storybook and visual proof when the queue skipped them.

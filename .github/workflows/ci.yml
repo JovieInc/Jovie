@@ -303,16 +303,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node .github/scripts/verify-main-release-readiness.mjs
-      # The queue's proof now holds when only advisory jobs failed
-      # (.github/scripts/merge-group-proof.mjs). Each advisory lane still
-      # reports: red files one repair issue, the next clean proof resolves it.
+      # The queue's proof holds while an advisory job is still running
+      # (.github/scripts/merge-group-proof.mjs). Running is not a failure and
+      # does not close an open repair issue: this step runs only for a finished
+      # failure or pass. A lane that finishes after this look is reported once
+      # by merge-queue-advisory-report.yml, on the same fingerprint.
       - name: Report the Storybook Surface Matrix queue lane
-        if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.verified.outputs.queue_proven == 'true' }}
+        if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.verified.outputs.queue_proven == 'true' && steps.verified.outputs.advisory_report != 'skip' }}
         uses: ./.github/actions/report-outcome
         with:
-          conclusion: ${{ contains(steps.verified.outputs.advisory_failures, 'Storybook Surface Matrix') && 'failure' || 'success' }}
+          conclusion: ${{ steps.verified.outputs.advisory_report }}
           fingerprint: merge-queue-advisory-storybook
-          detail: "Storybook Surface Matrix failed in the merge queue for ${{ github.sha }}; the queue proof still holds, so staging and production both shipped. Advisory lane only — repair the red lane, no release is held."
+          detail: "${{ steps.verified.outputs.advisory_report == 'failure' && format('Storybook Surface Matrix failed in the merge queue for {0}. The queue proof still holds, so staging and production both shipped. Advisory lane only. Repair the red lane. No release is held.', github.sha) || format('Storybook Surface Matrix passed in the merge queue for {0}. The open repair issue is resolved.', github.sha) }}"
           linear-api-key: ${{ secrets.LINEAR_API_KEY }}
           intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
   # Select unit capacity per CI run. Repository-variable failover cannot rescue
