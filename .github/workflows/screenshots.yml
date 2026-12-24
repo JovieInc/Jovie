@@ -1160,6 +1160,9 @@ jobs:
       - name: Repair stale product shots
         id: product-shot-repair
         if: needs.product-shots-freshness.outputs.stale_ids != ''
+        # A step timeout is a failure the next steps recover from; the job
+        # timeout cancels them, so the new catalog would never publish.
+        timeout-minutes: 20
         working-directory: apps/web
         env:
           BASE_URL: http://localhost:3000
