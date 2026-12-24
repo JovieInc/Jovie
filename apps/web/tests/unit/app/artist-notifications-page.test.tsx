@@ -56,7 +56,7 @@ describe('ArtistNotificationsPage', () => {
     );
     expect(
       heroSection.getByRole('heading', {
-        name: 'Reach listeners. On autopilot.',
+        name: 'Turn profile visits into sign-ups.',
       })
     ).toBeInTheDocument();
     expect(
@@ -71,41 +71,21 @@ describe('ArtistNotificationsPage', () => {
     ).not.toBeInTheDocument();
 
     expect(
-      screen.getByRole('heading', { name: 'Capture every listener.' })
+      screen.getByRole('heading', { name: 'Your audience, counted.' })
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Turn streams, show traffic, QR scans, and support moments into an audience list Jovie can bring back.'
+        'The Audience screen shows how many people you have and how many joined in the last 30 days.'
       )
     ).toBeInTheDocument();
 
-    const reactivationSection = within(
-      screen.getByTestId('artist-notifications-section-reactivation')
-    );
+    // Jovie sends listeners no release or show alerts, so no section or
+    // picture may show one (JOV-17136).
     expect(
-      reactivationSection.getByRole('heading', {
-        name: 'Notify listeners for you.',
-      })
-    ).toBeInTheDocument();
-    expect(ARTIST_NOTIFICATIONS_COPY.reactivation.outputs).toEqual([]);
-    expect(
-      reactivationSection.queryByText(
-        'New music gets another listening moment.'
-      )
+      screen.queryByTestId('artist-notifications-section-reactivation')
     ).not.toBeInTheDocument();
     expect(
-      reactivationSection.queryByText(
-        'Subscribers go straight to the latest release.'
-      )
-    ).not.toBeInTheDocument();
-    expect(
-      reactivationSection.getByRole('img', { name: /Night Ferry is out now/ })
-    ).toBeInTheDocument();
-    expect(
-      reactivationSection.queryByText('Video Live')
-    ).not.toBeInTheDocument();
-    expect(
-      reactivationSection.queryByText('Support Received')
+      screen.queryByRole('img', { name: /is out now/ })
     ).not.toBeInTheDocument();
 
     const benefitsSection = within(
@@ -113,7 +93,7 @@ describe('ArtistNotificationsPage', () => {
     );
     expect(
       benefitsSection.getByRole('heading', {
-        name: 'Bring listeners back when it matters.',
+        name: 'Sign-up sits beside your music.',
       })
     ).toBeInTheDocument();
     expect(
@@ -125,7 +105,7 @@ describe('ArtistNotificationsPage', () => {
     );
     expect(
       specWallSection.getByRole('heading', {
-        name: 'The details that make notifications convert.',
+        name: 'Listeners pick their music service.',
       })
     ).toBeInTheDocument();
     // One picture per section, never a grid of boxed tiles.
@@ -138,28 +118,12 @@ describe('ArtistNotificationsPage', () => {
     const faqSection = within(
       screen.getByTestId('artist-notifications-section-faq')
     );
-    expect(
-      faqSection.getByText('How does Jovie bring listeners back?')
-    ).toBeInTheDocument();
-    expect(
-      faqSection.getByText(
-        'What kinds of moments can Jovie turn into notifications?'
-      )
-    ).toBeInTheDocument();
-    expect(
-      faqSection.getByText('Why use Jovie instead of writing newsletters?')
-    ).toBeInTheDocument();
-    expect(
-      faqSection.getByText('Where do listeners land after they click?')
-    ).toBeInTheDocument();
-    expect(
-      faqSection.getByText(
-        'When does it make sense to turn on Artist Presence?'
-      )
-    ).toBeInTheDocument();
+    for (const { question } of ARTIST_NOTIFICATIONS_COPY.faq.items) {
+      expect(faqSection.getByText(question)).toBeInTheDocument();
+    }
 
     expect(screen.getByTestId('final-cta-headline')).toHaveTextContent(
-      'Ready to reach your audience?'
+      'Give listeners a place to sign up.'
     );
     expect(screen.getByTestId('final-cta-action')).toHaveAttribute(
       'href',
@@ -174,5 +138,22 @@ describe('ArtistNotificationsPage', () => {
     ]) {
       expect(screen.queryByText(bannedCopy)).not.toBeInTheDocument();
     }
+  });
+
+  it('never promises a send that Jovie does not make', () => {
+    const { container } = render(<ArtistNotificationsPage />);
+    const words = [
+      container.textContent ?? '',
+      ...[...container.querySelectorAll('img')].map(image => image.alt),
+      JSON.stringify(metadata),
+    ].join(' ');
+
+    expect(words).not.toMatch(
+      /autopilot|automatic|for you\b|notify|bring[^.]*back|coming soon|Artist Presence/i
+    );
+    expect(ARTIST_NOTIFICATIONS_COPY.faq.items).toContainEqual({
+      question: 'Does Jovie send my listeners release or show alerts?',
+      answer: expect.stringMatching(/^No\./),
+    });
   });
 });

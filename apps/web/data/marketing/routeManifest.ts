@@ -425,12 +425,6 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
         'feature-split',
         'editorial',
-        'release-email'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
-        'feature-split',
-        'editorial',
         'profile-home'
       ),
       approvedVariantBinding(
@@ -454,7 +448,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'mounted stamps 2026-12-24 (JOV-17949): shared phone hero with the sign-up sheet, then one real product picture per section: audience count and chart, release email, profile home, release page',
+        'mounted stamps 2026-12-24 (JOV-17136): shared phone hero with the sign-up sheet, then one real product picture per section: audience count and chart, profile home, release page',
     },
     status: 'active',
     specVersion: '1.0.0',

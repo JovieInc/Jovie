@@ -36,7 +36,7 @@ export const revalidate = false;
 export async function generateMetadata(): Promise<Metadata> {
   const title = `${APP_NAME} — Your Entire Music Career. One Intelligent Link.`;
   const description =
-    'Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a link-in-bio that turns listeners into fans you actually own.';
+    'Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a profile where listeners can sign up by email.';
   const keywords = [
     'link in bio',
     'linktree alternative',
@@ -52,8 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
     'music marketing',
     'streaming links',
     'fan engagement',
-    'email subscribers',
-    'sms marketing',
+    'email sign-up',
     'fan conversion',
     'pre-save links',
     'ai music tools',
@@ -114,17 +113,17 @@ export async function generateMetadata(): Promise<Metadata> {
 const WEBSITE_SCHEMA = buildWebsiteSchema({
   alternateName: 'Jovie Link in Bio',
   description:
-    'Notify fans automatically and direct every visitor to the right listening destination with one focused profile.',
+    'Collect email sign-ups and send every visitor to the right listening destination with one focused profile.',
 });
 
 const SOFTWARE_SCHEMA = buildSoftwareSchema(
-  'An AI-powered operating system for indie artists — smart links, link-in-bio, fan notifications, and AI assistant in one platform.'
+  'Smart links, link-in-bio, listener email sign-up, and an AI assistant in one platform.'
 );
 
 const ORGANIZATION_SCHEMA = buildOrganizationSchema({
   legalName: LEGAL_ENTITY_NAME,
   description:
-    'An AI-powered operating system for indie artists — smart links, link-in-bio, fan notifications, and AI assistant in one platform.',
+    'Smart links, link-in-bio, listener email sign-up, and an AI assistant in one platform.',
 });
 
 const PLATFORM_LOGOS = [
@@ -161,7 +160,7 @@ const PILLARS = [
 
 const PROFILE_FEATURES = [
   { label: '1.1', title: 'Adaptive CTA' },
-  { label: '1.2', title: 'Email and SMS notifications' },
+  { label: '1.2', title: 'Listener email sign-up' },
   { label: '1.3', title: 'Streaming preference memory' },
   { label: '1.4', title: 'Custom domains' },
 ] as const;
@@ -249,7 +248,7 @@ const COMPARISON = [
     items: [
       'Same list for every visitor',
       'Manual smart-link creation',
-      'No fan notification path',
+      'No listener sign-up',
       'Third-party branding in the way',
     ],
   },
@@ -417,8 +416,8 @@ export default function LaunchPage() {
                 className='system-b-launch-thesis-title text-balance'
               >
                 {/* ui-casing-allow: marketing display headline */}
-                Paste one Spotify link. Get smart links, fan notifications, and
-                a link-in-bio that converts in seconds.
+                Paste one Spotify link. Get smart links and a profile where
+                listeners can sign up.
               </h2>
             </div>
             <div className='system-b-launch-pillar-grid'>
