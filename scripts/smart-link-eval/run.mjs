@@ -23,7 +23,9 @@ import { fileURLToPath } from 'node:url';
 import { formatBiomeJson } from '../lib/format-biome-json.mjs';
 import { buildContractResponses } from './contract.mjs';
 import {
+  incompleteAliasRecordings,
   musicBrainzRefusals,
+  omittedAliasLookups,
   withoutMusicBrainzRefusals,
 } from './provider-retry.mjs';
 import { OUTAGE_PROVIDERS } from './replay.mjs';
@@ -109,12 +111,27 @@ function parseArgs(argv) {
 }
 
 /** Offline gate: a committed MusicBrainz 503 is a throttle, not an answer. */
+function aliasRequests(results) {
+  return (results ?? [])
+    .filter(row => !row.scenario || row.scenario === 'base')
+    .flatMap(row => row.requests ?? []);
+}
+
 export function recordingRegressions(recordings) {
   const refused = musicBrainzRefusals(recordings);
-  if (refused.length === 0) return [];
-  return [
-    `recordings contain ${refused.length} MusicBrainz 503/429 responses; re-record before scoring (${refused.slice(0, 3).join(', ')})`,
-  ];
+  const incomplete = incompleteAliasRecordings(recordings);
+  const issues = [];
+  if (refused.length > 0) {
+    issues.push(
+      `recordings contain ${refused.length} MusicBrainz 503/429 responses; re-record before scoring (${refused.slice(0, 3).join(', ')})`
+    );
+  }
+  if (incomplete.length > 0) {
+    issues.push(
+      `recordings store ${incomplete.length} artist-alias responses without alias name and type (${incomplete.slice(0, 3).join(', ')})`
+    );
+  }
+  return issues;
 }
 
 function readJson(file, fallback) {
@@ -324,15 +341,36 @@ export function main(argv = process.argv.slice(2)) {
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   if (options.record && options.mode === 'live') {
     const freshRefusals = musicBrainzRefusals(run.recorded);
+    const stripped = incompleteAliasRecordings(run.recorded);
     if (freshRefusals.length > 0) {
       throw new Error(
         `refusing to record ${freshRefusals.length} MusicBrainz 503/429 responses: ${freshRefusals.slice(0, 8).join(', ')}`
+      );
+    }
+    if (stripped.length > 0) {
+      throw new Error(
+        `refusing to record ${stripped.length} artist-alias responses without alias name and type: ${stripped.slice(0, 8).join(', ')}`
       );
     }
     const merged = withoutMusicBrainzRefusals({
       ...recordings,
       ...run.recorded,
     });
+    const replay = runHarness({
+      mode: 'offline',
+      scenarios: ['base'],
+      cases: corpus.cases,
+      recordedResponses: {
+        ...buildContractResponses(corpus.cases, corpus.territory),
+        ...merged,
+      },
+    });
+    const omitted = omittedAliasLookups(aliasRequests(replay.results), merged);
+    if (omitted.length > 0) {
+      throw new Error(
+        `refusing to record: the engine requests an artist-alias URL the recording omits: ${omitted.slice(0, 8).join(', ')}`
+      );
+    }
     writeJson(PATHS.recordings, {
       $schema: 'jovie.smart-link-eval.recordings/v1',
       note: 'Minimized live provider responses (IDs, URLs, identity fields). Never full payloads. A MusicBrainz 503 is a throttle, not an answer, and is never stored.',

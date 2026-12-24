@@ -57,10 +57,11 @@ jobs:
           key: smart-link-eval-corpus-${{ github.run_id }}
       - name: Record the engine's provider calls
         run: node scripts/smart-link-eval/run.mjs --live --record --no-fixture
-      # A 503 is a throttle, not a catalog answer. The recorder already retries
-      # and refuses to write one; this step is the check that should have
-      # caught a recording that still contains one.
-      - name: Fail if a MusicBrainz 503 was recorded
+      # A 503 is a throttle, not a catalog answer. An artist-alias body
+      # without alias name and type is not an answer either. The recorder
+      # already refuses to write either; this step is the check that should
+      # have caught a recording that still contains one.
+      - name: Fail if a MusicBrainz refusal or stripped alias was recorded
         run: node scripts/smart-link-eval/provider-retry.mjs --check-recordings
       - name: Score offline (full, dev, holdout)
         # Reporting only: the committed baseline was set on placeholder

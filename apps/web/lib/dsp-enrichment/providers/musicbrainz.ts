@@ -15,6 +15,7 @@ import {
   type MusicBrainzCatalogQuery,
   type MusicBrainzCatalogResult,
 } from './musicbrainz-catalog';
+import { selectMusicBrainzRecording } from './musicbrainz-isrc';
 import {
   MUSICBRAINZ_URL_REL_TIMEOUT_MS,
   MusicBrainzError,
@@ -244,9 +245,8 @@ export async function bulkLookupMusicBrainzByIsrc(
   for (const isrc of isrcs) {
     try {
       const recordings = await lookupMusicBrainzByIsrc(isrc);
-      if (recordings.length > 0) {
-        results.set(isrc.toUpperCase(), recordings[0]);
-      }
+      const recording = selectMusicBrainzRecording(recordings);
+      if (recording) results.set(isrc.toUpperCase(), recording);
     } catch (error) {
       logger.warn('MusicBrainz ISRC lookup failed during bulk lookup', {
         isrc,
@@ -651,7 +651,7 @@ export async function lookupMusicBrainzIsrcRecording(
         MUSICBRAINZ_URL_REL_TIMEOUT_MS
       )
     );
-    const recording = response.recordings?.[0];
+    const recording = selectMusicBrainzRecording(response.recordings ?? []);
     const id =
       recording?.id && isMusicBrainzId(recording.id)
         ? recording.id.toLowerCase()

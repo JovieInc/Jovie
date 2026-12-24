@@ -12,9 +12,13 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { needsRebuild } from './build-corpus.mjs';
 import { buildContractResponses, idFromUrl } from './contract.mjs';
-import { musicBrainzRefusals } from './provider-retry.mjs';
+import {
+  incompleteAliasRecordings,
+  musicBrainzRefusals,
+  omittedAliasLookups,
+} from './provider-retry.mjs';
 import { minimizeResponse, providerForHost, replayKey } from './replay.mjs';
-import { ENGINE_SOURCES, recordingRegressions } from './run.mjs';
+import { ENGINE_SOURCES, recordingRegressions, runHarness } from './run.mjs';
 import {
   compareToBaseline,
   judgeCase,
@@ -29,6 +33,9 @@ const ROOT = path.resolve(HERE, '../..');
 const corpus = JSON.parse(
   fs.readFileSync(path.join(HERE, 'fixtures/tracks.json'), 'utf8')
 );
+const recordings = JSON.parse(
+  fs.readFileSync(path.join(HERE, 'fixtures/recordings.json'), 'utf8')
+).responses;
 
 describe('corpus', () => {
   it('accounts for 100 recalled cases, 20 per input provider, five deliberate negatives', () => {
@@ -452,6 +459,62 @@ describe('MusicBrainz refusal gate', () => {
     };
     assert.equal(musicBrainzRefusals(refused).length, 1);
     assert.match(recordingRegressions(refused)[0], /1 MusicBrainz 503/);
+  });
+});
+
+describe('artist-alias recording contract', () => {
+  const aliasKey =
+    'GET https://musicbrainz.org/ws/2/artist/09d4a85c-4916-4b4e-bc96-c4cfcf371046?fmt=json&inc=aliases';
+
+  it('rejects a stored alias response that dropped alias name or type', () => {
+    const stripped = {
+      [aliasKey]: {
+        status: 200,
+        body: { id: '09d4a85c-4916-4b4e-bc96-c4cfcf371046', name: '米津玄師' },
+      },
+    };
+    const typeless = {
+      [aliasKey]: {
+        status: 200,
+        body: {
+          id: '09d4a85c-4916-4b4e-bc96-c4cfcf371046',
+          aliases: [{ name: 'Kenshi Yonezu' }],
+        },
+      },
+    };
+    assert.deepEqual(incompleteAliasRecordings(stripped), [aliasKey]);
+    assert.deepEqual(incompleteAliasRecordings(typeless), [aliasKey]);
+    assert.match(recordingRegressions(stripped)[0], /alias name and type/);
+    assert.deepEqual(incompleteAliasRecordings(recordings), []);
+  });
+
+  it('fails when the engine requests the alias URL and the recording omits it', () => {
+    const yt15 = corpus.cases.filter(item => item.id === 'yt-15');
+    const withoutAlias = { ...recordings };
+    delete withoutAlias[aliasKey];
+    const run = runHarness({
+      mode: 'offline',
+      scenarios: ['base'],
+      cases: yt15,
+      recordedResponses: {
+        ...buildContractResponses(yt15, corpus.territory),
+        ...withoutAlias,
+      },
+    });
+    const requests = run.results.flatMap(row => row.requests ?? []);
+    assert.deepEqual(omittedAliasLookups(requests, withoutAlias), [aliasKey]);
+    const complete = {
+      ...withoutAlias,
+      [aliasKey]: {
+        status: 200,
+        body: {
+          id: '09d4a85c-4916-4b4e-bc96-c4cfcf371046',
+          name: '米津玄師',
+          aliases: [{ name: 'Kenshi Yonezu', type: 'Artist name' }],
+        },
+      },
+    };
+    assert.deepEqual(omittedAliasLookups(requests, complete), []);
   });
 });
 

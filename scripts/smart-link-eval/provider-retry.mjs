@@ -51,6 +51,51 @@ export function withoutMusicBrainzRefusals(responses) {
   );
 }
 
+/** The artist lookup the resolver uses for a published name alias. */
+export function isArtistAliasRequest(key) {
+  return (
+    String(key).includes('/ws/2/artist/') && String(key).includes('inc=aliases')
+  );
+}
+
+function aliasBodyComplete(entry) {
+  const aliases = entry?.body?.aliases;
+  if (!Array.isArray(aliases) || aliases.length === 0) return false;
+  return aliases.every(
+    alias =>
+      alias &&
+      typeof alias.name === 'string' &&
+      alias.name.trim() &&
+      typeof alias.type === 'string' &&
+      alias.type.trim()
+  );
+}
+
+/**
+ * A stored artist-alias answer that dropped the alias name or type. The
+ * engine cannot match on id and name alone, so that body is not a recording.
+ */
+export function incompleteAliasRecordings(responses) {
+  return Object.entries(responses ?? {})
+    .filter(
+      ([key, entry]) =>
+        isArtistAliasRequest(key) &&
+        entry?.status === 200 &&
+        !aliasBodyComplete(entry)
+    )
+    .map(([key]) => key);
+}
+
+/** Alias URLs the engine requested that the recording does not store in full. */
+export function omittedAliasLookups(requests, responses) {
+  return [...new Set((requests ?? []).filter(isArtistAliasRequest))].filter(
+    key => {
+      const entry = responses?.[key];
+      return !entry || entry.status !== 200 || !aliasBodyComplete(entry);
+    }
+  );
+}
+
 function runningAsCli() {
   const entry = process.argv[1];
   if (!entry) return false;
@@ -65,10 +110,20 @@ if (runningAsCli() && process.argv.includes('--check-recordings')) {
   const file = new URL('./fixtures/recordings.json', import.meta.url);
   const body = JSON.parse(readFileSync(file, 'utf8'));
   const refused = musicBrainzRefusals(body.responses);
-  if (refused.length) {
-    console.error(`MusicBrainz refusals recorded (${refused.length}):`);
-    console.error(refused.join('\n'));
+  const incomplete = incompleteAliasRecordings(body.responses);
+  if (refused.length || incomplete.length) {
+    if (refused.length) {
+      console.error(`MusicBrainz refusals recorded (${refused.length}):`);
+      console.error(refused.join('\n'));
+    }
+    if (incomplete.length) {
+      console.error(
+        `Artist-alias recordings missing alias name and type (${incomplete.length}):`
+      );
+      console.error(incomplete.join('\n'));
+    }
     process.exit(1);
   }
   console.log('MusicBrainz 503s in recordings: 0');
+  console.log('Incomplete artist-alias recordings: 0');
 }
