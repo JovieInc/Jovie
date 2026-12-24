@@ -3,6 +3,7 @@
 import {
   createContext,
   type Dispatch,
+  type KeyboardEvent,
   type ReactNode,
   type SetStateAction,
   useContext,
@@ -11,11 +12,27 @@ import {
   useState,
 } from 'react';
 
+/** The one inline filter row a contextual index shows across the sidebar. */
+export interface ShellContextualSearch {
+  readonly label: string;
+  readonly placeholder?: string;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+}
+
 export interface ShellSidebarOverride {
   readonly key: string;
   readonly backHref?: string;
   readonly backLabel?: string;
   readonly content: ReactNode;
+  /**
+   * `replace` (default) swaps the whole sidebar for a route sidebar with Back.
+   * `contextual` keeps the global icon column and the sidebar's footprint and
+   * puts `content` in the label area under one full-width `search` row.
+   */
+  readonly layout?: 'replace' | 'contextual';
+  readonly search?: ShellContextualSearch;
 }
 
 type ShellSidebarOverrideDispatch = Dispatch<
@@ -46,8 +63,21 @@ export function ShellSidebarOverrideProvider({
   );
 }
 
+/** The route sidebar that replaces the shell's own (layout `replace`). */
 export function useShellSidebarOverride(): ShellSidebarOverride | null {
-  return useContext(ShellSidebarOverrideStateContext) ?? null;
+  const override = useContext(ShellSidebarOverrideStateContext) ?? null;
+  return override?.layout === 'contextual' ? null : override;
+}
+
+/** The contextual index a page put inside the shell's sidebar, if any. */
+export function useShellContextualIndex(): ShellSidebarOverride | null {
+  const override = useContext(ShellSidebarOverrideStateContext) ?? null;
+  return override?.layout === 'contextual' ? override : null;
+}
+
+/** True when a shell is mounted that can show a sidebar override. */
+export function useHasShellSidebarOverrideHost(): boolean {
+  return useContext(ShellSidebarOverrideDispatchContext) !== undefined;
 }
 
 export function useRegisterShellSidebarOverride(

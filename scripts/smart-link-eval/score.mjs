@@ -92,17 +92,81 @@ function ratio(numerator, denominator) {
     : Math.round((numerator / denominator) * 10_000) / 10_000;
 }
 
+const YOUTUBE_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
+function isYoutubeWatchHost(hostname) {
+  return (
+    hostname === 'youtube.com' ||
+    hostname === 'www.youtube.com' ||
+    hostname === 'm.youtube.com' ||
+    hostname === 'music.youtube.com'
+  );
+}
+
+/**
+ * The public catalog projection, applied before scoring so a watch link that
+ * lost its video id cannot pass. Must stay aligned with preservedQuery in
+ * apps/web/lib/music-resolver/public-projection.ts.
+ */
+export function projectScoredUrl(rawUrl) {
+  let url;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) {
+    return null;
+  }
+  url.hash = '';
+  if (url.hostname === 'youtu.be') {
+    const videoId = url.pathname.split('/').filter(Boolean)[0] ?? '';
+    if (!YOUTUBE_VIDEO_ID.test(videoId)) return null;
+    url.pathname = `/${videoId}`;
+    url.search = '';
+    return url.href;
+  }
+  if (isYoutubeWatchHost(url.hostname) && /^\/watch\/?$/.test(url.pathname)) {
+    const ids = url.searchParams.getAll('v');
+    const videoId = ids[0];
+    if (ids.length !== 1 || !videoId || !YOUTUBE_VIDEO_ID.test(videoId)) {
+      return null;
+    }
+    url.pathname = '/watch';
+    url.search = '';
+    url.searchParams.set('v', videoId);
+    return url.href;
+  }
+  const appleTrack =
+    url.hostname === 'music.apple.com' ||
+    url.hostname === 'geo.music.apple.com' ||
+    url.hostname === 'itunes.apple.com' ||
+    url.hostname === 'apple.co'
+      ? url.searchParams.get('i')
+      : null;
+  url.search = '';
+  if (appleTrack && /^\d+$/.test(appleTrack))
+    url.searchParams.set('i', appleTrack);
+  return url.href;
+}
+
+function scoredId(provider, rawUrl) {
+  const projected = projectScoredUrl(rawUrl);
+  return projected ? idFromUrl(provider, projected) : null;
+}
+
 function expectedIds(expectation, provider) {
   if (expectation?.status !== 'present') return [];
   return [expectation.url, ...(expectation.alternates ?? [])]
-    .map(url => idFromUrl(provider, url))
+    .map(url => scoredId(provider, url))
     .filter(Boolean);
 }
 
 function returnedIds(observation, provider) {
   return (observation?.providers ?? [])
     .filter(link => providerFamily(link.key) === provider)
-    .map(link => idFromUrl(provider, link.url) ?? link.url);
+    .map(link => scoredId(provider, link.url))
+    .filter(Boolean);
 }
 
 function hasLink(observation) {

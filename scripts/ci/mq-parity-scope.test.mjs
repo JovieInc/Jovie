@@ -30,11 +30,39 @@ test('docs-only changes allocate no MQ parity work', () => {
   const none = {
     typecheck: false,
     remaining: false,
+    structural: false,
     ovie: false,
     evals: false,
   };
   assert.deepEqual(selectMqParityScope(['docs/guide.md']), none);
   assert.deepEqual(selectMqParityScope([]), none);
+});
+
+test('scripts-only changes select structural parity the remaining twin skips', () => {
+  // #29537 left the queue on scripts/lib/linear-sync-on-merge.mjs statement
+  // coverage, a structural command its PR never ran.
+  const scope = selectMqParityScope(['scripts/lib/linear-sync-on-merge.mjs']);
+  assert.equal(scope.structural, true);
+  assert.equal(scope.remaining, false);
+  assert.equal(
+    selectMqParityScope(['scripts/hooks/warden-local-review-default.mjs'])
+      .structural,
+    true
+  );
+  assert.equal(selectMqParityScope(['apps/web/lib/foo.ts']).structural, true);
+});
+
+test('markdown alone selects no structural parity unless it is parity tooling', () => {
+  assert.equal(
+    selectMqParityScope(['canon/OPERATING_SYSTEM.md', 'docs/guide.mdx'])
+      .structural,
+    false
+  );
+  assert.equal(
+    selectMqParityScope(['docs/guide.md', 'scripts/ci-fast-lanes.mjs'])
+      .structural,
+    true
+  );
 });
 
 test('iOS sources skip typecheck but select remaining (ios-fast)', () => {

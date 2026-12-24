@@ -133,7 +133,7 @@ test.describe('Golden Path entry handoff and release smartlink overflow', () => 
       await expect(
         page.getByRole('heading', {
           level: 1,
-          name: 'Screen Cert Fixture Release',
+          name: 'Glass Coast',
         })
       ).toBeVisible();
       await expectNoDocumentOverflow(
