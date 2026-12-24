@@ -120,6 +120,19 @@ describe('demo artist fixtures (JOV-17950)', () => {
     }
   });
 
+  it('keeps claimable demo handles out of every demo screen (JOV-17950)', () => {
+    const dir = join(WEB_ROOT, 'components/features/demo');
+    const sources = readdirSync(dir).filter(
+      name => /\.tsx?$/u.test(name) && !name.includes('.test.')
+    );
+    expect(sources.length).toBeGreaterThan(0);
+    for (const name of sources) {
+      expect(readFileSync(join(dir, name), 'utf8'), name).not.toMatch(
+        /soravale|ivo[._]?lindqvist/u
+      );
+    }
+  });
+
   it('gives the demo artist a full catalog, mixed states and coming shows', () => {
     const { profile, releases, tourDates } = INTERNAL_DJ_DEMO_PERSONA;
     expect(profile.displayName).toBe('Ivo Lindqvist');
