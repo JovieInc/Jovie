@@ -25,11 +25,11 @@ describe('ReleaseArtworkImage', () => {
     ).toHaveAttribute('data-artwork-frame', 'hero');
   });
 
-  it('sends only the two sizes a fixed-size cover can use', () => {
-    render(<ReleaseArtworkImage src='/a.webp' alt='Cover' size={272} />);
-    const srcSet = screen
-      .getByRole('img', { name: 'Cover' })
-      .getAttribute('srcset');
-    expect(srcSet?.match(/ \dx/g)).toEqual([' 1x', ' 2x']);
+  it('ships a fixed-size 1x/2x image, not every breakpoint width', () => {
+    render(<ReleaseArtworkImage src='/a.webp' alt='Cover' size={40} />);
+    const image = screen.getByRole('img', { name: 'Cover' });
+    expect(image).toHaveAttribute('width', '40');
+    expect(image).toHaveAttribute('height', '40');
+    expect(image.getAttribute('srcset')?.split(',')).toHaveLength(2);
   });
 });

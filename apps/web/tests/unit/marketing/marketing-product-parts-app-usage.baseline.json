@@ -1,0 +1,30 @@
+{
+  "$comment": "Shrink-only (JOV-17951): product parts marketing mounted with no app importer when the guard landed. Never add to this list; remove an entry once the app uses the part or marketing stops mounting it.",
+  "parts": [
+    "components/features/commands/CommandPalettePanel.tsx",
+    "components/features/developers/AgentConnectorDocs.tsx",
+    "components/features/home/AuthRedirectHandler.tsx",
+    "components/features/home/ProductScreenshot.tsx",
+    "components/features/landing/LandingCTAButton.tsx",
+    "components/features/link-analytics/LinkAnalyticsPanel.tsx",
+    "components/features/pay/PayLanding.tsx",
+    "components/features/pricing/MarketingPricingPlans.tsx",
+    "components/features/pricing/PricingComparisonChart.tsx",
+    "components/features/release/ReleaseArtworkImage.tsx",
+    "components/features/release/ReleaseScheduleFields.tsx",
+    "components/features/tracking/EditorialRetargeting.tsx",
+    "components/features/visibility-audit/VisibilityAuditOffer.tsx",
+    "components/homepage/HomepageCertifiedSections.tsx",
+    "components/homepage/HomepageTrackedLink.tsx",
+    "components/homepage/hero-light/HomepageHeroCanvas.tsx",
+    "components/molecules/BlogMarkdownReader.tsx",
+    "components/organisms/AboutPageContent.tsx",
+    "components/organisms/BlogAuthorPage.tsx",
+    "components/organisms/BlogCategoryContent.tsx",
+    "components/organisms/BlogPostPage.tsx",
+    "components/organisms/ComparisonPageContent.tsx",
+    "components/organisms/PricingRecipeBody.tsx",
+    "components/organisms/SupportPageContent.tsx",
+    "components/organisms/ValuesPageContent.tsx"
+  ]
+}
