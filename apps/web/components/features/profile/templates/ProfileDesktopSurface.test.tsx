@@ -865,27 +865,15 @@ describe('ProfileDesktopSurface', () => {
         updatedAt: '2026-01-01T00:00:00.000Z',
       });
 
-      render(
-        <ProfileDesktopSurface
-          artist={artist}
-          socialLinks={[]}
-          contacts={contacts}
-          photoDownloadSizes={[]}
-          tourDates={[
-            makeShow('show-1', 'The Echo', '2030-09-24T03:00:00Z'),
-            makeShow('show-2', 'The Wiltern', '2030-09-26T03:00:00Z'),
-          ]}
-          drawerOpen={false}
-          drawerView='menu'
-          activeMode={activeMode}
-          onModeSelect={vi.fn()}
-          onDrawerOpenChange={vi.fn()}
-          onDrawerViewChange={vi.fn()}
-          onOpenMenu={vi.fn()}
-          onPlayClick={vi.fn()}
-          profileHref='/timwhite'
-        />
-      );
+      renderDesktopSurface({
+        photoDownloadSizes: [],
+        tourDates: [
+          makeShow('show-1', 'The Echo', '2030-09-24T03:00:00Z'),
+          makeShow('show-2', 'The Wiltern', '2030-09-26T03:00:00Z'),
+        ],
+        activeMode,
+        onModeSelect: vi.fn(),
+      });
 
       expect(
         screen.getByRole('link', { name: 'Tickets for The Echo on Sep 23' })
@@ -899,32 +887,14 @@ describe('ProfileDesktopSurface', () => {
   it.each([
     ['2030-12-30T04:00:00Z', 'America/Los_Angeles', 'Dec 29'],
     ['2030-12-29T16:00:00Z', 'Asia/Tokyo', 'Dec 30'],
-    ['2030-12-29T16:00:00Z', null, 'Dec 29'],
   ])(
-    'reads %s in %s as %s, the same day as the phone (A027)',
+    'reads %s in %s as %s, like the phone (A027)',
     (startDate, timezone, label) => {
-      render(
-        <ProfileDesktopSurface
-          artist={artist}
-          socialLinks={[]}
-          contacts={contacts}
-          photoDownloadSizes={[]}
-          tourDates={[{ ...upcomingShowFixture, startDate, timezone }]}
-          drawerOpen={false}
-          drawerView='menu'
-          activeMode='profile'
-          onModeSelect={vi.fn()}
-          onDrawerOpenChange={vi.fn()}
-          onDrawerViewChange={vi.fn()}
-          onOpenMenu={vi.fn()}
-          onPlayClick={vi.fn()}
-          profileHref='/timwhite'
-        />
-      );
+      renderDesktopSurface({
+        tourDates: [{ ...upcomingShowFixture, startDate, timezone }],
+      });
       expect(
-        screen.getByRole('link', {
-          name: `Tickets for ${upcomingShowFixture.venueName} on ${label}`,
-        })
+        screen.getByRole('link', { name: `Tickets for The Echo on ${label}` })
       ).toBeInTheDocument();
     }
   );

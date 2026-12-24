@@ -22,7 +22,6 @@ import { ArtistNotificationsCTA } from './artist-notifications-cta/ArtistNotific
 import { subscriptionMutedActionClassName } from './artist-notifications-cta/shared';
 import type { NotificationSourceContext } from './artist-notifications-cta/types';
 import { ProfileDrawerShell } from './ProfileDrawerShell';
-import { formatDay, formatMonth } from './templates/profile-desktop-format';
 
 interface TourModePanelProps {
   readonly artist: Artist;
@@ -60,25 +59,32 @@ function getTicketStatusLabel(
   return 'No Tickets';
 }
 
+function toDisplayDate(value: string) {
+  const parsed = new Date(value);
+
+  return {
+    month: new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      timeZone: 'UTC',
+    }).format(parsed),
+    day: new Intl.DateTimeFormat('en-US', {
+      day: '2-digit',
+      timeZone: 'UTC',
+    }).format(parsed),
+  };
+}
+
 function DateBox({
   date,
-  timezone,
   featured: _featured,
   muted = false,
 }: Readonly<{
   readonly date: string;
-  readonly timezone: string | null;
   readonly featured: boolean;
   /** Cancelled rows mute the whole row with tokens instead of container opacity. */
   readonly muted?: boolean;
 }>) {
-  const displayDate = useMemo(
-    () => ({
-      month: formatMonth(date, timezone),
-      day: formatDay(date, timezone),
-    }),
-    [date, timezone]
-  );
+  const displayDate = useMemo(() => toDisplayDate(date), [date]);
 
   return (
     <div className='flex w-11 shrink-0 flex-col items-center justify-center'>
@@ -134,12 +140,7 @@ function TourDateRow({
         // fails WCAG 2.2 AA (axe color-contrast).
       )}
     >
-      <DateBox
-        date={item.date.startDate}
-        timezone={item.date.timezone}
-        featured={false}
-        muted={cancelled}
-      />
+      <DateBox date={item.date.startDate} featured={false} muted={cancelled} />
 
       <div className='min-w-0'>
         <p
@@ -160,7 +161,7 @@ function TourDateRow({
           href={item.date.ticketUrl ?? undefined}
           // JOV-4429: unique accessible name per date — a shared ticketing
           // URL would otherwise render as a duplicate "Tickets" CTA cluster.
-          aria-label={`Tickets for ${item.date.venueName} — ${location} on ${formatMonth(item.date.startDate, item.date.timezone)} ${formatDay(item.date.startDate, item.date.timezone)}`}
+          aria-label={`Tickets for ${item.date.venueName} — ${location}`}
           onClick={event => {
             track('event_click', {
               artist_id: artistId,
