@@ -5,6 +5,7 @@ import { applyVictimRearms } from '../../merge-group-victim-rearm.mjs';
 import {
   HOMEPAGE_BASELINE_PATH,
   HOMEPAGE_CHECK_NAME,
+  lazyHomepageReaders,
   PICTURE_DIFFERS_TITLE,
   readHomepagePictureVerdict,
 } from '../homepage-picture-admission.mjs';
@@ -281,5 +282,91 @@ test('check runs read through checksRequest, commits and pulls through request',
   );
   assert.ok(
     commits.length === 2 && commits.every(path => !path.includes('check-runs'))
+  );
+});
+
+test('a client that fails to load admits, and loads once per run', async () => {
+  let loads = 0;
+  const readers = lazyHomepageReaders({
+    load: async () => {
+      loads += 1;
+      throw new Error('Cannot find module packages/api-client/github.ts');
+    },
+    checksToken: 'ghs_job',
+    pullsToken: 'ghs_app',
+    call: {},
+  });
+  for (let i = 0; i < 2; i += 1) {
+    const result = await readHomepagePictureVerdict({
+      ...readers,
+      repository,
+      headSha: head,
+    });
+    assert.equal(result.action, 'admit');
+    assert.match(result.reason, /^unreadable:Cannot find module/u);
+  }
+  assert.equal(loads, 1);
+});
+
+test('lazily loaded readers still refuse a real difference, each with its own token', async () => {
+  const fake = api({
+    runs: [run(30, 'failure')],
+    annotations: { 30: differs },
+  });
+  const tokens = [];
+  let loads = 0;
+  const readers = lazyHomepageReaders({
+    load: async () => {
+      loads += 1;
+      return {
+        createGitHubClient: ({ token }) => ({
+          rest: async (method, path, body, call) => {
+            assert.equal(method, 'GET');
+            assert.equal(body, undefined);
+            assert.deepEqual(call, { priority: 'report' });
+            tokens.push([token, path.includes('check-runs')]);
+            const data = await fake.request(path);
+            return { json: () => data };
+          },
+        }),
+      };
+    },
+    checksToken: 'ghs_job',
+    pullsToken: 'ghs_app',
+    call: { priority: 'report' },
+  });
+  const result = await readHomepagePictureVerdict({
+    ...readers,
+    repository,
+    headSha: head,
+  });
+  assert.equal(result.action, 'refuse');
+  assert.equal(loads, 1);
+  assert.ok(
+    tokens.every(
+      ([token, checks]) => token === (checks ? 'ghs_job' : 'ghs_app')
+    )
+  );
+  assert.ok(tokens.some(([, checks]) => !checks));
+});
+
+test('green enroll loads the API client only inside the homepage readers', () => {
+  const workflow = readFileSync(
+    new URL(
+      '../../../.github/workflows/merge-queue-green-enroll.yml',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const lazy = workflow.indexOf('homepagePolicy.lazyHomepageReaders({');
+  const loaders = [...workflow.matchAll(/api-client\/github\.ts/gu)].map(
+    m => m.index
+  );
+  assert.ok(lazy > 0);
+  assert.ok(loaders.some(at => at > lazy && at - lazy < 400));
+  assert.ok(
+    !/const checksReader|createGitHubClient\(\{ token: process\.env\.RECHECK_TOKEN/u.test(
+      workflow
+    )
   );
 });

@@ -361,14 +361,17 @@ jobs:
             const homepagePolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/homepage-picture-admission.mjs`
             ));
-            const { createGitHubClient } = await import(pathToFileURL(
-              `${process.env.GITHUB_WORKSPACE}/packages/api-client/github.ts`
-            ));
             // The job token carries checks: read; the app token does not. The
-            // app token reads a baseline commit's pull request.
-            const checksReader = createGitHubClient({ token: process.env.RECHECK_TOKEN });
-            const pullsReader = createGitHubClient({ token: process.env.GIT_FETCH_TOKEN });
-            const checksCall = { priority: 'report', timeoutMs: 10_000, maxAttempts: 2, maxWaitMs: 0 };
+            // app token reads a baseline commit's pull request. The API client
+            // loads on the first homepage read, so a failed load admits.
+            const homepageReaders = homepagePolicy.lazyHomepageReaders({
+              load: () => import(pathToFileURL(
+                `${process.env.GITHUB_WORKSPACE}/packages/api-client/github.ts`
+              )),
+              checksToken: process.env.RECHECK_TOKEN,
+              pullsToken: process.env.GIT_FETCH_TOKEN,
+              call: { priority: 'report', timeoutMs: 10_000, maxAttempts: 2, maxWaitMs: 0 },
+            });
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
             // deletes a stale lane-fix-red; this token cannot remove labels.
@@ -1151,8 +1154,7 @@ jobs:
               const homepage = !process.env.RECHECK_TOKEN
                 ? { action: 'admit', reason: 'unreadable:no-checks-token', runUrl: null }
                 : await homepagePolicy.readHomepagePictureVerdict({
-                  checksRequest: path => checksReader.rest('GET', path, undefined, checksCall).then(response => response.json()),
-                  request: path => pullsReader.rest('GET', path, undefined, checksCall).then(response => response.json()),
+                  ...homepageReaders,
                   repository: `${owner}/${repo}`,
                   headSha: pr.headRefOid,
                 });

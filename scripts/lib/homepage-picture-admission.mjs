@@ -83,6 +83,33 @@ export function baselineChangedAfterRun(run, commits, pulls) {
   return mergedAt > startedAt;
 }
 
+// Load the API client only when a homepage read needs it, once per run. A
+// failed load rejects that read, which admits like any other read error, so
+// it can never stop enrollment of other heads.
+/**
+ * @param {{
+ *   load: () => Promise<{ createGitHubClient: (options: { token?: string }) => { rest: (method: string, path: string, body: undefined, call: object) => Promise<{ json: () => any }> } }>,
+ *   checksToken?: string,
+ *   pullsToken?: string,
+ *   call: object,
+ * }} options
+ */
+export function lazyHomepageReaders({ load, checksToken, pullsToken, call }) {
+  let clients;
+  const clientsOnce = () =>
+    (clients ??= Promise.resolve()
+      .then(() => load())
+      .then(({ createGitHubClient }) => ({
+        checks: createGitHubClient({ token: checksToken }),
+        pulls: createGitHubClient({ token: pullsToken }),
+      })));
+  const reader = key => async path => {
+    const client = (await clientsOnce())[key];
+    return (await client.rest('GET', path, undefined, call)).json();
+  };
+  return { checksRequest: reader('checks'), request: reader('pulls') };
+}
+
 // request(path) and checksRequest(path) resolve to parsed JSON for a GET on
 // the REST API; checksRequest reads check runs and needs checks: read,
 // request reads commits and their pull requests. Any read failure admits:
