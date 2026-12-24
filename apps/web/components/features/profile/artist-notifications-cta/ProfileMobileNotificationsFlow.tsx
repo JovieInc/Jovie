@@ -49,6 +49,7 @@ interface ProfileMobileNotificationsFlowProps {
   readonly portalContainer?: HTMLElement | null;
   readonly artistName: string;
   readonly channel?: 'email' | 'sms';
+  readonly smsEnabled?: boolean;
   readonly country: CountryOption;
   readonly step: ProfileMobileNotificationsFlowStep;
   readonly accentHex?: string | null;
@@ -107,12 +108,7 @@ export function ScreenShell({
   body,
   children,
   footer,
-  /**
-   * `compact` vertically centers the title + field + CTA as one balanced group
-   * instead of stretching the field region and pinning the footer to the bottom.
-   * Used for short single-field steps so the field and CTA
-   * read as one unit with no dead vertical space (JOV-3555).
-   */
+  /** Centres title, field and CTA as one group on short steps (JOV-3555). */
   compact = false,
 }: Readonly<{
   title: string;
@@ -351,6 +347,7 @@ export function ProfileMobileNotificationsFlow({
   portalContainer,
   artistName,
   channel = 'email',
+  smsEnabled = false,
   country,
   step,
   accentHex = '#8b5cf6',
@@ -504,7 +501,7 @@ export function ProfileMobileNotificationsFlow({
 
   const screen = (() => {
     if (step === 'email') {
-      const isSms = channel === 'sms';
+      const isSms = smsEnabled && channel === 'sms';
       const fieldValue = isSms ? phoneInput : emailInput;
       return (
         <ScreenShell
@@ -532,36 +529,40 @@ export function ProfileMobileNotificationsFlow({
                   Privacy
                 </a>
               </p>
-              <div className='flex items-center justify-between gap-3'>
-                <button
-                  type='button'
-                  onClick={() => onChannelChange(isSms ? 'email' : 'sms')}
-                  disabled={isSubmitting}
-                  className='inline-flex h-11 items-center gap-1.5 rounded-full text-xs font-semibold text-white/62 transition-colors duration-subtle hover:text-white disabled:cursor-not-allowed disabled:opacity-50'
-                >
-                  {isSms ? (
-                    <Mail className='size-3.5' />
-                  ) : (
-                    <MessageCircle className='size-3.5' />
-                  )}
-                  {isSms ? 'Switch to email' : 'Switch to SMS'}
-                </button>
-                {onDismissCapture ? (
-                  <button
-                    type='button'
-                    onClick={onDismissCapture}
-                    disabled={isSubmitting}
-                    className='inline-flex h-11 items-center rounded-full text-xs font-semibold text-white/60 transition-colors duration-subtle hover:text-white/70 disabled:cursor-not-allowed disabled:opacity-50'
-                  >
-                    Not now
-                  </button>
-                ) : null}
-              </div>
+              {smsEnabled || onDismissCapture ? (
+                <div className='flex items-center justify-between gap-3'>
+                  {smsEnabled ? (
+                    <button
+                      type='button'
+                      onClick={() => onChannelChange(isSms ? 'email' : 'sms')}
+                      disabled={isSubmitting}
+                      className='inline-flex h-11 items-center gap-1.5 rounded-full text-xs font-semibold text-white/62 transition-colors duration-subtle hover:text-white disabled:cursor-not-allowed disabled:opacity-50'
+                    >
+                      {isSms ? (
+                        <Mail className='size-3.5' />
+                      ) : (
+                        <MessageCircle className='size-3.5' />
+                      )}
+                      {isSms ? 'Switch to email' : 'Switch to SMS'}
+                    </button>
+                  ) : null}
+                  {onDismissCapture ? (
+                    <button
+                      type='button'
+                      onClick={onDismissCapture}
+                      disabled={isSubmitting}
+                      className='inline-flex h-11 items-center rounded-full text-xs font-semibold text-white/60 transition-colors duration-subtle hover:text-white/70 disabled:cursor-not-allowed disabled:opacity-50'
+                    >
+                      Not now
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           }
         >
           <InlineCaptureField
-            channel={channel}
+            channel={isSms ? 'sms' : 'email'}
             country={country}
             isCountryOpen={isCountryOpen}
             value={fieldValue}

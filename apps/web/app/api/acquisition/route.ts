@@ -17,6 +17,10 @@ import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { parseJsonBody } from '@/lib/http/parse-json';
 import {
+  toRecordedAddress,
+  toRecordedReferrer,
+} from '@/lib/privacy/recorded-address';
+import {
   acquisitionCaptureGlobalLimiter,
   acquisitionCaptureIpLimiter,
   createRateLimitHeaders,
@@ -158,7 +162,13 @@ export async function POST(request: NextRequest) {
     ? new Date(signed.iat).toISOString()
     : parsed.data.capturedAt;
   const firstTouchJson = JSON.stringify({
-    ...(signed ? toReceiptFirstTouch(signed) : parsed.data.firstTouch),
+    ...(signed
+      ? toReceiptFirstTouch(signed)
+      : {
+          ...parsed.data.firstTouch,
+          landingPath: toRecordedAddress(parsed.data.firstTouch.landingPath),
+          referrer: toRecordedReferrer(parsed.data.firstTouch.referrer),
+        }),
     ...(isSyntheticTraffic(request.headers) ? { synthetic: true } : {}),
   });
 

@@ -104,16 +104,17 @@ vi.mock(
 );
 
 vi.mock('@/features/profile/ProfileHomeRail', () => ({
-  ProfileHomeRail: ({
-    featuredAccent,
-  }: {
+  ProfileHomeRail: (props: {
     readonly featuredAccent?: { accent: string; strength: string };
+    readonly renderTrailing?: (slug: string | null) => React.ReactNode;
   }) => (
     <div
       data-testid='mock-profile-home-rail'
-      data-featured-accent={featuredAccent?.accent}
-      data-featured-strength={featuredAccent?.strength}
-    />
+      data-featured-accent={props.featuredAccent?.accent}
+      data-featured-strength={props.featuredAccent?.strength}
+    >
+      {props.renderTrailing?.(null)}
+    </div>
   ),
 }));
 
@@ -374,8 +375,6 @@ describe('ProfileCompactSurface', () => {
   });
 
   it('exposes the interactive render mode so md+ embedded chrome still reserves the dock', () => {
-    // From md up the live profile passes presentation="embedded" and still
-    // renders the dock; the dock-reservation CSS keys off data-render-mode.
     renderSurface({ presentation: 'embedded' });
 
     const surface = screen.getByTestId('profile-compact-surface');

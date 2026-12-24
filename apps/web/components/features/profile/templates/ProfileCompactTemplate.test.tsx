@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as shell from '@/components/organisms/profile-shell/useProfileShell';
 import type { PublicRelease } from '@/features/profile/releases/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PROFILE_STORY_ARTIST } from '../profile-story-fixture';
@@ -67,7 +68,19 @@ describe('ProfileCompactTemplate states', () => {
   afterEach(() => {
     phoneSheet?.remove();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
+
+  it.each([false, true])(
+    'honors the server SMS decision on a Pro profile: %s',
+    smsEnabled => {
+      const hook = vi.spyOn(shell, 'useProfileShell');
+      renderTemplate({ enableDynamicEngagement: true, smsEnabled });
+      expect(hook).toHaveBeenCalledWith(
+        expect.objectContaining({ smsEnabled })
+      );
+    }
+  );
 
   it('labels an embedded preview unless asked for a bare picture', async () => {
     const { unmount } = renderTemplate({ embeddedPreview: true });

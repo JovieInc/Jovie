@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { COUNTRY_OPTIONS } from '@/features/profile/notifications';
+import { canStartFanSms } from '@/lib/notifications/capture-validation';
 import { ProfileMobileNotificationsFlow } from './ProfileMobileNotificationsFlow';
 
 // Exercise the actual initial frame; the global Motion stub drops its wrapper.
@@ -20,6 +21,7 @@ function renderFlow(
       presentation='inline'
       artistName='Tim White'
       channel='email'
+      smsEnabled={canStartFanSms(true, true, 'US')}
       country={COUNTRY_OPTIONS[0]}
       step='preferences'
       emailInput=''
@@ -94,6 +96,24 @@ describe('ProfileMobileNotificationsFlow', () => {
         boxShadow:
           '0 20px 44px rgba(0,0,0,0.28), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)',
       });
+    }
+  );
+
+  it.each([
+    [false, true, 'US'],
+    [true, false, 'CA'],
+    [true, true, 'GB'],
+  ] as const)(
+    'shows only email even with stale SMS state: pro=%s ready=%s country=%s',
+    (pro, ready, country) => {
+      const { container } = renderFlow({
+        step: 'email',
+        channel: 'sms',
+        smsEnabled: canStartFanSms(pro, ready, country),
+      });
+      expect(screen.getByLabelText('Email Address')).toBeVisible();
+      expect(container).not.toHaveTextContent(/SMS|automated texts/i);
+      expect(screen.queryByLabelText('Phone Number')).toBeNull();
     }
   );
 

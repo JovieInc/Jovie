@@ -1,12 +1,10 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   BarChart3,
-  Bell,
   Check,
   Contact,
   FileText,
   Music2,
-  Play,
   QrCode,
   Radio,
   Sparkles,
@@ -163,7 +161,6 @@ const PROFILE_FEATURES = [
   { label: '1.1', title: 'Adaptive CTA' },
   { label: '1.2', title: 'Email and SMS notifications' },
   { label: '1.3', title: 'Streaming preference memory' },
-  { label: '1.4', title: 'Custom domains' },
 ] as const;
 
 /**
@@ -207,19 +204,9 @@ const DEEPLINKS = [
 
 const AI_FEATURES = [
   {
-    title: 'Spotify Canvas',
-    body: 'Turn album art into an upload-ready Canvas loop.',
-    icon: Play,
-  },
-  {
     title: 'Chat editing',
     body: 'Edit profile copy, links, and bio from a grounded chat surface.',
     icon: Sparkles,
-  },
-  {
-    title: 'Impersonation alerts',
-    body: 'Watch for fake profiles using your name, likeness, or artwork.',
-    icon: Bell,
   },
   {
     title: 'Apple lyrics',
@@ -259,7 +246,6 @@ const COMPARISON = [
     items: [
       'Adaptive subscribe or listen CTA',
       'Smart links for every release',
-      'Fan notifications built in',
       'Owned brand and profile context',
     ],
   },

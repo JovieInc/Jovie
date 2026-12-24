@@ -23,9 +23,10 @@ export interface ShareGateContact {
   email: string | null;
   phone: string | null;
   emailVisibleToArtist?: boolean;
+  emailPending?: boolean;
 }
 
-export type ShareState = 'shared' | 'revoked';
+export type ShareState = 'shared' | 'revoked' | 'pending';
 
 export interface SharedContactKeys {
   readonly emails: ReadonlyMap<string, ShareState>;
@@ -43,6 +44,7 @@ export interface ShareSubscriptionRow {
   readonly optInAt: Date | string | null;
   readonly optOutAt: Date | string | null;
   readonly unsubscribedAt: Date | string | null;
+  readonly confirmedAt: Date | string | null;
 }
 
 const epoch = (value: Date | string | null | undefined): number | null => {
@@ -80,7 +82,13 @@ export function resolveShareKeys(
 ): SharedContactKeys {
   const acc = new Map<
     string,
-    { kind: 'email' | 'phone'; key: string; optIn: number; revoke: number }
+    {
+      kind: 'email' | 'phone';
+      key: string;
+      optIn: number;
+      revoke: number;
+      pending: boolean;
+    }
   >();
   const touch = (
     kind: 'email' | 'phone',
@@ -93,7 +101,16 @@ export function resolveShareKeys(
       key,
       optIn: Number.NEGATIVE_INFINITY,
       revoke: Number.NEGATIVE_INFINITY,
+      pending: false,
     };
+    const confirmed = epoch(row.confirmedAt);
+    if (
+      kind === 'email' &&
+      !row.unsubscribedAt &&
+      (confirmed === null || confirmed > Date.now())
+    ) {
+      cur.pending = true;
+    }
     cur.optIn = Math.max(cur.optIn, epoch(row.optInAt) ?? cur.optIn);
     cur.revoke = Math.max(
       cur.revoke,
@@ -108,10 +125,11 @@ export function resolveShareKeys(
   }
   const emails = new Map<string, ShareState>();
   const phones = new Map<string, ShareState>();
-  for (const { kind, key, optIn, revoke } of acc.values()) {
+  for (const { kind, key, optIn, revoke, pending } of acc.values()) {
     const shared = optIn > revoke;
     let state: ShareState | null = null;
-    if (shared) state = 'shared';
+    if (pending) state = 'pending';
+    else if (shared) state = 'shared';
     else if (revoke > Number.NEGATIVE_INFINITY) state = 'revoked';
     if (state) (kind === 'email' ? emails : phones).set(key, state);
   }
@@ -127,7 +145,7 @@ export function resolveShareKeys(
 export function applyShareGate<T extends ShareGateContact>(
   rows: readonly T[],
   keys: SharedContactKeys
-): Array<T & { emailVisibleToArtist: boolean }> {
+): Array<T & { emailVisibleToArtist: boolean; emailPending?: boolean }> {
   return rows.map(row => {
     const states: (ShareState | undefined)[] = [
       row.email == null
@@ -137,6 +155,15 @@ export function applyShareGate<T extends ShareGateContact>(
         ? undefined
         : keys.phones.get(normalizeSharePhone(row.phone)),
     ];
+    if (states.includes('pending')) {
+      return {
+        ...row,
+        email: null,
+        phone: null,
+        emailPending: true,
+        emailVisibleToArtist: false,
+      };
+    }
     const visible = states.includes('shared') && !states.includes('revoked');
     return visible
       ? { ...row, emailVisibleToArtist: true }
@@ -146,9 +173,9 @@ export function applyShareGate<T extends ShareGateContact>(
 
 /** Client defense in depth: may this row leave the app (CSV, vCard, copy)? Fails closed. */
 export function canShareContactOut(
-  row: Pick<ShareGateContact, 'emailVisibleToArtist'>
+  row: Pick<ShareGateContact, 'emailVisibleToArtist' | 'emailPending'>
 ): boolean {
-  return row.emailVisibleToArtist === true;
+  return !row.emailPending && row.emailVisibleToArtist === true;
 }
 
 /** Client: strip contact details from a row that is not shared. */
