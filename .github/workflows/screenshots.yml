@@ -1162,6 +1162,9 @@ jobs:
         run: |
           pnpm run shots:render --stale
           pnpm exec tsx scripts/product-shots/report-stale.ts --check
+          # Shots the art-direction guard rejects would block the whole
+          # screenshot PR; fail here so they roll back and are named.
+          node ../../scripts/invariants/art-direction/product-shots.mjs
 
       - name: Stop production server for product shots
         if: always() && env.SCREENSHOT_SERVER_PGID != ''

@@ -52,4 +52,24 @@ describe('MarketingCenteredStageHero', () => {
     ).toBeTruthy();
     expect(stage).toHaveTextContent('Live rows');
   });
+
+  it('takes a ready-made primary button, such as a tracked download', () => {
+    render(
+      <MarketingCenteredStageHero
+        headingId='t'
+        owner='apps/web/components/marketing/MarketingCenteredStageHero.test.tsx'
+        title='Download'
+        support='One line.'
+        primaryCta={<button type='button'>Download for Mac</button>}
+        stageTestId='stage'
+      >
+        <p>App</p>
+      </MarketingCenteredStageHero>
+    );
+    const hero = screen.getByTestId('marketing-section-hero');
+    expect(
+      within(hero).getByRole('button', { name: 'Download for Mac' })
+    ).toBeVisible();
+    expect(within(hero).queryAllByRole('link')).toHaveLength(0);
+  });
 });

@@ -153,7 +153,7 @@ describe('OnboardingCheckoutClient', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
 
     expect(
-      screen.getByRole('heading', { name: 'Upgrade To Artist Presence' })
+      screen.getByRole('heading', { name: 'Upgrade to Artist Presence' })
     ).toBeInTheDocument();
     expect(screen.getByText('Tim White')).toBeInTheDocument();
     expect(screen.getByText('@timwhite')).toBeInTheDocument();
@@ -327,7 +327,7 @@ describe('OnboardingCheckoutClient', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Upgrade To Artist Presence' })
+      screen.getByRole('heading', { name: 'Upgrade to Artist Presence' })
     ).toBeInTheDocument();
     expect(screen.getAllByText(/free forever/i).length).toBeGreaterThan(0);
     expect(
@@ -343,7 +343,7 @@ describe('OnboardingCheckoutClient', () => {
 
     // Hierarchy: heading → profile identity → highlights → price → CTA → free keep.
     const heading = screen.getByRole('heading', {
-      name: 'Upgrade To Artist Presence',
+      name: 'Upgrade to Artist Presence',
     });
     const cta = screen.getByRole('button', {
       name: 'Upgrade to Artist Presence',
@@ -473,7 +473,7 @@ describe('OnboardingCheckoutClient', () => {
     );
 
     const card = screen.getByTestId('claim-time-proof');
-    expect(card).toHaveTextContent('Found From Your Profile');
+    expect(card).toHaveTextContent('Found from your profile');
     expect(card).toHaveTextContent('Tracks12');
     expect(card).toHaveTextContent('Handle@timwhite');
     expect(card).not.toHaveTextContent('https://jov.ie/timwhite');

@@ -10,6 +10,7 @@ import {
   artistUrlIdentity,
   UnsupportedCatalogSourceError,
 } from './catalog-url';
+import { recoverCatalogUrlIsrc } from './catalog-url-isrc';
 import {
   type ArtistCandidate,
   type CatalogAlbum,
@@ -104,6 +105,11 @@ async function resolveTrack(
         confidence: direct.confidence,
       },
     ];
+    const recovered =
+      direct.isrc ?? (await recoverCatalogUrlIsrc(direct, sources, territory));
+    // A recovered ISRC proves the song. Fanning it out emits a different
+    // release of that song, which is a wrong link, and those links vanish in
+    // the outage that the recovery depended on.
     const links = direct.isrc
       ? await fanOutIsrc(sources, direct.isrc, territory, seed)
       : seed;
@@ -113,7 +119,7 @@ async function resolveTrack(
       {
         title: direct.title,
         artist: direct.artist,
-        isrc: direct.isrc,
+        isrc: recovered,
         upc: direct.upc,
         mbid: null,
       },

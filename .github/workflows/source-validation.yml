@@ -620,7 +620,9 @@ jobs:
       # The merge group's Path Changes job runs this trusted classifier and
       # fails PR Ready on any path no lane rule maps, ejecting the whole group.
       # Run the same classifier here so the PR fails before enqueue instead.
+      # run_macos is the bit Path Changes maps to run_desktop_bundle_budget.
       - name: Classify product lanes with the trusted base classifier
+        id: product-lanes
         if: matrix.lane == 'types'
         shell: bash
         env:
@@ -641,10 +643,21 @@ jobs:
             --files-from "$lane_dir/changed-paths.txt" \
             --base-ref "$base_sha" \
             --head-ref HEAD \
-            --json-out "$lane_dir/receipt.json"
+            --json-out "$lane_dir/receipt.json" \
+            --github-output "$lane_dir/github-output.txt"
           # The classifier only runs when invoked as its own entry point; a
           # missing receipt means it never ran, which must not read as a pass.
           test -s "$lane_dir/receipt.json"
+          # A missing run_macos bit must not read as "do not check the bundle".
+          grep -q '^run_macos=' "$lane_dir/github-output.txt"
+          if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+            cat "$lane_dir/github-output.txt" >> "$GITHUB_OUTPUT"
+          fi
+      # Same command as the merge-group check. That check runs only after
+      # enqueue, when Path Changes has already selected mac. Fail the PR first.
+      - name: Check desktop bundle budget
+        if: matrix.lane == 'types' && steps.product-lanes.outputs.run_macos == 'true'
+        run: pnpm --filter @jovie/desktop run test:bundle-size
       # actionlint also runs in the merge group (ci-fast), but a workflow edit
       # that fails it there ejects the whole group (#23060: an unquoted
       # run-name with " #" was read as a YAML comment). Lint at PR time so

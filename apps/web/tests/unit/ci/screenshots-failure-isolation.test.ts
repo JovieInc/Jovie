@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 const ROOT = resolve(__dirname, '../../../../..');
 const read = (path: string) => readFileSync(resolve(ROOT, path), 'utf8');
 
-type Step = { name?: string; id?: string; if?: string };
+type Step = { name?: string; id?: string; if?: string; run?: string };
 type Job = { if?: string; steps: Step[]; outputs?: Record<string, string> };
 const workflow = parseYaml(read('.github/workflows/screenshots.yml')) as {
   jobs: Record<string, Job>;
@@ -70,6 +70,10 @@ describe('Product Screenshots failure isolation', () => {
     );
     expect(keep?.if).toBe(
       "${{ !cancelled() && steps.product-shot-repair.outcome == 'failure' }}"
+    );
+    const repair = steps.find(step => step.id === 'product-shot-repair');
+    expect(repair?.run).toMatch(
+      /shots:render --stale[\s\S]*node \.\.\/\.\.\/scripts\/invariants\/art-direction\/product-shots\.mjs/
     );
     for (const name of [
       'Download generated screenshot catalog',

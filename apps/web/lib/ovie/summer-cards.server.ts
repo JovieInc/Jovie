@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { and, desc, sql as drizzleSql, eq, like } from 'drizzle-orm';
-import { z } from 'zod';
 import { db } from '@/lib/db';
 import { ovieOperatingKv } from '@/lib/db/schema/ovie';
 import {
@@ -12,13 +11,17 @@ import {
 } from './summer-card-decision-policy';
 import { summerCardId, summerCardPayloadDigest } from './summer-card-digest';
 import {
+  type StoredCard,
+  storedCardSchema,
+  toCard,
+} from './summer-card-record';
+import {
   effectiveSummerCardDeadline,
   isFreshSummerBuyerScreenshot,
   SUMMER_CARD_DEFAULT_DECIDER,
   SUMMER_CARD_MAX_FEEDBACK,
   type SummerCard,
   type SummerCardInput,
-  summerBuyerScreenshotSchema,
   summerCardDecisionContract,
 } from './summer-cards';
 
@@ -27,57 +30,10 @@ import {
  * derived from the idempotency key, so the primary key settles replay races.
  */
 const KEY_PREFIX = 'summer-card:';
+/** A lost compare-and-set re-reads the card this many times. */
+const CARD_WRITE_ATTEMPTS = 3;
 
-const storedCardSchema = z.object({
-  id: z.string(),
-  idempotencyKey: z.string(),
-  payloadDigest: z.string(),
-  kind: z.enum(['outbound', 'spend', 'taste', 'decision']),
-  product: z.enum(['jov', 'lyb', 'company']),
-  title: z.string(),
-  body: z.string(),
-  recommendation: z.string(),
-  defaultIfSilent: z.string().nullable(),
-  recipient: z.string().nullable(),
-  amountUsd: z.number().nullable(),
-  preflightReceiptId: z.string().nullable().default(null),
-  evidence: z.array(z.string()),
-  facts: z.array(z.string()).default([]),
-  buyerScreenshot: summerBuyerScreenshotSchema.optional(),
-  status: z.enum(['pending', 'approved', 'rejected']),
-  comment: z.string().nullable(),
-  decidedBy: z.string().nullable(),
-  createdAt: z.string(),
-  decidedAt: z.string().nullable(),
-  nativeDecisionRevision: z.string().optional(),
-  // Deadline contract fields; rows filed before it parse with legacy defaults.
-  decideBy: z.string().nullable().default(null),
-  defaultDecision: z.enum(['approve', 'reject', 'none']).default('reject'),
-  resolution: z.enum(['founder', 'default']).nullable().default(null),
-  feedback: z
-    .array(z.object({ comment: z.string(), at: z.string() }))
-    .default([]),
-  feedbackAt: z.string().nullable().default(null),
-});
-
-type StoredCard = z.infer<typeof storedCardSchema>;
 type StoredCardRow = { readonly card: StoredCard; readonly raw: unknown };
-
-function toCard(stored: StoredCard): SummerCard {
-  const {
-    payloadDigest: _digest,
-    decidedBy: _decidedBy,
-    nativeDecisionRevision: _nativeDecisionRevision,
-    ...card
-  } = stored;
-  return {
-    ...card,
-    decideBy: effectiveSummerCardDeadline(stored),
-    // Cards decided before the contract were decided by the founder.
-    resolution:
-      stored.resolution ?? (stored.status === 'pending' ? null : 'founder'),
-  };
-}
 
 /** The parsed card plus the raw JSON the compare-and-set must match. */
 async function readStoredRow(id: string): Promise<StoredCardRow | null> {
@@ -165,11 +121,18 @@ export async function getSummerCardApprovalEvidence(
 export type SummerCardSubmission =
   | { readonly outcome: 'created'; readonly card: SummerCard }
   | { readonly outcome: 'replayed'; readonly card: SummerCard }
+  | { readonly outcome: 'revised'; readonly card: SummerCard }
   | { readonly outcome: 'conflict' };
+
+export interface SummerCardSubmitOptions {
+  /** Rewrite a still-pending card whose facts changed; never a decided one. */
+  readonly revisePending?: boolean;
+}
 
 export async function submitSummerCard(
   input: SummerCardInput,
-  now = new Date()
+  now = new Date(),
+  options: SummerCardSubmitOptions = {}
 ): Promise<SummerCardSubmission> {
   const id = summerCardId(input.idempotencyKey);
   const contract = summerCardDecisionContract(input, now);
@@ -210,13 +173,29 @@ export async function submitSummerCard(
   if (inserted.length === 1)
     return { outcome: 'created', card: toCard(stored) };
 
-  const existing = await readStoredCard(id);
-  if (!existing) {
-    throw new Error('Summer card insert conflicted without an existing row');
+  for (let attempt = 0; attempt < CARD_WRITE_ATTEMPTS; attempt += 1) {
+    const existing = await readStoredRow(id);
+    if (!existing) {
+      throw new Error('Summer card insert conflicted without an existing row');
+    }
+    if (existing.card.payloadDigest === stored.payloadDigest) {
+      return { outcome: 'replayed', card: toCard(existing.card) };
+    }
+    if (!options.revisePending || existing.card.status !== 'pending') {
+      return { outcome: 'conflict' };
+    }
+    const next: StoredCard = {
+      ...stored,
+      createdAt: existing.card.createdAt,
+      decideBy: existing.card.decideBy,
+      feedback: existing.card.feedback,
+      feedbackAt: existing.card.feedbackAt,
+    };
+    if (await replaceStoredCard(id, existing.raw, next, now)) {
+      return { outcome: 'revised', card: toCard(next) };
+    }
   }
-  return existing.payloadDigest === stored.payloadDigest
-    ? { outcome: 'replayed', card: toCard(existing) }
-    : { outcome: 'conflict' };
+  throw new Error(`Summer card ${id} kept changing while it was revised`);
 }
 
 export async function listSummerCards(options: {
@@ -298,28 +277,29 @@ export async function decideSummerCard(
   input: SummerCardDecisionInput,
   now = new Date()
 ): Promise<SummerCardDecisionResult> {
-  const current = await readStoredRow(input.id);
-  if (!current) return { outcome: 'not_found' };
-  if (current.card.status !== 'pending') {
-    return { outcome: 'already_decided', card: toCard(current.card) };
+  // A revision may land between the read and the write; the card is then still
+  // pending and the decision applies to it, so only a real decision wins.
+  for (let attempt = 0; attempt < CARD_WRITE_ATTEMPTS; attempt += 1) {
+    const current = await readStoredRow(input.id);
+    if (!current) return { outcome: 'not_found' };
+    if (current.card.status !== 'pending') {
+      return { outcome: 'already_decided', card: toCard(current.card) };
+    }
+
+    if (
+      current.card.buyerScreenshot &&
+      (input.resolution === 'default' ||
+        Date.parse(effectiveSummerCardDeadline(current.card)) <=
+          now.getTime() ||
+        !isFreshSummerBuyerScreenshot(current.card.buyerScreenshot, now))
+    ) {
+      return { outcome: 'not_found' };
+    }
+
+    const next = await saveSummerCardDecision(input, current, now);
+    if (next) return { outcome: 'decided', card: toCard(next) };
   }
-
-  if (
-    current.card.buyerScreenshot &&
-    (input.resolution === 'default' ||
-      Date.parse(effectiveSummerCardDeadline(current.card)) <= now.getTime() ||
-      !isFreshSummerBuyerScreenshot(current.card.buyerScreenshot, now))
-  ) {
-    return { outcome: 'not_found' };
-  }
-
-  const next = await saveSummerCardDecision(input, current, now);
-  if (next) return { outcome: 'decided', card: toCard(next) };
-
-  const raced = await readStoredCard(input.id);
-  return raced
-    ? { outcome: 'already_decided', card: toCard(raced) }
-    : { outcome: 'not_found' };
+  throw new Error(`Summer card ${input.id} kept changing while it was decided`);
 }
 
 /** Bound to the exact source revision so a queue retry cannot repeat a write. */

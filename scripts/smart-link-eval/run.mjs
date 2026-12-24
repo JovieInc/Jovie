@@ -55,8 +55,10 @@ export const ENGINE_SOURCES = Object.freeze([
   'apps/web/lib/music-resolver/in-house-sources.ts',
   'apps/web/lib/music-resolver/verified-catalog.ts',
   'apps/web/lib/music-resolver/catalog-names.ts',
+  'apps/web/lib/music-resolver/catalog-url-isrc.ts',
   'apps/web/lib/discography/provider-links.ts',
   'apps/web/lib/dsp-enrichment/providers/musicbrainz.ts',
+  'apps/web/lib/dsp-enrichment/providers/musicbrainz-recording-url.ts',
   'apps/web/lib/agent-acquisition/release-resolution.ts',
 ]);
 
