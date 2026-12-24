@@ -54,6 +54,7 @@ describe('Storybook next-themes resolution', () => {
         files: '[[]slug[]]/ReleaseLandingPage{,.states}.stories.tsx',
       },
       '../app/claim/ClaimArtistSearch.stories.tsx',
+      '../app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
       {
         directory: '../app/drop',
         files: '[[]token[]]/not-found.stories.tsx',
