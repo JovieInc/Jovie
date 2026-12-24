@@ -44,6 +44,14 @@ describe('DemoShowcaseSurface', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('renders the audience overview with its count and growth chart', () => {
+    render(<DemoShowcaseSurface surface='audience' />);
+    expect(screen.getByTestId('demo-showcase-audience')).toHaveTextContent(
+      '1,204'
+    );
+    expect(screen.getByTestId('audience-overview-growth')).toBeInTheDocument();
+  });
+
   it('renders the failed releases state from the query string', async () => {
     query.params = 'state=failed';
     const { container } = render(<DemoShowcaseSurface surface='releases' />);
