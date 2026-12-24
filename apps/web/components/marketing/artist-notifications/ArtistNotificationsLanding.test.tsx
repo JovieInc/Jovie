@@ -57,7 +57,7 @@ describe('ArtistNotificationsLanding', () => {
       ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.finalCta,
     ]);
     expect(container.querySelector('#how-it-works')).toBe(
-      screen.getByTestId(ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.reactivation)
+      screen.getByTestId(ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.capture)
     );
     await expectNoA11yViolations(container);
   });
