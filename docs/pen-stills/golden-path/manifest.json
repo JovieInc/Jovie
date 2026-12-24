@@ -15,11 +15,12 @@
       "viewport": 1440,
       "mode": "dark",
       "route": "/",
-      "status": "active"
+      "status": "active",
+      "pairNote": "Reference only until Tim picks the homepage target. Do not change production to match this design."
     },
     {
       "sectionId": "signup-signin/signin",
-      "penNodeId": "oaz9c",
+      "penNodeId": "odZZY",
       "penFile": "Jovie Design Studio — canonical.lib.pen",
       "stillPath": "docs/pen-stills/golden-path/signup-signin.signin.dark.1440.png",
       "viewport": 1440,
@@ -81,7 +82,7 @@
       "route": "/tim",
       "sectionSelector": ".profile-desktop-surface",
       "status": "active",
-      "pairNote": "The design may come from an older design file. Confirm the current one first."
+      "pairNote": "JOV-17937 rebuilt the desktop surface from this frame for structure (one 1200px container, photo and identity left, work right). It deliberately differs where DESIGN.md rules win: the name sits under the photo, not on it, and there is no side rail. The frame itself is still unconfirmed (JOV-16531)."
     },
     {
       "sectionId": "smartlink/release",

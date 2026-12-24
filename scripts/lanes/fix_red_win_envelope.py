@@ -20,7 +20,7 @@ _ENVELOPE_PREFIXES = (
     "theme is required",
     "verifyLink required",
 )
-_FIELD = re.compile(r"^\s*-?\s*(Claim|Area|Theme|Verify|Pending|Per-merge):\s*(.*)$", re.I)
+_FIELD = re.compile(r"^\s*-?\s*(Claim|Area|Theme|Verify|Probe|Pending|Per-merge):\s*(.*)$", re.I)
 _METRIC = re.compile(r"^\s*-?\s*Metric:\s*(.+)$", re.I)
 _DECLINED = re.compile(r"^(?:-\s*)?(?:n/?a|none|not applicable)\b", re.I)
 _URL = re.compile(r"https://\S+")
@@ -89,6 +89,17 @@ def _verify(metric: str) -> str:
     return " — ".join(part for part in (source, query) if _text(part))
 
 
+def _probe(metrics: list[str]) -> str:
+    """The author's own queries for metrics with a before-value, as wins-ledger probeForMetric drafts them."""
+    queries = []
+    for metric in metrics:
+        parts = [part.strip() for part in metric.split("|")]
+        query = "|".join(parts[6:]).strip()
+        if len(parts) > 6 and parts[3] not in {"", "?"} and _text(query) and query not in queries:
+            queries.append(query)
+    return "; ".join(queries)
+
+
 def _section_text(body: str) -> str | None:
     from pr_body_markup import red_section_bounds
 
@@ -149,6 +160,11 @@ def complete_section(body: str, files) -> tuple[str, str] | None:
     lines = ["## Win", "", f"- Claim: {claim}", f"- Area: {area}", f"- Theme: {theme}"]
     lines.extend(f"- Metric: {metric}" for metric in metrics)
     lines.append(f"- Verify: {verify}")
+    probe = fields.get("probe", "")
+    if not _text(probe):
+        probe = _probe(metrics)
+    if _text(probe):
+        lines.append(f"- Probe: {probe}")
     if _text(fields.get("per-merge", "")):
         lines.append(f"- Per-merge: {fields['per-merge']}")
     if _text(fields.get("pending", "")) or fields.get("pending", "").lower() in {"yes", "true", "pending"}:

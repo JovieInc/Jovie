@@ -27,6 +27,10 @@ export const METRICS_FILES = [
   'apps/web/app/api/dashboard/approvals/[id]/route.ts',
   // JOV-17052: click ingestion returns JSON and writes analytics only.
   'apps/web/app/api/track/route.ts',
+  // JOV-17882: first-touch capture posts analytics and returns null; the body
+  // helper only ends a denied request. Their unit tests cover both.
+  'apps/web/components/features/tracking/AcquisitionCapture.tsx',
+  'apps/web/lib/http/discard-response-body.ts',
   // Count-only CRM baseline read by the daily-maintenance cron: SQL and a
   // stderr line only, certified by its guard unit tests (JOV-17531).
   'apps/web/lib/metrics/crm-network.server.ts',

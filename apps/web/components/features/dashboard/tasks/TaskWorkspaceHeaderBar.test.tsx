@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { TooltipProvider } from '@jovie/ui';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { TaskWorkspaceHeaderBar } from './TaskWorkspaceHeaderBar';
 
 describe('TaskWorkspaceHeaderBar', () => {
   it('uses the single unified header-height token (founder lock 2026-09-25)', () => {
@@ -21,7 +24,9 @@ describe('TaskWorkspaceHeaderBar', () => {
       'utf8'
     );
 
-    expect(source).toContain("{mode === 'create' ? 'Create' : 'New Task'}");
+    expect(source).toMatch(
+      /PageToolbarActionButton[\s\S]*?'New Task'|label='New Task'/
+    );
     expect(source).not.toContain("'hidden lg:inline-flex'");
   });
 });
@@ -47,12 +52,55 @@ describe('TaskWorkspaceHeaderBar control heights (JOV-12567)', () => {
       'utf8'
     );
 
-    expect(source).toContain('<AppSegmentControl<TaskSubviewId>');
+    expect(source).not.toContain('AppSegmentControl');
     expect(source).toContain("'h-7 px-2.5'");
     expect(source).toContain("'h-7 w-7 px-0'");
     expect(source).toContain("'h-7 max-w-lg min-w-0'");
     expect(source).not.toContain("'h-8 px-2.5'");
     expect(source).not.toContain("'h-8 w-8 px-0'");
     expect(source).not.toContain('sm:before:h-8');
+  });
+});
+
+describe('TaskWorkspaceHeaderBar start slot (JOV-17886, JOV-17988)', () => {
+  const tabScroller = (mode: 'default' | 'create') => {
+    render(
+      <TooltipProvider>
+        <TaskWorkspaceHeaderBar
+          mode={mode}
+          draftTitle=''
+          taskCount={12}
+          onDraftTitleChange={vi.fn()}
+          onCancelCreate={vi.fn()}
+          onSubmitCreate={vi.fn()}
+          createPending={false}
+          filterCategories={[]}
+          onClearFilters={vi.fn()}
+          onCreateTask={vi.fn()}
+          viewMode='board'
+          onViewModeChange={vi.fn()}
+          showCancelledColumn={false}
+          onShowCancelledColumnChange={vi.fn()}
+        />
+      </TooltipProvider>
+    );
+    return screen.getByTestId('tasks-workspace-subheader').firstElementChild
+      ?.firstElementChild;
+  };
+
+  it('shows the open count instead of assignee tabs', () => {
+    const scroller = tabScroller('default');
+
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(scroller).toContainElement(screen.getByText('12 Open Tasks'));
+    expect(scroller).toHaveClass('overflow-y-hidden');
+    expect(scroller).not.toHaveClass('overflow-visible');
+  });
+
+  it('leaves the draft field unclipped in create mode', () => {
+    const scroller = tabScroller('create');
+
+    expect(scroller).toContainElement(screen.getByLabelText('New Task Name'));
+    expect(scroller).toHaveClass('overflow-visible');
   });
 });

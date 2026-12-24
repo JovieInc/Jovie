@@ -11,11 +11,13 @@
  * Producers come from scripts/lanes/pr-wip-policy.json, the same list the
  * per-agent caps use: Tim's own branches, dependabot and queue refs are exempt.
  * Human holds and PRs already merging (auto-merge armed or in the merge queue,
- * which GitHub does not report as auto-merge) are skipped. Pure planning is default;
+ * which GitHub does not report as auto-merge) are skipped. A PR that just left
+ * either state gets one `dropGraceHours` window to get back in, counted from its
+ * first drop near close age, so later drops never extend it. Pure planning is default;
  * `--apply` acts. Any failed action exits 1, so the run reports a repair.
  *
  * api-budget: linear-requests 30/hr - one lookup and one state update (or one create when unlinked) per closed PR, at most maxClosesPerRun per run
- * api-budget: github-app-core 60/hr - open-PR list (2 pages) per main push, plus 3 calls per last try and 1 per close, capped per run
+ * api-budget: github-app-core 60/hr - open-PR list (2 pages) and one drop-timeline read per main push, plus 3 calls per last try and 1 per close, capped per run
  */
 
 import { spawnSync } from 'node:child_process';
@@ -29,7 +31,14 @@ import { extractLinearIdentifier } from '../lib/needs-human-autoclose.mjs';
 export const SCHEMA = 'jovie-summer-pr-age-rule/v1';
 export const LAST_TRY_LABEL = 'last-repair-try';
 export const REPAIR_LABEL = 'lane-fix-stale';
-export const HOLD_LABELS = new Set(['hold', 'gated', 'incident']);
+// JOV-17968: `approved-design` parks a design Tim approved; #28221 was closed here.
+export const HOLD_LABELS = new Set([
+  'hold',
+  'gated',
+  'incident',
+  'approved-design',
+]);
+const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const POLICY_PATH = resolve(ROOT, 'scripts/lanes/pr-wip-policy.json');
@@ -45,8 +54,16 @@ export function readPolicy(path = POLICY_PATH) {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 
+function inDropGrace(pr, nowMs, rule) {
+  const dropped = Date.parse(pr.droppedAt ?? '');
+  return (
+    Number.isFinite(dropped) &&
+    nowMs - dropped < (rule.dropGraceHours ?? 0) * HOUR_MS
+  );
+}
+
 /**
- * @param {{number: number, createdAt: string, headRefName: string, labels: string[], autoMerge: boolean, inMergeQueue?: boolean}[]} prs
+ * @param {{number: number, createdAt: string, headRefName: string, labels: string[], autoMerge: boolean, inMergeQueue?: boolean, droppedAt?: string | null}[]} prs
  * @param {{nowMs: number, policy: any}} options
  */
 export function planAgeRule(prs, { nowMs, policy }) {
@@ -67,7 +84,7 @@ export function planAgeRule(prs, { nowMs, policy }) {
   }
   rows.sort((a, b) => b.ageDays - a.ageDays);
   const closes = rows
-    .filter(r => r.ageDays >= rule.closeDays)
+    .filter(r => r.ageDays >= rule.closeDays && !inDropGrace(r, nowMs, rule))
     .slice(0, rule.maxClosesPerRun);
   const tries = rows
     .filter(
@@ -160,6 +177,54 @@ export function listMergeQueue(
   if (!listed.ok)
     throw new Error(`merge queue read failed: ${listed.stderr.trim()}`);
   return new Set(listed.stdout.split('\n').filter(Boolean).map(Number));
+}
+
+/**
+ * Adds `droppedAt` to PRs old enough to close: the first time each left the
+ * merge queue or lost auto-merge within `dropGraceHours` of close age or later.
+ * Taking the first drop, not the latest, gives a PR one window in its life.
+ * GitHub's own `since` filter returned nothing for real drops (jovie#28613), so
+ * the timeline is read whole and filtered here.
+ * An unreadable timeline throws, like an unreadable queue.
+ * @param {any[]} prs
+ * @param {{repo: string, rule: any, nowMs: number, run?: RunCommand}} options
+ */
+export function withQueueDrops(
+  prs,
+  { repo, rule, nowMs, run = /** @type {RunCommand} */ (spawnSync) }
+) {
+  const closeAt = pr => Date.parse(pr.createdAt) + rule.closeDays * DAY_MS;
+  const old = prs.filter(
+    pr => !pr.autoMerge && !pr.inMergeQueue && closeAt(pr) <= nowMs
+  );
+  if (!rule.dropGraceHours || old.length === 0) return prs;
+  const [owner, name] = repo.split('/');
+  const fields = old.map(
+    pr =>
+      `pr${pr.number}: pullRequest(number: ${pr.number}) { timelineItems(last: 100, itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT, AUTO_MERGE_DISABLED_EVENT]) { nodes { ... on RemovedFromMergeQueueEvent { createdAt } ... on AutoMergeDisabledEvent { createdAt } } } }`
+  );
+  const read = gh(
+    [
+      'api',
+      'graphql',
+      '-f',
+      `query=query { repository(owner: "${owner}", name: "${name}") { ${fields.join(' ')} } }`,
+      '--jq',
+      '.data.repository',
+    ],
+    run
+  );
+  if (!read.ok)
+    throw new Error(`queue drop read failed: ${read.stderr.trim()}`);
+  const drops = JSON.parse(read.stdout);
+  return prs.map(pr => ({
+    ...pr,
+    droppedAt: drops[`pr${pr.number}`]?.timelineItems.nodes.find(
+      drop =>
+        Date.parse(drop.createdAt) >=
+        closeAt(pr) - rule.dropGraceHours * HOUR_MS
+    )?.createdAt,
+  }));
 }
 
 /**
@@ -373,7 +438,13 @@ async function main(argv = process.argv.slice(2), env = process.env) {
   const apply = argv.includes('--apply');
   const repo = env.GH_REPO || 'JovieInc/Jovie';
   const policy = readPolicy();
-  const plan = planAgeRule(listOpenPrs(repo), { nowMs: Date.now(), policy });
+  const nowMs = Date.now();
+  const prs = withQueueDrops(listOpenPrs(repo), {
+    repo,
+    rule: policy.ageRule,
+    nowMs,
+  });
+  const plan = planAgeRule(prs, { nowMs, policy });
   const summary = {
     schema: SCHEMA,
     apply,

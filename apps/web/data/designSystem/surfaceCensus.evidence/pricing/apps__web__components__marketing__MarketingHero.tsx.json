@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/MarketingHero.tsx",
-  "sha256": "0c9f7e33991d6df68ea09da7f77f03184fb91a543d0b1432762cf34c7c6a18bd",
-  "at": "2026-11-11T12:36:46.840Z",
-  "ref": "PR 24982: MarketingHero landing default primary CTA href /signup -> /start (PUBLIC_ENTRY_HREF); markup, copy and styles unchanged; pricing page passes no hero CTA, so its render is unchanged; MarketingHero unit tests pass"
+  "sha256": "48af23fd45eab2a0f16d35f6a597f5ac1a355fc57fe3c2256bcb372f94a8d027",
+  "at": "2026-12-23T04:14:11.370Z",
+  "ref": "JOV-17938: /pricing two cards (paid accented, roster line), no hero CTAs, no hard lines, sentence-case headings; verified local dark render at 390 and 1440 plus PricingRecipeBody/MarketingPricingPlans unit tests"
 }

@@ -27,7 +27,7 @@ import {
   getPublicProfileCanaryStatus,
 } from '@/lib/admin/ops-queries';
 import { runBillingSyncRemediation } from '@/lib/billing/sync-remediation';
-import { storedSizeCheckCronJob } from '@/lib/blob/stored-size-check';
+import { uploadCleanupCronJobs } from '@/lib/blob/upload-cleanup-cron';
 import {
   assertCanaryReceiptsFresh,
   CanaryReceiptFreshnessError,
@@ -68,7 +68,7 @@ import { companyHistoryCronJob } from '@/lib/ovie/company-history/configured.ser
 import { refreshCompanyStateCache } from '@/lib/ovie/company-state.server';
 import { fleetRoomCronJob } from '@/lib/ovie/fleet-room.server';
 import { linearIssueSnapshotCronJob } from '@/lib/ovie/linear-issue-snapshot.server';
-import { applySummerCardDefaults } from '@/lib/ovie/summer-cards.server';
+import { settleSummerCards } from '@/lib/ovie/summer-card-filing.server';
 import { reconcileOrdinaryRunPublications } from '@/lib/profile/ordinary-run-withdrawal.server';
 import { proofStatsCronJob } from '@/lib/proof-stats/cron.server';
 import { shippedFixDeployStampCronJob } from '@/lib/recovery/shipped-fix-stamp-cron.server';
@@ -194,7 +194,7 @@ export async function GET(request: Request) {
       : { success: true, skipped: true };
   results.proofStats = await proofStatsCronJob(minute, runSubJob);
   results.shippedFixDeployStamp = await shippedFixDeployStampCronJob(runSubJob);
-  results.storedSizeChecks = await storedSizeCheckCronJob(runSubJob);
+  Object.assign(results, await uploadCleanupCronJobs(runSubJob));
   // JOV-7880: product truth every run; shipping and Linear hourly. Reads use the snapshot.
   results.companyState = await runSubJob('companyState', async () => {
     const snapshot = await refreshCompanyStateCache(new Date(), undefined, {
@@ -227,7 +227,7 @@ export async function GET(request: Request) {
   // One indexed KV read per run; at most 100 compare-and-set writes.
   results.summerCardDefaults = await runSubJob(
     'summerCardDefaults',
-    async () => ({ ...(await applySummerCardDefaults(new Date())) })
+    async () => ({ ...(await settleSummerCards(new Date())) })
   );
   // Welcome cards per admitted visitor; sends only the ones Tim approved.
   results.founderWelcome = await runSubJob('founderWelcome', founderWelcomeJob);

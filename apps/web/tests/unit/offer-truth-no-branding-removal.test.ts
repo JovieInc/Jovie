@@ -2,6 +2,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CLAIM_IDS, claim } from '@/lib/billing/offer/claims';
+import { OFFER, type Offer } from '@/lib/billing/offer/offer';
 
 /**
  * Tim, 2026-10-25: Jovie branding stays on every profile, including Pro.
@@ -11,6 +13,8 @@ import { describe, expect, it } from 'vitest';
 const repo = path.join(__dirname, '../../../..');
 const FILES = [
   'apps/web/lib/billing/offer-truth.ts',
+  'apps/web/lib/billing/offer/claims.ts',
+  'apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx',
   'apps/web/data/product-truth/golden-path-claims.ts',
   'apps/web/data/product-truth/golden-path-proof.gen.json',
   'apps/web/data/marketing/renderedCopyCoverage.ts',
@@ -59,6 +63,30 @@ describe('offer truth: no promise to remove Jovie branding', () => {
         ) {
           expect.fail(`${file} promises branding removal: "${hit[0]}"`);
         }
+      }
+    });
+  }
+});
+
+/** Every claim renders under at least one of these, so each text is checked. */
+const OFFER_VARIANTS: readonly Offer[] = [
+  OFFER,
+  {
+    ...OFFER,
+    checkout: { ...OFFER.checkout, upgradeDuringTrial: 'carry_remaining_days' },
+  },
+];
+
+describe('offer truth: no registered claim promises branding removal', () => {
+  for (const id of CLAIM_IDS) {
+    it(id, () => {
+      for (const offer of OFFER_VARIANTS) {
+        const text = claim(id, offer);
+        if (text === null) continue;
+        for (const promise of PROMISES) {
+          expect(text, `${id} promises branding removal`).not.toMatch(promise);
+        }
+        expect(text, `${id} mentions branding`).not.toMatch(/branding/i);
       }
     });
   }

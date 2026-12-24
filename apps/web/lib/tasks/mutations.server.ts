@@ -234,7 +234,12 @@ async function taskSnapshots(
   const releaseIds = [...new Set(rows.flatMap(row => row.releaseId ?? []))];
   const releases = releaseIds.length
     ? await tx
-        .select({ id: discogReleases.id, title: discogReleases.title })
+        .select({
+          id: discogReleases.id,
+          title: discogReleases.title,
+          releaseDate: discogReleases.releaseDate,
+          artworkUrl: discogReleases.artworkUrl,
+        })
         .from(discogReleases)
         .where(
           and(
@@ -243,13 +248,16 @@ async function taskSnapshots(
           )
         )
     : [];
-  const titles = new Map(releases.map(release => [release.id, release.title]));
-  return rows.map(row =>
-    mapTaskRow({
+  const releasesById = new Map(releases.map(release => [release.id, release]));
+  return rows.map(row => {
+    const release = releasesById.get(row.releaseId ?? '');
+    return mapTaskRow({
       ...row,
-      releaseTitle: titles.get(row.releaseId ?? '') ?? null,
-    })
-  );
+      releaseTitle: release?.title ?? null,
+      releaseDate: release?.releaseDate ?? null,
+      releaseArtworkUrl: release?.artworkUrl ?? null,
+    });
+  });
 }
 
 function computeMoveUpdates(

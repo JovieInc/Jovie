@@ -758,6 +758,40 @@ jobs:
           PRODUCTION_BASE_URL_B64: ${{ needs.resolve-target.outputs.deployment_url_b64 }}
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
 
+      # JOV-17791: open a LIVE Checkout Session for the Pro price as the
+      # signed-in smoke identity, check its price and amount against the
+      # canonical offer, then expire it. No card is entered and nothing is
+      # charged. The live key stays in this step; Playwright never sees it.
+      - name: Check live Pro Checkout opens without charging
+        if: ${{ always() && steps.check-creds.outputs.skip != 'true' }}
+        env:
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+          EXPECTED_VERCEL_ENVIRONMENT: production
+          PROD_CERT_DEPLOYMENT_ID: ${{ needs.resolve-target.outputs.deployment_id }}
+          PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-steps.jsonl
+          PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          PRODUCTION_BASE_URL_B64: ${{ needs.resolve-target.outputs.deployment_url_b64 }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          set -euo pipefail
+          PRODUCTION_BASE_URL="$(printf '%s' "$PRODUCTION_BASE_URL_B64" | base64 --decode)"
+          [[ "$PRODUCTION_BASE_URL" =~ ^https://jovie-[a-z0-9-]+-jovie\.vercel\.app$ ]] || {
+            echo "::error::Exact production deployment URL is missing or invalid."
+            exit 1
+          }
+          if [ ! -f apps/web/scripts/live-checkout-probe.ts ]; then
+            echo "::notice::Landed build predates the live Checkout probe."
+            exit 0
+          fi
+          state="$RUNNER_TEMP/connector-outcome-auth.json"
+          state_args=()
+          if [ -s "$state" ]; then state_args=(--storage-state "$state"); fi
+          doppler run --project jovie-web --config prd \
+            --only-secrets=STRIPE_SECRET_KEY --no-fallback -- env -u DOPPLER_TOKEN \
+              EXPECTED_VERCEL_DEPLOYMENT_ORIGIN="$PRODUCTION_BASE_URL" \
+              pnpm --filter=@jovie/web exec tsx scripts/live-checkout-probe.ts \
+                --origin "$PRODUCTION_BASE_URL" "${state_args[@]}"
+
       # Step names, timestamps and one-line summaries only; no cookies, codes
       # or addresses (the step helper never records them).
       - name: Check golden-path certification steps

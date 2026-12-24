@@ -489,7 +489,7 @@ export const ARTIST_PROFILE_COPY: ArtistProfileLandingCopy = {
             {
               id: 'notify',
               label: 'Release alert',
-              detail: 'Get notified when it drops',
+              detail: 'Get notified when it launches',
               action: 'Notify me',
             },
           ],
@@ -1061,7 +1061,7 @@ export const ARTIST_PROFILE_COPY: ArtistProfileLandingCopy = {
       {
         id: 'action',
         title: 'The Right Next Move',
-        body: 'Get release alerts before the drop. Listen when it lands. Find tickets when a show is nearby.',
+        body: 'Get release alerts before launch day. Listen when it lands. Find tickets when a show is nearby.',
       },
       {
         id: 'navigation',
@@ -1163,7 +1163,7 @@ export const ARTIST_PROFILE_COPY: ArtistProfileLandingCopy = {
   releaseCycle: {
     headline: 'One profile through the whole release cycle.',
     intro:
-      'Release alerts before the drop. Nearby tickets on tour. Direct support in person.',
+      'Release alerts before launch day. Nearby tickets on tour. Direct support in person.',
   },
   faq: {
     headline: 'Questions',

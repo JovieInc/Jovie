@@ -13,6 +13,8 @@ import {
   metricsFromLanes,
   OTHER_PACKAGES_KEY,
   resolveCeilings,
+  typecheckWorkLane,
+  withWorkCount,
 } from '../ci-typecheck-telemetry.mjs';
 
 describe('ci-typecheck-telemetry', () => {
@@ -68,6 +70,60 @@ describe('ci-typecheck-telemetry', () => {
         '@jovie/ovie': { instantiations: 12, checkMs: 2000 },
       },
     });
+  });
+
+  it('judges the one-checker count and keeps the timed check time (JOV-17914)', () => {
+    const { typecheckTelemetry: timed } = captureTypecheck(
+      'typecheck',
+      [
+        '@jovie/web:typecheck: Instantiations: 130',
+        '@jovie/web:typecheck: Check time: 1s',
+        '@jovie/ui:typecheck: Instantiations: 9',
+        '@jovie/ui:typecheck: Check time: 2s',
+        'ci-peak-kb=900',
+      ].join('\n')
+    );
+    const count = [
+      '@jovie/web:typecheck: Instantiations: 80',
+      '@jovie/web:typecheck: Check time: 30s',
+    ];
+    const complete = withWorkCount(
+      'typecheck',
+      timed,
+      [...count, '@jovie/ui:typecheck: Instantiations: 5'].join('\n')
+    );
+    expect(complete).toEqual({
+      missing: [],
+      telemetry: {
+        peakRssKb: 900,
+        diagnostics: { instantiations: 85, checkMs: 3000 },
+        packages: {
+          '@jovie/web': { instantiations: 80, checkMs: 1000 },
+          '@jovie/ui': { instantiations: 5, checkMs: 2000 },
+        },
+      },
+    });
+    expect(withWorkCount('typecheck', timed, count.join('\n')).missing).toEqual(
+      ['@jovie/ui']
+    );
+    expect(
+      withWorkCount(
+        'typecheck',
+        timed,
+        [...count, '@jovie/ui:typecheck: Instantiations: 0'].join('\n')
+      ).missing
+    ).toEqual(['@jovie/ui']);
+  });
+
+  it('counts the app lane when it ran, else the tests lane', () => {
+    const work = { typecheckTelemetry: { packages: { x: {} } } };
+    const app = { id: 'typecheck', status: 'success', ...work };
+    const tests = { id: 'web-tests-typecheck', status: 'success', ...work };
+    expect(typecheckWorkLane([tests, app])).toBe(app);
+    expect(typecheckWorkLane([{ ...app, status: 'skipped' }, tests])).toBe(
+      tests
+    );
+    expect(typecheckWorkLane([])).toBeNull();
   });
 
   it('keeps unprefixed compiler output in the shared other-packages bucket', () => {

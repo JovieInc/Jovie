@@ -48,7 +48,7 @@ test.describe('release listening surface uses the approved reel', () => {
       const reel = dial.getByRole('listbox', {
         name: 'Choose a streaming service',
       });
-      const action = dial.getByRole('link', { name: /^Stream Now with / });
+      const action = dial.getByRole('link', { name: /^Listen on / });
       await expect(reel).toBeVisible();
       await expect(reel).toHaveAccessibleDescription(
         'Swipe or use the arrow keys to switch.'

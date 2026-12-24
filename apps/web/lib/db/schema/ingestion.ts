@@ -10,7 +10,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { ingestionJobStatusEnum, scraperStrategyEnum } from './enums';
 
 // Ingestion jobs table
@@ -55,13 +54,6 @@ export const scraperConfigs = pgTable('scraper_configs', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
-
-// Schema validations
-export const insertIngestionJobSchema = createInsertSchema(ingestionJobs);
-export const selectIngestionJobSchema = createSelectSchema(ingestionJobs);
-
-export const insertScraperConfigSchema = createInsertSchema(scraperConfigs);
-export const selectScraperConfigSchema = createSelectSchema(scraperConfigs);
 
 // Types
 export type IngestionJob = typeof ingestionJobs.$inferSelect;

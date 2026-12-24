@@ -6,7 +6,8 @@ WIP cap (Tim 2026-11-22, "finish before starting": an agent at its cap lands, re
 hands off its own open PRs before it takes new work; this supersedes the 2026-10-12
 no-ceiling rule). Producers listed in `perSession` (many concurrent sessions share one
 branch prefix, e.g. `claude/`) are capped per session through the
-`<!-- agent-session: ID -->` body marker pr-open writes. Existing PR repairs never consult
+`<!-- agent-session: ID -->` body marker pr-open writes; `threadCaps` producers (`capy/`)
+are capped per thread, see session_wip.py. Existing PR repairs never consult
 the cap. Unknown observations permit only the existing bounded path, never more capacity.
 
 api-budget: github-user-graphql 12/hr - CLI report/admit/expire, one paginated open-PR read (<=5 pages) per run
@@ -30,10 +31,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 import linear_claim  # noqa: E402  (linear_claim: JOV-INV-052)
 import post_create_recheck  # noqa: E402  (claim-key holder reads + post-create recheck; size-500)
+from session_wip import per_session, session_cap, thread_rule, thread_scope  # noqa: E402
 from post_create_recheck import claim_key_conflict as _claim_key_conflict, recheck, safe_inventory  # noqa: E402,F401
 POLICY_PATH = Path(os.environ.get("LANES_PR_WIP_POLICY", HERE / "pr-wip-policy.json"))
 # Parked, not the producer's to land: human holds plus repair-exhausted, escalated and queue-poisoned PRs.
-HOLD_LABELS = frozenset({"hold", "gated", "incident", "queue-deferred", "lane-fix-exhausted", "lane-fix-escalating", "queue-poison"})
+# `approved-design` (JOV-17968): a design Tim approved is never expired by the hand-run sweep.
+HOLD_LABELS = frozenset({"hold", "gated", "incident", "queue-deferred", "lane-fix-exhausted", "lane-fix-escalating",
+                         "queue-poison", "approved-design"})
 REPO_SLUG = "JovieInc/Jovie"
 
 
@@ -54,8 +58,8 @@ def cap_for(producer: str, policy: dict) -> int | None:
     """None means exempt (Tim's own branches, dependabot, queue refs) or no policy."""
     if not policy or producer in set(policy.get("exemptProducers") or []):
         return None
-    caps = policy.get("caps") or {}
-    cap = caps.get(producer, policy.get("defaultCap"))
+    caps, rule = policy.get("caps") or {}, thread_rule(producer, policy)
+    cap = rule["overall"] if rule else caps.get(producer, policy.get("defaultCap"))
     return None if cap is None else max(int(policy.get("minCap", 1)), int(cap))
 
 
@@ -103,18 +107,6 @@ def owned(prs: list[dict], producer: str) -> list[dict]:
     return [pr for pr in prs if producer_of(pr.get("headRefName")) == producer and not held(pr)]
 
 
-SESSION_MARKER = "<!-- agent-session: {session} -->"
-
-
-def session_cap(policy: dict) -> int | None:
-    value = (policy or {}).get("perSessionCap")
-    return None if value is None else max(1, int(value))
-
-
-def per_session(producer: str, policy: dict) -> bool:
-    return producer in set((policy or {}).get("perSession") or [])
-
-
 def _oldest_first(prs: list[dict]) -> list[int]:
     return [pr["number"] for pr in sorted(prs, key=lambda pr: _epoch(pr.get("createdAt")) or 0)]
 
@@ -124,7 +116,8 @@ _SAME = object()
 
 def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, capacity: dict | None = None,
           session_prs: list[dict] | None = None, claim_key: str | None = None,
-          marketing_surface: bool = False, linear: dict | None = None, claim_prs=_SAME) -> dict:
+          marketing_surface: bool = False, linear: dict | None = None, claim_prs=_SAME,
+          session: str | None = None) -> dict:
     """Prospective admission; actual calls reserve quota at the shared client.
 
     Refuses `wip-cap` when the producer's unheld open PRs (or, for a per-session producer
@@ -140,6 +133,8 @@ def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, 
     scope, cap, counted = "producer", cap_for(producer, policy), mine
     if session_prs is not None and per_session(producer, policy):
         scope, cap, counted = "session", session_cap(policy), [pr for pr in session_prs if not held(pr)]
+    elif rule := thread_rule(producer, policy):
+        scope, cap, counted = thread_scope(mine, session, rule)
     decision = {**capacity, "producer": producer, "used": None if mine is None else len(mine),
                 "cap": cap_for(producer, policy), "reservation": "at-request", "wipScope": scope,
                 "wipUsed": None if counted is None else len(counted), "wipCap": cap, "wipKnown": counted is not None,
@@ -472,7 +467,7 @@ def main(argv: list[str] | None = None) -> int:
                     and capacity.get("allowed") is not False else None)
         claim_key = str(args.claim_key or "").strip() or None
         claim_prs = post_create_recheck.claim_key_holders(claim_key, bool(args.marketing_surface), capacity)
-        decision = admit(prs, producer, policy, capacity=capacity, session_prs=sessions, claim_key=claim_key,
+        decision = admit(prs, producer, policy, capacity=capacity, session_prs=sessions, session=args.session, claim_key=claim_key,
                          claim_prs=claim_prs,
                          marketing_surface=bool(args.marketing_surface), linear=None if args.linear_key is None or
                          capacity.get("allowed") is False else linear_claim.context(

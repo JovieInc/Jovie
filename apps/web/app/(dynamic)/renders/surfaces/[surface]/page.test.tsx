@@ -141,6 +141,22 @@ describe('render surface shell composition', () => {
     );
   });
 
+  it('renders the actual kit artboard for desktop and phone captures', async () => {
+    await renderSurface('library-kit-artboard');
+    expect(
+      await screen.findByRole('heading', { name: 'Spring retargeting kit' })
+    ).toBeInTheDocument();
+    const frames = within(
+      screen.getByRole('list', { name: 'Artboard Frames' })
+    ).getAllByRole('button', { name: /^Shot at row/ });
+    expect(frames).toHaveLength(4);
+    expect(
+      within(screen.getByRole('list', { name: 'Kit Elements' })).getAllByRole(
+        'listitem'
+      )
+    ).toHaveLength(4);
+  });
+
   it('preserves the actual public header and footer for a marketing surface', async () => {
     await renderSurface('notification');
     expect(screen.getByTestId('marketing-surface-render')).toBeInTheDocument();

@@ -1,0 +1,9 @@
+{
+  "tier": 1,
+  "maxRunning": 1,
+  "maxStartsPerDay": 1,
+  "maxDays": 1,
+  "stallHours": 3,
+  "maxFailedAttempts": 3,
+  "proofGapMinutes": 60
+}

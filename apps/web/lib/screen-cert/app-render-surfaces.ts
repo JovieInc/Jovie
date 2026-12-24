@@ -11,6 +11,7 @@ export const APP_RENDER_SURFACE_IDS = [
   'library-work',
   'library-documents',
   'library-approved-photos',
+  'library-kit-artboard',
   'metadata-agent',
   'referral-link',
   'presence-connections',

@@ -25,8 +25,17 @@ type Step = {
   run?: string;
   if?: string;
   with?: Record<string, string>;
+  'working-directory'?: string;
 };
-type Workflow = { jobs: Record<string, { steps?: Step[] }> };
+type Workflow = {
+  jobs: Record<
+    string,
+    {
+      steps?: Step[];
+      defaults?: { run?: { 'working-directory'?: string } };
+    }
+  >;
+};
 
 const read = (path: string) => readFileSync(resolve(ROOT, path), 'utf8');
 const steps = (path: string) =>
@@ -96,7 +105,13 @@ describe('product screenshot catalog in Git LFS', () => {
               String(step.with?.product_screenshots ?? 'true') !== 'false')
           )
             pulled = true;
-          if (build.test(step.run ?? '') && !pulled)
+          // JOV-17952: the screenshot publisher ran `pnpm run build` from
+          // apps/web, which this check did not recognize as a web build.
+          const webPackageBuild =
+            /^\s*pnpm (run )?build\s*$/m.test(step.run ?? '') &&
+            (step['working-directory'] ??
+              job.defaults?.run?.['working-directory']) === 'apps/web';
+          if ((build.test(step.run ?? '') || webPackageBuild) && !pulled)
             missing.push(`${path} ${name}: ${step.name}`);
         }
       }

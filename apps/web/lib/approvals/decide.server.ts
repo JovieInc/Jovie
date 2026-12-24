@@ -5,6 +5,7 @@ import {
   type ApprovalContent,
   type ApprovalDecision,
   type ApprovalDecisionVerb,
+  type ApprovalSource,
   approvalActionFromVerb,
   approvalDecisionForAction,
   isValidApprovalContent,
@@ -26,8 +27,8 @@ import { dbApprovalQueueStore } from './queue-store.server';
  * scope only comes from a founder session (`mobileApprovalAccess`, the
  * founder-confirmation rule of JOV-16877), so a relayed write never reaches
  * here. The decision is applied by the source's own authority (Summer's
- * compare-and-set for Summer cards, JOV-16908; the profile approval lock for
- * creator approvals), then recorded on the queue item. The item's closed
+ * compare-and-set for Summer cards, JOV-16908; the Linear label for needs-Tim
+ * asks; the profile approval lock for creator approvals), then recorded on the queue item. The item's closed
  * event is the append-only audit line: who, which answer, via what, with any
  * content, note and trace.
  *
@@ -49,23 +50,31 @@ export interface DecideApprovalInput {
 }
 
 /**
- * Records a founder decision on the Summer card behind an item. The caller
- * supplies it (Summer's own authority, JOV-16908), so this shared core keeps
- * no import edge into the operator tree.
+ * Applies a founder decision at the item's source by that source's own
+ * authority: Summer's compare-and-set (JOV-16908), or the Linear comment and
+ * label removal for a needs-Tim ask. Callers supply the deciders, so this
+ * shared core keeps no import edge into the operator tree. A source that
+ * already holds this answer reports `duplicate`; one answered elsewhere
+ * reports `closed`. A source that checked the ask and sent nothing reports
+ * `held` with the reason; its item stays open for another answer.
  */
-export type SummerSourceDecider = (input: {
+export type ApprovalSourceDecider = (input: {
   readonly id: string;
   readonly revision: string;
   readonly decision: ApprovalDecision;
   readonly decidedBy: string;
+  readonly note: string | null;
 }) => Promise<
   | { readonly outcome: 'recorded'; readonly duplicate: boolean }
   | { readonly outcome: 'conflict' | 'closed' | 'unsupported' }
+  | { readonly outcome: 'held'; readonly reason: string }
 >;
 
 export interface DecideApprovalSources {
   readonly isSupported: (item: QueuedApproval) => boolean;
-  readonly decideSummerCard: SummerSourceDecider;
+  readonly deciders: Readonly<
+    Partial<Record<ApprovalSource, ApprovalSourceDecider>>
+  >;
 }
 
 export type DecideApprovalError =
@@ -90,6 +99,14 @@ export type DecideApprovalResult =
       readonly ok: false;
       readonly error: DecideApprovalError;
       readonly status: number;
+    }
+  | {
+      readonly ok: false;
+      readonly error: 'approval_held';
+      readonly status: 409;
+      /** Why nothing was sent, in words for the person. */
+      readonly reason: string;
+      readonly open: readonly QueuedApproval[];
     };
 
 const STATUS: Record<DecideApprovalError, number> = {
@@ -109,7 +126,7 @@ function fail(error: DecideApprovalError): DecideApprovalResult {
 
 export async function decideApproval(
   input: DecideApprovalInput,
-  { isSupported, decideSummerCard }: DecideApprovalSources
+  { isSupported, deciders }: DecideApprovalSources
 ): Promise<DecideApprovalResult> {
   const action = approvalActionFromVerb(input.verb);
   const item = await dbApprovalQueueStore.get(input.itemId);
@@ -190,18 +207,34 @@ export async function decideApproval(
     return fail('approval_closed');
   }
 
+  const decideAtSource = deciders[item.source];
+  if (!decideAtSource) return fail('decision_not_supported');
   const holder = crypto.randomUUID();
   if (!(await approvalQueue.claim(item.id, holder))) {
     return fail('approval_changed');
   }
-  let closed = false;
+  let leaseSettled = false;
   try {
-    const source = await decideSummerCard({
+    const source = await decideAtSource({
       id: item.sourceRef,
       revision: input.revision,
       decision,
       decidedBy: input.actorUserId,
+      note: input.note,
     });
+    if (source.outcome === 'held') {
+      // The source saved the reason on the ask; reopen it under that revision.
+      await approvalQueue.release(item.id, holder);
+      leaseSettled = true;
+      await approvalQueue.refill(input.scope, { force: true });
+      return {
+        ok: false,
+        error: 'approval_held',
+        status: 409,
+        reason: source.reason,
+        open: await approvalQueue.listOpen(input.scope),
+      };
+    }
     if (source.outcome !== 'recorded') {
       if (source.outcome === 'unsupported')
         return fail('decision_not_supported');
@@ -219,9 +252,9 @@ export async function decideApproval(
       sourceDecided: true,
     });
     if (settled.outcome !== 'recorded') return fail('approval_changed');
-    closed = true;
+    leaseSettled = true;
     return recorded(source.duplicate || settled.duplicate, settled.open);
   } finally {
-    if (!closed) await approvalQueue.release(item.id, holder);
+    if (!leaseSettled) await approvalQueue.release(item.id, holder);
   }
 }
