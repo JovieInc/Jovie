@@ -113,7 +113,7 @@ describe('MarketingPosterHero', () => {
           href: '/pricing',
           eventName: 'poster_secondary_clicked',
         }}
-        sectionVariant='centered-phone'
+        sectionVariant='centered-stage'
         sectionOwner='apps/web/components/marketing/MarketingPosterHero.tsx'
         trackedLinkComponent={TrackedLink}
       />
