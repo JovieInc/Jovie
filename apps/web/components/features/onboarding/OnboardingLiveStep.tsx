@@ -117,7 +117,7 @@ export function OnboardingLiveStep({
             {copied ? 'Link copied' : ''}
           </span>
         </div>
-        <figure className='system-b-onboarding-live-phone bg-page'>
+        <figure className='system-b-onboarding-live-phone bg-base'>
           <figcaption className='sr-only'>
             {`${name}’s page at jov.ie/${username}`}
           </figcaption>
