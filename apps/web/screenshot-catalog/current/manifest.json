@@ -1,6 +1,8 @@
 [
   {
     "id": "marketing-home-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Homepage",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -17,6 +19,8 @@
   },
   {
     "id": "release-landing-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Release Landing Page",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -34,6 +38,8 @@
   },
   {
     "id": "artist-spec-audience-quality-desktop",
+    "width": 1680,
+    "height": 858,
     "title": "Artist Spec — Audience Quality",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -48,6 +54,8 @@
   },
   {
     "id": "artist-spec-opinionated-design-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Artist Spec — Opinionated Design",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -55,12 +63,14 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-12-24T16:01:54.159Z",
-    "gitSha": "d11cb23b10d5dc7c2a5c87a461775be88f2d6765",
+    "capturedAt": "2026-12-24T18:27:18.128Z",
+    "gitSha": "90a3cd031a9b36cf4c66710496d6ab28518a3223",
     "imagePath": "artist-spec-opinionated-design-mobile.png"
   },
   {
     "id": "artist-spec-creator-menu-mobile",
+    "width": 680,
+    "height": 476,
     "title": "Artist Spec — Creator Activation",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -75,6 +85,8 @@
   },
   {
     "id": "artist-spec-press-assets-mobile",
+    "width": 700,
+    "height": 660,
     "title": "Artist Spec — Press Assets",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -88,6 +100,8 @@
   },
   {
     "id": "artist-profile-hero-section-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Artist Profile Hero Section",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -101,6 +115,8 @@
   },
   {
     "id": "artist-profile-outcomes-section-desktop",
+    "width": 2880,
+    "height": 2420,
     "title": "Artist Profile Audience outcomes Section",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -108,12 +124,14 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-12-24T17:26:58.959Z",
-    "gitSha": "0c19deb068bdbd7d46e3a5fc01a81005b71dc70b",
+    "capturedAt": "2026-12-24T18:27:40.848Z",
+    "gitSha": "90a3cd031a9b36cf4c66710496d6ab28518a3223",
     "imagePath": "artist-profile-outcomes-section-desktop.png"
   },
   {
     "id": "artist-profile-capture-section-desktop",
+    "width": 2880,
+    "height": 1836,
     "title": "Artist Profile Capture every listener Section",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -127,6 +145,8 @@
   },
   {
     "id": "artist-profile-how-it-works-section-desktop",
+    "width": 2880,
+    "height": 1516,
     "title": "Artist Profile How It Works Section",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -140,6 +160,8 @@
   },
   {
     "id": "artist-profile-final-cta-section-desktop",
+    "width": 2880,
+    "height": 996,
     "title": "Artist Profile Final CTA Section",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -153,6 +175,8 @@
   },
   {
     "id": "tim-white-profile-mock-home-mobile",
+    "width": 700,
+    "height": 1524,
     "title": "Tim White Profile — Mock Home",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -166,6 +190,8 @@
   },
   {
     "id": "tim-white-profile-live-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Tim White Profile — Latest Release Desktop",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -173,13 +199,15 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T16:02:39.783Z",
-    "gitSha": "d11cb23b10d5dc7c2a5c87a461775be88f2d6765",
+    "capturedAt": "2026-12-24T18:28:08.187Z",
+    "gitSha": "90a3cd031a9b36cf4c66710496d6ab28518a3223",
     "imagePath": "tim-white-profile-live-desktop.png",
     "publicExportPath": "tim-white-profile-live-desktop.png"
   },
   {
     "id": "tim-white-profile-mainstream-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Tim White Profile — Mainstream Desktop",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -194,6 +222,8 @@
   },
   {
     "id": "tim-white-profile-sparse-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Sparse Mobile",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -207,6 +237,8 @@
   },
   {
     "id": "tim-white-profile-video-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Music Video",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -221,6 +253,8 @@
   },
   {
     "id": "tim-white-profile-playlist-fallback-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Playlist Fallback",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -234,6 +268,8 @@
   },
   {
     "id": "tim-white-profile-listen-fallback-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Listen Fallback",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -241,12 +277,14 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-12-24T17:27:44.479Z",
-    "gitSha": "0c19deb068bdbd7d46e3a5fc01a81005b71dc70b",
+    "capturedAt": "2026-12-24T18:28:29.391Z",
+    "gitSha": "90a3cd031a9b36cf4c66710496d6ab28518a3223",
     "imagePath": "tim-white-profile-listen-fallback-mobile.png"
   },
   {
     "id": "profile-state-release-mobile",
+    "width": 716,
+    "height": 1068,
     "title": "Profile State — Release First",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -261,6 +299,8 @@
   },
   {
     "id": "profile-state-shows-mobile",
+    "width": 716,
+    "height": 1366,
     "title": "Profile State — Upcoming Shows",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -275,6 +315,8 @@
   },
   {
     "id": "profile-state-capture-mobile",
+    "width": 716,
+    "height": 788,
     "title": "Profile State — Audience Capture",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -289,6 +331,8 @@
   },
   {
     "id": "demo-artist-profile-release-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Demo Artist Profile — Song Out Now",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -303,6 +347,8 @@
   },
   {
     "id": "demo-artist-profile-upcoming-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Demo Artist Profile — Before Release Day",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -317,6 +363,8 @@
   },
   {
     "id": "demo-artist-profile-shows-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Demo Artist Profile — On Tour",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -331,6 +379,8 @@
   },
   {
     "id": "demo-artist-profile-music-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Demo Artist Profile — Music",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -345,6 +395,8 @@
   },
   {
     "id": "demo-artist-profile-signup-mobile",
+    "width": 716,
+    "height": 788,
     "title": "Demo Artist Profile — Get Updates Sheet",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -359,6 +411,8 @@
   },
   {
     "id": "demo-artist-profile-desktop",
+    "width": 2388,
+    "height": 888,
     "title": "Demo Artist Profile — Desktop",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -366,13 +420,15 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T17:28:41.097Z",
-    "gitSha": "0c19deb068bdbd7d46e3a5fc01a81005b71dc70b",
+    "capturedAt": "2026-12-24T18:29:28.553Z",
+    "gitSha": "90a3cd031a9b36cf4c66710496d6ab28518a3223",
     "imagePath": "demo-artist-profile-desktop.png",
     "publicExportPath": "demo-artist-profile-desktop.png"
   },
   {
     "id": "demo-artist-handle-desktop",
+    "width": 1344,
+    "height": 338,
     "title": "Demo Artist — Choose Your Handle",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -387,6 +443,8 @@
   },
   {
     "id": "demo-artist-handle-mobile",
+    "width": 632,
+    "height": 312,
     "title": "Demo Artist — Choose Your Handle On A Phone",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -401,6 +459,8 @@
   },
   {
     "id": "tim-white-profile-listen-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Listen",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -415,6 +475,8 @@
   },
   {
     "id": "tim-white-profile-tour-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Tour",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -429,6 +491,8 @@
   },
   {
     "id": "tim-white-profile-pay-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Pay",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -443,6 +507,8 @@
   },
   {
     "id": "tim-white-profile-live-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Latest Release",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -450,13 +516,15 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T17:29:04.264Z",
-    "gitSha": "0c19deb068bdbd7d46e3a5fc01a81005b71dc70b",
+    "capturedAt": "2026-12-24T18:29:53.294Z",
+    "gitSha": "90a3cd031a9b36cf4c66710496d6ab28518a3223",
     "imagePath": "tim-white-profile-live-mobile.png",
     "publicExportPath": "tim-white-profile-live-phone.png"
   },
   {
     "id": "tim-white-profile-subscribe-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Subscribe",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -464,13 +532,15 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T16:04:01.063Z",
-    "gitSha": "d11cb23b10d5dc7c2a5c87a461775be88f2d6765",
+    "capturedAt": "2026-12-24T18:29:57.518Z",
+    "gitSha": "90a3cd031a9b36cf4c66710496d6ab28518a3223",
     "imagePath": "tim-white-profile-subscribe-mobile.png",
     "publicExportPath": "tim-white-profile-subscribe-phone.png"
   },
   {
     "id": "tim-white-profile-contact-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Contact",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -485,6 +555,8 @@
   },
   {
     "id": "tim-white-profile-tour-nearby-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Nearby Tour",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -492,13 +564,15 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T17:29:15.800Z",
-    "gitSha": "0c19deb068bdbd7d46e3a5fc01a81005b71dc70b",
+    "capturedAt": "2026-12-24T18:30:05.540Z",
+    "gitSha": "90a3cd031a9b36cf4c66710496d6ab28518a3223",
     "imagePath": "tim-white-profile-tour-nearby-mobile.png",
     "publicExportPath": "tim-white-profile-tour-nearby-phone.png"
   },
   {
     "id": "tim-white-profile-alerts-fallback-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Alerts Fallback",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -506,13 +580,15 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T17:29:19.619Z",
-    "gitSha": "0c19deb068bdbd7d46e3a5fc01a81005b71dc70b",
+    "capturedAt": "2026-12-24T18:30:09.591Z",
+    "gitSha": "90a3cd031a9b36cf4c66710496d6ab28518a3223",
     "imagePath": "tim-white-profile-alerts-fallback-mobile.png",
     "publicExportPath": "tim-white-profile-alerts-fallback-phone.png"
   },
   {
     "id": "tim-white-profile-events-empty-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Events Empty",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -527,6 +603,8 @@
   },
   {
     "id": "tim-white-profile-more-menu-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — More Menu",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -541,6 +619,8 @@
   },
   {
     "id": "tim-white-profile-presave-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Tim White Profile — Presave Countdown",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -548,27 +628,31 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T17:29:31.335Z",
-    "gitSha": "0c19deb068bdbd7d46e3a5fc01a81005b71dc70b",
+    "capturedAt": "2026-12-24T18:30:22.135Z",
+    "gitSha": "90a3cd031a9b36cf4c66710496d6ab28518a3223",
     "imagePath": "tim-white-profile-presave-mobile.png",
     "publicExportPath": "tim-white-profile-presave-phone.png"
   },
   {
     "id": "template-profile-live-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Template Profile — Latest Release",
     "group": "marketing",
     "groupLabel": "Marketing",
-    "route": "/demo/showcase/tim-white-profile?archetype=template&capture=hero",
+    "route": "/demo/showcase/tim-white-profile?archetype=template",
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-24T16:04:28.092Z",
-    "gitSha": "d11cb23b10d5dc7c2a5c87a461775be88f2d6765",
+    "capturedAt": "2026-12-24T17:37:13.799Z",
+    "gitSha": "378a67a6f480d743167bb7899b8520268abaec52",
     "imagePath": "template-profile-live-mobile.png",
     "publicExportPath": "template-profile-live-phone.png"
   },
   {
     "id": "release-presave-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Release Presave Mobile",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -583,6 +667,8 @@
   },
   {
     "id": "release-landing-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Release Landing Mobile",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -600,6 +686,8 @@
   },
   {
     "id": "release-tasks-desktop",
+    "width": 1624,
+    "height": 1198,
     "title": "Release Tasks",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -614,6 +702,8 @@
   },
   {
     "id": "artist-spec-geo-insights-desktop",
+    "width": 720,
+    "height": 1768,
     "title": "Artist Spec — Geo Insights",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -628,6 +718,8 @@
   },
   {
     "id": "artist-spec-tracked-links-desktop",
+    "width": 1840,
+    "height": 948,
     "title": "Artist Spec — UTM Builder",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -642,6 +734,8 @@
   },
   {
     "id": "artist-spec-sync-settings-desktop",
+    "width": 1440,
+    "height": 1090,
     "title": "Artist Spec — Sync Settings",
     "group": "marketing",
     "groupLabel": "Marketing",
@@ -656,6 +750,8 @@
   },
   {
     "id": "design-studio-music-ai-command-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Design Studio — Music AI Command Surface",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -670,6 +766,8 @@
   },
   {
     "id": "design-studio-shell-lyrics-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Design Studio — Lyrics View",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -684,6 +782,8 @@
   },
   {
     "id": "design-studio-shell-library-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Design Studio — Library View",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -698,6 +798,8 @@
   },
   {
     "id": "design-studio-shell-track-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Design Studio — Track View",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -712,6 +814,8 @@
   },
   {
     "id": "dashboard-releases-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Releases Dashboard",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -729,6 +833,8 @@
   },
   {
     "id": "dashboard-releases-sidebar-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Releases With Sidebar",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -746,6 +852,8 @@
   },
   {
     "id": "dashboard-release-sidebar-detail-desktop",
+    "width": 720,
+    "height": 1768,
     "title": "Release Sidebar Detail",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -763,6 +871,8 @@
   },
   {
     "id": "dashboard-release-sidebar-platforms-desktop",
+    "width": 700,
+    "height": 660,
     "title": "Release Sidebar Platforms",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -780,6 +890,8 @@
   },
   {
     "id": "audience-overview-desktop",
+    "width": 2880,
+    "height": 780,
     "title": "Audience Overview",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -794,6 +906,8 @@
   },
   {
     "id": "audience-overview-mobile",
+    "width": 780,
+    "height": 786,
     "title": "Audience Overview Mobile",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -808,6 +922,8 @@
   },
   {
     "id": "release-catalog-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Release Catalog",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -822,6 +938,8 @@
   },
   {
     "id": "release-catalog-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Release Catalog Mobile",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -836,6 +954,8 @@
   },
   {
     "id": "dashboard-audience-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Audience CRM",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -853,6 +973,8 @@
   },
   {
     "id": "dashboard-analytics-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Analytics Overview",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -869,6 +991,8 @@
   },
   {
     "id": "dashboard-earnings-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Earnings Overview",
     "group": "dashboard",
     "groupLabel": "Dashboard",
@@ -882,6 +1006,8 @@
   },
   {
     "id": "settings-profile-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Artist Profile Settings",
     "group": "settings",
     "groupLabel": "Settings",
@@ -898,6 +1024,8 @@
   },
   {
     "id": "settings-links-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Links Manager",
     "group": "settings",
     "groupLabel": "Settings",
@@ -911,6 +1039,8 @@
   },
   {
     "id": "onboarding-handle-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Onboarding Handle Step",
     "group": "onboarding",
     "groupLabel": "Onboarding",
@@ -924,6 +1054,8 @@
   },
   {
     "id": "onboarding-dsp-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Onboarding DSP Step",
     "group": "onboarding",
     "groupLabel": "Onboarding",
@@ -937,6 +1069,8 @@
   },
   {
     "id": "onboarding-profile-review-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Onboarding Profile Review",
     "group": "onboarding",
     "groupLabel": "Onboarding",
@@ -950,6 +1084,8 @@
   },
   {
     "id": "public-profile-desktop",
+    "width": 2880,
+    "height": 1800,
     "title": "Public Profile",
     "group": "public-profile",
     "groupLabel": "Public Profile",
@@ -967,6 +1103,8 @@
   },
   {
     "id": "public-profile-mobile",
+    "width": 780,
+    "height": 1688,
     "title": "Public Profile Mobile",
     "group": "public-profile",
     "groupLabel": "Public Profile",

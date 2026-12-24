@@ -1,10 +1,7 @@
 import { ARTIST_PROFILE_SECTION_SCREENSHOT_ORDER } from '@/data/artistProfilePageOrder';
 import { getCanonicalSurfaceForScreenshotId } from '@/lib/canonical-surfaces';
 import screenshotCatalogManifest from '../../screenshot-catalog/current/manifest.json';
-import {
-  ARTIST_PROFILES_PAGE_EXPORT_DIMENSIONS,
-  ARTIST_PROFILES_PAGE_SCENARIOS,
-} from './artist-profiles-page-scenarios';
+import { ARTIST_PROFILES_PAGE_SCENARIOS } from './artist-profiles-page-scenarios';
 import { DASHBOARD_MARKETING_SCENARIOS } from './dashboard-scenarios';
 import { DESKTOP_PROFILE_READY_SELECTOR } from './profile-ready';
 import type {
@@ -390,12 +387,8 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       // monogram avatar, abstract release art) keeps every person off `/`.
       id: 'template-profile-live-mobile',
       title: 'Template Profile — Latest Release',
-      // Locator crop of the top of the screen (identity, links, featured
-      // release); the tab bar and the empty run above it stay out of frame.
-      route: '/demo/showcase/tim-white-profile?archetype=template&capture=hero',
-      waitFor: '[data-testid="demo-template-hero-capture"]',
-      captureTarget: 'locator',
-      captureSelector: '[data-testid="demo-template-hero-capture"]',
+      route: '/demo/showcase/tim-white-profile?archetype=template',
+      waitFor: '[data-testid="profile-pac-featured-art"]',
       viewport: 'mobile',
       publicExportPath: 'template-profile-live-phone.png',
     },
@@ -583,49 +576,18 @@ function getPublicExportUrl(scenario: ScreenshotScenario) {
   return version ? `${baseUrl}?v=${version}` : baseUrl;
 }
 
-/**
- * Actual PNG dimensions for every published export. Source of truth: the PNG
- * IHDR header on disk. Locator-captured scenarios have non-retina dimensions
- * (smaller than viewport×2) — advertising the wrong size to next/image distorts
- * aspect ratios and degrades the image optimizer. Regenerate via:
- *   pnpm tsx scripts/print-screenshot-dimensions.ts
- */
-const PUBLIC_EXPORT_DIMENSIONS: Record<
-  string,
-  { readonly width: number; readonly height: number }
-> = {
-  'artist-spec-audience-quality-desktop.png': { width: 1682, height: 876 },
-  'artist-spec-creator-menu-mobile.png': { width: 680, height: 528 },
-  'artist-spec-geo-insights-desktop.png': { width: 720, height: 1690 },
-  'artist-spec-sync-settings-desktop.png': { width: 1442, height: 1120 },
-  'artist-spec-tracked-links-desktop.png': { width: 1840, height: 948 },
-  'audience-crm.png': { width: 2880, height: 1800 },
-  ...ARTIST_PROFILES_PAGE_EXPORT_DIMENSIONS,
-  'audience-overview-phone.png': { width: 780, height: 786 },
-  'audience-overview.png': { width: 2880, height: 780 },
-  'profile-desktop.png': { width: 2880, height: 1800 },
-  'profile-phone.png': { width: 780, height: 1688 },
-  'profile-state-capture.png': { width: 716, height: 824 },
-  'profile-state-release.png': { width: 716, height: 640 },
-  'profile-state-shows.png': { width: 716, height: 1366 },
-  'release-deep-end-phone.png': { width: 780, height: 1688 },
-  'release-landing-desktop.png': { width: 2880, height: 1800 },
-  'release-sidebar-detail.png': { width: 776, height: 1690 },
-  'release-sidebar-platforms.png': { width: 772, height: 474 },
-  'release-take-me-over-phone.png': { width: 780, height: 1688 },
-  'release-tasks-active.png': { width: 1624, height: 1428 },
-  'releases-dashboard-full.png': { width: 2880, height: 1800 },
-  'releases-dashboard-sidebar.png': { width: 2880, height: 1800 },
-  'template-profile-live-phone.png': { width: 780, height: 1264 },
-  'tim-white-profile-contact-phone.png': { width: 780, height: 1688 },
-  'tim-white-profile-listen-phone.png': { width: 780, height: 1688 },
-  'tim-white-profile-live-phone.png': { width: 780, height: 1688 },
-  'tim-white-profile-pay-phone.png': { width: 780, height: 1688 },
-  'tim-white-profile-presave-phone.png': { width: 780, height: 1688 },
-  'tim-white-profile-subscribe-phone.png': { width: 780, height: 1688 },
-  'tim-white-profile-tour-phone.png': { width: 780, height: 1688 },
-  'tim-white-profile-video-phone.png': { width: 780, height: 1688 },
-};
+export interface ScreenshotImageSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Real size of every catalog image, recorded in the manifest at capture. */
+const IMAGE_SIZE_BY_ID = new Map<string, ScreenshotImageSize>(
+  screenshotCatalogManifest.map(({ id, width, height }) => [
+    id,
+    { width, height },
+  ])
+);
 
 export interface MarketingExportImage {
   readonly publicUrl: string;
@@ -653,7 +615,7 @@ export function getMarketingExportImage(id: string): MarketingExportImage {
   if (!scenario.publicExportPath) {
     throw new Error(`Screenshot scenario ${id} has no publicExportPath`);
   }
-  const known = PUBLIC_EXPORT_DIMENSIONS[scenario.publicExportPath];
+  const known = IMAGE_SIZE_BY_ID.get(id);
   // Locator captures crop to a sub-region of the viewport — their dimensions
   // are arbitrary, not viewport×2. Fail loudly instead of silently advertising
   // distorted dimensions to next/image.
@@ -662,7 +624,7 @@ export function getMarketingExportImage(id: string): MarketingExportImage {
     !known
   ) {
     throw new Error(
-      `Missing PUBLIC_EXPORT_DIMENSIONS entry for locator capture: ${scenario.publicExportPath}`
+      `No recorded size for locator capture ${id}; run the screenshot catalog capture`
     );
   }
   // Fallback to viewport×2 retina dimensions for full-viewport captures whose

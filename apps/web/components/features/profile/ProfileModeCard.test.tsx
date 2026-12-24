@@ -28,6 +28,22 @@ describe('ProfileModeCard', () => {
     expect(within(card).getByText('New dates will appear here.')).toBeVisible();
   });
 
+  it('shows the full title on hover when a long title is cut off', () => {
+    const longTitle =
+      'Après la pluie (Extended Midnight Orchestra Recording) Live from the Coast';
+    render(
+      <ProfileModeCard
+        accent={{ accent: 'pulse', strength: 'text' }}
+        eyebrow='Latest'
+        title={longTitle}
+      />
+    );
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: longTitle })
+    ).toHaveAttribute('title', longTitle);
+  });
+
   it('keeps text neutral: no accent colour classes on eyebrow, title, or body', () => {
     render(
       <ProfileModeCard

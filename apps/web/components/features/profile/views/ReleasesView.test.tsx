@@ -63,6 +63,15 @@ describe('ReleasesView certificate', () => {
     );
   });
 
+  it('shows the full release title on hover when a long title is cut off', () => {
+    renderView();
+
+    expect(screen.getByText('Never Say A Word')).toHaveAttribute(
+      'title',
+      'Never Say A Word'
+    );
+  });
+
   it('links every row to its smart link and marks the latest', () => {
     renderView();
 

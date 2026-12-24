@@ -1,13 +1,7 @@
 /**
- * Tests for the cross-platform link discovery service.
- *
- * Covers:
- * - Happy-path ISRC lookups (Apple Music, Deezer, MusicFetch)
- * - Search URL fallbacks when canonical links cannot be resolved
- * - Error handling and partial failures
- * - MusicFetch unavailability
- * - Existing-provider skip logic
- * - Multiple release batch processing
+ * Tests for the cross-platform link discovery service: ISRC lookups, search
+ * fallbacks, partial failures, MusicFetch outages, existing-provider skips and
+ * batches. MusicBrainz links are covered in discovery-musicbrainz.test.ts.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -36,6 +30,10 @@ const mockMusicfetchLookupByIsrc = vi.fn();
 vi.mock('@/lib/discography/musicfetch', () => ({
   isMusicfetchAvailable: () => mockIsMusicfetchAvailable(),
   lookupByIsrc: (...args: unknown[]) => mockMusicfetchLookupByIsrc(...args),
+}));
+
+vi.mock('@/lib/dsp-enrichment/providers/musicbrainz', () => ({
+  lookupMusicBrainzRecordingUrlRels: vi.fn(async () => []),
 }));
 
 // Provider links (iTunes fallback, Deezer, buildSearchUrl)
