@@ -238,10 +238,10 @@
     },
     "product-profile-phone": {
       "width": 772,
-      "height": 1360,
-      "sourceHash": "7c1b995bec20bea5ad7ae950f467b9a5a44d2618956ce9377cb891b88bc071ad",
-      "specHash": "8bc24a9bdbb9057bba9e24c61fc832e6f76875b39240afa4799f2611251a8c6d",
-      "renderedAt": "2026-12-24T12:51:29.290Z",
+      "height": 1482,
+      "sourceHash": "6df8b8810fa5811bd99b9fc185815a74075b715e583936f1ce83ca2b0a0c6a16",
+      "specHash": "3b34107268e59fb7be8e5effd73b5ca0b4d1015b2138ef5443eed6d7fb6aa25c",
+      "renderedAt": "2026-12-24T16:26:20.441Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -250,13 +250,13 @@
         "apps/web/components/features/profile/ProfileHomeRail.tsx"
       ],
       "bytes": {
-        "avif": 26524,
-        "webp": 38422
+        "avif": 27198,
+        "webp": 39454
       },
       "capture": {
         "dpr": 2,
         "cssWidth": 386,
-        "cssHeight": 680,
+        "cssHeight": 741,
         "minTextPx": 12,
         "truncated": [],
         "emptyArt": [],
@@ -268,7 +268,7 @@
       "height": 960,
       "sourceHash": "c49970feadabe44ff546828173c046bbcb47773394a186404b0bcfc7b5e33b37",
       "specHash": "ff6deeed790a513ca5c3e0b92905108c823a436de742ccba166e6576a92e0a15",
-      "renderedAt": "2026-12-24T12:51:17.719Z",
+      "renderedAt": "2026-12-24T16:20:14.131Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -301,7 +301,7 @@
       "height": 1024,
       "sourceHash": "36d6e1454af028e4c3f7451f854a276cbc66997c2f02641900b11e760fb78809",
       "specHash": "a65d2cc2a09f9859a746c10fe7f8b657bbafa2172ec0723b87c2dadef4be98a7",
-      "renderedAt": "2026-12-24T12:51:00.639Z",
+      "renderedAt": "2026-12-24T16:19:58.086Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
@@ -392,7 +392,7 @@
       "height": 972,
       "sourceHash": "2664ef8a2dfb6c037cdb68c6472ce215219d0fe64a068577a36d82d3b71bd966",
       "specHash": "154018ccdd195706a2d2e101f3429c65f56bd4d407d95368a6fcb5bbb775c922",
-      "renderedAt": "2026-12-24T12:51:08.077Z",
+      "renderedAt": "2026-12-24T16:20:05.221Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
