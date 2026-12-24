@@ -3,18 +3,19 @@
 import { useEffect, useState } from 'react';
 import { ReleaseSmartLinkAnalytics } from '@/components/organisms/release-sidebar/ReleaseSmartLinkAnalytics';
 import type { Release } from '@/components/organisms/release-sidebar/types';
+import { FEATURE_DEMO_RELEASE } from '@/data/marketing/featureDemoRelease';
 import {
   buildLinkAnalyticsFixture,
   LINK_ANALYTICS_SSR_NOW,
 } from './linkAnalyticsFixture';
 
 const RELEASE: Release = {
-  profileId: 'profile-northline',
-  id: 'release-harbor',
-  title: 'Harbor',
+  profileId: `profile-${FEATURE_DEMO_RELEASE.handle}`,
+  id: `release-${FEATURE_DEMO_RELEASE.slug}`,
+  title: FEATURE_DEMO_RELEASE.title,
   status: 'released',
-  slug: 'harbor',
-  smartLinkPath: '/northline/harbor',
+  slug: FEATURE_DEMO_RELEASE.slug,
+  smartLinkPath: `/${FEATURE_DEMO_RELEASE.handle}/${FEATURE_DEMO_RELEASE.slug}`,
   providers: [],
   releaseType: 'single',
   isExplicit: false,

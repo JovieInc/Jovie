@@ -17,6 +17,8 @@ import {
   validatePlan,
 } from '@/lib/auth/plan-intent';
 import { isSelfServiceOffer } from '@/lib/billing/offer-truth';
+import { claimStateHref } from '@/lib/claim/artist-offer-claim';
+import { readCheckoutClaimState } from '@/lib/claim/checkout-claim-state.server';
 import {
   readClaimVerification,
   requiresClaimVerification,
@@ -32,7 +34,6 @@ import {
 } from '@/lib/onboarding/upgrade-offer';
 import { loadClaimTimeProof } from '@/lib/proof/claim-time-proof.server';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
-import { hasProofPendingProfile } from '@/lib/waitlist/golden-path-admission.server';
 import { OnboardingCheckoutClient } from './OnboardingCheckoutClient';
 
 /**
@@ -216,10 +217,12 @@ export default async function OnboardingCheckoutPage({
 
   // Paying never publishes a page; proof does. A free-admission page that is
   // waiting for proof may still check out, and says so plainly.
-  const proofPending = Boolean(
-    authResult.dbUserId &&
-      (await hasProofPendingProfile(authResult.dbUserId, profileData.id))
-  );
+  // The checkout API applies the same rule to every purchase.
+  const claimState = authResult.dbUserId
+    ? await readCheckoutClaimState(authResult.dbUserId)
+    : 'clear';
+  if (claimState === 'turned_down') redirect(claimStateHref('turned_down'));
+  const proofPending = claimState === 'proof_pending';
 
   // Smart plan recommendation only for organic users with no expressed paid intent.
   // If the user has a paid-intent cookie (e.g., founding), preserve it — don't override

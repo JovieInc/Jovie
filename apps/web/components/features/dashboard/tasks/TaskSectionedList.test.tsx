@@ -10,7 +10,8 @@ import {
 import { buildTaskSections } from '@/lib/tasks/task-sections';
 import type { TaskView } from '@/lib/tasks/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { TaskSectionedList } from './TaskSectionedList';
+import { TaskLineDensityContext } from './TaskListRow';
+import { TaskSectionedList, TaskSidebarIndexList } from './TaskSectionedList';
 
 function Harness({
   tasks,
@@ -153,5 +154,41 @@ describe('TaskSectionedList', () => {
     render(<Harness tasks={[]} />);
 
     expect(screen.getByTestId('task-sectioned-list')).toBeEmptyDOMElement();
+  });
+
+  it('folds old releases to name and count in the sidebar index', () => {
+    render(
+      <TaskLineDensityContext.Provider value='index'>
+        <Harness tasks={createDemoBusyTasks()} />
+      </TaskLineDensityContext.Provider>
+    );
+
+    const lowSun = screen.getByTestId('task-older-release-release-low-sun');
+    expect(lowSun).toHaveTextContent('12 left');
+    expect(lowSun).not.toHaveTextContent('14 March 2019');
+    expect(lowSun.querySelector('.w-6')).toBeNull();
+    expect(screen.getByTestId('task-line-row-yours-pitch')).toHaveTextContent(
+      /^Approve the pitch for First Frost$/
+    );
+  });
+
+  it('says when the sidebar filter matches nothing', () => {
+    render(
+      <TaskSidebarIndexList
+        query=' zzz '
+        sections={buildTaskSections([])}
+        selectedTaskId={null}
+        onOpenTask={vi.fn()}
+        showAllYours={false}
+        onShowAllYours={vi.fn()}
+        openReleaseIds={new Set()}
+        onToggleRelease={vi.fn()}
+        showDone={false}
+        onToggleDone={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'No tasks match “zzz”'
+    );
   });
 });

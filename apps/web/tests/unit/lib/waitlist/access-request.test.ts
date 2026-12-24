@@ -496,7 +496,7 @@ describe('submitWaitlistAccessRequest', { timeout: 20_000 }, () => {
       expect(releaseAutoAcceptSlot).not.toHaveBeenCalled();
     });
 
-    it('holds an admit that pending entrants outrank, without reserving', async () => {
+    it('admits while places are left, even when pending entrants outrank them', async () => {
       getWaitlistSettings.mockResolvedValue({
         gateEnabled: true,
         autoAcceptEnabled: true,
@@ -506,6 +506,18 @@ describe('submitWaitlistAccessRequest', { timeout: 20_000 }, () => {
         autoAcceptResetsAt: new Date(Date.now() + 86_400_000),
       });
       executeRows = [{ score: '90' }, { score: '80' }];
+      tryReserveAutoAcceptSlot.mockResolvedValue({
+        shouldAutoAccept: true,
+        reason: 'reserved',
+      });
+      approveWaitlistEntryInTx.mockResolvedValue({
+        outcome: 'approved',
+        entryId: 'entry-new',
+        profileId: null,
+        email: 'creator@example.com',
+        fullName: 'Test Creator',
+        clerkId: null,
+      });
       const { submitWaitlistAccessRequest } = await import(
         '@/lib/waitlist/access-request'
       );
@@ -526,20 +538,8 @@ describe('submitWaitlistAccessRequest', { timeout: 20_000 }, () => {
         }),
       });
 
-      expect(result.status).toBe('waitlisted');
-      expect(tryReserveAutoAcceptSlot).not.toHaveBeenCalled();
-      expect(
-        updatedRows.find(row => {
-          const q = row.qualificationResult as
-            | { details?: { goldenPathHold?: string } }
-            | undefined;
-          return q?.details?.goldenPathHold === 'hold_outranked';
-        })
-      ).toBeTruthy();
-      // The pending read uses the drain's filter, so entrants it would not
-      // admit today cannot crowd out someone who can be admitted now.
-      expect(executedSql.join(' ')).toContain('spotify_url IS NOT NULL');
-      expect(executedSql.join(' ')).toContain('waitlisted_at <=');
+      expect(result.status).toBe('approved');
+      expect(tryReserveAutoAcceptSlot).toHaveBeenCalledTimes(1);
     });
 
     it('never reserves capacity for a held decision', async () => {

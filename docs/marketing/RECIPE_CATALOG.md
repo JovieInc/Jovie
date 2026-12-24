@@ -6,10 +6,12 @@
 > Anchors `#recipe-{id}` are parity-asserted against the registry by the
 > manifest gate.
 
-Heroes are centred over one full-width stage, never text on one side with a
-picture on the other ([taste sheet](../design-system/TASTE.md) rule 12). The
-split and side-phone heroes named below are the shipped baseline, not a pattern
-to copy.
+Hero layout follows what is shown ([taste sheet](../design-system/TASTE.md)
+rule 12): a full app screen sits centred under the copy, and one compact
+product, large and real, may sit beside left-aligned copy through the shared
+`MarketingFeatureHero`. Never two columns of words, never a small product lost
+in half a screen. Other split and side-phone heroes named below are the shipped
+baseline, not a pattern to copy.
 
 12 recipes, two-tier (Design F10): `proven` (shipped reference route) vs `stub`
 (order + arc only; first implementation goes through human taste feedback
