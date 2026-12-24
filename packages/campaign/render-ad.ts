@@ -28,13 +28,17 @@ export function escapeHtml(text: string): string {
 
 const px = (value: number) => `${Math.round(value * 100) / 100}px`;
 
+const cssFamily = (font: FontSpec) => font.family.replace(/[^\w -]/g, '');
+
 function fontFace(font: FontSpec): string {
   if (!font.src) return '';
-  return `@font-face{font-family:"${font.family}";src:url("${escapeHtml(font.src)}");font-display:block;}`;
+  const src = font.src.replace(/["'\\<>\s]/g, '');
+  return `@font-face{font-family:'${cssFamily(font)}';src:url('${src}');font-display:block;}`;
 }
 
+/** Single-quoted so it can sit inside a double-quoted style attribute. */
 function fontStack(font: FontSpec): string {
-  return `"${font.family}",system-ui,sans-serif`;
+  return `'${cssFamily(font)}',system-ui,sans-serif`;
 }
 
 function documentHtml(

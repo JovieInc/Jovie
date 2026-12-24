@@ -214,6 +214,16 @@ describe('campaign engine', () => {
     ]);
   });
 
+  it('keeps every style attribute intact', () => {
+    for (const html of renderAdSlides(DOG_BRIEF, DOG_PACK)) {
+      for (const [, style] of html.matchAll(/style="([^"]*)"/g))
+        expect(style).not.toMatch(/(?:^|;)\s*[a-z-]+:\s*$/);
+      expect(html).not.toMatch(/font-family:"/);
+    }
+    const [message] = renderAdSlides(DOG_BRIEF, DOG_PACK).slice(3);
+    expect(message).toMatch(/style="[^"]*font-size:95\.04px[^"]*"/);
+  });
+
   it('escapes brief text', () => {
     const html: CampaignBrief = { ...DOG_BRIEF, headline: ['<b>hi</b>'] };
     expect(renderAdSlides(html, DOG_PACK).join('')).toContain(
