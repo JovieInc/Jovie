@@ -80,7 +80,7 @@ function MerchFlowPreview() {
       subtitle='Review before you publish'
       className='w-full'
     >
-      <h2 className='sr-only'>Merch Concepts</h2>
+      <h2 className='sr-only'>{copy.flow.previewHeading}</h2>
       <ChatMerchDesignCarousel result={MERCH_LANDING_RESULT} />
     </ChatGenerationArtifactSurface>
   );

@@ -136,3 +136,27 @@ describe('claim invite and recovery email visual routing', () => {
     });
   });
 });
+
+describe('signup admission visual routing (JOV-17805)', () => {
+  const files = [
+    'apps/web/components/features/onboarding/useOnboardingClaim.ts',
+    'apps/web/lib/acquisition/eligibility-refresh.server.ts',
+    'apps/web/lib/onboarding/claim-waitlist-receipt.ts',
+    'apps/web/lib/waitlist/access-request.ts',
+    'apps/web/app/waitlist/ReturningAdmissionCheck.tsx',
+    'apps/web/lib/waitlist/cohort-learnings.ts',
+    'apps/web/lib/waitlist/held-admission.ts',
+  ];
+
+  it('uses functional evidence for the decision; the claim screen still paints', () => {
+    expect(routeChangedFiles(files)).toMatchObject({
+      shouldReview: false,
+      reason: 'no-ui-change',
+    });
+    const shell = 'apps/web/components/features/onboarding/OnboardingShell.tsx';
+    expect(routeChangedFiles([...files, shell])).toEqual(
+      routeChangedFiles([shell])
+    );
+    expect(routeChangedFiles([shell]).shouldReview).toBe(true);
+  });
+});

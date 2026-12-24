@@ -104,7 +104,7 @@ export function buildDistributionDrafts(input: {
     input.timing ?? 'anytime'
   );
   const merchLine = input.merchDropLink
-    ? `Shop the drop: ${input.merchDropLink}`
+    ? `Shop the launch: ${input.merchDropLink}`
     : null;
 
   const posts: Pick<ReleaseDistributionDraft, 'variant' | 'body'>[] = [

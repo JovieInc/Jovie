@@ -122,14 +122,6 @@ export const pricing: Story = {
             headingId='pricing-hero-heading-story'
             headline='Pricing'
             subtitle='Jovie profiles are free forever. Pro has limited access.'
-            primaryCta={{
-              label: 'Claim your profile',
-              href: `${APP_ROUTES.SIGNUP}?plan=free`,
-            }}
-            secondaryCta={{
-              label: 'Explore Jovie Profiles',
-              href: APP_ROUTES.ARTIST_PROFILES,
-            }}
             logos={false}
           />
 
@@ -138,7 +130,8 @@ export const pricing: Story = {
               <div className='system-b-pricing-plans'>
                 <MarketingPricingPlans
                   mode='expanded'
-                  variant='tier-cards-neutral'
+                  variant='tier-cards-recommended'
+                  contactPlans='line'
                 />
               </div>
             </MarketingContainer>
@@ -154,7 +147,7 @@ export const pricing: Story = {
                   id='pricing-compare-heading-story'
                   className='marketing-type-section text-balance'
                 >
-                  Compare All Features
+                  Compare all features
                 </h2>
                 <p className='marketing-type-lede text-secondary-token'>
                   What each plan includes.

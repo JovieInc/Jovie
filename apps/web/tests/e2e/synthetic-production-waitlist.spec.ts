@@ -8,6 +8,7 @@ import {
   productionWaitlistPreflightReceiptSchema,
 } from '@/lib/canaries/production-waitlist';
 import { PRODUCTION_WAITLIST_CANARY_STORAGE_KEY } from '@/lib/canaries/production-waitlist-client';
+import { openAuthEmailStep } from '../helpers/auth-email-step';
 import {
   syntheticOtpUnavailableReason,
   waitForProductionSignupOtp,
@@ -147,6 +148,7 @@ test.describe('Synthetic Monitoring - production waitlist', () => {
     expect(preflight.emailSha256).toBe(emailSha256);
 
     await page.goto('/signin', { waitUntil: 'domcontentloaded' });
+    await openAuthEmailStep(page);
     await page.getByLabel('Email').fill(email);
     await page.getByRole('button', { name: 'Send sign-in code' }).click();
     await expect(

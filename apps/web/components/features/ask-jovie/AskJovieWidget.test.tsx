@@ -244,6 +244,29 @@ describe('AskJovieWidget', () => {
     });
   });
 
+  it('captures a new-music-alerts intent and says the artist releases music', async () => {
+    mockFetch(body =>
+      Promise.resolve(body.action === 'intent' ? { success: true } : {})
+    );
+    render(WIDGET);
+    openWidget();
+
+    fireEvent.click(screen.getByRole('button', { name: 'New Music Alerts' }));
+    expect(
+      screen.getByText('Tell me when Test Artist releases new music')
+    ).toBeVisible();
+    fireEvent.change(screen.getByPlaceholderText('Email'), {
+      target: { value: 'fan@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Notify Me' }));
+
+    expect(
+      await screen.findByText(
+        /I'll let you know when Test Artist releases new music/
+      )
+    ).toBeVisible();
+  });
+
   it('closes via the header button', () => {
     render(WIDGET);
     openWidget();

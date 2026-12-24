@@ -22,7 +22,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 
 // Enums (defined locally for v0 minimal blast radius; matches spec exactly)
@@ -435,67 +434,6 @@ export const memoryOpportunities = pgTable(
     entity: index('mop_entity_idx').on(t.entityId),
   })
 );
-
-// Schema validations (drizzle-zod for all 12 tables — exhaustive per plan + 6 principles: completeness, explicit)
-export const insertMemorySourceRecordSchema =
-  createInsertSchema(memorySourceRecords);
-export const selectMemorySourceRecordSchema =
-  createSelectSchema(memorySourceRecords);
-
-export const insertMemoryAssetSchema = createInsertSchema(memoryAssets);
-export const selectMemoryAssetSchema = createSelectSchema(memoryAssets);
-
-export const insertMemoryEntitySchema = createInsertSchema(memoryEntities);
-export const selectMemoryEntitySchema = createSelectSchema(memoryEntities);
-
-export const insertMemoryEntityIdentitySchema = createInsertSchema(
-  memoryEntityIdentities
-);
-export const selectMemoryEntityIdentitySchema = createSelectSchema(
-  memoryEntityIdentities
-);
-
-export const insertMemoryEntityAliasSchema =
-  createInsertSchema(memoryEntityAliases);
-export const selectMemoryEntityAliasSchema =
-  createSelectSchema(memoryEntityAliases);
-
-export const insertMemoryObservationSchema =
-  createInsertSchema(memoryObservations);
-export const selectMemoryObservationSchema =
-  createSelectSchema(memoryObservations);
-
-export const insertMemoryEntityEdgeSchema =
-  createInsertSchema(memoryEntityEdges);
-export const selectMemoryEntityEdgeSchema =
-  createSelectSchema(memoryEntityEdges);
-
-export const insertMemoryAssetEntityMentionSchema = createInsertSchema(
-  memoryAssetEntityMentions
-);
-export const selectMemoryAssetEntityMentionSchema = createSelectSchema(
-  memoryAssetEntityMentions
-);
-
-export const insertMemoryEventSchema = createInsertSchema(memoryEvents);
-export const selectMemoryEventSchema = createSelectSchema(memoryEvents);
-
-export const insertMemoryEventParticipantSchema = createInsertSchema(
-  memoryEventParticipants
-);
-export const selectMemoryEventParticipantSchema = createSelectSchema(
-  memoryEventParticipants
-);
-
-export const insertMemoryEnrichmentJobSchema =
-  createInsertSchema(memoryEnrichmentJobs);
-export const selectMemoryEnrichmentJobSchema =
-  createSelectSchema(memoryEnrichmentJobs);
-
-export const insertMemoryOpportunitySchema =
-  createInsertSchema(memoryOpportunities);
-export const selectMemoryOpportunitySchema =
-  createSelectSchema(memoryOpportunities);
 
 // Types (inferred for all 12 tables + enum value types)
 export type MemorySourceRecord = typeof memorySourceRecords.$inferSelect;

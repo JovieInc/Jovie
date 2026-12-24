@@ -147,6 +147,24 @@ describe('InsightsPanelView', () => {
     expect(screen.getByText('Audience growth accelerated')).toBeVisible();
   });
 
+  it('draws priority headings in one neutral token, with no pills or confidence', () => {
+    renderPanel({
+      insights: [
+        makeInsight({ id: 'high-1', priority: 'high' }),
+        makeInsight({ id: 'medium-1', priority: 'medium', title: 'Clip' }),
+        makeInsight({ id: 'low-1', priority: 'low', title: 'Timing' }),
+      ],
+    });
+
+    for (const label of ['High Priority', 'Recommended', 'Informational']) {
+      const heading = screen.getByRole('heading', { name: label });
+      expect(heading).toHaveClass('text-secondary-token');
+      expect(heading.getAttribute('style')).toBeNull();
+    }
+    expect(screen.queryByText(/Confidence/)).toBeNull();
+    expect(screen.queryByText('High priority')).toBeNull();
+  });
+
   it('connects the workspace filters and generation action to query behavior', async () => {
     const user = userEvent.setup();
     const refetch = vi.fn();

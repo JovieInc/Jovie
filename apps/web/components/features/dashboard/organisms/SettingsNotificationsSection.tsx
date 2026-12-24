@@ -54,7 +54,6 @@ export function SettingsNotificationsSection({
       id='settings-notifications'
       title='Verification'
       description='Choose how email confirmation works before fan notifications begin.'
-      bodyClassName='px-4 py-4 sm:px-5'
     >
       {isGrowth ? (
         <SettingsToggleRow

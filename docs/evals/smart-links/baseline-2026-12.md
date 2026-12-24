@@ -10,6 +10,14 @@ cannot. The earlier floor (34.7% identity) was scored on recalled and
 placeholder data and no longer applies; this reset is a change of corpus, not
 of the engine.
 
+On 2026-12-23 the same workflow re-recorded those answers without a
+MusicBrainz throttle
+([run 51464343270](https://github.com/JovieInc/Jovie/actions/runs/51464343270)).
+That refresh is a change of recording, not of the engine. The engine still
+meets the 2026-12-12 floor on the previous recordings. The new recording has
+no stored MusicBrainz 503 or 429, and `run.mjs --offline` now fails if one is
+committed.
+
 ## What ran
 
 `run.mjs --offline` (66 cases; normal, then each provider down; about 2 s)
@@ -49,40 +57,42 @@ on the holdout.
 
 | Metric | All (66) | Dev (51) | Holdout (15) |
 |---|---|---|---|
-| Correct identity (ISRC, artist, title) | 45.9% | 46.8% | 42.9% |
+| Correct identity (ISRC, artist, title) | 47.5% | 48.9% | 42.9% |
 | Wrong-artist results (target 0) | 0 | 0 | 0 |
 | Negatives rejected | 100% | 100% | 100% |
 
 | Provider | Precision | Recall | TP / FP / FN |
 |---|---|---|---|
-| YouTube | 100.0% | 12.0% | 3 / 0 / 22 |
-| Tidal | 100.0% | 15.4% | 6 / 0 / 33 |
+| YouTube | 100.0% | 40.0% | 10 / 0 / 15 |
+| Tidal | 100.0% | 35.9% | 14 / 0 / 25 |
 | Deezer | 100.0% | 49.2% | 30 / 0 / 31 |
 
-Correct identity by input: Deezer 16/16, Apple 4/16, Spotify 3/11, Tidal 3/10, YouTube 2/8.
+Correct identity by input: Deezer 16/16, Apple 4/16, Spotify 3/11, Tidal 4/10, YouTube 2/8.
 
-With Deezer down, only 2 of the 6 cases another provider covers still resolve
-(`dz-01`, `dz-03`, `dz-12` and `dz-14` are lost). Every other outage keeps all
-its covered cases.
+With Deezer down, 8 of the 15 cases another provider covers still resolve
+(`dz-01`, `dz-02`, `dz-03`, `dz-04`, `dz-05`, `dz-12` and `dz-14` are lost).
+A MusicBrainz outage loses `td-20` and keeps the other 30 covered cases
+(96.8%). Spotify, Apple Music, YouTube and Tidal outages keep every covered
+case.
 
 ## Failed cases and likely causes
 
-32 cases fail; each, with the responses that reproduce it, is in
+24 cases fail; each, with the responses that reproduce it, is in
 [`regressions.json`](../../../scripts/smart-link-eval/fixtures/regressions.json).
 
 | Cases | What happens | Likely cause |
 |---|---|---|
-| 12 Apple links (`am-01`…`am-14`) | Resolve to the Apple link only, with no ISRC or other providers | The ISRC is read from the iTunes lookup row, which has none, so nothing fans out. |
+| 12 Apple links (`am-01`…`am-08`, `am-10`, `am-12`…`am-14`) | Resolve to the Apple link only, with no ISRC or other providers | The ISRC is read from the iTunes lookup row, which has none, so nothing fans out. |
 | 8 Spotify links | `upstream_failure` | With Spotify unavailable, `verifyCatalogUrl` throws; a MusicBrainz URL lookup would keep them working. |
-| 9 bare ISRCs | Resolve, but miss YouTube or Tidal links | No YouTube or Tidal source in the engine beyond MusicBrainz url-rels. |
-| 3 Deezer links (`dz-02`, `dz-04`, `dz-05`) | Resolve, but miss links | Same: thin non-Deezer sources. |
-| Deezer outage (4 cases) | Lost when Deezer is down | No second identity source for Deezer input. |
+| `yt-17`, `yt-19`, `yt-20` | Resolve, but miss Tidal or the title | Thin non-YouTube sources, or a title the catalog spells differently. |
+| `td-20` | Resolves, but misses Deezer | Deezer's ISRC hit for AUZS21100040 is unreadable, and the MusicBrainz url-rel is a different track, so it is not emitted. |
 
 ## How to use it
 
 ```bash
-node scripts/smart-link-eval/run.mjs --offline           # score, gate, rewrite the fixture
-node scripts/smart-link-eval/run.mjs --offline --check   # CI: also fail on a stale fixture
+node scripts/smart-link-eval/run.mjs --offline           # score, gate, rewrite the fixture and the scorecard
+node scripts/smart-link-eval/run.mjs --scorecard         # rewrite docs/evals/smart-links/scorecard.md
+node scripts/smart-link-eval/run.mjs --offline --check   # CI: also fail on a stale fixture or scorecard
 node scripts/smart-link-eval/run.mjs --live --record     # free APIs, cached in .cache/, refresh recordings.json
 node scripts/smart-link-eval/run.mjs --offline --update-baseline  # raise the floor
 ```
@@ -95,7 +105,27 @@ script-contract lane (`SCRIPT_CONTRACT_NODE_TESTS`), about 2 seconds.
 
 ## Next
 
-1. The smart link improvement loop works these causes on the dev split; a kept
-   change must also hold the holdout and raise the floor.
-2. Re-run the Smart Link Eval Record workflow when provider catalogs drift, and
-   commit the new fixtures with the floor they produce.
+Next-fix candidates, in the order that moves a gated metric:
+
+1. `td-20` (Gotye, ISRC AUZS21100040, dev split). A MusicBrainz outage loses
+   it, so `outage.musicbrainz` is 0.9677 instead of 1. MusicBrainz returned
+   200 for that ISRC and for recording `5b6ad1ba-9e08-4570-bcef-e3343519070a`;
+   this is not a 404. Every scored link is a MusicBrainz url-rel, and Deezer's
+   own ISRC lookup returned an unreadable track, so nothing remains when
+   MusicBrainz is down. A non-MusicBrainz cover for this ISRC puts the outage
+   metric back to 1. The previous recording never covered `td-20`, which is
+   why the rate was 1 before this refresh.
+2. Apple URL identity: 0/12 Apple URL inputs get an ISRC. The 4/16 in the
+   Apple bucket (`am-17`…`am-20`) are bare ISRC inputs, not Apple URLs. An
+   Apple URL resolves through the iTunes lookup row, which carries no ISRC
+   (the minimizer keeps `isrc` when the live row has one; none of the 44
+   recorded song lookups do), so the engine never fans out. The next fix is
+   a free MusicBrainz URL lookup of that Apple link, not an Apple developer
+   token.
+3. Spotify identity: 3/11, all `upstream_failure` while the Web API is
+   unavailable. A MusicBrainz URL lookup would keep those working. Do not
+   scrape Spotify.
+
+A kept change must also hold the holdout and raise the floor. Re-run the
+Smart Link Eval Record workflow when provider catalogs drift, and commit the
+new fixtures with the floor they produce.

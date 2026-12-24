@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/features/pricing/MarketingPricingPlans.tsx",
-  "sha256": "d54482e2f07f5bd10f7ea22c2dc75d163659716c3c0811ebc4ca768d6f9a7ac8",
-  "at": "2026-11-12T12:32:47.762Z",
-  "ref": "MarketingPricingPlans renders LockedPlanPrice for a signed-in lock. Verified by MarketingPricingPlans.test.tsx and LockedPlanPrice.test.tsx: 15 jsdom tests passed. Signed-out visitors see the public offer."
+  "sha256": "0d5000a5776191a27b8a2e11433f9bc6428e191c5dc26ac95c7ee3e87ecb2c92",
+  "at": "2026-12-23T04:14:11.370Z",
+  "ref": "JOV-17938: /pricing two cards (paid accented, roster line), no hero CTAs, no hard lines, sentence-case headings; verified local dark render at 390 and 1440 plus PricingRecipeBody/MarketingPricingPlans unit tests"
 }
