@@ -1,6 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
+import {
+  toRecordedAddress,
+  toRecordedReferrer,
+} from '@/lib/privacy/recorded-address';
 import { useTrackingMutation } from '@/lib/queries/useTrackingMutation';
 import {
   getOrCreateAcquisitionId,
@@ -77,8 +81,10 @@ export function JoviePixel({ profileId }: JoviePixelProps) {
           ...getUTMParams(),
         },
         consent: hasConsent,
-        referrer: document.referrer || undefined,
-        pageUrl: globalThis.location.href,
+        referrer: toRecordedReferrer(document.referrer),
+        pageUrl: toRecordedAddress(globalThis.location.href, {
+          keepAdClickIds: true,
+        }),
       };
 
       // Use sendBeacon for reliability (survives page unload)

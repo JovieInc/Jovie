@@ -1,0 +1,9 @@
+{
+  "schema": "jovie.marketing-image/v1",
+  "kind": "demo-artist-art",
+  "subject": "object",
+  "demo": true,
+  "source": "supplied",
+  "provenance": "JOV-17951 founder comment, 2026-12-24 (ivo-white-building.jpg)",
+  "note": "Demo artist photo: a white building against the sky. No person, no text."
+}

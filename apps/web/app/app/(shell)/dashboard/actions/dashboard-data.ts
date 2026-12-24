@@ -605,7 +605,7 @@ function createE2EDashboardCoreData(clerkUserId: string): CoreData {
     careerHighlights: null,
     targetPlaylists: null,
     venmoHandle: null,
-    avatarUrl: '/img/demo-artists/ivo-lindqvist/avatar.webp',
+    avatarUrl: '/img/demo-artists/ivo-lindqvist/white-building.webp',
     spotifyUrl: 'https://open.spotify.com/artist/e2e',
     appleMusicUrl: null,
     youtubeUrl: null,

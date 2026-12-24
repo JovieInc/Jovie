@@ -7,6 +7,10 @@ import { pixelEvents } from '@/lib/db/schema/pixels';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
 import { scheduleAfter } from '@/lib/next/schedule-after';
+import {
+  toRecordedAddress,
+  toRecordedReferrer,
+} from '@/lib/privacy/recorded-address';
 import { isYoungAudienceProfile } from '@/lib/profile/public-profile-access';
 import { createRateLimitHeaders, publicVisitLimiter } from '@/lib/rate-limit';
 import { ensureClaimRetargetingCreatives } from '@/lib/retargeting/claim-creatives';
@@ -189,11 +193,12 @@ export async function POST(request: NextRequest) {
     // Raw IP is required by Facebook CAPI and TikTok Events API for user matching
     const ipHash = hashIP(clientIP);
 
-    // Build event data with UTM params and referrer
+    // Stored and forwarded to ad platforms, so never the raw address.
+    const recordedReferrer = toRecordedReferrer(referrer);
     const enrichedEventData = {
       ...eventData,
-      referrer,
-      pageUrl,
+      referrer: recordedReferrer,
+      pageUrl: toRecordedAddress(pageUrl, { keepAdClickIds: true }),
       utmSource: eventData?.utm_source,
       utmMedium: eventData?.utm_medium,
       utmCampaign: eventData?.utm_campaign,
@@ -214,8 +219,8 @@ export async function POST(request: NextRequest) {
             campaign: eventData?.utm_campaign,
             term: eventData?.utm_term,
             content: eventData?.utm_content,
-            referrer,
-            landingPath: pageUrl,
+            referrer: recordedReferrer,
+            landingPath: toRecordedAddress(pageUrl),
           },
         })
         .onConflictDoNothing();
