@@ -465,7 +465,6 @@ test.describe('Public profile /tim layout hardening @regression', () => {
         metrics.homeRail.top + 1
       );
     }
-    // Tim, Dec 23: icons, with the word as the accessible name.
     for (const name of ['Home', 'Music', 'About']) {
       const tab = page
         .getByTestId('profile-bottom-nav')
@@ -530,9 +529,6 @@ test.describe('Public profile /tim layout hardening @regression', () => {
       const last = positions[positions.length - 1];
       const bottomInset = first.rail.bottom - first.lens.bottom;
 
-      // Tim, Dec 23: the active tab gets a short 2px line at the foot of its
-      // 44px cell. The indicator spans its whole column, so Home starts on
-      // the strip's left edge and About ends on its right.
       expect(Math.abs(bottomInset)).toBeLessThanOrEqual(0.75);
       expect(Math.abs(first.lens.height - 2)).toBeLessThanOrEqual(0.5);
       expect(

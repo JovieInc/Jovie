@@ -22,7 +22,7 @@ const STREAMING_PLATFORMS: ReadonlySet<string> = new Set([
 ]);
 
 const NO_STREAMING_FIELDS = {
-  spotify_id: null,
+  spotify_id: '',
   spotify_url: null,
   apple_music_url: null,
   youtube_url: null,
