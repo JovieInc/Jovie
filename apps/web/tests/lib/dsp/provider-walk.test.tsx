@@ -97,6 +97,9 @@ function readProviderKeys(): string[] {
     resolve(repoRoot, 'apps/web/lib/discography/types.ts'),
     'utf8'
   );
+  if (/export type ProviderKey = DspRegistryKey\b/.test(source)) {
+    return DSP_REGISTRY.map(entry => entry.key);
+  }
   const match = source.match(/export type ProviderKey =\n([\s\S]*?);/);
   if (!match?.[1]) {
     throw new Error('ProviderKey union not found in discography/types.ts');
