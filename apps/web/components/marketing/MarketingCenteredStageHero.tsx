@@ -16,7 +16,7 @@ export interface MarketingHeroLink {
 }
 
 interface MarketingHeroCopyProps {
-  readonly align: 'left' | 'center';
+  readonly align?: 'left' | 'center';
   readonly headingId: string;
   readonly title: string;
   readonly support: string;
@@ -30,7 +30,7 @@ interface MarketingHeroCopyProps {
  * most, one sentence, one white button and one quiet link.
  */
 export function MarketingHeroCopy({
-  align,
+  align = 'center',
   headingId,
   title,
   support,
@@ -138,7 +138,6 @@ export function MarketingCenteredStageHero({
         sectionOwner={owner}
       >
         <MarketingHeroCopy
-          align='center'
           headingId={headingId}
           title={title}
           support={support}
