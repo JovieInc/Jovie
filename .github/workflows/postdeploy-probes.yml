@@ -736,7 +736,6 @@ jobs:
           # frame, and four browsers sharing the runner's CPUs stretch every
           # React render (Nov 10: chat loads 274/103/269 ms in parallel).
           [ -f tests/e2e/prod-cert-start-chat.spec.ts ] && specs+=(tests/e2e/prod-cert-start-chat.spec.ts)
-          [ -f tests/e2e/prod-cert-inbox-signup.spec.ts ] && specs+=(tests/e2e/prod-cert-inbox-signup.spec.ts)
           doppler run --project jovie-web --config prd \
             --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL,BETTER_AUTH_SECRET \
             --no-fallback -- env -u DOPPLER_TOKEN \
@@ -754,10 +753,6 @@ jobs:
           PROD_CERT_DEPLOYMENT_ID: ${{ needs.resolve-target.outputs.deployment_id }}
           # JOV-9625: browser steps for the golden-path certification receipts.
           PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-steps.jsonl
-          # JOV-17790: receive-only canary inbox; unset leaves its check blocked.
-          E2E_PROD_OTP_CHECK_TOKEN: ${{ secrets.E2E_PROD_OTP_CHECK_TOKEN }}
-          E2E_PROD_OTP_CHECK_URL: ${{ secrets.E2E_PROD_OTP_CHECK_URL }}
-          E2E_PROD_SIGNUP_EMAIL_BASE: ${{ secrets.E2E_PROD_SIGNUP_EMAIL_BASE }}
           PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
           PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           PRODUCTION_BASE_URL_B64: ${{ needs.resolve-target.outputs.deployment_url_b64 }}

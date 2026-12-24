@@ -11,7 +11,7 @@ id = "REPLACE_WITH_DEDICATED_CANARY_KV_ID"
 
 [vars]
 CANARY_EMAIL = "signup+jovie-prod-waitlist-canary@canary.jov.ie"
-CANARY_FROM = "no-reply@jov.ie"
+CANARY_FROM = "notifications@send.jov.ie"
 OTP_CHECK_ORIGIN = "https://jovie-canary-otp.REPLACE_WITH_ACCOUNT.workers.dev"
 
 # OTP_CHECK_TOKEN is a secret binding, never a plaintext var in this file.

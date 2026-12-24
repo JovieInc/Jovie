@@ -206,31 +206,6 @@ describe.each(OTP_PATHS)('email-OTP rate-limit rule (%s)', path => {
     expect(rule).toEqual({ window: 60, max: 10 });
   });
 
-  it('gives the inbox canary the bounded budget only on the configured mailbox', async () => {
-    vi.stubEnv('E2E_TEST_MODE', '1');
-    vi.stubEnv('VERCEL_ENV', 'production');
-    vi.stubEnv('E2E_PROD_SIGNUP_EMAIL_BASE', 'signup@canary.example.com');
-    const ruleFor = (email: string) =>
-      resolveOtpRule(path, makeOtpRequest(path, { email }));
-    await expect(
-      ruleFor('signup+synthetic-canary-run111111@canary.example.com')
-    ).resolves.toEqual({ window: 60, max: 10 });
-    for (const email of [
-      'signup+synthetic-canary-run111111@example.com',
-      'signup+synthetic-unknown-run111111@canary.example.com',
-      'signup@canary.example.com',
-    ]) {
-      await expect(ruleFor(email), email).resolves.toEqual({
-        window: 60,
-        max: 3,
-      });
-    }
-    vi.stubEnv('E2E_PROD_SIGNUP_EMAIL_BASE', '');
-    await expect(
-      ruleFor('signup+synthetic-canary-run111111@canary.example.com')
-    ).resolves.toEqual({ window: 60, max: 3 });
-  });
-
   it('does not extend the canary budget to lookalike or other addresses', async () => {
     vi.stubEnv('E2E_TEST_MODE', '1');
     vi.stubEnv('VERCEL_ENV', 'production');

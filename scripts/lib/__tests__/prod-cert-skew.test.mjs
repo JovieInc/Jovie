@@ -89,7 +89,6 @@ describe('JOV-9854 deploy-skew attribution', () => {
     const specFiles = [
       'apps/web/tests/e2e/smoke-prod-auth.spec.ts',
       'apps/web/tests/e2e/prod-cert-start-chat.spec.ts',
-      'apps/web/tests/e2e/prod-cert-inbox-signup.spec.ts',
       'apps/web/tests/e2e/helpers/golden-path-cone.ts',
       'apps/web/tests/e2e/helpers/golden-path-paid-checkout.ts',
       'apps/web/tests/e2e/helpers/golden-path-checkout-controls.ts',

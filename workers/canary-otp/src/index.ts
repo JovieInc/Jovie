@@ -12,7 +12,7 @@ export interface Env {
 const TTL_MS = 300_000;
 const MAX_MAIL_BYTES = 65_536;
 const STATE_KEY = 'latest';
-const RUN_TAG = /^synthetic-canary-[a-z0-9]{6,32}$/;
+const RUN_TAG = /^synthetic-canary-pool00[12]$/;
 
 interface OtpState {
   otp: string;
@@ -20,9 +20,9 @@ interface OtpState {
   issuedAtMs: number;
 }
 
-// The retained waitlist identity keeps its one key. Each stranger sign-up run
-// has its own subaddress of the same mailbox and its own key, so concurrent
-// runs can never read each other's code. Every other address is refused.
+// The retained waitlist identity keeps its one key. The two leased delivery
+// proof addresses (JOV-17790) are subaddresses of the same mailbox, each with
+// its own key. Every other address is refused.
 function stateKeyFor(address: string, canaryEmail: string): string | null {
   if (address === canaryEmail) return STATE_KEY;
   const [canaryLocal, domain] = canaryEmail.split('@');

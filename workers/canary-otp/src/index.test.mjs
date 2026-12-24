@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { mock, test } from 'node:test';
 import { classifyProductLanes } from '../../../scripts/lib/product-lane-classifier.mjs';
 import worker from './index.ts';
@@ -301,7 +302,7 @@ test('real TTL remains enforced independently if KV still exposes an expired ent
   assert.equal((await worker.fetch(request(), env)).status, 404);
 });
 
-test('each stranger run reads only the code sent to its own subaddress', async t => {
+test('each leased address reads only the code sent to it', async t => {
   const { env } = setup(t);
   const store = new Map();
   env.OTP_STATE = {
@@ -313,8 +314,8 @@ test('each stranger run reads only the code sent to its own subaddress', async t
       return store.get(key) ?? null;
     },
   };
-  const runA = 'signup+synthetic-canary-run111111@canary.example.com';
-  const runB = 'signup+synthetic-canary-run222222@canary.example.com';
+  const runA = 'signup+synthetic-canary-pool001@canary.example.com';
+  const runB = 'signup+synthetic-canary-pool002@canary.example.com';
   const raw = code =>
     `From: no-reply@jov.ie\r\nDate: ${new Date(now).toUTCString()}\r\n\r\nYour Jovie verification code: ${code}`;
   const read = async to =>
@@ -330,17 +331,17 @@ test('each stranger run reads only the code sent to its own subaddress', async t
   assert.equal((await (await read(email)).json()).otp, '123456');
 });
 
-test('refuses addresses outside the canary run pattern for delivery and reads', async t => {
+test('refuses every address but the two leased ones for delivery and reads', async t => {
   const { env, kv } = setup(t);
   for (const to of [
     'signup@canary.example.com',
-    'signup+synthetic-canary-abc@canary.example.com',
-    'signup+synthetic-canary-RUN111111@canary.example.com',
-    'signup+synthetic-canary-run111111+x@canary.example.com',
+    'signup+synthetic-canary-pool003@canary.example.com',
+    'signup+synthetic-canary-POOL001@canary.example.com',
+    'signup+synthetic-canary-pool001+x@canary.example.com',
     'signup+synthetic-grokbot-run111111@canary.example.com',
-    'other+synthetic-canary-run111111@canary.example.com',
-    'signup+synthetic-canary-run111111@example.com',
-    'signup+synthetic-canary-run111111@evil.canary.example.com',
+    'other+synthetic-canary-pool001@canary.example.com',
+    'signup+synthetic-canary-pool001@example.com',
+    'signup+synthetic-canary-pool001@evil.canary.example.com',
   ]) {
     const message = mail({ to });
     await worker.email(message, env);
@@ -359,3 +360,54 @@ test('refuses addresses outside the canary run pattern for delivery and reads', 
 });
 
 test.afterEach(() => mock.restoreAll());
+
+test('an earlier code that arrives late never answers a newer request', async t => {
+  const { env } = setup(t);
+  const store = new Map();
+  env.OTP_STATE = {
+    async put(key, value) {
+      store.set(key, JSON.parse(value));
+    },
+    async get(key) {
+      return store.get(key) ?? null;
+    },
+  };
+  const to = 'signup+synthetic-canary-pool001@canary.example.com';
+  const send = (sentAt, code) =>
+    worker.email(
+      mail(
+        { to },
+        `From: no-reply@jov.ie\r\nDate: ${new Date(sentAt).toUTCString()}\r\n\r\nYour Jovie verification code: ${code}`
+      ),
+      env
+    );
+  const read = () =>
+    worker.fetch(request({ email: to, sinceMs: now - 10_000 }), env);
+
+  await send(now - 120_000, '111111');
+  assert.equal((await read()).status, 404);
+  await send(now - 5_000, '222222');
+  assert.equal((await (await read()).json()).otp, '222222');
+  await send(now - 120_000, '111111');
+  assert.equal((await read()).status, 404);
+});
+
+test('the example sender is the one the app sends sign-in codes from', () => {
+  const root = new URL('../../../', import.meta.url);
+  const { transactional } = JSON.parse(
+    readFileSync(
+      new URL('apps/web/lib/email/stream-registry.json', root),
+      'utf8'
+    )
+  ).streams;
+  assert.match(
+    readFileSync(
+      new URL('workers/canary-otp/wrangler.example.toml', root),
+      'utf8'
+    ),
+    new RegExp(
+      `^CANARY_FROM = "${transactional.fromLocalPart}@${transactional.fromDomain}"$`,
+      'm'
+    )
+  );
+});

@@ -1,16 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  newInboxRunEmail,
+  assertNewAccount,
   resolveInboxOtpConfig,
   waitForInboxOtp,
 } from '../../e2e/utils/production-inbox-otp';
 
 const config = {
-  mailboxBase: 'signup@canary.example.com',
   checkUrl: 'https://otp.example.com/latest',
   token: 'test-token',
 };
-const email = 'signup+synthetic-canary-run111111@canary.example.com';
+const email = 'signup+synthetic-canary-pool001@canary.example.com';
 const requestedAtMs = 1_800_000_000_000;
 
 function wait(responses: Response[], timeoutMs = 10_000) {
@@ -34,22 +33,18 @@ function wait(responses: Response[], timeoutMs = 10_000) {
 }
 
 describe('production inbox OTP', () => {
-  it('names every missing setting and never falls back', () => {
-    expect(resolveInboxOtpConfig({})).toEqual({
-      missing: [
-        'E2E_PROD_SIGNUP_EMAIL_BASE',
-        'E2E_PROD_OTP_CHECK_URL',
-        'E2E_PROD_OTP_CHECK_TOKEN',
-      ],
-    });
-    expect(
-      resolveInboxOtpConfig({
-        E2E_PROD_SIGNUP_EMAIL_BASE: config.mailboxBase,
+  it('refuses missing settings and never falls back to the database', () => {
+    for (const environment of [
+      { DATABASE_URL: 'postgres://ignored' },
+      {
         E2E_PROD_OTP_CHECK_URL: config.checkUrl,
         E2E_PROD_OTP_CHECK_TOKEN: ' ',
-        DATABASE_URL: 'postgres://ignored',
-      })
-    ).toEqual({ missing: ['E2E_PROD_OTP_CHECK_TOKEN'] });
+      },
+    ]) {
+      expect(() => resolveInboxOtpConfig(environment)).toThrow(
+        'not configured'
+      );
+    }
   });
 
   it('refuses to send the token to a non-HTTPS or unexpected endpoint', () => {
@@ -60,7 +55,6 @@ describe('production inbox OTP', () => {
     ]) {
       expect(() =>
         resolveInboxOtpConfig({
-          E2E_PROD_SIGNUP_EMAIL_BASE: config.mailboxBase,
           E2E_PROD_OTP_CHECK_URL: url,
           E2E_PROD_OTP_CHECK_TOKEN: config.token,
         })
@@ -68,11 +62,20 @@ describe('production inbox OTP', () => {
     }
   });
 
-  it('mints a fresh tagged address per run', () => {
-    expect(newInboxRunEmail(config.mailboxBase, 'Run-111111')).toBe(email);
-    expect(() => newInboxRunEmail(config.mailboxBase, 'abc')).toThrow(
-      'Run id cannot form'
+  it('accepts only the leased account, created after the request', () => {
+    const session = (createdAt: unknown, address = email) => ({
+      user: { email: address, createdAt },
+    });
+    const at = (ms: number) => new Date(requestedAtMs + ms).toISOString();
+    const check = (value: unknown) => () =>
+      assertNewAccount(value, { email, requestedAtMs });
+    expect(check(session(at(5_000)))).not.toThrow();
+    expect(check(session(at(-1)))).toThrow('existed before');
+    expect(check(session(undefined))).toThrow('existed before');
+    expect(check(session(at(5_000), 'someone@example.com'))).toThrow(
+      'not the leased address'
     );
+    expect(check(null)).toThrow('not the leased address');
   });
 
   it('polls its own address and reports the delivery time', async () => {

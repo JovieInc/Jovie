@@ -65,6 +65,18 @@ limit, the code is read from the database instead of an inbox, the cookie
 banner is already answered, and the run stops before checkout and before
 ownership is confirmed.
 
+### Does a sign-in email arrive? (`inbox-delivery-proof.yml`)
+
+`run-inbox-delivery.mjs` leases one of two addresses on the canary inbox
+(`workers/canary-otp`), signs up once with the code that arrived there, checks
+that the account was created after the code was requested, and releases the
+lease. It has no database access and never retries.
+
+It runs on the 12-hour certification clock event, apart from release
+certification. A pass means only that an emailed code signed up a new account.
+It is not proof of admission, Google sign-in or a release. A run is `blocked`,
+not passed, when a setting is missing or neither address is clean.
+
 ### Dedicated launch walk: disabled
 
 Do not use this recorder or its shared artist pool for the dedicated launch

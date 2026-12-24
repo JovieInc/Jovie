@@ -21,20 +21,24 @@ result; live acceptance must verify that boundary with a legitimate Jovie email
 and a spoofed email carrying a forged pass header. Until both receipts exist,
 the mailbox is not commissioned. Do not relax the check to make a test pass.
 
-## Stranger sign-up runs (JOV-17790)
+## Email delivery proof (JOV-17790)
 
-The production certification signs up a new address on every run:
-`<mailbox>+synthetic-canary-<run>@<canary domain>`, on the same mailbox and
-domain as `CANARY_EMAIL`. Each run address has its own five-minute KV entry
-(`run:<tag>`), and `POST /latest` returns only the code sent to the address in
-the request. Any other address is still refused. No new variable is needed.
+`.github/workflows/inbox-delivery-proof.yml` signs up one new account every 12
+hours with a code that arrived here by email. It does not prove admission,
+Google sign-in or a release, and release certification does not read it.
 
-The mail route needs one literal rule per sign-up address, pointing at this
-Worker. Do not turn on subaddressing: it is an Email Routing setting for every
-rule in the zone, not for one address. Catch-all rules work only on the apex
-domain, and a domain holds at most 200 rules, so the sign-up addresses must be
-a small fixed set. Leave the existing rule for the retained waitlist address,
-the catch-all and the parent domain's MX records alone.
+It uses two leased addresses, `<mailbox>+synthetic-canary-pool001` and
+`…-pool002`, on the same mailbox and domain as `CANARY_EMAIL`. The cleanup job
+removes each account before its address is leased again, and one address is a
+spare. If both are held, the run is blocked. Each address has its own
+five-minute KV entry, and `POST /latest` returns only the code sent to the
+address in the request. Any other address is refused. No new variable is needed.
+
+The mail route needs one literal rule per address, pointing at this Worker. Do
+not turn on subaddressing: it is an Email Routing setting for every rule in the
+zone, not for one address. Catch-all rules work only on the apex domain. Leave
+the rule for the retained waitlist address, the catch-all and the parent
+domain's MX records alone.
 
 KV can cache a miss for about a minute, so a code may become readable later than
 it arrived. Delivery time is computed from the Worker's `receivedAtMs`, never
