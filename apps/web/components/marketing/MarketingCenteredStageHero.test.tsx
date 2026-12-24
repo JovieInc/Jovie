@@ -45,6 +45,10 @@ describe('MarketingCenteredStageHero', () => {
       within(hero).getByRole('link', { name: 'Claim your profile' })
     ).toHaveAttribute('href', '/start');
     expect(within(hero).getAllByRole('link')).toHaveLength(2);
+    expect(within(hero).getByRole('link', { name: 'Product' })).toHaveClass(
+      'marketing-quiet-link',
+      'focus-ring-themed'
+    );
 
     const stage = screen.getByTestId('stage');
     expect(
