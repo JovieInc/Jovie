@@ -1,9 +1,11 @@
+import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import {
   MarketingFeatureHero,
   type MarketingFeatureHeroKind,
   MarketingPageShell,
 } from '@/components/marketing';
+import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
 import { PRODUCT_PAGE_COPY } from '@/data/marketing/productPageCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { FeatureReleaseHeader } from './FeatureReleaseHeader';
@@ -54,6 +56,7 @@ export function ProductFeatureLanding({
   children,
 }: Readonly<ProductFeatureLandingProps>) {
   const [quietLink, ...moreLinks] = copy.links;
+  const claim = getClaimProfileIntent();
   const { lead, rest } = splitSupport(copy.support);
 
   return (
@@ -64,36 +67,45 @@ export function ProductFeatureLanding({
         owner={owner}
         title={copy.headline}
         support={lead}
-        primaryCta={getClaimProfileIntent()}
+        primaryCta={claim}
         quietLink={quietLink}
         mediaTestId={`${slug}-panel`}
         footer={
-          rest || moreLinks.length > 0 ? (
-            <div className='public-container pt-12 pb-20 sm:pb-24'>
-              {rest ? (
-                <p className='max-w-2xl text-base leading-7 text-pretty text-secondary-token'>
-                  {rest}
-                </p>
-              ) : null}
-              {moreLinks.length > 0 ? (
-                <ul
-                  aria-label={PRODUCT_PAGE_COPY.feature.relatedLinksLabel}
-                  className='mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm'
+          <div className='public-container pt-12 pb-20 sm:pb-24'>
+            {rest ? (
+              <p className='max-w-2xl text-base leading-7 text-pretty text-secondary-token'>
+                {rest}
+              </p>
+            ) : null}
+            {moreLinks.length > 0 ? (
+              <ul
+                aria-label={PRODUCT_PAGE_COPY.feature.relatedLinksLabel}
+                className='mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm'
+              >
+                {moreLinks.map(link => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className='focus-ring-themed rounded-full text-tertiary-token underline-offset-4 hover:text-primary-token hover:underline'
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <div className='mt-10'>
+              <Button asChild variant='secondary' size='md'>
+                <Link
+                  href={claim.href}
+                  prefetch={resolveMarketingAuthPrefetch(claim.href)}
+                  data-testid='feature-closing-cta'
                 >
-                  {moreLinks.map(link => (
-                    <li key={link.href}>
-                      <Link
-                        href={link.href}
-                        className='focus-ring-themed rounded-full text-tertiary-token underline-offset-4 hover:text-primary-token hover:underline'
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+                  {claim.label}
+                </Link>
+              </Button>
             </div>
-          ) : null
+          </div>
         }
       >
         {showRelease ? (

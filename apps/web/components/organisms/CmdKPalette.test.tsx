@@ -211,7 +211,7 @@ describe('CmdKPalette', () => {
       screen.getByRole('option', {
         name: segmentedAccessibleName(
           'Audience',
-          'Open your audience: visitors, subscribers, and contacts.',
+          'Open your contacts, subscribers, and visitors.',
           '⌘1'
         ),
       })
