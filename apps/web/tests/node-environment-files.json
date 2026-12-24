@@ -204,6 +204,7 @@
   "lib/artist-snapshots/contract.test.ts",
   "lib/artist-snapshots/fetchers.test.ts",
   "lib/artist-snapshots/run.test.ts",
+  "lib/artwork/cover-hue.test.ts",
   "lib/ask-jovie/answer.test.ts",
   "lib/ask-jovie/cache.test.ts",
   "lib/ask-jovie/context.test.ts",

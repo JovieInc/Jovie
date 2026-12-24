@@ -1339,6 +1339,7 @@ for the canonical CSS + Tailwind references.
 ## No text on text (founder-locked 2026-10-25)
 
 Our text never overlays artwork that carries text. Release heroes show clean
-square art and render title and artist below it in normal flow, aligned to the
-art edges; the h1 stays in the DOM. Guard:
+square art and render title and artist below it in normal flow, centred under
+the art; the h1 stays in the DOM. Smart links have no card: the column sits on
+the page, lit by one hue read from the cover (JOV-17957). Guard:
 `apps/web/components/features/release/SmartLinkShell.test.tsx` ("no text on text").
