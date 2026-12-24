@@ -7,6 +7,7 @@ import { CookieBannerSection } from '@/components/organisms/CookieBannerSection'
 import { StandaloneProductPage } from '@/components/organisms/StandaloneProductPage';
 import { SUPPORT_EMAIL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
+import { requireClaim } from '@/lib/billing/offer/claims';
 import {
   formatPublicPriceDisplay,
   getPublicPriceClaim,
@@ -131,7 +132,7 @@ export default async function ClaimPage({
               titleClassName='text-base'
               subtitleClassName='mt-1 text-sm leading-5'
               title='Claim Your Artist Profile'
-              subtitle={`${FREE_CLAIM.note} ${PRO_CLAIM.displayName} is ${PRICE_DISPLAY}. Cancel anytime.`}
+              subtitle={`${FREE_CLAIM.note} ${PRO_CLAIM.displayName} is ${PRICE_DISPLAY}. ${requireClaim('billing.cancel_short')}`}
             />
             <div className='px-5 py-5 sm:px-6'>
               {/* /claim has no layout of its own and the root layout provides no
