@@ -104,3 +104,89 @@ test('a pass resolves an earlier comment and stays silent otherwise', async () =
   );
   assert.match(earlier.calls.at(-1).body, /matches/);
 });
+
+function report(...results) {
+  return {
+    suites: [
+      {
+        specs: [],
+        suites: results.map((result, index) => ({
+          specs: [
+            {
+              title: `homepage shot ${index}`,
+              tests: [{ status: 'unexpected', results: [result] }],
+            },
+          ],
+        })),
+      },
+    ],
+  };
+}
+
+test('classify names a real picture difference apart from a capture error', async () => {
+  const { classifyReport, classifyAnnotation, PICTURE_DIFFERS_TITLE } =
+    await import('./visual-baseline-carry.mjs');
+  const differs = {
+    status: 'failed',
+    errors: [
+      {
+        message:
+          'Error: 1200 pixels (ratio 0.02 of all image pixels) are different.',
+      },
+    ],
+  };
+  const capture = {
+    status: 'failed',
+    errors: [{ message: 'Error: Unable to capture screenshot' }],
+  };
+  const unstable = {
+    status: 'failed',
+    errors: [
+      {
+        message:
+          'Failed to take two consecutive stable screenshots.\n12 pixels (ratio 0.01 of all image pixels) are different.',
+      },
+    ],
+  };
+  assert.equal(
+    classifyReport(report(differs), 'failure').kind,
+    'picture-differs'
+  );
+  assert.equal(
+    classifyReport(report(capture, differs), 'failure').kind,
+    'picture-differs'
+  );
+  assert.equal(
+    classifyReport(report(capture), 'failure').kind,
+    'capture-error'
+  );
+  assert.equal(
+    classifyReport(report(unstable), 'failure').kind,
+    'capture-error'
+  );
+  assert.equal(classifyReport(null, 'failure').kind, 'unreadable');
+  assert.equal(classifyReport({ suites: [] }, 'failure').kind, 'unreadable');
+  assert.equal(classifyReport(null, 'success').kind, 'match');
+  assert.match(
+    classifyAnnotation(classifyReport(report(differs), 'failure')),
+    new RegExp(`^::error title=${PICTURE_DIFFERS_TITLE}::homepage shot 0 `)
+  );
+  assert.match(
+    classifyAnnotation(classifyReport(report(capture), 'failure')),
+    /^::warning title=Homepage capture error::/
+  );
+});
+
+test('the design-match job publishes the kind and only tells the author to carry a real difference', () => {
+  const workflow = repoFile('.github/workflows/design-match.yml');
+  assert.match(workflow, /--reporter=line,json --grep homepage/);
+  assert.match(workflow, /visual-baseline-carry\.mjs classify/);
+  assert.match(
+    workflow,
+    /if: failure\(\) && steps\.classify\.outputs\.kind == 'picture-differs'/
+  );
+  assert.match(
+    workflow,
+    /COMPARE_KIND: \$\{\{ needs\.homepage-snapshot\.outputs\.kind \}\}/
+  );
+});

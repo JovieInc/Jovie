@@ -1,0 +1,198 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { applyVictimRearms } from '../../merge-group-victim-rearm.mjs';
+import {
+  HOMEPAGE_BASELINE_PATH,
+  HOMEPAGE_CHECK_NAME,
+  PICTURE_DIFFERS_TITLE,
+  readHomepagePictureVerdict,
+} from '../homepage-picture-admission.mjs';
+
+const repository = 'JovieInc/Jovie';
+const head = 'a'.repeat(40);
+const older = 'b'.repeat(40);
+
+function run(
+  id,
+  conclusion,
+  { sha = head, startedAt = '2026-12-24T10:00:00Z' } = {}
+) {
+  return {
+    id,
+    name: HOMEPAGE_CHECK_NAME,
+    head_sha: sha,
+    status: 'completed',
+    conclusion,
+    started_at: startedAt,
+    completed_at: startedAt.replace('10:00', '10:20'),
+    html_url: `https://github.com/${repository}/runs/${id}`,
+  };
+}
+
+const differs = [{ title: PICTURE_DIFFERS_TITLE, annotation_level: 'failure' }];
+const captureError = [
+  { title: 'Homepage capture error', annotation_level: 'warning' },
+  { title: 'visual-regression.spec.ts:121', annotation_level: 'failure' },
+];
+
+function api({ runs = [], annotations = {}, mainCommits = [] }) {
+  const calls = [];
+  const request = async path => {
+    calls.push(path);
+    if (path.includes('/check-runs?check_name=')) {
+      assert.ok(path.includes(`/commits/${head}/`));
+      return { check_runs: runs };
+    }
+    const note = /\/check-runs\/(\d+)\/annotations/u.exec(path);
+    if (note) return annotations[note[1]] ?? [];
+    if (path.includes('/commits?sha=main')) {
+      assert.ok(path.includes(encodeURIComponent(HOMEPAGE_BASELINE_PATH)));
+      return mainCommits;
+    }
+    throw new Error(`unexpected ${path}`);
+  };
+  return { request, calls };
+}
+
+const verdict = io =>
+  readHomepagePictureVerdict({ ...io, repository, headSha: head });
+
+test('a real picture difference on this head is refused', async () => {
+  const { request } = api({
+    runs: [run(1, 'failure')],
+    annotations: { 1: differs },
+  });
+  const result = await verdict({ request });
+  assert.equal(result.action, 'refuse');
+  assert.equal(result.reason, 'homepage-picture-differs');
+  assert.match(result.runUrl, /runs\/1$/u);
+});
+
+test('a capture error is admitted and named', async () => {
+  const { request, calls } = api({
+    runs: [run(2, 'failure')],
+    annotations: { 2: captureError },
+  });
+  assert.deepEqual(await verdict({ request }), {
+    action: 'admit',
+    reason: 'capture-error',
+    runUrl: run(2).html_url,
+  });
+  assert.equal(
+    calls.some(path => path.includes('sha=main')),
+    false
+  );
+});
+
+test('stale red is ignored: another head, or new baselines on main', async () => {
+  const otherHead = api({
+    runs: [run(3, 'failure', { sha: older })],
+    annotations: { 3: differs },
+  });
+  assert.equal(
+    (await verdict({ request: otherHead.request })).reason,
+    'no-run'
+  );
+  const rebaselined = api({
+    runs: [run(4, 'failure')],
+    annotations: { 4: differs },
+    mainCommits: [{ sha: older }],
+  });
+  const result = await verdict({ request: rebaselined.request });
+  assert.equal(result.action, 'admit');
+  assert.equal(result.reason, 'stale-red:baseline-changed-on-main');
+});
+
+test('no run, a cancelled run, or an unreadable result is admitted', async () => {
+  assert.equal((await verdict(api({}))).reason, 'no-run');
+  assert.equal(
+    (await verdict(api({ runs: [run(5, 'cancelled')] }))).reason,
+    'not-judged:cancelled'
+  );
+  const broken = async () => {
+    throw new Error('HTTP 502');
+  };
+  const unreadable = await verdict({ request: broken });
+  assert.equal(unreadable.action, 'admit');
+  assert.match(unreadable.reason, /^unreadable:/u);
+  const noNotes = api({ runs: [run(6, 'failure')] });
+  noNotes.request = (inner => async path => {
+    if (path.includes('/annotations')) throw new Error('HTTP 500');
+    return inner(path);
+  })(noNotes.request);
+  assert.equal(
+    (await verdict({ request: noNotes.request })).reason,
+    'unreadable:annotations'
+  );
+});
+
+test('a green rerun on the same head re-admits it', async () => {
+  const { request } = api({
+    runs: [
+      run(7, 'failure', { startedAt: '2026-12-24T10:00:00Z' }),
+      run(8, 'success', { startedAt: '2026-12-24T11:00:00Z' }),
+    ],
+    annotations: { 7: differs },
+  });
+  assert.deepEqual(await verdict({ request }), {
+    action: 'admit',
+    reason: 'match',
+    runUrl: run(8).html_url,
+  });
+});
+
+test('the victim re-arm path applies the same refusal', async () => {
+  const enables = [];
+  const decision = {
+    action: 'rearm',
+    prNumber: 11,
+    headSha: head,
+    n: 1,
+    increment: false,
+    runId: 9,
+  };
+  const io = refuse => ({
+    targetUrl: 'https://github.com/JovieInc/Jovie/actions/runs/9',
+    async readPullRequest() {
+      return {
+        headSha: head,
+        mergeStateStatus: 'CLEAN',
+        inQueue: false,
+        autoMerge: false,
+      };
+    },
+    async homepageVerdict() {
+      return refuse
+        ? { action: 'refuse', reason: 'homepage-picture-differs', runUrl: null }
+        : { action: 'admit', reason: 'capture-error', runUrl: null };
+    },
+    async writeStatus() {},
+    async enable(prNumber) {
+      enables.push(prNumber);
+    },
+  });
+  assert.deepEqual(await applyVictimRearms([decision], io(true)), []);
+  assert.equal((await applyVictimRearms([decision], io(false))).length, 1);
+  assert.deepEqual(enables, [11]);
+});
+
+test('green enrollment holds on the verdict after ejection re-enroll and checks out the policy', () => {
+  const workflow = readFileSync(
+    new URL(
+      '../../../.github/workflows/merge-queue-green-enroll.yml',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  assert.equal(
+    workflow.split('scripts/lib/homepage-picture-admission.mjs').length - 1,
+    3
+  );
+  const override = workflow.indexOf(
+    "if (ejectionReenroll) failure = { action: 'allow'"
+  );
+  const hold = workflow.indexOf('homepagePolicy.readHomepagePictureVerdict(');
+  const dryRun = workflow.indexOf("if (process.env.DRY_RUN === 'true') {");
+  assert.ok(override > 0 && hold > override && dryRun > hold);
+});

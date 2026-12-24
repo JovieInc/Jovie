@@ -1,0 +1,119 @@
+// JOV-18042: count the PR-side homepage picture check at queue entry.
+// Design Match's "Homepage snapshot carried" job renders the same spec the
+// queue compares (ci.yml Visual Snapshot Compare) and names its failure kind
+// with one annotation. Only a real picture difference on this exact head,
+// with no newer homepage baselines on main, keeps the head out. A capture
+// error, a cancelled or unfinished run, no run, or an unreadable result
+// admits as before and is logged. The queue's own compare is unchanged.
+export const HOMEPAGE_CHECK_NAME = 'Homepage snapshot carried';
+export const PICTURE_DIFFERS_TITLE = 'Homepage picture differs';
+export const HOMEPAGE_BASELINE_PATH =
+  'apps/web/tests/e2e/__snapshots__/visual-regression.spec.ts';
+
+const SHA = /^[0-9a-f]{40}$/u;
+
+export function latestHomepageRun(checkRuns, headSha) {
+  const head = String(headSha ?? '').toLowerCase();
+  const runs = (checkRuns ?? []).filter(
+    run =>
+      run?.name === HOMEPAGE_CHECK_NAME &&
+      String(run.head_sha ?? '').toLowerCase() === head
+  );
+  runs.sort(
+    (a, b) =>
+      Date.parse(b.started_at ?? 0) - Date.parse(a.started_at ?? 0) ||
+      Number(b.id ?? 0) - Number(a.id ?? 0)
+  );
+  return runs[0] ?? null;
+}
+
+export function pictureDiffers(annotations) {
+  return (annotations ?? []).some(
+    note =>
+      note?.title === PICTURE_DIFFERS_TITLE &&
+      note.annotation_level === 'failure'
+  );
+}
+
+export function homepagePictureVerdict({
+  run,
+  annotations,
+  baselineChangedOnMain,
+}) {
+  const admit = reason => ({
+    action: 'admit',
+    reason,
+    runUrl: run?.html_url ?? null,
+  });
+  if (!run) return admit('no-run');
+  if (run.status !== 'completed') return admit(`not-finished:${run.status}`);
+  if (run.conclusion === 'success') return admit('match');
+  if (run.conclusion !== 'failure')
+    return admit(`not-judged:${run.conclusion}`);
+  if (!Array.isArray(annotations)) return admit('unreadable:annotations');
+  if (!pictureDiffers(annotations)) return admit('capture-error');
+  if (baselineChangedOnMain === true)
+    return admit('stale-red:baseline-changed-on-main');
+  if (baselineChangedOnMain !== false)
+    return admit('unreadable:main-baselines');
+  return {
+    action: 'refuse',
+    reason: 'homepage-picture-differs',
+    runUrl: run.html_url ?? null,
+  };
+}
+
+export function refusalMessage(prNumber, headSha, verdict) {
+  return `#${prNumber}@${headSha} homepage picture differs from the committed baseline (${verdict.runUrl ?? 'no run url'}); the queue would eject it. Admits again on a new head, a green rerun of ${HOMEPAGE_CHECK_NAME}, or new homepage baselines on main.`;
+}
+
+// request(path) resolves to parsed JSON for a GET on the REST API. Any read
+// failure admits: the queue's compare still judges the head.
+export async function readHomepagePictureVerdict({
+  request,
+  repository,
+  headSha,
+}) {
+  const head = String(headSha ?? '').toLowerCase();
+  if (!SHA.test(head))
+    return { action: 'admit', reason: 'unreadable:head', runUrl: null };
+  try {
+    const listed = await request(
+      `/repos/${repository}/commits/${head}/check-runs?check_name=${encodeURIComponent(HOMEPAGE_CHECK_NAME)}&filter=all&per_page=100`
+    );
+    const run = latestHomepageRun(listed?.check_runs, head);
+    if (!run || run.status !== 'completed' || run.conclusion !== 'failure') {
+      return homepagePictureVerdict({ run });
+    }
+    let annotations;
+    try {
+      annotations = await request(
+        `/repos/${repository}/check-runs/${run.id}/annotations?per_page=100`
+      );
+    } catch {
+      annotations = undefined;
+    }
+    if (!pictureDiffers(annotations)) {
+      return homepagePictureVerdict({ run, annotations });
+    }
+    let baselineChangedOnMain;
+    try {
+      const since = run.completed_at ?? run.started_at;
+      const commits = await request(
+        `/repos/${repository}/commits?sha=main&path=${encodeURIComponent(HOMEPAGE_BASELINE_PATH)}&since=${encodeURIComponent(since)}&per_page=1`
+      );
+      baselineChangedOnMain = Array.isArray(commits)
+        ? commits.length > 0
+        : undefined;
+    } catch {
+      baselineChangedOnMain = undefined;
+    }
+    return homepagePictureVerdict({ run, annotations, baselineChangedOnMain });
+  } catch (error) {
+    return {
+      action: 'admit',
+      reason: `unreadable:${String(error?.message ?? error).slice(0, 80)}`,
+      runUrl: null,
+    };
+  }
+}

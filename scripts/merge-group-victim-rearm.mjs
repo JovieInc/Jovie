@@ -11,6 +11,10 @@ import {
   rearmBudgetIo,
   suppressByteBudgetRearms,
 } from './lib/byte-budget-rearm.mjs';
+import {
+  readHomepagePictureVerdict,
+  refusalMessage,
+} from './lib/homepage-picture-admission.mjs';
 import { AGGREGATE_JOBS } from './lib/merge-group-ahead-attribution.mjs';
 import {
   deferredRevisionFromReceipt,
@@ -422,6 +426,16 @@ export async function applyVictimRearms(decisions, io) {
     ) {
       continue;
     }
+    // JOV-18042: the same homepage picture hold green enrollment applies.
+    const homepage = io.homepageVerdict
+      ? await io.homepageVerdict(decision.prNumber, current)
+      : null;
+    if (homepage?.action === 'refuse') {
+      console.log(
+        `skip ${refusalMessage(decision.prNumber, decision.headSha, homepage)}`
+      );
+      continue;
+    }
     // The cap counts successful enqueues only. A denied or failed mutation
     // leaves no receipt, so a later run can try this head again.
     await io.enable(decision.prNumber, current);
@@ -680,6 +694,13 @@ function main() {
     targetUrl,
     readPullRequest(prNumber) {
       return readArmState(repository, prNumber);
+    },
+    homepageVerdict(_prNumber, current) {
+      return readHomepagePictureVerdict({
+        request: async path => ghJson(['api', path.replace(/^\//u, '')]),
+        repository,
+        headSha: current?.headSha,
+      });
     },
     writeStatus({ sha, description, targetUrl: url }) {
       gh([

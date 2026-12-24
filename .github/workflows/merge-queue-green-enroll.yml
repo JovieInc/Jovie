@@ -259,6 +259,7 @@ jobs:
             scripts/lib/ci-pin-bump.mjs
             scripts/lib/merge-group-budget.mjs
             scripts/lib/byte-budget-admission.mjs
+            scripts/lib/homepage-picture-admission.mjs
             scripts/lib/projected-tree-budget.mjs
             scripts/lib/merge-group-member-policy.mjs
             scripts/lib/skill-pack-review-gate.mjs
@@ -356,6 +357,9 @@ jobs:
             // The undraft controller's own parser: a park holds a ready PR too.
             const { hasParkMarker } = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/auto-ready-provenance.mjs`
+            ));
+            const homepagePolicy = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/homepage-picture-admission.mjs`
             ));
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
@@ -1132,6 +1136,23 @@ jobs:
                 receipt(pr, 'skip', `head-unchanged-since-removal:${removalReason}:${failure.reason}`);
                 continue;
               }
+              // JOV-18042: a head whose own Design Match homepage render differs
+              // from the committed picture is ejected by the queue's compare on
+              // every attempt. Hold it here; capture errors, cancelled or absent
+              // runs and unreadable results admit as before.
+              const homepage = await homepagePolicy.readHomepagePictureVerdict({
+                request: path => github.request(`GET ${path}`).then(response => response.data),
+                repository: `${owner}/${repo}`,
+                headSha: pr.headRefOid,
+              });
+              if (homepage.action === 'refuse') {
+                core.notice(`HELD ${homepagePolicy.refusalMessage(pr.number, pr.headRefOid, homepage)}`);
+                receipt(pr, 'held', homepage.reason);
+                continue;
+              }
+              if (!['no-run', 'match'].includes(homepage.reason)) {
+                core.info(`#${pr.number} homepage picture check ${homepage.reason}; admitting`);
+              }
               if (process.env.DRY_RUN === 'true') {
                 core.notice(`[dry run] would enqueue #${pr.number}`);
                 continue;
@@ -1737,6 +1758,7 @@ jobs:
             .nvmrc
             scripts/merge-group-victim-rearm.mjs
             scripts/lib/byte-budget-admission.mjs
+            scripts/lib/homepage-picture-admission.mjs
             scripts/lib/byte-budget-rearm.mjs
             scripts/lib/projected-tree-budget.mjs
             scripts/lib/merge-group-member-policy.mjs
