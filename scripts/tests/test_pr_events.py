@@ -96,7 +96,7 @@ def fake_lane(shell, claimed=False):
         MAX_FIX_ATTEMPTS=runner.MAX_FIX_ATTEMPTS, held_path=runner.held_path, update_json=runner.update_json,
         now_iso=runner.now_iso, best_per_issue=runner.best_per_issue, load_providers=lambda: PROVIDERS,
         claimed_elsewhere=lambda number, sha, kind, **kwargs: claimed, post_claim=lambda number, sha, kind: posted.append(number),
-        publication_revocation=runner.publication_revocation, checkout_room=runner.checkout_room,
+        publication_revocation=runner.publication_revocation, checkout_capacity=runner.checkout_capacity,
         reconcile_fix_target=lambda pr: {**pr, "state": "OPEN"})
     def publish(host, target):
         # Exercise the actual common consumer with this fixture's external boundaries.
