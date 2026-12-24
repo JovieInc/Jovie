@@ -91,7 +91,10 @@ export function ProfileModeCard({
         data-slot='body'
       >
         {title ? (
-          <h2 className='min-w-0 truncate text-2xl font-normal leading-8 tracking-tight text-(--profile-mode-card-fg)'>
+          <h2
+            className='min-w-0 truncate text-2xl font-normal leading-8 tracking-tight text-(--profile-mode-card-fg)'
+            title={typeof title === 'string' ? title : undefined}
+          >
             {title}
           </h2>
         ) : null}
