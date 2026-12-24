@@ -1,7 +1,9 @@
 import 'server-only';
 
-import { sql as drizzleSql } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq } from 'drizzle-orm';
+import { db } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { captureError } from '@/lib/error-tracking';
 import { CLAIM_VERIFICATION_SETTINGS_KEY } from './claim-verification';
 
 /**
@@ -10,21 +12,22 @@ import { CLAIM_VERIFICATION_SETTINGS_KEY } from './claim-verification';
  * mid-flight frees the claim after this long.
  */
 export const CLAIM_DECISION_LEASE_MS = 10 * 60 * 1000;
+const DECISION_LEASE_KEY = 'decisionLease';
 
-/** Where a claim keeps the lease that stops two decisions running at once. */
-export const DECISION_LEASE_KEY = 'decisionLease';
-
-export const claimStatusSql = drizzleSql`${creatorProfiles.settings}->${CLAIM_VERIFICATION_SETTINGS_KEY}->>'status'`;
-export const claimLeaseSql = drizzleSql`${creatorProfiles.settings}->${CLAIM_VERIFICATION_SETTINGS_KEY}->${DECISION_LEASE_KEY}`;
+const claimStatusSql = drizzleSql`${creatorProfiles.settings}->${CLAIM_VERIFICATION_SETTINGS_KEY}->>'status'`;
+const claimLeaseSql = drizzleSql`${creatorProfiles.settings}->${CLAIM_VERIFICATION_SETTINGS_KEY}->${DECISION_LEASE_KEY}`;
 
 export function holdsDecisionLease(leaseId: string) {
   return drizzleSql`${claimLeaseSql}->>'id' = ${leaseId}`;
 }
 
+/** False once the artist pays mid-decision, so that payment is never lost. */
+export function paymentUnchanged(paidAt: string | null) {
+  return drizzleSql`${creatorProfiles.settings}->${CLAIM_VERIFICATION_SETTINGS_KEY}->>'paidAt' IS NOT DISTINCT FROM ${paidAt}::text`;
+}
+
 /** Settings with the transient lease removed, so it never reaches a record. */
-export function withoutDecisionLease(
-  settings: unknown
-): Record<string, unknown> {
+function withoutDecisionLease(settings: unknown): Record<string, unknown> {
   const base =
     settings && typeof settings === 'object' && !Array.isArray(settings)
       ? (settings as Record<string, unknown>)
@@ -36,6 +39,61 @@ export function withoutDecisionLease(
     unknown
   >;
   return { ...base, [CLAIM_VERIFICATION_SETTINGS_KEY]: record };
+}
+
+/**
+ * Atomically reserve a pending claim for one decision. Returns the settings as
+ * locked (fresh, not a stale snapshot), or null when the claim is no longer
+ * pending or another live decision holds it.
+ */
+export async function reserveClaimDecision(input: {
+  readonly profileId: string;
+  readonly leaseId: string;
+  readonly now: Date;
+}): Promise<Record<string, unknown> | null> {
+  const staleBefore = new Date(
+    input.now.getTime() - CLAIM_DECISION_LEASE_MS
+  ).toISOString();
+  const lease = JSON.stringify({
+    id: input.leaseId,
+    at: input.now.toISOString(),
+  });
+  const [row] = await db
+    .update(creatorProfiles)
+    .set({
+      settings: drizzleSql`jsonb_set(${creatorProfiles.settings}, ARRAY[${CLAIM_VERIFICATION_SETTINGS_KEY}, ${DECISION_LEASE_KEY}]::text[], ${lease}::jsonb)`,
+    })
+    .where(
+      and(
+        eq(creatorProfiles.id, input.profileId),
+        drizzleSql`${claimStatusSql} = 'pending_verification'`,
+        drizzleSql`(${claimLeaseSql} IS NULL OR (${claimLeaseSql}->>'at')::timestamptz < ${staleBefore}::timestamptz)`
+      )
+    )
+    .returning({ settings: creatorProfiles.settings });
+  return row ? withoutDecisionLease(row.settings) : null;
+}
+
+/** Free the claim after a decision that changed nothing, so it can be retried. */
+export async function releaseClaimDecision(
+  profileId: string,
+  leaseId: string
+): Promise<void> {
+  try {
+    await db
+      .update(creatorProfiles)
+      .set({
+        settings: drizzleSql`${creatorProfiles.settings} #- ARRAY[${CLAIM_VERIFICATION_SETTINGS_KEY}, ${DECISION_LEASE_KEY}]::text[]`,
+      })
+      .where(
+        and(eq(creatorProfiles.id, profileId), holdsDecisionLease(leaseId))
+      );
+  } catch (error) {
+    // The lease expires on its own; a retry works after CLAIM_DECISION_LEASE_MS.
+    await captureError('Claim decision lease release failed', error, {
+      route: 'lib/claim/claim-decision-lease.server',
+    });
+  }
 }
 
 export class ClaimDecisionLeaseLostError extends Error {
