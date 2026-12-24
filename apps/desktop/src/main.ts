@@ -1369,10 +1369,7 @@ function showDesktopAuthHandoff(
     fullscreenable: false,
     title: 'Jovie Sign In',
     backgroundColor: APP_BACKGROUND_COLOR,
-    // The dark handoff surface owns the full window; a light native title
-    // bar clashed with it and took 28px from the QR step (JOV-6709).
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
-    modal: false,
     webPreferences: {
       contextIsolation: true,
       devTools: ENABLE_DEVTOOLS,
@@ -1403,8 +1400,7 @@ function showDesktopAuthHandoff(
     authHandoffWindow = null;
     clearPendingDesktopAuthFlow();
     restoreMainWindowAfterAuthHandoff();
-    // The handoff installed deny-all permission handlers on the shared default
-    // session; restore the main window's trusted-audio policy.
+    // Undo the handoff's deny-all permission handlers on the shared session.
     if (mainWindow && !mainWindow.isDestroyed()) {
       registerMainWindowPermissionHandlers(mainWindow.webContents.session);
     }
