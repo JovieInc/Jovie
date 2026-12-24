@@ -107,8 +107,6 @@ describe('CookieBannerSection consent sync', () => {
     vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
     const mod = await import('@/components/organisms/CookieBannerSection');
     setCookie('jv_cc_required=1');
-    // The tab strip now sits above the card. Anchoring consent "above" it
-    // put the card over the artist's name at tablet widths.
     const tabs = document.createElement('div');
     tabs.dataset.testid = 'profile-tab-bar';
     tabs.getBoundingClientRect = () => ({ top: 234 }) as DOMRect;
@@ -119,19 +117,14 @@ describe('CookieBannerSection consent sync', () => {
     );
 
     const rootStyle = document.documentElement.style;
-    expect(rootStyle.getPropertyValue('--cookie-banner-dock-clearance')).toBe(
-      ''
-    );
-    expect(rootStyle.getPropertyValue('--cookie-banner-h')).toBe('');
+    const read = (name: string) => rootStyle.getPropertyValue(name);
+    expect(read('--cookie-banner-dock-clearance')).toBe('');
+    expect(read('--cookie-banner-h')).toBe('');
     // jsdom has no layout: 0px card + 16px fallback inset + 12px gap.
-    expect(rootStyle.getPropertyValue('--cookie-banner-profile-reserve')).toBe(
-      '28px'
-    );
+    expect(read('--cookie-banner-profile-reserve')).toBe('28px');
 
     unmount();
-    expect(rootStyle.getPropertyValue('--cookie-banner-profile-reserve')).toBe(
-      ''
-    );
+    expect(read('--cookie-banner-profile-reserve')).toBe('');
     tabs.remove();
   });
 
