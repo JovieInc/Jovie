@@ -352,19 +352,20 @@ button:is(:hover, :focus-visible, [data-state="open"])
 
 .system-b-onboarding-music-light {
   position: absolute;
-  inset: 0 0 auto;
+  inset: 5rem 0 auto;
   z-index: -1;
-  height: min(100%, 48rem);
+  width: min(80%, 48rem);
+  height: min(75%, 30rem);
   margin-inline: auto;
-  max-width: 72rem;
+  overflow: hidden;
+  border-radius: 50%;
   pointer-events: none;
-  opacity: 0.3;
-  mask-image: radial-gradient(closest-side, black, transparent);
+  opacity: 0.24;
+  filter: blur(5rem) saturate(1.3);
 }
 
 .system-b-onboarding-music-light > img {
   object-fit: cover;
-  filter: blur(4rem) saturate(1.3);
 }
 
 /* A name that needs a second line uses the gap below, so nothing moves. */

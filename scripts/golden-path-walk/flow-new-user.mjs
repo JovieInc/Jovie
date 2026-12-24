@@ -81,7 +81,12 @@ export async function reachSignInCode({
   const musicStep = page.locator(
     '[data-testid="onboarding-music-step"][data-music-state="ready"]:not([data-catalog-releases="0"])'
   );
-  await musicStep.getByText(ARTIST, { exact: true }).waitFor({ timeout });
+  await musicStep.waitFor({ timeout });
+  await page
+    .getByText(ARTIST, { exact: true })
+    .filter({ visible: true })
+    .first()
+    .waitFor({ timeout });
   await snap('artist catalog preview');
   await page
     .getByRole('button', { name: 'That’s Me', exact: true })

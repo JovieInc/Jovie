@@ -633,7 +633,9 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
 
   // JOV-9758 guard: value before paywall. Step 2 names the resolved artist and
   // shows painted covers of real releases before any pricing.
-  const musicStep = page.getByTestId('onboarding-music-step');
+  const musicStep = page
+    .getByTestId('onboarding-music-step')
+    .filter({ visible: true });
   await expect
     .poll(
       async () =>

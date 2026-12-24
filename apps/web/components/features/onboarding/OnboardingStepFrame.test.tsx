@@ -44,6 +44,18 @@ describe('OnboardingStepFrame', () => {
     ).toBeTruthy();
   });
 
+  it('holds Back before the mark on the steps that have it (JOV-17962)', () => {
+    render(
+      <OnboardingStepFrame leading={<button type='button'>Back</button>}>
+        step
+      </OnboardingStepFrame>
+    );
+    const header = screen.getByRole('banner');
+    expect(header.firstElementChild).toBe(
+      screen.getByRole('button', { name: 'Back' })
+    );
+  });
+
   it('opens a step with one level-one headline and its gray line', async () => {
     const { container } = render(
       <OnboardingStepHeading
