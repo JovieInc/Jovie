@@ -54,6 +54,8 @@ const meta: Meta<typeof PanesDemo> = {
   parameters: {
     layout: 'fullscreen',
     viewport: { defaultViewport: 'mobile2' },
+    // Internal TabBarSlot prop, derived from scroll and the active pane.
+    jovie: { uncoveredProps: ['litTab'] },
   },
   args: { tabs: ['listen', 'tour', 'about'] },
 };
