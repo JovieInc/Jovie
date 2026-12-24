@@ -40,4 +40,29 @@ describe('ProfileInlineNotificationsCTA accessibility', () => {
     expect(dialog).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });
+
+  it('opens the release-page drawer presentation as a floating sheet', async () => {
+    const user = userEvent.setup();
+    const artist = { ...PROFILE_STORY_ARTIST, id: DEMO_PROFILE_ID };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ProfileNotificationsContext.Provider
+          value={PROFILE_STORY_NOTIFICATIONS}
+        >
+          <ProfileInlineNotificationsCTA
+            artist={artist}
+            presentation='drawer'
+            flowCopy='join-list'
+          />
+        </ProfileNotificationsContext.Provider>
+      </QueryClientProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Get alerts' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Join the list' });
+    expect(dialog).toHaveClass('profile-drawer-floating');
+    expect(dialog).toHaveAccessibleDescription(`Join ${artist.name}’s list.`);
+    await expectNoA11yViolations(dialog);
+  });
 });
