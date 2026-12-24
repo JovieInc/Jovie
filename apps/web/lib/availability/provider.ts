@@ -43,6 +43,7 @@ export interface AvailabilityProvider {
 const RESOLUTION_REASONS: Readonly<
   Record<AvailabilityReason, AvailabilityResolutionReason>
 > = {
+  core: 'STATIC',
   grandfathered: 'STATIC',
   certified: 'TARGETING_MATCH',
   'not-certified': 'DISABLED',

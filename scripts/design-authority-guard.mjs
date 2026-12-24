@@ -13,6 +13,14 @@ import {
 
 // Invariant consumer: JOV-INV-019.
 
+export const TASTE_SHEET = 'docs/design-system/TASTE.md';
+export const TASTE_POINTER_FILES = [
+  'DESIGN.md',
+  '.claude/rules/ui.md',
+  'docs/marketing/AGENT_GUIDE.md',
+  '.claude/skills/design-system/SKILL.md',
+];
+
 const ACTIVE_AUTHORITY_FILES = [
   'DESIGN.md',
   '.claude/rules/ui.md',
@@ -23,6 +31,7 @@ const ACTIVE_AUTHORITY_FILES = [
   '.claude/figma-design-rules.md',
   'docs/design/FIGMA_VARIABLES.md',
   'docs/pen-stills/PEN_VARIABLES.md',
+  TASTE_SHEET,
 ];
 
 const STALE_ACTIVE_PATTERNS = [
@@ -173,6 +182,19 @@ export function findDesignManifestProjectionViolations(
   ).map(detail => `docs/llms-design-manifest.txt: ${detail}`);
 }
 
+export function tastePointerViolations(repoRoot) {
+  return TASTE_POINTER_FILES.filter(relativePath => {
+    const head = readFileSync(path.join(repoRoot, relativePath), 'utf8')
+      .split('\n')
+      .slice(0, 12)
+      .join('\n');
+    return !head.includes('design-system/TASTE.md');
+  }).map(
+    relativePath =>
+      `${relativePath}: must open by pointing to ${TASTE_SHEET} (read first, it wins)`
+  );
+}
+
 export function findDesignAuthorityViolations(repoRoot = process.cwd()) {
   const violations = [];
   const serifExceptions = readSerifExceptions(repoRoot);
@@ -194,6 +216,7 @@ export function findDesignAuthorityViolations(repoRoot = process.cwd()) {
       if (pattern.test(source)) violations.push(`${relativePath}: ${pattern}`);
     }
   }
+  violations.push(...tastePointerViolations(repoRoot));
 
   violations.push(...findDesignManifestProjectionViolations(repoRoot));
 

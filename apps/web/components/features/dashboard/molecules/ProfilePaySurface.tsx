@@ -236,7 +236,7 @@ export function ProfilePaySurface({
         'grid gap-4',
         isDrawer
           ? 'grid-cols-[minmax(0,1fr)_156px] items-start px-3 pb-1 pt-1'
-          : 'px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_148px] lg:items-start',
+          : 'py-2 lg:grid-cols-[minmax(0,1fr)_148px] lg:items-start',
         className
       )}
       data-testid={`profile-tips-surface-${variant}`}

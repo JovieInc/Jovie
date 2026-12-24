@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { TaskReleasePanel, TaskReleasePanelStatus } from './TaskReleasePanel';
 
@@ -42,6 +43,14 @@ describe('TaskReleasePanelStatus', () => {
     expect(screen.getByText(title)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     await expectNoA11yViolations(container);
+  });
+
+  it('opens at the width every side panel shares', () => {
+    render(<TaskReleasePanelStatus status='loading' onClose={vi.fn()} />);
+
+    expect(screen.getByTestId('task-release-panel-status')).toHaveStyle({
+      width: `${SIDEBAR_WIDTH}px`,
+    });
   });
 
   it('retries a failed load', () => {

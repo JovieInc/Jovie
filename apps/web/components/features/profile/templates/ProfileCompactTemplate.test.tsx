@@ -204,6 +204,24 @@ describe('ProfileCompactTemplate states', () => {
     expect(screen.getByTestId('profile-compact-surface')).toBeInTheDocument();
   });
 
+  it('hands a wide hero banner to the desktop surface (JOV-17937)', async () => {
+    renderTemplate({
+      profileHeroBanner: {
+        url: '/images/mock-profile/banner-wide.webp',
+        width: 2400,
+        height: 800,
+      },
+    });
+
+    expect(
+      await screen.findByTestId('profile-desktop-hero-banner')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('profile-desktop-identity')).toHaveAttribute(
+      'data-hero',
+      'banner'
+    );
+  });
+
   it('has no Release credits pill in the desktop top chrome', async () => {
     renderTemplate({});
 

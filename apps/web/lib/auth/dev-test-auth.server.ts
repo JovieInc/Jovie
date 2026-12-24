@@ -11,6 +11,10 @@ import {
   DEFAULT_DEV_TEST_AUTH_EMAILS,
   getDeterministicTestBetterAuthUserId,
 } from '@/lib/auth/dev-test-auth-identity';
+import {
+  DEV_TEST_AUTH_PERSONA_PROFILES,
+  DEV_TEST_AUTH_READY_SPOTIFY_URL,
+} from '@/lib/auth/dev-test-auth-persona-profiles';
 import type {
   ClientAuthBootstrap,
   DevTestAuthActor,
@@ -135,28 +139,7 @@ export function sanitizeDevTestAuthRedirectPath(
   if (!value.startsWith('/') || value.startsWith('//')) return null;
   return value;
 }
-const DEFAULT_CREATOR_EMAIL = DEFAULT_DEV_TEST_AUTH_EMAILS.creator;
-const DEFAULT_CREATOR_USERNAME = 'browse-test-user';
-const DEFAULT_CREATOR_FULL_NAME = 'Browse Test User';
-const DEFAULT_CREATOR_BIO =
-  'Stable creator profile for local browse QA and dashboard verification.';
-const DEFAULT_CREATOR_VENMO = 'browse-test-user';
-const DEFAULT_READY_CREATOR_EMAIL =
-  DEFAULT_DEV_TEST_AUTH_EMAILS['creator-ready'];
-const DEFAULT_READY_CREATOR_USERNAME = 'browse-ready-user';
-const DEFAULT_READY_CREATOR_FULL_NAME = 'Browse Ready User';
-const DEFAULT_READY_CREATOR_BIO =
-  'Stable creator profile with a publishable baseline for perf measurement.';
-const DEFAULT_READY_CREATOR_VENMO = 'browse-ready-user';
-const DEFAULT_READY_CREATOR_SPOTIFY_URL =
-  'https://open.spotify.com/artist/4NHQUkpP4uKj7LKEMstSxN';
-
 const DEFAULT_ADMIN_EMAIL = DEFAULT_DEV_TEST_AUTH_EMAILS.admin;
-const DEFAULT_ADMIN_USERNAME = 'browse-admin-user';
-const DEFAULT_ADMIN_FULL_NAME = 'Browse Admin';
-const DEFAULT_ADMIN_BIO =
-  'Stable admin profile for local perf checks and admin-shell QA.';
-const DEFAULT_ADMIN_VENMO = 'browse-admin-user';
 interface DevTestAuthAvailability {
   readonly enabled: boolean;
   readonly trustedHost: boolean;
@@ -177,7 +160,7 @@ const PROFILES_FINAL_ROW_FIXTURE_LINKS = [
   ['linkedin', 'https://linkedin.com/in/browse-ready-user'],
   ['facebook', 'https://facebook.com/browse-ready-user'],
   ['twitter', 'https://twitter.com/browse-ready-user'],
-  ['spotify', DEFAULT_READY_CREATOR_SPOTIFY_URL],
+  ['spotify', DEV_TEST_AUTH_READY_SPOTIFY_URL],
 ] as const;
 interface PersonaSeedConfig {
   readonly persona: DevTestAuthPersona;
@@ -202,24 +185,12 @@ function resolvePersonaSeedConfig(
   persona: DevTestAuthPersona
 ): PersonaSeedConfig {
   const isAdmin = persona === 'admin';
-  const isReady = persona === 'creator-ready';
   const email = isAdmin
     ? normalizeEmail(
         process.env.E2E_CLERK_ADMIN_USERNAME ?? DEFAULT_ADMIN_EMAIL
       )
-    : isReady
-      ? DEFAULT_READY_CREATOR_EMAIL
-      : DEFAULT_CREATOR_EMAIL;
-  const username = isAdmin
-    ? DEFAULT_ADMIN_USERNAME
-    : isReady
-      ? DEFAULT_READY_CREATOR_USERNAME
-      : DEFAULT_CREATOR_USERNAME;
-  const fullName = isAdmin
-    ? DEFAULT_ADMIN_FULL_NAME
-    : isReady
-      ? DEFAULT_READY_CREATOR_FULL_NAME
-      : DEFAULT_CREATOR_FULL_NAME;
+    : DEFAULT_DEV_TEST_AUTH_EMAILS[persona];
+  const { username, fullName } = DEV_TEST_AUTH_PERSONA_PROFILES[persona];
   const { firstName, lastName } = splitFullName(fullName);
   return {
     persona,
@@ -236,7 +207,12 @@ function resolvePersonaSeedConfig(
 export function parseDevTestAuthPersona(
   value: string | null | undefined
 ): DevTestAuthPersona | null {
-  if (value === 'creator' || value === 'creator-ready' || value === 'admin') {
+  if (
+    value === 'creator' ||
+    value === 'creator-ready' ||
+    value === 'creator-heavy' ||
+    value === 'admin'
+  ) {
     return value;
   }
 
@@ -501,18 +477,9 @@ async function ensurePersonaProfile(
 ) {
   const isAdminPersona = persona === 'admin';
   const isReadyCreatorPersona = persona === 'creator-ready';
-  const isIncompleteCreatorPersona =
-    persona === 'creator' && !isAdminPersona && !isReadyCreatorPersona;
-  let bio = DEFAULT_CREATOR_BIO;
-  let venmoHandle = DEFAULT_CREATOR_VENMO;
-
-  if (isAdminPersona) {
-    bio = DEFAULT_ADMIN_BIO;
-    venmoHandle = DEFAULT_ADMIN_VENMO;
-  } else if (isReadyCreatorPersona) {
-    bio = DEFAULT_READY_CREATOR_BIO;
-    venmoHandle = DEFAULT_READY_CREATOR_VENMO;
-  }
+  const isIncompleteCreatorPersona = persona === 'creator';
+  const { bio, venmoHandle, spotifyUrl } =
+    DEV_TEST_AUTH_PERSONA_PROFILES[persona];
 
   const profileId = await ensureCreatorProfileRecord(db, {
     userId: dbUserId,
@@ -523,9 +490,7 @@ async function ensurePersonaProfile(
     bio,
     venmoHandle,
     avatarUrl: DEFAULT_TEST_AVATAR_URL,
-    spotifyUrl: isReadyCreatorPersona
-      ? DEFAULT_READY_CREATOR_SPOTIFY_URL
-      : null,
+    spotifyUrl,
     appleMusicUrl: null,
     appleMusicId: null,
     youtubeMusicId: null,
@@ -547,11 +512,7 @@ async function ensurePersonaProfile(
       creatorProfileId: profileId,
       platform: 'venmo',
       platformType: 'payment',
-      url: `https://venmo.com/${
-        isReadyCreatorPersona
-          ? DEFAULT_READY_CREATOR_VENMO
-          : DEFAULT_CREATOR_VENMO
-      }`,
+      url: `https://venmo.com/${venmoHandle}`,
       displayText: 'Tip on Venmo',
       isActive: true,
       sortOrder: 1,
@@ -732,8 +693,8 @@ async function ensureDevTestAuthActorForBetterAuthUser(
     ...(persona === 'admin'
       ? { plan: 'max' as const, isPro: true, billingUpdatedAt: new Date() }
       : {}),
-    // Ready creator is the paid dashboard QA baseline for gated surfaces.
-    ...(persona === 'creator-ready'
+    // Ready and heavy creators are the paid QA baselines for gated surfaces.
+    ...(persona === 'creator-ready' || persona === 'creator-heavy'
       ? { plan: 'pro' as const, isPro: true, billingUpdatedAt: new Date() }
       : {}),
   });

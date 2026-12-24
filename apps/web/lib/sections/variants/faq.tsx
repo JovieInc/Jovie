@@ -11,7 +11,7 @@ const DEMO_FAQ_ITEMS = [
     question:
       'What does Jovie actually do that LinkTree or Bandzoogle does not?',
     answer:
-      'It knows your catalog. Source-traced answers, catalog-health checks, and release-rollout planning all run against the music you have actually released — not generic advice.',
+      'It knows your catalog. Source-traced answers, catalog-health checks, and launch planning all run against the music you have actually released — not generic advice.',
   },
   {
     question: 'Can I use the chat without setting up a public profile?',

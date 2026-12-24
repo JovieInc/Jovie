@@ -27,7 +27,9 @@ import {
   CLI_MCP_REMOTE_BODY,
   CLI_MCP_STDIO_BODY,
   CLI_MCP_STDIO_VERIFY,
+  CLI_REFERENCE_HEADING,
   CLI_REFERENCE_INTRO,
+  CLI_WORKFLOWS_HEADING,
   CLI_WORKFLOWS_INTRO,
 } from '@/data/marketing/cliLandingCopy';
 import { CliCopyCommandButton, CliLinkDemoPlayer } from './CliLinkDemoPlayer';
@@ -124,7 +126,7 @@ export function CliLandingPage() {
                 id='commands-heading'
                 className='text-2xl font-semibold tracking-tight text-primary-token line-clamp-2'
               >
-                What You Can Do
+                {CLI_WORKFLOWS_HEADING}
               </h2>
               <p className='text-pretty mt-4 text-base leading-relaxed text-secondary-token'>
                 {CLI_WORKFLOWS_INTRO}
@@ -148,7 +150,7 @@ export function CliLandingPage() {
                 id='reference-heading'
                 className='text-2xl font-semibold tracking-tight text-primary-token line-clamp-2'
               >
-                CLI Reference
+                {CLI_REFERENCE_HEADING}
               </h2>
               <p className='text-pretty mt-4 text-base leading-relaxed text-secondary-token'>
                 {CLI_REFERENCE_INTRO}

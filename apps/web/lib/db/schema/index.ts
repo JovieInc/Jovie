@@ -790,6 +790,8 @@ export {
   type NewMerchOrder,
   type NewMerchPayoutLedgerEntry,
 } from './merch';
+// Merch rights checks (JOV-16107)
+export * from './merch-rights';
 export {
   type MetadataSubmissionArtifact,
   type MetadataSubmissionIssue,

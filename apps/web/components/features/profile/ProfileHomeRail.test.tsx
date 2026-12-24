@@ -143,6 +143,9 @@ describe('ProfileHomeRail', () => {
 
     expect(screen.queryByRole('link', { name: 'Listen now' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Coming soon' })).toBeTruthy();
+    expect(screen.getByTestId('profile-pac')).not.toHaveTextContent(
+      /\bdrops?\b/i
+    );
   });
 
   it('has no axe violations with a featured card or with no card subject', async () => {

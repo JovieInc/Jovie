@@ -54,6 +54,11 @@ describe('Storybook next-themes resolution', () => {
         files: '[[]slug[]]/ReleaseLandingPage{,.states}.stories.tsx',
       },
       '../app/claim/ClaimArtistSearch.stories.tsx',
+      '../app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
+      {
+        directory: '../app/drop',
+        files: '[[]token[]]/not-found.stories.tsx',
+      },
       {
         directory: '../app/app',
         files: '[(]shell[)]/chat/ChatEntityRightPanelHost.stories.tsx',
@@ -112,6 +117,12 @@ describe('Storybook next-themes resolution', () => {
         'Partial',
         'LongContent',
         'Rtl',
+        'WheelOneService',
+        'WheelTwoServices',
+        'WheelThreeServices',
+        'WheelFiveServices',
+        'WheelNineServices',
+        'WheelPandoraToYouTubeMusic',
       ],
     };
     for (const [file, exports] of Object.entries(releaseStoryExports)) {
