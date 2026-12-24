@@ -2144,6 +2144,62 @@ jobs:
         run: >-
           node .github/scripts/guard-playwright-artifacts.mjs --run --
           pnpm --filter @jovie/web exec playwright test --config=playwright.a11y-gate.config.ts
+      # JOV-18056: the Storybook Surface Matrix runs only in the merge queue
+      # and on main, so a PR that broke its own Storybook spec merged
+      # (#29670) and then failed main's release gate. Run the queue specs
+      # this PR touches (the spec, its story, or a module the story imports)
+      # with the queue's own command. The list comes from ci.yml.
+      - name: Select queue Storybook specs this PR touches
+        id: storybook
+        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          BASE_SHA="$(git merge-base "origin/$BASE_REF" HEAD)"
+          export BASE_SHA
+          specs="$(node scripts/lib/storybook-pr-specs.mjs | tr '\n' ' ' | sed 's/ *$//')"
+          echo "Selected Storybook specs: ${specs:-none}"
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
+      - name: Run selected Storybook specs (merge-queue command)
+        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true' && steps.storybook.outputs.specs != ''
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          nohup pnpm exec storybook dev -p 6006 --no-open \
+            > "$RUNNER_TEMP/storybook-dev.log" 2>&1 &
+          STORYBOOK_PID=$!
+          trap 'kill "$STORYBOOK_PID" 2>/dev/null || true
+            echo "::group::Storybook dev server log"
+            cat "$RUNNER_TEMP/storybook-dev.log" 2>/dev/null || true
+            echo "::endgroup::"' EXIT
+          for ((attempt = 1; attempt <= 150; attempt++)); do
+            kill -0 "$STORYBOOK_PID" 2>/dev/null || {
+              echo "::error::Storybook dev server died"
+              exit 1
+            }
+            if curl -sf http://localhost:6006/iframe.html >/dev/null 2>&1; then
+              read -r -a specs <<< "$STORYBOOK_SPECS"
+              node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+                pnpm exec playwright test "${specs[@]}" \
+                  --config=playwright.config.storybook.ts --project=chromium --reporter=line \
+                  --workers=2
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Storybook dev server failed to start within 300s"
+          exit 1
+        env:
+          STORYBOOK_SPECS: ${{ steps.storybook.outputs.specs }}
+          STORYBOOK_BASE_URL: http://localhost:6006
+          CI: true
+          JOVIE_STORYBOOK_MANUAL_AXE: '1'
+          PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+          PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
+          PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
+          PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
+          PLAYWRIGHT_ARTIFACT_REPORT_PATHS: 'true'
   # Rendered phone and desktop capture of every routed UI change (homepage,
   # public and app surfaces), with route DOM certification. Required through
   # PR Ready: before 2026-11-29 it ran as its own optional workflow, and the

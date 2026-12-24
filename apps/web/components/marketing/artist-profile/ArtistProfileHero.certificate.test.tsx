@@ -45,13 +45,11 @@ describe('ArtistProfileHero states', () => {
   });
   afterEach(() => document.removeEventListener('click', stayOnPage));
 
-  it('tracks both hero actions and reaches them by keyboard', async () => {
+  it('tracks the claim action and reaches both hero links by keyboard', async () => {
     const user = userEvent.setup();
     const intent = getClaimProfileIntent();
     const { hero } = ARTIST_PROFILE_COPY;
-    const { container } = render(
-      <ArtistProfileHero hero={hero} adaptive={ARTIST_PROFILE_COPY.adaptive} />
-    );
+    const { container } = render(<ArtistProfileHero hero={hero} />);
     const claim = screen.getByRole('link', { name: hero.ctaLabel });
     const adapt = screen.getByRole('link', { name: hero.secondaryCtaLabel });
     expect(claim).toHaveAttribute('href', intent.href);
@@ -67,11 +65,6 @@ describe('ArtistProfileHero states', () => {
     expect(trackHomepageEvent).toHaveBeenLastCalledWith(
       intent.eventName,
       undefined
-    );
-    await user.click(adapt);
-    expect(trackHomepageEvent).toHaveBeenLastCalledWith(
-      'artist_profiles_adaptive_cta_clicked',
-      { source: 'artist-profiles-hero' }
     );
     await expectNoA11yViolations(container);
   });

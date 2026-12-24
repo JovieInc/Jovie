@@ -165,7 +165,7 @@ test.describe('Self-serve artist profile checkout', () => {
         timeout: 30_000,
       });
       await expect(page.getByTestId('checkout-success-paid')).toHaveCount(0);
-      await expect(page.getByText(/You're on .+: unlocked/)).toHaveCount(0);
+      await expect(page.getByText(/^You're on /)).toHaveCount(0);
 
       // An existing subscriber is never charged twice.
       const again = await page.request.get('/claim/start?new=1', {
@@ -397,9 +397,11 @@ test.describe('Claim checkout dogfood', () => {
       });
       await expect(page.getByTestId('checkout-success-paid')).toHaveCount(0);
       await expect(
-        page.getByRole('heading', { name: 'Your plan is active' })
+        page.getByRole('heading', { name: /you're on/i })
       ).toHaveCount(0);
-      await expect(page.getByTestId('paid-share-prompt')).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Open Page' })).toHaveCount(
+        0
+      );
       await expect(page.getByRole('heading', { name: /live/i })).toHaveCount(0);
 
       // Ovie inbox card for Tim's queue.

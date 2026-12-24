@@ -134,9 +134,12 @@ test.describe('Claim checkout layout budget', () => {
       await page.goto(`/billing/success?session_id=${sessionId}`, {
         waitUntil: 'domcontentloaded',
       });
-      await expect(page.getByText(/You're on .+: unlocked/)).toBeVisible({
+      await expect(page.getByTestId('checkout-success-paid')).toBeVisible({
         timeout: 30_000,
       });
+      await expect(
+        page.getByRole('heading', { name: /you're on/i })
+      ).toBeVisible();
       await expectStableLayout(page, '/billing/success');
     } finally {
       await ensureUserIsFree(page, stripeClient);

@@ -376,4 +376,27 @@ describe('handleMobileChatTurn merch honesty (PR-5)', () => {
       }),
     ]);
   });
+
+  it('gives back the weekly message only when the AI refuses before a reply', async () => {
+    const { aiChatWeeklyPlanAwareLimiter } = await import(
+      '@/lib/rate-limit/limiters'
+    );
+    const refundWeekly = vi
+      .spyOn(aiChatWeeklyPlanAwareLimiter, 'refund')
+      .mockResolvedValue(true);
+    const charge = { success: true, backend: 'redis' };
+    hoisted.checkAiChatRateLimitForPlan.mockResolvedValue(charge);
+    const refusal = Object.assign(new Error('Project budget exceeded.'), {
+      name: 'GatewayBudgetExceededError',
+    });
+    for (const replyStarted of [true, false]) {
+      streamMerch('ok', []);
+      await readEvents(await runMerch());
+      await hoisted.executeChatTurn.mock.lastCall?.[0].onStreamError(refusal, {
+        replyStarted,
+      });
+      expect(refundWeekly).toHaveBeenCalledTimes(replyStarted ? 0 : 1);
+    }
+    expect(refundWeekly).toHaveBeenCalledWith(USER_ID, 'pro', charge);
+  });
 });

@@ -80,6 +80,7 @@ export const M2_CLAIM_SIGNUP_WAITLIST_EVIDENCE =
   'signup → waitlist (closed public signup)' as const;
 
 export const M2_ACTIVATION_MARKERS = [
+  "You're on Artist Presence",
   'Artist Presence is active',
   'Checkout not confirmed',
   'Confirming checkout',
