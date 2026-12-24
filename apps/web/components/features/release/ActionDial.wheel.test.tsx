@@ -12,7 +12,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const link = () => screen.getByRole('link', { name: /^Stream Now with/ });
+const link = () => screen.getByRole('link', { name: /^Stream Now (on|with) / });
 
 describe('ActionDial release reel wheel', () => {
   it('centers the release action without changing the shared default dial', () => {

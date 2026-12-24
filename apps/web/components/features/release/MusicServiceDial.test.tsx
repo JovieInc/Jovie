@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LISTEN_COOKIE } from '@/constants/app';
 import { mockActionDialMotion } from '@/tests/unit/release/ActionDial.test-helpers';
@@ -37,7 +37,7 @@ describe('MusicServiceDial', () => {
       />
     );
     const action = screen.getByRole('link', {
-      name: 'Stream Now with Apple Music',
+      name: 'Listen on Apple Music',
     });
     expect(action).toHaveAttribute('href', 'https://music.apple.com/song');
     expect(screen.getByTestId('action-dial')).toHaveAttribute(
@@ -58,7 +58,7 @@ describe('MusicServiceDial', () => {
       />
     );
     expect(
-      screen.getByRole('link', { name: 'Stream Now with Spotify' })
+      screen.getByRole('link', { name: 'Listen on Spotify' })
     ).toBeInTheDocument();
     expect(document.cookie).toContain(`${LISTEN_COOKIE}=deezer`);
   });
@@ -72,7 +72,7 @@ describe('MusicServiceDial', () => {
       />
     );
     expect(
-      screen.getByRole('link', { name: 'Stream Now with Spotify' })
+      screen.getByRole('link', { name: 'Listen on Spotify' })
     ).toBeInTheDocument();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(
@@ -103,9 +103,9 @@ describe('MusicServiceDial', () => {
       screen.getByRole('option', { name: 'Spotify', selected: true })
     ).toHaveAttribute('data-dial-offset', '0');
     expect(screen.getAllByRole('link')).toHaveLength(1);
-    expect(
-      screen.getByRole('link', { name: 'Stream Now with Spotify' })
-    ).toHaveClass('min-h-11');
+    expect(screen.getByRole('link', { name: 'Listen on Spotify' })).toHaveClass(
+      'min-h-11'
+    );
   });
 
   it('persists a newly settled choice before the next visit', () => {
@@ -121,7 +121,7 @@ describe('MusicServiceDial', () => {
     act(() => vi.advanceTimersByTime(1000));
     expect(document.cookie).toContain(`${LISTEN_COOKIE}=apple_music`);
     expect(
-      screen.getByRole('link', { name: 'Stream Now with Apple Music' })
+      screen.getByRole('link', { name: 'Listen on Apple Music' })
     ).toBeInTheDocument();
   });
 });
@@ -231,6 +231,68 @@ describe('MusicServiceDial slot wheel', () => {
   });
 });
 
+const PANDORA_FIRST = (['pandora', 'youtube_music', 'spotify'] as const).map(
+  key => ({ key, label: key, url: `https://example.com/${key}` })
+);
+
+describe('MusicServiceDial Listen action', () => {
+  it('pins the full-colour logo left of a fixed Listen label', () => {
+    render(
+      <MusicServiceDial
+        providers={PANDORA_FIRST}
+        utmParams={{}}
+        onStream={vi.fn()}
+      />
+    );
+    const action = screen.getByRole('link', { name: 'Listen on Pandora' });
+    expect(action).toHaveTextContent(/^Listen$/);
+    const logo = within(action).getByTestId('action-dial-reel-logo');
+    expect(logo).toHaveClass('absolute', 'left-4');
+    expect(logo.querySelector('[data-dsp-icon="pandora"]')).toHaveClass(
+      'system-b-dsp-service-icon'
+    );
+  });
+
+  it('draws unselected rows as one monochrome icon and name group', () => {
+    render(
+      <MusicServiceDial
+        providers={PANDORA_FIRST}
+        utmParams={{}}
+        onStream={vi.fn()}
+      />
+    );
+    const row = screen.getByRole('option', { name: 'YouTube Music' });
+    expect(row).toHaveClass('justify-center');
+    const mark = row.querySelector('[data-dsp-icon="youtube_music"]');
+    expect(mark).not.toBeNull();
+    expect(mark).not.toHaveClass('system-b-dsp-service-icon');
+    expect(row.querySelectorAll('svg')).toHaveLength(1);
+  });
+
+  it('moves Pandora to YouTube Music and follows the settled slot', () => {
+    mockActionDialMotion(true);
+    const onStream = vi.fn();
+    render(
+      <MusicServiceDial
+        providers={PANDORA_FIRST}
+        utmParams={{}}
+        onStream={onStream}
+      />
+    );
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'ArrowDown' });
+    const action = screen.getByRole('link', {
+      name: 'Listen on YouTube Music',
+    });
+    expect(action).toHaveAttribute('href', 'https://example.com/youtube_music');
+    expect(action).toHaveTextContent(/^Listen$/);
+    expect(
+      within(action).getByTestId('action-dial-icon-youtube_music')
+    ).toHaveStyle({ opacity: '1' });
+    fireEvent.click(action);
+    expect(onStream).toHaveBeenCalledWith('youtube_music');
+  });
+});
+
 describe('MusicServiceDial states', () => {
   it('renders nothing when the release has no streaming service', async () => {
     const { container } = render(
@@ -271,9 +333,7 @@ describe('MusicServiceDial states', () => {
         onStream={onStream}
       />
     );
-    fireEvent.click(
-      screen.getByRole('link', { name: 'Stream Now with Spotify' })
-    );
+    fireEvent.click(screen.getByRole('link', { name: 'Listen on Spotify' }));
     expect(onStream).toHaveBeenCalledWith('spotify');
     expect(document.cookie).toContain(`${LISTEN_COOKIE}=spotify`);
     await expectNoA11yViolations(container);

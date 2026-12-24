@@ -177,14 +177,22 @@ DspLogo.displayName = 'DspLogo';
 export function DspServiceIcon({
   provider,
   className = 'h-7 w-7 shrink-0',
-}: Readonly<{ provider: string; className?: string }>) {
+  tone = 'brand',
+}: Readonly<{
+  provider: string;
+  className?: string;
+  /** `mono` draws the mark in the surrounding text colour instead of the brand colour. */
+  tone?: 'brand' | 'mono';
+}>) {
   const config = DSP_LOGO_CONFIG[provider];
   if (!config?.iconPath) return null;
   return (
     <svg
       viewBox='0 0 24 24'
       fill='currentColor'
-      className={`system-b-dsp-service-icon ${className}`}
+      className={
+        tone === 'brand' ? `system-b-dsp-service-icon ${className}` : className
+      }
       aria-hidden='true'
       data-dsp-icon={provider}
     >

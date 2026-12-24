@@ -18,6 +18,7 @@ import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import {
   ActionDialIconTrack,
   ActionDialPickerHighlight,
+  ActionDialReelLogo,
   ActionDialRows,
   ActionDialSelectionCue,
   actionDialPrimaryChrome,
@@ -58,6 +59,8 @@ export interface ActionDialOption {
   readonly id: string;
   readonly label: string;
   readonly icon?: ReactNode;
+  /** Release reel row mark; the full-colour `icon` stays on the action. */
+  readonly rowIcon?: ReactNode;
   readonly href?: string;
 }
 
@@ -399,7 +402,10 @@ export function ActionDial({
   const settled = options[restIndex] ?? active;
   const isPreferred = Boolean(preferredId && active.id === preferredId);
   const settledPreferred = Boolean(preferredId && settled.id === preferredId);
-  const actionIcon = actionDialStreamIcon(
+  // The reel's action follows the settled slot, so the link, its name and
+  // the remembered pick never point at a row that is still rolling past.
+  const target = releaseReel ? settled : active;
+  const rolledIcon = actionDialStreamIcon(
     count,
     active,
     <ActionDialIconTrack
@@ -410,11 +416,17 @@ export function ActionDial({
       iconRefs={iconRefs}
     />
   );
+  const actionIcon = releaseReel ? (
+    <ActionDialReelLogo>{rolledIcon}</ActionDialReelLogo>
+  ) : (
+    rolledIcon
+  );
 
   const handleActivate = () => {
-    const chosen = picker
-      ? active
-      : (options[activeIndexRef.current] ?? active);
+    const chosen =
+      picker || releaseReel
+        ? target
+        : (options[activeIndexRef.current] ?? active);
     onActivate?.(chosen.id);
   };
 
@@ -436,11 +448,15 @@ export function ActionDial({
       <SmartLinkProviderButton
         label={actionLabel}
         icon={actionIcon}
-        href={active.href}
-        providerKey={active.id}
+        href={target.href}
+        providerKey={target.id}
         primary
         disabled={disabled}
-        ariaLabel={`${actionLabel} with ${active.label}`}
+        ariaLabel={
+          releaseReel
+            ? `${actionLabel} on ${target.label}`
+            : `${actionLabel} with ${target.label}`
+        }
         className={chrome.button}
         onClick={event => {
           if (!picker && suppressClickRef.current) {

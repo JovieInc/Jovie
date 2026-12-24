@@ -17,6 +17,7 @@ export interface DialChromeOption {
 
 interface DialRowOption extends DialChromeOption {
   readonly label: string;
+  readonly rowIcon?: ReactNode;
 }
 
 /** Signed items from `position` to row `index`; a wheel measures the short way round. */
@@ -42,11 +43,30 @@ export function actionDialPrimaryChrome(
     ),
     button: cn(
       'w-full gap-3 tracking-tight [&_svg]:h-7 [&_svg]:w-7',
-      releaseReel && 'min-h-11 gap-2 [&>span]:font-normal [&_svg]:size-6',
+      releaseReel &&
+        'relative min-h-11 gap-2 px-14 [&>span]:font-normal [&_svg]:size-6',
       picker &&
         'focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-btn-primary-foreground'
     ),
   };
+}
+
+/**
+ * Release reel action logo: pinned to the action's left inset so the label
+ * stays on the centre line whatever service is chosen.
+ */
+export function ActionDialReelLogo({
+  children,
+}: Readonly<{ children: ReactNode }>) {
+  return (
+    <span
+      className='pointer-events-none absolute inset-y-0 left-4 flex items-center'
+      data-testid='action-dial-reel-logo'
+      aria-hidden='true'
+    >
+      {children}
+    </span>
+  );
 }
 
 export function ActionDialPickerHighlight() {
@@ -128,7 +148,7 @@ export function ActionDialRows({
           onPick(index, event.timeStamp);
         }}
       >
-        {option.icon ? (
+        {(releaseReel ? (option.rowIcon ?? option.icon) : option.icon) ? (
           <span
             className={cn(
               picker || releaseReel
@@ -138,7 +158,7 @@ export function ActionDialRows({
             )}
             aria-hidden='true'
           >
-            {option.icon}
+            {releaseReel ? (option.rowIcon ?? option.icon) : option.icon}
           </span>
         ) : null}
         <span

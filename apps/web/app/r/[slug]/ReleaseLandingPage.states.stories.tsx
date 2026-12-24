@@ -139,3 +139,22 @@ export const WheelFiveServices: Story = {
 export const WheelNineServices: Story = {
   args: { ...WEB196_RELEASE_ARGS, providers: wheelProviders(9) },
 };
+
+/** Slot wheel opening on Pandora, with YouTube Music below and Spotify above. */
+export const WheelPandoraToYouTubeMusic: Story = {
+  args: {
+    ...WEB196_RELEASE_ARGS,
+    providers: (['pandora', 'youtube_music', 'spotify'] as const).map(key => {
+      const [, url] = WHEEL_SERVICES.find(([service]) => service === key) ?? [
+        key,
+        '',
+      ];
+      return {
+        key,
+        label: DEMO_PROVIDER_CONFIG[key]?.label ?? key,
+        accent: DEMO_PROVIDER_CONFIG[key]?.accent ?? '#888888',
+        url,
+      };
+    }),
+  },
+};
