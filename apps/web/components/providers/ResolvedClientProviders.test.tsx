@@ -9,23 +9,30 @@ vi.mock('@/lib/auth/dev-test-auth.server', () => ({
   getClientAuthBootstrap: vi.fn(),
 }));
 
+const { serverUserIdMock } = vi.hoisted(() => ({ serverUserIdMock: vi.fn() }));
+
 vi.mock('@/components/providers/ClientProviders', () => ({
   ClientProviders: ({
     children,
     authBootstrap,
     themeNonce,
+    serverUserId,
   }: {
     children: ReactNode;
     themeNonce?: string;
     authBootstrap?: { isAuthenticated?: boolean } | null;
-  }) => (
-    <div
-      data-authenticated={authBootstrap?.isAuthenticated ? 'yes' : 'no'}
-      data-theme-nonce={themeNonce}
-    >
-      {children}
-    </div>
-  ),
+    serverUserId?: Promise<string | null>;
+  }) => {
+    serverUserIdMock(serverUserId);
+    return (
+      <div
+        data-authenticated={authBootstrap?.isAuthenticated ? 'yes' : 'no'}
+        data-theme-nonce={themeNonce}
+      >
+        {children}
+      </div>
+    );
+  },
 }));
 
 describe('ResolvedClientProviders', () => {
@@ -53,6 +60,15 @@ describe('ResolvedClientProviders', () => {
       'data-theme-nonce',
       'fixture-nonce'
     );
+  });
+
+  it('forwards the server user id to the client providers', async () => {
+    vi.mocked(getClientAuthBootstrap).mockResolvedValue(null);
+    const serverUserId = Promise.resolve('user-1');
+    render(
+      await ResolvedClientProviders({ children: <p>Tasks</p>, serverUserId })
+    );
+    expect(serverUserIdMock).toHaveBeenLastCalledWith(serverUserId);
   });
 
   it('passes bootstrap into ClientProviders when a session exists', async () => {
