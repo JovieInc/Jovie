@@ -216,13 +216,14 @@ export async function browseMusicBrainzCatalog(
 
 export async function lookupMusicBrainzByIsrc(
   isrc: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  waitForQuota = false
 ): Promise<MusicBrainzRecording[]> {
   try {
     const response = await executeWithCircuitBreaker(async () => {
       return musicBrainzRequest<{ recordings: MusicBrainzRecording[] }>(
         `/isrc/${encodeURIComponent(isrc)}?inc=artist-credits+releases`,
-        false,
+        waitForQuota,
         signal
       );
     }, signal);
@@ -593,9 +594,10 @@ export async function lookupMusicBrainzReleaseByBarcode(
 
 export async function lookupMusicBrainzRecordingUrlRels(
   isrc: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  waitForQuota = false
 ): Promise<NonNullable<MusicBrainzArtist['relations']>> {
-  const recordings = await lookupMusicBrainzByIsrc(isrc, signal);
+  const recordings = await lookupMusicBrainzByIsrc(isrc, signal, waitForQuota);
   const recording = recordings[0];
   if (!recording?.id) return [];
   const detail = await executeWithCircuitBreaker(
