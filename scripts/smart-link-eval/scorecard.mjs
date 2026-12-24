@@ -385,7 +385,7 @@ export function renderScorecard({
     '- am-10, am-14: iTunes resolves the title and artist. MusicBrainz has no url-rel, and no ISRC comes back.',
     '- yt-20: the artist and ISRC JPU902403204 match, but the title is the Dome Tour recording, not 白日.',
     '',
-    'Multi-ISRC recordings sp-01 and sp-15 come after YouTube and Tidal URL lookup. One later option is to resolve the recording and keep the ISRC Deezer confirms for the same artist and title.',
+    'A Spotify URL with several ISRCs adopts one only when Deezer confirms that same artist, title and duration. Zero matches, several matches, a missing duration, or a Deezer outage abstain, and the ISRC stays off the catalog row. sp-15 still abstains: two ISRCs confirm the same artist, title and duration.',
     '',
     '## Outage',
     '',

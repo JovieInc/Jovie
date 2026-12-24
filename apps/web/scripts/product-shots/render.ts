@@ -67,10 +67,19 @@ function readManifest(): Manifest {
 }
 
 export async function cropBox(page: Page, spec: ProductShotSpec) {
-  const boxes: PageBox[] = [];
-  for (const selector of spec.crop) {
-    const target = page.locator(selector).first();
+  const targets = spec.crop.map(selector => ({
+    selector,
+    target: page.locator(selector).first(),
+  }));
+  // App-shell surfaces scroll inside their own panel, so a full-page capture
+  // cannot reach below that panel's fold. Scroll first, measure after: a later
+  // scroll would move a box that was already read.
+  for (const { target } of targets) {
     await target.waitFor({ state: 'visible', timeout: 30_000 });
+    await target.scrollIntoViewIfNeeded();
+  }
+  const boxes: PageBox[] = [];
+  for (const { selector, target } of targets) {
     const box = await target.evaluate(element => {
       const rect = element.getBoundingClientRect();
       return {

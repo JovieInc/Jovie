@@ -332,7 +332,7 @@ describe('replay storage', () => {
       )
     );
     assert.deepEqual(recording.isrcs, ['GBARL9300135']);
-    assert.equal(recording.length, undefined);
+    assert.equal(recording.length, 213000);
     assert.equal(recording.tags, undefined);
     assert.deepEqual(
       minimizeResponse(

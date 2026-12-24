@@ -9,7 +9,7 @@
     "forced-caps"
   ],
   "waivers": {
-    "empty": "The page takes no props and maps only the fixed STEPS, BENEFITS and USE_CASES 'as const' arrays (three, three and four items); no list can be empty.",
-    "long-content": "The page takes no props; every heading, step, benefit and use-case label is fixed marketing copy in the component (for example 'Turn every payment into a follower.'), so no caller copy can run long."
+    "empty": "The page takes no props and maps only the fixed step and use-case label arrays in payPageCopy.ts (three and four items); no list can be empty.",
+    "long-content": "The page takes no props; every heading, step and use-case label is fixed marketing copy in payPageCopy.ts or the component (for example 'Turn every payment into a follower.'), so no caller copy can run long."
   }
 }

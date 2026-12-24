@@ -1028,7 +1028,7 @@ describe('current-main Pen source contracts (JOV-4961)', () => {
     expect(variant('feature-grid', '3-large')?.exemplar).toBeUndefined();
     expect(variant('feature-grid', '4-equal')).toMatchObject({
       status: 'active',
-      exemplar: { route: '/pay', section: 'use-cases' },
+      exemplar: { route: '/launch', section: 'deeplinks' },
     });
     for (const unsupported of ['6-compact', 'icon-list']) {
       expect(variant('feature-grid', unsupported)?.status).toBe('unproven');

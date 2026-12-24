@@ -675,7 +675,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         density: 'large',
         alignment: 'centered',
         chooseWhen: 'items.length=4 AND emphasis=medium',
-        exemplar: { route: '/pay', section: 'use-cases' },
+        exemplar: { route: '/launch', section: 'deeplinks' },
         status: 'active',
       },
       {
