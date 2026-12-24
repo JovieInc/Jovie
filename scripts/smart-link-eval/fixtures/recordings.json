@@ -39,6 +39,22 @@
             }
           },
           {
+            "id": 353225271,
+            "type": "track",
+            "readable": true,
+            "title": "Hello (Sammy Vale Radio Mix)",
+            "isrc": "DEAF71122365",
+            "link": "https://www.deezer.com/track/353225271",
+            "duration": 228,
+            "artist": {
+              "id": 1207014,
+              "name": "Adele Taylor"
+            },
+            "album": {
+              "id": 40464321
+            }
+          },
+          {
             "id": 3290368821,
             "type": "track",
             "readable": true,
@@ -117,22 +133,6 @@
             "album": {
               "id": 99563432
             }
-          },
-          {
-            "id": 685668062,
-            "type": "track",
-            "readable": true,
-            "title": "Rolling in the Deep (Live)",
-            "isrc": "BXCSI1900003",
-            "link": "https://www.deezer.com/track/685668062",
-            "duration": 274,
-            "artist": {
-              "id": 64792452,
-              "name": "Hello Adele Tribute"
-            },
-            "album": {
-              "id": 98149602
-            }
           }
         ]
       },
@@ -191,6 +191,22 @@
             }
           },
           {
+            "id": 426703732,
+            "type": "track",
+            "readable": true,
+            "title": "Victim of Love (2013 Remaster)",
+            "isrc": "USEE11300358",
+            "link": "https://www.deezer.com/track/426703732",
+            "duration": 250,
+            "artist": {
+              "id": 210,
+              "name": "Eagles"
+            },
+            "album": {
+              "id": 51350192
+            }
+          },
+          {
             "id": 68097794,
             "type": "track",
             "readable": true,
@@ -223,51 +239,35 @@
             }
           },
           {
-            "id": 68097790,
+            "id": 570035512,
+            "type": "track",
+            "readable": true,
+            "title": "Hotel California (2013 Remaster)",
+            "isrc": "USEE11300353",
+            "link": "https://www.deezer.com/track/570035512",
+            "duration": 391,
+            "artist": {
+              "id": 210,
+              "name": "Eagles"
+            },
+            "album": {
+              "id": 75956402
+            }
+          },
+          {
+            "id": 426703712,
             "type": "track",
             "readable": true,
             "title": "Wasted Time (2013 Remaster)",
             "isrc": "USEE11300356",
-            "link": "https://www.deezer.com/track/68097790",
+            "link": "https://www.deezer.com/track/426703712",
             "duration": 296,
             "artist": {
               "id": 210,
               "name": "Eagles"
             },
             "album": {
-              "id": 6670584
-            }
-          },
-          {
-            "id": 68097792,
-            "type": "track",
-            "readable": true,
-            "title": "Victim of Love (2013 Remaster)",
-            "isrc": "USEE11300358",
-            "link": "https://www.deezer.com/track/68097792",
-            "duration": 250,
-            "artist": {
-              "id": 210,
-              "name": "Eagles"
-            },
-            "album": {
-              "id": 6670584
-            }
-          },
-          {
-            "id": 68097789,
-            "type": "track",
-            "readable": true,
-            "title": "Life in the Fast Lane (2013 Remaster)",
-            "isrc": "USEE11300355",
-            "link": "https://www.deezer.com/track/68097789",
-            "duration": 286,
-            "artist": {
-              "id": 210,
-              "name": "Eagles"
-            },
-            "album": {
-              "id": 6670584
+              "id": 51350192
             }
           }
         ]
@@ -343,6 +343,22 @@
             }
           },
           {
+            "id": 435816842,
+            "type": "track",
+            "readable": true,
+            "title": "First Love",
+            "isrc": "JPTO09901670",
+            "link": "https://www.deezer.com/track/435816842",
+            "duration": 258,
+            "artist": {
+              "id": 211217,
+              "name": "Hikaru Utada"
+            },
+            "album": {
+              "id": 52662492
+            }
+          },
+          {
             "id": 3117501011,
             "type": "track",
             "readable": true,
@@ -372,22 +388,6 @@
             },
             "album": {
               "id": 764959051
-            }
-          },
-          {
-            "id": 435816842,
-            "type": "track",
-            "readable": true,
-            "title": "First Love",
-            "isrc": "JPTO09901670",
-            "link": "https://www.deezer.com/track/435816842",
-            "duration": 258,
-            "artist": {
-              "id": 211217,
-              "name": "Hikaru Utada"
-            },
-            "album": {
-              "id": 52662492
             }
           },
           {
@@ -511,22 +511,6 @@
             }
           },
           {
-            "id": 4018684001,
-            "type": "track",
-            "readable": true,
-            "title": "Harleys In Hawaii",
-            "isrc": "USUM71919682",
-            "link": "https://www.deezer.com/track/4018684001",
-            "duration": 186,
-            "artist": {
-              "id": 144227,
-              "name": "Katy Perry"
-            },
-            "album": {
-              "id": 981700521
-            }
-          },
-          {
             "id": 4018683991,
             "type": "track",
             "readable": true,
@@ -540,6 +524,22 @@
             },
             "album": {
               "id": 981700521
+            }
+          },
+          {
+            "id": 3606522972,
+            "type": "track",
+            "readable": true,
+            "title": "Dark Horse (GOLDHOUSE Radio Edit)",
+            "isrc": "USUM71404833",
+            "link": "https://www.deezer.com/track/3606522972",
+            "duration": 270,
+            "artist": {
+              "id": 144227,
+              "name": "Katy Perry"
+            },
+            "album": {
+              "id": 839413882
             }
           }
         ]
@@ -823,22 +823,6 @@
             }
           },
           {
-            "id": 72191377,
-            "type": "track",
-            "readable": true,
-            "title": "Who Can It Be Now?",
-            "isrc": "NLB638140001",
-            "link": "https://www.deezer.com/track/72191377",
-            "duration": 202,
-            "artist": {
-              "id": 8486,
-              "name": "Men At Work"
-            },
-            "album": {
-              "id": 7093930
-            }
-          },
-          {
             "id": 97095584,
             "type": "track",
             "readable": true,
@@ -855,35 +839,51 @@
             }
           },
           {
-            "id": 105755646,
+            "id": 649737852,
             "type": "track",
             "readable": true,
-            "title": "Good For You",
-            "isrc": "USUM71508454",
-            "link": "https://www.deezer.com/track/105755646",
-            "duration": 221,
+            "title": "Half A Man",
+            "isrc": "AUUM71800258",
+            "link": "https://www.deezer.com/track/649737852",
+            "duration": 179,
             "artist": {
-              "id": 292185,
-              "name": "Selena Gomez"
+              "id": 6401240,
+              "name": "Dean Lewis"
             },
             "album": {
-              "id": 11019906
+              "id": 90592562
             }
           },
           {
-            "id": 661361792,
+            "id": 2588314992,
             "type": "track",
             "readable": true,
-            "title": "Numb",
-            "isrc": "QZDA61998453",
-            "link": "https://www.deezer.com/track/661361792",
-            "duration": 219,
+            "title": "Tailwhip",
+            "isrc": "TCADF1750478",
+            "link": "https://www.deezer.com/track/2588314992",
+            "duration": 225,
             "artist": {
               "id": 6390014,
               "name": "Men I Trust"
             },
             "album": {
-              "id": 92794922
+              "id": 524727812
+            }
+          },
+          {
+            "id": 1917061177,
+            "type": "track",
+            "readable": true,
+            "title": "Billie Toppy",
+            "isrc": "QZNWX2227540",
+            "link": "https://www.deezer.com/track/1917061177",
+            "duration": 195,
+            "artist": {
+              "id": 6390014,
+              "name": "Men I Trust"
+            },
+            "album": {
+              "id": 357284107
             }
           }
         ]
@@ -959,22 +959,6 @@
             }
           },
           {
-            "id": 1640375672,
-            "type": "track",
-            "readable": true,
-            "title": "Counting Stars (from One Night In Malibu)",
-            "isrc": "USUM72201094",
-            "link": "https://www.deezer.com/track/1640375672",
-            "duration": 345,
-            "artist": {
-              "id": 74398,
-              "name": "OneRepublic"
-            },
-            "album": {
-              "id": 291938962
-            }
-          },
-          {
             "id": 1002564752,
             "type": "track",
             "readable": true,
@@ -1004,6 +988,22 @@
             },
             "album": {
               "id": 801396871
+            }
+          },
+          {
+            "id": 1640375672,
+            "type": "track",
+            "readable": true,
+            "title": "Counting Stars (from One Night In Malibu)",
+            "isrc": "USUM72201094",
+            "link": "https://www.deezer.com/track/1640375672",
+            "duration": 345,
+            "artist": {
+              "id": 74398,
+              "name": "OneRepublic"
+            },
+            "album": {
+              "id": 291938962
             }
           },
           {
@@ -1143,19 +1143,19 @@
             }
           },
           {
-            "id": 3782975332,
+            "id": 3816551372,
             "type": "track",
             "readable": true,
-            "title": "Never Gonna Give You Up (Remastered 2022)",
-            "isrc": "GB5KW2103369",
-            "link": "https://www.deezer.com/track/3782975332",
-            "duration": 213,
+            "title": "Never Gonna Give You Up (Cake Mix)",
+            "isrc": "GBARL8700068",
+            "link": "https://www.deezer.com/track/3816551372",
+            "duration": 347,
             "artist": {
               "id": 6160,
               "name": "Rick Astley"
             },
             "album": {
-              "id": 900553662
+              "id": 909591702
             }
           }
         ]
@@ -1399,6 +1399,22 @@
             }
           },
           {
+            "id": 14875932,
+            "type": "track",
+            "readable": true,
+            "title": "Africa",
+            "isrc": "USSM19801972",
+            "link": "https://www.deezer.com/track/14875932",
+            "duration": 295,
+            "artist": {
+              "id": 10465333,
+              "name": "TOTO"
+            },
+            "album": {
+              "id": 73569
+            }
+          },
+          {
             "id": 2706167842,
             "type": "track",
             "readable": true,
@@ -1412,22 +1428,6 @@
             },
             "album": {
               "id": 560802202
-            }
-          },
-          {
-            "id": 13145980,
-            "type": "track",
-            "readable": true,
-            "title": "Africa",
-            "isrc": "USSM19801972",
-            "link": "https://www.deezer.com/track/13145980",
-            "duration": 295,
-            "artist": {
-              "id": 215,
-              "name": "Toto"
-            },
-            "album": {
-              "id": 72674
             }
           }
         ]
@@ -2025,14 +2025,22 @@
       "status": 200,
       "body": {
         "id": 139470659,
+        "type": "track",
+        "readable": true,
         "title": "Shape of You",
         "isrc": "GBAHS1600463",
         "link": "https://www.deezer.com/track/139470659",
         "duration": 233,
         "artist": {
+          "id": 384236,
           "name": "Ed Sheeran"
+        },
+        "album": {
+          "id": 14996073,
+          "link": "https://www.deezer.com/album/14996073"
         }
-      }
+      },
+      "origin": "live:2026-12-24"
     },
     "GET https://api.deezer.com/track/isrc:GBAHS1700003": {
       "status": 200,
@@ -2041,7 +2049,8 @@
           "type": "DataException",
           "code": 800
         }
-      }
+      },
+      "origin": "live:2026-12-24"
     },
     "GET https://api.deezer.com/track/isrc:GBAHS1700050": {
       "status": 200,
@@ -2050,7 +2059,8 @@
           "type": "DataException",
           "code": 800
         }
-      }
+      },
+      "origin": "live:2026-12-24"
     },
     "GET https://api.deezer.com/track/isrc:GBAHT1901121": {
       "status": 200,
@@ -2266,14 +2276,22 @@
       "status": 200,
       "body": {
         "id": 1532257762,
+        "type": "track",
+        "readable": true,
         "title": "Plastic Love",
         "isrc": "JPAM08401200",
         "link": "https://www.deezer.com/track/1532257762",
         "duration": 294,
         "artist": {
+          "id": 266352,
           "name": "Mariya Takeuchi"
+        },
+        "album": {
+          "id": 268013532,
+          "link": "https://www.deezer.com/album/268013532"
         }
-      }
+      },
+      "origin": "live:2026-12-24"
     },
     "GET https://api.deezer.com/track/isrc:JPPC01900265": {
       "status": 200,
@@ -2366,20 +2384,29 @@
           "type": "DataException",
           "code": 800
         }
-      }
+      },
+      "origin": "live:2026-12-24"
     },
     "GET https://api.deezer.com/track/isrc:JPWP01801549": {
       "status": 200,
       "body": {
         "id": 1169627962,
+        "type": "track",
+        "readable": true,
         "title": "Plastic Love",
         "isrc": "JPWP01801549",
         "link": "https://www.deezer.com/track/1169627962",
         "duration": 294,
         "artist": {
+          "id": 266352,
           "name": "Mariya Takeuchi"
+        },
+        "album": {
+          "id": 191762802,
+          "link": "https://www.deezer.com/album/191762802"
         }
-      }
+      },
+      "origin": "live:2026-12-24"
     },
     "GET https://api.deezer.com/track/isrc:JPWP02000926": {
       "status": 200,
@@ -2388,7 +2415,8 @@
           "type": "DataException",
           "code": 800
         }
-      }
+      },
+      "origin": "live:2026-12-24"
     },
     "GET https://api.deezer.com/track/isrc:KRA381700253": {
       "status": 200,
@@ -3759,7 +3787,7 @@
     "GET https://itunes.apple.com/search?country=us&entity=song&limit=8&term=Katy%20Perry%20Roar": {
       "status": 200,
       "body": {
-        "resultCount": 6,
+        "resultCount": 8,
         "results": [
           {
             "wrapperType": "track",
@@ -3790,32 +3818,6 @@
           {
             "wrapperType": "track",
             "kind": "song",
-            "trackId": 1445316513,
-            "collectionId": 1445316509,
-            "artistId": 64387566,
-            "trackName": "Roar",
-            "collectionName": "Roar (Deluxe Single) - Single",
-            "artistName": "Katy Perry",
-            "trackViewUrl": "https://music.apple.com/us/album/roar/1445316509?i=1445316513&uo=4",
-            "collectionViewUrl": "https://music.apple.com/us/album/roar/1445316509?i=1445316513&uo=4",
-            "trackTimeMillis": 223546
-          },
-          {
-            "wrapperType": "track",
-            "kind": "song",
-            "trackId": 1481876604,
-            "collectionId": 1481876602,
-            "artistId": 216123617,
-            "trackName": "Roar",
-            "collectionName": "Lullaby Renditions of Katy Perry",
-            "artistName": "Rockabye Baby!",
-            "trackViewUrl": "https://music.apple.com/us/album/roar/1481876602?i=1481876604&uo=4",
-            "collectionViewUrl": "https://music.apple.com/us/album/roar/1481876602?i=1481876604&uo=4",
-            "trackTimeMillis": 192187
-          },
-          {
-            "wrapperType": "track",
-            "kind": "song",
             "trackId": 704973451,
             "collectionId": 704973438,
             "artistId": 125737451,
@@ -3837,6 +3839,58 @@
             "artistName": "Katy Perry",
             "trackViewUrl": "https://music.apple.com/us/album/roar/1440871208?i=1440871461&uo=4",
             "collectionViewUrl": "https://music.apple.com/us/album/roar/1440871208?i=1440871461&uo=4",
+            "trackTimeMillis": 223546
+          },
+          {
+            "wrapperType": "track",
+            "kind": "song",
+            "trackId": 1817601333,
+            "collectionId": 1817601322,
+            "artistId": 1676412168,
+            "trackName": "Katy Perry - Roar - Piano Cover (feat. Katy Perry - Piano Covers)",
+            "collectionName": "Piano Covers - Mix of Hit Songs - Piano Versions",
+            "artistName": "Piano Covers",
+            "trackViewUrl": "https://music.apple.com/us/album/katy-perry-roar-piano-cover-feat-katy-perry-piano-covers/1817601322?i=1817601333&uo=4",
+            "collectionViewUrl": "https://music.apple.com/us/album/katy-perry-roar-piano-cover-feat-katy-perry-piano-covers/1817601322?i=1817601333&uo=4",
+            "trackTimeMillis": 231818
+          },
+          {
+            "wrapperType": "track",
+            "kind": "song",
+            "trackId": 704973452,
+            "collectionId": 704973438,
+            "artistId": 125737451,
+            "trackName": "Roar (Katy Perry Cover - Instrumental)",
+            "collectionName": "You're Gonna Hear Me Roar (Katie Perry Cover) - Single",
+            "artistName": "Jocelyn Scofield",
+            "trackViewUrl": "https://music.apple.com/us/album/roar-katy-perry-cover-instrumental/704973438?i=704973452&uo=4",
+            "collectionViewUrl": "https://music.apple.com/us/album/roar-katy-perry-cover-instrumental/704973438?i=704973452&uo=4",
+            "trackTimeMillis": 235815
+          },
+          {
+            "wrapperType": "track",
+            "kind": "song",
+            "trackId": 1481876604,
+            "collectionId": 1481876602,
+            "artistId": 216123617,
+            "trackName": "Roar",
+            "collectionName": "Lullaby Renditions of Katy Perry",
+            "artistName": "Rockabye Baby!",
+            "trackViewUrl": "https://music.apple.com/us/album/roar/1481876602?i=1481876604&uo=4",
+            "collectionViewUrl": "https://music.apple.com/us/album/roar/1481876602?i=1481876604&uo=4",
+            "trackTimeMillis": 192187
+          },
+          {
+            "wrapperType": "track",
+            "kind": "song",
+            "trackId": 1445316513,
+            "collectionId": 1445316509,
+            "artistId": 64387566,
+            "trackName": "Roar",
+            "collectionName": "Roar (Deluxe Single) - Single",
+            "artistName": "Katy Perry",
+            "trackViewUrl": "https://music.apple.com/us/album/roar/1445316509?i=1445316513&uo=4",
+            "collectionViewUrl": "https://music.apple.com/us/album/roar/1445316509?i=1445316513&uo=4",
             "trackTimeMillis": 223546
           }
         ]
@@ -4264,28 +4318,15 @@
           {
             "wrapperType": "track",
             "kind": "song",
-            "trackId": 1612648427,
-            "collectionId": 1612648318,
-            "artistId": 669771,
-            "trackName": "Never Gonna Give You Up (Phil Harding 12\" Mix)",
-            "collectionName": "Whenever You Need Somebody (Deluxe Edition - 2022 Remaster)",
-            "artistName": "Rick Astley",
-            "trackViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-phil-harding-12-mix/1612648318?i=1612648427&uo=4",
-            "collectionViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-phil-harding-12-mix/1612648318?i=1612648427&uo=4",
-            "trackTimeMillis": 441280
-          },
-          {
-            "wrapperType": "track",
-            "kind": "song",
-            "trackId": 1485596522,
-            "collectionId": 1485596039,
-            "artistId": 669771,
-            "trackName": "Never Gonna Give You Up (Pianoforte)",
-            "collectionName": "The Best of Me",
-            "artistName": "Rick Astley",
-            "trackViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-pianoforte/1485596039?i=1485596522&uo=4",
-            "collectionViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-pianoforte/1485596039?i=1485596522&uo=4",
-            "trackTimeMillis": 209413
+            "trackId": 1893284602,
+            "collectionId": 1893284208,
+            "artistId": 498030399,
+            "trackName": "Never Gonna Give You Up",
+            "collectionName": "When You're Gone - Single",
+            "artistName": "The Piano Guys",
+            "trackViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up/1893284208?i=1893284602&uo=4",
+            "collectionViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up/1893284208?i=1893284602&uo=4",
+            "trackTimeMillis": 182632
           },
           {
             "wrapperType": "track",
@@ -4299,6 +4340,19 @@
             "trackViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-2022-remaster/1612648318?i=1612648319&uo=4",
             "collectionViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-2022-remaster/1612648318?i=1612648319&uo=4",
             "trackTimeMillis": 213560
+          },
+          {
+            "wrapperType": "track",
+            "kind": "song",
+            "trackId": 1485596522,
+            "collectionId": 1485596039,
+            "artistId": 669771,
+            "trackName": "Never Gonna Give You Up (Pianoforte)",
+            "collectionName": "The Best of Me",
+            "artistName": "Rick Astley",
+            "trackViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-pianoforte/1485596039?i=1485596522&uo=4",
+            "collectionViewUrl": "https://music.apple.com/us/album/never-gonna-give-you-up-pianoforte/1485596039?i=1485596522&uo=4",
+            "trackTimeMillis": 209413
           },
           {
             "wrapperType": "track",
@@ -4490,6 +4544,32 @@
           {
             "wrapperType": "track",
             "kind": "song",
+            "trackId": 283219396,
+            "collectionId": 283219266,
+            "artistId": 462614,
+            "trackName": "Africa (Live)",
+            "collectionName": "Absolutely Live",
+            "artistName": "Toto",
+            "trackViewUrl": "https://music.apple.com/us/album/africa-live/283219266?i=283219396&uo=4",
+            "collectionViewUrl": "https://music.apple.com/us/album/africa-live/283219266?i=283219396&uo=4",
+            "trackTimeMillis": 371600
+          },
+          {
+            "wrapperType": "track",
+            "kind": "song",
+            "trackId": 1820064384,
+            "collectionId": 1820064383,
+            "artistId": 1760065622,
+            "trackName": "Toto Africa",
+            "collectionName": "Toto Africa - Single",
+            "artistName": "Pedro Henrique Sax",
+            "trackViewUrl": "https://music.apple.com/us/album/toto-africa/1820064383?i=1820064384&uo=4",
+            "collectionViewUrl": "https://music.apple.com/us/album/toto-africa/1820064383?i=1820064384&uo=4",
+            "trackTimeMillis": 289194
+          },
+          {
+            "wrapperType": "track",
+            "kind": "song",
             "trackId": 890507696,
             "collectionId": 890507437,
             "artistId": 462614,
@@ -4525,32 +4605,6 @@
             "trackViewUrl": "https://music.apple.com/us/album/africa/1310067089?i=1310067441&uo=4",
             "collectionViewUrl": "https://music.apple.com/us/album/africa/1310067089?i=1310067441&uo=4",
             "trackTimeMillis": 295071
-          },
-          {
-            "wrapperType": "track",
-            "kind": "song",
-            "trackId": 1450271000,
-            "collectionId": 1450270988,
-            "artistId": 115234,
-            "trackName": "Africa",
-            "collectionName": "Weezer (Teal Album)",
-            "artistName": "Weezer",
-            "trackViewUrl": "https://music.apple.com/us/album/africa/1450270988?i=1450271000&uo=4",
-            "collectionViewUrl": "https://music.apple.com/us/album/africa/1450270988?i=1450271000&uo=4",
-            "trackTimeMillis": 238627
-          },
-          {
-            "wrapperType": "track",
-            "kind": "song",
-            "trackId": 1820064384,
-            "collectionId": 1820064383,
-            "artistId": 1760065622,
-            "trackName": "Toto Africa",
-            "collectionName": "Toto Africa - Single",
-            "artistName": "Pedro Henrique Sax",
-            "trackViewUrl": "https://music.apple.com/us/album/toto-africa/1820064383?i=1820064384&uo=4",
-            "collectionViewUrl": "https://music.apple.com/us/album/toto-africa/1820064383?i=1820064384&uo=4",
-            "trackTimeMillis": 289194
           }
         ]
       },
@@ -4603,6 +4657,19 @@
           {
             "wrapperType": "track",
             "kind": "song",
+            "trackId": 1506098547,
+            "collectionId": 1506098282,
+            "artistId": 650651,
+            "trackName": "Coffee",
+            "collectionName": "Coffee - Single",
+            "artistName": "Kelly Rowland",
+            "trackViewUrl": "https://music.apple.com/us/album/coffee/1506098282?i=1506098547&uo=4",
+            "collectionViewUrl": "https://music.apple.com/us/album/coffee/1506098282?i=1506098547&uo=4",
+            "trackTimeMillis": 130686
+          },
+          {
+            "wrapperType": "track",
+            "kind": "song",
             "trackId": 1564492429,
             "collectionId": 1564492421,
             "artistId": 661273932,
@@ -4651,19 +4718,40 @@
             "trackViewUrl": "https://music.apple.com/us/album/coffee/1510043244?i=1510043253&uo=4",
             "collectionViewUrl": "https://music.apple.com/us/album/coffee/1510043244?i=1510043253&uo=4",
             "trackTimeMillis": 180053
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/artist/09d4a85c-4916-4b4e-bc96-c4cfcf371046?fmt=json&inc=aliases": {
+      "status": 200,
+      "body": {
+        "id": "09d4a85c-4916-4b4e-bc96-c4cfcf371046",
+        "name": "米津玄師",
+        "aliases": [
+          {
+            "name": "Kenshi Yonezu",
+            "type": "Artist name"
           },
           {
-            "wrapperType": "track",
-            "kind": "song",
-            "trackId": 1506098547,
-            "collectionId": 1506098282,
-            "artistId": 650651,
-            "trackName": "Coffee",
-            "collectionName": "Coffee - Single",
-            "artistName": "Kelly Rowland",
-            "trackViewUrl": "https://music.apple.com/us/album/coffee/1506098282?i=1506098547&uo=4",
-            "collectionViewUrl": "https://music.apple.com/us/album/coffee/1506098282?i=1506098547&uo=4",
-            "trackTimeMillis": 130686
+            "name": "米津玄師",
+            "type": "Artist name"
+          },
+          {
+            "name": "켄시 요네즈",
+            "type": "Search hint"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/AUUM71500303?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "78be434c-0908-458f-9693-f16cdebb68ef",
+            "title": "The Less I Know the Better"
           }
         ]
       },
@@ -4685,6 +4773,81 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/AUUM71500303?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "78be434c-0908-458f-9693-f16cdebb68ef",
+            "title": "The Less I Know the Better",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=PvM79DJ2PmM"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/6K4t31amVTZDgR3sKmwUJJ"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/103052662"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/gb/song/1440838488"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/445944463"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/gb/song/1440838488"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/47696795"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/AUZS21100040?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "5b6ad1ba-9e08-4570-bcef-e3343519070a",
+            "title": "Somebody That I Used to Know"
           }
         ]
       },
@@ -4718,6 +4881,102 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/AUZS21100040?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "5b6ad1ba-9e08-4570-bcef-e3343519070a",
+            "title": "Somebody That I Used to Know",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=jg51kFe7CWU"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/1qDrWA6lyx8cLECdZE7TV7"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/14993990"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.youtube.com/watch?v=8UVNT4wvIGY"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.youtube.com/watch?v=jg51kFe7CWU"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/gb/song/1440764677"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/4739608"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/gb/song/1440764677"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/4739608"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/10813618"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/BET671000140?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "4df67e27-5a40-4bf9-9002-1e16e62a645e",
+            "title": "Alors on danse"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/BET671000140?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -4746,6 +5005,67 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/BET671000140?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "4df67e27-5a40-4bf9-9002-1e16e62a645e",
+            "title": "Alors on danse",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/3PKXYcaVN16T9d7H0qikG8"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/7046192"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/gb/song/1444404620"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/gb/song/1444404620"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/4448191"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/FR6P11500950?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "0a1427ae-905f-4db2-ad82-c2e884d60b1f",
+            "title": "Tilted"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/FR6P11500950?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -4762,6 +5082,30 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/FR6P11500950?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "0a1427ae-905f-4db2-ad82-c2e884d60b1f",
+            "title": "Tilted"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/FR7U61200156?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "dc14303b-8c21-4067-94df-e62f8afb1549",
+            "title": "Bella"
           }
         ]
       },
@@ -4788,6 +5132,39 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/FR7U61200156?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "dc14303b-8c21-4067-94df-e62f8afb1549",
+            "title": "Bella",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/1hM3rnCUfVQi27FArdzSyH"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/FR9W11523834?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "bfaa8759-daa6-4bd8-8106-4f3bdcaa26d7",
+            "title": "Vanille fraise"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/FR9W11523834?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -4804,6 +5181,46 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/FR9W11523834?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "bfaa8759-daa6-4bd8-8106-4f3bdcaa26d7",
+            "title": "Vanille fraise",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://soundcloud.com/l-imperatrice/limperatrice_vanille-fraise"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.beatport.com/track/vanille-fraise-original-mix/9114520"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/FRZ039702160?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "6937ef37-4b0f-4a20-9a7d-e6c379e9c17e",
+            "title": "Allumer le feu"
           }
         ]
       },
@@ -4830,6 +5247,74 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/FRZ039702160?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "6937ef37-4b0f-4a20-9a7d-e6c379e9c17e",
+            "title": "Allumer le feu",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/3IVWsidcjzVsYLqJukMUKE"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/4T3CYyPU5lmva5McOct4oE"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/942206402"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/fr/song/1509983068"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/fr/song/1509983068"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/139012203"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/FRZ041800369?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "c03f39a0-c875-445c-a5f8-03b0be6adab0",
+            "title": "Djadja"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/FRZ041800369?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -4846,6 +5331,95 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/FRZ041800369?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "c03f39a0-c875-445c-a5f8-03b0be6adab0",
+            "title": "Djadja",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/58lvkH1uh7XXuoieydM8Er"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/7sHlzMxsjsEuYx7eFD1Un0"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/781477982"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/fr/song/1484019266"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/77092609"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/fr/song/1484019266"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/77092609"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/120402349"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/154260929"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/FRZ080104420?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "1a4f00b0-7552-40b2-893f-817922d8f42e",
+            "title": "J’ai demandé à la lune"
           }
         ]
       },
@@ -4872,6 +5446,30 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/FRZ080104420?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "1a4f00b0-7552-40b2-893f-817922d8f42e",
+            "title": "J’ai demandé à la lune"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/GBAHT1901121?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "6090c671-606f-4704-85c6-8a0c33763a3d",
+            "title": "Don’t Start Now"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/GBAHT1901121?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -4888,6 +5486,81 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/GBAHT1901121?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "6090c671-606f-4704-85c6-8a0c33763a3d",
+            "title": "Don’t Start Now",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=htg8v0g_4e4"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/3oRWl1wBZo9KjZRAwvOFJv"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/1234638632"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.youtube.com/watch?v=wd9_QCH8Eq4"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/fr/song/1551179223"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/fr/song/1551179223"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/171413002"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/GBAHT2000942?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "85f842b8-6817-4721-a85c-8b4dde1e8814",
+            "title": "Levitating"
           }
         ]
       },
@@ -4921,6 +5594,67 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/GBAHT2000942?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "85f842b8-6817-4721-a85c-8b4dde1e8814",
+            "title": "Levitating",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/33aCVL2Nq88aLeoLK7UsIS"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/1234638792"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/fr/song/1551179696"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/fr/song/1551179696"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/171413018"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/GBARL1400553?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "d543d12b-89c1-45ee-a907-90189361a37c",
+            "title": "Summer (extended mix)"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/GBARL1400553?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -4934,6 +5668,27 @@
                 "artist": {
                   "id": "8dd98bdc-80ec-4e93-8509-2f46bafc09a7",
                   "name": "Calvin Harris"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/GBARL1400553?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "d543d12b-89c1-45ee-a907-90189361a37c",
+            "title": "Summer (extended mix)",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://soundcloud.com/calvinharris/calvin-harris-summer-extended"
                 }
               }
             ]
@@ -4976,6 +5731,18 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/GBAYE0800265?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "307ce9da-5690-4e21-ab71-9d12ea106e52",
+            "title": "Viva la Vida"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/GBAYE0800265?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -4992,6 +5759,71 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/GBAYE0800265?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "307ce9da-5690-4e21-ab71-9d12ea106e52",
+            "title": "Viva la Vida",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=ALsvdSA9tOU"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/1mea3bSkSGXuIRvnydlB5b"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/3157972"
+                }
+              },
+              {
+                "type": "other databases",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.offiziellecharts.de/charts/titel-details-464829"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/68641616"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/GBAYE1101143?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "fc1d88d9-8ed1-46f5-bf12-2e2374230204",
+            "title": "Paradise"
+          },
+          {
+            "id": "574eafc0-6909-4278-94fa-083ea5aefc61",
+            "title": "Paradise"
           }
         ]
       },
@@ -5031,6 +5863,45 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/GBAYE1101143?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "fc1d88d9-8ed1-46f5-bf12-2e2374230204",
+            "title": "Paradise"
+          },
+          {
+            "id": "574eafc0-6909-4278-94fa-083ea5aefc61",
+            "title": "Paradise",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/6nek1Nin9q48AVZcWs9e9D"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/3558131891"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/460988016"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/GBBKS1500214?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -5052,6 +5923,18 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/GBDUW0000053?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "60fa767a-d85d-4991-82bc-4294e0b11ae7",
+            "title": "One More Time"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/GBDUW0000053?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -5068,6 +5951,102 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/GBDUW0000053?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "60fa767a-d85d-4991-82bc-4294e0b11ae7",
+            "title": "One More Time",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://audiomack.com/daftpunk/song/one-more-time"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=fa5IWHDbftI"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/0DiWol3AO6WpXZgp0goxAV"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://soundcloud.com/daftpunkofficialmusic/one-more-time"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/3135553"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/1068442"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.beatport.com/track/one-more-time/8291699"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.amazon.com/tracks/B0064UPUDC"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/us/song/697195462"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/1550546"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/GBKPL1789493?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "b087a15a-d5b5-4be9-aaa1-38c0555434d5",
+            "title": "Loving Is Easy"
           }
         ]
       },
@@ -5101,6 +6080,30 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/GBKPL1789493?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "b087a15a-d5b5-4be9-aaa1-38c0555434d5",
+            "title": "Loving Is Easy"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/JPPC01900265?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "665f6806-11bd-41c7-b2fc-daf4c153f906",
+            "title": "Pretender"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/JPPC01900265?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -5117,6 +6120,81 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/JPPC01900265?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "665f6806-11bd-41c7-b2fc-daf4c153f906",
+            "title": "Pretender",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=37W7Y2RRyiM"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/49h5Aav6yn1o1ACGyovDdZ"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/5LkWXxDxUTwEVHL0pfKL55"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/1188932812"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/750981952"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/jp/song/1459216694"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/jp/song/1459216694"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/JPU902403204?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "a6c65ad8-61f5-4061-b6e9-baa888c77a28",
+            "title": "白日"
           }
         ]
       },
@@ -5143,6 +6221,30 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/JPU902403204?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "a6c65ad8-61f5-4061-b6e9-baa888c77a28",
+            "title": "白日"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/KRA381700253?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "9ad58f1e-e977-4599-925f-9fba9f30b48b",
+            "title": "봄날"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/KRA381700253?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -5164,6 +6266,46 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/KRA381700253?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "9ad58f1e-e977-4599-925f-9fba9f30b48b",
+            "title": "봄날",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/0WNGsQ1oAuHzNTk8jivBKW"
+                }
+              },
+              {
+                "type": "other databases",
+                "ended": false,
+                "url": {
+                  "resource": "https://utaitedb.net/S/40002"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/QM6MZ2214878?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "f094b32c-d8ec-46a0-a1b6-b4f3a9fc8d83",
+            "title": "Tití me preguntó"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/QM6MZ2214878?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -5180,6 +6322,59 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/QM6MZ2214878?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "f094b32c-d8ec-46a0-a1b6-b4f3a9fc8d83",
+            "title": "Tití me preguntó",
+            "relations": [
+              {
+                "type": "other databases",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.offiziellecharts.de/charts/titel-details-2275730"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/SEUM71100962?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "60902151-c06b-4589-b515-f4a8ff656c1d",
+            "title": "Levels"
+          },
+          {
+            "id": "17689d01-d1ed-4769-b680-f8fe016271ec",
+            "title": "Levels"
+          },
+          {
+            "id": "ca91b680-a69f-4246-b237-2b4cd0609261",
+            "title": "Levels"
+          },
+          {
+            "id": "05f9bd2f-c174-4fdc-86f7-3343a91f036e",
+            "title": "Levels (radio edit)"
+          },
+          {
+            "id": "9d9ae8c4-1c02-490d-8ea3-ef02d0370174",
+            "title": "Levels (radio edit)"
+          },
+          {
+            "id": "6528ab6c-74ca-41d8-8eb8-9bb61c82a78f",
+            "title": "Levels"
           }
         ]
       },
@@ -5271,6 +6466,201 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/SEUM71100962?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "60902151-c06b-4589-b515-f4a8ff656c1d",
+            "title": "Levels"
+          },
+          {
+            "id": "17689d01-d1ed-4769-b680-f8fe016271ec",
+            "title": "Levels"
+          },
+          {
+            "id": "ca91b680-a69f-4246-b237-2b4cd0609261",
+            "title": "Levels"
+          },
+          {
+            "id": "6528ab6c-74ca-41d8-8eb8-9bb61c82a78f",
+            "title": "Levels",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://audiomack.com/avicii/song/levels-radio-edit"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=j-t0O9sny80"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=xAgv1mAyxr8"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/2s9wQXiVx0PATHeQWPrnPe"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/5Keh5GFL2JEncwANS27YUF"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/5UqCQaDshqbIk3pkhy4Pjg"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/1360307772"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/14383880"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/3318189241"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/se/song/1807714115"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/329361654"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/329362613"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/468317984"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.beatport.com/track/levels/15757104"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.amazon.com/tracks/B0F4D7ZH12"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/se/song/1807714115"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/us/song/6835537238"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/329361654"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/329362613"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://soundcloud.com/aviciiofficial/levels-radio-edit"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/182603681"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/19889879"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/434853697"
+                }
+              }
+            ]
+          },
+          {
+            "id": "9d9ae8c4-1c02-490d-8ea3-ef02d0370174",
+            "title": "Levels (radio edit)"
+          },
+          {
+            "id": "05f9bd2f-c174-4fdc-86f7-3343a91f036e",
+            "title": "Levels (radio edit)"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/TCADM1873570?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -5313,6 +6703,18 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/USJ5G1714202?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "d6d23026-0379-479e-8e40-d7a56ef63015",
+            "title": "Motion Sickness"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/USJ5G1714202?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -5334,6 +6736,30 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/USJ5G1714202?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "d6d23026-0379-479e-8e40-d7a56ef63015",
+            "title": "Motion Sickness"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/USJ5G2022502?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "e94e4013-4236-4106-be51-1f37437936b6",
+            "title": "Be Sweet"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/USJ5G2022502?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -5350,6 +6776,30 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/USJ5G2022502?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "e94e4013-4236-4106-be51-1f37437936b6",
+            "title": "Be Sweet"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/USQX91300108?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "833f00e1-781f-4edd-90e4-e52712618862",
+            "title": "Get Lucky"
           }
         ]
       },
@@ -5390,6 +6840,186 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/USQX91300108?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "833f00e1-781f-4edd-90e4-e52712618862",
+            "title": "Get Lucky",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=4D7u5KF7SP8"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/118Opfz7qv2KA1g3Pmyk9T"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/2olIQt0rL0hOHau1SJ4xf2"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/66xHyI6ITToQPm7PdOzIyn"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/69kOkLUCkxIZYexIgSG8rq"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/2271581007"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/67238735"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.youtube.com/watch?v=5NV6Rdv1a3I"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/gb/song/1673536443"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/gb/song/1771867453"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/us/song/1673536443"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/209446467"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/9140031"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.beatport.com/track/get-lucky/17721194"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/gb/song/1673536443"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/us/song/1673536443"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/us/song/617154366"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/209446467"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/9140031"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/20115564"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/211822900"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/293301151"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/USQY51745798?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "6016a54f-04b7-4689-bb2b-ee3356a8d87e",
+            "title": "everytime"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/USQY51745798?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -5406,6 +7036,30 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/USQY51745798?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "6016a54f-04b7-4689-bb2b-ee3356a8d87e",
+            "title": "everytime"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/USUG12004507?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "21e2913e-9bf4-49da-bf8f-5e60e9f9fc0a",
+            "title": "Blinding Lights (remix)"
           }
         ]
       },
@@ -5439,6 +7093,30 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/USUG12004507?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "21e2913e-9bf4-49da-bf8f-5e60e9f9fc0a",
+            "title": "Blinding Lights (remix)"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/USUG12004749?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "143f1c88-f47f-4f37-b25d-614c74269dea",
+            "title": "drivers license"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/USUG12004749?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -5460,6 +7138,102 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/USUG12004749?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "143f1c88-f47f-4f37-b25d-614c74269dea",
+            "title": "drivers license",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=l0txe6yk8Kc"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/5wANPM4fQCJwkGd4rN57mH"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/7JjvawRgT9c8bTlSJPhabt"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/1378342592"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/gb/song/1866426349"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/us/song/1560735424"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/gb/song/1866426349"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/us/song/1560735424"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/184786871"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/486949862"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/USUG12400910?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "167b0a18-8923-4f64-82dd-30fb57e6216f",
+            "title": "Not Like Us"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/USUG12400910?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -5473,6 +7247,97 @@
                 "artist": {
                   "id": "381086ea-f511-4aba-bdf9-71c753dc5077",
                   "name": "Kendrick Lamar"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/USUG12400910?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "167b0a18-8923-4f64-82dd-30fb57e6216f",
+            "title": "Not Like Us",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/6AI3ezQ4o3HUoP6Dhudph3"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/2783963122"
+                }
+              },
+              {
+                "type": "other databases",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.offiziellecharts.de/charts/titel-details-2449972"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/us/song/1744776167"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/265514887"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/265514889"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/us/song/1744776167"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/265514887"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/265514889"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/361394619"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/361396454"
                 }
               }
             ]
@@ -5535,6 +7400,18 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/USUM71607007?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "1109d8da-ce4a-4739-9414-242dc3e9b81c",
+            "title": "Despacito"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/USUM71607007?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -5563,6 +7440,116 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/isrc/USUM71607007?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "1109d8da-ce4a-4739-9414-242dc3e9b81c",
+            "title": "Despacito",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://audiomack.com/luisfonsi/song/despacito"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=FWOXAPI5kZg"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=FXovf5dsRTw"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/6habFhsOp2NvshLv26DqMb"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://soundcloud.com/luisfonsiofficial/despacito"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/623698142"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/us/song/1447401620"
+                }
+              },
+              {
+                "type": "purchase for download",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/57355780"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.amazon.com/tracks/B07LHB2VKC"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.apple.com/us/song/1447401620"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.qobuz.com/track/57355780"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/103378046"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/USUM71700626?fmt=json": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "839a1658-53f7-4b2a-86d9-3e52d929d5a2",
+            "title": "Believer"
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/isrc/USUM71700626?fmt=json&inc=artist-credits%20releases": {
       "status": 200,
       "body": {
@@ -5576,6 +7563,48 @@
                 "artist": {
                   "id": "012151a8-0f9a-44c9-997f-ebd68b5389f9",
                   "name": "Imagine Dragons"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/isrc/USUM71700626?fmt=json&inc=url-rels": {
+      "status": 200,
+      "body": {
+        "recordings": [
+          {
+            "id": "839a1658-53f7-4b2a-86d9-3e52d929d5a2",
+            "title": "Believer",
+            "relations": [
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://music.youtube.com/watch?v=Kx7B-XvmFtE"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://open.spotify.com/track/15bWckhU6MlGQ0or1GFWtn"
+                }
+              },
+              {
+                "type": "free streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://www.deezer.com/track/421055592"
+                }
+              },
+              {
+                "type": "streaming",
+                "ended": false,
+                "url": {
+                  "resource": "https://tidal.com/track/80349823"
                 }
               }
             ]
@@ -5913,6 +7942,7 @@
       "body": {
         "id": "1a67e215-a19e-40c9-9b12-732de134bf5f",
         "title": "Blinding Lights",
+        "length": 200046,
         "isrcs": ["USUG11904206"],
         "artist-credit": [
           {
@@ -5939,6 +7969,7 @@
       "body": {
         "id": "248cc9d1-97ea-493e-84d4-4c5ec718683b",
         "title": "Dreams",
+        "length": 257000,
         "isrcs": [
           "USRH11802580",
           "USWB10101368",
@@ -6010,6 +8041,7 @@
       "body": {
         "id": "38e06968-af06-44ea-9eba-a1a275832767",
         "title": "Uptown Funk",
+        "length": 270000,
         "isrcs": ["GBARL1401524"],
         "artist-credit": [
           {
@@ -6035,6 +8067,7 @@
       "body": {
         "id": "398bf241-7d57-4993-860b-1f9ef496c97f",
         "title": "HUMBLE.",
+        "length": 177000,
         "isrcs": ["USUM71703085"],
         "artist-credit": [
           {
@@ -6053,6 +8086,7 @@
       "body": {
         "id": "3cb1a5a0-2a10-4bf5-96fb-7211703936ed",
         "title": "Roar",
+        "length": 223067,
         "isrcs": ["USUM71308669"],
         "artist-credit": [
           {
@@ -6124,6 +8158,7 @@
       "body": {
         "id": "53969964-673a-4407-9396-3087be9245f6",
         "title": "As It Was",
+        "length": 167303,
         "isrcs": ["USSM12200612"],
         "artist-credit": [
           {
@@ -6173,6 +8208,7 @@
       "body": {
         "id": "57a6dff3-daee-4e63-bc82-6bd6f5df2957",
         "title": "夜に駆ける",
+        "length": 258839,
         "isrcs": ["JPP301900716"],
         "artist-credit": [
           {
@@ -6191,6 +8227,7 @@
       "body": {
         "id": "59fc5ddf-a1d9-4746-902d-71fb5a9a78c2",
         "title": "Shake It Off",
+        "length": 219200,
         "isrcs": ["USCJY1431349"],
         "artist-credit": [
           {
@@ -6289,6 +8326,7 @@
       "body": {
         "id": "5fb524f1-8cc8-4c04-a921-e34c0a911ea7",
         "title": "Smells Like Teen Spirit",
+        "length": 301133,
         "isrcs": ["USGF19942501"],
         "artist-credit": [
           {
@@ -6565,6 +8603,7 @@
       "body": {
         "id": "6f92c637-dec2-4899-b0bc-aea55255dfb2",
         "title": "Bling‐Bang‐Bang‐Born",
+        "length": 169640,
         "isrcs": ["JPU902305042"],
         "artist-credit": [
           {
@@ -6889,6 +8928,7 @@
       "body": {
         "id": "8a8ca6f4-2150-4b2b-935d-b66962de3b89",
         "title": "Skinny Love",
+        "length": 238520,
         "isrcs": ["US38Y0800003", "US38Y0811503"],
         "artist-credit": [
           {
@@ -6987,6 +9027,7 @@
       "body": {
         "id": "9077d216-6a67-43d8-bf4f-0efe83dac8bc",
         "title": "Diamonds",
+        "length": 225000,
         "isrcs": ["USUM71211793"],
         "artist-credit": [
           {
@@ -7175,6 +9216,7 @@
       "body": {
         "id": "c1128a68-cab3-43ae-ae7a-06b25e67d8ad",
         "title": "Your Dog",
+        "length": 194000,
         "isrcs": ["USFP71765203"],
         "artist-credit": [
           {
@@ -7193,6 +9235,7 @@
       "body": {
         "id": "c6cf4924-75b7-40b3-8d66-f50ff8aec30e",
         "title": "See You Again",
+        "length": 229525,
         "isrcs": [
           "USAT21500313",
           "USAT21501111",
@@ -7232,6 +9275,7 @@
       "body": {
         "id": "d3b47582-8395-4b55-b428-b64eca7761d0",
         "title": "KICK BACK",
+        "length": 194000,
         "isrcs": ["JPU902203702"],
         "artist-credit": [
           {
@@ -7294,6 +9338,7 @@
       "body": {
         "id": "d8721fd8-6f1c-4c6e-8b0e-52e9b88169fc",
         "title": "Chamber of Reflection",
+        "length": 231000,
         "isrcs": ["QMMZN1300568"],
         "artist-credit": [
           {
@@ -7312,6 +9357,7 @@
       "body": {
         "id": "d89febab-647a-4403-a157-1b25c515ab24",
         "title": "Old Town Road (remix)",
+        "length": 157000,
         "isrcs": ["USSM11902498"],
         "artist-credit": [
           {
@@ -7396,6 +9442,7 @@
       "body": {
         "id": "f1a6a40f-78f5-4918-968d-f64363bae94c",
         "title": "Harder, Better, Faster, Stronger",
+        "length": 224293,
         "isrcs": ["GBDUW0000059", "GBDUW0600059"],
         "artist-credit": [
           {

@@ -1,7 +1,7 @@
 {
   "$schema": "jovie.smart-link-eval.floor/v1",
   "mode": "offline",
-  "note": "Committed floor for run.mjs --offline. Raise it when the engine improves; never lower it to land an engine change. The 2026-12-23 refresh (GitHub Actions run 51464343270) is a change of recording, not of the engine. identityAccuracy was 0.5902 after an Apple URL with no ISRC adopts one when the indexed recording and a duration-checked search agree (GitHub Actions run 51498474806). That ISRC is not fanned out. identityAccuracy was 0.6885 after a Spotify track URL keeps the indexed recording when the Web API is down, and leaves the ISRC off the row (GitHub Actions run 51507030297). That ISRC is not fanned out. identityAccuracy was 0.7377 after that Spotify recording was replayed with the YouTube and Tidal URL recording (GitHub Actions run 51539163446). A Tidal track URL resolves from the indexed recording when Deezer confirms the single ISRC. The ISRC stays off the catalog row. YouTube URL inputs in this corpus still miss. Holdout identity was 0.5. identityAccuracy is 0.7541 after a multi-ISRC Spotify URL adopts the one ISRC Deezer confirms for the same artist, title and duration. Several matches, a missing duration, or a Deezer outage abstain. The ISRC stays off the catalog row. Holdout identity is 0.5714, precision stays 1, and wrong artist stays 0. Outage ratios stay in metrics.outage and the scorecard. They are not a failing floor: a new case that resolves normally and fails in an outage lowers the ratio and is still an improvement. The failing check is outageKept. Every id there resolved under that provider outage on the committed recording and must still resolve. Do not delete a kept id to land an engine change. Add an id only when a newly surviving case is committed with the recording that proves it. The reported MusicBrainz outage rate is 0.8824 because td-02, td-03 and td-07 now resolve normally and still fail when MusicBrainz is down, and td-20 still fails in that outage. unsupportedRejected is null because no input family is an expected rejection: a YouTube or Tidal URL that does not resolve is an identity miss, which is stricter than counting the rejection as a pass. identityAccuracy is 0.7869 after a music.youtube.com watch URL is verified as youtube, not rejected as youtube_music. Two scored YouTube URLs resolve when the indexed recording has one ISRC and Deezer confirms the same artist and title. The ISRC stays off the catalog row. yt-01 still abstains because that recording has several ISRCs, and that adoption stays Spotify-only. yt-15 still abstains because MusicBrainz credits 米津玄師 and Deezer confirms Kenshi Yonezu for the same ISRC. Holdout identity stays 0.5714, precision stays 1, and wrong artist stays 0. yt-10 and yt-13 now resolve normally and still fail when MusicBrainz is down, so the reported MusicBrainz outage rate is 0.8333. They are not added to outageKept. The stored outage ratios are not lowered.",
+  "note": "Committed floor for run.mjs --offline. Raise it when the engine improves; never lower it to land an engine change. The 2026-12-23 refresh (GitHub Actions run 51464343270) is a change of recording, not of the engine. identityAccuracy was 0.5902 after an Apple URL with no ISRC adopts one when the indexed recording and a duration-checked search agree (GitHub Actions run 51498474806). That ISRC is not fanned out. identityAccuracy was 0.6885 after a Spotify track URL keeps the indexed recording when the Web API is down, and leaves the ISRC off the row (GitHub Actions run 51507030297). That ISRC is not fanned out. identityAccuracy was 0.7377 after that Spotify recording was replayed with the YouTube and Tidal URL recording (GitHub Actions run 51539163446). A Tidal track URL resolves from the indexed recording when Deezer confirms the single ISRC. The ISRC stays off the catalog row. YouTube URL inputs in this corpus still miss. Holdout identity was 0.5. identityAccuracy is 0.7541 after a multi-ISRC Spotify URL adopts the one ISRC Deezer confirms for the same artist, title and duration. Several matches, a missing duration, or a Deezer outage abstain. The ISRC stays off the catalog row. Holdout identity is 0.5714, precision stays 1, and wrong artist stays 0. Outage ratios stay in metrics.outage and the scorecard. They are not a failing floor: a new case that resolves normally and fails in an outage lowers the ratio and is still an improvement. The failing check is outageKept. Every id there resolved under that provider outage on the committed recording and must still resolve. Do not delete a kept id to land an engine change. Add an id only when a newly surviving case is committed with the recording that proves it. The reported MusicBrainz outage rate is 0.8824 because td-02, td-03 and td-07 now resolve normally and still fail when MusicBrainz is down, and td-20 still fails in that outage. unsupportedRejected is null because no input family is an expected rejection: a YouTube or Tidal URL that does not resolve is an identity miss, which is stricter than counting the rejection as a pass. identityAccuracy is 0.7869 after a music.youtube.com watch URL is verified as youtube, not rejected as youtube_music. Two scored YouTube URLs resolve when the indexed recording has one ISRC and Deezer confirms the same artist and title. The ISRC stays off the catalog row. yt-01 still abstains because that recording has several ISRCs, and that adoption stays Spotify-only. yt-15 still abstains because MusicBrainz credits 米津玄師 and Deezer confirms Kenshi Yonezu for the same ISRC. Holdout identity stays 0.5714, precision stays 1, and wrong artist stays 0. yt-10 and yt-13 now resolve normally and still fail when MusicBrainz is down, so the reported MusicBrainz outage rate is 0.8333. They are not added to outageKept. The stored outage ratios are not lowered. identityAccuracy is 0.8033 and youtube recall is 0.52 after ISRC recording selection no longer depends on MusicBrainz response order and the artist-alias lookup is recorded (GitHub Actions run 51672203361). yt-15 now resolves and keeps a YouTube URL. It still misses Tidal and Deezer, and it fails when MusicBrainz is down, so it is not a MusicBrainz outage survivor. The stored MusicBrainz outage ratio stays 0.8824: yt-15 resolving normally and failing in that outage lowers the live ratio, which is an improvement, not a floor drop. yt-10, yt-13 and yt-15 now survive Spotify, Apple Music, Deezer and Tidal outages on this recording and are kept.",
   "outageKept": {
     "spotify": [
       "am-17",
@@ -34,6 +34,9 @@
       "td-18",
       "td-19",
       "td-20",
+      "yt-10",
+      "yt-13",
+      "yt-15",
       "yt-17",
       "yt-18",
       "yt-19",
@@ -70,6 +73,9 @@
       "td-18",
       "td-19",
       "td-20",
+      "yt-10",
+      "yt-13",
+      "yt-15",
       "yt-17",
       "yt-18",
       "yt-19",
@@ -87,6 +93,9 @@
       "td-17",
       "td-18",
       "td-20",
+      "yt-10",
+      "yt-13",
+      "yt-15",
       "yt-17"
     ],
     "musicbrainz": [
@@ -185,6 +194,9 @@
       "td-18",
       "td-19",
       "td-20",
+      "yt-10",
+      "yt-13",
+      "yt-15",
       "yt-17",
       "yt-18",
       "yt-19",
@@ -193,14 +205,14 @@
   },
   "metrics": {
     "inputRecognized": 1,
-    "identityAccuracy": 0.7869,
+    "identityAccuracy": 0.8033,
     "negativesRejected": 1,
     "unsupportedRejected": null,
     "wrongArtist": 0,
     "providers": {
       "youtube": {
         "precision": 1,
-        "recall": 0.48
+        "recall": 0.52
       },
       "tidal": {
         "precision": 1,
