@@ -46,7 +46,7 @@
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 0;
+  border-radius: var(--radius-xl);
 }
 
 /* Keep the type at reading size on a phone: trim the empty sides instead. */
