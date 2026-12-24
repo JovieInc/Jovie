@@ -3733,6 +3733,9 @@ if (p.endsWith('/zip')) {
       ['web.account-shell', 'account-shell', 'apps/web/app/account/layout.tsx'],
       ['web.billing-shell', 'billing-shell', 'apps/web/app/billing/layout.tsx'],
     ];
+    const extraSources = {
+      'web.billing-shell': ['apps/web/app/billing/page.tsx'],
+    };
     for (const [id, owner, source] of shells) {
       assert.deepEqual(
         SCREEN_REGISTRY.find(entry => entry.id === id),
@@ -3740,7 +3743,7 @@ if (p.endsWith('/zip')) {
           id,
           platform: 'web',
           owner,
-          sources: [source],
+          sources: [source, ...(extraSources[id] ?? [])],
           viewports: ['desktop', 'mobile'],
         }
       );

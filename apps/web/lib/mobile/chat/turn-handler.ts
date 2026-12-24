@@ -25,6 +25,7 @@ import {
   reserveChatTurn,
   TURN_IN_PROGRESS_ERROR_CODE,
 } from '@/lib/chat/turns';
+import { createWeeklyMessageRefund } from '@/lib/chat/weekly-message-refund';
 import { wrapToolSetFailSoft } from '@/lib/chat/wrap-tool-execute';
 import {
   classifyIntent,
@@ -219,10 +220,9 @@ export async function handleMobileChatTurn(
   }
 
   const accountContext = await resolveChatAccountContext({ userId });
-  const rateLimitResult = await checkAiChatRateLimitForPlan(
-    userId,
-    accountContext.plan
-  );
+  const { plan } = accountContext;
+  const rateLimitResult = await checkAiChatRateLimitForPlan(userId, plan);
+  const refund = createWeeklyMessageRefund(userId, plan, rateLimitResult);
 
   if (!rateLimitResult.success) {
     const rateLimitMessage =
@@ -379,7 +379,7 @@ export async function handleMobileChatTurn(
     resolvedProfileId: profileId,
     resolvedConversationId: reservation.conversationId,
     userId,
-    userPlan: accountContext.plan,
+    userPlan: plan,
     planLimits: accountContext.planLimits,
     insightsEnabled: false,
     accountContext,
@@ -388,7 +388,8 @@ export async function handleMobileChatTurn(
     tools: wrapToolSetFailSoft(mobileMerchTools),
     signal,
     requestId,
-    onStreamError: async error => {
+    onStreamError: async (error, context) => {
+      await refund(error, context);
       const failure = classifyChatStreamFailure(error);
       await persistTerminalAssistantMessage({
         conversationId: reservation.conversationId,

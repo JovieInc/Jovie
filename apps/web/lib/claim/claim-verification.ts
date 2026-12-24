@@ -92,6 +92,8 @@ export interface ClaimVerificationRecord {
   readonly proofPlace?: ProofPlace;
   /** When they told us it is there (ISO); the review clock starts here. */
   readonly proofSentAt?: string;
+  /** The `proofSentAt` we already reminded the reviewer about. */
+  readonly proofReminderFor?: string;
   /** A reviewer could not settle it from what was sent (ISO). */
   readonly moreProofRequestedAt?: string;
   /** Every automatic check, newest last, capped. Never stores page content. */

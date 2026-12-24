@@ -222,7 +222,7 @@ describe('route hero audit', () => {
         "/": "wrong-variant: left-none -> centered-homepage",
         "/about": "ok: left-content",
         "/artist-notifications": "ok: f-layout-desktop-screenshot",
-        "/artist-profiles": "ok: split-link-claim",
+        "/artist-profiles": "ok: f-layout-desktop-screenshot",
         "/blog": "ok: left-content",
         "/blog/category/*": "ok: left-content",
         "/card": "ok: left-content",
@@ -231,7 +231,7 @@ describe('route hero audit', () => {
         "/compare/*": "ok: left-content",
         "/download": "ok: f-layout-desktop-screenshot",
         "/launch": "ok: f-layout-desktop-screenshot",
-        "/pay": "unlocked-code-variant: split-claim-card -> split-link-claim",
+        "/pay": "ok: f-layout-desktop-screenshot",
         "/pricing": "unlocked-code-variant: centered-none -> left-buttons",
         "/product": "unlocked-code-variant: split-claim-card -> split-link-claim",
         "/product/command-palette": "ok: f-layout-desktop-screenshot",
@@ -242,7 +242,7 @@ describe('route hero audit', () => {
         "/product/release-scheduling": "ok: f-layout-desktop-screenshot",
         "/product/utm-links": "ok: f-layout-desktop-screenshot",
         "/smart-links": "ok: f-layout-desktop-screenshot",
-        "/solutions/*": "ok: split-link-claim",
+        "/solutions/*": "ok: f-layout-desktop-screenshot",
         "/support": "ok: left-content",
       }
     `);

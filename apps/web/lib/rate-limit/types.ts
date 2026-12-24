@@ -163,6 +163,16 @@ export interface PlanAwareRateLimiter {
   limit(identifier: string, plan: PlanInput): Promise<RateLimitResult>;
 
   /**
+   * Give back the one unit `charge` took. Pass the plan it was taken on, and
+   * refund each charge at most once. Resolves false when nothing was returned.
+   */
+  refund(
+    identifier: string,
+    plan: PlanInput,
+    charge: RateLimitResult
+  ): Promise<boolean>;
+
+  /**
    * Get current status without incrementing the counter.
    * Uses the appropriate limiter based on plan.
    *

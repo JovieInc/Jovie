@@ -79,56 +79,17 @@ vi.mock('@/components/marketing/MarketingPageShell', () => ({
   ),
 }));
 
-vi.mock('@/components/marketing/artist-profile/ArtistProfileHero', () => ({
-  ArtistProfileHero: ({
-    hero,
-    adaptive,
-  }: {
-    readonly hero: typeof ARTIST_PROFILE_COPY.hero;
-    readonly adaptive: typeof ARTIST_PROFILE_COPY.adaptive;
-  }) => (
-    <section className='homepage-hero--artist-profile'>
-      <h1>{hero.headline}</h1>
-      <p>{hero.subhead}</p>
-      <div data-testid='homepage-claim-form'>{hero.ctaLabel}</div>
-      <div data-testid='artist-profile-section-adaptive'>
-        <div role='tablist' aria-label='Profile Modes'>
-          {adaptive.modes.map(mode => (
-            <button key={mode.id} type='button' role='tab'>
-              {mode.label}
-            </button>
-          ))}
-        </div>
-      </div>
-    </section>
-  ),
-}));
-
 vi.mock(
   '@/components/marketing/artist-profile/ArtistProfileHeroAdaptiveIntro',
   () => ({
     ArtistProfileHeroAdaptiveIntro: ({
       hero,
-      adaptive,
     }: {
       readonly hero: typeof ARTIST_PROFILE_COPY.hero;
-      readonly adaptive: typeof ARTIST_PROFILE_COPY.adaptive;
     }) => (
       <section data-testid='artist-profile-section-hero'>
         <h1>{hero.headline}</h1>
         <div data-testid='homepage-claim-form'>{hero.ctaLabel}</div>
-        <div data-testid='artist-profile-section-adaptive'>
-          <div data-testid='artist-profile-adaptive-sequence'>
-            <div role='tablist' aria-label='Profile Modes'>
-              {adaptive.modes.map(mode => (
-                <button key={mode.id} type='button' role='tab'>
-                  {mode.label}
-                </button>
-              ))}
-            </div>
-            <img alt={adaptive.restingScreenshotAlt} src='/test-shot.png' />
-          </div>
-        </div>
       </section>
     ),
   })
@@ -289,12 +250,6 @@ describe('ArtistProfilesPage', () => {
     renderArtistProfileLandingPage();
 
     expectArtistProfileSectionOrder();
-    expect(
-      screen.getByRole('tablist', { name: 'Profile Modes' })
-    ).toBeInTheDocument();
-    for (const mode of ARTIST_PROFILE_COPY.adaptive.modes) {
-      expect(screen.getByRole('tab', { name: mode.label })).toBeInTheDocument();
-    }
     expect(ARTIST_PROFILE_COPY.adaptive.modes).toHaveLength(4);
     expect(screen.getAllByTestId('artist-profile-outcome-card')).toHaveLength(
       4

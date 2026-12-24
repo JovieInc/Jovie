@@ -1,76 +1,45 @@
-import { HomepageElectricSeam } from '@/components/homepage/HomepageElectricSeam';
+import { Button } from '@jovie/ui';
 import { HomepageTrackedLink } from '@/components/homepage/HomepageTrackedLink';
-import { MarketingPosterHero } from '@/components/marketing/MarketingPosterHero';
+import { MarketingFeatureHero } from '@/components/marketing/MarketingFeatureHero';
 import type { ArtistProfileLandingCopy } from '@/data/artistProfileCopy';
-import { ARTIST_PROFILE_SECTION_TEST_IDS } from '@/data/artistProfilePageOrder';
+import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
-import { ArtistProfileModeSwitcher } from './ArtistProfileModeSwitcher';
+import { ArtistProfileHeroProfile } from './ArtistProfileHeroProfile';
 import './ArtistProfileHero.css';
 
 interface ArtistProfileHeroProps {
   readonly hero: ArtistProfileLandingCopy['hero'];
-  readonly adaptive: ArtistProfileLandingCopy['adaptive'];
 }
 
-function ArtistProfileHeroMedia({
-  adaptive,
-}: Readonly<{ adaptive: ArtistProfileLandingCopy['adaptive'] }>) {
-  return (
-    <div
-      className='ap-hero__product-stage'
-      data-testid='artist-profile-hero-product'
-    >
-      <div className='ap-hero__stage-grid' aria-hidden='true' />
-      <div
-        id='adaptive'
-        className='ap-hero__mode-switcher'
-        data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.adaptive}
-      >
-        <ArtistProfileModeSwitcher
-          adaptive={adaptive}
-          showIntroHeading={false}
-          phoneCaption={adaptive.modes[0]?.headline}
-        />
-      </div>
-    </div>
-  );
-}
-
-export function ArtistProfileHero({
-  hero,
-  adaptive,
-}: Readonly<ArtistProfileHeroProps>) {
+/** The live profile on a phone, beside one headline and one action. */
+export function ArtistProfileHero({ hero }: Readonly<ArtistProfileHeroProps>) {
   const claimIntent = getClaimProfileIntent();
 
   return (
-    <div className='ap-hero ap-hero--split'>
-      <MarketingPosterHero
-        headingId='artist-profile-hero-heading'
-        sectionVariant='left-phone'
-        sectionOwner='apps/web/components/marketing/MarketingPosterHero.tsx'
-        headline={hero.headline}
-        subtitle={hero.subhead}
-        primaryCta={{
-          label: hero.ctaLabel,
-          href: claimIntent.href,
-          eventName: claimIntent.eventName,
-          signUp: true,
-        }}
-        secondaryCta={{
-          label: hero.secondaryCtaLabel,
-          href: '#adaptive',
-          eventName: 'artist_profiles_adaptive_cta_clicked',
-          eventProperties: { source: 'artist-profiles-hero' },
-        }}
-        seam={
-          <HomepageElectricSeam
-            idSeed='artist-profile-hero-electric-seam'
-            className='homepage-poster-hero__electric-seam'
-          />
-        }
-        media={<ArtistProfileHeroMedia adaptive={adaptive} />}
-        trackedLinkComponent={HomepageTrackedLink}
-      />
-    </div>
+    <MarketingFeatureHero
+      kind='phone'
+      headingId='artist-profile-hero-heading'
+      owner='apps/web/components/marketing/artist-profile/ArtistProfileHero.tsx'
+      title={hero.headline}
+      support={hero.subhead}
+      primaryCta={
+        <Button asChild variant='primary' size='md'>
+          <HomepageTrackedLink
+            href={claimIntent.href}
+            prefetch={resolveMarketingAuthPrefetch(claimIntent.href)}
+            eventName={claimIntent.eventName}
+            data-testid='homepage-primary-cta'
+            data-primary-action='true'
+            data-cta-sign-up='true'
+          >
+            {hero.ctaLabel}
+          </HomepageTrackedLink>
+        </Button>
+      }
+      quietLink={{ href: '#adaptive', label: hero.secondaryCtaLabel }}
+      mediaTestId='artist-profile-hero-product'
+    >
+      <ArtistProfileHeroProfile label={hero.productLabel} />
+    </MarketingFeatureHero>
   );
 }

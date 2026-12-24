@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   creditSet,
   matchArtistCredits,
+  sameCatalogArtist,
   sameCatalogName,
   sameUpc,
 } from './catalog-names';
@@ -48,6 +49,21 @@ describe('collaborator credits', () => {
     expect(matchArtistCredits('A & C', 'A & B')).toBeNull();
     expect(matchArtistCredits('', 'A')).toBeNull();
     expect(sameCatalogName('', '')).toBe(false);
+  });
+
+  it('accepts an exact name alias and rejects a shorter or different name', () => {
+    expect(sameCatalogArtist('米津玄師', '米津玄師')).toBe(true);
+    expect(
+      sameCatalogArtist('Kenshi Yonezu', '米津玄師', ['Kenshi Yonezu'])
+    ).toBe(true);
+    expect(sameCatalogArtist('Kino', 'Кино', ['Kino'])).toBe(true);
+    expect(sameCatalogArtist('Kenshi', '米津玄師', ['Kenshi Yonezu'])).toBe(
+      false
+    );
+    expect(sameCatalogArtist('Hachi', '米津玄師', ['Kenshi Yonezu'])).toBe(
+      false
+    );
+    expect(sameCatalogArtist('Kenshi Yonezu', '米津玄師')).toBe(false);
   });
 
   it('compares UPCs across 12, 13 and 14 digit spellings', () => {
