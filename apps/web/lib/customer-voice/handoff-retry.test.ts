@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALERT_CALL_BUDGET_MS,
-  buildUnconfirmedDeliveryAlert,
+  buildUnconfirmedReport,
   pacificDay,
+  resendFitsPacificDay,
   SUMMER_CALL_BUDGET_MS,
   settleCaptureAttempt,
   summerAcceptedStage,
@@ -32,7 +33,7 @@ describe('customer voice handoff retry', () => {
     expect(failed).toMatchObject({
       action: 'resent',
       summerCalls: 1,
-      alertCalls: 0,
+      reportCalls: 0,
     });
     expect(store.rows[0]?.customerVoice.retry?.acceptedStatus).toBeUndefined();
 
@@ -48,7 +49,7 @@ describe('customer voice handoff retry', () => {
       action: 'accepted',
       reason: 'pinged',
       summerCalls: 1,
-      alertCalls: 0,
+      reportCalls: 0,
     });
     expect(store.calls.bodies.every(body => body === BODY)).toBe(true);
     expect(store.rows[0]?.customerVoice.retry?.acceptedStatus).toBe('pinged');
@@ -74,7 +75,7 @@ describe('customer voice handoff retry', () => {
     expect(replayed).toMatchObject({
       action: 'accepted',
       reason: 'replay',
-      alertCalls: 0,
+      reportCalls: 0,
     });
     const later = await runCustomerVoiceHandoffRetry(
       store.deps(new Date(first.getTime() + 30 * 60 * 1000))
@@ -82,10 +83,10 @@ describe('customer voice handoff retry', () => {
     expect(later).toMatchObject({
       action: 'skipped',
       summerCalls: 0,
-      alertCalls: 0,
+      reportCalls: 0,
     });
     expect(store.calls.summer).toBe(2);
-    expect(store.calls.alert).toBe(0);
+    expect(store.calls.report).toBe(0);
     expect(store.calls.bodies).toEqual([BODY, BODY]);
   });
 
@@ -102,16 +103,16 @@ describe('customer voice handoff retry', () => {
         store.deps(new Date(first.getTime() + step * 10 * 60 * 1000))
       );
       expect(receipt.action).toBe('resent');
-      expect(receipt.alertCalls).toBe(0);
+      expect(receipt.reportCalls).toBe(0);
     }
     const exhausted = await runCustomerVoiceHandoffRetry(
       store.deps(new Date(first.getTime() + 30 * 60 * 1000))
     );
     expect(exhausted).toMatchObject({
-      action: 'alerted',
+      action: 'reported',
       reason: 'exhausted',
       summerCalls: 1,
-      alertCalls: 1,
+      reportCalls: 1,
     });
     expect(store.calls.summer).toBe(3);
     expect(store.rows[0]?.customerVoice.retry?.alert.sentAt).toBe(
@@ -121,51 +122,64 @@ describe('customer voice handoff retry', () => {
       store.deps(new Date(first.getTime() + 40 * 60 * 1000))
     );
     expect(again).toMatchObject({ action: 'skipped', reason: 'none-due' });
-    expect(store.calls.alert).toBe(1);
+    expect(store.calls.report).toBe(1);
     expect(store.calls.summer).toBe(3);
   });
 
-  it('retries an alert that did not succeed and marks it sent only after success', async () => {
+  it('reports metadata only, and a thrown report stays eligible without another resend', async () => {
     const first = new Date('2026-12-22T18:00:00.000Z');
-    const store = harness([
-      candidate({
-        voice: {
-          retry: {
-            ...state(first, 4),
-            stopReason: 'exhausted',
-          },
-        },
-      }),
-    ]);
-    store.setAlert(async () => ({
-      success: false,
-      error: 'paused: stream paused',
+    const rawError = `socket ${MESSAGE} ${ADDRESS}`;
+    const summerText = `draft ${MESSAGE}`;
+    const store = harness([candidate()]);
+    store.setSummer(async () => ({
+      httpOk: true,
+      httpStatus: 200,
+      result: {
+        status: 'suppressed',
+        code: 'duplicate',
+        reason: rawError,
+        delivery: summerText,
+      },
     }));
+    store.setReport(async () => {
+      throw new Error(`sentry ${MESSAGE}`);
+    });
     const failed = await runCustomerVoiceHandoffRetry(
-      store.deps(new Date(first.getTime() + 40 * 60 * 1000))
+      store.deps(new Date(first.getTime() + 10 * 60 * 1000))
     );
     expect(failed).toMatchObject({
-      action: 'alert-failed',
-      alertCalls: 1,
-      summerCalls: 0,
+      action: 'report-failed',
+      reason: 'duplicate',
+      summerCalls: 1,
+      reportCalls: 1,
     });
+    expect(store.calls.reports[0]).toEqual({
+      id: 'row-1',
+      channel: 'chat',
+      urgent: true,
+      reason: 'duplicate',
+      attempts: 2,
+      firstAttemptAt: first.toISOString(),
+    });
+    const blob = JSON.stringify(store.calls.reports);
+    expect(blob).not.toContain(MESSAGE);
+    expect(blob).not.toContain(ADDRESS);
+    expect(blob).not.toContain(BODY);
+    expect(blob).not.toContain(rawError);
+    expect(blob).not.toContain(summerText);
     expect(store.rows[0]?.customerVoice.retry?.alert.sentAt).toBeUndefined();
+    expect(store.rows[0]?.customerVoice.retry?.stopReason).toBe('duplicate');
 
-    store.setAlert(async () => ({ success: true, messageId: 'email-2' }));
-    const sent = await runCustomerVoiceHandoffRetry(
-      store.deps(new Date(first.getTime() + 70 * 60 * 1000))
+    store.setReport(async () => undefined);
+    const reported = await runCustomerVoiceHandoffRetry(
+      store.deps(new Date(first.getTime() + 20 * 60 * 1000))
     );
-    expect(sent.action).toBe('alerted');
-    expect(store.rows[0]?.customerVoice.retry?.alert.sentAt).toBe(
-      '2026-12-22T19:10:00.000Z'
-    );
-    expect(store.calls.emails).toHaveLength(2);
-    expect(store.calls.emails[0]?.idempotencyKey).toBe(
-      'customer-voice-unconfirmed:row-1'
-    );
-    expect(store.calls.emails[1]?.idempotencyKey).toBe(
-      store.calls.emails[0]?.idempotencyKey
-    );
+    expect(reported).toMatchObject({
+      action: 'reported',
+      summerCalls: 0,
+      reportCalls: 1,
+    });
+    expect(store.calls.summer).toBe(1);
   });
 
   it('lets only one of two overlapping runs send', async () => {
@@ -186,13 +200,13 @@ describe('customer voice handoff retry', () => {
     expect(second).toMatchObject({
       action: 'skipped',
       summerCalls: 0,
-      alertCalls: 0,
+      reportCalls: 0,
     });
     expect(store.calls.summer).toBe(1);
     gate.release();
     await first;
     expect(store.calls.summer).toBe(1);
-    expect(store.calls.alert).toBe(0);
+    expect(store.calls.report).toBe(0);
   });
 
   it('alerts instead of resending after the Pacific day rolls', async () => {
@@ -208,10 +222,10 @@ describe('customer voice handoff retry', () => {
     ]);
     const receipt = await runCustomerVoiceHandoffRetry(store.deps(later));
     expect(receipt).toMatchObject({
-      action: 'alerted',
+      action: 'reported',
       reason: 'pacific_day',
       summerCalls: 0,
-      alertCalls: 1,
+      reportCalls: 1,
     });
     expect(store.calls.summer).toBe(0);
   });
@@ -228,17 +242,17 @@ describe('customer voice handoff retry', () => {
       store.deps(new Date(first.getTime() + 10 * 60 * 1000))
     );
     expect(receipt).toMatchObject({
-      action: 'alerted',
+      action: 'reported',
       reason: 'duplicate',
       summerCalls: 1,
-      alertCalls: 1,
+      reportCalls: 1,
     });
     const later = await runCustomerVoiceHandoffRetry(
       store.deps(new Date(first.getTime() + 20 * 60 * 1000))
     );
     expect(later.action).toBe('skipped');
     expect(store.calls.summer).toBe(1);
-    expect(store.calls.alert).toBe(1);
+    expect(store.calls.report).toBe(1);
 
     const direct = settleCaptureAttempt(
       state(first),
@@ -272,7 +286,7 @@ describe('customer voice handoff retry', () => {
     const receipt = await runCustomerVoiceHandoffRetry(store.deps(at));
     expect(receipt.action).toBe('resent');
     expect(store.rows[0]?.customerVoice.retry?.acceptedStatus).toBeUndefined();
-    expect(store.calls.alert).toBe(0);
+    expect(store.calls.report).toBe(0);
   });
 
   it('does not resend a row saved before the handoff marker, including one Summer never accepted', async () => {
@@ -293,7 +307,7 @@ describe('customer voice handoff retry', () => {
     expect(receipt).toMatchObject({ action: 'skipped', reason: 'none-due' });
     expect(store.calls.claim).toBe(0);
     expect(store.calls.summer).toBe(0);
-    expect(store.calls.alert).toBe(0);
+    expect(store.calls.report).toBe(0);
   });
 
   it('does not resend a test row', async () => {
@@ -305,7 +319,7 @@ describe('customer voice handoff retry', () => {
     );
     expect(receipt.reason).toBe('none-due');
     expect(store.calls.summer).toBe(0);
-    expect(store.calls.alert).toBe(0);
+    expect(store.calls.report).toBe(0);
   });
 
   it('resends a reused feedback row because the marker is on context, not source', async () => {
@@ -359,31 +373,84 @@ describe('customer voice handoff retry', () => {
     expect(ALERT_CALL_BUDGET_MS).toBeLessThan(SUMMER_CALL_BUDGET_MS);
   });
 
-  it('keeps the alert to the record, channel, time and urgency', () => {
-    const email = buildUnconfirmedDeliveryAlert({
+  it('does not start a resend that can arrive after Pacific midnight', async () => {
+    const first = new Date('2026-12-23T07:40:00.000Z');
+    const tooClose = new Date('2026-12-23T07:59:20.000Z');
+    const stillSafe = new Date('2026-12-23T07:58:00.000Z');
+    expect(pacificDay(tooClose)).toBe('2026-12-22');
+    expect(resendFitsPacificDay(tooClose, '2026-12-22')).toBe(false);
+    expect(resendFitsPacificDay(stillSafe, '2026-12-22')).toBe(true);
+    const store = harness([
+      candidate({
+        capturedAt: first.toISOString(),
+        voice: { retry: state(first) },
+      }),
+    ]);
+    const receipt = await runCustomerVoiceHandoffRetry(store.deps(tooClose));
+    expect(receipt).toMatchObject({
+      action: 'reported',
+      reason: 'pacific_day',
+      summerCalls: 0,
+      reportCalls: 1,
+    });
+    expect(store.calls.summer).toBe(0);
+  });
+
+  it('stops after a replay when the acceptance save was lost', async () => {
+    const first = new Date('2026-12-22T18:00:00.000Z');
+    const store = harness([candidate()]);
+    store.failNextAcceptance();
+    store.setSummer(async () => ({
+      httpOk: true,
+      httpStatus: 200,
+      result: { status: 'pinged', pingedAt: '2026-12-22T18:11:00.000Z' },
+    }));
+    const lost = await runCustomerVoiceHandoffRetry(
+      store.deps(new Date(first.getTime() + 10 * 60 * 1000))
+    );
+    expect(lost.action).toBe('accepted');
+    expect(store.rows[0]?.customerVoice.retry?.acceptedStatus).toBeUndefined();
+
+    store.setSummer(async () => ({
+      httpOk: true,
+      httpStatus: 200,
+      result: { status: 'replay' },
+    }));
+    const replayed = await runCustomerVoiceHandoffRetry(
+      store.deps(new Date(first.getTime() + 20 * 60 * 1000))
+    );
+    expect(replayed).toMatchObject({
+      action: 'accepted',
+      reason: 'replay',
+      reportCalls: 0,
+    });
+    const later = await runCustomerVoiceHandoffRetry(
+      store.deps(new Date(first.getTime() + 30 * 60 * 1000))
+    );
+    expect(later.action).toBe('skipped');
+    expect(store.calls.summer).toBe(2);
+    expect(store.calls.report).toBe(0);
+  });
+
+  it('builds a report with only the six metadata fields', () => {
+    const report = buildUnconfirmedReport({
       id: 'row-1',
       channel: 'chat',
-      at: '2026-12-22T18:00:00.000Z',
       urgent: true,
+      reason: 'exhausted',
+      attempts: 4,
+      firstAttemptAt: '2026-12-22T18:00:00.000Z',
     });
-    expect(email.subject).toBe('Customer message delivery unconfirmed');
-    expect(email.text).toContain('Delivery is unconfirmed.');
-    expect(email.text).toContain('Record: row-1.');
-    expect(email.text).toContain('Channel: chat.');
-    expect(email.text).toContain('Time: 2026-12-22T18:00:00.000Z.');
-    expect(email.text).toContain('Urgency: urgent.');
-    expect(email.text).not.toContain(MESSAGE);
-    expect(email.text).not.toContain(ADDRESS);
-    expect(email.html).not.toContain(MESSAGE);
-    expect(email.idempotencyKey).toBe('customer-voice-unconfirmed:row-1');
-    expect(Object.keys(email).sort()).toEqual([
-      'html',
-      'idempotencyKey',
-      'subject',
-      'text',
+    expect(Object.keys(report).sort()).toEqual([
+      'attempts',
+      'channel',
+      'firstAttemptAt',
+      'id',
+      'reason',
+      'urgent',
     ]);
-    expect(email).not.toHaveProperty('to');
-    expect(email).not.toHaveProperty('stream');
+    expect(JSON.stringify(report)).not.toContain(MESSAGE);
+    expect(JSON.stringify(report)).not.toContain(ADDRESS);
   });
 
   it('does not run outside production', async () => {

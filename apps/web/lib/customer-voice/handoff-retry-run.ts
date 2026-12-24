@@ -1,6 +1,6 @@
 import {
-  assertAlertDoesNotLeak,
-  buildUnconfirmedDeliveryAlert,
+  assertReportDoesNotLeak,
+  buildUnconfirmedReport,
   type ClassifiedSummerAnswer,
   classifySummerAnswer,
   decideHandoffAction,
@@ -16,7 +16,6 @@ import {
   pacificDay,
   SUMMER_CALL_BUDGET_MS,
   type SummerHttpResult,
-  type UnconfirmedAlertResult,
 } from './handoff-retry';
 
 export async function runCustomerVoiceHandoffRetry(
@@ -27,7 +26,7 @@ export async function runCustomerVoiceHandoffRetry(
       action: 'skipped',
       reason: 'not-production',
       summerCalls: 0,
-      alertCalls: 0,
+      reportCalls: 0,
     };
   }
   const candidates = await deps.listCandidates();
@@ -69,7 +68,7 @@ export async function runCustomerVoiceHandoffRetry(
       action: 'skipped',
       reason: blocked ? 'budget' : 'none-due',
       summerCalls: 0,
-      alertCalls: 0,
+      reportCalls: 0,
     };
   }
 
@@ -85,14 +84,14 @@ export async function runCustomerVoiceHandoffRetry(
       reason: 'claim-lost',
       id: picked.candidate.id,
       summerCalls: 0,
-      alertCalls: 0,
+      reportCalls: 0,
     };
   }
 
   if (picked.decision.kind === 'resend') {
     return resendClaimed(deps, picked.candidate, claim);
   }
-  return alertClaimed(deps, picked.candidate, claim, picked.decision.reason);
+  return reportClaimed(deps, picked.candidate, claim, picked.decision.reason);
 }
 
 async function resendClaimed(
@@ -102,7 +101,7 @@ async function resendClaimed(
 ): Promise<HandoffRunReceipt> {
   const retry = candidate.customerVoice.retry;
   if (!retry?.requestBody) {
-    return alertClaimed(deps, candidate, claim, 'missing-body');
+    return reportClaimed(deps, candidate, claim, 'missing-body');
   }
   const started: HandoffRetryState = {
     ...retry,
@@ -116,7 +115,7 @@ async function resendClaimed(
       reason: 'claim-lost',
       id: candidate.id,
       summerCalls: 0,
-      alertCalls: 0,
+      reportCalls: 0,
     };
   }
   let http: SummerHttpResult;
@@ -144,11 +143,11 @@ async function resendClaimed(
       reason: answer.status,
       id: candidate.id,
       summerCalls: 1,
-      alertCalls: 0,
+      reportCalls: 0,
     };
   }
   if (answer.kind === 'duplicate') {
-    return alertClaimed(
+    return reportClaimed(
       deps,
       candidate,
       claim,
@@ -159,7 +158,7 @@ async function resendClaimed(
   }
   const exhausted = started.attempts >= MAX_SUMMER_ATTEMPTS;
   if (exhausted) {
-    return alertClaimed(
+    return reportClaimed(
       deps,
       candidate,
       claim,
@@ -174,16 +173,16 @@ async function resendClaimed(
     reason: answer.reason,
     id: candidate.id,
     summerCalls: 1,
-    alertCalls: 0,
+    reportCalls: 0,
   };
 }
 
-async function alertClaimed(
+async function reportClaimed(
   deps: HandoffRetryDeps,
   candidate: HandoffCandidate,
   claim: HandoffClaim,
   reason: HandoffStopReason,
-  retry = retryForAlert(candidate, claim, reason, deps.now),
+  retry = retryForReport(candidate, claim, reason, deps.now),
   summerCalls = 0
 ): Promise<HandoffRunReceipt> {
   const stopped: HandoffRetryState = { ...retry, stopReason: reason, claim };
@@ -193,64 +192,74 @@ async function alertClaimed(
       reason: 'claim-lost',
       id: candidate.id,
       summerCalls,
-      alertCalls: 0,
+      reportCalls: 0,
     };
   }
-  const email = buildUnconfirmedDeliveryAlert({
+  const report = buildUnconfirmedReport({
     id: candidate.id,
     channel: candidate.customerVoice.channel,
-    at: stopped.firstAttemptAt,
     urgent: candidate.customerVoice.urgent,
+    reason,
+    attempts: stopped.attempts,
+    firstAttemptAt: stopped.firstAttemptAt,
   });
   try {
-    assertAlertDoesNotLeak(email, {
+    assertReportDoesNotLeak(report, {
       message: candidate.message,
       replyTo: candidate.replyTo,
+      requestBody: stopped.requestBody,
     });
   } catch {
-    await deps.commit(candidate.id, claim.token, {
-      ...stopped,
-      lastAttemptAt: deps.now.toISOString(),
-      claim: null,
-      alert: {
-        attempts: stopped.alert.attempts + 1,
-        lastError: 'unconfirmed-alert-leaked-private-field',
-      },
-    });
+    await leaveReportEligible(deps, candidate.id, claim.token, stopped);
     return {
-      action: 'alert-failed',
+      action: 'report-failed',
       reason: 'leaked',
       id: candidate.id,
       summerCalls,
-      alertCalls: 0,
+      reportCalls: 0,
     };
   }
-  let result: UnconfirmedAlertResult;
   try {
-    result = await deps.sendAlert(email);
+    await deps.reportUnconfirmed(report);
   } catch {
-    result = { success: false, error: 'alert-sender-threw' };
+    await leaveReportEligible(deps, candidate.id, claim.token, stopped);
+    return {
+      action: 'report-failed',
+      reason,
+      id: candidate.id,
+      summerCalls,
+      reportCalls: 1,
+    };
   }
-  const sent = result.success === true;
-  const next: HandoffRetryState = {
+  await deps.commit(candidate.id, claim.token, {
     ...stopped,
-    ...(sent ? {} : { lastAttemptAt: deps.now.toISOString() }),
     claim: null,
-    alert: sent
-      ? { attempts: stopped.alert.attempts, sentAt: deps.now.toISOString() }
-      : {
-          attempts: stopped.alert.attempts + 1,
-          ...(result.error ? { lastError: result.error } : {}),
-        },
-  };
-  await deps.commit(candidate.id, claim.token, next);
+    alert: {
+      attempts: stopped.alert.attempts,
+      sentAt: deps.now.toISOString(),
+    },
+  });
   return {
-    action: sent ? 'alerted' : 'alert-failed',
+    action: 'reported',
     reason,
     id: candidate.id,
     summerCalls,
-    alertCalls: 1,
+    reportCalls: 1,
   };
+}
+
+async function leaveReportEligible(
+  deps: HandoffRetryDeps,
+  id: string,
+  token: string,
+  stopped: HandoffRetryState
+): Promise<void> {
+  await deps.commit(id, token, {
+    ...stopped,
+    lastAttemptAt: deps.now.toISOString(),
+    claim: null,
+    alert: { attempts: stopped.alert.attempts + 1 },
+  });
 }
 
 function dueStamp(candidate: HandoffCandidate): string {
@@ -276,7 +285,7 @@ function acceptanceRecord(
   };
 }
 
-function retryForAlert(
+function retryForReport(
   candidate: HandoffCandidate,
   claim: HandoffClaim,
   reason: HandoffStopReason,

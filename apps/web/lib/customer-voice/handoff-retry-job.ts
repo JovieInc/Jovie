@@ -16,7 +16,7 @@ export async function customerVoiceHandoffFrequentJob(
       skipped: true,
       reason: 'not-production',
       summerCalls: 0,
-      alertCalls: 0,
+      reportCalls: 0,
     };
   }
   const { customerVoiceHandoffRetryCronJob } = await import(

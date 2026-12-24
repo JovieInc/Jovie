@@ -19,7 +19,9 @@ describe('customer voice handoff selection', () => {
       }),
       candidate({ id: 'resend-row', voice: { retry: state(first) } }),
     ]);
-    store.setAlert(async () => ({ success: false, error: 'alert-down' }));
+    store.setReport(async () => {
+      throw new Error('sentry-down');
+    });
     const receipt = await runCustomerVoiceHandoffRetry(
       store.deps(new Date(first.getTime() + 20 * 60 * 1000))
     );
@@ -27,9 +29,9 @@ describe('customer voice handoff selection', () => {
       action: 'resent',
       id: 'resend-row',
       summerCalls: 1,
-      alertCalls: 0,
+      reportCalls: 0,
     });
-    expect(store.calls.alert).toBe(0);
+    expect(store.calls.report).toBe(0);
   });
 
   it('moves a failed alert behind the next alert', async () => {
@@ -60,13 +62,18 @@ describe('customer voice handoff selection', () => {
         },
       }),
     ]);
-    store.setAlert(async () => ({ success: false, error: 'alert-down' }));
+    store.setReport(async () => {
+      throw new Error('sentry-down');
+    });
     const first = await runCustomerVoiceHandoffRetry(store.deps(now));
-    expect(first).toMatchObject({ action: 'alert-failed', id: 'older-alert' });
+    expect(first).toMatchObject({ action: 'report-failed', id: 'older-alert' });
     const second = await runCustomerVoiceHandoffRetry(
       store.deps(new Date(now.getTime() + 1000))
     );
-    expect(second).toMatchObject({ action: 'alert-failed', id: 'newer-alert' });
+    expect(second).toMatchObject({
+      action: 'report-failed',
+      id: 'newer-alert',
+    });
   });
 
   it('records a pinged resend the same way as the first send', async () => {

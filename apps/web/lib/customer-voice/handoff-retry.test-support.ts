@@ -6,8 +6,7 @@ import {
   type HandoffClaim,
   type HandoffRetryState,
   type SummerHttpResult,
-  type UnconfirmedAlertEmail,
-  type UnconfirmedAlertResult,
+  type UnconfirmedReport,
 } from './handoff-retry';
 
 export const MESSAGE = 'SECRET-MESSAGE-BODY do not alert this';
@@ -52,9 +51,9 @@ export function harness(initial: readonly HandoffCandidate[]) {
     list: 0,
     claim: 0,
     summer: 0,
-    alert: 0,
+    report: 0,
     bodies: [] as string[],
-    emails: [] as UnconfirmedAlertEmail[],
+    reports: [] as UnconfirmedReport[],
   };
   const acceptances: HandoffAcceptanceRecord[] = [];
   let summerImpl = async (): Promise<SummerHttpResult> => ({
@@ -62,10 +61,8 @@ export function harness(initial: readonly HandoffCandidate[]) {
     httpStatus: 500,
     result: null,
   });
-  let alertImpl = async (): Promise<UnconfirmedAlertResult> => ({
-    success: true,
-    messageId: 'alert-1',
-  });
+  let reportImpl = async (): Promise<void> => undefined;
+  let failAcceptance = false;
   let hold: Promise<void> | null = null;
   let started: (() => void) | null = null;
 
@@ -94,8 +91,11 @@ export function harness(initial: readonly HandoffCandidate[]) {
     setSummer(impl: () => Promise<SummerHttpResult>) {
       summerImpl = impl;
     },
-    setAlert(impl: () => Promise<UnconfirmedAlertResult>) {
-      alertImpl = impl;
+    setReport(impl: () => Promise<void>) {
+      reportImpl = impl;
+    },
+    failNextAcceptance() {
+      failAcceptance = true;
     },
     holdNextSummer() {
       let release!: () => void;
@@ -141,6 +141,10 @@ export function harness(initial: readonly HandoffCandidate[]) {
         ) => {
           const current = row(id);
           if (current.customerVoice.retry?.claim?.token !== token) return false;
+          if (failAcceptance && retry.acceptedStatus) {
+            failAcceptance = false;
+            return false;
+          }
           writeRetry(id, retry);
           if (acceptance) acceptances.push(acceptance);
           return true;
@@ -156,10 +160,10 @@ export function harness(initial: readonly HandoffCandidate[]) {
           if (gate) await gate;
           return summerImpl();
         },
-        sendAlert: async (email: UnconfirmedAlertEmail) => {
-          calls.alert += 1;
-          calls.emails.push(email);
-          return alertImpl();
+        reportUnconfirmed: async (report: UnconfirmedReport) => {
+          calls.report += 1;
+          calls.reports.push(report);
+          return reportImpl();
         },
       };
     },

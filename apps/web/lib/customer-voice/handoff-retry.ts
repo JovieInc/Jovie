@@ -1,12 +1,9 @@
 /**
  * Retry a saved customer-voice handoff Summer has not accepted.
- *
- * The capture attempt is try 1. A later run may resend that same body at most
- * three times, and only on the Pacific day of the first try. Summer dedupes
- * by id per Pacific day, so a resend after midnight could text Tim twice.
- * Those rows, a duplicate-suppression answer, and a third failed resend go
- * to one unconfirmed alert instead. The alert is a sendEmail-shaped result.
- * This module does not choose a recipient, a stream, or a provider.
+ * Try 1 is the capture. At most three resends, and only when the 45s budget
+ * stays inside the Pacific day of the first try. A duplicate, a day we cannot
+ * resend inside, a third failure, or a missing body is one Sentry report.
+ * No email.
  */
 
 export const MAX_RESENDS = 3;
@@ -29,7 +26,7 @@ export type HandoffStopReason =
 
 export type HandoffClaim = {
   readonly token: string;
-  readonly purpose: 'resend' | 'alert';
+  readonly purpose: 'resend' | 'report';
   readonly claimedAt: string;
 };
 
@@ -75,17 +72,14 @@ export type ClassifiedSummerAnswer =
   | { readonly kind: 'duplicate' }
   | { readonly kind: 'retryable'; readonly reason: string };
 
-export type UnconfirmedAlertEmail = {
-  readonly subject: string;
-  readonly text: string;
-  readonly html: string;
-  readonly idempotencyKey: string;
-};
-
-export type UnconfirmedAlertResult = {
-  readonly success: boolean;
-  readonly messageId?: string;
-  readonly error?: string;
+/** Metadata only. Never the message, address, request body, or Summer's text. */
+export type UnconfirmedReport = {
+  readonly id: string;
+  readonly channel: string;
+  readonly urgent: boolean;
+  readonly reason: HandoffStopReason;
+  readonly attempts: number;
+  readonly firstAttemptAt: string;
 };
 
 export type HandoffCandidate = {
@@ -110,7 +104,7 @@ export type HandoffDecision =
         | 'not-eligible'
         | 'test'
         | 'accepted'
-        | 'alert-sent'
+        | 'reported'
         | 'claimed'
         | 'waiting'
         | 'budget'
@@ -124,12 +118,12 @@ export type HandoffRunReceipt = {
     | 'skipped'
     | 'resent'
     | 'accepted'
-    | 'alerted'
-    | 'alert-failed';
+    | 'reported'
+    | 'report-failed';
   readonly reason: string;
   readonly id?: string;
   readonly summerCalls: number;
-  readonly alertCalls: number;
+  readonly reportCalls: number;
 };
 
 /** Fields the first Summer attempt writes beside retry. A resend copies them. */
@@ -158,9 +152,7 @@ export type HandoffRetryDeps = {
     acceptance?: HandoffAcceptanceRecord
   ) => Promise<boolean>;
   readonly sendToSummer: (body: string) => Promise<SummerHttpResult>;
-  readonly sendAlert: (
-    email: UnconfirmedAlertEmail
-  ) => Promise<UnconfirmedAlertResult>;
+  readonly reportUnconfirmed: (report: UnconfirmedReport) => Promise<void>;
 };
 
 type CaptureSettlement = {
@@ -300,7 +292,7 @@ export function decideHandoffAction(input: {
       input.remainingMs
     );
   if (retry.acceptedStatus) return { kind: 'skip', reason: 'accepted' };
-  if (retry.alert.sentAt) return { kind: 'skip', reason: 'alert-sent' };
+  if (retry.alert.sentAt) return { kind: 'skip', reason: 'reported' };
   if (claimIsFresh(retry.claim, input.now))
     return { kind: 'skip', reason: 'claimed' };
   const desired = desiredAction(retry, input.now);
@@ -313,45 +305,56 @@ export function decideHandoffAction(input: {
   return desired;
 }
 
-export function buildUnconfirmedDeliveryAlert(input: {
+export function buildUnconfirmedReport(input: {
   readonly id: string;
   readonly channel: string;
-  readonly at: string;
   readonly urgent: boolean;
-}): UnconfirmedAlertEmail {
-  const urgency = input.urgent ? 'urgent' : 'normal';
-  const text = [
-    'Delivery is unconfirmed.',
-    `Record: ${input.id}.`,
-    `Channel: ${input.channel}.`,
-    `Time: ${input.at}.`,
-    `Urgency: ${urgency}.`,
-  ].join(' ');
-  const html = `<p>${escapeHtml(text)}</p>`;
+  readonly reason: HandoffStopReason;
+  readonly attempts: number;
+  readonly firstAttemptAt: string;
+}): UnconfirmedReport {
   return {
-    subject: 'Customer message delivery unconfirmed',
-    text,
-    html,
-    idempotencyKey: `customer-voice-unconfirmed:${input.id}`,
+    id: input.id,
+    channel: input.channel,
+    urgent: input.urgent,
+    reason: input.reason,
+    attempts: input.attempts,
+    firstAttemptAt: input.firstAttemptAt,
   };
 }
 
-export function assertAlertDoesNotLeak(
-  email: UnconfirmedAlertEmail,
-  secrets: { readonly message?: string; readonly replyTo?: string | null }
+export function assertReportDoesNotLeak(
+  report: UnconfirmedReport,
+  secrets: {
+    readonly message?: string;
+    readonly replyTo?: string | null;
+    readonly requestBody?: string;
+    readonly summerText?: string;
+    readonly rawError?: string;
+  }
 ): void {
-  const blob = `${email.subject}\n${email.text}\n${email.html}\n${email.idempotencyKey}`;
-  for (const secret of [secrets.message, secrets.replyTo]) {
+  const blob = JSON.stringify(report);
+  for (const secret of Object.values(secrets)) {
     if (secret && secret.length >= 4 && blob.includes(secret)) {
-      throw new Error('unconfirmed-alert-leaked-private-field');
+      throw new Error('unconfirmed-report-leaked-private-field');
     }
   }
-  if (!email.text.includes('unconfirmed')) {
-    throw new Error('unconfirmed-alert-missing-status');
+  const allowed = [
+    'id',
+    'channel',
+    'urgent',
+    'reason',
+    'attempts',
+    'firstAttemptAt',
+  ];
+  if (Object.keys(report).some(key => !allowed.includes(key))) {
+    throw new Error('unconfirmed-report-leaked-private-field');
   }
-  if (/\bfailed\b/iu.test(email.text) || /\bfailed\b/iu.test(email.subject)) {
-    throw new Error('unconfirmed-alert-says-failed');
-  }
+}
+
+/** A 45s call started now must still arrive on `day`, Pacific. */
+export function resendFitsPacificDay(now: Date, day: string): boolean {
+  return pacificDay(new Date(now.getTime() + SUMMER_CALL_BUDGET_MS)) === day;
 }
 
 export function readHandoffRetry(value: unknown): HandoffRetryState | null {
@@ -425,6 +428,9 @@ function desiredAction(retry: HandoffRetryState, now: Date): HandoffDecision {
   if (retry.attempts >= MAX_SUMMER_ATTEMPTS) {
     return { kind: 'alert', reason: 'exhausted' };
   }
+  if (!resendFitsPacificDay(now, retry.pacificDay)) {
+    return { kind: 'alert', reason: 'pacific_day' };
+  }
   const last = Date.parse(retry.lastAttemptAt);
   if (Number.isNaN(last) || now.getTime() - last < RESEND_AFTER_MS) {
     return { kind: 'skip', reason: 'waiting' };
@@ -473,7 +479,7 @@ function readClaim(value: unknown): HandoffClaim | null {
   if (!isRecord(value)) return null;
   if (
     typeof value.token !== 'string' ||
-    (value.purpose !== 'resend' && value.purpose !== 'alert') ||
+    (value.purpose !== 'resend' && value.purpose !== 'report') ||
     typeof value.claimedAt !== 'string'
   ) {
     return null;
@@ -487,12 +493,4 @@ function readClaim(value: unknown): HandoffClaim | null {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
 }
