@@ -382,8 +382,8 @@
     }
   },
   "artist-notifications": {
-    "title": "Automatic artist notifications",
-    "description": "Turn new music and nearby shows into repeat visits without writing campaigns.",
+    "title": "Listener email sign-up for artists",
+    "description": "Let listeners sign up by email on your Jovie profile, and see how many people join.",
     "metadataBase": {
       "$url": "https://jov.ie/"
     },
@@ -391,8 +391,8 @@
       "canonical": "https://jov.ie/artist-notifications"
     },
     "openGraph": {
-      "title": "Automatic artist notifications | Jovie",
-      "description": "Turn new music and nearby shows into repeat visits without writing campaigns.",
+      "title": "Listener email sign-up for artists | Jovie",
+      "description": "Let listeners sign up by email on your Jovie profile, and see how many people join.",
       "url": "https://jov.ie/artist-notifications",
       "siteName": "Jovie",
       "type": "website",
@@ -402,15 +402,15 @@
           "secureUrl": "https://jov.ie/og/default.png",
           "width": 1200,
           "height": 630,
-          "alt": "Automatic artist notifications",
+          "alt": "Listener email sign-up for artists",
           "type": "image/png"
         }
       ]
     },
     "twitter": {
       "card": "summary_large_image",
-      "title": "Automatic artist notifications | Jovie",
-      "description": "Turn new music and nearby shows into repeat visits without writing campaigns.",
+      "title": "Listener email sign-up for artists | Jovie",
+      "description": "Let listeners sign up by email on your Jovie profile, and see how many people join.",
       "images": ["https://jov.ie/og/default.png"],
       "creator": "@meetjovie",
       "site": "@meetjovie"

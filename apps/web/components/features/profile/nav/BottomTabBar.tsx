@@ -38,14 +38,18 @@ import {
   UserRound,
 } from 'lucide-react';
 import { motion, useSpring, useTransform, useVelocity } from 'motion/react';
-import { type RefObject, useEffect, useRef, useState } from 'react';
-import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 import {
-  type BottomTabKey,
-  getPermittedPublicProfileNavigation,
-} from '@/lib/profile/route-config';
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
+import type { BottomTabKey } from '@/lib/profile/route-config';
 import { cn } from '@/lib/utils';
 import type { ProfilePrimaryTab } from '../contracts';
+import { getVisibleProfileTabs } from './visible-profile-tabs';
 
 const TAB_ICONS: Readonly<Record<BottomTabKey, LucideIcon>> = {
   profile: House,
@@ -187,6 +191,7 @@ interface TabStripItemProps {
   readonly label: string;
   readonly isActive: boolean;
   readonly onSelect: () => void;
+  readonly onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }
 
 /** One destination: its icon on a full-height 44px cell, named by its word. */
@@ -195,11 +200,13 @@ function TabStripItem({
   label,
   isActive,
   onSelect,
+  onKeyDown,
 }: TabStripItemProps) {
   return (
     <PlainButton
       type='button'
       onClick={onSelect}
+      onKeyDown={onKeyDown}
       className={cn(
         'profile-tab-strip__item relative flex h-full min-w-0 touch-manipulation items-center justify-center rounded-md transition-colors duration-subtle ease-subtle',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
@@ -262,6 +269,25 @@ export interface BottomTabBarProps {
 // Component
 // ---------------------------------------------------------------------------
 
+/** Left and right arrows move between the tabs (JOV-17936). */
+function handleArrowKeys(
+  event: KeyboardEvent<HTMLButtonElement>,
+  tabs: readonly { readonly id: BottomTabKey }[],
+  activeIndex: number,
+  onTabSelect: (mode: ProfilePrimaryTab) => void
+) {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  const step = event.key === 'ArrowRight' ? 1 : -1;
+  const next = Math.min(tabs.length - 1, Math.max(0, activeIndex + step));
+  const tab = tabs[next];
+  if (!tab || next === activeIndex) return;
+  event.preventDefault();
+  onTabSelect(tab.id);
+  event.currentTarget.parentElement
+    ?.querySelectorAll<HTMLButtonElement>('button')
+    [next]?.focus();
+}
+
 /**
  * Tab strip for the public profile compact surface. Every cell is a full 44px
  * hit target, drawn as an icon and named by its word.
@@ -276,10 +302,7 @@ export function BottomTabBar({
   showAlertsTab: _showAlertsTab = true,
   className,
 }: BottomTabBarProps) {
-  const visibleTabs = getPermittedPublicProfileNavigation().filter(
-    tab =>
-      (tab.id !== 'tour' || hasTourDates) && (tab.id !== 'listen' || hasMusic)
-  );
+  const visibleTabs = getVisibleProfileTabs({ hasTourDates, hasMusic });
   const columnCount = visibleTabs.length;
   const reducedMotion = useReducedMotion();
   const probeRef = useRef<HTMLSpanElement>(null);
@@ -325,6 +348,9 @@ export function BottomTabBar({
                 label={tab.label}
                 isActive={isActive}
                 onSelect={() => onTabSelect(tab.id)}
+                onKeyDown={event =>
+                  handleArrowKeys(event, visibleTabs, activeIndex, onTabSelect)
+                }
               />
             );
           })}

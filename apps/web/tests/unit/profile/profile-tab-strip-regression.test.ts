@@ -36,8 +36,9 @@ describe('public profile tab strip (JOV-17936)', () => {
     // The strip mounts inside the scroll region, right after the identity
     // header, so it sits above the first card.
     expect(SURFACE).toMatch(
-      /<ProfileIdentityHeader[\s\S]{0,1600}\/>\s*\{showTabStrip \? \(\s*<BottomTabBar/
+      /<ProfileIdentityHeader[\s\S]{0,1600}\/>\s*\{usesPanes \? \(\s*<ProfileTabPanes[\s\S]{0,200}renderTabBar=\{renderTabBar\}/
     );
+    expect(SURFACE).toMatch(/const renderTabBar = [\s\S]{0,200}<BottomTabBar/);
     expect(SURFACE).toContain('CONTENT_SAFE_AREA_BOTTOM_PADDING');
     expect(SURFACE).toContain('profile-content-column');
   });

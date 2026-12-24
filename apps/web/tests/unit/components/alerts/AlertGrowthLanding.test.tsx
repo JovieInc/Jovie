@@ -38,7 +38,7 @@ describe('<AlertGrowthLanding>', () => {
   ])(
     'focuses and describes the invalid %s field without losing consent',
     (channel, label, value, expected) => {
-      render(<AlertGrowthLanding artist={ARTIST} />);
+      render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
       if (channel === 'email')
         fireEvent.click(screen.getByRole('button', { name: 'Email Me' }));
 
@@ -73,7 +73,7 @@ describe('<AlertGrowthLanding>', () => {
 
   it('announces a service failure without blaming or focusing the field', async () => {
     mutateAsync.mockRejectedValueOnce(new Error('Service unavailable'));
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
     const input = screen.getByRole('textbox', { name: 'Mobile number' });
     const consentId = input.getAttribute('aria-describedby');
     fireEvent.change(input, { target: { value: '5551234567' } });
@@ -88,13 +88,13 @@ describe('<AlertGrowthLanding>', () => {
   });
 
   it('renders the artist name in the hero copy', () => {
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
     expect(screen.getByText(/Tim White/)).toBeDefined();
     expect(screen.getByText(/Get alerts first/i)).toBeDefined();
   });
 
   it('always exposes in-page escape hatches back to the profile', () => {
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
     const back = screen.getByTestId('alerts-landing-back');
     const close = screen.getByTestId('alerts-landing-close');
     const later = screen.getByTestId('alerts-landing-maybe-later');
@@ -105,7 +105,7 @@ describe('<AlertGrowthLanding>', () => {
   });
 
   it('defaults to SMS, submits with E.164 phone + US country code', async () => {
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
 
     fireEvent.change(screen.getByPlaceholderText(/555/), {
       target: { value: '5551234567' },
@@ -124,7 +124,9 @@ describe('<AlertGrowthLanding>', () => {
   });
 
   it('threads source-link code from server prop into the source field', async () => {
-    render(<AlertGrowthLanding artist={ARTIST} sourceCode='abc123xy' />);
+    render(
+      <AlertGrowthLanding smsEnabled artist={ARTIST} sourceCode='abc123xy' />
+    );
 
     fireEvent.change(screen.getByPlaceholderText(/555/), {
       target: { value: '5551234567' },
@@ -140,7 +142,7 @@ describe('<AlertGrowthLanding>', () => {
 
   it('reads ?s=<code> from useSearchParams when no prop is provided', async () => {
     searchParamsValue = new URLSearchParams('s=meta-fall-2026');
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
 
     fireEvent.change(screen.getByPlaceholderText(/555/), {
       target: { value: '5551234567' },
@@ -159,7 +161,7 @@ describe('<AlertGrowthLanding>', () => {
       's=' +
         encodeURIComponent('foo:bar:baz<script>!@#$%^&*()' + 'X'.repeat(100))
     );
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
 
     fireEvent.change(screen.getByPlaceholderText(/555/), {
       target: { value: '5551234567' },
@@ -174,7 +176,7 @@ describe('<AlertGrowthLanding>', () => {
   });
 
   it('toggles to email and submits with normalized email', async () => {
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Email me/i }));
     fireEvent.change(screen.getByPlaceholderText(/you@example/), {
@@ -194,7 +196,7 @@ describe('<AlertGrowthLanding>', () => {
   });
 
   it('shows an inline error and skips the mutation for invalid phone', async () => {
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
 
     fireEvent.change(screen.getByPlaceholderText(/555/), {
       target: { value: '123' }, // too short
@@ -206,7 +208,7 @@ describe('<AlertGrowthLanding>', () => {
   });
 
   it('rejects international (non-US) phone numbers instead of mangling them into +1', async () => {
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
 
     // +44 input would have been stripped to digits and prepended with +1
     // by the original buildPhoneE164. Now it must be rejected outright.
@@ -220,7 +222,7 @@ describe('<AlertGrowthLanding>', () => {
   });
 
   it('rejects 0-prefixed national-format input', async () => {
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
 
     fireEvent.change(screen.getByPlaceholderText(/555/), {
       target: { value: '0 447 700 900' },
@@ -232,7 +234,7 @@ describe('<AlertGrowthLanding>', () => {
   });
 
   it('accepts formatted +1 US numbers and normalises to E.164', async () => {
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
 
     fireEvent.change(screen.getByPlaceholderText(/555/), {
       target: { value: '+1 (555) 234-5678' },
@@ -248,7 +250,7 @@ describe('<AlertGrowthLanding>', () => {
   it('renders the pending-confirmation state when the API requires double opt-in', async () => {
     mutateAsync.mockResolvedValueOnce({ pendingConfirmation: true });
 
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
     fireEvent.click(screen.getByRole('button', { name: /Email me/i }));
     fireEvent.change(screen.getByPlaceholderText(/you@example/), {
       target: { value: 'fan@example.com' },
@@ -261,7 +263,7 @@ describe('<AlertGrowthLanding>', () => {
   it('renders the immediate success state when the API confirms the subscription', async () => {
     mutateAsync.mockResolvedValueOnce({ pendingConfirmation: false });
 
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
     fireEvent.change(screen.getByPlaceholderText(/555/), {
       target: { value: '5551234567' },
     });
@@ -273,7 +275,7 @@ describe('<AlertGrowthLanding>', () => {
   it('does not re-submit after a successful subscribe (race / tap-spam)', async () => {
     mutateAsync.mockResolvedValueOnce({ pendingConfirmation: false });
 
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
     fireEvent.change(screen.getByPlaceholderText(/555/), {
       target: { value: '5551234567' },
     });
@@ -289,7 +291,7 @@ describe('<AlertGrowthLanding>', () => {
   it('surfaces server error messages on the form', async () => {
     mutateAsync.mockRejectedValueOnce(new Error('Phone already subscribed'));
 
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
     fireEvent.change(screen.getByPlaceholderText(/555/), {
       target: { value: '5551234567' },
     });
@@ -300,12 +302,12 @@ describe('<AlertGrowthLanding>', () => {
   });
 
   it('renders the TCPA-grade SMS consent text on the SMS path', () => {
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
     expect(screen.getByText(/Reply STOP to opt out/i)).toBeDefined();
   });
 
   it('exposes channel toggles as aria-pressed buttons (not radio role)', () => {
-    render(<AlertGrowthLanding artist={ARTIST} />);
+    render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
     const sms = screen.getByRole('button', { name: /Text me/i });
     const email = screen.getByRole('button', { name: /Email me/i });
     expect(sms.getAttribute('aria-pressed')).toBe('true');

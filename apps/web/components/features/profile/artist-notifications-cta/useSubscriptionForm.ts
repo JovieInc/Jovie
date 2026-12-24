@@ -136,7 +136,7 @@ export function useSubscriptionForm({
     setState: setNotificationsState,
     hydrationStatus,
     notificationsEnabled,
-    channel,
+    channel: requestedChannel,
     setChannel,
     subscribedChannels,
     setSubscribedChannels,
@@ -146,6 +146,7 @@ export function useSubscriptionForm({
     smsEnabled,
   } = useProfileNotifications();
 
+  const channel = smsEnabled ? requestedChannel : 'email';
   const [country, setCountry] = useState<CountryOption>(COUNTRY_OPTIONS[0]);
   const [phoneInput, setPhoneInput] = useState<string>('');
   const [emailInput, setEmailInput] = useState<string>('');
@@ -178,19 +179,16 @@ export function useSubscriptionForm({
 
   const handleChannelChange = useCallback(
     (next: NotificationChannel) => {
-      if (isSubmitting) return;
+      if (isSubmitting || (next === 'sms' && !smsEnabled)) return;
       setChannel(next);
       clearError();
       setOtpStep('input');
       setOtpCode('');
       setResendCooldownEnd(0);
-      if (next === 'email') {
-        setPhoneInput('');
-      } else {
-        setEmailInput('');
-      }
+      if (next === 'email') setPhoneInput('');
+      else setEmailInput('');
     },
-    [clearError, isSubmitting, setChannel]
+    [clearError, isSubmitting, setChannel, smsEnabled]
   );
 
   const handlePhoneChange = useCallback(

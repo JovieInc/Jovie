@@ -949,8 +949,8 @@ describe('ProfileCompactTemplate', () => {
     expect(scrollRegion.className).toContain('min-w-0');
   });
 
-  it('does not bleed the content scroll region on non-music modes', async () => {
-    render(
+  it('bleeds only the swipeable tabs; the subscribe flow keeps its inset (JOV-17936)', async () => {
+    const { unmount } = render(
       <ProfileCompactTemplate
         mode='about'
         artist={mockArtist}
@@ -958,7 +958,20 @@ describe('ProfileCompactTemplate', () => {
         contacts={[]}
       />
     );
+    // A sliding tab clips at the shell edge, not under the side padding.
+    expect(screen.getByTestId('profile-content-scroll').className).toContain(
+      '-mx-(--page-pad)'
+    );
+    unmount();
 
+    render(
+      <ProfileCompactTemplate
+        mode='subscribe'
+        artist={mockArtist}
+        socialLinks={[]}
+        contacts={[]}
+      />
+    );
     const scrollRegion = screen.getByTestId('profile-content-scroll');
     expect(scrollRegion.className).not.toContain('-mx-(--page-pad)');
     expect(scrollRegion.className).not.toContain('overflow-x-clip');
@@ -2309,14 +2322,23 @@ describe('ProfileCompactTemplate', () => {
     );
 
     // JOV-7123: the editorial card resolves the newest catalog release as its
-    // subject. JOV-17936: the next releases follow it as rows, never as a
-    // second card carousel.
+    // subject. JOV-17936: Home is the top of Music, so the rest of the
+    // catalog follows it as the Music list, never as a second card carousel.
     const card = screen.getByTestId('profile-pac');
     expect(card).toHaveTextContent("Don't Look Down");
     expect(card).not.toHaveTextContent('Holding On');
-    const more = screen.getByTestId('profile-home-more-releases');
-    expect(more).toHaveTextContent('Holding On');
-    expect(more).not.toHaveTextContent("Don't Look Down");
+    expect(screen.getByTestId('mock-primary-tab-panel')).toHaveAttribute(
+      'data-mode',
+      'listen'
+    );
+    const listed = (
+      mockProfilePrimaryTabPanel.mock.lastCall?.[0] as {
+        readonly releases: readonly { readonly title: string }[];
+      }
+    ).releases.map(release => release.title);
+    expect(listed).toContain('Holding On');
+    expect(listed).not.toContain("Don't Look Down");
+    expect(screen.queryByTestId('profile-home-more-releases')).toBeNull();
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
   });
 
@@ -2380,9 +2402,16 @@ describe('ProfileCompactTemplate', () => {
     await waitFor(() => {
       expect(revealNotifications).toHaveBeenCalledTimes(1);
     });
+    // The reveal opens in place; the page never switches to the alerts tab.
     expect(
-      screen.queryByTestId('mock-primary-tab-panel')
-    ).not.toBeInTheDocument();
+      screen
+        .queryAllByTestId('mock-primary-tab-panel')
+        .map(panel => panel.dataset.mode)
+    ).not.toContain('subscribe');
+    expect(screen.getByTestId('profile-compact-surface')).toHaveAttribute(
+      'data-mode',
+      'profile'
+    );
   });
 
   it('keeps the fan-capture CTA unmounted until the visitor assignment resolves', async () => {
