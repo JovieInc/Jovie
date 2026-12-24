@@ -97,7 +97,6 @@ import { ReleaseSchedulingLanding } from '@/app/(marketing)/product/release-sche
 import { UtmLinksLanding } from '@/app/(marketing)/product/utm-links/UtmLinksLanding';
 import { SmartLinksLanding } from '@/app/(marketing)/smart-links/SmartLinksLanding';
 import { SolutionsRecordBody } from '@/app/(marketing)/solutions/[audience]/sections';
-import { YoutubeThumbnailsLanding } from '@/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding';
 import { PayLanding } from '@/components/features/pay/PayLanding';
 import { ArtistNotificationsLanding } from '@/components/marketing/artist-notifications/ArtistNotificationsLanding';
 import { ArtistProfileLandingRoute } from '@/components/marketing/artist-profile/ArtistProfileLandingRoute';
@@ -175,8 +174,6 @@ const RENDERERS: Readonly<Record<string, () => ReactElement>> = {
   ),
   '(marketing)/download/page.tsx': () => <DownloadPage />,
   '(marketing)/pay/page.tsx': () => <PayLanding />,
-  '(marketing)/instant-merch/page.tsx': () => <InstantMerchLanding />,
-  '(marketing)/youtube-thumbnails/page.tsx': () => <YoutubeThumbnailsLanding />,
   '(marketing)/product/link-analytics/page.tsx': () => <LinkAnalyticsLanding />,
   '(marketing)/product/page.tsx': () => <ProductLanding />,
   '(marketing)/product/command-palette/page.tsx': () => (

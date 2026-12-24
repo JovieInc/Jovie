@@ -79,7 +79,7 @@ describe('screen-cert fixture profile root', () => {
 
     expect(getProfileAndLinksMock).not.toHaveBeenCalled();
     expect(notFoundMock).not.toHaveBeenCalled();
-    expect(html).toContain('Screen Cert Fixture');
+    expect(html).toContain('Ivo Lindqvist');
   });
 
   it('still 404s the reserved handle on a production deployment', async () => {
@@ -102,6 +102,6 @@ describe('screen-cert fixture profile root', () => {
 
     expect(getProfileAndLinksMock).not.toHaveBeenCalled();
     expect(metadata.robots).toEqual({ index: false, follow: false });
-    expect(metadata.title).toBe('Screen Cert Fixture | Jovie');
+    expect(metadata.title).toBe('Ivo Lindqvist | Jovie');
   });
 });

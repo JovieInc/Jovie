@@ -25,7 +25,7 @@ export function getCheckoutHeaderHint(params: {
     return `Here's what ${displayName} adds to your profile.`;
   }
   if (isDefaultUpsell && username) {
-    return `Your profile, links, and fan capture are live at jov.ie/${username}. ${requireClaim('price.free')} Here's what ${displayName} adds on top.`;
+    return `Your profile, links, and audience capture are live at jov.ie/${username}. ${requireClaim('price.free')} Here's what ${displayName} adds on top.`;
   }
   if (username) {
     return `Your profile is live and stays free either way. Here's what ${displayName} adds on top.`;

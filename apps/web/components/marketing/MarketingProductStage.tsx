@@ -8,8 +8,10 @@ export interface MarketingProductStageProps {
    * crop: the product runs under the fade at the stage foot (feature pages).
    * contain: the product sits centred and clear of the fade (live demos whose
    * controls must stay reachable).
+   * screen: a full app screen that brings its own frame, edge to edge at the
+   * full container width, with no stage edge, padding or empty foot.
    */
-  readonly fit?: 'crop' | 'contain';
+  readonly fit?: 'crop' | 'contain' | 'screen';
   readonly className?: string;
   readonly children: React.ReactNode;
 }

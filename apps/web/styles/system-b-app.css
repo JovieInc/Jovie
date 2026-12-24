@@ -315,6 +315,129 @@
   container: onboarding-frame / inline-size;
 }
 
+/* JOV-17962: the /start canvas is black with one light falling from above.
+   No shell, no panel. */
+.system-b-onboarding-step-light {
+  background-image: radial-gradient(
+    ellipse 110% 24% at 68% 0%,
+    var(--color-accent-blue),
+    transparent
+  );
+  opacity: 0.14;
+}
+
+@media (width >= 40rem) {
+  .system-b-onboarding-step-light {
+    background-image: radial-gradient(
+      ellipse 50% 44% at 68% 0%,
+      var(--color-accent-blue),
+      transparent
+    );
+    opacity: 0.18;
+  }
+}
+
+.system-b-onboarding-step-mark {
+  opacity: 0.3;
+}
+
+/* The mark is also the account menu: full strength while it is in use. */
+button:is(:hover, :focus-visible, [data-state="open"])
+  > .system-b-onboarding-step-mark {
+  opacity: 1;
+}
+
+/* One headline height for every step: its middle is 172px from the top at
+   390x844 and 232px at 1440x900 (header + this padding + half a line).
+   Shorter screens give the space back in proportion, and very large text on
+   a short screen takes all of it (`100dvh - 20rem` reaches zero). */
+.system-b-onboarding-step-heading {
+  padding-top: clamp(0px, 100dvh - 20rem, min(6rem, 11.375dvh));
+  text-align: center;
+}
+
+.system-b-onboarding-step-heading > h1 {
+  font-size: 2rem;
+  font-weight: var(--font-weight-normal);
+  letter-spacing: -0.02em;
+  line-height: 2.5rem;
+}
+
+.system-b-onboarding-step-heading > p {
+  margin-top: 0.3125rem;
+  color: var(--color-text-tertiary-token);
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
+}
+
+.system-b-onboarding-who-input {
+  margin-top: clamp(0.25rem, 100dvh - 20rem, 2.125rem);
+  font-size: 1.5rem;
+  line-height: 2.25rem;
+}
+
+/* The approved step draws no box: the caret is the focus cue, and the frame's
+   transparent outline turns visible in forced colors. */
+.system-b-onboarding-who-input > [data-component="composite-field"] {
+  min-height: 0;
+  padding: 0;
+}
+
+.system-b-onboarding-who-input
+  > [data-component="composite-field"]:has(input:focus-visible) {
+  outline: 2px solid transparent;
+  box-shadow: none;
+}
+
+.system-b-onboarding-who-input input {
+  caret-color: var(--color-accent);
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.system-b-onboarding-who-input.text-base {
+  font-size: var(--text-base);
+}
+
+/* Holds three matches, so results arriving never move the way out below. */
+.system-b-onboarding-who-results {
+  flex-shrink: 0;
+  min-height: min(18.25rem, max(0px, 100dvh - 34rem));
+  margin-top: clamp(0.25rem, 100dvh - 20rem, 1.4375rem);
+  padding-bottom: clamp(0px, 100dvh - 20rem, var(--space-4));
+}
+
+@media (width >= 40rem) {
+  .system-b-onboarding-step-heading {
+    padding-top: clamp(0px, 100dvh - 20rem, min(8.875rem, 15.778dvh));
+  }
+
+  .system-b-onboarding-step-heading > h1 {
+    font-size: 2.75rem;
+    line-height: 3.25rem;
+  }
+
+  .system-b-onboarding-step-heading > p {
+    margin-top: 0.5625rem;
+  }
+
+  .system-b-onboarding-who-input {
+    margin-top: clamp(0.25rem, 100dvh - 20rem, 2.25rem);
+    font-size: 1.75rem;
+    line-height: 2.5rem;
+  }
+
+  .system-b-onboarding-who-results {
+    min-height: min(16.75rem, max(0px, 100dvh - 36rem));
+    margin-top: clamp(0.25rem, 100dvh - 20rem, 1.5rem);
+  }
+}
+
+/* The steps sit on the canvas: transcript and dock surfaces stay clear. */
+.system-b-onboarding-step-frame {
+  --app-shell-content-surface: transparent;
+}
+
 .system-b-onboarding-preview-column {
   display: none;
 }
@@ -391,6 +514,17 @@
    browsers that do not yet support dividing two lengths in calc(). */
 .system-b-onboarding-rail-phone .mobile-web-screen > div {
   zoom: min(1, tan(atan2(100cqi, 17.75rem)));
+}
+
+/* JOV-17936: the featured card leads with a full-width cover on the public
+   phone profile, which pushes Listen now under the rail phone's bottom edge.
+   The rail previews the first screen without scrolling, so the cover keeps
+   its square and shared left edge at a fixed preview size here. */
+.system-b-onboarding-rail-phone
+  .profile-mode-card[data-layout="lead"]
+  [data-slot="media"]
+  > * {
+  width: var(--space-32);
 }
 
 :where(.system-b-onboarding-empty-state) {
