@@ -34,7 +34,7 @@ describe('rendered page check opt-outs', () => {
     expect(findOptOuts()).toEqual([
       "components/homepage/HomepageEditorial.tsx: className='hv3-stage hv3-stage--hero'",
       "components/homepage/HomepageEditorial.tsx: className='hv3-stage hv3-stage--profile'",
-      'TODO',
+      "components/homepage/HomepageEditorial.tsx: className='hv3-stage hv3-stage--releases hv3-frame'",
     ]);
   });
 });

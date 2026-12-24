@@ -1954,6 +1954,7 @@
   "tests/unit/marketing/correction-pyramid-guards.test.ts",
   "tests/unit/marketing/cta-neutral-style-guard.test.ts",
   "tests/unit/marketing/demovideo-system-b-style-guard.test.ts",
+  "tests/unit/marketing/dom-certification-opt-outs.test.ts",
   "tests/unit/marketing/download-artist-notifications-filler-guard.test.ts",
   "tests/unit/marketing/download-system-b-style-guard.test.ts",
   "tests/unit/marketing/editorial-backgrounds.test.ts",
