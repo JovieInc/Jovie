@@ -460,15 +460,15 @@ test('the dialog focus trap hook is behavior, not paint', () => {
   assert.equal(routeChangedFiles(files).shouldReview, false);
 });
 
-test('other content-record files stay unsupported surfaces', () => {
+test('homepage content records are photographed on the homepage that reaches them', () => {
   assert.deepEqual(
-    routeChangedFiles(['apps/web/lib/content-records/kind.ts']).missingCoverage,
-    [
-      {
-        file: 'apps/web/lib/content-records/kind.ts',
-        reason: 'unsupported-surface',
-      },
-    ]
+    routeChangedFiles(['apps/web/lib/content-records/kind.ts']),
+    {
+      shouldReview: true,
+      routes: ['/'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
   );
 });
 

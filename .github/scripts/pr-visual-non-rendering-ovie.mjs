@@ -107,9 +107,14 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/customer-voice/signature.ts',
   // Receipt validation, carry and status projection return data, not markup.
   // Ledger/readback suites prove them; Ovie renderers still require capture.
+  // JOV-17789: certification specs, verdict math and its read-only dry run.
+  'apps/web/lib/ovie/certifications/certification-spec.ts',
+  'apps/web/lib/ovie/certifications/certification-verdict.cli.ts',
+  'apps/web/lib/ovie/certifications/certification-verdict.ts',
   'apps/web/lib/ovie/certifications/golden-path-funnel.ts',
   'apps/web/lib/ovie/certifications/golden-path-status.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-carry.ts',
+  'apps/web/lib/ovie/certifications/prod-golden-path-check-runs.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
   // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.

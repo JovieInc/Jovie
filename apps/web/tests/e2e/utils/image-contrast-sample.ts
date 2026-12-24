@@ -160,13 +160,23 @@ export async function readContrastHideBoxes(
     )) {
       const index = element.getAttribute(attribute);
       if (index === null) continue;
+      // Glyphs paint inside the content box. Padding and rounded corners of
+      // a filled pill or button let the parent surface show through, and
+      // sampling them reads that surface as the glyph's background.
       const rect = element.getBoundingClientRect();
-      boxes[index] = {
-        x: rect.x,
-        y: rect.y,
-        width: rect.width,
-        height: rect.height,
-      };
+      const style = getComputedStyle(element);
+      const inset = (side: 'top' | 'right' | 'bottom' | 'left') =>
+        (Number.parseFloat(style.getPropertyValue(`padding-${side}`)) || 0) +
+        (Number.parseFloat(style.getPropertyValue(`border-${side}-width`)) ||
+          0);
+      const left = inset('left');
+      const top = inset('top');
+      const width = rect.width - left - inset('right');
+      const height = rect.height - top - inset('bottom');
+      boxes[index] =
+        width > 0 && height > 0
+          ? { x: rect.x + left, y: rect.y + top, width, height }
+          : { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
     }
     return boxes;
   }, hideAttribute);

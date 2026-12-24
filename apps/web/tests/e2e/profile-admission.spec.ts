@@ -13,6 +13,7 @@ import {
   waitForSettledProfile,
   waitForSettledProfileLayout,
 } from './utils/profile-admission-layout';
+import { registerProfileDesktopEdgeTests } from './utils/profile-desktop-edges-admission';
 import {
   expectDesktopSurfaceBuildMatches,
   expectedPublicProfileLayout,
@@ -370,16 +371,13 @@ test.describe('public profile browser admission', () => {
     ).toBeVisible();
     await expect(page.getByTestId('profile-bottom-nav')).toHaveCount(0);
 
-    // Home overview grid: 4:5 cover left, with the caption, Selected work
-    // and Events in the center column. The admission fixture
-    // ships fan capture off, so the Get-updates/Payments side rail is
-    // legitimately absent here (rail-enabled=false) — the rail's own
-    // contract is pinned by the desktop-surface unit test with capture on.
+    // Home overview grid (JOV-17937): photo and identity left; Selected
+    // work, Pay and Events right. The admission fixture ships fan capture
+    // off, so the Get updates row is legitimately absent here.
     const surface = page.getByTestId('profile-desktop-surface');
     await expect(surface).toHaveAttribute('data-mode', 'profile');
     const overview = page.getByTestId('profile-desktop-home-overview');
     await expect(overview).toBeVisible();
-    await expect(overview).toHaveAttribute('data-side-rail-enabled', 'false');
     const cover = page.getByTestId('profile-desktop-cover');
     await expect(cover).toBeVisible();
     const caption = overview.getByTestId('profile-desktop-caption');
@@ -404,7 +402,6 @@ test.describe('public profile browser admission', () => {
       return {
         cover: box('profile-desktop-cover'),
         cards: box('profile-desktop-secondary-grid'),
-        rail: box('profile-desktop-side-rail'),
       };
     });
     expect(geometry.cover, 'cover must render').not.toBeNull();
@@ -916,6 +913,7 @@ test.describe('public profile browser admission', () => {
 
   registerProfileNameAdmissionTests();
   registerProfileOverviewColumnTests();
+  registerProfileDesktopEdgeTests();
 
   test('deliberate red detects a desktop artist name escaping its cover', async ({
     page,

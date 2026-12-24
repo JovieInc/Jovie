@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { musicBrainzBudget } from '@/lib/dsp-enrichment/providers/musicbrainz-retry';
 import type {
   MusicBrainzArtist,
   MusicBrainzRelation,
@@ -269,7 +270,9 @@ export function createDefaultInHouseSources(
         `upc=${encodeURIComponent(upc)}&entity=album&country=${territory.toLowerCase()}`
       ),
       import('@/lib/dsp-enrichment/providers/musicbrainz').then(module =>
-        module.lookupMusicBrainzReleaseByBarcode(upc).catch(() => null)
+        module
+          .lookupMusicBrainzReleaseByBarcode(upc, musicBrainzBudget(signal))
+          .catch(() => null)
       ),
       spotifyAlbumsByUpc(upc, signal, health),
       deezerAlbumsByUpc(upc, signal, health),
@@ -461,7 +464,10 @@ export function createDefaultInHouseSources(
       const { matchMusicBrainzArtistByName } = await import(
         '@/lib/dsp-enrichment/providers/musicbrainz'
       );
-      const matched = await matchMusicBrainzArtistByName(name, signal);
+      const matched = await matchMusicBrainzArtistByName(
+        name,
+        musicBrainzBudget(signal)
+      );
       if (matched?.status === 'ambiguous') {
         return matched.artists.map(artist => ({
           name: artist.name,
@@ -511,7 +517,7 @@ export function createDefaultInHouseSources(
         if (!mbid) return [];
         const artist = await getMusicBrainzArtist(mbid, {
           includeReleaseGroups: true,
-          signal,
+          signal: musicBrainzBudget(signal),
         });
         return artist ? [artistFromMusicBrainz(artist)] : [];
       }
@@ -523,7 +529,10 @@ export function createDefaultInHouseSources(
         !isArtistUrl(href, provider)
       )
         return [];
-      const matches = await lookupMusicBrainzArtistsByUrl(href, signal);
+      const matches = await lookupMusicBrainzArtistsByUrl(
+        href,
+        musicBrainzBudget(signal)
+      );
       if (matches.length > 1)
         return matches.map(artist => ({
           name: artist.name,
@@ -536,7 +545,7 @@ export function createDefaultInHouseSources(
         const artist = await getMusicBrainzArtist(only.id, {
           includeReleaseGroups: true,
           waitForQuota: true,
-          signal,
+          signal: musicBrainzBudget(signal),
         });
         if (!artist) return [];
         const candidate = artistFromMusicBrainz(artist);
@@ -569,7 +578,7 @@ export function createDefaultInHouseSources(
       );
       const artist = await getMusicBrainzArtist(mbid, {
         includeReleaseGroups: true,
-        signal,
+        signal: musicBrainzBudget(signal),
       });
       if (!artist) return null;
       return artistFromMusicBrainz(artist);
@@ -578,9 +587,10 @@ export function createDefaultInHouseSources(
       const { lookupMusicBrainzRecordingUrlRels } = await import(
         '@/lib/dsp-enrichment/providers/musicbrainz'
       );
-      const relations = await lookupMusicBrainzRecordingUrlRels(isrc).catch(
-        () => []
-      );
+      const relations = await lookupMusicBrainzRecordingUrlRels(
+        isrc,
+        musicBrainzBudget(signal)
+      ).catch(() => []);
       return linksFromRelations(relations);
     },
   };

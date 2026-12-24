@@ -22,6 +22,8 @@ export interface PublicProfileFixtureProps {
   readonly longTitles?: boolean;
   readonly longName?: boolean;
   readonly preview?: boolean;
+  /** Trims the catalog to one release or none (desktop fill/alignment). */
+  readonly releases?: 'one' | 'none';
   readonly state?: string;
   readonly tourDates?: readonly TourDateViewModel[];
   readonly utilities?: ProfileUtilities;
@@ -41,6 +43,7 @@ export function PublicProfileFixture({
   longTitles = false,
   longName = false,
   preview = false,
+  releases,
   state = 'unclaimed',
   tourDates = HOMEPAGE_PROFILE_PREVIEW_TOUR_DATES,
   utilities,
@@ -62,14 +65,19 @@ export function PublicProfileFixture({
       contacts={[...HOMEPAGE_PROFILE_PREVIEW_CONTACTS]}
       showPayButton
       allowFanCapture={fanCapture}
-      latestRelease={HOMEPAGE_PROFILE_PREVIEW_RELEASES.live}
+      latestRelease={
+        releases === 'none' ? null : HOMEPAGE_PROFILE_PREVIEW_RELEASES.live
+      }
       profileSettings={{ showOldReleases: true }}
       genres={artist.genres ?? []}
       photoDownloadSizes={[]}
       pressPhotos={[]}
       allowPhotoDownloads={false}
       tourDates={[...tourDates]}
-      releases={HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES.map(release =>
+      releases={HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES.slice(
+        0,
+        releases === 'none' ? 0 : releases === 'one' ? 1 : undefined
+      ).map(release =>
         longTitles
           ? {
               ...release,

@@ -128,7 +128,7 @@ export function inputIdentity(mode, env = process.env) {
     {
       triage: env.WARDEN_TRIAGE ?? 'on',
       push: env.WARDEN_PUSH_REVIEW ?? 'off',
-      local: env.WARDEN_LOCAL_REVIEW ?? 'warn',
+      local: env.WARDEN_LOCAL_REVIEW ?? 'off',
       timeout: env.WARDEN_TIMEOUT_SECONDS ?? '180',
     },
   ]);

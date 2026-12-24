@@ -26,6 +26,7 @@ function toPlaybookStep(item: DefaultTemplateItem): PlaybookStep {
     agentAssist: item.aiWorkflowId
       ? { agentType: item.aiWorkflowId }
       : undefined,
+    usefulAfterRelease: item.usefulAfterRelease,
   };
 }
 
@@ -47,3 +48,16 @@ export const MUSIC_RELEASE_PLAYBOOK: PlaybookTemplate = {
   sources: [],
   steps: DEFAULT_RELEASE_TASK_TEMPLATE.map(toPlaybookStep),
 };
+
+/**
+ * The plan for a release that is already out: only the steps that still help,
+ * such as credits, lyrics, Canvas, motion artwork and the smart link.
+ */
+export const RELEASED_MUSIC_PLAYBOOK: PlaybookTemplate = {
+  ...MUSIC_RELEASE_PLAYBOOK,
+  steps: MUSIC_RELEASE_PLAYBOOK.steps.filter(step => step.usefulAfterRelease),
+};
+
+export function musicReleasePlaybookFor(released: boolean): PlaybookTemplate {
+  return released ? RELEASED_MUSIC_PLAYBOOK : MUSIC_RELEASE_PLAYBOOK;
+}

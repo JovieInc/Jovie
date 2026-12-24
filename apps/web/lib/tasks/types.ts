@@ -51,6 +51,9 @@ export interface TaskView {
   readonly agentError: string | null;
   readonly releaseId: string | null;
   readonly releaseTitle: string | null;
+  /** Release day of the linked release; older releases fold into one line. */
+  readonly releaseDate?: Date | null;
+  readonly releaseArtworkUrl?: string | null;
   readonly parentTaskId: string | null;
   readonly category: string | null;
   readonly dueAt: Date | null;

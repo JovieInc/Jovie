@@ -1303,6 +1303,20 @@
       "when": 1797977031776,
       "tag": "0206_stripe_event_processed_by",
       "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1798053908437,
+      "tag": "0207_release_task_catalog_useful_after_release",
+      "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1798064478420,
+      "tag": "0208_merch_rights_checks",
+      "breakpoints": true
     }
   ]
 }

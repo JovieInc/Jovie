@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { openAuthEmailStep } from '../helpers/auth-email-step';
 import {
   assertExactNavigationUrl,
   primeVercelBypassCookie,
@@ -210,6 +211,25 @@ function startControls(page: Page) {
   };
 }
 
+// Full pages: email is a third method row that opens its own step (Pen
+// odZZY, JOV-17935).
+function pageMethodControls(page: Page) {
+  const scope = page.locator('[data-auth-sso-surface]').first();
+  return {
+    'Continue with Apple': scope.getByRole('button', { name: /apple/i }),
+    'Continue with Google': scope.getByRole('button', { name: /google/i }),
+    'Continue with email': scope.getByRole('button', {
+      name: 'Continue with email',
+    }),
+  };
+}
+
+function pageEmailControls(page: Page) {
+  const { 'Email field': field, 'Send sign-in code': send } =
+    startControls(page);
+  return { 'Email field': field, 'Send sign-in code': send };
+}
+
 async function reachCodeStep(page: Page) {
   // Never send a real email: the send call is answered locally.
   await page.route(OTP_SEND_ROUTE, route =>
@@ -251,9 +271,9 @@ for (const pathname of ['/signin', '/signup']) {
           await expectWaitlistUsable(page, viewport.desktop);
           return;
         }
-        const overlays = await showOverlays(page);
-        const controls = startControls(page);
-        for (const control of Object.values(controls))
+        let overlays = await showOverlays(page);
+        const methods = pageMethodControls(page);
+        for (const control of Object.values(methods))
           await expect(control).toBeVisible();
         // Pen odZZY: the column sits on the blue gradient backdrop.
         await expect(page.locator('[data-auth-backdrop]')).toHaveCount(1);
@@ -269,6 +289,12 @@ for (const pathname of ['/signin', '/signup']) {
           .boundingBox();
         expect(hitBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 
+        if (viewport.desktop) await expectClearOnFirstView(methods, overlays);
+        await expectReachable(methods);
+
+        await openAuthEmailStep(page);
+        overlays = await showOverlays(page);
+        const controls = pageEmailControls(page);
         if (viewport.desktop) await expectClearOnFirstView(controls, overlays);
         await expectReachable(controls);
 

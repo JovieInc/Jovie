@@ -204,7 +204,7 @@ describe('TourModePanel', () => {
       'OUTPUT'
     );
     const heading = screen.getByText('No upcoming shows');
-    expect(heading).toHaveClass('text-secondary-token');
+    expect(heading).toHaveClass('text-primary-token');
     expect(
       screen.getByText('Get alerted when shows are announced.')
     ).toBeVisible();

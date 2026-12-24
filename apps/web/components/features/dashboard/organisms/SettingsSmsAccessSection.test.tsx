@@ -32,6 +32,7 @@ describe('SettingsSmsAccessSection', () => {
     const message = container.querySelector('p.text-error');
     expect(message).toHaveTextContent('Request failed');
     expect(message?.className).not.toMatch(/\bred-\d/);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('renders the request button when there is no error', () => {
