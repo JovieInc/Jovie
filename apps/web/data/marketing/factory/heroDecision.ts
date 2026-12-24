@@ -176,7 +176,7 @@ export const HERO_CODE_BINDING_BY_VARIANT = {
  */
 export const UNLOCKED_HERO_CODE_VARIANTS = [
   // centered-handle-claim retired from unlocked (unused in route manifest).
-  'centered-phone',
+  'centered-stage',
   'centered-none',
   // Freed when split-link-claim locked to left-phone (JOV-14242). /pay and
   // /product still bind this until they converge on the locked claim hero.

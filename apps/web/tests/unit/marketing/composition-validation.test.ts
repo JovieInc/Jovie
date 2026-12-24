@@ -62,7 +62,7 @@ describe('marketing composition registry gate', () => {
       codes(
         composition([
           section('hero', 'centered-none'),
-          section('hero', 'centered-phone', 1),
+          section('hero', 'centered-stage', 1),
         ])
       )
     ).toEqual(

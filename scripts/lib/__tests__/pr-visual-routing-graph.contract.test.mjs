@@ -19,6 +19,17 @@ test('a loading boundary is photographed on its static route, not the homepage',
   );
 });
 
+test('the graph never photographs a development-only page the capture build 404s', () => {
+  const routes = routeChangedFiles([
+    'apps/web/components/site/MarketingChrome.css',
+  ]).routes;
+  assert.ok(routes.length > 0);
+  assert.ok(
+    routes.every(route => !route.startsWith('/exp/')),
+    routes.join()
+  );
+});
+
 test('a route handler is not a screen and is not sent to one', () => {
   assert.deepEqual(
     routeChangedFiles([
