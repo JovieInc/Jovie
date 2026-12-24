@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { shipIntent } from './lib/auto-ready-provenance.mjs';
+import { hasParkMarker, shipIntent } from './lib/auto-ready-provenance.mjs';
 import { capGate, capVia } from './lib/open-pr-cap.mjs';
 import { createAndRecheck } from './lib/pr-open-create.mjs';
 import { parsePrOpenArgv as parse } from './lib/pr-open-parse.mjs';
@@ -19,6 +19,7 @@ import { scrubPrText } from './lib/pr-prose.mjs';
 import {
   armShipping,
   runGithub as gh,
+  holdParked,
   keepPublicationDraft,
   publicationPriority,
   publishHead,
@@ -472,6 +473,7 @@ export async function refreshBodyChecks(
     github = gh,
     pause = ms => new Promise(resolve => setTimeout(resolve, ms)),
     log = console.log,
+    saved = () => {},
   } = {}
 ) {
   const runs = () =>
@@ -513,6 +515,7 @@ export async function refreshBodyChecks(
     } else {
       edit(body);
     }
+    saved();
     for (let attempt = 0; attempt < 5; attempt++) {
       const fresh = runs().filter(
         r =>
@@ -758,6 +761,7 @@ export async function main(
     );
     if (a.dryRun || a.cmd === 'check') return 0;
     if (diff.pending.length && a.cmd === 'open') return 75;
+    const subject = { title, body, labels, files: files.map(f => f.filename) };
     if (a.cmd === 'update') {
       const current = githubJson(a.repo, prViewArgs(a.number), github);
       if (
@@ -769,17 +773,14 @@ export async function main(
         throw new Error(
           'target: PR changed during preparation; run update again'
         );
-      await refreshBodyChecks(a.repo, pr, body, title, { github, pause, log });
+      const parked = hasParkMarker(body);
+      const saved = () => parked && holdParked(github, a, log);
+      const io = { github, pause, log, saved };
+      await refreshBodyChecks(a.repo, pr, body, title, io);
+      if (parked) return 0;
       if (pr.baseRefName && pr.baseRefName !== 'main') return 0;
-      const subject = {
-        number: pr.number,
-        title,
-        body,
-        labels,
-        branch: pr.headRefName,
-        files: files.map(f => f.filename),
-      };
-      if (a.ready && current.isDraft !== false && capped(subject)) return 75;
+      const updated = { ...subject, number: pr.number, branch: pr.headRefName };
+      if (a.ready && current.isDraft !== false && capped(updated)) return 75;
       return armShipping(github, a, String(a.number), log);
     }
     const { automaticPriority, priority: capacityPriority } =
@@ -817,15 +818,7 @@ export async function main(
       const keepDraft =
         a.base !== 'main' ||
         keepPublicationDraft({ body, branch, title, labels });
-      const overLimit =
-        !keepDraft &&
-        capped({
-          title,
-          body,
-          labels,
-          branch,
-          files: files.map(f => f.filename),
-        });
+      const overLimit = !keepDraft && capped({ ...subject, branch });
       if (overLimit && !waitsForLane(a, log)) return 75;
       const { made, recheck } = createAndRecheck(
         a,

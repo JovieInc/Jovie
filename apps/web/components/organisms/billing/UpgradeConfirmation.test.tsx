@@ -1,8 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { UpgradeConfirmation } from './UpgradeConfirmation';
+
+vi.mock('next/link', () => ({
+  default: ({
+    prefetch,
+    ...props
+  }: ComponentProps<'a'> & { readonly prefetch?: boolean | null }) => (
+    <a data-prefetch={String(prefetch ?? 'auto')} {...props} />
+  ),
+}));
 
 const PREVIEW = <figure data-testid='preview'>Page</figure>;
 
@@ -36,6 +46,10 @@ describe('UpgradeConfirmation', () => {
     expect(screen.getByRole('link', { name: 'Open Page' })).toHaveAttribute(
       'href',
       '/ivo'
+    );
+    expect(screen.getByRole('link', { name: 'Open Page' })).toHaveAttribute(
+      'data-prefetch',
+      'false'
     );
     expect(screen.getByTestId('checkout-success-status')).toHaveTextContent(
       'Payment confirmed.'
@@ -88,5 +102,39 @@ describe('UpgradeConfirmation', () => {
     expect(
       screen.queryByTestId('checkout-success-status')
     ).not.toBeInTheDocument();
+  });
+
+  it('keeps one primary action when only a fresh check is possible', async () => {
+    const onCheckAgain = vi.fn();
+    render(
+      <UpgradeConfirmation
+        kind='recovery'
+        title='Checkout not confirmed'
+        subtitle='We could not confirm this checkout.'
+        onCheckAgain={onCheckAgain}
+      />
+    );
+    const check = screen.getByTestId('checkout-check-again');
+    expect(check.tagName).toBe('BUTTON');
+    expect(screen.queryByTestId('checkout-resume-open-session')).toBeNull();
+    await userEvent.click(check);
+    expect(onCheckAgain).toHaveBeenCalledOnce();
+  });
+
+  it('resumes the open Stripe checkout with a plain link to Stripe', () => {
+    render(
+      <UpgradeConfirmation
+        kind='recovery'
+        title="Payment didn't go through"
+        subtitle='Nothing was charged.'
+        openCheckoutUrl='https://checkout.stripe.com/c/pay/cs_2'
+      />
+    );
+    const resume = screen.getByTestId('checkout-resume-open-session');
+    expect(resume.tagName).toBe('A');
+    expect(resume).toHaveAttribute(
+      'href',
+      'https://checkout.stripe.com/c/pay/cs_2'
+    );
   });
 });

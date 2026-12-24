@@ -2,6 +2,9 @@
   "id": "web.billing-youtube-thumbnails",
   "platform": "web",
   "owner": "billing-youtube-thumbnails",
-  "sources": ["apps/web/app/billing/youtube-thumbnails/page.tsx"],
+  "sources": [
+    "apps/web/app/billing/youtube-thumbnails/page.tsx",
+    "apps/web/app/billing/youtube-thumbnails/layout.tsx"
+  ],
   "viewports": ["desktop", "mobile"]
 }
