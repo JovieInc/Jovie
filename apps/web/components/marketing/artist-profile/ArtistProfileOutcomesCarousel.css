@@ -26,3 +26,69 @@
     row-gap: var(--space-3);
   }
 }
+
+/* One picture: the same profile on four phones, one per outcome. On a phone
+   each screen is cropped to the part that changes, so nothing is shrunk. */
+.ap-outcomes__phones {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16) var(--space-8);
+  max-width: 24rem;
+  margin: clamp(var(--space-10), 5vw, var(--space-16)) auto 0;
+}
+
+@media (max-width: 63.99rem) {
+  .ap-outcomes__phones .ap-outcomes__shot {
+    object-fit: cover;
+    object-position: 50% 82%;
+  }
+
+  /* The show list starts higher than the cover card and the pay sheet. */
+  .ap-outcomes__phone[data-mode="touring"] .ap-outcomes__shot {
+    object-position: 50% 57%;
+  }
+}
+
+.ap-outcomes__phones .ap-outcomes__shot {
+  object-fit: cover;
+}
+
+@media (min-width: 40rem) {
+  .ap-outcomes__phones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 44rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .ap-outcomes__phones {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: none;
+  }
+}
+
+/* The page's one accent, off centre, behind the top of a picture. */
+.ap-outcomes--phones .ap-outcomes__phones::before {
+  position: absolute;
+  z-index: -1;
+  top: -10rem;
+  left: 38%;
+  right: -12%;
+  height: 40rem;
+  content: "";
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    var(--color-accent-blue),
+    transparent 70%
+  );
+  opacity: 0.14;
+}
+
+@media (prefers-contrast: more) {
+  .ap-outcomes--phones .ap-outcomes__phones::before {
+    display: none;
+  }
+}

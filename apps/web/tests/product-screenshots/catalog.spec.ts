@@ -5,6 +5,10 @@ import {
   APP_FLAG_OVERRIDES_COOKIE,
   FF_OVERRIDES_KEY,
 } from '@/lib/flags/overrides';
+import {
+  CAPTURE_UNTIL_SELECTORS,
+  CLEAR_FOCUS_SCENARIO_IDS,
+} from '@/lib/screenshots/artist-profiles-page-scenarios';
 import { parseWhatsNewFeed, WHATS_NEW_PATH } from '@/lib/whats-new';
 import {
   getScreenshotScenario,
@@ -152,12 +156,25 @@ async function captureCatalogImage(
 ) {
   return replaceWithAtomicSibling(catalogPath, async nextPath => {
     if (scenario.captureTarget === 'locator' && scenario.captureSelector) {
-      await captureLocator(
-        page,
-        scenario.captureSelector,
-        nextPath,
-        scenario.capturePadding
-      );
+      const target = page.locator(scenario.captureSelector).first();
+      const untilSelector = CAPTURE_UNTIL_SELECTORS[scenario.id];
+      if (untilSelector) {
+        const box = await target.boundingBox();
+        const end = await page.locator(untilSelector).first().boundingBox();
+        if (!box || !end) throw new Error(`${scenario.id}: nothing to crop`);
+        await page.screenshot({
+          path: nextPath,
+          type: 'png',
+          clip: { ...box, height: end.y + end.height - box.y },
+        });
+      } else {
+        await captureLocator(
+          page,
+          scenario.captureSelector,
+          nextPath,
+          scenario.capturePadding
+        );
+      }
     } else if (scenario.cropAboveSelector) {
       const box = await page
         .locator(scenario.cropAboveSelector)
@@ -331,6 +348,12 @@ async function prepareScenario(
   }
   await waitForSettle(page);
   await hideTransientUI(page);
+  if (CLEAR_FOCUS_SCENARIO_IDS.includes(scenario.id)) {
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur();
+    });
+  }
   await assertNoDevOverlays(page);
 
   return scenario;

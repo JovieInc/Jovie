@@ -1021,7 +1021,7 @@ describe('current-main Pen source contracts (JOV-4961)', () => {
     });
     expect(variant('feature-grid', '4-ledger')).toMatchObject({
       status: 'active',
-      exemplar: { route: '/artist-profiles', section: 'outcomes' },
+      exemplar: { route: '/download', section: 'feature-grid' },
     });
     // Live routes still bind it, but none is a good reference to copy.
     expect(variant('feature-grid', '3-large')?.status).toBe('active');

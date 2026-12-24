@@ -108,6 +108,20 @@ describe('UnifiedSidebar certificate states', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['proof_needed', 'dashboard', true],
+    ['approved', 'dashboard', false],
+    ['proof_needed', 'admin', false],
+  ] as const)(
+    'claim %s in %s shows the claim link: %s',
+    (claimStage, section, shown) => {
+      renderUnifiedSidebar({ section, data: { claimStage } });
+      expect(screen.queryAllByTestId('claim-status-link')).toHaveLength(
+        shown ? 1 : 0
+      );
+    }
+  );
+
   it('has no axe violations in the shell rail', async () => {
     const { container } = renderUnifiedSidebar({ section: 'dashboard' });
     await expectNoA11yViolations(container);

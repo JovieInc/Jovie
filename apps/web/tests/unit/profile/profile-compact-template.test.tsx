@@ -1046,13 +1046,14 @@ describe('ProfileCompactTemplate', () => {
     }
   });
 
-  it('renders the compact bottom navigation without empty Events', async () => {
+  it('renders the compact tab strip without empty Events', async () => {
     render(
       <ProfileCompactTemplate
         mode='profile'
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
       />
     );
 
@@ -1074,6 +1075,27 @@ describe('ProfileCompactTemplate', () => {
     expect(
       within(bottomNav).queryByRole('button', { name: 'More options' })
     ).not.toBeInTheDocument();
+  });
+
+  it('draws no Music tab for a profile with no music (JOV-17936)', () => {
+    render(
+      <ProfileCompactTemplate
+        mode='profile'
+        artist={mockArtist}
+        socialLinks={[]}
+        contacts={[]}
+      />
+    );
+
+    const bottomNav = screen.getByTestId('profile-bottom-nav');
+    expect(
+      within(bottomNav).queryByRole('button', { name: 'Music' })
+    ).toBeNull();
+    for (const label of ['Home', 'About']) {
+      expect(
+        within(bottomNav).getByRole('button', { name: label })
+      ).toBeInTheDocument();
+    }
   });
 
   it('suppresses unowned fan capture and resolves subscribe deep links to home', async () => {
@@ -1911,6 +1933,7 @@ describe('ProfileCompactTemplate', () => {
         artist={mockArtist}
         socialLinks={[]}
         contacts={[]}
+        releases={mockReleases}
         profileBanner={
           <PublicClaimBanner
             profileHandle={mockArtist.handle}
