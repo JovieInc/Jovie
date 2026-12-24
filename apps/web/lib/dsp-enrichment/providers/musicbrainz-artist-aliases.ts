@@ -12,9 +12,15 @@ import {
 /** Published names only. A search hint is not a name the artist uses. */
 const NAME_ALIAS_TYPES = new Set(['Artist name', 'Legal name']);
 
-export function musicBrainzNameAliases(
-  artist: Pick<MusicBrainzArtist, 'aliases'>
-): string[] {
+type NameAlias = {
+  name: string;
+  type?: string;
+  ended?: boolean;
+};
+
+export function musicBrainzNameAliases(artist: {
+  aliases?: readonly NameAlias[] | null;
+}): string[] {
   const names = new Set<string>();
   for (const alias of artist.aliases ?? []) {
     if (alias.ended === true) continue;

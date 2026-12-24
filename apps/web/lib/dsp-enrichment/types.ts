@@ -240,7 +240,6 @@ export interface MusicBrainzArtist {
     'type-id'?: string;
     locale?: string;
     primary?: boolean;
-    ended?: boolean;
   }>;
   tags?: Array<{
     name: string;
