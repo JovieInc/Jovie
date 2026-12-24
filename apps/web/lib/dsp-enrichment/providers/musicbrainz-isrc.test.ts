@@ -70,13 +70,28 @@ describe('MusicBrainz ISRC recording selection', () => {
     );
     expect(chosen?.id).toBe('574eafc0-6909-4278-94fa-083ea5aefc61');
 
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(
-        Response.json({ recordings: [...PARADISE].reverse() })
-      )
-      .mockResolvedValueOnce(Response.json({ relations: [] }));
-    await lookupMusicBrainzRecordingUrlRels('GBAYE1101143');
-    expect(String(vi.mocked(fetch).mock.calls[1]?.[0])).toContain(chosen?.id);
+    const strong = {
+      ...PARADISE[1],
+      relations: [
+        { type: 'streaming', url: { resource: 'https://tidal.com/strong' } },
+      ],
+    };
+    const weak = {
+      ...PARADISE[0],
+      relations: [
+        { type: 'streaming', url: { resource: 'https://tidal.com/weak' } },
+      ],
+    };
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ recordings: [weak, strong].reverse() })
+    );
+    await expect(
+      lookupMusicBrainzRecordingUrlRels('GBAYE1101143')
+    ).resolves.toEqual(strong.relations);
+    const requested = String(vi.mocked(fetch).mock.calls[0]?.[0]);
+    expect(requested).toContain('/isrc/GBAYE1101143');
+    expect(requested).toContain('inc=url-rels');
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   });
 
   it('breaks an equal-strength tie on MBID, and skips a recording with no id', () => {
