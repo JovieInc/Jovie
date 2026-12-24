@@ -65,17 +65,19 @@ test('deliberate red: a new untagged segment string fails the ratchet', () => {
 
 test('an extra hit in a baselined file fails', () => {
   const scanned = scanSegmentLanguage();
-  const [file, perTerm] = Object.entries(scanned.counts)[0];
-  const [term, count] = Object.entries(perTerm)[0];
+  const recorded = readBaseline();
+  const [file, perTerm] = Object.entries(recorded)[0];
+  const [term, allowed] = Object.entries(perTerm)[0];
   const grown = {
     ...scanned,
-    counts: { ...scanned.counts, [file]: { ...perTerm, [term]: count + 1 } },
+    counts: {
+      ...scanned.counts,
+      [file]: { ...scanned.counts[file], [term]: allowed + 1 },
+    },
   };
-  const result = checkSegmentLanguage(undefined, {
-    scanned: grown,
-    recorded: readBaseline(),
-  });
+  const result = checkSegmentLanguage(undefined, { scanned: grown, recorded });
   assert.equal(result.failures.length, 1);
+  assert.ok(result.failures[0].startsWith(`${file}: ${allowed + 1} untagged`));
 });
 
 test('a resolved hit passes without a baseline edit (shrink-only)', () => {
