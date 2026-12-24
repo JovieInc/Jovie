@@ -30,6 +30,10 @@ if [ -n "${EXPIRES_AT:-}" ]; then
   args+=(--expires-at "$EXPIRES_AT")
 fi
 
+if [ "${SCHEMA_ONLY:-false}" = "true" ]; then
+  args+=(--schema-only)
+fi
+
 set +e
 CREATE_STDERR="$(mktemp)"
 trap 'rm -f "$CREATE_STDERR"' EXIT
@@ -63,6 +67,22 @@ else
       | select(.name == $name)
       | .id
     ' | head -1)"
+    if [ "${SCHEMA_ONLY:-false}" = "true" ]; then
+      EXISTING_INIT_SOURCE="$(echo "$BRANCHES_JSON" | jq -r --arg name "$BRANCH_NAME" '
+        (if type == "array" then . else (.branches // []) end)
+        | .[]
+        | select(.name == $name)
+        | .init_source // empty
+      ' | head -1)"
+      # The API accepts schema-only and reports parent-schema back.
+      case "$EXISTING_INIT_SOURCE" in
+        schema-only | parent-schema) ;;
+        *)
+          echo "Existing Neon branch $BRANCH_NAME is not schema-only (init_source=${EXISTING_INIT_SOURCE:-unknown}); refusing to reuse it."
+          exit 1
+          ;;
+      esac
+    fi
   else
     printf '%s\n%s\n' "$CREATE_JSON" "$CREATE_ERROR"
     exit 1

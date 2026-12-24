@@ -370,7 +370,7 @@ export function OnboardingCheckoutClient({
           humanConfirmed: true,
           returnTo,
           source: 'onboarding',
-          proofTermsShown: proofPending,
+          ...(proofPending ? { proofTermsShown: true } : {}),
           ...(!canClaimLive && { showBillingReceipt: true }),
         }),
       });
