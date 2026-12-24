@@ -22,7 +22,7 @@ import {
   DecisionCard,
   type DecisionCardStatus,
 } from '../decision-card/DecisionCard';
-import { MoreProofButton } from './MoreProofButton';
+import { MoreProofRequest } from './MoreProofRequest';
 import { OvieInboxMarkdownImage } from './OvieInboxMarkdownImage';
 import { useNowMinute } from './useNowMinute';
 import {
@@ -201,7 +201,7 @@ export function OvieInbox({
                   }
                 >
                   {item.moreProofProfileId ? (
-                    <MoreProofButton
+                    <MoreProofRequest
                       profileId={item.moreProofProfileId}
                       disabled={busy}
                       onAsked={refresh}

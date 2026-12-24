@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { DrawerButton } from '@/components/molecules/drawer';
 
 /** Asks a claiming artist for more proof. The claim keeps waiting. */
-export function MoreProofButton({
+export function MoreProofRequest({
   profileId,
   disabled,
   onAsked,

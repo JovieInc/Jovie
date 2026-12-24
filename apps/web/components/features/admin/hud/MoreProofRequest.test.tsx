@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
-import { MoreProofButton } from './MoreProofButton';
+import { MoreProofRequest } from './MoreProofRequest';
 
 const press = async (...statuses: number[]) => {
   const fetcher = vi.fn();
@@ -10,7 +10,9 @@ const press = async (...statuses: number[]) => {
   }
   vi.stubGlobal('fetch', fetcher);
   const onAsked = vi.fn();
-  render(<MoreProofButton profileId='p1' disabled={false} onAsked={onAsked} />);
+  render(
+    <MoreProofRequest profileId='p1' disabled={false} onAsked={onAsked} />
+  );
   await userEvent.click(
     screen.getByRole('button', { name: 'Ask For More Proof' })
   );
