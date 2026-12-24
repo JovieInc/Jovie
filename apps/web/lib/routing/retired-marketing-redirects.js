@@ -7,6 +7,8 @@
  * A retired route must not appear in the header, footer, sitemap or app links.
  */
 const retiredMarketingRedirects = [
+  // No /solutions index page ships; keep it off profile resolution.
+  { source: '/solutions', destination: '/solutions/artists' },
   // Duplicates of a better page.
   { source: '/alternatives', destination: '/compare' },
   { source: '/alternatives/linktree', destination: '/compare/linktree' },

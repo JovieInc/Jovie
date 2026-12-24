@@ -596,15 +596,6 @@ const nextConfig = {
         destination: '/artist-profiles',
         statusCode: 301,
       },
-      // No /solutions index page exists; send it to the shipped solutions
-      // route instead of falling through to profile resolution ("Profile
-      // not found").
-      {
-        source: '/solutions',
-        destination: '/solutions/artists',
-        permanent: true,
-      },
-      // JOV-17954: culled marketing pages go to the closest live page.
       ...retiredMarketingRedirects,
       {
         source: '/engagement-engine',
