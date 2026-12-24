@@ -5,6 +5,7 @@ import { SocialIcon } from '@/components/atoms/SocialIcon';
 import type { ContextMenuItemType } from '@/components/organisms/table';
 import { buildCopyMenuItems } from '@/features/ui/CopyableField';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
+import { getDspDisplayName, requireDspDisplayName } from '@/lib/dsp-registry';
 import {
   getTrackedShareIcon,
   groupTrackedPresetsBySource,
@@ -51,20 +52,31 @@ const RELEASE_STATUS_OPTIONS: ReadonlyArray<{
  * Falls back to ExternalLink for providers without a SocialIcon entry so new
  * providers degrade gracefully.
  */
-const PROVIDER_SOCIAL_ICON_MAP: Partial<Record<ProviderKey, string>> = {
-  spotify: 'spotify',
-  apple_music: 'apple_music',
-  youtube: 'youtube_music',
-  deezer: 'deezer',
-};
+const SOCIAL_ICON_PROVIDERS = new Set<ProviderKey>([
+  'spotify',
+  'apple_music',
+  'youtube',
+  'deezer',
+]);
+
+function providerSocialIcon(provider: ProviderKey): string | null {
+  if (!SOCIAL_ICON_PROVIDERS.has(provider)) return null;
+  if (provider === 'youtube') return 'youtube_music';
+  return getDspDisplayName(provider) ? provider : null;
+}
 
 const providerMenuIcon = (provider: ProviderKey): ReactNode => {
-  const platform = PROVIDER_SOCIAL_ICON_MAP[provider];
+  const platform = providerSocialIcon(provider);
   if (!platform) {
     return menuIcon('ExternalLink');
   }
   return <SocialIcon platform={platform} className='h-3.5 w-3.5' />;
 };
+
+function providerMenuLabel(provider: ProviderKey): string {
+  if (provider === 'youtube') return requireDspDisplayName('youtube_music');
+  return getDspDisplayName(provider) ?? provider;
+}
 
 export interface BuildReleaseActionsOptions {
   readonly release: ReleaseViewModel;
@@ -390,13 +402,6 @@ export function buildReleaseActions({
     'youtube',
     'deezer',
   ]);
-  const providerLabels: Partial<Record<ProviderKey, string>> = {
-    spotify: 'Spotify',
-    apple_music: 'Apple Music',
-    youtube: 'YouTube Music',
-    deezer: 'Deezer',
-  };
-
   const externalProviders = release.providers.filter(
     p => supportedProviders.has(p.key) && p.url
   );
@@ -406,7 +411,7 @@ export function buildReleaseActions({
     const provider = externalProviders[0];
     items.push({
       id: 'open-release',
-      label: `Open in ${providerLabels[provider.key] || provider.key}`,
+      label: `Open in ${providerMenuLabel(provider.key)}`,
       icon: providerMenuIcon(provider.key),
       onClick: () => {
         globalThis.open(provider.url, '_blank', 'noopener,noreferrer');
@@ -419,7 +424,7 @@ export function buildReleaseActions({
       icon: menuIcon('ExternalLink'),
       items: externalProviders.map(provider => ({
         id: `open-${provider.key}`,
-        label: `Open in ${providerLabels[provider.key] || provider.key}`,
+        label: `Open in ${providerMenuLabel(provider.key)}`,
         icon: providerMenuIcon(provider.key),
         onClick: () => {
           globalThis.open(provider.url, '_blank', 'noopener,noreferrer');

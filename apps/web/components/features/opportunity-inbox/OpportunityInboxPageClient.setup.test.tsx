@@ -320,6 +320,11 @@ describe('data-backed Home setup', () => {
         expect(screen.getByTestId('opportunity-inbox-scroll')).toContainElement(
           survey
         );
+        // Below the screen-tall Home column, so Home content that loads late
+        // never moves it (dashboard CLS gate, JOV-17992).
+        expect(
+          screen.getByTestId('opportunity-inbox-content')
+        ).not.toContainElement(survey);
       } else {
         expect(survey !== null).toBe(showSurvey);
       }
