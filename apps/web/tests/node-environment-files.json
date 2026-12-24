@@ -1030,6 +1030,7 @@
   "tests/lib/validation/",
   "tests/music-resolver/version-confidence-eval.test.ts",
   "tests/music-resolver/waterfall-adapters.test.ts",
+  "tests/scripts/audience-readiness-markers.test.ts",
   "tests/scripts/overnight-qa-controller-live.test.ts",
   "tests/scripts/overnight-qa-controller.test.ts",
   "tests/scripts/overnight-qa-issues.test.ts",
