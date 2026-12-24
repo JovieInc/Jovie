@@ -24,4 +24,12 @@ describe('ReleaseArtworkImage', () => {
       screen.getByRole('img', { name: 'Cover' }).closest('[data-artwork-frame]')
     ).toHaveAttribute('data-artwork-frame', 'hero');
   });
+
+  it('sends only the two sizes a fixed-size cover can use', () => {
+    render(<ReleaseArtworkImage src='/a.webp' alt='Cover' size={272} />);
+    const srcSet = screen
+      .getByRole('img', { name: 'Cover' })
+      .getAttribute('srcset');
+    expect(srcSet?.match(/ \dx/g)).toEqual([' 1x', ' 2x']);
+  });
 });
