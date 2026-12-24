@@ -29,7 +29,7 @@ export const PRESENCE_SURFACE_FILE =
 const UNCAPTURABLE_PRESENCE_ROUTES = new Set([
   '/app/presence',
   '/app/dashboard/presence',
-  '/app/admin/presence',
+  '/app/ov/presence',
 ]);
 
 export function capturableSignedInRoute(url) {

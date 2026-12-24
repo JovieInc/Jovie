@@ -268,6 +268,25 @@ test('the final assertion accepts a painted shell behind a producer dialog', asy
   }
 });
 
+test('a page behind the Ovie privacy lock is not evidence', async () => {
+  for (const mobile of [false, true]) {
+    const fixture = shellFixture(mobile);
+    await waitForAuthenticatedShell(fixture.page, '/app/ov/screenshots');
+    await assertAuthenticatedShell(fixture.page, '/app/ov/screenshots');
+    fixture.elements.set('lock', {
+      id: 'lock',
+      parent: 'page',
+      tag: 'div',
+      attrs: { 'data-workspace-lock': 'true' },
+      shown: true,
+    });
+    await assert.rejects(
+      assertAuthenticatedShell(fixture.page, '/app/ov/screenshots'),
+      /privacy lock covers \/app\/ov\/screenshots/
+    );
+  }
+});
+
 test('visible dashboard errors fail before and after the route producer', async () => {
   const fixture = shellFixture(true);
   await waitForAuthenticatedShell(fixture.page, '/app/tasks');

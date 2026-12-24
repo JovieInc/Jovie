@@ -93,4 +93,11 @@ export async function assertAuthenticatedShell(page, route) {
   if ((await shell.navigation.count()) === 0) {
     throw new Error('Captured app route did not render authenticated shell');
   }
+  if (
+    (await visible(page.locator('[data-workspace-lock="true"]')).count()) > 0
+  ) {
+    throw new Error(
+      `The Ovie privacy lock covers ${route}, so its picture shows none of the changed UI. Give the changed file a Storybook story.`
+    );
+  }
 }
