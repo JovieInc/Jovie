@@ -127,7 +127,7 @@ it('stores a claim when the retry parent is missing', async () => {
     missingRetryId,
     {
       token: 'claim-missing-retry',
-      purpose: 'alert',
+      purpose: 'report',
       claimedAt: now.toISOString(),
     },
     now

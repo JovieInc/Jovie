@@ -111,7 +111,7 @@ export type HandoffDecision =
         | 'malformed';
     }
   | { readonly kind: 'resend' }
-  | { readonly kind: 'alert'; readonly reason: HandoffStopReason };
+  | { readonly kind: 'report'; readonly reason: HandoffStopReason };
 
 export type HandoffRunReceipt = {
   readonly action:
@@ -299,7 +299,7 @@ export function decideHandoffAction(input: {
   if (desired.kind === 'resend' && input.remainingMs < SUMMER_CALL_BUDGET_MS) {
     return { kind: 'skip', reason: 'budget' };
   }
-  if (desired.kind === 'alert' && input.remainingMs < ALERT_CALL_BUDGET_MS) {
+  if (desired.kind === 'report' && input.remainingMs < ALERT_CALL_BUDGET_MS) {
     return { kind: 'skip', reason: 'budget' };
   }
   return desired;
@@ -420,16 +420,16 @@ function missingAttemptDecision(
 }
 
 function desiredAction(retry: HandoffRetryState, now: Date): HandoffDecision {
-  if (retry.stopReason) return { kind: 'alert', reason: retry.stopReason };
-  if (!retry.requestBody) return { kind: 'alert', reason: 'missing-body' };
+  if (retry.stopReason) return { kind: 'report', reason: retry.stopReason };
+  if (!retry.requestBody) return { kind: 'report', reason: 'missing-body' };
   if (pacificDay(now) !== retry.pacificDay) {
-    return { kind: 'alert', reason: 'pacific_day' };
+    return { kind: 'report', reason: 'pacific_day' };
   }
   if (retry.attempts >= MAX_SUMMER_ATTEMPTS) {
-    return { kind: 'alert', reason: 'exhausted' };
+    return { kind: 'report', reason: 'exhausted' };
   }
   if (!resendFitsPacificDay(now, retry.pacificDay)) {
-    return { kind: 'alert', reason: 'pacific_day' };
+    return { kind: 'report', reason: 'pacific_day' };
   }
   const last = Date.parse(retry.lastAttemptAt);
   if (Number.isNaN(last) || now.getTime() - last < RESEND_AFTER_MS) {
@@ -444,7 +444,7 @@ function budgetedAlert(
 ): HandoffDecision {
   if (remainingMs < ALERT_CALL_BUDGET_MS)
     return { kind: 'skip', reason: 'budget' };
-  return { kind: 'alert', reason };
+  return { kind: 'report', reason };
 }
 
 function claimIsFresh(claim: HandoffClaim | null, now: Date): boolean {

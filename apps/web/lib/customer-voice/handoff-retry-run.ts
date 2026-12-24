@@ -62,7 +62,7 @@ export async function runCustomerVoiceHandoffRetry(
         remainingMs: SUMMER_CALL_BUDGET_MS,
         candidate,
       });
-      return decision.kind === 'resend' || decision.kind === 'alert';
+      return decision.kind === 'resend' || decision.kind === 'report';
     });
     return {
       action: 'skipped',
