@@ -2,4 +2,4 @@
 // Committed as null so dev, tests, and typecheck stay clock-free.
 // Production bundles inline this epoch. Request handlers must not replace it
 // with the request clock (JOV-8658).
-export const BUILD_DEPLOYED_AT_MS: number | null = 1798110720122;
+export const BUILD_DEPLOYED_AT_MS: number | null = null;

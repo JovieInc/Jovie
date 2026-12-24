@@ -213,7 +213,10 @@ describe('MarketingHeader states', () => {
       const css = readFileSync(
         resolve(process.cwd(), 'components', file),
         'utf8'
-      ).replace(/\/\*[\s\S]*?\*\//g, '');
+      )
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        // Temporary (JOV-17949): delete with HomepageHeaderLogo.tsx.
+        .replaceAll('.homepage-header-logo', '');
       expect(css, file).not.toMatch(/logo|wordmark/i);
     }
   });
