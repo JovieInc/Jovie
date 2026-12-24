@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+import { CATALOG_PROVIDERS } from '../catalog-url';
 import {
   buildCatalog,
   materializeCatalog,
@@ -20,7 +21,7 @@ describe('music resolver parity eval', () => {
   it('keeps unfinished assertion storage red without a fabricated lease', async () => {
     const report = await runParityEvaluation();
     expect(report.denominator).toBe(
-      8 + 12 + CHARTMETRIC_ENDPOINT_COUNT + SOCIALBLADE_ROWS.length
+      8 + 14 + CHARTMETRIC_ENDPOINT_COUNT + SOCIALBLADE_ROWS.length
     );
     expect(report.passing).toBe(REQUIRED_LOCAL_PASS_IDS.length);
     expect(report.unblockedFailures.map(row => row.id)).toEqual([
@@ -54,6 +55,18 @@ describe('music resolver parity eval', () => {
     expect(leased?.status).toBe('missing');
     expect(leased?.blocker?.lease?.issue).toBe('JOV-7818');
     expect(leased && rowIsPass(leased)).toBe(false);
+
+    for (const id of [
+      'jovie:youtube-oembed-identity',
+      'jovie:tidal-oembed-identity',
+    ]) {
+      const denied = report.rows.find(row => row.id === id);
+      expect(denied?.status).toBe('rights-blocked');
+      expect(denied?.blocker?.owner).toBe('JOV-7824');
+      expect(denied && rowIsPass(denied)).toBe(false);
+    }
+    expect(CATALOG_PROVIDERS).not.toContain('youtube');
+    expect(CATALOG_PROVIDERS).not.toContain('tidal');
 
     expect(MUSICFETCH_DOCUMENTED_SERVICES).toContain('spotify');
     expect(MUSICFETCH_DOCUMENTED_SERVICES).toContain('youtube');
