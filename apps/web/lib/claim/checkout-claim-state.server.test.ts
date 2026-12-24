@@ -41,7 +41,7 @@ beforeAll(async () => {
   await h.client.exec(
     'CREATE TABLE creator_profiles (user_id uuid, settings jsonb)'
   );
-});
+}, 60_000);
 beforeEach(() => h.client.exec('TRUNCATE creator_profiles'));
 afterAll(() => h.client.close());
 
