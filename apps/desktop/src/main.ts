@@ -1369,7 +1369,7 @@ function showDesktopAuthHandoff(
     fullscreenable: false,
     title: 'Jovie Sign In',
     backgroundColor: APP_BACKGROUND_COLOR,
-    modal: false,
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     webPreferences: {
       contextIsolation: true,
       devTools: ENABLE_DEVTOOLS,
@@ -1400,8 +1400,7 @@ function showDesktopAuthHandoff(
     authHandoffWindow = null;
     clearPendingDesktopAuthFlow();
     restoreMainWindowAfterAuthHandoff();
-    // The handoff installed deny-all permission handlers on the shared default
-    // session; restore the main window's trusted-audio policy.
+    // Undo the handoff's deny-all permission handlers on the shared session.
     if (mainWindow && !mainWindow.isDestroyed()) {
       registerMainWindowPermissionHandlers(mainWindow.webContents.session);
     }
