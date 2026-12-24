@@ -1,5 +1,4 @@
 import { expect, type Locator, test } from '@playwright/test';
-import type { TimActionsResponse } from '@/lib/hud/linear-actions';
 import { hasAdminCredentials, setTestAuthBypassSession } from '../helpers/auth';
 import {
   assertAdminCaptureAccount,
@@ -13,6 +12,7 @@ import {
   getAdminDesktopSnapshotName,
   getAdminSurfaceSelector,
 } from './utils/admin-surface-manifest';
+import { stubEmptyOperatorInbox } from './utils/admin-visual-inbox-fixture';
 import { freshShippingProjection } from './utils/admin-visual-shipping-fixture';
 import { expectCaptureReady } from './utils/visual-capture-ready';
 
@@ -355,25 +355,7 @@ async function registerAdminVisualStubs(page: import('@playwright/test').Page) {
     )
   );
 
-  // The operator inbox merges the approval queue, Linear requests and design
-  // proposals. Each is a live company source, so answer an empty queue.
-  await page.route('**/api/ovie/inbox', route =>
-    route.fulfill(jsonResponse({ cases: [], issues: [] }))
-  );
-  await page.route('**/api/admin/hud/tim-actions', route =>
-    route.fulfill(
-      jsonResponse({
-        issues: [],
-        fetchedAt: '2099-01-01T12:00:00.000Z',
-        available: true,
-        observation: 'empty',
-        errorMessage: null,
-      } satisfies TimActionsResponse)
-    )
-  );
-  await page.route('**/api/admin/design-lab/proposals', route =>
-    route.fulfill(jsonResponse({ proposals: [] }))
-  );
+  await stubEmptyOperatorInbox(page);
 
   // Shipping and Ops read the delivery projection the fleet host publishes.
   // CI has no fleet host, so the card reads "Disconnected" with source gaps.
