@@ -24,10 +24,15 @@ export const GUARD_HOLD_WORKFLOW = Object.freeze({
 // Steps whose failure is the guard suite's verdict on the checked-out tree.
 // Checkout, the pinned-suite fetch, the base fetch and Pin drift (an API read
 // that also fails on pin age alone) are infrastructure or time, never a hold.
+export const COMBINED_SIZE_STEP = 'Combined tree size budgets';
 export const GUARD_VERDICT_STEPS = Object.freeze([
   'Size budgets never rise',
+  COMBINED_SIZE_STEP,
   'Run guards',
 ]);
+// size.mjs annotates each file over budget in the combined tree. A crash in
+// that step (a missing git object) exits 1 too, but writes no such annotation.
+export const COMBINED_SIZE_TITLE = 'size-500 combined tree';
 export const GUARD_HOLD_MARKER = 'jovie-queue-guard-hold/v1';
 export const GUARD_HOLD_REASON = 'deterministic-guard-ejection';
 const SHA = /^[0-9a-f]{40}$/;
@@ -102,6 +107,11 @@ export function guardVerdict({ run, jobs, annotations }) {
   if (!Array.isArray(annotations)) return no('annotations-unavailable');
   if (annotations.some(item => NOT_A_VERDICT.test(String(item?.message ?? ''))))
     return no('not-a-verdict');
+  if (
+    steps.some(item => item.steps.includes(COMBINED_SIZE_STEP)) &&
+    !annotations.some(item => item?.title === COMBINED_SIZE_TITLE)
+  )
+    return no('combined-size-unproven');
   return {
     deterministic: true,
     check: steps[0].job.name,
@@ -197,6 +207,14 @@ export async function guardEjectionHold(
         : [];
     if (!groupBaseProven({ compareStatus, aheadRuns }))
       return allow('guard-ahead-unproven');
+    // The combined tree includes every PR ahead, and one of those may never
+    // land. Only a group built on main proves this head is over budget there.
+    if (
+      verdict.step === COMBINED_SIZE_STEP &&
+      compareStatus !== 'ahead' &&
+      compareStatus !== 'identical'
+    )
+      return allow('guard-combined-base-not-on-main');
   } catch (error) {
     return allow(
       `guard-evidence-unavailable:${String(error?.message ?? error).slice(0, 80)}`
