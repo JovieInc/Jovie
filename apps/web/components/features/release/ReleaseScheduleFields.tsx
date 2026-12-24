@@ -18,7 +18,7 @@ export interface ReleaseScheduleFieldsProps {
 /** Live release date and reveal date fields from the release form. */
 export function ReleaseScheduleFields({
   fixture: serverFixture,
-}: Readonly<ReleaseScheduleFieldsProps> = {}) {
+}: Readonly<ReleaseScheduleFieldsProps>) {
   const { fields } = RELEASE_SCHEDULING_COPY;
   const [fixture] = useState(
     () => serverFixture ?? getReleaseSchedulingFixture()
