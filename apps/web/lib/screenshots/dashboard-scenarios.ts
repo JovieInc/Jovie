@@ -109,3 +109,8 @@ export const DASHBOARD_MARKETING_SCENARIOS: readonly ScreenshotScenarioSeed[] =
       fixedNow: '2026-12-23T18:00:00.000Z',
     },
   ];
+
+/** Page pixels kept around locator captures whose element has no inset itself. */
+export const CAPTURE_PADDING: Readonly<Record<string, number>> = {
+  'dashboard-release-sidebar-platforms-desktop': 12,
+};

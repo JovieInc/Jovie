@@ -82,4 +82,14 @@ describe('AmountSelector', () => {
     ).toHaveTextContent('$10000');
     await expectNoA11yViolations(container);
   });
+
+  it('spaces the amount with the shared tracking token, not a one-off value', () => {
+    render(
+      <AmountSelector amount={10} index={0} isSelected onClick={vi.fn()} />
+    );
+
+    const amount = screen.getByText('$10');
+    expect(amount).toHaveClass('tracking-tighter');
+    expect(amount.className).not.toContain('[');
+  });
 });

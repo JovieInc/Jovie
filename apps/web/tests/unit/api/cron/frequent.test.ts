@@ -81,6 +81,7 @@ vi.mock('@/lib/proof-stats/publish.server', () => ({
 vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   settleSummerCards: mockApplySummerCardDefaults,
 }));
+vi.mock('@/lib/claim/claim-proof-reminder.server');
 vi.mock('@/lib/founder-welcome/server', () => ({
   founderWelcomeJob: vi.fn(async () => ({ filed: 0 })),
 }));
@@ -106,17 +107,6 @@ vi.mock('@/lib/db', () => ({
   },
   applyRlsTransactionUser: async () => {},
   withRetry: vi.fn((operation: () => Promise<unknown>) => operation()),
-}));
-
-vi.mock('@/lib/db/schema/leads', () => ({
-  discoveryKeywords: 'discoveryKeywords',
-  leadPipelineSettings: {
-    id: 'leadPipelineSettings.id',
-  },
-  leads: {
-    status: 'leads.status',
-    id: 'leads.id',
-  },
 }));
 
 vi.mock('@/lib/email/campaigns/processor', () => ({

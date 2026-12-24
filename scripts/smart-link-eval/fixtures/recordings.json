@@ -2021,6 +2021,37 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://api.deezer.com/track/isrc:GBAHS1600463": {
+      "status": 200,
+      "body": {
+        "id": 139470659,
+        "title": "Shape of You",
+        "isrc": "GBAHS1600463",
+        "link": "https://www.deezer.com/track/139470659",
+        "duration": 233,
+        "artist": {
+          "name": "Ed Sheeran"
+        }
+      }
+    },
+    "GET https://api.deezer.com/track/isrc:GBAHS1700003": {
+      "status": 200,
+      "body": {
+        "error": {
+          "type": "DataException",
+          "code": 800
+        }
+      }
+    },
+    "GET https://api.deezer.com/track/isrc:GBAHS1700050": {
+      "status": 200,
+      "body": {
+        "error": {
+          "type": "DataException",
+          "code": 800
+        }
+      }
+    },
     "GET https://api.deezer.com/track/isrc:GBAHT1901121": {
       "status": 200,
       "body": {
@@ -2231,6 +2262,19 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://api.deezer.com/track/isrc:JPAM08401200": {
+      "status": 200,
+      "body": {
+        "id": 1532257762,
+        "title": "Plastic Love",
+        "isrc": "JPAM08401200",
+        "link": "https://www.deezer.com/track/1532257762",
+        "duration": 294,
+        "artist": {
+          "name": "Mariya Takeuchi"
+        }
+      }
+    },
     "GET https://api.deezer.com/track/isrc:JPPC01900265": {
       "status": 200,
       "body": {
@@ -2248,6 +2292,48 @@
         "album": {
           "id": 94810632,
           "link": "https://www.deezer.com/album/94810632"
+        }
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://api.deezer.com/track/isrc:JPU902203702": {
+      "status": 200,
+      "body": {
+        "id": 1946911957,
+        "type": "track",
+        "readable": true,
+        "title": "KICK BACK",
+        "isrc": "JPU902203702",
+        "link": "https://www.deezer.com/track/1946911957",
+        "duration": 193,
+        "artist": {
+          "id": 5289039,
+          "name": "Kenshi Yonezu"
+        },
+        "album": {
+          "id": 363015357,
+          "link": "https://www.deezer.com/album/363015357"
+        }
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://api.deezer.com/track/isrc:JPU902305042": {
+      "status": 200,
+      "body": {
+        "id": 2580253682,
+        "type": "track",
+        "readable": true,
+        "title": "Bling-Bang-Bang-Born",
+        "isrc": "JPU902305042",
+        "link": "https://www.deezer.com/track/2580253682",
+        "duration": 169,
+        "artist": {
+          "id": 13046819,
+          "name": "Creepy Nuts"
+        },
+        "album": {
+          "id": 522318972,
+          "link": "https://www.deezer.com/album/522318972"
         }
       },
       "origin": "live:2026-12-24"
@@ -2272,6 +2358,37 @@
         }
       },
       "origin": "live:2026-12-24"
+    },
+    "GET https://api.deezer.com/track/isrc:JPWP00800498": {
+      "status": 200,
+      "body": {
+        "error": {
+          "type": "DataException",
+          "code": 800
+        }
+      }
+    },
+    "GET https://api.deezer.com/track/isrc:JPWP01801549": {
+      "status": 200,
+      "body": {
+        "id": 1169627962,
+        "title": "Plastic Love",
+        "isrc": "JPWP01801549",
+        "link": "https://www.deezer.com/track/1169627962",
+        "duration": 294,
+        "artist": {
+          "name": "Mariya Takeuchi"
+        }
+      }
+    },
+    "GET https://api.deezer.com/track/isrc:JPWP02000926": {
+      "status": 200,
+      "body": {
+        "error": {
+          "type": "DataException",
+          "code": 800
+        }
+      }
     },
     "GET https://api.deezer.com/track/isrc:KRA381700253": {
       "status": 200,
@@ -2416,6 +2533,27 @@
         "album": {
           "id": 53298252,
           "link": "https://www.deezer.com/album/53298252"
+        }
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://api.deezer.com/track/isrc:USGF19942501": {
+      "status": 200,
+      "body": {
+        "id": 13693484,
+        "type": "track",
+        "readable": true,
+        "title": "Smells Like Teen Spirit",
+        "isrc": "USGF19942501",
+        "link": "https://www.deezer.com/track/13693484",
+        "duration": 301,
+        "artist": {
+          "id": 415,
+          "name": "Nirvana"
+        },
+        "album": {
+          "id": 1252978,
+          "link": "https://www.deezer.com/album/1252978"
         }
       },
       "origin": "live:2026-12-24"
@@ -6146,6 +6284,24 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/recording/5fb524f1-8cc8-4c04-a921-e34c0a911ea7?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "5fb524f1-8cc8-4c04-a921-e34c0a911ea7",
+        "title": "Smells Like Teen Spirit",
+        "isrcs": ["USGF19942501"],
+        "artist-credit": [
+          {
+            "name": "Nirvana",
+            "artist": {
+              "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+              "name": "Nirvana"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/recording/6016a54f-04b7-4689-bb2b-ee3356a8d87e?fmt=json&inc=url-rels": {
       "status": 200,
       "body": {
@@ -6398,6 +6554,24 @@
             "ended": false,
             "url": {
               "resource": "https://tidal.com/track/139012203"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/recording/6f92c637-dec2-4899-b0bc-aea55255dfb2?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "6f92c637-dec2-4899-b0bc-aea55255dfb2",
+        "title": "Bling‐Bang‐Bang‐Born",
+        "isrcs": ["JPU902305042"],
+        "artist-credit": [
+          {
+            "name": "Creepy Nuts",
+            "artist": {
+              "id": "e5e045da-59a3-4b65-8bb4-3c7f3ac9a529",
+              "name": "Creepy Nuts"
             }
           }
         ]
@@ -7014,11 +7188,60 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/recording/c6cf4924-75b7-40b3-8d66-f50ff8aec30e?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "c6cf4924-75b7-40b3-8d66-f50ff8aec30e",
+        "title": "See You Again",
+        "isrcs": [
+          "USAT21500313",
+          "USAT21501111",
+          "USAT21503426",
+          "USAT21503427",
+          "USAT21703595"
+        ],
+        "artist-credit": [
+          {
+            "name": "Wiz Khalifa",
+            "artist": {
+              "id": "f5dfa020-ad69-41cd-b3d4-fd7af0414e94",
+              "name": "Wiz Khalifa"
+            }
+          },
+          {
+            "name": "Charlie Puth",
+            "artist": {
+              "id": "525f1f1c-03f0-4bc8-8dfd-e7521f87631b",
+              "name": "Charlie Puth"
+            }
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/recording/ca91b680-a69f-4246-b237-2b4cd0609261?fmt=json&inc=url-rels": {
       "status": 200,
       "body": {
         "id": "ca91b680-a69f-4246-b237-2b4cd0609261",
         "title": "Levels"
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/recording/d3b47582-8395-4b55-b428-b64eca7761d0?fmt=json&inc=artist-credits%20isrcs": {
+      "status": 200,
+      "body": {
+        "id": "d3b47582-8395-4b55-b428-b64eca7761d0",
+        "title": "KICK BACK",
+        "isrcs": ["JPU902203702"],
+        "artist-credit": [
+          {
+            "name": "米津玄師",
+            "artist": {
+              "id": "09d4a85c-4916-4b4e-bc96-c4cfcf371046",
+              "name": "米津玄師"
+            }
+          }
+        ]
       },
       "origin": "live:2026-12-24"
     },
@@ -7548,6 +7771,44 @@
       },
       "origin": "live:2026-12-24"
     },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D5ICmO8CqdUY&resource=https%3A%2F%2Fmusic.youtube.com%2Fwatch%3Fv%3D5ICmO8CqdUY&resource=https%3A%2F%2Fyoutu.be%2F5ICmO8CqdUY": {
+      "status": 200,
+      "body": {
+        "urls": [
+          {
+            "resource": "https://music.youtube.com/watch?v=5ICmO8CqdUY",
+            "relations": [
+              {
+                "ended": false,
+                "recording": {
+                  "id": "d3b47582-8395-4b55-b428-b64eca7761d0"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D6gMBmZ28Xg4&resource=https%3A%2F%2Fmusic.youtube.com%2Fwatch%3Fv%3D6gMBmZ28Xg4&resource=https%3A%2F%2Fyoutu.be%2F6gMBmZ28Xg4": {
+      "status": 200,
+      "body": {
+        "urls": [
+          {
+            "resource": "https://music.youtube.com/watch?v=6gMBmZ28Xg4",
+            "relations": [
+              {
+                "ended": false,
+                "recording": {
+                  "id": "6f92c637-dec2-4899-b0bc-aea55255dfb2"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
+    },
     "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DjNQXAC9IVRw&resource=https%3A%2F%2Fmusic.youtube.com%2Fwatch%3Fv%3DjNQXAC9IVRw&resource=https%3A%2F%2Fyoutu.be%2FjNQXAC9IVRw": {
       "status": 200,
       "body": {
@@ -7555,80 +7816,43 @@
       },
       "origin": "live:2026-12-24"
     },
-    "GET https://api.deezer.com/track/isrc:GBAHS1600463": {
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DljUtuoFt-8c&resource=https%3A%2F%2Fmusic.youtube.com%2Fwatch%3Fv%3DljUtuoFt-8c&resource=https%3A%2F%2Fyoutu.be%2FljUtuoFt-8c": {
       "status": 200,
       "body": {
-        "id": 139470659,
-        "title": "Shape of You",
-        "isrc": "GBAHS1600463",
-        "link": "https://www.deezer.com/track/139470659",
-        "duration": 233,
-        "artist": {
-          "name": "Ed Sheeran"
-        }
-      }
+        "urls": [
+          {
+            "resource": "https://music.youtube.com/watch?v=ljUtuoFt-8c",
+            "relations": [
+              {
+                "ended": false,
+                "recording": {
+                  "id": "5fb524f1-8cc8-4c04-a921-e34c0a911ea7"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
     },
-    "GET https://api.deezer.com/track/isrc:GBAHS1700003": {
+    "GET https://musicbrainz.org/ws/2/url?fmt=json&inc=recording-rels&resource=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3Dxl8thVrlvjI&resource=https%3A%2F%2Fmusic.youtube.com%2Fwatch%3Fv%3Dxl8thVrlvjI&resource=https%3A%2F%2Fyoutu.be%2Fxl8thVrlvjI": {
       "status": 200,
       "body": {
-        "error": {
-          "type": "DataException",
-          "code": 800
-        }
-      }
-    },
-    "GET https://api.deezer.com/track/isrc:GBAHS1700050": {
-      "status": 200,
-      "body": {
-        "error": {
-          "type": "DataException",
-          "code": 800
-        }
-      }
-    },
-    "GET https://api.deezer.com/track/isrc:JPAM08401200": {
-      "status": 200,
-      "body": {
-        "id": 1532257762,
-        "title": "Plastic Love",
-        "isrc": "JPAM08401200",
-        "link": "https://www.deezer.com/track/1532257762",
-        "duration": 294,
-        "artist": {
-          "name": "Mariya Takeuchi"
-        }
-      }
-    },
-    "GET https://api.deezer.com/track/isrc:JPWP00800498": {
-      "status": 200,
-      "body": {
-        "error": {
-          "type": "DataException",
-          "code": 800
-        }
-      }
-    },
-    "GET https://api.deezer.com/track/isrc:JPWP01801549": {
-      "status": 200,
-      "body": {
-        "id": 1169627962,
-        "title": "Plastic Love",
-        "isrc": "JPWP01801549",
-        "link": "https://www.deezer.com/track/1169627962",
-        "duration": 294,
-        "artist": {
-          "name": "Mariya Takeuchi"
-        }
-      }
-    },
-    "GET https://api.deezer.com/track/isrc:JPWP02000926": {
-      "status": 200,
-      "body": {
-        "error": {
-          "type": "DataException",
-          "code": 800
-        }
-      }
+        "urls": [
+          {
+            "resource": "https://music.youtube.com/watch?v=xl8thVrlvjI",
+            "relations": [
+              {
+                "ended": false,
+                "recording": {
+                  "id": "c6cf4924-75b7-40b3-8d66-f50ff8aec30e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "live:2026-12-24"
     }
   }
 }

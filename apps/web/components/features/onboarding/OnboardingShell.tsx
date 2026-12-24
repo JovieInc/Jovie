@@ -32,7 +32,6 @@ import {
 } from '@/lib/turnstile/keys';
 import { cn } from '@/lib/utils';
 import { OnboardingChat } from './OnboardingChat';
-import { OnboardingProfileRail } from './OnboardingProfileRailLazy';
 import { OnboardingStepFrame, OnboardingStepMark } from './OnboardingStepFrame';
 import {
   isOnboardingTurnstilePanelVisible,
@@ -41,18 +40,11 @@ import {
 } from './OnboardingTurnstile';
 import type { OnboardingShellProps } from './onboarding-shell-types';
 import { endsInTerminalNextStep } from './onboardingChatHelpers';
-import { buildEntryProfileBuilderState } from './onboardingEntryProfileState';
-import {
-  EMPTY_ONBOARDING_PROFILE_BUILDER_STATE,
-  type OnboardingProfileBuilderState,
-  resolvePreviewArtist,
-} from './onboardingProfileRailState';
 import { useOnboardingClaim } from './useOnboardingClaim';
 import { useOnboardingTurnstileFailOpen } from './useOnboardingTurnstileFailOpen';
 
 export { ONBOARDING_FRAME_CLASS } from './onboarding-shell-frame';
 export type { OnboardingShellProps } from './onboarding-shell-types';
-export { buildEntryProfileBuilderState } from './onboardingEntryProfileState';
 
 const SIGN_IN_LABEL = 'Sign in';
 const ONBOARDING_SIGN_IN_URL = `${APP_ROUTES.SIGNIN}?redirect_url=${encodeURIComponent(APP_ROUTES.START)}`;
@@ -77,10 +69,11 @@ export function OnboardingShell({
   onBusyChange,
 }: OnboardingShellProps) {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [profileBuilderState, setProfileBuilderState] =
-    useState<OnboardingProfileBuilderState>(
-      EMPTY_ONBOARDING_PROFILE_BUILDER_STATE
-    );
+  const [back, setBack] = useState<(() => void) | null>(null);
+  const handleBackChange = useCallback(
+    (next: (() => void) | null) => setBack(() => next),
+    []
+  );
   const [turnstileState, setTurnstileState] =
     useState<OnboardingTurnstileState>({
       status: 'loading',
@@ -218,16 +211,6 @@ export function OnboardingShell({
   );
   const isLinking =
     claimStatus === 'pending' || claimStatus === 'retry-after-webhook';
-  const entryBuilderState = useMemo(
-    () => buildEntryProfileBuilderState(entryProfile),
-    [entryProfile]
-  );
-  // The chat's own state wins once it knows anything; until then the preview
-  // reads the prebuilt page from `?handle=`. It carries JOV-9758 (the real
-  // catalog before any pricing) until step 2 shows the covers themselves.
-  const railState = resolvePreviewArtist(profileBuilderState)
-    ? profileBuilderState
-    : entryBuilderState;
 
   return (
     <SidebarProvider defaultOpen={false}>
@@ -240,6 +223,20 @@ export function OnboardingShell({
         }
       >
         <OnboardingStepFrame
+          leading={
+            back ? (
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                className='-ml-2.5 mt-2 shrink-0'
+                onClick={back}
+                data-testid='onboarding-step-back'
+              >
+                Back
+              </Button>
+            ) : null
+          }
           trailing={
             <OnboardingIdentityConflict
               visible={claimStatus === 'identity-conflict'}
@@ -272,8 +269,8 @@ export function OnboardingShell({
                 onBusyChange={onBusyChange}
                 intentId={intentId}
                 onConversationActivity={handleConversationActivity}
-                onProfileBuilderChange={setProfileBuilderState}
-                profilePeekState={railState}
+                signInHref={isSignedIn ? null : ONBOARDING_SIGN_IN_URL}
+                onBackChange={handleBackChange}
                 starterHandoff={starterHandoff}
                 entryProfile={entryProfile}
                 requiresTurnstile={requiresTurnstile}
@@ -302,9 +299,6 @@ export function OnboardingShell({
                 message="We couldn't save your request. Refresh this page to try again."
                 visible={claimStatus === 'error'}
               />
-            </div>
-            <div className='system-b-onboarding-preview-column shrink-0'>
-              <OnboardingProfileRail state={railState} />
             </div>
           </div>
         </OnboardingStepFrame>
