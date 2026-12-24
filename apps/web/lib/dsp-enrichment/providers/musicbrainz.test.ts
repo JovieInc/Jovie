@@ -582,39 +582,22 @@ describe('MusicBrainz Provider', () => {
     ).resolves.toBeNull();
   });
 
-  it('reads recording id and URL relations from one ISRC request', async () => {
-    const recordingId = '8d5ac86a-bca6-4e10-a915-f6807628a05e';
-    mockResponse({
-      recordings: [
-        {
-          id: recordingId,
-          relations: [
-            {
-              type: 'streaming',
-              url: {
-                resource: 'https://music.youtube.com/watch?v=J6yWZUv9QJA',
-              },
-            },
-          ],
-        },
-      ],
-    });
+  it('reads the recording id, then url-rels, each as one request', async () => {
+    const id = '8d5ac86a-bca6-4e10-a915-f6807628a05e';
+    const rel = {
+      type: 'streaming',
+      url: { resource: 'https://example.com/track' },
+    };
+    mockResponse({ recordings: [{ id, relations: [rel] }] });
     await expect(
       lookupMusicBrainzRecordingUrlRels('USABC1234567')
     ).resolves.toEqual([expect.objectContaining({ type: 'streaming' })]);
+    const called = () => String(vi.mocked(fetch).mock.calls.at(-1)?.[0]);
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(String(vi.mocked(fetch).mock.calls[0]?.[0])).toContain(
-      '/isrc/USABC1234567?inc=url-rels'
-    );
-    mockResponse({
-      recordings: [{ id: recordingId }],
-    });
-    await expect(lookupMusicBrainzIsrcId('USABC1234567')).resolves.toBe(
-      recordingId
-    );
-    expect(String(vi.mocked(fetch).mock.calls.at(-1)?.[0])).not.toContain(
-      'inc=url-rels'
-    );
+    expect(called()).toContain('inc=url-rels');
+    mockResponse({ recordings: [{ id }] });
+    await expect(lookupMusicBrainzIsrcId('USABC1234567')).resolves.toBe(id);
+    expect(called()).not.toContain('inc=');
     mockResponse({ recordings: [] });
     await expect(
       lookupMusicBrainzRecordingUrlRels('USABC1234567')
