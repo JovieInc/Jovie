@@ -7,7 +7,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 
 /**
  * Deterministic onboarding script lines (JOV-3806).
@@ -55,11 +54,5 @@ export const onboardingScriptLines = pgTable(
   })
 );
 
-export const insertOnboardingScriptLineSchema = createInsertSchema(
-  onboardingScriptLines
-);
-export const selectOnboardingScriptLineSchema = createSelectSchema(
-  onboardingScriptLines
-);
 export type OnboardingScriptLine = typeof onboardingScriptLines.$inferSelect;
 export type NewOnboardingScriptLine = typeof onboardingScriptLines.$inferInsert;

@@ -358,6 +358,28 @@ describe('ProfileHomeRail', () => {
       screen.getByRole('link', { name: /Tip.*Support Tim White/ })
     ).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Listen' })).toBeNull();
+    // People are circular (Tim, 2026-12-23): the artist photo standing in
+    // for missing artwork is a circle, never a square tile.
+    const art = screen.getByTestId('profile-pac-featured-art');
+    expect(art).toHaveAttribute('data-shape', 'circle');
+    expect(art).toHaveClass('rounded-full');
+  });
+
+  it('keeps release artwork square, not circular', () => {
+    render(
+      <ProfileHomeRail
+        artist={makeArtist()}
+        latestRelease={makeRelease()}
+        profileSettings={{ showOldReleases: true }}
+        tourDates={[]}
+        hasPlayableDestinations
+        renderMode='preview'
+        isSubscribed={false}
+      />
+    );
+    const art = screen.getByTestId('profile-pac-featured-art');
+    expect(art).not.toHaveAttribute('data-shape');
+    expect(art).not.toHaveClass('rounded-full');
   });
 
   it('leads with the visible latest release even when the catalog has newer entries', () => {

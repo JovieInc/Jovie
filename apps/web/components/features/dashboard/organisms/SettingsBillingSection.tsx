@@ -183,7 +183,7 @@ export function SettingsBillingSection() {
   };
 
   return (
-    <SettingsPanel bodyClassName='px-4 sm:px-5'>
+    <SettingsPanel>
       <SettingsActionRow
         icon={
           canOpenPortal ? (
@@ -258,7 +258,7 @@ export function SettingsBillingSection() {
       />
 
       {isStale && billingData?.staleReason ? (
-        <div className='-mx-4 border-t border-subtle px-4 py-3.5 sm:-mx-5 sm:px-5'>
+        <div className='py-2'>
           <div className='flex items-start gap-2 text-warning'>
             <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' aria-hidden />
             <p className='text-app leading-[18px]'>{billingData.staleReason}</p>
@@ -267,7 +267,7 @@ export function SettingsBillingSection() {
       ) : null}
 
       {portalMutation.error ? (
-        <div className='-mx-4 border-t border-subtle px-4 py-3.5 sm:-mx-5 sm:px-5'>
+        <div className='py-2'>
           <p className='text-app leading-[18px] text-destructive'>
             {portalMutation.error instanceof Error
               ? portalMutation.error.message

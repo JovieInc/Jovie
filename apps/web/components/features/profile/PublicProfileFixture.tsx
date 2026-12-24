@@ -15,15 +15,17 @@ import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { PublicProfileUtilities } from './PublicProfileUtilities';
 
 export interface PublicProfileFixtureProps {
-  /** Catalog size: the full fixture, a single release, or none (JOV-17936). */
-  readonly catalog?: 'full' | 'one' | 'none';
   readonly displayName?: string;
+  /** Gives the profile a real wide banner (desktop adaptive hero). */
+  readonly banner?: boolean;
   /** Turns fan capture on so the desktop Get-updates/Payments rail mounts. */
   readonly fanCapture?: boolean;
   /** Swaps in release titles far wider than any desktop overview column. */
   readonly longTitles?: boolean;
   readonly longName?: boolean;
   readonly preview?: boolean;
+  /** Trims the catalog to one release or none (desktop fill/alignment). */
+  readonly releases?: 'one' | 'none';
   readonly state?: string;
   readonly tourDates?: readonly TourDateViewModel[];
   readonly utilities?: ProfileUtilities;
@@ -38,12 +40,13 @@ export interface PublicProfileFixtureProps {
  * desktop/mobile ownership contract without depending on a database row.
  */
 export function PublicProfileFixture({
-  catalog = 'full',
+  banner = false,
   displayName,
   fanCapture = false,
   longTitles = false,
   longName = false,
   preview = false,
+  releases,
   state = 'unclaimed',
   tourDates = HOMEPAGE_PROFILE_PREVIEW_TOUR_DATES,
   utilities,
@@ -56,10 +59,6 @@ export function PublicProfileFixture({
       (longName ? 'The Extraordinary Midnight Radio Orchestra' : 'Unfazed'),
     handle: 'unfazed',
   };
-  const catalogReleases = HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES.slice(
-    0,
-    catalog === 'none' ? 0 : catalog === 'one' ? 1 : undefined
-  );
 
   const profile = (
     <ProfileCompactTemplate
@@ -70,7 +69,7 @@ export function PublicProfileFixture({
       showPayButton
       allowFanCapture={fanCapture}
       latestRelease={
-        catalog === 'none' ? null : HOMEPAGE_PROFILE_PREVIEW_RELEASES.live
+        releases === 'none' ? null : HOMEPAGE_PROFILE_PREVIEW_RELEASES.live
       }
       profileSettings={{ showOldReleases: true }}
       genres={artist.genres ?? []}
@@ -78,7 +77,10 @@ export function PublicProfileFixture({
       pressPhotos={[]}
       allowPhotoDownloads={false}
       tourDates={[...tourDates]}
-      releases={catalogReleases.map(release =>
+      releases={HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES.slice(
+        0,
+        releases === 'none' ? 0 : releases === 'one' ? 1 : undefined
+      ).map(release =>
         longTitles
           ? {
               ...release,
@@ -117,6 +119,15 @@ export function PublicProfileFixture({
                 : 'organic_unclaimed'
           }
         />
+      }
+      profileHeroBanner={
+        banner
+          ? {
+              url: '/images/mock-profile/banner-wide.webp',
+              width: 2400,
+              height: 800,
+            }
+          : null
       }
       embeddedPreview={preview}
     />

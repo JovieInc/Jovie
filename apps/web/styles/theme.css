@@ -173,3 +173,24 @@
     display: none !important;
   }
 }
+
+/* Pen odZZY: on full auth pages the legal block sits on the page's bottom
+   baseline, below the method stack, instead of trailing the form. The chain
+   of flex columns lets it take the remaining height. */
+[data-auth-form-column]:has([data-auth-surface="page"]),
+[data-auth-form-column]:has([data-auth-surface="page"]) > #auth-form,
+[data-auth-form-column]:has([data-auth-surface="page"]) > #auth-form > div,
+[data-auth-shell-mode]:has(
+  > [data-auth-sso-surface] > [data-auth-surface="page"]
+),
+[data-auth-sso-surface]:has(> [data-auth-surface="page"]) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+[data-auth-sso-surface]:has(> [data-auth-surface="page"])
+  > [data-auth-legal-copy] {
+  margin-top: auto;
+  padding-top: var(--space-6);
+}

@@ -22,7 +22,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import {
   retouchJobStatusEnum,
@@ -111,9 +110,6 @@ export const skillRolloutAssignments = pgTable(
 
 export type SkillRolloutAssignmentRow =
   typeof skillRolloutAssignments.$inferSelect;
-
-export const insertSkillsCatalogSchema = createInsertSchema(skillsCatalog);
-export const selectSkillsCatalogSchema = createSelectSchema(skillsCatalog);
 
 // ---------------------------------------------------------------------------
 // skills_catalog_versions — immutable per-version snapshots (JOV-3944)
@@ -256,9 +252,6 @@ export const toolsCatalog = pgTable(
 export type ToolsCatalogRow = typeof toolsCatalog.$inferSelect;
 export type NewToolsCatalogRow = typeof toolsCatalog.$inferInsert;
 
-export const insertToolsCatalogSchema = createInsertSchema(toolsCatalog);
-export const selectToolsCatalogSchema = createSelectSchema(toolsCatalog);
-
 // ---------------------------------------------------------------------------
 // retouch_jobs
 // ---------------------------------------------------------------------------
@@ -338,6 +331,3 @@ export const retouchJobs = pgTable(
 
 export type RetouchJob = typeof retouchJobs.$inferSelect;
 export type NewRetouchJob = typeof retouchJobs.$inferInsert;
-
-export const insertRetouchJobSchema = createInsertSchema(retouchJobs);
-export const selectRetouchJobSchema = createSelectSchema(retouchJobs);

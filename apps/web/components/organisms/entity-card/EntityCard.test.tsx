@@ -503,6 +503,9 @@ describe('ProfilePacCard landscape states', () => {
     );
     expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
     expect(screen.queryByText('On Tour')).toBeNull();
+    // The artist photo standing in for artwork is a circle (JOV-17937).
+    const art = screen.getByTestId('profile-pac').firstElementChild;
+    expect(art).toHaveClass('rounded-full');
   });
 
   it('re-resolves when playable destinations arrive without another inventory change', async () => {

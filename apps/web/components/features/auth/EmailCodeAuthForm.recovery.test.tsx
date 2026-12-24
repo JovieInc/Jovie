@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
+import { expectedOtpSend } from './email-code-send.fixture';
 
 const { sendOtp, verifyOtp, navigate } = vi.hoisted(() => ({
   sendOtp: vi.fn(),
@@ -122,7 +123,7 @@ describe('EmailCodeAuthForm recovery', () => {
     await resendCode();
 
     expect(sendOtp).toHaveBeenCalledTimes(3);
-    expect(sendOtp).toHaveBeenLastCalledWith({ email, type: 'sign-in' });
+    expect(sendOtp).toHaveBeenLastCalledWith(expectedOtpSend(email));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(verifyOtp).not.toHaveBeenCalled();
   });

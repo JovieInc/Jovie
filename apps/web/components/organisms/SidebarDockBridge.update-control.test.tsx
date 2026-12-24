@@ -50,8 +50,11 @@ it('renders the update control in the dock and restarts in place', async () => {
   expect(control).toHaveAttribute('data-state', 'ready');
   const card = container.querySelector('[data-dock-card="update"]');
   expect(card).toContainElement(control);
-  // The control's button is the card's only one: no collapse, no dismiss.
-  expect(card?.querySelectorAll('button')).toHaveLength(1);
+  // A ready update carries the control's one action and a dismiss.
+  expect(card?.querySelectorAll('button')).toHaveLength(2);
+  expect(
+    screen.getByRole('button', { name: 'Dismiss update' })
+  ).toBeInTheDocument();
 
   const restart = screen.getByRole('button', { name: 'Restart to update' });
   await act(async () => {
@@ -105,14 +108,13 @@ it('shows nothing in a browser tab', async () => {
   expect(container.querySelector('[data-dock-card="update"]')).toBeNull();
 });
 
-it('uses the editorial card for restart and keeps the same action through IPC', async () => {
+it('keeps the same restart action through IPC in the Pen rail', async () => {
   const { bridge } = installDesktopUpdateBridge(READY);
   render(<SidebarDockBridge {...props} penRail />);
   const restart = await screen.findByRole('button', {
     name: 'Restart to update',
   });
-  expect(restart).toHaveTextContent('Restart to update');
-  expect(screen.getByText(READY.version)).toBeVisible();
+  expect(restart).toHaveTextContent('Restart');
   await act(async () => {
     fireEvent.click(restart);
   });
@@ -126,7 +128,7 @@ it('uses the editorial card for restart and keeps the same action through IPC', 
 it('dismisses the ready card without starting the update', async () => {
   const { bridge, emit } = installDesktopUpdateBridge(READY);
   render(<SidebarDockBridge {...props} penRail />);
-  const dismiss = await screen.findByRole('button', { name: 'Dismiss Update' });
+  const dismiss = await screen.findByRole('button', { name: 'Dismiss update' });
   fireEvent.click(dismiss);
   expect(
     screen.queryByRole('button', { name: 'Restart to update' })
@@ -134,5 +136,20 @@ it('dismisses the ready card without starting the update', async () => {
   expect(bridge.install).not.toHaveBeenCalled();
 
   act(() => emit({ state: 'ready', version: '26.11.13' }));
-  expect(await screen.findByText('26.11.13')).toBeVisible();
+  expect(
+    await screen.findByRole('button', { name: 'Restart to update' })
+  ).toBeVisible();
+});
+
+it('keeps a dismissed ready update dismissed across remounts', async () => {
+  installDesktopUpdateBridge(READY);
+  const first = render(<SidebarDockBridge {...props} />);
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Dismiss update' })
+  );
+  first.unmount();
+  const { container } = render(<SidebarDockBridge {...props} />);
+  await waitFor(() =>
+    expect(container.querySelector('[data-dock-card="update"]')).toBeNull()
+  );
 });

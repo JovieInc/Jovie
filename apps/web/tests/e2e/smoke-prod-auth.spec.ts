@@ -21,6 +21,7 @@ import {
   PRODCERT_CHAT_HEALTH_CANARY_EMAIL,
 } from '@/lib/synthetic/prodcert-identities';
 import { fillControlledInputUntilEnabled } from '../helpers/auth';
+import { openAuthEmailStep } from '../helpers/auth-email-step';
 import {
   type FirstDashboardReceiptSample,
   WARM_FIRST_DASHBOARD_BUDGET_MS,
@@ -478,6 +479,8 @@ async function signInViaRenderedFlow(
     .locator('form[data-auth-email-code-step="email"]')
     .first();
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    // Full pages open email as its own step (Pen odZZY, JOV-17935).
+    await openAuthEmailStep(page, 15_000).catch(() => {});
     const hasIdentifierInput = await emailForm
       .isVisible({ timeout: 15_000 })
       .catch(() => false);

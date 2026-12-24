@@ -37,10 +37,10 @@ describe('CLI landing page', () => {
       screen.getByRole('heading', { level: 2, name: 'Install' })
     ).toHaveClass('line-clamp-2');
     expect(
-      screen.getByRole('heading', { level: 2, name: 'What You Can Do' })
+      screen.getByRole('heading', { level: 2, name: 'What you can do' })
     ).toHaveClass('line-clamp-2');
     expect(
-      screen.getByRole('heading', { level: 2, name: 'CLI Reference' })
+      screen.getByRole('heading', { level: 2, name: 'CLI reference' })
     ).toHaveClass('line-clamp-2');
     expect(screen.getByText(CLI_SUBTITLE)).toBeVisible();
     expect(screen.getByTestId('marketing-section-hero')).toHaveAttribute(
@@ -84,7 +84,7 @@ describe('CLI landing page', () => {
     expect(pageText).toContain('Build against Jovie');
     expect(pageText).toContain('Give Jovie to an agent');
 
-    const reference = screen.getByRole('region', { name: 'CLI Reference' });
+    const reference = screen.getByRole('region', { name: 'CLI reference' });
     for (const item of CLI_DOCUMENTED_COMMANDS) {
       expect(within(reference).getAllByText(item.command)).toHaveLength(1);
       expect(within(reference).getByText(item.request)).toBeVisible();
@@ -244,9 +244,9 @@ describe('CLI landing page', () => {
     expect(nodeFaq?.answer).toContain('published package engines field');
   });
 
-  it('lists each documented command exactly once in CLI Reference', () => {
+  it('lists each documented command exactly once in CLI reference', () => {
     render(<CliLandingPage />);
-    const reference = screen.getByRole('region', { name: 'CLI Reference' });
+    const reference = screen.getByRole('region', { name: 'CLI reference' });
     for (const item of CLI_DOCUMENTED_COMMANDS) {
       expect(within(reference).getAllByText(item.command)).toHaveLength(1);
     }

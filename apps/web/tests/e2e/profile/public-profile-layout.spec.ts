@@ -1083,10 +1083,13 @@ test.describe('Public profile /tim layout hardening @regression', () => {
       }
 
       if (metrics.desktopCover && metrics.desktopSecondaryGrid) {
+        const beside =
+          metrics.desktopCover.right <= metrics.desktopSecondaryGrid.left + 1 ||
+          metrics.desktopSecondaryGrid.top >= metrics.desktopCover.bottom - 1;
         expect(
-          metrics.desktopSecondaryGrid.top - metrics.desktopCover.bottom,
+          beside,
           `${viewport.id} desktop secondary content should not sit under the cover`
-        ).toBeGreaterThanOrEqual(-1);
+        ).toBe(true);
       }
 
       await saveApprovalScreenshot(page, viewport);

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The route Suspense fallback (AudienceTableLoadingShell) owns loading; this view renders only resolved server data. Loading and error states belong to another job (JOV-17989).",
+    "error": "contacts/page.tsx catches the overview read and renders PageErrorState; this view has no error branch of its own."
+  }
+}

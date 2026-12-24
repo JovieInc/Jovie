@@ -49,6 +49,17 @@ export function isAllowedEnrichmentSocialUrl(
   return Object.values(ALLOWED_HOSTS).some(hosts => hosts.includes(host));
 }
 
+/** The allowlisted platform a profile link belongs to, or null. */
+export function socialPlatformForUrl(
+  raw: string
+): PostKeepSocialPlatform | null {
+  const platforms = Object.keys(ALLOWED_HOSTS) as PostKeepSocialPlatform[];
+  return (
+    platforms.find(platform => isAllowedEnrichmentSocialUrl(raw, platform)) ??
+    null
+  );
+}
+
 export function readPostKeepEnrichmentNotes(): PostKeepEnrichmentNotes | null {
   if (typeof globalThis.sessionStorage === 'undefined') return null;
   try {
