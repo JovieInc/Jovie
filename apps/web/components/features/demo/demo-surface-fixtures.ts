@@ -91,7 +91,7 @@ export const DEMO_EARNINGS_RESPONSE: EarningsResponse = {
     createDemoTipper({
       id: 'tipper-1',
       tipperName: 'Alex R.',
-      contactEmail: 'listener.one@example.com',
+      contactEmail: null,
       amountCents: 500,
       createdAt: '2026-04-12T18:30:00.000Z',
     }),
@@ -105,7 +105,7 @@ export const DEMO_EARNINGS_RESPONSE: EarningsResponse = {
     createDemoTipper({
       id: 'tipper-3',
       tipperName: 'Maya C.',
-      contactEmail: 'listener.two@example.com',
+      contactEmail: null,
       amountCents: 300,
       createdAt: '2026-04-10T12:00:00.000Z',
     }),
