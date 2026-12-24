@@ -417,25 +417,28 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'split-screenshot-right'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx',
-        'capture',
-        'product-demo',
-        'fan-capture'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileReactivationSection.tsx',
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
         'feature-split',
-        'editorial'
+        'editorial',
+        'audience-growth'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-notifications/ArtistNotificationsBenefitsSection.tsx',
-        'feature-grid',
-        '3-large'
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
+        'feature-split',
+        'editorial',
+        'release-email'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-profile/ArtistProfileSpecWall.tsx',
-        'spec-wall',
-        '5-screenshot-bento'
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
+        'feature-split',
+        'editorial',
+        'profile-home'
+      ),
+      approvedVariantBinding(
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
+        'feature-split',
+        'editorial',
+        'release-page'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/FaqSection.tsx',
@@ -452,7 +455,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'mounted stamps 2026-10-15: split hero, product-demo capture, editorial reactivation, 3-large benefits, five-screenshot spec wall',
+        'mounted stamps 2026-12-24 (JOV-17949): split hero, then one real product picture per section: audience count and chart, release email, profile home, release page',
     },
     status: 'active',
     specVersion: '1.0.0',
