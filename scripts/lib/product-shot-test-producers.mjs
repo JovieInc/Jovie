@@ -21,6 +21,10 @@ export const PRODUCT_SHOT_TEST_PRODUCERS = [
     ],
   ],
   [
+    'apps/web/lib/screenshots/product-shot-files.ts',
+    ['apps/web/lib/screenshots/product-shots.test.ts'],
+  ],
+  [
     'apps/web/lib/screenshots/product-shot-types.ts',
     ['apps/web/lib/screenshots/product-shots.test.ts'],
   ],
