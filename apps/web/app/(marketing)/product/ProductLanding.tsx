@@ -1,5 +1,5 @@
 import { HomepageHeroCanvas } from '@/components/homepage/hero-light/HomepageHeroCanvas';
-import { MarketingPageShell } from '@/components/marketing';
+import { MarketingContainer, MarketingPageShell } from '@/components/marketing';
 import { ArtistProfileSectionHeader } from '@/components/marketing/artist-profile/ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from '@/components/marketing/artist-profile/ArtistProfileSectionShell';
 import { ImageryStage } from '@/components/marketing/ImageryStage';
@@ -31,6 +31,7 @@ function ProductPages() {
       }
     >
       <ArtistProfileSectionHeader
+        align='left'
         headline={CONNECTED_COMPONENTS_COPY.headline}
         body={CONNECTED_COMPONENTS_COPY.intro}
       />
@@ -70,24 +71,29 @@ function ProductClose() {
       data-marketing-owner='apps/web/app/(marketing)/product/ProductLanding.tsx'
       aria-labelledby='product-close-heading'
     >
-      {/* ui-casing-allow: marketing display headline */}
-      <h2
-        id='product-close-heading'
-        className='product-close__headline text-primary-token'
-        data-wrap='editorial-title'
-      >
-        {close.headlineLine1} <br />
-        {close.headlineLine2}
-      </h2>
-      <div className='product-close__actions' data-testid='product-close-claim'>
-        <ProductClaimHandleForm
-          domain={claimCard.domain}
-          placeholder={claimCard.handle}
-          submitLabel={claimCard.cta}
-          inputId='product-close-claim-handle'
-          testIdPrefix='product-close'
-        />
-      </div>
+      <MarketingContainer width='page'>
+        {/* ui-casing-allow: marketing display headline */}
+        <h2
+          id='product-close-heading'
+          className='product-close__headline text-balance text-primary-token'
+          data-wrap='editorial-title'
+        >
+          {close.headlineLine1} <br />
+          {close.headlineLine2}
+        </h2>
+        <div
+          className='product-close__actions'
+          data-testid='product-close-claim'
+        >
+          <ProductClaimHandleForm
+            domain={claimCard.domain}
+            placeholder={claimCard.handle}
+            submitLabel={claimCard.cta}
+            inputId='product-close-claim-handle'
+            testIdPrefix='product-close'
+          />
+        </div>
+      </MarketingContainer>
     </MarketingCtaSection>
   );
 }
