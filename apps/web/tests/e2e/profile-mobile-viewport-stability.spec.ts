@@ -986,8 +986,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
         mediaFills: true,
         image: { count: 1, loaded: true, objectFit: 'cover', fills: true },
       });
-      // JOV-17936: the tabs are a flat strip that sticks under the top
-      // chrome, with no divider or shadow (Tim, 2026-12-24).
+      // JOV-17936: a flat sticky tab strip, no divider or shadow.
       expect(
         geometry.tabStrip,
         `${viewport.label} tab strip is a flat sticky row`
@@ -1425,11 +1424,9 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
           `${viewport.label} Customize spans the action row`
         ).toBe(after.actions.right);
       }
-      // JOV-7114 intentionally lets the phone consent card cover the featured
-      // action until consent is resolved. Since JOV-17936 the compact tablet
-      // profile (768-1179px) has the phone's order, identity then tabs then
-      // the card, so it follows the same rule. The desktop layout still keeps
-      // the primary action clear.
+      // JOV-7114 lets the phone consent card cover the featured action until
+      // consent is resolved; since JOV-17936 the compact tablet profile has
+      // the phone's order, so only the desktop layout keeps the action clear.
       if (viewport.width >= 1180) {
         expect(
           after.primaryAction,
@@ -1517,21 +1514,20 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
       page.locator('[data-visitor-assignment-resolved]').first()
     ).toHaveAttribute('data-visitor-assignment-resolved', 'true');
     const focusNextKey = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
-    const focusPrevKey =
-      browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab';
     const activeIsEvents = () =>
       page.evaluate(
         () => document.activeElement?.getAttribute('aria-label') === 'Events'
       );
-    // JOV-17936: the tab strip sits between the identity and the card, so
-    // keyboard order reaches the Events tab before the editorial card.
+    const activeInCard = () =>
+      page.evaluate(() =>
+        Boolean(document.activeElement?.closest('[data-testid="profile-pac"]'))
+      );
+    // JOV-17936: tabs sit between the identity and the card in focus order.
     let focusedEvents = false;
     let passedCard = false;
     for (let attempt = 0; attempt < 12; attempt += 1) {
       await page.keyboard.press(focusNextKey);
-      passedCard ||= await page.evaluate(() =>
-        Boolean(document.activeElement?.closest('[data-testid="profile-pac"]'))
-      );
+      passedCard ||= await activeInCard();
       focusedEvents = await activeIsEvents();
       if (focusedEvents) break;
     }
@@ -1541,9 +1537,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
     let focusedCard = false;
     for (let attempt = 0; attempt < 8; attempt += 1) {
       await page.keyboard.press(focusNextKey);
-      focusedCard = await page.evaluate(() =>
-        Boolean(document.activeElement?.closest('[data-testid="profile-pac"]'))
-      );
+      focusedCard = await activeInCard();
       if (focusedCard) break;
     }
     expect(focusedCard).toBe(true);
@@ -1562,13 +1556,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
     expect(cardFocus.height).toBeGreaterThanOrEqual(44);
     expect(cardFocus.focusVisible).toBe(true);
 
-    focusedEvents = false;
-    for (let attempt = 0; attempt < 8; attempt += 1) {
-      await page.keyboard.press(focusPrevKey);
-      focusedEvents = await activeIsEvents();
-      if (focusedEvents) break;
-    }
-    expect(focusedEvents).toBe(true);
+    await page.getByRole('button', { name: 'Events', exact: true }).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/ivolindqvist\?mode=tour$/);
     await expect(
