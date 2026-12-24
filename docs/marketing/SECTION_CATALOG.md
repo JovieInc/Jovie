@@ -62,8 +62,9 @@ variants (`3-large / 4-equal / 6-compact / icon-list`) map to Tailwind Plus
 exactly (prior-art §4) but have no shipped exemplar on current main — they
 remain registered as `unproven`.
 
-**Exemplar:** `/artist-profiles` (`outcomes` section — "Built around fan
-outcomes.", `4-ledger` variant).
+**Exemplar:** `/solutions/artists` (`outcomes` section, `4-ledger`);
+`/artist-profiles` (`outcomes` section, `4-equal`: the same profile on four
+phones, one per outcome, with no rules between them).
 
 **Variant notes:** `two-column-text` is the active source contract for a
 title/body acquisition grid that already renders as two textual columns. It
@@ -199,7 +200,9 @@ newsletter-signup.
 the value of capture, with interaction states (submitting/success/error/
 already-subscribed) per Design F2 layout-shift contract.
 
-**Exemplar:** `/artist-profiles` (`capture` — "Capture Every Fan", `product-demo`).
+**Exemplar:** `/solutions/artists` (`capture`, `product-demo`);
+`/artist-profiles` (`capture`, `centered-demo`: words centred over the sign-up
+sheet).
 
 ### #section-monetization
 

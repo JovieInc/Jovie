@@ -313,6 +313,13 @@ async function prepareScenario(
   }
   await waitForSettle(page);
   await hideTransientUI(page);
+  if (scenario.interaction === 'clear-focus') {
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    });
+  }
   await assertNoDevOverlays(page);
 
   return scenario;

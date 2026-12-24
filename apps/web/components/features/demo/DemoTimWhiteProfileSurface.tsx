@@ -35,6 +35,10 @@ import {
 } from '@/features/profile/StaticArtistPage';
 import { ProfileCompactSurface } from '@/features/profile/templates/ProfileCompactSurface';
 import type { UserLocation } from '@/hooks/useUserLocation';
+import {
+  DEMO_ARTIST_PUBLIC_RELEASES,
+  INTERNAL_DJ_DEMO_PERSONA,
+} from '@/lib/demo-personas';
 import type { ConfirmedFeaturedPlaylistFallback } from '@/lib/profile/featured-playlist-fallback';
 import {
   buildProfileAccentCssVars,
@@ -42,6 +46,10 @@ import {
 } from '@/lib/profile/profile-theme';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { DemoClientProviders } from './DemoClientProviders';
+import {
+  DEMO_PUBLIC_ARTIST,
+  DEMO_PUBLIC_SOCIAL_LINKS,
+} from './DemoPublicProfileSurface';
 import { isProfileShowcaseStateId } from './demo-profile-showcase-states';
 
 const DEMO_PRESS_PHOTOS = [
@@ -108,6 +116,7 @@ const DEMO_PROFILE_ARCHETYPE_KEYS = [
   'mainstream',
   'sparse',
   'template',
+  'ivo',
 ] as const;
 const SUBSCRIBE_SHOWCASE_STATE_IDS = [
   'fans-opt-in',
@@ -205,6 +214,55 @@ function remapDemoSocialLinks(
   }));
 }
 
+/**
+ * The shared synthetic artist (lib/demo-artist.ts) on the full public
+ * profile: Night Ferry out now, Paper Satellites coming up, real modes.
+ */
+function getIvoProfileFixture(releaseKey: ReleaseVariant) {
+  const slug = releaseKey === 'presave' ? 'paper-satellites' : 'night-ferry';
+  const release = INTERNAL_DJ_DEMO_PERSONA.releases.find(
+    entry => entry.slug === slug
+  );
+  if (!release) throw new Error(`Demo catalog is missing ${slug}`);
+
+  return {
+    artist: DEMO_PUBLIC_ARTIST,
+    socialLinks: [...DEMO_PUBLIC_SOCIAL_LINKS],
+    contacts: [],
+    latestRelease: {
+      ...makeDemoRelease({
+        title: release.title,
+        slug: release.slug,
+        artworkUrl: release.artworkUrl,
+        releaseDate: release.releaseDate,
+        ...(releaseKey === 'presave' && {
+          revealDate: TIMESTAMP.toISOString(),
+        }),
+        releaseType: release.releaseType,
+      }),
+      id: release.id,
+      creatorProfileId: DEMO_PUBLIC_ARTIST.id,
+      genres: [...release.genres],
+    },
+    releases: [...DEMO_ARTIST_PUBLIC_RELEASES],
+    tourDates: INTERNAL_DJ_DEMO_PERSONA.tourDates.map(
+      (tourDate): TourDateViewModel => ({
+        ...tourDate,
+        id: tourDate.externalId,
+        profileId: DEMO_PUBLIC_ARTIST.id,
+        eventType: 'tour',
+        confirmationStatus: 'confirmed',
+        reviewedAt: null,
+        lastSyncedAt: null,
+        createdAt: TIMESTAMP.toISOString(),
+        updatedAt: TIMESTAMP.toISOString(),
+      })
+    ),
+    showPayButton: true,
+    showTourButton: true,
+  };
+}
+
 function getDemoProfileFixture(params: {
   readonly archetype: DemoProfileArchetype;
   readonly releaseKey: ReleaseVariant;
@@ -235,6 +293,10 @@ function getDemoProfileFixture(params: {
       showPayButton: false,
       showTourButton: false,
     };
+  }
+
+  if (archetype === 'ivo') {
+    return getIvoProfileFixture(releaseKey);
   }
 
   if (archetype === 'mainstream') {

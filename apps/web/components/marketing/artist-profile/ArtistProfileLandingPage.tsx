@@ -15,8 +15,11 @@ import { ArtistProfileOutcomesCarousel } from './ArtistProfileOutcomesCarousel';
 import { ArtistProfilePhoneFrame } from './ArtistProfilePhoneFrame';
 import { ArtistProfileSectionHeader } from './ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from './ArtistProfileSectionShell';
+import { LoadPicturesWhenIdle } from './LoadPicturesWhenIdle';
 
 const LIVE_PROFILE = getMarketingExportImage('tim-white-profile-live-mobile');
+
+const BELOW_HERO_ID = 'artist-profiles-below-hero';
 
 const DEFAULT_CALLOUTS = [
   {
@@ -186,24 +189,37 @@ export function ArtistProfileLandingPage({
         adaptive={copy.adaptive}
         logoPlacement={logoPlacement}
       />
-      <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.outcomes}>
-        <ArtistProfileOutcomesCarousel outcomes={copy.outcomes} />
+      <div id={BELOW_HERO_ID}>
+        <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.outcomes}>
+          <ArtistProfileOutcomesCarousel
+            outcomes={copy.outcomes}
+            modes={copy.adaptive.modes}
+          />
+        </div>
+        <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.capture}>
+          <ArtistProfileCaptureSection
+            capture={copy.capture}
+            id='capture-every-fan'
+            layout='stage'
+          />
+        </div>
+        <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.howItWorks}>
+          <ArtistProfileHowItWorks
+            howItWorks={copy.howItWorks}
+            layout='stage'
+          />
+        </div>
+        <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.showcase}>
+          <MarketingShippedSitesShowcase
+            testId='artist-profile-shipped-sites-showcase'
+            layout='stage'
+          />
+        </div>
+        <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.finalCta}>
+          <ArtistProfileFinalCta finalCta={copy.finalCta} />
+        </div>
       </div>
-      <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.capture}>
-        <ArtistProfileCaptureSection
-          capture={copy.capture}
-          id='capture-every-fan'
-        />
-      </div>
-      <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.howItWorks}>
-        <ArtistProfileHowItWorks howItWorks={copy.howItWorks} />
-      </div>
-      <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.showcase}>
-        <MarketingShippedSitesShowcase testId='artist-profile-shipped-sites-showcase' />
-      </div>
-      <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.finalCta}>
-        <ArtistProfileFinalCta finalCta={copy.finalCta} />
-      </div>
+      <LoadPicturesWhenIdle withinId={BELOW_HERO_ID} />
     </>
   );
 }

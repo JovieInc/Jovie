@@ -1,0 +1,106 @@
+/* One picture under a centred heading: no frame and no box round it. */
+.ap-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  margin: clamp(var(--space-10), 5vw, var(--space-16)) auto 0;
+}
+
+.ap-stage[data-size="sheet"] {
+  max-width: 22.375rem;
+}
+
+.ap-stage[data-size="field"] {
+  max-width: 42rem;
+}
+
+.ap-stage[data-size="wide"] {
+  max-width: 74.625rem;
+}
+
+.ap-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* These shots are cropped to the component itself, so the page gives them the
+   app's own surface to sit on instead of cutting them at the text. */
+.ap-stage__surface {
+  padding: clamp(var(--space-5), 3.5vw, var(--space-12));
+  border-radius: var(--system-b-radius-panel);
+  background: var(--color-surface-0);
+}
+
+.ap-stage__surface img {
+  border-radius: 0;
+  outline: none;
+}
+
+.ap-stage .ap-stage__phone-picture {
+  display: none;
+}
+
+@media (max-width: 47.99rem) {
+  .ap-stage[data-size="wide"] {
+    max-width: 21rem;
+  }
+
+  .ap-stage .ap-stage__wide-picture {
+    display: none;
+  }
+
+  .ap-stage .ap-stage__phone-picture {
+    display: block;
+  }
+
+  .ap-stage[data-size="wide"] .ap-stage__surface {
+    padding: 0;
+    background: none;
+  }
+
+  .ap-stage[data-size="wide"] .ap-stage__surface img {
+    border-radius: var(--system-b-radius-panel);
+  }
+}
+
+/* The page's one accent, off centre, behind the top of a picture. */
+.ap-stage[data-light="true"]::before,
+.ap-outcomes--phones .ap-outcomes__phones::before {
+  position: absolute;
+  z-index: -1;
+  top: -10rem;
+  left: 38%;
+  width: min(60rem, 100vw);
+  height: 40rem;
+  content: "";
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    var(--color-accent-pink),
+    transparent 70%
+  );
+  opacity: 0.14;
+}
+
+@media (prefers-contrast: more) {
+  .ap-stage[data-light="true"]::before,
+  .ap-outcomes--phones .ap-outcomes__phones::before {
+    display: none;
+  }
+}
+
+/* Three short beats under the setup picture, held apart by space alone. */
+.ap-how-it-works__beats {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 60rem;
+  margin: clamp(var(--space-10), 4vw, var(--space-12)) auto 0;
+  text-align: center;
+}
+
+@media (min-width: 48rem) {
+  .ap-how-it-works__beats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

@@ -194,6 +194,77 @@ const TIM_WHITE_PROFILE_MOBILE_VARIANTS: readonly TimWhiteProfileMobileVariantWi
     { slug: 'contact', title: 'Contact', queryKey: 'mode' },
   ];
 
+const IVO_PROFILE_ROUTE = '/demo/showcase/tim-white-profile?archetype=ivo';
+const HANDLE_STEP_SELECTOR =
+  '[data-testid="onboarding-stage-framed"] div:has(> form)';
+
+/**
+ * Every picture on /artist-profiles (JOV-17949): the shared demo artist
+ * (lib/demo-artist.ts) on the real public profile and the real setup step.
+ */
+const ARTIST_PROFILES_PAGE_SCENARIOS: readonly ScreenshotScenarioSeed[] = [
+  ...(
+    [
+      ['release', 'Song Out Now', 'release=live'],
+      ['upcoming', 'Before Release Day', 'release=presave'],
+      ['shows', 'On Tour', 'mode=tour'],
+      ['pay', 'Direct Support', 'mode=pay'],
+      ['music', 'Music', 'mode=listen'],
+    ] as const
+  ).map(([slug, title, query]) => ({
+    id: `demo-artist-profile-${slug}-mobile`,
+    title: `Demo Artist Profile — ${title}`,
+    route: `${IVO_PROFILE_ROUTE}&${query}`,
+    waitFor: '[data-testid="profile-compact-shell"]',
+    viewport: 'mobile' as const,
+    reducedMotion: true,
+    // A sheet opened by URL starts with a keyboard focus ring; a tap does not.
+    interaction: 'clear-focus' as const,
+    // Show dates read against today: recapture with this week's clock.
+    fixedNow: 'capture-week' as const,
+    publicExportPath: `demo-artist-profile-${slug}-phone.png`,
+  })),
+  {
+    id: 'demo-artist-profile-signup-mobile',
+    title: 'Demo Artist Profile — Get Updates Sheet',
+    route: `${IVO_PROFILE_ROUTE}&mode=subscribe`,
+    waitFor: '[data-testid="profile-mobile-notifications-flow"]',
+    captureTarget: 'locator',
+    captureSelector: '[data-testid="profile-mobile-notifications-flow"]',
+    viewport: 'mobile',
+    publicExportPath: 'demo-artist-profile-signup.png',
+  },
+  {
+    id: 'demo-artist-profile-desktop',
+    title: 'Demo Artist Profile — Desktop',
+    route: `${IVO_PROFILE_ROUTE}&release=live`,
+    waitFor: DESKTOP_PROFILE_READY_SELECTOR,
+    captureTarget: 'locator',
+    captureSelector: '[data-testid="profile-desktop-content"]',
+    fixedNow: 'capture-week',
+    publicExportPath: 'demo-artist-profile-desktop.png',
+  },
+  {
+    id: 'demo-artist-handle-desktop',
+    title: 'Demo Artist — Choose Your Handle',
+    route: '/demo/showcase/onboarding-handle',
+    waitFor: '[data-testid="onboarding-handle-submit"]',
+    captureTarget: 'locator',
+    captureSelector: HANDLE_STEP_SELECTOR,
+    publicExportPath: 'demo-artist-handle-desktop.png',
+  },
+  {
+    id: 'demo-artist-handle-mobile',
+    title: 'Demo Artist — Choose Your Handle On A Phone',
+    route: '/demo/showcase/onboarding-handle',
+    waitFor: '[data-testid="onboarding-handle-submit"]',
+    captureTarget: 'locator',
+    captureSelector: HANDLE_STEP_SELECTOR,
+    viewport: 'mobile',
+    publicExportPath: 'demo-artist-handle-phone.png',
+  },
+];
+
 // Every /demo or /exp pathname below must also be listed in
 // PRODUCT_SCREENSHOT_CAPTURE_PAGE_PATHS. Screenshot CI serves a production
 // build, and the proxy 404s any other debug route.
@@ -348,6 +419,7 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       viewport: 'mobile',
       publicExportPath: 'profile-state-capture.png',
     },
+    ...ARTIST_PROFILES_PAGE_SCENARIOS,
     ...TIM_WHITE_PROFILE_MOBILE_VARIANTS.map(timWhiteProfileMobile),
     {
       id: 'tim-white-profile-tour-nearby-mobile',
@@ -675,6 +747,15 @@ const PUBLIC_EXPORT_DIMENSIONS: Record<
   'artist-spec-sync-settings-desktop.png': { width: 1442, height: 1120 },
   'artist-spec-tracked-links-desktop.png': { width: 1840, height: 948 },
   'audience-crm.png': { width: 2880, height: 1800 },
+  'demo-artist-handle-desktop.png': { width: 1344, height: 436 },
+  'demo-artist-handle-phone.png': { width: 632, height: 410 },
+  'demo-artist-profile-desktop.png': { width: 2388, height: 902 },
+  'demo-artist-profile-music-phone.png': { width: 780, height: 1688 },
+  'demo-artist-profile-pay-phone.png': { width: 780, height: 1688 },
+  'demo-artist-profile-release-phone.png': { width: 780, height: 1688 },
+  'demo-artist-profile-shows-phone.png': { width: 780, height: 1688 },
+  'demo-artist-profile-signup.png': { width: 716, height: 788 },
+  'demo-artist-profile-upcoming-phone.png': { width: 780, height: 1688 },
   'profile-desktop.png': { width: 2880, height: 1800 },
   'profile-phone.png': { width: 780, height: 1688 },
   'profile-state-capture.png': { width: 716, height: 824 },

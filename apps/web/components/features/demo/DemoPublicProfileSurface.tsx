@@ -27,7 +27,7 @@ const DEMO_PUBLIC_THEME = {
       'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f',
   },
 };
-const DEMO_PUBLIC_ARTIST: Artist = {
+export const DEMO_PUBLIC_ARTIST: Artist = {
   id: DEMO_PUBLIC_PROFILE.id,
   owner_user_id: DEMO_PUBLIC_PROFILE.userId ?? 'demo-user-001',
   handle: DEMO_PUBLIC_PROFILE.username,
@@ -64,7 +64,7 @@ const DEMO_PUBLIC_ARTIST: Artist = {
   created_at: DEMO_PUBLIC_PROFILE.createdAt.toISOString(),
 };
 
-const DEMO_PUBLIC_SOCIAL_LINKS: readonly LegacySocialLink[] = [
+export const DEMO_PUBLIC_SOCIAL_LINKS: readonly LegacySocialLink[] = [
   {
     id: 'demo-social-spotify',
     artist_id: DEMO_PUBLIC_ARTIST.id,

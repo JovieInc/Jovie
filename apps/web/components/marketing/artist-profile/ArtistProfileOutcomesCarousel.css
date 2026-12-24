@@ -26,3 +26,51 @@
     row-gap: var(--space-3);
   }
 }
+
+/* One picture: the same profile on four phones, one per outcome. On a phone
+   each screen is cropped to the part that changes, so nothing is shrunk. */
+.ap-outcomes__phones {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16) var(--space-8);
+  max-width: 24rem;
+  margin: clamp(var(--space-10), 5vw, var(--space-16)) auto 0;
+}
+
+.ap-outcomes__phones .ap-outcomes__screen,
+.ap-outcomes__phones .ap-phone-frame__screen {
+  width: 100%;
+  max-width: none;
+}
+
+@media (max-width: 63.99rem) {
+  .ap-outcomes__phones .ap-phone-frame__screen {
+    aspect-ratio: auto;
+    height: 28rem;
+  }
+
+  .ap-outcomes__phones .ap-outcomes__shot {
+    object-fit: cover;
+    object-position: 50% 84%;
+  }
+}
+
+.ap-outcomes__phones .ap-outcomes__shot {
+  object-fit: cover;
+}
+
+@media (min-width: 40rem) {
+  .ap-outcomes__phones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 44rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .ap-outcomes__phones {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: none;
+  }
+}
