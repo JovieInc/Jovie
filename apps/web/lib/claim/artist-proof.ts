@@ -153,6 +153,38 @@ export function proofReviewLines(record: ClaimVerificationRecord): string[] {
   ];
 }
 
+const REVIEW_TIME = new Intl.DateTimeFormat('en-US', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'America/Los_Angeles',
+});
+
+/**
+ * The same proof on the face of the card, which shows these and not the body.
+ * Empty until the artist takes part.
+ */
+export function proofReviewFacts(record: ClaimVerificationRecord): string[] {
+  if (!record.proofCode || !(record.proofCodeIssuedAt || record.proofSentAt)) {
+    return [];
+  }
+  if (!record.proofSentAt || !record.proofPlace) {
+    return [
+      record.moreProofRequestedAt
+        ? 'We asked for more proof. Nothing new to check yet.'
+        : 'The artist has a code but has not told us it is in place.',
+    ];
+  }
+  const due = new Date(Date.parse(record.proofSentAt) + PROOF_REVIEW_MS);
+  const refunds = record.paidAt !== null && !record.paymentReversedAt;
+  return [
+    `Look for ${record.proofCode} in their ${PROOF_PLACE_LABELS[record.proofPlace]}.`,
+    ...(record.proofPlace === 'spotify_bio'
+      ? []
+      : ['It counts only if the artist on Spotify links to that account.']),
+    `Decide by ${REVIEW_TIME.format(due)} Pacific.${refunds ? ' Reject refunds the first month.' : ''}`,
+  ];
+}
+
 /** True for a claim card that is waiting on us to check sent proof. */
 export function cardAwaitsProofReview(body: string): boolean {
   return /^(We asked for more proof \S+ )?Proof sent /m.test(body);

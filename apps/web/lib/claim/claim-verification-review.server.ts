@@ -23,7 +23,7 @@ import {
 } from '@/lib/profile/spotify-profile-identity';
 import { refundFirstMonthAndCancel } from '@/lib/stripe/claim-rejection-refund';
 import { logger } from '@/lib/utils/logger';
-import { proofReviewLines } from './artist-proof';
+import { proofReviewFacts, proofReviewLines } from './artist-proof';
 import {
   ClaimDecisionLeaseLostError,
   claimFactsUnchanged,
@@ -121,6 +121,7 @@ export async function fileClaimVerificationCard(input: {
       amountUsd: null,
       preflightReceiptId: null,
       evidence,
+      facts: proofReviewFacts(record),
       // No automatic default (coordinator decision 2026-10-21): auto-reject
       // would turn away a paying customer and auto-approve would defeat the
       // guard. The card escalates on Home at 24h and 48h instead.

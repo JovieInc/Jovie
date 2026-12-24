@@ -19,6 +19,7 @@ export const FULL_CATALOG_STORIES = [
   '../app/billing/youtube-thumbnails/YoutubeThumbnailCheckoutClient.stories.tsx',
   '../app/claim/ClaimArtistSearch.stories.tsx',
   '../app/claim/page.stories.tsx',
+  '../app/claim/status/ClaimStatusScreen.stories.tsx',
   '../app/onboarding/checkout/OnboardingCheckoutClient.stories.tsx',
   '../app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
   {

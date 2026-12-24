@@ -331,6 +331,11 @@ describe('an admitted artist who pays while their claim waits', () => {
       expect(after?.status).toBe('pending');
       expect(after?.body).toContain(`Look for ${code} in their X bio.`);
       expect(after?.body).toContain('Decide by');
+      expect(after?.facts).toEqual([
+        `Look for ${code} in their X bio.`,
+        'It counts only if the artist on Spotify links to that account.',
+        expect.stringMatching(/^Decide by .+ Pacific\.$/u),
+      ]);
       expect(after?.createdAt).toBe(before?.createdAt);
       const [profile] = await h.db.select().from(creatorProfiles);
       expect(profile?.isPublic).toBe(false);
