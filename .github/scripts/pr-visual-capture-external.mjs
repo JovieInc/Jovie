@@ -24,8 +24,13 @@ export async function prepareExternalCapture(page, route, timeout = 30_000) {
   await workspace.waitFor({ state: 'visible', timeout });
   const selectedTask = 'Prepare the release script';
   const has = page.getByText(selectedTask, { exact: true });
+  const rowSelector = '[data-testid^="task-line-row-"]';
+  // On desktop the list lives in the shell sidebar beside the icons (JOV-17988).
   const row = visible(
-    workspace.locator('[data-testid^="task-line-row-"]').filter({ has })
+    workspace
+      .locator(rowSelector)
+      .or(page.getByTestId('tasks-contextual-index').locator(rowSelector))
+      .filter({ has })
   );
   await row.waitFor({ state: 'visible', timeout });
   if (await row.getByText(/working/i).count())

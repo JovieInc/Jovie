@@ -48,7 +48,16 @@ async function prepareRecordingTask(page, timeout) {
   const workspace = visible(page.getByTestId('tasks-workspace'));
   await workspace.waitFor({ state: 'visible', timeout });
   const title = 'Record my release announcement';
-  await workspace.getByText(title, { exact: true }).click({ timeout });
+  // On desktop the list lives in the shell sidebar beside the icons (JOV-17988).
+  await visible(
+    workspace
+      .getByText(title, { exact: true })
+      .or(
+        page
+          .getByTestId('tasks-contextual-index')
+          .getByText(title, { exact: true })
+      )
+  ).click({ timeout });
   const pane = visible(page.getByTestId('task-document-pane'));
   await pane.waitFor({ state: 'visible', timeout });
   const action = pane.getByRole('region', {
