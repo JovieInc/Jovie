@@ -40,9 +40,6 @@ const COMPONENTS = new Set([
   'OnboardingProfileRail',
   'OnboardingSpotifyArtistPickerCard',
   'OnboardingStartStepRail',
-  // JOV-17962: step 1 and the frame every setup step sits in.
-  'OnboardingStepFrame',
-  'OnboardingWhoStep',
   'OnboardingToolField',
   'OnboardingToolStatusCards',
   // ONB-70: Keep→auth card spacing (enrichment densify + auth-anchor stack)
@@ -172,11 +169,9 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
   const state = `onboarding-${route.split('/').at(-1)}`;
   const visible = locator => locator.waitFor({ state: 'visible', timeout });
   if (route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE) {
-    const offer = page.getByTestId('onboarding-checkout-offer-card');
+    const offer = page.getByTestId('onboarding-checkout-offer-lines');
     await visible(offer);
-    await visible(
-      page.getByRole('button', { name: 'Upgrade to Artist Presence' })
-    );
+    await visible(page.getByTestId('onboarding-checkout-start'));
     return { state, presentationOnly: true };
   }
   await visible(page.getByTestId(state));

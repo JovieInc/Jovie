@@ -1,0 +1,91 @@
+import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
+import { type ReactNode, useEffect } from 'react';
+import { expect, userEvent, within } from 'storybook/test';
+import {
+  STORY_PREVIEW,
+  STORY_PREVIEW_LONG_NAME,
+  STORY_PREVIEW_NO_PHOTO,
+} from '@/components/organisms/billing/upgrade-story-fixtures';
+import { OnboardingCheckoutClient } from './OnboardingCheckoutClient';
+
+/**
+ * Every state of the upgrade decision (JOV-17982). Price and terms come from
+ * claims.ts; the page below is the demo artist's (JOV-17950).
+ */
+const meta = {
+  title: 'Onboarding/OnboardingCheckoutClient',
+  component: OnboardingCheckoutClient,
+  parameters: { layout: 'fullscreen' },
+  args: {
+    plan: 'pro',
+    profileId: null,
+    monthlyPriceId: 'price_story_month',
+    annualPriceId: null,
+    monthlyAmount: 1200,
+    annualAmount: null,
+    spotifyFollowers: 48_200,
+    isDefaultUpsell: true,
+    profileLive: true,
+    preview: STORY_PREVIEW,
+  },
+} satisfies Meta<typeof OnboardingCheckoutClient>;
+
+export default meta;
+
+type ApiMockWindow = Window & {
+  __jovieApiMock?: (request: { url: URL }) => Response | undefined;
+};
+
+/** Stripe refuses the card, so the checkout route answers with its error. */
+function DeclinedCardBoundary({ children }: { readonly children: ReactNode }) {
+  useEffect(() => {
+    const apiWindow = window as ApiMockWindow;
+    const previous = apiWindow.__jovieApiMock;
+    apiWindow.__jovieApiMock = ({ url }) =>
+      url.pathname === '/api/stripe/checkout'
+        ? Response.json({ error: 'Your card was declined.' }, { status: 402 })
+        : previous?.({ url });
+    return () => {
+      apiWindow.__jovieApiMock = previous;
+    };
+  }, []);
+  return children;
+}
+
+const withDeclinedCard: Decorator = Story => (
+  <DeclinedCardBoundary>
+    <Story />
+  </DeclinedCardBoundary>
+);
+type Story = StoryObj<typeof meta>;
+
+export const Offer: Story = {};
+
+export const YearlyPriceOn: Story = {
+  args: { annualPriceId: 'price_story_year', annualAmount: 9600 },
+};
+
+export const ProfileNotVerifiedYet: Story = {
+  args: { profileLive: false, proofPending: true },
+};
+
+export const AlreadyOnPlan: Story = { args: { alreadyOnPlan: true } };
+
+export const NoPhoto: Story = { args: { preview: STORY_PREVIEW_NO_PHOTO } };
+
+export const LongArtistName: Story = {
+  args: { preview: STORY_PREVIEW_LONG_NAME },
+};
+
+export const PaymentDeclined: Story = {
+  decorators: [withDeclinedCard],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Start for $12' })
+    );
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      'Your card was declined.'
+    );
+  },
+};

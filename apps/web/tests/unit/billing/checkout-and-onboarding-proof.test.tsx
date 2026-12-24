@@ -36,6 +36,23 @@ vi.mock('@/lib/analytics', () => ({
 vi.mock('@/lib/queries', () => ({
   useBillingStatusQuery: mocks.billing,
 }));
+vi.mock('@/components/organisms/billing/UpgradeProfilePreview', () => ({
+  UpgradeProfilePreview: ({
+    preview,
+  }: {
+    readonly preview: {
+      readonly artist: { readonly displayName: string };
+      readonly releases: readonly { readonly title: string }[];
+    };
+  }) => (
+    <figure data-testid='upgrade-profile-preview'>
+      <p>{preview.artist.displayName}</p>
+      {preview.releases.map(release => (
+        <p key={release.title}>{release.title}</p>
+      ))}
+    </figure>
+  ),
+}));
 vi.mock('@/app/onboarding/actions/upgrade-offer', () => ({
   recordOnboardingUpgradeOfferDecision: vi.fn().mockResolvedValue(undefined),
 }));
@@ -60,23 +77,28 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
         annualPriceId={null}
         monthlyAmount={1200}
         annualAmount={null}
-        displayName='Small Indie Artist'
-        username='smallindie'
-        avatarUrl={null}
         spotifyFollowers={620}
         isDefaultUpsell
         profileLive={false}
         proofPending
-        catalog={{
-          total: 2,
+        preview={{
+          artist: {
+            id: 'profile-low-reach',
+            username: 'smallindie',
+            displayName: 'Small Indie Artist',
+            avatarUrl: null,
+            bio: null,
+            isVerified: false,
+          },
           releases: [
             {
-              id: 'rel-1',
+              id: 'onboarding-release-rel-1',
               title: 'First Light',
+              slug: 'rel-1',
               releaseType: 'album',
               releaseDate: '2025-10-01',
               artworkUrl: null,
-              spotifyUrl: 'https://open.spotify.com/album/rel1',
+              artistNames: ['Small Indie Artist'],
             },
           ],
         }}
@@ -84,9 +106,6 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
     );
 
     expect(screen.getByText('Small Indie Artist')).toBeInTheDocument();
-    expect(screen.getByTestId('checkout-catalog-preview')).toHaveTextContent(
-      '2 releases ready for your page'
-    );
     expect(screen.getByText('First Light')).toBeInTheDocument();
     expect(screen.getByTestId('checkout-go-live-terms')).toHaveTextContent(
       PROOF_PENDING_TERMS
