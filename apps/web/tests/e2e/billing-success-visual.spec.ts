@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { ARTIST_VISIBILITY_ACTIVATION_STEPS } from '@/app/billing/success/checkout-success-state';
 
 // UI-only fixture: payment correctness stays in claim-checkout.spec.ts.
 // Hold the existing checkout read until pending geometry has been measured.
@@ -64,23 +63,11 @@ for (const viewport of [
       expect(after!.y).toBeCloseTo(before!.y, 0);
       expect(after!.x).toBeCloseTo(before!.x, 0);
       expect(after!.width).toBeCloseTo(before!.width, 0);
-      expect(after!.height).toBeGreaterThan(before!.height);
-      // The plan's own cards: one row on desktop, stacked on a phone, and none
-      // of them says release emails are on while every send is switched off.
-      const activation = page.getByTestId('artist-visibility-activation');
-      await expect(activation).toBeVisible();
-      await expect(activation.getByText(/release emails/i)).toHaveCount(0);
-      const cardTops: number[] = [];
-      for (const step of ARTIST_VISIBILITY_ACTIVATION_STEPS) {
-        const card = activation.getByText(step.description, { exact: true });
-        await expect(card).toBeVisible();
-        const box = await card.boundingBox();
-        expect(box).not.toBeNull();
-        cardTops.push(Math.round(box!.y));
-      }
-      expect(new Set(cardTops).size).toBe(
-        viewport.width >= 640 ? 1 : cardTops.length
-      );
+      expect(after!.height).toBeGreaterThanOrEqual(before!.height);
+      // One title, one line, the next step: all of it above the fold on a
+      // phone, and nothing says release emails are on while sends are off.
+      await expect(paid.getByText(/release emails/i)).toHaveCount(0);
+      await expect(paid.getByRole('link').first()).toBeInViewport();
       const fitsViewport = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth
       );

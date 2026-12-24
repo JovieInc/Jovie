@@ -3,9 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 const lookup = vi.hoisted(() => vi.fn());
+const aliases = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/dsp-enrichment/providers/musicbrainz-recording-url', () => ({
   lookupMusicBrainzRecordingsByUrl: lookup,
+}));
+vi.mock('@/lib/dsp-enrichment/providers/musicbrainz-artist-aliases', () => ({
+  lookupMusicBrainzArtistNameAliases: aliases,
 }));
 
 import {
@@ -53,6 +57,8 @@ const deezer = {
 describe('Apple URL ISRC recovery', () => {
   beforeEach(() => {
     lookup.mockReset();
+    aliases.mockReset();
+    aliases.mockResolvedValue([]);
   });
 
   it('adopts an ISRC when the URL recording and the duration search agree or one abstains', async () => {
@@ -131,5 +137,64 @@ describe('Apple URL ISRC recovery', () => {
       })
     );
     expect(remix.isrc).toBeNull();
+  });
+
+  it('adopts the ISRC when the catalog artist is an exact name alias', async () => {
+    const artistId = 'c0b2500e-0ea1-46a9-9b1e-5b8b0b0b0b0b';
+    lookup.mockResolvedValue([
+      {
+        id: '8bb7fd50-377c-4d57-8f8f-c83d00790c16',
+        title: 'Группа крови',
+        artist: 'Кино',
+        artistId,
+        isrcs: ['RUB421401310'],
+      },
+    ]);
+    aliases.mockResolvedValue(['Kino']);
+    const kino = {
+      ...appleUrl,
+      title: 'Группа крови',
+      artist: 'Kino',
+      url: 'https://music.apple.com/us/album/1333010977?i=1333011553',
+    };
+    const resolved = await resolveInHouse(
+      { kind: 'track', url: kino.url },
+      sources({ trackByUrl: async () => kino, searchTracks: async () => [] })
+    );
+    expect(resolved.isrc).toBe('RUB421401310');
+    expect(aliases).toHaveBeenCalledWith(artistId, expect.any(AbortSignal));
+  });
+
+  it('does not adopt an ISRC for a different artist or a partial alias', async () => {
+    lookup.mockResolvedValue([
+      {
+        id: '8bb7fd50-377c-4d57-8f8f-c83d00790c16',
+        title: 'Группа крови',
+        artist: 'Кино',
+        artistId: 'c0b2500e-0ea1-46a9-9b1e-5b8b0b0b0b0b',
+        isrcs: ['RUB421401310'],
+      },
+    ]);
+    aliases.mockResolvedValue(['Kino']);
+    const other = {
+      ...appleUrl,
+      title: 'Группа крови',
+      artist: 'Someone Else',
+      url: 'https://music.apple.com/us/album/1333010977?i=1333011553',
+    };
+    const rejected = await resolveInHouse(
+      { kind: 'track', url: other.url },
+      sources({ trackByUrl: async () => other, searchTracks: async () => [] })
+    );
+    expect(rejected.isrc).toBeNull();
+
+    const partial = await resolveInHouse(
+      { kind: 'track', url: other.url },
+      sources({
+        trackByUrl: async () => ({ ...other, artist: 'Kin' }),
+        searchTracks: async () => [],
+      })
+    );
+    expect(partial.isrc).toBeNull();
   });
 });
