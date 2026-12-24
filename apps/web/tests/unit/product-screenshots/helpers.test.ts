@@ -1,6 +1,10 @@
 import type { Page } from '@playwright/test';
 import { describe, expect, it, vi } from 'vitest';
-import { waitForImages } from '../../product-screenshots/helpers';
+import { getScreenshotScenario } from '@/lib/screenshots/registry';
+import {
+  captureLocator,
+  waitForImages,
+} from '../../product-screenshots/helpers';
 
 describe('product screenshot helpers', () => {
   it('treats an image-free container as settled', async () => {
@@ -14,5 +18,39 @@ describe('product screenshot helpers', () => {
     await waitForImages({ waitForFunction } as unknown as Page);
 
     expect(waitForFunction).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the page around a cropped element that has no inset of its own', async () => {
+    const scenario = getScreenshotScenario(
+      'dashboard-release-sidebar-platforms-desktop'
+    );
+    const padding = scenario?.capturePadding ?? 0;
+    expect(padding).toBeGreaterThan(0);
+    const target = {
+      first: () => target,
+      screenshot: vi.fn(),
+      scrollIntoViewIfNeeded: vi.fn(async () => undefined),
+      boundingBox: vi.fn(async () => ({
+        x: 100,
+        y: 50,
+        width: 300,
+        height: 200,
+      })),
+    };
+    const page = { locator: vi.fn(() => target), screenshot: vi.fn() };
+
+    await captureLocator(page as unknown as Page, 'card', 'out.png', padding);
+
+    expect(target.screenshot).not.toHaveBeenCalled();
+    expect(page.screenshot).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clip: {
+          x: 100 - padding,
+          y: 50 - padding,
+          width: 300 + padding * 2,
+          height: 200 + padding * 2,
+        },
+      })
+    );
   });
 });

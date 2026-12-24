@@ -69,6 +69,7 @@ export const DASHBOARD_MARKETING_SCENARIOS: readonly ScreenshotScenarioSeed[] =
       waitFor: '[data-testid="release-live-card"]',
       captureTarget: 'locator',
       captureSelector: '[data-testid="release-live-card"]',
+      capturePadding: 12,
       interaction: 'open-first-release',
       publicExportPath: 'release-sidebar-platforms.png',
       // After the demo artist's lead release, so it reads as out.

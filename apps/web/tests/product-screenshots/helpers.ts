@@ -144,6 +144,33 @@ export async function assertNoDevOverlays(page: Page) {
   }
 }
 
+/** Screenshot one element, keeping `padding` page pixels around it. */
+export async function captureLocator(
+  page: Page,
+  selector: string,
+  path: string,
+  padding = 0
+) {
+  const target = page.locator(selector).first();
+  if (padding === 0) {
+    await target.screenshot({ path, type: 'png' });
+    return;
+  }
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
+  if (!box) throw new Error(`${selector}: capture element is not visible`);
+  await page.screenshot({
+    path,
+    type: 'png',
+    clip: {
+      x: box.x - padding,
+      y: box.y - padding,
+      width: box.width + padding * 2,
+      height: box.height + padding * 2,
+    },
+  });
+}
+
 /** Wait for all images within a container to finish loading */
 export async function waitForImages(
   page: Page,

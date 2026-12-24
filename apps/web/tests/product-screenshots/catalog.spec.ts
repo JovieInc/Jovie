@@ -25,6 +25,7 @@ import {
   assertImagesReadyForCapture,
   assertNoDevOverlays,
   CATALOG_OUTPUT_DIR,
+  captureLocator,
   hideTransientUI,
   PUBLIC_EXPORT_DIR,
   prepareImagesForScreenshot,
@@ -151,10 +152,12 @@ async function captureCatalogImage(
 ) {
   return replaceWithAtomicSibling(catalogPath, async nextPath => {
     if (scenario.captureTarget === 'locator' && scenario.captureSelector) {
-      await page.locator(scenario.captureSelector).first().screenshot({
-        path: nextPath,
-        type: 'png',
-      });
+      await captureLocator(
+        page,
+        scenario.captureSelector,
+        nextPath,
+        scenario.capturePadding
+      );
     } else if (scenario.cropAboveSelector) {
       const box = await page
         .locator(scenario.cropAboveSelector)
