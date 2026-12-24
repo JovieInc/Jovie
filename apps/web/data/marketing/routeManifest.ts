@@ -256,13 +256,12 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     recipeId: 'artist-lp',
     renderedSections: [
       approvedVariantBinding(
-        'apps/web/components/marketing/MarketingPosterHero.tsx',
+        'apps/web/components/marketing/artist-profile/ArtistProfileHero.tsx',
         'hero',
-        'left-phone'
+        'split-screenshot-right'
       ),
       // logo-cloud renders only once a brand grants permission for this page
-      // (data/product-truth/logo-permissions.ts, JOV-7795). Mode switcher lives
-      // inside the hero (JOV-14242); no separate adaptive feature-split.
+      // (data/product-truth/logo-permissions.ts, JOV-7795).
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx',
         'feature-grid',
@@ -296,7 +295,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'JOV-14242 six-section homepage-system artist LP',
       notes:
-        'Six sections: left-phone hero with one mode-morphing mock, outcomes on four phones, capture, how-it-works, one whole profile, final CTA (JOV-17949). Demo galleries are product examples, not customer adoption.',
+        'Six sections: the shared phone hero with the live profile, outcomes on four phones, capture, how-it-works, one whole profile, final CTA (JOV-17949). Demo galleries are product examples, not customer adoption.',
     },
     status: 'active',
     specVersion: '1.1.0',
@@ -354,9 +353,9 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     recipeId: 'artist-lp',
     renderedSections: [
       approvedVariantBinding(
-        'apps/web/components/marketing/MarketingPosterHero.tsx',
+        'apps/web/components/marketing/artist-profile/ArtistProfileHero.tsx',
         'hero',
-        'left-phone'
+        'split-screenshot-right'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx',
@@ -455,17 +454,17 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'mounted stamps 2026-12-24 (JOV-17949): split hero, then one real product picture per section: audience count and chart, release email, profile home, release page',
+        'mounted stamps 2026-12-24 (JOV-17949): shared phone hero with the sign-up sheet, then one real product picture per section: audience count and chart, release email, profile home, release page',
     },
     status: 'active',
     specVersion: '1.0.0',
     url: '/artist-notifications',
     visualLanguage: 'precision',
     productEvidence: {
-      kind: 'interactive-mockup',
+      kind: 'framed-screenshot',
       componentPath:
         'apps/web/components/marketing/artist-notifications/ArtistNotificationsHero.tsx',
-      testId: 'artist-notifications-card-stage',
+      testId: 'artist-notifications-hero-phone',
     },
   },
   {

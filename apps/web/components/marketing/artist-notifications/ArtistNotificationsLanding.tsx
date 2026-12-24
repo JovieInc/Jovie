@@ -39,7 +39,10 @@ export function ArtistNotificationsLanding({
           <HomeTrustSection placement={TRUST_PLACEMENT} />
         </div>
 
-        <div data-testid={ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.capture}>
+        <div
+          id='how-it-works'
+          data-testid={ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.capture}
+        >
           <ArtistNotificationsProofSection
             headline={copy.capture.headline}
             body={copy.capture.subhead}
@@ -55,10 +58,7 @@ export function ArtistNotificationsLanding({
           </ArtistNotificationsProofSection>
         </div>
 
-        <div
-          id='how-it-works'
-          data-testid={ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.reactivation}
-        >
+        <div data-testid={ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.reactivation}>
           <ArtistNotificationsProofSection
             headline={copy.reactivation.headline}
             body={copy.reactivation.subhead}
