@@ -68,7 +68,7 @@ export function MarketingPosterHero({
       <div className='homepage-poster-hero__copy'>
         <h1
           id={headingId}
-          className='homepage-poster-hero__headline marketing-h1-max-two-lines line-clamp-2'
+          className='homepage-poster-hero__headline marketing-h1-max-two-lines'
         >
           {headline}
         </h1>
