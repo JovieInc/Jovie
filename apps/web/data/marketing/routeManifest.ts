@@ -266,23 +266,23 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx',
         'feature-grid',
-        '4-ledger'
+        '4-equal'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx',
         'capture',
-        'product-demo',
+        'stacked-demo',
         'fan-capture'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileHowItWorks.tsx',
         'how-it-works',
-        'split-setup'
+        '3-step-strip'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/MarketingShippedSitesShowcase.tsx',
         'product-gallery',
-        'profile-grid',
+        'single-stage',
         'product-examples'
       ),
       approvedVariantBinding(
@@ -296,7 +296,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'JOV-14242 six-section homepage-system artist LP',
       notes:
-        'Six sections: left-phone hero with one mode-morphing mock, outcomes, capture, how-it-works, shipped sites, final CTA. Demo galleries are product examples, not customer adoption.',
+        'Six sections: left-phone hero with one mode-morphing mock, outcomes on four phones, capture, how-it-works, one whole profile, final CTA (JOV-17949). Demo galleries are product examples, not customer adoption.',
     },
     status: 'active',
     specVersion: '1.1.0',
@@ -361,23 +361,23 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx',
         'feature-grid',
-        '4-ledger'
+        '4-equal'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx',
         'capture',
-        'product-demo',
+        'stacked-demo',
         'fan-capture'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/artist-profile/ArtistProfileHowItWorks.tsx',
         'how-it-works',
-        'split-setup'
+        '3-step-strip'
       ),
       approvedVariantBinding(
         'apps/web/components/marketing/MarketingShippedSitesShowcase.tsx',
         'product-gallery',
-        'profile-grid',
+        'single-stage',
         'product-examples'
       ),
       approvedVariantBinding(
