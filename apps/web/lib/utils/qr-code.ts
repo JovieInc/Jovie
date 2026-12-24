@@ -49,15 +49,18 @@ export async function generateQrCodeDataUrl(
  *
  * @param url - The URL to encode in the QR code
  * @param size - Desired width/height attribute on the root `<svg>` (default 1024)
+ * @param margin - Quiet zone in modules drawn inside the SVG (default 2)
  * @returns A complete SVG markup string
  */
 export async function generateQrCodeSvg(
   url: string,
-  size: number = DEFAULT_QR_SIZE
+  size: number = DEFAULT_QR_SIZE,
+  margin: number = BASE_OPTIONS.margin
 ): Promise<string> {
   const QRCode = await loadQrCode();
   return QRCode.toString(url, {
     ...BASE_OPTIONS,
+    margin,
     width: size,
     type: 'svg',
   });
