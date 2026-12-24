@@ -10,7 +10,7 @@ import {
   Sparkles,
   Tag,
 } from 'lucide-react';
-import { memo, type ReactNode } from 'react';
+import { createContext, memo, type ReactNode, useContext } from 'react';
 import {
   ShellListRowButton,
   ShellListRowFrame,
@@ -261,6 +261,9 @@ export const TaskListRow = memo(function TaskListRow({
 
 export type TaskLineRowVariant = 'yours' | 'jovie' | 'done';
 
+/** Narrow: the list sits beside an open task, so rows drop what it belongs to. */
+export const TaskLineDensityContext = createContext<'full' | 'narrow'>('full');
+
 interface TaskLineRowProps {
   readonly task: TaskView;
   readonly variant: TaskLineRowVariant;
@@ -330,6 +333,7 @@ export const TaskLineRow = memo(function TaskLineRow({
   actionSlot,
   now,
 }: Readonly<TaskLineRowProps>) {
+  const isNarrow = useContext(TaskLineDensityContext) === 'narrow';
   const context = getTaskLineContext(task);
   const when = getTaskLineWhen(task, variant, now);
   const muted = variant === 'done';
@@ -357,7 +361,7 @@ export const TaskLineRow = memo(function TaskLineRow({
           >
             {task.title}
           </span>
-          {context ? (
+          {context && !isNarrow ? (
             <span className='hidden min-w-0 max-w-2/5 shrink truncate text-tertiary-token sm:inline'>
               {context}
             </span>
