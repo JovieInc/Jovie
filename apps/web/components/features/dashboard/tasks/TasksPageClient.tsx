@@ -601,7 +601,7 @@ function TaskDocumentPanel({
                 type='button'
                 onClick={() => onOpenRelease(task)}
                 className='-mx-1 flex min-w-0 items-center gap-3 rounded-lg p-1 text-left transition-colors hover:bg-surface-2'
-                aria-label={`Open Release ${task.releaseTitle}`}
+                aria-label={`Open ${task.releaseTitle}`}
               >
                 <ReleaseArtworkThumb
                   src={task.releaseArtworkUrl}

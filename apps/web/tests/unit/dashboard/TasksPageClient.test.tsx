@@ -1219,9 +1219,7 @@ describe('TasksPageClient', () => {
     renderPage();
     openTask();
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Open Release QA Release' })
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open QA Release' }));
 
     expect(mockUseReleaseEntityQuery).toHaveBeenLastCalledWith(
       'profile-1',

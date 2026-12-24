@@ -60,7 +60,7 @@ describe('TaskSectionedList', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', {
-        name: 'Older releases, tidy when you like',
+        name: 'Older work, tidy when you like',
       })
     ).toBeInTheDocument();
     expect(rowIds()).toHaveLength(7);
