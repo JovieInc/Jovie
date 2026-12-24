@@ -1530,6 +1530,8 @@ jobs:
           sparse-checkout: |
             .nvmrc
             scripts/merge-queue-backend.mjs
+            scripts/lib/auto-ready-provenance.mjs
+            scripts/lib/writer-owned-pr-promotion.mjs
             scripts/lib/merge-queue-guard.mjs
             scripts/lib/pre-land-changelog.mjs
             scripts/version-fanout-guard.mjs
@@ -1736,6 +1738,9 @@ jobs:
           sparse-checkout: |
             .nvmrc
             scripts/merge-group-victim-rearm.mjs
+            scripts/lib/rearm-holds.mjs
+            scripts/lib/auto-ready-provenance.mjs
+            scripts/lib/writer-owned-pr-promotion.mjs
             scripts/lib/byte-budget-admission.mjs
             scripts/lib/byte-budget-rearm.mjs
             scripts/lib/projected-tree-budget.mjs
