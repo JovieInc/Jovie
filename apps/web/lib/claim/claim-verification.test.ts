@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { markClaimVerificationPaid } from './claim-payment';
 import {
   buildClaimVerificationRequest,
   buildSelfServeClaimProof,
@@ -12,7 +13,6 @@ import {
   isClaimFrozen,
   isClaimVerificationOpen,
   isProofBlockingPublication,
-  markClaimVerificationPaid,
   markVerifiedByProof,
   openDispute,
   PROOF_METHODS,

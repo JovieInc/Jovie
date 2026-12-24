@@ -55,6 +55,7 @@ test('creator API changes capture the rendered profile read failure', () => {
 
 test('resolver evidence matching is non-rendering without exempting neighboring UI', () => {
   const files = [
+    'apps/web/lib/music-resolver/catalog-url-isrc.ts',
     'apps/web/lib/music-resolver/in-house-contracts.ts',
     'apps/web/lib/music-resolver/in-house-sources.ts',
     'apps/web/lib/music-resolver/in-house.ts',

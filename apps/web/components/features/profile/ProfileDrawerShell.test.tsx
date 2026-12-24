@@ -27,6 +27,28 @@ describe('ProfileDrawerShell', () => {
     }
   );
 
+  // JOV-18016: 10px subtitles fail the 11px product-shot text minimum.
+  it.each([
+    { header: 'root', props: {} },
+    { header: 'direct', props: { navigationLevel: 'direct' as const } },
+    { header: 'secondary', props: { navigationLevel: 'secondary' as const } },
+  ])('renders the $header header subtitle at 12px', ({ props }) => {
+    render(
+      <ProfileDrawerShell
+        open
+        onOpenChange={vi.fn()}
+        title='Share Profile'
+        subtitle='Copy the link or post it anywhere.'
+        {...props}
+      >
+        <p>Copy Link</p>
+      </ProfileDrawerShell>
+    );
+    expect(
+      screen.getByText('Copy the link or post it anywhere.', { selector: 'p' })
+    ).toHaveClass('text-2xs');
+  });
+
   it('places the embedded card in a declared sheet lane it spans', () => {
     render(
       <ProfileDrawerShell

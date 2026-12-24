@@ -45,7 +45,7 @@ export const DASHBOARD_MARKETING_SCENARIOS: readonly ScreenshotScenarioSeed[] =
       title: 'Releases With Sidebar',
       route: '/demo',
       waitFor: '[data-testid="release-sidebar"]',
-      interaction: 'open-first-release-dsps',
+      interaction: 'open-first-release',
       publicExportPath: 'releases-dashboard-sidebar.png',
       playerTimestamp: '1:42',
       fixedNow: '2026-06-12T16:00:00.000Z',
@@ -59,16 +59,20 @@ export const DASHBOARD_MARKETING_SCENARIOS: readonly ScreenshotScenarioSeed[] =
       captureSelector: '[data-testid="release-sidebar"]',
       interaction: 'open-first-release',
       publicExportPath: 'release-sidebar-detail.png',
+      // After the demo artist's lead release, so it reads as out.
+      fixedNow: '2026-12-20T16:00:00.000Z',
     },
     {
       id: 'dashboard-release-sidebar-platforms-desktop',
       title: 'Release Sidebar Platforms',
       route: '/demo',
-      waitFor: '[data-testid="release-tabbed-card"]',
+      waitFor: '[data-testid="release-live-card"]',
       captureTarget: 'locator',
-      captureSelector: '[data-testid="release-tabbed-card"]',
-      interaction: 'open-first-release-dsps',
+      captureSelector: '[data-testid="release-live-card"]',
+      interaction: 'open-first-release',
       publicExportPath: 'release-sidebar-platforms.png',
+      // After the demo artist's lead release, so it reads as out.
+      fixedNow: '2026-12-20T16:00:00.000Z',
     },
     {
       id: 'audience-overview-desktop',

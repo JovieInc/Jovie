@@ -5,6 +5,36 @@ Optional parity loop (not an agent ship prerequisite — see
 exist, production should match committed Pen stills. Any worker can run it:
 Claude, Codex or Summer. Tim only locks frames; everything else is the loop's.
 
+## Two verdicts per screen: works and looks right
+
+Every screen carries two verdicts (JOV-17939). **Works** is certification
+and still gates deploys. **Looks right** never gates a deploy and is one of
+`matches` (an approved, enforced binding in `pen-bindings.json`, with no
+live comparison against that approved node failing), `differs` or
+`no-design`. Only `matches` passes, and nothing calls a screen verified,
+certified or done on works alone.
+
+- `pnpm design:looks-right status` lists every route's verdict.
+- The `Design Match / Looks right (ratchet)` job runs on every pull request that
+  touches routes, components, bindings or workflows
+  (`.github/workflows/design-match.yml`; `ci.yml` has no `pull_request`
+  trigger, so its old Pen Diff job never ran) with
+  `pnpm design:looks-right check --base origin/main`. It
+  reads two JSON files and fails only when a new screen arrives without an
+  approved design, a screen that passed stops passing, or
+  [`looks-right.baseline.json`](./looks-right.baseline.json) grows. Routes
+  already in the baseline never block a merge.
+- After binding a screen, `pnpm design:looks-right shrink` drops it from the
+  baseline. The baseline never gains a route.
+- Production certification prints both verdicts for every Golden Path screen
+  in the job summary and in the receipts file under `screens`.
+- The Linear lifecycle holds Done for an issue whose title names a bound
+  route (or "homepage"), or that declares `validation-required: looks-right`,
+  until that screen matches.
+
+Paydown order as each redesign ships: homepage (JOV-16563), `/signup`,
+`/start` (JOV-8051), `/[username]` on the phone, then `/pricing`.
+
 ## Homepage hero handoff
 
 Chloe owns the JOV-16419 pilot handoff. Tim owns the frame lock. The November
@@ -70,7 +100,7 @@ itself on the first run where every judged surface matches.
    `pnpm design:pen-diff --route <route> --base-url <local url>`. A result
    that does not match the locked stills is not done. Cite the Pen node in the
    PR body (`apps/web/scripts/check-pen-citation.mjs`).
-5. **Ship.** Required CI includes Pen Diff for enforced routes. After deploy,
+5. **Ship.** The `Design Match / Pen Diff` pull request check (not required yet) renders enforced routes. After deploy,
    the next production certification either closes the surface's row or
    keeps it, which sends the work back to step 2.
 6. **Learn.** A surface that a merged fix did not close is a failure case.
