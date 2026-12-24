@@ -18,6 +18,7 @@
   "app/api/kits/elements/route.test.ts",
   "app/api/kits/make-canon/route.test.ts",
   "app/api/kits/route.test.ts",
+  "app/api/library/creator-placements/route.test.ts",
   "app/api/library/documents/route.test.ts",
   "app/api/ovie/certifications/",
   "app/api/ovie/summer/history/route.test.ts",
