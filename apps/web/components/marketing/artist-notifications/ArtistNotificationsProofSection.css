@@ -87,27 +87,18 @@
   height: auto;
 }
 
-/* The email card sits 40px down and 20px in on its own page: show the card,
-   cut after its opening line. */
+/* The email from its top edge, cut after its opening line. The cover is as wide
+   as the text, so the height follows the width. */
 .an-email {
-  position: relative;
   width: min(100%, 27.5rem);
-  height: 24.5rem;
+  height: 37rem;
   overflow: hidden;
   border-radius: var(--radius-xl);
 }
 
-/* The subject line wraps to two lines here. */
-@media (max-width: 30rem) {
+/* The heading wraps to two lines here. */
+@media (max-width: 28rem) {
   .an-email {
-    height: 26.25rem;
+    height: calc(100vw + 9.25rem);
   }
-}
-
-.an-email__frame {
-  position: absolute;
-  top: -2.5rem;
-  left: -1.25rem;
-  width: calc(100% + 2.5rem);
-  height: 44rem;
 }

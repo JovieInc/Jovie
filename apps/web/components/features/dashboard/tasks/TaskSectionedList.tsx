@@ -16,6 +16,7 @@ import {
   TaskLineDensityContext,
   TaskLineRow,
   type TaskLineRowVariant,
+  taskLineHeightClass,
 } from './TaskListRow';
 
 export interface TaskSectionedListProps {
@@ -35,7 +36,7 @@ export interface TaskSectionedListProps {
 }
 
 const SECTION_HEADING_CLASSNAME =
-  'sticky top-0 z-10 bg-(--app-shell-content-surface) px-2 py-1.5 text-xs text-tertiary-token';
+  'sticky top-0 z-10 flex items-center bg-(--app-shell-content-surface) px-2 text-xs text-tertiary-token';
 
 function variantForTask(task: TaskView): TaskLineRowVariant {
   if (task.status === 'done' || task.status === 'cancelled') return 'done';
@@ -81,9 +82,16 @@ function TaskSection({
   testId,
 }: Readonly<{ title: string; children: ReactNode; testId: string }>) {
   const headingId = useId();
+  const density = useContext(TaskLineDensityContext);
   return (
     <section aria-labelledby={headingId} data-testid={testId}>
-      <h2 id={headingId} className={SECTION_HEADING_CLASSNAME}>
+      <h2
+        id={headingId}
+        className={cn(
+          SECTION_HEADING_CLASSNAME,
+          density === 'index' ? taskLineHeightClass(density) : 'py-1.5'
+        )}
+      >
         {title}
       </h2>
       {children}
@@ -109,7 +117,8 @@ function OlderReleaseLine({
   now?: Date;
 }>) {
   const panelId = useId();
-  const isNarrow = useContext(TaskLineDensityContext) !== 'full';
+  const density = useContext(TaskLineDensityContext);
+  const isNarrow = density !== 'full';
   const releaseDay = isNarrow ? null : formatReleaseDay(group.releaseDate);
 
   return (
@@ -119,7 +128,10 @@ function OlderReleaseLine({
         aria-expanded={isOpen}
         aria-controls={panelId}
         data-testid={`task-older-release-${group.releaseId}`}
-        className='flex h-9 w-full items-center gap-3 px-2 text-left text-app'
+        className={cn(
+          'flex w-full items-center gap-3 px-2 text-left text-app',
+          taskLineHeightClass(density)
+        )}
       >
         <ReleaseArtworkThumb
           src={group.releaseArtworkUrl}
@@ -181,10 +193,15 @@ export function TaskSectionedList({
     : sections.yours.slice(0, YOURS_VISIBLE_LIMIT);
   const hiddenYoursCount = sections.yours.length - visibleYours.length;
   const rowProps = { selectedTaskId, onOpenTask, renderActions, now };
+  const density = useContext(TaskLineDensityContext);
 
   return (
     <div
-      className={cn('flex flex-col gap-6', className)}
+      className={cn(
+        'flex flex-col',
+        density === 'index' ? 'gap-(--app-shell-sidebar-row-height)' : 'gap-6',
+        className
+      )}
       data-testid='task-sectioned-list'
     >
       {sections.yours.length > 0 ? (
@@ -259,12 +276,14 @@ export function TaskSectionedList({
 
 /**
  * The same list inside the shell sidebar beside the global icons (JOV-17988):
- * title-only rows, and one quiet line when the filter matches nothing.
+ * title-only rows, and one quiet line when there is nothing to list or the
+ * filter matches nothing.
  */
 export function TaskSidebarIndexList({
   query,
+  isLoading = false,
   ...listProps
-}: Readonly<TaskSectionedListProps & { query: string }>) {
+}: Readonly<TaskSectionedListProps & { query: string; isLoading?: boolean }>) {
   const { sections } = listProps;
   const isEmpty =
     sections.yours.length +
@@ -275,9 +294,14 @@ export function TaskSidebarIndexList({
   return (
     <div data-testid='tasks-contextual-index' className='pb-24'>
       <TaskLineDensityContext.Provider value='index'>
-        {isEmpty && query.trim() ? (
-          <p className='px-2 py-2 text-xs text-tertiary-token' role='status'>
-            No tasks match “{query.trim()}”
+        {isLoading ? null : isEmpty ? (
+          <p
+            className='flex h-(--app-shell-sidebar-row-height) items-center truncate px-2 text-xs text-tertiary-token'
+            role='status'
+          >
+            {query.trim()
+              ? `No tasks match “${query.trim()}”`
+              : 'No open tasks'}
           </p>
         ) : (
           <TaskSectionedList {...listProps} />

@@ -16,6 +16,7 @@ import {
   SCREENSHOT_MOBILE_SAFE_AREA,
   SCREENSHOT_SCENARIOS,
   SCREENSHOT_VIEWPORTS,
+  type ScreenshotImageSize,
 } from '../../lib/screenshots/registry';
 import {
   isScreenshotManifestEntry,
@@ -23,9 +24,11 @@ import {
 } from '../../lib/screenshots/types';
 import { formatScreenshotCatalogManifest } from '../../scripts/format-screenshot-catalog-manifest';
 import { pruneFixedOwnedOutputFiles } from '../../scripts/owned-output-path';
-import { optimizePngLosslessly } from '../../scripts/png-optimization';
+import { optimizePngLosslessly, pngSize } from '../../scripts/png-optimization';
 import { syncScreenshotPublicExport } from '../../scripts/sync-screenshot-public-export';
 import { replaceWithAtomicSibling } from './atomic-output';
+import { assertCaptureContent, resolveCaptureClip } from './capture-clip';
+import type { CaptureBox } from './capture-content';
 import {
   assertImagesReadyForCapture,
   assertNoDevOverlays,
@@ -45,6 +48,8 @@ import {
 } from './source-provenance';
 
 const SCREENSHOT_FLAG_OVERRIDES = JSON.stringify({});
+
+type CatalogManifestEntry = ScreenshotManifestEntry & ScreenshotImageSize;
 
 const MANIFEST_PATH = join(CATALOG_OUTPUT_DIR, 'manifest.json');
 
@@ -74,22 +79,24 @@ async function readManifestEntries() {
   );
 
   if (!existingManifest) {
-    return new Map<string, ScreenshotManifestEntry>();
+    return new Map<string, CatalogManifestEntry>();
   }
 
   try {
     const parsed = JSON.parse(existingManifest);
     if (!Array.isArray(parsed)) {
-      return new Map<string, ScreenshotManifestEntry>();
+      return new Map<string, CatalogManifestEntry>();
     }
 
     return new Map(
       parsed
-        .filter(isScreenshotManifestEntry)
+        .filter((entry): entry is CatalogManifestEntry =>
+          isScreenshotManifestEntry(entry)
+        )
         .map(entry => [entry.id, entry] as const)
     );
   } catch {
-    return new Map<string, ScreenshotManifestEntry>();
+    return new Map<string, CatalogManifestEntry>();
   }
 }
 
@@ -98,10 +105,12 @@ function sameValueArray(a: readonly string[], b: readonly string[]) {
 }
 
 function hasSameStableManifestFields(
-  previousEntry: ScreenshotManifestEntry,
-  nextEntry: ScreenshotManifestEntry
+  previousEntry: CatalogManifestEntry,
+  nextEntry: CatalogManifestEntry
 ) {
   return (
+    previousEntry.width === nextEntry.width &&
+    previousEntry.height === nextEntry.height &&
     previousEntry.id === nextEntry.id &&
     previousEntry.title === nextEntry.title &&
     previousEntry.group === nextEntry.group &&
@@ -120,7 +129,7 @@ function hasSameStableManifestFields(
 }
 
 async function writeManifest(
-  manifestEntriesById: ReadonlyMap<string, ScreenshotManifestEntry>
+  manifestEntriesById: ReadonlyMap<string, CatalogManifestEntry>
 ) {
   const orderedEntries = SCREENSHOT_SCENARIOS.flatMap(scenario => {
     const entry = manifestEntriesById.get(scenario.id);
@@ -153,41 +162,22 @@ async function writeManifest(
 async function captureCatalogImage(
   page: import('@playwright/test').Page,
   scenario: (typeof SCREENSHOT_SCENARIOS)[number],
-  catalogPath: string
+  catalogPath: string,
+  clip: CaptureBox
 ) {
   return replaceWithAtomicSibling(catalogPath, async nextPath => {
-    if (scenario.captureTarget === 'locator' && scenario.captureSelector) {
-      const target = page.locator(scenario.captureSelector).first();
-      const untilSelector = CAPTURE_UNTIL_SELECTORS[scenario.id];
-      if (untilSelector) {
-        const box = await target.boundingBox();
-        const end = await page.locator(untilSelector).first().boundingBox();
-        if (!box || !end) throw new Error(`${scenario.id}: nothing to crop`);
-        await page.screenshot({
-          path: nextPath,
-          type: 'png',
-          clip: { ...box, height: end.y + end.height - box.y },
-        });
-      } else {
-        await captureLocator(
-          page,
-          scenario.captureSelector,
-          nextPath,
-          CAPTURE_PADDING[scenario.id]
-        );
-      }
-    } else if (scenario.cropAboveSelector) {
-      const box = await page
-        .locator(scenario.cropAboveSelector)
-        .first()
-        .boundingBox();
-      if (!box) throw new Error(`${scenario.id}: crop element is not visible`);
-      const { width } = SCREENSHOT_VIEWPORTS[scenario.viewport];
-      await page.screenshot({
-        path: nextPath,
-        type: 'png',
-        clip: { x: 0, y: 0, width, height: Math.floor(box.y) },
-      });
+    if (scenario.cropAboveSelector || CAPTURE_UNTIL_SELECTORS[scenario.id]) {
+      await page.screenshot({ path: nextPath, type: 'png', clip });
+    } else if (
+      scenario.captureTarget === 'locator' &&
+      scenario.captureSelector
+    ) {
+      await captureLocator(
+        page,
+        scenario.captureSelector,
+        nextPath,
+        CAPTURE_PADDING[scenario.id]
+      );
     } else {
       await page.screenshot({
         path: nextPath,
@@ -360,7 +350,7 @@ async function prepareScenario(
   return scenario;
 }
 
-let manifestEntriesById = new Map<string, ScreenshotManifestEntry>();
+let manifestEntriesById = new Map<string, CatalogManifestEntry>();
 const gitSha = readScreenshotRunSource();
 
 test.describe('Screenshot Catalog', () => {
@@ -412,8 +402,14 @@ test.describe('Screenshot Catalog', () => {
       const imageChanged = await captureOnlyWhenImagesReady(
         () => prepareImagesForScreenshot(page),
         () => assertImagesReadyForCapture(page),
-        () => captureCatalogImage(page, preparedScenario, catalogPath)
+        async () => {
+          const clip = await resolveCaptureClip(page, preparedScenario);
+          await assertCaptureContent(page, preparedScenario, clip);
+          return captureCatalogImage(page, preparedScenario, catalogPath, clip);
+        }
       );
+      const size = pngSize(await readFile(catalogPath));
+      if (!size) throw new Error(`${scenario.id}: capture is not a PNG`);
 
       if (preparedScenario.publicExportPath) {
         await syncScreenshotPublicExport({
@@ -431,8 +427,9 @@ test.describe('Screenshot Catalog', () => {
         sourceGitSha: gitSha,
       });
 
-      const nextManifestEntry: ScreenshotManifestEntry = {
+      const nextManifestEntry: CatalogManifestEntry = {
         id: preparedScenario.id,
+        ...size,
         title: preparedScenario.title,
         group: preparedScenario.group,
         groupLabel: preparedScenario.groupLabel,

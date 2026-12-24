@@ -336,6 +336,36 @@ describe('replay storage', () => {
     assert.equal(recording.tags, undefined);
     assert.deepEqual(
       minimizeResponse(
+        'https://musicbrainz.org/ws/2/artist/09d4a85c-4916-4b4e-bc96-c4cfcf371046?inc=aliases',
+        {
+          id: '09d4a85c-4916-4b4e-bc96-c4cfcf371046',
+          name: '米津玄師',
+          country: 'JP',
+          aliases: [
+            {
+              name: 'Kenshi Yonezu',
+              type: 'Artist name',
+              primary: true,
+              'sort-name': 'Yonezu, Kenshi',
+            },
+            { name: 'ハチ', type: 'Search hint' },
+            { name: '米津 玄師', type: 'Artist name', ended: true },
+            { name: '   ', type: 'Artist name' },
+          ],
+        }
+      ),
+      {
+        id: '09d4a85c-4916-4b4e-bc96-c4cfcf371046',
+        name: '米津玄師',
+        aliases: [
+          { name: 'Kenshi Yonezu', type: 'Artist name' },
+          { name: 'ハチ', type: 'Search hint' },
+          { name: '米津 玄師', type: 'Artist name', ended: true },
+        ],
+      }
+    );
+    assert.deepEqual(
+      minimizeResponse(
         'https://musicbrainz.org/ws/2/url?resource=https%3A%2F%2Fmusic.apple.com%2Fus%2Fsong%2F1&inc=recording-rels',
         {
           created: '2020-01-01',

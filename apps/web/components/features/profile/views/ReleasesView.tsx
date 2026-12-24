@@ -201,7 +201,10 @@ export function ReleasesView({
 
               <div className='min-w-0 flex-1 space-y-px'>
                 <div className='flex min-w-0 items-center gap-1.5'>
-                  <span className='truncate text-mid font-medium leading-tight tracking-[-0.028em] text-on-media'>
+                  <span
+                    className='truncate text-mid font-medium leading-tight tracking-[-0.028em] text-on-media'
+                    title={release.title}
+                  >
                     {release.title}
                   </span>
                   {showLatestBadge && index === 0 ? (

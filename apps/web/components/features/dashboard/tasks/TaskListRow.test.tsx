@@ -189,5 +189,8 @@ describe('TaskLineRow', () => {
     expect(row).toHaveTextContent(/^Approve the pitch for First Frost$/);
     // Row actions fade in on this row's hover or focus, not the sidebar's.
     expect(row).toHaveClass('group');
+    // One row pitch with the global icons, so each row sits on an icon's line.
+    expect(row).toHaveClass('h-(--app-shell-sidebar-row-height)');
+    expect(row).not.toHaveClass('h-9');
   });
 });

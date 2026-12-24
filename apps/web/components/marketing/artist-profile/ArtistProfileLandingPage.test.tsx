@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import type { ImgHTMLAttributes } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 import { ARTIST_PROFILE_SECTION_TEST_IDS } from '@/data/artistProfilePageOrder';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -97,6 +97,9 @@ describe('ArtistProfileAnnotatedTruth', () => {
   });
 });
 
+// The pay sheet loads on demand; have it ready before the first render.
+beforeAll(() => import('../PaySheetPreview'));
+
 describe('ArtistProfileLandingPage', () => {
   it('ships the six homepage-system sections without cut mid-page chapters', async () => {
     const { container } = render(
@@ -146,5 +149,19 @@ describe('ArtistProfileLandingPage', () => {
         screen.getByTestId(`marketing-section-${section}`)
       ).toHaveAttribute('data-marketing-variant', variant);
     await expectNoA11yViolations(container);
+  });
+
+  it('puts the demo artist in every picture, pay sheet included, never a real person', async () => {
+    const { container } = render(
+      <ArtistProfileLandingPage
+        copy={ARTIST_PROFILE_COPY}
+        logoPlacement={{ page: '/artist-profiles' }}
+      />
+    );
+
+    expect(
+      await screen.findByRole('img', { name: /^The pay screen/ })
+    ).toHaveTextContent('Pay Ivo Lindqvist');
+    expect(container.innerHTML).not.toMatch(/tim-white|Tim White/);
   });
 });

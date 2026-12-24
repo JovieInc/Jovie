@@ -2,6 +2,7 @@ import 'server-only';
 
 import { lookupMusicBrainzRecordingsByUrl } from '@/lib/dsp-enrichment/providers/musicbrainz-recording-url';
 import { musicBrainzBudget } from '@/lib/dsp-enrichment/providers/musicbrainz-retry';
+import { confirmedCatalogArtist } from './catalog-artist';
 import { sameCatalogName } from './catalog-names';
 import { catalogUrlTarget } from './catalog-url';
 import type { CatalogTrack, InHouseSources } from './in-house-contracts';
@@ -32,15 +33,25 @@ export async function recoverCatalogUrlIsrc(
 
 async function recordedUrlIsrc(direct: CatalogTrack): Promise<string | null> {
   try {
+    const signal = musicBrainzBudget();
     const recordings = await lookupMusicBrainzRecordingsByUrl(
       direct.url,
-      musicBrainzBudget()
+      signal
     );
-    const named = recordings.filter(
-      row =>
-        sameCatalogName(row.artist, direct.artist) &&
-        sameCatalogName(row.title, direct.title)
-    );
+    const named: typeof recordings = [];
+    for (const row of recordings) {
+      if (!sameCatalogName(row.title, direct.title)) continue;
+      if (
+        await confirmedCatalogArtist(
+          direct.artist,
+          row.artist,
+          row.artistId,
+          signal
+        )
+      ) {
+        named.push(row);
+      }
+    }
     const singles = named.filter(row => row.isrcs.length === 1);
     const codes = new Set(singles.flatMap(row => row.isrcs));
     const single = [...codes][0];
@@ -61,6 +72,7 @@ async function recordedUrlIsrc(direct: CatalogTrack): Promise<string | null> {
 export async function confirmedRecordingIsrc(
   row: {
     readonly artist: string;
+    readonly artistId?: string;
     readonly title: string;
     readonly durationMs?: number;
     readonly isrcs: readonly string[];
@@ -83,9 +95,14 @@ export async function confirmedRecordingIsrc(
     if (
       typeof confirmedTitle !== 'string' ||
       typeof confirmedArtist !== 'string' ||
-      !sameCatalogName(confirmedArtist, row.artist) ||
       !sameCatalogName(confirmedTitle, row.title) ||
-      !durationsAgree(row.durationMs, outcome.value.durationMs)
+      !durationsAgree(row.durationMs, outcome.value.durationMs) ||
+      !(await confirmedCatalogArtist(
+        confirmedArtist,
+        row.artist,
+        row.artistId,
+        signal
+      ))
     ) {
       continue;
     }

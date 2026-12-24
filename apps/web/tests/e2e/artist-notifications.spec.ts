@@ -108,6 +108,47 @@ test.describe('Artist Notifications Landing', () => {
       .toBe(true);
   });
 
+  for (const width of [1440, 390]) {
+    test(`shows the release email whole down to its opening line at ${width}px`, async ({
+      page,
+    }) => {
+      // The page crops the live email template, so a template change can cut
+      // its text or cover. The email itself owns the margins.
+      await page.setViewportSize({ width, height: 900 });
+      const card = page.locator('.an-email');
+      const cover = card.getByAltText('Night Ferry');
+      const opening = card.getByText('is out now.');
+      const button = card.getByText('View all platforms');
+      await expect
+        .poll(() =>
+          cover.evaluate(
+            image =>
+              image instanceof HTMLImageElement &&
+              image.complete &&
+              image.naturalWidth > 0
+          )
+        )
+        .toBe(true);
+
+      const [cardBox, coverBox, openingBox, buttonBox] = await Promise.all(
+        [card, cover, opening, button].map(async locator => {
+          const box = await locator.boundingBox();
+          if (!box) throw new Error('The release email is not laid out');
+          return box;
+        })
+      );
+      const margin = 16;
+      const cut = cardBox.y + cardBox.height;
+      expect(coverBox.x).toBeGreaterThanOrEqual(cardBox.x + margin);
+      expect(coverBox.y).toBeGreaterThanOrEqual(cardBox.y + margin);
+      expect(coverBox.x + coverBox.width).toBeLessThanOrEqual(
+        cardBox.x + cardBox.width - margin
+      );
+      expect(openingBox.y + openingBox.height).toBeLessThanOrEqual(cut);
+      expect(buttonBox.y).toBeGreaterThanOrEqual(cut);
+    });
+  }
+
   test('stays intact on mobile without horizontal overflow', async ({
     page,
   }) => {

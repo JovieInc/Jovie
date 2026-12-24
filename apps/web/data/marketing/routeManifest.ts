@@ -454,17 +454,17 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'mounted stamps 2026-12-24 (JOV-17949): split hero, then one real product picture per section: audience count and chart, release email, profile home, release page',
+        'mounted stamps 2026-12-24 (JOV-17949): shared phone hero with the sign-up sheet, then one real product picture per section: audience count and chart, release email, profile home, release page',
     },
     status: 'active',
     specVersion: '1.0.0',
     url: '/artist-notifications',
     visualLanguage: 'precision',
     productEvidence: {
-      kind: 'interactive-mockup',
+      kind: 'framed-screenshot',
       componentPath:
         'apps/web/components/marketing/artist-notifications/ArtistNotificationsHero.tsx',
-      testId: 'artist-notifications-card-stage',
+      testId: 'artist-notifications-hero-phone',
     },
   },
   {

@@ -45,7 +45,7 @@
     object-position: 50% 82%;
   }
 
-  /* The show list starts higher than the cover card and the pay sheet. */
+  /* The show list starts higher than the cover card. */
   .ap-outcomes__phone[data-mode="touring"] .ap-outcomes__shot {
     object-position: 50% 57%;
   }
@@ -53,6 +53,24 @@
 
 .ap-outcomes__phones .ap-outcomes__shot {
   object-fit: cover;
+}
+
+/* Pay opens as a sheet over the dimmed profile, as it does for a fan. */
+.ap-outcomes__phone[data-mode="live-support"] .ap-outcomes__shot {
+  object-position: top;
+  filter: blur(8px) brightness(0.4);
+}
+
+.ap-outcomes__sheet {
+  position: absolute;
+  inset: auto 0 0;
+  overflow: hidden;
+  border-radius: var(--profile-drawer-radius-mobile)
+    var(--profile-drawer-radius-mobile) 0 0;
+}
+
+.ap-outcomes__pay {
+  padding-bottom: var(--space-10);
 }
 
 @media (min-width: 40rem) {
@@ -66,6 +84,18 @@
   .ap-outcomes__phones {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     max-width: none;
+  }
+
+  /* Four across, the phones are narrower than a real one. Shrink the live pay
+     content as one piece to match the pictures beside it. */
+  .ap-outcomes__pay {
+    zoom: 0.6;
+  }
+}
+
+@media (min-width: 80rem) {
+  .ap-outcomes__pay {
+    zoom: 0.74;
   }
 }
 

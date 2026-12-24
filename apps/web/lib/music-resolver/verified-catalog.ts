@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { confirmedCatalogArtist } from './catalog-artist';
 import { sameCatalogName } from './catalog-names';
 import {
   catalogIdentitySource,
@@ -260,7 +261,15 @@ async function indexedUrlTrack(
   const row = recordings.length === 1 ? recordings[0] : undefined;
   const isrc = row?.isrcs.length === 1 ? row.isrcs[0] : undefined;
   if (!row || !isrc) return null;
-  if (!(await deezerAllowsIndexedIsrc(isrc, row.artist, row.title, signal)))
+  if (
+    !(await deezerAllowsIndexedIsrc(
+      isrc,
+      row.artist,
+      row.title,
+      row.artistId,
+      signal
+    ))
+  )
     return null;
   return {
     provider,
@@ -278,6 +287,7 @@ async function deezerAllowsIndexedIsrc(
   isrc: string,
   artist: string,
   title: string,
+  artistId: string | undefined,
   signal: AbortSignal
 ): Promise<boolean> {
   const { lookupDeezerByIsrcOutcome } = await import(
@@ -290,8 +300,8 @@ async function deezerAllowsIndexedIsrc(
     return (
       typeof confirmedTitle === 'string' &&
       typeof confirmedArtist === 'string' &&
-      sameCatalogName(confirmedArtist, artist) &&
-      sameCatalogName(confirmedTitle, title)
+      sameCatalogName(confirmedTitle, title) &&
+      (await confirmedCatalogArtist(confirmedArtist, artist, artistId, signal))
     );
   }
   return outcome.status !== 'not_found' && outcome.status !== 'skipped';
