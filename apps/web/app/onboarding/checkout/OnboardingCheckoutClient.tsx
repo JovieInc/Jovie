@@ -1,10 +1,10 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { recordOnboardingUpgradeOfferDecision } from '@/app/onboarding/actions/upgrade-offer';
+import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
 import { UpgradeProfilePreview } from '@/components/organisms/billing/UpgradeProfilePreview';
 import { UpgradeScreen } from '@/components/organisms/billing/UpgradeScreen';
 import {
@@ -229,20 +229,13 @@ export function OnboardingCheckoutClient({
 
   if (alreadyOnPlan) {
     return (
-      <UpgradeScreen
+      <UpgradeConfirmation
+        kind='success'
+        title={`You're on ${planName}`}
+        subtitle={UPGRADE_ACTIVE_SUMMARY}
+        primary={{ label: 'Continue', href: returnTo }}
         preview={previewNode}
-        data-testid='onboarding-checkout-already-on-plan'
-      >
-        <h1 className='text-balance text-2xl font-medium tracking-tight text-primary-token sm:text-3xl'>
-          {`You're on ${planName}`}
-        </h1>
-        <p className='mt-2 text-sm text-secondary-token'>
-          {UPGRADE_ACTIVE_SUMMARY}
-        </p>
-        <Button asChild variant='primary' size='lg' className='mt-6'>
-          <Link href={returnTo}>Continue</Link>
-        </Button>
-      </UpgradeScreen>
+      />
     );
   }
 
