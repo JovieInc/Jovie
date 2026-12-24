@@ -17,4 +17,15 @@ describe('settings account visual capture routing', () => {
       review_status: 'advisory',
     });
   });
+
+  it('routes the shared settings layout to the account capture fixture', () => {
+    expect(
+      routeChangedFiles(['apps/web/app/app/(shell)/settings/layout.tsx'])
+    ).toEqual({
+      shouldReview: true,
+      routes: ['/app/settings/account'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
 });

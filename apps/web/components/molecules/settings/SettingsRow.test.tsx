@@ -100,7 +100,7 @@ describe('SettingsRow', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('marks destructive and disabled rows with their own title tone', async () => {
+  it('keeps destructive rows neutral and marks disabled rows muted', async () => {
     const { container, rerender } = render(
       <SettingsRow
         title='Delete account'
@@ -108,7 +108,16 @@ describe('SettingsRow', () => {
         control={<span>x</span>}
       />
     );
-    expect(screen.getByText('Delete account')).toHaveClass('text-error-text');
+    expect(container.querySelector('[data-settings-row]')).toHaveAttribute(
+      'data-tone',
+      'destructive'
+    );
+    expect(screen.getByText('Delete account')).toHaveClass(
+      'text-primary-token'
+    );
+    expect(screen.getByText('Delete account')).not.toHaveClass(
+      'text-error-text'
+    );
 
     rerender(
       <SettingsRow
@@ -160,9 +169,8 @@ describe('SettingsRow', () => {
         <p>Inline editor</p>
       </SettingsRow>
     );
-    expect(screen.getByText('Inline editor').parentElement).toHaveClass(
-      'px-4',
-      'pb-3.5'
-    );
+    const body = screen.getByText('Inline editor').parentElement;
+    expect(body).not.toHaveClass('px-4');
+    expect(body).toHaveClass('pb-3');
   });
 });

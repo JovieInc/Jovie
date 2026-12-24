@@ -26,7 +26,14 @@ import {
   type ShellSidebarWorkspace,
   shellSidebarChatNavItem,
 } from '@/lib/app-shell/sidebar-ia';
-import { capabilityDoor, type DoorKey, navDoor, routeDoor } from './doors';
+import { buildCommands } from '@/lib/commands/registry';
+import {
+  capabilityDoor,
+  commandDoor,
+  type DoorKey,
+  navDoor,
+  routeDoor,
+} from './doors';
 
 /**
  * Every door reachable on main (JOV-17788), from the sources that render it.
@@ -40,6 +47,8 @@ import { capabilityDoor, type DoorKey, navDoor, routeDoor } from './doors';
  *   and `ROUTE_CAPABILITY_BINDINGS`.
  * - Nav: dashboard nav items, settings nav, and the shell sidebar for the
  *   customer and operator workspaces.
+ * - Commands: every command menu entry, with discoverability flags on, so a
+ *   flagged entry is a door before its flag flips (JOV-17792).
  */
 
 export interface LiveDoorSources {
@@ -104,12 +113,19 @@ function navDoors(): DoorKey[] {
   ];
 }
 
+function commandDoors(): DoorKey[] {
+  return buildCommands({ youtubeWorkspaceNav: true, jovieWorkNav: true }).map(
+    command => commandDoor(command.id)
+  );
+}
+
 export function collectLiveDoors(sources: LiveDoorSources): DoorKey[] {
   return [
     ...new Set([
       ...capabilityDoors(),
       ...routeDoors(sources.appPageRoutes),
       ...navDoors(),
+      ...commandDoors(),
     ]),
   ].sort();
 }

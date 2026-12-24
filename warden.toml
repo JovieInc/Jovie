@@ -1,8 +1,10 @@
 # Warden Configuration — advisory only in this repo, never a merge gate.
 #
-# Sentry Warden runs AI code review through its CLI: the husky hooks
-# (scripts/hooks/warden-local-review.sh) run `warden --staged` before commit
-# and `warden` (branch vs default branch) before push. Cloud agents' containers
+# Sentry Warden runs AI code review through its CLI. The husky pre-commit
+# hook (scripts/hooks/warden-local-review.sh) runs `warden --staged` only when
+# WARDEN_LOCAL_REVIEW is warn or strict; unset means off, so a normal commit
+# does not fetch a token or call a model. Pre-push branch review is unchanged
+# and stays off unless WARDEN_PUSH_REVIEW=on. Cloud agents' containers
 # can't reach Token Pass, so .github/workflows/agent-commit-review.yml runs the
 # same CLI review on their pushes; it always ends green and posts only a job
 # summary and annotations (company guard ai-review-boundary).

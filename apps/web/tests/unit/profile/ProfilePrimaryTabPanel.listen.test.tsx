@@ -143,7 +143,7 @@ describe('ProfilePrimaryTabPanel listen mode', () => {
     expect(listenPanel.className).not.toContain('-mx-4');
     expect(screen.getByTestId('profile-primary-tab-music-empty')).toBeVisible();
     const heading = screen.getByText('No releases listed yet');
-    expect(heading).toHaveClass('text-secondary-token');
+    expect(heading).toHaveClass('text-primary-token');
     expect(screen.getByTestId('profile-primary-tab-music-empty').tagName).toBe(
       'OUTPUT'
     );

@@ -14,6 +14,7 @@ export const INSTANT_MERCH_COPY = {
       'Requires a Jovie account. Nothing publishes without your approval.',
   },
   flow: {
+    previewHeading: 'Merch concepts',
     eyebrow: 'The creation flow',
     title: 'Make a rough idea ready for review.',
     body: 'The same conversation-led merch flow already inside Jovie, introduced with a clearer starting point.',

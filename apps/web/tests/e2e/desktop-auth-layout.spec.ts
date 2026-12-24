@@ -159,6 +159,90 @@ for (const viewport of [
   });
 }
 
+// The handoff document never scrolls for the user (globals.css) and the native
+// window is fixed at 840x350 with an inset title bar, 680x340 on narrow work
+// areas. scrollIntoView can still move a clipped document programmatically,
+// which hid the Dec 23 clipped-QR defect, so the phone step must fit as
+// painted with no scroll at all (JOV-6709).
+for (const viewport of [
+  { width: 840, height: 350 },
+  { width: 840, height: 322 },
+  { width: 680, height: 340 },
+]) {
+  for (const deviceScaleFactor of [1, 2]) {
+    test(`fits the phone step without scrolling at ${viewport.width}x${viewport.height} @${deviceScaleFactor}x`, async ({
+      browser,
+    }, testInfo) => {
+      const context = await browser.newContext({
+        viewport,
+        deviceScaleFactor,
+        colorScheme: 'dark',
+        reducedMotion: 'reduce',
+        storageState: { cookies: [], origins: [] },
+      });
+      const page = await context.newPage();
+      try {
+        await openHandoff(page);
+        await page
+          .getByRole('button', { name: 'Other Sign-in Options' })
+          .click();
+        await page.getByRole('button', { name: 'Scan With Phone' }).click();
+        const qr = page.getByRole('img', {
+          name: 'QR Code With Your Sign-in Link',
+        });
+        await expect(qr).toBeVisible();
+        const input = page.getByRole('textbox', {
+          name: 'Code From Your Browser',
+        });
+        await expect(input).toBeFocused();
+        const scroll = await page
+          .getByTestId('desktop-auth-handoff')
+          .evaluate(main => ({
+            top: main.scrollTop,
+            overflow: main.scrollHeight - main.clientHeight,
+            documentTop: document.scrollingElement?.scrollTop ?? 0,
+          }));
+        expect(scroll).toEqual({ top: 0, overflow: 0, documentTop: 0 });
+        for (const control of [
+          qr,
+          input,
+          page.getByRole('button', { name: 'Continue' }),
+          page.getByRole('button', { name: 'Back To Sign-in Options' }),
+          page.getByRole('button', { name: 'Cancel Sign-in' }),
+        ]) {
+          await expect(control).toBeInViewport({ ratio: 1 });
+        }
+        const qrBox = await qr.boundingBox();
+        expect(qrBox?.width).toBeGreaterThanOrEqual(192);
+        expect(qrBox?.height).toBe(qrBox?.width);
+        await input.fill('bcdfghjk');
+        await expect(input).toHaveValue('BCDF-GHJK');
+        await page.keyboard.press('Tab');
+        await expect(
+          page.getByRole('button', { name: 'Continue' })
+        ).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('status')).toHaveText(
+          'That code did not match. Check it and try again.'
+        );
+        await expect(input).toBeFocused();
+        await expect(
+          page.getByRole('button', { name: 'Cancel Sign-in' })
+        ).toBeInViewport({ ratio: 1 });
+        await testInfo.attach(
+          `qr-${viewport.width}x${viewport.height}@${deviceScaleFactor}x`,
+          {
+            body: await page.screenshot(),
+            contentType: 'image/png',
+          }
+        );
+      } finally {
+        await context.close();
+      }
+    });
+  }
+}
+
 test('rejects three semantically correct controls with dispersed spacing or competing emphasis', async ({
   page,
 }) => {

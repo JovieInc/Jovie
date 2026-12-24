@@ -17,6 +17,11 @@ export const FULL_CATALOG_STORIES = [
     files: '[[]slug[]]/ReleaseLandingPage{,.states}.stories.tsx',
   },
   '../app/claim/ClaimArtistSearch.stories.tsx',
+  '../app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
+  {
+    directory: '../app/drop',
+    files: '[[]token[]]/not-found.stories.tsx',
+  },
   {
     directory: '../app/app',
     files: '[(]shell[)]/chat/ChatEntityRightPanelHost.stories.tsx',

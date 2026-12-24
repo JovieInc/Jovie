@@ -249,7 +249,9 @@ describe('approval', () => {
     mockDb.update.mockImplementation(() => ({
       set: (values: { stepOutputs: ReleaseToRevenueRunStepOutputs }) => {
         saved = values.stepOutputs;
-        return { where: async () => undefined };
+        return {
+          where: () => ({ returning: async () => [{ id: 'run-1' }] }),
+        };
       },
     }));
   }
@@ -379,15 +381,18 @@ describe('approval', () => {
     expect(mockGetRelease).not.toHaveBeenCalled();
   });
 
-  it('checks a retried approval again before sending', async () => {
+  it('neither sends nor reopens a draft whose send already started', async () => {
     storeRun('new', { status: 'approved', payloadDigest: 'digest' });
     answerLinks({});
 
     const result = await approveDistributionDraft(decision('sms_blast'));
 
-    expect(result).toMatchObject({ ok: false, code: 'held' });
-    expect(savedDraft('sms_blast').status).toBe('pending');
-    expect(savedDraft('sms_blast').payloadDigest).toBeUndefined();
+    expect(result).toMatchObject({
+      ok: false,
+      code: 'held',
+      hold: { code: 'send-unconfirmed' },
+    });
+    expect(savedDraft('sms_blast').status).toBe('approved');
     expect(mockSendOutboundSms).not.toHaveBeenCalled();
   });
 

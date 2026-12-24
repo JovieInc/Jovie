@@ -75,7 +75,10 @@ import { SocialIcon } from '@/components/atoms/SocialIcon';
 
 The canonical platform identifiers come from the registry and provider
 metadata. Do not copy its names or SVG paths into another switch statement,
-page manifest, or vendor package.
+page manifest, or vendor package. Shrink
+`apps/web/tests/lib/dsp/provider-walk-baseline.json` in the same PR that
+closes a provider-walk gap; the test fails if a recorded gap no longer
+reproduces.
 
 ## Jovie symbols
 

@@ -76,10 +76,10 @@ describe('DevelopersPage', () => {
     render(await DevelopersPage());
 
     expect(
-      screen.getByRole('heading', { name: 'API Authentication', level: 3 })
+      screen.getByRole('heading', { name: 'API authentication', level: 3 })
     ).toHaveAttribute('id', 'api-authentication');
     expect(
-      screen.getByRole('heading', { name: 'Rate Limits', level: 3 })
+      screen.getByRole('heading', { name: 'Rate limits', level: 3 })
     ).toHaveAttribute('id', 'rate-limits');
     expect(
       screen.getByText(/RateLimit-Policy: "public-artist";q=100;w=60/)

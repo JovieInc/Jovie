@@ -50,7 +50,7 @@ describe('VoicePageContent source contract', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /Models stay private to your account until you publish a voice drop\./
+        /Models stay private to your account until you publish a voice clip\./
       )
     ).toBeInTheDocument();
     expect(
