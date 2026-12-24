@@ -262,7 +262,10 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
     await visible(page.getByRole('heading', { name: 'Your page is live' }));
     await visible(page.getByRole('button', { name: 'Share It' }));
     await visible(
-      page.getByTestId('onboarding-live-page').getByText('Ivo Lindqvist')
+      page
+        .getByTestId('onboarding-live-page')
+        .getByText('Ivo Lindqvist')
+        .first()
     );
   } else if (state.endsWith('recovery')) {
     await visible(
