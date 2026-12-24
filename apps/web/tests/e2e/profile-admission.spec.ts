@@ -18,9 +18,9 @@ import {
   expectDesktopSurfaceBuildMatches,
   expectedPublicProfileLayout,
 } from './utils/profile-desktop-surface';
-import { certifyProfileModeHistory } from './utils/profile-mode-history';
 import { registerProfileNameAdmissionTests } from './utils/profile-name-admission';
 import { registerProfileOverviewColumnTests } from './utils/profile-overview-columns-admission';
+import { registerProfileTabAdmissionTests } from './utils/profile-tab-admission';
 import { registerProfileUtilityAdmissionTests } from './utils/profile-utility-admission';
 import { auditPublicProfileLayout } from './utils/public-profile-layout-invariant';
 import {
@@ -32,17 +32,7 @@ const diagnostics = new WeakMap<object, () => Promise<void>>();
 
 registerProfileUtilityAdmissionTests();
 
-for (const viewport of [
-  { width: 390, height: 844 },
-  { width: 1440, height: 900 },
-]) {
-  test(`profile mode history survives Home refresh at ${viewport.width}px`, async ({
-    page,
-  }, testInfo) => {
-    await page.setViewportSize(viewport);
-    await certifyProfileModeHistory(page, testInfo, 'unfazed');
-  });
-}
+registerProfileTabAdmissionTests();
 
 test.beforeEach(({ page }) => {
   diagnostics.set(page, observeProfileAdmissionFailure(page));
@@ -1208,7 +1198,7 @@ test.describe('public profile browser admission', () => {
   for (const [size, height, query] of [
     ['900x1000 short', 1000, '&releases=none&events=empty'],
     ['900x700', 700, ''],
-    ['red', 700, '&releases=none&events=empty'],
+    ['red', 700, '&releases=one&events=empty'],
   ] as const) {
     test(`tablet consent keeps the action reachable: ${size} (JOVI-256)`, async ({
       page,

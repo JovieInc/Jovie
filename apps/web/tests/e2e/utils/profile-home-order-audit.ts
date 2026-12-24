@@ -66,7 +66,9 @@ export async function readProfileHomeGeometry(
     );
     const scope = card ?? document;
     const next = card?.nextElementSibling
-      ? box('[data-testid="profile-home-more-releases"]')
+      ? box(
+          '[data-testid="profile-home-more-releases"], [data-testid="profile-home-rail"] > [data-presentation="featured"] + *'
+        )
       : null;
     const creditSelectors = [
       '[data-testid="profile-jovie-branding"]',
