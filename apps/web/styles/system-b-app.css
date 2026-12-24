@@ -393,6 +393,17 @@
   zoom: min(1, tan(atan2(100cqi, 17.75rem)));
 }
 
+/* JOV-17936: the featured card leads with a full-width cover on the public
+   phone profile, which pushes Listen now under the rail phone's bottom edge.
+   The rail previews the first screen without scrolling, so the cover keeps
+   its square and shared left edge at a fixed preview size here. */
+.system-b-onboarding-rail-phone
+  .profile-mode-card[data-layout="lead"]
+  [data-slot="media"]
+  > * {
+  width: var(--space-32);
+}
+
 :where(.system-b-onboarding-empty-state) {
   border-bottom: 1px solid
     color-mix(in oklab, var(--system-b-app-frame-seam) 58%, transparent);
