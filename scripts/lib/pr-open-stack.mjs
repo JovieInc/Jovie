@@ -5,7 +5,6 @@ import {
   applyStackContractToChild,
   assertStackPublicationAllowed,
   fetchPullRequest,
-  linkPullRequestToStack,
   STACK_DEADLINE_RE,
   STACK_HEADING,
   STACK_INTEGRATOR_RE,
@@ -143,9 +142,7 @@ export function finalizeStackChildPr(github, repo, a, { body, bodyFile, url }) {
     '--body-file',
     bodyFile,
   ]);
-  if (stackedEdit.status !== 0) return stackedEdit.status ?? 1;
-  linkPullRequestToStack(github, repo, a.stackOn, childNumber);
-  return 0;
+  return stackedEdit.status ?? 1;
 }
 
 /** @returns exit code; 0 when stack finalization is not needed */
