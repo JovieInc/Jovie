@@ -38,7 +38,10 @@ CI flight.
 **A draft is not a hold.** An unparked draft from a trusted author is readied, queued and
 merged by itself once it is green, including one opened with `--draft`, `gh pr create` or
 Capy's PR tool. To keep a PR back for a decision or more work, park it: pass `--park`,
-or write `<!-- jovie-auto-ready: park -->` in its body.
+or write `<!-- jovie-auto-ready: park -->` in its body. `pnpm pr:open update <n> --park`
+also disarms native auto-merge and returns the PR to draft; writing the marker by hand does
+neither. Victim rearm and `merge-queue-backend.mjs enroll` refuse a parked PR (`park-marker`).
+Parking never removes a PR that is already queued: `--park` says so and leaves it alone.
 
 `pnpm pr:open open` marks the PR ready and requests native squash auto-merge
 as part of publication. Park markers, hold labels, and controlled-proof
