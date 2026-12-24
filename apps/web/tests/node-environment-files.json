@@ -1352,6 +1352,7 @@
   "tests/unit/ci/ci-duration-ratchet-workflow.test.ts",
   "tests/unit/ci/controller-risk-lane-fallback.test.ts",
   "tests/unit/ci/cron-registry-schedule.test.ts",
+  "tests/unit/ci/demo-visual-fixture-contract.test.ts",
   "tests/unit/ci/deploy-workflow.test.ts",
   "tests/unit/ci/door-registration-check.test.ts",
   "tests/unit/ci/e2e-full-matrix-workflow.test.ts",
