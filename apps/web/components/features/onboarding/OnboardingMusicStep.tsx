@@ -145,7 +145,7 @@ export function OnboardingMusicStep({
         }
       />
 
-      <div className='system-b-onboarding-music-stage'>
+      <div className='system-b-onboarding-step-stage'>
         {loading ? (
           <div
             aria-hidden='true'

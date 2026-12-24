@@ -1,4 +1,5 @@
 export const ONBOARDING_CAPTURE_ROUTES = [
+  'address',
   'music',
   'picker',
   'recovery',
@@ -52,6 +53,10 @@ const COMPONENTS = new Set([
   'OnboardingMusicStep',
   'onboardingMusicStepTurn',
   'useOnboardingMusicStep',
+  // JOV-17962: step 3, the address.
+  'OnboardingAddressStep',
+  'onboardingAddressStepTurn',
+  'useOnboardingAddressStep',
   'onboardingChatTransport',
   'onboardingChatTurnState',
   'onboardingWhoStepTurn',
@@ -153,6 +158,9 @@ export async function installOnboardingCapture(page, route) {
       body: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="hsl(${hue} 35% 30%)"/></svg>`,
     });
   });
+  await page.route('**/api/handle/check?*', request =>
+    request.fulfill({ json: { available: true, reason: 'available' } })
+  );
   await page.route('**/api/spotify/search?*', request => {
     if (new URL(request.request().url()).searchParams.get('q') === 'Alex New')
       return new Promise(() => {});
@@ -240,6 +248,13 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
     await visible(step.getByText('Alex Rivers', { exact: true }));
     await visible(step.getByRole('img', { name: 'Release 1' }));
     await visible(step.getByRole('button', { name: 'That’s Me' }));
+  } else if (state.endsWith('address')) {
+    const step = page.getByTestId('onboarding-address-step');
+    await visible(step.getByRole('heading', { name: 'Pick your address' }));
+    await visible(step.getByText('It’s yours if you want it'));
+    await visible(
+      step.getByRole('button', { name: 'Continue', disabled: false })
+    );
   } else if (state.endsWith('recovery')) {
     await visible(
       page.getByRole('heading', {

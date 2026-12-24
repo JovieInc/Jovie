@@ -85,7 +85,6 @@ describe('OnboardingProfileRail', () => {
       },
     };
     const state = deriveProfileBuilderState({
-      handleDraft: null,
       selectedArtist: null,
       messages: [
         {
@@ -166,7 +165,6 @@ describe('OnboardingProfileRail', () => {
       expect(
         deriveProfileBuilderState({
           messages: [message],
-          handleDraft: null,
           selectedArtist: null,
         }).profileDraft
       ).toEqual(profileDraft);

@@ -1,5 +1,6 @@
-import { act, render, screen } from '@testing-library/react';
-import { type FormEvent, forwardRef, type ReactNode, useEffect } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import { type FormEvent, forwardRef, type ReactNode, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OnboardingChat } from '@/components/features/onboarding/OnboardingChat';
 
@@ -25,9 +26,6 @@ interface MockMessage {
 
 const chatMocks = vi.hoisted(() => ({
   messages: [] as MockMessage[],
-  onHandleCandidateChange: undefined as
-    | undefined
-    | ((handle: string | null) => void),
   sendMessage: vi.fn(),
   setMessages: vi.fn(),
   status: 'ready' as 'ready' | 'submitted' | 'streaming',
@@ -138,20 +136,9 @@ vi.mock('@/components/features/onboarding/OnboardingToolArtifacts', () => ({
   formatGenreLabel: (value: string) => value,
   getSafeSpotifyArtistUrl: () => null,
   OnboardingArtistConfirmedCard: () => null,
-  OnboardingHandleCheckCard: ({
-    output,
-    onHandleCandidateChange,
-  }: {
-    readonly output?: { action?: string; handle?: string } | null;
-    readonly onHandleCandidateChange: (handle: string | null) => void;
-  }) => {
-    // Retain the real card's draft callback, including confirmed status cards.
-    useEffect(() => {
-      chatMocks.onHandleCandidateChange = onHandleCandidateChange;
-      onHandleCandidateChange(output?.handle ?? null);
-    }, [output?.handle, onHandleCandidateChange]);
-    return <div data-testid='handle-card'>{output?.action}</div>;
-  },
+  OnboardingHandleConfirmedCard: ({ handle }: { readonly handle?: string }) => (
+    <div data-testid='handle-card'>{handle}</div>
+  ),
   OnboardingSocialLinkCard: ({
     output,
   }: {
@@ -163,6 +150,15 @@ vi.mock('@/components/features/onboarding/OnboardingToolArtifacts', () => ({
 vi.mock('@/components/features/onboarding/OnboardingProfileRail', () => ({
   OnboardingProfileRail: () => null,
 }));
+
+function OnboardingAddressProviders({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
+  const [client] = useState(() => new QueryClient());
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
 
 function handleMessage(
   id: string,
@@ -199,7 +195,6 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
   beforeEach(() => {
     chatMocks.messages = [];
     chatMocks.status = 'ready';
-    chatMocks.onHandleCandidateChange = undefined;
     chatMocks.sendMessage.mockClear();
   });
 
@@ -251,7 +246,7 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
 
     const handleCards = await screen.findAllByTestId('handle-card');
     expect(handleCards).toHaveLength(1);
-    expect(handleCards[0]?.textContent).toBe('handle_confirmed');
+    expect(handleCards[0]?.textContent).toBe('validartist');
     // Social step is not complete yet — its card stays interactive.
     expect(await screen.findAllByTestId('social-card')).toHaveLength(1);
   });
@@ -260,18 +255,20 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
     chatMocks.messages = [
       handleMessage('proposal', 'check_handle', 'draftartist'),
     ];
-    const view = render(
-      <OnboardingChat
-        entryProfile={COMPOSER_ENTRY}
-        turnstileToken='token'
-        turnstileStatus='verified'
-      />
+    const ui = () => (
+      <OnboardingAddressProviders>
+        <OnboardingChat
+          entryProfile={COMPOSER_ENTRY}
+          turnstileToken='token'
+          turnstileStatus='verified'
+        />
+      </OnboardingAddressProviders>
     );
-    const input = screen.getByRole('textbox', { name: 'Chat Message Input' });
-    expect(input).toHaveAttribute(
-      'placeholder',
-      'Confirm handle or type a different one…'
-    );
+    const view = render(ui());
+    const composer = () =>
+      screen.queryByRole('textbox', { name: 'Chat Message Input' });
+    expect(composer()).toBeNull();
+    expect(screen.getByTestId('onboarding-address-step')).toBeVisible();
 
     chatMocks.messages = [
       ...chatMocks.messages,
@@ -285,33 +282,22 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
         },
       },
     ];
-    view.rerender(
-      <OnboardingChat
-        entryProfile={COMPOSER_ENTRY}
-        turnstileToken='token'
-        turnstileStatus='verified'
-      />
-    );
-    // A submitted or rejected request must not invent server completion.
-    expect(input).toHaveAttribute(
-      'placeholder',
-      'Confirm handle or type a different one…'
+    chatMocks.status = 'submitted';
+    view.rerender(ui());
+    // A submitted request must not invent server completion.
+    expect(composer()).toBeNull();
+    expect(screen.getByTestId('onboarding-address-step')).toHaveAttribute(
+      'data-address-state',
+      'saving'
     );
 
     chatMocks.messages = [
       ...chatMocks.messages,
       handleMessage('confirmation', 'handle_confirmed', 'confirmedartist'),
     ];
-    view.rerender(
-      <OnboardingChat
-        entryProfile={COMPOSER_ENTRY}
-        turnstileToken='token'
-        turnstileStatus='verified'
-      />
-    );
-    expect(input).toHaveAttribute('placeholder', 'Reply to Jovie…');
-    act(() => chatMocks.onHandleCandidateChange?.('staleartist'));
-    expect(input).toHaveAttribute('placeholder', 'Reply to Jovie…');
+    chatMocks.status = 'ready';
+    view.rerender(ui());
+    expect(composer()).toHaveAttribute('placeholder', 'Reply to Jovie…');
   });
 
   it('collapses stale propose_social_link parts once social is attached', async () => {
@@ -394,7 +380,7 @@ describe('OnboardingChat Pen transcript anatomy (R6As7U)', () => {
             type: 'tool-checkHandle',
             toolCallId: 't-check',
             state: 'output-available',
-            output: { action: 'check_handle', handle: 'validartist' },
+            output: { action: 'handle_confirmed', handle: 'validartist' },
           },
         ],
       },
@@ -459,7 +445,7 @@ describe('OnboardingChat docked composer scroll (JOV-10131)', () => {
         parts: [{ type: 'text', text: 'Tell me your name.' }],
       },
       userTurn('u2', 'unmarkedpavement'),
-      handleMessage('a2', 'check_handle', 'unmarkedpavement'),
+      handleMessage('a2', 'handle_confirmed', 'unmarkedpavement'),
     ];
 
     const { rerender } = renderChat();

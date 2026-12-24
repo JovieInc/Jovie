@@ -22,6 +22,8 @@ function RecoveryFixture() {
     document.documentElement.dataset.e2eMode = '1';
     let count = 0;
     globalThis.fetch = async (input, init) => {
+      if (String(input).startsWith('/api/handle/check'))
+        return Response.json({ available: true, reason: 'available' });
       if (String(input) !== '/api/chat') return originalFetch(input, init);
       count += 1;
       setTurns(count);

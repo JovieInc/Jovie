@@ -32,7 +32,6 @@ const DAVID_GUETTA_ARTIST = {
   ],
 } as const;
 
-const COMPOSER_TEXTAREA = '[aria-label="Chat Message Input"]';
 const FALLBACK_ARTIST_IMAGE_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAeElEQVR4nO3PQQ3AIADAQMD+/5w9QnJ4QKZsZu2cJwAAAAAAAAAAAAAAANxq7g7wG7iBHYgb2IG4gR2IG9iBuIEdiBvYgbiBHYgb2IG4gR2IG9iBuIEdiBvYgbiBHYgb2IG4gR2IG9iBuIEdiBvYgbiBHYgb2IG4gR2IG9gB9bYCfQMD+LwAAAAASUVORK5CYII=';
 
@@ -485,20 +484,16 @@ test('records David Guetta Spotify-first onboarding demo', async ({
   ).toBeVisible();
   await attachDemoScreenshot(page, testInfo, 'selected-artist-photo');
   await musicStep.getByRole('button', { name: 'That’s Me' }).click();
-  await expect(page.getByText('Spotify shows 28M followers')).toBeVisible();
-  const handleCard = page.getByTestId('onboarding-handle-check');
-  await expect(handleCard.getByText('jov.ie/davidguetta')).toBeVisible();
-  await expect(handleCard.getByText('is available')).toBeVisible();
-  // One line, one action (Pen R6As7U); editing stays one tap away.
-  await expect(handleCard.getByLabel('Edit Proposed Handle')).toHaveCount(0);
-  await handleCard.getByTestId('onboarding-edit-handle').click();
-  await expect(handleCard.getByLabel('Edit Proposed Handle')).toBeVisible();
+  const addressStep = page.getByTestId('onboarding-address-step');
+  await expect(addressStep.getByLabel('Your Address')).toHaveValue(
+    'davidguetta'
+  );
+  await expect(
+    addressStep.getByText('It’s yours if you want it')
+  ).toBeVisible();
   await attachDemoScreenshot(page, testInfo, 'editable-handle');
 
-  await page
-    .locator(COMPOSER_TEXTAREA)
-    .fill('We need one owned profile ready before the next release.');
-  await page.getByRole('button', { name: 'Send message' }).click();
+  await addressStep.getByRole('button', { name: 'Continue' }).click();
   await expect(
     page.getByText(/Create your account|Add an email to save your profile/)
   ).toBeVisible();

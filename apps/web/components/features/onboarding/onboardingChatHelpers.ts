@@ -316,11 +316,9 @@ export function cleanHandle(handle: string | undefined): string | null {
 }
 
 export function deriveProfileBuilderState({
-  handleDraft,
   messages,
   selectedArtist,
 }: {
-  readonly handleDraft: string | null;
   readonly messages: readonly UIMessage[];
   readonly selectedArtist: OnboardingArtistSelection | null;
 }): OnboardingProfileBuilderState {
@@ -370,10 +368,8 @@ export function deriveProfileBuilderState({
     artist,
     artistConfirmed,
     handleConfirmed: confirmedHandle !== null,
-    // Confirmed server output wins over stale proposal cards and their drafts.
-    handle:
-      confirmedHandle ??
-      (handleDraft == null ? handle : cleanHandle(handleDraft)),
+    // Confirmed server output wins over stale proposals.
+    handle: confirmedHandle ?? handle,
     socialLinks,
   };
 }

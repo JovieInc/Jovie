@@ -11,7 +11,7 @@ import {
 } from '@/lib/onboarding/tool-artifact-format';
 import { OnboardingSpotifyArtistPickerCard } from './OnboardingSpotifyArtistPickerCard';
 import {
-  OnboardingHandleCheckCard,
+  OnboardingHandleConfirmedCard,
   OnboardingSocialLinkCard,
   StatusShell,
 } from './OnboardingToolStatusCards';
@@ -37,7 +37,7 @@ export {
   formatGenreLabel,
   getSafeSpotifyArtistUrl,
   hostnameFor,
-  OnboardingHandleCheckCard,
+  OnboardingHandleConfirmedCard,
   OnboardingSocialLinkCard,
   OnboardingSpotifyArtistPickerCard,
 };

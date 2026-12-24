@@ -8,9 +8,13 @@ import {
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 
-const reviewRoutes = ['music', 'picker', 'recovery', 'waitlist-reserved'].map(
-  state => `/renders/onboarding/${state}`
-);
+const reviewRoutes = [
+  'address',
+  'music',
+  'picker',
+  'recovery',
+  'waitlist-reserved',
+].map(state => `/renders/onboarding/${state}`);
 
 test('the picker fixture pins existing v5 copy without inventing a script variant', () => {
   const source = file =>
@@ -115,6 +119,9 @@ test('onboarding fixes capture real stateful surfaces, not a generic homepage', 
     'apps/web/lib/onboarding/conversation.server.ts',
     'apps/web/lib/chat/onboarding-script/script.ts',
     'apps/web/components/features/onboarding/OnboardingMusicStep.tsx',
+    'apps/web/components/features/onboarding/OnboardingAddressStep.tsx',
+    'apps/web/components/features/onboarding/onboardingAddressStepTurn.ts',
+    'apps/web/components/features/onboarding/useOnboardingAddressStep.ts',
     'apps/web/components/features/onboarding/useOnboardingMusicStep.ts',
     'apps/web/lib/onboarding/handle-availability.ts',
   ]) {
@@ -184,7 +191,7 @@ test('captures the actual onboarding checkout offer and requires rendered state 
   );
 });
 
-test('the combined onboarding diff fits fourteen captures and preserves existing routes', () => {
+test('the combined onboarding diff fits sixteen captures and preserves existing routes', () => {
   const result = routeChangedFiles([
     'apps/web/components/features/onboarding/OnboardingShell.tsx',
     'apps/web/components/features/onboarding/OnboardingChat.tsx',
@@ -213,7 +220,7 @@ test('the combined onboarding diff fits fourteen captures and preserves existing
       },
     }))
   );
-  assert.equal(captures.length, 14);
+  assert.equal(captures.length, 16);
   assert.deepEqual(
     validateCaptureManifest({ routes: result.routes, captures }),
     { ok: true, failures: [] }

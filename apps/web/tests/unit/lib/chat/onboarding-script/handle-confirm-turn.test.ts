@@ -133,7 +133,7 @@ describe('resolveAwaitingHandleConfirm', () => {
     );
   });
 
-  it('nudges toward Keep for non-handle free-text', () => {
+  it('nudges toward Continue for non-handle free-text', () => {
     const messages = [
       ...baseThroughArtist(),
       assistant('Claiming @testartist.', [HANDLE_CHECKED]),
@@ -148,7 +148,7 @@ describe('resolveAwaitingHandleConfirm', () => {
       pick,
     });
     expect(turn.guardedStep).toBe('handle');
-    expect(turn.text).toContain('Keep');
+    expect(turn.text).toContain('Continue');
   });
 });
 
