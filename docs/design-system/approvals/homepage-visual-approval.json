@@ -1,20 +1,18 @@
 {
   "schema": "jovie-homepage-baseline-approval/v1",
   "approvedBy": "tim",
-  "approvedAt": "2026-11-14T05:45:11Z",
-  "approvalMessage": "cmsg_01AgKv1abQyxVAdD8PvqKyxsSvwzNkzDj5vSS1uyLXyjY7",
-  "question": "Fix the image framing (the fan-facing release page leads instead of the app's release table) and draft 2-3 headline options?",
-  "answer": "Do both",
+  "approvedAt": "2026-12-23T05:49:20Z",
+  "approvalRef": "JovieInc/Jovie#29540 (Tim, Linear, 2026-12-23T05:49:20Z)",
+  "question": "Ship JovieInc/Jovie#29540 (centred hero shot, dead space cut, scroll-gated reveals removed)?",
+  "answer": "jovie#29540 is better than what is live, so ship it. Refresh the homepage pictures in this PR. The Mac screen shows through the phone: give the phone an opaque base under its mask.",
   "evidence": [
-    "Builds on the hero Tim approved for #24671 and the Claim your profile switch in #25255",
-    "Standing rule (Tim, 2026-11-21): design and marketing changes ship on green, screenshots after",
-    "Before: production hero at 1440x900, 2026-11-28T19:33Z (release table leads, fan page cut off at the fold)",
-    "Change: the fan release page stands whole in the right column beside the headline, straight on; the app window drops below the buttons. Headline copy unchanged",
-    "Preview checked at 1512x945, 1440x900 and 1024x768 on 2026-11-28T19:53Z",
-    "After screenshot goes to Tim once the change is live, with the headline options",
-    "Re-pinned after merging main: #27020 moved the five release covers under apps/web/public/img/releases/ to Git LFS (same images, pointer blobs), so only the digest changed"
+    "Before: homepage-*.png baselines from 2026-11-28 (the 88.75rem hero and the chapter index strip), which the merge-queue compare ejects above 8%",
+    "Change: centred hero over one full-bleed shot, about 1,140px shorter at 1440; headline and subhead copy unchanged",
+    "Fix in this receipt's sources: the hero phone has an opaque canvas base under its mask, so the Mac screen no longer shows through its Spotify and Apple Music rows (checked locally at 1440x1400, dark)",
+    "Baselines are rendered by the Approved homepage baselines (branch) job in CI, not locally",
+    "Re-pinned after merging main (546bdc1f83): main changed only apps/web/components/homepage/hero-light/, which renders on /product, not /, so the / picture Tim approved is unchanged"
   ],
-  "pr": 27008,
-  "reviewedCommit": "a82d2ef69fc4544a1c2ee9ce4ea93a30297715db",
-  "sourcesDigest": "9c1a7ddce9fa98bb1a7bd695874dd5120687855ba0e5b176d3dfe0c87656582c"
+  "pr": 29540,
+  "reviewedCommit": "b4019355029346e5a2431640089e053f0acf53f9",
+  "sourcesDigest": "fedee020dba13f75d0d9e66434e0e59f7e44df19575e64621bb2fc5e18139e65"
 }

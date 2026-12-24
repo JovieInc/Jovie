@@ -103,18 +103,18 @@ function ChapterRule({
 }
 
 /**
- * Hero: the locked line beside the lede and actions, then Jovie for Mac shot
- * straight on, its release page lifted out of the window, standing in one
- * key light from above. No rings or glow blobs: hairline light, edge and shadow only.
+ * Hero: the locked line, the lede and both actions centred over one
+ * full-bleed shot. The launch tasks on the Mac stand behind; the release page
+ * a listener opens stands in front on the right, and both fall off into the
+ * black. One thin light runs across the top of the shot. Phones show only
+ * the release page.
  */
 export function HomepageStoryHero({
   copy = HOMEPAGE_EDITORIAL_COPY.hero,
   headingId = 'home-hero-heading',
-  chapters = DEFAULT_CHAPTERS,
 }: Readonly<{
   copy?: HeroCopy;
   headingId?: string;
-  chapters?: readonly HomepageChapter[];
 }>) {
   const primary = resolveHomepageHeroPrimaryAction(copy);
   return (
@@ -134,78 +134,50 @@ export function HomepageStoryHero({
         >
           {lines(HOMEPAGE_EDITORIAL_COPY.hero.headline)}
         </h1>
-        <div className='hv3-hero__side'>
-          <p className='hv3-lede marketing-hero-subtitle'>{copy.subhead}</p>
-          <div className='hv3-ctas'>
-            <Link
-              href={primary.href}
-              prefetch={false}
-              className='hv3-btn hv3-btn--primary'
-              data-testid='homepage-primary-cta'
-              data-primary-action='true'
-            >
-              {primary.label}
-            </Link>
-            <Link
-              href={copy.secondaryHref}
-              prefetch={false}
-              className='hv3-btn hv3-btn--ghost'
-              data-testid='homepage-hero-live-profile'
-            >
-              {copy.secondaryAction}
-              <ArrowRight className='size-4' aria-hidden />
-            </Link>
-          </div>
-          {primary.showInviteNote ? (
-            <p className='hv3-mono hv3-hero__note'>{COPY.hero.note}</p>
-          ) : null}
+        <p className='hv3-lede marketing-hero-subtitle'>{copy.subhead}</p>
+        <div className='hv3-ctas'>
+          <Link
+            href={primary.href}
+            prefetch={false}
+            className='hv3-btn hv3-btn--primary'
+            data-testid='homepage-primary-cta'
+            data-primary-action='true'
+          >
+            {primary.label}
+          </Link>
+          <Link
+            href={copy.secondaryHref}
+            prefetch={false}
+            className='hv3-btn hv3-btn--ghost'
+            data-testid='homepage-hero-live-profile'
+          >
+            {copy.secondaryAction}
+            <ArrowRight className='size-4' aria-hidden />
+          </Link>
         </div>
+        {primary.showInviteNote ? (
+          <p className='hv3-mono hv3-hero__note'>{COPY.hero.note}</p>
+        ) : null}
       </div>
-      {/* Product mockups under the 3D camera: their boxes overlap by projection,
-          not by layout, so the DOM layout detectors skip them. */}
       <div
-        className='hv3-stage hv3-stage--hero'
+        className='hv3-shot'
+        role='img'
+        aria-label={COPY.hero.windowLabel}
         data-dom-certification='ignore'
       >
-        {/* The key light: one Ion wedge from above the frame, falling onto the
-            selected release. The window stands in it; it shows only as haze
-            above the window and as spill below it. */}
-        <div aria-hidden className='hv3-keylight' />
-        <div
-          className='hv3-rig hv3-rig--hero'
-          role='img'
-          aria-label={COPY.hero.windowLabel}
-        >
-          <div className='hv3-window hv3-edge'>
-            <RealCapture
-              capture='releases'
-              decorative
-              priority
-              sizes='(min-width: 1024px) 70vw, 100vw'
-            />
-            <div className='hv3-sheen' />
-          </div>
-          {/* What a listener gets from the selected row: its release page,
-              on the third column, down to its first listen rows. */}
-          <div
-            aria-hidden
-            className='hv3-lift hv3-lift--page hv3-edge'
-            data-hv3-parallax
-          >
-            <div className='hv3-phone hv3-phone--hero'>
-              <RealCapture capture='releasePage' decorative priority />
-            </div>
-          </div>
+        <div aria-hidden className='hv3-shot__light' />
+        <div className='hv3-shot__mac'>
+          <RealCapture
+            capture='releaseTasks'
+            decorative
+            priority
+            sizes='(min-width: 768px) 77vw, 1px'
+          />
+        </div>
+        <div className='hv3-shot__phone'>
+          <RealCapture capture='releasePage' decorative priority />
         </div>
       </div>
-      <nav className='hv3-index' aria-label={COPY.chaptersLabel}>
-        {chapters.map(chapter => (
-          <a key={chapter.id} href={`#${chapter.anchor}`} className='hv3-mono'>
-            <b>{chapter.number}</b>
-            {chapter.label}
-          </a>
-        ))}
-      </nav>
     </section>
   );
 }
@@ -233,7 +205,7 @@ export function HomepageProfileChapter({
     >
       <ChapterRule index={number} label={chapterLabel('feature-split')} />
       <div className='hv3-split'>
-        <div className='hv3-reveal'>
+        <div className='hv3-copy'>
           <h2 className='hv3-statement text-balance'>{lines(copy.headline)}</h2>
           <p className='hv3-body'>{copy.body}</p>
           <dl className='hv3-rows'>
@@ -261,13 +233,16 @@ export function HomepageProfileChapter({
   );
 }
 
-/** Releases: the catalog row and the release page it becomes. */
+/**
+ * Releases: the headline, one real picture of a release's streaming links,
+ * and what each release page carries. The hero already shows the release
+ * page, so this chapter does not repeat it.
+ */
 export function HomepageReleasesChapter({
   copy = HOMEPAGE_EDITORIAL_COPY.releases,
   number = defaultNumber('product-gallery'),
 }: Readonly<{ copy?: ChapterCopy; number?: string }>) {
-  const media = COPY.releases;
-  const captions = media.captions;
+  const captions = COPY.releases.captions;
   return (
     <section
       id='product-gallery'
@@ -281,37 +256,18 @@ export function HomepageReleasesChapter({
       className='hv3 hv3-chapter hv3-releases'
     >
       <ChapterRule index={number} label={chapterLabel('product-gallery')} />
-      <div className='hv3-centered hv3-reveal'>
+      <div className='hv3-centered'>
         <h2 className='hv3-statement text-balance'>{lines(copy.headline)}</h2>
         <p className='hv3-lede hv3-lede--center'>{copy.body}</p>
       </div>
       <div
-        className='hv3-stage hv3-stage--releases hv3-frame'
-        data-dom-certification='ignore'
+        className='hv3-links hv3-edge'
+        role='img'
+        aria-label={COPY.releases.linksLabel}
       >
-        <div className='hv3-bounce' />
-        <div className='hv3-rig hv3-rig--releases'>
-          <div
-            className='hv3-plate hv3-edge'
-            role='img'
-            aria-label={media.catalogLabel}
-          >
-            <RealCapture
-              capture='releases'
-              decorative
-              sizes='(min-width: 1024px) 60vw, 100vw'
-            />
-          </div>
-          <div
-            className='hv3-phone hv3-phone--release hv3-edge'
-            role='img'
-            aria-label={media.releasePageLabel}
-          >
-            <RealCapture capture='releasePage' decorative />
-          </div>
-        </div>
+        <RealCapture capture='releaseLinks' decorative sizes='30rem' />
       </div>
-      <div className='hv3-captions hv3-reveal'>
+      <div className='hv3-captions'>
         <div>
           <h3 className='text-balance'>{captions.page.title}</h3>
           <p>{captions.page.body}</p>
@@ -401,7 +357,7 @@ function Steps({
   steps: readonly { readonly title: string; readonly body: string }[];
 }>) {
   return (
-    <ol className='hv3-steps hv3-reveal'>
+    <ol className='hv3-steps'>
       {steps.map((step, index) => (
         <li key={step.title}>
           <span className='hv3-mono'>{`0${index + 1}`}</span>

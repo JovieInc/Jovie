@@ -35,7 +35,6 @@ function renderSection(
           key='hero'
           headingId={headingId}
           copy={{ ...HOMEPAGE_EDITORIAL_COPY.hero, ...entry.copy }}
-          chapters={chapters}
         />
       );
     case 'feature-split':

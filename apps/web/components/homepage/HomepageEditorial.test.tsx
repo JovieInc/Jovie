@@ -88,45 +88,30 @@ describe('HomepageEditorial chapters', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows the selected release page beside the app, with no label across the list', () => {
+  it('stands the release page in front of the launch tasks, as real captures', () => {
     const { container } = render(<HomepageStoryHero />);
 
-    const page = container.querySelector('.hv3-lift--page');
-    expect(page).toHaveAttribute('aria-hidden', 'true');
-    // Tim 2026-11-29: real captures only. The window is Tim's releases and
-    // the page is his real release page, never a drawn replica.
-    const desktopCapture = container.querySelector(
-      '.hv3-window [data-real-capture="releases"]'
+    // Tim 2026-11-29: real captures only, never a drawn replica.
+    const shot = container.querySelector('.hv3-shot');
+    const macCapture = shot?.querySelector(
+      '.hv3-shot__mac [data-real-capture="releaseTasks"]'
     );
-    const phoneCapture = page?.querySelector(
-      '[data-real-capture="releasePage"]'
+    const phoneCapture = shot?.querySelector(
+      '.hv3-shot__phone [data-real-capture="releasePage"]'
     );
-    expect(desktopCapture).toHaveAttribute(
-      'sizes',
-      '(min-width: 1024px) 70vw, 100vw'
-    );
+    expect(macCapture).toHaveAttribute('sizes', '(min-width: 768px) 77vw, 1px');
     expect(phoneCapture).toHaveAttribute('width', '400');
     expect(phoneCapture).not.toHaveAttribute('sizes');
-    expect(
-      container.querySelector('.hv3-stage--hero [data-hv3-callout]')
-    ).toBeNull();
-    expect(container.querySelector('.hv3-lift--inspector')).toBeNull();
+    expect(container.querySelector('[data-hv3-callout]')).toBeNull();
+    expect(container.querySelector('.hv3-lift, .hv3-rig')).toBeNull();
   });
 
-  it('indexes every chapter and reaches the hero actions by keyboard', async () => {
+  it('cuts the chapter index and reaches the hero actions by keyboard', async () => {
     const user = userEvent.setup();
     render(<HomepageStoryHero />);
 
-    const index = screen.getByRole('navigation', { name: COPY.chaptersLabel });
-    expect(
-      within(index)
-        .getAllByRole('link')
-        .map(link => link.getAttribute('href'))
-    ).toEqual([
-      '#feature-split',
-      '#product-gallery',
-      `#${HOMEPAGE_INVITE_ANCHOR}`,
-    ]);
+    // JOV-16563: no "01 profile / 02 releases / 03 claim" strip.
+    expect(screen.queryByRole('navigation')).toBeNull();
 
     await user.tab();
     expect(screen.getByTestId('homepage-primary-cta')).toHaveFocus();
@@ -147,21 +132,24 @@ describe('HomepageEditorial chapters', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('renders the releases chapter with labelled product imagery and captions', async () => {
+  it('renders the releases chapter with one new picture and no repeat of the hero shot', async () => {
     const { container } = render(<HomepageReleasesChapter />);
 
     expect(
       screen.getByRole('heading', { level: 2, name: COPY.releases.headline })
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('img', { name: COPY.releases.catalogLabel })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('img', { name: COPY.releases.releasePageLabel })
-    ).toBeInTheDocument();
-    // Three captions under the h2; the imagery is real captures, not markup.
+    // Three captions under the h2. JOV-16563: the hero already shows the
+    // release page, so this chapter shows the release's streaming links
+    // instead of repeating the catalog or the page.
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(3);
-    expect(container.querySelectorAll('[data-real-capture]')).toHaveLength(2);
+    expect(
+      screen.getByRole('img', { name: COPY.releases.linksLabel })
+    ).toBeInTheDocument();
+    expect(
+      [...container.querySelectorAll('[data-real-capture]')].map(node =>
+        node.getAttribute('data-real-capture')
+      )
+    ).toEqual(['releaseLinks']);
     await expectNoA11yViolations(container);
   });
 

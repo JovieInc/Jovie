@@ -277,24 +277,3 @@
 .hv3-callout--l .hv3-callout__leader {
   background: linear-gradient(270deg, var(--hv3-b3), var(--hv3-b2));
 }
-
-/* ── Motion (off under reduced motion; transforms and opacity only) ── */
-
-/* Fade-ups are scroll-driven (no script, nothing hidden before hydration).
-   Browsers without view timelines, and reduced motion, show content as is. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .hv3-reveal {
-      animation: hv3-rise linear both;
-      animation-range: entry 0% entry 60%;
-      animation-timeline: view();
-    }
-  }
-}
-
-@keyframes hv3-rise {
-  from {
-    opacity: 0;
-    transform: translateY(1rem);
-  }
-}

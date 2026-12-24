@@ -101,7 +101,7 @@ describe('getMarketingExportImage', () => {
       { id: 'artist-spec-geo-insights-desktop', width: 720, height: 1690 },
       { id: 'artist-spec-tracked-links-desktop', width: 1840, height: 948 },
       { id: 'artist-spec-sync-settings-desktop', width: 1442, height: 1120 },
-      { id: 'release-tasks-desktop', width: 1624, height: 1428 },
+      { id: 'release-tasks-desktop', width: 1624, height: 1198 },
       {
         id: 'dashboard-release-sidebar-detail-desktop',
         width: 776,

@@ -10,8 +10,8 @@ import { cn } from '@/lib/utils';
  * screenshot workflow on main, on Tim's own account and releases. No drawn
  * replica of the product appears on `/`.
  *
- * Only captures whose content is true are listed: Tim's catalog, his release
- * page, and the live profile in its template identity (jov.ie/you, monogram,
+ * Only captures whose content is true are listed: the launch tasks for a
+ * release, Tim's release page, and the live profile in its template identity (jov.ie/you, monogram,
  * abstract art), which keeps every face off `/` (approved-people registry).
  * Captures with fixture stats (click counts) or invented releases stay off
  * the homepage.
@@ -28,13 +28,17 @@ const capture = (scenario: string, alt: string) => {
 };
 
 export const HOMEPAGE_REAL_CAPTURES = {
-  releases: capture(
-    'dashboard-releases-desktop',
-    'Jovie on desktop: Tim White’s releases, each live everywhere it streams.'
+  releaseTasks: capture(
+    'release-tasks-desktop',
+    'Jovie on desktop: the launch tasks for Revival, from cover art to verified streaming links.'
   ),
   releasePage: capture(
     'release-presave-mobile',
     'The release page for The Deep End on a phone, with every place to listen.'
+  ),
+  releaseLinks: capture(
+    'dashboard-release-sidebar-platforms-desktop',
+    'A release in Jovie with a link for each streaming service it is on.'
   ),
   profile: capture(
     'template-profile-live-mobile',

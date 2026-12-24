@@ -90,12 +90,7 @@ export function receiptProblems(receipt, digest) {
     return ['receipt is not an object'];
   if (receipt.schema !== RECEIPT_SCHEMA)
     problems.push(`schema must be ${RECEIPT_SCHEMA}`);
-  for (const field of [
-    'approvedBy',
-    'approvedAt',
-    'approvalMessage',
-    'answer',
-  ]) {
+  for (const field of ['approvedBy', 'approvedAt', 'approvalRef', 'answer']) {
     if (typeof receipt[field] !== 'string' || !receipt[field].trim())
       problems.push(`${field} is required`);
   }

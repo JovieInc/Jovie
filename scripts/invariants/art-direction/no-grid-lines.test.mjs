@@ -122,18 +122,12 @@ describe('homepage separators fade to black', () => {
     );
   });
 
-  it('lets the sparse releases capture fall off into black past its rows', () => {
-    const cinema = read('cinema.css');
-    for (const frame of [
-      '.hv3-rig--hero .hv3-window',
-      '.hv3-releases .hv3-plate',
-    ])
-      assert.match(
-        cinema,
-        new RegExp(
-          `${frame.replace(/[.-]/g, '\\$&')}\\s*\\{[^}]*mask-image:\\s*linear-gradient\\(180deg,\\s*black\\s+\\d+%,\\s*transparent\\s+\\d+%\\)`
-        )
-      );
+  it('lets the hero screens fall off into black at the stage foot', () => {
+    // JOV-16563: the Mac screen and the phone both fade out, no hard edge.
+    assert.match(
+      read('chapters.css'),
+      /\.hv3-shot__mac,\s*\.hv3-shot__phone\s*\{\s*mask-image:\s*linear-gradient\(\s*180deg,\s*(?:black|var\(--color-accent-\w+\))\s+\d+%,\s*transparent\s+\d+%\s*\)/
+    );
   });
 
   it('defines the separator as a line that is transparent at both ends', () => {

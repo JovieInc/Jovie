@@ -20,7 +20,7 @@ describe('homepage chapter spacing', () => {
       /\.hv3-centered\s*\{[^}]*padding-top:\s*var\(--hv3-head-gap\);/
     );
     expect(chapters).toMatch(
-      /\.hv3-split > \.hv3-reveal\s*\{[^}]*padding-top:\s*7rem;/
+      /\.hv3-split > \.hv3-copy\s*\{[^}]*padding-top:\s*7rem;/
     );
     expect(chapters).toMatch(
       /\.hv3-split\s*\{[^}]*padding:\s*calc\(var\(--hv3-head-gap\) - 7rem\)/
