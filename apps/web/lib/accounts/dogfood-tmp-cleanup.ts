@@ -45,6 +45,11 @@ import {
   closeLeasedClaimCards,
   type LeasedClaimCard,
 } from './leased-claim-cards';
+import {
+  expiredLeaseGuard,
+  USERS_EMAIL,
+  unleasedGuard,
+} from './test-account-lease-guards';
 
 /**
  * Removes ephemeral founder dogfood accounts (`+dogfood-tmp-<id>`) older than
@@ -152,32 +157,9 @@ interface FamilyRules {
   readonly extraGuard?: (now: Date) => SQL;
 }
 
-// Qualified explicitly: inside a subquery on test_account_leases an
-// unqualified `email` / `created_at` would bind to the lease row.
-const USERS_EMAIL = drizzleSql.raw('"users"."email"');
-const USERS_CREATED_AT = drizzleSql.raw('"users"."created_at"');
-// And the other way round: inside a subquery on users, an unqualified
-// `email` would bind to the user row.
+// Qualified: inside a subquery on users, an unqualified `email` would bind
+// to the user row.
 const LEASES_EMAIL = drizzleSql.raw('"test_account_leases"."email"');
-
-/** An open lease covers this exact address. */
-function openLeaseFor() {
-  return drizzleSql`select 1 from ${testAccountLeases}
-    where ${testAccountLeases.email} = lower(${USERS_EMAIL})
-      and ${testAccountLeases.closedAt} is null`;
-}
-
-/** The address has an open, expired lease that predates the account. */
-function expiredLeaseGuard(now: Date): SQL {
-  return drizzleSql`exists (${openLeaseFor()}
-      and ${testAccountLeases.expiresAt} <= ${now}
-      and ${USERS_CREATED_AT} >= ${testAccountLeases.createdAt})`;
-}
-
-/** No open lease: the legacy families never touch a leased account. */
-function unleasedGuard(): SQL {
-  return drizzleSql`not exists (${openLeaseFor()})`;
-}
 
 const prodcertRunRedact = (email: string) =>
   `run-${email.slice(PRODCERT_RUN_PREFIX.length, email.lastIndexOf('@'))}`;
