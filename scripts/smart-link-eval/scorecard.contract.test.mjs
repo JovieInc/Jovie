@@ -8,6 +8,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  expectsRejection,
   musicfetchCoverage,
   parseChartmetricDocsUrl,
   parseChartmetricReference,
@@ -115,30 +116,32 @@ describe('service verdict', () => {
     assert.equal(counts.correct, 0);
   });
 
-  it('leaves an expected rejection and a negative out of the target denominator', () => {
-    const rejected = track({
+  it('scores a YouTube URL as identity and leaves a negative out of the target denominator', () => {
+    const youtube = track({
       id: 'yt-01',
       bucket: 'youtube',
       input: 'https://www.youtube.com/watch?v=abc',
     });
     const negative = track({ id: 'ng-01', negative: 'fake_isrc' });
+    assert.equal(expectsRejection(youtube), false);
     assert.equal(
-      serviceVerdict(rejected, { status: 'resolved', providers: [] }, 'deezer'),
-      null
+      serviceVerdict(youtube, { status: 'resolved', providers: [] }, 'deezer'),
+      'abstained'
     );
     assert.equal(
       serviceVerdict(negative, { status: 'resolved', providers: [] }, 'deezer'),
       null
     );
     const counts = tally(
-      [rejected, negative],
+      [youtube, negative],
       [
         { scenario: 'base', caseId: 'yt-01' },
         { scenario: 'base', caseId: 'ng-01' },
       ],
       'deezer'
     );
-    assert.equal(counts.n, 0);
+    assert.equal(counts.n, 1);
+    assert.equal(counts.abstained, 1);
   });
 });
 
@@ -211,6 +214,7 @@ describe('published lists', () => {
     assert.match(markdown, /am-10, am-14/);
     assert.match(markdown, /yt-20/);
     assert.match(markdown, /identity miss, not a pass/);
+    assert.match(markdown, /No input family is an expected rejection/);
     assert.doesNotMatch(markdown, /not an identity miss/);
     assert.doesNotMatch(markdown, /not a missed link/);
     const corpus = JSON.parse(
