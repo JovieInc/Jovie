@@ -290,7 +290,7 @@ function SupportRow({
         <span className='block truncate text-base font-medium tracking-[-0.03em] text-on-media'>
           {title}
         </span>
-        <span className='block truncate text-app text-on-media/45'>
+        <span className='block truncate text-app text-on-media/65'>
           {subtitle}
         </span>
       </span>
@@ -610,7 +610,7 @@ export function ProfileDesktopSurface({
                           leadRelease.title
                         )}
                       </p>
-                      <p className='truncate text-app text-on-media/45'>
+                      <p className='truncate text-app text-on-media/65'>
                         {formatReleaseMeta(
                           leadRelease.releaseType,
                           leadRelease.releaseDate
@@ -647,7 +647,7 @@ export function ProfileDesktopSurface({
                       <p className='line-clamp-2 wrap-anywhere text-base font-medium leading-5 tracking-[-0.03em] text-on-media'>
                         {release.title}
                       </p>
-                      <p className='truncate text-app text-on-media/45'>
+                      <p className='truncate text-app text-on-media/65'>
                         {formatReleaseMeta(
                           release.releaseType,
                           release.releaseDate

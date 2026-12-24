@@ -63,6 +63,32 @@ describe('Product Screenshots failure isolation', () => {
     expect(integrity?.if).toContain('!cancelled()');
   });
 
+  it('publishes the catalog when the stale product-shot repair fails', () => {
+    const steps = workflow.jobs.publish.steps;
+    const keep = steps.find(
+      step => step.name === 'Keep committed product shots after a failed repair'
+    );
+    expect(keep?.if).toBe(
+      "${{ !cancelled() && steps.product-shot-repair.outcome == 'failure' }}"
+    );
+    for (const name of [
+      'Download generated screenshot catalog',
+      'Verify downloaded screenshot catalog',
+      'Generate Jovie Bot token',
+      'Create or update screenshot PR',
+    ]) {
+      const step = steps.find(candidate => candidate.name === name);
+      expect(step?.if, name).toContain('!cancelled()');
+      expect(step?.if, name).toContain(
+        'needs.generate.outputs.catalog-changed'
+      );
+    }
+    const publish = steps.find(
+      step => step.name === 'Create or update screenshot PR'
+    );
+    expect(publish?.if).toContain("steps.catalog-verify.outcome != 'failure'");
+  });
+
   it('keeps one failed catalog scenario from skipping the rest', () => {
     const spec = read('apps/web/tests/product-screenshots/catalog.spec.ts');
     expect(spec).not.toContain("mode: 'serial'");

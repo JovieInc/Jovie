@@ -2023,6 +2023,38 @@
         "evidence": [],
         "coverageNote": "Lands as a ratchet: only new media is checked; existing assets are scored in the JOV-16603 baseline and none tilt today."
       }
+    },
+    {
+      "id": "ASR-070",
+      "title": "No left and right split text layouts",
+      "statement": "Marketing sections do not set text in one column beside media in the other. Centre the copy and put the product on one full-width stage below it.",
+      "rationale": "Visitors read down a centred column; a left text block beside a small right panel splits attention and shrinks the product.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-22",
+        "ref": "JOV-17951",
+        "quote": "no one reads like that"
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+          "apps/web/tests/unit/marketing/split-text-layout.baseline.json"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Flags MarketingHero variant='split', split-layout catalog variant stamps (sectionVariant, data-marketing-variant) in the marketing design-rule roots, and split variants bound in routeManifest.ts. Today's 27 uses are a shrink-only baseline (split-text-layout.baseline.json); new ones fail. Hand-built two-column grids without a variant stamp are not scanned."
+      }
     }
   ],
   "judges": [

@@ -7,6 +7,7 @@ import { type DbOrTransaction, db } from '@/lib/db';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { creatorPersonFacts } from '@/lib/db/schema/creator-person-facts';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { primaryAboutRole } from './about';
 import {
   CREATOR_ROLES,
   type CreatorRole,
@@ -71,6 +72,19 @@ export async function getPublicPersonFacts(profileId: string) {
           ? { ...value, date: `--${value.date.slice(-5)}` }
           : value,
     }));
+}
+
+export async function getPublicAboutFacts(profileId: string) {
+  const [profile] = await db
+    .select({ roles: creatorProfiles.roles })
+    .from(creatorProfiles)
+    .where(
+      and(eq(creatorProfiles.id, profileId), eq(creatorProfiles.isPublic, true))
+    )
+    .limit(1);
+  const roles = profile?.roles ?? [];
+  if (!primaryAboutRole(roles)) return null;
+  return { roles, facts: await getPublicPersonFacts(profileId) };
 }
 
 export class PersonFactsVersionConflict extends Error {
