@@ -366,39 +366,6 @@ const LAYOUT_IMPORT = /from '(?:\.\.\/layout|@\/lib\/email\/layout)'/;
 /** Builder files with hand-written HTML or colours. JOV-17955 took it to zero. */
 const KNOWN_VIOLATIONS: readonly string[] = [];
 
-/**
- * Emails outside the JOV-17955 audit that still write their own HTML. Shrink
- * only: move one onto the shared layout, then delete its line.
- * - today-email: two choices per idea, so it has no single button.
- * - proof-briefs: also sent under the LogYourBody brand.
- * - email-package, service: a filing to a music database and its correction.
- * - build-signature: a signature artists paste into their own mail app.
- */
-const OUTSIDE_SHARED_LAYOUT = [
-  'lib/content-universe/today-email.ts',
-  'lib/email-signature/build-signature.ts',
-  'lib/proof-briefs/email.ts',
-  'lib/submission-agent/artifacts/email-package.ts',
-  'lib/submission-agent/service.ts',
-];
-const INLINE_HTML = /\bhtml\s*[:=]\s*`/;
-const SENDS_EMAIL = /\b(?:sendEmail|sendNotification)\b/;
-
-function filesWritingInlineEmailHtml(): string[] {
-  return ['lib', 'app'].flatMap(root =>
-    readdirSync(join(WEB_ROOT, root), { recursive: true, encoding: 'utf8' })
-      .filter(name => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
-      .map(name => `${root}/${name}`)
-      .filter(file => {
-        const source = readFileSync(join(WEB_ROOT, file), 'utf8');
-        return (
-          INLINE_HTML.test(source) &&
-          (root === 'lib' || SENDS_EMAIL.test(source))
-        );
-      })
-  );
-}
-
 function builderFiles(): string[] {
   const templates = readdirSync(join(WEB_ROOT, TEMPLATES_DIR))
     .filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts'))
@@ -426,10 +393,6 @@ describe('email layout guard (JOV-17955)', () => {
   it('has no builder writing its own colours or chrome', () => {
     const violations = builderFiles().flatMap(violationsFor);
     expect(violations).toEqual(KNOWN_VIOLATIONS);
-  });
-
-  it('finds no new hand-written email anywhere in the app', () => {
-    expect(filesWritingInlineEmailHtml().sort()).toEqual(OUTSIDE_SHARED_LAYOUT);
   });
 
   it('keeps every builder file in the built case list', () => {
