@@ -730,14 +730,14 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/link-analytics/LinkAnalyticsLanding.tsx',
         'hero',
-        'split-screenshot-right'
+        'centered-stage'
       ),
     ],
     bindingEvidence: {
       status: 'verified',
       source: 'Link analytics ships on /product/link-analytics',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live smart-link analytics panel. Each click is counted, with the provider that received it and the time of the last click. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is centered-stage. The centred hero sits over one lit stage that shows the live smart-link analytics panel. Each click is counted, with the provider that received it and the time of the last click. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -762,14 +762,14 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/utm-links/UtmLinksLanding.tsx',
         'hero',
-        'split-screenshot-right'
+        'centered-stage'
       ),
     ],
     bindingEvidence: {
       status: 'verified',
       source: 'UTM builder ship on /product/utm-links',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live UTM builder with a filled tracking link. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is centered-stage. The centred hero sits over one lit stage that shows the live UTM builder with a filled tracking link. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -794,14 +794,14 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx',
         'hero',
-        'split-screenshot-right'
+        'centered-stage'
       ),
     ],
     bindingEvidence: {
       status: 'verified',
       source: 'Command palette ships on /product/command-palette',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live command palette. Cmd+K filters routes and skills from the workspace registry. An empty query shows five items in each group. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is centered-stage. The centred hero sits over one lit stage that shows the live command palette. Cmd+K filters routes and skills from the workspace registry. An empty query shows five items in each group. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -826,7 +826,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/release-scheduling/ReleaseSchedulingLanding.tsx',
         'hero',
-        'split-screenshot-right'
+        'centered-stage'
       ),
     ],
     bindingEvidence: {
@@ -834,7 +834,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       source:
         'Release date and reveal date fields ship on /product/release-scheduling',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live release date and reveal date fields. A future release date is stored as scheduled. A blank reveal date keeps the page off the public profile until release day. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is centered-stage. The centred hero sits over one lit stage that shows the live release date and reveal date fields. A future release date is stored as scheduled. A blank reveal date keeps the page off the public profile until release day. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -858,14 +858,14 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/dsp-links/DspLinksLanding.tsx',
         'hero',
-        'split-screenshot-right'
+        'centered-stage'
       ),
     ],
     bindingEvidence: {
       status: 'verified',
       source: 'DSP link rows ship on /product/dsp-links',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live DSP rows: a saved URL opens that service, and a missing service stays on Find. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is centered-stage. The centred hero sits over one lit stage that shows the live DSP rows: a saved URL opens that service, and a missing service stays on Find. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -889,14 +889,14 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/isrc/IsrcLanding.tsx',
         'hero',
-        'split-screenshot-right'
+        'centered-stage'
       ),
     ],
     bindingEvidence: {
       status: 'verified',
       source: 'ISRC field ship on /product/isrc',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live ISRC field with a release code and a track code. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is centered-stage. The centred hero sits over one lit stage that shows the live ISRC field with a release code and a track code. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -921,14 +921,14 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/pre-save/PreSaveLanding.tsx',
         'hero',
-        'split-screenshot-right'
+        'centered-stage'
       ),
     ],
     bindingEvidence: {
       status: 'verified',
       source: 'Pre-save countdown ship on /product/pre-save',
       notes:
-        'Mounted stamp is split-screenshot-right. The hero shows the live countdown for a dated release. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is centered-stage. The centred hero sits over one lit stage that shows the live countdown for a dated release. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.4.0',
@@ -1001,7 +1001,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx',
         'hero',
-        'split-screenshot-right'
+        'centered-stage'
       ),
       approvedVariantBinding(
         'apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx',
@@ -1019,7 +1019,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       source:
         'JOV-8188 source reconciliation 2026-10-11; JOV-6560 interactive dial owner',
       notes:
-        'Hero contains the interactive two-release dial; the three-step handoff is one how-it-works section, followed by the closing CTA. Mounted stamps are split-screenshot-right, 3-step-strip, and included-single. Native save proof remains separate.',
+        'Hero contains the interactive two-release dial; the three-step handoff is one how-it-works section, followed by the closing CTA. Mounted stamps are centered-stage, 3-step-strip, and included-single. Native save proof remains separate.',
     },
     status: 'active',
     specVersion: '1.4.0',

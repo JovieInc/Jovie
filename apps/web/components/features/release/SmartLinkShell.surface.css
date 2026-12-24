@@ -1,0 +1,41 @@
+/* Light behind a smart-link cover (JOV-17957): one flat disc in a hue read
+   from the cover, blurred until it fades into the page black. A single fill
+   cannot mix hues. data-hue is "none" for a black and white cover, which gets a
+   plain soft white. The light fades in once the cover has loaded. */
+
+.smart-link-cover-light {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100dvh;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-slower) var(--ease-subtle);
+}
+
+.smart-link-cover-light::before {
+  content: "";
+  position: absolute;
+  top: -4rem;
+  left: 50%;
+  width: min(44rem, 130vw);
+  height: 34rem;
+  border-radius: 50%;
+  background-color: hsl(var(--cover-hue, 0) 52% 18%);
+  filter: blur(7rem);
+  transform: translateX(-50%);
+}
+
+.smart-link-cover-light[data-hue] {
+  opacity: 1;
+}
+
+.smart-link-cover-light[data-hue="none"]::before {
+  background-color: hsl(0 0% 12%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smart-link-cover-light {
+    transition: none;
+  }
+}
