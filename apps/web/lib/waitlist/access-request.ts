@@ -19,10 +19,7 @@ import { normalizeEmail } from '@/lib/utils/email';
 import { logger } from '@/lib/utils/logger';
 import type { WaitlistRequestPayload } from '@/lib/validation/schemas';
 import { holdStaleGoldenPathAdmission } from '@/lib/waitlist/admission-evidence.server';
-import {
-  type AdmissionScore,
-  isOutrankedByQueue,
-} from '@/lib/waitlist/admission-score';
+import type { AdmissionScore } from '@/lib/waitlist/admission-score';
 import {
   approveWaitlistEntryInTx,
   finalizeWaitlistApproval,
@@ -30,15 +27,15 @@ import {
   type WaitlistApprovalResult,
 } from '@/lib/waitlist/approval';
 import { insertWaitlistAuditLog } from '@/lib/waitlist/audit';
+import { takeDailyPlace } from '@/lib/waitlist/daily-place';
 import { enqueueWaitlistEmailJob } from '@/lib/waitlist/email-jobs';
 import { buildEntryValues } from '@/lib/waitlist/entry-values';
 import type { GoldenPathAdmissionDecision } from '@/lib/waitlist/golden-path-admission';
-import { isHeldByUnreadyChecks } from '@/lib/waitlist/held-admission';
+import { readReturnableHold } from '@/lib/waitlist/held-admission';
 import {
   type InterviewResponses,
   scoreOnboardingInterview,
 } from '@/lib/waitlist/interview-scoring';
-import { listPendingScoresDesc } from '@/lib/waitlist/pending-scores';
 import {
   evaluateWaitlistQualification,
   type QualificationDecision,
@@ -46,7 +43,6 @@ import {
 import {
   getWaitlistSettings,
   releaseAutoAcceptSlot,
-  tryReserveAutoAcceptSlot,
 } from '@/lib/waitlist/settings';
 import { isUnqualifiedSignupEntry } from '@/lib/waitlist/signup-entry';
 import {
@@ -58,7 +54,6 @@ import {
   isStatusUpgrade,
   type UserLifecycleStatus,
 } from '@/lib/waitlist/status-precedence';
-import { readSupportLoadCapacity } from '@/lib/waitlist/support-load.server';
 import { recordWaitlistJoin } from './acquisition-stages';
 
 const WAITLIST_LOCK_PREFIX = 'waitlist:';
@@ -94,6 +89,8 @@ export interface WaitlistAccessRequestInput {
   readonly deferWhenUndecided?: boolean;
   /** Ranking score and its inputs, stored on the entry for every decision. */
   readonly admissionScore?: AdmissionScore;
+  /** Our own verified account: admitted without using one of today's places. */
+  readonly isOwnAccount?: boolean;
   /** Validated by the authenticated intake route for the exact canary email. */
   readonly syntheticRunId?: string;
   /** Consented acquisition journey id (cookie) for loop attribution. */
@@ -105,6 +102,13 @@ export interface WaitlistAccessRequestResult {
   readonly status: WaitlistStatus;
   readonly outcome: WaitlistAccessOutcome;
 }
+
+/**
+ * Every admission reads and writes the one row that counts today's places, so
+ * artists arriving together conflict and only one commits per round. The
+ * default three tries turned the rest away with an error.
+ */
+const ADMISSION_ATTEMPTS = 7;
 
 async function lockWaitlistEmail(
   tx: DbOrTransaction,
@@ -220,7 +224,7 @@ async function decideAccess(params: {
   readonly data: WaitlistRequestPayload;
   readonly interviewResponses?: InterviewResponses;
   readonly goldenPathAdmission?: GoldenPathAdmissionDecision;
-  readonly admissionScore?: AdmissionScore;
+  readonly isOwnAccount?: boolean;
 }): Promise<{
   readonly outcome: WaitlistAccessOutcome;
   readonly approval: WaitlistApprovalResult | null;
@@ -243,34 +247,14 @@ async function decideAccess(params: {
         responses: params.interviewResponses,
       })
     : null;
-  let goldenPathDecision =
-    mode === 'waitlist_enabled' ? params.goldenPathAdmission : undefined;
-  // Best leads first: with N slots left today, admit now only if fewer than N
-  // pending entrants outrank this one; the rest wait for the ranked drain.
-  const budget = await readSupportLoadCapacity(settings);
-  if (goldenPathDecision?.admit && params.admissionScore) {
-    const pending = await listPendingScoresDesc(
-      params.tx,
-      budget.remaining,
-      Math.max(1, Math.trunc(settings.autoAcceptAfterDays))
-    );
-    if (
-      isOutrankedByQueue({
-        candidateScore: params.admissionScore.score,
-        pendingScoresDesc: pending,
-        remainingSlots: budget.remaining,
-      })
-    ) {
-      goldenPathDecision = { admit: false, reason: 'hold_outranked' };
-    }
-  }
   let qualification = evaluateWaitlistQualification({
     email: params.email,
     payload: params.data,
     config: {
       mode,
       interview,
-      goldenPath: goldenPathDecision,
+      goldenPath:
+        mode === 'waitlist_enabled' ? params.goldenPathAdmission : undefined,
     },
   });
 
@@ -280,23 +264,18 @@ async function decideAccess(params: {
   // Admission state only: nothing here emails or invites anyone.
   let reservedAdmissionSlot = false;
   if (mode === 'waitlist_enabled' && qualification.status === 'approved') {
-    const reservation = await tryReserveAutoAcceptSlot(params.tx, budget);
-    if (reservation.shouldAutoAccept) {
-      reservedAdmissionSlot = true;
-    } else {
+    const place = await takeDailyPlace(params.tx, settings, {
+      usesPlace: !params.isOwnAccount,
+    });
+    reservedAdmissionSlot = place.reserved;
+    if (place.hold) {
       qualification = evaluateWaitlistQualification({
         email: params.email,
         payload: params.data,
         config: {
           mode,
           interview: null,
-          goldenPath: {
-            admit: false,
-            reason:
-              reservation.reason === 'auto_accept_disabled'
-                ? 'hold_auto_accept_disabled'
-                : 'hold_capacity_full',
-          },
+          goldenPath: { admit: false, reason: place.hold },
         },
       });
     }
@@ -440,8 +419,8 @@ async function handleExistingEntryResubmission(params: {
 }
 
 /**
- * Decide again for an artist who came back after our own checks held them.
- * Every current check applies, including capacity. Null when they are still
+ * Decide again for an artist who came back after our own checks, a full day
+ * or ranking held them. Every current check applies, including capacity. Null when they are still
  * held: the original hold stays on record, so they can return again.
  */
 async function admitReturningEntry(
@@ -451,7 +430,7 @@ async function admitReturningEntry(
 ): Promise<InternalTransactionResult | null> {
   const { tx, entryId, entryValues } = params;
   if (!params.goldenPathAdmission?.admit) return null;
-  if (!(await isHeldByUnreadyChecks(tx, entryId))) return null;
+  if (!(await readReturnableHold(tx, entryId))) return null;
   const { outcome, approval, statusChange, qualification } =
     await decideAccess(params);
   if (outcome !== 'accepted') return null;
@@ -521,7 +500,7 @@ export async function submitWaitlistAccessRequest(
                     data: input.data,
                     interviewResponses: input.interviewResponses,
                     goldenPathAdmission,
-                    admissionScore: input.admissionScore,
+                    isOwnAccount: input.isOwnAccount,
                   })
                 : null;
             if (readmitted) return readmitted;
@@ -589,7 +568,7 @@ export async function submitWaitlistAccessRequest(
             data: input.data,
             interviewResponses: input.interviewResponses,
             goldenPathAdmission,
-            admissionScore: input.admissionScore,
+            isOwnAccount: input.isOwnAccount,
           });
 
           const nextStatus = decision.qualification.status;
@@ -645,7 +624,8 @@ export async function submitWaitlistAccessRequest(
         },
         { isolationLevel: 'serializable' }
       );
-    }
+    },
+    { attempts: ADMISSION_ATTEMPTS }
   );
 
   // True if the user's `userStatus` actually moved between previous and new

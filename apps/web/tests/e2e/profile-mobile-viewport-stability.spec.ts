@@ -1558,7 +1558,7 @@ test.describe('Public Profile Home Editorial Card @smoke @critical', () => {
 
     await page.getByRole('button', { name: 'Events', exact: true }).focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/ivolindqvist\?mode=tour$/);
+    await expect(page).toHaveURL(/\/artist\?mode=tour$/);
     await expect(
       page.getByRole('region', { name: 'Events', exact: true })
     ).toBeVisible();
