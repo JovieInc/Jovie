@@ -266,6 +266,7 @@ async function handleEmailChannel(
 
   const emailResult = await emailProvider.sendEmail({
     ...route,
+    ...(senderContext && { fanArtistId: senderContext.creatorProfileId }),
     to,
     subject: message.subject,
     text: message.text,

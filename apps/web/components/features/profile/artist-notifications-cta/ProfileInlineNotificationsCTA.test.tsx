@@ -74,6 +74,7 @@ describe('ProfileInlineNotificationsCTA accessibility', () => {
     const dialog = await screen.findByRole('dialog', {
       name: `Get Updates from ${artist.name}`,
     });
+    expect(dialog).not.toHaveTextContent(/Switch to SMS|automated texts/i);
     await expectNoA11yViolations(dialog);
     await user.keyboard('{Escape}');
     expect(dialog).not.toBeInTheDocument();

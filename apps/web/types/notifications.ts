@@ -111,6 +111,7 @@ export interface NotificationDispatchResult {
  */
 export interface EmailRoute {
   stream: EmailStream;
+  fanArtistId?: string;
   /** Short id of the message kind, e.g. `dunning-payment-failed`. */
   purpose: string;
   consent: ConsentBasis;

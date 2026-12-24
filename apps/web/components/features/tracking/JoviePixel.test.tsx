@@ -47,6 +47,24 @@ describe('JoviePixel', () => {
     expect(pixelWindow.joviePixel?.getSessionId?.()).toBe('session-123');
   });
 
+  it('never sends a private code from the page address', () => {
+    mocks.sendBeacon.mockReturnValue(false);
+    globalThis.history.replaceState(
+      {},
+      '',
+      '/artist?mode=tour&token=Zx9PrivateCode42&fbclid=click'
+    );
+    render(<JoviePixel profileId='profile-123' />);
+    act(() => vi.advanceTimersByTime(100));
+    globalThis.history.replaceState({}, '', '/');
+
+    expect(mocks.mutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pageUrl: `${globalThis.location.origin}/artist?mode=tour&fbclid=click`,
+      })
+    );
+  });
+
   it('falls back to the mutation and tracks annotated link clicks', () => {
     mocks.sendBeacon.mockReturnValue(false);
     const { container } = render(

@@ -31,6 +31,7 @@ import {
 
 interface AlertGrowthLandingProps {
   readonly artist: Artist;
+  readonly smsEnabled?: boolean;
   /**
    * Optional explicit source-link code override (server-provided). When
    * omitted the component reads `?s=<code>` from the live URL via
@@ -46,10 +47,12 @@ interface AlertGrowthLandingProps {
 
 export function AlertGrowthLanding({
   artist,
+  smsEnabled = false,
   sourceCode: sourceCodeProp,
   exitHref,
 }: AlertGrowthLandingProps) {
-  const [channel, setChannel] = useState<NotificationChannel>('sms');
+  const [selectedChannel, setChannel] = useState<NotificationChannel>('sms');
+  const channel = smsEnabled ? selectedChannel : 'email';
   const [phoneInput, setPhoneInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
   const [showReceipt, setShowReceipt] = useState(false);
@@ -212,7 +215,8 @@ export function AlertGrowthLanding({
             Get Alerts First.
           </h1>
           <p className='text-secondary-token mt-3 max-w-[28rem] text-sm leading-5'>
-            Text or email alerts for new music, shows, and major updates from{' '}
+            {smsEnabled ? 'Text or email' : 'Email'} alerts for new music,
+            shows, and major updates from{' '}
             <span className='text-primary-token'>{artistName}</span>.
           </p>
         </header>
@@ -233,21 +237,23 @@ export function AlertGrowthLanding({
           />
         ) : (
           <form onSubmit={handleSubmit} className='space-y-5' noValidate>
-            <fieldset className='flex gap-2 border-0 p-0 m-0'>
-              <legend className='sr-only'>Choose a channel</legend>
-              <ChannelToggle
-                pressed={channel === 'sms'}
-                disabled={isPending}
-                label='Text Me'
-                onSelect={() => handleChannelChange('sms')}
-              />
-              <ChannelToggle
-                pressed={channel === 'email'}
-                disabled={isPending}
-                label='Email Me'
-                onSelect={() => handleChannelChange('email')}
-              />
-            </fieldset>
+            {smsEnabled ? (
+              <fieldset className='flex gap-2 border-0 p-0 m-0'>
+                <legend className='sr-only'>Choose a channel</legend>
+                <ChannelToggle
+                  pressed={channel === 'sms'}
+                  disabled={isPending}
+                  label='Text Me'
+                  onSelect={() => handleChannelChange('sms')}
+                />
+                <ChannelToggle
+                  pressed={channel === 'email'}
+                  disabled={isPending}
+                  label='Email Me'
+                  onSelect={() => handleChannelChange('email')}
+                />
+              </fieldset>
+            ) : null}
 
             <div className='space-y-2'>
               {channel === 'sms' ? (

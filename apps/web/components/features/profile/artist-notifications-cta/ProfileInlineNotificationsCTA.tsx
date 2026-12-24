@@ -179,6 +179,7 @@ export function ProfileInlineNotificationsCTA({
     setCountry,
     isCountryOpen,
     setIsCountryOpen,
+    smsEnabled,
     channel,
   } = useSubscriptionForm({
     artist,
@@ -254,14 +255,11 @@ export function ProfileInlineNotificationsCTA({
       subscriptionDetails.sms &&
       !hasEmailContact
   );
-  const flowChannel =
+  const showSms =
     flowOrigin === 'subscribe'
-      ? channel === 'sms'
-        ? 'sms'
-        : 'email'
-      : isSmsOnlyManageFlow
-        ? 'sms'
-        : 'email';
+      ? channel === 'sms' && smsEnabled
+      : isSmsOnlyManageFlow;
+  const flowChannel = showSms ? 'sms' : 'email';
   const showArtistEmailSection = flowChannel === 'email';
   const primaryUserEmail = user?.primaryEmailAddress?.emailAddress ?? '';
   const resolvedSource = resolveNotificationSource(source, sourceContext);
@@ -881,6 +879,7 @@ export function ProfileInlineNotificationsCTA({
         presentation={isInline ? 'inline' : presentation}
         artistName={artist.name}
         channel={flowChannel}
+        smsEnabled={smsEnabled}
         country={country}
         step={step}
         accentHex={accentHex}
