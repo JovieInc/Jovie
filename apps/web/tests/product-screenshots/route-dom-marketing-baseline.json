@@ -26,7 +26,6 @@
   "/download|mobile|blank-media": 0,
   "/download|mobile|orphaned-line": 1,
   "/download|mobile|overlay-on-proof": 1,
-  "/pay|mobile|overlay-on-proof": 1,
   "/pricing|desktop|axis-mixing": 1,
   "/pricing|mobile|axis-mixing": 1,
   "/product/utm-links|desktop|placeholder-copy": 1,

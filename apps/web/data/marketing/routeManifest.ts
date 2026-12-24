@@ -509,9 +509,9 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     recipeId: 'feature',
     renderedSections: [
       approvedVariantBinding(
-        'apps/web/components/features/pay/PayLanding.tsx',
+        'apps/web/app/(marketing)/pay/PayHero.tsx',
         'hero',
-        'split-claim-card'
+        'split-screenshot-right'
       ),
       approvedVariantBinding(
         'apps/web/components/features/pay/PayLanding.tsx',
@@ -541,7 +541,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       status: 'verified',
       source: 'source binding audit 2026-09-01',
       notes:
-        'PayLanding uses MarketingHero, three sections that each show one captured product picture, and a terminal claim form. This records source reality without asserting full feature-recipe parity.',
+        'PayHero mounts MarketingFeatureHero (phone) with the live PaySection, three sections that each show one captured product picture, and a terminal claim form. This records source reality without asserting full feature-recipe parity.',
     },
     status: 'active',
     specVersion: '1.0.0',
@@ -549,9 +549,8 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     visualLanguage: 'precision',
     productEvidence: {
       kind: 'interactive-mockup',
-      componentPath:
-        'apps/web/components/features/home/claim-handle/ClaimHandleForm.tsx',
-      testId: 'claim-handle-form',
+      componentPath: 'apps/web/app/(marketing)/pay/PayHero.tsx',
+      testId: 'pay-hero',
     },
     healthCheck: {
       path: '/pay',
