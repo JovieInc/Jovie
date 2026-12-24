@@ -72,10 +72,12 @@ describe('OnboardingMusicStep', () => {
   afterEach(() => vi.useRealTimers());
 
   it('sits on the stage step 3 shares, so the button never moves', () => {
-    const { container } = render(<OnboardingMusicStep {...base} />);
+    render(<OnboardingMusicStep {...base} />);
     expect(
-      container.querySelector('.system-b-onboarding-step-stage')
-    ).not.toBeNull();
+      screen
+        .getByRole('heading', { level: 1 })
+        .closest('.system-b-onboarding-step-heading')?.nextElementSibling
+    ).toHaveClass('system-b-onboarding-step-stage');
   });
 
   it('asks one question over the artist’s own covers', async () => {
