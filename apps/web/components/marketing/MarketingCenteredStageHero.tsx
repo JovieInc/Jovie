@@ -1,5 +1,6 @@
 import { Button } from '@jovie/ui';
 import Link from 'next/link';
+import { isValidElement, type ReactElement } from 'react';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
 import { MarketingHero } from './MarketingHero';
 import {
@@ -10,6 +11,7 @@ import {
 interface HeroLink {
   readonly href: string;
   readonly label: string;
+  readonly prefetch?: boolean;
 }
 
 export interface MarketingCenteredStageHeroProps {
@@ -18,7 +20,8 @@ export interface MarketingCenteredStageHeroProps {
   readonly owner: string;
   readonly title: string;
   readonly support: string;
-  readonly primaryCta: HeroLink;
+  /** A link, or a ready-made primary button such as a tracked download. */
+  readonly primaryCta: HeroLink | ReactElement;
   readonly quietLink?: HeroLink & { readonly prefetch?: boolean };
   readonly stageTestId: string;
   readonly stageFit?: MarketingProductStageProps['fit'];
@@ -68,14 +71,21 @@ export function MarketingCenteredStageHero({
           {support}
         </p>
         <div className='mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3'>
-          <Button asChild variant='primary' size='md'>
-            <Link
-              href={primaryCta.href}
-              prefetch={resolveMarketingAuthPrefetch(primaryCta.href)}
-            >
-              {primaryCta.label}
-            </Link>
-          </Button>
+          {isValidElement(primaryCta) ? (
+            primaryCta
+          ) : (
+            <Button asChild variant='primary' size='md'>
+              <Link
+                href={primaryCta.href}
+                prefetch={resolveMarketingAuthPrefetch(
+                  primaryCta.href,
+                  primaryCta.prefetch
+                )}
+              >
+                {primaryCta.label}
+              </Link>
+            </Button>
+          )}
           {quietLink ? (
             <Link
               href={quietLink.href}

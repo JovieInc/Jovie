@@ -22,11 +22,15 @@ import {
 } from './design-rules-copy-guards';
 import {
   DESIGN_RULE_ROOTS,
+  FEATURE_HERO_CSS,
+  FEATURE_HERO_FILE,
+  FEATURE_HERO_VARIANT_IDS,
   findBrandCasing,
   findChromaticFills,
   findLightOnLight,
   findOffCinematicAspects,
   findPerItemAccents,
+  findSmallFeatureHeroProduct,
   findSplitTextLayouts,
   hexChroma,
   isCinematicRatio,
@@ -34,10 +38,12 @@ import {
   listAccentFiles,
   listBrandCopyFiles,
   listDesignRuleFiles,
-  listSplitLayoutFiles,
+  mountsFeatureHero,
   parseAspect,
   SPLIT_LAYOUT_VARIANT_IDS,
   scanDesignRules,
+  scanSplitTextLayouts,
+  TEXT_COLUMN_VARIANT_IDS,
 } from './design-rules-guards';
 
 const repoRoot = repoRootFromModule();
@@ -399,23 +405,88 @@ describe('no-split-text-layouts (ASR-070, ratcheted)', () => {
     ]);
   });
 
-  it('keeps the feature pages and /smart-links off split layouts', () => {
+  it('allows copy beside one large product through the shared feature hero', () => {
+    expect(FEATURE_HERO_VARIANT_IDS).toEqual(
+      new Set(['split-screenshot-right'])
+    );
+    const owner = 'apps/web/app/(marketing)/product/isrc/IsrcLanding.tsx';
+    expect(
+      mountsFeatureHero(
+        "<ProductFeatureLanding slug='isrc' kind='panel' owner='x'>"
+      )
+    ).toBe(true);
+    expect(mountsFeatureHero("<MarketingFeatureHero kind='wide' />")).toBe(
+      false
+    );
+    const context = { featureHeroOwners: new Set([owner]) };
+    expect(
+      findSplitTextLayouts(
+        `approvedVariantBinding('${owner}', 'hero', 'split-screenshot-right')`,
+        'apps/web/data/marketing/routeManifest.ts',
+        context
+      )
+    ).toEqual([]);
+    expect(
+      findSplitTextLayouts(
+        "<MarketingHero sectionVariant='split-screenshot-right' />",
+        FEATURE_HERO_FILE,
+        context
+      )
+    ).toEqual([]);
+  });
+
+  it('still bans two columns of words, even through the feature hero', () => {
+    expect(TEXT_COLUMN_VARIANT_IDS.has('split-claim-card')).toBe(true);
+    const owner = 'apps/web/app/(marketing)/a/A.tsx';
+    const context = { featureHeroOwners: new Set([owner]) };
+    expect(
+      findSplitTextLayouts(
+        [
+          "<MarketingHero variant='split' />",
+          "<section data-marketing-variant='split-claim-card' />",
+          `approvedVariantBinding('${owner}', 'hero', 'split-claim-card')`,
+        ].join('\n'),
+        FEATURE_HERO_FILE,
+        context
+      ).map(hit => hit.text)
+    ).toEqual([
+      "variant='split'",
+      'split-claim-card',
+      `${owner} split-claim-card`,
+    ]);
+  });
+
+  it('bans a small product in half a screen', () => {
+    const small = [
+      '@media (min-width: 1024px) {',
+      '  .marketing-feature-hero {',
+      '    --feature-hero-panel-width: 30rem;',
+      '    --feature-hero-panel-scale: 1;',
+      '    --feature-hero-phone-width: 20rem;',
+      '  }',
+      '}',
+    ].join('\n');
+    expect(findSmallFeatureHeroProduct(small).map(hit => hit.text)).toEqual([
+      'small product: --feature-hero-panel-width 30 < 43.75',
+      'small product: --feature-hero-panel-scale 1 < 1.4',
+      'small product: --feature-hero-phone-width 20 < 26.875',
+    ]);
+    const shipped = readFileSync(path.join(repoRoot, FEATURE_HERO_CSS), 'utf8');
+    expect(findSmallFeatureHeroProduct(shipped)).toEqual([]);
+  });
+
+  it('keeps the feature pages and /smart-links on the shared hero', () => {
     const owned =
       /\(marketing\)\/(?:product\/(?:ProductFeatureLanding|[a-z-]+\/)|smart-links\/)/u;
-    const hits = scanDesignRules(
-      repoRoot,
-      findSplitTextLayouts,
-      listSplitLayoutFiles
-    );
     expect(
-      hits.filter(hit => owned.test(hit.file) || owned.test(hit.text))
+      scanSplitTextLayouts(repoRoot).filter(
+        hit => owned.test(hit.file) || owned.test(hit.text)
+      )
     ).toEqual([]);
   });
 
   it('never grows past the baseline', () => {
-    const keys = keysFor(
-      scanDesignRules(repoRoot, findSplitTextLayouts, listSplitLayoutFiles)
-    );
+    const keys = keysFor(scanSplitTextLayouts(repoRoot));
     const baseline = JSON.parse(
       readFileSync(splitBaselinePath, 'utf8')
     ) as WarnBaseline;

@@ -37,16 +37,21 @@ describe('SmartLinksLanding', () => {
       screen.getByText('One link for your release, wherever listeners stream.')
     ).toBeVisible();
     const demo = screen.getByTestId('smart-links-demo');
-    // Centred hero over one stage (JOV-17951): the live release card sits
-    // centred on the stage below the copy, never beside it.
+    // Phone kind of the feature hero (JOV-17951): the live release dial sits
+    // in one phone beside the copy.
     const hero = screen.getByTestId('marketing-section-hero');
-    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
-    expect(screen.getByTestId('smart-links-stage')).toContainElement(demo);
+    expect(hero).toHaveAttribute(
+      'data-marketing-variant',
+      'split-screenshot-right'
+    );
+    const phone = screen.getByTestId('smart-links-stage');
+    expect(phone).toContainElement(demo);
+    expect(phone.closest('[data-hero-kind="phone"]')).not.toBeNull();
     expect(demo).toHaveClass('mx-auto');
     // The stage is the only frame: no card nested inside it.
     expect(demo).not.toHaveClass('border', 'shadow-card-elevated');
-    // The first cover shown carries no face.
-    const art = screen.getByRole('img', { name: 'The Deep End cover art' });
+    // The shared demo release leads: a procedural cover, no face, no text.
+    const art = screen.getByRole('img', { name: 'Slow Weather cover art' });
     expect(art.parentElement).toHaveClass(
       'relative',
       'aspect-square',
@@ -73,7 +78,7 @@ describe('SmartLinksLanding', () => {
       screen.getByRole('button', { name: 'See the next release →' })
     );
     expect(
-      screen.getByRole('img', { name: 'Never Say A Word cover art' })
+      screen.getByRole('img', { name: 'Night Ferry cover art' })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', {

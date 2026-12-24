@@ -1,12 +1,15 @@
 import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import {
-  MarketingCenteredStageHero,
   MarketingContainer,
+  MarketingFeatureHero,
   MarketingPageShell,
 } from '@/components/marketing';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
-import { SMART_LINKS_PAGE_COPY } from '@/data/marketing/smartLinksPageCopy';
+import {
+  LIVE_EXAMPLE_HREF,
+  SMART_LINKS_PAGE_COPY,
+} from '@/data/marketing/smartLinksPageCopy';
 import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
 import { getSmartLinksHeroCopy } from '@/data/smartLinksHeroCopy';
 import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
@@ -26,22 +29,22 @@ export function SmartLinksLanding() {
 
   return (
     <MarketingPageShell className='bg-base text-primary-token'>
-      <MarketingCenteredStageHero
+      <MarketingFeatureHero
+        kind='phone'
         headingId='smart-links-title'
         owner='apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx'
         title={hero.title}
         support={hero.intro}
         primaryCta={createSmartLink}
         quietLink={{
-          href: '/tim/never-say-a-word?noredirect=1',
+          href: LIVE_EXAMPLE_HREF,
           label: SMART_LINKS_PAGE_COPY.liveExampleLabel,
           prefetch: false,
         }}
-        stageTestId='smart-links-stage'
-        stageFit='contain'
+        mediaTestId='smart-links-stage'
       >
         <SmartLinksDemo />
-      </MarketingCenteredStageHero>
+      </MarketingFeatureHero>
 
       <section
         id='how-it-works'
