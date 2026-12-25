@@ -164,6 +164,7 @@ import {
 } from '@/lib/library/approval-status';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
 import type { LibraryMerchProductOption } from '@/lib/library/graph-types';
+import { releaseLinkBlocker } from '@/lib/library/item-link';
 import {
   LIBRARY_LIFECYCLE_STAGES,
   LIBRARY_STAGE_LABELS,
@@ -2185,6 +2186,8 @@ function AssetDrawer({
   postReleaseBundle,
   onApprovalStatusChange,
   onShareChange,
+  onVisibilityChange,
+  savingVisibility,
 }: {
   readonly asset: LibraryReleaseAsset | null;
   readonly open: boolean;
@@ -2209,6 +2212,11 @@ function AssetDrawer({
   readonly onApprovalStatusChange: (
     asset: LibraryReleaseAsset,
     approvalStatus: LibraryApprovalStatus
+  ) => Promise<void>;
+  readonly savingVisibility: ReadonlySet<string>;
+  readonly onVisibilityChange: (
+    asset: LibraryReleaseAsset,
+    value: 'visible' | 'hidden'
   ) => Promise<void>;
   readonly onShareChange: (
     assetId: string,
@@ -2644,24 +2652,58 @@ function AssetDrawer({
                   </dl>
                   {presentation && !isDocument ? (
                     <dl data-testid='work-inspector-presentation'>
-                      {!isMerch ? (
+                      {workKind === 'release' ? (
                         <MetadataRow
                           label='Link Access'
                           value={
-                            current.share
-                              ? capitalizeFirst(current.share.visibility)
-                              : 'Unknown'
+                            <div>
+                              <select
+                                aria-label='Link Access'
+                                disabled={
+                                  !profileId || savingVisibility.has(current.id)
+                                }
+                                value={current.profileVisibility}
+                                onChange={event => {
+                                  void onVisibilityChange(
+                                    current,
+                                    event.target.value === 'visible'
+                                      ? 'visible'
+                                      : 'hidden'
+                                  );
+                                }}
+                              >
+                                <option value='hidden'>Private</option>
+                                <option value='visible'>Public</option>
+                              </select>
+                              <p className='system-b-library-meta-text text-secondary-token'>
+                                {releaseLinkBlocker(current) ??
+                                  'Anyone can open it'}
+                              </p>
+                            </div>
                           }
                         />
-                      ) : null}
-                      <MetadataRow
-                        label='Profile'
-                        value={
-                          presentation.profileVisibility === 'visible'
-                            ? 'Shown on profile'
-                            : 'Hidden from profile'
-                        }
-                      />
+                      ) : (
+                        <>
+                          {!isMerch ? (
+                            <MetadataRow
+                              label='Link Access'
+                              value={
+                                current.share
+                                  ? capitalizeFirst(current.share.visibility)
+                                  : 'Unknown'
+                              }
+                            />
+                          ) : null}
+                          <MetadataRow
+                            label='Profile'
+                            value={
+                              presentation.profileVisibility === 'visible'
+                                ? 'Shown on profile'
+                                : 'Hidden from profile'
+                            }
+                          />
+                        </>
+                      )}
                       <MetadataRow
                         label='Page Action'
                         value={presentation.primaryVisitorAction}
@@ -3372,10 +3414,10 @@ export function LibrarySurface({
   }, []);
 
   const handleProfileVisibilityChange = useCallback(
-    async (
+    async function saveVisibility(
       asset: LibraryReleaseAsset,
       profileVisibility: LibraryReleaseAsset['profileVisibility']
-    ) => {
+    ) {
       if (!profileId || profileVisibility === asset.profileVisibility) {
         return;
       }
@@ -3395,6 +3437,25 @@ export function LibrarySurface({
           itemKind: getLibraryItemKind(asset),
           profileVisibility,
         });
+        if (
+          profileVisibility === 'hidden' &&
+          getLibraryItemKind(asset) === 'release'
+        ) {
+          toast.success(
+            'Private. Posted links will no longer open without a key.',
+            {
+              action: {
+                label: 'Undo',
+                onClick: () => {
+                  void saveVisibility(
+                    { ...asset, profileVisibility: 'hidden' },
+                    'visible'
+                  );
+                },
+              },
+            }
+          );
+        }
       } catch {
         toast.error('Unable to update profile visibility right now');
         setProfileVisibilityOverrides(previous => ({
@@ -3714,6 +3775,8 @@ export function LibrarySurface({
           relationships={relationships}
           postReleaseBundle={postReleaseBundle}
           onApprovalStatusChange={handleApprovalStatusChange}
+          onVisibilityChange={handleProfileVisibilityChange}
+          savingVisibility={profileVisibilitySavingIds}
           onShareChange={handleShareChange}
         />
       </MediaViewer.LibraryMediaViewerScope>
@@ -3730,6 +3793,8 @@ export function LibrarySurface({
       handleArtworkUploaded,
       handleAudioUploaded,
       handleShareChange,
+      handleProfileVisibilityChange,
+      profileVisibilitySavingIds,
       handleTogglePreview,
       mediaViewer.open,
       playingPreviewId,

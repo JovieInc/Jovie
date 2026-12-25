@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
 import { toast } from '@/components/feedback';
 import { buildReleaseTasksRoute } from '@/constants/routes';
+import { resolvePrimaryShareTarget } from '@/lib/library/share-targets';
 import {
   deriveWorkPrimaryAction,
   launchesForWork,
@@ -16,16 +17,8 @@ import {
 const QUIET_LINK_CLASS =
   'inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-secondary-token transition-colors hover:bg-surface-1 hover:text-primary-token';
 
-function workPageUrl(asset: LibraryReleaseAsset): string | null {
-  const share = asset.share;
-  if (share?.visibility === 'public' && share.shareUrl) {
-    return share.shareUrl;
-  }
-  if (asset.smartLinkPath) {
-    const origin = globalThis.location?.origin ?? 'https://jovie.app';
-    return `${origin}${asset.smartLinkPath}`;
-  }
-  return share?.shareUrl ?? null;
+function workPageUrl(asset: LibraryReleaseAsset) {
+  return resolvePrimaryShareTarget(asset)?.url ?? null;
 }
 
 function WorkLaunchRow({
@@ -239,7 +232,7 @@ export function WorkInspectorActions({
             disabled={disabled}
             data-testid='work-action-share-privately'
           >
-            Share Privately
+            Share Files
           </Button>
         ) : null}
 

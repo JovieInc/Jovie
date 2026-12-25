@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { Suspense } from 'react';
+import { notFound, redirect } from 'next/navigation';
+import { cache, Suspense } from 'react';
 import { UnpublishedEntityAlerts } from '@/components/features/alerts/UnpublishedEntityAlerts';
 import { LibraryAssetShareSurface } from '@/components/features/library-asset-share/LibraryAssetShareSurface';
 import { PublicPageShell } from '@/components/site/PublicPageShell';
+import { resolveLibraryAssetShareByPublicSlug } from '@/lib/library/asset-share.server';
 import {
   buildLibraryAssetSharePendingViewBySlug,
   buildLibraryAssetSharePublicViewBySlug,
 } from '@/lib/library/asset-share-public.server';
+import { releaseIsOpen } from '@/lib/library/release-access.server';
+import { releaseRedirect } from '@/lib/library/release-redirect';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
 import type { Artist } from '@/types/db';
 
@@ -37,15 +40,44 @@ function toArtistFromShareView(view: {
   };
 }
 
+// Only this legacy address honors the old grant. Recheck on every request.
+// A permanent redirect would keep granting access after a privacy change.
+const legacyDestination = cache(async (handle: string, slug: string) => {
+  const resolved = await resolveLibraryAssetShareByPublicSlug({
+    artistHandle: handle,
+    shareSlug: slug,
+    publicOnly: false,
+  });
+  if (!resolved || resolved.settings.itemKind !== 'release') return null;
+  const view = await buildLibraryAssetSharePendingViewBySlug({
+    artistHandle: handle,
+    shareSlug: slug,
+  });
+  if (!view?.smartLinkPath || view.assetId !== resolved.settings.assetId)
+    notFound();
+  const grant =
+    resolved.settings.visibility === 'public' &&
+    !resolved.settings.tokenRevokedAt &&
+    !(await releaseIsOpen(view));
+  return releaseRedirect(
+    view.smartLinkPath,
+    new URLSearchParams(),
+    grant ? resolved.settings.accessToken : undefined
+  );
+});
+
 export async function generateMetadata({
   params,
 }: PublicAssetPageProps): Promise<Metadata> {
   const { handle, slug } = await params;
+  const destination = await legacyDestination(handle, slug);
+  if (destination) redirect(destination);
   const view = await buildLibraryAssetSharePublicViewBySlug({
     artistHandle: handle,
     shareSlug: slug,
   });
 
+  if (view?.itemKind === 'release') notFound();
   if (view) {
     const title = `${view.title} · ${view.artistName} · Jovie`;
     return {
@@ -72,6 +104,7 @@ export async function generateMetadata({
     artistHandle: handle,
     shareSlug: slug,
   });
+  if (pending?.itemKind === 'release') notFound();
   if (pending) {
     return {
       title: `Coming soon · ${pending.artistName} · Jovie`,
@@ -90,11 +123,14 @@ export default async function LibraryAssetPublicSharePage({
   params,
 }: PublicAssetPageProps) {
   const { handle, slug } = await params;
+  const destination = await legacyDestination(handle, slug);
+  if (destination) redirect(destination);
   const view = await buildLibraryAssetSharePublicViewBySlug({
     artistHandle: handle,
     shareSlug: slug,
   });
 
+  if (view?.itemKind === 'release') notFound();
   if (view) {
     return (
       <PublicPageShell
@@ -113,6 +149,7 @@ export default async function LibraryAssetPublicSharePage({
     artistHandle: handle,
     shareSlug: slug,
   });
+  if (pending?.itemKind === 'release') notFound();
   if (!pending) {
     notFound();
   }

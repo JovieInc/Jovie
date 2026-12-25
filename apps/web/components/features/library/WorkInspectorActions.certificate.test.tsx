@@ -20,9 +20,11 @@ const asset = {
   releaseDate: '2026-04-28T00:00:00.000Z',
   releaseType: 'single',
   status: 'released',
-  approvalStatus: 'draft',
+  approvalStatus: 'approved',
   profileVisibility: 'visible',
   providers: [],
+  artworkUrl: 'https://example.org/cover',
+  providerCount: 1,
   assetKinds: [],
   genres: [],
 } as unknown as LibraryReleaseAsset;
@@ -61,9 +63,7 @@ describe('WorkInspectorActions certificate', () => {
 
     await user.click(screen.getByRole('button', { name: 'Share Page' }));
 
-    expect(writeText).toHaveBeenCalledWith(
-      `${globalThis.location.origin}/tim/take-me-over`
-    );
+    expect(writeText).toHaveBeenCalledWith(`https://jov.ie/tim/take-me-over`);
     expect(toast.success).toHaveBeenCalledWith('Page link copied');
     expect(
       await screen.findByRole('button', { name: 'Copied' })
@@ -171,7 +171,7 @@ describe('WorkInspectorActions certificate', () => {
       onSharePrivately,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Share Privately' }));
+    await user.click(screen.getByRole('button', { name: 'Share Files' }));
     expect(onSharePrivately).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);
   });

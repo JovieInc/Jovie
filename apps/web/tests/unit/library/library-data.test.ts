@@ -75,6 +75,8 @@ describe('library data', () => {
         videoUrl: null,
         waveformSeed: expect.any(Number),
         smartLinkPath: '/artist/test-release',
+        profileId: 'profile-1',
+        revealDate: null,
         releaseDate: null,
         releaseType: 'single',
         status: 'released',

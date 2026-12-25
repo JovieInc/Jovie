@@ -14,6 +14,7 @@ import {
   Video,
 } from 'lucide-react';
 import { createElement, type ReactNode } from 'react';
+import { artistCopyUrl } from '@/lib/library/artist-copy';
 import {
   resolveShareTargets,
   type ShareTarget,
@@ -115,8 +116,8 @@ function buildTrackedTargetAction({
     disabled: false,
     destructive: false,
     children: [
-      shareLeaf(`share:${target.kind}:copy`, 'Copy Link', Copy, () =>
-        copyText(target.url, target.label)
+      shareLeaf(`share:${target.kind}:copy`, 'Copy Link', Copy, async () =>
+        copyText(await artistCopyUrl(asset), target.label)
       ),
       ...channels,
     ],
