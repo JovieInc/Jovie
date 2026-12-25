@@ -111,12 +111,22 @@ for (const viewport of VIEWPORTS) {
       voicePressed === 'true' ? 'false' : 'true'
     );
 
+    const camera = page.getByTestId('teleprompter-studio-camera');
+    const cameraStartedAt = await camera.evaluate(
+      (video: HTMLVideoElement) => video.currentTime
+    );
     await page.getByTestId('teleprompter-studio-record').click();
     await expect(
       page.getByRole('button', { name: 'Stop recording', exact: true })
     ).toBeVisible();
-    // The recorder keeps a timeslice each second. Stop before the dock hides.
-    await page.waitForTimeout(1_200);
+    // Storybook freezes Date.now, so the take clock stays at 0:00. The camera
+    // clock still advances. Stop after the recorder's first one-second slice
+    // and before the dock hides.
+    await expect
+      .poll(() =>
+        camera.evaluate((video: HTMLVideoElement) => video.currentTime)
+      )
+      .toBeGreaterThan(cameraStartedAt + 1.2);
     await page
       .getByRole('button', { name: 'Stop recording', exact: true })
       .click();
