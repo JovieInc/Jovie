@@ -3,7 +3,13 @@
 import { Button } from '@jovie/ui';
 import { Copy, ExternalLink, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
 import { toast } from '@/components/feedback';
 import { buildReleaseTasksRoute } from '@/constants/routes';
@@ -146,6 +152,11 @@ export function WorkInspectorActions({
   readonly showSharingActions?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = globalThis.setTimeout(() => setCopied(false), 2000);
+    return () => globalThis.clearTimeout(timer);
+  }, [copied]);
   const action = useMemo(
     () => deriveWorkPrimaryAction({ asset, canPublish }),
     [asset, canPublish]
@@ -173,7 +184,6 @@ export function WorkInspectorActions({
       await globalThis.navigator?.clipboard?.writeText(pageUrl);
       setCopied(true);
       toast.success('Page link copied');
-      globalThis.setTimeout?.(() => setCopied(false), 2000);
     } catch {
       toast.error('Could not copy link');
     }
