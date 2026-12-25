@@ -181,6 +181,13 @@
       "tables": ["tourDates"]
     },
     {
+      "id": "audience.signup",
+      "entity": "audience member",
+      "module": "apps/web/lib/audience/fan-identity.ts",
+      "exports": ["fanSignupQuery"],
+      "tables": ["audienceMembers"]
+    },
+    {
       "id": "subscriptions",
       "entity": "contact/audience/subscription",
       "module": "apps/web/lib/notifications/domain.ts",

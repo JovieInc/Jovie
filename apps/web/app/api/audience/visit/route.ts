@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { writeDailyProfileViews } from '@/lib/analytics/daily-profile-views';
 import { shouldExcludeSelfByProfileId } from '@/lib/analytics/self-exclusion';
@@ -11,6 +11,7 @@ import {
   validateTrackingToken,
 } from '@/lib/analytics/tracking-token';
 import { isVisitorBlocked } from '@/lib/audience/block-check';
+import { anonymousVisitor, visitorKey } from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import {
   type DbOrTransaction,
@@ -554,12 +555,7 @@ export async function POST(request: NextRequest) {
               tags: audienceMembers.tags,
             })
             .from(audienceMembers)
-            .where(
-              and(
-                eq(audienceMembers.creatorProfileId, profileId),
-                eq(audienceMembers.fingerprint, fingerprint)
-              )
-            )
+            .where(anonymousVisitor(profileId, fingerprint))
             .limit(1);
 
           const actionCount = Array.isArray(existing?.latestActions)
@@ -676,7 +672,7 @@ export async function POST(request: NextRequest) {
               .insert(audienceMembers)
               .values({
                 creatorProfileId: profileId,
-                fingerprint,
+                fingerprint: visitorKey(profileId, fingerprint),
                 type: 'anonymous',
                 displayName: 'Visitor',
                 firstSeenAt: now,
@@ -722,12 +718,7 @@ export async function POST(request: NextRequest) {
                   tags: audienceMembers.tags,
                 })
                 .from(audienceMembers)
-                .where(
-                  and(
-                    eq(audienceMembers.creatorProfileId, profileId),
-                    eq(audienceMembers.fingerprint, fingerprint)
-                  )
-                )
+                .where(anonymousVisitor(profileId, fingerprint))
                 .limit(1);
 
               if (racedMember) {
