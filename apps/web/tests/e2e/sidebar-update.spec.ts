@@ -2,6 +2,9 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { build } from 'vite';
 import { SHELL_RAIL_MOTION_MS } from '../../components/shell/rail-motion';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation('no-preference');
 
 // Bundle the real shell and styles with deterministic IPC and route data.
 // No account, backend, or live update is needed for these geometry checks.
@@ -92,68 +95,73 @@ for (const mac of [true, false]) {
         page.getByRole('button', { name: 'Save changes' })
       ).toBeVisible();
       await expect(rail.locator('[data-rail-label]')).toHaveCount(4);
-      const errors = await rail.evaluate(
-        async (root, { desktop, duration }) => {
-          const faults = new Set<string>();
+      const samples = await rail.evaluateHandle(root => ({
+        root,
+        start: performance.now(),
+        faults: new Set<string>(),
+        desktop: document.documentElement.dataset.desktopRuntime === 'electron',
+      }));
+      await page.waitForFunction(
+        ({ samples: { root, start, faults, desktop }, duration }) => {
           const rect = (s: string) =>
             document.querySelector(s)!.getBoundingClientRect();
           const full = parseFloat(
             getComputedStyle(root).getPropertyValue('--app-shell-sidebar-width')
           );
-          const start = performance.now();
-          do {
-            await new Promise(requestAnimationFrame);
-            const box = root.getBoundingClientRect();
-            if (box.width !== full && box.width !== 0)
-              faults.add('intermediate rail width');
-            if (desktop) {
-              const lights = rect('[data-window-buttons]');
-              for (const s of [
-                'main',
-                '[data-rail-toggle="left"]',
-                '[data-sidebar="sidebar"]',
-                '[data-top-spacing-owner] strong',
-              ]) {
-                const r = rect(s);
-                if (
-                  r.width &&
-                  r.left < lights.right &&
-                  r.top < lights.bottom &&
-                  r.bottom > lights.top
-                )
-                  faults.add(s + ' under window controls');
-              }
-            }
-            if (box.width)
-              for (const label of root.querySelectorAll('[data-rail-label]')) {
-                const r = label.getBoundingClientRect();
-                if (
-                  label.scrollWidth > label.clientWidth ||
-                  r.right > box.right ||
-                  r.left < box.left ||
-                  !r.width
-                )
-                  faults.add('clipped ' + label.textContent);
-              }
-            const update = document
-              .querySelector('[data-testid="runtime-update-pill"]')
-              ?.getBoundingClientRect();
-            for (const button of document.querySelectorAll('aside button')) {
-              const action = button.getBoundingClientRect();
+
+          const box = root.getBoundingClientRect();
+          if (box.width !== full && box.width !== 0)
+            faults.add('intermediate rail width');
+          if (desktop) {
+            const lights = rect('[data-window-buttons]');
+            for (const s of [
+              'main',
+              '[data-rail-toggle="left"]',
+              '[data-sidebar="sidebar"]',
+              '[data-top-spacing-owner] strong',
+            ]) {
+              const r = rect(s);
               if (
-                update &&
-                update.left < action.right &&
-                update.right > action.left &&
-                update.top < action.bottom &&
-                update.bottom > action.top
+                r.width &&
+                r.left < lights.right &&
+                r.top < lights.bottom &&
+                r.bottom > lights.top
               )
-                faults.add('update overlaps ' + button.textContent);
+                faults.add(s + ' under window controls');
             }
-          } while (performance.now() - start < duration);
-          return [...faults];
+          }
+          if (box.width)
+            for (const label of root.querySelectorAll('[data-rail-label]')) {
+              const r = label.getBoundingClientRect();
+              if (
+                label.scrollWidth > label.clientWidth ||
+                r.right > box.right ||
+                r.left < box.left ||
+                !r.width
+              )
+                faults.add('clipped ' + label.textContent);
+            }
+          const update = document
+            .querySelector('[data-testid="runtime-update-pill"]')
+            ?.getBoundingClientRect();
+          for (const button of document.querySelectorAll('aside button')) {
+            const action = button.getBoundingClientRect();
+            if (
+              update &&
+              update.left < action.right &&
+              update.right > action.left &&
+              update.top < action.bottom &&
+              update.bottom > action.top
+            )
+              faults.add('update overlaps ' + button.textContent);
+          }
+          return performance.now() - start >= duration;
         },
-        { desktop: mac, duration: SHELL_RAIL_MOTION_MS + 100 }
+        { samples, duration: SHELL_RAIL_MOTION_MS + 100 },
+        { polling: 'raf' }
       );
+      const errors = await samples.evaluate(({ faults }) => [...faults]);
+      await samples.dispose();
       await info.attach(state, {
         body: await page.screenshot({ path: info.outputPath(state + '.png') }),
         contentType: 'image/png',

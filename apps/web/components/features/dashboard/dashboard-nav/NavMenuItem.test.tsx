@@ -137,7 +137,7 @@ describe('NavMenuItem', () => {
     for (const override of row.className
       .split(' ')
       .filter(value =>
-        value.startsWith('group-data-[sidebar-contextual-rail=true]:h-')
+        value.startsWith('group-data-sidebar-contextual-rail:h-')
       )) {
       expect(override.split(':').at(-1)).toBe(collapsedHeight);
     }
@@ -222,14 +222,14 @@ describe('NavMenuItem', () => {
     // single-column grid so it fades/drifts instead of wrapping a phantom row
     // or snapping to display:none.
     expect(label.className).toContain(
-      'group-data-[sidebar-contextual-rail=true]:absolute'
+      'group-data-sidebar-contextual-rail:absolute'
     );
     expect(label.className).toContain(
-      'group-data-[sidebar-contextual-rail=true]:opacity-0'
+      'group-data-sidebar-contextual-rail:opacity-0'
     );
     expect(label.className).toContain('duration-cinematic');
     expect(label.className).not.toContain(
-      'group-data-[sidebar-contextual-rail=true]:hidden'
+      'group-data-sidebar-contextual-rail:hidden'
     );
   });
 

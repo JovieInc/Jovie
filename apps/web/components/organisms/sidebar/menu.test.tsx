@@ -99,14 +99,14 @@ describe('sidebar menu rail-motion label exit (JOV-4522)', () => {
     );
     expect(className).toContain('duration-cinematic');
     expect(className).toContain(
-      'group-data-[sidebar-contextual-rail=true]:[&>span:is(:last-child,[data-rail-label])]:max-w-0'
+      'group-data-sidebar-contextual-rail:[&>span:is(:last-child,[data-rail-label])]:max-w-0'
     );
     expect(className).not.toContain(
-      'group-data-[sidebar-contextual-rail=true]:[&>span:last-child]:hidden'
+      'group-data-sidebar-contextual-rail:[&>span:last-child]:hidden'
     );
     // Non-label spans still leave the layout instantly.
     expect(className).toContain(
-      'group-data-[sidebar-contextual-rail=true]:[&>span:not(.sr-only):not(:last-child):not([data-rail-label])]:hidden'
+      'group-data-sidebar-contextual-rail:[&>span:not(.sr-only):not(:last-child):not([data-rail-label])]:hidden'
     );
   });
 });

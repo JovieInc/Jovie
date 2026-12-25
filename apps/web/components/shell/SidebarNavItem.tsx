@@ -94,7 +94,7 @@ export function getSidebarNavRowClassName({
       ? 'h-(--app-shell-sidebar-row-height) w-10 mx-auto grid-cols-1 place-items-center'
       : cn(
           SIDEBAR_ENTRY_ROW_CLASS,
-          'group-data-[sidebar-contextual-rail=true]:grid-cols-1 group-data-[sidebar-contextual-rail=true]:place-items-center'
+          'group-data-sidebar-contextual-rail:grid-cols-1 group-data-sidebar-contextual-rail:place-items-center'
         ),
     getToneClassName({ active, nested, tone }),
     // Founder lock 2026-09-25 (Linear-scale density): 28px calm rows. Active

@@ -106,14 +106,14 @@ describe('CustomerNavMoreMenu', () => {
     // Same rail-motion contract as NavMenuItem: absolute in the collapsed
     // grid, opacity + travel staged — never display:none at frame one.
     expect(label.className).toContain(
-      'group-data-[sidebar-contextual-rail=true]:absolute'
+      'group-data-sidebar-contextual-rail:absolute'
     );
     expect(label.className).toContain(
-      'group-data-[sidebar-contextual-rail=true]:opacity-0'
+      'group-data-sidebar-contextual-rail:opacity-0'
     );
     expect(label.className).toContain('duration-cinematic');
     expect(label.className).not.toContain(
-      'group-data-[sidebar-contextual-rail=true]:hidden'
+      'group-data-sidebar-contextual-rail:hidden'
     );
   });
 

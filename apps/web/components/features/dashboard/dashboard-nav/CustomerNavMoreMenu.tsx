@@ -66,7 +66,7 @@ export function CustomerNavMoreMenu({
               className={getSidebarNavRowClassName({
                 active: hasActiveOverflow && !open,
                 className: cn(
-                  'group-data-[sidebar-contextual-rail=true]:mx-auto group-data-[sidebar-contextual-rail=true]:h-8 group-data-[sidebar-contextual-rail=true]:w-10 group-data-[sidebar-contextual-rail=true]:justify-center group-data-[sidebar-contextual-rail=true]:px-0',
+                  'group-data-sidebar-contextual-rail:mx-auto group-data-sidebar-contextual-rail:h-8 group-data-sidebar-contextual-rail:w-10 group-data-sidebar-contextual-rail:justify-center group-data-sidebar-contextual-rail:px-0',
                   open && 'bg-sidebar-accent text-primary-token'
                 ),
               })}
@@ -91,7 +91,7 @@ export function CustomerNavMoreMenu({
               </span>
               {hasActiveOverflow ? (
                 <span
-                  className='h-1.5 w-1.5 shrink-0 justify-self-end rounded-full bg-accent group-data-[sidebar-contextual-rail=true]:hidden'
+                  className='h-1.5 w-1.5 shrink-0 justify-self-end rounded-full bg-accent group-data-sidebar-contextual-rail:hidden'
                   aria-hidden='true'
                 />
               ) : null}

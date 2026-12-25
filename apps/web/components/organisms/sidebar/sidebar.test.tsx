@@ -107,8 +107,8 @@ it('roams navigation rows with the arrow keys inside the rail', async () => {
 });
 
 it.each([
-  ['pinned rail', true, 'icon'],
-  ['compact icon rail', false, 'icon'],
+  ['pinned rail', true, 'offcanvas'],
+  ['hidden sidebar', false, 'offcanvas'],
   ['static rail', true, 'none'],
 ] as const)(
   'has no axe violations for the %s',
