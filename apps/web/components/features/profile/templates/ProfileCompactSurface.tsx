@@ -905,6 +905,7 @@ export function ProfileCompactSurface({
             {usesPanes ? (
               <ProfileTabPanes
                 tabs={contentTabs}
+                hasHome={hasHome}
                 activeTab={activeVisiblePrimaryTab}
                 onTabChange={handleTabSelect}
                 renderTabBar={renderTabBar}

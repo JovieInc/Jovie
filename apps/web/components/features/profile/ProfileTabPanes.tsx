@@ -56,6 +56,7 @@ type Stage = {
 export interface ProfileTabPanesProps {
   /** Content tabs in strip order, Home excluded (e.g. listen, tour, about). */
   readonly tabs: readonly ProfileContentTab[];
+  readonly hasHome?: boolean;
   /** The URL's tab; 'profile' and the first content tab share pane 0. */
   readonly activeTab: ProfilePrimaryTab;
   readonly onTabChange: (tab: ProfilePrimaryTab) => void;
@@ -80,6 +81,7 @@ function TabBarSlot({
 
 export function ProfileTabPanes({
   tabs,
+  hasHome = true,
   activeTab,
   onTabChange,
   renderTabBar,
@@ -418,7 +420,9 @@ export function ProfileTabPanes({
   };
 
   const litTab =
-    pane === 0 && homeLit ? 'profile' : (tabs[pane] ?? tabs[0] ?? 'about');
+    hasHome && pane === 0 && homeLit
+      ? 'profile'
+      : (tabs[pane] ?? tabs[0] ?? 'about');
   const incomingSide = incoming === null ? 0 : Math.sign(incoming - pane) || 0;
 
   return (
@@ -430,7 +434,13 @@ export function ProfileTabPanes({
       />
       <div
         ref={trackRef}
-        className='relative min-w-0 touch-pan-y'
+        // Even a short shelf must scroll far enough to fold the identity
+        // header and keep adjacent panes aligned under the sticky tabs.
+        className={
+          hasHome
+            ? 'relative min-h-full min-w-0 shrink-0 touch-pan-y'
+            : 'relative min-w-0 touch-pan-y'
+        }
         data-testid='profile-tab-panes'
         data-pane={tabs[pane]}
         onPointerDown={onPointerDown}

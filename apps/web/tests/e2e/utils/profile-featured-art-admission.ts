@@ -7,7 +7,7 @@ import {
 import { installPublicRouteMocks } from './public-surface-helpers';
 
 export const DEMO_FEATURED_PROFILE =
-  '/renders/profile-admission?layout=public&state=claimed&artist=demo';
+  '/renders/profile-admission?layout=public&state=claimed&artist=demo&rail=on';
 
 export async function openFeaturedProfile(
   page: Page,
@@ -43,6 +43,11 @@ export function registerProfileFeaturedArtAdmissionTests() {
       if (!geometry.card || !geometry.art) {
         throw new Error(`featured shelf missing: ${JSON.stringify(geometry)}`);
       }
+      const row = await page.locator('.profile-song-row').first().boundingBox();
+      expect(row?.x).toBeCloseTo(20, 1);
+      expect(row?.width).toBeCloseTo(viewport.width - 40, 1);
+      expect(row?.height).toBe(58);
+      expect(row && row.y - geometry.card.bottom).toBeLessThanOrEqual(24);
       expect(geometry.art.right - geometry.art.left).toBe(148);
       await expect(page.getByText('Featured', { exact: true })).toHaveCount(0);
       await expect(page.getByTestId('profile-pac')).toHaveCount(0);

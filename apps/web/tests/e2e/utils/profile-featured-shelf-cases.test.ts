@@ -147,9 +147,11 @@ export function registerProfileFeaturedShelfCaseTests() {
     });
     const title = page.getByTestId('profile-featured-shelf-title');
     await expect(title).toBeVisible();
+    await expect(title).toHaveCSS('font-size', '38px');
     const clipped = await title.evaluate(element => {
       return (
-        element.scrollWidth > element.clientWidth + 1 &&
+        element.scrollWidth > element.clientWidth + 1 ||
+        element.scrollHeight > element.clientHeight + 1 ||
         getComputedStyle(element).textOverflow === 'ellipsis'
       );
     });

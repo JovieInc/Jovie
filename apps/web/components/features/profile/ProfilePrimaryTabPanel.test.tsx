@@ -168,8 +168,10 @@ describe('ProfilePrimaryTabPanel', () => {
 
     const releases = screen.getByTestId('profile-primary-tab-releases');
     expect(releases).toBeInTheDocument();
-    expect(releases.className).toContain('-mx-(--page-pad)');
-    expect(releases.className).not.toContain('-mx-4');
+    expect(releases.className).not.toContain('-mx-(--page-pad)');
+    expect(screen.getByRole('heading', { name: 'Music' })).toHaveClass(
+      'sr-only'
+    );
     expect(screen.getByRole('heading', { name: 'Music' })).toBeInTheDocument();
   });
 

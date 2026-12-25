@@ -67,13 +67,13 @@
   --profile-shelf-cover-size: 148px;
   --profile-shelf-cover-radius: 12px;
   --profile-shelf-inset: 20px;
-  --profile-shelf-title-size: 22px;
-  --profile-shelf-title-long-size: 19px;
-  --profile-shelf-meta-size: 14px;
+  --profile-shelf-title-size: 1.375rem;
+  --profile-shelf-title-long-size: 1.1875rem;
+  --profile-shelf-meta-size: 0.875rem;
   --profile-shelf-listen-height: 40px;
   --profile-song-row-min-height: 58px;
-  --profile-song-title-size: 16px;
-  --profile-song-type-size: 13px;
+  --profile-song-title-size: 1rem;
+  --profile-song-type-size: 0.8125rem;
   --profile-shelf-cover-edge: color-mix(
     in srgb,
     var(--color-on-media) 22%,
@@ -4480,7 +4480,9 @@ html:not(.dark) .smart-link-powered-by {
   display: flex;
   min-width: 0;
   align-items: stretch;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  gap: min(var(--space-5), 5.8%);
+  row-gap: var(--space-3);
   padding-inline: max(0px, calc(var(--profile-shelf-inset) - var(--page-pad)));
 }
 
@@ -4512,7 +4514,8 @@ html:not(.dark) .smart-link-powered-by {
 
 .profile-featured-shelf-copy {
   display: flex;
-  min-width: 0;
+  /* Let enlarged text reflow below the cover instead of squeezing the title. */
+  min-width: min(100%, 7rem);
   flex: 1;
   flex-direction: column;
   justify-content: space-between;
@@ -4535,13 +4538,13 @@ html:not(.dark) .smart-link-powered-by {
 .profile-featured-shelf-meta {
   margin: 0;
   color: color-mix(in srgb, var(--color-on-media) 65%, transparent);
+  margin-top: var(--space-1);
   font-size: var(--profile-shelf-meta-size);
   line-height: 1.3;
 }
 
 .profile-featured-shelf-listen {
   display: inline-flex;
-  height: var(--profile-shelf-listen-height);
   min-height: var(--profile-shelf-listen-height);
   align-items: center;
   justify-content: center;
@@ -4564,7 +4567,7 @@ html:not(.dark) .smart-link-powered-by {
   position: absolute;
   inset-inline: 0;
   top: 50%;
-  height: 44px;
+  height: max(100%, 44px);
   transform: translateY(-50%);
 }
 

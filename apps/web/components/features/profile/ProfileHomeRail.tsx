@@ -122,6 +122,7 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
       <h2 className='sr-only'>Profile Highlights From {artist.name}</h2>
       {shelfRelease ? (
         <ProfileFeaturedShelf
+          key={shelfRelease.artworkUrl}
           artistHandle={artist.handle}
           release={shelfRelease}
           renderMode={renderMode}

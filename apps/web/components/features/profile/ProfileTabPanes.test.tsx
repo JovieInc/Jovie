@@ -28,6 +28,7 @@ function Harness({
     <div data-testid='scroll' style={{ overflowY: 'auto' }}>
       <ProfileTabPanes
         tabs={tabs}
+        hasHome={tabs.includes('listen')}
         activeTab={tab}
         onTabChange={next => {
           onTabChange(next);
@@ -36,6 +37,8 @@ function Harness({
         renderTabBar={(lit, onSelect) => (
           <BottomTabBar
             activeTab={lit}
+            hasHome={tabs.includes('listen')}
+            hasMusic={tabs.includes('listen')}
             hasTourDates={tabs.includes('tour')}
             onTabSelect={onSelect}
           />
@@ -87,8 +90,10 @@ describe('ProfileTabPanes (JOV-17936)', () => {
   });
 
   it('lights the next tab for a person without music', () => {
-    render(<Harness tabs={['tour', 'about']} />);
+    render(<Harness initialTab='tour' tabs={['tour', 'about']} />);
     scrollTo(12);
+    expect(lit()).toEqual(['Events']);
+    scrollTo(0);
     expect(lit()).toEqual(['Events']);
   });
 
