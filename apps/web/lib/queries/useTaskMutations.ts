@@ -8,6 +8,7 @@ import {
   moveTask,
   updateTask,
 } from '@/app/app/(shell)/dashboard/tasks/task-actions';
+import { isWaitingTask } from '@/lib/inbox/waiting';
 import {
   applyTaskBoardMove,
   applyTaskListMove,
@@ -26,7 +27,7 @@ import { queryKeys } from './keys';
 
 type TaskStatsStatusKey = Exclude<
   keyof TaskStats,
-  'activeTodoCount' | 'newActiveTodoCount'
+  'activeTodoCount' | 'newActiveTodoCount' | 'waitingTaskCount'
 >;
 type TaskListCacheEntry = readonly [
   readonly unknown[],
@@ -251,10 +252,11 @@ function getOptimisticCompletedAt(
 
 function updateTaskStatsForStatusChange(
   stats: TaskStats,
-  previousStatus: TaskView['status'],
-  nextStatus: TaskView['status']
+  previous: TaskView,
+  nextStatus: TaskView['status'],
+  assigneeKind = previous.assigneeKind
 ): TaskStats {
-  const previousStatusKey = toTaskStatsStatusKey(previousStatus);
+  const previousStatusKey = toTaskStatsStatusKey(previous.status);
   const nextStatusKey = toTaskStatsStatusKey(nextStatus);
 
   const previousStatusCount = Math.max(0, stats[previousStatusKey] - 1);
@@ -263,9 +265,9 @@ function updateTaskStatsForStatusChange(
       ? previousStatusCount + 1
       : stats[nextStatusKey] + 1;
 
-  const resolveCount = (key: keyof TaskStats): number => {
-    if (previousStatusKey === key) return previousStatusCount;
+  const resolveCount = (key: TaskStatsStatusKey): number => {
     if (nextStatusKey === key) return nextStatusCount;
+    if (previousStatusKey === key) return previousStatusCount;
     return stats[key];
   };
 
@@ -273,6 +275,12 @@ function updateTaskStatsForStatusChange(
     ...stats,
     [previousStatusKey]: previousStatusCount,
     [nextStatusKey]: nextStatusCount,
+    waitingTaskCount: Math.max(
+      0,
+      stats.waitingTaskCount -
+        Number(isWaitingTask(previous)) +
+        Number(isWaitingTask({ status: nextStatus, assigneeKind }))
+    ),
     activeTodoCount:
       resolveCount('backlog') +
       resolveCount('todo') +
@@ -282,14 +290,18 @@ function updateTaskStatsForStatusChange(
 
 function updateTaskStatsForDeletion(
   stats: TaskStats,
-  previousStatus: TaskView['status']
+  previous: TaskView
 ): TaskStats {
-  const previousStatusKey = toTaskStatsStatusKey(previousStatus);
+  const previousStatusKey = toTaskStatsStatusKey(previous.status);
   const previousStatusCount = Math.max(0, stats[previousStatusKey] - 1);
 
   return {
     ...stats,
     [previousStatusKey]: previousStatusCount,
+    waitingTaskCount: Math.max(
+      0,
+      stats.waitingTaskCount - Number(isWaitingTask(previous))
+    ),
     activeTodoCount:
       (previousStatusKey === 'backlog' ? previousStatusCount : stats.backlog) +
       (previousStatusKey === 'todo' ? previousStatusCount : stats.todo) +
@@ -365,7 +377,7 @@ function patchMovedTaskStatsIfNeeded(
 
     queryClient.setQueryData(
       queryKey,
-      updateTaskStatsForStatusChange(stats, previousTask.status, nextStatus)
+      updateTaskStatsForStatusChange(stats, previousTask, nextStatus)
     );
   }
 }
@@ -466,7 +478,7 @@ export function useUpdateTaskMutation() {
         });
       }
 
-      if (previousTask && data.status) {
+      if (previousTask && (data.status || data.assigneeKind)) {
         for (const [queryKey, stats] of snapshot.previousStatsEntries) {
           if (!stats) {
             continue;
@@ -476,8 +488,9 @@ export function useUpdateTaskMutation() {
             queryKey,
             updateTaskStatsForStatusChange(
               stats,
-              previousTask.status,
-              data.status
+              previousTask,
+              data.status ?? previousTask.status,
+              data.assigneeKind
             )
           );
         }
@@ -620,7 +633,7 @@ export function useDeleteTaskMutation() {
 
           queryClient.setQueryData(
             queryKey,
-            updateTaskStatsForDeletion(stats, previousTask.status)
+            updateTaskStatsForDeletion(stats, previousTask)
           );
         }
       }

@@ -100,6 +100,8 @@ function createTaskStats(): TaskStats {
     inProgress: 0,
     done: 0,
     cancelled: 0,
+    waitingTaskCount: 1,
+    newActiveTodoCount: 0,
     activeTodoCount: 1,
   };
 }
@@ -333,6 +335,8 @@ describe('useTaskMutations', () => {
         inProgress: 0,
         done: 1,
         cancelled: 0,
+        waitingTaskCount: 0,
+        newActiveTodoCount: 0,
         activeTodoCount: 0,
       });
     });
