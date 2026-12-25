@@ -153,6 +153,7 @@ describe('AnalyticsSidebar', () => {
       'present'
     );
     expect(screen.getByText('Audience funnel')).toBeInTheDocument();
+    expect(screen.getByText('Audience funnel').closest('.px-1')).toBeNull();
     expect(screen.getByText('Unique Visitors')).toBeInTheDocument();
     expect(screen.getByText('Subscribers')).toBeInTheDocument();
     expect(screen.queryByText('Fans')).not.toBeInTheDocument();

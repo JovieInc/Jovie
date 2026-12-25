@@ -93,47 +93,17 @@ export function useProfileVisitTracking(
     // demo-profile with 400 and real visits would pollute audience analytics
     // (JOV-4932).
     if (artistId === DEMO_PROFILE_ID) return;
-    if (process.env.NEXT_PUBLIC_CI === 'true') return;
+    if (process.env.NEXT_PUBLIC_TEST_BUILD === 'true') return;
     if (process.env.NEXT_PUBLIC_DEMO_RECORDING === '1') return;
-    let cancelled = false;
-    const profileId = artistId;
-
     const utmParams = extractUtmParams();
-    const referrer = document.referrer || undefined;
-
-    function fireVisit(token?: string) {
-      if (cancelled) return;
-      trackVisitRef.current.mutate({
-        profileId: artistId,
-        referrer,
-        ...(utmParams && { utmParams }),
-        ...(token && { trackingToken: token }),
-      });
-    }
-
-    if (trackingToken) {
-      // Token already provided by the server render — fire immediately.
-      fireVisit(trackingToken);
-    } else {
-      // No token yet. Send the beacon NOW so fast bounces / slow mobile
-      // connections don't lose the view, and asynchronously try to attach a
-      // signed token afterwards (best-effort enrichment).
-      fireVisit();
-      void (async () => {
-        try {
-          const response = await fetch(
-            `/api/audience/visit-token?profileId=${encodeURIComponent(profileId)}`,
-            { cache: 'no-store' }
-          );
-          await response.json().catch(() => null);
-        } catch {
-          // best-effort
-        }
-      })();
-    }
-    return () => {
-      cancelled = true;
-    };
+    // The server render provides a token when enabled. A second token
+    // request after dispatch cannot authenticate a beacon already sent.
+    trackVisitRef.current.mutate({
+      profileId: artistId,
+      referrer: document.referrer || undefined,
+      ...(utmParams && { utmParams }),
+      ...(trackingToken && { trackingToken }),
+    });
   }, [analyticsEnabled, artistId, trackingToken]);
 }
 

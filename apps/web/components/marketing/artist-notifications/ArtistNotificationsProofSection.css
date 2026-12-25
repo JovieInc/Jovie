@@ -86,19 +86,3 @@
   width: 100%;
   height: auto;
 }
-
-/* The email from its top edge, cut after its opening line. The cover is as wide
-   as the text, so the height follows the width. */
-.an-email {
-  width: min(100%, 27.5rem);
-  height: 37rem;
-  overflow: hidden;
-  border-radius: var(--radius-xl);
-}
-
-/* The heading wraps to two lines here. */
-@media (max-width: 28rem) {
-  .an-email {
-    height: calc(100vw + 9.25rem);
-  }
-}
