@@ -931,8 +931,8 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-12-25T15:29:25.433Z",
-    "gitSha": "c96d074a67ee81ae17312e74075631db53d3ab16",
+    "capturedAt": "2026-12-25T17:47:32.190Z",
+    "gitSha": "c78a4282149b5d61c381c72dd29ac853967ee423",
     "imagePath": "release-catalog-desktop.png",
     "publicExportPath": "release-catalog.png"
   },
