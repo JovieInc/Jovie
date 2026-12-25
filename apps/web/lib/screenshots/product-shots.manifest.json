@@ -241,7 +241,7 @@
       "height": 936,
       "sourceHash": "6b336bf84e5c233a0d8ae2b8129fdce343464fe950ca97cbd8ca78656807f65f",
       "specHash": "4212dc197785454d640d290e1cfca289c60fc44b0d35ac0604bfcfff43940c6f",
-      "renderedAt": "2026-12-25T14:20:47.766Z",
+      "renderedAt": "2026-12-25T17:02:49.631Z",
       "sources": [
         "apps/web/lib/tim-white.ts",
         "apps/web/components/features/home/home-surface-seed.ts",
@@ -252,8 +252,8 @@
         "apps/web/components/features/profile/templates/ProfileDesktopSurface.tsx"
       ],
       "bytes": {
-        "avif": 24576,
-        "webp": 36746
+        "avif": 21934,
+        "webp": 33852
       },
       "capture": {
         "dpr": 2,
