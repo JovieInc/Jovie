@@ -15,7 +15,7 @@ import { lintCopy } from '../../packages/copy/lint.ts';
 import { splitHeadline } from './changelog-filter-rules.mjs';
 
 /** Browser text nodes match the route detector's leaf checks. Never interpret draft markup. */
-export async function inspectDigestCopy(page, stories) {
+export async function inspectDigestCopy(page, stories, edits = {}) {
   // Load the browser detector only for publication. Its type-only dependencies
   // belong to the web project and use that project's path aliases.
   const detector = new URL(
@@ -23,15 +23,19 @@ export async function inspectDigestCopy(page, stories) {
     import.meta.url
   );
   const { inspectMarketingOutcomeDom } = await import(detector.href);
-  const lines = stories.flatMap(story => {
+  const entries = stories.flatMap(story => {
+    const edit = edits[story.entryId];
+    if (edit?.hide) return [];
     const split = splitHeadline(story.summary);
     return [
-      split?.headline ?? story.summary,
-      split?.explanation,
-      ...(story.bullets ?? []).map(bullet =>
-        typeof bullet === 'string' ? bullet : bullet?.text
-      ),
-    ].filter(Boolean);
+      [
+        edit?.headline ?? split?.headline ?? story.summary,
+        edit?.lead ?? split?.explanation,
+        ...(story.bullets ?? []).map(bullet =>
+          typeof bullet === 'string' ? bullet : bullet?.text
+        ),
+      ].filter(Boolean),
+    ];
   });
   await page.evaluate(texts => {
     document.body.replaceChildren();
@@ -40,10 +44,22 @@ export async function inspectDigestCopy(page, stories) {
       line.textContent = text;
       document.body.append(line);
     }
-  }, lines);
-  return (await inspectMarketingOutcomeDom(page)).filter(
+  }, entries.flat());
+  const placeholders = (await inspectMarketingOutcomeDom(page)).filter(
     f => f.kind === 'placeholder-copy'
   );
+  // SEO reads the headline and lead with whitespace between them, without
+  // the separator in the source note. A rule can match across that boundary.
+  const copy = entries.flatMap(lines =>
+    lintCopy(lines.join(' ').replace(/\s+/g, ' '), {
+      register: 'jovie-marketing',
+    }).blocking.map(f => ({
+      kind: 'copy-lint',
+      rule: f.rule,
+      message: `${f.rule} ("${f.match}"): ${f.message}`,
+    }))
+  );
+  return [...placeholders, ...copy];
 }
 
 /** Rules the writer's repair loop should reword rather than waive. */

@@ -205,11 +205,12 @@ const plan = planDailyPublication({
 });
 // Check the planned receipt before opening a release PR, using the same
 // overlay contract as source CI without changing any approved customer copy.
+const overlay = JSON.parse(
+  readFileSync('apps/web/data/customer-changelog-editorial.json', 'utf8')
+);
 const editorialFindings = publicationEditorialFindings({
   content: plan.content,
-  overlay: JSON.parse(
-    readFileSync('apps/web/data/customer-changelog-editorial.json', 'utf8')
-  ),
+  overlay,
   migrations: JSON.parse(
     readFileSync(
       'apps/web/data/customer-changelog-permalink-migrations.json',
@@ -247,11 +248,12 @@ if (plan.status === 'publish' && plan.result?.stories?.length) {
   try {
     const findings = await inspectDigestCopy(
       await browser.newPage(),
-      plan.result.stories
+      plan.result.stories,
+      overlay.entries
     );
     if (findings.length) {
       throw new Error(
-        `Changelog placeholder-copy: ${findings.map(f => f.message).join(' ')} Reword the source note.`
+        `Changelog copy rejected: ${findings.map(f => f.message).join(' ')} Reword the source note.`
       );
     }
   } finally {
