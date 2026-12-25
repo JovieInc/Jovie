@@ -1429,6 +1429,25 @@ describe('LibrarySurface', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('keeps the Link Access options ordered and restores focus on Escape', async () => {
+    const user = userEvent.setup();
+    renderLibrary([buildAsset({ profileVisibility: 'hidden' })], {
+      profileId: 'profile-1',
+    });
+    await user.click(screen.getByTestId('library-release-row-release-1'));
+    const trigger = screen.getByRole('combobox', { name: 'Link Access' });
+    trigger.focus();
+    await user.keyboard('{Enter}');
+    const options = await screen.findAllByRole('option');
+    expect(options.map(option => option.textContent)).toEqual([
+      'Private',
+      'Public',
+    ]);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(trigger).toHaveTextContent('Private');
+  });
+
   it('keeps private link access distinct from release status and profile visibility', () => {
     renderLibrary([
       buildAsset({

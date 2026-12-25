@@ -7,6 +7,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -2633,24 +2638,30 @@ function AssetDrawer({
                           label='Link Access'
                           value={
                             <div>
-                              <select
-                                aria-label='Link Access'
+                              <Select
                                 disabled={
                                   !profileId || savingVisibility.has(current.id)
                                 }
                                 value={current.profileVisibility}
-                                onChange={event => {
+                                onValueChange={value => {
                                   void onVisibilityChange(
                                     current,
-                                    event.target.value === 'visible'
-                                      ? 'visible'
-                                      : 'hidden'
+                                    value === 'visible' ? 'visible' : 'hidden'
                                   );
                                 }}
                               >
-                                <option value='hidden'>Private</option>
-                                <option value='visible'>Public</option>
-                              </select>
+                                <SelectTrigger aria-label='Link Access'>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value='hidden'>
+                                    Private
+                                  </SelectItem>
+                                  <SelectItem value='visible'>
+                                    Public
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
                               <p className='system-b-library-meta-text text-secondary-token'>
                                 {releaseLinkBlocker(current) ??
                                   'Anyone can open it'}
