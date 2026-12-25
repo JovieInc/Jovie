@@ -12,8 +12,9 @@
 
 import { and, sql as drizzleSql, eq, gt, lt } from 'drizzle-orm';
 import { fanSignupQuery } from '@/lib/audience/fan-identity';
-import { db } from '@/lib/db';
+import { type DbOrTransaction, db } from '@/lib/db';
 import {
+  audienceActions,
   type FanNotificationPreferences,
   notificationSubscriptions,
 } from '@/lib/db/schema/analytics';
@@ -331,15 +332,53 @@ export async function upsertPromoAudienceMember(
   creatorProfileId: string,
   email: string,
   _ipAddress: string | null,
-  _userAgent: string | null
+  _userAgent: string | null,
+  key: string | null = null
 ): Promise<void> {
   try {
     await withSystemIngestionSession(async tx => {
       await tx.execute(
         fanSignupQuery(creatorProfileId, { email, promo: true })
       );
+      await linkFanBrowser(tx, creatorProfileId, { email, promo: true }, key);
     });
   } catch (error) {
     captureError('Promo audience member upsert failed (best-effort)', error);
   }
+}
+
+// Run after the insert, so a concurrent winner is visible in a fresh statement.
+// A shared browser stays anonymous even when two signups arrive together.
+export async function linkFanBrowser(
+  tx: Pick<DbOrTransaction, 'execute'>,
+  artist: string,
+  contact: { email: string; promo?: boolean } | { phone: string },
+  key: string | null
+) {
+  if (!key) return;
+  const match =
+    'email' in contact
+      ? drizzleSql`lower(trim(email)) = ${contact.email.trim().toLowerCase()}`
+      : drizzleSql`phone = ${contact.phone}`;
+  const promo = 'promo' in contact && contact.promo;
+  // Use the existing per-member action key for idempotency. The composite
+  // foreign key also enforces that the action belongs to this artist.
+  const columns = [
+    audienceActions.creatorProfileId,
+    audienceActions.audienceMemberId,
+    audienceActions.legacyKey,
+    audienceActions.label,
+    audienceActions.eventType,
+    audienceActions.confidence,
+    audienceActions.timestamp,
+  ].map(column => drizzleSql.identifier(column.name));
+  await tx.execute(drizzleSql`
+    INSERT INTO ${audienceActions} (${drizzleSql.join(columns, drizzleSql`, `)})
+    SELECT ${artist}, min(id::text)::uuid, ${`signup:${key}`},
+      ${promo ? 'Requested a download' : 'Signed up'},
+      ${promo ? 'content_checked_out' : 'subscription_created'}, 'observed', now()
+    FROM audience_members WHERE creator_profile_id=${artist} AND ${match}
+    HAVING count(*) = 1
+    ON CONFLICT (audience_member_id, legacy_key) DO NOTHING
+  `);
 }

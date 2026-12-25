@@ -1,0 +1,7 @@
+{
+  "id": "202612250747_audience_actions_browser",
+  "approvalIssue": "JOV-17989",
+  "schema": "public",
+  "index": "idx_audience_actions_browser",
+  "expectedDefinition": "CREATE INDEX idx_audience_actions_browser ON public.audience_actions USING btree (creator_profile_id, legacy_key)"
+}

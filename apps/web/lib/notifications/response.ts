@@ -1,3 +1,4 @@
+import type { NextRequest } from 'next/server';
 import type {
   NotificationApiResponse,
   NotificationArtistEmailState,
@@ -17,6 +18,7 @@ export type NotificationDomainResponse<T> = {
 
 export type NotificationDomainContext = {
   headers?: Headers;
+  cookies?: NextRequest['cookies'];
 };
 
 export type NotificationSubscribeDomainResponse =
