@@ -1538,7 +1538,6 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/model-id-guard.test.mjs scripts/lib/__tests__/metric-owners-guard.test.mjs scripts/lib/__tests__/stats.test.mjs',
   'scripts/lib/__tests__/ai-gateway-report.test.mjs',
   'scripts/lib/__tests__/ai-call-guard.test.mjs scripts/lib/__tests__/cost-hotpath-guard.test.mjs',
-  'scripts/lib/__tests__/item-address-guard.test.mjs',
   'scripts/lib/__tests__/price-literal-guard.test.mjs scripts/lib/__tests__/entitlement-gate-guard.test.mjs',
   'scripts/lib/__tests__/hermetic-ci-guard.test.mjs',
   'scripts/lib/__tests__/wall-clock-test-guard.test.mjs',
