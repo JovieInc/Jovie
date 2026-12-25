@@ -256,3 +256,26 @@ export const RevokePrivateLink: Story = {
     );
   },
 };
+
+export const VideoWithoutPage: Story = {
+  args: {
+    asset: {
+      ...asset,
+      itemKind: 'video',
+      videoUrl: 'https://example.org/live',
+    },
+  },
+  render: args => (
+    <section>
+      <h2>{args.asset.title}</h2>
+      <LibraryAssetSharePanel {...args} />
+    </section>
+  ),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('heading', { name: 'Drive' })).toBeVisible();
+    await expect(canvas.queryByRole('button')).not.toBeInTheDocument();
+    await expect(canvas.queryByText(/jov\.ie/)).not.toBeInTheDocument();
+    await expect(args.onShareChange).not.toHaveBeenCalled();
+  },
+};
