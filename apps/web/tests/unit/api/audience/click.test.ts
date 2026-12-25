@@ -350,7 +350,8 @@ describe('POST /api/audience/click', () => {
     expect(capturedInsertValues).toHaveLength(0);
   });
 
-  it('does not mutate an audience member from another profile', async () => {
+  it.each(['social', 'listen'])('scopes %s to one artist', async linkType => {
+    const setMember = vi.fn();
     const { withSystemIngestionSession } = await import(
       '@/lib/ingestion/session'
     );
@@ -416,7 +417,7 @@ describe('POST /api/audience/click', () => {
           }),
           insert,
           update: vi.fn().mockReturnValue({
-            set: vi.fn().mockReturnValue({
+            set: setMember.mockReturnValue({
               where: vi.fn().mockImplementation((clause: unknown) => {
                 updateWheres.push(clause);
                 return Promise.resolve(undefined);
@@ -434,7 +435,7 @@ describe('POST /api/audience/click', () => {
         body: JSON.stringify({
           profileId,
           linkId: '123e4567-e89b-12d3-a456-426614174001',
-          linkType: 'social',
+          linkType,
           audienceMemberId: foreignId,
         }),
       })
@@ -449,6 +450,8 @@ describe('POST /api/audience/click', () => {
         expect.objectContaining({ audienceMemberId: foreignId }),
       ])
     );
+    expect(setMember).toHaveBeenCalled();
+    expect(setMember.mock.calls[0][0]).not.toHaveProperty('spotifyConnected');
   });
 });
 

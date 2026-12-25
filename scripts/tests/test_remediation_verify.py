@@ -58,6 +58,25 @@ class VerifyTest(unittest.TestCase):
         result = V.verify(42, apply=True, now=NOW, read=Reader(pr(comments, after, **kw), before), write=writer)
         return result, writer.calls
 
+    def test_lane_green_requires_a_verdict_for_pr_ready(self):
+        import remediation
+        self.assertFalse(remediation._green({"statusCheckRollup": [check("PR Ready", "SKIPPED")]}))
+        self.assertTrue(remediation._green({"statusCheckRollup": [check("PR Ready", "SUCCESS"),
+                                                                   check("Optional", "SKIPPED")]}))
+
+    def test_closed_skip_and_same_head_reopen_cannot_verify_a_repair(self):
+        before = [check("PR Ready", "FAILURE")]
+        skipped = [check("PR Ready", "SKIPPED")]
+        for state in ("CLOSED", "MERGED", "OPEN"):
+            data = pr([claim()], skipped, merged=state == "MERGED")
+            data["repository"]["pullRequest"]["state"] = state
+            writer = Writer()
+            result = V.verify(42, apply=True, now=NOW, read=Reader(data, before), write=writer)
+            self.assertNotIn(result["verdict"], ("pass", "fail"))
+            self.assertEqual(writer.calls, [])
+        fresh = check("PR Ready", "SUCCESS", at="2026-12-18T10:05:00Z")
+        self.assertEqual(self.run_verify([claim()], before, skipped + [fresh])[0]["verdict"], "pass")
+
     def test_pass_when_the_failing_check_is_green_on_the_new_head(self):
         result, calls = self.run_verify([claim()], [check("PR Ready", "FAILURE")], [check("PR Ready", "SUCCESS")])
         self.assertEqual((result["verdict"], result["outcome"]), ("pass", "repaired"))
