@@ -82,7 +82,7 @@ describe('/you claim page', () => {
     expect(source).toContain('radial-gradient');
     expect(source).toContain('hero-fade.png');
     expect(source).toContain('close-fade.png');
-    expect(source).toContain('#040506');
+    expect(source).toContain('var(--color-bg-base)');
     expect(source).toContain('getPublicPriceClaim');
     expect(source).toContain('FREE_CLAIM.displayName');
     expect(source).not.toMatch(/your page/i);

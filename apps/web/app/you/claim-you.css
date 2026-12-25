@@ -121,7 +121,7 @@
 .claim-you-screen-hero {
   height: 100svh;
   overflow: hidden;
-  background: #040506;
+  background: var(--color-bg-base);
 }
 
 .claim-you-screen-hero::after,
@@ -229,7 +229,7 @@
 
 .claim-you-screen-signup,
 .claim-you-screen-release {
-  background-color: #040506;
+  background-color: var(--color-bg-base);
 }
 
 .claim-you-screen-signup::before,
@@ -316,7 +316,7 @@
 }
 
 .claim-you-search-create {
-  color: #f4f5f6;
+  color: var(--color-text-primary-token);
   font-size: 0.875rem;
 }
 
@@ -324,7 +324,7 @@
   align-items: flex-start;
   padding-top: 29svh;
   text-align: center;
-  background: #040506;
+  background: var(--color-bg-base);
 }
 
 .claim-you-close::after {
