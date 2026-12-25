@@ -303,6 +303,20 @@ function queueReservedPostPersistWrites() {
   mockDbInsert.mockReturnValueOnce({ values: auditValues });
 }
 
+const claimInput = {
+  userId: 'user_1',
+  conversationId: 'conv_1',
+  ipAddress: '127.0.0.1',
+  userAgent: 'vitest',
+} as const;
+
+const publicClaimInput = {
+  ...claimInput,
+  ipAddress: null,
+  userAgent: null,
+  visibility: 'public',
+} as const;
+
 describe('materializeClaimedOnboardingProfile', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -327,13 +341,7 @@ describe('materializeClaimedOnboardingProfile', () => {
       }),
     });
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).rejects.toMatchObject({
       errorCode: 'SPOTIFY_IDENTITY_CONFLICT',
       status: 409,
@@ -363,13 +371,7 @@ describe('materializeClaimedOnboardingProfile', () => {
       spotifyId: 'original_artist',
     });
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).rejects.toMatchObject({ errorCode: 'SPOTIFY_IDENTITY_CONFLICT' });
     expect(mockDbInsert).not.toHaveBeenCalled();
     expect(mockDbUpdate).not.toHaveBeenCalled();
@@ -396,13 +398,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     setupConversationSelect({ id: 'conv_1', userId: 'other_user' });
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).rejects.toMatchObject({
       errorCode: 'FORBIDDEN',
       status: 403,
@@ -423,13 +419,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     setupOwnedConversationAndMessages();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toEqual({
       profileId: null,
       handle: null,
@@ -464,13 +454,7 @@ describe('materializeClaimedOnboardingProfile', () => {
       const { userWhere, userReturning } = queuePostPersistWrites(owner);
 
       await expect(
-        materializeClaimedOnboardingProfile({
-          userId: 'user_1',
-          conversationId: 'conv_1',
-          ipAddress: null,
-          userAgent: null,
-          visibility: 'public',
-        })
+        materializeClaimedOnboardingProfile(publicClaimInput)
       ).resolves.toEqual({
         profileId: 'profile_new',
         handle: 'coolartist',
@@ -505,12 +489,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     setupExistingProfileSelect(null);
     const [inserted] = queueProfileInsert({ id: 'profile_new' });
     queuePostPersistWrites();
-    await materializeClaimedOnboardingProfile({
-      userId: 'user_1',
-      conversationId: 'conv_1',
-      ipAddress: '127.0.0.1',
-      userAgent: 'vitest',
-    });
+    await materializeClaimedOnboardingProfile(claimInput);
     expect(inserted).toHaveBeenCalledWith(
       expect.objectContaining({
         displayName: 'Nora Vale',
@@ -526,12 +505,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: '127.0.0.1',
-        userAgent: 'vitest',
-      })
+      materializeClaimedOnboardingProfile(claimInput)
     ).resolves.toEqual({
       profileId: 'profile_new',
       handle: 'coolartist',
@@ -570,13 +544,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toEqual({
       profileId: 'profile_new',
       handle: 'lunawaves',
@@ -634,13 +602,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toMatchObject({ profileId: 'profile_new', status: 'created' });
 
     expect(mockFetchArtistBySpotifyUrl).not.toHaveBeenCalled();
@@ -688,13 +650,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toEqual({
       profileId: 'profile_new',
       handle: 'lunawaves',
@@ -727,13 +683,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toEqual({
       profileId: 'profile_retried',
       handle: 'coolartist1',
@@ -770,13 +720,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toMatchObject({
       profileId: 'profile_reserved',
       handle: 'theweeknd',
@@ -810,13 +754,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toEqual({
       profileId: 'profile_existing',
       handle: 'coolartist1',
@@ -1004,13 +942,7 @@ describe('materializeClaimedOnboardingProfile — reserved waitlist hold (JOV-72
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toEqual({
       profileId: 'profile_held',
       handle: 'coolartist',
