@@ -16,9 +16,23 @@ function stubCamera(camera: CameraStub | undefined) {
     if (camera === 'in-use')
       throw new DOMException('Camera in use', 'NotReadableError');
     const canvas = document.createElement('canvas');
-    canvas.width = 16;
-    canvas.height = 9;
-    return canvas.captureStream();
+    canvas.width = 320;
+    canvas.height = 180;
+    const context = canvas.getContext('2d');
+    // captureStream emits a frame only when the canvas is painted. A blank
+    // canvas leaves MediaRecorder with an empty take.
+    const paint = () => {
+      if (!context) return;
+      context.fillStyle = '#1b2838';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    };
+    paint();
+    const timer = window.setInterval(paint, 100);
+    const stream = canvas.captureStream(10);
+    for (const track of stream.getTracks()) {
+      track.addEventListener('ended', () => window.clearInterval(timer));
+    }
+    return stream;
   };
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,

@@ -523,7 +523,45 @@ struct EntityContextTests {
     let item = EntityContextItem(kind: .release, entityID: "rel_1", label: "Midnight Drive")
     #expect(item.id == "release:rel_1")
     #expect(item.kindTitle == "Release")
-    #expect(item.publicURL.contains("rel_1"))
+    #expect(item.serverAddress == nil)
+    #expect(!item.offersCopyLink)
+  }
+}
+
+struct EntityContextLinkTests {
+  @Test func copiesServerAddressVerbatim() throws {
+    let address = "https://jov.ie/l/night-ferry?utm_source=instagram"
+    let item = EntityContextItem(
+      kind: .release, entityID: "rel_1", label: "Night Ferry", serverAddress: address
+    )
+    #expect(item.offersCopyLink)
+    let copied = try #require(item.copyLinkAddress)
+    #expect(copied == address)
+    #expect(!copied.contains("/e/"))
+  }
+
+  @Test func missingAddressHidesCopyLink() {
+    let item = EntityContextItem(kind: .track, entityID: "trk_1", label: "Night Ferry")
+    #expect(item.copyLinkAddress == nil)
+    #expect(!item.offersCopyLink)
+  }
+
+  @Test func blankAddressHidesCopyLink() {
+    let item = EntityContextItem(
+      kind: .track, entityID: "trk_1", label: "Night Ferry", serverAddress: " \t\n "
+    )
+    #expect(item.copyLinkAddress == nil)
+    #expect(!item.offersCopyLink)
+  }
+
+  @Test func sheetOmitsFabricatedLinksAndPublicToggle() throws {
+    let sourceURL = URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent()
+      .deletingLastPathComponent()
+      .appendingPathComponent("Jovie/Features/AppShell/EntityContextSheet.swift")
+    let source = try String(contentsOf: sourceURL, encoding: .utf8)
+    #expect(!source.contains("/e/"))
+    #expect(!source.contains("entity-sheet-public-toggle"))
   }
 }
 

@@ -50,8 +50,6 @@ export interface EntitySidebarShellProps {
    * their content insets when enabled.
    */
   readonly contentBleed?: boolean;
-  /** Desktop catalog panels have a 16px minimum text and icon inset (JOV-17993). */
-  readonly desktopInset?: 'standard' | 'catalog';
   /**
    * Controls whether the rail workspace contains card surfaces or stays one
    * uninterrupted flat surface. The outer RightDrawer remains the surface owner.
@@ -139,7 +137,6 @@ export function EntitySidebarShell({
   hideMinimalHeaderBar = false,
   showMobileDismissal = false,
   contentBleed = false,
-  desktopInset = 'standard',
   workspaceSurface = 'flat',
   entityHeader,
   entityHeaderSurface = 'flat',
@@ -234,10 +231,7 @@ export function EntitySidebarShell({
     scrollStrategy === 'shell'
       ? cn(
           shellScrollClassName,
-          !contentBleed &&
-            (desktopInset === 'catalog'
-              ? 'max-lg:-mx-3 max-lg:px-3 lg:-mx-4 lg:px-4'
-              : '-mx-3 px-3')
+          !contentBleed && 'max-lg:-mx-3 max-lg:px-3 lg:-mx-4 lg:px-4'
         )
       : childScrollClassName;
   const bodyChildrenClassName =
@@ -267,8 +261,7 @@ export function EntitySidebarShell({
             // transparent so every entity rail shares one uninterrupted plane
             // instead of nesting a same-level card inside it.
             'overflow-hidden bg-transparent shadow-none',
-          !contentBleed && 'px-3 py-1.5 lg:py-0',
-          !contentBleed && desktopInset === 'catalog' && 'lg:px-4'
+          !contentBleed && 'px-3 py-1.5 lg:px-4 lg:py-0'
         )}
       >
         {isMinimalHeader &&
@@ -279,7 +272,10 @@ export function EntitySidebarShell({
             layout='chrome'
             title={<span className='sr-only'>{ariaLabel}</span>}
             actions={closeAction}
-            className='min-h-9 shrink-0 px-3 py-1 lg:hidden'
+            className={cn(
+              'min-h-9 shrink-0 py-1 lg:hidden',
+              !contentBleed && 'px-0'
+            )}
           />
         ) : null}
         {hasTopRailContent || minimalEntityHeaderContent ? (
@@ -354,9 +350,7 @@ export function EntitySidebarShell({
         {isEmpty ? (
           <div className={bodyClassName} data-scroll-strategy={scrollStrategy}>
             <DrawerSurfaceCard variant={workspaceContentSurface}>
-              <div className='py-4'>
-                <DrawerInlineNote inset='flush' message={emptyMessage} />
-              </div>
+              <DrawerInlineNote inset='flush' message={emptyMessage} />
             </DrawerSurfaceCard>
           </div>
         ) : (

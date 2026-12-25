@@ -415,6 +415,11 @@ test('Contacts requires populated data, selects an existing contact, and verifie
     rowHeights: [44, 44],
   });
   assert.ok(events.includes('select-existing-contact'));
+  const selected = events.indexOf('select-existing-contact');
+  const registered = events.findIndex(event =>
+    event.includes('[aria-label="Contact details"][data-rail-phase="closed"]')
+  );
+  assert.ok(registered >= 0 && selected > registered);
   assert.ok(events.some(event => event.includes('match:Priya Anand')));
   assert.ok(
     events

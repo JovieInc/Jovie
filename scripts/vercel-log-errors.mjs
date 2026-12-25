@@ -11,6 +11,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { observeCrons } from './lib/cron-failures.mjs';
 import {
   cluster,
   diffSignatures,
@@ -49,6 +50,66 @@ const next = {
 const items = [],
   spikes = [],
   perRoute = {};
+const auth = process.env.VERCEL_TOKEN
+  ? ['--token', process.env.VERCEL_TOKEN]
+  : [];
+if (projects.includes('jovie')) {
+  const { crons } = JSON.parse(
+    readFileSync(new URL('../apps/web/vercel.json', import.meta.url), 'utf8')
+  );
+  // Keep the last five minutes out of the read for log ingestion.
+  const end = Math.floor(Date.now() / 1000) * 1000 - 300000;
+  const start = end - 2 * 3600000;
+  try {
+    const lines = execFileSync(
+      bin[0],
+      [
+        ...bin.slice(1),
+        'logs',
+        'requests',
+        '-p',
+        'jovie',
+        '--scope',
+        scope,
+        '--environment',
+        'production',
+        '--query',
+        'requestHostname:*.vercel.app AND requestMethod:GET AND requestPath:/api/cron/*',
+        '--since',
+        new Date(start).toISOString(),
+        '--until',
+        new Date(end).toISOString(),
+        '--json',
+        '-n',
+        '500',
+        ...auth,
+      ],
+      { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'ignore'] }
+    );
+    next.crons = observeCrons(crons, previous.crons ?? {}, lines, start, end);
+    if (previous.crons?.monitor?.alert)
+      next.crons.monitor = {
+        pending: [...(previous.crons.monitor.pending ?? []), 'recovered'],
+      };
+    else if (previous.crons?.monitor?.pending)
+      next.crons.monitor = previous.crons.monitor;
+  } catch {
+    // Don't include CLI errors (arguments can contain credentials).
+    console.error('::warning::Cron request history unavailable or incomplete');
+    next.crons = {
+      ...previous.crons,
+      monitor: previous.crons?.monitor?.alert
+        ? previous.crons.monitor
+        : {
+            alert: 'unavailable',
+            pending: [
+              ...(previous.crons?.monitor?.pending ?? []),
+              'unavailable',
+            ],
+          },
+    };
+  }
+}
 for (const project of projects) {
   let records = [];
   for (const [level, limit] of [
@@ -72,9 +133,7 @@ for (const project of projects) {
           '--json',
           '-n',
           limit,
-          ...(process.env.VERCEL_TOKEN
-            ? ['--token', process.env.VERCEL_TOKEN]
-            : []),
+          ...auth,
         ],
         {
           encoding: 'utf8',
@@ -115,5 +174,5 @@ for (const project of projects) {
 }
 if (statePath) writeFileSync(statePath, JSON.stringify(next));
 process.stdout.write(
-  `${JSON.stringify({ schema: LOG_SIGNATURE_SCHEMA, at: next.at, since, items: items.slice(0, 5), itemCount: items.length, spikes, perRoute })}\n`
+  `${JSON.stringify({ schema: LOG_SIGNATURE_SCHEMA, at: next.at, since, items: items.slice(0, 5), itemCount: items.length + Object.values(next.crons ?? {}).filter(job => job.pending?.length).length, spikes, perRoute })}\n`
 );

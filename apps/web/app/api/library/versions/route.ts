@@ -55,9 +55,7 @@ function workVersionAccess(): AccessPolicy<WorkVersionAuth> {
     name: 'creator-profile',
     async authorize() {
       try {
-        const { profile, user, clerkUserId } = await getSessionContext({
-          requireProfile: true,
-        });
+        const { profile, user, clerkUserId } = await getSessionContext();
         if (!profile || !user) return UNAUTHORIZED;
         await requireWorkVersionAccess({
           userId: user.id,

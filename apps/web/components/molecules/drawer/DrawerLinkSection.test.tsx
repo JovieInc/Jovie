@@ -19,6 +19,10 @@ describe('DrawerLinkSection', () => {
     expect(screen.getByTestId('links-empty')).toHaveTextContent(
       'No links yet.'
     );
+    expect(screen.getByText('No links yet.').parentElement).toHaveClass(
+      'min-h-12',
+      'px-0'
+    );
     expect(screen.queryByText('Link row')).not.toBeInTheDocument();
   });
 

@@ -89,6 +89,8 @@ describe('ReleaseSidebar', () => {
       tracksOverride: [{ ...track, releaseId: release.id }],
     });
 
+    expect(screen.getByText('Release results')).toBeVisible();
+    expect(screen.getByText(/See taps by music service/)).toBeVisible();
     expect(screen.getByTestId('release-sidebar')).toBeInTheDocument();
     expect(screen.getAllByText('Midnight Echo').length).toBeGreaterThan(0);
     for (const title of ['Audio', 'Artwork']) {
@@ -105,6 +107,12 @@ describe('ReleaseSidebar', () => {
     });
     expect(audioUpload).toBeVisible();
     expect(artworkDownloads).toBeVisible();
+    expect(screen.getAllByText('Artwork')).toHaveLength(1);
+    expect(screen.getByText('Allow Downloads').parentElement).toHaveClass(
+      'border-0',
+      'px-0',
+      'bg-transparent'
+    );
 
     const lyricsToggle = screen.getByRole('button', { name: 'Lyrics' });
     const tracksToggle = screen.getByRole('button', { name: 'Tracks' });

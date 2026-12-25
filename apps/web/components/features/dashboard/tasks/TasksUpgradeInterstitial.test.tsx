@@ -56,13 +56,16 @@ describe('TasksUpgradeInterstitial scale tokens', () => {
 });
 
 describe('TasksUpgradeInterstitial colour tokens', () => {
-  it('colours the lock badge with the warning text token, not the amber palette', () => {
+  it('uses a neutral lock on the borderless sidebar prompt', () => {
     const { container } = render(
       <CompactReleasePlanUpgradeCard onDismiss={() => {}} />
     );
 
-    const badge = container.querySelector('svg')?.parentElement;
-    expect(badge).toHaveClass('text-warning-text');
+    const badge = container.querySelector('svg');
+    expect(
+      screen.getByTestId('compact-release-plan-upgrade-card')
+    ).not.toHaveClass('border');
+    expect(badge).toHaveClass('text-tertiary-token');
     expect(badge).not.toHaveClass('text-amber-700');
   });
 });

@@ -11,8 +11,14 @@ import {
   validateTrackingToken,
 } from '@/lib/analytics/tracking-token';
 import { isVisitorBlocked } from '@/lib/audience/block-check';
-import { anonymousVisitor, visitorKey } from '@/lib/audience/member-scope';
+import { browserKey, returningFan } from '@/lib/audience/browser-key';
+import {
+  anonymousVisitor,
+  audienceMemberInProfile,
+  visitorKey,
+} from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
+import { permitsAudienceTracking } from '@/lib/audience/visit-consent';
 import {
   type DbOrTransaction,
   db,
@@ -372,6 +378,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!permitsAudienceTracking(request)) {
+      return NextResponse.json(
+        { success: true, filtered: true },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
     const ipRateLimitResult = await publicVisitLimiter.limit(clientIP);
     if (!ipRateLimitResult.success) {
       // Distinguish backend unavailability (Redis down / fail-closed limiter)
@@ -541,23 +554,34 @@ export async function POST(request: NextRequest) {
         await withSystemIngestionSession(async tx => {
           const viewDate = now.toISOString().slice(0, 10);
 
-          const [existing] = await tx
-            .select({
-              id: audienceMembers.id,
-              visits: audienceMembers.visits,
-              latestActions: audienceMembers.latestActions,
-              referrerHistory: audienceMembers.referrerHistory,
-              engagementScore: audienceMembers.engagementScore,
-              geoCity: audienceMembers.geoCity,
-              geoCountry: audienceMembers.geoCountry,
-              deviceType: audienceMembers.deviceType,
-              utmParams: audienceMembers.utmParams,
-              tags: audienceMembers.tags,
-            })
-            .from(audienceMembers)
-            .where(anonymousVisitor(profileId, fingerprint))
-            .limit(1);
+          const fan = await returningFan(
+            tx,
+            profileId,
+            browserKey(request, profileId)
+          );
+          const findVisitor = () =>
+            tx
+              .select({
+                id: audienceMembers.id,
+                visits: audienceMembers.visits,
+                latestActions: audienceMembers.latestActions,
+                referrerHistory: audienceMembers.referrerHistory,
+                engagementScore: audienceMembers.engagementScore,
+                geoCity: audienceMembers.geoCity,
+                geoCountry: audienceMembers.geoCountry,
+                deviceType: audienceMembers.deviceType,
+                utmParams: audienceMembers.utmParams,
+                tags: audienceMembers.tags,
+              })
+              .from(audienceMembers)
+              .where(
+                fan
+                  ? audienceMemberInProfile(fan, profileId)
+                  : anonymousVisitor(profileId, fingerprint)
+              )
+              .limit(1);
 
+          const [existing] = await findVisitor();
           const actionCount = Array.isArray(existing?.latestActions)
             ? existing.latestActions.length
             : 0;
@@ -704,23 +728,7 @@ export async function POST(request: NextRequest) {
               audienceMemberId = inserted.id;
               visitRecorded = !isBotAudienceMember;
             } else {
-              const [racedMember] = await tx
-                .select({
-                  id: audienceMembers.id,
-                  visits: audienceMembers.visits,
-                  latestActions: audienceMembers.latestActions,
-                  referrerHistory: audienceMembers.referrerHistory,
-                  engagementScore: audienceMembers.engagementScore,
-                  geoCity: audienceMembers.geoCity,
-                  geoCountry: audienceMembers.geoCountry,
-                  deviceType: audienceMembers.deviceType,
-                  utmParams: audienceMembers.utmParams,
-                  tags: audienceMembers.tags,
-                })
-                .from(audienceMembers)
-                .where(anonymousVisitor(profileId, fingerprint))
-                .limit(1);
-
+              const [racedMember] = await findVisitor();
               if (racedMember) {
                 const racedTags = mergeAudienceTags(
                   racedMember.tags,

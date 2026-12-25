@@ -23,6 +23,11 @@ const {
 }));
 
 vi.mock('@/lib/auth/session', () => ({
+  UnauthorizedSessionError: class extends Error {
+    constructor() {
+      super('Unauthorized');
+    }
+  },
   getSessionContext,
   isUnauthorizedSessionError: (error: unknown) =>
     error instanceof Error && error.message === 'Unauthorized',
@@ -56,6 +61,24 @@ describe('creator document route authorization', () => {
       user: { id: '33333333-3333-4333-8333-333333333333' },
     });
   });
+
+  it.each([saveRevision, approve, addClaim, review])(
+    'denies document writes before profile setup (%#)',
+    async handler => {
+      getSessionContext.mockResolvedValueOnce({
+        user: { id: 'user-1' },
+        profile: null,
+      });
+      const response = await handler(
+        new Request('https://jov.ie/api/library/documents/1', {
+          method: 'POST',
+        }),
+        context
+      );
+      expect(response.status).toBe(401);
+      expect(requireCreatorDocumentAccess).not.toHaveBeenCalled();
+    }
+  );
 
   it('reauthorizes the exact active profile before saving a revision', async () => {
     saveCreatorDocumentRevision.mockResolvedValue(2);

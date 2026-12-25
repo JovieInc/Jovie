@@ -88,7 +88,9 @@ import {
 } from './fixtures/stripe-endpoint-scenarios';
 import {
   openStripeLedgerDatabase,
+  type ParkedRow,
   resolveStripeLedgerTarget,
+  restoreParkedLeases,
 } from './fixtures/stripe-ledger-database';
 
 type Endpoint = keyof typeof SECRETS;
@@ -131,12 +133,13 @@ describe.skipIf(!target)(
   () => {
     let client: postgres.Sql;
     let close: () => Promise<void>;
-    let parked: { id: string; processing_started_at: Date | null }[] = [];
+    let parked: ParkedRow[] = [];
 
     beforeAll(async () => {
       if (!target) throw new Error('Database target missing');
       ({ client, close } = await openStripeLedgerDatabase(target));
-      parked = await client`SELECT id, processing_started_at
+      parked =
+        await client`SELECT id, processing_started_at::text AS processing_started_at
         FROM stripe_webhook_events WHERE processed_at IS NULL`;
       if (parked.length > 0) {
         await client`UPDATE stripe_webhook_events
@@ -160,11 +163,7 @@ describe.skipIf(!target)(
     afterAll(async () => {
       delete PRICE_MAPPINGS[priceId];
       if (!client) return;
-      for (const row of parked) {
-        await client`UPDATE stripe_webhook_events
-          SET processing_started_at = ${row.processing_started_at}
-          WHERE id = ${row.id} AND processing_started_at = ${PARKED_LEASE}`;
-      }
+      await restoreParkedLeases(client, parked, PARKED_LEASE);
       if (eventIds.length > 0) {
         await client`DELETE FROM stripe_webhook_events
           WHERE payload ->> 'id' IN ${client(eventIds)}`;

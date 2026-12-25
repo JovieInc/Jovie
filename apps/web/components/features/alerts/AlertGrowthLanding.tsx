@@ -1,10 +1,15 @@
 'use client';
 
 import { Input, PlainButton } from '@jovie/ui';
+import {
+  QueryClient,
+  QueryClientContext,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { ArrowLeft, X } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
 import { SubscriptionConfirmedBanner } from '@/features/profile/SubscriptionConfirmedBanner';
 import { track } from '@/lib/analytics';
 import { captureError } from '@/lib/error-tracking';
@@ -45,7 +50,26 @@ interface AlertGrowthLandingProps {
   readonly exitHref?: string;
 }
 
-export function AlertGrowthLanding({
+// Public alerts, pending assets and unpublished releases can all render
+// outside the app shell. Keep the fallback client local to this render tree.
+export function AlertGrowthLanding(props: AlertGrowthLandingProps) {
+  return useContext(QueryClientContext) ? (
+    <AlertGrowthForm {...props} />
+  ) : (
+    <StandaloneAlertGrowthForm {...props} />
+  );
+}
+
+function StandaloneAlertGrowthForm(props: AlertGrowthLandingProps) {
+  const [client] = useState(() => new QueryClient());
+  return (
+    <QueryClientProvider client={client}>
+      <AlertGrowthForm {...props} />
+    </QueryClientProvider>
+  );
+}
+
+function AlertGrowthForm({
   artist,
   smsEnabled = false,
   sourceCode: sourceCodeProp,
