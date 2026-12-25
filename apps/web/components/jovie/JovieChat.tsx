@@ -565,21 +565,16 @@ export function JovieChat({
     }
   }, [conversationId, deepLinkOpportunityId]);
 
-  // Pin mode uses the thread chrome (docked composer + header) so the card
-  // stays above the transcript, matching inbox → pinned-card behavior.
   const livingCanvas = homeCanvas != null && homeCanvasMode === 'living';
   const [transcriptOpen, setTranscriptOpen] = useState(false);
-  // A turn on a living canvas hands the whole surface to the chat: the board
-  // steps aside for the normal transcript, and Back To Home returns to it
-  // (Tim 2026-11-22: "this chat should take over the dashboard").
+  // A new turn replaces the living canvas until Back To Home restores it.
   const turnRunning = status === 'submitted' || status === 'streaming';
   useEffect(() => {
     if (livingCanvas && turnRunning) setTranscriptOpen(true);
   }, [livingCanvas, turnRunning]);
   const hasThread =
     conversationExists || conversationInProgress || pinnedOpportunity !== null;
-  // A living canvas keeps owning the surface after messages arrive; the
-  // transcript is an explicit disclosure.
+  // Restored messages alone don't take over the living canvas.
   const showThreadView = hasThread && (!livingCanvas || transcriptOpen);
   const showBottomComposer = showThreadView;
   // Shared shell (founder decision 2026-10-20): any persona may supply a

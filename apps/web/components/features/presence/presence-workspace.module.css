@@ -71,6 +71,12 @@
 .identityContainer {
   container-type: inline-size;
 }
+/* The dense row has a 24px content box, smaller than the default 32px badge. */
+.identityContainer .table [data-table-cell-content="stable"] {
+  display: flex;
+  align-items: center;
+}
+
 /* Match the badge's 14px icon and 6px gap, including the sort button border. */
 .identityContainer th.statusColumn button {
   padding-inline-start: calc(1.25rem - 1px);

@@ -4,7 +4,6 @@ import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Popover,
   PopoverContent,
@@ -20,7 +19,6 @@ import {
   TooltipTrigger,
 } from '@jovie/ui';
 import {
-  ArrowUpDown,
   Check,
   ChevronDown,
   Columns3,
@@ -28,16 +26,13 @@ import {
   FileAudio2,
   FileText,
   Filter,
-  Grid3x3,
   ImageIcon,
   Layers,
-  LayoutList,
   type LucideIcon,
   Music2,
   Pause,
   PlayCircle,
   RefreshCw,
-  Table2,
   Video,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -121,8 +116,6 @@ import {
   ToolbarFilterSuggestions,
   UnifiedTable,
   useContainerWidth,
-  ViewModeSlider,
-  type ViewModeSliderOption,
 } from '@/components/organisms/table';
 import { TableDependencyGuide } from '@/components/organisms/table/atoms/TableDependencyGuide';
 import {
@@ -202,6 +195,7 @@ import {
 } from './LibraryLoadingState';
 import { LibraryMediaThumbnail } from './LibraryMediaThumbnail';
 import * as MediaViewer from './LibraryMediaViewer';
+import { SortDropdown, ViewToggle } from './LibraryViewControls';
 import {
   libraryProviderLabels,
   useLibraryAppliedFilters,
@@ -324,13 +318,6 @@ const ASSET_KIND_ICONS: Record<LibraryAssetKind, LucideIcon> = {
   lyrics: FileText,
   providers: Music2,
   video: Video,
-};
-
-const SORT_LABELS: Record<LibrarySortKey, string> = {
-  releaseDate: 'Release Date',
-  title: 'Title',
-  status: 'Status',
-  providers: 'Providers',
 };
 
 export const PRESETS: readonly {
@@ -1237,98 +1224,6 @@ function LibraryFiltersControl({
   );
 }
 
-function SortDropdown({
-  compactView,
-  sort,
-  onSort,
-}: {
-  readonly compactView?: {
-    view: LibraryViewMode;
-    onView: (view: LibraryViewMode) => void;
-  };
-  readonly sort: LibrarySortKey;
-  readonly onSort: (sort: LibrarySortKey) => void;
-}) {
-  const label = compactView ? 'Sort and View' : `Sort by ${SORT_LABELS[sort]}`;
-  return (
-    <Tooltip>
-      <DropdownMenu>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <PageToolbarActionButton
-              label={label}
-              icon={
-                <ArrowUpDown
-                  className={PAGE_TOOLBAR_ICON_CLASS}
-                  strokeWidth={2.25}
-                />
-              }
-              ariaLabel={label}
-              iconOnly
-              className={LIBRARY_DESKTOP_ICON_CONTROL_DENSITY_CLASS}
-            />
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <DropdownMenuContent
-          align='end'
-          side='bottom'
-          sideOffset={6}
-          aria-label={compactView ? label : 'Sort Work'}
-          className={TOOLBAR_MENU_CONTENT_CLASS}
-        >
-          {(Object.keys(SORT_LABELS) as LibrarySortKey[]).map(key => (
-            <ToolbarMenuChoiceItem
-              key={key}
-              active={sort === key}
-              label={SORT_LABELS[key]}
-              onSelect={() => onSort(key)}
-            />
-          ))}
-          {compactView ? (
-            <>
-              <DropdownMenuSeparator />
-              {LIBRARY_VIEW_MODE_OPTIONS.map(option => (
-                <ToolbarMenuChoiceItem
-                  key={option.value}
-                  active={compactView.view === option.value}
-                  label={option.label}
-                  onSelect={() => compactView.onView(option.value)}
-                />
-              ))}
-            </>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <TooltipContent side='bottom'>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-const LIBRARY_VIEW_MODE_OPTIONS: readonly ViewModeSliderOption<LibraryViewMode>[] =
-  [
-    { value: 'grid', label: 'Grid View', icon: Grid3x3 },
-    { value: 'list', label: 'List View', icon: LayoutList },
-    { value: 'table', label: 'Table View', icon: Table2 },
-  ];
-
-function ViewToggle({
-  view,
-  onView,
-}: {
-  readonly view: LibraryViewMode;
-  readonly onView: (view: LibraryViewMode) => void;
-}) {
-  return (
-    <ViewModeSlider
-      aria-label='Work View'
-      data-testid='library-view-mode-slider'
-      value={view}
-      onChange={onView}
-      options={LIBRARY_VIEW_MODE_OPTIONS}
-    />
-  );
-}
-
 function GridDensityToggle({
   density,
   onDensity,
@@ -1423,17 +1318,16 @@ function LibraryToolbar({
   readonly onClearFilters: () => void;
 }) {
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
-  const width = useContainerWidth(toolbar, 1024);
-  // Reserve room for stages, filters, search and actions even in grid mode.
-  const compact = width < 960;
+  // Match the toolbar's @5xl container breakpoint for the portaled menu.
+  const compact = useContainerWidth(toolbar, 1024) < 1024;
   return (
     <PageToolbar
       ref={setToolbar}
-      // Below sm the stage row takes the full width and actions wrap beneath
+      // In narrow containers the stages take the full width and actions wrap beneath
       // it, so tabs scroll instead of clipping beside the action group.
       className='@container/work flex-wrap'
-      startClassName='basis-full @min-[640px]/work:basis-auto'
-      endClassName='@max-[640px]/work:w-full @max-[640px]/work:flex-wrap @max-[640px]/work:justify-start'
+      startClassName='basis-full @2xl/work:basis-auto'
+      endClassName='@max-2xl/work:w-full @max-2xl/work:flex-wrap @max-2xl/work:justify-start'
       tabs={<LibraryStageTabs stage={stage} onStage={onStage} />}
       filters={
         <div className='group/toolbar-filters flex min-w-0 flex-wrap items-center gap-1'>
@@ -1472,6 +1366,7 @@ function LibraryToolbar({
       view={
         <>
           <SortDropdown
+            className={LIBRARY_DESKTOP_ICON_CONTROL_DENSITY_CLASS}
             sort={sort}
             onSort={onSort}
             compactView={compact ? { view, onView } : undefined}
@@ -1508,7 +1403,7 @@ function LibraryToolbar({
                 className={PAGE_TOOLBAR_ICON_CLASS}
                 aria-hidden='true'
               />
-              <span className='sr-only @min-[960px]/work:not-sr-only'>
+              <span className='sr-only @5xl/work:not-sr-only'>
                 Approved Photos
               </span>
             </Link>
@@ -1516,7 +1411,7 @@ function LibraryToolbar({
           <PageToolbarSearch
             label='Search Work'
             param={LIBRARY_SEARCH_PARAM}
-            className='@max-[960px]/work:w-28'
+            className='@max-5xl/work:w-28'
           />
         </>
       }

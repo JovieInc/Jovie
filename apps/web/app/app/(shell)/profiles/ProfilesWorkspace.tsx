@@ -1568,10 +1568,7 @@ function ProfilesWorkspaceContent({
           size: 120,
           meta: {
             className: cn('px-3', styles.statusColumn),
-            // Dense cells have 24px of content. Keep the 32px badge from
-            // extending below the line box or wrapping its label.
-            cellContentClassName:
-              'flex items-center [&>span]:min-h-0 [&>span>span]:truncate',
+            cellContentClassName: '[&>span]:min-h-0 [&>span>span]:truncate',
           },
           cell: context => (
             <StatusCell
@@ -1586,7 +1583,6 @@ function ProfilesWorkspaceContent({
         header: 'Search Rank',
         size: 72,
         meta: {
-          cellContentClassName: 'flex items-center',
           className: cn(
             'max-lg:hidden',
             styles.identityDetailColumn,
@@ -1600,7 +1596,6 @@ function ProfilesWorkspaceContent({
         header: 'Change',
         size: 78,
         meta: {
-          cellContentClassName: 'flex items-center',
           className: cn(
             'max-xl:hidden',
             styles.identityDetailColumn,
@@ -1642,7 +1637,6 @@ function ProfilesWorkspaceContent({
         header: 'Monitoring',
         size: 124,
         meta: {
-          cellContentClassName: 'flex items-center',
           className: cn('hidden 2xl:table-cell', styles.identityDetailColumn),
         },
         cell: context => <MonitoringCell row={context.row.original} />,

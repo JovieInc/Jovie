@@ -219,6 +219,14 @@ vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
 
 setupChatViewportMocks(resizeObserverCallbacks);
 
+function setEmptyChat() {
+  mockChatState.hasMessages = false;
+  mockChatState.isLoading = false;
+  mockChatState.isSubmitting = false;
+  mockChatState.status = 'ready';
+  mockChatState.messages = [];
+}
+
 afterEach(() => {
   vi.useRealTimers();
   mockRailPanel.enabled = false;
@@ -500,11 +508,7 @@ describe('JovieChat styling regressions', () => {
 
   it('keeps loading accessibility and composer readiness live across mounted history transitions', () => {
     mockChatState.isLoadingConversation = true;
-    mockChatState.hasMessages = false;
-    mockChatState.isLoading = false;
-    mockChatState.isSubmitting = false;
-    mockChatState.status = 'ready';
-    mockChatState.messages = [];
+    setEmptyChat();
 
     const { container, rerender } = renderWithQueryClient(
       <JovieChat profileId='profile-1' />
@@ -648,11 +652,7 @@ describe('JovieChat styling regressions', () => {
 
   it('renders a responsive personal welcome and one next step above the composer (JOV-7150)', () => {
     vi.useFakeTimers();
-    mockChatState.hasMessages = false;
-    mockChatState.isLoading = false;
-    mockChatState.isSubmitting = false;
-    mockChatState.status = 'ready';
-    mockChatState.messages = [];
+    setEmptyChat();
 
     const { container } = renderWithQueryClient(
       <JovieChat profileId='profile-1' displayName='Tim White' />
@@ -698,11 +698,7 @@ describe('JovieChat styling regressions', () => {
   });
 
   it('never turns an AI insight into a chore suggestion (Nov 14)', () => {
-    mockChatState.hasMessages = false;
-    mockChatState.isLoading = false;
-    mockChatState.isSubmitting = false;
-    mockChatState.status = 'ready';
-    mockChatState.messages = [];
+    setEmptyChat();
     mockInsightsSummary.data = {
       insights: [
         {
@@ -740,11 +736,7 @@ describe('JovieChat styling regressions', () => {
   });
 
   it('renders a supplied Home canvas as the empty-state affordance', () => {
-    mockChatState.hasMessages = false;
-    mockChatState.isLoading = false;
-    mockChatState.isSubmitting = false;
-    mockChatState.status = 'ready';
-    mockChatState.messages = [];
+    setEmptyChat();
 
     const { container } = renderWithQueryClient(
       <JovieChat
@@ -826,11 +818,7 @@ describe('JovieChat styling regressions', () => {
   });
 
   it('keeps the bare Jovie empty state when no Home canvas is supplied', () => {
-    mockChatState.hasMessages = false;
-    mockChatState.isLoading = false;
-    mockChatState.isSubmitting = false;
-    mockChatState.status = 'ready';
-    mockChatState.messages = [];
+    setEmptyChat();
 
     const { container } = renderWithQueryClient(
       <JovieChat profileId='profile-1' />
@@ -955,10 +943,7 @@ it('keeps the existing composer dock mounted through document focus', async () =
 });
 
 it('hides document focus until a conversation has written content', () => {
-  mockChatState.hasMessages = false;
-  mockChatState.messages = [];
-  mockChatState.isLoading = false;
-  mockChatState.status = 'ready';
+  setEmptyChat();
   const view = renderWithQueryClient(
     <JovieChat conversationId='empty' enableDocumentFocus />
   );
