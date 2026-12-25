@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { copyReleaseLink } from '@/features/dashboard/organisms/releases/release-actions';
 import { track } from '@/lib/analytics';
 import type { ProviderKey } from '@/lib/discography/types';
 import type {
@@ -114,14 +115,10 @@ export function useReleaseSidebar({
   const handleCopySmartLink = useCallback(async () => {
     if (!release?.smartLinkPath) return;
     try {
-      const url = new URL(
-        release.smartLinkPath,
-        globalThis.location.origin
-      ).toString();
-      await navigator.clipboard.writeText(url);
+      await copyReleaseLink(release);
       track('release_smart_link_copied', { releaseId: release.id });
-    } catch (error) {
-      console.error('Failed to copy smart link', error);
+    } catch {
+      console.error('Failed to copy smart link');
     }
   }, [release]);
 
@@ -132,38 +129,41 @@ export function useReleaseSidebar({
     [handleFieldChange]
   );
 
-  const handleAddLink = useCallback(async () => {
-    if (!release || !onAddDspLink || !selectedProvider) return;
-    const trimmedUrl = newLinkUrl.trim();
-    if (!isValidUrl(trimmedUrl)) return;
+  const handleAddLink = useCallback(
+    async function addLink() {
+      if (!release || !onAddDspLink || !selectedProvider) return;
+      const trimmedUrl = newLinkUrl.trim();
+      if (!isValidUrl(trimmedUrl)) return;
 
-    setIsAddingDspLink(true);
-    setDspLinkActionError(null);
-    try {
-      await onAddDspLink(release.id, selectedProvider, trimmedUrl);
-      track('release_dsp_link_added', {
-        releaseId: release.id,
-        provider: selectedProvider,
-      });
-      setIsAddingLink(false);
-      setNewLinkUrl('');
-      setSelectedProvider(null);
-    } catch (error) {
-      setDspLinkActionError({
-        title: 'Unable to add DSP link',
-        message:
-          'The link was not saved. Your draft is still here, so you can retry or adjust the URL.',
-        actionLabel: 'Try again',
-        onRetry: createVoidRetryHandler(handleAddLink),
-      });
-      console.error('Failed to add DSP link', error);
-    } finally {
-      setIsAddingDspLink(false);
-    }
-  }, [release, onAddDspLink, newLinkUrl, selectedProvider]);
+      setIsAddingDspLink(true);
+      setDspLinkActionError(null);
+      try {
+        await onAddDspLink(release.id, selectedProvider, trimmedUrl);
+        track('release_dsp_link_added', {
+          releaseId: release.id,
+          provider: selectedProvider,
+        });
+        setIsAddingLink(false);
+        setNewLinkUrl('');
+        setSelectedProvider(null);
+      } catch (error) {
+        setDspLinkActionError({
+          title: 'Unable to add DSP link',
+          message:
+            'The link was not saved. Your draft is still here, so you can retry or adjust the URL.',
+          actionLabel: 'Try again',
+          onRetry: createVoidRetryHandler(addLink),
+        });
+        console.error('Failed to add DSP link', error);
+      } finally {
+        setIsAddingDspLink(false);
+      }
+    },
+    [release, onAddDspLink, newLinkUrl, selectedProvider]
+  );
 
   const handleRemoveLink = useCallback(
-    async (provider: ProviderKey) => {
+    async function removeLink(provider: ProviderKey) {
       if (!release || !onRemoveDspLink) return;
       setIsRemovingDspLink(provider);
       setDspLinkActionError(null);
@@ -179,7 +179,7 @@ export function useReleaseSidebar({
           message:
             'The link is still available. Try the action again if you want to remove it.',
           actionLabel: 'Try again',
-          onRetry: createVoidRetryHandler(() => handleRemoveLink(provider)),
+          onRetry: createVoidRetryHandler(() => removeLink(provider)),
         });
         console.error('Failed to remove DSP link', error);
       } finally {

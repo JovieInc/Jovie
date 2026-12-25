@@ -140,11 +140,7 @@
       "creatorProfiles": 5
     },
     "apps/web/app/app/(shell)/dashboard/releases/catalog-task-actions.ts": {
-      "creatorProfiles": 2,
       "discogReleases": 1
-    },
-    "apps/web/app/app/(shell)/dashboard/releases/task-actions.ts": {
-      "creatorProfiles": 1
     },
     "apps/web/app/app/(shell)/dashboard/tour-dates/actions.ts": {
       "tourDates": 5,
@@ -192,7 +188,7 @@
       "discogRecordings": 1
     },
     "apps/web/lib/claim/claim-verification-review.server.ts": {
-      "creatorProfiles": 3
+      "creatorProfiles": 2
     },
     "apps/web/lib/claim/claim-verification.server.ts": {
       "creatorProfiles": 2
@@ -323,7 +319,7 @@
       "users": 1
     },
     "apps/web/lib/tasks/task-reservation.ts": {
-      "creatorProfiles": 2
+      "creatorProfiles": 1
     },
     "apps/web/lib/username/sync.ts": {
       "creatorProfiles": 1

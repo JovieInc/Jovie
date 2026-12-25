@@ -19,6 +19,33 @@ import {
 } from './onboarding-script-test-fixtures';
 
 describe('keepAuthTurnAfterHandleConfirmed', () => {
+  it.each([null, 'UNKNOWN', 'BLOCKED'] as const)(
+    'defers only undecided signup copy (%s)',
+    goldenPathVerdict => {
+      const state = {
+        ...stateFor(baseThroughArtist()),
+        accessControlled: true,
+        goldenPathVerdict,
+        spotifyFollowers: 40,
+        artistMetrics: null,
+        spotifyArtistId: 'artist',
+      };
+      const turn = keepAuthTurnAfterHandleConfirmed('testartist', state, step =>
+        pickLine(step, SESSION)
+      );
+      expect(turn.toolEvents.map(e => e.output.action)).not.toContain(
+        'propose_checkout'
+      );
+      if (goldenPathVerdict === 'BLOCKED') {
+        expect(turn.line.stepId).toBe('waitlist');
+        return;
+      }
+      expect(turn.text).not.toMatch(/list|spot|reserve|you.re in/i);
+      expect(turn.toolEvents[1].output.decision).toMatchObject({
+        rationale: 'signup_undecided',
+      });
+    }
+  );
   it('opens auth handoff with handle_confirmed (no social card)', () => {
     const messages = baseThroughArtist();
     const turn = keepAuthTurnAfterHandleConfirmed(

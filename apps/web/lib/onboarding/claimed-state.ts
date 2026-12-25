@@ -140,7 +140,9 @@ export function deriveClaimedOnboardingStateFromToolEvents(
       if (nextArtist) {
         scratchName = null;
         artist = nextArtist;
-        catalogPreview = readOnboardingCatalogPreview(output.catalogPreview);
+        catalogPreview =
+          readOnboardingCatalogPreview(output.catalog) ??
+          readOnboardingCatalogPreview(output.catalogPreview);
       }
 
       // "Not me", then no Spotify: the rejected artist is never claimed.

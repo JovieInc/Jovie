@@ -62,6 +62,7 @@ const SEED_ONLY_STEPS: ReadonlySet<ScriptStepId> = new Set([
   'attach_social',
   'instant_access',
   'golden_path_admitted',
+  'signup_undecided',
   'waitlist',
   'waitlist_signed_in',
 ]);

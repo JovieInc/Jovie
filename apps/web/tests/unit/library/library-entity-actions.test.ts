@@ -211,6 +211,21 @@ describe('library entity actions', () => {
     ).toBe(true);
   });
 
+  it('retains profile visibility labels for non-release items', () => {
+    const action = buildActions(buildAsset({ itemKind: 'merch' }), {
+      profileVisibility: {
+        value: 'visible',
+        isSaving: false,
+        onChange: vi.fn(),
+      },
+    }).find(item => item.id === 'profile-visibility');
+    expect(action?.label).toBe('Visibility');
+    expect(action?.children?.map(child => child.label)).toEqual([
+      'Shown on Profile',
+      'Hidden from Profile',
+    ]);
+  });
+
   it('adds typed profile visibility only when the read model supports it', async () => {
     const asset = buildAsset();
     const onChange = vi.fn().mockResolvedValue(undefined);
@@ -239,22 +254,23 @@ describe('library entity actions', () => {
       action => action.id === 'profile-visibility'
     );
     expect(visibility).toMatchObject({
-      label: 'Visibility',
+      label: 'Link',
       authority: 'profile-owner',
       disabled: false,
       destructive: false,
     });
 
-    expect(visibility?.children).toHaveLength(2);
-    expect(visibility?.children?.[0]).toMatchObject({
-      id: 'profile-visibility:visible',
-      label: 'Shown on Profile',
-      disabled: true,
-      disabledReason: 'Current profile visibility',
-    });
-    await visibility?.children
-      ?.find(action => action.id === 'profile-visibility:hidden')
-      ?.onExecute?.();
+    expect(visibility?.children).toMatchObject([
+      { id: 'profile-visibility:hidden', label: 'Private', disabled: false },
+      {
+        id: 'profile-visibility:visible',
+        label: 'Public',
+        disabled: false,
+        disabledReason: undefined,
+        onExecute: undefined,
+      },
+    ]);
+    await visibility?.children?.[0].onExecute?.();
     expect(onChange).toHaveBeenCalledWith(asset, 'hidden');
   });
 
@@ -388,7 +404,7 @@ describe('library entity actions', () => {
     }).find(action => action.id === 'profile-visibility');
 
     expect(withoutOwner).toMatchObject({
-      label: 'Visibility',
+      label: 'Link',
       disabled: false,
     });
     expect(
@@ -398,12 +414,11 @@ describe('library entity actions', () => {
           action.disabledReason === 'Requires an owned creator profile'
       )
     ).toBe(true);
-    expect(whileSaving).toMatchObject({ label: 'Visibility', disabled: false });
+    expect(whileSaving).toMatchObject({ label: 'Link', disabled: false });
     expect(
       whileSaving?.children?.every(
         action =>
-          action.disabled &&
-          action.disabledReason === 'Saving profile visibility'
+          action.disabled && action.disabledReason === 'Saving link access'
       )
     ).toBe(true);
   });
@@ -428,6 +443,10 @@ describe('library entity actions', () => {
       ?.find(action => action.id === 'copy-title')
       ?.onExecute?.();
     const approval = actions.find(action => action.id === 'approval-status');
+    expect(
+      approval?.children?.find(action => action.id === 'approval-status:draft')
+        ?.onExecute
+    ).toBeUndefined();
     await approval?.children
       ?.find(action => action.id === 'approval-status:approved')
       ?.onExecute?.();

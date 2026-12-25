@@ -24,7 +24,9 @@ import { isReservedPublicProfileIdentity } from '@/lib/profile/public-profile-id
 import { validateUsername } from '@/lib/validation/username';
 import { buildArtistSearchTurn } from './artist-search-turn';
 import {
+  handoffStep,
   keepAuthTurnAfterHandleConfirmed,
+  proposeNextStepEvent,
   resolveAwaitingHandleConfirm,
 } from './handle-confirm-turn';
 import { loadScriptBank, pickFromBank } from './line-source';
@@ -410,18 +412,6 @@ export function resolveGuardedStep(input: {
   return 'contact';
 }
 
-function proposeNextStepEvent(decision: AccessDecision): FallbackToolEvent {
-  return {
-    toolName: 'proposeNextStep',
-    input: {},
-    output: {
-      action: 'propose_next_step',
-      decision,
-      summary: `Next step: ${decision.kind.replaceAll('_', ' ')}.`,
-    },
-  };
-}
-
 function decideAccess(
   state: OnboardingTurnState,
   extraBand: AudienceBand | null,
@@ -572,7 +562,7 @@ function decisionTurn(
   }
   if (decision.kind === 'waitlist') {
     events.push(proposeNextStepEvent(decision));
-    const line = pick(state.signedIn ? 'waitlist_signed_in' : 'waitlist');
+    const line = pick(handoffStep(decision, state.signedIn));
     // Success / email language is owned by the client card once email exists.
     return {
       line,

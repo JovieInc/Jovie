@@ -1,0 +1,50 @@
+:root {
+  --audience-face-0: #3a4a5c;
+  --audience-face-1: #54405c;
+  --audience-face-2: #3b4f4a;
+  --audience-face-3: #5a4650;
+  --audience-face-4: #444a66;
+  --audience-face-5: #4e4a42;
+  --audience-tile: 2.125rem;
+  --audience-row: 3.25rem;
+  --audience-unit: 0.5625rem;
+}
+.audience-workspace th :is(div, button) {
+  color: var(--color-text-tertiary-token);
+  font-size: var(--text-app);
+  font-weight: 400;
+}
+.audience-workspace .audience-current {
+  background: rgb(255 255 255 / 5.5%);
+  clip-path: inset(0 round 0.625rem);
+}
+[data-testid="audience-member-sidebar"][data-rail-presentation="push"] {
+  position: fixed;
+  inset: 1rem 1rem 1rem auto;
+  max-width: 20rem !important;
+  z-index: var(--z-index-sheet);
+  height: auto;
+}
+.audience-workspace [data-slot="app-avatar-frame"],
+.audience-workspace [data-slot="app-avatar"] {
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+}
+.audience-phone-face,
+.audience-workspace [data-slot="app-avatar"] > span {
+  background: var(--face);
+  color: var(--color-on-media);
+}
+[data-testid="audience-member-sidebar"][data-rail-presentation="push"] > div {
+  max-width: 100% !important;
+}
+.audience-workspace :is(th, thead, tr:not(:focus-visible)) {
+  box-shadow: none;
+}
+[data-app-shell-frame]:has(.audience-workspace)
+  [data-testid="dashboard-header-row"] {
+  padding-inline-start: 1.25rem;
+  @media (min-width: 48rem) {
+    padding-inline-start: 1.75rem;
+  }
+}
