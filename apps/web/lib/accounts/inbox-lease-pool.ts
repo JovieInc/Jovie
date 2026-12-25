@@ -33,7 +33,9 @@ export async function inboxLeasePool(tx: TransactionType, now: Date) {
   return rows
     .map(row => row.email)
     .filter(email =>
-      /^signup\+synthetic-canary-[a-f0-9]{20}@inbound\.jov\.ie$/u.test(email)
+      /^signup\+synthetic-canary-(?<lease>[a-f0-9]{20})@inbound\.jov\.ie$/u.test(
+        email
+      )
     );
 }
 
