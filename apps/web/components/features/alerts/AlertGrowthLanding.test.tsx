@@ -142,6 +142,24 @@ describe('AlertGrowthLanding', () => {
     expect(await screen.findByTestId('alerts-landing-success')).toBeVisible();
   });
 
+  it('replaces the email form with the receipt instead of a code field', async () => {
+    const user = userEvent.setup();
+    mutateAsync.mockResolvedValue({
+      pendingConfirmation: true,
+      requiresOtp: false,
+      emailDispatched: true,
+    });
+    render(<AlertGrowthLanding artist={{ ...artist, id: 'pending' }} />);
+    expect(screen.queryByRole('button', { name: 'Text Me' })).toBeNull();
+    await user.type(screen.getByLabelText('Email address'), 'fan@example.com');
+    await user.click(screen.getByRole('button', { name: 'Get alerts' }));
+    expect(await screen.findByText('You’re on the list')).toBeVisible();
+    expect(
+      screen.getByText('Check your email to confirm updates.')
+    ).toBeVisible();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
   it('keeps the form and shows the error when the request fails offline', async () => {
     const user = userEvent.setup();
     mutateAsync.mockRejectedValue(new TypeError('Failed to fetch'));

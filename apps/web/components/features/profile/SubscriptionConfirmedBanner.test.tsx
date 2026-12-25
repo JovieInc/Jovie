@@ -8,6 +8,7 @@ import {
   screen,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rememberSignup } from '@/lib/notifications/fan-confirmation-client';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SubscriptionConfirmedBanner } from './SubscriptionConfirmedBanner';
 
@@ -21,8 +22,89 @@ describe('SubscriptionConfirmedBanner', () => {
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
+    sessionStorage.clear();
     vi.useRealTimers();
     window.history.replaceState({}, '', '/');
+  });
+
+  it('waits for a tap before confirming, removes the fragment, then stays on the artist page', async () => {
+    const post = vi.fn(async () =>
+      Response.json({ state: 'confirmed', receipt: 'status' })
+    );
+    vi.stubGlobal('fetch', post);
+    window.history.replaceState({}, '', '/tim#confirm-updates=fixture');
+    render(<SubscriptionConfirmedBanner artistId='one' />);
+    expect(location.hash).toBe('');
+    expect(post).not.toHaveBeenCalled();
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    );
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledWith(
+      '/api/notifications/confirm',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          artist: 'one',
+          token: 'fixture',
+          action: 'confirm',
+        }),
+      })
+    );
+    expect(location.pathname).toBe('/tim');
+    act(() => vi.advanceTimersByTime(60000));
+    expect(screen.getByRole('status')).toHaveTextContent('Notifications on!');
+    expect(sessionStorage.getItem('fan-confirmation:one')).toBe('status');
+  });
+
+  it('handles a link opened in the current tab without requesting confirmation', () => {
+    const post = vi.fn();
+    vi.stubGlobal('fetch', post);
+    render(<SubscriptionConfirmedBanner artistId='same-tab' />);
+    window.history.replaceState({}, '', '/tim#confirm-updates=fixture');
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(location.hash).toBe('');
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeVisible();
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  });
+
+  it('checks on return and on a fresh mount without storing a contact or management credential', async () => {
+    const post = vi.fn(async () => Response.json({ state: 'confirmed' }));
+    vi.stubGlobal('fetch', post);
+    render(<SubscriptionConfirmedBanner artistId='two' />);
+    act(() =>
+      rememberSignup(
+        'two',
+        {
+          success: true,
+          message: '',
+          durationMs: 1,
+          emailDispatched: true,
+          confirmationReceipt: 'only-status',
+          pendingConfirmation: true,
+        },
+        vi.fn()
+      )
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Check your email');
+    expect(screen.queryByRole('button', { name: 'Resend' })).toBeNull();
+    act(() => vi.advanceTimersByTime(30000));
+    expect(screen.getByRole('button', { name: 'Resend' })).toBeEnabled();
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Notifications on!');
+    cleanup();
+    sessionStorage.setItem('fan-confirmation:three', 'only-status');
+    await act(async () => {
+      render(<SubscriptionConfirmedBanner artistId='three' />);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Notifications on!');
+    expect(post).toHaveBeenCalledTimes(2);
   });
 
   it('renders nothing when the confirmation query is absent', () => {
@@ -64,6 +146,8 @@ describe('SubscriptionConfirmedBanner', () => {
     act(() => {
       vi.advanceTimersByTime(8000);
     });
+    expect(screen.getByText(/Notifications on!/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /dismiss/i }));
     expect(screen.queryByText(/Notifications on!/)).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('subscription-confirmed-banner-viewport')

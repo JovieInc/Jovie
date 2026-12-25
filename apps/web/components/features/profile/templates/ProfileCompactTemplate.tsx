@@ -33,6 +33,7 @@ import {
   getProfileModeHref,
 } from '@/features/profile/registry';
 import type { PublicRelease } from '@/features/profile/releases/types';
+import { SubscriptionConfirmedBanner } from '@/features/profile/SubscriptionConfirmedBanner';
 import { resolveTabBackAction } from '@/features/profile/sibling-tabs';
 import { ReleaseCreditsDrawer } from '@/features/release/ReleaseCreditsDrawer';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
@@ -1116,10 +1117,11 @@ export function ProfileCompactTemplate({
   // heading in home mode, or its own sr-only heading in non-home modes), so
   // a shell h1 duplicates it (two h1s in the a11y tree in listen/tour/
   // subscribe/releases modes, violating the one-h1 guardrail).
-  const shouldRenderTemplateHeading = isDesktopLayout;
-
   const surface = (
     <ProfileNotificationsContext.Provider value={notificationsContextValue}>
+      {allowFanCapture && showSubscriptionConfirmedBanner ? (
+        <SubscriptionConfirmedBanner artistId={artist.id} />
+      ) : null}
       {/* Resolves the per-user jv_aid variant client-side after ISR hydration.
           Renders null; updates resolvedAlertOptInVariant state on mount. */}
       <AnonCookieBootstrap
@@ -1134,7 +1136,7 @@ export function ProfileCompactTemplate({
         onHeroImageLoadError={() => setHeroImageError(true)}
         isDesktopLayout={isDesktopLayout}
         desktopSurfaceReady={desktopSurfaceReady}
-        shouldRenderHeading={shouldRenderTemplateHeading}
+        shouldRenderHeading={isDesktopLayout}
         profileAccentStyle={profileAccentStyle}
         showClaimFooter={showClaimFooter}
         claimFooterHref={claimFooterHref}
@@ -1202,9 +1204,6 @@ export function ProfileCompactTemplate({
                 creditSegments={creditSegments}
                 photoDownloadSizes={photoDownloadSizes}
                 tourDates={tourDates}
-                showSubscriptionConfirmedBanner={
-                  showSubscriptionConfirmedBanner
-                }
                 viewerCountryCode={resolvedViewerCountryCode}
                 visitorAssignmentResolved={visitorAssignmentResolved}
                 merchCards={merchCards}

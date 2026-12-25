@@ -27,7 +27,10 @@
  * Users can request data deletion via privacy@jov.ie.
  */
 
+import { installFanLinkCapture } from './lib/notifications/fan-link-fragment';
 import { getSdkMode, isApiRoute } from './lib/sentry/route-detector';
+
+installFanLinkCapture();
 
 type RouterTransitionStart = (href: string, navigationType: string) => void;
 
