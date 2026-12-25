@@ -82,6 +82,7 @@ const VIEW_FIELDS = {
  *
  * @param {string[]} args gh argv as pr-open passes it
  * @param {{ readFile: (path: string) => string }} io
+ * @returns {{ steps: string[][], next?: (created: any) => string[][], render: (outputs: any[]) => string } | null}
  */
 export function restPlan(args, { readFile }) {
   const [group, command, ...rest] = args;
