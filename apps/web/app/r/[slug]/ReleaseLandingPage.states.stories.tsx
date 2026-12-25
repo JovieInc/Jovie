@@ -177,3 +177,23 @@ export const LinkWithoutProfile: Story = {
     claimBanner: null,
   },
 };
+
+/** The verified destination when a shared recording lives on an album. */
+export const ClaimedTrackOnAlbum: Story = {
+  args: {
+    ...WEB196_RELEASE_ARGS,
+    parentRelease: {
+      title: 'Glass Coast',
+      url: '/jovie-screen-fixture/screen-cert-release',
+    },
+    primaryArtists: [
+      WEB196_RELEASE_ARGS.artist,
+      { name: 'Guest Vocalist', handle: null },
+    ],
+    tracking: {
+      ...WEB196_RELEASE_ARGS.tracking,
+      contentType: 'track',
+    },
+    claimBanner: null,
+  },
+};
