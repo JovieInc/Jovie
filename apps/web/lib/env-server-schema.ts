@@ -112,6 +112,7 @@ export const ServerEnvSchema = z.object({
   RESEND_REPLY_TO_EMAIL: z.string().email().optional(),
   // Svix secrets (optionally `whsec_`-prefixed base64). A value that is not
   // canonical base64 decodes short and silently weakens signature checks.
+  INBOX_DELIVERY_DOMAIN: z.enum(['inbound.jov.ie', 'notify.jov.ie']).optional(),
   AUTH_OTP_DELIVERY_ENABLED: z.enum(['true', 'false']).optional(),
   RESEND_WEBHOOK_SECRET: base64WebhookSecretSchema.optional(),
   RESEND_INBOUND_WEBHOOK_SECRET: base64WebhookSecretSchema.optional(),
@@ -569,6 +570,7 @@ export const ENV_KEYS = [
   'RESEND_API_KEY',
   'RESEND_FROM_EMAIL',
   'RESEND_REPLY_TO_EMAIL',
+  'INBOX_DELIVERY_DOMAIN',
   'AUTH_OTP_DELIVERY_ENABLED',
   'RESEND_WEBHOOK_SECRET',
   'RESEND_INBOUND_WEBHOOK_SECRET',

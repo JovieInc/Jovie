@@ -15,6 +15,7 @@ import { users } from '@/lib/db/schema/auth';
 import { baUsers } from '@/lib/db/schema/better-auth';
 import { testAccountLeases } from '@/lib/db/schema/test-account-leases';
 import { waitlistEntries } from '@/lib/db/schema/waitlist';
+import { isInboxProofRecipient } from './inbox-recipient';
 
 // The only inbox identities cleanup may touch are exact server-minted
 // recipients with a matching expired lease. No mailbox configuration or
@@ -30,13 +31,7 @@ export async function inboxLeasePool(tx: TransactionType, now: Date) {
         lte(testAccountLeases.expiresAt, now)
       )
     );
-  return rows
-    .map(row => row.email)
-    .filter(email =>
-      /^signup\+synthetic-canary-(?<lease>[a-f0-9]{20})@inbound\.jov\.ie$/u.test(
-        email
-      )
-    );
+  return rows.map(row => row.email).filter(isInboxProofRecipient);
 }
 
 /** Drops the waitlist entries of removed pool accounts, and no others. */

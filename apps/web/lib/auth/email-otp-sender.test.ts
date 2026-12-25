@@ -79,27 +79,30 @@ describe('sendEmailOtp', () => {
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
-  it('tags real attempts before sending and keeps proof mail out of real recovery', async () => {
-    vi.stubEnv('VERCEL_ENV', 'production');
-    vi.stubEnv('AUTH_OTP_DELIVERY_ENABLED', 'true');
-    ledger.beginOtpDelivery.mockResolvedValue('opaque-id');
-    mockSendEmail.mockResolvedValue({
-      success: true,
-      messageId: 'provider-id',
-    });
-    await sendEmailOtp(input);
-    await sendEmailOtp({
-      ...input,
-      email: 'signup+synthetic-canary-' + 'a'.repeat(20) + '@inbound.jov.ie',
-    });
-    expect(ledger.beginOtpDelivery).toHaveBeenCalledTimes(1);
-    expect(
-      mockSendEmail.mock.calls.map(([options]) => options.otpRequestId)
-    ).toEqual(['opaque-id', undefined]);
-    expect(ledger.beginOtpDelivery.mock.invocationCallOrder[0]).toBeLessThan(
-      mockSendEmail.mock.invocationCallOrder[0]
-    );
-  });
+  it.each(['inbound.jov.ie', 'notify.jov.ie'])(
+    'tags real attempts before sending and keeps proof mail on %s out of real recovery',
+    async domain => {
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('AUTH_OTP_DELIVERY_ENABLED', 'true');
+      ledger.beginOtpDelivery.mockResolvedValue('opaque-id');
+      mockSendEmail.mockResolvedValue({
+        success: true,
+        messageId: 'provider-id',
+      });
+      await sendEmailOtp(input);
+      await sendEmailOtp({
+        ...input,
+        email: 'signup+synthetic-canary-' + 'a'.repeat(20) + '@' + domain,
+      });
+      expect(ledger.beginOtpDelivery).toHaveBeenCalledTimes(1);
+      expect(
+        mockSendEmail.mock.calls.map(([options]) => options.otpRequestId)
+      ).toEqual(['opaque-id', undefined]);
+      expect(ledger.beginOtpDelivery.mock.invocationCallOrder[0]).toBeLessThan(
+        mockSendEmail.mock.invocationCallOrder[0]
+      );
+    }
+  );
 
   it('sends the code and logs a redacted sent outcome', async () => {
     mockSendEmail.mockResolvedValueOnce({ success: true, messageId: 'msg_1' });

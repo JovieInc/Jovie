@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isInboxProofRecipient } from '@/lib/accounts/inbox-recipient';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
 import { isSyntheticCanaryRecipient } from '@/lib/utils/email';
@@ -60,7 +61,7 @@ export async function sendEmailOtp(input: EmailOtpSendInput): Promise<void> {
   // The controlled receiving subdomain must exercise real sending but
   // cannot close an incident for real recipients.
   const tracker =
-    !input.email.toLowerCase().endsWith('@inbound.jov.ie') &&
+    !isInboxProofRecipient(input.email.toLowerCase()) &&
     env.VERCEL_ENV === 'production' &&
     env.AUTH_OTP_DELIVERY_ENABLED === 'true'
       ? await import('./otp-delivery.server')
