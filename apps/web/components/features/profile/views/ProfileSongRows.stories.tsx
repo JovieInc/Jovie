@@ -41,41 +41,23 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function rows(...releases: PublicRelease[]): Story {
+  return { args: { releases } };
+}
+
+const nightFerry = makeRelease(2, { title: 'Night Ferry' });
 export const Default: Story = {};
-
-/** Empty: no slug, so the list renders nothing. */
-export const EmptyRows: Story = {
-  args: { releases: [makeRelease(1, { slug: '' })] },
-};
-
-/** Partial: some rows have no year. */
-export const PartialNoYear: Story = {
-  args: {
-    releases: [
-      makeRelease(1, { title: 'Night Ferry' }),
-      makeRelease(2, { title: 'Glass Coast', releaseDate: null }),
-    ],
-  },
-};
-
-/** Long content: a long title wraps to two lines and is never cut off. */
-export const LongContentTitle: Story = {
-  args: {
-    releases: [
-      makeRelease(1, { title: 'Glass Coast (Harbour Lights Remix)' }),
-      makeRelease(2, { title: 'Night Ferry' }),
-    ],
-  },
-};
-
-/** RTL: the year stays on the trailing edge. */
+export const EmptyRows: Story = rows(makeRelease(1, { slug: '' }));
+export const PartialNoYear: Story = rows(
+  ...meta.args.releases,
+  makeRelease(2, { title: 'Glass Coast', releaseDate: null })
+);
+export const LongContentTitle: Story = rows(
+  makeRelease(1, { title: 'Glass Coast (Harbour Lights Remix)' }),
+  nightFerry
+);
 export const RtlOverflow: Story = {
-  args: {
-    releases: [
-      makeRelease(1, { title: 'الإصدار الجديد' }),
-      makeRelease(2, { title: 'Night Ferry' }),
-    ],
-  },
+  ...rows(makeRelease(1, { title: 'الإصدار الجديد' }), nightFerry),
   decorators: [
     Story => (
       <div dir='rtl' lang='ar' className='bg-base p-6'>

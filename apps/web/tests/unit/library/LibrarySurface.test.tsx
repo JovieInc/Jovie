@@ -193,6 +193,12 @@ function clickGridView() {
   fireEvent.click(screen.getByRole('radio', { name: 'Grid View' }));
 }
 
+async function openFiles(tab: HTMLElement) {
+  fireEvent.click(tab);
+  await vi.dynamicImportSettled();
+  await waitFor(() => expect(tab).toHaveAttribute('aria-selected', 'true'));
+}
+
 async function showMoreColumns() {
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Display' }));
@@ -317,9 +323,7 @@ describe('LibrarySurface', () => {
   beforeEach(() => {
     founderDoor.chatMode = undefined;
     window.localStorage.clear();
-    // Grid is the shipped default view mode; most tests below exercise the
-    // list renderer, so seed the persisted preference explicitly instead of
-    // depending on the default.
+    // Seed list mode for tests of the list renderer.
     window.localStorage.setItem(LIBRARY_VIEW_MODE_STORAGE_KEY, 'list');
     navigationMock.searchParams = new URLSearchParams();
     audioMock.playbackState = { ...audioMock.basePlaybackState };
@@ -630,9 +634,7 @@ describe('LibrarySurface', () => {
       screen.getByRole('button', { name: /Large cards/u }),
       { square: true }
     );
-    // The view slider (2026-09-25 header/toolbar IA) is a single fixed-size
-    // sliding control rather than three independently-densified buttons. It
-    // sits at the same 28px visible size as every other desktop control.
+    // The view slider uses a single fixed 28px control.
     for (const name of ['Grid View', 'List View', 'Table View']) {
       const visibleOption = screen
         .getByRole('radio', { name })
@@ -900,7 +902,7 @@ describe('LibrarySurface', () => {
     expect(trigger.tagName).toBe('BUTTON');
   });
 
-  it('renders release assets with grid cards and a read-only detail drawer', () => {
+  it('renders release assets with grid cards and a read-only detail drawer', async () => {
     renderLibrary([buildAsset()]);
     clickGridView();
 
@@ -927,7 +929,7 @@ describe('LibrarySurface', () => {
       'href',
       'https://open.spotify.com/album/take-me-over'
     );
-    fireEvent.click(drawer.getByRole('tab', { name: 'Files' }));
+    await openFiles(drawer.getByRole('tab', { name: 'Files' }));
     expect(
       drawer.getAllByRole('button', {
         name: /Play Preview for Take Me Over/u,
@@ -980,10 +982,9 @@ describe('LibrarySurface', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View Tour video' }));
 
     const drawer = within(screen.getByTestId('library-asset-drawer'));
-    expect(drawer.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
+    expect(
+      drawer.getByRole('tab', { name: 'Overview', selected: true })
+    ).toBeVisible();
     expect(drawer.getByText('Related Work')).toBeVisible();
     expect(drawer.getByRole('combobox')).toBeVisible();
     expect(drawer.getByRole('button', { name: 'Tag' })).toBeVisible();
@@ -1533,7 +1534,7 @@ describe('LibrarySurface', () => {
         expect(drawer.queryByText('Wrong artist match')).toBeNull()
       );
       expect(Boolean(drawer.queryByText('Activity'))).toBe(hasDownload);
-      fireEvent.click(drawer.getByRole('tab', { name: 'Files' }));
+      await openFiles(drawer.getByRole('tab', { name: 'Files' }));
       fireEvent.click(drawer.getByRole('tab', { name: 'Overview' }));
       expect(drawer.queryByText('Wrong artist match')).toBeNull();
       expect(Boolean(drawer.queryByText('Activity'))).toBe(hasDownload);
@@ -1544,7 +1545,7 @@ describe('LibrarySurface', () => {
     }
   );
 
-  it('resets to scoped Overview data synchronously when selection changes', () => {
+  it('resets to scoped Overview data synchronously when selection changes', async () => {
     const postReleaseBundle: LibraryPostReleaseBundle = {
       downloads: [
         {
@@ -1581,23 +1582,22 @@ describe('LibrarySurface', () => {
 
     fireEvent.click(screen.getByTestId('library-release-row-release-a'));
     let drawer = within(screen.getByTestId('library-asset-drawer'));
-    fireEvent.click(drawer.getByRole('tab', { name: 'Files' }));
+    await openFiles(drawer.getByRole('tab', { name: 'Files' }));
     expect(drawer.getAllByTestId(/^library-file-download:/)).toHaveLength(1);
     expect(drawer.getByText('a.zip')).toBeInTheDocument();
     expect(drawer.queryByText('b-one.zip')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('library-release-row-release-b'));
     drawer = within(screen.getByTestId('library-asset-drawer'));
-    expect(drawer.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
+    expect(
+      drawer.getByRole('tab', { name: 'Overview', selected: true })
+    ).toBeVisible();
     expect(drawer.getByTestId('library-asset-entity-header')).toHaveTextContent(
       'Release B'
     );
     expect(drawer.queryByText('a.zip')).not.toBeInTheDocument();
 
-    fireEvent.click(drawer.getByRole('tab', { name: 'Files' }));
+    await openFiles(drawer.getByRole('tab', { name: 'Files' }));
     expect(drawer.getAllByTestId(/^library-file-download:/)).toHaveLength(2);
     expect(drawer.getByText('b-one.zip')).toBeInTheDocument();
     expect(drawer.getByText('b-two.zip')).toBeInTheDocument();
@@ -1647,6 +1647,7 @@ describe('LibrarySurface', () => {
     );
 
     await user.click(drawer.getByRole('tab', { name: 'Files' }));
+    await drawer.findByTestId('library-files-panel');
     drawer.getByRole('tabpanel').scrollTop = 500;
     expect(
       drawer.getByTestId('library-asset-share-url-release-a')
@@ -1673,12 +1674,12 @@ describe('LibrarySurface', () => {
     fireEvent.click(drawer.getByTestId('library-share-create-cancel'));
     expect(drawer.queryByTestId('work-private-share')).toBeNull();
 
-    fireEvent.click(drawer.getByRole('tab', { name: 'Files' }));
+    await openFiles(drawer.getByRole('tab', { name: 'Files' }));
     expect(drawer.queryByText('Share Files')).toBeNull();
     expect(drawer.queryByTestId('library-share-create-trigger')).toBeNull();
   });
 
-  it('jumps to Files and opens the picker on Cmd+U from the Overview tab', () => {
+  it('jumps to Files and opens the picker on Cmd+U from the Overview tab', async () => {
     const click = vi
       .spyOn(HTMLInputElement.prototype, 'click')
       .mockImplementation(() => undefined);
@@ -1689,11 +1690,10 @@ describe('LibrarySurface', () => {
 
       fireEvent.keyDown(document, { key: 'u', metaKey: true });
 
-      expect(drawer.getByRole('tab', { name: 'Files' })).toHaveAttribute(
-        'aria-selected',
-        'true'
-      );
-      expect(click).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+      expect(
+        drawer.getByRole('tab', { name: 'Files', selected: true })
+      ).toBeVisible();
     } finally {
       click.mockRestore();
     }
@@ -1732,7 +1732,7 @@ describe('LibrarySurface', () => {
     );
   });
 
-  it('uses shell focus tokens for library cards and drawer actions', () => {
+  it('uses shell focus tokens for library cards and drawer actions', async () => {
     renderLibrary([buildAsset()]);
     clickGridView();
 
@@ -1754,7 +1754,7 @@ describe('LibrarySurface', () => {
     const overflowButton = drawer.getByRole('button', {
       name: 'More actions',
     });
-    fireEvent.click(drawer.getByRole('tab', { name: 'Files' }));
+    await openFiles(drawer.getByRole('tab', { name: 'Files' }));
     const [previewButton] = drawer.getAllByRole('button', {
       name: /Play Preview for Take Me Over/u,
     });
@@ -1990,7 +1990,7 @@ describe('LibrarySurface', () => {
     });
   });
 
-  it('renders a right-rail audio dropzone when a release is missing audio', () => {
+  it('renders a right-rail audio dropzone when a release is missing audio', async () => {
     renderLibrary([
       buildAsset({
         previewUrl: null,
@@ -1999,10 +1999,9 @@ describe('LibrarySurface', () => {
     ]);
 
     fireEvent.click(screen.getByTestId('library-release-row-release-1'));
-    fireEvent.click(screen.getByRole('tab', { name: 'Files' }));
+    await openFiles(screen.getByRole('tab', { name: 'Files' }));
 
-    // Missing audio is not a broken state — acquisition sits behind the one
-    // Attach File control, which opens from anywhere in the rail with Cmd+U.
+    // The shared Attach File control owns Cmd+U even when audio is missing.
     expect(screen.getByTestId('library-files-list')).toBeInTheDocument();
     expect(screen.queryByTestId('library-audio-dropzone')).toBeNull();
     expect(screen.getByTestId('library-attach-file')).toBeInTheDocument();
@@ -2047,7 +2046,7 @@ describe('LibrarySurface', () => {
     ]);
 
     fireEvent.click(screen.getByTestId('library-release-row-release-1'));
-    fireEvent.click(screen.getByRole('tab', { name: 'Files' }));
+    await openFiles(screen.getByRole('tab', { name: 'Files' }));
     fireEvent.change(screen.getByTestId('library-attach-file-input'), {
       target: {
         files: [
