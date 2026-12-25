@@ -290,7 +290,7 @@ export const MENU_SEARCH_ICON_BASE =
   'pointer-events-none absolute inset-y-0 start-2.5 my-auto size-4 text-tertiary-token';
 
 export const MENU_SEARCH_INPUT_BASE =
-  'h-8 w-full border-0 bg-transparent ps-8.5 pe-7 text-xs text-primary-token placeholder:text-tertiary-token focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0';
+  'h-8 w-full border-0 bg-transparent ps-(--menu-search-text-start) pe-7 text-xs text-primary-token placeholder:text-tertiary-token focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0';
 
 export const MENU_SEARCH_CLEAR_BUTTON_BASE =
   'absolute inset-y-0 end-1.5 my-auto inline-flex h-6 w-6 items-center justify-center rounded-full text-tertiary-token transition-colors duration-fast ease-interactive hover:bg-surface-2 hover:text-primary-token focus-visible:outline-none focus-visible:bg-surface-2 focus-visible:ring-1 focus-visible:ring-focus/35';

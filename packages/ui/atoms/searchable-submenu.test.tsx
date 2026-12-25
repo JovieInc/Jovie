@@ -432,7 +432,7 @@ describe('SearchableSubmenu', () => {
 
     await user.hover(screen.getByText('Choose platform'));
     const input = await screen.findByRole('combobox', { name: 'Search...' });
-    expect(input).toHaveClass('ps-8.5', 'pe-7');
+    expect(input).toHaveClass('ps-(--menu-search-text-start)', 'pe-7');
     expect(input.previousElementSibling).toHaveClass('start-2.5', 'size-4');
     await user.type(input, 'apple', { skipClick: true });
 

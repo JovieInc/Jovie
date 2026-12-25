@@ -3216,6 +3216,13 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
    SPACING SYSTEM (8px grid)
    ============================================ */
 :root {
+  /* Menu row inset + search icon + label gap. */
+  --menu-search-text-start: calc(
+    var(--space-2-5) +
+    var(--space-4) +
+    var(--space-2)
+  );
+
   --space-0: 0;
   --space-px: 1px;
   --space-0-5: 0.125rem;
