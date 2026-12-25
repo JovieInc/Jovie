@@ -6,6 +6,7 @@ import {
   Workspace,
   withAudienceShell,
 } from '@/tests/fixtures/audience-workspace';
+import { AudienceOverview } from './AudienceOverview';
 import { makeAudienceOverview } from './AudienceOverview.fixtures';
 
 const meta = {
@@ -33,6 +34,7 @@ export const OnePerson: Story = { args: makeAudienceOverview(1, 48, 1) };
 export const FullAudience: Story = {
   args: makeAudienceOverview(1204, 312, 86),
 };
+/** Twenty people, every row filled. */
 export const TwentyPeople: Story = { args: makeAudienceOverview(20, 312, 9) };
 
 /** 5,000 people: the number, the sentence and the chart scale; the first page has fifty rows. */
@@ -51,8 +53,8 @@ export const RtlDocument: Story = {
     })),
   },
   render: args => (
-    <div dir='rtl' className='flex h-screen w-full bg-base'>
-      <Workspace {...args} />
+    <div dir='rtl' className='flex h-screen bg-base'>
+      <AudienceOverview {...args} />
     </div>
   ),
 };
