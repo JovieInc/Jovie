@@ -26,6 +26,7 @@ export interface ClaimedOnboardingArtist {
 }
 
 export interface ClaimedOnboardingState {
+  readonly scratchName?: string;
   readonly profileDraft?: OnboardingProfileDraft | null;
   readonly catalogPreview?: OnboardingCatalogPreview | null;
   readonly artist: ClaimedOnboardingArtist | null;
@@ -121,6 +122,7 @@ function readInterviewSignal(
 export function deriveClaimedOnboardingStateFromToolEvents(
   events: readonly PersistedToolEvent[]
 ): ClaimedOnboardingState {
+  let scratchName: string | null = null;
   let artist: ClaimedOnboardingArtist | null = null;
   let catalogPreview: OnboardingCatalogPreview | null = null;
   let confirmedHandle: string | null = null;
@@ -136,12 +138,14 @@ export function deriveClaimedOnboardingStateFromToolEvents(
       profileDraft = readOnboardingProfileDraft(output) ?? profileDraft;
       const nextArtist = readArtist(output);
       if (nextArtist) {
+        scratchName = null;
         artist = nextArtist;
         catalogPreview = readOnboardingCatalogPreview(output.catalogPreview);
       }
 
       // "Not me", then no Spotify: the rejected artist is never claimed.
       if (output.action === WIDGET_COMPLETION_ACTIONS.SPOTIFY_SKIPPED) {
+        scratchName = asString(output.scratchName);
         artist = null;
         catalogPreview = null;
       }
@@ -166,6 +170,7 @@ export function deriveClaimedOnboardingStateFromToolEvents(
   }
 
   return {
+    ...(scratchName ? { scratchName } : {}),
     ...(profileDraft ? { profileDraft } : {}),
     ...(catalogPreview ? { catalogPreview } : {}),
     artist,

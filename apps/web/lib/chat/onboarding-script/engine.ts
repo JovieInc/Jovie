@@ -739,8 +739,10 @@ export async function decideFallbackTurn(
     !state.spotifyArtistId && isTypedSpotifySkip(priorPicker, latest);
   if (isNoneOfTheseEvent(latestEvent) || typedSkip) {
     const queryHint =
-      typeof priorPicker?.query === 'string' ? priorPicker.query : '';
+      latestEvent?.scratchName ??
+      (typeof priorPicker?.query === 'string' ? priorPicker.query : '');
     return buildSpotifySkipTurn({
+      scratchName: latestEvent?.scratchName,
       pick,
       handle:
         requestedHandleFrom(uiMessages, latest, true) ??

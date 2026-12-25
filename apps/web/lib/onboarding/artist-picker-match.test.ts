@@ -19,6 +19,23 @@ function artist(
 }
 
 describe('assessArtistPickerMatch', () => {
+  it('rejects a different surname even for a high similarity score', () => {
+    const result = assessArtistPickerMatch({
+      query: 'Nora Vale',
+      results: [artist({ id: 'wrong', name: 'Nora Vane' })],
+    });
+    expect(result.candidates).toEqual([]);
+    expect(result.proposal).toBeNull();
+  });
+
+  it('keeps partial final words while typing', () => {
+    const result = assessArtistPickerMatch({
+      query: 'ivo lind',
+      results: [artist({ id: 'right', name: 'Ivo Lindqvist' })],
+    });
+    expect(result.candidates.map(row => row.artist.id)).toEqual(['right']);
+  });
+
   it('proposes a strong unique exact match', () => {
     const results = [
       artist({ id: 'billie', name: 'Billie Eilish', followers: 90_000_000 }),
@@ -59,9 +76,9 @@ describe('assessArtistPickerMatch', () => {
 
   it('forces disambiguation on a weak-but-close name match', () => {
     const assessment = assessArtistPickerMatch({
-      query: 'Taylor Swift',
+      query: 'Nora',
       results: [
-        artist({ id: 'other', name: 'Taylor Made Beats', followers: 12_000 }),
+        artist({ id: 'other', name: 'Nora Vale Trio', followers: 12_000 }),
       ],
     });
     expect(assessment.decision).toBe('disambiguate');
@@ -111,7 +128,7 @@ describe('assessArtistPickerMatch', () => {
     const assessment = assessArtistPickerMatch({
       query: 'hip hop',
       results: [
-        artist({ id: 'hiphop', name: 'Hiphop Tamizha', followers: 2_000_000 }),
+        artist({ id: 'hiphop', name: 'Hip Hop Acadia', followers: 2_000_000 }),
         artist({ id: 'wayne', name: 'Lil Wayne', followers: 40_000_000 }),
         artist({ id: 'drake', name: 'Drake', followers: 90_000_000 }),
       ],

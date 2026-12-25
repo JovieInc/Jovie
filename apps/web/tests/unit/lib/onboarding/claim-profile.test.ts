@@ -493,6 +493,32 @@ describe('materializeClaimedOnboardingProfile', () => {
     }
   );
 
+  it('saves the typed name independently of the chosen handle', async () => {
+    mockDeriveClaimedOnboardingStateFromMessageRows.mockReturnValueOnce({
+      artist: null,
+      scratchName: 'Nora Vale',
+      handle: 'noravalemusic',
+      socialLinks: [],
+      interviewSignals: [],
+    });
+    setupOwnedConversationAndMessages();
+    setupExistingProfileSelect(null);
+    const [inserted] = queueProfileInsert({ id: 'profile_new' });
+    queuePostPersistWrites();
+    await materializeClaimedOnboardingProfile({
+      userId: 'user_1',
+      conversationId: 'conv_1',
+      ipAddress: '127.0.0.1',
+      userAgent: 'vitest',
+    });
+    expect(inserted).toHaveBeenCalledWith(
+      expect.objectContaining({
+        displayName: 'Nora Vale',
+        username: 'noravalemusic',
+      })
+    );
+  });
+
   it('creates a profile using the proposed handle without a pre-insert availability check', async () => {
     setupOwnedConversationAndMessages();
     setupExistingProfileSelect(null);

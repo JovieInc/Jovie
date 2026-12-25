@@ -380,6 +380,7 @@ async function persistClaimedProfileWithHandleRetry({
               !requiresClaimVerification(verification.reach)
                 ? verification.artistName
                 : null) ??
+              state.scratchName ??
               existingProfile?.displayName ??
               handle,
             settings: buildOnboardingSettings(

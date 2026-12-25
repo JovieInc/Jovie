@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, CompositeField, HostDrawnInput } from '@jovie/ui';
+import { Button, CompositeField, HostDrawnInput, PlainButton } from '@jovie/ui';
 import Image from 'next/image';
 import {
   type KeyboardEvent,
@@ -38,7 +38,7 @@ export interface OnboardingWhoStepProps {
   /** A send is in flight: the page stays, choices wait. */
   readonly disabled?: boolean;
   readonly onSelectArtist: (artist: OnboardingArtistSelection) => void;
-  readonly onStartFromScratch: () => void;
+  readonly onStartFromScratch: (name: string) => void;
   /** A pasted Spotify artist link goes to the server as typed, unparsed here. */
   readonly onSubmitLink: (url: string) => void;
   /** Security check shown before the first send needs it. */
@@ -188,11 +188,17 @@ export function OnboardingWhoStep({
     onSubmitLink(pastedLink);
   };
 
+  const startPage = () => {
+    if (disabled || chosenRef.current) return;
+    onStartFromScratch(trimmed);
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (event.key === 'Enter') {
       event.preventDefault();
       if (pastedLink) submitLink();
+      else if (noMatch) startPage();
       else choose(activeArtist);
       return;
     }
@@ -288,7 +294,7 @@ export function OnboardingWhoStep({
           aria-live='polite'
           className={cn(
             'min-h-5 text-xs leading-5 text-tertiary-token',
-            showMatches && 'sr-only'
+            (showMatches || noMatch) && 'sr-only'
           )}
           data-testid='onboarding-who-status'
         >
@@ -360,6 +366,27 @@ export function OnboardingWhoStep({
           })}
         </div>
 
+        {noMatch ? (
+          <PlainButton
+            type='button'
+            className='flex min-h-16 w-full max-w-80 items-center gap-3 bg-surface-1 rounded-xl px-3 py-2 text-left'
+            disabled={disabled}
+            onClick={startPage}
+          >
+            <span className='min-w-0 flex-1'>
+              <span dir='auto' className='block truncate text-sm'>
+                {trimmed}
+              </span>
+              <span className='block text-xs text-secondary-token'>
+                You’re new here. Start your page
+              </span>
+            </span>
+            <span aria-hidden='true' className='text-xs text-tertiary-token'>
+              Return
+            </span>
+          </PlainButton>
+        ) : null}
+
         {pastedLink ? (
           <Button
             type='button'
@@ -393,17 +420,15 @@ export function OnboardingWhoStep({
         ) : null}
       </div>
 
-      <Button
+      <PlainButton
         type='button'
-        variant='ghost'
-        size='sm'
-        className='shrink-0'
-        onClick={onStartFromScratch}
+        className='min-h-11 shrink-0 px-3 text-sm text-secondary-token hover:text-primary-token'
+        onClick={startPage}
         disabled={disabled}
         data-testid='onboarding-who-scratch'
       >
         {WHO_STEP_SCRATCH_LABEL}
-      </Button>
+      </PlainButton>
     </div>
   );
 }
