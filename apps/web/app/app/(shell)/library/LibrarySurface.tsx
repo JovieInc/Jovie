@@ -1008,7 +1008,6 @@ function LibraryFilterPanel({
       });
     return (
       <CommonDropdown
-        size='compact'
         items={items}
         trigger={trigger}
         open={open}

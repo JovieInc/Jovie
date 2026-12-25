@@ -51,7 +51,6 @@ export function SortDropdown({
   }
   return (
     <CommonDropdown
-      size='compact'
       items={items}
       trigger={
         <PageToolbarActionButton

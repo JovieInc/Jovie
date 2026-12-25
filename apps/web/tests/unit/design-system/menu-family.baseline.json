@@ -28,7 +28,7 @@
     "select": 1
   },
   "apps/web/app/app/(shell)/library/LibrarySurface.tsx": {
-    "paint": 3
+    "paint": 2
   },
   "apps/web/app/app/(shell)/library/YouTubeAssetDrawerPanels.tsx": {
     "select": 1
