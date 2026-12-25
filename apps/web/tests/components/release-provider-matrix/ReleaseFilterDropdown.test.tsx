@@ -24,8 +24,7 @@ import type { ReleaseType } from '@/lib/discography/types';
 // ── Mock dependencies ──
 
 vi.mock('@jovie/ui', async () => {
-  const { PlainButton, CompositeField, HostDrawnInput } =
-    await vi.importActual<typeof import('@jovie/ui')>('@jovie/ui');
+  const actual = await vi.importActual<typeof import('@jovie/ui')>('@jovie/ui');
   // Simple passthrough mocks for Radix dropdown primitives
   const Slot = ({
     children,
@@ -51,9 +50,7 @@ vi.mock('@jovie/ui', async () => {
   };
 
   return {
-    PlainButton,
-    CompositeField,
-    HostDrawnInput,
+    ...actual,
     Button: ({
       children,
       ...props
