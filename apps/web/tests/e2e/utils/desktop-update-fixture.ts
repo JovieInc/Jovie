@@ -68,12 +68,12 @@ export async function fireDesktopUpdate(
   event: 'available' | 'downloaded'
 ) {
   await page.evaluate(name => {
-    const listener = (window as unknown as DesktopUpdateFixtureWindow)[name];
+    const fixture = window as unknown as DesktopUpdateFixtureWindow;
+    const listener = fixture[name];
     if (typeof listener !== 'function')
       throw new Error(`the shell never subscribed to update ${name}`);
     listener();
-    for (const send of (window as unknown as DesktopUpdateFixtureWindow)
-      .listeners) {
+    for (const send of fixture.listeners) {
       send(
         name === 'available'
           ? { state: 'downloading', percent: 50 }
