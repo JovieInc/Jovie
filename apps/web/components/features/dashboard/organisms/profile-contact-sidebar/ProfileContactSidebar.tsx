@@ -1210,7 +1210,7 @@ export function ProfileContactSidebar({
         {failed ? (
           <PageErrorState
             title='Your profile couldn’t load'
-            message='Reload the page to try again.'
+            message='Check your connection and try again.'
             actionLabel='Reload page'
           />
         ) : mode === 'view' ? (
