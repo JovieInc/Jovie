@@ -5,6 +5,7 @@ import {
   mergeAudienceTags,
 } from '@/app/api/audience/lib/audience-utils';
 import { isSmartLinkCrawler } from '@/lib/analytics/smart-link-admission';
+import { anonymousMember } from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import { appendSourceUtmParams } from '@/lib/audience/source-links';
 import {
@@ -142,6 +143,7 @@ async function resolveAudienceMemberId(
     .where(
       and(
         eq(audienceMembers.creatorProfileId, input.creatorProfileId),
+        anonymousMember(),
         eq(audienceMembers.fingerprint, input.fingerprint)
       )
     )

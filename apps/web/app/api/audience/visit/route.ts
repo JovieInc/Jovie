@@ -11,6 +11,7 @@ import {
   validateTrackingToken,
 } from '@/lib/analytics/tracking-token';
 import { isVisitorBlocked } from '@/lib/audience/block-check';
+import { anonymousMember } from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import {
   type DbOrTransaction,
@@ -557,6 +558,7 @@ export async function POST(request: NextRequest) {
             .where(
               and(
                 eq(audienceMembers.creatorProfileId, profileId),
+                anonymousMember(),
                 eq(audienceMembers.fingerprint, fingerprint)
               )
             )
@@ -725,6 +727,7 @@ export async function POST(request: NextRequest) {
                 .where(
                   and(
                     eq(audienceMembers.creatorProfileId, profileId),
+                    anonymousMember(),
                     eq(audienceMembers.fingerprint, fingerprint)
                   )
                 )

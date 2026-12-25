@@ -14,7 +14,10 @@ import {
   resolveAudienceClickObjectType,
   resolveAudienceClickVerb,
 } from '@/lib/audience/click-event-helpers';
-import { audienceMemberInProfile } from '@/lib/audience/member-scope';
+import {
+  anonymousMember,
+  audienceMemberInProfile,
+} from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import { type DbOrTransaction, db } from '@/lib/db';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
@@ -75,7 +78,9 @@ async function findAudienceMember(
         tags: audienceMembers.tags,
       })
       .from(audienceMembers)
-      .where(audienceMemberInProfile(explicitId, profileId))
+      .where(
+        and(anonymousMember(), audienceMemberInProfile(explicitId, profileId))
+      )
       .limit(1);
 
     if (result) {
@@ -99,6 +104,7 @@ async function findAudienceMember(
     .where(
       and(
         eq(audienceMembers.creatorProfileId, profileId),
+        anonymousMember(),
         eq(audienceMembers.fingerprint, fingerprint)
       )
     )

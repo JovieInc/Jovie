@@ -1,8 +1,8 @@
 import { and, sql as drizzleSql, eq, inArray, or } from 'drizzle-orm';
 import { revalidateTag } from 'next/cache';
-import { createFingerprint } from '@/app/api/audience/lib/audience-utils';
 import { AUDIENCE_IDENTIFIED_COOKIE, BASE_URL } from '@/constants/app';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
+import { fanSignupQuery } from '@/lib/audience/fan-identity';
 import { createAudienceDataTag } from '@/lib/cache/tags';
 import { db } from '@/lib/db';
 import {
@@ -208,31 +208,10 @@ async function isSmsSubscribeSuppressed(
 
 async function upsertAudienceMemberBestEffort(
   artist_id: string,
-  normalizedEmail: string,
-  subscriptionId: string,
-  visitorFingerprint: string | null = null
+  normalizedEmail: string
 ): Promise<void> {
   try {
-    await db.execute(drizzleSql`
-      WITH existing AS (
-        UPDATE audience_members
-        SET last_seen_at = now(), updated_at = now()
-        WHERE creator_profile_id = ${artist_id} AND email = ${normalizedEmail}
-        RETURNING id
-      ), identified AS (
-        UPDATE audience_members
-        SET type = 'email', display_name = 'Subscriber', email = ${normalizedEmail},
-            last_seen_at = now(), updated_at = now()
-        WHERE creator_profile_id = ${artist_id} AND fingerprint = ${visitorFingerprint}
-          AND type = 'anonymous' AND email IS NULL AND phone IS NULL
-          AND NOT EXISTS (SELECT FROM existing)
-        RETURNING id
-      )
-      INSERT INTO audience_members (creator_profile_id, fingerprint, type, display_name, email, visits)
-      SELECT ${artist_id}, ${`fan:${subscriptionId}`}, 'email', 'Subscriber', ${normalizedEmail}, 0
-      WHERE NOT EXISTS (SELECT FROM existing) AND NOT EXISTS (SELECT FROM identified)
-      ON CONFLICT (creator_profile_id, fingerprint) DO NOTHING
-    `);
+    await db.execute(fanSignupQuery(artist_id, { email: normalizedEmail }));
   } catch (error) {
     void captureError(
       'Notifications audience member upsert failed (best-effort)',
@@ -740,7 +719,7 @@ export const subscribeToNotificationsDomain = async (
       smsConsentAt
     );
 
-    const [saved] = await db
+    await db
       .insert(notificationSubscriptions)
       .values(
         buildSubscriptionValues({
@@ -763,12 +742,7 @@ export const subscribeToNotificationsDomain = async (
       .returning({ id: notificationSubscriptions.id });
 
     if (channel === 'email' && normalizedEmail) {
-      await upsertAudienceMemberBestEffort(
-        artist_id,
-        normalizedEmail,
-        saved.id,
-        createFingerprint(ipAddress, getHeader(context.headers, 'user-agent'))
-      );
+      await upsertAudienceMemberBestEffort(artist_id, normalizedEmail);
     }
 
     // JOV-1842: propagate denormalized alert state to audience_members so the
@@ -909,11 +883,7 @@ export const verifyEmailOtpDomain = async (
     return buildValidationErrorResponse('Invalid verification code');
   }
 
-  await upsertAudienceMemberBestEffort(
-    parsed.data.artist_id,
-    normalizedEmail,
-    subscription.id
-  );
+  await upsertAudienceMemberBestEffort(parsed.data.artist_id, normalizedEmail);
 
   // JOV-1842: propagate confirmed alert state to audience_members.
   await syncAudienceAlertState(parsed.data.artist_id, {

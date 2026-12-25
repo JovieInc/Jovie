@@ -6,6 +6,7 @@ import {
   resolveAudienceClickObjectType,
   resolveAudienceClickVerb,
 } from '@/lib/audience/click-event-helpers';
+import { anonymousMember } from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import {
   COOKIE_BANNER_REQUIRED_COOKIE,
@@ -197,6 +198,7 @@ async function upsertAudienceMember(
         .where(
           and(
             eq(audienceMembers.creatorProfileId, opts.profileId),
+            anonymousMember(),
             eq(audienceMembers.fingerprint, opts.fingerprint)
           )
         )
