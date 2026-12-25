@@ -196,9 +196,7 @@ function clickGridView() {
 async function showMoreColumns() {
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Display' }));
-  await user.click(
-    screen.getByRole('menuitemcheckbox', { name: 'More Columns' })
-  );
+  await user.click(screen.getByRole('menuitem', { name: 'More Columns' }));
   await user.keyboard('{Escape}');
 }
 

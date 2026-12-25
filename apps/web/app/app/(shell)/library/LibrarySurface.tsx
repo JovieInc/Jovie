@@ -116,6 +116,7 @@ import {
   useContainerWidth,
 } from '@/components/organisms/table';
 import { TableDependencyGuide } from '@/components/organisms/table/atoms/TableDependencyGuide';
+import { PageToolbarDivider } from '@/components/organisms/table/molecules/PageToolbarParts';
 import {
   PageToolbarAddMenu,
   type PageToolbarAppliedFilter,
@@ -1397,22 +1398,20 @@ function LibraryToolbar({
             suggestions={suggestedFilters}
             hidden={filtersOpen}
           />
+          {/* The status bar owns the count from sm up. */}
+          <span
+            className={cn(
+              PAGE_TOOLBAR_META_TEXT_CLASS,
+              'whitespace-nowrap sm:hidden'
+            )}
+            data-testid='library-toolbar-count'
+          >
+            {visibleCount}
+            {visibleCount === totalCount ? '' : ` of ${totalCount}`} visible
+          </span>
         </div>
       }
-      meta={
-        // One count per breakpoint: the status bar owns it from sm up.
-        <span
-          className={cn(
-            PAGE_TOOLBAR_META_TEXT_CLASS,
-            'whitespace-nowrap sm:hidden'
-          )}
-          data-testid='library-toolbar-count'
-        >
-          {visibleCount}
-          {visibleCount === totalCount ? '' : ` of ${totalCount}`} visible
-        </span>
-      }
-      view={
+      end={
         <>
           <DisplayDropdown
             sortLabels={SORT_LABELS}
@@ -1433,10 +1432,7 @@ function LibraryToolbar({
             />
           ) : null}
           {compact ? null : <ViewToggle view={view} onView={onView} />}
-        </>
-      }
-      actions={
-        <>
+          <PageToolbarDivider />
           <Button asChild variant='ghost' size='sm'>
             <Link
               href={`${APP_ROUTES.LIBRARY}?view=approved-photos`}
@@ -1455,24 +1451,22 @@ function LibraryToolbar({
           <PageToolbarSearch
             label='Search Work'
             param={LIBRARY_SEARCH_PARAM}
-            className='@max-5xl/work:w-28'
+            className='@max-5xl/work:w-28 @max-2xl/work:flex-1'
+          />
+          <PageToolbarAddMenu
+            label={isImportingYouTube ? 'Importing…' : 'Add'}
+            options={buildLibraryAddOptions({
+              canSyncSpotify,
+              isSyncingSpotify,
+              onSyncSpotify,
+              youtubeConnected,
+              isImportingYouTube,
+              youtubeImportDisabled,
+              onImportYouTube,
+              onOpenLedger,
+            })}
           />
         </>
-      }
-      primaryAction={
-        <PageToolbarAddMenu
-          label={isImportingYouTube ? 'Importing…' : 'Add'}
-          options={buildLibraryAddOptions({
-            canSyncSpotify,
-            isSyncingSpotify,
-            onSyncSpotify,
-            youtubeConnected,
-            isImportingYouTube,
-            youtubeImportDisabled,
-            onImportYouTube,
-            onOpenLedger,
-          })}
-        />
       }
     />
   );

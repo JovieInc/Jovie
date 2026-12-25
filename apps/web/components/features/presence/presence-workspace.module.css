@@ -115,7 +115,7 @@
   }
   .identityContainer .identityLabel {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) fit-content(60%);
     grid-template-rows: 1rem 1rem;
     width: 100%;
   }
@@ -129,7 +129,6 @@
     padding-inline: 0.75rem;
   }
   .identityContainer .identityLabel > [data-testid="presence-page-identity"] {
-    max-width: 5rem;
     line-height: 1rem;
   }
   .identityContainer .mobileStatus {

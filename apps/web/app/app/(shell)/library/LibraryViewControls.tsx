@@ -41,20 +41,25 @@ export function DisplayDropdown({
     selected: sort === key,
     onClick: () => onSort(key),
   }));
+  items.unshift({ id: 'sort-order', type: 'label', label: 'Sort By' });
   if (columns) {
     items.push(
       { id: 'columns-divider', type: 'separator' },
       {
         id: 'columns',
-        type: 'checkbox',
+        type: 'action',
         label: 'More Columns',
-        checked: columns.expanded,
-        onCheckedChange: columns.onChange,
+        selected: columns.expanded,
+        closeOnSelect: false,
+        onClick: () => columns.onChange(!columns.expanded),
       }
     );
   }
   if (compactView) {
-    items.push({ id: 'view', type: 'separator' });
+    items.push(
+      { id: 'view-divider', type: 'separator' },
+      { id: 'view', type: 'label', label: 'View' }
+    );
     for (const option of LIBRARY_VIEW_MODE_OPTIONS) {
       items.push({
         id: option.value,

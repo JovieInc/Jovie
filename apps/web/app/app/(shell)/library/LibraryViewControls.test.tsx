@@ -27,6 +27,7 @@ it('offers sorting and view selection from the same compact trigger', async () =
   );
   const trigger = screen.getByRole('button', { name: 'Display' });
   await user.click(trigger);
+  expect(await screen.findByText('Sort By')).toBeVisible();
   await user.click(await screen.findByRole('menuitem', { name: 'Title' }));
   expect(onSort).toHaveBeenCalledWith('title');
   expect(onView).not.toHaveBeenCalled();
@@ -37,6 +38,7 @@ it('offers sorting and view selection from the same compact trigger', async () =
 
   trigger.focus();
   await user.keyboard('{Enter}');
+  expect(await screen.findByText('View')).toBeVisible();
   const views = await screen.findAllByRole('menuitem', { name: / View$/ });
   expect(views.map(item => item.textContent)).toEqual([
     'Grid View',
@@ -51,10 +53,10 @@ it('offers sorting and view selection from the same compact trigger', async () =
   await user.keyboard('{Enter}');
   expect(onView).toHaveBeenLastCalledWith('list');
   await user.click(trigger);
-  const columns = await screen.findByRole('menuitemcheckbox', {
+  const columns = await screen.findByRole('menuitem', {
     name: 'More Columns',
   });
-  expect(columns).not.toBeChecked();
+  expect(columns).not.toHaveAttribute('data-selected', 'true');
   await user.click(columns);
   expect(onColumns).toHaveBeenCalledWith(true);
   expect(onSort).toHaveBeenCalledTimes(1);

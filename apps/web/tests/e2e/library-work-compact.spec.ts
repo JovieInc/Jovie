@@ -28,6 +28,17 @@ for (const width of [320, 390]) {
       'The first item title should fit in the phone viewport'
     ).toBe(true);
 
+    if (width === 390) {
+      await expect(
+        work.getByRole('radio', { name: 'Table View' })
+      ).toBeHidden();
+      const add = work.getByRole('button', { name: 'Add', exact: true });
+      const addBox = await add.boundingBox();
+      const searchBox = await search.boundingBox();
+      if (!addBox || !searchBox) throw new Error('Missing Work actions');
+      expect(width - addBox.x - addBox.width).toBeLessThanOrEqual(12);
+      expect(searchBox.width).toBeGreaterThan(140);
+    }
     const searchFits = await search.evaluate(input => {
       const { left, right } = input.getBoundingClientRect();
       return left >= 0 && right <= innerWidth;
@@ -85,6 +96,27 @@ test('Work keeps all stages and filters visible beside an open song at 1369px', 
   expect(menuBox.y).toBeLessThan(stageBox.y + stageBox.height);
   await menu.click();
   await expect(page.getByRole('menuitem', { name: 'Grid View' })).toBeVisible();
+  const menuPanel = page.getByRole('menu');
+  await expect(menuPanel.getByText('Sort By')).toBeVisible();
+  await expect(menuPanel.getByText('View', { exact: true })).toBeVisible();
+  const edges = await Promise.all(
+    ['Release Date', 'Title', 'Status', 'Providers', 'More Columns'].map(name =>
+      menuPanel
+        .getByText(name, { exact: true })
+        .evaluate(node => node.getBoundingClientRect().left)
+    )
+  );
+  expect(Math.max(...edges) - Math.min(...edges)).toBeLessThanOrEqual(1);
+  const columns = menuPanel.getByRole('menuitem', { name: 'More Columns' });
+  await columns.click();
+  await expect(columns).toHaveAttribute('data-selected', 'true');
+  const dateCheck = await menuPanel
+    .getByRole('menuitem', { name: 'Release Date' })
+    .locator('svg')
+    .boundingBox();
+  const columnsCheck = await columns.locator('svg').boundingBox();
+  if (!dateCheck || !columnsCheck) throw new Error('Missing selection checks');
+  expect(Math.abs(dateCheck.x - columnsCheck.x)).toBeLessThanOrEqual(1);
 });
 
 test('Work reveals a bare copy icon without shifting the title', async ({
