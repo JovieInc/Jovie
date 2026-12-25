@@ -24,6 +24,7 @@ describe('SpotifyAccountIdentity', () => {
     render(<SpotifyAccountIdentity displayName='Jovie Artist' />);
     const identity = screen.getByTestId('spotify-account-identity');
     expect(identity).toHaveTextContent('Jovie Artist');
+    expect(identity).toHaveTextContent('Spotify Jovie Artist');
     expect(identity.querySelector('[data-dsp-badge-stack]')).toHaveTextContent(
       'Spotify'
     );
