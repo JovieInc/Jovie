@@ -49,7 +49,6 @@ describe('Sentry Route Detector', () => {
       '/onboarding',
       '/onboarding/step-1',
       '/sso-callback',
-      '/artist-selection',
     ])('should return true for dashboard route: %s', pathname => {
       expect(isDashboardRoute(pathname)).toBe(true);
     });

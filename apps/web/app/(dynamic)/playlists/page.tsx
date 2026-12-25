@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { MarketingContainer } from '@/components/marketing';
 import { BASE_URL } from '@/constants/app';
 import { db } from '@/lib/db';
@@ -48,6 +49,7 @@ async function getPublishedPlaylists() {
 
 export default async function PlaylistsIndexPage() {
   const playlists = await getPublishedPlaylists();
+  if (playlists.length === 0) notFound();
 
   return (
     <MarketingContainer width='page' className='py-16'>
@@ -58,10 +60,7 @@ export default async function PlaylistsIndexPage() {
         Hyper-specific. Expertly curated. Featuring independent artists.
       </p>
 
-      <PlaylistGrid
-        playlists={playlists}
-        emptyMessage='No playlists published yet.'
-      />
+      <PlaylistGrid playlists={playlists} emptyMessage={null} />
     </MarketingContainer>
   );
 }

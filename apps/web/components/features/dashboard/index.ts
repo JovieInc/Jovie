@@ -1,5 +1,4 @@
 export {
-  ArtistSelectionForm,
   ListenNowForm,
   OnboardingFormWrapper,
   ProfileForm,
