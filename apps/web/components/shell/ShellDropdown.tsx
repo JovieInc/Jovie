@@ -12,13 +12,20 @@
 // content. Items registered via the FilterContext hide when their label
 // doesn't match. Submenu triggers stay visible (their contents may match).
 //
-// Selection vocabulary: cyan `before:` pill chip on selected RadioItem +
-// CheckboxItem (matches sidebar selection at shell-v1 page.tsx:241).
-//
 // Entity hover: rows rendered via .EntityItem reveal an EntityPopover next
 // to the row after a 200ms hover delay (or instantly on keyboard focus).
 // One popover at a time; pointer-bridge between row and popover.
 import { CompositeField, HostDrawnInput, PlainButton } from '@jovie/ui';
+import {
+  dropdownMenuContentClasses,
+  MENU_CHECK_SLOT,
+  MENU_ITEM_BASE,
+  MENU_ITEM_DESTRUCTIVE,
+  MENU_LABEL_BASE,
+  MENU_SEARCH_FIELD_BASE,
+  MENU_SEARCH_PREFIX_BASE,
+  MENU_SEPARATOR_BASE,
+} from '@jovie/ui/lib/dropdown-styles';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronRight, Link2, Search, X } from 'lucide-react';
 import {
@@ -109,14 +116,8 @@ const ENTITY_CLOSE_DELAY_MS = 120;
 // ---------------------------------------------------------------------------
 
 const CONTENT_CLASSES = cn(
-  'system-b-shell-dropdown-content',
-  'data-[state=open]:animate-in data-[state=closed]:animate-out',
-  'data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0',
-  'data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95',
-  'data-[side=bottom]:slide-in-from-top-1 data-[side=top]:slide-in-from-bottom-1',
-  'data-[side=right]:slide-in-from-left-1 data-[side=left]:slide-in-from-right-1',
-  'duration-fast ease-subtle',
-  'will-change-transform'
+  dropdownMenuContentClasses,
+  'system-b-shell-dropdown-content'
 );
 
 const SUB_CONTENT_CLASSES = cn(
@@ -124,12 +125,9 @@ const SUB_CONTENT_CLASSES = cn(
   'system-b-shell-dropdown-sub-content'
 );
 
-const ROW_BASE = cn('system-b-shell-dropdown-row');
+const ROW_BASE = cn(MENU_ITEM_BASE, 'system-b-shell-dropdown-row');
 
-const ROW_DANGER = cn('system-b-shell-dropdown-row-danger');
-
-// System B row-selection accent shared with shell list rows.
-const ROW_SELECTED = cn('system-b-shell-dropdown-row-selected');
+const ROW_DANGER = MENU_ITEM_DESTRUCTIVE;
 
 const ICON_CLASSES = 'system-b-shell-dropdown-icon';
 
@@ -368,8 +366,13 @@ function FilterInput({
 }: FilterInputProps) {
   return (
     <div className='system-b-shell-dropdown-filter'>
-      <CompositeField shape='md' size='sm' surface='shell'>
-        <Search className='h-3 w-3 text-tertiary-token' strokeWidth={2.25} />
+      <CompositeField
+        shape='md'
+        size='sm'
+        surface='shell'
+        className={MENU_SEARCH_FIELD_BASE}
+      >
+        <Search className={MENU_SEARCH_PREFIX_BASE} strokeWidth={2.25} />
         <HostDrawnInput
           ref={inputRef}
           value={value}
@@ -463,7 +466,7 @@ const ShellDropdownLabel = forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Label
     ref={ref}
-    className={cn('system-b-shell-dropdown-label', className)}
+    className={cn(MENU_LABEL_BASE, className)}
     {...props}
   />
 ));
@@ -479,7 +482,7 @@ const ShellDropdownSeparator = forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Separator
     ref={ref}
-    className={cn('system-b-shell-dropdown-separator', className)}
+    className={cn(MENU_SEPARATOR_BASE, className)}
     {...props}
   />
 ));
@@ -602,18 +605,15 @@ const ShellDropdownCheckboxItem = forwardRef<
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
-        className={cn('group', ROW_BASE, ROW_SELECTED)}
+        className={cn('group', ROW_BASE)}
       >
-        <span className='system-b-shell-dropdown-checkbox-indicator'>
-          <DropdownMenuPrimitive.ItemIndicator>
-            <Check
-              className='h-3 w-3 text-(--system-b-app-content-surface)'
-              strokeWidth={3}
-            />
-          </DropdownMenuPrimitive.ItemIndicator>
-        </span>
         <ItemBody label={label} description={description} />
         {shortcut ? <ShortcutChip>{shortcut}</ShortcutChip> : null}
+        <span className={MENU_CHECK_SLOT}>
+          <DropdownMenuPrimitive.ItemIndicator>
+            <Check aria-hidden='true' />
+          </DropdownMenuPrimitive.ItemIndicator>
+        </span>
       </DropdownMenuPrimitive.CheckboxItem>
     );
   }
@@ -646,22 +646,16 @@ const ShellDropdownRadioItem = forwardRef<
       ref={ref}
       value={value}
       disabled={disabled}
-      className={cn('group', ROW_BASE, ROW_SELECTED)}
+      className={cn('group', ROW_BASE)}
     >
-      {Icon ? (
-        <Icon className={ICON_CLASSES} strokeWidth={2.25} />
-      ) : (
-        <span className='h-3.5 w-3.5 shrink-0 grid place-items-center'>
-          <DropdownMenuPrimitive.ItemIndicator>
-            <Check
-              className='h-3 w-3 text-(--system-b-accent-cyan)'
-              strokeWidth={3}
-            />
-          </DropdownMenuPrimitive.ItemIndicator>
-        </span>
-      )}
+      {Icon ? <Icon className={ICON_CLASSES} strokeWidth={2.25} /> : null}
       <ItemBody label={label} description={description} />
       {shortcut ? <ShortcutChip>{shortcut}</ShortcutChip> : null}
+      <span className={MENU_CHECK_SLOT}>
+        <DropdownMenuPrimitive.ItemIndicator>
+          <Check aria-hidden='true' />
+        </DropdownMenuPrimitive.ItemIndicator>
+      </span>
     </DropdownMenuPrimitive.RadioItem>
   );
 });

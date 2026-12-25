@@ -187,7 +187,6 @@ function ReleaseSmartLinkControl({
         />
         <CommonDropdown
           variant='dropdown'
-          size='compact'
           align='end'
           items={shareItems}
           trigger={

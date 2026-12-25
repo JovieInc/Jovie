@@ -14,6 +14,7 @@ import type {
   ResolvedRelease,
   ResolveResult,
   SmartLinkResolver,
+  TrackSearchHit,
 } from './types';
 
 function failure(
@@ -143,8 +144,9 @@ export function createSmartLinkResolver(): SmartLinkResolver {
       if (result.status === 'choices') {
         return { ok: true, value: candidatesFromChoices(result) };
       }
-      const primary = result.providers[0];
-      if (!primary) return { ok: true, value: [] };
+      const release = releaseFromResolved(result);
+      const primary = release?.providers[0];
+      if (!primary || !release) return { ok: true, value: [] };
       return {
         ok: true,
         value: [
@@ -154,7 +156,8 @@ export function createSmartLinkResolver(): SmartLinkResolver {
             artist: result.artist ?? split?.artist ?? null,
             url: primary.url,
             artworkUrl: null,
-          },
+            release,
+          } satisfies TrackSearchHit,
         ],
       };
     },

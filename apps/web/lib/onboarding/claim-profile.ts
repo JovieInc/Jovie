@@ -1,3 +1,4 @@
+import { profilePublication } from '@/lib/profile/publication';
 import 'server-only';
 
 import { and, desc, sql as drizzleSql, eq } from 'drizzle-orm';
@@ -119,11 +120,7 @@ async function reserveFallbackProfileHandle(
   );
 }
 
-/**
- * Claim integrity: a high-reach artist from the transcript is not attached to
- * the new profile. The profile materializes from the handle alone and the
- * artist becomes a verification request (lib/claim/claim-verification.ts).
- */
+/** Keep high-reach artists in the proof request until verified. */
 async function holdHighReachArtistForVerification(
   state: ClaimedOnboardingState,
   options: { readonly forceHold?: boolean } = {}
@@ -207,6 +204,14 @@ async function persistClaimedProfileRow({
   status: 'created' | 'updated';
   isPublic: boolean | null;
 }> {
+  const publication = await profilePublication({
+    current: existingProfile,
+    settings,
+    userId,
+    tx,
+    eligible: !reserved,
+    proofRequired: unproven,
+  });
   if (existingProfile) {
     const [updated] = await tx
       .update(creatorProfiles)
@@ -222,13 +227,7 @@ async function persistClaimedProfileRow({
         ...(reserved
           ? {}
           : {
-              // Unproven never publishes; it also never un-publishes a page
-              // that proof already made public.
-              ...(unproven || existingProfile.ownerPublicationChoice === true
-                ? {}
-                : {
-                    isPublic: existingProfile.ownerPublicationChoice !== false,
-                  }),
+              ...publication,
               isClaimed: true,
               claimedAt: existingProfile.claimedAt ?? now,
               onboardingCompletedAt:
@@ -267,7 +266,7 @@ async function persistClaimedProfileRow({
       username: handle,
       usernameNormalized: handle,
       displayName,
-      isPublic: !reserved && !unproven,
+      ...publication,
       isClaimed: !reserved,
       claimedAt: reserved ? null : now,
       onboardingCompletedAt: reserved ? null : now,
@@ -499,7 +498,7 @@ async function materializeProfile({
       now,
       musicFetch,
       reserved,
-      unproven,
+      unproven: requestedUnproven,
       waitlistEntryId,
     });
 

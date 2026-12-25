@@ -483,6 +483,7 @@ describe('CookieBannerSection consent sync', () => {
     render(<mod.CookieBannerSection />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
+    await screen.findByRole('dialog', { name: /cookie preferences/i });
     expect(screen.queryByTestId('cookie-banner')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('switch', { name: /analytics/i }));

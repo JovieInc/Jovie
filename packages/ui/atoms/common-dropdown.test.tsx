@@ -336,7 +336,9 @@ describe('CommonDropdown', () => {
         },
       ];
       render(<CommonDropdown items={items} open={true} />);
-      expect(screen.getByText('⌘C').tagName).toBe('KBD');
+      const shortcut = screen.getByText('⌘C');
+      expect(shortcut.tagName).toBe('KBD');
+      expect(shortcut.nextElementSibling).toBeNull();
     });
 
     it('renders disabled items', () => {
@@ -366,6 +368,13 @@ describe('CommonDropdown', () => {
           onClick: vi.fn(),
           selected: true,
         },
+        {
+          type: 'action',
+          label: 'Other',
+          id: 'other',
+          shortcut: '⌘U',
+          onClick: vi.fn(),
+        },
       ];
       render(<CommonDropdown items={items} open={true} />);
 
@@ -374,7 +383,14 @@ describe('CommonDropdown', () => {
         .closest('[role="menuitem"]');
 
       expect(item).toHaveAttribute('data-selected', 'true');
-      expect(item?.className).toContain(
+      expect(screen.getByText('⌘U').nextElementSibling).toHaveAttribute(
+        'data-slot',
+        'menu-check'
+      );
+      expect(
+        item?.querySelector('span.ms-auto .lucide-check')
+      ).toBeInTheDocument();
+      expect(item?.className).not.toContain(
         'data-[selected=true]:bg-surface-hover'
       );
     });
@@ -539,7 +555,7 @@ describe('CommonDropdown', () => {
         'data-state',
         'checked'
       );
-      expect(screen.getByRole('menuitemcheckbox').className).toContain(
+      expect(screen.getByRole('menuitemcheckbox').className).not.toContain(
         'data-[state=checked]:bg-surface-hover'
       );
     });
@@ -630,7 +646,7 @@ describe('CommonDropdown', () => {
       ).toHaveAttribute('data-state', 'checked');
       expect(
         screen.getByRole('menuitemradio', { name: 'Medium' }).className
-      ).toContain('data-[state=checked]:bg-surface-hover');
+      ).not.toContain('data-[state=checked]:bg-surface-hover');
     });
   });
 
@@ -1536,16 +1552,13 @@ describe('CommonDropdown', () => {
     });
   });
 
-  describe('Size Variants', () => {
-    it('renders with default size', () => {
-      render(<CommonDropdown items={basicItems} open={true} size='default' />);
-      expect(screen.getByRole('menu')).toBeInTheDocument();
-    });
-
-    it('renders with compact size', () => {
-      render(<CommonDropdown items={basicItems} open={true} size='compact' />);
-      expect(screen.getByRole('menu')).toBeInTheDocument();
-    });
+  it('uses the shared inset and row for actions', () => {
+    render(<CommonDropdown items={basicItems} open />);
+    expect(screen.getByRole('menu')).toHaveClass('p-1');
+    expect(screen.getAllByRole('menuitem')[0]).toHaveClass(
+      'min-h-8',
+      'text-xs'
+    );
   });
 
   describe('Styling', () => {

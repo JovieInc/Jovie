@@ -93,6 +93,7 @@ describe('music resolution over the existing MCP transport', () => {
       'track',
     ],
     ['https://music.apple.com/us/album/whenever/1624945219', 'album'],
+    ['https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT', 'track'],
     ['https://open.spotify.com/intl-de/track/4PTG3Z6ehGkBFwjybzWkR8', 'track'],
     ['https://open.spotify.com/album/6eUW0wxWtzkFdaEFsTJto6', 'album'],
     ['https://www.deezer.com/fr/track/3135556', 'track'],

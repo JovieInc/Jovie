@@ -7,6 +7,7 @@ import {
   PUBLIC_SHARE_DRAWER_ITEM_CLASS,
   PUBLIC_SHARE_MENU_ITEM_CLASS,
   PublicShareActionList,
+  PublicShareMenu,
 } from './PublicShareMenu';
 
 const { launchMock, toastMock } = vi.hoisted(() => ({
@@ -52,6 +53,19 @@ const context = {
   },
   utmContext: {},
 } as unknown as ShareContext;
+
+it('opens the desktop share menu with the shared inset', async () => {
+  render(
+    <PublicShareMenu
+      context={context}
+      trigger={<button type='button'>Share</button>}
+    />
+  );
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Share' }), {
+    key: 'Enter',
+  });
+  expect(await screen.findByRole('menu')).toHaveClass('p-1');
+});
 
 describe('PublicShareActionList', () => {
   beforeEach(() => {

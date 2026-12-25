@@ -29,6 +29,12 @@ function setCookie(value: string) {
   });
 }
 
+const loadDialog = vi.hoisted(() => vi.fn());
+vi.mock('./CookieModal', async importOriginal => {
+  loadDialog();
+  return importOriginal();
+});
+
 describe('CookieBannerSection uncertain region flags', () => {
   beforeEach(() => {
     vi.resetModules();
@@ -40,6 +46,14 @@ describe('CookieBannerSection uncertain region flags', () => {
     setCookie('');
     globalThis.JVConsent = undefined;
     vi.unstubAllEnvs();
+  });
+
+  it('shows the consent actions without loading the customization dialog', async () => {
+    setCookie('jv_cc_required=1');
+    const { CookieBannerSection } = await import('./CookieBannerSection');
+    render(<CookieBannerSection />);
+    expect(screen.getByRole('button', { name: 'Customize' })).toBeEnabled();
+    expect(loadDialog).not.toHaveBeenCalled();
   });
 
   it.each(['', 'jv_cc_required=0=1', 'jv_cc_required=0; jv_cc_required=1'])(

@@ -1,6 +1,7 @@
 import { sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { signedOutResponse } from '@/app/api/dashboard/signed-out-response';
 import { appUserIdFilter } from '@/lib/auth/app-user-id';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { users } from '@/lib/db/schema/auth';
@@ -138,19 +139,14 @@ export async function GET() {
       );
     });
   } catch (error) {
+    const signedOut = signedOutResponse(error);
+    if (signedOut) return signedOut;
+
     logger.error('[Pixels GET] Error fetching pixel settings:', error);
-    if (!(error instanceof Error && error.message === 'Unauthorized')) {
-      await captureError('Pixel management failed', error, {
-        route: '/api/dashboard/pixels',
-        method: 'GET',
-      });
-    }
-    if (error instanceof Error && error.message === 'Unauthorized') {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401, headers: NO_STORE_HEADERS }
-      );
-    }
+    await captureError('Pixel management failed', error, {
+      route: '/api/dashboard/pixels',
+      method: 'GET',
+    });
     return NextResponse.json(
       { error: 'Failed to fetch pixel settings' },
       { status: 500, headers: NO_STORE_HEADERS }

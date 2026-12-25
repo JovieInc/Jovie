@@ -20,7 +20,6 @@ import {
 import {
   Check,
   ChevronDown,
-  Columns3,
   ExternalLink,
   FileAudio2,
   FileText,
@@ -70,6 +69,7 @@ import { ProviderIcon } from '@/components/atoms/ProviderIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { LibraryFilesPanel } from '@/components/features/library/LibraryFilesPanel';
+import { LibraryLinkAccess } from '@/components/features/library/LibraryLinkAccess';
 import {
   formatLibraryItemType,
   formatLibraryStatus,
@@ -117,6 +117,7 @@ import {
   useContainerWidth,
 } from '@/components/organisms/table';
 import { TableDependencyGuide } from '@/components/organisms/table/atoms/TableDependencyGuide';
+import { PageToolbarDivider } from '@/components/organisms/table/molecules/PageToolbarParts';
 import {
   PageToolbarAddMenu,
   type PageToolbarAppliedFilter,
@@ -186,6 +187,7 @@ import { capitalizeFirst } from '@/lib/utils/string-utils';
 import { CreatorPlacementsPanel } from './CreatorPlacementsPanel';
 import { buildLibraryAddOptions, YouTubeLedgerLink } from './LibraryImportMenu';
 import {
+  LIBRARY_ACTION_CELL_CLASS,
   LIBRARY_CATALOG_ROW_MODE,
   LIBRARY_CATALOG_SKELETON_CONFIG,
   LIBRARY_LIST_ROW_MODE,
@@ -194,7 +196,7 @@ import {
 } from './LibraryLoadingState';
 import { LibraryMediaThumbnail } from './LibraryMediaThumbnail';
 import * as MediaViewer from './LibraryMediaViewer';
-import { SortDropdown, ViewToggle } from './LibraryViewControls';
+import { DisplayDropdown, ViewToggle } from './LibraryViewControls';
 import {
   libraryProviderLabels,
   useLibraryAppliedFilters,
@@ -645,7 +647,7 @@ const LibraryEntityActionCell = memo(function LibraryEntityActionCell({
   );
 });
 
-function createLibraryActionColumn(metaClassName: string) {
+function createLibraryActionColumn() {
   return libraryColumnHelper.display({
     id: 'actions',
     header: 'Actions',
@@ -654,7 +656,7 @@ function createLibraryActionColumn(metaClassName: string) {
     minSize: 40,
     enableSorting: false,
     meta: {
-      className: metaClassName,
+      className: LIBRARY_ACTION_CELL_CLASS,
       headerVisibility: 'sr-only',
       actionVisibility: 'contextual',
     },
@@ -668,12 +670,12 @@ function createLibraryActionColumn(metaClassName: string) {
 // entity-action context.
 export const LIBRARY_CATALOG_COLUMNS = [
   ...LIBRARY_CATALOG_TABLE_COLUMNS,
-  createLibraryActionColumn('w-10 pl-1 pr-2'),
+  createLibraryActionColumn(),
 ] as ColumnDef<LibraryReleaseAsset, unknown>[];
 
 export const LIBRARY_CATALOG_SCAN_COLUMNS = [
   ...LIBRARY_CATALOG_DEFAULT_COLUMNS,
-  createLibraryActionColumn('w-10 pl-1 pr-2'),
+  createLibraryActionColumn(),
 ] as ColumnDef<LibraryReleaseAsset, unknown>[];
 
 export const LIBRARY_TABLE_COLUMNS = [
@@ -681,10 +683,10 @@ export const LIBRARY_TABLE_COLUMNS = [
     id: 'release',
     header: 'Item',
     cell: ({ row }) => <ReleaseCell asset={row.original} />,
-    minSize: 220,
+    minSize: 260,
     size: 9999,
     enableSorting: false,
-    meta: { className: alignment.workspaceSeamX, primary: true, minWidth: 220 },
+    meta: { className: alignment.workspaceSeamX, primary: true, minWidth: 260 },
   }),
   libraryColumnHelper.display({
     id: 'releaseDate',
@@ -728,25 +730,25 @@ export const LIBRARY_TABLE_COLUMNS = [
   }),
   libraryColumnHelper.display({
     id: 'shareUrl',
-    header: 'Share URL',
+    header: 'Copy Link',
     cell: ({ row }) => (
       <LibraryAssetShareUrlCell
+        iconOnly
         asset={row.original}
         share={row.original.share}
       />
     ),
-    size: 220,
-    minSize: 180,
+    size: 40,
+    minSize: 40,
     enableSorting: false,
     meta: {
       className: 'px-2',
       priority: 1,
-      minWidth: 220,
-      // No compact form: a folded URL crowds the title out on narrow rows;
-      // sharing lives in the row menu and the inspector.
+      minWidth: 40,
+      headerVisibility: 'sr-only',
     },
   }),
-  createLibraryActionColumn('w-10 pl-1 pr-2'),
+  createLibraryActionColumn(),
 ] as ColumnDef<LibraryReleaseAsset, unknown>[];
 
 const STAGE_TABS = ['all', ...LIBRARY_LIFECYCLE_STAGES] as const;
@@ -1009,7 +1011,6 @@ function LibraryFilterPanel({
       });
     return (
       <CommonDropdown
-        size='compact'
         items={items}
         trigger={trigger}
         open={open}
@@ -1397,29 +1398,32 @@ function LibraryToolbar({
             suggestions={suggestedFilters}
             hidden={filtersOpen}
           />
+          {/* The status bar owns the count from sm up. */}
+          <span
+            className={cn(
+              PAGE_TOOLBAR_META_TEXT_CLASS,
+              'whitespace-nowrap sm:hidden'
+            )}
+            data-testid='library-toolbar-count'
+          >
+            {visibleCount}
+            {visibleCount === totalCount ? '' : ` of ${totalCount}`} visible
+          </span>
         </div>
       }
-      meta={
-        // One count per breakpoint: the status bar owns it from sm up.
-        <span
-          className={cn(
-            PAGE_TOOLBAR_META_TEXT_CLASS,
-            'whitespace-nowrap sm:hidden'
-          )}
-          data-testid='library-toolbar-count'
-        >
-          {visibleCount}
-          {visibleCount === totalCount ? '' : ` of ${totalCount}`} visible
-        </span>
-      }
-      view={
+      end={
         <>
-          <SortDropdown
+          <DisplayDropdown
             sortLabels={SORT_LABELS}
             className={LIBRARY_DESKTOP_ICON_CONTROL_DENSITY_CLASS}
             sort={sort}
             onSort={onSort}
             compactView={compact ? { view, onView } : undefined}
+            columns={
+              view === 'table'
+                ? { expanded: expandedColumns, onChange: onExpandedColumns }
+                : undefined
+            }
           />
           {view === 'grid' ? (
             <GridDensityToggle
@@ -1427,22 +1431,8 @@ function LibraryToolbar({
               onDensity={onGridDensity}
             />
           ) : null}
-          {view === 'table' ? (
-            <PageToolbarActionButton
-              label='More Columns'
-              icon={<Columns3 className={PAGE_TOOLBAR_ICON_CLASS} />}
-              iconOnly
-              active={expandedColumns}
-              onClick={() => onExpandedColumns(!expandedColumns)}
-              tooltipLabel='Show technical and distribution columns when space permits'
-              ariaLabel='More Columns'
-            />
-          ) : null}
           {compact ? null : <ViewToggle view={view} onView={onView} />}
-        </>
-      }
-      actions={
-        <>
+          <PageToolbarDivider />
           <Button asChild variant='ghost' size='sm'>
             <Link
               href={`${APP_ROUTES.LIBRARY}?view=approved-photos`}
@@ -1461,24 +1451,22 @@ function LibraryToolbar({
           <PageToolbarSearch
             label='Search Work'
             param={LIBRARY_SEARCH_PARAM}
-            className='@max-5xl/work:w-28'
+            className='@max-5xl/work:w-28 @max-2xl/work:flex-1'
+          />
+          <PageToolbarAddMenu
+            label={isImportingYouTube ? 'Importing…' : 'Add'}
+            options={buildLibraryAddOptions({
+              canSyncSpotify,
+              isSyncingSpotify,
+              onSyncSpotify,
+              youtubeConnected,
+              isImportingYouTube,
+              youtubeImportDisabled,
+              onImportYouTube,
+              onOpenLedger,
+            })}
           />
         </>
-      }
-      primaryAction={
-        <PageToolbarAddMenu
-          label={isImportingYouTube ? 'Importing…' : 'Add'}
-          options={buildLibraryAddOptions({
-            canSyncSpotify,
-            isSyncingSpotify,
-            onSyncSpotify,
-            youtubeConnected,
-            isImportingYouTube,
-            youtubeImportDisabled,
-            onImportYouTube,
-            onOpenLedger,
-          })}
-        />
       }
     />
   );
@@ -1774,7 +1762,10 @@ function useLibraryTableRowState(selectedId: string | null) {
   );
   const getRowClassName = useCallback(
     (asset: LibraryReleaseAsset) =>
-      asset.id === selectedId ? 'system-b-library-table-row-selected' : '',
+      cn(
+        'group',
+        asset.id === selectedId && 'system-b-library-table-row-selected'
+      ),
     [selectedId]
   );
 
@@ -2634,24 +2625,18 @@ function AssetDrawer({
                           label='Link Access'
                           value={
                             <div>
-                              <select
-                                aria-label='Link Access'
+                              <LibraryLinkAccess
                                 disabled={
                                   !profileId || savingVisibility.has(current.id)
                                 }
                                 value={current.profileVisibility}
-                                onChange={event => {
+                                onValueChange={value => {
                                   void onVisibilityChange(
                                     current,
-                                    event.target.value === 'visible'
-                                      ? 'visible'
-                                      : 'hidden'
+                                    value === 'visible' ? 'visible' : 'hidden'
                                   );
                                 }}
-                              >
-                                <option value='hidden'>Private</option>
-                                <option value='visible'>Public</option>
-                              </select>
+                              />
                               <p className='system-b-library-meta-text text-secondary-token'>
                                 {releaseLinkBlocker(current) ??
                                   'Anyone can open it'}

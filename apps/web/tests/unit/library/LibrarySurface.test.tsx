@@ -193,6 +193,13 @@ function clickGridView() {
   fireEvent.click(screen.getByRole('radio', { name: 'Grid View' }));
 }
 
+async function showMoreColumns() {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Display' }));
+  await user.click(screen.getByRole('menuitem', { name: 'More Columns' }));
+  await user.keyboard('{Escape}');
+}
+
 describe('LibrarySurface', () => {
   it.each([
     [1, '1 of 1 Item'],
@@ -540,7 +547,7 @@ describe('LibrarySurface', () => {
     ).toBeEnabled();
   });
 
-  it('defaults to a dense title-first table on first load', () => {
+  it('defaults to a dense title-first table on first load', async () => {
     window.localStorage.removeItem(LIBRARY_VIEW_MODE_STORAGE_KEY);
     renderLibrary([buildAsset()]);
 
@@ -556,7 +563,7 @@ describe('LibrarySurface', () => {
     fireEvent.click(row);
     const inspector = screen.getByTestId('library-asset-drawer');
     expect(inspector).toHaveAttribute('aria-hidden', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'More Columns' }));
+    await showMoreColumns();
     expect(
       screen.getByTestId('library-catalog-waveform-release-1')
     ).toBeInTheDocument();
@@ -608,10 +615,9 @@ describe('LibrarySurface', () => {
       screen.getByRole('button', { name: /^Show filters/i }),
       { square: true }
     );
-    expectDesktop28Control(
-      screen.getByRole('button', { name: 'Sort by Release Date' }),
-      { square: true }
-    );
+    expectDesktop28Control(screen.getByRole('button', { name: 'Display' }), {
+      square: true,
+    });
     expectDesktop28Control(
       screen.getByRole('button', { name: /Small cards/u }),
       { square: true }
@@ -1848,7 +1854,6 @@ describe('LibrarySurface', () => {
       'table'
     );
 
-    // No regression: switching back to list restores release rows.
     fireEvent.click(screen.getByRole('radio', { name: 'List View' }));
     expect(
       screen.getByTestId('library-release-row-release-1')
@@ -1859,15 +1864,13 @@ describe('LibrarySurface', () => {
     expect(window.localStorage.getItem('jovie:library-view-mode')).toBe('list');
   });
 
-  it('reveals the full labeled catalog only when More Columns is requested', () => {
+  it('reveals the full labeled catalog only when More Columns is requested', async () => {
     renderLibrary([buildAsset()]);
 
     fireEvent.click(screen.getByRole('radio', { name: 'Table View' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'More Columns' }));
+    await showMoreColumns();
 
-    // Full experiment column set: status · artwork · title · artist · type ·
-    // length · waveform · DSP providers.
     for (const header of [
       'Status',
       'Artwork',
@@ -1883,7 +1886,6 @@ describe('LibrarySurface', () => {
       ).toBeInTheDocument();
     }
 
-    // Production data populates the real fields.
     expect(
       screen.getByTestId('library-status-glyph-release-1')
     ).toHaveAccessibleName('Released · Not approved');

@@ -1,5 +1,6 @@
 import { and, desc, sql as drizzleSql, eq, gte } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
+import { signedOutResponse } from '@/app/api/dashboard/signed-out-response';
 import { APP_ROUTES } from '@/constants/routes';
 import type { DashboardActivityIcon } from '@/lib/activity/dashboard-feed';
 import { renderAudienceEventSentence } from '@/lib/audience/activity-grammar';
@@ -438,19 +439,14 @@ export async function GET(request: NextRequest) {
       );
     });
   } catch (error) {
+    const signedOut = signedOutResponse(error);
+    if (signedOut) return signedOut;
+
     logger.error('[Dashboard Activity] Error loading recent actions', error);
-    if (!(error instanceof Error && error.message === 'Unauthorized')) {
-      await captureError('Recent activity fetch failed', error, {
-        route: '/api/dashboard/activity/recent',
-        method: 'GET',
-      });
-    }
-    if (error instanceof Error && error.message === 'Unauthorized') {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401, headers: NO_STORE_HEADERS }
-      );
-    }
+    await captureError('Recent activity fetch failed', error, {
+      route: '/api/dashboard/activity/recent',
+      method: 'GET',
+    });
     return NextResponse.json(
       { error: 'Failed to load activity' },
       { status: 500, headers: NO_STORE_HEADERS }
