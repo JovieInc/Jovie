@@ -1,3 +1,11 @@
+.profile-drawer-shell-surface,
+.profile-drawer-shell-surface-card,
+.profile-drawer-popover {
+  --profile-drawer-bg: #141519;
+  --profile-amount-fg: #c4c6cc;
+  background-color: var(--profile-drawer-bg);
+}
+
 /* Scenic drawer chrome (white hairlines, black scrims, soft shadows).
    Colour lives here so ProfileDrawerShell.tsx stays on semantic tokens. */
 
@@ -6,29 +14,9 @@
   box-shadow: 0 -8px 40px rgb(0 0 0 / 0.4);
 }
 
-.profile-drawer-shell-surface::before {
-  pointer-events: none;
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 6rem;
-  background: linear-gradient(to bottom, rgb(255 255 255 / 0.04), transparent);
-}
-
 .profile-drawer-shell-surface-card {
   border-color: rgb(255 255 255 / 0.08);
   box-shadow: 0 34px 96px rgb(0 0 0 / 0.48);
-}
-
-.profile-drawer-shell-surface-card::before {
-  pointer-events: none;
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 6rem;
-  background: linear-gradient(to bottom, rgb(255 255 255 / 0.04), transparent);
 }
 
 .profile-drawer-control {

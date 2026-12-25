@@ -168,10 +168,12 @@ export function ProfileDrawerShell({
       className='relative z-10 shrink-0 px-5 pt-6 pb-3'
       data-testid={`profile-drawer-${navigationLevel}-header`}
     >
-      <div
-        aria-hidden='true'
-        className='profile-drawer-shell-handle absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full'
-      />
+      {!anchorRef && (
+        <div
+          aria-hidden='true'
+          className='profile-drawer-shell-handle absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full'
+        />
+      )}
       <div className='flex h-10 items-center justify-center px-12'>
         {isSecondaryHeader ? (
           <PlainButton
@@ -256,7 +258,7 @@ export function ProfileDrawerShell({
           </span>
           <div
             style={drawerHeightStyle}
-            className='-m-1 flex max-h-(--profile-drawer-height-max) flex-col overflow-hidden'
+            className='profile-drawer-popover -m-1 flex max-h-(--profile-drawer-height-max) flex-col overflow-hidden'
           >
             {header}
             {body}

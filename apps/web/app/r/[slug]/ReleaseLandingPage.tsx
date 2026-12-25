@@ -513,7 +513,7 @@ export function ReleaseLandingPage({
               onClick={() => setMenuOpen(false)}
             >
               <Sparkles className={SMART_LINK_MENU_ICON_CLASS} />
-              Use this sound
+              Use This Sound
             </Link>
           ) : null}
         </div>

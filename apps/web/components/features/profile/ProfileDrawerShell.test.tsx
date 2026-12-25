@@ -196,6 +196,7 @@ describe('ProfileDrawerShell', () => {
     );
     try {
       const view = render(shell(true));
+      expect(document.querySelector('.profile-drawer-shell-handle')).toBeNull();
       expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
 
       view.rerender(shell(false));

@@ -90,7 +90,7 @@ export function ProfileContactDrawerContent({
   return (
     <div className='flex flex-col' data-testid='profile-contact-drawer-content'>
       {contacts.map(contact => {
-        const metadata = formatPublicContactSubtitle(contact);
+        const metadata = formatPublicContactSubtitle(contact, ', ');
 
         return (
           <div

@@ -312,13 +312,16 @@ describe('formatPublicContactSubtitle', () => {
 
   it('joins person name and company', () => {
     expect(
-      formatPublicContactSubtitle({
-        contactName: 'Kelly Strickland',
-        primaryContactLabel: 'Kelly Strickland',
-        companyLabel: 'Maverick',
-        secondaryLabel: 'Maverick',
-      })
-    ).toBe('Kelly Strickland · Maverick');
+      formatPublicContactSubtitle(
+        {
+          contactName: 'Kelly Strickland',
+          primaryContactLabel: 'Kelly Strickland',
+          companyLabel: 'Maverick',
+          secondaryLabel: 'Maverick',
+        },
+        ', '
+      )
+    ).toBe('Kelly Strickland, Maverick');
   });
 
   it('collapses a company that repeats the person name', () => {

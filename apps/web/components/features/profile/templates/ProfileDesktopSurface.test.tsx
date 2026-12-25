@@ -304,6 +304,16 @@ describe('ProfileDesktopSurface', () => {
     }
   );
 
+  it('leaves Back to the open Pay sheet', () => {
+    renderDesktopSurface({
+      activeMode: 'pay',
+      drawerView: 'pay',
+      drawerOpen: true,
+      onBack: vi.fn(),
+    });
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+  });
+
   it('bounds the public-profile Pen capture to the desktop surface (JOV-11623)', () => {
     const { container } = renderDesktopSurface(
       {},

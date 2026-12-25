@@ -8,15 +8,17 @@ import {
   buildVenmoPaymentUrl,
   isAllowedVenmoUrl,
 } from '@/features/profile/utils/venmo';
-import { ActionDial } from '@/features/release/ActionDial';
 import { track } from '@/lib/analytics';
 import { captureError } from '@/lib/error-tracking';
 import { cn } from '@/lib/utils';
 import { formatDollarAmount } from '@/lib/utils/format-number';
 
 const amountClass =
-  'flex h-11 min-w-0 items-center justify-center rounded-full bg-on-media/[0.075] text-base font-semibold text-secondary-token aria-pressed:bg-on-media/[0.22] aria-pressed:text-primary-token';
-const PAY_METHOD_PREFERENCE = 'jovie:pay:method';
+  'flex h-11 min-w-0 items-center justify-center rounded-full bg-on-media/[0.075] text-base font-semibold text-(--profile-amount-fg,var(--color-text-secondary-token)) aria-pressed:bg-on-media/[0.22] aria-pressed:text-primary-token';
+const payButton =
+  'flex h-12 w-full items-center justify-center gap-1 rounded-full text-base font-semibold disabled:opacity-50';
+const primary =
+  'bg-(--profile-pearl-primary-bg) text-(--profile-pearl-primary-fg)';
 
 function ApplePayLogo({ className }: { readonly className?: string }) {
   return (
@@ -27,19 +29,6 @@ function ApplePayLogo({ className }: { readonly className?: string }) {
       aria-hidden='true'
     >
       <path d='M30.927 4.18C29.187 6.166 26.507 7.71 23.827 7.468c-.33-2.615 .952-5.396 2.527-7.139C28.094-1.663 30.97-.2 33.32.042c.28 2.697-.79 5.354-2.394 7.137ZM33.287 8.073c-3.716-.222-6.884 2.113-8.65 2.113-1.8 0-4.518-1.99-7.448-1.941-3.832.058-7.38 2.229-9.346 5.66-4.004 6.864-1.024 17.042 2.83 22.636 1.91 2.764 4.154 5.85 7.134 5.74 2.864-.116 3.938-1.85 7.398-1.85 3.436 0 4.42 1.85 7.432 1.793 3.088-.05 5.018-2.78 6.928-5.56 2.148-3.172 3.022-6.247 3.072-6.412-.066-.033-5.908-2.28-5.958-9.013-.05-5.636 4.6-8.35 4.814-8.497-2.63-3.877-6.72-4.308-8.206-4.416v-.253Z' />
-    </svg>
-  );
-}
-
-function VenmoLogo({ className }: { readonly className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox='0 0 120 128'
-      fill='currentColor'
-      aria-hidden='true'
-    >
-      <path d='M110.6 1.64c6.36 10.48 9.24 21.28 9.24 34.96 0 43.56-37.2 100.12-67.4 128H4.44L0 8.12l46.2-4.4 15.04 120.56c13.92-22.72 31.16-58.48 31.16-82.8 0-13.04-2.2-21.88-5.76-29.48L110.6 1.64Z' />
     </svg>
   );
 }
@@ -64,9 +53,7 @@ export function PaySection({
   className,
 }: PaySectionProps) {
   const [loading, setLoading] = useState<number | null>(null);
-  const [selectedMethod, setSelectedMethod] = useState<'stripe' | 'venmo'>(
-    'stripe'
-  );
+  const [applePay, setApplePay] = useState(false);
   const [selectedAmountIndex, setSelectedAmountIndex] = useState(
     Math.floor(Math.max(0, amounts.length - 1) / 2)
   );
@@ -84,24 +71,22 @@ export function PaySection({
     : (amounts[selectedAmountIndex] ?? amounts[0] ?? 0);
 
   useEffect(() => {
-    try {
-      if (globalThis.localStorage.getItem(PAY_METHOD_PREFERENCE) === 'venmo') {
-        setSelectedMethod('venmo');
+    if (!onStripePayment) return;
+    const session = (
+      globalThis as typeof globalThis & {
+        ApplePaySession?: { canMakePayments(): boolean };
       }
-    } catch {}
-  }, []);
+    ).ApplePaySession;
+    try {
+      setApplePay(session?.canMakePayments() === true);
+    } catch {
+      setApplePay(false);
+    }
+  }, [onStripePayment]);
 
   useEffect(() => {
     if (customMode) customInputRef.current?.focus();
   }, [customMode]);
-
-  const chooseMethod = (id: string) => {
-    const next = id === 'venmo' ? 'venmo' : 'stripe';
-    setSelectedMethod(next);
-    try {
-      globalThis.localStorage.setItem(PAY_METHOD_PREFERENCE, next);
-    } catch {}
-  };
 
   const handleStripePayment = async (amount: number) => {
     if (!onStripePayment) return;
@@ -172,28 +157,7 @@ export function PaySection({
   };
 
   const hasVenmo = Boolean(venmoLink && isAllowedVenmoUrl(venmoLink));
-  const methods = [
-    ...(onStripePayment
-      ? [
-          {
-            id: 'stripe',
-            label: 'Apple Pay / Card',
-            icon: <ApplePayLogo className='h-5 w-5' />,
-          },
-        ]
-      : []),
-    ...(hasVenmo
-      ? [
-          {
-            id: 'venmo',
-            label: 'Venmo',
-            icon: <VenmoLogo className='h-5 w-5 text-brand-venmo' />,
-          },
-        ]
-      : []),
-  ];
-
-  if (methods.length === 0) {
+  if (!hasVenmo && !onStripePayment) {
     return (
       <div className={cn('text-center space-y-4', className)}>
         <p className='text-sm text-secondary-token'>
@@ -203,23 +167,11 @@ export function PaySection({
     );
   }
 
-  const effectiveMethod =
-    selectedMethod === 'venmo' && hasVenmo
-      ? 'venmo'
-      : onStripePayment
-        ? 'stripe'
-        : 'venmo';
-
   const disabled = selectedAmount <= 0 || loading !== null;
   const actionLabel =
-    selectedAmount <= 0
-      ? 'Enter an amount'
-      : `Pay ${formatDollarAmount(selectedAmount)}${effectiveMethod === 'venmo' ? ' with Venmo' : ''}`;
-  const activate = (id: string) => {
-    if (disabled) return;
-    if (id === 'venmo') handleVenmoPayment(selectedAmount);
-    else void handleStripePayment(selectedAmount);
-  };
+    selectedAmount > 0
+      ? `Pay ${formatDollarAmount(selectedAmount)}`
+      : 'Enter an amount';
 
   return (
     <div className={cn('w-full', className)}>
@@ -273,28 +225,32 @@ export function PaySection({
           Enter an amount from $1 to $500.
         </p>
       ) : null}
-      {methods.length > 1 ? (
-        <ActionDial
-          options={methods}
-          layout='picker'
-          className='mt-4 [&_[data-dsp-provider]]:min-h-12'
-          selectedId={effectiveMethod}
-          onSelect={chooseMethod}
-          onActivate={activate}
-          actionLabel={actionLabel}
-          groupLabel='Choose a payment method'
-          disabled={disabled}
-        />
-      ) : (
-        <PlainButton
-          type='button'
-          className='mt-4 flex h-12 w-full items-center justify-center rounded-full disabled:opacity-50 bg-(--profile-pearl-primary-bg) text-base font-semibold text-(--profile-pearl-primary-fg)'
-          disabled={disabled}
-          onClick={() => activate(effectiveMethod)}
-        >
-          {actionLabel}
-        </PlainButton>
-      )}
+      <div className='mt-4 flex flex-col gap-2'>
+        {onStripePayment ? (
+          <PlainButton
+            type='button'
+            className={cn(payButton, primary)}
+            disabled={disabled}
+            onClick={() => void handleStripePayment(selectedAmount)}
+          >
+            {applePay ? <ApplePayLogo className='size-5' /> : null}
+            {actionLabel}
+          </PlainButton>
+        ) : null}
+        {hasVenmo ? (
+          <PlainButton
+            type='button'
+            className={cn(
+              payButton,
+              onStripePayment ? 'bg-on-media/10 text-primary-token' : primary
+            )}
+            disabled={disabled}
+            onClick={() => handleVenmoPayment(selectedAmount)}
+          >
+            {selectedAmount > 0 ? `${actionLabel} with Venmo` : actionLabel}
+          </PlainButton>
+        ) : null}
+      </div>
     </div>
   );
 }

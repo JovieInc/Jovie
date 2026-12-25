@@ -163,7 +163,7 @@ function ContactList({
       {contacts.map(contact => {
         const primary = primaryChannel(contact);
         const primaryHref = getActionHref(primary);
-        const subtitle = formatPublicContactSubtitle(contact);
+        const subtitle = formatPublicContactSubtitle(contact, ', ');
 
         return (
           <div key={contact.id} className={PROFILE_DRAWER_CONTACT_CLASS}>

@@ -975,7 +975,7 @@ export function ProfileDesktopSurface({
               {/* Back sits beside the menu, so the nav holds its place
                   between modes (the mode-history contract) and still starts
                   on the content edge. */}
-              {onBack && showBackChevron ? (
+              {onBack && showBackChevron && !drawerOpen ? (
                 <IconButton
                   onClick={onBack}
                   size='xl'

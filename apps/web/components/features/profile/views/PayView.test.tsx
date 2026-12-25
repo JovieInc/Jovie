@@ -18,10 +18,9 @@ const props = {
 describe('PayView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    globalThis.localStorage.removeItem('jovie:pay:method');
   });
 
-  it('shows the Pay dial with Venmo while Stripe checkout is unavailable', async () => {
+  it('shows only Venmo while Stripe checkout is unavailable', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ available: false }),
@@ -38,7 +37,7 @@ describe('PayView', () => {
     expect(
       screen.queryByRole('group', { name: 'Choose a payment method' })
     ).not.toBeInTheDocument();
-    expect(screen.queryByText('Apple Pay / Card')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pay $10')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
@@ -51,7 +50,7 @@ describe('PayView', () => {
     expect(
       await screen.findByRole('button', { name: 'Pay $10 with Venmo' })
     ).toBeInTheDocument();
-    expect(screen.queryByText('Apple Pay / Card')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pay $10')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
@@ -89,21 +88,19 @@ describe('PayView', () => {
     });
     globalThis.fetch = fetchMock;
     render(<PayView {...props} profileId={undefined} />);
-    await screen.findByRole('option', { name: 'Venmo' });
+    await screen.findByRole('button', { name: 'Pay $10' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/tips/create-checkout?handle=artist',
       expect.objectContaining({ cache: 'no-store' })
     );
 
-    fireEvent.click(screen.getByRole('option', { name: 'Venmo' }));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    fireEvent.click(
-      await screen.findByRole('option', { name: 'Apple Pay / Card' })
-    );
+    expect(
+      screen.getByRole('button', { name: 'Pay $10 with Venmo' })
+    ).toBeVisible();
     fireEvent.click(
       await screen.findByRole('button', {
-        name: 'Pay $10 with Apple Pay / Card',
+        name: 'Pay $10',
       })
     );
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
