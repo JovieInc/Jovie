@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { neon } from '@neondatabase/serverless';
 import type { Browser, Page } from '@playwright/test';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -19,7 +21,7 @@ it('reads the completed catalog before checking the automatic offer', async () =
     displayName: 'Fixture Artist',
     handle: 'fixture-artist',
     isClaimed: true,
-    isPublic: false,
+    isPublic: true,
     activeProfileId: 'profile-id',
     conversationUserId: 'user-id',
     conversationProfileId: 'profile-id',
@@ -93,4 +95,32 @@ it('reads the completed catalog before checking the automatic offer', async () =
     timeout: 60_000,
   });
   expect(goto).not.toHaveBeenCalled();
+});
+
+it('proves a held selection through payment and real identity before catalog import', () => {
+  const walk = readFileSync(
+    resolve(__dirname, '../e2e/golden-path.spec.ts'),
+    'utf8'
+  );
+  const approval = walk.indexOf('await recordOperatorApproval(');
+  expect(approval).toBeGreaterThan(
+    walk.indexOf('Paid artist stays on /app before approval')
+  );
+  const pending = walk.slice(
+    walk.indexOf('const readClaimedProfileProof'),
+    approval
+  );
+  expect(pending).toContain('spotifyId: null');
+  expect(pending).toContain('spotifyUrl: null');
+  expect(pending).toContain('avatarUrl: null');
+  expect(pending).toContain('selectedSpotifyArtistId: TEST_SPOTIFY_ARTIST.id');
+  expect(pending).toContain('ownerClaimCount: 1');
+  expect(pending).not.toContain('FROM discog_releases r');
+  const linked = walk.slice(approval, walk.indexOf('FROM discog_releases r'));
+  expect(linked).toContain('spotifyId: TEST_SPOTIFY_ARTIST.id');
+  expect(linked).toContain('spotifyUrl: TEST_SPOTIFY_ARTIST.url');
+  expect(linked).toContain('avatarUrl: expect.stringMatching');
+  expect(linked).toContain('ownerClaimId: claimId');
+  expect(linked).toContain('conversationProfileId: profileId');
+  expect(linked).toContain('conversationUserId: appUserId');
 });
