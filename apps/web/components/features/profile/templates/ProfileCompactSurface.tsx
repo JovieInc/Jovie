@@ -24,7 +24,7 @@ import type {
   ProfileSurfacePresentation,
 } from '@/features/profile/contracts';
 import { BottomTabBar } from '@/features/profile/nav/BottomTabBar';
-import { getProfileContentTabs } from '@/features/profile/nav/visible-profile-tabs';
+import { compactCatalogContentTabs } from '@/features/profile/nav/visible-profile-tabs';
 import { ProfileCompactCredit } from '@/features/profile/ProfileCompactCredit';
 import { ProfileHomeRail } from '@/features/profile/ProfileHomeRail';
 import { ProfileIdentityHeader } from '@/features/profile/ProfileIdentityHeader';
@@ -382,12 +382,22 @@ export function ProfileCompactSurface({
       ? 'profile'
       : requestedPrimaryTab;
   const hasTourDates = tourDates.length > 0;
-  // JOV-14241: useCanonicalProfileMode owns the URL rewrite; render Home.
-  const activeVisiblePrimaryTab =
+  const offeredPrimaryTab =
     (!allowFanCapture && activePrimaryTab === 'subscribe') ||
     (activePrimaryTab === 'tour' && !hasTourDates)
       ? 'profile'
       : activePrimaryTab;
+  const hasCatalogReleases = releases.length > 0 || Boolean(latestRelease);
+  const activeVisiblePrimaryTab =
+    !hasCatalogReleases &&
+    (offeredPrimaryTab === 'profile' ||
+      (offeredPrimaryTab === 'listen' && !catalogLoadFailed))
+      ? catalogLoadFailed
+        ? 'listen'
+        : hasTourDates
+          ? 'tour'
+          : 'about'
+      : offeredPrimaryTab;
   const currentAnalyticsTab = mapPrimaryTabToAnalyticsTab(
     activeVisiblePrimaryTab
   );
@@ -487,17 +497,10 @@ export function ProfileCompactSurface({
   );
   const hasTip = surfaceState.hasTip;
   const hasReleases = surfaceState.hasReleases;
-  const hasMusicDestination =
-    mergedDSPs.length > 0 ||
-    releases.length > 0 ||
-    Boolean(latestRelease) ||
-    Boolean(featuredPlaylistFallback) ||
-    catalogLoadFailed;
-  // JOV-17936: Home and the first tab are one scroll; tabs swipe sideways.
-  const contentTabs = getProfileContentTabs({
-    hasTourDates,
-    hasMusic: hasMusicDestination,
-  });
+  const catalogTabs = { hasTourDates, hasCatalogReleases, catalogLoadFailed };
+  const hasHome = hasCatalogReleases;
+  const hasMusicDestination = hasCatalogReleases || catalogLoadFailed;
+  const contentTabs = compactCatalogContentTabs(catalogTabs);
   const usesPanes =
     showTabStrip &&
     renderMode === 'interactive' &&
@@ -656,7 +659,6 @@ export function ProfileCompactSurface({
   const homeProfileSettings = homeLatestRelease
     ? { ...profileSettings, showOldReleases: true }
     : profileSettings;
-
   const renderTabBar = (
     activeTab: ProfilePrimaryTab,
     onTabSelect: (tab: ProfilePrimaryTab) => void
@@ -665,6 +667,7 @@ export function ProfileCompactSurface({
       activeTab={activeTab}
       hasTourDates={hasTourDates}
       hasMusic={hasMusicDestination}
+      hasHome={hasHome}
       showAlerts={allowFanCapture}
       isMenuOpen={isMenuActive}
       onTabSelect={onTabSelect}
@@ -735,7 +738,6 @@ export function ProfileCompactSurface({
       }
     />
   );
-
   return (
     <div
       className='relative h-full w-full'
@@ -761,7 +763,6 @@ export function ProfileCompactSurface({
         }
       >
         <div className='pointer-events-none absolute inset-0 bg-(image:--profile-compact-sheen)' />
-
         {/* Top chrome floats over the identity header (Pen y1PaMa): back or
             spacer on the left, the overflow menu on the right. */}
         <header
@@ -791,7 +792,6 @@ export function ProfileCompactSurface({
             ) : (
               <div className='h-11 w-11 shrink-0' aria-hidden='true' />
             )}
-
             {hideMoreMenu ? (
               <div className='h-11 w-11 shrink-0' aria-hidden='true' />
             ) : (
@@ -828,7 +828,6 @@ export function ProfileCompactSurface({
             )}
           </div>
         </header>
-
         <div
           className={cn(
             'profile-content-column relative z-10 flex min-h-0 flex-1 flex-col px-(--page-pad)',
@@ -854,11 +853,9 @@ export function ProfileCompactSurface({
               onSubscriptionActivated={handleSubscriptionActivated}
             />
           ) : null}
-
           {allowFanCapture && showSubscriptionConfirmedBanner ? (
             <SubscriptionConfirmedBanner />
           ) : null}
-
           <div
             className={cn(
               // md+ chains overscroll to the page (JOV-7412).
@@ -912,7 +909,7 @@ export function ProfileCompactSurface({
                 onTabChange={handleTabSelect}
                 renderTabBar={renderTabBar}
                 renderPane={(tab, index) =>
-                  index === 0 ? homeRail : renderTabPanel(tab)
+                  hasHome && index === 0 ? homeRail : renderTabPanel(tab)
                 }
               />
             ) : (
@@ -920,9 +917,13 @@ export function ProfileCompactSurface({
                 {showTabStrip
                   ? renderTabBar(visibleNavTab, handleTabSelect)
                   : null}
-                {isHomeMode
+                {isHomeMode && hasHome
                   ? homeRail
-                  : renderTabPanel(activeVisiblePrimaryTab)}
+                  : renderTabPanel(
+                      activeVisiblePrimaryTab === 'profile'
+                        ? 'about'
+                        : activeVisiblePrimaryTab
+                    )}
               </>
             )}
             {renderMode === 'preview' ? null : (
@@ -935,7 +936,6 @@ export function ProfileCompactSurface({
           </div>
         </div>
       </div>
-
       {renderMode !== 'preview' && renderInteractiveOverlays ? (
         <ProfileUnifiedDrawerSlot
           open={drawerOpen}

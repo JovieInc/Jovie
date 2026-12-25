@@ -65,6 +65,22 @@
   --profile-shell-max-width: 430px;
   /* Featured card column from md up; matches the 400px desktop cover. */
   --profile-featured-max-width: 400px;
+  /* Phone featured shelf (JOV-17949): 148px cover, 20px inset, 40px Listen. */
+  --profile-shelf-cover-size: 148px;
+  --profile-shelf-cover-radius: 12px;
+  --profile-shelf-inset: 20px;
+  --profile-shelf-title-size: 22px;
+  --profile-shelf-title-long-size: 19px;
+  --profile-shelf-meta-size: 14px;
+  --profile-shelf-listen-height: 40px;
+  --profile-song-row-min-height: 58px;
+  --profile-song-title-size: 16px;
+  --profile-song-type-size: 13px;
+  --profile-shelf-cover-edge: color-mix(
+    in srgb,
+    var(--color-on-media) 22%,
+    transparent
+  );
   --profile-desktop-max-width: 1280px;
   --profile-desktop-min-height: 720px;
   --profile-shell-header-max-width: 38rem;
@@ -4474,4 +4490,134 @@ html:not(.dark) .smart-link-powered-by {
 /* Generated text keeps visual shortcut hints out of the link's DOM label. */
 [data-app-shell-frame] [data-shortcut-label]::before {
   content: attr(data-shortcut-label);
+}
+
+/* Phone featured shelf (JOV-17949). Measurements at 390 wide. */
+.profile-featured-shelf {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  gap: var(--space-4);
+  padding-inline: max(0px, calc(var(--profile-shelf-inset) - var(--page-pad)));
+}
+
+.profile-featured-shelf[data-artwork="none"] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.profile-featured-shelf-cover {
+  display: flex;
+  width: var(--profile-shelf-cover-size);
+  height: var(--profile-shelf-cover-size);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--profile-shelf-cover-radius);
+  box-shadow: 0 0 0 1px var(--profile-shelf-cover-edge);
+}
+
+.profile-featured-shelf-cover img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.profile-featured-shelf-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.profile-featured-shelf-title {
+  margin: 0;
+  color: var(--color-on-media);
+  font-size: var(--profile-shelf-title-size);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.profile-featured-shelf-title[data-long="true"] {
+  font-size: var(--profile-shelf-title-long-size);
+}
+
+.profile-featured-shelf-meta {
+  margin: 0;
+  color: color-mix(in srgb, var(--color-on-media) 65%, transparent);
+  font-size: var(--profile-shelf-meta-size);
+  line-height: 1.3;
+}
+
+.profile-featured-shelf-listen {
+  display: inline-flex;
+  height: var(--profile-shelf-listen-height);
+  min-height: var(--profile-shelf-listen-height);
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-btn-primary-bg);
+  color: var(--color-btn-primary-fg);
+  padding-inline: var(--space-5);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  position: relative;
+}
+
+.profile-featured-shelf[data-artwork="none"] .profile-featured-shelf-listen {
+  width: 100%;
+}
+
+.profile-featured-shelf-listen::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
+.profile-song-rows {
+  min-width: 0;
+  padding-inline: max(0px, calc(var(--profile-shelf-inset) - var(--page-pad)));
+}
+
+.profile-song-row {
+  display: flex;
+  min-height: var(--profile-song-row-min-height);
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.profile-song-row-title {
+  margin: 0;
+  color: var(--color-on-media);
+  font-size: var(--profile-song-title-size);
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.profile-song-row-type,
+.profile-song-row-year {
+  margin: 0;
+  color: color-mix(in srgb, var(--color-on-media) 65%, transparent);
+  font-size: var(--profile-song-type-size);
+  line-height: 1.3;
+}
+
+.profile-song-row-year {
+  flex-shrink: 0;
+  margin-inline-start: auto;
 }

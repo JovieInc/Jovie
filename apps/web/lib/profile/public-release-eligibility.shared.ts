@@ -38,7 +38,11 @@ export function hasPublicReleaseArtwork(
 export function isPublicReleaseEligible(
   release: PublicReleaseEligibilityInput | null | undefined,
   now = new Date(),
-  options: { readonly requireProviderLinks?: boolean } = {}
+  options: {
+    readonly requireProviderLinks?: boolean;
+    /** Phone shelf still shows a release with no picture (JOV-17949). */
+    readonly requireArtwork?: boolean;
+  } = {}
 ): boolean {
   return publicReleaseBlocker(release, now, options) === null;
 }
@@ -46,7 +50,11 @@ export function isPublicReleaseEligible(
 export function publicReleaseBlocker(
   release: PublicReleaseEligibilityInput | null | undefined,
   now = new Date(),
-  options: { readonly requireProviderLinks?: boolean } = {}
+  options: {
+    readonly requireProviderLinks?: boolean;
+    /** Phone shelf still shows a release with no picture (JOV-17949). */
+    readonly requireArtwork?: boolean;
+  } = {}
 ): string | null {
   if (!release || release.deletedAt) return 'Release unavailable';
   if (!isLibraryAssetVisibleOnProfile(release.profileVisibility))
@@ -57,7 +65,11 @@ export function publicReleaseBlocker(
     !isLibraryReleaseApprovedForPublic(release.approvalStatus)
   )
     return 'Needs approval';
-  if (!hasPublicReleaseArtwork(release.artworkUrl)) return 'Add a cover';
+  if (
+    options.requireArtwork !== false &&
+    !hasPublicReleaseArtwork(release.artworkUrl)
+  )
+    return 'Add a cover';
   if (options.requireProviderLinks && release.hasProviderLinks !== true)
     return 'Add a streaming link';
   if (

@@ -1034,11 +1034,10 @@ test.describe('public profile browser admission', () => {
       true
     );
   });
-  test('keeps consent, PAC, dock, and DSP actions operable', async ({
+  test('keeps consent, shelf Listen, dock, and DSP actions operable', async ({
     page,
   }, testInfo) => {
     const runtimeErrors: string[] = [];
-    const pacEvents: Array<{ event?: string }> = [];
     page.on('pageerror', error => runtimeErrors.push(error.message));
     page.on('console', message => {
       if (message.type() === 'error') runtimeErrors.push(message.text());
@@ -1056,13 +1055,6 @@ test.describe('public profile browser admission', () => {
     await installPublicRouteMocks(page);
 
     await page.addInitScript(() => {
-      HTMLMediaElement.prototype.play = function play() {
-        this.dispatchEvent(new Event('play'));
-        return Promise.resolve();
-      };
-      HTMLMediaElement.prototype.pause = function pause() {
-        this.dispatchEvent(new Event('pause'));
-      };
       if (!sessionStorage.getItem('profile-admission-initialized')) {
         localStorage.removeItem('jv_cc');
         localStorage.removeItem('jovie_tracking_consent');
@@ -1093,10 +1085,6 @@ test.describe('public profile browser admission', () => {
         }),
       })
     );
-    await page.route('**/api/profile/pac-event', async route => {
-      pacEvents.push(route.request().postDataJSON() as { event?: string });
-      await route.fulfill({ status: 204, body: '' });
-    });
     await page.route('**/api/profile/view', route =>
       route.fulfill({ status: 200, body: '{}' })
     );
@@ -1106,17 +1094,6 @@ test.describe('public profile browser admission', () => {
     await page.route('**/api/track', route =>
       route.fulfill({ status: 200, body: '{}' })
     );
-    await page.route('**/audio/profile-admission-preview.wav', route =>
-      route.fulfill({
-        status: 200,
-        contentType: 'audio/wav',
-        body: Buffer.from(
-          'UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=',
-          'base64'
-        ),
-      })
-    );
-
     const response = await page.goto(
       '/renders/profile-admission?width=390&chrome=true',
       { waitUntil: 'domcontentloaded' }
@@ -1125,11 +1102,11 @@ test.describe('public profile browser admission', () => {
     expect(new URL(page.url()).pathname).toBe('/renders/profile-admission');
 
     const surface = page.getByTestId('marketing-render-surface');
-    const pac = surface.getByTestId('profile-pac');
+    const shelf = surface.getByTestId('profile-featured-shelf');
     const dock = surface.getByTestId('profile-tab-bar');
     const banner = page.getByTestId('cookie-banner');
     await expect(surface).toBeVisible();
-    await expect(pac).toBeVisible();
+    await expect(shelf).toBeVisible();
     await expect(dock).toBeVisible();
     await expect(banner).toBeVisible();
     await expect(banner).toHaveClass(
@@ -1144,22 +1121,16 @@ test.describe('public profile browser admission', () => {
     expect(dockBox).not.toBeNull();
     expect(intersectionArea(bannerBox!, dockBox!)).toBe(0);
 
-    const pacAction = pac.getByRole('link', { name: /Play Take Me Over/i });
-    await expect(pacAction).toBeVisible();
-    await pacAction.click();
-    await expect
-      .poll(() => pacEvents.some(event => event.event === 'pac_play_start'))
-      .toBe(true);
+    const listen = shelf.getByTestId('profile-featured-shelf-listen');
+    await expect(listen).toBeVisible();
+    await listen.click({ trial: true });
 
     await banner.getByRole('button', { name: 'Reject all' }).click();
     await expect(banner).toBeHidden();
-    await expect(pac).toBeVisible();
-    const postRejectPacAction = pac.getByRole('link', {
-      name: /Take Me Over/i,
-    });
-    await expect(postRejectPacAction).toBeVisible();
-    await postRejectPacAction.click();
-    await expect.poll(() => pacEvents.length).toBeGreaterThanOrEqual(2);
+    await expect(shelf).toBeVisible();
+    const postRejectListen = shelf.getByTestId('profile-featured-shelf-listen');
+    await expect(postRejectListen).toBeVisible();
+    await postRejectListen.click({ trial: true });
 
     await page.evaluate(() => {
       localStorage.removeItem('jv_cc');
@@ -1169,13 +1140,10 @@ test.describe('public profile browser admission', () => {
     await expect(banner).toBeVisible();
     await banner.getByRole('button', { name: 'Accept all' }).click();
     await expect(banner).toBeHidden();
-    await expect(pac).toBeVisible();
-    const postAcceptPacAction = pac.getByRole('link', {
-      name: /Take Me Over/i,
-    });
-    await expect(postAcceptPacAction).toBeVisible();
-    await postAcceptPacAction.click();
-    await expect.poll(() => pacEvents.length).toBeGreaterThanOrEqual(3);
+    await expect(shelf).toBeVisible();
+    const postAcceptListen = shelf.getByTestId('profile-featured-shelf-listen');
+    await expect(postAcceptListen).toBeVisible();
+    await postAcceptListen.click({ trial: true });
 
     await expectNoDocumentOverflow(page, testInfo, 'profile admission mobile');
     await captureStill(page, testInfo, 'profile-admission-mobile.png', true);
@@ -1198,7 +1166,7 @@ test.describe('public profile browser admission', () => {
   for (const [size, height, query] of [
     ['900x1000 short', 1000, '&releases=none&events=empty'],
     ['900x700', 700, ''],
-    ['red', 700, '&releases=one&events=empty'],
+    ['red', 640, '&releases=one&events=empty'],
   ] as const) {
     test(`tablet consent keeps the action reachable: ${size} (JOVI-256)`, async ({
       page,
@@ -1224,7 +1192,11 @@ test.describe('public profile browser admission', () => {
       const banner = await top('[data-testid="cookie-banner"]');
       const under = async (selector: string) =>
         (await top(selector)).bottom > banner.top;
-      const action = '[data-testid="profile-pac"] :is(a, button):visible';
+      const listen = '[data-testid="profile-featured-shelf-listen"]:visible';
+      const action =
+        (await page.locator(listen).count()) > 0
+          ? listen
+          : '[data-testid="profile-content-scroll"] a:visible';
       const identity = await under('h1');
       await page.locator(action).last().focus();
       const focused = await under(action);
