@@ -23,6 +23,8 @@ export interface AiReceipt {
   readonly outputTokens: number;
   /** Provider that served the call; spend is split by it in the capacity registry. */
   readonly provider: 'gateway' | 'workers-ai';
+  /** Provider-reported identifier, which may itself be an alias. */
+  readonly responseModel?: string | null;
   /** cacheRead / input; 0 when there was no input. */
   readonly cacheHitRatio: number;
 }

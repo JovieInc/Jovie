@@ -31,8 +31,9 @@ then run \`jovie link <chosen URL>\`. Never pick for them.
 Errors are one line on stderr with a stable exit code: 10 \`RATE_LIMITED\`,
 11 \`UNSUPPORTED_INPUT\`, 12 \`NOT_FOUND\`, 13 \`FEATURE_DISABLED\`,
 14 \`BUDGET_EXHAUSTED\`, 15 \`LIMIT_REACHED\` (this month's free links are
-used), 16 \`UPSTREAM_FAILURE\`. Rate limits and outages say when to retry;
-wait that long. Never loop on a failure.
+used), 16 \`UPSTREAM_FAILURE\`, 17 \`TIMEOUT\` (no answer in time; rerun once).
+Rate limits and outages say when to retry; wait that long. Never loop on a
+failure.
 
 ## Look up a creator without creating a profile
 

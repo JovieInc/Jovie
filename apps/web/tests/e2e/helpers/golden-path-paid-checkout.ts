@@ -8,7 +8,7 @@ import {
 } from '../utils/prod-cert-steps';
 import { captureBranch, captureFreeReturn } from './flow-storyboard';
 import { expectAppMain } from './golden-path-app-main';
-import type { GoldenPathBillingContext } from './golden-path-billing';
+import type { PaidJourneyContext } from './golden-path-billing';
 import { prepareCertifiedCheckout } from './golden-path-checkout-fixture';
 import { prepareGoldenPathEmailOtp } from './golden-path-preview';
 import { readHostedCheckoutFormProgress } from './hosted-checkout-form';
@@ -55,7 +55,7 @@ export function paidTasksWorkspace(page: Page) {
  * The synthetic webhook controls remain in golden-path-billing/canary specs.
  */
 export async function completeCertifiedPaidJourney(
-  context: GoldenPathBillingContext
+  context: PaidJourneyContext
 ) {
   const {
     page,
@@ -210,6 +210,7 @@ export async function completeCertifiedPaidJourney(
         plan: 'pro',
         stripeSubscriptionId: ids.subscriptionId,
       });
+      await context.afterPayment();
       await captureBranch(page, 'first-paid');
     });
     await step('checkout', 'cone-checkout-retry-idempotent', async () => {

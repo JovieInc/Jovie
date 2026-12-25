@@ -73,7 +73,6 @@ export function DisplayDropdown({
   }
   return (
     <CommonDropdown
-      size='compact'
       items={items}
       trigger={
         <PageToolbarActionButton

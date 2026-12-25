@@ -382,7 +382,7 @@ export function RightDrawer({
   const innerContent = <div className='h-full min-h-0'>{children}</div>;
 
   const content = hasContextMenu ? (
-    <CommonDropdown variant='context' size='compact' items={contextMenuItems}>
+    <CommonDropdown variant='context' items={contextMenuItems}>
       {innerContent}
     </CommonDropdown>
   ) : (

@@ -58,11 +58,16 @@ vi.mock('@jovie/ui', async importOriginal => {
     },
     PopoverContent: ({
       children,
+      size,
     }: {
       children: ReactNode;
       [key: string]: unknown;
     }) =>
-      popoverOpen ? <div data-testid='popover-content'>{children}</div> : null,
+      popoverOpen ? (
+        <div data-testid='popover-content' data-size={String(size)}>
+          {children}
+        </div>
+      ) : null,
   };
 });
 
@@ -89,6 +94,10 @@ describe('GenrePicker', () => {
     const { container } = renderPicker();
     await expectNoA11yViolations(container);
     await user.click(screen.getByText('Edit genres'));
+    expect(screen.getByTestId('popover-content')).toHaveAttribute(
+      'data-size',
+      'undefined'
+    );
     await expectNoA11yViolations(container);
   });
 
@@ -144,6 +153,8 @@ describe('GenrePicker', () => {
     await user.click(screen.getByText('Edit genres'));
     const search = screen.getByPlaceholderText('Search genres…');
     expect(search.getAttribute('data-host-drawn')).toBe('');
+    expect(search.parentElement).toHaveClass('px-2.5', 'gap-2');
+    expect(search.previousElementSibling).toHaveClass('size-4');
     const option = screen.getAllByTestId('genre-picker-option')[0];
     expect(option?.getAttribute('data-slot')).toBe('plain-button');
   });

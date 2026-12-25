@@ -4,13 +4,45 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runStructural } from '../../../ci-fast-lanes.mjs';
+import {
+  runStructural,
+  SCRIPT_CONTRACT_VITEST_COMMAND,
+} from '../../../ci-fast-lanes.mjs';
 
 // Registered by the maintained ci-fast-lanes suite, preserving its size cap
 // and the existing structural command inventory.
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..', '..');
 describe('structural command receipts', () => {
   afterEach(() => vi.unstubAllEnvs());
+
+  it('matches queue commands on each merged web-only PR shard', async () => {
+    vi.stubEnv('CI_PRODUCT_LANES', 'web');
+    vi.stubEnv('CI_FAST_SKIP_STRUCTURAL', 'false');
+    vi.stubEnv('CI_FAST_ONLY_STRUCTURAL', 'true');
+    async function commands(event, shard) {
+      vi.stubEnv('GITHUB_EVENT_NAME', event);
+      vi.stubEnv('CI_FAST_STRUCTURAL_SHARD', shard);
+      vi.stubEnv('CI_FAST_STRUCTURAL_LANES', 'skip');
+      vi.stubEnv('CI_FAST_STRUCTURAL_PYTEST', 'skip');
+      vi.stubEnv('CI_FAST_STRUCTURAL_WEB', 'skip');
+      const execute = vi.fn().mockReturnValue({ code: 0, output: '' });
+      const result = await runStructural({
+        changedFileList: ['apps/web/app/page.tsx'],
+        execute,
+      });
+      expect(result.code).toBe(0);
+      return execute.mock.calls.map(([command]) => command).sort();
+    }
+    for (const shard of ['1/3', '2/3', '3/3']) {
+      const queued = await commands('merge_group', shard);
+      expect(queued.length).toBeGreaterThan(0);
+      expect(await commands('pull_request', shard)).toEqual(queued);
+    }
+    // A nested test inherits the lane flag after the parent consumes its shard.
+    expect(await commands('pull_request', undefined)).not.toContain(
+      SCRIPT_CONTRACT_VITEST_COMMAND
+    );
+  });
 
   it.each(['success', 'failure', 'external-stop'])(
     'retains a digest-only complete structural inventory: %s',

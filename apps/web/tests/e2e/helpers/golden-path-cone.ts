@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { type BrowserContext, expect, type Page } from '@playwright/test';
+import { z } from 'zod';
 import { APP_ROUTES, buildLibraryViewRoute } from '@/constants/routes';
 import { requireClaim } from '@/lib/billing/offer/claims';
 import { DEFAULT_ONBOARDING_RETURN_TO } from '@/lib/onboarding/return-to';
@@ -301,7 +302,7 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     // Step 4 (JOV-17962): their page, then Done opens the welcome chat.
     await expect(page).toHaveURL(`${origin}${DEFAULT_ONBOARDING_RETURN_TO}`);
     await expect(
-      page.getByRole('heading', { name: 'Your page is live' })
+      page.getByRole('heading', { name: 'Your page is ready' })
     ).toBeVisible();
     await expect(page.getByTestId('onboarding-live-page')).toContainText(
       artistName
@@ -411,4 +412,49 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     await expect(page.getByTestId('onboarding-checkout-skip')).toBeVisible();
     await captureBranch(page, 'explicit-upgrade');
   });
+}
+
+/** Add the operator audit only after the pending artist checks. */
+export async function recordOperatorApproval(
+  sql: ReturnType<typeof neon<false, false>>,
+  betterAuthUserId: string,
+  email: string
+) {
+  const id = z.uuid();
+  const [user] = await sql`
+    SELECT id, waitlist_entry_id AS "waitlistEntryId"
+    FROM users
+    WHERE better_auth_user_id = ${betterAuthUserId} AND is_admin IS FALSE AND email = ${email}
+  `;
+  expect(user, 'Golden Path user must exist before approval').toBeTruthy();
+  const normalized = email.trim().toLowerCase();
+  const userId = id.parse(user?.id);
+  let entryId = id.nullable().parse(user?.waitlistEntryId);
+  if (!entryId) {
+    const [existing] = await sql`
+      SELECT id FROM waitlist_entries
+      WHERE email_normalized = ${normalized} AND canonical = true
+      LIMIT 1
+    `;
+    entryId = existing ? id.parse(existing.id) : null;
+  }
+  if (entryId) {
+    await sql`
+      UPDATE waitlist_entries
+      SET status = 'approved', approved_at = now(), updated_at = now()
+      WHERE id = ${entryId}
+    `;
+  } else {
+    const [created] = await sql`
+      INSERT INTO waitlist_entries (email, email_normalized, status, source, approved_at)
+      VALUES (${email}, ${normalized}, 'approved', 'golden_path_operator_approval', now())
+      RETURNING id
+    `;
+    entryId = id.parse(created?.id);
+  }
+  await sql`
+    INSERT INTO waitlist_audit_logs (waitlist_entry_id, actor_type, to_status, reason)
+    VALUES (${entryId}, 'admin', 'approved', 'golden-path operator approval fixture')
+  `;
+  await sql`UPDATE users SET waitlist_entry_id = ${entryId} WHERE id = ${userId}`;
 }

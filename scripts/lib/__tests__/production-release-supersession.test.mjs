@@ -425,7 +425,6 @@ describe('public-profile alias graduation policy', () => {
                   ? ['landing', 'public-profile']
                   : ['landing'],
               });
-        writeFileSync(join(fixture.root, 'ledger.json'), ledgerBody);
         stubCommand(
           fixture.bin,
           'doppler',
@@ -434,10 +433,10 @@ describe('public-profile alias graduation policy', () => {
         stubCommand(
           fixture.bin,
           'curl',
-          '#!/bin/sh\ncase "$*" in *golden-path-evidence*) cat "$ALIAS_LEDGER_BODY" ;; *) exit 22 ;; esac\n'
+          '#!/bin/sh\ncase "$*" in *golden-path-evidence*) printf "%s" "$ALIAS_LEDGER"; printf 200 >&2 ;; *) exit 22 ;; esac\n'
         );
         const result = runScript(script, fixture, {
-          ALIAS_LEDGER_BODY: join(fixture.root, 'ledger.json'),
+          ALIAS_LEDGER: ledgerBody,
           CRON_SECRET: 'fixture-cron-secret',
           ALIAS_GUARD_ARGUMENTS: join(fixture.root, 'arguments'),
           ALIAS_GUARD_EXIT: String(exit),
@@ -455,9 +454,9 @@ describe('public-profile alias graduation policy', () => {
             '::warning::Golden-path certification ledger unavailable'
           )
         ).toBe(ledgerState === 'unreadable');
-        const decision =
-          PUBLIC_PROFILE_ALIAS_GRADUATION.windows[surface].decision;
-        const blocks = certified && decision === 'block';
+        const { decision } = PUBLIC_PROFILE_ALIAS_GRADUATION.windows[surface];
+        const blocks =
+          ledgerState === 'unreadable' || (certified && decision === 'block');
         expect(result.status).toBe(exit && blocks ? 1 : 0);
         const outputs = parseOutputs(fixture.output);
         if (!exit) expect(outputs.performance_status).toBe('passed');
