@@ -1,4 +1,6 @@
 import { TooltipProvider } from '@jovie/ui';
+import { fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import {
@@ -10,6 +12,7 @@ import {
   ShellSidebarOverrideProvider,
   useShellContextualIndex,
 } from '@/contexts/ShellSidebarOverrideContext';
+import { mockTaskTwo } from './tasks-page-client-fixtures';
 
 function ShellIndexProbe() {
   const index = useShellContextualIndex();
@@ -60,3 +63,26 @@ export function ShellIndexHarness({
     </TooltipProvider>
   );
 }
+
+export const created = {
+  ...mockTaskTwo,
+  id: 'new-task',
+  title: 'Send the tour poster',
+  position: 9999,
+  releaseId: null,
+};
+export async function submitDraft(method: 'Enter' | 'Create') {
+  vi.useRealTimers();
+  fireEvent.click(screen.getByRole('button', { name: 'New Task' }));
+  const input = screen.getByLabelText('New Task Name');
+  fireEvent.change(input, { target: { value: created.title } });
+  const user = userEvent.setup();
+  if (method === 'Enter') await user.keyboard('{Enter}');
+  else await user.click(screen.getByRole('button', { name: 'Create' }));
+}
+
+export const existingTasks = Array.from({ length: 11 }, (_, position) => ({
+  ...mockTaskTwo,
+  id: `existing-${position}`,
+  position,
+}));

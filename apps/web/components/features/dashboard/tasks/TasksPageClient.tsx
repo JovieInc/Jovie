@@ -25,7 +25,6 @@ import {
   type ComponentPropsWithoutRef,
   type FormEvent,
   forwardRef,
-  startTransition,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -107,9 +106,11 @@ import {
 import { readTaskDescriptionContent } from '@/lib/tasks/task-rich-text';
 import {
   buildTaskSections,
+  filterTasksByQuery,
   flattenTaskSections,
   formatTaskWhen,
   isTaskClosed,
+  YOURS_VISIBLE_LIMIT,
 } from '@/lib/tasks/task-sections';
 import type {
   MoveTaskInput,
@@ -1219,7 +1220,32 @@ export function TasksPageClient() {
       }),
     };
   }, [assigneeFilter, boardData]);
-  const taskSubviewBaseTasks = data?.tasks ?? boardTasks;
+  // Remember only the id in this tab. A reload must get the row from the server.
+  const recentTaskKey = `tasks:last-created:${profileId}`;
+  const [recentTaskId, setRecentTaskId] = useState<string | null>(null);
+  const [createdTask, setCreatedTask] = useState<TaskView | null>(null);
+  useIsomorphicLayoutEffect(() => {
+    try {
+      setRecentTaskId(sessionStorage.getItem(recentTaskKey));
+    } catch {
+      setRecentTaskId(null);
+    }
+  }, [recentTaskKey]);
+
+  const listedTasks = data?.tasks ?? boardTasks;
+  // A filter change can leave the previous query's rows on screen until refetch.
+  const awaitingList =
+    createdTask &&
+    createdTask.creatorProfileId === profileId &&
+    !listedTasks.some(task => task.id === createdTask.id);
+  useEffect(() => {
+    if (createdTask && !awaitingList) setCreatedTask(null);
+  }, [awaitingList, createdTask]);
+  const taskSubviewBaseTasks = useMemo(
+    () =>
+      awaitingList && createdTask ? [...listedTasks, createdTask] : listedTasks,
+    [awaitingList, createdTask, listedTasks]
+  );
   const tasks = useMemo(() => {
     const filtered =
       assigneeFilter === 'all'
@@ -1241,7 +1267,17 @@ export function TasksPageClient() {
   const showJovieTasks = useCallback(() => {
     setAssigneeFilter('jovie');
   }, []);
-  const taskSections = useMemo(() => buildTaskSections(tasks), [tasks]);
+  const taskSections = useMemo(() => {
+    const sections = buildTaskSections(tasks);
+    if (showAllYours || !recentTaskId) return sections;
+    const position = sections.yours.findIndex(task => task.id === recentTaskId);
+    if (position < YOURS_VISIBLE_LIMIT) return sections;
+    // Both list hosts and keyboard navigation consume the same eight rows.
+    const yours = [...sections.yours];
+    const [recent] = yours.splice(position, 1);
+    yours.unshift(recent);
+    return { ...sections, yours };
+  }, [recentTaskId, showAllYours, tasks]);
   const visibleTasks = useMemo(
     () =>
       flattenTaskSections(taskSections, {
@@ -1933,6 +1969,37 @@ export function TasksPageClient() {
     onToggleRelease: toggleOlderRelease,
     onToggleDone: toggleDoneTasks,
   });
+  // The artist can edit the open document or change a filter during the request.
+  // Use the latest guarded opener when the server responds.
+  const revealCreatedTask = useRef<(task: TaskView) => void>(() => {});
+  useIsomorphicLayoutEffect(() => {
+    revealCreatedTask.current = task => {
+      if (task.creatorProfileId !== profileId) return;
+      setDraftTitle('');
+      setHeaderMode('default');
+      setCreatedTask(task);
+      setRecentTaskId(task.id);
+      try {
+        sessionStorage.setItem(recentTaskKey, task.id);
+      } catch {
+        // Storage can be disabled. The current view still reveals the task.
+      }
+      if (statusFilter !== task.status) setStatusFilter('all');
+      if (priorityFilter !== task.priority) setPriorityFilter('all');
+      if (assigneeFilter !== task.assigneeKind) setAssigneeFilter('all');
+      if (
+        searchFilter &&
+        !task.title.toLowerCase().includes(searchFilter.toLowerCase())
+      ) {
+        setPills([]);
+      }
+      if (!filterTasksByQuery([task], taskIndex.query).length) {
+        taskIndex.setQuery('');
+      }
+      openTaskDocument(task);
+    };
+  });
+
   const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -1941,12 +2008,13 @@ export function TasksPageClient() {
       return;
     }
 
+    if (editorSaveStatus !== 'idle' && editorSaveStatus !== 'saved') {
+      toast.error('Wait for this task to save before opening another task.');
+      return;
+    }
     try {
-      await createTaskMutation.mutateAsync({ title });
-      setDraftTitle('');
-      startTransition(() => {
-        setHeaderMode('default');
-      });
+      const task = await createTaskMutation.mutateAsync({ title });
+      revealCreatedTask.current(task);
     } catch {
       toast.error("Couldn't create task");
     }
