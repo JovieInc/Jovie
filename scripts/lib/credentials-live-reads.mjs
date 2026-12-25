@@ -68,8 +68,12 @@ export async function readGatewayCredits({ token, fetchImpl = fetch, now }) {
   const body = /** @type {{ balance?: string, total_used?: string }} */ (
     await response.json()
   );
-  const balanceUsd = Number(body?.balance);
-  const totalUsedUsd = Number(body?.total_used);
+  const parseCredit = value =>
+    typeof value === 'number' || (typeof value === 'string' && value.trim())
+      ? Number(value)
+      : Number.NaN;
+  const balanceUsd = parseCredit(body?.balance);
+  const totalUsedUsd = parseCredit(body?.total_used);
   if (!Number.isFinite(balanceUsd) || !Number.isFinite(totalUsedUsd))
     return { ok: false, reason: 'gateway-credits-unparsed' };
   return {
