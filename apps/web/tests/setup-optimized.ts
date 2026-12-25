@@ -12,6 +12,7 @@
  * they skip that import cost. Every other global below applies to both.
  */
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, expect, vi } from 'vitest';
@@ -89,6 +90,11 @@ export function runUnwindSteps(steps: Array<() => void>): void {
 }
 
 if (isolationOff && typeof window === 'undefined') {
+  // Match Next's Node bootstrap before any file can cache next/headers
+  // with its unavailable-storage fallback in the shared CommonJS registry.
+  if (!('AsyncLocalStorage' in globalThis)) {
+    Object.assign(globalThis, { AsyncLocalStorage });
+  }
   // A cached application module can keep the previous file's mocked imports.
   // Reset before collection and preserve file-scoped spies until the suite ends.
   vi.resetModules();

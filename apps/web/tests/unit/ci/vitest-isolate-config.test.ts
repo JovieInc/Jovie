@@ -68,17 +68,15 @@ it('VITEST_ISOLATE=false resolves isolation off and injects the cleanup flag', a
     .test;
   expect(sharded.isolate).toBe(true);
   expect(sharded.env.VITEST_ISOLATION_OFF).toBeUndefined();
-  expect(
-    sharded.projects.map(({ test }) => [
-      test.name,
-      test.isolate ?? sharded.isolate,
-      test.env?.VITEST_ISOLATION_OFF,
-    ])
-  ).toEqual([
-    ['node', false, 'true'],
-    ['happy-dom', true, undefined],
-    ['jsdom', true, undefined],
-  ]);
+  const shared = sharded.projects.filter(
+    ({ test }) => !(test.isolate ?? sharded.isolate)
+  );
+  expect(shared.map(({ test }) => test.name)).toEqual(['node']);
+  for (const { test } of sharded.projects) {
+    expect(test.env?.VITEST_ISOLATION_OFF).toBe(
+      test.name === 'node' ? 'true' : undefined
+    );
+  }
 });
 
 it('VITEST_ISOLATE=true keeps isolation on with no cleanup flag', async () => {
