@@ -1,0 +1,7 @@
+{
+  "id": "202612250600_pixel_events_pending",
+  "approvalIssue": "JOV-16491",
+  "schema": "public",
+  "index": "idx_pixel_events_pending",
+  "expectedDefinition": "CREATE INDEX idx_pixel_events_pending ON public.pixel_events USING btree (forward_at) WHERE ((forwarding_status = '{}'::jsonb) OR (forwarding_status @> '{\"facebook\": {\"status\": \"failed\"}}'::jsonb) OR (forwarding_status @> '{\"google\": {\"status\": \"failed\"}}'::jsonb) OR (forwarding_status @> '{\"tiktok\": {\"status\": \"failed\"}}'::jsonb) OR (forwarding_status @> '{\"jovie_facebook\": {\"status\": \"failed\"}}'::jsonb) OR (forwarding_status @> '{\"jovie_google\": {\"status\": \"failed\"}}'::jsonb) OR (forwarding_status @> '{\"jovie_tiktok\": {\"status\": \"failed\"}}'::jsonb))"
+}
