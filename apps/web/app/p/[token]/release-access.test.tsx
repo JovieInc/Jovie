@@ -42,9 +42,6 @@ vi.mock('@/lib/library/release-access.server', () => ({
   releaseIsOpen: () => mocks.open,
   privateTrackView: mocks.track,
 }));
-vi.mock('@/components/site/PublicPageShell', () => ({
-  PublicPageShell: () => null,
-}));
 vi.mock('@/app/p/[token]/private-asset-share-page-data', () => ({
   getPrivateAssetSharePageData: async (token: string) =>
     token === mocks.token
