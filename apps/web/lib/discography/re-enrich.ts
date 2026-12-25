@@ -16,7 +16,7 @@ import { db } from '@/lib/db';
 import { discogReleases, providerLinks } from '@/lib/db/schema/content';
 import { logger } from '@/lib/utils/logger';
 
-import { discoverLinksForRelease } from './discovery';
+import { prepareCatalogDiscovery } from './discovery';
 import { getReleasesForProfile, type ReleaseWithProviders } from './queries';
 
 // ============================================================================
@@ -187,22 +187,12 @@ export async function reEnrichProfile(
     return result;
   }
 
+  const tasks = await prepareCatalogDiscovery(importedReleases, 'us');
   for (let i = 0; i < importedReleases.length; i++) {
     const release = importedReleases[i];
 
     try {
-      const existingProviders = release.providerLinks
-        .filter(l => {
-          const meta = l.metadata as Record<string, unknown> | null;
-          return meta?.discoveredFrom !== 'search_fallback';
-        })
-        .map(l => l.providerId);
-
-      const discoveryResult = await discoverLinksForRelease(
-        release.id,
-        existingProviders,
-        { skipExisting: true, storefront: 'us' }
-      );
+      const discoveryResult = await tasks[i]!();
 
       result.releasesProcessed++;
       result.linksDiscovered += discoveryResult.discovered.length;

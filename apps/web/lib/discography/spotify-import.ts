@@ -46,7 +46,7 @@ import {
   processReleaseArtistCredits,
 } from './artist-queries';
 import { reconcileCreditedArtistProfiles } from './collaborator-profile-reconciliation';
-import { discoverLinksForRelease } from './discovery';
+import { prepareCatalogDiscovery } from './discovery';
 import {
   getReleasesForProfile,
   type ReleaseWithProviders,
@@ -216,20 +216,13 @@ async function discoverLinksForReleases(
     includeDrafts: true,
   });
 
-  await mapConcurrent(importedReleases, 5, async release => {
+  const tasks = await prepareCatalogDiscovery(
+    importedReleases,
+    market.toLowerCase()
+  );
+  await mapConcurrent(importedReleases, 5, async (release, index) => {
     try {
-      // Only count canonical/manual links as existing — search fallback URLs
-      // should be upgraded to canonical links via ISRC/UPC discovery.
-      const existingProviders = release.providerLinks
-        .filter(l => {
-          const meta = l.metadata as Record<string, unknown> | null;
-          return meta?.discoveredFrom !== 'search_fallback';
-        })
-        .map(l => l.providerId);
-      await discoverLinksForRelease(release.id, existingProviders, {
-        skipExisting: true,
-        storefront: market.toLowerCase(),
-      });
+      await tasks[index]!();
     } catch (error) {
       // Don't fail the whole import if discovery fails
       Sentry.addBreadcrumb({
