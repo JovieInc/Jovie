@@ -1185,6 +1185,7 @@
   "tests/unit/api/library-asset-share.test.ts",
   "tests/unit/api/library-audio.test.ts",
   "tests/unit/api/library-profile-visibility.test.ts",
+  "tests/unit/api/link/in-app-browser.test.ts",
   "tests/unit/api/link/link.test.ts",
   "tests/unit/api/max-access-request.test.ts",
   "tests/unit/api/metadata-submissions-approve-send.test.ts",
