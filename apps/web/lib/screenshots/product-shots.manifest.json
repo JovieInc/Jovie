@@ -83,9 +83,9 @@
     "notifications-release-page": {
       "width": 1108,
       "height": 612,
-      "sourceHash": "6e3b209cc3e381214e87f32b85b3a89b6a0e5dded44fb9cf95bbacb777a615ca",
+      "sourceHash": "a1a89c90503a5c2338eceacd945f2ecd383bf0a7b524925f9b547b4604500830",
       "specHash": "3e36f717c2c3359666df22201339b9ae79c680db37f26036857d31b21a7d606f",
-      "renderedAt": "2026-12-25T08:06:14.863Z",
+      "renderedAt": "2026-12-25T21:45:42.340Z",
       "sources": [
         "apps/web/lib/demo-artist.ts",
         "apps/web/lib/demo-artist-releases.ts",
