@@ -806,7 +806,7 @@ export function ProfileDesktopSurface({
           testId='profile-primary-tab-releases'
         >
           <ReleasesView
-            releases={musicSurface.visibleReleases}
+            releases={releases}
             artistId={artist.id}
             artistHandle={artist.handle}
             artistName={artist.name}

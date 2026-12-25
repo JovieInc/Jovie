@@ -92,7 +92,10 @@ export function getDemoProfileAdmissionReleases(options: {
       options.artworkNone === true,
       index === 0
     ),
-    artistNames: [...release.artistNames],
+    artistNames:
+      release.title === 'First Frost'
+        ? [...release.artistNames, 'Harbour Lights']
+        : [...release.artistNames],
     previewUrl: null,
   }));
 }

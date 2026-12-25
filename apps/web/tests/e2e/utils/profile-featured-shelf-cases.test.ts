@@ -58,6 +58,8 @@ export function registerProfileFeaturedShelfCaseTests() {
     const cover = page.getByTestId('profile-featured-shelf-cover');
     expect((await cover.boundingBox())?.y).toBe(382);
     const strip = page.getByTestId('profile-tab-bar');
+    const compact = page.getByTestId('profile-compact-artist');
+    await expect(compact).toHaveCSS('opacity', '0');
     await strip.getByRole('button', { name: 'Music', exact: true }).click();
     await expect(strip).toHaveAttribute('data-stuck', 'true');
     await expect
@@ -67,6 +69,16 @@ export function registerProfileFeaturedShelfCaseTests() {
         return bar && box ? box.y - bar.y - bar.height : null;
       })
       .toBe(16);
+    await expect(compact).toHaveCSS('opacity', '1');
+    await expect(compact).toHaveCSS('font-size', '16px');
+    await expect(compact).toHaveCSS('font-weight', '600');
+    await expect(compact).toHaveText(
+      await header.getByTestId('profile-identity-link').innerText()
+    );
+    await expect(compact.locator('img')).toHaveCSS('width', '32px');
+    expect(await strip.evaluate(el => el.getBoundingClientRect().bottom)).toBe(
+      100
+    );
     const photo = header.locator('.profile-phone-backdrop > div');
     await expect(photo).toHaveCSS('filter', 'blur(32px)');
     await expect(photo).toHaveCSS('opacity', '0.32');

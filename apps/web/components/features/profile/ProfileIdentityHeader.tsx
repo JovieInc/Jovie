@@ -1,7 +1,9 @@
+'use client';
+
 import { PlainButton } from '@jovie/ui';
 import { Bell, Check } from 'lucide-react';
 import Link from 'next/link';
-import { type MouseEvent, ViewTransition } from 'react';
+import { type MouseEvent, useEffect, useRef, ViewTransition } from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
 import { HOSTNAME } from '@/constants/domains';
@@ -16,6 +18,64 @@ import {
   sanitizePublicHref,
 } from '@/lib/utils/public-url';
 import type { LegacySocialLink } from '@/types/db';
+
+// Reserve the left side throughout the scroll so the actions never move.
+export function CompactArtistIdentity({
+  name,
+  imageUrl,
+}: Pick<ProfileIdentityHeaderProps, 'name' | 'imageUrl'>) {
+  const identity = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = identity.current;
+    const bar = node?.closest('header');
+    const root = bar?.closest('[data-public-phone]');
+    const scroller = root?.querySelector('.profile-content-scroll-region');
+    const title = scroller?.querySelector(
+      '[data-testid="profile-identity-link"]'
+    );
+    if (!bar || !scroller || !title) return;
+    let previous = -1;
+    const update = () => {
+      const box = title.getBoundingClientRect();
+      const progress =
+        (bar.getBoundingClientRect().bottom - box.top) /
+        Math.max(1, box.height);
+      const opacity = Math.min(1, Math.max(0, progress));
+      if (opacity === previous) return;
+      previous = opacity;
+      bar.style.setProperty('--profile-compact-opacity', String(opacity));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(scroller);
+    observer.observe(title);
+    scroller.addEventListener('scroll', update, { passive: true });
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener('scroll', update);
+      bar.style.removeProperty('--profile-compact-opacity');
+    };
+  }, []);
+  return (
+    <div
+      ref={identity}
+      className='profile-compact-artist flex h-11 min-w-0 flex-1 items-center gap-3 pl-1 pr-3 text-base text-on-media'
+      aria-hidden='true'
+      data-testid='profile-compact-artist'
+    >
+      <EntityHeaderThumbnail
+        variant='person'
+        name={name}
+        alt=''
+        src={imageUrl}
+        size={32}
+        sizes='32px'
+        className='size-8 shrink-0'
+      />
+      <span className='truncate'>{name}</span>
+    </div>
+  );
+}
 
 /**
  * Jovie profile identity header (Pen y1PaMa / VpRf5 / MvmY2 / p0Jia): a

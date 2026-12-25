@@ -89,12 +89,6 @@ vi.mock('@/lib/analytics', () => ({
   track: vi.fn(),
 }));
 
-vi.mock('@/components/atoms/ImageWithFallback', () => ({
-  ImageWithFallback: ({ alt }: { readonly alt: string }) => (
-    <img alt={alt} data-testid='release-artwork' />
-  ),
-}));
-
 const mockArtist: Artist = {
   id: 'artist-1',
   name: 'Test Artist',
@@ -239,7 +233,7 @@ describe('ProfileUnifiedDrawer — Releases', () => {
     expect(onViewChange).not.toHaveBeenCalled();
   });
 
-  it('renders release rows with title and artwork', async () => {
+  it('renders release rows with titles and no artwork', async () => {
     const { ProfileUnifiedDrawer } = await import(
       '@/features/profile/ProfileUnifiedDrawer'
     );
@@ -248,7 +242,9 @@ describe('ProfileUnifiedDrawer — Releases', () => {
 
     expect(screen.getByText('First Song')).toBeDefined();
     expect(screen.getByText('Second Song')).toBeDefined();
-    expect(screen.getAllByTestId('release-artwork')).toHaveLength(2);
+    expect(
+      screen.getByTestId('profile-mode-drawer-releases').querySelector('img')
+    ).toBeNull();
   });
 
   it('links release rows to smartlink pages', async () => {
@@ -282,11 +278,11 @@ describe('ProfileUnifiedDrawer — Releases', () => {
     render(<ProfileUnifiedDrawer {...defaultProps} releases={releases} />);
 
     expect(
-      screen.getByText(/^DJ Snake and Lil Jon • Single • 2024$/)
+      screen.getByText('Single with DJ Snake and Lil Jon')
     ).toBeInTheDocument();
     // The owner name "Test Artist" should not appear as a collaborator
     const container = screen.getByTestId('profile-mode-drawer-releases');
-    const secondaryText = container.querySelectorAll('.text-2xs');
+    const secondaryText = container.querySelectorAll('.profile-song-row-type');
     for (const el of secondaryText) {
       expect(el.textContent).not.toMatch(/^Test Artist/);
     }
@@ -311,12 +307,12 @@ describe('ProfileUnifiedDrawer — Releases', () => {
     expect(screen.getByText('Solo Track')).toBeDefined();
     // Only metadata, no collaborator prefix
     const container = screen.getByTestId('profile-mode-drawer-releases');
-    const metaEl = container.querySelector('.text-2xs');
+    const metaEl = container.querySelector('.profile-song-row-type');
     expect(metaEl?.textContent).toMatch(/Single/);
     expect(metaEl?.textContent).not.toContain('Test Artist');
   });
 
-  it('shows Video pill badge for music_video releases', async () => {
+  it('shows Video metadata for music_video releases', async () => {
     const { ProfileUnifiedDrawer } = await import(
       '@/features/profile/ProfileUnifiedDrawer'
     );
@@ -334,9 +330,8 @@ describe('ProfileUnifiedDrawer — Releases', () => {
 
     const badges = screen.getAllByText('Video');
     expect(badges.length).toBeGreaterThanOrEqual(1);
-    // The badge should have pill styling
     const badge = badges[0]!;
-    expect(badge.className).toContain('rounded-full');
+    expect(badge).toHaveClass('profile-song-row-type');
   });
 
   it('omits year when releaseDate is null', async () => {
@@ -356,7 +351,7 @@ describe('ProfileUnifiedDrawer — Releases', () => {
     render(<ProfileUnifiedDrawer {...defaultProps} releases={releases} />);
 
     const container = screen.getByTestId('profile-mode-drawer-releases');
-    const metaEl = container.querySelector('.text-2xs');
+    const metaEl = container.querySelector('.profile-song-row-type');
     expect(metaEl?.textContent).toContain('Single');
     expect(metaEl?.textContent).not.toMatch(/\d{4}/);
   });
@@ -381,7 +376,7 @@ describe('ProfileUnifiedDrawer — Releases', () => {
     expect(within(container).getByText(/2024/)).toBeInTheDocument();
   });
 
-  it('shows year headers for 15+ releases spanning 2+ years', async () => {
+  it('shows a year per row and no headings for 15+ releases spanning 2+ years', async () => {
     const { ProfileUnifiedDrawer } = await import(
       '@/features/profile/ProfileUnifiedDrawer'
     );
@@ -396,11 +391,16 @@ describe('ProfileUnifiedDrawer — Releases', () => {
       />
     );
 
-    // Should have year header dividers
+    expect(
+      screen
+        .getByTestId('profile-mode-drawer-releases')
+        .querySelectorAll('.profile-song-row-year')
+    ).toHaveLength(16);
+    expect(screen.queryAllByTestId('release-year-header')).toHaveLength(0);
     const headers = screen
       .getByTestId('profile-mode-drawer-releases')
       .querySelectorAll('.font-caption');
-    expect(headers.length).toBeGreaterThanOrEqual(1);
+    expect(headers.length).toBe(0);
   });
 
   it('does not show year headers for fewer than 15 releases', async () => {

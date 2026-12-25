@@ -173,7 +173,11 @@ describe('ProfileHomeRail', () => {
       />
     );
 
-    expect(screen.getByText('Listen')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Get Updates' })).toHaveAttribute(
+      'href',
+      `/${PROFILE_STORY_ARTIST.handle}/future-glow`
+    );
+    expect(screen.queryByText('Listen')).toBeNull();
     expect(screen.queryByText('Coming soon')).toBeNull();
   });
 

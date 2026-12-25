@@ -27,7 +27,10 @@ import { BottomTabBar } from '@/features/profile/nav/BottomTabBar';
 import { compactCatalogContentTabs } from '@/features/profile/nav/visible-profile-tabs';
 import { ProfileCompactCredit } from '@/features/profile/ProfileCompactCredit';
 import { ProfileHomeRail } from '@/features/profile/ProfileHomeRail';
-import { ProfileIdentityHeader } from '@/features/profile/ProfileIdentityHeader';
+import {
+  CompactArtistIdentity,
+  ProfileIdentityHeader,
+} from '@/features/profile/ProfileIdentityHeader';
 import type { ProfilePrimaryActionCardRelease } from '@/features/profile/ProfilePrimaryActionCard';
 import { ProfilePrimaryTabPanel } from '@/features/profile/ProfilePrimaryTabPanel';
 import { ProfileTabPanes } from '@/features/profile/ProfileTabPanes';
@@ -510,10 +513,7 @@ export function ProfileCompactSurface({
     forceHidden: hideBackButton || isNotificationsFlowOpen,
   });
 
-  // A pending reveal buffered before the hero CTA mounts is satisfied by the
-  // subscribe tab itself (its inline capture flow opens on mount). Clear it
-  // once the subscribe tab is active so returning home does not unexpectedly
-  // re-open the overlay.
+  // The inline subscribe flow consumes any pending reveal on mount.
   useEffect(() => {
     if (activeVisiblePrimaryTab === 'subscribe') {
       pendingNotificationsOpenRef.current = false;
@@ -628,9 +628,6 @@ export function ProfileCompactSurface({
   const homeLatestRelease =
     latestRelease ??
     toHomeLatestRelease([...releases].sort(newestReleaseFirst)[0]);
-  // Founder accent rotation across the mode cards. The featured Listen card
-  // shows artwork (release art or the profile photo), so it anchors the
-  // rotation and the other mode cards continue from it.
   const hasListenArtwork = Boolean(
     homeLatestRelease?.artworkUrl ||
       releases.some(release => release.artworkUrl) ||
@@ -668,12 +665,12 @@ export function ProfileCompactSurface({
     if (mode === 'tour' && publicPhone && !hasMusicDestination) {
       return <ProfileEventRows artist={artist} tourDates={tourDates} />;
     }
-    const listed = featuredSlug
-      ? releases.filter(release => release.slug !== featuredSlug)
-      : releases;
-    if (mode === 'listen' && releases.length > 0 && listed.length === 0) {
+    if (
+      mode === 'listen' &&
+      featuredSlug &&
+      releases.every(release => release.slug === featuredSlug)
+    )
       return null;
-    }
     return (
       <ProfilePrimaryTabPanel
         mode={mode}
@@ -696,7 +693,8 @@ export function ProfileCompactSurface({
         contacts={availableContacts}
         creditSegments={creditSegments}
         tourDates={tourDates}
-        releases={listed}
+        releases={releases}
+        featuredSlug={featuredSlug}
         catalogLoadFailed={catalogLoadFailed}
         alertSourceContext={defaultNotificationSourceContext}
         previewNotificationsState={previewNotificationsState}
@@ -764,8 +762,6 @@ export function ProfileCompactSurface({
         }
       >
         <div className='pointer-events-none absolute inset-0 bg-(image:--profile-compact-sheen)' />
-        {/* Top chrome floats over the identity header (Pen y1PaMa): back or
-            spacer on the left, the overflow menu on the right. */}
         <header
           className={cn(
             'profile-cover-chrome pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between px-4',
@@ -790,8 +786,16 @@ export function ProfileCompactSurface({
                   <ChevronLeft className='h-5 w-5' />
                 </IconButton>
               </div>
+            ) : null}
+            {publicPhone ? (
+              <CompactArtistIdentity
+                name={artist.name}
+                imageUrl={resolvedHeroImageUrl}
+              />
             ) : (
-              <div className='h-11 w-11 shrink-0' aria-hidden='true' />
+              !showBackChevron && (
+                <div className='h-11 w-11 shrink-0' aria-hidden='true' />
+              )
             )}
             {hideMoreMenu ? (
               <div className='h-11 w-11 shrink-0' aria-hidden='true' />
@@ -820,9 +824,6 @@ export function ProfileCompactSurface({
                   ariaLabel='Menu'
                   aria-haspopup='dialog'
                 >
-                  {/* The drawer is an overflow menu (Share / Pay / Contact), so
-                      the trigger wears the overflow ellipsis — never a brand
-                      mark or gear. */}
                   <MoreHorizontal className='h-5 w-5' />
                 </IconButton>
               </div>
@@ -859,10 +860,8 @@ export function ProfileCompactSurface({
           ) : null}
           <div
             className={cn(
-              // md+ chains overscroll to the page (JOV-7412).
+              publicPhone && 'mask-b-from-[calc(100%-56px)]',
               'profile-content-scroll-region overflow-y-auto overscroll-contain md:overscroll-auto',
-              // Bleed the scrollport to the shell edge so cards and swiped
-              // panes clip there, and lock the cross axis (JOV-6573, JOV-7123).
               (publicPhone || isHomeMode || isMusicMode || usesPanes) &&
                 '-mx-(--page-pad) min-w-0 overflow-x-clip px-(--page-pad) touch-pan-y',
               'min-h-0 flex-1',
