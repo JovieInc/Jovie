@@ -56,24 +56,6 @@ func resolveShellInitialTab(_ initialTab: AppShellTab, chatEnabled: Bool) -> App
   }
 }
 
-// GH-12949: the recessed drawer base plane must be fully invisible while closed.
-func appShellDrawerIsPresented(
-  isShowingDrawer: Bool,
-  drawerDragOffset: CGFloat
-) -> Bool {
-  isShowingDrawer || drawerDragOffset != 0
-}
-
-func appShellDrawerBasePlaneOpacity(
-  isShowingDrawer: Bool,
-  drawerDragOffset: CGFloat
-) -> Double {
-  appShellDrawerIsPresented(
-    isShowingDrawer: isShowingDrawer,
-    drawerDragOffset: drawerDragOffset
-  ) ? 1 : 0
-}
-
 // File-level so unit tests can assert the shipped keep-mounted policy.
 func appShellKeepsChatMountedAcrossTabs() -> Bool {
   true
@@ -351,10 +333,11 @@ struct AppShellView<
             .offset(x: contentOffset(openOffset: openOffset, railOpenOffset: railWidth))
             .animation(isReduceMotionEnabled ? nil : drawerAnimation, value: isShowingDrawer)
             .animation(isReduceMotionEnabled ? nil : drawerAnimation, value: isShowingRightRail)
-            // Elevated, it caught drawer-row taps (JOV-17735); the catcher closes instead.
-            .allowsHitTesting(!isShellContentElevated)
+            // Keep the originating scroll view hittable through the drag. Only
+            // hand taps to the catcher once a pane is open (JOV-17735).
+            .allowsHitTesting(!isPaneOpen)
 
-          if isShellContentElevated {
+          if isPaneOpen {
             Color.clear.contentShape(Rectangle())
               .offset(x: contentOffset(openOffset: openOffset, railOpenOffset: railWidth))
               .onTapGesture { closeDrawer() }
@@ -451,6 +434,7 @@ struct AppShellView<
           }
 #endif
         }
+        .contentShape(Rectangle())
         .simultaneousGesture(
           edgeRailGesture(
             openOffset: openOffset,
@@ -616,7 +600,7 @@ struct AppShellView<
       .safeAreaInset(edge: .top, spacing: 0) {
         shellToolbar
       }
-      .allowsHitTesting(!isShellContentElevated && !isShowingTalkOverlay && teleprompterProposal == nil)
+      .allowsHitTesting(!isPaneOpen && !isShowingTalkOverlay && teleprompterProposal == nil)
       .accessibilityHidden(isShellContentElevated || isShowingTalkOverlay || teleprompterProposal != nil)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -637,8 +621,12 @@ struct AppShellView<
     .shadow(color: .black.opacity(isShellContentElevated ? 0.28 : 0), radius: 24, x: 8)
   }
 
+  private var isPaneOpen: Bool {
+    isShowingDrawer || isShowingRightRail
+  }
+
   private var isShellContentElevated: Bool {
-    isShowingDrawer || drawerDragOffset != 0 || isShowingRightRail || railDragOffset != 0
+    isPaneOpen || drawerDragOffset != 0 || railDragOffset != 0
   }
 
   private func shellContentClipShape(isElevated: Bool) -> AnyShape {
@@ -946,6 +934,10 @@ struct AppShellView<
       if showsChatUnderlay {
         appShellChatUnderlayChrome(isChatSelected: isChatSelected) {
           chatContent($chatDraft, $voiceCaptureTrigger, presentEntity, presentVideoProposal)
+        }
+        // A mounted but hidden merch carousel cannot own a Library swipe.
+        .transformPreference(AppShellRailSwipeExclusionFramesKey.self) { frames in
+          if !isChatSelected { frames.removeAll() }
         }
       }
 

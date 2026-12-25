@@ -172,6 +172,24 @@ enum AppShellGesturePolicy {
   }
 }
 
+// GH-12949: the recessed drawer base plane must be fully invisible while closed.
+func appShellDrawerIsPresented(
+  isShowingDrawer: Bool,
+  drawerDragOffset: CGFloat
+) -> Bool {
+  isShowingDrawer || drawerDragOffset != 0
+}
+
+func appShellDrawerBasePlaneOpacity(
+  isShowingDrawer: Bool,
+  drawerDragOffset: CGFloat
+) -> Double {
+  appShellDrawerIsPresented(
+    isShowingDrawer: isShowingDrawer,
+    drawerDragOffset: drawerDragOffset
+  ) ? 1 : 0
+}
+
 /// Chat-first pane policy: sidebar / main / right rail. No bottom bar.
 enum AppShellOpenPane: Equatable {
   case none
