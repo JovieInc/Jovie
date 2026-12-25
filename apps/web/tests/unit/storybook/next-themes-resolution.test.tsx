@@ -64,6 +64,10 @@ describe('Storybook next-themes resolution', () => {
       '../app/onboarding/checkout/OnboardingCheckoutClient.stories.tsx',
       '../app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
       {
+        directory: '../app',
+        files: '[(]marketing[)]/product/dsp-links/DspLinksLanding.stories.tsx',
+      },
+      {
         directory: '../app/drop',
         files: '[[]token[]]/not-found.stories.tsx',
       },
@@ -116,6 +120,12 @@ describe('Storybook next-themes resolution', () => {
     );
     const indexedFiles = matches.flatMap(([, files]) => Object.keys(files));
     expect(indexedFiles).not.toContain(barrel);
+    expect(indexedFiles).toContain(
+      resolve(
+        workingDir,
+        'app/(marketing)/product/dsp-links/DspLinksLanding.stories.tsx'
+      )
+    );
 
     const releaseStoryExports = {
       'ReleaseLandingPage.stories.tsx': ['Web196LegacyFallback'],
