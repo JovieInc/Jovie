@@ -149,25 +149,36 @@ describe('storybook PR spec selection (JOV-18056)', () => {
   });
 });
 
-function selectionStep() {
-  const lines = readFileSync(
-    join(repoRoot, '.github/workflows/source-validation.yml'),
-    'utf8'
-  ).split('\n');
-  const name = lines.findIndex(line =>
-    line.includes('- name: Select queue Storybook specs this PR touches')
-  );
-  const run = lines.findIndex(
-    (line, index) => index > name && line.trim() === 'run: |'
-  );
-  const indent = lines[run + 1].search(/\S/);
+const workflow = readFileSync(
+  join(repoRoot, '.github/workflows/source-validation.yml'),
+  'utf8'
+).split('\n');
+
+function blockAfter(index) {
+  const indent = workflow[index + 1].search(/\S/);
   const body = [];
-  for (const line of lines.slice(run + 1)) {
+  for (const line of workflow.slice(index + 1)) {
     if (line.trim() && line.search(/\S/) < indent) break;
     body.push(line.slice(indent));
   }
   return body.join('\n');
 }
+
+function stepRun(name) {
+  const start = workflow.findIndex(line => line.includes(`- name: ${name}`));
+  assert.notEqual(start, -1, name);
+  return blockAfter(
+    workflow.findIndex(
+      (line, index) => index > start && line.trim() === 'run: |'
+    )
+  );
+}
+
+const GIT_READ = blockAfter(workflow.indexOf('  GIT_READ: |'));
+const STEPS = [
+  'Read the base Storybook spec selector',
+  'Select queue Storybook specs this PR touches',
+].map(stepRun);
 
 function git(cwd, args) {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
@@ -209,19 +220,61 @@ function oldBranchRepo({ baseHasSelector = true, prFiles = {} } = {}) {
   return root;
 }
 
-function runSelection(root) {
-  const output = join(root, '.github-output');
-  const result = spawnSync('bash', ['-c', selectionStep()], {
-    cwd: root,
-    encoding: 'utf8',
-    env: { ...process.env, BASE_REF: 'main', GITHUB_OUTPUT: output },
-  });
-  const outputs = existsSync(output) ? readFileSync(output, 'utf8') : '';
-  rmSync(output, { force: true });
-  return { ...result, outputs };
+// The job's checkout: blob:none, so main's selector blob is not on disk.
+function partialClone() {
+  const source = oldBranchRepo();
+  const origin = `${source}-origin.git`;
+  const clone = `${source}-clone`;
+  roots.push(origin, clone);
+  git(tmpdir(), ['clone', '-q', '--bare', source, origin]);
+  git(origin, ['config', 'uploadpack.allowFilter', 'true']);
+  git(tmpdir(), [
+    'clone',
+    '-q',
+    '--filter=blob:none',
+    '--branch',
+    'pr',
+    `file://${origin}`,
+    clone,
+  ]);
+  const missing = spawnSync(
+    'git',
+    ['cat-file', '-e', 'origin/main:scripts/lib/storybook-pr-specs.mjs'],
+    { cwd: clone, env: { ...process.env, GIT_NO_LAZY_FETCH: '1' } }
+  );
+  assert.notEqual(missing.status, 0);
+  return { clone, origin };
 }
 
-describe('Source Validation Storybook selection step (JOV-18056)', () => {
+// Both steps in order, as Actions runs them; a failed step stops the job.
+function runSelection(root) {
+  const temp = mkdtempSync(join(tmpdir(), 'storybook-runner-temp-'));
+  roots.push(temp);
+  const output = join(temp, 'github-output');
+  const env = {
+    ...process.env,
+    BASE_REF: 'main',
+    GITHUB_OUTPUT: output,
+    RUNNER_TEMP: temp,
+    GIT_READ,
+    GIT_READ_TOKEN: 'test-token',
+  };
+  let result;
+  let stdout = '';
+  for (const script of STEPS) {
+    result = spawnSync('bash', ['-c', script], {
+      cwd: root,
+      encoding: 'utf8',
+      env,
+    });
+    stdout += result.stdout;
+    if (result.status !== 0) break;
+  }
+  const outputs = existsSync(output) ? readFileSync(output, 'utf8') : '';
+  return { ...result, stdout, outputs };
+}
+
+describe('Source Validation Storybook selection steps (JOV-18056)', () => {
   it('selects from the base selector on a branch older than it and leaves no file behind', () => {
     const root = oldBranchRepo();
     assert.equal(
@@ -259,5 +312,25 @@ describe('Source Validation Storybook selection step (JOV-18056)', () => {
       existsSync(join(root, 'scripts/lib/storybook-pr-specs.trusted-base.mjs')),
       false
     );
+  });
+
+  it('reads the base selector into a partial clone through GIT_READ', () => {
+    const { clone } = partialClone();
+    const result = runSelection(clone);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.outputs, 'specs=tests/e2e/storybook-hero.spec.ts\n');
+  });
+
+  it('fails, without the notice, when main has the selector but it cannot be read', () => {
+    const { clone, origin } = partialClone();
+    rmSync(origin, { recursive: true, force: true });
+    const result = runSelection(clone);
+    assert.notEqual(result.status, 0);
+    assert.match(
+      result.stdout,
+      /::error title=Storybook spec selection::.*could not be read/
+    );
+    assert.doesNotMatch(result.stdout, /::notice/);
+    assert.equal(result.outputs, '');
   });
 });

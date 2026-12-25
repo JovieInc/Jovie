@@ -309,10 +309,7 @@ export function assertOriginalJobsRetained(current, baseline) {
         const { run, ...rest } = added[0] ?? {};
         const { run: _baseRun, ...baseRest } = kept[0] ?? {};
         assert.deepEqual(rest, baseRest, `${id}: ${name}`);
-        assert.match(
-          String(run),
-          /git show "\$trusted_ref:scripts\/lib\/storybook-pr-specs\.mjs" > "\$selector"/
-        );
+        assert.match(String(run), /cp "\$base_selector" "\$selector"/);
         assert.match(String(run), /trap 'rm -f "\$selector"' EXIT/);
         continue;
       }
