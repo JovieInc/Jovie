@@ -1,0 +1,37 @@
+.dsp-links-page .marketing-feature-hero {
+  --feature-hero-panel-scale: 1;
+  --feature-hero-panel-width: min(100%, 26rem);
+}
+
+.dsp-links-page picture {
+  display: block;
+}
+
+.dsp-links-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+@media (max-width: 767.98px) {
+  .dsp-links-page .marketing-feature-hero__copy {
+    text-align: center;
+    max-width: none;
+  }
+
+  .dsp-links-page .marketing-feature-hero__copy .flex {
+    justify-content: center;
+  }
+
+  .dsp-links-page .marketing-feature-hero__panel {
+    padding: var(--space-2);
+  }
+}
+
+@media (min-width: 1024px) {
+  .dsp-links-page .marketing-feature-hero {
+    --feature-hero-panel-width: 32rem;
+    --feature-hero-panel-scale: 1.12;
+  }
+}

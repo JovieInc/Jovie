@@ -25,10 +25,9 @@ describe("live marketing pages keep today's feature hero kinds", () => {
     ).not.toContain("kind='route'");
   });
 
-  it('does not mount the new Beside, Over time, Wide or Closing sections on those pages', () => {
+  it('does not mount the new Beside, Over time, Wide or Closing sections on /smart-links', () => {
     for (const rel of [
       'app/(marketing)/smart-links/SmartLinksLanding.tsx',
-      'app/(marketing)/product/dsp-links/DspLinksLanding.tsx',
       'app/(marketing)/product/ProductFeatureLanding.tsx',
     ]) {
       const source = read(rel);
@@ -38,5 +37,16 @@ describe("live marketing pages keep today's feature hero kinds", () => {
       expect(source).not.toContain('MarketingFeatureClosing');
       expect(source).not.toContain('marketing-feature-layout');
     }
+  });
+
+  it('mounts the shared Beside, Wide and Closing sections on /product/dsp-links', () => {
+    const source = read(
+      'app/(marketing)/product/dsp-links/DspLinksLanding.tsx'
+    );
+    expect(source).toContain('MarketingFeatureBeside');
+    expect(source).toContain('MarketingFeatureWide');
+    expect(source).toContain('MarketingFeatureClosing');
+    expect(source).toContain('marketing-feature-layout');
+    expect(source).not.toContain("kind='route'");
   });
 });

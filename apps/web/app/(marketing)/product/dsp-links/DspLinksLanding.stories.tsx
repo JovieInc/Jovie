@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Full /product/dsp-links landing page composition: headline, support copy, and the DSP links workflow for release distribution.',
+          'Full /product/dsp-links landing page: Jovie finds Spotify, Apple Music and Deezer, then the suggestion, paste form, fan page and country stores.',
       },
     },
   },

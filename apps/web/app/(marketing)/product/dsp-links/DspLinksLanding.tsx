@@ -1,17 +1,118 @@
+'use client';
+
+import { ImageryStage } from '@/components/marketing/ImageryStage';
+import { MarketingFeatureHero } from '@/components/marketing/MarketingFeatureHero';
+import {
+  MarketingFeatureBeside,
+  MarketingFeatureClosing,
+  MarketingFeatureWide,
+} from '@/components/marketing/MarketingFeatureSections';
+import { MarketingPageShell } from '@/components/marketing/MarketingPageShell';
 import { DSP_LINKS_COPY } from '@/data/dspLinksCopy';
-import { ProductFeatureLanding } from '../ProductFeatureLanding';
-import { DspLinksList } from './DspLinksList';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import './DspLinksLanding.css';
+
+const OWNER = 'apps/web/app/(marketing)/product/dsp-links/DspLinksLanding.tsx';
+
+function DspLinksShot({
+  shot,
+  testId,
+  priority = false,
+}: Readonly<{
+  shot: (typeof DSP_LINKS_COPY.shots)[keyof typeof DSP_LINKS_COPY.shots];
+  testId?: string;
+  priority?: boolean;
+}>) {
+  const frame = (
+    <picture>
+      <source
+        media='(max-width: 47.99rem)'
+        srcSet={shot.mobileSrc}
+        type='image/webp'
+      />
+      <ImageryStage
+        src={shot.src}
+        alt={shot.alt}
+        width={shot.width}
+        height={shot.height}
+        unoptimized
+        priority={priority}
+        className='dsp-links-shot'
+      />
+    </picture>
+  );
+
+  return testId ? <div data-testid={testId}>{frame}</div> : frame;
+}
 
 export function DspLinksLanding() {
+  const claim = getClaimProfileIntent();
+
   return (
-    <ProductFeatureLanding
-      slug='dsp-links'
-      kind='panel'
-      showRelease
-      owner='apps/web/app/(marketing)/product/dsp-links/DspLinksLanding.tsx'
-      copy={DSP_LINKS_COPY}
-    >
-      <DspLinksList />
-    </ProductFeatureLanding>
+    <MarketingPageShell className='dsp-links-page bg-base text-primary-token'>
+      <div className='marketing-feature-layout'>
+        <MarketingFeatureHero
+          kind='panel'
+          headingId='dsp-links-title'
+          owner={OWNER}
+          title={DSP_LINKS_COPY.headline}
+          support={DSP_LINKS_COPY.support}
+          primaryCta={claim}
+          quietLink={DSP_LINKS_COPY.quietLink}
+          mediaTestId='dsp-links-panel'
+        >
+          <DspLinksShot
+            shot={DSP_LINKS_COPY.shots.found}
+            testId='dsp-links'
+            priority
+          />
+        </MarketingFeatureHero>
+      </div>
+
+      <MarketingFeatureBeside
+        headingId='dsp-links-suggestion-title'
+        owner={OWNER}
+        title={DSP_LINKS_COPY.suggestion.title}
+        support={DSP_LINKS_COPY.suggestion.support}
+      >
+        <DspLinksShot shot={DSP_LINKS_COPY.shots.suggestion} />
+      </MarketingFeatureBeside>
+
+      <MarketingFeatureBeside
+        headingId='dsp-links-paste-title'
+        owner={OWNER}
+        title={DSP_LINKS_COPY.paste.title}
+        support={DSP_LINKS_COPY.paste.support}
+        flip
+      >
+        <DspLinksShot shot={DSP_LINKS_COPY.shots.paste} />
+      </MarketingFeatureBeside>
+
+      <MarketingFeatureWide
+        headingId='dsp-links-fans-title'
+        owner={OWNER}
+        title={DSP_LINKS_COPY.fans.title}
+        support={DSP_LINKS_COPY.fans.support}
+      >
+        <DspLinksShot shot={DSP_LINKS_COPY.shots.fans} />
+      </MarketingFeatureWide>
+
+      <MarketingFeatureWide
+        headingId='dsp-links-country-title'
+        owner={OWNER}
+        title={DSP_LINKS_COPY.country.title}
+        support={DSP_LINKS_COPY.country.support}
+      >
+        <DspLinksShot shot={DSP_LINKS_COPY.shots.country} />
+      </MarketingFeatureWide>
+
+      <MarketingFeatureClosing
+        headingId='dsp-links-closing-title'
+        owner={OWNER}
+        title={DSP_LINKS_COPY.closing.title}
+        primaryCta={claim}
+        coverSrc='/img/demo-artists/ivo-lindqvist/backdrops/night-ferry.webp'
+      />
+    </MarketingPageShell>
   );
 }

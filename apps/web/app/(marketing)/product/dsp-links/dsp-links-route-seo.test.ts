@@ -31,7 +31,7 @@ describe('/product/dsp-links marketing route', () => {
       expected: 'page',
     });
     expect(route?.productEvidence).toMatchObject({
-      kind: 'interactive-mockup',
+      kind: 'framed-screenshot',
       testId: 'dsp-links',
     });
   });

@@ -841,17 +841,18 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     ],
     bindingEvidence: {
       status: 'verified',
-      source: 'DSP link rows ship on /product/dsp-links',
+      source: 'Release DSP rows ship on /product/dsp-links',
       notes:
-        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live DSP rows for the shared demo release: a saved URL opens that service, and a missing service stays on Find. Pen identity is explicitly unknown. No visual admission.',
+        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, a capture of the real product on the right: Night Ferry and Slow Weather with the Spotify, Apple Music and Deezer rows Jovie finds. Below: the Apple Music suggestion, the paste form, the fan release page, and Apple Music in the fan’s store. Pen identity is explicitly unknown. No visual admission.',
     },
     status: 'active',
     specVersion: '1.5.0',
     url: '/product/dsp-links',
     visualLanguage: 'precision',
     productEvidence: {
-      kind: 'interactive-mockup',
-      componentPath: 'apps/web/components/molecules/inspector/DspQuietRow.tsx',
+      kind: 'framed-screenshot',
+      componentPath:
+        'apps/web/app/(marketing)/product/dsp-links/DspLinksLanding.tsx',
       testId: 'dsp-links',
     },
     healthCheck: {
