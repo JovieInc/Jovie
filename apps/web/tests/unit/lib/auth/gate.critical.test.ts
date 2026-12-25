@@ -5,12 +5,6 @@ vi.mock('@/lib/observability/revenue-spine', () => ({
   captureRevenueSpineFailure: mockRevenueFailure,
 }));
 
-/**
- * Better Auth critical gate coverage.
- * Replaces the Clerk-era suite: identity comes from auth.api.getSession /
- * getCachedDevTestAuthSession / knownClerkUserId (app users.id UUID).
- */
-
 const {
   mockGetSession,
   mockGetCachedDevTestAuthSession,
@@ -152,60 +146,11 @@ vi.mock('react', async importOriginal => {
 import { getAuthenticatedAuthEntryRedirectFromParams } from '@/lib/auth/access-route-redirect';
 import { CanonicalUserState, resolveUserState } from '@/lib/auth/gate';
 
-function chainLimit(rows: unknown[]) {
-  return {
-    from: vi.fn().mockReturnValue({
-      leftJoin: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          limit: vi.fn().mockResolvedValue(rows),
-        }),
-      }),
-      where: vi.fn().mockReturnValue({
-        limit: vi.fn().mockResolvedValue(rows),
-        orderBy: vi.fn().mockReturnValue({
-          limit: vi.fn().mockResolvedValue(rows),
-        }),
-      }),
-    }),
-  };
-}
-
-function chainLimitRejecting(error: Error) {
-  return {
-    from: vi.fn().mockReturnValue({
-      leftJoin: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          limit: vi.fn().mockRejectedValue(error),
-        }),
-      }),
-      where: vi.fn().mockReturnValue({
-        limit: vi.fn().mockRejectedValue(error),
-      }),
-    }),
-  };
-}
-
-function activeDbUser(overrides: Record<string, unknown> = {}) {
-  return {
-    id: 'db_user_1',
-    email: 'artist@example.com',
-    userStatus: 'active',
-    isAdmin: false,
-    isPro: false,
-    deletedAt: null,
-    waitlistEntryId: null,
-    betterAuthUserId: 'ba_user_1',
-    profileId: 'profile_1',
-    profileUsername: 'artist',
-    profileUsernameNormalized: 'artist',
-    profileDisplayName: 'Artist Name',
-    profileIsPublic: true,
-    profileAvatarUrl: null,
-    profileOnboardingCompletedAt: new Date('2026-01-01'),
-    profileIsClaimed: true,
-    ...overrides,
-  };
-}
+import {
+  activeDbUser,
+  chainLimit,
+  chainLimitRejecting,
+} from './gate-db-fixtures';
 
 describe('@critical gate.ts (Better Auth)', () => {
   afterEach(() => {
