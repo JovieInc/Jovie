@@ -32,7 +32,9 @@ beforeAll(async () => {
       slug text PRIMARY KEY,
       useful_after_release boolean NOT NULL DEFAULT false
     );
+    CREATE TABLE chat_conversations (id text PRIMARY KEY, session_id text);
     CREATE TABLE tasks (
+      conversation_id text,
       id text PRIMARY KEY,
       title text NOT NULL,
       release_id text,
@@ -181,6 +183,12 @@ describe('visibleTaskCondition', () => {
     });
     await insertTask({ id: 'm-standalone', title: PITCH, releaseId: null });
 
+    await h.client.exec(`
+      INSERT INTO chat_conversations VALUES ('signup','anon'), ('regular',NULL);
+      INSERT INTO tasks (id,title,conversation_id) VALUES
+        ('n-interview','I want my own jov.ie.','signup'),
+        ('o-chat','I want my own jov.ie.','regular');
+    `);
     expect(await visibleIds()).toEqual([
       'b-old-canvas',
       'c-old-pitch-started',
@@ -191,6 +199,7 @@ describe('visibleTaskCondition', () => {
       'j-no-date-draft-pitch',
       'l-old-catalog-canvas',
       'm-standalone',
+      'o-chat',
     ]);
 
     const [{ count }] = (
@@ -198,6 +207,6 @@ describe('visibleTaskCondition', () => {
         'SELECT count(*)::int AS count FROM tasks'
       )
     ).rows;
-    expect(count).toBe(13);
+    expect(count).toBe(15);
   });
 });

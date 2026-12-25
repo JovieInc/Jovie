@@ -3,6 +3,8 @@ export type ToolUiHint = 'artifact' | 'status';
 
 export interface ToolUiConfig {
   readonly label: string;
+  readonly hidden?: boolean;
+  readonly opsCard?: boolean;
   readonly uiHint: ToolUiHint;
   readonly renderer: ToolUiRenderer;
   readonly loadingTitle?: string;
@@ -58,6 +60,12 @@ export const TOOL_UI_REGISTRY = {
     loadingTitle: 'Filing the request…',
     successTitle: 'Request filed',
     errorTitle: "Couldn't file the request",
+  },
+  summarizeAudience: {
+    label: 'Audience',
+    uiHint: 'status',
+    renderer: 'status',
+    successTitle: 'Audience summary ready',
   },
   showTopInsights: {
     label: 'Insights',
@@ -307,29 +315,67 @@ export const TOOL_UI_REGISTRY = {
     successTitle: 'Spotify profile matched',
     errorTitle: "Couldn't load that Spotify profile",
   },
+  // The interview owns its interactive cards. Its bookkeeping has no chat row.
   checkHandle: {
     label: 'Handle',
     uiHint: 'artifact',
     renderer: 'artifact',
-    loadingTitle: 'Checking the handle…',
-    successTitle: 'Handle checked',
-    errorTitle: "Couldn't check that handle",
+    hidden: true,
   },
   recordInterviewSignal: {
-    label: 'Interview signal',
+    label: 'Profile',
     uiHint: 'status',
     renderer: 'status',
-    loadingTitle: 'Noting context…',
-    successTitle: 'Context noted',
-    errorTitle: "Couldn't note that context",
+    hidden: true,
   },
   proposeNextStep: {
     label: 'Next step',
     uiHint: 'artifact',
     renderer: 'artifact',
-    loadingTitle: 'Choosing the next step…',
-    successTitle: 'Next step ready',
-    errorTitle: "Couldn't choose the next step",
+    hidden: true,
+  },
+  // Only these tools may supply the structured operator card.
+  get_company_metric_chart: {
+    label: 'Metrics',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
+  },
+  get_org_state: {
+    label: 'Organization',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
+  },
+  inspect_kanban: {
+    label: 'Work',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
+  },
+  get_proof_brief: {
+    label: 'Brief',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
+  },
+  summer_ops_snapshot: {
+    label: 'Shipping',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
+  },
+  showFunnel: {
+    label: 'Funnel',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
+  },
+  summerMetrics: {
+    label: 'Metrics',
+    uiHint: 'status',
+    renderer: 'status',
+    opsCard: true,
   },
   proposeCheckout: {
     label: 'Checkout',
@@ -398,28 +444,14 @@ export const TOOL_UI_REGISTRY = {
   },
 } as const satisfies Record<string, ToolUiConfig>;
 
-function startCaseFromCamelCase(value: string): string {
-  return value
-    .replaceAll(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replaceAll(/[-_]/g, ' ')
-    .replaceAll(/\s+/g, ' ')
-    .trim()
-    .replaceAll(/\b\w/g, letter => letter.toUpperCase());
-}
-
 export function getToolUiConfig(toolName: string): ToolUiConfig {
-  const existing = TOOL_UI_REGISTRY[toolName as keyof typeof TOOL_UI_REGISTRY];
-  if (existing) return existing;
-
-  const pretty = startCaseFromCamelCase(toolName);
-  const sentence = pretty.charAt(0) + pretty.slice(1).toLowerCase();
-  const lowered = sentence.toLowerCase();
+  if (Object.hasOwn(TOOL_UI_REGISTRY, toolName)) {
+    return TOOL_UI_REGISTRY[toolName as keyof typeof TOOL_UI_REGISTRY];
+  }
   return {
-    label: pretty,
+    label: 'Action',
     uiHint: 'status',
     renderer: 'status',
-    loadingTitle: `Working on ${lowered}…`,
-    successTitle: `${sentence} done`,
-    errorTitle: `Couldn't finish ${lowered}`,
+    hidden: true,
   };
 }

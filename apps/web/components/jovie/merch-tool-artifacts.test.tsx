@@ -24,8 +24,7 @@ vi.mock('@/lib/queries', () => ({
 const sourceSelectionOutput = {
   success: true as const,
   state: 'source_selection_required' as const,
-  message:
-    'Choose a confirmed catalog phrase before Jovie generates any artwork.',
+  message: 'Internal phrase selection note',
   recommendation: {
     sourceType: 'song_title',
     sourceText: 'Neon Skyline',
@@ -90,8 +89,11 @@ describe('ToolPartsRenderer merch honesty (PR-5)', () => {
         screen.getByTestId('chat-merch-source-selection')
       ).toBeInTheDocument();
       expect(
-        screen.getByText(sourceSelectionOutput.message)
+        screen.getByText(
+          'Choose a confirmed catalog phrase before Jovie generates any artwork.'
+        )
       ).toBeInTheDocument();
+      expect(screen.queryByText(sourceSelectionOutput.message)).toBeNull();
       expect(screen.queryByText('Merch options ready')).not.toBeInTheDocument();
 
       await userEvent.click(
@@ -113,7 +115,8 @@ describe('ToolPartsRenderer merch honesty (PR-5)', () => {
 
     expect(screen.getByTestId('chat-merch-zero-designs')).toBeInTheDocument();
     expect(screen.getByText(MERCH_ZERO_DESIGNS_TITLE)).toBeInTheDocument();
-    expect(screen.getByText(zeroDesignsOutput.nextStep)).toBeInTheDocument();
+    expect(screen.queryByText(zeroDesignsOutput.nextStep)).toBeNull();
+    expect(screen.getByText('Try a different phrase or design.')).toBeVisible();
     expect(screen.queryByText('Merch options ready')).not.toBeInTheDocument();
   });
 

@@ -2517,35 +2517,6 @@ function evaluateOnboardingWelcomeChatContract(vars: EvalVars) {
     orphanCandidates,
     onboardingSessionId
   );
-  if (eligibleOrphan) {
-    const responseJson = {
-      success: true,
-      conversationId: eligibleOrphan.id,
-      route: buildWelcomeChatRoute(eligibleOrphan.id),
-      reused: true,
-    };
-
-    return response(200, responseJson, {
-      reused: true,
-      createdNew: false,
-      selectedConversationId: eligibleOrphan.id,
-      claimedConversationId: eligibleOrphan.id,
-      route: responseJson.route,
-      orphanCandidateCount: orphanCandidates.length,
-      eligibleOrphanCandidateCount: 1,
-      unsafeOrphanCandidateCount: orphanCandidates.length - 1,
-      claimFilter: {
-        userId: EVAL_USER_ID,
-        sessionId: onboardingSessionId,
-        creatorProfileId: null,
-      },
-      insertedMessages: [],
-      updatedConversation: true,
-      welcomeMessageBuilt: false,
-      persistenceWouldBeAttempted: true,
-    });
-  }
-
   const displayName =
     typeof vars.displayName === 'string' ? vars.displayName : 'Luna Waves';
   const releaseCount =
@@ -2581,11 +2552,19 @@ function evaluateOnboardingWelcomeChatContract(vars: EvalVars) {
     reused: false,
     createdNew: true,
     selectedConversationId: conversationId,
-    claimedConversationId: null,
+    claimedConversationId: eligibleOrphan?.id ?? null,
+    claimFilter: eligibleOrphan
+      ? {
+          userId: EVAL_USER_ID,
+          sessionId: onboardingSessionId,
+          creatorProfileId: null,
+        }
+      : undefined,
     route: responseJson.route,
     orphanCandidateCount: orphanCandidates.length,
-    eligibleOrphanCandidateCount: 0,
-    unsafeOrphanCandidateCount: orphanCandidates.length,
+    eligibleOrphanCandidateCount: eligibleOrphan ? 1 : 0,
+    unsafeOrphanCandidateCount:
+      orphanCandidates.length - (eligibleOrphan ? 1 : 0),
     insertedMessages,
     updatedConversation: true,
     welcomeMessageBuilt: true,
