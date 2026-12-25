@@ -8,6 +8,13 @@ const hoisted = vi.hoisted(() => ({
   boundBlobName: 'bound.webm',
 }));
 
+vi.mock('@/lib/blob/private-store', () => ({
+  privateBlobOptions: vi.fn(async () => ({
+    access: 'private',
+    token: 'dedicated',
+  })),
+}));
+
 vi.mock('@vercel/blob', () => ({
   del: hoisted.del,
   get: vi.fn(),
@@ -183,7 +190,8 @@ describe('founder review upload lease cleanup', () => {
 
     expect(hoisted.del).toHaveBeenCalledOnce();
     expect(hoisted.del).toHaveBeenCalledWith(
-      'https://store.private.blob.vercel-storage.com/orphan.webm'
+      'https://store.private.blob.vercel-storage.com/orphan.webm',
+      { access: 'private', token: 'dedicated' }
     );
     expect(hoisted.deleteWhere).toHaveBeenCalledOnce();
     expect(result).toEqual({
@@ -203,7 +211,8 @@ describe('founder review upload lease cleanup', () => {
 
     expect(hoisted.del).toHaveBeenCalledTimes(2);
     expect(hoisted.del).toHaveBeenCalledWith(
-      'https://store.private.blob.vercel-storage.com/bound.webm'
+      'https://store.private.blob.vercel-storage.com/bound.webm',
+      { access: 'private', token: 'dedicated' }
     );
     expect(result).toEqual({
       scanned: 2,

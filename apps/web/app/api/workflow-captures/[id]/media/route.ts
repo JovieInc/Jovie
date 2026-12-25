@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getBlobWithRetry } from '@/lib/blob/get-with-retry';
+import { privateBlobOptions } from '@/lib/blob/private-store';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { resolveOviePrincipal } from '@/lib/ovie/mcp/principal';
 import { WorkflowCaptureExecutionResultSchema } from '@/lib/workflow-capture/contract';
@@ -40,7 +41,7 @@ export async function GET(request: Request, { params }: RouteParams) {
     const blob = await getBlobWithRetry(
       stored.data.pathname,
       {
-        access: 'private',
+        ...(await privateBlobOptions()),
         useCache: false,
         ...(range ? { headers: { Range: range } } : {}),
       },

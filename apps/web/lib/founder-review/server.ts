@@ -3,6 +3,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import { del, get } from '@vercel/blob';
 import { and, desc, sql as drizzleSql, eq, inArray, lt } from 'drizzle-orm';
+import { privateBlobOptions } from '@/lib/blob/private-store';
 import { db } from '@/lib/db';
 import { getUserByIdentity } from '@/lib/db/queries/shared';
 import { suggestedActions } from '@/lib/db/schema/connectors';
@@ -109,7 +110,7 @@ async function verifyRetainedMedia(input: {
     throw new FounderReviewError('invalid-founder-review-media-path', 422);
   }
   const blob = await get(media.pathname, {
-    access: 'private',
+    ...(await privateBlobOptions()),
     useCache: false,
   });
   if (!blob) {
@@ -211,7 +212,7 @@ export async function recordFounderReviewUploadLease(input: {
     await resolveFounderReviewUserId(token.userId);
   } catch (error_) {
     try {
-      await del(input.blob.url);
+      await del(input.blob.url, await privateBlobOptions());
     } catch {
       throw new FounderReviewError('founder-review-media-deletion-failed', 502);
     }
@@ -440,7 +441,7 @@ export async function cleanupFounderReviewUploadLeases(input?: {
       continue;
     }
     try {
-      await del(item.lease.blob.url);
+      await del(item.lease.blob.url, await privateBlobOptions());
       deletedOrphans += 1;
       deleteLeaseIds.push(item.id);
     } catch {
@@ -613,14 +614,11 @@ export async function getFounderReviewMedia(input: {
     throw new FounderReviewError('founder-review-media-unavailable', 404);
   }
   const blob = await get(pathname, {
-    access: 'private',
+    ...(await privateBlobOptions()),
     useCache: false,
     ...(input.range ? { headers: { Range: input.range } } : {}),
   });
-  if (!blob) {
-    throw new FounderReviewError('founder-review-media-unavailable', 404);
-  }
-  if (blob.statusCode !== 200 || !blob.stream) {
+  if (!blob || blob.statusCode !== 200 || !blob.stream) {
     throw new FounderReviewError('founder-review-media-unavailable', 404);
   }
   return blob;
@@ -660,7 +658,7 @@ export async function deleteFounderReviewMedia(input: {
   }
   const deletedAt = new Date();
   try {
-    await del(media.blobUrl);
+    await del(media.blobUrl, await privateBlobOptions());
   } catch {
     throw new FounderReviewError('founder-review-media-deletion-failed', 502);
   }

@@ -259,6 +259,8 @@
   "lib/billing/price-versions.test.ts",
   "lib/blob-config.test.ts",
   "lib/blob-inspection.test.ts",
+  "lib/blob/private-store-guard.test.ts",
+  "lib/blob/private-store.test.ts",
   "lib/blob/stored-size-check.test.ts",
   "lib/blob/upload-cleanup-cron.test.ts",
   "lib/book-discovery/author-match.test.ts",
