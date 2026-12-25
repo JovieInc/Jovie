@@ -1,3 +1,7 @@
+import type {
+  MusicDegradedReason,
+  MusicDegradedSource,
+} from './degraded-contract';
 import type { ProviderHealth } from './provider-outcome';
 
 export const PROVENANCE_CONFIDENCE = {
@@ -33,10 +37,10 @@ export interface ResolutionCandidate {
 
 export type InHouseEntityKind = 'track' | 'album' | 'artist';
 
-/** A source that did not answer. Absent means no source reported a failure. */
+/** A source whose lookup failed. A clean no-match is not an entry. */
 export interface MusicSourceDegradation {
-  readonly source: 'musicbrainz';
-  readonly reason: 'unavailable' | 'timeout' | 'rate_limited';
+  readonly source: MusicDegradedSource;
+  readonly reason: MusicDegradedReason;
 }
 
 export interface IsrcUrlRelLookup {

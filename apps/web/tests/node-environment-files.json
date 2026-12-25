@@ -592,6 +592,7 @@
   "lib/music-resolver/shadow.test.ts",
   "lib/music-resolver/smart-link.test.ts",
   "lib/music-resolver/smart-link.upstream-failure.test.ts",
+  "lib/music-resolver/source-degradation.test.ts",
   "lib/next/schedule-after.test.ts",
   "lib/notifications/analytics.test.ts",
   "lib/notifications/campaign-scheduling.test.ts",
