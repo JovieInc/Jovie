@@ -22,7 +22,6 @@ const BRAND_LOGO_PRODUCTION_SOURCES = [
   'components/features/auth/AuthUnavailableCard.tsx',
   'components/features/onboarding/OnboardingChatEmptyIntro.tsx',
   'components/shell/SidebarOPresence.tsx',
-  'components/molecules/WorkspaceSelector.tsx',
   'components/molecules/FooterBranding.tsx',
   'components/molecules/ProfileNavButton.tsx',
   'components/shell/AssigneeChip.tsx',
