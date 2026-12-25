@@ -43,13 +43,13 @@ export const PLATFORM_SPEC_BENTO_COPY = {
   body: 'Profiles, capture, routing, and audience signal.',
 } as const;
 
-/** One whole profile: the page on a computer, the Music tab on a phone. */
+/** One whole profile: the page on a computer, the Events tab on a phone. */
 export const PROFILE_STAGE = {
   scenarioId: 'demo-artist-profile-desktop',
   alt: "Ivo Lindqvist's Jovie profile on a computer, with Night Ferry, updates and upcoming shows.",
   phone: {
-    scenarioId: 'demo-artist-profile-music-mobile',
-    alt: "The Music tab on Ivo Lindqvist's Jovie profile, listing releases with cover art.",
+    scenarioId: 'demo-artist-profile-shows-mobile',
+    alt: "Ivo Lindqvist's Jovie profile on a phone, with Get Updates and his upcoming shows.",
   },
 } as const;
 
