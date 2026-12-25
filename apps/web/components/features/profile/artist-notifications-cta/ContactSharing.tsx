@@ -43,9 +43,9 @@ export function ContactSharing({
   if (!phoneSharing && !showArtistEmailSection) return null;
   return (
     <>
-      <div className='h-px bg-white/8' />
+      <div className='border-t border-subtle' />
       <div className='space-y-3'>
-        <p className='text-app font-semibold tracking-tight text-white/60'>
+        <p className='text-app font-semibold tracking-tight text-secondary-token'>
           Optional
         </p>
         {showArtistEmailSection && (
@@ -82,16 +82,16 @@ function ShareSwitch({
   const Icon = email ? Mail : MessageCircle;
   return (
     <div className='flex items-center justify-between gap-4 py-2'>
-      <div className='flex items-center gap-3'>
-        <span className='inline-flex h-8 w-8 items-center justify-center text-white/68'>
+      <div className='flex min-w-0 items-center gap-3'>
+        <span className='inline-flex h-8 w-8 items-center justify-center text-secondary-token'>
           <Icon className='size-4' />
         </span>
-        <div>
-          <p className='text-mid font-medium tracking-tight text-white/88'>
+        <div className='min-w-0 break-words'>
+          <p className='text-mid font-medium tracking-tight text-primary-token'>
             {email ? 'Share My Email With' : 'Share My Number With'}{' '}
             {artistName}
           </p>
-          <p className='text-pretty text-xs leading-4 text-white/60'>
+          <p className='text-pretty text-xs leading-4 text-secondary-token'>
             {email
               ? 'They can see it, email you directly, and use it in their own tools, including ads. Off unless you turn it on. You can turn it off anytime.'
               : 'They can see it, text or call you directly.'}
@@ -141,22 +141,54 @@ function PhoneShareSwitch({
     status === 'unknown' ||
     Boolean(join.data && !join.data.sms_href);
   return (
+    <NumberField
+      artistName={artistName}
+      checked={phoneSharing.checked}
+      pending={pending}
+      failed={failed}
+      offline={join.isPaused || verification.fetchStatus === 'paused'}
+      href={join.data?.sms_href}
+      toggle={checked => {
+        phoneSharing.toggle(checked);
+        if (checked) join.mutate({ artistId: phoneSharing.artistId });
+      }}
+    />
+  );
+}
+
+export function NumberField({
+  artistName,
+  checked,
+  pending,
+  failed,
+  offline,
+  href,
+  toggle,
+}: {
+  readonly artistName: string;
+  readonly checked: boolean;
+  readonly pending: boolean;
+  readonly failed?: boolean;
+  readonly offline?: boolean;
+  readonly href?: string | null;
+  readonly toggle: (checked: boolean) => void;
+}) {
+  return (
     <div className='space-y-3'>
       <ShareSwitch
         channel='number'
         artistName={artistName}
-        checked={phoneSharing.checked}
-        toggle={checked => {
-          phoneSharing.toggle(checked);
-          if (checked) join.mutate({ artistId: phoneSharing.artistId });
-        }}
+        checked={checked}
+        toggle={toggle}
       />
-      {phoneSharing.pending && (
+      {pending && (
         <p role='status' className='text-pretty text-sm'>
-          {failed ? (
+          {offline ? (
+            'You’re offline. Reconnect to verify your number.'
+          ) : failed ? (
             'Could not verify your number. Turn sharing off and try again.'
-          ) : join.data?.sms_href ? (
-            <a className='underline' href={join.data?.sms_href}>
+          ) : href ? (
+            <a className='underline' href={href}>
               Send the verification text from your number to confirm it, then
               return here to save.
             </a>

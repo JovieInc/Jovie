@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { ContactSharing, usePhoneSharing } from './ContactSharing';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { ContactSharing, NumberField, usePhoneSharing } from './ContactSharing';
 
 const startJoin = vi.fn();
 vi.mock('@/lib/queries/useCreateSmsIntentMutation', () => ({
@@ -41,4 +42,29 @@ it('only requests a JOIN after an explicit phone grant and drops proof on opt-ou
   ).not.toBeChecked();
   fireEvent.click(toggle);
   expect(screen.queryByText('verified-join')).toBeNull();
+});
+
+it.each([
+  { pending: false, checked: false },
+  { pending: true },
+  { failed: true },
+  { offline: true },
+  { href: 'sms:+12025550122' },
+  { artistName: 'Avery'.repeat(40) },
+  { pending: false, checked: true },
+])('keeps number verification accessible %j', async props => {
+  const { container } = render(
+    <NumberField
+      artistName='Avery'
+      checked
+      pending
+      toggle={vi.fn()}
+      {...props}
+    />
+  );
+  await expectNoA11yViolations(container);
+});
+it('keeps the independent switches accessible', async () => {
+  const { container } = render(<Preferences />);
+  await expectNoA11yViolations(container);
 });
