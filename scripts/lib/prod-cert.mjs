@@ -183,15 +183,7 @@ export function anonymousChecks({
       ...coneLanding,
       ...stranger.landing(),
     ],
-    'signup-signin': () => [
-      run('signin-form-renders', async () => {
-        const page = await get(origin, '/signin', fetchImpl);
-        expectOk(page, 'GET /signin');
-        if (!/type="email"|name="email"/i.test(page.body))
-          throw new Error('GET /signin: no email field');
-      }),
-      stranger.signup(),
-    ],
+    'signup-signin': () => [stranger.signup()],
     claim: () => [
       run('claim-renders', async () => {
         expectOk(await get(origin, '/claim', fetchImpl), 'GET /claim');

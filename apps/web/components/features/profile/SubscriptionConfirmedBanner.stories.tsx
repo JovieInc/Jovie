@@ -40,6 +40,8 @@ function preview(view: Parameters<typeof fanNotice>[0]['view']) {
 }
 
 export const ConfirmUpdates: Story = { render: () => preview('confirm') };
+export const SendFailed: Story = { render: () => preview('failed') };
+export const Resending: Story = { render: () => preview('sending') };
 export const Loading: Story = { render: () => preview('saving') };
 export const ErrorExpired: Story = { render: () => preview('invalid') };
 export const PartialSignup: Story = { render: () => preview('pending') };
