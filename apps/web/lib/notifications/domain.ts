@@ -719,7 +719,7 @@ export const subscribeToNotificationsDomain = async (
       smsConsentAt
     );
 
-    await db
+    const [saved] = await db
       .insert(notificationSubscriptions)
       .values(
         buildSubscriptionValues({
@@ -741,7 +741,7 @@ export const subscribeToNotificationsDomain = async (
       .onConflictDoUpdate(upsertConfig)
       .returning({ id: notificationSubscriptions.id });
 
-    if (channel === 'email' && normalizedEmail) {
+    if (saved?.id && channel === 'email' && normalizedEmail) {
       await upsertAudienceMemberBestEffort(artist_id, normalizedEmail);
     }
 

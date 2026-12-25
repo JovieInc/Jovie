@@ -30,6 +30,10 @@ const RAW_SQL_READ =
   /\b(?:FROM|JOIN)\s+(?:notification_subscriptions|audience_members|tip_audience|pre_save_tokens|tips)\b/i;
 
 export const ALLOWLIST: Readonly<Record<string, string>> = {
+  'lib/audience/fan-identity.ts':
+    'contact existence check for sign-up only, returns no contact data',
+  'lib/audience/member-scope.ts':
+    'anonymous visitor predicates only check nulls, return no contact data',
   'app/api/audience/opt-in/route.ts':
     'subject-facing opt-in handler acting on the visitor own token',
   'app/api/audience/unsubscribe/route.ts':

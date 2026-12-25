@@ -27,6 +27,7 @@ describe('pending email audience', () => {
         await client.exec(`CREATE TABLE audience_members (
           id serial primary key, creator_profile_id uuid, fingerprint text, type text,
           display_name text, email text, phone text, visits int,
+          attribution_source text, intent_level text, tags jsonb,
           last_seen_at timestamp, updated_at timestamp,
           unique (creator_profile_id, fingerprint)
         )`);
