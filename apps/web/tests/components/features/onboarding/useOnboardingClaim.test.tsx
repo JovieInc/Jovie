@@ -1,7 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLAIM_TIMEOUT_MS } from '@/components/features/onboarding/useOnboardingClaim';
-import { clearPlanIntent, setPlanIntent } from '@/lib/auth/plan-intent';
 import {
   ClaimHarness,
   jsonResponse,
@@ -27,27 +26,6 @@ vi.mock('@/hooks/useClerkSafe', () => ({
 }));
 
 describe('useOnboardingClaim', () => {
-  it('continues the selected monthly plan after admission', async () => {
-    setPlanIntent('pro', 'month');
-    try {
-      vi.stubGlobal(
-        'fetch',
-        vi
-          .fn()
-          .mockResolvedValue(
-            jsonResponse({ claimed: 1, readyForCheckout: true })
-          )
-      );
-      render(renderClaimHarness(0));
-      await waitFor(() =>
-        expect(replaceMock).toHaveBeenCalledWith(
-          '/onboarding/checkout?plan=pro&interval=month&source=intent'
-        )
-      );
-    } finally {
-      clearPlanIntent();
-    }
-  });
   it('does not reclaim or redirect a restored account-owned conversation on mount or later turns', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

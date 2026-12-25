@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { enterProSignup } from './helpers/pricing-signup';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -11,17 +12,14 @@ for (const viewport of [
   }, testInfo) => {
     await page.setViewportSize(viewport);
     await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
-    const pro = page
+    await page
       .getByTestId('marketing-pricing-plan-pro')
-      .getByRole('link');
-    await expect(pro).toHaveAttribute('href', '/start?plan=pro&interval=month');
+      .scrollIntoViewIfNeeded();
     await testInfo.attach('pricing', {
       body: await page.screenshot(),
       contentType: 'image/png',
     });
-    await pro.click();
-    await expect(page).toHaveURL(/\/start\?plan=pro&interval=month$/);
-    await expect(page.getByTestId('onboarding-chat')).toBeVisible();
+    await enterProSignup(page);
     await expect
       .poll(
         async () =>

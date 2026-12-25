@@ -18,6 +18,7 @@ import {
   seedDogfoodArtists,
 } from './helpers/claim-dogfood-fixtures';
 import { ensureUserIsFree } from './helpers/ensure-user-is-free';
+import { enterProSignup } from './helpers/pricing-signup';
 import {
   createCheckoutSession,
   createSignedStripeWebhook,
@@ -61,14 +62,7 @@ test.describe('Self-serve artist profile checkout', () => {
     await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
     const proCard = page.getByTestId('marketing-pricing-plan-pro');
     await expect(proCard).toContainText('$12');
-    await expect(proCard.getByRole('link').first()).toHaveAttribute(
-      'href',
-      '/start?plan=pro&interval=month'
-    );
-
-    await proCard.getByRole('link').first().click();
-    await expect(page).toHaveURL(/\/start\?plan=pro&interval=month/);
-    await expect(page.getByTestId('onboarding-chat')).toBeVisible();
+    await enterProSignup(page);
     await page.goto('/claim?claim=1', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('claim-artist-search')).toBeVisible();
     await expect(page.getByTestId('claim-create-profile')).toHaveAttribute(
