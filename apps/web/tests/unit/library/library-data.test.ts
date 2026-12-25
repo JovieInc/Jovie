@@ -18,13 +18,11 @@ import {
   normalizeLibraryVersionTitle,
   stackLibraryReleaseVersions,
 } from '@/app/app/(shell)/library/library-data';
-import type { ReleaseViewModel } from '@/lib/discography/types';
+import type { ReleaseViewModel as Release } from '@/lib/discography/types';
 import { resolveLibraryLifecycleStage } from '@/lib/library/lifecycle-stage';
 import type { LibraryMerchCard } from '@/lib/merch/types';
 
-function buildRelease(
-  overrides: Partial<ReleaseViewModel> = {}
-): ReleaseViewModel {
+function buildRelease(overrides: Partial<Release> = {}): Release {
   return {
     profileId: 'profile-1',
     id: 'release-1',
@@ -75,6 +73,8 @@ describe('library data', () => {
         videoUrl: null,
         waveformSeed: expect.any(Number),
         smartLinkPath: '/artist/test-release',
+        profileId: 'profile-1',
+        revealDate: null,
         releaseDate: null,
         releaseType: 'single',
         status: 'released',

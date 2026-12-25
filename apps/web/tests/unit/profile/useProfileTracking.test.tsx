@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useProfileVisitTracking } from '@/components/organisms/hooks/useProfileTracking';
 
@@ -17,6 +17,7 @@ describe('useProfileVisitTracking', () => {
 
   beforeEach(() => {
     mutateMock.mockReset();
+    document.cookie = 'jv_cc_required=0; path=/';
     Object.defineProperty(document, 'referrer', {
       value: 'https://example.com/source',
       configurable: true,
@@ -29,8 +30,35 @@ describe('useProfileVisitTracking', () => {
   });
 
   afterEach(() => {
+    document.cookie = 'jv_cc_required=; max-age=0; path=/';
+    localStorage.removeItem('jv_cc');
+    vi.unstubAllGlobals();
     process.env.NEXT_PUBLIC_TEST_BUILD = originalTestBuild;
   });
+
+  it.each([true, false])(
+    'counts only a live opt-in on the first page (marketing=%s)',
+    marketing => {
+      process.env.NEXT_PUBLIC_TEST_BUILD = 'false';
+      document.cookie = 'jv_cc_required=1; path=/';
+      let notify = () => {};
+      vi.stubGlobal('JVConsent', {
+        onChange: (callback: () => void) => {
+          notify = callback;
+          return () => {};
+        },
+      });
+      renderHook(() => useProfileVisitTracking('artist-123'));
+      expect(mutateMock).not.toHaveBeenCalled();
+      localStorage.setItem(
+        'jv_cc',
+        JSON.stringify({ essential: true, analytics: marketing, marketing })
+      );
+      act(() => notify());
+      act(() => notify());
+      expect(mutateMock).toHaveBeenCalledTimes(marketing ? 1 : 0);
+    }
+  );
 
   it('skips visit tracking in test builds', async () => {
     process.env.NEXT_PUBLIC_TEST_BUILD = 'true';

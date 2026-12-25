@@ -1,3 +1,6 @@
+import { artistCopyUrl } from '@/lib/library/artist-copy';
+import { releaseItemLink } from '@/lib/library/item-link';
+import { resolvePrimaryShareTarget } from '@/lib/library/share-targets';
 import { defaultCopyText, defaultOpenUrl } from './library-browser-actions';
 import { buildLibraryAskJovieDraft } from './library-chat-context';
 import { buildPrivatePromotionAction } from './library-promotion-action';
@@ -231,9 +234,9 @@ function buildCopyAction({
   readonly copyText: NonNullable<BuildLibraryEntityActionsOptions['copyText']>;
 }): LibraryEntityAction {
   const children: LibraryEntityAction[] = [];
-  const shareUrl = asset.share?.shareUrl;
+  const shareUrl = resolvePrimaryShareTarget(asset)?.url;
 
-  if (shareUrl) {
+  if (shareUrl || (asset.profileId && releaseItemLink(asset))) {
     children.push({
       id: 'copy-share-link',
       label: 'Share Link',
@@ -241,7 +244,7 @@ function buildCopyAction({
       authority: 'none',
       disabled: false,
       destructive: false,
-      onExecute: () => copyText(shareUrl),
+      onExecute: async () => copyText(shareUrl ?? (await artistCopyUrl(asset))),
     });
   }
 

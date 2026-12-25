@@ -1,6 +1,7 @@
 import { and, desc, sql as drizzleSql, eq, isNull } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { signedOutResponse } from '@/app/api/dashboard/signed-out-response';
 import {
   createUniqueSourceLinkCode,
   isSafeAudienceSourceDestinationUrl,
@@ -82,6 +83,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ groups }, { headers: NO_STORE_HEADERS });
     });
   } catch (error) {
+    const signedOut = signedOutResponse(error);
+    if (signedOut) return signedOut;
+
     logger.error('Audience source groups fetch failed', {
       route: '/api/dashboard/audience/source-groups',
       method: 'GET',

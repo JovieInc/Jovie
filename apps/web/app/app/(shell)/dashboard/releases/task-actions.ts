@@ -5,7 +5,6 @@ import { revalidatePath } from 'next/cache';
 import { APP_ROUTES } from '@/constants/routes';
 import { db } from '@/lib/db';
 import { discogReleases } from '@/lib/db/schema/content';
-import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { tasks } from '@/lib/db/schema/tasks';
 import {
   requireReleasePlanGenerationAccess,
@@ -18,6 +17,7 @@ import type { ReleaseTaskView } from '@/lib/release-tasks/types';
 import { buildPlaybookStepRows } from '@/lib/tasks/playbooks/instantiate';
 import { musicReleasePlaybookFor } from '@/lib/tasks/playbooks/music-release';
 import { sanitizeTaskDueAt } from '@/lib/tasks/task-due-date';
+import { reserveTaskNumbers } from '@/lib/tasks/task-reservation';
 import type { TaskView } from '@/lib/tasks/types';
 import { requireProfileId } from '../requireProfileId';
 import { createTask, deleteTask, updateTask } from '../tasks/task-actions';
@@ -148,17 +148,7 @@ export async function instantiateReleaseTasks(releaseId: string) {
   });
   const template = musicReleasePlaybookFor(released);
   const stepCount = template.steps.length;
-  const [counterRow] = await db
-    .update(creatorProfiles)
-    .set({
-      nextTaskNumber: drizzleSql`${creatorProfiles.nextTaskNumber} + ${stepCount}`,
-      updatedAt: new Date(),
-    })
-    .where(eq(creatorProfiles.id, profileId))
-    .returning({ nextTaskNumber: creatorProfiles.nextTaskNumber });
-
-  const firstTaskNumber =
-    (counterRow?.nextTaskNumber ?? stepCount + 1) - stepCount;
+  const firstTaskNumber = await reserveTaskNumbers(profileId, stepCount);
   const startPosition = (positionRow?.maxPosition ?? -1) + 1;
   const taskRows = buildPlaybookStepRows({
     template,

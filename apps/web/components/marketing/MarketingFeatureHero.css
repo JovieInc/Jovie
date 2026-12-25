@@ -36,6 +36,46 @@
   justify-content: center;
 }
 
+/* The server sends the light or backdrop immediately after the panel.
+   Reserve space only until that sibling arrives. The complete panel uses
+   the actual row heights, including any wrapping in the visitor's font. */
+.marketing-feature-hero[data-hero-kind="panel"]
+  .marketing-feature-hero__media:not(
+    :has(> .marketing-feature-hero__panel + *)
+  ) {
+  min-height: var(--panel-loading-height, 0px);
+}
+
+.marketing-feature-hero__media[data-hero-media="utm-links-panel"] {
+  --panel-loading-height: 556px;
+}
+
+.marketing-feature-hero__media[data-hero-media="dsp-links-panel"] {
+  --panel-loading-height: 244px;
+}
+
+.marketing-feature-hero__media[data-hero-media="isrc-panel"] {
+  --panel-loading-height: 210px;
+}
+
+.marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
+  --panel-loading-height: 250px;
+}
+
+.marketing-feature-hero__media[data-hero-media="release-scheduling-panel"] {
+  --panel-loading-height: 280px;
+}
+
+.marketing-feature-hero__media[data-hero-media="command-palette-panel"] {
+  --panel-loading-height: 426px;
+}
+
+@media (width < 348px) {
+  .marketing-feature-hero__media[data-hero-media="isrc-panel"] {
+    --panel-loading-height: 226px;
+  }
+}
+
 .marketing-feature-hero__light {
   position: absolute;
   z-index: -1;
@@ -158,6 +198,30 @@
 
   .marketing-feature-hero__media {
     justify-content: flex-end;
+  }
+
+  .marketing-feature-hero__media[data-hero-media="utm-links-panel"] {
+    --panel-loading-height: 490px;
+  }
+
+  .marketing-feature-hero__media[data-hero-media="dsp-links-panel"] {
+    --panel-loading-height: 365px;
+  }
+
+  .marketing-feature-hero__media[data-hero-media="isrc-panel"] {
+    --panel-loading-height: 314px;
+  }
+
+  .marketing-feature-hero__media[data-hero-media="link-analytics-panel"] {
+    --panel-loading-height: 374px;
+  }
+
+  .marketing-feature-hero__media[data-hero-media="release-scheduling-panel"] {
+    --panel-loading-height: 392px;
+  }
+
+  .marketing-feature-hero__media[data-hero-media="command-palette-panel"] {
+    --panel-loading-height: 638px;
   }
 
   /* The phone sits on the bottom edge of the first screen. */

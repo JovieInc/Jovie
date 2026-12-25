@@ -474,7 +474,7 @@ export function DashboardNav({
                     searchParams.get('panel') !== 'profile'
                   }
                   recentChats={threadsVisible ? recentChats : null}
-                  pending={pendingNavigation?.itemId === chatNavItem.id}
+                  pendingItemId={pendingNavigation?.itemId}
                   onActivate={event => handleCommandClick(event, chatNavItem)}
                 />
               ) : !headerOwnsInbox || (isDemo && searchSurface) ? (

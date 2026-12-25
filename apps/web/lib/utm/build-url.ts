@@ -4,6 +4,7 @@
  * Functions for building URLs with UTM parameters and resolving placeholders.
  */
 
+import { withoutReleaseKey } from '@/lib/share/without-release-key';
 import { logger } from '@/lib/utils/logger';
 import type {
   UTMBuildOptions,
@@ -159,6 +160,7 @@ export function buildUTMUrl(options: UTMBuildOptions): UTMBuildResult {
 
   // Build URL
   const urlObj = new URL(url);
+  urlObj.searchParams.delete('key');
 
   // Add UTM parameters in standard order
   const paramOrder: (keyof UTMParams)[] = [
@@ -257,9 +259,10 @@ export function resolveSmartLinkOutboundUtmParams(
  * Append UTM parameters to a URL while preserving existing query params.
  */
 export function appendUTMParamsToUrl(
-  url: string,
+  destination: string,
   utmParams: PartialUTMParams
 ): string {
+  const url = withoutReleaseKey(destination);
   const normalizedEntries = UTM_PARAM_KEYS.map(
     key => [key, normalizeUTMParamValue(utmParams[key])] as const
   ).filter(([, value]) => Boolean(value));

@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { Suspense } from 'react';
+import { notFound, redirect } from 'next/navigation';
+import { cache, Suspense } from 'react';
 import { UnpublishedEntityAlerts } from '@/components/features/alerts/UnpublishedEntityAlerts';
 import { LibraryAssetShareSurface } from '@/components/features/library-asset-share/LibraryAssetShareSurface';
 import { PublicPageShell } from '@/components/site/PublicPageShell';
+import { resolveLibraryAssetShareByPublicSlug } from '@/lib/library/asset-share.server';
 import {
   buildLibraryAssetSharePendingViewBySlug,
   buildLibraryAssetSharePublicViewBySlug,
 } from '@/lib/library/asset-share-public.server';
+import { releaseIsOpen } from '@/lib/library/release-access.server';
+import { releaseRedirect } from '@/lib/library/release-redirect';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
 import type { Artist } from '@/types/db';
 
@@ -37,15 +40,52 @@ function toArtistFromShareView(view: {
   };
 }
 
+// Only this legacy address honors the old grant. Recheck on every request.
+// A permanent redirect would keep granting access after a privacy change.
+const loadAlias = cache(async (handle: string, slug: string) => {
+  const pending = await buildLibraryAssetSharePendingViewBySlug({
+    artistHandle: handle,
+    shareSlug: slug,
+  });
+  if (pending?.itemKind !== 'release') {
+    const view = await buildLibraryAssetSharePublicViewBySlug({
+      artistHandle: handle,
+      shareSlug: slug,
+    });
+    // Never render a release if the alias changed between lookups.
+    if (view?.itemKind === 'release') notFound();
+    return { view, pending };
+  }
+
+  if (!pending.smartLinkPath) notFound();
+  const resolved = await resolveLibraryAssetShareByPublicSlug({
+    artistHandle: handle,
+    shareSlug: slug,
+    publicOnly: false,
+  });
+  if (
+    resolved?.settings.itemKind !== 'release' ||
+    pending.assetId !== resolved.settings.assetId
+  )
+    notFound();
+  const grant =
+    resolved.settings.visibility === 'public' &&
+    !resolved.settings.tokenRevokedAt &&
+    !(await releaseIsOpen(pending));
+  redirect(
+    releaseRedirect(
+      pending.smartLinkPath,
+      new URLSearchParams(),
+      grant ? resolved.settings.accessToken : undefined
+    )
+  );
+});
+
 export async function generateMetadata({
   params,
 }: PublicAssetPageProps): Promise<Metadata> {
   const { handle, slug } = await params;
-  const view = await buildLibraryAssetSharePublicViewBySlug({
-    artistHandle: handle,
-    shareSlug: slug,
-  });
-
+  const { view, pending } = await loadAlias(handle, slug);
   if (view) {
     const title = `${view.title} · ${view.artistName} · Jovie`;
     return {
@@ -68,10 +108,6 @@ export async function generateMetadata({
     };
   }
 
-  const pending = await buildLibraryAssetSharePendingViewBySlug({
-    artistHandle: handle,
-    shareSlug: slug,
-  });
   if (pending) {
     return {
       title: `Coming soon · ${pending.artistName} · Jovie`,
@@ -90,11 +126,7 @@ export default async function LibraryAssetPublicSharePage({
   params,
 }: PublicAssetPageProps) {
   const { handle, slug } = await params;
-  const view = await buildLibraryAssetSharePublicViewBySlug({
-    artistHandle: handle,
-    shareSlug: slug,
-  });
-
+  const { view, pending } = await loadAlias(handle, slug);
   if (view) {
     return (
       <PublicPageShell
@@ -109,10 +141,6 @@ export default async function LibraryAssetPublicSharePage({
 
   // Real entity exists but is not public yet — convert 404 into alerts opt-in.
   // Secret /p/[token] links still render the full private surface.
-  const pending = await buildLibraryAssetSharePendingViewBySlug({
-    artistHandle: handle,
-    shareSlug: slug,
-  });
   if (!pending) {
     notFound();
   }

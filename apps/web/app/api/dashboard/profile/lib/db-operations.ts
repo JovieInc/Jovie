@@ -19,6 +19,7 @@ import {
   mergeProfileTheme,
   type ProfileThemeRecord,
 } from '@/lib/profile/profile-theme';
+import { profilePublication } from '@/lib/profile/publication';
 import { NO_STORE_HEADERS } from './constants';
 
 export interface UpdateProfileRecordsParams {
@@ -154,6 +155,10 @@ export async function updateProfileRecords({
     .select({
       id: creatorProfiles.id,
       usernameNormalized: creatorProfiles.usernameNormalized,
+      userId: creatorProfiles.userId,
+      spotifyId: creatorProfiles.spotifyId,
+      spotifyFollowers: creatorProfiles.spotifyFollowers,
+      isPublic: creatorProfiles.isPublic,
       settings: creatorProfiles.settings,
       ownerPublicationChoice: creatorProfiles.ownerPublicationChoice,
       theme: creatorProfiles.theme,
@@ -248,13 +253,31 @@ export async function updateProfileRecords({
     );
   }
 
+  const { isPublic, ...fields } = dbProfileUpdates;
+  const visibility =
+    isPublic === true
+      ? await profilePublication({
+          current: existingProfile,
+          tx,
+          ownerRequest: access.ownerUserId === appUserId,
+        })
+      : isPublic === false
+        ? { isPublic: false }
+        : {};
+  if (isPublic === true && visibility.isPublic === false) {
+    return NextResponse.json(
+      { error: 'Profile publication requires verification' },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
   const ownerChoice =
     access.ownerUserId === appUserId &&
     typeof dbProfileUpdates.isPublic === 'boolean'
       ? dbProfileUpdates.isPublic
       : undefined;
   const finalProfileUpdates = {
-    ...dbProfileUpdates,
+    ...fields,
+    ...visibility,
     ownerPublicationChoice: ownerChoice,
     ...(usernameUpdate
       ? { username: usernameUpdate, usernameNormalized: usernameUpdate }
