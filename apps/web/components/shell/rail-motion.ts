@@ -83,7 +83,7 @@ export const SHELL_RAIL_LABEL =
  * cannot wrap to a phantom second row, while opacity + travel still stage.
  */
 export const SHELL_RAIL_LABEL_OVERLAY =
-  'transition-[opacity,transform] duration-cinematic ease-cinematic motion-reduce:transition-none group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:-translate-x-1.5 group-data-[collapsible=icon]:pointer-events-none';
+  'transition-[opacity,transform] duration-cinematic ease-cinematic motion-reduce:transition-none group-data-[sidebar-contextual-rail=true]:absolute group-data-[sidebar-contextual-rail=true]:opacity-0 group-data-[sidebar-contextual-rail=true]:-translate-x-1.5 group-data-[sidebar-contextual-rail=true]:pointer-events-none';
 
 /**
  * Staged exit for block-level rail labels (section headers): height and

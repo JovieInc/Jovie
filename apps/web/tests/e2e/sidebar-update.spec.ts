@@ -66,14 +66,23 @@ for (const mac of [true, false]) {
         ),
       })
     );
+    // Simulate a fresh window left in the old narrow mode. The persisted
+    // value was a boolean, shared with the loading skeleton.
+    await page
+      .context()
+      .addCookies([
+        { name: 'sidebar:state', value: 'false', url: 'http://localhost' },
+      ]);
     await page.goto('http://localhost/shell');
     const rail = page.locator('#shell-left-rail');
-    await expect(rail).toBeVisible();
+    await expect(rail).toHaveAttribute('data-state', 'closed');
+    await expect.soft(rail).toHaveCSS('width', '0px');
+    await expect.soft(rail).toHaveAttribute('inert', '');
     const toggle = page.locator('[data-rail-toggle="left"]');
     const pill = page.getByTestId('runtime-update-pill');
     for (const state of ['pinned', 'hidden', 'restored', 'reopened']) {
       if (state === 'restored') await page.reload();
-      else if (state !== 'pinned') await toggle.click();
+      else await toggle.click();
       const pinned = state === 'pinned' || state === 'reopened';
       await expect(rail).toHaveAttribute(
         'data-state',

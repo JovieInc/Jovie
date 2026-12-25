@@ -22,6 +22,13 @@ async function readIcons(page: Page, story: string) {
   const rail = page.locator('[data-shell-rail-motion="left"]');
   await expect(rail).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('[data-sidebar-search-row]')).toHaveCount(1);
+  if (story === 'contextual-index') {
+    const column = rail.locator('[data-sidebar-contextual-rail]');
+    await expect(column).toHaveCSS('width', '52px');
+    await expect(column).not.toHaveAttribute('data-collapsible');
+    await expect(rail).toHaveCSS('width', '244px');
+    await expect(rail.locator('[data-sidebar-contextual-list]')).toBeVisible();
+  }
   await expect(
     rail.locator('[data-navigation-item-id] svg').first()
   ).toBeVisible();

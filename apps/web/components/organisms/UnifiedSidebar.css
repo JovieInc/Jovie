@@ -10,9 +10,9 @@
 [data-pen-sidebar] {
   --app-shell-sidebar-icon-gap: 10px;
   /* Alignment inside the open sidebar, including contextual lists. */
-  --sidebar-nav-column: calc(var(--space-10) + var(--space-3));
+  --sidebar-contextual-nav-width: calc(var(--space-10) + var(--space-3));
   --app-shell-sidebar-inset: calc(
-    (var(--sidebar-nav-column) - var(--app-shell-sidebar-icon-size)) /
+    (var(--sidebar-contextual-nav-width) - var(--app-shell-sidebar-icon-size)) /
     2
   );
   --app-shell-sidebar-label-inset: calc(
@@ -20,18 +20,18 @@
     var(--app-shell-sidebar-icon-size) +
     var(--app-shell-sidebar-icon-gap)
   );
-  --app-shell-sidebar-seam-inset: calc(var(--sidebar-nav-column) / 2);
+  --app-shell-sidebar-seam-inset: calc(var(--sidebar-contextual-nav-width) / 2);
   --sidebar-contextual-edge: calc(
-    (var(--sidebar-nav-column) - var(--space-10)) /
+    (var(--sidebar-contextual-nav-width) - var(--space-10)) /
     2
   );
   --sidebar-contextual-icon-column: calc(
-    var(--sidebar-nav-column) -
+    var(--sidebar-contextual-nav-width) -
     2 *
     var(--sidebar-contextual-edge)
   );
   --sidebar-contextual-text-start: calc(
-    var(--sidebar-nav-column) +
+    var(--sidebar-contextual-nav-width) +
     var(--space-2) -
     var(--sidebar-contextual-edge)
   );

@@ -136,7 +136,9 @@ describe('NavMenuItem', () => {
     expect(row).toHaveClass(collapsedHeight!);
     for (const override of row.className
       .split(' ')
-      .filter(value => value.startsWith('group-data-[collapsible=icon]:h-'))) {
+      .filter(value =>
+        value.startsWith('group-data-[sidebar-contextual-rail=true]:h-')
+      )) {
       expect(override.split(':').at(-1)).toBe(collapsedHeight);
     }
     expect(row.className).toContain('rounded-lg');
@@ -219,13 +221,15 @@ describe('NavMenuItem', () => {
     // Absolute positioning in the collapsed rail lifts the label out of the
     // single-column grid so it fades/drifts instead of wrapping a phantom row
     // or snapping to display:none.
-    expect(label.className).toContain('group-data-[collapsible=icon]:absolute');
     expect(label.className).toContain(
-      'group-data-[collapsible=icon]:opacity-0'
+      'group-data-[sidebar-contextual-rail=true]:absolute'
+    );
+    expect(label.className).toContain(
+      'group-data-[sidebar-contextual-rail=true]:opacity-0'
     );
     expect(label.className).toContain('duration-cinematic');
     expect(label.className).not.toContain(
-      'group-data-[collapsible=icon]:hidden'
+      'group-data-[sidebar-contextual-rail=true]:hidden'
     );
   });
 
