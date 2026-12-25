@@ -5,6 +5,7 @@ import { DashboardStoryProviders } from '@/.storybook/dashboard-fixtures';
 import { useRightPanel } from '@/contexts/RightPanelContext';
 import { DashboardAudienceWorkspace } from '../organisms/DashboardAudienceWorkspace';
 import type { AudienceView } from '../organisms/dashboard-audience-table';
+import { AudienceOverview } from './AudienceOverview';
 import {
   makeAudienceOverview,
   makeAudiencePerson,
@@ -83,6 +84,15 @@ export const NoVisitors: Story = { args: makeAudienceOverview(0, 0, 0) };
 export const OnePerson: Story = { args: makeAudienceOverview(1, 48, 1) };
 
 /** Twenty people, every row filled. */
+export const Growth: Story = {
+  args: makeAudienceOverview(1204, 312, 86),
+  render: args => (
+    <div className='w-full'>
+      <AudienceOverview {...args} />
+    </div>
+  ),
+};
+
 export const TwentyPeople: Story = { args: makeAudienceOverview(20, 312, 9) };
 
 /** 5,000 people: the number, the sentence and the chart scale; the first page has fifty rows. */

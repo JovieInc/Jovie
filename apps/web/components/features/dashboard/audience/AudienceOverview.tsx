@@ -40,7 +40,7 @@ export function AudienceOverview({
     >
       <div className='px-5 md:px-7'>
         <p id='audience-overview-count' className='flex items-baseline gap-2'>
-          <span className='text-3xl tracking-tight text-primary-token'>
+          <span className='text-3xl tabular-nums tracking-tight text-primary-token'>
             {formatAudienceCount(peopleCount)}
           </span>{' '}
           {audiencePeopleNoun(peopleCount)}
@@ -64,10 +64,10 @@ export function AudienceOverview({
                 testId='audience-overview-growth'
               />
             </div>
-            <span className='absolute left-5 bottom-5 md:left-7'>
+            <span className='absolute tabular-nums left-5 bottom-5 md:left-7'>
               {formatAudienceCount(baseline)}
             </span>
-            <span className='absolute top-0 right-5 md:right-7'>
+            <span className='absolute tabular-nums top-0 right-5 md:right-7'>
               {formatAudienceCount(peopleCount)}
             </span>
             {point !== null && (
