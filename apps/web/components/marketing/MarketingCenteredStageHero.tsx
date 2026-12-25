@@ -27,6 +27,29 @@ interface MarketingHeroCopyProps {
   readonly quietLink?: MarketingHeroLink;
 }
 
+/** The one white feature CTA. A ready-made button passes straight through. */
+export function MarketingPrimaryCta({
+  primaryCta,
+}: Readonly<{ primaryCta: MarketingHeroLink | ReactElement }>) {
+  if (isValidElement(primaryCta)) {
+    return primaryCta;
+  }
+  return (
+    <Button asChild variant='primary' size='md'>
+      <Link
+        href={primaryCta.href}
+        prefetch={resolveMarketingAuthPrefetch(
+          primaryCta.href,
+          primaryCta.prefetch
+        )}
+        data-primary-action='true'
+      >
+        {primaryCta.label}
+      </Link>
+    </Button>
+  );
+}
+
 /**
  * The shared feature-hero copy (JOV-17951): a headline of two lines at
  * most, one sentence, one white button and one quiet link.
@@ -63,22 +86,7 @@ export function MarketingHeroCopy({
           centered && 'justify-center'
         )}
       >
-        {isValidElement(primaryCta) ? (
-          primaryCta
-        ) : (
-          <Button asChild variant='primary' size='md'>
-            <Link
-              href={primaryCta.href}
-              prefetch={resolveMarketingAuthPrefetch(
-                primaryCta.href,
-                primaryCta.prefetch
-              )}
-              data-primary-action='true'
-            >
-              {primaryCta.label}
-            </Link>
-          </Button>
-        )}
+        <MarketingPrimaryCta primaryCta={primaryCta} />
         {quietLink ? (
           <Link
             href={quietLink.href}

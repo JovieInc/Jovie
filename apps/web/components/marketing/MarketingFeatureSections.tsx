@@ -1,32 +1,10 @@
-import { Button } from '@jovie/ui';
-import Link from 'next/link';
-import { isValidElement, type ReactElement, type ReactNode } from 'react';
-import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
+import type { ReactElement, ReactNode } from 'react';
 import { ImageryStage } from './ImageryStage';
-import type { MarketingHeroLink } from './MarketingCenteredStageHero';
+import {
+  type MarketingHeroLink,
+  MarketingPrimaryCta,
+} from './MarketingCenteredStageHero';
 import './MarketingFeatureLayout.css';
-
-function FeatureCta({
-  primaryCta,
-}: Readonly<{ primaryCta: MarketingHeroLink | ReactElement }>) {
-  if (isValidElement(primaryCta)) {
-    return primaryCta;
-  }
-  return (
-    <Button asChild variant='primary' size='md'>
-      <Link
-        href={primaryCta.href}
-        prefetch={resolveMarketingAuthPrefetch(
-          primaryCta.href,
-          primaryCta.prefetch
-        )}
-        data-primary-action='true'
-      >
-        {primaryCta.label}
-      </Link>
-    </Button>
-  );
-}
 
 export interface MarketingFeatureBesideProps {
   readonly headingId: string;
@@ -247,7 +225,7 @@ export function MarketingFeatureClosing({
             {title}
           </h2>
           <div className='mt-8'>
-            <FeatureCta primaryCta={primaryCta} />
+            <MarketingPrimaryCta primaryCta={primaryCta} />
           </div>
         </div>
       </div>
