@@ -2,6 +2,11 @@ import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data
 import { BASE_URL } from '@/constants/app';
 import { publicReleaseBlocker } from '@/lib/profile/public-release-eligibility.shared';
 
+// Work media can have a file or video URL without a Jovie page.
+export function hasItemPage(kind: LibraryReleaseAsset['itemKind']) {
+  return kind === undefined || kind === 'release' || kind === 'merch';
+}
+
 type ReleaseItem = Pick<
   LibraryReleaseAsset,
   'id' | 'smartLinkPath' | 'share' | 'status' | 'profileVisibility' | 'itemKind'

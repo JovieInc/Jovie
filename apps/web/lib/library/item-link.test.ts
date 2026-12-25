@@ -113,3 +113,31 @@ it('keeps credentials out of campaign and streaming destinations', () => {
     })
   ).toBe('https://open.spotify.com/track/example?utm_source=post');
 });
+
+it.each(['video', 'image', 'audio'] as const)(
+  'offers no page for a %s even with an old share record',
+  itemKind => {
+    for (const visibility of ['public', 'private'] as const) {
+      const asset = {
+        ...song,
+        itemKind,
+        share: { ...share, visibility },
+        videoUrl: itemKind === 'video' ? 'https://example.org/video' : null,
+      };
+      expect(
+        buildLibraryAssetShareUrl({
+          ...asset.share,
+          artistHandle: 'artist',
+          itemKind,
+        })
+      ).toBe('');
+      expect(resolvePrimaryShareTarget(asset)).toBeNull();
+      expect(
+        resolveShareTargets(asset).map(t => [t.kind, t.url, t.trackable])
+      ).toEqual([
+        ['artwork', song.artworkUrl, false],
+        ...(asset.videoUrl ? [['video', asset.videoUrl, false]] : []),
+      ]);
+    }
+  }
+);

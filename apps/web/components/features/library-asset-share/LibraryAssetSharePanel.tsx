@@ -20,7 +20,7 @@ import {
   buildLibraryAssetShareRequestBody,
   requestLibraryAssetShareMutation,
 } from '@/lib/library/asset-share/client-mutations';
-import { releaseItemLink } from '@/lib/library/item-link';
+import { hasItemPage, releaseItemLink } from '@/lib/library/item-link';
 
 export function LibraryAssetSharePanel({
   asset,
@@ -50,7 +50,7 @@ export function LibraryAssetSharePanel({
   const link = releaseItemLink({ ...asset, share });
   const needsShare = release
     ? Boolean(link?.blocker && !share?.accessToken)
-    : !share?.shareUrl;
+    : hasItemPage(asset.itemKind) && !share?.shareUrl;
   const [isEnsuring, setIsEnsuring] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
   const [hasEnsureFailed, setHasEnsureFailed] = useState(false);
@@ -237,7 +237,7 @@ export function LibraryAssetSharePanel({
     visibility,
   ]);
 
-  if (disabled) return null;
+  if (disabled || !hasItemPage(asset.itemKind)) return null;
 
   return (
     <div

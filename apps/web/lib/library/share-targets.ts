@@ -1,7 +1,7 @@
 /** Campaign destinations are always plain. Only artist Copy can include a key. */
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
 import { isLibraryTakeAsset } from '@/app/app/(shell)/library/library-take-assets';
-import { releaseItemLink } from './item-link';
+import { hasItemPage, releaseItemLink } from './item-link';
 
 export type ShareTargetKind = 'smart_link' | 'share_page' | 'artwork' | 'video';
 
@@ -67,7 +67,13 @@ export function resolveShareTargets(
 
   const share = asset.share;
   const shareUrl = share?.tokenRevokedAt ? null : share?.shareUrl;
-  if (!isReleaseLike(asset) && share && shareUrl && shareUrl !== smartLinkUrl) {
+  if (
+    hasItemPage(asset.itemKind) &&
+    !isReleaseLike(asset) &&
+    share &&
+    shareUrl &&
+    shareUrl !== smartLinkUrl
+  ) {
     const isPublic = share.visibility === 'public';
     targets.push({
       kind: 'share_page',
