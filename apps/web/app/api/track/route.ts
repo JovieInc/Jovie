@@ -356,16 +356,11 @@ export async function POST(request: NextRequest) {
 
     if (body && typeof body === 'object' && 'smartLinkViewId' in body) {
       const accepted = await recordSmartLinkTap(request, body);
-      if (!accepted) {
-        return NextResponse.json(
-          { success: true, dropped: true },
-          { headers: NO_STORE_HEADERS }
-        );
-      }
-      // A public link needs no profile. Keep profile analytics on its existing path.
+      // A claimed release may offer more services than the original link.
+      // A missing or stale view must never suppress the profile's own click.
       if ('handle' in body && body.handle === null) {
         return NextResponse.json(
-          { success: true },
+          accepted ? { success: true } : { success: true, dropped: true },
           { headers: NO_STORE_HEADERS }
         );
       }

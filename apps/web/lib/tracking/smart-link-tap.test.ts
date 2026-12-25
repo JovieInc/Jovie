@@ -67,3 +67,20 @@ it('keeps the inbound campaign and link path on the service tap', () => {
     history.replaceState(null, '', original);
   }
 });
+
+it('attributes the service tap after handoff, excluding automatic redirects', () => {
+  vi.clearAllMocks();
+  const id = 'fcef5e78-9357-4034-b484-5a7a9a16ef44';
+  const release = { contentType: 'release', contentId: 'release-id' } as const;
+  const original = location.href;
+  try {
+    history.replaceState(null, '', '/artist/record#link-view=' + id);
+    trackSmartLinkTap('artist', release, 'spotify', 'link');
+    trackSmartLinkTap('artist', release, 'spotify', 'preferred_dsp');
+    expect(
+      vi.mocked(postJsonBeacon).mock.calls.map(call => call[1])
+    ).toMatchObject([{ smartLinkViewId: id }, { smartLinkViewId: undefined }]);
+  } finally {
+    history.replaceState(null, '', original);
+  }
+});
