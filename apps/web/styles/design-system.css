@@ -4697,7 +4697,7 @@ html:not(.dark) .smart-link-powered-by {
       height: var(--space-4);
       content: "";
       pointer-events: none;
-      background: linear-gradient(var(--profile-tab-strip-bg), transparent);
+      background: var(--profile-tab-strip-bg);
     }
   }
 
@@ -4723,7 +4723,10 @@ html:not(.dark) .smart-link-powered-by {
     z-index: -1;
     overflow: hidden;
     background: var(--profile-stage-bg);
-    mask-image: linear-gradient(to bottom, black 40%, transparent 100%);
+
+    & :is([role="img"], img) {
+      border-radius: 0;
+    }
 
     & > div {
       filter: blur(32px);

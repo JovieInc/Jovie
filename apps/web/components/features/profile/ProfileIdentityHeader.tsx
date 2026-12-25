@@ -3,7 +3,6 @@ import { Bell, Check } from 'lucide-react';
 import Link from 'next/link';
 import { type MouseEvent, ViewTransition } from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
-import { DrawerMediaThumb } from '@/components/molecules/drawer/DrawerMediaThumb';
 import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
 import { HOSTNAME } from '@/constants/domains';
 import {
@@ -127,14 +126,17 @@ export function ProfileIdentityHeader({
       </ViewTransition>
 
       {publicPhone && imageUrl ? (
-        <div className='profile-phone-backdrop' aria-hidden='true'>
-          <DrawerMediaThumb
+        <div
+          className='profile-phone-backdrop mask-b-from-40%'
+          aria-hidden='true'
+        >
+          <EntityHeaderThumbnail
+            variant='person'
             src={imageUrl}
             alt=''
-            dimension={96}
+            size={96}
             sizes='96px'
-            sizeClassName='h-full w-full'
-            fallback={null}
+            className='min-h-full min-w-full'
           />
         </div>
       ) : null}

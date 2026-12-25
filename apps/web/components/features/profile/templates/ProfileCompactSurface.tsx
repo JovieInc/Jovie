@@ -652,6 +652,7 @@ export function ProfileCompactSurface({
     onTabSelect: (tab: ProfilePrimaryTab) => void
   ) => (
     <BottomTabBar
+      className={publicPhone ? 'after:mask-b-from-0%' : undefined}
       activeTab={activeTab}
       hasTourDates={hasTourDates}
       hasMusic={hasMusicDestination}
