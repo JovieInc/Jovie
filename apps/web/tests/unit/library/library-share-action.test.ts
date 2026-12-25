@@ -55,7 +55,6 @@ describe('library share action', () => {
 
     expect(share?.children?.map(action => action.label)).toEqual([
       'Smart Link',
-      'Private Link',
       'Album Art',
       'Video',
     ]);
@@ -106,20 +105,22 @@ describe('library share action', () => {
     );
 
     expect(art?.children).toBeUndefined();
-    expect(privateLink?.children).toBeUndefined();
+    expect(privateLink).toBeUndefined();
     await art?.onExecute?.();
-    await privateLink?.onExecute?.();
+    await share?.children
+      ?.find(action => action.id === 'share:smart_link')
+      ?.children?.[0]?.onExecute?.();
     expect(copyText).toHaveBeenCalledWith(
       'https://cdn.example.com/artwork.jpg',
       'Album Art'
     );
     expect(copyText).toHaveBeenCalledWith(
-      'https://jov.ie/share/release-1',
-      'Private Link'
+      'https://jov.ie/tim/take-me-over?key=token-1',
+      'Smart Link'
     );
   });
 
-  it('offers no smart link before release or for intentionally hidden work', () => {
+  it('offers one smart link before release or for intentionally hidden work', () => {
     for (const asset of [
       buildAsset({ status: 'scheduled' }),
       buildAsset({ profileVisibility: 'hidden' }),
@@ -128,7 +129,7 @@ describe('library share action', () => {
         asset,
         copyText: vi.fn(),
       })?.children?.map(action => action.label);
-      expect(labels).not.toContain('Smart Link');
+      expect(labels).toEqual(['Smart Link', 'Album Art', 'Video']);
     }
   });
 

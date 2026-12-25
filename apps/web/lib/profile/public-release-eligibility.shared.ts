@@ -40,24 +40,36 @@ export function isPublicReleaseEligible(
   now = new Date(),
   options: { readonly requireProviderLinks?: boolean } = {}
 ): boolean {
-  if (!release) return false;
-  if (release.deletedAt) return false;
-  if (release.status === 'draft') return false;
-  const approvalStatus = release.approvalStatus;
-  if (
-    approvalStatus !== undefined &&
-    !isLibraryReleaseApprovedForPublic(approvalStatus)
-  ) {
-    return false;
-  }
-  if (!isLibraryAssetVisibleOnProfile(release.profileVisibility)) return false;
-  if (!hasPublicReleaseArtwork(release.artworkUrl)) return false;
-  if (options.requireProviderLinks && release.hasProviderLinks !== true) {
-    return false;
-  }
+  return publicReleaseBlocker(release, now, options) === null;
+}
 
-  return (
+export function publicReleaseBlocker(
+  release: PublicReleaseEligibilityInput | null | undefined,
+  now = new Date(),
+  options: { readonly requireProviderLinks?: boolean } = {}
+): string | null {
+  if (!release || release.deletedAt) return 'Release unavailable';
+  if (!isLibraryAssetVisibleOnProfile(release.profileVisibility))
+    return 'Only people with the key can open it';
+  if (release.status === 'draft') return 'Publish the draft first';
+  if (
+    release.approvalStatus !== undefined &&
+    !isLibraryReleaseApprovedForPublic(release.approvalStatus)
+  )
+    return 'Needs approval';
+  if (!hasPublicReleaseArtwork(release.artworkUrl)) return 'Add a cover';
+  if (options.requireProviderLinks && release.hasProviderLinks !== true)
+    return 'Add a streaming link';
+  if (
     determineReleasePhase(release.releaseDate, release.revealDate, now) !==
     'mystery'
+  )
+    return null;
+  const date = release.releaseDate ? new Date(release.releaseDate) : null;
+  if (!date || Number.isNaN(date.getTime())) return 'Set a release date';
+  const reveal = release.revealDate ? new Date(release.revealDate) : null;
+  return (
+    'Opens ' +
+    (reveal && reveal < date ? reveal : date).toISOString().slice(0, 10)
   );
 }

@@ -5,10 +5,6 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// ---------------------------------------------------------------------------
-// Mocks — must be declared before any module import that depends on them
-// ---------------------------------------------------------------------------
-
 // Apple Music provider (MusicKit)
 const mockIsAppleMusicAvailable = vi.fn(() => true);
 const mockMusicKitLookupByIsrc = vi.fn();
@@ -16,7 +12,14 @@ const mockGetAlbum = vi.fn();
 
 vi.mock('@/lib/dsp-enrichment/providers/apple-music', () => ({
   isAppleMusicAvailable: () => mockIsAppleMusicAvailable(),
-  lookupByIsrc: (...args: unknown[]) => mockMusicKitLookupByIsrc(...args),
+  MAX_ISRC_BATCH_SIZE: 25,
+  AppleMusicError: class extends Error {},
+  bulkLookupByIsrc: async (ids: string[]) =>
+    new Map(
+      await Promise.all(
+        ids.map(async id => [id, await mockMusicKitLookupByIsrc(id)] as const)
+      )
+    ),
   getAlbum: (...args: unknown[]) => mockGetAlbum(...args),
 }));
 
@@ -89,9 +92,7 @@ vi.mock('@/lib/discography/discovery-tracks', () => ({
   saveDiscoveryTrackLyrics: vi.fn().mockResolvedValue(undefined),
 }));
 
-// ---------------------------------------------------------------------------
 // Helpers
-// ---------------------------------------------------------------------------
 
 function makeTrack(overrides: Record<string, unknown> = {}) {
   return {
@@ -140,9 +141,7 @@ function makeRelease(overrides: Record<string, unknown> = {}) {
   };
 }
 
-// ---------------------------------------------------------------------------
 // Tests
-// ---------------------------------------------------------------------------
 
 describe('discovery', () => {
   beforeEach(() => {

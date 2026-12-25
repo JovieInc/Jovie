@@ -20,7 +20,7 @@ vi.mock('@/app/app/(shell)/dashboard/releases/track-tag-actions', () => ({
 
 const track: TrackForDetail = {
   title: 'Summer Lights (Radio Edit)',
-  smartLinkPath: '/smart/track-1',
+  smartLinkPath: '/finch/summer-lights/track-1',
   trackNumber: 2,
   discNumber: 1,
   durationMs: 187_000,
@@ -41,6 +41,7 @@ describe('TrackDetailPanel', () => {
       />
     );
 
+    expect(screen.getByText(/finch\/summer-lights\/track-1/)).toBeVisible();
     expect(screen.getByText('Summer Lights')).toBeInTheDocument();
     expect(screen.getByText('Summer Lights (Radio Edit)')).toBeInTheDocument();
   });

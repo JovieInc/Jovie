@@ -3,6 +3,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import { del, head } from '@vercel/blob';
 import { and, eq } from 'drizzle-orm';
+import { privateBlobOptions } from '@/lib/blob/private-store';
 import { db } from '@/lib/db';
 import {
   type SuggestedAction,
@@ -167,7 +168,7 @@ async function confirmUpload(input: {
   if (!input.mutation.pathname.startsWith(prefix)) {
     throw new WorkflowCaptureError('invalid-capture-path', 422);
   }
-  const blob = await head(input.mutation.blobUrl);
+  const blob = await head(input.mutation.blobUrl, await privateBlobOptions());
   if (
     blob.pathname !== input.mutation.pathname ||
     blob.size !== input.mutation.byteSize ||
@@ -276,7 +277,7 @@ export async function mutateWorkflowCapture(input: {
       );
       if (blobUrl) {
         try {
-          await del(blobUrl);
+          await del(blobUrl, await privateBlobOptions());
         } catch (error) {
           logger.error('[workflow-capture] revoked blob deletion failed', {
             captureId: input.captureId,

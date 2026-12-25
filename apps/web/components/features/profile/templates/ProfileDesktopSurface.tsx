@@ -615,7 +615,6 @@ export function ProfileDesktopSurface({
                         <a
                           href={leadReleaseHref}
                           aria-label={`Listen to ${leadRelease.title}`}
-                          className='gap-1.5'
                         >
                           <Play className='h-3.5 w-3.5 fill-current' />
                           Listen

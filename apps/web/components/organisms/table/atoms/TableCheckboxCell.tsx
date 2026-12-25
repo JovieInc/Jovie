@@ -158,7 +158,7 @@ function LegacyCheckboxCell({
   return (
     <Component
       className={cn(
-        'w-12 border-b border-subtle px-3 py-2 align-middle text-center',
+        'w-12 px-3 py-2 align-middle text-center',
         isHeader && 'sticky z-20 bg-surface-1',
         !isHeader && 'group-hover:bg-transparent',
         className

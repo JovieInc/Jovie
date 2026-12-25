@@ -191,7 +191,7 @@ export function EvidenceItemCard({
   return (
     <article
       className={cn(
-        'space-y-2 border-t border-subtle -mx-3 px-3 py-3 first:border-t-0',
+        'space-y-2 border-t border-subtle -mx-3 lg:-mx-4 lg:px-4 px-3 py-3 first:border-t-0',
         active && 'rounded-md bg-surface-1'
       )}
       aria-current={active ? 'true' : undefined}

@@ -46,6 +46,7 @@ function buildTrackSidebarData(
     releaseTitle: release.title,
     releaseArtworkUrl: release.artworkUrl,
     releaseId: release.id,
+    profileId: release.profileId,
   };
 }
 

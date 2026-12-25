@@ -119,7 +119,8 @@ function fromResolution(resolved: InHouseResolution): SmartLinkCreationResult {
 
 export async function resolveSmartLinkCreation(
   input: SmartLinkCreationQuery,
-  sources?: InHouseSources
+  sources?: InHouseSources,
+  signal?: AbortSignal
 ): Promise<SmartLinkCreationResult> {
-  return fromResolution(await resolveInHouse(toQuery(input), sources));
+  return fromResolution(await resolveInHouse(toQuery(input), sources, signal));
 }

@@ -114,7 +114,6 @@ export const SidebarProvider = React.forwardRef<
           style={
             {
               '--sidebar-width': 'var(--app-shell-sidebar-width)',
-              '--sidebar-width-icon': '52px',
               ...style,
             } as React.CSSProperties
           }

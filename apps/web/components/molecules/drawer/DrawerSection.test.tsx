@@ -34,6 +34,7 @@ describe('DrawerSection states', () => {
     );
 
     const trigger = screen.getByRole('button', { name: 'Metadata' });
+    expect(trigger).toHaveClass('border-0', 'px-0');
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await expectNoA11yViolations(container);
 
