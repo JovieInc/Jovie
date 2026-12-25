@@ -91,7 +91,7 @@ vi.mock('@/lib/smart-link-mvp/store', () => ({
   createSmartLinkStore: () => state.store,
   findSmartLinkByCode: async (code: string) =>
     state.rows.find(row => row.code === code) ?? null,
-  recordSmartLinkClick: async () => undefined,
+  recordSmartLinkArrival: async () => undefined,
 }));
 
 vi.mock('@/lib/smart-link-mvp/resolve', () => ({
