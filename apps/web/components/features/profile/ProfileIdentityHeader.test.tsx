@@ -54,7 +54,30 @@ describe('ProfileIdentityHeader', () => {
     expect(screen.getByTestId('profile-identity-portrait')).toBeInTheDocument();
   });
 
-  it('asks for a 2x source for the 160px desktop portrait while phones keep 80px', () => {
+  it('reuses the portrait for a decorative phone backdrop only while a photo exists', () => {
+    const { unmount } = renderHeader({
+      publicPhone: true,
+      imageUrl: '/avatar.jpg',
+    });
+    const backdrop = screen
+      .getByTestId('profile-identity-header')
+      .querySelector('.profile-phone-backdrop');
+    expect(screen.getByTestId('profile-identity-portrait')).toHaveStyle({
+      width: '96px',
+      height: '96px',
+    });
+    expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+    expect(backdrop?.querySelector('img')).toHaveAttribute('alt', '');
+    unmount();
+    renderHeader({ publicPhone: true, imageUrl: null });
+    expect(
+      screen
+        .getByTestId('profile-identity-header')
+        .querySelector('.profile-phone-backdrop')
+    ).toBeNull();
+  });
+
+  it('asks for a 2x source for the 160px desktop portrait and keeps the default 80px thumbnail', () => {
     renderHeader();
     const portrait = screen
       .getByTestId('profile-identity-header')

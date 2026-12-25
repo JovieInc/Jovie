@@ -299,7 +299,7 @@ it('orders phone events by date and keeps cancelled shows out of ticket links', 
           startDate: '2030-09-12T20:00:00.000Z',
           ticketStatus: 'cancelled',
         }),
-        makeTourDate(),
+        makeTourDate({ startDate: '2030-08-06T20:00:00.000Z' }),
       ]}
     />
   );
@@ -307,7 +307,7 @@ it('orders phone events by date and keeps cancelled shows out of ticket links', 
   expect(rows.firstElementChild).toHaveTextContent('The Novo');
   expect(rows.lastElementChild).toHaveTextContent('Cancelled');
   expect(screen.getByRole('link')).toHaveAccessibleName(
-    'Tickets for The Novo, Los Angeles, CA on Aug 20'
+    'Tickets for The Novo, Los Angeles, CA on Aug 6'
   );
   expect(screen.queryByText('Upcoming')).not.toBeInTheDocument();
 });
