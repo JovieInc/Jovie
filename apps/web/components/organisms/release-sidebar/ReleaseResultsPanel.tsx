@@ -59,7 +59,7 @@ export function ReleaseResultsSummary({
       ) : (
         <p>No music service taps recorded.</p>
       )}
-      <p className='text-secondary-token'>
+      <p className='text-pretty text-secondary-token'>
         Visits and new fans aren’t counted per release yet.
       </p>
     </DrawerSection>
@@ -100,7 +100,7 @@ export function ReleaseResultsPanel({ release }: ResultsProps) {
       surface='plain'
       contentClassName='space-y-2'
     >
-      <p className='text-xs text-secondary-token'>
+      <p className='text-pretty text-xs text-secondary-token'>
         See taps by music service from launch through day 7.
       </p>
       <UpgradeButton size='sm'>{`Upgrade to ${PRO_PLAN_DISPLAY_NAME}`}</UpgradeButton>
