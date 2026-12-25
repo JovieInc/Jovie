@@ -130,7 +130,10 @@ export function ReleaseCatalogPageClient({
         visibility.get(release.id) === 'visible' &&
         isPublicReleaseEligible(
           {
-            ...release,
+            releaseDate: release.releaseDate,
+            revealDate: release.revealDate,
+            artworkUrl: release.artworkUrl,
+            status: release.status,
             approvalStatus: approvals.get(release.id) ?? null,
             hasProviderLinks: release.providers.some(provider =>
               Boolean(provider.url?.trim())
