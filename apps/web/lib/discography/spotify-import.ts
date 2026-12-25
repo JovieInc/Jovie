@@ -222,7 +222,7 @@ async function discoverLinksForReleases(
   );
   await mapConcurrent(importedReleases, 5, async (release, index) => {
     try {
-      await tasks[index]!();
+      await tasks[index]();
     } catch (error) {
       // Don't fail the whole import if discovery fails
       Sentry.addBreadcrumb({

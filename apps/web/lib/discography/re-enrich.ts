@@ -192,7 +192,7 @@ export async function reEnrichProfile(
     const release = importedReleases[i];
 
     try {
-      const discoveryResult = await tasks[i]!();
+      const discoveryResult = await tasks[i]();
 
       result.releasesProcessed++;
       result.linksDiscovered += discoveryResult.discovered.length;

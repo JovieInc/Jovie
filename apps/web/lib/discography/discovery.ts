@@ -228,7 +228,7 @@ export async function discoverLinksForRelease(
     [{ releaseId, existingProviders }],
     options
   );
-  return tasks[0]!();
+  return tasks[0]();
 }
 
 /** Inspect distinct recordings without inferring an edition from its first song. */
