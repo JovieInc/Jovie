@@ -22,6 +22,7 @@ import {
   decodeCursor,
   encodeCursor,
 } from '@/lib/db/queries/audience-cursor';
+import { buildViewCondition } from '@/lib/db/queries/audience-view';
 import { verifyProfileOwnership } from '@/lib/db/queries/shared';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
 import { tipAudience } from '@/lib/db/schema/tip-audience';
@@ -83,23 +84,6 @@ const MEMBER_SORT_COLUMNS = {
   engagement: audienceMembers.engagementScore,
   createdAt: audienceMembers.firstSeenAt,
 } as const;
-
-function buildViewCondition(
-  view: 'all' | 'identified' | 'anonymous'
-): SQL<boolean> {
-  if (view === 'anonymous') {
-    return eq(audienceMembers.type, 'anonymous') as SQL<boolean>;
-  }
-  if (view === 'identified') {
-    return or(
-      eq(audienceMembers.type, 'email'),
-      eq(audienceMembers.type, 'sms'),
-      eq(audienceMembers.type, 'spotify'),
-      eq(audienceMembers.type, 'customer')
-    ) as SQL<boolean>;
-  }
-  return drizzleSql<boolean>`true`;
-}
 
 type LtvMap = Map<string, { streamingClicks: number; tipValue: number }>;
 
@@ -189,7 +173,9 @@ export async function GET(request: NextRequest) {
         parsed.data;
       const viewParam = searchParams.get('view');
       const view =
-        viewParam === 'identified' || viewParam === 'anonymous'
+        viewParam === 'identified' ||
+        viewParam === 'anonymous' ||
+        viewParam === 'contacts'
           ? viewParam
           : 'all';
 

@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { readClaimVerification } from '@/lib/claim/claim-verification';
 import { issueGoldenPathInvitation } from '@/lib/testing/golden-path-invitation-fixture';
 import {
   ensureSignedInUser,
@@ -14,6 +15,7 @@ import {
   teardownGoldenPathRun,
 } from './helpers/claim-dogfood-fixtures';
 import { captureBranch, finishStoryboard } from './helpers/flow-storyboard';
+import { applyApprovalAndRetryClaim } from './helpers/golden-path-approval';
 import { completeGoldenPathBillingJourney } from './helpers/golden-path-billing';
 import {
   CONTROL_CHECKS,
@@ -23,6 +25,7 @@ import {
   proveAnonymousTranscriptReadback,
   proveClaimFreeAndOfferCone,
   proveClaimReset,
+  recordOperatorApproval,
   visitGoldenPathDashboard,
 } from './helpers/golden-path-cone';
 import {
@@ -46,6 +49,7 @@ import {
   completeCertifiedPaidJourney,
   PAID_CHECKS,
 } from './helpers/golden-path-paid-checkout';
+import { expectPendingDashboard } from './helpers/golden-path-pending-dashboard';
 import {
   assertPreviewCertificationReady,
   cleanupPreviewGoldenPathInvitations,
@@ -265,15 +269,7 @@ function hasRealEnv(): boolean {
   );
 }
 
-/**
- * Approve the newly provisioned Better Auth user via direct Neon HTTP query.
- *
- * The onboarding page's server component creates users via the WebSocket
- * pool, but concurrent SSR renders in Next.js can abort the pool queries.
- * Provisioning happens in the Better Auth create hook; this update makes the
- * ephemeral test identity eligible to enter onboarding.
- *
- */
+/** Admit only the fresh non-admin Better Auth account. Ownership stays pending. */
 async function ensureDbUser(betterAuthUserId: string) {
   const dbUrl = process.env.DATABASE_URL;
   if (!dbUrl) throw new Error('DATABASE_URL required for DB user creation');
@@ -286,7 +282,7 @@ async function ensureDbUser(betterAuthUserId: string) {
         const [user] = await sql`
           UPDATE users
           SET user_status = 'waitlist_approved', name = COALESCE(NULLIF(BTRIM(name), ''), 'Golden Path Artist'), updated_at = NOW()
-          WHERE better_auth_user_id = ${betterAuthUserId}
+          WHERE better_auth_user_id = ${betterAuthUserId} AND is_admin IS FALSE
           RETURNING id
         `;
         return user?.id ?? null;
@@ -298,10 +294,6 @@ async function ensureDbUser(betterAuthUserId: string) {
       }
     )
     .toBeTruthy();
-
-  // The sign-in response is still withheld at this point, so the browser has
-  // neither the new session cookie nor a chance to cache the pending state.
-  // Approving here removes the old cache-invalidation race entirely.
 }
 
 /** Exercise the Google handoff and its denied-provider recovery UI. */
@@ -433,54 +425,6 @@ async function exerciseGoogleProviderRecovery(page: Page): Promise<void> {
   });
 }
 
-/**
- * Records an operator approval for a fresh golden-path user as the admin
- * approval path does: an approved waitlist entry linked to the user plus an
- * `admin` audit row. Without it a claim is private until proof, which is the
- * product contract this fixture must not paper over.
- */
-async function recordOperatorApproval(
-  sql: ReturnType<typeof neon<false, false>>,
-  betterAuthUserId: string,
-  email: string
-) {
-  const [user] = (await sql`
-    SELECT id, waitlist_entry_id AS "waitlistEntryId"
-    FROM users
-    WHERE better_auth_user_id = ${betterAuthUserId}
-  `) as unknown as { id: string; waitlistEntryId: string | null }[];
-  expect(user, 'Golden Path user must exist before approval').toBeTruthy();
-  const normalized = email.trim().toLowerCase();
-  let entryId = user.waitlistEntryId;
-  if (!entryId) {
-    const [existing] = (await sql`
-      SELECT id FROM waitlist_entries
-      WHERE email_normalized = ${normalized} AND canonical = true
-      LIMIT 1
-    `) as unknown as { id: string }[];
-    entryId = existing?.id ?? null;
-  }
-  if (entryId) {
-    await sql`
-      UPDATE waitlist_entries
-      SET status = 'approved', approved_at = now(), updated_at = now()
-      WHERE id = ${entryId}
-    `;
-  } else {
-    const [created] = (await sql`
-      INSERT INTO waitlist_entries (email, email_normalized, status, source, approved_at)
-      VALUES (${email}, ${normalized}, 'approved', 'golden_path_operator_approval', now())
-      RETURNING id
-    `) as unknown as { id: string }[];
-    entryId = created.id;
-  }
-  await sql`
-    INSERT INTO waitlist_audit_logs (waitlist_entry_id, actor_type, to_status, reason)
-    VALUES (${entryId}, 'admin', 'approved', 'golden-path operator approval fixture')
-  `;
-  await sql`UPDATE users SET waitlist_entry_id = ${entryId} WHERE id = ${user.id}`;
-}
-
 /** Complete the inline email sign-up with a stale homepage handle in the URL. */
 async function createFreshUserOnce(page: Page, lockedHandle: string) {
   const email = freshGoldenPathEmail();
@@ -508,21 +452,13 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
       initialEmail: email.replace('gp-', 'gp-abandoned-'),
       resendCode: true,
     },
-    // Keep → auth already wrote a terminal proposeNextStep before signup
-    // (JOV-14011). Approve the linked app row *and* record the operator
-    // audit while the sign-in response is withheld so the first /start claim
-    // can publish (private-until-proof) instead of leaving an unproven page.
+    // Admit the account without racing the start-route auth gate.
+    // Ownership proof stays outstanding through sign-up and payment.
     beforeResponseFulfill: async betterAuthUserId => {
       await ensureDbUser(betterAuthUserId);
-      await recordOperatorApproval(sql, betterAuthUserId, email);
     },
   });
 
-  // OTP verification hard-navigates to /start as soon as Better Auth returns.
-  // New app users begin in the pending waitlist state, so approve the linked
-  // app row while the sign-in response is withheld from the browser. This
-  // preserves the real session cookie and lets the first /start mount perform
-  // the one authoritative claim without racing the start-route auth gate.
   try {
     // The server-restored card shows the locked handle even with a stale entry URL.
     await expect(
@@ -966,13 +902,11 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       uniqueHandle
     );
 
-    // Keep → auth already persisted a terminal proposeNextStep before signup.
-    // With operator approval recorded before the claim response, the mount
-    // claim may materialize the profile and authorize checkout (JOV-14011).
     expect(claimPayload).toMatchObject({
       claimed: 1,
       conversationId,
       readyForCheckout: true,
+      proofPending: true,
       profile: { handle: uniqueHandle },
     });
     expect(claimPayload.profile?.profileId).toBeTruthy();
@@ -985,6 +919,8 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
                cp.display_name AS "displayName",
                cp.avatar_url AS "avatarUrl",
                cp.is_public AS "isPublic",
+               cp.settings AS settings,
+               u.is_admin AS "isAdmin",
                cp.is_claimed AS "isClaimed",
                cp.onboarding_completed_at AS "onboardingCompletedAt",
                cp.settings #>> '{onboarding,selectedSpotifyArtistId}' AS "selectedSpotifyArtistId",
@@ -1017,24 +953,26 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       return proof ?? null;
     };
 
+    const owner = {
+      displayName: TEST_SPOTIFY_ARTIST.name,
+      isAdmin: false,
+      isClaimed: true,
+      onboardingCompletedAt: expect.anything(),
+      selectedSpotifyArtistId: TEST_SPOTIFY_ARTIST.id,
+      ownerClaimCount: 1,
+    };
+    const held = {
+      ...owner,
+      id: claimPayload.profile?.profileId,
+      isPublic: false,
+      spotifyId: null,
+      spotifyUrl: null,
+      avatarUrl: null,
+      ownerClaimId: expect.any(String),
+    };
     await expect
-      .poll(readClaimedProfileProof, {
-        message:
-          'Claim did not persist the real Spotify identity and exact owner links',
-        timeout: 60_000,
-      })
-      .toMatchObject({
-        spotifyId: TEST_SPOTIFY_ARTIST.id,
-        spotifyUrl: TEST_SPOTIFY_ARTIST.url,
-        displayName: TEST_SPOTIFY_ARTIST.name,
-        avatarUrl: expect.stringMatching(/^https?:\/\//),
-        isPublic: true,
-        isClaimed: true,
-        onboardingCompletedAt: expect.anything(),
-        selectedSpotifyArtistId: TEST_SPOTIFY_ARTIST.id,
-        ownerClaimCount: 1,
-        ownerClaimId: expect.any(String),
-      });
+      .poll(readClaimedProfileProof, { timeout: 60_000 })
+      .toMatchObject(held);
     const claimedProfile = await readClaimedProfileProof();
     expect(claimedProfile).not.toBeNull();
     const profileId = claimedProfile?.id as string;
@@ -1046,6 +984,29 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     expect(claimedProfile?.conversationProfileId).toBe(profileId);
     expect(claimedProfile?.conversationUserId).toBe(claimedProfile?.appUserId);
 
+    const artistOrigin = new URL(page.url()).origin;
+    const checkPendingArtist = async () => {
+      const row = await readClaimedProfileProof();
+      expect(row).toMatchObject({
+        ...held,
+        activeProfileId: profileId,
+        appUserId,
+        ownerClaimId: claimId,
+        conversationProfileId: profileId,
+        conversationUserId: appUserId,
+      });
+      expect(readClaimVerification(row?.settings)).toMatchObject({
+        spotifyArtistId: TEST_SPOTIFY_ARTIST.id,
+        proofOnly: true,
+        status: 'pending_verification',
+      });
+      await expectPendingDashboard(page.context(), artistOrigin);
+    };
+    await test.step(
+      'Unapproved artist stays on /app after sign-up',
+      checkPendingArtist
+    );
+
     const previewCertification = isPreviewCertification();
     if (!previewCertification) {
       await visitGoldenPathDashboard(page);
@@ -1056,6 +1017,163 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       });
     }
 
+    // Verify the newly created user is visible in the admin dashboard.
+    if (hasAdminCredentials()) {
+      const adminContext = await browser.newContext();
+      const adminPage = await adminContext.newPage();
+
+      try {
+        await ensureSignedInUser(adminPage, getAdminCredentials());
+
+        await adminPage.goto(APP_ROUTES.ADMIN_OPS, {
+          waitUntil: 'domcontentloaded',
+          timeout: 30_000,
+        });
+        await expect(
+          adminPage.locator('[data-testid="hud-admin-page"]')
+        ).toBeVisible({ timeout: 30_000 });
+        await expect(
+          adminPage.locator('[data-testid="tim-action-required"]')
+        ).toBeVisible({
+          timeout: 30_000,
+        });
+
+        const usersParams = new URLSearchParams({
+          view: 'users',
+          q: uniqueHandle,
+        });
+        await adminPage.goto(
+          `${APP_ROUTES.ADMIN_USERS}?${usersParams.toString()}`,
+          {
+            waitUntil: 'domcontentloaded',
+            timeout: 30_000,
+          }
+        );
+
+        await expect(
+          adminPage.getByText(`@${uniqueHandle}`).first()
+        ).toBeVisible({ timeout: 30_000 });
+      } finally {
+        await adminContext.close().catch(() => undefined);
+      }
+    } else {
+      console.warn(
+        '[golden-path] Skipping admin dashboard verification — no admin credentials configured'
+      );
+    }
+
+    // Use this admitted identity for the actual Home shell. Controlled Insight
+    // presentation does not certify Pro entitlement or a verified success claim.
+    if (!isPreviewCertification()) await verifyHomeWelcome(page);
+    // Preserve the original automatic offer while the same session exercises
+    // payment in a separate tab. Both tracks reset to Free before returning.
+    const billingPage = previewCertification
+      ? await page.context().newPage()
+      : page;
+    const navigation = previewCertification
+      ? await interceptGoldenPathTrackingCalls(billingPage)
+      : trackingFixture;
+    if (previewCertification) await visitGoldenPathDashboard(billingPage);
+    const requirePost = () =>
+      expect
+        .poll(navigation.getAcceptedNavigationPostCount, {
+          message:
+            'Golden Path did not exercise its validated navigation telemetry sink',
+          timeout: 5_000,
+        })
+        .toBeGreaterThan(0);
+    if (track) {
+      const checks = track === 'controls' ? CONTROL_CHECKS : PAID_CHECKS;
+      await requireCheckoutNavigation(
+        async () => {
+          await requirePost().catch(error => {
+            if (navigation.getAcceptedNavigationPostCount() !== 0) throw error;
+          });
+          return navigation.getAcceptedNavigationPostCount();
+        },
+        () =>
+          revisitCheckoutDashboard(
+            billingPage,
+            assertPreviewCertificationReady()
+          ),
+        reason => {
+          for (const [surface, ids] of Object.entries(checks)) {
+            for (const id of ids)
+              certStepBlocked(surface, id, reason, 'evidence');
+          }
+        }
+      );
+    } else {
+      await requirePost();
+    }
+    await test.info().attach('golden-path-navigation-telemetry', {
+      contentType: 'application/json',
+      body: JSON.stringify({
+        acceptedPosts: navigation.getAcceptedNavigationPostCount(),
+      }),
+    });
+
+    // The Preview jobs claim distinct artists and accounts. Each continues
+    // Checkout with the exact identity proved in its own browser.
+    const previewJourneys = {
+      paid: completeCertifiedPaidJourney,
+      controls: completeCertifiedCheckoutControls,
+    };
+    const completeBilling = track
+      ? previewJourneys[track]
+      : completeGoldenPathBillingJourney;
+    let checkedPayment = false;
+    await completeBilling({
+      appUserId,
+      betterAuthUserId,
+      browser,
+      claimId,
+      conversationId: String(conversationId),
+      databaseUrl: process.env.DATABASE_URL!,
+      email,
+      handle: uniqueHandle,
+      page: billingPage,
+      profileId,
+      spotifyArtistId: TEST_SPOTIFY_ARTIST.id,
+      afterPayment: async () => {
+        await test.step(
+          'Paid artist stays on /app before approval',
+          checkPendingArtist
+        );
+        checkedPayment = true;
+      },
+    });
+    expect(checkedPayment).toBe(track !== 'controls');
+
+    // Publish only after the operator verifies ownership.
+    await recordOperatorApproval(sql, betterAuthUserId, email);
+    await applyApprovalAndRetryClaim({
+      appUserId,
+      betterAuthUserId,
+      conversationId: String(conversationId),
+      databaseUrl: process.env.DATABASE_URL!,
+      email,
+      handle: uniqueHandle,
+      page,
+      profileId,
+      spotifyArtistId: TEST_SPOTIFY_ARTIST.id,
+      settings: (await readClaimedProfileProof())?.settings,
+      onboardingCookies,
+      sessionsRevoked: !previewCertification,
+    });
+    expect(await readClaimedProfileProof()).toMatchObject({
+      ...owner,
+      id: profileId,
+      appUserId,
+      activeProfileId: profileId,
+      conversationProfileId: profileId,
+      conversationUserId: appUserId,
+      ownerClaimId: claimId,
+      isPublic: true,
+      spotifyId: TEST_SPOTIFY_ARTIST.id,
+      spotifyUrl: TEST_SPOTIFY_ARTIST.url,
+      avatarUrl: expect.stringMatching(/^https?:\/\//),
+    });
     // JOV-9758 / JOV-9771: the real onboarding import must land without a
     // manual Spotify sync. In Preview, leave the browser on the automatic
     // offer so the journey can prove its first impression before navigating.
@@ -1161,65 +1279,6 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       await captureKeyframe(page, 'releases-imported');
     }
 
-    // Verify the newly created user is visible in the admin dashboard.
-    if (hasAdminCredentials()) {
-      const adminContext = await browser.newContext();
-      const adminPage = await adminContext.newPage();
-
-      try {
-        await ensureSignedInUser(adminPage, getAdminCredentials());
-
-        await adminPage.goto(APP_ROUTES.ADMIN_OPS, {
-          waitUntil: 'domcontentloaded',
-          timeout: 30_000,
-        });
-        await expect(
-          adminPage.locator('[data-testid="hud-admin-page"]')
-        ).toBeVisible({ timeout: 30_000 });
-        await expect(
-          adminPage.locator('[data-testid="tim-action-required"]')
-        ).toBeVisible({
-          timeout: 30_000,
-        });
-
-        const usersParams = new URLSearchParams({
-          view: 'users',
-          q: uniqueHandle,
-        });
-        await adminPage.goto(
-          `${APP_ROUTES.ADMIN_USERS}?${usersParams.toString()}`,
-          {
-            waitUntil: 'domcontentloaded',
-            timeout: 30_000,
-          }
-        );
-
-        await expect(
-          adminPage.getByText(`@${uniqueHandle}`).first()
-        ).toBeVisible({ timeout: 30_000 });
-      } finally {
-        await adminContext.close().catch(() => undefined);
-      }
-    } else {
-      console.warn(
-        '[golden-path] Skipping admin dashboard verification — no admin credentials configured'
-      );
-    }
-
-    // STEP 8: First value — the artist's public profile is LIVE
-    // Reverse-trial pricing means there is no paywall between signup and
-    // value: the artist's first "win" is a live, public, shareable profile
-    // with their music imported. Render it as an anonymous fan would —
-    // fresh browser context, no auth — the way a real fan clicking a link
-    // in bio would land here.
-    // Test-account profiles 404 publicly by policy (lib/profile/test-profile-policy).
-    // This run must render its own profile as a fan, so mark just this profile
-    // directly-viewable; afterAll teardown unpublishes it.
-    await sql`
-      UPDATE creator_profiles
-      SET settings = coalesce(settings, '{}'::jsonb) || '{"testProfileDirectUrlExempt": true}'::jsonb
-      WHERE username_normalized = ${uniqueHandle.toLowerCase()}
-    `;
     const fanContext = await browser.newContext({
       colorScheme: 'dark',
       storageState: { cookies: [], origins: [] },
@@ -1323,67 +1382,5 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     } finally {
       await fanContext.close();
     }
-
-    // Use this admitted identity for the actual Home shell. Controlled Insight
-    // presentation does not certify Pro entitlement or a verified success claim.
-    if (!isPreviewCertification()) await verifyHomeWelcome(page);
-    const requirePost = () =>
-      expect
-        .poll(trackingFixture.getAcceptedNavigationPostCount, {
-          message:
-            'Golden Path did not exercise its validated navigation telemetry sink',
-          timeout: 5_000,
-        })
-        .toBeGreaterThan(0);
-    if (track) {
-      const checks = track === 'controls' ? CONTROL_CHECKS : PAID_CHECKS;
-      await requireCheckoutNavigation(
-        async () => {
-          await requirePost().catch(error => {
-            if (trackingFixture.getAcceptedNavigationPostCount() !== 0)
-              throw error;
-          });
-          return trackingFixture.getAcceptedNavigationPostCount();
-        },
-        () => revisitCheckoutDashboard(page, assertPreviewCertificationReady()),
-        reason => {
-          for (const [surface, ids] of Object.entries(checks)) {
-            for (const id of ids)
-              certStepBlocked(surface, id, reason, 'evidence');
-          }
-        }
-      );
-    } else {
-      await requirePost();
-    }
-    await test.info().attach('golden-path-navigation-telemetry', {
-      contentType: 'application/json',
-      body: JSON.stringify({
-        acceptedPosts: trackingFixture.getAcceptedNavigationPostCount(),
-      }),
-    });
-
-    // The Preview jobs claim distinct artists and accounts. Each continues
-    // Checkout with the exact identity proved in its own browser.
-    const previewJourneys = {
-      paid: completeCertifiedPaidJourney,
-      controls: completeCertifiedCheckoutControls,
-    };
-    const completeBilling = track
-      ? previewJourneys[track]
-      : completeGoldenPathBillingJourney;
-    await completeBilling({
-      appUserId,
-      betterAuthUserId,
-      browser,
-      claimId,
-      conversationId: String(conversationId),
-      databaseUrl: process.env.DATABASE_URL!,
-      email,
-      handle: uniqueHandle,
-      page,
-      profileId,
-      spotifyArtistId: TEST_SPOTIFY_ARTIST.id,
-    });
   });
 });

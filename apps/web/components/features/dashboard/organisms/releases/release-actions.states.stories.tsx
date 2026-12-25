@@ -1,10 +1,12 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, within } from 'storybook/test';
+import { expect, spyOn, within } from 'storybook/test';
+import { toast } from '@/components/feedback';
 import type { ContextMenuItemType } from '@/components/organisms/table';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import {
   type BuildReleaseActionsOptions,
   buildReleaseActions,
+  copyReleaseFromMenu,
 } from './release-actions';
 
 /**
@@ -211,5 +213,26 @@ export const RtlFullMenu: Story = {
     await expect(
       within(canvasElement).getByRole('region', { name: 'Release actions' })
     ).toBeVisible();
+  },
+};
+
+/** A missing artist segment leaves no safe address to copy or track. */
+export const FailedSmartLinkCopy: Story = {
+  args: {
+    release: {
+      ...release,
+      profileId: 'demo-profile',
+      smartLinkPath: '/incomplete',
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const error = spyOn(toast, 'error');
+    try {
+      await copyReleaseFromMenu(args.release);
+      await expect(error).toHaveBeenCalledWith('Unable to copy link');
+      await expect(within(canvasElement).queryByText('Share Link')).toBeNull();
+    } finally {
+      error.mockRestore();
+    }
   },
 };

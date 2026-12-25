@@ -18,6 +18,8 @@
 /* ASR-041: apply metric colour to data marks only. */
 :root {
   --metric-followers: var(--color-accent-blue-text);
+  --metric-audience-line: #6cc0ee;
+  --metric-audience-fill: #2f9bd6;
   --metric-streams: var(--color-success-text);
   --metric-revenue: var(--color-accent-purple-text);
   --metric-clicks: var(--color-accent-pink-text);
@@ -856,6 +858,15 @@
    tertiary to the muted gray; this class puts the light token back. */
 .bg-paper {
   --color-text-tertiary-token: var(--color-text-tertiary-on-light);
+}
+
+/* Keep the first header icon centered while extending its hit area to the grid. */
+@media (width < 40rem) {
+  [data-shell-primary-action] button[data-size="icon"]:first-child {
+    --header-grid-remainder: mod(100vw, var(--app-shell-toolbar-gap));
+    min-width: calc(var(--space-9) + var(--header-grid-remainder));
+    padding-inline-start: var(--header-grid-remainder);
+  }
 }
 
 /* JOV-3209: hide the consent card while a profile mobile flow is open. */

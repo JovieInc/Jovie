@@ -62,7 +62,7 @@ describe('exact-build performance gate suites', () => {
           'scripts/performance-budgets-guard.ts',
           '--runs 5',
           'public-profile-releases',
-          'fail_performance_gate "Exact staged-build public-profile alias budgets failed on certified pages (${blocking})."',
+          'fail_performance_gate "Exact staged-build public-profile alias budgets failed on blocking pages (${blocking})."',
         ],
       ],
     ])) {
@@ -81,6 +81,15 @@ describe('exact-build performance gate suites', () => {
     );
     expect(publicGate.run).toMatch(
       /if ! staged_alias_guard \$warning; then\s+echo "::warning::Exact staged-build public-profile alias budgets missed on uncertified pages[\s\S]*?staged-alias-perf-intake\.mjs/
+    );
+  });
+
+  it('reads certification before the browser traffic on the same runner', () => {
+    const read = indexOfStep('alias-ledger');
+    expect(read).toBeGreaterThan(-1);
+    expect(read).toBeLessThan(indexOfStep('performance-gate'));
+    expect(publicGate.env.ALIAS_LEDGER).toContain(
+      'steps.alias-ledger.outputs.ledger'
     );
   });
 
@@ -171,7 +180,7 @@ describe('exact-build performance gate suites', () => {
           'case "$1" in',
           '  *alias-gate-certified-routes.mjs) shift;',
           '    if [ -n "${CERTIFY:-}" ]; then echo certification=present; echo "blocking=$*";',
-          '    else echo certification=unavailable; echo "warning=$*"; fi; exit 0;;',
+          '    else echo certification=present; echo "warning=$*"; fi; exit 0;;',
           '  *staged-alias-perf-intake.mjs) echo "intake=$*" >> "$GITHUB_OUTPUT"; exit 0;;',
           'esac',
           'echo \'{"cookies":[1]}\' > "$PERFORMANCE_AUTH_STATE_PATH"; exit 0',

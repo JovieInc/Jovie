@@ -4,6 +4,7 @@ import { memo, useCallback } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { toast } from '@/components/feedback';
 import { CopyableUrlRow } from '@/components/molecules/CopyableUrlRow';
+import { copyReleaseLink } from '@/features/dashboard/organisms/releases/release-actions';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import { cn } from '@/lib/utils';
@@ -65,6 +66,8 @@ export const SmartLinkCell = memo(function SmartLinkCell({
       surface='flat'
       actionsVisibility='hover'
       className='w-full min-w-0'
+      onCopy={() => copyReleaseLink(release)}
+      onCopyError={() => toast.error('Unable to copy link')}
       onCopySuccess={handleCopySuccess}
       copyButtonTitle='Copy smart link'
       openButtonTitle='Open smart link'

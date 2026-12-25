@@ -11,6 +11,7 @@ import {
 } from '../menus/ToolbarMenuPrimitives';
 
 interface FilterCheckboxItemProps {
+  readonly role?: 'checkbox' | 'menuitemcheckbox';
   readonly label: string;
   readonly icon?: ReactNode;
   readonly count?: number;
@@ -21,6 +22,7 @@ interface FilterCheckboxItemProps {
 }
 
 export function FilterCheckboxItem({
+  role = 'menuitemcheckbox',
   label,
   icon,
   count,
@@ -47,7 +49,7 @@ export function FilterCheckboxItem({
           // At first item, go back to search input
           searchInputRef?.current?.focus();
         }
-      } else if (e.key === 'Escape') {
+      } else if (e.key === 'Escape' && searchInputRef) {
         e.preventDefault();
         e.stopPropagation();
         // Return focus to search input on Escape
@@ -78,7 +80,7 @@ export function FilterCheckboxItem({
       data-filter-item
       data-menu-row
       data-selected={checked ? 'true' : undefined}
-      role='menuitemcheckbox'
+      role={role}
       onClick={e => {
         e.preventDefault();
         e.stopPropagation();

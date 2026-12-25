@@ -20,7 +20,10 @@ describe('AudienceMobileCard', () => {
       />
     );
     const avatar = screen.getByText('JR', { exact: true }).parentElement;
-    expect(avatar).toHaveClass(AVATAR_PERSON_RADIUS_CLASSNAME, 'h-10', 'w-10');
+    expect(avatar).toHaveClass(
+      AVATAR_PERSON_RADIUS_CLASSNAME,
+      'audience-phone-face'
+    );
     expect(avatar).toHaveAttribute('aria-hidden', 'true');
 
     await user.click(
@@ -91,7 +94,10 @@ describe('AudienceMobileCard', () => {
       screen.queryByRole('button', { name: /copy contact/i })
     ).not.toBeInTheDocument();
     const avatar = screen.getByText('◯', { exact: true }).parentElement;
-    expect(avatar).toHaveClass(AVATAR_PERSON_RADIUS_CLASSNAME, 'h-10', 'w-10');
+    expect(avatar).toHaveClass(
+      AVATAR_PERSON_RADIUS_CLASSNAME,
+      'audience-phone-face'
+    );
     expect(avatar).toHaveAttribute('aria-hidden', 'true');
 
     await user.click(screen.getByRole('button', { name: /view details/i }));
@@ -99,21 +105,25 @@ describe('AudienceMobileCard', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows the state as a quiet StatusCell dot, not a filled pill', () => {
+  it('shows the recorded tap without an inferred state or stream', () => {
     const { container } = render(
       <AudienceMobileCard
-        member={{ ...member, intentLevel: 'high' }}
+        member={{
+          ...member,
+          latestActions: [
+            {
+              label: 'Spotify',
+              platform: 'spotify',
+              eventType: 'link_clicked',
+            },
+          ],
+        }}
         mode='members'
         onTap={vi.fn()}
       />
     );
-    const status = container.querySelector('[data-status-cell]');
-    expect(status).not.toBeNull();
-    expect(status?.className).not.toMatch(/(^|\s)(bg-|ring-|border)/);
-    expect(status?.querySelector('[aria-hidden="true"]')).toHaveClass(
-      'size-1.5',
-      'rounded-full'
-    );
-    expect(status?.textContent?.trim().length).toBeGreaterThan(0);
+    expect(screen.getByText('Tapped a link on Spotify')).toBeVisible();
+    expect(container.querySelector('[data-status-cell]')).toBeNull();
+    expect(screen.queryByText(/Dormant|played/i)).toBeNull();
   });
 });

@@ -8,7 +8,7 @@
  */
 
 import { PlainButton } from '@jovie/ui';
-import { Download, Share2, Sparkles, Users } from 'lucide-react';
+import { Download, Share2, Sparkles, UserPlus, Users } from 'lucide-react';
 import Link from 'next/link';
 import {
   useCallback,
@@ -97,7 +97,9 @@ interface ReleaseLandingPageProps
       readonly title: string;
       readonly url: string;
     } | null;
+    readonly claimMenuHref?: string;
     readonly claimBanner?: {
+      readonly linkCode?: string;
       readonly profileId: string;
       readonly username: string;
       /** Defaults to the verified `/{handle}/claim` path, never bare signup. */
@@ -110,12 +112,13 @@ interface ReleaseLandingPageProps
 
 function SmartLinkClaimBanner({
   profileId,
+  linkCode,
   username,
   claimHref,
-}: Readonly<{ profileId: string; username: string; claimHref?: string }>) {
+}: Readonly<NonNullable<ReleaseLandingPageProps['claimBanner']>>) {
   const dismissalKey = useMemo(
-    () => `smartlink:claim-banner:dismissed:${profileId}`,
-    [profileId]
+    () => `smartlink:claim-banner:dismissed:${linkCode ?? profileId}`,
+    [linkCode, profileId]
   );
   const [isDismissed, setIsDismissed] = useState(false);
 
@@ -276,6 +279,7 @@ export function ReleaseLandingPage({
   tracking,
   utmParams = SMART_LINK_DEFAULT_UTM_PARAMS,
   parentRelease = null,
+  claimMenuHref,
   claimBanner = null,
   downloadUrl = null,
   initialMenuOpen = false,
@@ -470,6 +474,16 @@ export function ReleaseLandingPage({
             <Share2 className={SMART_LINK_MENU_ICON_CLASS} />
             Share
           </PlainButton>
+          {claimMenuHref ? (
+            <Link
+              href={claimMenuHref}
+              className={SMART_LINK_MENU_ITEM_CLASS}
+              onClick={() => setMenuOpen(false)}
+            >
+              <UserPlus className={SMART_LINK_MENU_ICON_CLASS} />
+              Claim this page
+            </Link>
+          ) : null}
           {hasCredits ? (
             <PlainButton
               className={SMART_LINK_MENU_ITEM_CLASS}

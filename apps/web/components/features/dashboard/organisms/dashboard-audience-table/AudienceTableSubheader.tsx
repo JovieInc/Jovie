@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@jovie/ui';
 import { memo } from 'react';
 import { z } from 'zod';
 import {
@@ -23,6 +24,9 @@ import {
 } from './utils/exportAudience';
 
 interface AudienceTableSubheaderProps {
+  readonly onSortLast?: () => void;
+  readonly direction?: string;
+  readonly counts?: import('@/lib/audience/overview').AudienceOverviewSummary['counts'];
   readonly mode?: 'members' | 'subscribers';
   readonly profileId?: string;
   /** Current active view filter */
@@ -81,6 +85,9 @@ function identityOptions(
  * AudienceTableSubheader - One workspace tab row, then identity, filter and export.
  */
 export const AudienceTableSubheader = memo(function AudienceTableSubheader({
+  counts,
+  onSortLast,
+  direction,
   mode = 'members',
   profileId,
   view,
@@ -127,28 +134,79 @@ export const AudienceTableSubheader = memo(function AudienceTableSubheader({
     return result.data.rows;
   };
 
+  const options = identityOptions(allCount, subscriberCount, anonymousCount);
+  const tabs = {
+    identified: 'Identified',
+    all: 'All People',
+    contacts: 'Contacts',
+  };
+  const tabColor = (id: AudienceView) =>
+    view === id ? 'text-primary-token' : 'text-secondary-token';
+  const anonymous = counts && (
+    <Button
+      variant='ghost'
+      size='sm'
+      type='button'
+      aria-pressed={view === 'anonymous'}
+      onClick={() => onViewChange(view === 'anonymous' ? 'all' : 'anonymous')}
+    >
+      Anonymous {counts.anonymous.toLocaleString('en-US')}
+    </Button>
+  );
   return (
     <PageToolbar
       data-testid='audience-table-toolbar'
-      className='max-sm:flex-wrap'
-      startClassName='max-sm:basis-full'
+      className={counts ? 'px-5 md:px-7' : 'max-sm:flex-wrap'}
+      startClassName={counts ? undefined : 'max-sm:basis-full'}
       endClassName='max-sm:ml-0'
-      start={<AudienceWorkspaceSwitch value='audience' />}
+      start={
+        counts ? (
+          <div className='flex items-center gap-2 md:gap-4 text-app'>
+            {(Object.keys(tabs) as (keyof typeof tabs)[]).map(id => (
+              <Button
+                variant='link'
+                size='sm'
+                key={id}
+                aria-label={`${tabs[id]} ${counts[id].toLocaleString('en-US')}`}
+                type='button'
+                aria-pressed={view === id}
+                onClick={() => onViewChange(id)}
+              >
+                <span className={tabColor(id)}>{tabs[id]}</span>
+                <span className='tabular-nums text-tertiary-token'>
+                  {counts[id].toLocaleString('en-US')}
+                </span>
+              </Button>
+            ))}
+          </div>
+        ) : (
+          <AudienceWorkspaceSwitch value='audience' />
+        )
+      }
       end={
-        <>
-          <PageToolbarSelect
-            label='Identity'
-            value={view}
-            defaultValue='all'
-            onValueChange={onViewChange}
-            options={identityOptions(allCount, subscriberCount, anonymousCount)}
-            data-testid='audience-identity-select'
-          />
-          <AudienceFilterDropdown
-            filters={filters}
-            onFiltersChange={onFiltersChange}
-            iconOnly
-          />
+        <AudienceFilterDropdown
+          filters={filters}
+          onFiltersChange={onFiltersChange}
+          leading={
+            anonymous ?? (
+              <PageToolbarSelect
+                label='Identity'
+                value={view}
+                defaultValue='all'
+                onValueChange={onViewChange}
+                options={options}
+                data-testid='audience-identity-select'
+              />
+            )
+          }
+          mobileActions={
+            onSortLast && (
+              <Button variant='ghost' onClick={onSortLast}>
+                Last Seen {direction === 'desc' ? '↓' : '↑'}
+              </Button>
+            )
+          }
+        >
           {mode === 'subscribers' ? (
             <ExportCSVButton
               key={profileId ?? 'missing-profile'}
@@ -178,7 +236,7 @@ export const AudienceTableSubheader = memo(function AudienceTableSubheader({
               iconOnly
             />
           )}
-        </>
+        </AudienceFilterDropdown>
       }
     />
   );
