@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HOMEPAGE_COPY } from '@/data/homepageCopy';
+import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { HomepageHeroCanvas } from './HomepageHeroCanvas';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -209,13 +210,33 @@ describe('HomepageHeroCanvas', () => {
 });
 
 describe('HomepageHeroCanvas proof geometry', () => {
-  it('keeps the crop aspect and never renders wider than the capture', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('takes the aspect of the capture it shows and never renders wider than it', () => {
+    render(
+      <HomepageHeroCanvas
+        headingId='home-hero-heading'
+        headline={hero.headline}
+        subhead={hero.subhead}
+        claim={hero.claim}
+        supportNote={hero.supportNote}
+        profile={hero.profile}
+        sectionOwner='apps/web/components/homepage/HomepageArtistProfile.tsx'
+      />
+    );
+    const { width, height } = getMarketingExportImage(hero.profile.scenarioId);
+    expect(
+      screen.getByTestId(`product-screenshot-frame-${hero.profile.scenarioId}`)
+    ).toHaveStyle({ aspectRatio: `${width} / ${height}` });
+
     const css = readFileSync(join(__dirname, 'HomepageHeroCanvas.css'), 'utf8');
     const proof =
       css.match(/\n\.homepage-hero-canvas__proof\s*\{([^}]*)\}/)?.[1] ?? '';
-    // The proof keeps the crop's real aspect (780x1264 capture) and never
-    // exceeds the capture's native width (390 CSS px = 24.375rem).
-    expect(proof).toContain('aspect-ratio: 780 / 1264');
+    // A ratio typed for one capture letterboxes every other one, so it comes
+    // from the registry. Native width is 390 CSS px (24.375rem).
+    expect(css).not.toContain('aspect-ratio');
     expect(proof).toContain('max-width: 24rem');
   });
 });

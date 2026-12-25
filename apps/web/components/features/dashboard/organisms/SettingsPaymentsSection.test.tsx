@@ -45,6 +45,7 @@ describe('SettingsPaymentsSection', () => {
         'Payout setup is temporarily unavailable. Please try again later.'
       )
     ).toHaveClass('text-warning');
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('capitalizes payment brand names in the loading description', () => {

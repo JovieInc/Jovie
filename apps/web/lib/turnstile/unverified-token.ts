@@ -19,6 +19,8 @@ export const TURNSTILE_CLIENT_FAILURE_STATUSES = [
   'unconfigured',
   'loading',
   'interactive',
+  'timeout',
+  'expired',
 ] as const;
 
 export type TurnstileClientFailureStatus =
@@ -46,3 +48,6 @@ export function parseUnverifiedTurnstileToken(
     ? (status as TurnstileClientFailureStatus)
     : 'unknown';
 }
+
+/** Request header that carries the send-code bot-check token (JOV-17917). */
+export const BOT_CHECK_TOKEN_HEADER = 'x-jovie-bot-check';

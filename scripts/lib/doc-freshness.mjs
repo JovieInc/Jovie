@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findDocumentReviewViolations } from './doc-review.mjs';
@@ -7,7 +7,6 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(__dirname, '..', '..');
 export const DEFAULT_REGISTRY_PATH = 'docs/doc-freshness-registry.json';
 
-const MARKER_RE = /<!--\s*doc-freshness:([a-z0-9-]+):([^>]+?)\s*-->/gi;
 const MARKDOWN_LINK_RE = /!?\[[^\]]*\]\(([^)]+)\)/g;
 const SKIP_LINK_PREFIXES = [
   'http://',
@@ -215,102 +214,6 @@ export function findBrokenCrossLinks(files, repoRoot = REPO_ROOT) {
   return violations;
 }
 
-function globCount(pattern, repoRoot = REPO_ROOT) {
-  return expandDocScopes([pattern], repoRoot).length;
-}
-
-export function computeFreshnessValue(computer, repoRoot = REPO_ROOT) {
-  if (computer.type === 'globCount') {
-    return String(globCount(computer.pattern, repoRoot));
-  }
-  throw new Error(`Unsupported freshness computer type: ${computer.type}`);
-}
-
-export function extractFreshnessMarkers(content) {
-  const markers = [];
-  let match;
-  MARKER_RE.lastIndex = 0;
-  while ((match = MARKER_RE.exec(content)) !== null) {
-    markers.push({
-      id: match[1],
-      expected: match[2].trim(),
-      index: match.index,
-      fullMatch: match[0],
-    });
-  }
-  return markers;
-}
-
-export function findStaleFreshnessMarkers(registry, options = {}) {
-  const { includeGardeningOnly = false, repoRoot = REPO_ROOT } = options;
-  const violations = [];
-
-  for (const markerConfig of registry.freshnessMarkers ?? []) {
-    if (markerConfig.gardeningOnly && !includeGardeningOnly) continue;
-
-    const computer = registry.computers?.[markerConfig.computer];
-    if (!computer) {
-      violations.push({
-        kind: 'missing-computer',
-        id: markerConfig.id,
-        remediation: `Add computer "${markerConfig.computer}" to docs/doc-freshness-registry.json.`,
-      });
-      continue;
-    }
-
-    const actual = computeFreshnessValue(computer, repoRoot);
-
-    for (const file of markerConfig.files ?? []) {
-      const absolutePath = resolve(repoRoot, file);
-      if (!existsSync(absolutePath)) {
-        violations.push({
-          kind: 'missing-marker-file',
-          file,
-          remediation: `Restore ${file} or remove its freshness marker from the registry.`,
-        });
-        continue;
-      }
-
-      const content = readFileSync(absolutePath, 'utf8');
-      const markers = extractFreshnessMarkers(content).filter(
-        marker => marker.id === markerConfig.id
-      );
-
-      if (markers.length === 0) {
-        violations.push({
-          kind: 'missing-marker',
-          file,
-          id: markerConfig.id,
-          actual,
-          remediation:
-            `Add \`<!-- doc-freshness:${markerConfig.id}:${actual} -->\` to ${file} ` +
-            `or update docs/doc-freshness-registry.json.`,
-        });
-        continue;
-      }
-
-      for (const marker of markers) {
-        if (marker.expected !== actual) {
-          violations.push({
-            kind: 'stale-marker',
-            file,
-            id: markerConfig.id,
-            expected: marker.expected,
-            actual,
-            gardeningOnly: Boolean(markerConfig.gardeningOnly),
-            remediation:
-              `Update ${file}: replace \`<!-- doc-freshness:${markerConfig.id}:${marker.expected} -->\` ` +
-              `with \`<!-- doc-freshness:${markerConfig.id}:${actual} -->\` and fix any prose that cites the stale value. ` +
-              `Run \`pnpm doc:freshness:check\` to verify.`,
-          });
-        }
-      }
-    }
-  }
-
-  return violations;
-}
-
 export function topMapDocuments(registry, repoRoot = REPO_ROOT) {
   const map = registry.agentsMap.path;
   const links = extractMarkdownLinks(
@@ -330,7 +233,7 @@ export function topMapDocuments(registry, repoRoot = REPO_ROOT) {
 }
 
 export function runDocFreshnessLint(registry, options = {}) {
-  const { includeGardeningOnly = false, repoRoot = REPO_ROOT } = options;
+  const { repoRoot = REPO_ROOT } = options;
   const violations = [];
 
   const lineCount = countAgentsMapLines(registry, repoRoot);
@@ -365,9 +268,38 @@ export function runDocFreshnessLint(registry, options = {}) {
   const crossLinkFiles = expandDocScopes(registry.crossLinkScopes, repoRoot);
   violations.push(...findBrokenCrossLinks(crossLinkFiles, repoRoot));
 
-  violations.push(
-    ...findStaleFreshnessMarkers(registry, { includeGardeningOnly, repoRoot })
-  );
+  if (
+    /\b(?:documentSha256|sha256|freshnessMarkers|computers)\b"\s*:|[a-f0-9]{64}/iu.test(
+      JSON.stringify(registry)
+    )
+  ) {
+    violations.push({
+      kind: 'stored-freshness-stamp',
+      file: DEFAULT_REGISTRY_PATH,
+      remediation:
+        'Declare source pointers, not review hashes or freshness markers.',
+    });
+  }
+  for (const file of new Set([
+    ...documents,
+    ...crossLinkFiles,
+    'docs/agents/project-context.md',
+    'docs/REPOSITORY_SOURCES.md',
+  ])) {
+    const path = resolve(repoRoot, file);
+    if (
+      existsSync(path) &&
+      /<!--\s*doc-freshness:|\(SHA-256 `[a-f0-9]{64}`\)/iu.test(
+        readFileSync(path, 'utf8')
+      )
+    ) {
+      violations.push({
+        kind: 'stored-freshness-stamp',
+        file,
+        remediation: 'Link to the source instead of storing a freshness stamp.',
+      });
+    }
+  }
 
   return {
     ok: violations.length === 0,
@@ -379,37 +311,4 @@ export function runDocFreshnessLint(registry, options = {}) {
       reviewedDocuments: documents.length,
     },
   };
-}
-
-export function applyGardeningFixes(violations, repoRoot = REPO_ROOT) {
-  const fixes = [];
-  const editable = violations.filter(
-    violation => violation.kind === 'stale-marker' && violation.gardeningOnly
-  );
-
-  for (const violation of editable) {
-    const absolutePath = resolve(repoRoot, violation.file);
-    const content = readFileSync(absolutePath, 'utf8');
-    const staleToken = `<!-- doc-freshness:${violation.id}:${violation.expected} -->`;
-    const freshToken = `<!-- doc-freshness:${violation.id}:${violation.actual} -->`;
-    if (!content.includes(staleToken)) continue;
-
-    const nextContent = content
-      .replaceAll(staleToken, freshToken)
-      .replace(
-        new RegExp(`\\b${violation.expected}\\b(?=[^\\n]*topic-scoped)`, 'i'),
-        violation.actual
-      );
-
-    if (nextContent !== content) {
-      writeFileSync(absolutePath, nextContent, 'utf8');
-      fixes.push({
-        file: violation.file,
-        id: violation.id,
-        actual: violation.actual,
-      });
-    }
-  }
-
-  return fixes;
 }

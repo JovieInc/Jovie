@@ -5,6 +5,7 @@ import type { ProviderKey } from '@/lib/discography/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import { ReleaseSidebar } from './ReleaseSidebar';
+import { RELEASE_PANEL_INSET_X } from './ReleaseSidebarSections';
 import { track } from './releaseTrackList.test-fixtures';
 import type { Release } from './types';
 
@@ -188,6 +189,20 @@ describe('ReleaseSidebar', () => {
     expect(
       screen.getByRole('button', { name: 'More actions' })
     ).toBeInTheDocument();
+  });
+
+  it('sets one panel edge for every section instead of per-section padding', () => {
+    renderSidebar();
+
+    const body = screen.getByTestId('release-live-card').parentElement;
+    expect(body).toHaveClass(RELEASE_PANEL_INSET_X);
+    for (const testId of ['release-live-card', 'release-audio-card']) {
+      expect(screen.getByTestId(testId)).toHaveClass('space-y-2');
+      expect(body).toContainElement(screen.getByTestId(testId));
+    }
+    expect(
+      screen.getByTestId('release-audio-card').lastElementChild
+    ).not.toHaveClass('p-3');
   });
 
   it('renders the links section in the single scroll, axe-clean', async () => {

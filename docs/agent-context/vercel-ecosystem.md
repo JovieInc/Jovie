@@ -144,8 +144,9 @@ upstream guidance is reconsidered instead of permanently forgotten.
 
 ## Updates and outcome proof
 
-The existing Node Runtime Freshness workflow updates admitted packs by
-three-way merge, retaining Jovie changes. Each reference pack includes only
+The existing Node Runtime Freshness workflow updates admitted packs once a
+week by three-way merge, retaining Jovie changes. Its PR opens with a summary
+for the person who approves it. Each reference pack includes only
 explicitly reviewed directories and has an integrity hash. New names,
 removals, changed excluded entries, source errors, executable changes and
 conflicts produce a review/repair receipt through the same workflow. Clean

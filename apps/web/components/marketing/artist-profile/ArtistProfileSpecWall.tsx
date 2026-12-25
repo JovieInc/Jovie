@@ -21,22 +21,6 @@ import './ArtistProfileSpecWall.css';
 import { ArtistProfileSectionHeader } from './ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from './ArtistProfileSectionShell';
 
-// Founder accent rule: feature accent color lives on the tile title text
-// only, mapped to the Geist --color-accent-* palette via colocated CSS.
-const TILE_TITLE_ACCENT_CLASSES: Record<
-  MarketingFeatureTile['accent'],
-  string
-> = {
-  gray: 'ap-spec-wall__tile-title--accent-gray',
-  blue: 'ap-spec-wall__tile-title--accent-blue',
-  purple: 'ap-spec-wall__tile-title--accent-purple',
-  pink: 'ap-spec-wall__tile-title--accent-pink',
-  red: 'ap-spec-wall__tile-title--accent-red',
-  orange: 'ap-spec-wall__tile-title--accent-orange',
-  green: 'ap-spec-wall__tile-title--accent-green',
-  teal: 'ap-spec-wall__tile-title--accent-teal',
-};
-
 // Inline object-position styles are retired; the data files only use these
 // two positions, which map onto the standard object-* utilities.
 const OBJECT_POSITION_CLASSES: Record<string, string> = {
@@ -295,12 +279,7 @@ function ArtistProfilePowerFeatureTile({
           ) : null}
         </div>
         <div className='relative z-10 mt-4 max-w-sm'>
-          <h3
-            className={cn(
-              'ap-spec-wall__tile-title font-semibold',
-              TILE_TITLE_ACCENT_CLASSES[tile.accent]
-            )}
-          >
+          <h3 className='ap-spec-wall__tile-title text-balance font-semibold'>
             {tile.title}
           </h3>
           <p className='ap-spec-wall__tile-body mt-2.5 text-app text-tertiary-token'>

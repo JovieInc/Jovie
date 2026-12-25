@@ -177,6 +177,9 @@ export function isNativeDecisionSupported(item: QueuedApproval): boolean {
   if (item.workspace === 'customer' && item.source === 'profile-approval') {
     return z.uuid().safeParse(item.sourceRef).success;
   }
+  if (item.workspace === 'ov' && item.source === 'linear') {
+    return item.itemType === 'ov.linear.needs-tim';
+  }
   return (
     item.workspace === 'ov' &&
     item.source === 'summer' &&

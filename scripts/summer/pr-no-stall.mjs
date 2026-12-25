@@ -13,6 +13,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import { hasParkMarker } from '../lib/auto-ready-provenance.mjs';
 import { APPLY_CLASSES, applyActionableRow } from './pr-no-stall-apply.mjs';
 import {
   IncompleteOpenPrInventoryError,
@@ -147,6 +148,7 @@ export function isCrossRepositoryPr(
  * @param {{
  *   number?: number,
  *   title?: string,
+ *   body?: string,
  *   isDraft?: boolean,
  *   mergeable?: string | null,
  *   mergeStateStatus?: string | null,
@@ -248,6 +250,17 @@ export function classifyOpenPr(pr, opts = {}) {
       action: 'empty-head-bump',
       reason:
         'ready+lane-fix-red+idle+required-green: enroll blocked until new head releases breaker hold',
+    };
+  }
+
+  // The auto-ready controller refuses every parked draft, so waking it for one
+  // only takes a bounded apply slot from a draft it could release (JOV-17728).
+  if (pr.isDraft === true && hasParkMarker(pr.body)) {
+    return {
+      ...base,
+      class: 'draft-parked',
+      action: 'none',
+      reason: 'park-marker',
     };
   }
 

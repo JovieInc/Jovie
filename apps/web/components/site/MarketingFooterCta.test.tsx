@@ -14,6 +14,8 @@ describe('MarketingFooterCta', () => {
     const link = screen.getByRole('link', { name: intent.label });
     expect(link).toHaveAttribute('href', intent.href);
     expect(link).toHaveAttribute('data-analytics-event', intent.eventName);
+    // The page's closing action is the canonical button, not a grey text line.
+    expect(link).toHaveAttribute('data-variant', 'primary');
     expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(screen.getByTestId('marketing-footer-cta')).not.toHaveAttribute(
       'data-marketing-variant'

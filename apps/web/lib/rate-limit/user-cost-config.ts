@@ -111,4 +111,29 @@ export const USER_COST_RATE_LIMITERS = {
     trafficClass: 'anonymous',
     requireRedis: true,
   } satisfies RateLimitConfig,
+
+  /**
+   * Kit shot attempts per creator (JOV-17676): 60/day, 20 shots at 3
+   * attempts, about $0.90 at the pinned price. Every attempt counts, pass or
+   * fail, so the Gateway spend has a hard stop.
+   */
+  kitShotAttempts: {
+    ...perUserSpend,
+    name: 'Kit Shot Attempts',
+    limit: 60,
+    window: '1 d',
+    prefix: 'kit_shot_attempts',
+  } satisfies RateLimitConfig,
+
+  /**
+   * Kit shot attempts across all creators: 140/day, about $2.10 at the pinned
+   * price, under the $5/day Gateway spend alert. Keyed on one global id.
+   */
+  kitShotAttemptsGlobal: {
+    ...perUserSpend,
+    name: 'Kit Shot Attempts (global)',
+    limit: 140,
+    window: '1 d',
+    prefix: 'kit_shot_attempts_global',
+  } satisfies RateLimitConfig,
 };

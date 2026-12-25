@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { TaskView } from '@/lib/tasks/types';
-import { TaskListRow } from './TaskListRow';
+import { TaskLineRow, TaskListRow } from './TaskListRow';
 
 const baseTask: TaskView = {
   id: 'task-story-1',
@@ -79,4 +79,16 @@ export const Done: Story = {
       status: 'done',
     },
   },
+};
+
+/** The Tasks page row: one line with circle, title, release and when. */
+export const OneLineTasksPageRow: Story = {
+  render: args => (
+    <TaskLineRow
+      task={{ ...args.task, dueAt: new Date('2026-04-03T12:00:00.000Z') }}
+      variant='yours'
+      onOpen={() => {}}
+      now={new Date('2026-04-03T09:00:00.000Z')}
+    />
+  ),
 };

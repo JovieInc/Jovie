@@ -86,7 +86,7 @@
     "job-lease.tla.ts": {
       "sources": [
         "apps/web/lib/ingestion/scheduler.ts",
-        "apps/web/app/api/cron/process-workflow-runs/route.ts",
+        "apps/web/lib/connectors/workflows/process-workflow-runs.ts",
         "apps/web/lib/connectors/workflows/execute-approved-action.ts"
       ]
     },

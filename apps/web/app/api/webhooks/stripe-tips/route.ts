@@ -38,6 +38,7 @@ import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { processTipCompleted } from '@/lib/services/tips/process-tip-completed';
 import { stripe } from '@/lib/stripe/client';
+import { stripeEventOwner } from '@/lib/stripe/webhooks/event-ledger';
 import {
   markStripeEventFinished,
   readStripeWebhookBody,
@@ -102,6 +103,10 @@ export async function POST(req: NextRequest) {
 
     switch (event.type) {
       case 'checkout.session.completed': {
+        // Stripe sends every completed checkout here. A subscription or merch
+        // sale is not a tip, attributable or otherwise.
+        const owner = stripeEventOwner(event);
+        if (owner && owner !== 'tips') break;
         try {
           await runStripeWebhookHandler('/api/webhooks/stripe-tips', () =>
             handleCheckoutCompleted(

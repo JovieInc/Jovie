@@ -54,6 +54,7 @@ export const OVIE_DATA_FILES = [
   // and data; the mobile and Ovie inbox views own the pixels.
   'apps/web/lib/approvals/decide.server.ts',
   'apps/web/lib/approvals/item-types.ts',
+  'apps/web/lib/approvals/queue-source-close.ts',
   'apps/web/lib/approvals/queue-store.server.ts',
   'apps/web/lib/approvals/queue-types.ts',
   'apps/web/lib/approvals/queue.server.ts',
@@ -87,6 +88,9 @@ export const OVIE_DATA_FILES = [
   // Customer reply approval binds and consumes a server-side decision record.
   'apps/web/app/api/internal/ovie/customer-voice/[id]/reply/route.ts',
   'apps/web/app/api/internal/ovie/summer-cards/[id]/decision/route.ts',
+  // Fleet supersede: OIDC-authenticated JSON that settles a card and closes its
+  // inbox item, proven by summer-card-supersede.test.ts.
+  'apps/web/app/api/internal/ovie/summer-cards/[id]/supersede/route.ts',
   'apps/web/lib/customer-voice/approval-key.ts',
   'apps/web/lib/customer-voice/capture.server.ts',
   'apps/web/lib/customer-voice/reply.server.ts',
@@ -103,9 +107,14 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/customer-voice/signature.ts',
   // Receipt validation, carry and status projection return data, not markup.
   // Ledger/readback suites prove them; Ovie renderers still require capture.
+  // JOV-17789: certification specs, verdict math and its read-only dry run.
+  'apps/web/lib/ovie/certifications/certification-spec.ts',
+  'apps/web/lib/ovie/certifications/certification-verdict.cli.ts',
+  'apps/web/lib/ovie/certifications/certification-verdict.ts',
   'apps/web/lib/ovie/certifications/golden-path-funnel.ts',
   'apps/web/lib/ovie/certifications/golden-path-status.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-carry.ts',
+  'apps/web/lib/ovie/certifications/prod-golden-path-check-runs.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
   // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.
@@ -116,6 +125,9 @@ export const OVIE_HOME_DATA_FILES = [
   // Acquisition predicate and generated preview-env list: data, no paint.
   'apps/web/lib/acquisition/eligibility.ts',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
+  // Generated performance-budget receipt (performance-factory.mjs); scripts
+  // and workflows read it, no app module imports it.
+  'apps/web/lib/ovie/generated/performance-invariants-v1.json',
   'apps/web/lib/ovie/home/company-tiles.ts',
   // Ovie Home story-first adapters and the revenue-blocker JSON route return
   // data for OvieHomeCanvas; unit suites prove copy/joins (SSOO-61). Operator
@@ -129,12 +141,15 @@ export const OVIE_HOME_DATA_FILES = [
   'apps/web/app/hud/page.tsx',
   // Ovie Home ready timing records an analytics sample; it emits no markup.
   'apps/web/lib/ovie/home/home-ready-timing.ts',
-  // Linear needs-Tim asks: producer, webhook sync and issue read return data;
-  // the Ovie and native inboxes own the pixels.
+  // Linear needs-Tim asks: producer, webhook sync, issue read and the Inbox
+  // decision write-back return data; the Ovie and native inboxes own the pixels.
+  'apps/web/lib/ovie/founder-approval-deciders.server.ts',
   'apps/web/lib/ovie/founder-approval-producers.server.ts',
+  'apps/web/lib/ovie/linear-needs-tim-decision.server.ts',
   'apps/web/lib/ovie/linear-needs-tim.server.ts',
   'apps/web/lib/ovie/linear-needs-tim.ts',
   'apps/web/lib/ovie/mcp/founder-work.ts',
+  'apps/web/lib/ovie/needs-tim-labels.mjs',
   // JOV-17600: filing a Summer card pushes it into the founder queue; the
   // filing path, the internal Summer route and founder welcome return data,
   // and the Ovie inbox owns the pixels.

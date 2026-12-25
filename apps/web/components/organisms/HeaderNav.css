@@ -147,16 +147,6 @@
   background: transparent;
 }
 
-/* Temporary typographic wordmark chosen in founder review W775. This is a
- * reversible identity treatment, not a replacement for the bespoke artwork. */
-.marketing-glass-header__brand-wordmark {
-  font-family: var(--marketing-font-display);
-  font-size: 0.86rem;
-  font-weight: 775;
-  letter-spacing: -0.032em;
-  line-height: 0.98;
-}
-
 .marketing-glass-header__text-link {
   padding-inline: 0.64rem;
 }
@@ -486,19 +476,6 @@
   width: var(--space-px);
   height: var(--space-2);
   pointer-events: none;
-}
-
-/* Icon-only rule: the logo reveal runs only while the header shows the mark
-   alone. When the desktop nav already renders the wordmark, the mark stays
-   still and the reveal wordmark is suppressed. */
-@media (min-width: 1024px) {
-  .header-nav[data-brand-lockup="desktop"] .logo-reveal .logo-reveal__mark {
-    rotate: 0deg;
-  }
-
-  .header-nav[data-brand-lockup="desktop"] .logo-reveal .logo-reveal__wordmark {
-    display: none;
-  }
 }
 
 /* The v3 nav geometry (link rhythm, padding, type) is the shared marketing

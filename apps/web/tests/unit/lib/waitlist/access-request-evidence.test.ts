@@ -227,9 +227,12 @@ describe('submitWaitlistAccessRequest evidence', () => {
     recordWaitlistJoin.mockClear();
   });
 
-  it.each([null, 10])(
+  it.each([
+    [null, 'hold_learnings_unavailable'],
+    [10, 'hold_open_learnings'],
+  ])(
     'holds a positive decision when cohort learnings are %j',
-    async openLearnings => {
+    async (openLearnings, hold) => {
       countOpenCohortLearnings.mockImplementation(async () => openLearnings);
       const { submitWaitlistAccessRequest } = await import(
         '@/lib/waitlist/access-request'
@@ -252,11 +255,27 @@ describe('submitWaitlistAccessRequest evidence', () => {
           const q = row.qualificationResult as
             | { details?: { goldenPathHold?: string } }
             | undefined;
-          return q?.details?.goldenPathHold === 'hold_open_learnings';
+          return q?.details?.goldenPathHold === hold;
         })
       ).toBeTruthy();
     }
   );
+
+  it('saves nothing for a caller that can retry when the readiness read is missing', async () => {
+    readCachedAcquisitionEligibility.mockResolvedValue(null);
+    const { submitWaitlistAccessRequest } = await import(
+      '@/lib/waitlist/access-request'
+    );
+    await expect(
+      submitWaitlistAccessRequest({
+        ...baseInput,
+        goldenPathAdmission: { admit: true, reason: 'admit_resolved_artist' },
+        deferWhenUndecided: true,
+      })
+    ).rejects.toMatchObject({ name: 'AdmissionUndecidedError' });
+    expect(withSystemIngestionSession).not.toHaveBeenCalled();
+    expect(insertedEntries).toHaveLength(0);
+  });
 
   it('records an admitted join only after a reserved approval', async () => {
     getWaitlistSettings.mockResolvedValue({

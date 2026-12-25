@@ -12,7 +12,7 @@ test('keeps the comparison heading and table together on the pricing spine', asy
   await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
   await waitForHydration(page);
 
-  const comparison = page.getByRole('region', { name: 'Compare All Features' });
+  const comparison = page.getByRole('region', { name: 'Compare all features' });
   for (const [width, height] of [
     [390, 844],
     [1440, 900],

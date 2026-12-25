@@ -32,9 +32,6 @@
     "apps/web/app/api/audience/visit/route.ts": {
       "audienceMembers": 3
     },
-    "apps/web/app/api/canvas/generate/route.ts": {
-      "discogReleases": 1
-    },
     "apps/web/app/api/chat/confirm-link/route.ts": {
       "socialLinks": 2
     },
@@ -195,10 +192,10 @@
       "discogRecordings": 1
     },
     "apps/web/lib/claim/claim-verification-review.server.ts": {
-      "creatorProfiles": 5
+      "creatorProfiles": 3
     },
     "apps/web/lib/claim/claim-verification.server.ts": {
-      "creatorProfiles": 3
+      "creatorProfiles": 2
     },
     "apps/web/lib/db/batch.ts": {
       "socialLinks": 1

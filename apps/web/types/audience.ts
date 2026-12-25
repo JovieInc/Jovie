@@ -57,6 +57,7 @@ export type AudienceMember = {
   artistEmailPendingProvider?: boolean;
   /** Fail-closed share gate result; contact details may only leave the app when true. */
   emailVisibleToArtist: boolean;
+  emailPending?: boolean;
   spotifyConnected: boolean;
   purchaseCount: number;
   tipAmountTotalCents: number;

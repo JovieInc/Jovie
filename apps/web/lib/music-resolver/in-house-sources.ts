@@ -1,10 +1,10 @@
 import 'server-only';
 
+import { musicBrainzBudget } from '@/lib/dsp-enrichment/providers/musicbrainz-retry';
 import type {
   MusicBrainzArtist,
   MusicBrainzRelation,
 } from '@/lib/dsp-enrichment/types';
-import { getRegistryEntry, PROVIDER_DOMAINS } from '@/lib/dsp-registry';
 import {
   deezerAlbumsByUpc,
   deezerSearchAlbums,
@@ -16,10 +16,18 @@ import {
   type CatalogAlbum,
   type CatalogTrack,
   type InHouseSources,
+  isrcProvenance,
   PROVENANCE_CONFIDENCE,
   type ResolvedArtistMetadata,
   type ResolvedDspLink,
 } from './in-house-contracts';
+import { lookupIsrcUrlRels } from './isrc-url-rel-source';
+import {
+  catalogTrackProvider,
+  httpsUrl,
+  providerForExternalUrl,
+  providerForListenUrl,
+} from './listen-url';
 import { createProviderHealth, providerValue } from './provider-outcome';
 import { createProviderReader } from './provider-read';
 import { searchTrackEvidence } from './track-name-match';
@@ -35,61 +43,6 @@ const TIMEOUT_MS = 8_000;
 
 function text(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null;
-}
-
-function httpsUrl(value: string | null | undefined): string | null {
-  if (!value?.trim()) return null;
-  try {
-    const url = new URL(value.trim());
-    if (url.protocol === 'http:') url.protocol = 'https:';
-    if (url.protocol !== 'https:' || url.username || url.password || url.port) {
-      return null;
-    }
-    if (url.hostname === 'itunes.apple.com') {
-      url.hostname = 'music.apple.com';
-    }
-    url.searchParams.delete('uo');
-    url.searchParams.delete('at');
-    url.searchParams.delete('app');
-    return url.href;
-  } catch {
-    return null;
-  }
-}
-
-function providerForListenUrl(value: string): string | null {
-  let hostname: string;
-  try {
-    hostname = new URL(value).hostname.toLowerCase();
-  } catch {
-    return null;
-  }
-  for (const [provider, domains] of Object.entries(PROVIDER_DOMAINS)) {
-    if (
-      !domains.some(
-        domain => hostname === domain || hostname.endsWith(`.${domain}`)
-      )
-    ) {
-      continue;
-    }
-    if (getRegistryEntry(provider)?.showOnListenPage) return provider;
-  }
-  return null;
-}
-
-function providerForExternalUrl(value: string): string | null {
-  const url = new URL(value);
-  return (
-    Object.entries(PROVIDER_DOMAINS).find(
-      ([provider, domains]) =>
-        (provider !== 'youtube_shorts' ||
-          url.pathname.startsWith('/shorts/')) &&
-        domains.some(
-          domain =>
-            url.hostname === domain || url.hostname.endsWith(`.${domain}`)
-        )
-    )?.[0] ?? null
-  );
 }
 
 function artistFromMusicBrainz(artist: MusicBrainzArtist): ArtistCandidate {
@@ -182,7 +135,7 @@ function linkFromRelation(
   };
 }
 
-function linksFromRelations(
+export function linksFromRelations(
   relations: readonly MusicBrainzRelation[] | undefined
 ): ResolvedDspLink[] {
   return (relations ?? []).flatMap(relation => {
@@ -269,7 +222,9 @@ export function createDefaultInHouseSources(
         `upc=${encodeURIComponent(upc)}&entity=album&country=${territory.toLowerCase()}`
       ),
       import('@/lib/dsp-enrichment/providers/musicbrainz').then(module =>
-        module.lookupMusicBrainzReleaseByBarcode(upc).catch(() => null)
+        module
+          .lookupMusicBrainzReleaseByBarcode(upc, musicBrainzBudget(signal))
+          .catch(() => null)
       ),
       spotifyAlbumsByUpc(upc, signal, health),
       deezerAlbumsByUpc(upc, signal, health),
@@ -340,7 +295,7 @@ export function createDefaultInHouseSources(
         }
       }
       const isrcRows = [
-        ['deezer', deezer?.readable === false ? null : deezer],
+        ['deezer', deezer],
         ['spotify', spotify],
       ] as const;
       for (const [provider, row] of isrcRows) {
@@ -357,7 +312,7 @@ export function createDefaultInHouseSources(
           url: href,
           isrc,
           upc: null,
-          provenance: `${provider}_isrc`,
+          provenance: isrcProvenance(provider, deezer?.readable),
           confidence: PROVENANCE_CONFIDENCE.isrc_exact,
         });
       }
@@ -365,7 +320,9 @@ export function createDefaultInHouseSources(
     },
     async trackByUrl(url, territory) {
       const href = httpsUrl(url);
-      const provider = href ? providerForListenUrl(href) : null;
+      const provider = href
+        ? (catalogTrackProvider(href) ?? providerForListenUrl(href))
+        : null;
       return href && provider
         ? verifyCatalogUrl(href, provider, 'track', territory, signal)
         : null;
@@ -461,7 +418,10 @@ export function createDefaultInHouseSources(
       const { matchMusicBrainzArtistByName } = await import(
         '@/lib/dsp-enrichment/providers/musicbrainz'
       );
-      const matched = await matchMusicBrainzArtistByName(name, signal);
+      const matched = await matchMusicBrainzArtistByName(
+        name,
+        musicBrainzBudget(signal)
+      );
       if (matched?.status === 'ambiguous') {
         return matched.artists.map(artist => ({
           name: artist.name,
@@ -471,9 +431,8 @@ export function createDefaultInHouseSources(
         }));
       }
       const candidates: ArtistCandidate[] = [];
-      if (matched?.status === 'found') {
+      if (matched?.status === 'found')
         candidates.push(artistFromMusicBrainz(matched.artist));
-      }
       const applePayload = await readJson(
         `https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=musicArtist&limit=5&country=us`
       );
@@ -511,7 +470,7 @@ export function createDefaultInHouseSources(
         if (!mbid) return [];
         const artist = await getMusicBrainzArtist(mbid, {
           includeReleaseGroups: true,
-          signal,
+          signal: musicBrainzBudget(signal),
         });
         return artist ? [artistFromMusicBrainz(artist)] : [];
       }
@@ -523,7 +482,10 @@ export function createDefaultInHouseSources(
         !isArtistUrl(href, provider)
       )
         return [];
-      const matches = await lookupMusicBrainzArtistsByUrl(href, signal);
+      const matches = await lookupMusicBrainzArtistsByUrl(
+        href,
+        musicBrainzBudget(signal)
+      );
       if (matches.length > 1)
         return matches.map(artist => ({
           name: artist.name,
@@ -536,7 +498,7 @@ export function createDefaultInHouseSources(
         const artist = await getMusicBrainzArtist(only.id, {
           includeReleaseGroups: true,
           waitForQuota: true,
-          signal,
+          signal: musicBrainzBudget(signal),
         });
         if (!artist) return [];
         const candidate = artistFromMusicBrainz(artist);
@@ -569,19 +531,18 @@ export function createDefaultInHouseSources(
       );
       const artist = await getMusicBrainzArtist(mbid, {
         includeReleaseGroups: true,
-        signal,
+        signal: musicBrainzBudget(signal),
       });
       if (!artist) return null;
       return artistFromMusicBrainz(artist);
     },
     async urlRelsForIsrc(isrc) {
-      const { lookupMusicBrainzRecordingUrlRels } = await import(
-        '@/lib/dsp-enrichment/providers/musicbrainz'
-      );
-      const relations = await lookupMusicBrainzRecordingUrlRels(isrc).catch(
-        () => []
-      );
-      return linksFromRelations(relations);
+      return lookupIsrcUrlRels({
+        isrc,
+        signal,
+        linksFromRelations,
+        record: health.record.bind(health),
+      });
     },
   };
 }

@@ -75,7 +75,7 @@ export async function generateMetadata({
   if (pending) {
     return {
       title: `Coming soon · ${pending.artistName} · Jovie`,
-      description: `Something new from ${pending.artistName} is still in the works. Get alerts the moment it drops.`,
+      description: `Something new from ${pending.artistName} is still in the works. Get alerts the moment it launches.`,
       robots: { index: false, follow: false },
     };
   }

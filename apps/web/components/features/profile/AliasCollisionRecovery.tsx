@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { discardResponseBody } from '@/lib/http/discard-response-body';
 import {
   buildLegacyAliasHoldCookie,
   isSafeRenamedAliasLocation,
@@ -33,7 +34,10 @@ export function AliasCollisionRecovery({
             signal: controller.signal,
           }
         );
-        if (!response.ok) return;
+        if (!response.ok) {
+          void discardResponseBody(response);
+          return;
+        }
         const decision: unknown = await response.json();
         if (!decision || typeof decision !== 'object') return;
 

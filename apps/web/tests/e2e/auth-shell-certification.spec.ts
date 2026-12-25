@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { expectAuthEmailStepReady } from '../helpers/auth-email-step';
 import { captureKeyboardControls } from './utils/auth-keyboard-controls';
 import { waitForHydration } from './utils/smoke-test-utils';
 
@@ -70,11 +71,12 @@ async function expectLiveShell(page: Page) {
       })
     ).toBeEnabled();
   }
+  // Full pages list email as a third method row (Pen odZZY, JOV-17935);
+  // the intercepted modal keeps the inline field.
   await expect(
-    shell.getByRole('textbox', { name: 'Email', exact: true })
-  ).toBeEditable();
-  await expect(
-    shell.getByRole('button', { name: 'Send sign-in code', exact: true })
+    shell
+      .getByRole('button', { name: 'Continue with email', exact: true })
+      .or(shell.getByRole('textbox', { name: 'Email', exact: true }))
   ).toBeEnabled();
   await expect(
     shell.getByRole('link', { name: /terms of service/i })
@@ -83,6 +85,10 @@ async function expectLiveShell(page: Page) {
     shell.getByRole('link', { name: /privacy policy/i })
   ).toHaveAttribute('href', APP_ROUTES.LEGAL_PRIVACY);
   return shell;
+}
+
+async function expectLiveEmailStep(page: Page) {
+  return expectAuthEmailStepReady(page.locator(SHELL));
 }
 
 async function expectClaim(page: Page) {
@@ -153,8 +159,11 @@ for (const route of [APP_ROUTES.SIGNIN, APP_ROUTES.SIGNUP]) {
   }, testInfo) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(route, { waitUntil: 'domcontentloaded' });
-    const shell = await expectLiveShell(page);
+    await expectLiveShell(page);
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.locator('#auth-form').focus();
+    await captureKeyboardControls(page, testInfo, page.locator(SHELL));
+    const shell = await expectLiveEmailStep(page);
     let authRequests = 0;
     page.on('request', request => {
       if (
@@ -181,8 +190,10 @@ for (const route of [APP_ROUTES.SIGNIN, APP_ROUTES.SIGNUP]) {
       );
     }
     expect(authRequests, 'Invalid email must never reach auth').toBe(0);
-    await page.locator('#auth-form').focus();
-    await captureKeyboardControls(page, testInfo, shell);
+    await shell.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(
+      shell.getByRole('button', { name: 'Continue with email', exact: true })
+    ).toBeFocused();
   });
 
   test(`${route} reflows with 200% text at 390px @auth-certification`, async ({
@@ -211,6 +222,7 @@ for (const route of [APP_ROUTES.SIGNIN, APP_ROUTES.SIGNUP]) {
       await expect(control).toBeInViewport();
     }
     await capture(page, testInfo, '200-percent-text');
+    await expectLiveEmailStep(page);
     // Hidden overflow and partial intersection can hide clipped labels. Inspect
     // actual text/target bounds as well as scrollWidth (JOV-8362).
     const clipped = await shell.evaluate(root => {
@@ -358,7 +370,8 @@ test('valid email pending, send transport failure and retry retain claim context
   await page.goto(`${APP_ROUTES.SIGNUP}?${claimQuery}`, {
     waitUntil: 'domcontentloaded',
   });
-  const shell = await expectLiveShell(page);
+  await expectLiveShell(page);
+  const shell = await expectLiveEmailStep(page);
   await expectClaim(page);
   const email = shell.getByRole('textbox', { name: 'Email', exact: true });
   await email.fill('e2e+jov6227cert@example.com');
@@ -403,9 +416,11 @@ test('valid email pending, send transport failure and retry retain claim context
 
 // Production regression (2026-10-18/20): an email typed or autofilled before
 // hydration was wiped by the first client render, so the click showed "Enter
-// your email address." and no OTP request was made. Script chunks are held
-// until the field is filled so the typing always lands before hydration.
-test('email typed before hydration survives and is sent @auth-certification', async ({
+// your email address." and no OTP request was made. Full pages now render no
+// field before hydration: email is a method row that stays disabled until the
+// shell hydrates (Pen odZZY, JOV-17935). Script chunks are held to prove that,
+// then the typed address must reach the send request.
+test('email method waits for hydration and the typed email is sent @auth-certification', async ({
   page,
 }) => {
   const typedEmail = 'e2e+prehydration@example.com';
@@ -414,7 +429,7 @@ test('email typed before hydration survives and is sent @auth-certification', as
     releaseScripts = resolve;
   });
   // Hold JavaScript only; stylesheets share the chunks path and must load
-  // for the server-rendered form to become visible.
+  // for the server-rendered shell to become visible.
   await page.route(
     url =>
       url.pathname.startsWith('/_next/static/chunks/') &&
@@ -435,20 +450,26 @@ test('email typed before hydration survives and is sent @auth-certification', as
 
   try {
     await page.goto(APP_ROUTES.SIGNIN, { waitUntil: 'commit' });
-    const email = page.locator('#auth-email');
-    await email.waitFor({ state: 'visible' });
+    const method = page.getByRole('button', {
+      name: 'Continue with email',
+      exact: true,
+    });
+    await method.waitFor({ state: 'visible' });
     await expect(page.locator(SHELL)).toHaveAttribute(
       'data-auth-shell-hydrated',
       'false'
     );
-    await email.fill(typedEmail);
+    await expect(method).toBeDisabled();
+    await expect(page.locator('#auth-email')).toHaveCount(0);
   } finally {
     releaseScripts?.();
   }
 
-  const shell = await expectLiveShell(page);
+  await expectLiveShell(page);
+  const shell = await expectLiveEmailStep(page);
   const email = shell.getByRole('textbox', { name: 'Email', exact: true });
-  await expect(email).toHaveValue(typedEmail);
+  await expect(email).toBeFocused();
+  await email.pressSequentially(typedEmail);
   await shell
     .getByRole('button', { name: 'Send sign-in code', exact: true })
     .click();
@@ -478,7 +499,8 @@ for (const width of [390, 768, 1440]) {
       }
     });
     await page.goto(APP_ROUTES.SIGNUP, { waitUntil: 'domcontentloaded' });
-    const shell = await expectLiveShell(page);
+    await expectLiveShell(page);
+    const shell = await expectLiveEmailStep(page);
     const email = shell.getByRole('textbox', { name: 'Email', exact: true });
     const submit = shell.getByRole('button', {
       name: 'Send sign-in code',

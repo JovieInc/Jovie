@@ -83,7 +83,7 @@ export function ConnectedAccountsCard({ user }: ConnectedAccountsCardProps) {
         padding='none'
         className='overflow-hidden'
       >
-        <div className='px-4 py-3 sm:px-5'>
+        <div className='py-3'>
           <p className='text-app text-secondary-token'>
             No connected accounts yet.
           </p>
@@ -107,7 +107,7 @@ export function ConnectedAccountsCard({ user }: ConnectedAccountsCardProps) {
           return (
             <div
               key={account.id}
-              className='flex items-start justify-between gap-3 px-4 py-3 sm:px-5'
+              className='flex items-start justify-between gap-3 py-3'
             >
               <div className='flex min-w-0 items-center gap-3'>
                 <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-subtle bg-surface-0'>

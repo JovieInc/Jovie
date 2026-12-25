@@ -8,7 +8,7 @@ function TestimonialDemoGrid() {
         name='Maya R.'
         title='Indie producer'
         initials='MR'
-        quote='I used to spend the week before a drop wrangling links and DMs. Now I open Jovie, queue the rollout, and get back to mixing.'
+        quote='I used to spend the week before a launch wrangling links and DMs. Now I open Jovie, queue the campaign, and get back to mixing.'
       />
       <TestimonialCard
         name='Devon S.'

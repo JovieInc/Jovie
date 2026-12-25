@@ -51,7 +51,7 @@ export const RELEASE_CYCLE_STEPS: readonly ReleaseCycleStepDefinition[] = [
     label: 'Fan notifications (SMS/email)',
     baselineManualMinutes: 30,
   },
-  { key: 'merch', label: 'Merch drop', baselineManualMinutes: 120 },
+  { key: 'merch', label: 'Merch launch', baselineManualMinutes: 120 },
   { key: 'reporting', label: 'Reporting', baselineManualMinutes: 30 },
 ] as const;
 

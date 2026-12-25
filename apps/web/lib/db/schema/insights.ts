@@ -9,7 +9,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import {
   insightCategoryEnum,
   insightPriorityEnum,
@@ -142,17 +141,4 @@ export const aiInsights = pgTable(
       table.periodEnd
     ),
   ]
-);
-
-// -------------------------------------------------------------------
-// Zod schemas for validation
-// -------------------------------------------------------------------
-export const insertAiInsightSchema = createInsertSchema(aiInsights);
-export const selectAiInsightSchema = createSelectSchema(aiInsights);
-
-export const insertInsightGenerationRunSchema = createInsertSchema(
-  insightGenerationRuns
-);
-export const selectInsightGenerationRunSchema = createSelectSchema(
-  insightGenerationRuns
 );

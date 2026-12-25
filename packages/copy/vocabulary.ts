@@ -28,3 +28,22 @@ export const LAUNCH_VOCABULARY_RULE: CopyRule = {
   message:
     'Say "launch", not "rollout" or "drop", for a release and its campaign.',
 };
+
+/** Outreach in Tim's name is one person writing to another, never a badge. */
+export const BADGE_ATTRIBUTION_RULE: CopyRule = {
+  // Tim, 2026-12-21 (JOV-17768): no badge credit in outreach. The product
+  // footer badge speaks in jovie-product-ui and is not affected.
+  id: 'badge-attribution',
+  category: 'slop',
+  severity: 'block',
+  registers: ['founder-tim'],
+  pattern: /\b(?:made|built|created|powered) (?:with|by|using|on) jovie\b/i,
+  message:
+    'Badge copy in a personal message. Say what you made for them, not what it was made with.',
+};
+
+/** House vocabulary rules, spread into COPY_RULES. */
+export const VOCABULARY_RULES: readonly CopyRule[] = [
+  LAUNCH_VOCABULARY_RULE,
+  BADGE_ATTRIBUTION_RULE,
+];

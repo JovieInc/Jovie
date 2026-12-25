@@ -48,7 +48,7 @@ export function listDesignRuleFiles(repoRoot: string): string[] {
   return out.sort();
 }
 
-function lineAt(source: string, index: number): number {
+export function lineAt(source: string, index: number): number {
   return source.slice(0, index).split('\n').length;
 }
 

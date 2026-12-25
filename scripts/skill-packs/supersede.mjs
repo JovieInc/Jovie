@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Close the older skill-pack bump PRs that the current one replaces.
 //
-// Every upstream move gets its own branch, so the daily run used to leave one
+// Every upstream move gets its own branch, so each run used to leave one
 // more open PR behind each day until they filled the open-PR cap (JOV-17524).
 // The bump is always rebuilt from main, so the newest PR carries every pack an
 // older one moved. An older PR closes only when all of these hold:
@@ -14,7 +14,7 @@
 //
 //   node scripts/skill-packs/supersede.mjs --branch <current> --packs a,b
 //
-// api-budget: github-app-core 30/hr - one daily run: one open-PR list, then at most four calls per older bump PR
+// api-budget: github-app-core 30/hr - one weekly run: one open-PR list, then at most four calls per older bump PR
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from '../lib/child-process.mjs';
 

@@ -2,11 +2,28 @@
 
 // @coverage-via apps/web/tests/unit/dashboard/TaskListRow.test.tsx
 import { PlainButton, UserAvatar } from '@jovie/ui';
-import { Layers, Sparkles, Tag } from 'lucide-react';
-import { memo, type ReactNode } from 'react';
-import { TaskProjectionListRow } from '@/components/organisms/table';
+import {
+  Circle,
+  CircleCheck,
+  CircleX,
+  Layers,
+  Sparkles,
+  Tag,
+} from 'lucide-react';
+import { createContext, memo, type ReactNode, useContext } from 'react';
+import {
+  ShellListRowButton,
+  ShellListRowFrame,
+  TaskProjectionListRow,
+} from '@/components/organisms/table';
 import { DueChip } from '@/components/shell/DueChip';
 import { toDueIso } from '@/lib/tasks/task-due-date';
+import {
+  describeJovieProgress,
+  formatTaskDay,
+  formatTaskWhen,
+  isTaskClosed,
+} from '@/lib/tasks/task-sections';
 import type { TaskView } from '@/lib/tasks/types';
 import { getAccentCssVars } from '@/lib/ui/accent-palette';
 import { cn } from '@/lib/utils';
@@ -239,5 +256,146 @@ export const TaskListRow = memo(function TaskListRow({
       }
       actionSlot={actionSlot}
     />
+  );
+});
+
+export type TaskLineRowVariant = 'yours' | 'jovie' | 'done';
+
+/**
+ * Narrow: the list sits beside an open task, so rows drop what it belongs to.
+ * Index: the list sits in the sidebar beside the global icons, so rows keep
+ * only the title.
+ */
+export const TaskLineDensityContext = createContext<
+  'full' | 'narrow' | 'index'
+>('full');
+
+/**
+ * In the sidebar index every line takes the global icons' row pitch, so rows
+ * and icons share centre lines (JOV-17988).
+ */
+export function taskLineHeightClass(
+  density: 'full' | 'narrow' | 'index'
+): string {
+  return density === 'index' ? 'h-(--app-shell-sidebar-row-height)' : 'h-9';
+}
+
+interface TaskLineRowProps {
+  readonly task: TaskView;
+  readonly variant: TaskLineRowVariant;
+  readonly onOpen: (task: TaskView) => void;
+  readonly isSelected?: boolean;
+  readonly actionSlot?: ReactNode;
+  /** Reference time for "Today" / "Tomorrow"; defaults to render time. */
+  readonly now?: Date;
+}
+
+function TaskLineLeading({
+  task,
+  variant,
+}: Readonly<{ task: TaskView; variant: TaskLineRowVariant }>) {
+  if (variant === 'jovie') {
+    return (
+      <span
+        aria-hidden='true'
+        className='flex h-4 w-4 shrink-0 items-center justify-center'
+      >
+        <span className='h-1.5 w-1.5 rounded-full bg-accent-blue' />
+      </span>
+    );
+  }
+
+  const Icon =
+    task.status === 'done'
+      ? CircleCheck
+      : task.status === 'cancelled'
+        ? CircleX
+        : Circle;
+
+  return (
+    <Icon
+      aria-hidden='true'
+      className='h-4 w-4 shrink-0 text-tertiary-token'
+      strokeWidth={1.75}
+    />
+  );
+}
+
+function getTaskLineContext(task: TaskView): string | null {
+  return task.releaseTitle ?? getTaskCategoryLabel(task.category);
+}
+
+function getTaskLineWhen(
+  task: TaskView,
+  variant: TaskLineRowVariant,
+  now: Date | undefined
+): string | null {
+  if (variant === 'jovie') return describeJovieProgress(task, now);
+  if (variant === 'done' || isTaskClosed(task)) {
+    return formatTaskDay(task.completedAt ?? task.updatedAt, now);
+  }
+  return formatTaskWhen(task.dueAt, now);
+}
+
+/**
+ * One line, one height: circle, title, what it belongs to, when. Priority,
+ * status and numbers live in the task panel, not the row.
+ */
+export const TaskLineRow = memo(function TaskLineRow({
+  task,
+  variant,
+  onOpen,
+  isSelected = false,
+  actionSlot,
+  now,
+}: Readonly<TaskLineRowProps>) {
+  const density = useContext(TaskLineDensityContext);
+  const isNarrow = density !== 'full';
+  const context = getTaskLineContext(task);
+  const when = getTaskLineWhen(task, variant, now);
+  const muted = variant === 'done';
+
+  return (
+    <ShellListRowFrame
+      data-testid={`task-line-row-${task.id}`}
+      isSelected={isSelected}
+      className={cn(
+        'group group/row flex items-center gap-1 pr-1',
+        taskLineHeightClass(density)
+      )}
+    >
+      <ShellListRowButton
+        interaction='none'
+        onClick={() => onOpen(task)}
+        aria-current={isSelected ? 'true' : undefined}
+        className='flex h-full min-w-0 flex-1 items-center gap-3 rounded-md px-2 text-left text-app focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55'
+      >
+        <TaskLineLeading task={task} variant={variant} />
+        <span className='flex min-w-0 flex-1 items-baseline gap-2.5'>
+          <span
+            className={cn(
+              'min-w-0 truncate',
+              muted ? 'text-secondary-token' : 'text-primary-token'
+            )}
+            title={task.title}
+          >
+            {task.title}
+          </span>
+          {context && !isNarrow ? (
+            <span className='hidden min-w-0 max-w-2/5 shrink truncate text-tertiary-token sm:inline'>
+              {context}
+            </span>
+          ) : null}
+        </span>
+        {when && density !== 'index' ? (
+          <span className='shrink-0 whitespace-nowrap tabular-nums text-secondary-token'>
+            {when}
+          </span>
+        ) : null}
+      </ShellListRowButton>
+      {actionSlot ? (
+        <span className='flex shrink-0 items-center'>{actionSlot}</span>
+      ) : null}
+    </ShellListRowFrame>
   );
 });

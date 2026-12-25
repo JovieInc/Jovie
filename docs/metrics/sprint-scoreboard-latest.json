@@ -1,123 +1,123 @@
 {
   "schema": "jovie.sprint-scoreboard/v1",
-  "timestamp": "2026-12-22T14:57:28.914Z",
+  "timestamp": "2026-12-24T14:52:45.676Z",
   "window": {
-    "end": "2026-12-22T00:00:00.000Z",
-    "start7d": "2026-12-15T00:00:00.000Z",
-    "start28d": "2026-11-24T00:00:00.000Z"
+    "end": "2026-12-24T00:00:00.000Z",
+    "start7d": "2026-12-17T00:00:00.000Z",
+    "start28d": "2026-11-26T00:00:00.000Z"
   },
   "internalAddressPattern": "@(.*\\.)?(jov\\.ie|timwhite\\.co|jov\\.ie)$|@(.*\\.)?(test\\.jovie\\.com)$|@(.*\\.)?(example\\.(com|net|org)|invalid|localhost|test)$|^[^@]*\\+clerk_test(\\+[^@]*)?@|^[^@]*\\+synthetic-([a-z0-9])[^@]*@|^[^@]*\\+jovie-prod-waitlist-canary@|^[^@]*\\+(canary|e2e|prodcert|dogfood)([-+._][^@]*)?@",
   "rows": {
     "signups.external_7d": {
       "value": 0,
       "source": "scripts/metrics/golden-path-ratchets.mjs --row activation via scripts/db/prod-read.mjs",
-      "measuredAt": "2026-12-22T14:57:28.914Z"
+      "measuredAt": "2026-12-24T14:52:45.676Z"
     },
     "signups.external_28d": {
       "value": 0,
       "source": "scripts/metrics/golden-path-ratchets.mjs --row activation via scripts/db/prod-read.mjs",
-      "measuredAt": "2026-12-22T14:57:28.914Z"
+      "measuredAt": "2026-12-24T14:52:45.676Z"
     },
     "activation.activated_7d": {
       "value": 0,
       "source": "scripts/metrics/golden-path-ratchets.mjs --row activation via scripts/db/prod-read.mjs",
-      "measuredAt": "2026-12-22T14:57:28.914Z"
+      "measuredAt": "2026-12-24T14:52:45.676Z"
     },
     "activation.activated_28d": {
       "value": 0,
       "source": "scripts/metrics/golden-path-ratchets.mjs --row activation via scripts/db/prod-read.mjs",
-      "measuredAt": "2026-12-22T14:57:28.914Z"
+      "measuredAt": "2026-12-24T14:52:45.676Z"
     },
     "paid.external_total": {
       "value": 0,
       "source": "signupsSql AND freeToPaidConversionSql over users via scripts/db/prod-read.mjs",
-      "measuredAt": "2026-12-22T14:57:28.914Z"
+      "measuredAt": "2026-12-24T14:52:45.676Z"
     },
     "paid.new_external_7d": {
       "value": 0,
       "source": "signupsSql AND paidSignupEventSql over billing_audit_log via scripts/db/prod-read.mjs",
-      "measuredAt": "2026-12-22T14:57:28.914Z"
+      "measuredAt": "2026-12-24T14:52:45.676Z"
     },
     "links.created_external_7d": {
       "value": 0,
       "source": "scripts/metrics/sprint-scoreboard.mjs links query (smart_links) via scripts/db/prod-read.mjs",
-      "measuredAt": "2026-12-22T14:57:28.914Z"
+      "measuredAt": "2026-12-24T14:52:45.676Z"
     },
     "links.created_anonymous_7d": {
-      "value": 3,
+      "value": 4,
       "source": "scripts/metrics/sprint-scoreboard.mjs links query (smart_links) via scripts/db/prod-read.mjs",
-      "measuredAt": "2026-12-22T14:57:28.914Z"
+      "measuredAt": "2026-12-24T14:52:45.676Z"
     },
     "links.created_excluded_7d": {
       "value": 0,
       "source": "scripts/metrics/sprint-scoreboard.mjs links query (smart_links) via scripts/db/prod-read.mjs",
-      "measuredAt": "2026-12-22T14:57:28.914Z"
+      "measuredAt": "2026-12-24T14:52:45.676Z"
     },
     "links.with_click_total": {
       "value": 3,
       "source": "scripts/metrics/sprint-scoreboard.mjs links query (smart_links) via scripts/db/prod-read.mjs",
-      "measuredAt": "2026-12-22T14:57:28.914Z"
+      "measuredAt": "2026-12-24T14:52:45.676Z"
     },
     "links.clicks_total": {
       "value": 10,
       "source": "scripts/metrics/sprint-scoreboard.mjs links query (smart_links) via scripts/db/prod-read.mjs",
-      "measuredAt": "2026-12-22T14:57:28.914Z"
+      "measuredAt": "2026-12-24T14:52:45.676Z"
     },
     "links.clicks_7d": {
       "value": null,
       "source": "docs/metrics/sprint-scoreboard-ledger.ndjson links.clicks_total delta",
-      "measuredAt": "2026-12-22T14:57:28.914Z",
+      "measuredAt": "2026-12-24T14:52:45.676Z",
       "unknown": "no ledger reading 7 to 9 days old yet"
     },
     "resolver.verdict": {
       "value": "fail",
       "source": "packages/jovie-cli/scripts/release-gate.mjs receipt (@jovie/cli built from main) gate cli-smart-link-release@1",
-      "measuredAt": "2026-12-22T14:56:51.223Z"
+      "measuredAt": "2026-12-24T14:51:24.336Z"
     },
     "resolver.accuracy": {
-      "value": 0.818182,
+      "value": 0.909091,
       "source": "packages/jovie-cli/scripts/release-gate.mjs receipt (@jovie/cli built from main) gate cli-smart-link-release@1",
-      "measuredAt": "2026-12-22T14:56:51.223Z"
+      "measuredAt": "2026-12-24T14:51:24.336Z"
     },
     "resolver.reliability": {
       "value": 0.909091,
       "source": "packages/jovie-cli/scripts/release-gate.mjs receipt (@jovie/cli built from main) gate cli-smart-link-release@1",
-      "measuredAt": "2026-12-22T14:56:51.223Z"
+      "measuredAt": "2026-12-24T14:51:24.336Z"
     },
     "web.visitors_7d": {
       "value": null,
       "source": "Vercel Web Analytics (project jovie)",
-      "measuredAt": "2026-12-22T14:57:28.914Z",
+      "measuredAt": "2026-12-24T14:52:45.676Z",
       "unknown": "no read API producer wired into this job; the dashboard figure includes agents and is unfiltered"
     },
     "outreach.simulated_yes_pass_rate": {
       "value": null,
       "source": "outreach gate (sibling issue of JOV-17766)",
-      "measuredAt": "2026-12-22T14:57:28.914Z",
+      "measuredAt": "2026-12-24T14:52:45.676Z",
       "unknown": "outreach gate has no producer yet"
     },
     "outreach.approved_sends_7d": {
       "value": null,
       "source": "outreach gate (sibling issue of JOV-17766)",
-      "measuredAt": "2026-12-22T14:57:28.914Z",
+      "measuredAt": "2026-12-24T14:52:45.676Z",
       "unknown": "outreach gate has no producer yet"
     },
     "outreach.positive_replies_7d": {
       "value": null,
       "source": "outreach gate (sibling issue of JOV-17766)",
-      "measuredAt": "2026-12-22T14:57:28.914Z",
+      "measuredAt": "2026-12-24T14:52:45.676Z",
       "unknown": "outreach gate has no producer yet"
     },
     "offers.experiments_live": {
       "value": null,
       "source": "Ops experiments.jsonl via the offer gate",
-      "measuredAt": "2026-12-22T14:57:28.914Z",
+      "measuredAt": "2026-12-24T14:52:45.676Z",
       "unknown": "the Ops experiment ledger is not readable from this repository"
     },
     "offers.experiments_passed": {
       "value": null,
       "source": "Ops experiments.jsonl via the offer gate",
-      "measuredAt": "2026-12-22T14:57:28.914Z",
+      "measuredAt": "2026-12-24T14:52:45.676Z",
       "unknown": "the Ops experiment ledger is not readable from this repository"
     }
   }

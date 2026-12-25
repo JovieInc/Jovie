@@ -71,7 +71,10 @@ describe('verifyProductionSignupOtp', () => {
   );
 });
 
-function emailFormFixture(afterLoad: () => void = () => {}) {
+function emailFormFixture(
+  afterLoad: () => void = () => {},
+  emailMethodVisible = false
+) {
   document.body.innerHTML = `
     <form data-auth-email-code-step="email">
       <input name="emailAddress" type="email" autocomplete="email" />
@@ -117,7 +120,26 @@ function emailFormFixture(afterLoad: () => void = () => {}) {
       calls.push('load');
       afterLoad();
     }),
-    locator: vi.fn(() => ({ ...form, first: () => form })),
+    locator: vi.fn((selector: string) => {
+      if (selector === '[data-auth-email-method]') {
+        const method = {
+          isVisible: vi.fn(async () => emailMethodVisible),
+          click: vi.fn(async () => {
+            calls.push('open-email-step');
+          }),
+        };
+        return { ...method, first: () => method };
+      }
+      if (selector.includes('[data-auth-email-method]')) {
+        const entry = {
+          waitFor: vi.fn(async () => {
+            calls.push('entry-visible');
+          }),
+        };
+        return { ...entry, first: () => entry };
+      }
+      return { ...form, first: () => form };
+    }),
     waitForFunction: vi.fn(
       async (
         predicate: (options: {
@@ -154,6 +176,7 @@ describe('production auth interaction hydration gate', () => {
       'smoke@example.com'
     );
     expect(calls).toEqual([
+      'entry-visible',
       'form-visible',
       'input-visible',
       'submit-visible',
@@ -181,6 +204,19 @@ describe('production auth interaction hydration gate', () => {
       state: 'visible',
       timeout: 15_000,
     });
+  });
+
+  it('opens the separate email step on full auth pages before typing', async () => {
+    const { page, calls } = emailFormFixture(() => {}, true);
+
+    await prepareProductionAuthEmailForm(page as never, 'smoke@example.com');
+
+    expect(calls.slice(0, 4)).toEqual([
+      'entry-visible',
+      'open-email-step',
+      'form-visible',
+      'input-visible',
+    ]);
   });
 
   it.each(['cleared email', 'disabled submit'])(
@@ -333,7 +369,8 @@ describe('fresh production signup landing', () => {
         origin: 'https://jov.ie',
         pathname: '/start',
         shellSelector: '[data-testid="onboarding-chat"]',
-        inputSelector: '[aria-label="Chat message input" i]',
+        inputSelector:
+          '[data-onboarding-who-input], [aria-label="Chat message input" i]',
       },
       { timeout: 30_000 }
     );

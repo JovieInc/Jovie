@@ -7,5 +7,8 @@ export const RELEASE_FIXTURE_CAPTURE_FILES = [
   'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
   'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
   'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+  'apps/web/components/features/release/SmartLinkShell.tsx',
+  'apps/web/components/features/release/SmartLinkShell.surface.css',
+  'apps/web/lib/artwork/cover-hue.ts',
   'apps/web/lib/growth/loop-links.ts',
 ];

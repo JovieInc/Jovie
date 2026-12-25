@@ -26,7 +26,7 @@ The harness, not the model, owns:
 | Claim (serialised, `flock`), one PR per issue across hosts (GitHub is the truth), priority aging after each 24h wait | `worker()`, `pick_issue()`, `in_flight_issues()` |
 | Execution attempts: stable action phases fence boundary replay. The dual-format reader supports immutable candidate ownership and terminal recovery; its incompatible writer remains disabled pending verified reader/writer readiness. Enabled recovery publishes only the reserved winner and seals unknown boundaries without another attempt or grant | `execution_attempt.py` |
 | One open PR per issue: branch or `linear-issue-id` marker; an unreadable PR list claims nothing | `in_flight_issues()` |
-| Per-agent WIP cap (Tim 2026-11-22, finish before starting; supersedes the 2026-10-12 no-ceiling rule): a lane whose unheld open PRs fill its `pr-wip-policy.json` cap takes no new issue (`wip-cap`, with the PRs to land first) and spends its seats on repairs, which never consult the cap; `claude/` is capped on the lane's own dated PRs. Quota and CI capacity still gate first | `new_issue_budget()`, `pr_wip.admit()` |
+| Per-agent WIP cap (Tim 2026-11-22, finish before starting; supersedes the 2026-10-12 no-ceiling rule): a lane whose unheld open PRs fill its `pr-wip-policy.json` cap takes no new issue (`wip-cap`, with the PRs to land first) and spends its seats on repairs, which never consult the cap; `claude/` is capped on the lane's own dated PRs. `capy/` is capped per Capy thread (`threadCaps`, JOV-17878): set `AGENT_SESSION_ID` to the thread code before `pr:open`; without it the PR joins a shared count, and an overall limit applies to every thread. Quota and CI capacity still gate first | `new_issue_budget()`, `pr_wip.admit()` |
 | Claim-key admission (JOV-17144): **Admit by claim key. Size each sub-lane from live idle seats. Gate a publish only on a conflict on the same claim key.** Marketing and design code sub-lanes use `live_idle_seats()` instead of a static Todo depth; `priority_admission` skips a candidate when another issue already holds its claim key; `pr-open` embeds `<!-- work-claim-key:… -->` and marketing-surface publishes bypass producer `wip-cap` unless another open PR owns the same key. Homepage composition (`HomepageEditorial.tsx`, `(home)/`) is one key; other homepage/marketing section components are separate keys (`lane_claim_key.py`) | `claim_admission.py`, `priority_admission.py`, `pr_wip.admit()`, doctor `claim-admission` |
 | Workstreams: one classifier for intake and backlog (`ws:<key>` label override, else ordered rules); exact normalized-title duplicates admit only the oldest (`duplicate-candidate:<JOV>`); order = explicit Urgent → dispatch-next in the admitted pool → tier (aged or CI/Symphony-throughput) → aged priority → workstream rank → age | `workstreams.py`, `pool_rejections()`, `admission_order()` |
 | File-overlap admission: declared paths, then the workstream map, are compared with the cached open-PR inventory and In Progress lane tasks; hot control-plane and duplicate migration-number collisions wait, shared/generated files sequence, other overlaps flag | `file_overlap.py`, `overlap_inventory()` |
@@ -355,7 +355,8 @@ Gaps closed after the first week (no PR may sit unowned):
   Age closes a PR only through the old-PR rule (JOV-INV-011 v5, Tim 2026-11-22): at 7 days
   an agent PR gets one last repair try (`last-repair-try` + `lane-fix-stale`, main merged in),
   and at 10 days it is closed and its Linear issue goes back to Backlog
-  (`scripts/summer/pr-age-rule.mjs`, policy `ageRule` in `pr-wip-policy.json`). Exhaustion alone
+  (`scripts/summer/pr-age-rule.mjs`, policy `ageRule` in `pr-wip-policy.json`). A PR that just
+  left the merge queue or lost auto-merge gets one 24h window first (`dropGraceHours`). Exhaustion alone
   never closes a PR. Parked work is requeued instead (JOV-7708): an agent-owned PR
   carrying `lane-fix-exhausted` or `queue-poison` for more than 48h (measured from the label's
   latest `labeled` event) sends its issue to Todo + `agent-ready` with a rebuild-from-main note,
@@ -1014,8 +1015,9 @@ single source of truth): one issue per fingerprint, labeled `remediation`, `agen
 fence in `pr_events.ensure_linear_intake`. A recurrence with new evidence updates the same
 issue with one occurrence comment. No GitHub issue is created; when a context has no Linear
 client (the hosted relay before the workflow half exports `LANES_LINEAR_APP_ENV`) the intake
-defers visibly and the next derivation re-files it — never a GitHub fallback. Legacy GitHub
-intake issues (including ones `main-red-remediate.mjs` still files) convert once via
+defers visibly and the next derivation re-files it — never a GitHub fallback. Main Red Eject
+files its intakes in Linear too (`scripts/lib/main-red-records.mjs`, JOV-16268); its incidents
+are Linear records that carry no lane label. Legacy GitHub intake issues convert once via
 `convert_intake` after the 30-minute claim window and then close. `ws:ci` is the first
 workstream rank, so those issues drain first. The description header is load-bearing for the dedupe fence: a hand-edited
 intake description makes filing defer fail-closed (`intake-destination-binding-mismatch`)

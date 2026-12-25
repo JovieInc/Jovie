@@ -11,10 +11,10 @@ import { cn } from '@/lib/utils';
  * Canonical empty-state primitive (GH-12638).
  *
  * Contract:
- * - Lucide (or any) greyscale icon in a quiet surface chip
- * - Title Case heading
- * - One supporting sentence
- * - One primary CTA (button or link) — required for product empty states
+ * - Optional greyscale icon or artwork, never inside a chip, circle or card
+ * - Sentence-case heading that says what happens next
+ * - One line of help
+ * - One primary CTA (the white button) — required for product empty states
  * - Optional secondary text link (not a second filled button)
  *
  * Prefer this over bespoke *EmptyState components. Domain-specific multi-step
@@ -112,23 +112,23 @@ const variantStyles: Record<
 > = {
   default: {
     iconWrapper: 'text-tertiary-token',
-    heading: 'text-secondary-token',
-    descriptionClassName: 'text-secondary-token',
+    heading: 'text-primary-token',
+    descriptionClassName: 'text-tertiary-token',
   },
   search: {
     iconWrapper: 'text-tertiary-token',
-    heading: 'text-secondary-token',
-    descriptionClassName: 'text-secondary-token',
+    heading: 'text-primary-token',
+    descriptionClassName: 'text-tertiary-token',
   },
   error: {
     iconWrapper: 'text-error',
-    heading: 'text-secondary-token',
-    descriptionClassName: 'text-secondary-token',
+    heading: 'text-primary-token',
+    descriptionClassName: 'text-tertiary-token',
   },
   permission: {
     iconWrapper: 'text-tertiary-token',
-    heading: 'text-secondary-token',
-    descriptionClassName: 'text-secondary-token',
+    heading: 'text-primary-token',
+    descriptionClassName: 'text-tertiary-token',
   },
 };
 
@@ -280,7 +280,7 @@ export function EmptyState({
   const content = (
     <>
       {!isQuiet && icon && (
-        <div className={cn('mb-3', styles.iconWrapper)} aria-hidden='true'>
+        <div className={cn('mb-4', styles.iconWrapper)} aria-hidden='true'>
           {icon}
         </div>
       )}
@@ -288,8 +288,12 @@ export function EmptyState({
       <Heading
         id={headingId}
         className={cn(
-          'mb-1 text-app font-caption',
-          styles.heading,
+          isQuiet
+            ? 'mb-1 text-app font-caption text-secondary-token'
+            : cn(
+                'mb-1.5 text-lg font-normal tracking-tight text-balance',
+                styles.heading
+              ),
           isWorkspacePresentation &&
             'mb-2 text-sm font-semibold tracking-tight text-primary-token'
         )}
@@ -301,7 +305,7 @@ export function EmptyState({
         <p
           id={descriptionId}
           className={cn(
-            'mb-5 max-w-sm text-app leading-[1.45]',
+            'mb-5 max-w-sm text-app leading-[1.45] text-pretty',
             styles.descriptionClassName,
             isWorkspacePresentation &&
               cn('max-w-md text-xs text-secondary-token', !hasActions && 'mb-0')
@@ -334,7 +338,7 @@ export function EmptyState({
       data-empty-state-presentation={presentation}
       data-testid={testId}
       className={cn(
-        'flex flex-1 flex-col items-center justify-center px-3 py-10 text-center',
+        'flex flex-1 flex-col items-center justify-center px-4 py-12 text-center',
         isWorkspacePresentation && 'px-6 py-16',
         className
       )}

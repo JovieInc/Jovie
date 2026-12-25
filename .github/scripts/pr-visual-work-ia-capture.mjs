@@ -9,6 +9,7 @@ export const DEMO_RELEASES_CAPTURE_FILES = new Set([
   'apps/web/components/features/demo/DemoAuthShell.tsx',
   'apps/web/components/features/demo/DemoReleasesExperience.tsx',
   'apps/web/components/features/demo/DemoShowcaseSurface.tsx',
+  'apps/web/components/features/demo/showcase-surfaces.ts',
   'apps/web/lib/db/queries/analytics.ts',
   'apps/web/lib/discography/types.ts',
   'apps/web/components/features/demo/DemoReleasesExperience.stories.tsx',
@@ -56,4 +57,8 @@ export const RELEASE_TABLE_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.tsx',
   'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.stories.tsx',
   'apps/web/components/features/dashboard/organisms/release-provider-matrix/utils/release-table-renderers.tsx',
+  // Sizes the release right panel beside the matrix.
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/useReleaseRightPanelTableMeta.ts',
+  // The shared class merge sets the size of every row's text (JOV-17923).
+  'apps/web/lib/utils.ts',
 ]);

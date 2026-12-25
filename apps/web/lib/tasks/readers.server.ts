@@ -1,3 +1,4 @@
+import { visibleTaskCondition } from '@/lib/release-tasks/launch-task-visibility';
 import 'server-only';
 import {
   and,
@@ -38,6 +39,7 @@ export function getTaskListWhereClause(
     eq(tasks.creatorProfileId, profileId),
     isNull(tasks.deletedAt),
     isNull(tasks.archivedAt),
+    visibleTaskCondition(),
   ];
 
   if (filters?.status) {
@@ -130,6 +132,8 @@ const taskViewSelection = {
   agentError: tasks.agentError,
   releaseId: tasks.releaseId,
   releaseTitle: discogReleases.title,
+  releaseDate: discogReleases.releaseDate,
+  releaseArtworkUrl: discogReleases.artworkUrl,
   parentTaskId: tasks.parentTaskId,
   category: tasks.category,
   dueAt: tasks.dueAt,

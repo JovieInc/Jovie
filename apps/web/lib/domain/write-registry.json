@@ -200,6 +200,7 @@
         "approveWaitlistEntryInTx",
         "approvePaidWaitlistEntryInTx",
         "disapproveWaitlistEntryInTx",
+        "saveReturningAdmissionInTx",
         "stampWaitlistAcquisitionId"
       ],
       "tables": ["waitlistEntries", "creatorProfiles"]
@@ -266,6 +267,20 @@
         "withdrawExpiredOrdinaryRunProfiles",
         "completeOrdinaryRunInvalidation"
       ],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "claim.decision-lease",
+      "entity": "claim decision lease",
+      "module": "apps/web/lib/claim/claim-decision-lease.server.ts",
+      "exports": ["reserveClaimDecision", "releaseClaimDecision"],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "claim.record",
+      "entity": "claim record",
+      "module": "apps/web/lib/claim/claim-record-store.server.ts",
+      "exports": ["persistClaimChange"],
       "tables": ["creatorProfiles"]
     },
     {

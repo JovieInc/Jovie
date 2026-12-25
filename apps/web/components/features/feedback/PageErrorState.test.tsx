@@ -21,7 +21,10 @@ describe('PageErrorState', () => {
     expect(screen.getByRole('alert')).toHaveClass('min-h-64');
     expect(
       screen.getByRole('heading', { name: 'Unable to Load Dashboard' })
-    ).toBeInTheDocument();
+    ).toHaveClass('text-lg', 'font-normal', 'text-primary-token');
+    expect(screen.getByText('Try again in a moment.')).toHaveClass(
+      'text-tertiary-token'
+    );
     expect(
       screen.getByRole('button', { name: 'Try again' })
     ).toBeInTheDocument();

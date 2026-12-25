@@ -14,6 +14,7 @@ import {
   producerOf,
   REPAIR_LABEL,
   readPolicy,
+  withQueueDrops,
 } from '../../summer/pr-age-rule.mjs';
 
 const NOW = Date.parse('2026-11-22T12:00:00Z');
@@ -24,6 +25,7 @@ const policy = {
     enabled: true,
     lastTryDays: 7,
     closeDays: 10,
+    dropGraceHours: 24,
     maxTriesPerRun: 5,
     maxClosesPerRun: 15,
   },
@@ -72,6 +74,7 @@ describe('old-PR rule plan', () => {
         pr(5, 20, { headRefName: 'no-slash-branch' }),
         pr(6, 20, { headRefName: 'glm/sidebar' }),
         pr(7, 20, { inMergeQueue: true }),
+        pr(8, 20, { labels: ['approved-design'] }),
       ],
       { nowMs: NOW, policy }
     );
@@ -145,6 +148,95 @@ describe('old-PR rule plan', () => {
     assert.equal(shipped.enabled, true);
     assert.equal(shipped.lastTryDays, 7);
     assert.equal(shipped.closeDays, 10);
+    assert.equal(shipped.dropGraceHours, 24);
+  });
+});
+
+describe('PRs that just left the merge queue', () => {
+  const hoursAgo = h => new Date(NOW - h * 3_600_000).toISOString();
+
+  /** GitHub's timeline of drops, oldest first. Its `since` filter loses real drops. */
+  function fakeTimeline(drops) {
+    const calls = [];
+    const run = (_bin, args) => {
+      const query = args.find(a => a.startsWith('query='));
+      calls.push(query);
+      const data = {};
+      for (const [, n] of query.matchAll(/pr(\d+): pullRequest/g)) {
+        const nodes = query.includes('since:')
+          ? []
+          : (drops[n] ?? []).map(createdAt => ({ createdAt }));
+        data[`pr${n}`] = { timelineItems: { nodes } };
+      }
+      return { status: 0, stdout: JSON.stringify(data), stderr: '' };
+    };
+    return { calls, run };
+  }
+  const closesFor = (prs, drops) => {
+    const { run } = fakeTimeline(drops);
+    const read = withQueueDrops(prs, {
+      repo: 'o/r',
+      rule: policy.ageRule,
+      nowMs: NOW,
+      run,
+    });
+    return planAgeRule(read, { nowMs: NOW, policy }).closes.map(p => p.number);
+  };
+
+  it('keeps a PR open that the queue dropped minutes ago', () => {
+    assert.deepEqual(
+      closesFor([pr(28553, 13.4), pr(2, 13.4)], { 28553: [hoursAgo(0.05)] }),
+      [2]
+    );
+  });
+
+  it('starts the window at the first drop near close age, past older ones', () => {
+    const drops = { 28613: [hoursAgo(200), hoursAgo(21.9), hoursAgo(19.6)] };
+    assert.deepEqual(closesFor([pr(28613, 10.01)], drops), []);
+  });
+
+  it('closes it once the window has passed', () => {
+    assert.deepEqual(closesFor([pr(1, 13)], { 1: [hoursAgo(25)] }), [1]);
+  });
+
+  it('does not extend the window on later drops', () => {
+    assert.deepEqual(
+      closesFor([pr(1, 13)], { 1: [hoursAgo(30), hoursAgo(5), hoursAgo(0.1)] }),
+      [1]
+    );
+  });
+
+  it('ignores drops from well before close age', () => {
+    assert.deepEqual(
+      closesFor([pr(1, 10.1)], { 1: [hoursAgo(60), hoursAgo(1)] }),
+      []
+    );
+    assert.deepEqual(closesFor([pr(1, 10.1)], { 1: [hoursAgo(60)] }), [1]);
+  });
+
+  it('reads no timeline when no PR is old enough to close', () => {
+    const { calls, run } = fakeTimeline({});
+    withQueueDrops([pr(1, 8), pr(2, 12, { inMergeQueue: true })], {
+      repo: 'o/r',
+      rule: policy.ageRule,
+      nowMs: NOW,
+      run,
+    });
+    assert.deepEqual(calls, []);
+  });
+
+  it('refuses to plan when the timeline cannot be read', () => {
+    const run = () => ({ status: 1, stdout: '', stderr: 'boom' });
+    assert.throws(
+      () =>
+        withQueueDrops([pr(1, 12)], {
+          repo: 'o/r',
+          rule: policy.ageRule,
+          nowMs: NOW,
+          run,
+        }),
+      /queue drop read failed/
+    );
   });
 });
 

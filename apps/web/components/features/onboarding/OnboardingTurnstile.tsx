@@ -9,6 +9,7 @@ import {
   getBrowserTurnstileHostname,
   resolveOnboardingTurnstileSiteKey,
 } from '@/lib/turnstile/keys';
+import type {} from '@/lib/turnstile/window';
 import { cn } from '@/lib/utils';
 import { isOnboardingLocalAutomationBypassRuntime } from './onboardingAutomationBypass';
 
@@ -33,31 +34,6 @@ import { isOnboardingLocalAutomationBypassRuntime } from './onboardingAutomation
  * In local development / E2E the widget short-circuits and the chat handler's
  * dev-mode skip owns trust.
  */
-
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (
-        target: HTMLElement,
-        options: {
-          sitekey: string;
-          callback: (token: string) => void;
-          'error-callback'?: (code: string) => void;
-          'expired-callback'?: () => void;
-          'timeout-callback'?: () => void;
-          'unsupported-callback'?: () => void;
-          'before-interactive-callback'?: () => void;
-          'after-interactive-callback'?: () => void;
-          appearance?: 'always' | 'execute' | 'interaction-only';
-          size?: 'normal' | 'flexible' | 'compact';
-          theme?: 'auto' | 'light' | 'dark';
-        }
-      ) => string;
-      reset: (widgetId: string) => void;
-      remove: (widgetId: string) => void;
-    };
-  }
-}
 
 export type OnboardingTurnstileStatus =
   | 'loading'

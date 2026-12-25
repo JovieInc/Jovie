@@ -8,7 +8,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import {
   catalogMismatchStatusEnum,
   catalogMismatchTypeEnum,
@@ -53,8 +52,6 @@ export const dspCatalogScans = pgTable(
 
 export type DspCatalogScan = typeof dspCatalogScans.$inferSelect;
 export type NewDspCatalogScan = typeof dspCatalogScans.$inferInsert;
-export const insertDspCatalogScanSchema = createInsertSchema(dspCatalogScans);
-export const selectDspCatalogScanSchema = createSelectSchema(dspCatalogScans);
 
 // ============================================================================
 // DSP Catalog Mismatches - Individual flagged items from a scan
@@ -102,7 +99,3 @@ export const dspCatalogMismatches = pgTable(
 
 export type DspCatalogMismatch = typeof dspCatalogMismatches.$inferSelect;
 export type NewDspCatalogMismatch = typeof dspCatalogMismatches.$inferInsert;
-export const insertDspCatalogMismatchSchema =
-  createInsertSchema(dspCatalogMismatches);
-export const selectDspCatalogMismatchSchema =
-  createSelectSchema(dspCatalogMismatches);

@@ -10,7 +10,9 @@
   ],
   "waivers": {
     "permission-denied": "The header has no permission or role gating; the detector matched the word plan in the Plan Your Next Release heading.",
-    "empty": "HomeSetupComplete takes no props and renders a fixed heading, one primary link and one secondary link; finished setup is no longer listed (JOV-12615), so there is no collection to empty.",
-    "long-content": "Every string in HomeSetupComplete is fixed product copy with no user or server data; the heading uses text-balance and the copy wraps inside max-w-xl, which the RtlDocument story covers."
+    "empty": "Without a profile or released music, HomeSetupComplete shows the fixed Plan Your Next Release state; with a catalog it renders HomeCatalogOverview, whose own stories cover empty groups.",
+    "long-content": "The fallback strings are fixed product copy; catalog titles render through HomeCatalogOverview, whose LongContent story covers long release and task titles.",
+    "loading": "While the release list loads HomeSetupComplete renders an empty aria-busy placeholder of the final column width, asserted in HomeSetupComplete.test.tsx; the story harness has no query client to hold a pending read.",
+    "offline": "HomeSetupComplete makes no request of its own; failed release reads fall back to the Plan Your Next Release state and failed task or analytics reads leave their group out, both covered in useHomeCatalog and HomeSetupComplete tests."
   }
 }

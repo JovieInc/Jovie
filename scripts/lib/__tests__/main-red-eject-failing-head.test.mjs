@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubLinear } from './helpers/linear-fake.mjs';
 
 const calls = [];
 let routes = {};
+let linear;
 vi.mock('../../../packages/api-client/gh.ts', () => ({
   runGh: vi.fn(async args => {
     const line = args.join(' ');
@@ -68,6 +70,11 @@ beforeEach(() => {
   calls.length = 0;
   dequeuePullRequest.mockClear();
   routes = {};
+  linear = stubLinear();
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe('failingRequiredChecks', () => {
@@ -179,6 +186,7 @@ describe('stuckHead failing-head pass', () => {
       'api graphql': queue(state, sha, 10, source),
       'check-runs': { check_runs: checks },
       'branch=main&event=push': mainCi(main),
+      'runs?event=merge_group&head_sha=': { workflow_runs: [] },
       'issues/23966/comments': {},
     };
   };
@@ -227,6 +235,11 @@ describe('stuckHead failing-head pass', () => {
     routes[`statuses/${PR_HEAD_SHA}`] = {};
     const out = await stuckHead({ doApply: true });
     expect(out).toMatchObject({ failingHead: true, dequeued: true });
+    expect(
+      calls.some(c =>
+        c.includes(`runs?event=merge_group&head_sha=${MERGE_GROUP_SHA}`)
+      )
+    ).toBe(true);
     expect(dequeuePullRequest).toHaveBeenCalledWith(
       expect.objectContaining({ number: 23966 })
     );
@@ -308,22 +321,23 @@ describe('stale queue-head-stuck alerts', () => {
     routes = {
       'api graphql': queue('AWAITING_CHECKS', MERGE_GROUP_SHA, 60),
       'check-runs': { check_runs: [] },
-      'labels=main-health-incident': [
-        alert(24100, 'queue-head-stuck:24099'),
-        alert(24200, 'queue-head-stuck:23966'),
-        alert(24300, 'eject:abc'),
-      ],
-      '-X PATCH': {},
-      '-X POST': {},
     };
+    const incident = key =>
+      linear.add({ title: `stuck (main-red-incident:${key})` });
+    const old = incident('queue-head-stuck:24099');
+    const own = incident('queue-head-stuck:23966');
+    const other = incident('unmergeable:24300');
     await stuckHead({ doApply: true });
-    const closes = calls.filter(c => c.includes('-X PATCH'));
-    expect(closes).toHaveLength(1);
-    expect(closes[0]).toContain('issues/24100');
-    expect(closes[0]).toContain('state=closed');
+    expect(linear.issues.map(i => i.stateId)).toEqual([
+      'state-backlog',
+      'state-backlog',
+      'state-done',
+    ]);
+    expect(old.stateId).toBe('state-done');
+    expect(other.comments).toEqual([]);
     // The current head's own alert gets a comment, not a duplicate issue.
-    expect(calls.some(c => c.includes('issues/24200/comments'))).toBe(true);
-    expect(calls.some(c => c.includes('title=queue head'))).toBe(false);
+    expect(own.comments).toHaveLength(1);
+    expect(linear.issues).toHaveLength(3);
   });
 });
 

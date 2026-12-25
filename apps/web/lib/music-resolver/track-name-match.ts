@@ -1,4 +1,5 @@
 import type { CatalogTrack, InHouseSources } from './in-house-contracts';
+import { readIsrcUrlRels } from './in-house-result';
 import {
   AUTO_MATCH_CONFIDENCE,
   scoreCatalogMatch,
@@ -136,16 +137,19 @@ export async function scoreTrackSearch(
 ) {
   const { anchor, isrc, tracks } = match;
   if (!anchor) return null;
-  const [byIsrc, rels] = isrc
+  const [byIsrc, relLookup] = isrc
     ? await Promise.all([
         sources.trackByIsrc(isrc, territory),
         sources.urlRelsForIsrc(isrc),
       ])
     : [[], []];
+  const musicbrainz = readIsrcUrlRels(relLookup);
+  const withheld = byIsrc.filter(hit => hit.provenance === 'deezer_unreadable');
   const compatible = [
     ...tracks,
     ...byIsrc.filter(
       hit =>
+        hit.provenance !== 'deezer_unreadable' &&
         hit.isrc?.toUpperCase() === isrc &&
         trackEvidenceAgrees(query, anchor, hit)
     ),
@@ -190,6 +194,17 @@ export async function scoreTrackSearch(
     anchor,
     isrc,
     confidence: score.confidence,
-    links: [...links, ...rels],
+    mbid: musicbrainz.mbid,
+    degraded: musicbrainz.degraded,
+    links: [
+      ...links,
+      ...musicbrainz.links,
+      ...withheld.map(({ provider, url, provenance, confidence }) => ({
+        provider,
+        url,
+        provenance,
+        confidence,
+      })),
+    ],
   };
 }

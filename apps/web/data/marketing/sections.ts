@@ -16,6 +16,8 @@
  * section = minor bump; removing/deprecating one = major bump + lifecycle field.
  */
 
+import { SINGLE_STAGE_GALLERY, STACKED_CAPTURE_DEMO } from './stageVariants';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Primitive enums / unions
 // ─────────────────────────────────────────────────────────────────────────────
@@ -104,7 +106,7 @@ export type VariantAlignment = 'centered' | 'left';
  * A variant is a typed tuple over orthogonal axes (prior-art §4 recommendation),
  * NOT an arbitrary name. The variant id is DERIVED mechanically from the tuple
  * (kebab): `{layout}[-{media}[-{mediaPosition}]][-{columns}{density?}`.
- * Examples: `hero/centered-phone`, `feature-grid/4-ledger`, `feature-split/phone-right`.
+ * Examples: `hero/centered-stage`, `feature-grid/4-ledger`, `feature-split/phone-right`.
  * No surveyed system types its variants; this is the Jovie delta that prevents
  * the shadcn/Relume variant-explosion failure mode (245 heroes, 311 features).
  */
@@ -442,16 +444,6 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         status: 'active',
       },
       {
-        id: 'centered-phone',
-        layout: 'centered',
-        media: 'phone',
-        alignment: 'centered',
-        chooseWhen:
-          'audience=artist AND recipe=artist-lp AND assetClass=product-screenshot tier≥1 (fallback when not claim-handle)',
-        exemplar: { route: '/artist-profiles', section: 'hero' },
-        status: 'active',
-      },
-      {
         id: 'left-phone',
         layout: 'split',
         media: 'phone',
@@ -469,8 +461,19 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         mediaPosition: 'right',
         alignment: 'left',
         chooseWhen:
-          'audience=general OR recipe=homepage AND assetClass=product-screenshot tier≥1',
+          'audience=general OR recipe=homepage AND assetClass=product-screenshot tier≥1; also the phone and panel kinds of MarketingFeatureHero (JOV-17951): copy left, the live product large on the right, a 430px phone on /smart-links and /product/pre-save, a 700px panel at 1.4x on the other /product/* feature pages',
         exemplar: { route: '/new', section: 'hero' },
+        status: 'active',
+      },
+      {
+        id: 'centered-stage',
+        layout: 'centered',
+        media: 'screenshot',
+        mediaPosition: 'bottom',
+        alignment: 'centered',
+        chooseWhen:
+          'centred copy over one full-width lit stage holding a full app screen (JOV-17951, wide kind of MarketingFeatureHero, for /product and the homepage; compact feature UI uses the phone or panel kind instead); auto-selected when audience=artist AND recipe=artist-lp AND assetClass=product-screenshot tier≥1 (fallback when not claim-handle; replaces centered-phone)',
+        exemplar: { route: '/product', section: 'hero' },
         status: 'active',
       },
       {
@@ -649,8 +652,8 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         media: 'none',
         alignment: 'left',
         chooseWhen:
-          'default for feature-grid; items.length=4 rendered as one ordered outcomes ledger (numbered rows, semantic <ol>) — the shipped /artist-profiles outcomes body',
-        exemplar: { route: '/artist-profiles', section: 'outcomes' },
+          'default for feature-grid; items.length=4 rendered as one ordered outcomes ledger (numbered rows, semantic <ol>) — the shipped /download body',
+        exemplar: { route: '/download', section: 'feature-grid' },
         status: 'active',
       },
       {
@@ -662,7 +665,6 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'centered',
         chooseWhen:
           'items.length=3 AND emphasis=high (breadth survey before depth)',
-        exemplar: { route: '/artist-notifications', section: 'benefits' },
         status: 'active',
       },
       {
@@ -673,7 +675,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         density: 'large',
         alignment: 'centered',
         chooseWhen: 'items.length=4 AND emphasis=medium',
-        exemplar: { route: '/pay', section: 'use-cases' },
+        exemplar: { route: '/launch', section: 'deeplinks' },
         status: 'active',
       },
       {
@@ -898,7 +900,6 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'left',
         chooseWhen:
           'explicit source-owned setup copy with screenshot rail right; no automatic selection',
-        exemplar: { route: '/artist-profiles', section: 'how-it-works' },
         status: 'active',
       },
       {
@@ -1176,8 +1177,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         density: 'large',
         alignment: 'centered',
         chooseWhen:
-          'recipe=pricing AND tiers.length≥2 (equal-weight tiers on the canonical pricing route)',
-        exemplar: { route: '/pricing', section: 'pricing' },
+          'tiers.length≥2 AND no tier is recommended (equal-weight tiers; no route uses this since JOV-17938)',
         status: 'active',
       },
       {
@@ -1188,8 +1188,8 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         density: 'large',
         alignment: 'centered',
         chooseWhen:
-          'recipe=homepage AND tiers.length≥2 AND Pro is recommended/highlighted (B2B C7: emphasized tier)',
-        exemplar: { route: '/new', section: 'pricing' },
+          'tiers.length≥2 AND the paid plan is recommended (B2B C7: emphasized tier; /pricing and homepage)',
+        exemplar: { route: '/pricing', section: 'pricing' },
         status: 'active',
       },
       {
@@ -1573,9 +1573,9 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'left',
         chooseWhen:
           'explicit source-owned demonstration gallery; no automatic selection',
-        exemplar: { route: '/artist-profiles', section: 'product-examples' },
         status: 'active',
       },
+      SINGLE_STAGE_GALLERY,
       {
         id: 'release-rail',
         layout: 'contained',
@@ -1636,8 +1636,8 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         density: 'large',
         alignment: 'left',
         chooseWhen:
-          'default for spec-wall; tiles.length=5 AND every tile carries a screenshot-registry visual (shipped /artist-notifications spec-wall body)',
-        exemplar: { route: '/artist-notifications', section: 'spec-wall' },
+          'default for spec-wall; tiles.length=5 AND every tile carries a screenshot-registry visual (shipped /solutions/artists spec-wall body)',
+        exemplar: { route: '/solutions/artists', section: 'spec-wall' },
         status: 'active',
       },
       {
@@ -1719,9 +1719,10 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         alignment: 'left',
         chooseWhen:
           'audience=artist AND media is a phone-framed capture demo (Jovie delta: capture is a product demo, not just a form)',
-        exemplar: { route: '/artist-profiles', section: 'capture' },
+        exemplar: { route: '/artist-notifications', section: 'capture' },
         status: 'active',
       },
+      STACKED_CAPTURE_DEMO,
       {
         id: 'email-only',
         layout: 'centered',

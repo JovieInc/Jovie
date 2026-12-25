@@ -15,7 +15,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import { discogReleases } from './content';
 import {
@@ -122,7 +121,7 @@ export const versionStacks = pgTable(
     }),
     check(
       'version_stacks_work_type_check',
-      drizzleSql`${t.workType}::text IN ('release', 'recording', 'photo')`
+      drizzleSql`${t.workType}::text IN ('release', 'recording', 'photo', 'kit_element', 'kept_shot')`
     ),
     check(
       'version_stacks_master_scope_check',
@@ -235,9 +234,6 @@ export const assetVersionEvents = pgTable(
     }).onDelete('cascade'),
   ]
 ).enableRLS();
-
-export const selectVersionStackSchema = createSelectSchema(versionStacks);
-export const selectAssetVersionSchema = createSelectSchema(assetVersions);
 
 export type VersionStack = typeof versionStacks.$inferSelect;
 export type NewVersionStack = typeof versionStacks.$inferInsert;

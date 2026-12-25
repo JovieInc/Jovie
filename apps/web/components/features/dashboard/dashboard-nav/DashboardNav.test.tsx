@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { AvailabilitySnapshotProvider } from '@/lib/availability/AvailabilitySnapshotProvider';
 import { NAVIGATION_DROP_OFF_MS } from '@/lib/tracking/navigation-telemetry';
 import {
   mockUseChatConversationsQuery,
@@ -11,6 +12,23 @@ import {
   renderDashboardNav,
   resetDashboardNavTestMocks,
 } from '@/tests/utils/dashboard-nav-test-support';
+
+const registeredDoors = vi.hoisted(() => new Set<string>());
+vi.mock('@/lib/availability/registry', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('@/lib/availability/registry')>();
+  const doors = new Proxy(actual.DOOR_REGISTRY.doors, {
+    getOwnPropertyDescriptor: (target, key) =>
+      registeredDoors.has(String(key))
+        ? {
+            value: { issue: 'JOV-17792' },
+            configurable: true,
+            enumerable: true,
+          }
+        : Reflect.getOwnPropertyDescriptor(target, key),
+  });
+  return { ...actual, DOOR_REGISTRY: { ...actual.DOOR_REGISTRY, doors } };
+});
 
 const runtimeUpdateState = vi.hoisted(() => ({ available: false }));
 vi.mock('@/components/shell/RuntimeUpdateProvider', () => ({
@@ -57,6 +75,34 @@ describe('Linear-scale density (founder lock 2026-09-25)', () => {
       'presence',
     ]);
     expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
+  });
+});
+
+describe('DashboardNav availability (JOV-17792)', () => {
+  const railIds = () =>
+    Array.from(document.querySelectorAll('[data-navigation-item-id]')).map(
+      element => element.getAttribute('data-navigation-item-id')
+    );
+
+  it('omits a hidden rail door until the snapshot certifies it', () => {
+    const door = 'nav:sidebar-customer:tasks';
+    registeredDoors.add(door);
+    try {
+      const hidden = renderDashboardNav({ renderFn: render });
+      expect(railIds()).not.toContain('tasks');
+      hidden.unmount();
+      renderDashboardNav({
+        renderFn: ui =>
+          render(
+            <AvailabilitySnapshotProvider snapshot={{ [door]: true }}>
+              {ui}
+            </AvailabilitySnapshotProvider>
+          ),
+      });
+      expect(railIds()).toContain('tasks');
+    } finally {
+      registeredDoors.delete(door);
+    }
   });
 });
 

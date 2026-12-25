@@ -52,7 +52,7 @@ export function DataPrivacySection({
       )}
 
       <SettingsPanel>
-        <div className='px-4 py-4 sm:px-5'>
+        <div className='py-2'>
           <SettingsActionRow
             icon={<Download className='h-4 w-4' aria-hidden />}
             title='Export your data'
@@ -72,7 +72,7 @@ export function DataPrivacySection({
       </SettingsPanel>
 
       <SettingsPanel>
-        <div className='px-4 py-4 sm:px-5'>
+        <div className='py-2'>
           <SettingsActionRow
             icon={<Trash2 className='h-4 w-4' aria-hidden />}
             title='Delete your account'
@@ -80,7 +80,7 @@ export function DataPrivacySection({
             description='Permanently remove your account, profile, contacts, and all associated data. This action cannot be undone.'
             action={
               <Button
-                variant='destructive'
+                variant='secondary'
                 onClick={() => setDeleteDialogOpen(true)}
                 className='w-full shrink-0 sm:w-auto'
               >

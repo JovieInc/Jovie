@@ -43,7 +43,8 @@ describe('SettingsPaymentsSection', () => {
       name: 'Connect Stripe',
     });
     expect(connectButton).toBeEnabled();
-    expect(connectButton.closest('.px-4')).toHaveClass('py-4', 'sm:px-5');
+    expect(connectButton.closest('[data-settings-panel-body]')).not.toBeNull();
+    expect(connectButton.closest('.px-4')).toBeNull();
   });
 
   it('keeps the load error recoverable through the same panel action', async () => {

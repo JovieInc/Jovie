@@ -223,7 +223,7 @@ describe('cold composition selection', () => {
     const copy = {
       channel: 'email' as const,
       subject: 'A page for you',
-      body: 'Hey,\n\nHere is the page: https://jov.ie/claim/tok\n\nTim',
+      body: 'Hey,\n\nHere is the page. Want it?\nhttps://jov.ie/claim/tok\n\nTim',
     };
     const revision = outboundCopyRevision(targetRevision, copy);
     const ledger = [
@@ -249,6 +249,27 @@ describe('cold composition selection', () => {
         },
       }).message
     ).toBeNull();
+  });
+  it('hides a saved edit that drops the single yes/no ask (JOV-17768)', () => {
+    const lead = facts({ certified: true });
+    const targetRevision = outboundTargetRevision(target(lead));
+    const copy = {
+      channel: 'email' as const,
+      subject: 'A page for you',
+      body: 'Hey,\n\nHere is the page: https://jov.ie/claim/tok\n\nTim',
+    };
+    const revision = outboundCopyRevision(targetRevision, copy);
+    const ledger = [
+      {
+        evidenceKey: outboundCopyEvidenceKey(lead.id),
+        evidenceRevision: revision,
+        decision: 'yes',
+        snapshot: { ...copy, targetRevision },
+        actorUserId: null,
+        createdAt: NOW,
+      },
+    ];
+    expect(coldRow({ ledger }).message).toBeNull();
   });
   it('preserves DM copy and does not apply the email contract to it', () => {
     const lead = facts({

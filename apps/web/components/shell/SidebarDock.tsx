@@ -18,8 +18,11 @@ import type { WhatsNewEntry } from '@/lib/whats-new';
 // Cards load on demand into slots that render at once, for the card FLIP.
 // `loading` gives each card its own Suspense boundary. Without it a card that
 // mounts after hydration suspends the whole shell and hides the open page.
-const InstallBanner = dynamic(
-  () => import('./InstallBanner').then(mod => ({ default: mod.InstallBanner })),
+const DockInstallCard = dynamic(
+  () =>
+    import('./SidebarDockCards').then(mod => ({
+      default: mod.DockInstallCard,
+    })),
   { loading: () => null }
 );
 const DockUpdateCard = dynamic(
@@ -43,7 +46,6 @@ export interface SidebarDockStatus {
 export interface SidebarDockProps {
   readonly userId: string;
   readonly collapsed?: boolean;
-  readonly penRail?: boolean;
   readonly enabled?: boolean;
   /** The desktop app's one update control; absent in web builds. */
   readonly updateControl?: SidebarDockUpdateControl;
@@ -73,11 +75,14 @@ export function sidebarDockSeenKey(userId: string): string {
   return `jovie.sidebarDock.${encodeURIComponent(userId)}.seenRelease`;
 }
 
+export function sidebarDockDismissedUpdateKey(userId: string): string {
+  return `jovie.sidebarDock.${encodeURIComponent(userId)}.dismissedUpdate`;
+}
+
 /** One owner for order, persistence and the icon-only user-menu status. */
 export function SidebarDock({
   userId,
   collapsed = false,
-  penRail = false,
   enabled = true,
   updateControl,
   release,
@@ -272,16 +277,11 @@ export function SidebarDock({
         ref={regionRef}
         data-sidebar-dock='true'
         aria-label='Sidebar Dock'
-        className={
-          penRail && !collapsed
-            ? 'sidebar-editorial-slot'
-            : 'flex shrink-0 flex-col gap-1 overflow-visible px-3 pb-(--space-2-5) empty:pb-0'
-        }
+        className='flex shrink-0 flex-col gap-1 overflow-visible px-3 pb-(--space-2-5) empty:pb-0'
       >
         {!collapsed && showUpdate && selected('update') ? (
           <div data-dock-slot='update'>
             <DockUpdateCard
-              penRail={penRail}
               onDismiss={
                 updateControl?.onDismiss &&
                 (() => {
@@ -297,13 +297,7 @@ export function SidebarDock({
         {!collapsed && showRelease && release && selected('release') ? (
           <div data-dock-slot='whats-new'>
             <DockWhatsNewCard
-              penRail={penRail}
               title={release.title}
-              deck={
-                release.summary.trim() !== release.title.trim()
-                  ? release.summary.trim()
-                  : undefined
-              }
               onOpen={markSeen}
               onDismiss={() => {
                 returnFocus();
@@ -313,21 +307,14 @@ export function SidebarDock({
           </div>
         ) : null}
         {!collapsed && install && selected('install') ? (
-          <div data-dock-slot='install' data-dock-card='install'>
-            <InstallBanner
-              open
+          <div data-dock-slot='install'>
+            <DockInstallCard
+              isIOS={install.isIOS}
+              onInstall={install.onInstall}
               onDismiss={() => {
                 returnFocus();
                 install.onDismiss();
               }}
-              onCta={install.onInstall}
-              title='Install Jovie'
-              description={
-                install.isIOS
-                  ? 'In Safari, tap Share, then Add to Home Screen.'
-                  : 'Open Jovie from your home screen.'
-              }
-              ctaLabel={install.isIOS ? 'Got it' : 'Install'}
             />
           </div>
         ) : null}

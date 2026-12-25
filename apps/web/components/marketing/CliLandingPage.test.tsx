@@ -34,7 +34,7 @@ describe('CliLandingPage certificate', () => {
     expect(
       screen.getByRole('region', { name: 'Make A Smart Link Command' })
     ).toBeInTheDocument();
-    const reference = screen.getByRole('region', { name: 'CLI Reference' });
+    const reference = screen.getByRole('region', { name: 'CLI reference' });
     for (const { command } of CLI_DOCUMENTED_COMMANDS) {
       expect(within(reference).getAllByText(command)).toHaveLength(1);
     }

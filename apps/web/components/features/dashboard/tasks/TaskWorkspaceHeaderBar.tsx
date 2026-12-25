@@ -3,7 +3,6 @@
 import { Button, Input } from '@jovie/ui';
 import { ArrowDown, ArrowUp, Plus, Settings2 } from 'lucide-react';
 import { type FormEvent, useEffect, useRef } from 'react';
-import { AppSegmentControl } from '@/components/atoms/AppSegmentControl';
 import {
   TableFilterDropdown,
   type TableFilterDropdownCategory,
@@ -32,21 +31,11 @@ const TASK_TOOLBAR_ICON_BUTTON_CLASSNAME = cn(
   'sm:before:w-7'
 );
 
-export type TaskSubviewId = 'all' | 'mine' | 'jovie';
-
-export interface TaskSubviewOption {
-  readonly id: TaskSubviewId;
-  readonly label: string;
-  readonly count: number;
-}
-
 export interface TaskWorkspaceHeaderBarProps {
   readonly mode: 'default' | 'create';
   readonly draftTitle: string;
+  /** Open tasks; the list itself splits them into Yours and Jovie is doing. */
   readonly taskCount: number;
-  readonly subviews: ReadonlyArray<TaskSubviewOption>;
-  readonly activeSubview: TaskSubviewId;
-  readonly onSubviewChange: (subview: TaskSubviewId) => void;
   readonly onDraftTitleChange: (value: string) => void;
   readonly onCancelCreate: () => void;
   readonly onSubmitCreate: (event: FormEvent<HTMLFormElement>) => void;
@@ -85,9 +74,6 @@ export function TaskWorkspaceHeaderBar({
   canSelectNext = false,
   onSelectPrevious,
   onSelectNext,
-  subviews,
-  activeSubview,
-  onSubviewChange,
 }: Readonly<TaskWorkspaceHeaderBarProps>) {
   const createFormId = 'task-workspace-create-form';
   const draftInputRef = useRef<HTMLInputElement>(null);
@@ -115,12 +101,11 @@ export function TaskWorkspaceHeaderBar({
         />
       </form>
     ) : (
-      <TaskSubviewTabs
-        subviews={subviews}
-        activeSubview={activeSubview}
-        onSubviewChange={onSubviewChange}
-        taskCount={taskCount}
-      />
+      <div className='flex h-full items-center'>
+        <span className='text-3xs font-semibold tabular-nums text-tertiary-token'>
+          {taskCount === 1 ? '1 Open Task' : `${taskCount} Open Tasks`}
+        </span>
+      </div>
     );
 
   const primaryAction = (
@@ -132,9 +117,6 @@ export function TaskWorkspaceHeaderBar({
       onClick={mode === 'create' ? undefined : onCreateTask}
       className={TASK_TOOLBAR_TEXT_BUTTON_CLASSNAME}
     >
-      {mode === 'default' ? (
-        <Plus className='h-3.5 w-3.5' aria-hidden='true' />
-      ) : null}
       {mode === 'create' ? 'Create' : 'New Task'}
     </Button>
   );
@@ -163,7 +145,14 @@ export function TaskWorkspaceHeaderBar({
           shortcutHint='S'
           buttonClassName={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
         />
-        {primaryAction}
+        <PageToolbarActionButton
+          ariaLabel='New Task'
+          label='New Task'
+          tooltipLabel='New Task'
+          onClick={onCreateTask}
+          iconOnly
+          icon={<Plus className='h-3.5 w-3.5' />}
+        />
         <DisplayMenuDropdown
           viewMode={viewMode}
           availableViewModes={['board', 'list']}
@@ -219,62 +208,11 @@ export function TaskWorkspaceHeaderBar({
         start={toolbarStart}
         end={toolbarEnd}
         className='h-(--app-shell-header-height) min-h-(--app-shell-header-height) max-sm:px-4'
-        startClassName='overflow-visible'
+        startClassName={
+          mode === 'create' ? 'overflow-visible' : 'overflow-y-hidden'
+        }
         endClassName='gap-0.5'
       />
     </div>
-  );
-}
-
-export function TaskSubviewTabs({
-  subviews,
-  activeSubview,
-  onSubviewChange,
-  taskCount,
-  className,
-}: Readonly<{
-  subviews: ReadonlyArray<TaskSubviewOption>;
-  activeSubview: TaskSubviewId;
-  onSubviewChange: (subview: TaskSubviewId) => void;
-  taskCount?: number;
-  className?: string;
-}>) {
-  if (subviews.length === 0) {
-    return (
-      <div className={cn('flex h-full items-center', className)}>
-        {typeof taskCount === 'number' ? (
-          <span className='text-3xs font-semibold text-tertiary-token'>
-            {taskCount === 1 ? '1 Task' : `${taskCount} Tasks`}
-          </span>
-        ) : null}
-      </div>
-    );
-  }
-
-  const activeSubviewIsEmpty = subviews.some(
-    subview => subview.id === activeSubview && subview.count === 0
-  );
-
-  return (
-    <AppSegmentControl<TaskSubviewId>
-      value={activeSubview}
-      onValueChange={onSubviewChange}
-      aria-label='Task Subviews'
-      layout='hug'
-      className={className}
-      options={subviews.map(subview => ({
-        value: subview.id,
-        label: (
-          <span className='inline-flex min-w-0 items-center gap-1.5'>
-            <span>{subview.label}</span>
-            {subview.id !== 'all' || !activeSubviewIsEmpty ? (
-              <span className='text-3xs tabular-nums opacity-70'>
-                {subview.count}
-              </span>
-            ) : null}
-          </span>
-        ),
-      }))}
-    />
   );
 }

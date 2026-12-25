@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import {
+  PROFILE_STAGE,
   PROFILE_STATE_TILES,
   type ProfileStateTile,
   SHIPPED_SITES_SHOWCASE_COPY,
 } from '@/data/marketingShowcaseSpecCopy';
 import { cn } from '@/lib/utils';
+import { ArtistProfileProductStage } from './artist-profile/ArtistProfileProductStage';
 import { ArtistProfileSectionHeader } from './artist-profile/ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from './artist-profile/ArtistProfileSectionShell';
 import { ProductScreenshotFrame } from './ProductScreenshotFrame';
@@ -14,6 +16,8 @@ import './MarketingShippedSitesShowcase.css';
 
 interface MarketingShippedSitesShowcaseProps {
   readonly testId?: string;
+  /** `stage` shows one whole profile instead of three state tiles. */
+  readonly layout?: 'tiles' | 'stage';
 }
 
 function ProfileStateCard({
@@ -52,7 +56,29 @@ function ProfileStateCard({
  */
 export function MarketingShippedSitesShowcase({
   testId = 'marketing-shipped-sites-showcase',
+  layout = 'tiles',
 }: Readonly<MarketingShippedSitesShowcaseProps>) {
+  if (layout === 'stage') {
+    return (
+      <ArtistProfileSectionShell
+        sectionId='product-gallery'
+        sectionVariant='single-stage'
+        sectionOwner='apps/web/components/marketing/MarketingShippedSitesShowcase.tsx'
+        sectionOccurrence='product-examples'
+        penContractId={MARKETING_PEN_CONTRACT_IDS.section.productGallery}
+      >
+        <div data-testid={testId}>
+          <ArtistProfileSectionHeader
+            align='left'
+            headline={SHIPPED_SITES_SHOWCASE_COPY.headline}
+            body={SHIPPED_SITES_SHOWCASE_COPY.stageBody}
+          />
+          <ArtistProfileProductStage size='wide' {...PROFILE_STAGE} />
+        </div>
+      </ArtistProfileSectionShell>
+    );
+  }
+
   const [lead, ...rest] = PROFILE_STATE_TILES;
   return (
     <ArtistProfileSectionShell

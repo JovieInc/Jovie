@@ -120,6 +120,60 @@ describe('approval queue: producers and dedupe', () => {
     expect(open.map(item => item.sourceRef)).toEqual(['b']);
   });
 
+  it('keeps a dropped item while a decision holds its lease, then records it', async () => {
+    const { queue, source, memory } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const [item] = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    await queue.claim(item!.id, 'decide-1', 60_000);
+    // The decision changed the source first (a Linear label came off).
+    source.set([]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    expect(memory.items.get(item!.id)?.state).toBe('open');
+    const outcome = await queue.recordAction({
+      itemId: item!.id,
+      decision: 'approve',
+      via: 'app',
+      holder: 'decide-1',
+    });
+    expect(outcome.outcome).toBe('recorded');
+    expect(memory.items.get(item!.id)?.state).toBe('decided');
+  });
+
+  it('keeps a dropped item when the decision claims it after the refill read', async () => {
+    const { queue, source, memory } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const [item] = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    // The refill has read its open items; the decision claims and changes
+    // the source while the producer's read is in flight.
+    source.produce.mockImplementationOnce(async () => {
+      await queue.claim(item!.id, 'decide-1', 60_000);
+      return [];
+    });
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    expect(memory.items.get(item!.id)).toMatchObject({
+      state: 'open',
+      claimedBy: 'decide-1',
+    });
+    const outcome = await queue.recordAction({
+      itemId: item!.id,
+      decision: 'approve',
+      via: 'app',
+      holder: 'decide-1',
+    });
+    expect(outcome.outcome).toBe('recorded');
+  });
+
+  it('expires a dropped item once its decision lease lapses', async () => {
+    const { queue, source, memory, advance } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const [item] = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    await queue.claim(item!.id, 'decide-1', 60_000);
+    source.set([]);
+    advance(60_001);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    expect(memory.items.get(item!.id)?.state).toBe('expired');
+  });
+
   it('keeps open items and reports the issue when a source fails', async () => {
     const { queue, source } = setup([ask('a')]);
     await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
@@ -310,6 +364,60 @@ describe('approval queue: claims and leases', () => {
     expect(await queue.release(item!.id, 'session-2')).toBe(false);
     expect(await queue.release(item!.id, 'session-1')).toBe(true);
     expect(await queue.claim(item!.id, 'session-2')).not.toBeNull();
+  });
+});
+
+describe('approval queue: source closes', () => {
+  const close = {
+    state: 'expired',
+    decision: null,
+    decidedVia: 'default',
+    audit: {
+      decidedBy: 'system:summer-card-sync',
+      content: null,
+      note: 'fleet: superseded',
+      traceparent: null,
+    },
+  } as const;
+
+  it('closes the open item for a source ref with its audit line', async () => {
+    const { queue, memory } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const closed = await queue.closeForSource({
+      identity: OVIE_FOUNDER_QUEUE,
+      source: 'summer',
+      sourceRef: 'a',
+      close,
+    });
+    expect(closed).toMatchObject({
+      state: 'expired',
+      decision: null,
+      decidedVia: 'default',
+      decidedAt: new Date(T0).toISOString(),
+    });
+    expect(await queue.listOpen(OVIE_FOUNDER_QUEUE)).toEqual([]);
+    const [event] = memory.eventsOfType('approval.item.closed');
+    expect(event?.payload).toMatchObject({
+      action: 'cancel',
+      decidedVia: 'default',
+      decidedBy: 'system:summer-card-sync',
+      note: 'fleet: superseded',
+    });
+  });
+
+  it('returns null when nothing is open, and a repeat closes nothing', async () => {
+    const { queue, memory } = setup([ask('a')]);
+    const input = {
+      identity: OVIE_FOUNDER_QUEUE,
+      source: 'summer',
+      sourceRef: 'a',
+      close,
+    } as const;
+    expect(await queue.closeForSource(input)).toBeNull();
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    expect(await queue.closeForSource(input)).not.toBeNull();
+    expect(await queue.closeForSource(input)).toBeNull();
+    expect(memory.eventsOfType('approval.item.closed')).toHaveLength(1);
   });
 });
 

@@ -9,7 +9,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { creatorProfiles } from './profiles';
 
 // Enums for tour dates
@@ -123,10 +122,6 @@ export const tourDates = pgTable(
     ),
   })
 );
-
-// Schema validations
-export const insertTourDateSchema = createInsertSchema(tourDates);
-export const selectTourDateSchema = createSelectSchema(tourDates);
 
 // Types
 export type TourDate = typeof tourDates.$inferSelect;

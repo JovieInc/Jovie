@@ -11,7 +11,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { creatorProfiles } from './profiles';
 
 // Tip audience source enum
@@ -66,10 +65,6 @@ export const tipAudience = pgTable(
       .where(drizzleSql`unsubscribed = false`),
   })
 );
-
-// Schema validations
-export const insertTipAudienceSchema = createInsertSchema(tipAudience);
-export const selectTipAudienceSchema = createSelectSchema(tipAudience);
 
 // Types
 export type TipAudienceMember = typeof tipAudience.$inferSelect;

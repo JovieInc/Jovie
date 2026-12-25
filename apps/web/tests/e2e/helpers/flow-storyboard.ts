@@ -17,8 +17,7 @@ const frames: Frame[] = [];
 const landmarks = {
   home: '[data-testid="homepage-primary-cta"]',
   claim: '[data-testid="onboarding-confirm-handle"]',
-  preview:
-    '[data-catalog-releases]:not([data-catalog-releases="0"]), [data-testid="onboarding-profile-peek-strip"]',
+  preview: '[data-testid="onboarding-music-step"][data-music-state="ready"]',
   composer: '[aria-label="Chat message input" i]',
   recovery: '[data-auth-shell-hydrated="true"] [role="alert"]:not(:empty)',
   code: '[data-auth-email-code-step="code"]',

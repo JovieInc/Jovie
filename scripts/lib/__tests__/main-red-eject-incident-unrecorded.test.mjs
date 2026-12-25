@@ -1,9 +1,10 @@
 // Regression for 2026-12-22 17:28-17:58Z: repository Issues were disabled, so
 // the stuck-head incident write returned HTTP 410 and Main Red Eject crashed on
 // every wake before it dequeued the UNMERGEABLE head (#29455) while every merge
-// group stacked behind it failed. Incident records are best-effort: the dequeue
-// still runs and the run still ends red.
+// group stacked behind it failed. Records now live in Linear (JOV-16268) and are
+// best-effort: the dequeue still runs, and the run ends red when nothing was recorded.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubLinear } from './helpers/linear-fake.mjs';
 
 const ghCalls = [];
 const backendCalls = [];
@@ -45,6 +46,7 @@ const queuedEntry = {
 };
 
 let markerFn;
+let linear;
 
 vi.mock('../../../packages/api-client/gh.ts', () => ({
   runGh: vi.fn(async args => {
@@ -84,7 +86,6 @@ vi.mock('../../../packages/api-client/gh.ts', () => ({
           }),
         },
       ]);
-    if (line.includes('labels=main-health-incident')) return okJson([]);
     if (line.includes('/issues -f') || line.includes('issues -f title='))
       return ISSUES_DISABLED;
     if (line.includes('-X POST')) return okJson({});
@@ -134,12 +135,17 @@ beforeEach(() => {
   backendCalls.length = 0;
   vi.stubEnv('GH_TOKEN', 'installation-token');
   vi.stubEnv('GITHUB_REPOSITORY', 'JovieInc/Jovie');
+  linear = stubLinear();
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe('stuck-head dequeue when incident records cannot be written', () => {
-  it('dequeues a head stuck past the alert threshold although Issues are disabled, and still fails the run', async () => {
+  it('dequeues a head stuck past the alert threshold although records cannot be written, and still fails the run', async () => {
+    linear.down = true;
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const before = process.exitCode;
     try {
@@ -162,6 +168,26 @@ describe('stuck-head dequeue when incident records cannot be written', () => {
     } finally {
       process.exitCode = before;
       error.mockRestore();
+    }
+  });
+
+  it('records both incidents in Linear while GitHub Issues are disabled, and the run passes', async () => {
+    const before = process.exitCode;
+    try {
+      const out = await stuckHead({ doApply: true, now: NOW });
+      expect(out).toMatchObject({ dequeued: true });
+      expect(linear.issues.map(issue => issue.title).sort()).toEqual([
+        expect.stringMatching(
+          /^queue head #29455 UNMERGEABLE .*\(main-red-incident:unmergeable:29455\)$/
+        ),
+        expect.stringMatching(
+          /^queue head #29455 stuck .*\(main-red-incident:queue-head-stuck:29455\)$/
+        ),
+      ]);
+      expect(ghCalls.filter(line => /\/issues -f/.test(line))).toEqual([]);
+      expect(process.exitCode).toBeUndefined();
+    } finally {
+      process.exitCode = before;
     }
   });
 });

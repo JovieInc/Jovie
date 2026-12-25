@@ -9,7 +9,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import { chatMessageRoleEnum, chatTurnStatusEnum } from './enums';
 import { creatorProfiles } from './profiles';
@@ -222,21 +221,6 @@ export const chatAuditLog = pgTable(
     createdAtIdx: index('idx_chat_audit_log_created_at').on(table.createdAt),
   })
 );
-
-// Schema validations
-export const insertChatConversationSchema =
-  createInsertSchema(chatConversations);
-export const selectChatConversationSchema =
-  createSelectSchema(chatConversations);
-
-export const insertChatMessageSchema = createInsertSchema(chatMessages);
-export const selectChatMessageSchema = createSelectSchema(chatMessages);
-
-export const insertChatTurnSchema = createInsertSchema(chatTurns);
-export const selectChatTurnSchema = createSelectSchema(chatTurns);
-
-export const insertChatAuditLogSchema = createInsertSchema(chatAuditLog);
-export const selectChatAuditLogSchema = createSelectSchema(chatAuditLog);
 
 // Types
 export type ChatConversation = typeof chatConversations.$inferSelect;

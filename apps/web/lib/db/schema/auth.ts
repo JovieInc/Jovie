@@ -8,7 +8,6 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { ACCOUNT_CLASSES } from '@/lib/accounts/account-class';
 import { themeModeEnum, userStatusLifecycleEnum } from './enums';
 
@@ -97,10 +96,6 @@ export const userSettings = pgTable('user_settings', {
   oviePrivacyLockedAt: timestamp('ovie_privacy_locked_at'),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
-
-// Schema validations
-export const insertUserSchema = createInsertSchema(users);
-export const selectUserSchema = createSelectSchema(users);
 
 // Types
 export type User = typeof users.$inferSelect;

@@ -58,8 +58,8 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe('SidebarDock cards on the shared inset panel', () => {
-  it('puts What’s new on the shared gradient panel with its name, link and dismiss', async () => {
+describe('SidebarDock cards on the sidebar surface', () => {
+  it('shows What’s new as one quiet line with one action and a dismiss', async () => {
     const { container } = render(
       <SidebarDock userId='one' release={release} />
     );
@@ -72,31 +72,24 @@ describe('SidebarDock cards on the shared inset panel', () => {
     const card = await screen.findByRole('region', { name: "What's New" });
     expect(card.tagName).toBe('SECTION');
     expect(card).toHaveAttribute('data-dock-card', 'whats-new');
-    expect(card).toHaveAttribute('data-slot', 'inset-panel');
-    expect(card).toHaveAttribute('data-tone', 'gradient');
-    expect(card).toHaveClass(
-      'p-1',
-      'bg-surface-elevated',
-      'bg-linear-to-br',
-      'from-accent-subtle'
-    );
+    // No fill, border, gradient or image: the sidebar's own surface.
+    expect(card).toHaveClass('h-8', 'text-xs', 'text-secondary-token');
+    expect(card.className).not.toMatch(/\b(bg-|border|from-|shadow)/);
 
-    // One link carries the full name and the changelog destination.
+    // One line of text, truncated rather than wrapped.
+    const text = card.querySelector('[data-dock-card-text]');
+    expect(text).toHaveClass('truncate');
+    expect(text).toHaveTextContent('Your latest releases');
+
+    // One quiet action carries the changelog destination.
     const link = within(card).getByRole('link', {
-      name: /What's new\s*Your latest releases/,
+      name: 'Read update: Your latest releases',
     });
+    expect(link).toHaveTextContent('Read');
     expect(link).toHaveAttribute('href', '/changelog');
     expect(link).toHaveAttribute('data-prefetch', 'false');
-    // The link is the row: gutter, fixed icon column, right-aligned trailing.
-    expect(link).toHaveAttribute('data-slot', 'inset-panel-row');
-    expect(link).toHaveClass('h-8', 'px-(--space-2-5)');
-    expect(link.querySelector('[data-slot="inset-panel-icon"]')).toHaveClass(
-      'w-4',
-      'shrink-0'
-    );
-    expect(
-      link.querySelector('[data-slot="inset-panel-trailing"]')
-    ).toHaveClass('ms-auto');
+    expect(link).not.toHaveClass('bg-btn-primary');
+    expect(within(card).getAllByRole('button')).toHaveLength(1);
     await expectNoA11yViolations(container);
 
     fireEvent.click(
@@ -127,8 +120,7 @@ describe('SidebarDock cards on the shared inset panel', () => {
     );
 
     const card = await screen.findByRole('region', { name: 'App Update' });
-    expect(card).toHaveAttribute('data-slot', 'inset-panel');
-    expect(card).toHaveAttribute('data-tone', 'gradient');
+    expect(card.className).not.toMatch(/\b(bg-|border|from-|shadow)/);
 
     // One fixed 32px region holds the updater control and sizes it to 32px.
     const slot = card.querySelector('[data-dock-update-slot]');
@@ -175,31 +167,21 @@ describe('SidebarDock cards on the shared inset panel', () => {
   });
 });
 
-it('selects the Pen launch card and remembers its dismissal', async () => {
+it('shows the install card as one line and routes its action', async () => {
+  const install = { onInstall: vi.fn(), onDismiss: vi.fn() };
   const { container, rerender } = render(
-    <SidebarDock
-      userId='one'
-      penRail
-      release={{
-        ...release,
-        summary:
-          'When signups are open, the link takes you to artist profile claim.',
-      }}
-    />
+    <SidebarDock userId='one' install={install} />
   );
-  const link = await screen.findByRole('link', {
-    name: /Read update: Your latest releases/,
-  });
-  expect(link).toHaveTextContent('Read update');
-  expect(
-    screen.getByText(
-      'When signups are open, the link takes you to artist profile claim.'
-    )
-  ).toBeVisible();
-  const dock = container.querySelector('[data-sidebar-dock]');
-  fireEvent.click(screen.getByRole('button', { name: "Dismiss What's New" }));
-  expect(link).not.toBeInTheDocument();
-  rerender(<SidebarDock userId='one' penRail release={release} />);
-  expect(container.querySelector('[data-sidebar-dock]')).toBe(dock);
-  expect(screen.queryByRole('link', { name: /Read update/ })).toBeNull();
+  const card = await screen.findByRole('region', { name: 'Install Jovie' });
+  expect(card.className).not.toMatch(/\b(bg-|border|from-|shadow)/);
+  fireEvent.click(within(card).getByRole('button', { name: 'Install' }));
+  expect(install.onInstall).toHaveBeenCalledOnce();
+  await expectNoA11yViolations(container);
+
+  rerender(<SidebarDock userId='one' install={{ ...install, isIOS: true }} />);
+  const ios = await screen.findByRole('region', { name: 'Install Jovie' });
+  expect(ios).toHaveTextContent('Share, then Add to Home Screen');
+  expect(within(ios).getAllByRole('button')).toHaveLength(1);
+  fireEvent.click(within(ios).getByRole('button', { name: 'Dismiss install' }));
+  expect(install.onDismiss).toHaveBeenCalledOnce();
 });

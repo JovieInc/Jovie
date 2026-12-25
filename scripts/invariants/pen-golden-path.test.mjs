@@ -25,7 +25,9 @@ test('the committed Golden Path manifest lists every certified surface and passe
   const smartlink = manifest.frames.find(
     f => f.sectionId === 'smartlink/release'
   );
-  assert.equal(smartlink?.route, '/tim/wheels-up');
+  assert.equal(smartlink?.route, '/tim/take-me-over-with-tim-white');
+  // The design is phone width (JOV-16531): never pair it with a desktop page.
+  assert.equal(smartlink?.viewport, 430);
   const chat = manifest.frames.find(f => f.sectionId === 'chat/app-chat');
   assert.equal(chat?.auth, 'required');
   const onboarding = manifest.frames.find(

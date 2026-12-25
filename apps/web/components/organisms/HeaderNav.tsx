@@ -7,6 +7,7 @@ import { ArrowUpRight, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import {
   type CSSProperties,
+  type ReactNode,
   useCallback,
   useEffect,
   useRef,
@@ -64,11 +65,8 @@ export interface HeaderNavProps {
   readonly marketingPathname?: string | null;
   readonly showContactLink?: boolean;
   readonly penContractId?: MarketingPenContractId;
-  /**
-   * Icon-only logo reveals the wordmark on hover/focus (spin + slide).
-   * Only meaningful with `logoVariant='icon'`.
-   */
-  readonly logoReveal?: boolean;
+  /** Replaces the logo link. Homepage only, temporary (JOV-17949). */
+  readonly logo?: ReactNode;
 }
 
 /** Scroll distance (px) before the docked header fades in its glass layer. */
@@ -119,7 +117,7 @@ export interface HeaderNavCta {
 export interface HeaderNavLinkItem {
   readonly href: string;
   readonly label: string;
-  readonly treatment?: 'wordmark' | 'leading';
+  readonly treatment?: 'leading';
 }
 
 export type { HeaderFlyoutMenu };
@@ -208,7 +206,7 @@ function GlassAuthActions({
   hidePublicCta?: boolean;
 }>) {
   return (
-    <div className='flex items-center gap-1'>
+    <div className='flex items-center gap-4'>
       {showContactLink ? (
         <Link
           href={APP_ROUTES.SUPPORT}
@@ -365,7 +363,7 @@ export function HeaderNav({
   marketingPathname,
   showContactLink = true,
   penContractId,
-  logoReveal = false,
+  logo,
 }: HeaderNavProps = {}) {
   const headerRef = useRef<HTMLElement | null>(null);
   const closeFlyoutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -508,14 +506,10 @@ export function HeaderNav({
   const hasMobileNavLinks =
     !hideNav && !hideDesktopNav && !!mobileLinks?.length;
   const leadingMarketingLinks = isMarketingGlass
-    ? navLinks?.filter(
-        link => link.treatment === 'wordmark' || link.treatment === 'leading'
-      )
+    ? navLinks?.filter(link => link.treatment === 'leading')
     : undefined;
   const trailingNavLinks = isMarketingGlass
-    ? navLinks?.filter(
-        link => link.treatment !== 'wordmark' && link.treatment !== 'leading'
-      )
+    ? navLinks?.filter(link => link.treatment !== 'leading')
     : navLinks;
   const renderNavLinks = (
     links: ReadonlyArray<HeaderNavLinkItem> | undefined
@@ -526,12 +520,7 @@ export function HeaderNav({
         href={link.href}
         current={marketingPathname === link.href}
         label={link.label}
-        className={cn(
-          navLinkClass,
-          isMarketingGlass &&
-            link.treatment === 'wordmark' &&
-            'marketing-glass-header__brand-wordmark'
-        )}
+        className={navLinkClass}
       />
     ));
   const navLinksMarkup = hasDesktopNavLinks ? (
@@ -591,9 +580,6 @@ export function HeaderNav({
     _containerSize === 'homepage'
       ? 'flex h-(--linear-header-height) w-full items-center gap-3 sm:gap-4 md:gap-6'
       : 'flex h-(--linear-header-height) w-full items-center gap-6';
-  const hasDesktopWordmark =
-    hasDesktopNavLinks &&
-    !!leadingMarketingLinks?.some(link => link.treatment === 'wordmark');
   return (
     <>
       {isDocked ? (
@@ -611,7 +597,6 @@ export function HeaderNav({
           data-pen-contract={penContractId}
           data-presentation={presentation}
           data-scrolled={isScrolled ? 'true' : undefined}
-          data-brand-lockup={hasDesktopWordmark ? 'desktop' : undefined}
           className={cn(
             'header-nav',
             isDocked && 'header-nav--docked',
@@ -662,13 +647,14 @@ export function HeaderNav({
           >
             <div className={containerClass}>
               <div className='flex items-center'>
-                <LogoLink
-                  logoSize={logoSize}
-                  logoMarkSize={logoMarkSize}
-                  variant={logoVariant}
-                  reveal={logoReveal && logoVariant === 'icon'}
-                  className='rounded-md'
-                />
+                {logo ?? (
+                  <LogoLink
+                    logoSize={logoSize}
+                    logoMarkSize={logoMarkSize}
+                    variant={logoVariant}
+                    className='rounded-md'
+                  />
+                )}
               </div>
 
               {isHomepagePresentation ? navLinksMarkup : null}

@@ -1,7 +1,15 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
-import { DropDateChip } from './DropDateChip';
+import { DropDateChip, normalizeDropDateLabel } from './DropDateChip';
+
+describe('normalizeDropDateLabel', () => {
+  it('collapses year-plus day counts and leaves other labels alone', () => {
+    expect(normalizeDropDateLabel('730d ago')).toBe('2y ago');
+    expect(normalizeDropDateLabel('12d ago')).toBe('12d ago');
+    expect(normalizeDropDateLabel('Drops in 4 days')).toBe('Drops in 4 days');
+  });
+});
 
 describe('DropDateChip', () => {
   it('renders the provided label', () => {

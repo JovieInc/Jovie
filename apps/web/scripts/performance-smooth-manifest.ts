@@ -133,8 +133,7 @@ export const SMOOTH_SURFACES = [
     label: 'Audience',
     routeId: 'creator-audience',
     measureMode: 'page-load',
-    interactionSelector:
-      '[data-testid="dashboard-audience-client"], [data-testid="dashboard-audience-empty-state"]',
+    interactionSelector: '[data-testid="audience-overview"]',
     requiresAuth: true,
   },
   {

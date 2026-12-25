@@ -4,12 +4,12 @@ import { profileIdFromClaimCardKey } from '@/lib/claim/claim-verification-review
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { parseJsonBody } from '@/lib/http/parse-json';
-import { SUMMER_CARD_ID_PATTERN } from '@/lib/ovie/summer-cards';
 import {
   decideSummerCard,
   getSummerCard,
   supersedeSummerCard,
-} from '@/lib/ovie/summer-cards.server';
+} from '@/lib/ovie/summer-card-filing.server';
+import { SUMMER_CARD_ID_PATTERN } from '@/lib/ovie/summer-cards';
 import { verifySummerOidcRequest } from '@/lib/ovie/summer-oidc.server';
 
 export const runtime = 'nodejs';

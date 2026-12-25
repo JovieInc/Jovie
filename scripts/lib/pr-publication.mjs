@@ -1,12 +1,15 @@
 // Shared publication transport and qualified repair priority, owned by pr-open.
 // api-budget: github-user-core 300/hr - existing on-demand publication/read calls, at most 30 per update
-// api-budget: github-user-graphql 100/hr - existing on-demand publication metadata, at most 10 per update
+// api-budget: github-user-graphql 100/hr - existing on-demand publication metadata, at most 20 per update
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { section } from '../pr-fleet-rules.mjs';
-import { hasGreenSourceHold } from './auto-ready-green-drafts.mjs';
+import {
+  hasGreenSourceHold,
+  withVerifiedDraftPush,
+} from './auto-ready-green-drafts.mjs';
 import {
   hasControlledProofMarker,
   hasParkMarker,
@@ -155,6 +158,22 @@ export function keepPublicationDraft({ body, branch, title, labels }) {
   );
 }
 
+/**
+ * gh on these machines is logged in only to GH_HOST. A github.com link makes
+ * gh use that host and 401. Callers pass this number, never the link.
+ * @param {string} link last line printed by pull-request creation
+ */
+export function pullNumberFromCreatedLink(link) {
+  const number = String(link ?? '')
+    .trim()
+    .match(/\/pull\/([1-9]\d*)\s*$/)?.[1];
+  if (!number)
+    throw new Error(
+      'publication: created PR link has no pull number; refusing to pass it to gh'
+    );
+  return number;
+}
+
 /** Mark a draft ready before requesting native squash auto-merge. */
 export function armShipping(
   github,
@@ -164,6 +183,10 @@ export function armShipping(
   repository = 'JovieInc/Jovie'
 ) {
   const steps = [];
+  if (a.draft)
+    log(
+      '--draft is not a hold: this PR ships on its own once it is green. Pass --park to keep it a draft.'
+    );
   if (a.ready) steps.push(['pr', 'ready', target]);
   if (a.autoMerge) steps.push(['pr', 'merge', target, '--auto', '--squash']);
   for (const step of steps) {
@@ -177,4 +200,118 @@ export function armShipping(
     log(`armed ${step[1]} for ${target}`);
   }
   return 0;
+}
+
+const HOLD_STATE_QUERY =
+  'query($number:Int!){repository(owner:"JovieInc",name:"Jovie"){pullRequest(number:$number){isDraft isInMergeQueue autoMergeRequest{enabledAt}}}}';
+
+/**
+ * Make a park a complete hold: disarm native auto-merge, then return the PR to
+ * draft. A queued PR is left alone, because a draft conversion dequeues it.
+ */
+export function holdParked(github, a, log, repository = 'JovieInc/Jovie') {
+  const target = String(a.number);
+  const run = args => {
+    const r = github(a.repo, args);
+    if (r.status !== 0)
+      throw new Error(
+        `park: the marker is written but the hold is incomplete: ${(r.stderr || r.stdout || 'request failed').toString().trim()}`
+      );
+    return r.stdout;
+  };
+  const steps = [];
+  for (;;) {
+    const pr = JSON.parse(
+      run([
+        'api',
+        'graphql',
+        '-f',
+        `query=${HOLD_STATE_QUERY}`,
+        '-F',
+        `number=${target}`,
+      ])
+    ).data?.repository?.pullRequest;
+    if (!pr) throw new Error(`park: unable to read the state of #${target}`);
+    if (pr.isInMergeQueue) {
+      log(
+        `warn  #${target} is already in the merge queue. Parking does not remove it, so it can still merge. The queue, draft state and auto-merge were left alone.`
+      );
+      return 0;
+    }
+    const [name, step] = pr.autoMergeRequest
+      ? ['auto-merge disarmed', ['merge', target, '--disable-auto']]
+      : !pr.isDraft
+        ? ['returned to draft', ['ready', target, '--undo']]
+        : [];
+    if (!step) break;
+    if (steps.includes(name))
+      throw new Error(`park: #${target} did not stay held after: ${name}`);
+    run(['pr', ...step, '--repo', repository]);
+    steps.push(name);
+  }
+  log(
+    `parked #${target}: ${steps.join(', ') || 'already a draft with auto-merge off'}`
+  );
+  return 0;
+}
+
+const CONVERSION_QUERY =
+  'query($number:Int!){repository(owner:"JovieInc",name:"Jovie"){pullRequest(number:$number){isDraft headRefOid headRefName timelineItems(last:1,itemTypes:[CONVERT_TO_DRAFT_EVENT]){nodes{... on ConvertToDraftEvent{createdAt}}}}}}';
+
+/**
+ * True when a draft conversion, such as the one `--park` makes, is newer than the last
+ * push. The green-source controller holds such a draft until a push or a ready, whatever
+ * its body says, so `--on-green` has to mark it ready itself.
+ */
+export function heldByConversion(
+  github,
+  a,
+  log,
+  repository = 'JovieInc/Jovie'
+) {
+  const read = args => {
+    const r = github(a.repo, ['api', ...args]);
+    if (r.status !== 0)
+      throw new Error(
+        `on-green: the body is saved but the draft state is unreadable: ${(r.stderr || r.stdout || 'request failed').toString().trim()}`
+      );
+    return JSON.parse(r.stdout);
+  };
+  const pr = read([
+    'graphql',
+    '-f',
+    `query=${CONVERSION_QUERY}`,
+    '-F',
+    `number=${a.number}`,
+  ]).data?.repository?.pullRequest;
+  const parkedAt = pr?.timelineItems.nodes[0]?.createdAt;
+  if (!pr?.isDraft || !parkedAt) return false;
+  const held = withVerifiedDraftPush({
+    state: {
+      head: pr.headRefOid,
+      branch: pr.headRefName,
+      parkedAt,
+      parkedDraft: true,
+    },
+    suites: read([
+      `repos/${repository}/commits/${pr.headRefOid}/check-suites?per_page=100`,
+    ]),
+    repository,
+    prNumber: Number(a.number),
+  }).parkedDraft;
+  if (held)
+    log(
+      `#${a.number} was converted to a draft after its last push, which green checks never release. Marking it ready.`
+    );
+  return held;
+}
+
+/** Over the open-PR limit: open as a draft that ships on green, or refuse (JOV-17728). */
+export function waitsForLane(options, log) {
+  log(
+    options.waitForLane
+      ? 'Opening as a draft: the green-source controller readies it once it is green and its lane has room. To hold it instead, use --park.'
+      : 'If only the limit holds this PR, rerun with --wait-for-lane. Do not use --park: nothing releases a park.'
+  );
+  return options.waitForLane === true;
 }

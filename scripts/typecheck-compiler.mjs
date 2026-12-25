@@ -25,8 +25,14 @@ import path, { dirname, isAbsolute, resolve } from 'node:path';
 import process from 'node:process';
 import url, { fileURLToPath, pathToFileURL } from 'node:url';
 
+import {
+  COMPILER_ENV,
+  selectedCompiler,
+} from './lib/typecheck-compiler-choice.mjs';
+
+export { COMPILER_ENV, selectedCompiler };
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const COMPILER_ENV = 'JOVIE_TYPECHECK_COMPILER';
 /** Entrypoint for runTscProject callers that should use the dispatcher. */
 export const TYPECHECK_COMPILER_ENTRYPOINT = fileURLToPath(import.meta.url);
 export const NATIVE_BINARY_ENV = 'JOVIE_NATIVE_TSC';
@@ -39,15 +45,6 @@ const PASSTHROUGH_ENV = [
   'TZ',
   'CI',
 ];
-
-export function selectedCompiler(env = process.env) {
-  const value = (env[COMPILER_ENV] ?? '').trim();
-  if (value === '' || value === 'native') return 'native';
-  if (value === 'typescript') return 'typescript';
-  throw new Error(
-    `${COMPILER_ENV}=${value} is not supported; use "typescript" or "native".`
-  );
-}
 
 function projectPath(args, cwd) {
   const index = args.findIndex(arg => arg === '-p' || arg === '--project');
@@ -171,18 +168,32 @@ export async function resolveNativeBinary(env = process.env) {
   return binary;
 }
 
+/**
+ * Drops the `--` that pnpm forwards from `pnpm run typecheck -- <flags>`.
+ * Neither compiler accepts it.
+ */
+function withoutSeparators(args) {
+  return args.filter(arg => arg !== '--');
+}
+
 export async function compilerCommand(
-  args,
+  forwardedArgs,
   { env = process.env, cwd = process.cwd() } = {}
 ) {
+  const args = withoutSeparators(forwardedArgs);
   if (selectedCompiler(env) === 'native') {
-    const composite = isComposite(projectPath(args, cwd));
+    const composite =
+      args[args.indexOf('--composite') + 1] !== 'false' &&
+      isComposite(projectPath(args, cwd));
     return {
       command: await resolveNativeBinary(env),
       args: nativeArgs(args, { composite }),
       env: nativeEnvironment(env),
     };
   }
+  // TypeScript 6 has one checker and rejects the flag that asks for it.
+  const checkers = args.indexOf('--checkers');
+  if (checkers >= 0) args.splice(checkers, 2);
   return {
     command: process.execPath,
     args: [resolve(ROOT, 'node_modules/typescript/bin/tsc'), ...args],

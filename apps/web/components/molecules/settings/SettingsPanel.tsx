@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { cn } from '@/lib/utils';
 
 export interface SettingsPanelProps {
@@ -14,10 +13,7 @@ export interface SettingsPanelProps {
   readonly descriptionClassName?: string;
   readonly actionsClassName?: string;
   readonly cardClassName?: string;
-  /**
-   * Optional canonical body wrapper. Use this instead of recreating the
-   * settings card's responsive inset in every consumer.
-   */
+  /** Optional body wrapper for spacing between the panel's children. */
   readonly bodyClassName?: string;
 }
 
@@ -49,12 +45,10 @@ export function SettingsPanel({
           <div className='min-w-0 flex-1 space-y-0.5'>
             {title ? (
               <h3
-                className={[
-                  'text-app font-[540] tracking-tighter text-primary-token',
-                  titleClassName,
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
+                className={cn(
+                  'text-xs font-normal text-tertiary-token',
+                  titleClassName
+                )}
               >
                 {title}
               </h3>
@@ -83,16 +77,13 @@ export function SettingsPanel({
         </div>
       ) : null}
 
-      <ContentSurfaceCard
-        surface='settings'
-        className={cn('overflow-hidden', cardClassName)}
-      >
+      <div data-settings-panel-body='' className={cn('min-w-0', cardClassName)}>
         {bodyClassName ? (
           <div className={bodyClassName}>{children}</div>
         ) : (
           children
         )}
-      </ContentSurfaceCard>
+      </div>
     </div>
   );
 }
@@ -102,15 +93,16 @@ export interface SettingsGroupProps {
   readonly title?: string;
   /** One control beside the heading, such as an Add button. */
   readonly action?: ReactNode;
-  /** SettingsRow elements; the group draws the hairlines between them. */
+  /** SettingsRow elements, stacked with no card or hairlines between them. */
   readonly children: ReactNode;
   readonly 'data-testid'?: string;
 }
 
 /**
- * SettingsGroup is one settings section: a plain heading and ONE rounded
- * group whose rows are divided by hairlines. It takes no description,
- * padding or className, so every settings page has the same rhythm.
+ * SettingsGroup is one settings section: a quiet heading over plain rows.
+ * Groups are separated by space alone (no card, no hairlines), and it takes
+ * no description, padding or className, so every settings page shares one
+ * rhythm and both row edges line up down the whole column.
  * SettingsPanel above is the legacy shape; its consumers move here.
  */
 export function SettingsGroup({
@@ -120,11 +112,11 @@ export function SettingsGroup({
   'data-testid': testId,
 }: Readonly<SettingsGroupProps>) {
   return (
-    <div className='space-y-2' data-testid={testId}>
+    <div className='space-y-1' data-testid={testId}>
       {title || action ? (
         <div className='flex min-h-8 items-center justify-between gap-2'>
           {title ? (
-            <h2 className='text-sm font-medium text-balance text-primary-token'>
+            <h2 className='text-xs font-normal text-balance text-tertiary-token'>
               {title}
             </h2>
           ) : null}
@@ -133,13 +125,7 @@ export function SettingsGroup({
           ) : null}
         </div>
       ) : null}
-      <ContentSurfaceCard
-        surface='settings'
-        className='overflow-hidden'
-        data-settings-group=''
-      >
-        <div className='divide-y divide-(--app-shell-border)'>{children}</div>
-      </ContentSurfaceCard>
+      <div data-settings-group=''>{children}</div>
     </div>
   );
 }

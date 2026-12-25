@@ -1,0 +1,6 @@
+{
+  "waivers": {
+    "permission-denied": "The phone step has no gated action, role or entitlement input; Back and Cancel are always allowed. The detector matched role='img' on the QR tile.",
+    "empty": "The phone step always has instructions and actions; the QR-less states are covered by the Loading and ErrorQrFailed stories."
+  }
+}

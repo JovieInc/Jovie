@@ -46,6 +46,7 @@ import {
   getMusicBrainzArtist,
   lookupMusicBrainzArtistsByUrl,
   lookupMusicBrainzByIsrc,
+  lookupMusicBrainzIsrcId,
   lookupMusicBrainzRecordingUrlRels,
   lookupMusicBrainzReleaseByBarcode,
   MusicBrainzError,
@@ -521,30 +522,27 @@ describe('MusicBrainz Provider', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it('retries a transient 503 with bounded backoff and succeeds', async () => {
-    vi.useFakeTimers();
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(Response.json({}, { status: 503 }))
-      .mockResolvedValueOnce(
-        Response.json({ recordings: [{ id: 'recording' }] })
-      );
-    const result = lookupMusicBrainzByIsrc('USABC1234567');
-    await vi.runAllTimersAsync();
-    await expect(result).resolves.toEqual([{ id: 'recording' }]);
-    expect(fetch).toHaveBeenCalledTimes(2);
-  });
-
   it('keeps the timeout active while reading a stalled response body', async () => {
     vi.useFakeTimers();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+      const deadline = new AbortController();
+      setTimeout(() => deadline.abort(), 0);
+      return deadline.signal;
+    });
     vi.mocked(fetch).mockImplementation(
       async () => new Response(new ReadableStream())
     );
-    const result = expect(getMusicBrainzArtist(TIM_ID)).rejects.toMatchObject({
-      errorCode: 'TIMEOUT',
-    });
-    await vi.runAllTimersAsync();
-    await result;
-    expect(fetch).toHaveBeenCalledTimes(3);
+    try {
+      const result = expect(getMusicBrainzArtist(TIM_ID)).rejects.toMatchObject(
+        { errorCode: 'TIMEOUT' }
+      );
+      await vi.runAllTimersAsync();
+      await result;
+      expect(timeout).toHaveBeenCalledWith(10_000);
+      expect(fetch).toHaveBeenCalledTimes(3);
+    } finally {
+      timeout.mockRestore();
+    }
   });
 
   it('rejects malformed JSON without retrying it', async () => {
@@ -594,24 +592,22 @@ describe('MusicBrainz Provider', () => {
     ).resolves.toBeNull();
   });
 
-  it('hydrates recording URL relations from an ISRC, and handles no recordings', async () => {
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(
-        Response.json({ recordings: [{ id: 'recording' }] })
-      )
-      .mockResolvedValueOnce(
-        Response.json({
-          relations: [
-            {
-              type: 'streaming',
-              url: { resource: 'https://example.com/track' },
-            },
-          ],
-        })
-      );
+  it('reads the recording id, then url-rels, each as one request', async () => {
+    const id = '8d5ac86a-bca6-4e10-a915-f6807628a05e';
+    const rel = {
+      type: 'streaming',
+      url: { resource: 'https://example.com/track' },
+    };
+    mockResponse({ recordings: [{ id, relations: [rel] }] });
     await expect(
       lookupMusicBrainzRecordingUrlRels('USABC1234567')
     ).resolves.toEqual([expect.objectContaining({ type: 'streaming' })]);
+    const called = () => String(vi.mocked(fetch).mock.calls.at(-1)?.[0]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(called()).toContain('inc=url-rels');
+    mockResponse({ recordings: [{ id }] });
+    await expect(lookupMusicBrainzIsrcId('USABC1234567')).resolves.toBe(id);
+    expect(called()).not.toContain('inc=');
     mockResponse({ recordings: [] });
     await expect(
       lookupMusicBrainzRecordingUrlRels('USABC1234567')

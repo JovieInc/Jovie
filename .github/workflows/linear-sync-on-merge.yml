@@ -83,12 +83,16 @@ jobs:
             scripts/lib/github-installation-quota.mjs
             scripts/lib/github-rate-limit.mjs
             scripts/lib/validation-lifecycle.mjs
+            scripts/design/looks-right-lib.mjs
+            scripts/design/pen-bindings-lib.mjs
+            docs/design-system/pen-bindings.json
             scripts/lib/validation-sync.mjs
             scripts/lib/production-build-commit.mjs
             scripts/lib/escaped-defect-closure.mjs
             scripts/lib/founder-taste-order.mjs
             scripts/lib/ci-harness.mjs
             scripts/lib/remediation-signal.mjs
+            scripts/lib/queue-critical-repairs.mjs
             scripts/lib/remediation-incident-groups.mjs
             scripts/lib/remediation-resolution.mjs
             scripts/lib/workflow-outcome-proof.mjs

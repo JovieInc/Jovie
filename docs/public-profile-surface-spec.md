@@ -88,7 +88,7 @@ Routes that represent loading, empty, error, or unavailable states, not product 
 
 ---
 
-## 2. Bottom Tab Bar Contract
+## 2. Tab Strip Contract
 
 ### 2.1 Canonical Destinations (JOV-6198)
 
@@ -98,10 +98,10 @@ Devices may arrange; they must not independently decide what exists.
 
 | Position | Mode | Label | Compact | Wide |
 |---|---|---|---|---|
-| 1 | `profile` | Home | bottom bar | top nav |
-| 2 | `listen` | Music | bottom bar | top nav |
-| 3 | `tour` | Events | bottom bar | top nav |
-| 4 | `about` | About | bottom bar | top nav |
+| 1 | `profile` | Home | tab strip | top nav |
+| 2 | `listen` | Music | tab strip | top nav |
+| 3 | `tour` | Events | tab strip | top nav |
+| 4 | `about` | About | tab strip | top nav |
 
 Get updates (`subscribe`) is an action, not a destination. Claimed-only
 fan-capture still gates the action. More remains a menu trigger, not a tab.
@@ -120,9 +120,9 @@ Implementation note: `showBottomNav` is currently hardcoded to `true` in `Profil
 
 ### 2.3 Events availability
 
-Events is always a destination. Compact and wide must not hide it when there
-are no upcoming dates. Wave 1 (JOV-6197) owns empty-surface vs no-upcoming
-copy and notify. Do not invent a second empty-state or Alerts story here.
+Events shows only when the profile has events (JOV-14241). A `?mode=tour`
+request on a profile with no events renders Home. Wave 1 (JOV-6197) owns the
+empty-surface vs no-upcoming copy and notify.
 
 ### 2.4 Active State Determination
 
@@ -160,21 +160,39 @@ canonical profile navigation check certifies this as
 | Browser back from `/{username}/alerts` | Returns to the referring page (external or profile root); does not return to the tab bar |
 | Deep link to `/{username}/listen` | Server redirect to `/{username}?mode=listen`; browser loads profile with Music tab active |
 
-### 2.6 Content Padding for Tab Bar Height and Safe Area
+### 2.6 Tab Strip Placement and Bottom Safe Area
 
-All content rendered inside Category 1 routes MUST apply bottom padding equal to the tab bar height plus the device safe area inset. The tab bar height is `3.5rem` (56px). Safe area inset is applied via `env(safe-area-inset-bottom)`.
+Compact profiles render the tab strip in the page, under the identity header
+(photo, name, one action row) and above the first card (Pen `D9kdx`; Tim,
+Dec 22, JOV-17936). The order is photo and name, buttons, tabs, content.
 
-Canonical padding class: `pb-[calc(3.5rem+env(safe-area-inset-bottom))]`
+Each tab is an icon from the app's Lucide set, about 20px at one line weight:
+house (Home), music note (Music), calendar (Events) and person (About). The
+word stays the accessible name (`aria-label`), so keyboard and screen reader
+use is unchanged (Tim, Dec 23, 8:26 PM PT: "Icons"). The tabs split the row
+into equal columns, each at least 44px tall, and two, three or four tabs all
+fill the row. The selected icon is near white with a short 2px line under it;
+the others are grey. No pill, no box, no divider line. The row leaves 16px
+before the first cover or row.
 
-Content that does not apply this padding will be obscured by the tab bar on devices with a home indicator (iOS) or gesture navigation bar (Android).
+A tab with nothing in it is not drawn: no Events without events (§2.3), and
+no Music when the profile has no releases and no streaming links.
+
+The strip sticks under the floating top chrome while the page scrolls and
+takes a flat scrim only while stuck. There is no bottom bar.
+
+Content inside Category 1 routes applies only the bottom safe-area inset,
+`CONTENT_SAFE_AREA_BOTTOM_PADDING` (`pb-[var(--profile-bottom-nav-height)]`),
+where `--profile-bottom-nav-height` is
+`max(var(--space-4), env(safe-area-inset-bottom)) + var(--space-2)`.
 
 ### 2.7 Desktop and Tablet Behavior
 
 | Viewport | Tab Bar Behavior |
 |---|---|
-| < 768px (mobile) | Tab bar renders at the bottom of the viewport-locked surface |
-| 768–1179px (tablet / compact mode) | Tab bar renders; profile card is inset inside the page; safe area padding still applies |
-| ≥ 1180px (desktop) | `ProfileDesktopSurface` is loaded via `dynamic()`. Desktop layout uses its own navigation and panel composition instead of a bottom drawer. The compact surface and bottom tab bar do not render. Desktop arranges the same four destinations in top chrome. It must not invent Alerts-only destinations or hide Events when empty. |
+| < 768px (mobile) | Tab strip renders in the page under the identity header and sticks under the top chrome |
+| 768–1179px (tablet / compact mode) | Same tab strip inside the inset profile card |
+| ≥ 1180px (desktop) | `ProfileDesktopSurface` is loaded via `dynamic()`. Desktop layout uses its own navigation and panel composition instead of a bottom drawer. The compact surface and its tab strip do not render. Desktop arranges the same four destinations in top chrome. It must not invent Alerts-only destinations or hide Events when empty. |
 | ≥ 1180px (explicit embedded preview) | The compact surface may render only inside a labeled preview frame with a keyboard-operable exit to the full profile. |
 
 Optimization contract: `apps/web/data/publicProfileDesktopOptimization.ts` (JOV-INV-012). Exposure and outcome reuse existing `profile_claim_banner_impression` / `profile_claim_banner_click` analytics; do not add a parallel stack.
@@ -184,7 +202,7 @@ Desktop and compact share one destination/action contract (JOV-6198).
 ### 2.8 Maximum Destinations Before Overflow
 
 The shared contract has exactly **four destinations**. Compact uses a 4-column
-bottom bar. Wide uses top-nav chips. More is not a destination. Get updates
+tab strip. Wide uses top-nav chips. More is not a destination. Get updates
 must not be added as a fifth equal-weight slot.
 
 ---

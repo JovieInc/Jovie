@@ -26,6 +26,7 @@ import { buildReleaseActions } from '@/features/dashboard/organisms/releases/rel
 import { CompactReleasePlanUpgradeCard } from '@/features/dashboard/tasks/TasksUpgradeInterstitial';
 import { copyToClipboard } from '@/hooks/useClipboard';
 import { openChatWithPrompt } from '@/lib/chat/open-chat-with-prompt';
+import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
 import type { ProviderKey } from '@/lib/discography/types';
 import { usePlanGate } from '@/lib/queries';
 import type { CanvasStatus } from '@/lib/services/canvas/types';
@@ -36,6 +37,7 @@ import { ReleaseDspLinks } from './ReleaseDspLinks';
 import { ReleaseLyricsSection } from './ReleaseLyricsSection';
 import { ReleasePropertiesPanel } from './ReleasePropertiesPanel';
 import {
+  RELEASE_PANEL_INSET_X,
   ReleaseActivitySection,
   ReleaseArtworkDownloadsSetting,
   ReleaseEntityHeader,
@@ -442,7 +444,7 @@ export function ReleaseSidebar({
     // One scroll, outcome first: where it's live, then closed-by-default
     // Details (ISRC/UPC/label/credits), then the rest, then tasks.
     return (
-      <div className='space-y-2.5'>
+      <div className={cn('space-y-4 pb-4', RELEASE_PANEL_INSET_X)}>
         <DrawerSection
           title="Where it's live"
           surface='plain'
@@ -494,7 +496,7 @@ export function ReleaseSidebar({
           title='Audio'
           surface='plain'
           testId='release-audio-card'
-          contentClassName='space-y-3 p-3'
+          contentClassName='space-y-3'
         >
           <ReleaseAudioAssetPanel
             releaseId={release.id}
@@ -512,7 +514,7 @@ export function ReleaseSidebar({
             title='Artwork'
             surface='plain'
             testId='release-artwork-settings-card'
-            contentClassName='space-y-3 p-3'
+            contentClassName='space-y-3'
           >
             <ReleaseArtworkDownloadsSetting
               allowDownloads={allowDownloads}
@@ -599,7 +601,7 @@ export function ReleaseSidebar({
   return (
     <EntitySidebarShell
       isOpen={isOpen}
-      width={width ?? 344}
+      width={width ?? SIDEBAR_WIDTH}
       ariaLabel='Release details'
       scrollStrategy='shell'
       onKeyDown={handleKeyDown}
@@ -647,7 +649,7 @@ export function ReleaseSidebar({
       isEmpty={!release}
       emptyMessage='Select a release in the table to view its details.'
     >
-      {release && <div className='space-y-2.5'>{renderBody()}</div>}
+      {release ? renderBody() : null}
     </EntitySidebarShell>
   );
 }

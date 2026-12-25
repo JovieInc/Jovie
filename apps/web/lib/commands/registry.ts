@@ -13,6 +13,10 @@
 
 import { APP_ROUTES, buildLibraryViewRoute } from '@/constants/routes';
 import { PRODUCT_ONTOLOGY } from '@/data/productOntology';
+import {
+  type DoorVisibilityContext,
+  visibleCommands,
+} from '@/lib/availability/visibility';
 import type { EntityKind } from '@/lib/chat/tokens';
 import type { ToolSchemaKey } from '@/lib/chat/tool-schemas';
 import { isDiscoverabilityFlagEnabled } from '@/lib/flags/discoverability-flags';
@@ -312,7 +316,7 @@ export function buildCommands(
     nav(
       'go-audience',
       'Audience',
-      'Open your audience: visitors, subscribers, and contacts.',
+      'Open your contacts, subscribers, and visitors.',
       'Users',
       APP_ROUTES.CONTACTS_AUDIENCE,
       undefined,
@@ -415,12 +419,17 @@ export function buildCommands(
 
 export const COMMANDS: readonly Command[] = buildCommands();
 
+/** Commands on a surface whose `command:<id>` door is visible (JOV-17792). */
 export function commandsForSurface(
   surface: CommandSurface,
-  discoverability?: CommandDiscoverability
+  discoverability?: CommandDiscoverability,
+  visibility: DoorVisibilityContext = {}
 ): Command[] {
   const commands = discoverability ? buildCommands(discoverability) : COMMANDS;
-  return commands.filter(c => c.surfaces.includes(surface));
+  return visibleCommands(
+    commands.filter(c => c.surfaces.includes(surface)),
+    visibility
+  );
 }
 
 export function skillById(id: string): SkillCommand | undefined {
@@ -443,11 +452,13 @@ export function skillsApplicableTo(kind: EntityKind): SkillCommand[] {
  * generic utility action.
  */
 export function featuredSkillCommands(): FeaturedSkillCommand[] {
-  return COMMANDS.filter(
-    (command): command is FeaturedSkillCommand =>
-      command.kind === 'skill' && command.featuredSuggestion !== undefined
-  ).sort(
-    (left, right) =>
-      left.featuredSuggestion.priority - right.featuredSuggestion.priority
-  );
+  return visibleCommands(COMMANDS)
+    .filter(
+      (command): command is FeaturedSkillCommand =>
+        command.kind === 'skill' && command.featuredSuggestion !== undefined
+    )
+    .sort(
+      (left, right) =>
+        left.featuredSuggestion.priority - right.featuredSuggestion.priority
+    );
 }

@@ -78,7 +78,7 @@ export function BlogFeed({ entries }: Readonly<BlogFeedProps>) {
         <MarketingContainer width='page' className='pb-20 sm:pb-28'>
           <div className='marketing-divider mb-10' />
 
-          <div className='mb-10'>
+          <div className='mb-10 grid grid-cols-1'>
             <BlogCard
               post={featured.post}
               author={featured.author}

@@ -80,6 +80,7 @@ describe('ChatProposeNextStepCard states', () => {
     expect(
       screen.getByRole('link', { name: 'View Waitlist Receipt' })
     ).toHaveAttribute('href', '/waitlist');
+    expect(screen.queryByLabelText('Profile Link')).toBeNull();
     expect(trackMock).not.toHaveBeenCalledWith(
       ONBOARDING_FUNNEL_EVENTS.WAITLIST_SAVE_STARTED,
       expect.anything()

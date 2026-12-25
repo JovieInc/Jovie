@@ -68,6 +68,17 @@ export const PRODUCT_SOURCE_GUARDS = Object.freeze([
     prOnly: true,
   }),
   Object.freeze({
+    // Door registration (JOV-17792): a new route, nav item or command needs a
+    // door-registry entry (it ships hidden until certified); the availability
+    // baseline only shrinks; launch/core routes can never be registered.
+    id: 'door-registration',
+    command:
+      'node scripts/company-guards/door-registration-check.mjs && pnpm --filter @jovie/web exec vitest run --retry=0 tests/unit/ci/door-registration-check.test.ts',
+    inputs:
+      /^(?:apps\/web\/(?:app\/(?:.+\/)?page\.[cm]?[jt]sx?$|data\/availability\/|lib\/availability\/|lib\/app-shell\/sidebar-ia\.ts$|lib\/commands\/registry\.ts$|components\/features\/dashboard\/dashboard-nav\/config\.ts$|tests\/unit\/ci\/door-registration-check\.test\.ts$)|scripts\/(?:company-guards\/door-registration-check|lib\/product-source-guards)\.mjs$)/u,
+    prOnly: true,
+  }),
+  Object.freeze({
     id: 'shared-shell-client-imports',
     command:
       'node apps/web/scripts/shared-shell-client-imports.mjs && pnpm --filter @jovie/web exec vitest run --config=vitest.config.fast.mts scripts/shared-shell-client-imports.test.mjs',

@@ -97,7 +97,7 @@ Apple meets Rekordbox. Cinematic, quiet confidence. One idea per viewport.
 
 Dark is the design and review mode. Use the Noir Ion dark tokens: canvas
 `#030406`, card `#131417`, hairline `--noir-ion-border-subtle`
-(`rgba(168, 176, 195, 0.1)`), and one hero accent per page from Ion `#11AFFF`, Ultra or Pulse (Tim,
+(`rgba(168, 176, 195, 0.1)`), and one hero accent per page from [ZiaWI](../apps/web/design/ziawi-color-sot.json): Ion, Ultra or Pulse (Tim,
 2026-12-05: heroes may rotate one accent per page). Mint and red stay
 semantic status accents. Light is a derived
 variant, reviewed second.
@@ -123,9 +123,8 @@ Imagery and color.
 ### Imagery and color
 
 One primary color per image. Never mix colors in one image. Each page
-section gets exactly one accent color, chosen from Scene Palette v1
-(`apps/web/data/marketing/imageColorPolicy.ts`): Ion `#3FAFF3`, Ultra
-`#A789F0`, or Pulse `#EB6AC6`. One of those hues per section and per image.
+section gets exactly one accent color, chosen from [Scene Palette v1](../apps/web/data/marketing/imageColorPolicy.ts):
+Ion, Ultra, or Pulse.
 They are never blended in the same image. The dark-first UI anchors stay the
 interface colors. Real product captures are not recolored.
 
@@ -160,8 +159,10 @@ over the zone must meet WCAG 2.2 AA.
 
 ### Product as hero
 
-Use real product UI rendered from the app: Playwright captures at 2x or
-higher from seeded demo data (profile, claim flow, release, analytics). Crop
+Use the real product: live code built from the app's own components and
+filled with seeded demo data (profile, claim flow, release, analytics), never a
+screenshot ([art direction rule 11](../docs/marketing/ART_DIRECTION_BIBLE.md);
+[taste sheet](../docs/design-system/TASTE.md) rule 17). Crop
 and frame them at one consistent device scale. Callouts are thin leader lines
 and 12–13px labels, at most 3 per mockup. Dense screenshot collages and
 label-connector diagrams stay rejected
@@ -181,15 +182,15 @@ path for investors and founders, then the final CTA.
 
 Raycast's marketing look is the light reference, taken at higher fidelity: dark
 glass and directed light. Scale follows Linear-style premium: tight
-proportions, small precise UI type, dense but calm layouts, hairline borders,
-and restrained color. Mockups read as a real pro tool at true scale.
+proportions, small precise UI type, dense but calm layouts separated by space,
+not lines, and restrained color. Mockups read as a real pro tool at true scale.
 
 ### Hero scroll behavior
 
 Design intent. This does not claim the current build is finished.
 
 The opening hero is full-bleed and 100vh, header included: no inset card and
-no rounded corners. The header is minimal: a 28px Jovie O on the left, Sign
+no rounded corners. The header is minimal: the Jovie name alone on the left, Sign
 in on the right. The central name/handle input is the focus. The headline
 is the homepage H1 above.
 
@@ -241,7 +242,7 @@ Product UI rules are unchanged.
 - Canvas, WebGL, or video on the surface by default (`night-dj-harmony-v1`). Shaders and light are baked images plus CSS motion. WebGL only as a flagged, approved exception.
 - Heavy frosting, or glass that is not CSS token glass (low-opacity fill, a 1px edge highlight, soft blur).
 - AI-generated or hand-drawn illustrations of UI. AI images are lighting and mood plates only, with no UI, text, or logos; real UI is composited on top.
-- Product mockups that are not Playwright captures of the app at 2x or higher from seeded demo data.
+- Product mockups that are not live code built from the app's real components with seeded demo data.
 
 ---
 
@@ -276,6 +277,7 @@ The executable landing-page copy workflow is in
 | 2026-10-23 | Imagery uses one scene accent per section and image. Gradients fall off to neutral black. Prompt templates name that hue and forbid secondary hues. | Tim color rule |
 | 2026-10-23 | Added hero scroll behavior as design intent: full-bleed opening, native zoom into a cinematic card, token-glass header, felt theme. The current build is not claimed finished. | Tim hero-scroll intent |
 | 2026-10-23 | Marketing references: Raycast for dark glass and directed light at higher fidelity; Linear-style premium for true-scale proportions. | Tim reference rule |
+| 2026-12-23 | Product shots are live code from real app components with seeded demo data, never captures. Supersedes the 2026-10-23 capture rule. | Taste sheet rule 17 (JOV-17960) |
 | 2026-10-23 | Marketing glass is CSS token glass only. Product UI is a Playwright capture at 2x or higher from seeded demo data. AI images are mood plates with no UI, text, or logos. | Tim glass and mockup rule |
 | 2026-10-23 | Night cues drop scan. Canvas, WebGL, and video stay off the surface by default; WebGL is a flagged, approved exception. | Tim subtlety rule |
 | 2026-10-23 | Added the felt-not-seen subtlety rule, scene-palette cue colors, and night-surface hard negatives to the art-directed marketing brief. | Tim subtlety rule |

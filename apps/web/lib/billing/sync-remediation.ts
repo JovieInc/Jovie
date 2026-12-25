@@ -2,6 +2,7 @@ import { and, desc, eq, gte, isNull, lt } from 'drizzle-orm';
 import { billingAuditLog, stripeWebhookEvents } from '@/lib/db/schema/billing';
 import { env } from '@/lib/env-server';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
+import { parseStripeLedgerKey } from '@/lib/stripe/webhooks/event-ledger';
 import { logger } from '@/lib/utils/logger';
 import {
   BILLING_SYNC_STALE_FINGERPRINT,
@@ -134,10 +135,13 @@ export async function loadBillingSyncSnapshot(now: Date): Promise<{
       stripeEventId: row.stripeEventId,
       type: row.type,
       createdAt: row.createdAt,
-      dashboardAction: dashboardActionForStoredEvent({
-        type: row.type,
-        payload: row.payload,
-      }),
+      dashboardAction:
+        parseStripeLedgerKey(row.stripeEventId).endpoint === 'billing'
+          ? dashboardActionForStoredEvent({
+              type: row.type,
+              payload: row.payload,
+            })
+          : null,
     })),
     lastFiledAtByFingerprint,
   };

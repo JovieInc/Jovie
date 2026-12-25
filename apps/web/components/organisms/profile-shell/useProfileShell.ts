@@ -179,6 +179,7 @@ export function useProfileShell({
   modeOverride,
   sourceOverride,
   smsEnabled = false,
+  analyticsEnabled = true,
 }: Pick<
   ProfileShellProps,
   | 'artist'
@@ -190,6 +191,8 @@ export function useProfileShell({
   modeOverride?: ProfileMode;
   sourceOverride?: string | null;
   smsEnabled?: boolean;
+  /** False for an embedded preview: no visit or tip-page events. */
+  analyticsEnabled?: boolean;
 }): UseProfileShellReturn {
   const [isTipNavigating, setIsTipNavigating] = useState(false);
   const { success: showSuccess, error: showError } = useNotifications();
@@ -219,8 +222,9 @@ export function useProfileShell({
     artistHandle: artist.handle,
     mode,
     source,
+    enabled: analyticsEnabled,
   });
-  useProfileVisitTracking(artist.id, visitTrackingToken);
+  useProfileVisitTracking(artist.id, visitTrackingToken, analyticsEnabled);
   usePopstateReset(() => setIsTipNavigating(false));
 
   // Reset tip loading on navigation/back

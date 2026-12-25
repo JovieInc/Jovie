@@ -56,12 +56,16 @@ for (const width of [390, 768, 1440]) {
         const returnUrl = `/signup?${claim}&${error}#recovery`;
         await page.goto(returnUrl, { waitUntil: 'domcontentloaded' });
         await expect(page).toHaveURL(/\/signup\?/);
-        const submit = page.getByRole('button', { name: 'Send sign-in code' });
-        await expect(submit).toBeEnabled();
+        // Pen odZZY (JOV-17935): email is its own step behind this row.
+        const emailMethod = page.getByRole('button', {
+          name: 'Continue with email',
+        });
+        await expect(emailMethod).toBeEnabled();
         const feedback = page.getByRole('alert').filter({ hasText: /\S/ });
         await expect(feedback).toHaveCount(1);
         await expect(feedback).toBeVisible();
         await expect(feedback).toHaveText(message);
+        await emailMethod.click();
         const email = page.getByRole('textbox', { name: 'Email', exact: true });
         // The query email belongs to conflict messaging, not form prefill.
         await expect(email).toHaveValue('');
@@ -92,10 +96,10 @@ for (const width of [390, 768, 1440]) {
         // Reloading the cleaned URL consumes feedback; revisiting the original
         // return must show it again, without any automatic auth submission.
         await page.reload({ waitUntil: 'domcontentloaded' });
-        await expect(submit).toBeEnabled();
+        await expect(emailMethod).toBeEnabled();
         await expect(feedback).toHaveCount(0);
         await page.goto(returnUrl, { waitUntil: 'domcontentloaded' });
-        await expect(submit).toBeEnabled();
+        await expect(emailMethod).toBeEnabled();
         await expect(feedback).toHaveText(message);
         const signIn = page.getByRole('link', { name: 'Sign in', exact: true });
         const href = new URL((await signIn.getAttribute('href'))!, page.url());
@@ -111,7 +115,7 @@ for (const width of [390, 768, 1440]) {
         await expect(signIn).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(href.href);
-        await expect(submit).toBeEnabled();
+        await expect(emailMethod).toBeEnabled();
         await expect(feedback).toHaveCount(0);
         expect(mutationAttempts).toBe(0);
       });
@@ -142,7 +146,7 @@ test('signup recovers the callback URL emitted by its provider control @smoke', 
     waitUntil: 'domcontentloaded',
   });
   await expect(
-    page.getByRole('button', { name: 'Send sign-in code' })
+    page.getByRole('button', { name: 'Continue with email' })
   ).toBeEnabled();
   const request = page.waitForRequest(
     candidate =>
@@ -168,7 +172,7 @@ test('signup recovers the callback URL emitted by its provider control @smoke', 
   callback.searchParams.append('error', 'access_denied');
   await page.goto(callback.href, { waitUntil: 'domcontentloaded' });
   await expect(
-    page.getByRole('button', { name: 'Send sign-in code' })
+    page.getByRole('button', { name: 'Continue with email' })
   ).toBeEnabled();
   await page.screenshot({
     path: testInfo.outputPath('callback-return-ready.png'),

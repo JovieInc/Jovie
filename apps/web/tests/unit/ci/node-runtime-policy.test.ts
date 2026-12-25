@@ -196,7 +196,8 @@ describe('Node runtime lifecycle policy', () => {
     expect(workflow).toContain('pnpm --filter @jovie/web run typecheck');
     expect(workflow).toContain('pnpm --filter @jovie/web run test:ci');
     expect(workflow).toContain('pnpm --filter @jovie/web run build');
-    expect(workflow).toContain('gh issue create');
+    expect(workflow).not.toContain('gh issue');
+    expect(workflow).toContain('echo "- Ready: ${ready}"');
     expect(workflow).not.toContain('runner-setup-action.test.ts');
     expect(freshness).not.toContain('compatibility:');
   });

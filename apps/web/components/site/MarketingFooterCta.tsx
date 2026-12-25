@@ -1,4 +1,5 @@
 // @coverage-via apps/web/tests/unit/marketing/MarketingTerminalCta.test.tsx
+import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import { MarketingContainer } from '@/components/marketing/MarketingContainer';
 import { MarketingCtaSection } from '@/components/site/MarketingCtaSection';
@@ -21,8 +22,8 @@ interface MarketingFooterCtaProps {
 }
 
 /**
- * Closing line for marketing pages: one quiet link at normal section height on
- * the matte background. No glow, gradient, or artwork.
+ * Closing action for marketing pages: the one canonical button at normal
+ * section height on the matte background. No glow, gradient, or artwork.
  */
 export function MarketingFooterCta({
   className,
@@ -48,15 +49,16 @@ export function MarketingFooterCta({
       className={cn('bg-base py-12 sm:py-16', className)}
     >
       <MarketingContainer width='page' className='flex justify-center'>
-        <Link
-          href={ctaHref}
-          prefetch={resolveMarketingAuthPrefetch(ctaHref, prefetch)}
-          data-analytics-event={ctaAnalyticsEvent}
-          data-analytics-source={ctaAnalyticsSource}
-          className='text-base font-medium tracking-tight text-secondary-token transition-colors hover:text-primary-token focus-visible:text-primary-token'
-        >
-          {ctaLabel}
-        </Link>
+        <Button asChild size='marketing' variant='primary'>
+          <Link
+            href={ctaHref}
+            prefetch={resolveMarketingAuthPrefetch(ctaHref, prefetch)}
+            data-analytics-event={ctaAnalyticsEvent}
+            data-analytics-source={ctaAnalyticsSource}
+          >
+            {ctaLabel}
+          </Link>
+        </Button>
       </MarketingContainer>
     </MarketingCtaSection>
   );

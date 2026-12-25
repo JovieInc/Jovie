@@ -23,7 +23,6 @@ export function getSettingsRowDataState({
 
 export function getSettingsRowIconClassName({
   state = 'idle',
-  tone = 'default',
   className,
 }: SettingsRowStateOptions = {}): string {
   return cn(
@@ -32,16 +31,13 @@ export function getSettingsRowIconClassName({
       ? 'border-subtle bg-surface-0 text-(--color-text-disabled-token)'
       : state === 'gated'
         ? 'border-subtle bg-surface-0 text-tertiary-token'
-        : tone === 'destructive'
-          ? 'border-error/20 bg-error-subtle text-error-text'
-          : 'border-subtle bg-surface-0 text-secondary-token',
+        : 'border-subtle bg-surface-0 text-secondary-token',
     className
   );
 }
 
 export function getSettingsRowTitleClassName({
   state = 'idle',
-  tone = 'default',
   className,
 }: SettingsRowStateOptions = {}): string {
   return cn(
@@ -50,9 +46,7 @@ export function getSettingsRowTitleClassName({
       ? 'text-(--color-text-disabled-token)'
       : state === 'gated'
         ? 'text-tertiary-token'
-        : tone === 'destructive'
-          ? 'text-error-text'
-          : 'text-primary-token',
+        : 'text-primary-token',
     className
   );
 }

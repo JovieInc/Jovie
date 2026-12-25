@@ -18,7 +18,12 @@ import {
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadBindings, validateBindings } from '../design/pen-bindings-lib.mjs';
+import { SCREEN_PAGE_GLOBS } from '../design/looks-right-lib.mjs';
+import {
+  loadBindings,
+  matchesAny,
+  validateBindings,
+} from '../design/pen-bindings-lib.mjs';
 import {
   classifyRoutes,
   compareSection,
@@ -122,10 +127,11 @@ async function main() {
     // Cheap path selector for ci-path-changes: is any bound or scope route touched?
     const r = classifyRoutes({ bindings, config, changedFiles: touched });
     r.failures.push(...r.warnings);
-    const infra = changedFiles.some(f =>
-      /^(scripts\/invariants\/pen-diff|docs\/pen-stills\/|docs\/design-system\/pen-bindings\.json)/.test(
-        f
-      )
+    const infra = changedFiles.some(
+      f =>
+        /^(scripts\/invariants\/pen-diff|scripts\/design\/looks-right|docs\/pen-stills\/|docs\/design-system\/(pen-bindings|looks-right\.baseline)\.json)/.test(
+          f
+        ) || matchesAny(f, SCREEN_PAGE_GLOBS)
     );
     console.log(
       r.toCheck.length > 0 || r.failures.length > 0 || infra ? 'true' : 'false'

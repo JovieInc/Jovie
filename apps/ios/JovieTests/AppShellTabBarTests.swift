@@ -525,11 +525,48 @@ struct EntityContextTests {
     #expect(item.kindTitle == "Release")
     #expect(item.publicURL.contains("rel_1"))
   }
+}
 
-  @Test func statsSnapshotIsDeterministicForSameID() {
-    let item = EntityContextItem(kind: .track, entityID: "trk_42", label: "Demo")
-    let a = EntityContextStats.snapshot(for: item)
-    let b = EntityContextStats.snapshot(for: item)
-    #expect(a == b)
+/// A real artist must never see sample content (JOV-17976). `allCases` keeps a
+/// newly added live mode inside this check.
+struct LaunchFixtureTests {
+  @Test func liveLaunchesNeverShowSampleContent() {
+    let live = LaunchMode.allCases.filter(\.usesLiveAuth)
+    #expect(live.contains(.live))
+    #expect(LaunchMode.resolving(arguments: [], isXCTest: false) == .live)
+
+    for mode in live {
+      #expect(LaunchFixtures.library(for: mode, arguments: []) == nil)
+      #expect(LaunchFixtures.audience(for: mode) == .idle)
+      #expect(LaunchFixtures.calendar(for: mode) == nil)
+      #expect(LaunchFixtures.inbox(for: mode) == nil)
+      #expect(LaunchFixtures.usesActionLoops(for: mode) == false)
+    }
+  }
+
+  @Test func uiTestLaunchesKeepTheirFixtures() {
+    #expect(LaunchFixtures.library(for: .uiTestingLibrary, arguments: []) == LibraryFeed.previewAssets)
+    #expect(LaunchFixtures.library(for: .uiTestingLibraryEmpty, arguments: []) == [])
+    #expect(
+      LaunchFixtures.library(for: .uiTestingStorefrontReleases, arguments: [])
+        == LibraryFeed.storefrontReleaseAssets
+    )
+    #expect(
+      LaunchFixtures.library(
+        for: .uiTestingLibrary, arguments: [LaunchFixtures.noCatalogArgument]
+      ) == nil
+    )
+    #expect(LaunchFixtures.audience(for: .uiTestingAudience) == .loaded(.preview))
+    #expect(LaunchFixtures.calendar(for: .uiTestingCalendar) == .preview)
+    #expect(LaunchFixtures.calendar(for: .uiTestingCalendarLoading) == nil)
+    #expect(LaunchFixtures.inbox(for: .uiTestingInbox) == .preview)
+  }
+
+  @Test func workOpensOnTheArtistsOwnTakesWithoutACatalog() {
+    #expect(LibraryHome.available(hasCatalog: false) == [.collections, .ideas, .photos])
+    #expect(LibraryHome.available(hasCatalog: true) == LibraryHome.allCases)
+    #expect(LibraryLandingPolicy.defaultHome().resolved(hasCatalog: false) == .collections)
+    #expect(LibraryHome.catalog.resolved(hasCatalog: true) == .catalog)
+    #expect(LibraryHome.photos.resolved(hasCatalog: false) == .photos)
   }
 }

@@ -59,12 +59,12 @@
       "expiresOn": "2026-12-31"
     },
     "/cli": {
-      "owner": "@jovie-marketing",
-      "reason": "JOV-16541 adds split-screenshot hero layout, terminal demo chrome, and install copy on /cli; static prerender HTML grows about 6.8 KB versus the prior CLI landing shell.",
-      "issue": "JOV-16541",
-      "removalCondition": "Shrink /cli prerender payload or re-baseline with route-render-modes --write once HTML is at or below the pre-launch byte budget.",
-      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48249250301/job/148115267350 measured /cli prerender at 94065 bytes versus 87296 recorded on main.",
-      "expiresOn": "2026-12-31"
+      "owner": "@itstimwhite",
+      "reason": "Main already prerenders /cli at 98937 bytes against a recorded 94065 (169 bytes over the 98768 allowance). The drift came from main PRs whose build job was skipped, including the #29553 footer CTA button. JOV-17792 (#29575) adds no /cli bytes: local mock-env builds of main 768c15ea2f and of #29575 both measure 98937.",
+      "issue": "JOV-17997",
+      "removalCondition": "Remove once the /cli drift on main is trimmed or accepted and /cli is re-baselined (JOV-17997).",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/51420706940/job/158895490250 measured 98937 bytes on #29575. Local CI-env builds: main 768c15ea2f measured 98937, #29575 measured 98937, and main with the #29553 footer and header reverted measured 98249.",
+      "expiresOn": "2027-01-08"
     },
     "/developers": {
       "owner": "@itstimwhite",
@@ -257,7 +257,7 @@
     "/changelog/whats-new.json": "static",
     "/claim": "dynamic",
     "/claim/agent/[draftId]": "dynamic",
-    "/cli": "static html=94065",
+    "/cli": "static html=98937",
     "/compare": "static html=62323",
     "/compare/[slug]": "param-prerender",
     "/content-preview/[versionId]": "dynamic",

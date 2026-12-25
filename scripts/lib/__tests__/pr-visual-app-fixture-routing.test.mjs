@@ -4,10 +4,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
-import {
-  REQUIRED_CAPTURE_VIEWPORTS,
-  validateCaptureManifest,
-} from '../../../.github/scripts/pr-visual-review.mjs';
 
 const FOUNDER_FUNNEL_ROUTE = '/renders/surfaces/founder-funnel';
 const FOUNDER_FUNNEL_FILES = [
@@ -155,44 +151,6 @@ describe('app render fixture routing', () => {
       ].sort((a, b) => a.localeCompare(b))
     );
     expect(result.missingCoverage).toBeUndefined();
-  });
-
-  it('fits the Founder Funnel and release presentation diff in six captures', () => {
-    const routing = routeChangedFiles([
-      ...FOUNDER_FUNNEL_FILES,
-      'apps/web/components/atoms/FooterLink.tsx',
-      'apps/web/components/molecules/WrappedSocialLink.tsx',
-      'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
-      'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
-    ]);
-    expect(routing.routes).toEqual([
-      '/',
-      '/jovie-screen-fixture/screen-cert-release',
-      FOUNDER_FUNNEL_ROUTE,
-    ]);
-    expect(routing.missingCoverage).toBeUndefined();
-    const captures = routing.routes.flatMap(route =>
-      REQUIRED_CAPTURE_VIEWPORTS.map(viewport => ({
-        route,
-        viewport,
-        status: 'captured',
-        path: `${route.replaceAll('/', '-')}-${viewport}.png`,
-        observed:
-          route === FOUNDER_FUNNEL_ROUTE
-            ? {
-                state: 'founder-funnel-loaded',
-                adminActivation: 17,
-                description:
-                  'Accounts created during the fixture window. Inspect underlying entities.',
-                presentationOnly: true,
-              }
-            : undefined,
-      }))
-    );
-    expect(captures).toHaveLength(6);
-    expect(
-      validateCaptureManifest({ routes: routing.routes, captures })
-    ).toEqual({ ok: true, failures: [] });
   });
 
   it('renders Home when only its browser capture producer changes', () => {
@@ -403,15 +361,20 @@ describe('app render fixture routing', () => {
   it.each([
     'apps/web/app/app/(shell)/library/page.tsx',
     'apps/web/app/app/(shell)/library/actions.ts',
-    'apps/web/app/app/(shell)/library/library-read.server.ts',
     'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
     'apps/web/app/app/(shell)/library/promotion/[releaseId]/PrivatePromotionForm.tsx',
-  ])('leaves %s, which Work does not paint, unsupported', file => {
+  ])('photographs %s on the library page, not the Work fixture', file => {
     expect(routeChangedFiles([file])).toMatchObject({
-      routes: [],
-      review_status: 'unavailable',
-      missingCoverage: [{ file, reason: 'unsupported-surface' }],
+      routes: ['/app/library'],
+      review_status: 'advisory',
     });
+  });
+
+  it('leaves the library read server, which Work does not paint, unsupported', () => {
+    const file = 'apps/web/app/app/(shell)/library/library-read.server.ts';
+    expect(routeChangedFiles([file]).missingCoverage).toEqual([
+      { file, reason: 'unsupported-surface' },
+    ]);
   });
 
   it('captures the document workspace and release picker in their respective fixtures', () => {

@@ -21,8 +21,10 @@ export interface HomeSetupProgress {
  */
 export function OpportunityInboxEmptyState({
   setup,
+  profileId,
 }: {
   readonly setup?: HomeSetupProgress;
+  readonly profileId?: string | null;
 }) {
   if (!setup) {
     return (
@@ -59,7 +61,7 @@ export function OpportunityInboxEmptyState({
   const completedCount = steps.filter(step => step.complete).length;
 
   if (completedCount === steps.length) {
-    return <HomeSetupComplete />;
+    return <HomeSetupComplete profileId={profileId} />;
   }
 
   const orderedSteps = steps.toSorted(

@@ -57,8 +57,6 @@ const meta = {
         'isStreaming',
         'lastAssistantMessageId',
         'onboardingComposerSurface',
-        'onHandleCandidateChange',
-        'onConfirmHandle',
         'onAttachAccount',
         'onNoneOfTheseArtists',
         'onSelectArtist',

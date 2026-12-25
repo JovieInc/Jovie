@@ -12,7 +12,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { discogReleases } from './content';
 import {
   customTaskTriageStatusEnum,
@@ -188,6 +187,11 @@ export const releaseTaskCatalog = pgTable(
       .default('none'),
     aiSkillId: text('ai_skill_id'),
     catalogVersion: integer('catalog_version').notNull().default(1),
+    // Whether the task still helps once the music is out. Plans for
+    // released music keep only these rows (JOV-17991).
+    usefulAfterRelease: boolean('useful_after_release')
+      .notNull()
+      .default(false),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
@@ -272,55 +276,27 @@ export const customTaskTelemetry = pgTable(
   })
 );
 
-// ─── Zod Schemas & Types ────────────────────────────────────────────
+// ─── Types ────────────────────────────────────────────
 
-export const insertReleaseTaskTemplateSchema =
-  createInsertSchema(releaseTaskTemplates);
-export const selectReleaseTaskTemplateSchema =
-  createSelectSchema(releaseTaskTemplates);
 export type ReleaseTaskTemplate = typeof releaseTaskTemplates.$inferSelect;
 export type NewReleaseTaskTemplate = typeof releaseTaskTemplates.$inferInsert;
 
-export const insertReleaseTaskTemplateItemSchema = createInsertSchema(
-  releaseTaskTemplateItems
-);
-export const selectReleaseTaskTemplateItemSchema = createSelectSchema(
-  releaseTaskTemplateItems
-);
 export type ReleaseTaskTemplateItem =
   typeof releaseTaskTemplateItems.$inferSelect;
 export type NewReleaseTaskTemplateItem =
   typeof releaseTaskTemplateItems.$inferInsert;
 
-export const insertReleaseTaskSchema = createInsertSchema(releaseTasks);
-export const selectReleaseTaskSchema = createSelectSchema(releaseTasks);
 export type ReleaseTask = typeof releaseTasks.$inferSelect;
 export type NewReleaseTask = typeof releaseTasks.$inferInsert;
 
-export const insertReleaseSkillClusterSchema =
-  createInsertSchema(releaseSkillClusters);
-export const selectReleaseSkillClusterSchema =
-  createSelectSchema(releaseSkillClusters);
 export type ReleaseSkillCluster = typeof releaseSkillClusters.$inferSelect;
 export type NewReleaseSkillCluster = typeof releaseSkillClusters.$inferInsert;
 
-export const insertReleaseTaskCatalogSchema =
-  createInsertSchema(releaseTaskCatalog);
-export const selectReleaseTaskCatalogSchema =
-  createSelectSchema(releaseTaskCatalog);
 export type ReleaseTaskCatalog = typeof releaseTaskCatalog.$inferSelect;
 export type NewReleaseTaskCatalog = typeof releaseTaskCatalog.$inferInsert;
 
-export const insertReleaseTaskSnapshotSchema =
-  createInsertSchema(releaseTaskSnapshots);
-export const selectReleaseTaskSnapshotSchema =
-  createSelectSchema(releaseTaskSnapshots);
 export type ReleaseTaskSnapshot = typeof releaseTaskSnapshots.$inferSelect;
 export type NewReleaseTaskSnapshot = typeof releaseTaskSnapshots.$inferInsert;
 
-export const insertCustomTaskTelemetrySchema =
-  createInsertSchema(customTaskTelemetry);
-export const selectCustomTaskTelemetrySchema =
-  createSelectSchema(customTaskTelemetry);
 export type CustomTaskTelemetry = typeof customTaskTelemetry.$inferSelect;
 export type NewCustomTaskTelemetry = typeof customTaskTelemetry.$inferInsert;

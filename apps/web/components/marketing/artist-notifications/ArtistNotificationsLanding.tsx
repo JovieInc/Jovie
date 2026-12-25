@@ -1,20 +1,21 @@
 // @coverage-via apps/web/tests/unit/marketing/component-registry.test.ts
 import { MarketingPageShell } from '@/components/marketing';
 import type { ArtistNotificationsLandingCopy } from '@/data/artistNotificationsCopy';
-import { ARTIST_NOTIFICATIONS_SPEC_TILES } from '@/data/artistNotificationsFeatures';
 import { ARTIST_NOTIFICATIONS_SECTION_TEST_IDS } from '@/data/artistNotificationsPageOrder';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import type { LogoPlacement } from '@/data/product-truth/logo-permissions';
 import { HomeTrustSection } from '@/features/home/HomeTrustSection';
-import { ArtistProfileCaptureSection } from '../artist-profile/ArtistProfileCaptureSection';
+import { getProductShot } from '@/lib/screenshots/product-shots';
 import { ArtistProfileFaq } from '../artist-profile/ArtistProfileFaq';
 import { ArtistProfileFinalCta } from '../artist-profile/ArtistProfileFinalCta';
-import { ArtistProfileReactivationSection } from '../artist-profile/ArtistProfileReactivationSection';
-import { ArtistProfileSpecWall } from '../artist-profile/ArtistProfileSpecWall';
-import { ArtistNotificationsBenefitsSection } from './ArtistNotificationsBenefitsSection';
+import { MobileWebScreen } from '../device/DeviceScreen';
 import { ArtistNotificationsHero } from './ArtistNotificationsHero';
+import { ArtistNotificationsPicture } from './ArtistNotificationsPicture';
+import { ArtistNotificationsProofSection } from './ArtistNotificationsProofSection';
+import { ArtistNotificationsReleaseEmail } from './ArtistNotificationsReleaseEmail';
 
 const TRUST_PLACEMENT: LogoPlacement = { page: '/artist-notifications' };
+const PHONE_SIZES = '(min-width: 480px) 390px, 90vw';
 
 interface ArtistNotificationsLandingProps {
   readonly copy: ArtistNotificationsLandingCopy;
@@ -38,35 +39,68 @@ export function ArtistNotificationsLanding({
           <HomeTrustSection placement={TRUST_PLACEMENT} />
         </div>
 
-        <div data-testid={ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.capture}>
-          <ArtistProfileCaptureSection capture={copy.capture} />
-        </div>
-
         <div
           id='how-it-works'
-          data-testid={ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.reactivation}
+          data-testid={ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.capture}
         >
-          <ArtistProfileReactivationSection
-            notification={copy.capture.notification}
-            reactivation={copy.reactivation}
-            sectionId='feature-split'
-            sectionVariant='editorial'
-            sectionOwner='apps/web/components/marketing/artist-profile/ArtistProfileReactivationSection.tsx'
-          />
+          <ArtistNotificationsProofSection
+            headline={copy.capture.headline}
+            body={copy.capture.subhead}
+            sectionOccurrence='audience-growth'
+          >
+            <div className='an-screen'>
+              <ArtistNotificationsPicture
+                shot={getProductShot('notifications-audience')}
+                sizes='(min-width: 1220px) 1200px, 92vw'
+                className='an-screen__img'
+              />
+            </div>
+          </ArtistNotificationsProofSection>
+        </div>
+
+        <div data-testid={ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.reactivation}>
+          <ArtistNotificationsProofSection
+            headline={copy.reactivation.headline}
+            body={copy.reactivation.subhead}
+            sectionOccurrence='release-email'
+            pictureBeside
+          >
+            <ArtistNotificationsReleaseEmail />
+          </ArtistNotificationsProofSection>
         </div>
 
         <div data-testid={ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.benefits}>
-          <ArtistNotificationsBenefitsSection benefits={copy.benefits} />
+          <ArtistNotificationsProofSection
+            headline={copy.benefits.headline}
+            body={copy.benefits.body}
+            sectionOccurrence='profile-home'
+            pictureBeside
+          >
+            <MobileWebScreen className='an-phone'>
+              <ArtistNotificationsPicture
+                shot={getProductShot('notifications-profile-home')}
+                sizes={PHONE_SIZES}
+                className='an-phone__img'
+              />
+            </MobileWebScreen>
+          </ArtistNotificationsProofSection>
         </div>
 
         <div data-testid={ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.specWall}>
-          <ArtistProfileSpecWall
-            specWall={copy.specWall}
-            tiles={ARTIST_NOTIFICATIONS_SPEC_TILES}
-            sectionId='spec-wall'
-            sectionVariant='5-screenshot-bento'
-            sectionOwner='apps/web/components/marketing/artist-profile/ArtistProfileSpecWall.tsx'
-          />
+          <ArtistNotificationsProofSection
+            headline={copy.specWall.headline}
+            body={copy.specWall.subhead}
+            sectionOccurrence='release-page'
+            pictureBeside
+          >
+            <div className='an-screen an-screen--listen'>
+              <ArtistNotificationsPicture
+                shot={getProductShot('notifications-release-page')}
+                sizes='554px'
+                className='an-screen__img'
+              />
+            </div>
+          </ArtistNotificationsProofSection>
         </div>
 
         <div data-testid={ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.faq}>

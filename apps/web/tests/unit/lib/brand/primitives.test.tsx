@@ -87,16 +87,10 @@ describe('Wordmark', () => {
 });
 
 describe('Lockup', () => {
-  it('is the wordmark alone when horizontal (its o is the mark)', () => {
+  it('is the wordmark alone (its o is the mark)', () => {
     const { container } = render(<Lockup height={48} color='#F5F4F0' />);
     expect(container.querySelectorAll('svg')).toHaveLength(1);
     expect(container.querySelectorAll('svg > path')).toHaveLength(5);
-  });
-
-  it('stacks the mark above the wordmark when stacked is true', () => {
-    const { container } = render(<Lockup height={48} stacked />);
-    const root = container.firstElementChild as HTMLElement;
-    expect(root.style.flexDirection).toBe('column');
   });
 
   it('exposes an accessible label', () => {

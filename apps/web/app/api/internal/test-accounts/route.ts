@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createTestAccountLease } from '@/lib/accounts/test-account-lease';
-import { testAccountLeaseAccess } from '@/lib/accounts/test-account-lease-access';
+import { cronBearerAccess } from '@/lib/api/cron-bearer-access';
 import { defineRoute } from '@/lib/api/route-pipeline';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { TEST_ACCOUNT_LEASE_PURPOSES } from '@/lib/db/schema/test-account-leases';
@@ -27,7 +27,7 @@ const bodySchema = z.object({
 export const POST = defineRoute(
   {
     route: ROUTE,
-    access: testAccountLeaseAccess(ROUTE),
+    access: cronBearerAccess(ROUTE),
     body: { schema: bodySchema },
     errorMessage: 'Failed to lease a test account',
   },

@@ -14,6 +14,7 @@ import { test } from 'node:test';
 import { bump, latestInMajor, replaceVersion } from './node-runtime-bump.mjs';
 
 const sha = text => createHash('sha256').update(text).digest('hex');
+
 const OLD_TAR = 'a'.repeat(64);
 const NEW_TAR = 'b'.repeat(64);
 const lookups = {
@@ -84,7 +85,7 @@ test('latestInMajor ignores other majors and prereleases', () => {
   );
 });
 
-test('--latest moves every pin consumer and carries fingerprints forward', async () => {
+test('--latest moves every pin consumer without rewriting document hashes', async () => {
   const root = fixture();
   const result = await bump({ root, latest: true, lookups });
   assert.equal(result.from, '24.22.2');
@@ -117,7 +118,7 @@ test('--latest moves every pin consumer and carries fingerprints forward', async
   );
   assert.match(
     read(root, 'docs/REPOSITORY_SOURCES.md'),
-    new RegExp(sha('24.23.1\n'))
+    new RegExp(sha('24.22.2\n'))
   );
   assert.equal(
     read(root, 'docs/operations/evidence/run.jsonl'),

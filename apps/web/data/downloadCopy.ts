@@ -13,55 +13,26 @@ export const DOWNLOAD_COPY = {
   },
   eyebrow: 'Mac app available now',
   headline: 'Jovie, Installed Where You Work.',
-  hero: 'Download the Mac app. It opens the same Jovie account you use on the web.',
+  hero: 'The same Jovie account you use on the web, in your Dock.',
   heroDownload: 'Download for Mac',
-  proof: ['Developer ID signed', 'Apple notarized', 'Apple Silicon + Intel'],
-  platforms: {
-    mac: {
-      label: 'Mac',
-      title: 'Mac Workspace',
-      body: 'Open Jovie from your Dock, keep your release workflow out of browser noise, and stay current with automatic updates.',
-      action: 'Download for Mac',
-      releasesAction: 'View releases',
-    },
+  releasesAction: 'View releases',
+  shots: {
+    audience:
+      'The Audience screen in Jovie, with the number of people and a growth chart',
+    releases: 'The Releases screen in Jovie, with ten releases, newest first',
   },
-  workflowEyebrow: 'Release workflow',
   workflowTitle: 'Everything In Jovie, Closer.',
-  features: [
-    {
-      title: 'One Workspace',
-      body: 'Releases, links, audience data, and campaigns stay connected to the same Jovie account you use on the web.',
-    },
-    {
-      title: 'Signed Releases',
-      body: 'The Mac build is Developer ID signed, Apple notarized, and distributed from the latest GitHub release.',
-    },
-    {
-      title: 'Daily Updates',
-      body: 'The app updates in the background when you quit, so the next open is the latest version.',
-    },
-    {
-      title: 'Apple Silicon and Intel',
-      body: 'The same download runs on both Macs.',
-    },
-  ],
-  installEyebrow: 'Install details',
+  workflowLead: 'Releases, links, audience data, and campaigns stay connected.',
   installTitle: 'Quiet After You Install.',
   installLead:
-    'Each build is Developer ID signed and notarized, updates after you quit, and opens into the same Jovie account you use on the web.',
-  requirementLabels: [
-    'Operating System',
-    'Architecture',
-    'Memory',
-    'Disk Space',
-    'Network',
+    'The app updates when you quit, so the next open is the latest version.',
+  installFacts: [
+    { label: 'Architecture', value: 'Apple Silicon or Intel Mac' },
+    { label: 'Memory', value: '4 GB RAM minimum, 8 GB recommended' },
+    { label: 'Disk Space', value: '500 MB free disk space' },
+    { label: 'Network', value: 'Internet connection required' },
+    { label: 'Security', value: 'Developer ID signed and Apple notarized' },
   ],
-  requirementValues: {
-    architecture: 'Apple Silicon or Intel Mac',
-    memory: '4 GB RAM minimum, 8 GB recommended',
-    disk: '500 MB free',
-    network: 'Internet connection required',
-  },
   faqHeading: 'Questions',
   faq: [
     {
@@ -90,9 +61,6 @@ export const DOWNLOAD_COPY = {
         'The download button redirects to the latest signed Jovie release hosted on GitHub.',
     },
   ],
-  footerTitle: 'Install the Mac app.',
-  footerBody:
-    'Download the Mac app today. It uses the same Jovie account as the web.',
   footerCta: 'Download for Mac',
   legal: {
     hosted: 'Releases are hosted on',

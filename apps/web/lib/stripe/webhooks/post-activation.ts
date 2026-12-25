@@ -183,24 +183,48 @@ export async function runActiveSubscriptionPostEffects(params: {
   if (
     shouldMarkClaimVerificationsPaid({ eventName, priorSubscriptionStatus })
   ) {
-    try {
-      await markClaimVerificationsPaid({
-        appUserId,
-        paidAt: stripeEventTimestamp,
-        acquisitionId,
-      });
-    } catch (error) {
-      await captureCriticalError(
-        'Claim verification payment transition failed',
-        error,
-        {
-          route: '/api/stripe/webhooks',
-          event: eventName,
-          subscriptionId: subscription.id,
-          userId,
-        }
-      );
-      throw error;
-    }
+    await recordClaimPayment({
+      appUserId,
+      userId,
+      subscriptionId: subscription.id,
+      acquisitionId,
+      stripeEventTimestamp,
+      eventName,
+    });
+  }
+}
+
+/**
+ * Record a payment on the artist's claim and its review card. Also called for
+ * a paid checkout that lost the billing order race: a newer event already set
+ * the plan, but only this one tells the claim it was paid.
+ */
+export async function recordClaimPayment(params: {
+  readonly appUserId: string;
+  readonly userId: string;
+  readonly subscriptionId: string;
+  readonly acquisitionId: string | null | undefined;
+  readonly stripeEventTimestamp: Date;
+  readonly eventName: string;
+}): Promise<void> {
+  try {
+    await markClaimVerificationsPaid({
+      appUserId: params.appUserId,
+      paidAt: params.stripeEventTimestamp,
+      acquisitionId: params.acquisitionId,
+      subscriptionId: params.subscriptionId,
+    });
+  } catch (error) {
+    await captureCriticalError(
+      'Claim verification payment transition failed',
+      error,
+      {
+        route: '/api/stripe/webhooks',
+        event: params.eventName,
+        subscriptionId: params.subscriptionId,
+        userId: params.userId,
+      }
+    );
+    throw error;
   }
 }

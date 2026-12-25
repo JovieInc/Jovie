@@ -6,7 +6,8 @@ import UIKit
 /// takes), Ideas (untagged dumps). Full-width native list. Smart links are
 /// not a filter.
 struct LibrarySurfaceView: View {
-  let assets: [LibraryAsset]
+  /// Nil when this launch has no catalog to read, so Catalog is not offered.
+  let assets: [LibraryAsset]?
   @Binding var home: LibraryHome
   let onSelectAsset: (LibraryAsset) -> Void
   @State private var filter: LibraryFilter = .all
@@ -16,9 +17,13 @@ struct LibrarySurfaceView: View {
   @State private var openCollection: LibraryCollection?
   @State private var groupByRecordingDay = false
 
+  private var activeHome: LibraryHome {
+    home.resolved(hasCatalog: assets != nil)
+  }
+
   private var catalogAssets: [LibraryAsset] {
     LibraryFeed.matching(
-      LibraryFeed.catalog(assets: assets, filter: filter),
+      LibraryFeed.catalog(assets: assets ?? [], filter: filter),
       query: query
     )
   }
@@ -39,17 +44,17 @@ struct LibrarySurfaceView: View {
           collectionHeader(openCollection)
         } else {
           homeSwitcher
-          if home == .collections {
+          if activeHome == .collections {
             HStack(spacing: 0) {
               searchField
               LibraryCollectionGroupingMenu(groupByRecordingDay: $groupByRecordingDay)
                 .padding(.trailing, JovieSpacing.large)
                 .padding(.bottom, JovieSpacing.small)
             }
-          } else if home != .photos {
+          } else if activeHome != .photos {
             searchField
           }
-          if home == .catalog {
+          if activeHome == .catalog {
             catalogChips
           }
         }
@@ -78,7 +83,7 @@ struct LibrarySurfaceView: View {
       if let openCollection {
         takeList(openCollection)
       } else {
-        switch home {
+        switch activeHome {
         case .catalog:
           assetList(catalogAssets, emptyTitle: "No assets in this filter.")
         case .collections:
@@ -94,15 +99,15 @@ struct LibrarySurfaceView: View {
 
   private var homeSwitcher: some View {
     HStack(spacing: JovieSpacing.small) {
-      ForEach(LibraryHome.allCases) { segment in
+      ForEach(LibraryHome.available(hasCatalog: assets != nil)) { segment in
         Button {
           home = segment
           openCollection = nil
         } label: {
-          LibraryPillLabel(title: segment.title, isSelected: home == segment)
+          LibraryPillLabel(title: segment.title, isSelected: activeHome == segment)
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(home == segment ? [.isSelected] : [])
+        .accessibilityAddTraits(activeHome == segment ? [.isSelected] : [])
         .accessibilityIdentifier(segment.accessibilityIdentifier)
       }
     }
@@ -112,7 +117,7 @@ struct LibrarySurfaceView: View {
   }
 
   private var searchField: some View {
-    TextField("Search \(home.title.lowercased())", text: $query)
+    TextField("Search \(activeHome.title.lowercased())", text: $query)
       .font(JovieFont.body(size: 15))
       .foregroundStyle(JovieColor.textPrimary)
       .padding(.horizontal, JovieSpacing.medium)
@@ -252,7 +257,7 @@ struct LibrarySurfaceView: View {
     )
   }
 
-  private var emptyDetail: String { home.emptyDetail }
+  private var emptyDetail: String { activeHome.emptyDetail }
 
   private func emptyState(title: String, detail: String) -> some View {
     VStack(spacing: JovieSpacing.medium) {
@@ -384,16 +389,8 @@ struct LibraryItemScreen: View {
   @State private var videoPlayer: AVPlayer?
   @State private var didCopyLink = false
 
-  private var entity: EntityContextItem {
-    EntityContextItem.fromLibraryAsset(asset)
-  }
-
-  private var stats: EntityContextStats.Snapshot {
-    EntityContextStats.snapshot(for: entity)
-  }
-
-  private var linkURL: String {
-    asset.publicURL ?? entity.publicURL
+  private var visibilityDetail: String? {
+    asset.isPublic ? asset.publicURL : "Only you can see this."
   }
 
   var body: some View {
@@ -405,7 +402,6 @@ struct LibraryItemScreen: View {
             videoSlot
           }
           identityRow
-          statsGrid
           actions
         }
         .padding(JovieSpacing.xLarge)
@@ -500,10 +496,12 @@ struct LibraryItemScreen: View {
         Text(asset.visibilityBadge)
           .font(JovieFont.body(size: 16, weight: .semibold))
           .foregroundStyle(JovieColor.textPrimary)
-        Text(asset.isPublic ? linkURL : "Only you can see this.")
-          .font(JovieFont.body(size: 13))
-          .foregroundStyle(JovieColor.textTertiary)
-          .lineLimit(1)
+        if let detail = visibilityDetail {
+          Text(detail)
+            .font(JovieFont.body(size: 13))
+            .foregroundStyle(JovieColor.textTertiary)
+            .lineLimit(1)
+        }
         Text(asset.liveStatLabel)
           .font(JovieFont.body(size: 13))
           .foregroundStyle(JovieColor.textTertiary)
@@ -522,38 +520,6 @@ struct LibraryItemScreen: View {
       .foregroundStyle(JovieColor.textTertiary)
   }
 
-  private var statsGrid: some View {
-    LazyVGrid(
-      columns: [
-        GridItem(.flexible(), spacing: JovieSpacing.medium),
-        GridItem(.flexible(), spacing: JovieSpacing.medium),
-      ],
-      spacing: JovieSpacing.medium
-    ) {
-      statTile(title: "Visits", value: stats.visits)
-      statTile(title: "Merch", value: stats.attachedMerch)
-      statTile(title: "Retargeting", value: stats.retargeting)
-      statTile(title: "Top Platform", value: stats.topPlatform)
-    }
-    .accessibilityIdentifier("library-item-stats")
-  }
-
-  private func statTile(title: String, value: String) -> some View {
-    VStack(alignment: .leading, spacing: JovieSpacing.xSmall) {
-      Text(title)
-        .font(JovieFont.body(size: 12, weight: .medium))
-        .foregroundStyle(JovieColor.textTertiary)
-      Text(value)
-        .font(JovieFont.body(size: 18, weight: .semibold))
-        .foregroundStyle(JovieColor.textPrimary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-    }
-    .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-    .padding(JovieSpacing.medium)
-    .background(JovieColor.surface1, in: RoundedRectangle(cornerRadius: JovieRadius.large, style: .continuous))
-  }
-
   private var actions: some View {
     VStack(spacing: JovieSpacing.medium) {
       Button {
@@ -565,15 +531,17 @@ struct LibraryItemScreen: View {
       .buttonStyle(JoviePillButtonStyle(filled: true))
       .accessibilityIdentifier("library-item-edit-in-chat")
 
-      Button {
-        UIPasteboard.general.string = linkURL
-        didCopyLink = true
-      } label: {
-        Text(didCopyLink ? "Copied" : "Copy Link")
-          .frame(maxWidth: .infinity)
+      if let publicURL = asset.publicURL {
+        Button {
+          UIPasteboard.general.string = publicURL
+          didCopyLink = true
+        } label: {
+          Text(didCopyLink ? "Copied" : "Copy Link")
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(JoviePillButtonStyle(filled: false))
+        .accessibilityIdentifier("library-item-copy-link")
       }
-      .buttonStyle(JoviePillButtonStyle(filled: false))
-      .accessibilityIdentifier("library-item-copy-link")
     }
   }
 }

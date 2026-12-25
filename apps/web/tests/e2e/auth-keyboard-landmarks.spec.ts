@@ -13,7 +13,7 @@ for (const route of ['/signup', '/signin']) {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(route, { waitUntil: 'domcontentloaded' });
       await expect(
-        page.getByRole('button', { name: 'Send sign-in code' })
+        page.getByRole('button', { name: 'Continue with email' })
       ).toBeEnabled();
 
       await expect(page.getByRole('main')).toHaveCount(1);
@@ -23,7 +23,7 @@ for (const route of ['/signup', '/signin']) {
       ).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(page.locator('#auth-form')).toBeFocused();
-      // Pen oaz9c: the column opens on its heading (no O-mark link) and
+      // Pen odZZY: the column opens on its heading (no O-mark link) and
       // lists Google before Apple.
       await page.keyboard.press('Tab');
       await expect(
@@ -51,7 +51,7 @@ for (const route of [APP_ROUTES.WAITLIST, '/error/user-creation-failed']) {
       ) {
         await expect(page.getByRole('main')).toHaveCount(1);
         await expect(
-          page.getByRole('textbox', { name: /chat message input/i })
+          page.getByRole('combobox', { name: 'Who are you?' })
         ).toBeEditable();
         return;
       }

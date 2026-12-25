@@ -1,0 +1,18 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "This container reads the checkout session and maps it onto UpgradeConfirmation; its pending state is drawn by UpgradeConfirmation's LoadingStillConfirming story and tested in CheckoutSuccessClient.test.tsx.",
+    "partial": "A paid page still waiting for proof renders UpgradeConfirmation's PartialProfileNotVerifiedYet story; the mapping is tested in CheckoutSuccessClient.test.tsx.",
+    "long-content": "Long artist names live in the preview, drawn in UpgradeConfirmation's LongContentArtistName story.",
+    "offline": "A failed session read renders the recovery kind (UpgradeConfirmation OfflineNotConfirmed story); tested in page.analytics.test.tsx.",
+    "permission-denied": "The route is auth-gated by the billing layout, and the checkout-session API returns 404 for a session the buyer does not own, which renders the recovery kind."
+  }
+}

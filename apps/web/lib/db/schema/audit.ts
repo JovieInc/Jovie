@@ -6,7 +6,6 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 
 /**
  * Ingest audit log table for tracking Spotify ingest operations.
@@ -40,10 +39,6 @@ export const ingestAuditLogs = pgTable(
     resultIdx: index('idx_ingest_audit_logs_result').on(table.result),
   })
 );
-
-// Schema validations
-export const insertIngestAuditLogSchema = createInsertSchema(ingestAuditLogs);
-export const selectIngestAuditLogSchema = createSelectSchema(ingestAuditLogs);
 
 // Types
 export type IngestAuditLog = typeof ingestAuditLogs.$inferSelect;

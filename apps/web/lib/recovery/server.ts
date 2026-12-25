@@ -10,9 +10,9 @@ import { isEmailSuppressed } from '@/lib/notifications/suppression';
 import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
 import { summerCardId } from '@/lib/ovie/summer-card-digest';
 import {
+  fileSummerCard,
   getSummerCard,
-  submitSummerCard,
-} from '@/lib/ovie/summer-cards.server';
+} from '@/lib/ovie/summer-card-filing.server';
 import type { FixCertifier } from './gate';
 import { createLedger } from './ledger';
 import type { StalledUser } from './policy';
@@ -99,7 +99,7 @@ export function buildServerRunnerDeps(
           : 'pending';
     },
     async fileCard(card) {
-      await submitSummerCard(card);
+      await fileSummerCard(card);
     },
   };
 }

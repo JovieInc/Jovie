@@ -24,7 +24,7 @@ export function DocumentHeaderMetadata({
         releaseId={document.releaseId ?? null}
         onChange={onReleaseChanged}
       />
-      <div className='grid grid-cols-2 gap-x-3 gap-y-1 border-y border-subtle py-2 text-xs text-secondary-token'>
+      <div className='grid grid-cols-2 gap-x-3 gap-y-2 py-1 text-xs text-secondary-token'>
         <span>Stage</span>
         <span className='text-right'>{stageLabels[document.stage]}</span>
         <span>Revision</span>

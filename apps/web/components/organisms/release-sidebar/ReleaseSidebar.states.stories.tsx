@@ -6,7 +6,7 @@ import { ReleaseSidebar } from './ReleaseSidebar';
 import type { Release } from './types';
 
 const mockRelease: Release = {
-  profileId: 'profile-calvin',
+  profileId: 'profile-ivo',
   id: 'release-midnight-echo',
   title: 'Midnight Echo',
   artistNames: ['Example Artist'],

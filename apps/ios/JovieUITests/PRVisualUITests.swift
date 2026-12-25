@@ -27,6 +27,35 @@ final class PRVisualUITests: XCTestCase {
     capture("pr-visual-library-recording-day", app: app)
   }
 
+  /// What a signed-in artist sees: no catalog source, so no sample items.
+  func testLibraryWithoutCatalog() {
+    let app = launch("-ui-testing-library", extraArguments: ["-ui-testing-library-no-catalog"])
+    let collections = app.buttons["library-home-collections"]
+    XCTAssertTrue(collections.waitForExistence(timeout: 8))
+    XCTAssertTrue(collections.isSelected)
+    XCTAssertFalse(app.buttons["library-home-catalog"].exists)
+    XCTAssertFalse(app.staticTexts["Midnight Drive"].exists)
+    XCTAssertTrue(app.staticTexts["No collections yet."].waitForExistence(timeout: 5))
+    capture("pr-visual-library-no-catalog", app: app)
+  }
+
+  func testEntityRail() {
+    let app = launch("-ui-testing-chat-entity-fixture")
+    let release = app.buttons["entity-chip-release-rel_1"].firstMatch
+    XCTAssertTrue(release.waitForExistence(timeout: 8))
+    release.tap()
+
+    let done = app.buttons["shell-rail-done"]
+    let ready = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "exists == true AND hittable == true"),
+      object: done
+    )
+    XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 8), .completed)
+    XCTAssertTrue(app.staticTexts["entity-sheet-title"].exists)
+    XCTAssertFalse(app.descendants(matching: .any)["entity-sheet-stats"].exists)
+    capture("pr-visual-entity-rail", app: app)
+  }
+
   func testLibraryPhotos() {
     let app = launch("-ui-testing-library", extraArguments: ["-ui-testing-photo-fixture"])
     let switcher = app.buttons["library-home-photos"]

@@ -32,9 +32,9 @@ const DEFAULT_HEARTBEAT_MS = 15_000;
 const MAX_REPLAY_BYTES = 1_000_000;
 
 const separatorIndex = process.argv.indexOf('--');
-const rawCommand =
-  separatorIndex === -1 ? [] : process.argv.slice(separatorIndex + 1);
-const command = normalizeCommand(rawCommand);
+const command = /** @type {[string, ...string[]]} */ (
+  separatorIndex === -1 ? [] : process.argv.slice(separatorIndex + 1)
+);
 
 if (command.length === 0) {
   console.error(
@@ -501,14 +501,6 @@ function resolveRepoRoot() {
 function readPositiveInt(name, fallback) {
   const value = Number.parseInt(process.env[name] ?? '', 10);
   return Number.isFinite(value) && value > 0 ? value : fallback;
-}
-
-function normalizeCommand(parts) {
-  if (parts[0] !== 'tsc') {
-    return parts;
-  }
-
-  return parts.filter(part => part !== '--');
 }
 
 function formatError(error) {

@@ -94,6 +94,12 @@ vi.mock('@/lib/chat/transcriber', () => ({
   }),
 }));
 
+// A finished account with no released music yet: Home asks for the next
+// release (the catalog case is covered by HomeSetupComplete.test.tsx).
+vi.mock('./useHomeCatalog', () => ({
+  useHomeCatalog: () => ({ status: 'none' }),
+}));
+
 vi.mock('@/features/dashboard/organisms/PreviewDataHydrator', () => ({
   PreviewDataHydrator: ({
     initialLinks,
@@ -314,6 +320,11 @@ describe('data-backed Home setup', () => {
         expect(screen.getByTestId('opportunity-inbox-scroll')).toContainElement(
           survey
         );
+        // Below the screen-tall Home column, so Home content that loads late
+        // never moves it (dashboard CLS gate, JOV-17992).
+        expect(
+          screen.getByTestId('opportunity-inbox-content')
+        ).not.toContainElement(survey);
       } else {
         expect(survey !== null).toBe(showSurvey);
       }

@@ -7,6 +7,7 @@ import {
   extractUsernameFromUrl,
   formatUsername,
 } from '@/components/organisms/contact-sidebar/utils';
+import { getDspDisplayName } from '@/lib/dsp-registry';
 import { typography } from '../table.styles';
 
 const MUSIC_PLATFORM_IDS = new Set([
@@ -33,37 +34,25 @@ function inferPlatformType(
   return MUSIC_PLATFORM_IDS.has(normalizedPlatform) ? 'music' : 'social';
 }
 
-/**
- * Display labels for platforms with special casing requirements
- * These override the generic toTitleCase conversion
- */
-const PLATFORM_DISPLAY_LABELS: Record<string, string> = {
-  youtube_music: 'YouTube Music',
-  youtubemusic: 'YouTube Music',
-  youtube: 'YouTube',
-  tiktok: 'TikTok',
-  linkedin: 'LinkedIn',
-  soundcloud: 'SoundCloud',
-  bandcamp: 'Bandcamp',
-  apple_music: 'Apple Music',
-  amazon_music: 'Amazon Music',
-};
+/** Non-registry labels whose title-case fallback would be wrong. */
+const LOCAL_PLATFORM_LABELS = new Map<string, string>([
+  ['linkedin', 'LinkedIn'],
+]);
 
 /**
- * Convert platform name to display label
- * Uses PLATFORM_DISPLAY_LABELS for special cases, falls back to title case
- * Examples: "instagram" -> "Instagram", "youtube_music" -> "YouTube Music"
+ * Convert platform name to display label.
+ * Registry providers use DSP_REGISTRY. Everything else stays local.
  */
 function toDisplayLabel(str: string): string {
   const lower = str.toLowerCase();
-  if (PLATFORM_DISPLAY_LABELS[lower]) {
-    return PLATFORM_DISPLAY_LABELS[lower];
-  }
-  // Fallback to title case for unknown platforms
-  return str
-    .split(/[_\s-]+/)
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-    .join(' ');
+  return (
+    getDspDisplayName(lower) ??
+    LOCAL_PLATFORM_LABELS.get(lower) ??
+    str
+      .split(/[_\s-]+/)
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ')
+  );
 }
 
 interface SocialLink {

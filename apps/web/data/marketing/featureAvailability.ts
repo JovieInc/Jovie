@@ -10,6 +10,8 @@ import {
   type PublicationPermission,
   ROUTE_CAPABILITY_BINDINGS,
 } from '@/data/product-truth/registry';
+import { isPathVisible } from '@/lib/availability/visibility';
+import { isRetiredMarketingPath } from '@/lib/routing/retired-marketing-routes';
 
 export {
   FEATURE_ACCESS_STATES,
@@ -261,17 +263,31 @@ export function describeFeatureAccess(
 
 /**
  * Route-level helpers consumed by navigation data and projections. Hrefs with
- * fragments or query strings normalize to their pathname before lookup.
+ * fragments or query strings normalize to their pathname before lookup. A path
+ * whose route door the availability resolver hides is never listed or indexed
+ * (JOV-17792).
  */
 export function isNavigationEligiblePath(href: string): boolean {
-  if (isWithheldMarketingPath(href)) return false;
+  if (
+    !isPathVisible(href) ||
+    isWithheldMarketingPath(href) ||
+    isRetiredMarketingPath(href)
+  ) {
+    return false;
+  }
   const record = getRouteCapability(href);
   if (!record) return true; // unbound routes are governed by the manifest alone
   return isCapabilityNavigable(record);
 }
 
 export function isIndexableCapabilityPath(path: string): boolean {
-  if (isWithheldMarketingPath(path)) return false;
+  if (
+    !isPathVisible(path) ||
+    isWithheldMarketingPath(path) ||
+    isRetiredMarketingPath(path)
+  ) {
+    return false;
+  }
   const record = getRouteCapability(path);
   if (!record) return true;
   return isCapabilityIndexable(record);

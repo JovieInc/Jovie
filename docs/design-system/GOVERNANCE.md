@@ -21,15 +21,15 @@ Related: [Certification Operating Loop](./CERTIFICATION_OPERATING_LOOP.md),
   conformance-safe view that excludes local-only checks such as the
   design-system authority map.
 - **Weekly:** `.github/workflows/design-governance.yml` — Monday 08:17 UTC +
-  `workflow_dispatch`. Informational / standing-issue only — **not** a required
-  merge-gate workflow. Scheduled runs `exit 0` and file a standing issue on
-  drift. The same workflow also runs the invariant-stewardship audit as a
+  `workflow_dispatch`. Informational only — **not** a required
+  merge-gate workflow. The run fails on drift. The same workflow also runs the invariant-stewardship audit as a
   periodic safety net and on `founder-decision-recorded` /
   `invariant-enforcement-failed` repository events plus registry/evidence
   pushes to `main`. Do not add a second scheduler.
-- **Escalation:** a failing scheduled run opens (or updates) one standing
-  GitHub issue titled **"Design governance drift detected"** — deduped by
-  title, so there is never more than one open drift issue.
+- **Escalation:** the automation-liveness outcome sweep
+  (`scripts/lib/outcome-sweep.mjs`) reads the newest `main` run and opens or
+  updates one Linear issue labelled `remediation:workflow-design-governance`.
+  GitHub issues are turned off for this repository.
 
 ## Drift classes the audit enforces
 

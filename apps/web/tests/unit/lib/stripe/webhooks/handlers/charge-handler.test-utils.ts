@@ -24,6 +24,7 @@ const {
   mockReverseReferralCommission,
   mockSendSlackMessage,
   mockLoggerWarn,
+  mockMarkClaimPaymentsReversed,
 } = vi.hoisted(() => ({
   mockStripeSubscriptionsRetrieve: vi.fn(),
   mockStripeSubscriptionsCancel: vi.fn(),
@@ -40,6 +41,11 @@ const {
   mockReverseReferralCommission: vi.fn(),
   mockSendSlackMessage: vi.fn(),
   mockLoggerWarn: vi.fn(),
+  mockMarkClaimPaymentsReversed: vi.fn(),
+}));
+
+vi.mock('@/lib/claim/claim-verification.server', () => ({
+  markClaimPaymentsReversed: mockMarkClaimPaymentsReversed,
 }));
 
 vi.mock('@/lib/db', () => ({

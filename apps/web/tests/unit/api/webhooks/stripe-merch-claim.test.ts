@@ -119,7 +119,11 @@ describe('POST /api/webhooks/stripe-merch claim', () => {
         where: () => ({
           limit: () =>
             Promise.resolve([
-              { id: 'row_1', processedAt: new Date('2026-01-01T00:00:00Z') },
+              {
+                id: 'row_1',
+                processedAt: new Date('2026-01-01T00:00:00Z'),
+                processedBy: 'merch',
+              },
             ]),
         }),
       }),

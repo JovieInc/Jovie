@@ -6,6 +6,23 @@ import { resolveShellSidebarCanonicalNavigation } from '@/lib/app-shell/sidebar-
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OperatorMobileNavigation } from './OperatorMobileNavigation';
 
+const registeredDoors = vi.hoisted(() => new Set<string>());
+vi.mock('@/lib/availability/registry', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('@/lib/availability/registry')>();
+  const doors = new Proxy(actual.DOOR_REGISTRY.doors, {
+    getOwnPropertyDescriptor: (target, key) =>
+      registeredDoors.has(String(key))
+        ? {
+            value: { issue: 'JOV-17792' },
+            configurable: true,
+            enumerable: true,
+          }
+        : Reflect.getOwnPropertyDescriptor(target, key),
+  });
+  return { ...actual, DOOR_REGISTRY: { ...actual.DOOR_REGISTRY, doors } };
+});
+
 const { mockPathname, mockSignOut } = vi.hoisted(() => ({
   mockPathname: vi.fn(() => '/'),
   mockSignOut: vi.fn(async () => undefined),
@@ -41,6 +58,28 @@ describe('OperatorMobileNavigation', () => {
       ).toBeGreaterThan(0);
     }
     await expectNoA11yViolations(container);
+  });
+
+  it('omits a shell door the availability resolver hides (JOV-17792)', async () => {
+    const hidden = resolveShellSidebarCanonicalNavigation('ov')[0];
+    registeredDoors.add(`nav:sidebar-ov:${hidden.id}`);
+    try {
+      vi.resetModules();
+      const { OperatorMobileNavigation: Navigation } = await import(
+        './OperatorMobileNavigation'
+      );
+      render(<Navigation />);
+      const nav = screen.getByRole('navigation', {
+        name: 'OV Mobile Navigation',
+      });
+      expect(
+        nav.querySelector(`a[href="${hidden.href}"]`),
+        hidden.href
+      ).toBeNull();
+    } finally {
+      registeredDoors.clear();
+      vi.resetModules();
+    }
   });
 
   it('opens the expanded operator menu and signs out to the home page', async () => {

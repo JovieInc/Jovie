@@ -49,6 +49,22 @@ describe('MarketingHero source-backed default story', () => {
     );
   });
 
+  it('renders no action row when the section below owns the action', () => {
+    const { container } = render(
+      <MarketingHero
+        headline='Pricing'
+        subtitle='Free profiles.'
+        logos={false}
+        testId='title-only-hero'
+      />
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Pricing'
+    );
+    expect(container.querySelector('.marketing-hero-actions')).toBeNull();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+
   it('renders one labelled hero root with the canonical checked-in copy', () => {
     const { container } = render(
       <MarketingHero {...MARKETING_HERO_DEFAULT_PROPS} />
@@ -70,7 +86,8 @@ describe('MarketingHero source-backed default story', () => {
       level: 1,
       name: 'Drop more music, with less work.',
     });
-    expect(heading).toHaveClass('marketing-hero-headline', 'line-clamp-2');
+    expect(heading).toHaveClass('marketing-hero-headline');
+    expect(heading).not.toHaveClass('line-clamp-2');
     expect(heading).not.toHaveClass('line-clamp-3');
     expect(heading).toHaveAttribute(
       'id',

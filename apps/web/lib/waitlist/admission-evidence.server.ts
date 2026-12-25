@@ -6,7 +6,10 @@ import {
   countOpenCohortLearnings,
   MAX_OPEN_COHORT_LEARNINGS,
 } from '@/lib/waitlist/cohort-learnings';
-import type { GoldenPathAdmissionDecision } from '@/lib/waitlist/golden-path-admission';
+import {
+  AdmissionUndecidedError,
+  type GoldenPathAdmissionDecision,
+} from '@/lib/waitlist/golden-path-admission';
 
 export type FreshAdmissionEvidenceHold =
   | 'golden_path_not_green'
@@ -29,9 +32,16 @@ export type AdmissionEvidenceScope = 'new_signup' | 'all_receipts';
  * a red or missing verdict does not probe Linear.
  */
 export async function readFreshAdmissionEvidenceHold(
-  scope: AdmissionEvidenceScope = 'all_receipts'
+  scope: AdmissionEvidenceScope = 'all_receipts',
+  options: { readonly deferWhenUndecided?: boolean } = {}
 ): Promise<FreshAdmissionEvidenceHold | null> {
   const report = await readCachedAcquisitionEligibility().catch(() => null);
+  if (
+    options.deferWhenUndecided &&
+    signupAdmissionVerdict(report) === 'UNKNOWN'
+  ) {
+    throw new AdmissionUndecidedError();
+  }
   const ready =
     scope === 'new_signup'
       ? signupAdmissionVerdict(report) === 'ELIGIBLE'
@@ -43,18 +53,20 @@ export async function readFreshAdmissionEvidenceHold(
   return null;
 }
 
-/** Downgrade a caller-supplied admit when fresh evidence is missing or red. */
+/**
+ * Downgrade a caller-supplied admit when fresh evidence is missing or red. A
+ * caller that can retry passes `deferWhenUndecided`: missing evidence then
+ * throws `AdmissionUndecidedError` instead of being recorded as a hold.
+ */
 export async function holdStaleGoldenPathAdmission(
-  decision: GoldenPathAdmissionDecision | undefined
+  decision: GoldenPathAdmissionDecision | undefined,
+  options: { readonly deferWhenUndecided?: boolean } = {}
 ): Promise<GoldenPathAdmissionDecision | undefined> {
   if (!decision?.admit) return decision;
-  const evidenceHold = await readFreshAdmissionEvidenceHold('new_signup');
+  const evidenceHold = await readFreshAdmissionEvidenceHold(
+    'new_signup',
+    options
+  );
   if (!evidenceHold) return decision;
-  return {
-    admit: false,
-    reason:
-      evidenceHold === 'golden_path_not_green'
-        ? 'hold_golden_path_not_green'
-        : 'hold_open_learnings',
-  };
+  return { admit: false, reason: `hold_${evidenceHold}` };
 }

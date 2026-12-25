@@ -51,10 +51,7 @@ export function SettingsAnalyticsSection({
   });
 
   return (
-    <SettingsPanel
-      actions={<SettingsStatusPill status={saveStatus} />}
-      bodyClassName='px-4 py-4 sm:px-5'
-    >
+    <SettingsPanel actions={<SettingsStatusPill status={saveStatus} />}>
       {canFilterSelf ? (
         <SettingsToggleRow
           icon={<BarChart3 className='h-4 w-4' aria-hidden />}

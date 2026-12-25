@@ -313,9 +313,8 @@ describe('PR visual review routing base (pr-visual-review.yml)', () => {
   });
 });
 
-describe('repository docs ratchet base (repository-docs-shadow.yml)', () => {
+describe('repository docs generation (repository-docs-shadow.yml)', () => {
   const FILE = 'repository-docs-shadow.yml';
-  const RESOLVE_STEP = 'Resolve merge-ref base parent';
 
   it('triggers only for the complete projection input set, with manual replay', () => {
     const root = resolve(WORKFLOWS, '../..');
@@ -327,7 +326,7 @@ describe('repository docs ratchet base (repository-docs-shadow.yml)', () => {
       ...registry.entrypoints,
       ...registry.sources.map(item => item.path),
       ...registry.imports.map(item => item.destination),
-      registry.output,
+      'docs/REPOSITORY_SOURCES.md',
       '.github/scripts/repository-docs-ratchet.sh',
       `.github/workflows/${FILE}`,
       'scripts/lib/__tests__/stale-pr-base-sha.test.mjs',
@@ -345,36 +344,11 @@ describe('repository docs ratchet base (repository-docs-shadow.yml)', () => {
       expect(lstatSync(join(root, path)).isFile()).toBe(true);
   });
 
-  it('ratchets against the merge-ref base parent, not the event base SHA', () => {
+  it('renders the checked-out tree without comparing stale base snapshots', () => {
     expect(workflow(FILE)).not.toContain('github.event.pull_request.base.sha');
-    expect(step(FILE, 'Check source projection')).toContain(
-      'BASE_SHA: ${{ steps.parity-base.outputs.sha }}'
+    expect(step(FILE, 'Generate source projection')).toContain(
+      'bash .github/scripts/repository-docs-ratchet.sh'
     );
-  });
-
-  it('resolves the base parent GitHub merged the PR onto', () => {
-    const repo = staleBaseRepo();
-    // Simulate refs/pull/<n>/merge: current main tip merged with the PR head.
-    git(repo.clone, ['config', 'user.email', 'ci@example.com']);
-    git(repo.clone, ['config', 'user.name', 'ci']);
-    git(repo.clone, ['checkout', '-q', repo.mainTip]);
-    git(repo.clone, ['merge', '-q', '--no-ff', '--no-edit', repo.head]);
-
-    const result = runStep(stepRunScript(FILE, RESOLVE_STEP), repo.clone, {
-      GITHUB_OUTPUT: repo.output,
-    });
-    expect(result.status, result.stderr).toBe(0);
-    expect(outputs(repo.output).sha).toBe(repo.mainTip);
-    expect(outputs(repo.output).sha).not.toBe(repo.staleBase);
-  });
-
-  it('fails closed when HEAD is not a two-parent merge ref', () => {
-    const repo = staleBaseRepo({ mergeMain: false });
-    const failed = runStep(stepRunScript(FILE, RESOLVE_STEP), repo.clone, {
-      GITHUB_OUTPUT: repo.output,
-    });
-    expect(failed.status).not.toBe(0);
-    expect(readFileSync(repo.output, 'utf8')).toBe('');
   });
 });
 

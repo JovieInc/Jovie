@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic';
 const CODE_PATTERN = /^[a-z2-9]{8}$/;
 
 export const metadata: Metadata = {
-  title: 'Claim this Jovie link',
+  title: 'Claim your artist profile',
   robots: { index: false, follow: false },
 };
 

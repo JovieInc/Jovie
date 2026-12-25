@@ -7,7 +7,7 @@ describe('UTM URL helpers', () => {
       const params = new URLSearchParams({
         utm_source: ' instagram ',
         utm_medium: 'story',
-        utm_campaign: 'spring-drop',
+        utm_campaign: 'spring-launch',
         utm_term: ' ',
         utm_content: 'link_a',
         foo: 'bar',
@@ -16,7 +16,7 @@ describe('UTM URL helpers', () => {
       expect(extractUTMParams(params)).toEqual({
         utm_source: 'instagram',
         utm_medium: 'story',
-        utm_campaign: 'spring-drop',
+        utm_campaign: 'spring-launch',
         utm_content: 'link_a',
       });
     });

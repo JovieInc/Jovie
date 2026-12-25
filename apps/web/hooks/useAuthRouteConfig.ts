@@ -98,13 +98,14 @@ export function useAuthRouteConfig(
       searchParams.get('view') === 'releases'
     ) {
       lastPart = 'releases';
-    } else if (
-      pathname === APP_ROUTES.CONTACTS ||
-      pathname === APP_ROUTES.INSIGHTS
-    ) {
-      // Contacts / Audience / Insights are tabs of the one Audience root
-      // (sidebar name); the segmented control names the tab.
-      lastPart = 'audience';
+    } else if (pathname === APP_ROUTES.INSIGHTS) {
+      lastPart = 'insights';
+    } else if (pathname === APP_ROUTES.CONTACTS) {
+      // Contacts / Audience / Insights are tabs of the one Audience root. The
+      // header names the active tab, so the tab and the header always agree
+      // (JOV-17989).
+      const tab = searchParams.get('tab');
+      lastPart = tab === 'audience' || tab === 'insights' ? tab : 'contacts';
     } else if (isChatThreadPath(parts)) {
       lastPart = 'chat';
     } else if (UUID_REGEX.test(lastPart) && parts.length >= 2) {

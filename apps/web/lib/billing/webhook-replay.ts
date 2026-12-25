@@ -18,6 +18,12 @@ import {
   handleMerchCheckoutCompleted,
   handleMerchCheckoutPaymentFailed,
 } from '@/lib/merch/orders';
+import {
+  parseStripeLedgerKey,
+  type StripeLedgerEndpoint,
+  stripeEventOwner,
+} from '@/lib/stripe/webhooks/event-ledger';
+import { resolveMerchWebhookAction } from '@/lib/stripe/webhooks/merch-event-routing';
 import { processStripeWebhookEvent } from '@/lib/stripe/webhooks/process-event';
 import {
   isStripeReconciliationRequiredError,
@@ -100,6 +106,10 @@ export async function replayUnprocessedStripeWebhooks(
         )
       )
       .orderBy(
+        // Real payments first: a test-mode backlog must never delay one.
+        asc(
+          drizzleSql`case when ${stripeWebhookEvents.payload} ->> 'livemode' = 'false' then 1 else 0 end`
+        ),
         asc(
           drizzleSql`coalesce(${stripeWebhookEvents.processingStartedAt}, ${stripeWebhookEvents.createdAt})`
         ),
@@ -152,13 +162,17 @@ async function replayOne(
       throw new Error('Stored webhook payload is not a valid Stripe event');
     }
 
-    await dispatchStoredEvent(event);
+    const processedBy = await dispatchStoredEvent(
+      event,
+      parseStripeLedgerKey(candidate.stripeEventId).endpoint
+    );
 
     const [marked] = await withSystemIngestionSession(tx =>
       tx
         .update(stripeWebhookEvents)
         .set({
           processedAt: now,
+          processedBy,
           processingStartedAt: null,
           reconciliationStatus: reconciledStatusOnSuccess,
           reconciledAt: reconciledAtOnSuccess(now),
@@ -270,7 +284,8 @@ export function parseStoredEvent(candidate: {
 
   const payload = candidate.payload as Record<string, unknown>;
   if (
-    payload.id !== candidate.stripeEventId ||
+    payload.id !==
+      parseStripeLedgerKey(candidate.stripeEventId).stripeEventId ||
     payload.type !== candidate.type ||
     !payload.data ||
     typeof payload.data !== 'object'
@@ -289,23 +304,26 @@ export function parseStoredEvent(candidate: {
   return { ...(candidate.payload as Stripe.Event), created };
 }
 
-async function dispatchStoredEvent(event: Stripe.Event): Promise<void> {
-  if (isMerchCheckout(event)) {
-    if (event.type === 'checkout.session.async_payment_failed') {
-      await handleMerchCheckoutPaymentFailed(
-        event.data.object as Stripe.Checkout.Session
-      );
-      return;
-    }
-    await handleMerchCheckoutCompleted(
-      event.data.object as Stripe.Checkout.Session
-    );
-    return;
+/**
+ * Run a stored event through its endpoint's handler and return that endpoint.
+ * A billing-keyed row may predate the per-endpoint split and belong to merch,
+ * so its payload decides.
+ */
+async function dispatchStoredEvent(
+  event: Stripe.Event,
+  endpoint: StripeLedgerEndpoint
+): Promise<StripeLedgerEndpoint> {
+  if (endpoint === 'tips') {
+    throw new Error('Stored tip events are reconciled by hand, not replayed');
   }
 
-  if (event.type === 'charge.refunded' && (await isMerchRefund(event))) {
-    await handleMerchChargeRefunded(event.data.object as Stripe.Charge);
-    return;
+  if (
+    endpoint === 'merch' ||
+    stripeEventOwner(event) === 'merch' ||
+    (event.type === 'charge.refunded' && (await isMerchRefund(event)))
+  ) {
+    await dispatchMerchEvent(event);
+    return 'merch';
   }
 
   if (
@@ -316,20 +334,24 @@ async function dispatchStoredEvent(event: Stripe.Event): Promise<void> {
   }
 
   await processStripeWebhookEvent(event, new Date(event.created * 1000));
+  return 'billing';
 }
 
-function isMerchCheckout(event: Stripe.Event): boolean {
-  if (
-    event.type !== 'checkout.session.completed' &&
-    event.type !== 'checkout.session.async_payment_succeeded' &&
-    event.type !== 'checkout.session.async_payment_failed'
-  ) {
-    return false;
+async function dispatchMerchEvent(event: Stripe.Event): Promise<void> {
+  switch (resolveMerchWebhookAction(event.type)) {
+    case 'checkout_completed':
+      return handleMerchCheckoutCompleted(
+        event.data.object as Stripe.Checkout.Session
+      );
+    case 'payment_failed':
+      return handleMerchCheckoutPaymentFailed(
+        event.data.object as Stripe.Checkout.Session
+      );
+    case 'charge_refunded':
+      return handleMerchChargeRefunded(event.data.object as Stripe.Charge);
+    case 'unhandled':
+      return;
   }
-  const session = event.data.object as {
-    metadata?: { merch_order_id?: string };
-  };
-  return Boolean(session.metadata?.merch_order_id);
 }
 
 async function isMerchRefund(event: Stripe.Event): Promise<boolean> {

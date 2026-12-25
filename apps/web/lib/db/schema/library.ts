@@ -6,7 +6,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import {
   libraryAssetApprovalStatusEnum,
   libraryProfileVisibilityEnum,
@@ -59,10 +58,3 @@ export type LibraryAssetApprovalStatusRow =
   typeof libraryAssetApprovalStatuses.$inferSelect;
 export type NewLibraryAssetApprovalStatusRow =
   typeof libraryAssetApprovalStatuses.$inferInsert;
-
-export const insertLibraryAssetApprovalStatusSchema = createInsertSchema(
-  libraryAssetApprovalStatuses
-);
-export const selectLibraryAssetApprovalStatusSchema = createSelectSchema(
-  libraryAssetApprovalStatuses
-);

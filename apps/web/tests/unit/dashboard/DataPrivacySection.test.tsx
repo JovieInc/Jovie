@@ -22,7 +22,11 @@ describe('DataPrivacySection', () => {
     const row = title.closest('[data-tone="destructive"]');
 
     expect(row).toHaveAttribute('data-state', 'idle');
-    expect(title).toHaveClass('text-error-text');
+    expect(title).toHaveClass('text-primary-token');
+    expect(title).not.toHaveClass('text-error-text');
+    expect(
+      screen.getByRole('button', { name: 'Delete Account' })
+    ).not.toHaveClass('bg-error');
     expect(
       screen.getByText(
         'Permanently remove your account, profile, contacts, and all associated data. This action cannot be undone.'

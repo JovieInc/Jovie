@@ -99,6 +99,24 @@ describe('ISRC lookups keep failures distinguishable from absence', () => {
     });
   });
 
+  it('keeps Deezer duration as milliseconds', async () => {
+    fetchMock.mockResolvedValue(
+      json({
+        id: 1,
+        link: 'https://www.deezer.com/track/1',
+        title: 'Song',
+        duration: 233,
+        artist: { name: 'Artist' },
+      })
+    );
+    await expect(
+      lookupDeezerByIsrcOutcome('USABC1234567')
+    ).resolves.toMatchObject({
+      status: 'ok',
+      value: { durationMs: 233_000, title: 'Song', artistName: 'Artist' },
+    });
+  });
+
   it('surfaces Retry-After on a Deezer 429', async () => {
     fetchMock.mockResolvedValue(json({}, 429, { 'retry-after': '20' }));
     const outcome = await lookupDeezerByIsrcOutcome('USABC1234567');

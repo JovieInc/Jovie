@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { ProviderKey } from '@/lib/discography/types';
+import { GENERIC_LINK_PATH } from '@/lib/provider-mark';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ProviderIcon } from './ProviderIcon';
 
@@ -32,22 +32,32 @@ describe('ProviderIcon', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('falls back to a help icon for a provider it does not know', async () => {
+  it('names a generic link for a provider it does not know', async () => {
     const { container } = render(
-      <ProviderIcon
-        provider={'unknown-provider' as ProviderKey}
-        aria-label='Unknown provider'
-      />
+      <ProviderIcon provider='unknown-provider' aria-label='Unknown provider' />
     );
 
-    expect(screen.getByLabelText('Unknown provider')).toHaveClass(
-      'lucide-circle-help'
-    );
+    const icon = screen.getByLabelText('Unknown provider');
+    expect(icon.tagName).toBe('svg');
+    expect(icon.querySelector('path')).toHaveAttribute('d', GENERIC_LINK_PATH);
+    expect(container.querySelector('.lucide-circle-help')).toBeNull();
     await expectNoA11yViolations(container);
   });
 
+  it('draws monogram letters on a muted disc, not a solid blank circle', () => {
+    const { container } = render(<ProviderIcon provider='bugs' />);
+    const text = container.querySelector('text');
+    expect(text).toHaveTextContent('B');
+    expect(container.querySelector('path')).toHaveAttribute('opacity', '0.2');
+  });
+
+  it('names an unlabelled unknown provider instead of hiding it', () => {
+    render(<ProviderIcon provider='not-a-dsp' />);
+    expect(screen.getByRole('img', { name: 'Not A Dsp' })).toBeInTheDocument();
+  });
+
   it('keeps a labelled provider row accessible in a right-to-left document', async () => {
-    const providers: ProviderKey[] = ['spotify', 'apple_music', 'deezer'];
+    const providers = ['spotify', 'apple_music', 'deezer'] as const;
     const { container } = render(
       <div dir='rtl' lang='ar'>
         <fieldset>

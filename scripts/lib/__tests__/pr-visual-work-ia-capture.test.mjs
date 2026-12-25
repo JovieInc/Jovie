@@ -14,4 +14,10 @@ describe('work IA shell chrome capture', () => {
       review_status: 'advisory',
     });
   });
+
+  it('captures the Releases table when the shared cn changes (JOV-17923)', () => {
+    const result = routeChangedFiles(['apps/web/lib/utils.ts']);
+    expect(result.routes).toContain('/app/library?view=releases');
+    expect(result).not.toHaveProperty('missingCoverage');
+  });
 });

@@ -148,10 +148,7 @@ export const hero: Story = {
         }}
       />
       <div className='border-t border-subtle'>
-        <ArtistProfileHero
-          hero={ARTIST_PROFILE_COPY.hero}
-          adaptive={ARTIST_PROFILE_COPY.adaptive}
-        />
+        <ArtistProfileHero hero={ARTIST_PROFILE_COPY.hero} />
       </div>
     </SectionFrame>
   ),
@@ -200,14 +197,11 @@ export const howItWorks: Story = {
   ),
 };
 
-export const artistProfileAssembly: Story = {
+export const ArtistProfileAssembly: Story = {
   name: 'artist-profile-assembly',
   render: () => (
     <SectionFrame sectionId='feature-split'>
-      <ArtistProfileHero
-        hero={ARTIST_PROFILE_COPY.hero}
-        adaptive={ARTIST_PROFILE_COPY.adaptive}
-      />
+      <ArtistProfileHero hero={ARTIST_PROFILE_COPY.hero} />
     </SectionFrame>
   ),
 };
@@ -291,16 +285,17 @@ export const pricing: Story = {
   name: 'pricing',
   parameters: {
     docs: {
-      description: {
-        story:
-          'Canonical section.pricing story for `/pricing`: the shared renderer in its equal-weight `tier-cards-neutral` variant.',
-      },
+      description: { story: 'The `/pricing` plans: two cards, paid accented.' },
     },
   },
   render: () => (
     <SectionFrame sectionId='pricing'>
       <MarketingContainer width='page' className='py-16'>
-        <MarketingPricingPlans mode='expanded' variant='tier-cards-neutral' />
+        <MarketingPricingPlans
+          mode='expanded'
+          variant='tier-cards-recommended'
+          contactPlans='line'
+        />
       </MarketingContainer>
     </SectionFrame>
   ),

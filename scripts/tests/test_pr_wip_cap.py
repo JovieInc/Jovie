@@ -85,6 +85,70 @@ class WipCapAdmission(unittest.TestCase):
         self.assertTrue(pr_wip.admit(prs, "codex", {**POLICY, "caps": {"codex": 8}}, capacity=HEALTHY)["allowed"])
 
 
+class ThreadCaps(unittest.TestCase):
+    """JOV-17878: capy/ is one prefix for every Capy thread, so each thread is counted on its own."""
+    PARK = "<!-- jovie-auto-ready: park -->"
+    RULE = {**POLICY, "threadCaps": {"capy": {"idPattern": "JOVI-[1-9][0-9]*", "perThread": 2, "unmarked": 3, "overall": 8}}}
+
+    def capy(self, number, thread=None, **kwargs):
+        body = kwargs.pop("body", "") + (f"<!-- agent-session: {thread} -->" if thread else "")
+        return pr(number, f"capy/jov-{number}", body=body, **kwargs)
+
+    def admit(self, prs, session=None):
+        return pr_wip.admit(prs, "capy", self.RULE, capacity=HEALTHY, session=session)
+
+    def test_threads_are_counted_separately_and_one_is_refused_at_its_own_cap(self):
+        prs = [self.capy(1, "JOVI-61"), self.capy(2, "JOVI-61"), self.capy(3, "JOVI-616")]
+        full = self.admit(prs, "JOVI-61")
+        self.assertEqual((full["allowed"], full["reason"], full["wipScope"], full["wipUsed"], full["wipCap"], full["landFirst"]),
+                         (False, "wip-cap", "thread", 2, 2, [1, 2]))
+        room = self.admit(prs, "JOVI-616")
+        self.assertEqual((room["allowed"], room["wipScope"], room["wipUsed"]), (True, "thread", 1))
+
+    def test_the_overall_limit_refuses_a_thread_with_room_of_its_own(self):
+        prs = [self.capy(n, f"JOVI-{100 + n}") for n in range(1, 9)]
+        full = self.admit(prs, "JOVI-999")
+        self.assertEqual((full["allowed"], full["wipScope"], full["wipUsed"], full["wipCap"]), (False, "producer", 8, 8))
+        self.assertTrue(self.admit(prs[:7], "JOVI-999")["allowed"])
+
+    def test_a_missing_or_invalid_thread_code_uses_the_shared_count(self):
+        prs = [self.capy(1), self.capy(2, "session_abc123"),
+               self.capy(3, "JOVI-7", body="<!-- agent-session: JOVI-8 -->"), self.capy(4, "JOVI-9")]
+        for session in (None, "", "session_abc123", "JOV-17878", "JOVI-7 OR"):
+            out = self.admit(prs, session)
+            self.assertEqual((out["allowed"], out["wipScope"], out["wipUsed"], out["landFirst"]), (False, "unmarked", 3, [1, 2, 3]))
+        self.assertTrue(self.admit(prs, "JOVI-7")["allowed"])
+        self.assertTrue(self.admit(prs[1:])["allowed"])
+
+    def test_deliberately_parked_drafts_count_only_toward_the_overall_limit(self):
+        parked = [self.capy(n, "JOVI-61", draft=True, body=self.PARK) for n in range(1, 8)]
+        self.assertEqual(self.admit(parked, "JOVI-61")["wipUsed"], 0)
+        waiting = [self.capy(n, "JOVI-61", draft=True) for n in (20, 21)]
+        self.assertFalse(self.admit(waiting, "JOVI-61")["allowed"], "a draft waiting on CI or a lane is still open work")
+        self.assertEqual(self.admit(parked + waiting[:1], "JOVI-61")["wipScope"], "producer")
+
+    def test_unreadable_inventory_is_reported_unknown(self):
+        out = self.admit(None, "JOVI-61")
+        self.assertEqual((out["allowed"], out["wipKnown"]), (True, False))
+
+    def test_checked_in_policy_covers_capy_without_raising_the_repo_total(self):
+        policy = pr_wip.load_policy()
+        rule = policy["threadCaps"]["capy"]
+        self.assertTrue(1 <= rule["perThread"] <= rule["unmarked"] < rule["overall"])
+        self.assertEqual(pr_wip.cap_for("capy", policy), rule["overall"])
+        self.assertEqual(pr_wip.total_cap(policy), pr_wip.total_cap({**policy, "threadCaps": {}}))
+
+    def test_cli_passes_the_thread_code_and_makes_no_search_call(self):
+        prs = [self.capy(1, "JOVI-61"), self.capy(2, "JOVI-61")]
+        for session, code in (("JOVI-61", 3), ("JOVI-62", 0)):
+            with patch.object(pr_wip, "observe_capacity", return_value=HEALTHY), \
+                    patch.object(pr_wip, "load_policy", return_value=self.RULE), \
+                    patch.object(pr_wip, "fetch_open_prs", return_value=prs), \
+                    patch.object(pr_wip, "fetch_session_prs", side_effect=AssertionError("no search")), \
+                    patch("sys.stdout", new_callable=io.StringIO):
+                self.assertEqual(pr_wip.main(["admit", "--branch", "capy/new", "--session", session]), code)
+
+
 class WipCapCommand(unittest.TestCase):
     def test_cli_reads_the_inventory_and_exits_3_at_the_cap(self):
         prs = [pr(n, f"codex/jov-{n}") for n in range(12)]

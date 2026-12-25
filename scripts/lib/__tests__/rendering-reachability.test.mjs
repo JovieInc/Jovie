@@ -94,6 +94,15 @@ describe('routeChangedFiles with a repo root', () => {
   const orphan = 'apps/web/lib/a11y-gates/contrast-engine.ts';
   const reachable = 'apps/web/lib/analytics.ts';
 
+  it('does not treat a vitest snapshot as a capture gap', () => {
+    const snap =
+      'apps/web/lib/visibility-audit/__snapshots__/assemble.test.ts.snap';
+    const plan = routeChangedFiles([snap], { root: ROOT });
+    assert.equal(plan.shouldReview, false);
+    assert.equal(plan.missingCoverage, undefined);
+    assert.deepEqual(plan.nonRendering, [snap]);
+  });
+
   it('stops reporting an unreachable module as a capture gap', () => {
     const plan = routeChangedFiles([orphan], { root: ROOT });
     assert.equal(plan.shouldReview, false);
@@ -110,19 +119,24 @@ describe('routeChangedFiles with a repo root', () => {
     ]);
   });
 
-  it('keeps a reachable module a capture gap', () => {
+  it('photographs a reachable module instead of leaving a capture gap', () => {
     const plan = routeChangedFiles([reachable], { root: ROOT });
-    assert.equal(plan.review_status, 'unavailable');
+    assert.equal(plan.shouldReview, true);
+    assert.equal(plan.review_status, 'advisory');
+    assert.ok(plan.routes.length > 0);
     assert.equal(plan.nonRendering, undefined);
   });
 
-  it('leaves a real surface change untouched', () => {
+  it('leaves a real surface change on a screen that reaches it', () => {
     const plan = routeChangedFiles(
       ['apps/web/components/features/admin/ActivityTableUnified.tsx'],
       { root: ROOT }
     );
     assert.equal(plan.shouldReview, true);
-    assert.equal(plan.review_status, 'unavailable');
+    assert.equal(plan.review_status, 'advisory');
+    assert.deepEqual(plan.routes, [
+      '/iframe.html?id=admin-activity-activitytableunified-states--long-content-fifty-events&viewMode=story',
+    ]);
     assert.equal(plan.nonRendering, undefined);
   });
 });
@@ -137,7 +151,12 @@ describe('classifier corpus', () => {
   it('classifies every flagged routing module with a positive reason', () => {
     const flagged = unsupported(listSources('apps/web/lib/routing'));
     const { exempt, kept } = classifyNonRendering(ROOT, flagged);
-    assert.equal(flagged.length, 4);
+    // proxy-routing.ts is photographed on /claim. The other three stay gaps.
+    assert.deepEqual(flagged, [
+      'apps/web/lib/routing/alias-budget-static-params.ts',
+      'apps/web/lib/routing/legacy-root-path-redirects.ts',
+      'apps/web/lib/routing/not-found-context.ts',
+    ]);
     assert.equal(exempt.length, 2);
     for (const entry of kept)
       assert.equal(entry.reason, 'reachable-from-a-rendering-root');

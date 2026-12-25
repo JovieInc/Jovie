@@ -10,7 +10,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { acquisitionJourneys } from './acquisition';
 import { users } from './auth';
 import { pixelEventTypeEnum } from './enums';
@@ -209,13 +208,6 @@ export const creatorPixels = pgTable(
       .where(drizzleSql`enabled = true`),
   })
 );
-
-// Schema validations
-export const insertPixelEventSchema = createInsertSchema(pixelEvents);
-export const selectPixelEventSchema = createSelectSchema(pixelEvents);
-
-export const insertCreatorPixelSchema = createInsertSchema(creatorPixels);
-export const selectCreatorPixelSchema = createSelectSchema(creatorPixels);
 
 // Types
 export type PixelEvent = typeof pixelEvents.$inferSelect;

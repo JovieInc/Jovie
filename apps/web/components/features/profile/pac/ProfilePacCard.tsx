@@ -62,6 +62,7 @@ const FEATURED_FALLBACK_ACCENT: ProfileCardAccentAssignment = {
 };
 
 import { featuredArtLoadHints } from './featured-art-hints';
+import { resolvePacArt } from './pac-art';
 import {
   hasReachedListenThreshold,
   type PacContext,
@@ -896,23 +897,18 @@ export function ProfilePacCard({
   const usesFullWidthCaptureLayout =
     isProfileLandscape && (isCaptureState || state.kind === 'success');
 
-  // Art zone: state-relevant artwork. The merch state shows the merch image;
-  // every other state shows the release artwork (artist image as fallback).
-  const artImageUrl =
-    state.kind === 'merch'
-      ? (merchCard?.primaryImageUrl ??
-        release?.artworkUrl ??
-        artist.image_url ??
-        null)
-      : (release?.artworkUrl ?? artist.image_url ?? null);
-  const artImageAlt =
-    state.kind === 'merch'
-      ? (merchCard?.title ?? 'Merch')
-      : release
-        ? `${release.title} artwork`
-        : artist.name;
-  const isReleaseArtwork =
-    state.kind !== 'merch' && Boolean(release?.artworkUrl);
+  const {
+    url: artImageUrl,
+    alt: artImageAlt,
+    isReleaseArtwork,
+    isPersonArt,
+    fallbackRadiusClassName: fallbackArtRadiusClassName,
+  } = resolvePacArt({
+    stateKind: state.kind,
+    release: release ?? null,
+    merchCard: merchCard ?? null,
+    artist,
+  });
 
   // Exposure ref on the outer card (callback ref).
   const sectionRef = useCallback(
@@ -943,21 +939,23 @@ export function ProfilePacCard({
               ? `Support ${artist.name}`
               : `${artist.name} primary action`
           }
-          // Reserved height covers every PAC state (art + CTA, the capture
-          // form, the playing seek bar) so state swaps never move the page.
-          className='min-h-80'
+          // Sizes to its content (JOV-17936): the cover leads, and the
+          // title, artist and action share its left edge.
+          layout='lead'
+          className='min-h-0'
           title={subjectTitle}
           description={subjectMeta}
           media={
             isCaptureState || state.kind === 'success' ? null : (
               <div
                 className={cn(
-                  'relative h-26 w-26 overflow-hidden bg-surface-2',
+                  'relative aspect-square w-full overflow-hidden bg-surface-2',
                   isReleaseArtwork
-                    ? getArtworkRadiusClassName('default')
-                    : 'rounded-(--profile-action-radius)'
+                    ? getArtworkRadiusClassName('hero')
+                    : fallbackArtRadiusClassName
                 )}
                 data-testid='profile-pac-featured-art'
+                data-shape={isPersonArt ? 'circle' : undefined}
               >
                 {artImageUrl ? (
                   <ImageWithFallback
@@ -966,7 +964,7 @@ export function ProfilePacCard({
                     fill
                     priority={artPriority}
                     {...featuredArtLoadHints(isInteractive, artPriority)}
-                    sizes='(min-width: 1024px) 400px, 104px'
+                    sizes='(min-width: 1024px) 400px, (min-width: 768px) 360px, 92vw'
                     className={
                       isReleaseArtwork
                         ? ARTWORK_FIT_CLASSNAME
@@ -1023,7 +1021,7 @@ export function ProfilePacCard({
                 'self-stretch w-auto',
                 isReleaseArtwork
                   ? getArtworkRadiusClassName('default')
-                  : 'rounded-(--profile-action-radius)',
+                  : fallbackArtRadiusClassName,
                 usesFullWidthCaptureLayout && 'invisible'
               )
             : 'w-full border-b border-subtle'

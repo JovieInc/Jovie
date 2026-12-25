@@ -137,9 +137,42 @@ describe('DesktopAuthClient states', () => {
     const tile = await screen.findByRole('img', {
       name: 'QR Code With Your Sign-in Link',
     });
-    expect(tile).toHaveClass('bg-on-media', 'p-3');
-    expect(tile.className).not.toMatch(/\bbg-white\b/);
-    expect(tile.querySelector('svg')).not.toBeNull();
+    // The 4-module quiet zone is drawn in the SVG itself, so the white tile is
+    // exactly the QR and needs no padding to scan.
+    expect(tile).toHaveClass('bg-on-media', 'size-48');
+    expect(tile.className).not.toMatch(/\bbg-white\b|\bp-\d/);
+    expect(tile.getAttribute('src')).toMatch(/^data:image\/svg\+xml;/);
+    const { generateQrCodeSvg } = await import('@/lib/utils/qr-code');
+    expect(generateQrCodeSvg).toHaveBeenCalledWith(expect.any(String), 192, 4);
+    expect(
+      screen.getByRole('textbox', { name: 'Code From Your Browser' })
+    ).toHaveFocus();
+    await expectNoA11yViolations(container);
+  });
+
+  it('redeems the return code from the phone step and reports expiry there', async () => {
+    const user = userEvent.setup();
+    bridge.redeem.mockResolvedValue({ ok: false, reason: 'pkce-expired' });
+    const { container } = render(
+      <DesktopAuthClient authUrlParam={AUTH_URL_PARAM} />
+    );
+
+    await openOptions(user);
+    await user.click(screen.getByRole('button', { name: 'Scan With Phone' }));
+    const input = await screen.findByRole('textbox', {
+      name: 'Code From Your Browser',
+    });
+    await user.type(input, 'bcdfghjk');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(bridge.redeem).toHaveBeenCalledWith('BCDF-GHJK');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'This sign-in expired. Open the browser again for a new code.'
+    );
+    expect(
+      screen.getByRole('img', { name: 'QR Code With Your Sign-in Link' })
+    ).toBeInTheDocument();
+    await waitFor(() => expect(input).toHaveFocus());
     await expectNoA11yViolations(container);
   });
 

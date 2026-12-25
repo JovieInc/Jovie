@@ -27,14 +27,16 @@ async function preparePopulatedTasks(page, timeout) {
   );
   await workspace.waitFor({ state: 'visible', timeout });
   const has = page.getByText(TASKS_CAPTURE_FIXTURE_TITLE, { exact: true });
-  const row = visible(
-    workspace
-      .getByRole('row')
-      .filter({ has })
-      .or(workspace.getByTestId('mobile-task-row').filter({ has }))
-  );
+  const rowSelector = '[data-testid^="task-line-row-"]';
+  // On desktop the list lives in the shell sidebar beside the icons (JOV-17988).
+  const rows = workspace
+    .locator(rowSelector)
+    .or(page.getByTestId('tasks-contextual-index').locator(rowSelector));
+  const row = visible(rows.filter({ has }));
   await row.waitFor({ state: 'visible', timeout });
-  await row.click({ timeout });
+  await row.getByText(TASKS_CAPTURE_FIXTURE_TITLE, { exact: true }).click({
+    timeout,
+  });
   const title = visible(workspace.getByLabel(/^Task title$/i));
   await title.waitFor({ state: 'visible', timeout });
   if ((await title.inputValue()) !== TASKS_CAPTURE_FIXTURE_TITLE)
@@ -47,11 +49,60 @@ async function preparePopulatedTasks(page, timeout) {
   };
 }
 
+export function isInside(inner, outer) {
+  const slack = 1;
+  return (
+    inner.x >= outer.x - slack &&
+    inner.y >= outer.y - slack &&
+    inner.x + inner.width <= outer.x + outer.width + slack &&
+    inner.y + inner.height <= outer.y + outer.height + slack
+  );
+}
+
+async function requireOnScreen(page, area, name) {
+  const viewport = { x: 0, y: 0, ...page.viewportSize() };
+  const controls = await area.locator('button:visible').all();
+  if (controls.length === 0) throw new Error(`${name} has no controls`);
+  for (const control of controls)
+    if (!isInside(await control.boundingBox(), viewport))
+      throw new Error(
+        `${name} control is off screen: ${await control.innerText()}`
+      );
+}
+
+/** Every control stays reachable in both light modes, the wider one included. */
+async function requireReachableControls(page, studio, timeout) {
+  const dock = studio.getByRole('region', {
+    name: 'Studio Controls',
+    exact: true,
+  });
+  await requireOnScreen(page, dock, 'Studio dock');
+  const light = dock.getByRole('button', { name: 'Light', exact: true });
+  await light.click({ timeout });
+  const panel = studio.getByTestId('teleprompter-studio-light');
+  for (const mode of ['Full White', 'Edges']) {
+    await panel.getByRole('radio', { name: mode, exact: true }).click({
+      timeout,
+    });
+    await requireOnScreen(page, dock, `Studio dock in ${mode}`);
+    await requireOnScreen(page, panel, `Light panel in ${mode}`);
+  }
+  await light.click({ timeout });
+  await panel.waitFor({ state: 'hidden', timeout });
+}
+
 /** Real mounted Host and Studio; denied media is a presentation input only. */
 async function prepareRecordingHost(page, timeout) {
   // Exercise a real client selection before dispatching the mounted Host event.
   // The existing fixture detail is read-only and needs no recording binding.
   await preparePopulatedTasks(page, timeout);
+  // The shell reports its one load time in a POST as soon as it settles. Sent
+  // later, the guard below would blame the Host for it.
+  await page.waitForFunction(
+    () => globalThis.__jovieFirstDashboardReady !== undefined,
+    undefined,
+    { timeout }
+  );
   const blockedMutations = [];
   // Remains installed until this isolated capture context closes. Late writes
   // also invalidate the observed receipt, instead of escaping after assertions.
@@ -105,6 +156,7 @@ async function prepareRecordingHost(page, timeout) {
     (await studio.getAttribute('data-phase')) !== 'ready'
   )
     throw new Error('Camera-denied Studio was shown as able to record');
+  await requireReachableControls(page, studio, timeout);
   if (blockedMutations.length > 0)
     throw new Error('Host presentation attempted a mutating request');
   return {

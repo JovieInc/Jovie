@@ -25,7 +25,9 @@ export type ClaimId =
   | 'billing.cancel'
   | 'billing.cancel_short'
   | 'billing.cancel_and_refund'
-  | 'billing.refund';
+  | 'billing.refund'
+  | 'billing.checkout_terms'
+  | 'billing.checkout_terms_yearly';
 
 interface ClaimDef {
   readonly id: ClaimId;
@@ -39,12 +41,16 @@ const money = (cents: number): string =>
 
 const trialOn = (o: Offer): boolean => o.trial.enabled;
 
+const checkoutTermsApply = (o: Offer): boolean =>
+  o.terms.cancel === 'anytime_effective_end_of_period' &&
+  o.terms.refund === 'none_partial_period';
+
 const DEFS: readonly ClaimDef[] = [
   {
     id: 'price.free',
     appliesTo: () => true,
     render: () =>
-      'Your Jovie profile stays free forever. Downgrading restores Jovie branding and keeps audience capture.',
+      'Your Jovie profile stays free forever and keeps audience capture.',
   },
   {
     id: 'price.pro',
@@ -124,6 +130,17 @@ const DEFS: readonly ClaimDef[] = [
     id: 'billing.refund',
     appliesTo: o => o.terms.refund === 'none_partial_period',
     render: () => 'No partial refunds.',
+  },
+  {
+    id: 'billing.checkout_terms',
+    appliesTo: o =>
+      checkoutTermsApply(o) && o.terms.renewal === 'monthly_until_cancelled',
+    render: () => 'Renews monthly. Cancel anytime, no partial refunds.',
+  },
+  {
+    id: 'billing.checkout_terms_yearly',
+    appliesTo: checkoutTermsApply,
+    render: () => 'Renews yearly. Cancel anytime, no partial refunds.',
   },
 ];
 
@@ -265,4 +282,22 @@ export function forbiddenShapeViolations(
   return FORBIDDEN_CLAIM_SHAPES.filter(
     s => s.when(offer) && s.pattern.test(text)
   ).map(s => s.id);
+}
+
+/** How often a price recurs, as it reads after the amount ("a month"). */
+export function cadencePhrase(interval: 'month' | 'year'): string {
+  return interval === 'year' ? 'a year' : 'a month';
+}
+
+/** The renewal and cancellation line that sits by a checkout button. */
+export function checkoutTerms(
+  interval: 'month' | 'year',
+  offer: Offer = OFFER
+): string | null {
+  return claim(
+    interval === 'year'
+      ? 'billing.checkout_terms_yearly'
+      : 'billing.checkout_terms',
+    offer
+  );
 }

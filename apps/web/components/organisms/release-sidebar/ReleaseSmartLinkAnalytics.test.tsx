@@ -7,13 +7,13 @@ import { ReleaseSmartLinkAnalytics } from './ReleaseSmartLinkAnalytics';
 import type { Release } from './types';
 
 const mockRelease: Release = {
-  profileId: 'profile-calvin',
-  id: 'release-im-not-alone-remixes',
-  title: "I'm Not Alone Remixes",
-  artistNames: ['Calvin Harris'],
+  profileId: 'profile-ivo',
+  id: 'release-night-ferry',
+  title: 'Night Ferry',
+  artistNames: ['Ivo Lindqvist'],
   status: 'released',
-  slug: 'im-not-alone-remixes',
-  smartLinkPath: '/calvinharris/im-not-alone-remixes',
+  slug: 'night-ferry',
+  smartLinkPath: '/artist/night-ferry',
   providers: [],
   releaseType: 'ep',
   isExplicit: false,
@@ -31,7 +31,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
         analyticsOverride={{
           totalClicks: 12,
           last7DaysClicks: 3,
@@ -43,15 +43,38 @@ describe('ReleaseSmartLinkAnalytics', () => {
 
     const control = screen.getByTestId('release-smart-link-control');
     expect(control).toHaveTextContent(profileHost);
-    expect(control).toHaveTextContent('calvinharris/im-not-alone-remixes');
+    expect(control).toHaveTextContent('artist/night-ferry');
     expect(control.textContent ?? '').not.toMatch(/localhost|127\.0\.0\.1/u);
+  });
+
+  it('leaves out a zero instead of showing it as a big number', () => {
+    render(
+      <ReleaseSmartLinkAnalytics
+        release={mockRelease}
+        artistName='Heavy Catalog Artist'
+        analyticsOverride={{
+          totalClicks: 40,
+          last7DaysClicks: 0,
+          lastClickAt: '2026-08-20T15:04:00.000Z',
+          providerClicks: [{ provider: 'spotify', clicks: 40 }],
+        }}
+      />
+    );
+
+    const card = screen.getByTestId('release-smart-link-analytics');
+    expect(card).not.toHaveTextContent('Clicks This Week');
+    expect(
+      screen.queryByTestId('drawer-analytics-metric-value-week-clicks')
+    ).not.toBeInTheDocument();
+    expect(card).toHaveTextContent('Top Source');
+    expect(card).toHaveTextContent('40 clicks all time');
   });
 
   it('names the copy control as the smart link, matching every other release surface', () => {
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
       />
     );
 
@@ -65,7 +88,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     const html = renderToString(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
         analyticsOverride={{
           totalClicks: 12,
           last7DaysClicks: 3,
@@ -83,7 +106,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
         analyticsOverride={{
           totalClicks: 12,
           last7DaysClicks: 3,
@@ -102,7 +125,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
       />
     );
 

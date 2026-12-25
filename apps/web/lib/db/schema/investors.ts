@@ -14,7 +14,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import type {
   InvestorContributionKnowledge,
   InvestorStakeholderRole,
@@ -81,8 +80,6 @@ export const investorLinks = pgTable(
   })
 );
 
-export const insertInvestorLinkSchema = createInsertSchema(investorLinks);
-export const selectInvestorLinkSchema = createSelectSchema(investorLinks);
 export type InvestorLink = typeof investorLinks.$inferSelect;
 export type NewInvestorLink = typeof investorLinks.$inferInsert;
 
@@ -111,8 +108,6 @@ export const investorViews = pgTable(
   })
 );
 
-export const insertInvestorViewSchema = createInsertSchema(investorViews);
-export const selectInvestorViewSchema = createSelectSchema(investorViews);
 export type InvestorView = typeof investorViews.$inferSelect;
 export type NewInvestorView = typeof investorViews.$inferInsert;
 
@@ -135,10 +130,6 @@ export const investorSettings = pgTable('investor_settings', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
-export const insertInvestorSettingsSchema =
-  createInsertSchema(investorSettings);
-export const selectInvestorSettingsSchema =
-  createSelectSchema(investorSettings);
 export type InvestorSettings = typeof investorSettings.$inferSelect;
 export type NewInvestorSettings = typeof investorSettings.$inferInsert;
 
@@ -425,41 +416,6 @@ export const investorStakeholderRecords = pgTable(
       drizzleSql`(${table.contributionKnowledge} = 'unknown' and ${table.contributionAmountCents} is null and ${table.contributionCurrency} is null and ${table.contributionSourceRecordId} is null and ${table.contributionAsOf} is null) or (${table.contributionKnowledge} in ('known', 'estimated') and ${table.contributionAmountCents} >= 0 and ${table.contributionCurrency} ~ '^[A-Z]{3}$' and ${table.contributionSourceRecordId} is not null and ${table.contributionAsOf} is not null)`
     ),
   })
-);
-
-export const insertInvestorUpdateDraftSchema =
-  createInsertSchema(investorUpdateDrafts);
-export const selectInvestorUpdateDraftSchema =
-  createSelectSchema(investorUpdateDrafts);
-export const insertInvestorUpdateCandidateSchema = createInsertSchema(
-  investorUpdateCandidates
-);
-export const selectInvestorUpdateCandidateSchema = createSelectSchema(
-  investorUpdateCandidates
-);
-export const insertInvestorUpdateCandidateDecisionSchema = createInsertSchema(
-  investorUpdateCandidateDecisions
-);
-export const selectInvestorUpdateCandidateDecisionSchema = createSelectSchema(
-  investorUpdateCandidateDecisions
-);
-export const insertInvestorUpdateFinalApprovalSchema = createInsertSchema(
-  investorUpdateFinalApprovals
-);
-export const selectInvestorUpdateFinalApprovalSchema = createSelectSchema(
-  investorUpdateFinalApprovals
-);
-export const insertInvestorUpdateDeliveryEventSchema = createInsertSchema(
-  investorUpdateDeliveryEvents
-);
-export const selectInvestorUpdateDeliveryEventSchema = createSelectSchema(
-  investorUpdateDeliveryEvents
-);
-export const insertInvestorStakeholderRecordSchema = createInsertSchema(
-  investorStakeholderRecords
-);
-export const selectInvestorStakeholderRecordSchema = createSelectSchema(
-  investorStakeholderRecords
 );
 
 export type InvestorUpdateDraft = typeof investorUpdateDrafts.$inferSelect;

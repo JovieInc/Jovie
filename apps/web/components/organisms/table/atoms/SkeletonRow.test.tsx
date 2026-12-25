@@ -27,6 +27,21 @@ describe('SkeletonRow', () => {
     expect(otherCell).not.toHaveClass('schema-name-col');
   });
 
+  it('fades with the given opacity and stays fully opaque by default', () => {
+    const { container } = render(
+      <table>
+        <tbody>
+          <SkeletonRow columns={1} height='32px' opacity={0.4} />
+          <SkeletonRow columns={1} height='32px' />
+        </tbody>
+      </table>
+    );
+
+    const [faded, solid] = container.querySelectorAll('tr');
+    expect(faded).toHaveStyle({ height: '32px', opacity: '0.4' });
+    expect(solid.style.opacity).toBe('');
+  });
+
   it('falls back to text placeholders for columns without config', () => {
     const { container } = render(
       <table>

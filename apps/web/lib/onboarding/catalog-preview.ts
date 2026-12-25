@@ -29,6 +29,8 @@ export interface OnboardingCatalogPreviewRelease {
 export interface OnboardingCatalogPreview {
   /** Total releases Spotify reports for the artist (albums + singles). */
   readonly total: number;
+  /** Year of the oldest release, or null when it could not be read. */
+  readonly firstReleaseYear?: number | null;
   /** Newest first, at most ONBOARDING_CATALOG_PREVIEW_LIMIT. */
   readonly releases: readonly OnboardingCatalogPreviewRelease[];
 }
@@ -72,6 +74,17 @@ function toPreviewRelease(
     artworkUrl: artworkUrl?.startsWith('https://') ? artworkUrl : null,
     spotifyUrl,
   };
+}
+
+/** The oldest release year, only when `albums` reaches back to the start. */
+export function readFirstReleaseYear(
+  albums: readonly CatalogPreviewSourceAlbum[]
+): number | null {
+  const years = albums.flatMap(album => {
+    const year = Number(/^\d{4}/.exec(album.release_date ?? '')?.[0]);
+    return year > 1900 ? [year] : [];
+  });
+  return years.length > 0 ? Math.min(...years) : null;
 }
 
 /** Newest first; undated releases sort last; ties keep source order. */
@@ -136,7 +149,14 @@ export function readOnboardingCatalogPreview(
     typeof value.total === 'number' && Number.isFinite(value.total)
       ? Math.max(Math.trunc(value.total), releases.length)
       : releases.length;
-  return { total, releases };
+  const { firstReleaseYear } = value;
+  return {
+    total,
+    releases,
+    ...(Number.isSafeInteger(firstReleaseYear)
+      ? { firstReleaseYear: Number(firstReleaseYear) }
+      : {}),
+  };
 }
 
 /**

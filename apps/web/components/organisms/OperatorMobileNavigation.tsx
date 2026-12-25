@@ -10,6 +10,7 @@ import {
   resolveShellSidebarCanonicalNavigation,
   resolveShellSidebarFollowUpNavigation,
 } from '@/lib/app-shell/sidebar-ia';
+import { visibleNavItems } from '@/lib/availability/visibility';
 import {
   isOperatorNavigationHrefActive,
   OPERATOR_NAV_ITEMS,
@@ -34,10 +35,10 @@ function toOperatorShellItem(item: NavItem): OperatorNavItem {
   };
 }
 
-const SHELL_OPERATOR_ITEMS = [
+const SHELL_OPERATOR_ITEMS = visibleNavItems('sidebar-ov', [
   ...resolveShellSidebarCanonicalNavigation('ov'),
   ...resolveShellSidebarFollowUpNavigation('ov'),
-].map(toOperatorShellItem);
+]).map(toOperatorShellItem);
 
 const SHELL_OPERATOR_HREFS = new Set(
   SHELL_OPERATOR_ITEMS.map(item => item.href)

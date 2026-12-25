@@ -110,7 +110,7 @@ jobs:
       onboarding-checkout-artifact-id: ${{ steps.onboarding-checkout-proof.outputs.artifact-id }}
       marketing-solutions-artifact-id: ${{ steps.marketing-solutions-proof.outputs.artifact-id }}
       public-profile-about-artifact-id: ${{ steps.public-profile-about-proof.outputs.artifact-id }}
-      catalog-changed: ${{ steps.diff.outputs.changed }}
+      catalog-changed: ${{ steps.catalog-upload.outcome == 'success' }}
     defaults:
       run:
         working-directory: apps/web
@@ -196,6 +196,7 @@ jobs:
       # dirty tree, so restore source cleanliness without touching ignored
       # build output (.next) or the already-running server.
       - name: Restore clean source tree for provenance
+        id: source-ready
         working-directory: .
         run: |
           echo "GITHUB_SHA=${GITHUB_SHA:-}"
@@ -212,6 +213,8 @@ jobs:
           echo "Source tree is clean for exact-head screenshot provenance."
 
       - name: Capture exact marketing routes
+        id: capture-exact-marketing-routes
+        if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
         timeout-minutes: 30
         run: |
           pnpm exec playwright test \
@@ -241,6 +244,8 @@ jobs:
           diagnostic-paths: true
 
       - name: Certify route DOM invariants
+        id: certify-route-dom-invariants
+        if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
         timeout-minutes: 30
         run: |
           pnpm exec playwright test \
@@ -264,6 +269,8 @@ jobs:
           diagnostic-paths: true
 
       - name: Capture public-profile screen proof
+        id: capture-public-profile-screen-proof
+        if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
         timeout-minutes: 10
         run: |
           pnpm exec playwright test \
@@ -277,6 +284,8 @@ jobs:
           SCREEN_PROOF_MEASUREMENTS: test-results/screen-browser-proof-measurements.json
 
       - name: Bind public-profile proof to producer provenance
+        id: bind-public-profile-proof-to-producer-provenance
+        if: ${{ !cancelled() && steps.capture-public-profile-screen-proof.outcome == 'success' }}
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
@@ -301,6 +310,7 @@ jobs:
 
       - name: Upload public-profile screen proof
         id: profile-proof
+        if: ${{ !cancelled() && steps.bind-public-profile-proof-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof
@@ -315,6 +325,8 @@ jobs:
           diagnostic-paths: true
 
       - name: Capture /artists screen proof
+        id: capture-artists-screen-proof
+        if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
         timeout-minutes: 10
         run: |
           pnpm exec playwright test \
@@ -328,6 +340,8 @@ jobs:
           SCREEN_PROOF_MEASUREMENTS: test-results/screen-browser-proof-artists-measurements.json
 
       - name: Bind /artists proof to producer provenance
+        id: bind-artists-proof-to-producer-provenance
+        if: ${{ !cancelled() && steps.capture-artists-screen-proof.outcome == 'success' }}
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
@@ -352,6 +366,7 @@ jobs:
 
       - name: Upload /artists screen proof
         id: artists-proof
+        if: ${{ !cancelled() && steps.bind-artists-proof-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-artists
@@ -387,6 +402,8 @@ jobs:
       # that renders the exact registered page component — see
       # apps/web/app/[username]/[slug]/_lib/screen-cert-fixture.ts.
       - name: Capture smartlink-release screen proof
+        id: capture-smartlink-release-screen-proof
+        if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
         timeout-minutes: 10
         run: |
           pnpm exec playwright test \
@@ -400,6 +417,8 @@ jobs:
           SCREEN_PROOF_MEASUREMENTS: test-results/screen-browser-proof-smartlink-release-measurements.json
 
       - name: Bind smartlink-release proof to producer provenance
+        id: bind-smartlink-release-proof-to-producer-provenance
+        if: ${{ !cancelled() && steps.capture-smartlink-release-screen-proof.outcome == 'success' }}
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
@@ -424,6 +443,7 @@ jobs:
 
       - name: Upload smartlink-release screen proof
         id: smartlink-release-proof
+        if: ${{ !cancelled() && steps.bind-smartlink-release-proof-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-smartlink-release
@@ -438,6 +458,8 @@ jobs:
           diagnostic-paths: true
 
       - name: Capture smartlink-track screen proof
+        id: capture-smartlink-track-screen-proof
+        if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
         timeout-minutes: 10
         run: |
           pnpm exec playwright test \
@@ -451,6 +473,8 @@ jobs:
           SCREEN_PROOF_MEASUREMENTS: test-results/screen-browser-proof-smartlink-track-measurements.json
 
       - name: Bind smartlink-track proof to producer provenance
+        id: bind-smartlink-track-proof-to-producer-provenance
+        if: ${{ !cancelled() && steps.capture-smartlink-track-screen-proof.outcome == 'success' }}
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
@@ -475,6 +499,7 @@ jobs:
 
       - name: Upload smartlink-track screen proof
         id: smartlink-track-proof
+        if: ${{ !cancelled() && steps.bind-smartlink-track-proof-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-smartlink-track
@@ -488,6 +513,8 @@ jobs:
           public-images: true
           diagnostic-paths: true
       - name: Capture hud-isolated screen proof
+        id: capture-hud-isolated-screen-proof
+        if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
         timeout-minutes: 10
         run: |
           pnpm exec playwright test \
@@ -501,6 +528,8 @@ jobs:
           SCREEN_PROOF_MEASUREMENTS: test-results/screen-browser-proof-hud-isolated-measurements.json
 
       - name: Bind hud-isolated proof to producer provenance
+        id: bind-hud-isolated-proof-to-producer-provenance
+        if: ${{ !cancelled() && steps.capture-hud-isolated-screen-proof.outcome == 'success' }}
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
@@ -525,6 +554,7 @@ jobs:
 
       - name: Upload hud-isolated screen proof
         id: hud-isolated-proof
+        if: ${{ !cancelled() && steps.bind-hud-isolated-proof-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-hud-isolated
@@ -544,6 +574,8 @@ jobs:
       # a separate fixture URL — see
       # apps/web/lib/screen-cert/app-shell-fixture-gate.ts.
       - name: Capture tasks screen proof
+        id: capture-tasks-screen-proof
+        if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
         timeout-minutes: 10
         run: |
           pnpm exec playwright test \
@@ -557,6 +589,8 @@ jobs:
           SCREEN_PROOF_MEASUREMENTS: test-results/screen-browser-proof-tasks-measurements.json
 
       - name: Bind tasks proof to producer provenance
+        id: bind-tasks-proof-to-producer-provenance
+        if: ${{ !cancelled() && steps.capture-tasks-screen-proof.outcome == 'success' }}
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
@@ -581,6 +615,7 @@ jobs:
 
       - name: Upload tasks screen proof
         id: tasks-proof
+        if: ${{ !cancelled() && steps.bind-tasks-proof-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-tasks
@@ -595,6 +630,8 @@ jobs:
           diagnostic-paths: true
 
       - name: Capture contacts screen proof
+        id: capture-contacts-screen-proof
+        if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
         timeout-minutes: 10
         run: |
           pnpm exec playwright test \
@@ -609,6 +646,8 @@ jobs:
           SCREEN_PROOF_MEASUREMENTS: test-results/screen-browser-proof-contacts-measurements.json
 
       - name: Bind contacts proof to producer provenance
+        id: bind-contacts-proof-to-producer-provenance
+        if: ${{ !cancelled() && steps.capture-contacts-screen-proof.outcome == 'success' }}
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
@@ -633,6 +672,7 @@ jobs:
 
       - name: Upload contacts screen proof
         id: contacts-proof
+        if: ${{ !cancelled() && steps.bind-contacts-proof-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-contacts
@@ -652,6 +692,8 @@ jobs:
       # `screen-browser-proof-<suffix>` artifact, matching the per-screen
       # artifact-name contract the resolver enforces.
       - name: Capture public screens proof
+        id: capture-public-screens-proof
+        if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
         timeout-minutes: 30
         run: |
           pnpm exec playwright test \
@@ -664,6 +706,8 @@ jobs:
           SCREEN_PROOF_OUTPUT_ROOT: test-results
 
       - name: Bind public screen proofs to producer provenance
+        id: bind-public-screen-proofs-to-producer-provenance
+        if: ${{ !cancelled() && steps.capture-public-screens-proof.outcome == 'success' }}
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
@@ -704,6 +748,7 @@ jobs:
 
       - name: Upload root-document screen proof
         id: root-document-proof
+        if: ${{ !cancelled() && steps.bind-public-screen-proofs-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-root-document
@@ -719,6 +764,7 @@ jobs:
 
       - name: Upload root-layout screen proof
         id: root-layout-proof
+        if: ${{ !cancelled() && steps.bind-public-screen-proofs-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-root-layout
@@ -734,6 +780,7 @@ jobs:
 
       - name: Upload legal-shell screen proof
         id: legal-shell-proof
+        if: ${{ !cancelled() && steps.bind-public-screen-proofs-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-legal-shell
@@ -749,6 +796,7 @@ jobs:
 
       - name: Upload legal-privacy screen proof
         id: legal-privacy-proof
+        if: ${{ !cancelled() && steps.bind-public-screen-proofs-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-legal-privacy
@@ -764,6 +812,7 @@ jobs:
 
       - name: Upload legal-terms screen proof
         id: legal-terms-proof
+        if: ${{ !cancelled() && steps.bind-public-screen-proofs-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-legal-terms
@@ -779,6 +828,7 @@ jobs:
 
       - name: Upload legal-cookies screen proof
         id: legal-cookies-proof
+        if: ${{ !cancelled() && steps.bind-public-screen-proofs-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-legal-cookies
@@ -794,6 +844,7 @@ jobs:
 
       - name: Upload legal-dmca screen proof
         id: legal-dmca-proof
+        if: ${{ !cancelled() && steps.bind-public-screen-proofs-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-legal-dmca
@@ -809,6 +860,7 @@ jobs:
 
       - name: Upload playlists-index screen proof
         id: playlists-index-proof
+        if: ${{ !cancelled() && steps.bind-public-screen-proofs-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-playlists-index
@@ -824,6 +876,7 @@ jobs:
 
       - name: Upload brand screen proof
         id: brand-proof
+        if: ${{ !cancelled() && steps.bind-public-screen-proofs-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-brand
@@ -839,6 +892,7 @@ jobs:
 
       - name: Upload report screen proof
         id: report-proof
+        if: ${{ !cancelled() && steps.bind-public-screen-proofs-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-report
@@ -854,6 +908,7 @@ jobs:
 
       - name: Upload start screen proof
         id: start-proof
+        if: ${{ !cancelled() && steps.bind-public-screen-proofs-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-start
@@ -869,6 +924,7 @@ jobs:
 
       - name: Upload marketing-solutions screen proof
         id: marketing-solutions-proof
+        if: ${{ !cancelled() && steps.bind-public-screen-proofs-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-marketing-solutions
@@ -884,6 +940,7 @@ jobs:
 
       - name: Upload public-profile-about screen proof
         id: public-profile-about-proof
+        if: ${{ !cancelled() && steps.bind-public-screen-proofs-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-public-profile-about
@@ -905,6 +962,8 @@ jobs:
       # producer enters through the test-auth session and then requires the
       # final pathname to be exactly /onboarding/checkout.
       - name: Capture onboarding checkout screen proof
+        id: capture-onboarding-checkout-screen-proof
+        if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
         timeout-minutes: 10
         run: |
           pnpm exec playwright test \
@@ -918,6 +977,8 @@ jobs:
           SCREEN_PROOF_MEASUREMENTS: test-results/screen-browser-proof-onboarding-checkout-measurements.json
 
       - name: Bind onboarding checkout proof to producer provenance
+        id: bind-onboarding-checkout-proof-to-producer-provenance
+        if: ${{ !cancelled() && steps.capture-onboarding-checkout-screen-proof.outcome == 'success' }}
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
@@ -942,6 +1003,7 @@ jobs:
 
       - name: Upload onboarding checkout screen proof
         id: onboarding-checkout-proof
+        if: ${{ !cancelled() && steps.bind-onboarding-checkout-proof-to-producer-provenance.outcome == 'success' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screen-browser-proof-onboarding-checkout
@@ -957,6 +1019,8 @@ jobs:
 
       # Keep this readback before catalog.spec.ts refreshes canonical screenshots.
       - name: Verify public screenshot exports from production build
+        id: verify-public-screenshot-exports-from-production-build
+        if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
         timeout-minutes: 5
         run: |
           pnpm exec playwright test \
@@ -969,6 +1033,8 @@ jobs:
           SCREENSHOT_BUILD_MODE: production
 
       - name: Capture screenshot catalog
+        id: capture-screenshot-catalog
+        if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
         timeout-minutes: 30
         run: |
           pnpm exec playwright test \
@@ -1001,10 +1067,13 @@ jobs:
           fi
 
       - name: Verify screenshot catalog integrity and budgets
+        id: catalog-integrity
+        if: ${{ !cancelled() && steps.capture-screenshot-catalog.outcome != 'skipped' }}
         run: pnpm exec tsx scripts/check-screenshot-catalog.ts
 
       - name: Check for changes
         id: diff
+        if: ${{ !cancelled() && steps.catalog-integrity.outcome == 'success' }}
         working-directory: .
         run: |
           if [ -z "$(git status --porcelain apps/web/public/product-screenshots/ apps/web/screenshot-catalog/current/)" ]; then
@@ -1017,12 +1086,13 @@ jobs:
           fi
 
       - name: Stage generated screenshot catalog for transfer
-        if: steps.diff.outputs.changed == 'true'
+        if: ${{ !cancelled() && steps.diff.outputs.changed == 'true' }}
         working-directory: .
         run: pnpm --dir apps/web exec tsx scripts/stage-screenshot-catalog-transfer.ts
 
       - name: Upload generated screenshot catalog
-        if: steps.diff.outputs.changed == 'true'
+        id: catalog-upload
+        if: ${{ !cancelled() && steps.diff.outputs.changed == 'true' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: screenshot-catalog-${{ github.sha }}
@@ -1035,11 +1105,15 @@ jobs:
 
   publish:
     name: Publish Screenshot Catalog
-    needs: [generate, product-shots-freshness]
+    # Runs after certify, pass or fail. While any job waits for a runner GitHub
+    # reports the whole run as queued, and certification only trusts a same-run
+    # producer when the run is in progress. Publish waiting in parallel turned
+    # every certification red (run 51562240518).
+    needs: [generate, product-shots-freshness, certify]
     # Captures from a dispatch on any other ref describe unmerged source.
     if: >-
       ${{ !cancelled() && github.ref == 'refs/heads/main' &&
-      ((needs.generate.result == 'success' && needs.generate.outputs.catalog-changed == 'true') ||
+      (needs.generate.outputs.catalog-changed == 'true' ||
       (needs.product-shots-freshness.result == 'success' && needs.product-shots-freshness.outputs.stale_ids != '')) }}
     # Publishing generated assets is deliberately non-authoritative. The
     # repository's normal commit/push gates still block unsafe publication,
@@ -1067,7 +1141,9 @@ jobs:
         with:
           system_deps: 'true'
           visual_baselines: 'false'
-          product_screenshots: 'false'
+          # The build refuses Git LFS pointers under public/
+          # (scripts/assert-public-lfs-files.mjs).
+          product_screenshots: 'true'
 
       - name: Build production app for product shots
         if: needs.product-shots-freshness.outputs.stale_ids != ''
@@ -1084,30 +1160,55 @@ jobs:
       - name: Repair stale product shots
         id: product-shot-repair
         if: needs.product-shots-freshness.outputs.stale_ids != ''
+        # A step timeout is a failure the next steps recover from; the job
+        # timeout cancels them, so the new catalog would never publish.
+        timeout-minutes: 20
         working-directory: apps/web
         env:
           BASE_URL: http://localhost:3000
         run: |
           pnpm run shots:render --stale
           pnpm exec tsx scripts/product-shots/report-stale.ts --check
+          # Shots the art-direction guard rejects would block the whole
+          # screenshot PR; fail here so they roll back and are named.
+          node ../../scripts/invariants/art-direction/product-shots.mjs
 
       - name: Stop production server for product shots
         if: always() && env.SCREENSHOT_SERVER_PGID != ''
         run: *stop-production-server
 
+      # A failed repair keeps every shot at its committed version and is
+      # named above; the generated catalog still publishes (JOV-17952).
+      - name: Keep committed product shots after a failed repair
+        if: ${{ !cancelled() && steps.product-shot-repair.outcome == 'failure' }}
+        working-directory: .
+        run: |
+          SHOT_PATHS=(apps/web/public/product-shots apps/web/lib/screenshots/product-shots.manifest.json)
+          mapfile -t CHANGED < <(git diff --name-only -- "${SHOT_PATHS[@]}")
+          if [ "${#CHANGED[@]}" -gt 0 ]; then
+            git checkout -- "${CHANGED[@]}"
+          fi
+          git clean -fd -- apps/web/public/product-shots
+          git status --short -- "${SHOT_PATHS[@]}"
+
       - name: Download generated screenshot catalog
-        if: needs.generate.result == 'success' && needs.generate.outputs.catalog-changed == 'true'
+        if: ${{ !cancelled() && needs.generate.outputs.catalog-changed == 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: screenshot-catalog-${{ github.sha }}
           path: .
 
       - name: Verify downloaded screenshot catalog
-        if: needs.generate.result == 'success' && needs.generate.outputs.catalog-changed == 'true'
+        id: catalog-verify
+        if: ${{ !cancelled() && needs.generate.outputs.catalog-changed == 'true' }}
         working-directory: apps/web
         run: pnpm exec tsx scripts/check-screenshot-catalog.ts
 
       - name: Generate Jovie Bot token
+        if: >-
+          ${{ !cancelled() && steps.catalog-verify.outcome != 'failure' &&
+          (steps.product-shot-repair.outcome == 'success' ||
+          needs.generate.outputs.catalog-changed == 'true') }}
         id: app-token
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
@@ -1115,6 +1216,10 @@ jobs:
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
 
       - name: Create or update screenshot PR
+        if: >-
+          ${{ !cancelled() && steps.catalog-verify.outcome != 'failure' &&
+          (steps.product-shot-repair.outcome == 'success' ||
+          needs.generate.outputs.catalog-changed == 'true') }}
         timeout-minutes: 90
         working-directory: .
         env:
@@ -1234,7 +1339,9 @@ jobs:
           else
             PR_URL=$(gh pr create \
               --title "chore: update product screenshots" \
-              --body "Auto-generated screenshot update triggered by ${GITHUB_SHA::8}.")
+              --body "Auto-generated screenshot update triggered by ${GITHUB_SHA::8}.
+
+          <!-- customer-changelog/v1 {\"releaseWorthy\":false} -->")
             python3 scripts/shipping_origin.py emit-automation \
               --pr "$PR_URL" --head-sha "$(git rev-parse HEAD)"
             if hold_screenshot_merge_queue; then

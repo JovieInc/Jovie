@@ -69,6 +69,7 @@ export default async function LibraryPage({
 }: {
   readonly searchParams: Promise<{
     readonly promotion?: string;
+    readonly kit?: string | string[] | undefined;
     readonly section?: string | string[] | undefined;
     readonly cursor?: string | string[] | undefined;
     readonly view?: string | string[] | undefined;
@@ -78,9 +79,14 @@ export default async function LibraryPage({
   const {
     view,
     promotion,
+    kit,
     cursor,
     document: requestedDocument,
   } = await searchParams;
+  if (typeof kit === 'string') {
+    const { KitArtboardView } = await import('./kit-artboard/KitArtboardView');
+    return <KitArtboardView kitId={kit} />;
+  }
   if (view === 'approved-photos') {
     const { ApprovedPhotosView } = await import(
       './approved-photos/ApprovedPhotosView'

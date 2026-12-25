@@ -1,8 +1,11 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type {} from '@/lib/turnstile/window';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OnboardingTurnstile } from './OnboardingTurnstile';
 
+// The window.turnstile type is shared (lib/turnstile/window), not local to
+// the widget, so Ovie's graph sees it too (JOV-17917).
 type TurnstileOptions = Parameters<
   NonNullable<Window['turnstile']>['render']
 >[1];

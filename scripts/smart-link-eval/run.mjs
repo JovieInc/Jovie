@@ -6,10 +6,13 @@
  *   node scripts/smart-link-eval/run.mjs --live      # free provider APIs, cached
  *   node scripts/smart-link-eval/run.mjs --live --record   # also refresh fixtures/recordings.json
  *   node scripts/smart-link-eval/run.mjs --offline --update-baseline
+ *   node scripts/smart-link-eval/run.mjs --scorecard
  *
  * Runs the engine's input parsing and resolution over fixtures/tracks.json, scores it,
  * replays each provider outage, writes failed cases to the engine's regression
- * fixture, and exits non-zero when a score falls below fixtures/score-floor.json.
+ * fixture, and exits non-zero when a score falls below fixtures/score-floor.json
+ * or a previously surviving outage case is lost. Outage ratios are reported,
+ * not a failing floor.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,13 +22,24 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { formatBiomeJson } from '../lib/format-biome-json.mjs';
 import { buildContractResponses } from './contract.mjs';
+import {
+  musicBrainzRefusals,
+  withoutMusicBrainzRefusals,
+} from './provider-retry.mjs';
 import { OUTAGE_PROVIDERS } from './replay.mjs';
 import {
   compareToBaseline,
+  outageKeptRegressions,
   SCORED_PROVIDERS,
   SKIPPED_PROVIDERS,
   scoreRun,
 } from './score.mjs';
+import {
+  parseChartmetricReference,
+  parseMusicfetchServices,
+  parseReviewedOn,
+  renderScorecard,
+} from './scorecard.mjs';
 import { selectSplit } from './split.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -44,8 +58,10 @@ export const ENGINE_SOURCES = Object.freeze([
   'apps/web/lib/music-resolver/in-house-sources.ts',
   'apps/web/lib/music-resolver/verified-catalog.ts',
   'apps/web/lib/music-resolver/catalog-names.ts',
+  'apps/web/lib/music-resolver/catalog-url-isrc.ts',
   'apps/web/lib/discography/provider-links.ts',
   'apps/web/lib/dsp-enrichment/providers/musicbrainz.ts',
+  'apps/web/lib/dsp-enrichment/providers/musicbrainz-recording-url.ts',
   'apps/web/lib/agent-acquisition/release-resolution.ts',
 ]);
 
@@ -57,6 +73,15 @@ export const PATHS = Object.freeze({
   config: path.join(HERE, './vitest.config.mts'),
   harness: path.join(HERE, './harness.eval.ts'),
   fixture: path.join(HERE, 'fixtures/regressions.json'),
+  scorecard: path.join(ROOT, 'docs/evals/smart-links/scorecard.md'),
+  musicfetchPermissions: path.join(
+    ROOT,
+    'apps/web/lib/music-resolver/parity/permissions.ts'
+  ),
+  chartmetricEndpoints: path.join(
+    ROOT,
+    'apps/web/lib/music-resolver/parity/chartmetric-endpoints.ts'
+  ),
   cache: path.join(ROOT, '.cache/smart-link-eval/http'),
 });
 
@@ -74,12 +99,22 @@ function parseArgs(argv) {
     updateBaseline: flags.has('--update-baseline'),
     // --check (CI): write nothing, and fail when the committed fixture is stale.
     check: flags.has('--check'),
+    scorecard: flags.has('--scorecard'),
     writeFixture: !flags.has('--no-fixture') && !flags.has('--check'),
     json: flags.has('--json'),
     scenarios: scenarioArg
       ? ['base', ...scenarioArg.slice(12).split(',').filter(Boolean)]
       : ['base', ...OUTAGE_PROVIDERS],
   };
+}
+
+/** Offline gate: a committed MusicBrainz 503 is a throttle, not an answer. */
+export function recordingRegressions(recordings) {
+  const refused = musicBrainzRefusals(recordings);
+  if (refused.length === 0) return [];
+  return [
+    `recordings contain ${refused.length} MusicBrainz 503/429 responses; re-record before scoring (${refused.slice(0, 3).join(', ')})`,
+  ];
 }
 
 function readJson(file, fallback) {
@@ -288,10 +323,19 @@ export function main(argv = process.argv.slice(2)) {
   );
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   if (options.record && options.mode === 'live') {
-    const merged = { ...recordings, ...run.recorded };
+    const freshRefusals = musicBrainzRefusals(run.recorded);
+    if (freshRefusals.length > 0) {
+      throw new Error(
+        `refusing to record ${freshRefusals.length} MusicBrainz 503/429 responses: ${freshRefusals.slice(0, 8).join(', ')}`
+      );
+    }
+    const merged = withoutMusicBrainzRefusals({
+      ...recordings,
+      ...run.recorded,
+    });
     writeJson(PATHS.recordings, {
       $schema: 'jovie.smart-link-eval.recordings/v1',
-      note: 'Minimized live provider responses (IDs, URLs, identity fields). Never full payloads.',
+      note: 'Minimized live provider responses (IDs, URLs, identity fields). Never full payloads. A MusicBrainz 503 is a throttle, not an answer, and is never stored.',
       responses: Object.fromEntries(
         Object.entries(merged).sort(([a], [b]) => (a < b ? -1 : 1))
       ),
@@ -309,11 +353,28 @@ export function main(argv = process.argv.slice(2)) {
     fs.writeFileSync(PATHS.fixture, fixture);
   }
   if (options.updateBaseline) {
+    const previous = readJson(PATHS.baseline, null) ?? {};
+    const previousKept = previous.outageKept ?? {};
+    const outageKept = {};
+    for (const provider of new Set([
+      ...Object.keys(previousKept),
+      ...Object.keys(outage),
+    ])) {
+      const prior = Array.isArray(previousKept[provider])
+        ? previousKept[provider]
+        : [];
+      const current = outage[provider]?.keptIds ?? [];
+      // Union only. Deleting a survivor id is a manual floor edit, never a refresh.
+      outageKept[provider] = [...new Set([...prior, ...current])].sort();
+    }
     const { latencyMs: _latency, cases: _cases, ...gated } = metrics;
     writeJson(PATHS.baseline, {
       $schema: 'jovie.smart-link-eval.floor/v1',
       mode: options.mode,
-      note: 'Committed floor for run.mjs --offline. Raise it when the engine improves; never lower it to land a change.',
+      note:
+        previous.note ??
+        'Committed floor for run.mjs --offline. Raise it when the engine improves; never lower it to land a change.',
+      outageKept,
       metrics: {
         ...gated,
         providers: Object.fromEntries(
@@ -326,15 +387,58 @@ export function main(argv = process.argv.slice(2)) {
     });
   }
   const baseline = readJson(PATHS.baseline, null);
+  const recordingIssues =
+    options.mode === 'offline' && !options.only
+      ? recordingRegressions(recordings)
+      : [];
   const regressions = options.only
     ? []
-    : baseline
-      ? compareToBaseline(metrics, baseline.metrics)
-      : ['score-floor.json missing'];
+    : [
+        ...(baseline
+          ? [
+              ...compareToBaseline(metrics, baseline.metrics),
+              ...outageKeptRegressions(outage, baseline),
+            ]
+          : ['score-floor.json missing']),
+        ...recordingIssues,
+      ];
   if (staleFixture) {
     regressions.push(
       'regression fixture is stale: run `node scripts/smart-link-eval/run.mjs --offline` and commit scripts/smart-link-eval/fixtures/regressions.json'
     );
+  }
+  const fullRun = !options.only;
+  const permissions = fullRun
+    ? fs.readFileSync(PATHS.musicfetchPermissions, 'utf8')
+    : '';
+  const scorecard = fullRun
+    ? renderScorecard({
+        cases: corpus.cases,
+        observations: run.results,
+        territory: corpus.territory ?? 'US',
+        musicfetchServices: parseMusicfetchServices(permissions),
+        musicfetchReviewedOn: parseReviewedOn(permissions),
+        chartmetric: parseChartmetricReference(
+          fs.readFileSync(PATHS.chartmetricEndpoints, 'utf8')
+        ),
+      })
+    : null;
+  const committedScorecard =
+    scorecard && fs.existsSync(PATHS.scorecard)
+      ? fs.readFileSync(PATHS.scorecard, 'utf8')
+      : '';
+  if (scorecard && options.check && committedScorecard !== scorecard) {
+    regressions.push(
+      'scorecard is stale: run `node scripts/smart-link-eval/run.mjs --scorecard` and commit docs/evals/smart-links/scorecard.md'
+    );
+  }
+  if (
+    scorecard &&
+    !options.check &&
+    (options.scorecard || options.writeFixture)
+  ) {
+    fs.mkdirSync(path.dirname(PATHS.scorecard), { recursive: true });
+    fs.writeFileSync(PATHS.scorecard, scorecard);
   }
   if (options.json) {
     console.log(

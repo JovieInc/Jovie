@@ -72,18 +72,21 @@ describe('AccountSettingsSection', () => {
     const identitySummary = screen.getByTestId('account-identity-summary');
     expect(identitySummary).toHaveClass('min-h-32');
 
-    const bodyWrapper = identitySummary.parentElement;
-    expect(bodyWrapper).not.toBeNull();
-    expect(bodyWrapper).toHaveClass('px-4', 'py-4', 'sm:px-5');
-
-    const outerPanel = bodyWrapper?.parentElement;
-    expect(outerPanel).not.toBeNull();
-    expect(outerPanel).toHaveClass('rounded-xl', 'border', 'bg-surface-1');
-    expect(outerPanel).not.toHaveClass('px-4', 'py-4', 'sm:px-5');
-    expect(outerPanel?.children).toHaveLength(1);
+    const panelBody = identitySummary.parentElement;
+    expect(panelBody).not.toBeNull();
+    expect(panelBody).toHaveAttribute('data-settings-panel-body');
+    expect(panelBody).not.toHaveClass('rounded-xl', 'border', 'bg-surface-1');
+    expect(panelBody).not.toHaveClass('px-4', 'py-4', 'sm:px-5');
+    expect(panelBody?.children).toHaveLength(1);
 
     expect(screen.getByTestId('account-identity-email').textContent).toBe(
       'artist@example.com'
+    );
+    expect(
+      screen.getByTestId('account-identity-email').parentElement
+    ).toHaveClass('flex', 'justify-between');
+    expect(screen.getByTestId('account-identity-email')).toHaveClass(
+      'text-end'
     );
     expect(screen.getByTestId('account-identity-name').textContent).toBe(
       'Ada Artist'

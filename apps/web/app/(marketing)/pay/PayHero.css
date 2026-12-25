@@ -1,0 +1,8 @@
+/* The phone hero is wider on computers. Scale the live pay content as one
+   piece, as the panel hero does, so it fills the phone the way it does on a
+   real one. 1.35 is 430px over 318px, the hero's two phone widths. */
+@media (min-width: 1024px) {
+  .pay-hero-preview {
+    zoom: 1.35;
+  }
+}

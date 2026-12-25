@@ -97,15 +97,16 @@ describe('pricing page System B source contract', () => {
     expect(source).toContain('Feature comparison for selected plan');
   });
 
-  it('keeps exactly one page-level primary action on pricing', () => {
+  it('leaves the primary action to the paid plan card, not the hero', () => {
     const source = [pageSourcePath, pricingRecipeBodyPath]
       .map(path => readFileSync(resolve(process.cwd(), path), 'utf8'))
       .join('\n');
 
-    // The canonical MarketingHero owns the single page-level primary action
-    // (it renders data-primary-action='true' on its primary CTA).
+    // JOV-17938: the hero is the title and one line; the cards are the
+    // action, and the paid card's button is the page's one primary.
     expect(source.match(/<MarketingHero/g) ?? []).toHaveLength(1);
-    expect(source.match(/primaryCta=\{\{/g) ?? []).toHaveLength(1);
+    expect(source).not.toMatch(/primaryCta=|secondaryCta=/);
+    expect(source).not.toMatch(/system-b-pricing-primary-link/);
     expect(
       source,
       `${pageSourcePath} should not hand-roll primary actions`
@@ -125,6 +126,16 @@ describe('pricing page System B source contract', () => {
       expect(source, `${designSystemPath} matched ${pattern}`).not.toMatch(
         pattern
       );
+    }
+
+    // JOV-17938: the paid card's one accent stays quiet, with no coloured
+    // border or glow around it.
+    const accentRules =
+      source.match(/data-accent="true"\]\s*\)\s*\{[^}]*\}/g) ?? [];
+    expect(accentRules.length).toBeGreaterThan(0);
+    for (const rule of accentRules) {
+      expect(rule).not.toMatch(/--noir-ion|border-color|outline/);
+      expect(rule).not.toMatch(/box-shadow:[^;]*\d(?:px|rem)\s+\d/);
     }
 
     for (const declaration of source.match(/letter-spacing:\s*[^;]+;/g) ?? []) {

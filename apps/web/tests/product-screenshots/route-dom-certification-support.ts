@@ -10,6 +10,7 @@ import {
   type RouteDomFindingKind,
 } from '../e2e/utils/route-dom-detector';
 import { requireExactNavigationOrigin } from '../helpers/vercel-preview';
+import { profilePrimaryTab } from './profile-primary-tab';
 
 // Shared setup for route-dom-certification.spec.ts: run configuration, the
 // marketing taste baseline, profile-state drivers and fixture builders.
@@ -60,6 +61,39 @@ export const profileStates = [
   { id: 'tab-events', kind: 'tab', trigger: 'Events' },
   { id: 'tab-about', kind: 'tab', trigger: 'About' },
 ] as const;
+
+// page.evaluate and page.close carry no Playwright timeout, so a wedged
+// renderer parks this 30-minute test until the job timeout instead of
+// failing: merge group 38322151758 (2026-10-12) sat silent for 20 minutes
+// inside one receipt. Bound every receipt and name the phase it stalled in.
+// goto (90s) and the visibility wait (20s) keep their own, clearer errors.
+export const RECEIPT_DEADLINE_MS = 180_000;
+export const PAGE_CLOSE_DEADLINE_MS = 30_000;
+
+export async function withDeadline<T>(
+  label: string,
+  deadlineMs: number,
+  phase: () => string,
+  work: Promise<T>
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new Error(
+            `${label} did not finish within ${deadlineMs / 1000}s (stalled in ${phase()})`
+          )
+        ),
+      deadlineMs
+    );
+  });
+  try {
+    return await Promise.race([work, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export function safeName(value: string): string {
   return value.replace(/^\/+/, '').replace(/[^a-z0-9]+/gi, '-') || 'home';
@@ -116,7 +150,7 @@ export async function prepareProfileState(
   state: (typeof profileStates)[number]
 ): Promise<void> {
   if (state.kind === 'tab') {
-    const tab = page.getByRole('button', { name: state.trigger, exact: true });
+    const tab = profilePrimaryTab(page, state.trigger);
     await tab.click();
     await expect(tab).toHaveAttribute('aria-current', 'page');
     return;

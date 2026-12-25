@@ -38,6 +38,7 @@ export type {
   HostDrawnInputProps,
   HostDrawnSelectProps,
   HostDrawnTextareaProps,
+  HostDrawnTrack,
 } from './host-drawn-field';
 export {
   HostDrawnInput,

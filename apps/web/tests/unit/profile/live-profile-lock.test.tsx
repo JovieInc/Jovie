@@ -227,13 +227,16 @@ describe('live public profile lock', () => {
         .getByTestId('public-profile-layout-shell')
         .querySelector('.public-profile-layout-compact-slot') as HTMLElement
     );
-    // JOV-14241: empty Events is omitted from the dock.
-    for (const label of ['Home', 'Music', 'About', 'Menu']) {
+    // JOV-14241: empty Events is omitted from the tab strip. JOV-17936: this
+    // artist has no releases and no streaming links, so Music is omitted too.
+    for (const label of ['Home', 'About', 'Menu']) {
       expect(compact.getByRole('button', { name: label })).toBeInTheDocument();
     }
-    expect(
-      compact.queryByRole('button', { name: 'Events' })
-    ).not.toBeInTheDocument();
+    for (const label of ['Events', 'Music']) {
+      expect(
+        compact.queryByRole('button', { name: label })
+      ).not.toBeInTheDocument();
+    }
 
     // Credits live in the overflow menu, not as a raw control in the shell.
     fireEvent.click(compact.getByRole('button', { name: 'Menu' }));
@@ -307,7 +310,15 @@ describe('live public profile lock', () => {
         'data-layout',
         'desktop'
       );
-      expect(screen.getAllByText('Get updates').length).toBeGreaterThan(0);
+      // With no releases the subscribe CTA is the hero action, so the Get
+      // updates row stays out (one entry, JOV-14241). The old assertion
+      // matched a hidden side-rail copy, not anything a visitor could see.
+      expect(
+        screen.getByTestId('profile-desktop-action-row')
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('profile-desktop-get-updates')
+      ).not.toBeInTheDocument();
       // JOV-14241: empty Events card and nav stay hidden.
       expect(screen.queryByText('Events')).not.toBeInTheDocument();
       expect(screen.getAllByText('About').length).toBeGreaterThan(0);

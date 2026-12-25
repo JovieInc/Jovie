@@ -2,6 +2,7 @@ import { toast } from '@/components/feedback';
 import { APP_ROUTES } from '@/constants/routes';
 import { dispatchMoveRemixNearLAShow } from '@/lib/release-planning/demo-events';
 import { laShowFriday } from '@/lib/release-planning/demo-plan';
+import { openAppleWalletProfilePass } from '@/lib/wallet/apple/client';
 
 /**
  * Deterministic chat commands that bypass AI processing.
@@ -38,7 +39,7 @@ const COMMANDS: readonly CommandDefinition[] = [
           : `Apple Wallet is not available for this profile yet.`,
       execute: () => {
         if (ctx.username && ctx.appleWalletProfilePassAvailable) {
-          globalThis.location.assign('/api/wallet/apple/profile-pass');
+          openAppleWalletProfilePass();
         }
       },
     }),
@@ -52,7 +53,7 @@ const COMMANDS: readonly CommandDefinition[] = [
           : `Apple Wallet is not available for this profile yet.`,
       execute: () => {
         if (ctx.username && ctx.appleWalletProfilePassAvailable) {
-          globalThis.location.assign('/api/wallet/apple/profile-pass');
+          openAppleWalletProfilePass();
         }
       },
     }),
@@ -68,7 +69,7 @@ const COMMANDS: readonly CommandDefinition[] = [
       const target = laShowFriday();
       return {
         confirmationMessage: onPlan
-          ? `Done. The remix is now Friday ${target} — three days before the LA show. Fans who opted in to remix drops will get notified the morning of.`
+          ? `Done. The remix is now Friday ${target} — three days before the LA show. Fans who opted in to remix alerts will get notified the morning of.`
           : `Open Release Plan and I'll move it next to the LA show.`,
         execute: () => {
           if (onPlan) {

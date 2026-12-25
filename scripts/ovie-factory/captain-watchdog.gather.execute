@@ -8,7 +8,13 @@ const latest = values => values.filter(Boolean).sort().at(-1) ?? null;
 
 const charters = new Set(roster.captains.map(c => c.charter).filter(Boolean));
 
-async function charterOf(id) {
+async function claimedByOther(id, captain) {
+  const { comments = [] } = parse(await tools.linear.listComments({ issueId: id, limit: 10, orderBy: 'createdAt' }));
+  const claim = comments.map(c => /^captain=(\w+)/i.exec(c.body ?? '')?.[1]).find(Boolean);
+  return Boolean(claim) && claim.toLowerCase() !== captain.toLowerCase();
+}
+
+async function charterOf(id, captain) {
   if (!id) return { open: 0, next: null, movedAt: null };
   const issue = parse(await tools.linear.getIssue({ id, fields: ['id', 'title', 'statusType', 'relations'] }));
   const { comments = [] } = parse(await tools.linear.listComments({ issueId: id, limit: 10, orderBy: 'createdAt' }));
@@ -18,7 +24,7 @@ async function charterOf(id) {
   const lanes = [];
   for (const r of related) {
     const it = parse(await tools.linear.getIssue({ id: r.id, fields: ['id', 'title', 'statusType', 'priority'] }));
-    if (!closed.includes(it.statusType)) lanes.push(it);
+    if (!closed.includes(it.statusType) && !(await claimedByOther(r.id, captain))) lanes.push(it);
   }
   lanes.sort((a, b) => rank(a.priority) - rank(b.priority));
   const top = lanes[0] ?? issue;
@@ -31,7 +37,7 @@ for (const c of roster.captains) {
   try {
     t = await tools.thread.get({ thread_id: c.thread });
   } catch {}
-  const charter = await charterOf(c.charter);
+  const charter = await charterOf(c.charter, c.name);
   const said = (t?.recent ?? []).filter(m => m.role === 'assistant').map(m => m.created_at);
   captains.push({
     name: c.name,

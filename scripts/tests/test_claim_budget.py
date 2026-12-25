@@ -112,6 +112,71 @@ class HolderInventory(unittest.TestCase):
         self.assertIsNone(linear_claim.holder_inventory("JOV-7", run_gh))
 
 
+class HolderInventoryRestFallback(unittest.TestCase):
+    """GraphQL refused (some cloud sessions): the REST pull list stands in, and still fails closed."""
+
+    @staticmethod
+    def rest_row(number, branch, *, body="", base="main"):
+        return json.dumps({"number": number, "title": "", "headRefName": branch, "baseRefName": base,
+                           "createdAt": "2026-12-01T00:00:00Z", "body": body})
+
+    def fake(self, pages, *, search_code=0):
+        calls = []
+
+        def run_gh(args, priority=None):
+            calls.append(args)
+            if "graphql" in args:
+                return {"code": 1, "stdout": "", "stderr": "GraphQL is refused"}
+            if "search/issues" in args:
+                return {"code": search_code, "stdout": ""}
+            page = int(next(arg for arg in args if arg.startswith("page=")).split("=", 1)[1])
+            reply = pages[page - 1] if page <= len(pages) else []
+            if reply is None:
+                return {"code": 1, "stdout": ""}
+            return {"code": 0, "stdout": "\n".join(reply)}
+        return run_gh, calls
+
+    def test_rest_list_finds_a_holder_by_claim_marker_when_graphql_is_refused(self):
+        run_gh, _ = self.fake([[self.rest_row(10, "codex/x"),
+                                self.rest_row(11, "codex/y", body="<!-- linear-claim-key: JOV-7 -->")]])
+        rows = linear_claim.holder_inventory("JOV-7", run_gh)
+        self.assertEqual(linear_claim.holders(rows, "JOV-7", "glm/other"), [11])
+
+    def test_rest_list_reads_every_page_until_a_short_one(self):
+        first = [self.rest_row(n, f"codex/b{n}") for n in range(1, linear_claim.REST_PAGE_SIZE + 1)]
+        run_gh, calls = self.fake([first, [self.rest_row(500, "glm/jov-7-a")]])
+        rows = linear_claim.holder_inventory("JOV-7", run_gh)
+        self.assertEqual(len(rows), linear_claim.REST_PAGE_SIZE + 1)
+        self.assertEqual(linear_claim.holders(rows, "JOV-7", "glm/other"), [500])
+        self.assertEqual(sum("state=open" in args for args in calls), 2)
+
+    def test_refuses_when_neither_graphql_nor_rest_can_be_read(self):
+        run_gh, _ = self.fake([None])
+        self.assertIsNone(linear_claim.holder_inventory("JOV-7", run_gh))
+
+    def test_refuses_when_a_later_rest_page_fails(self):
+        first = [self.rest_row(n, f"codex/b{n}") for n in range(1, linear_claim.REST_PAGE_SIZE + 1)]
+        run_gh, _ = self.fake([first, None])
+        self.assertIsNone(linear_claim.holder_inventory("JOV-7", run_gh))
+
+    def test_refuses_when_the_last_allowed_rest_page_is_full(self):
+        full = [self.rest_row(n, f"codex/b{n}") for n in range(1, linear_claim.REST_PAGE_SIZE + 1)]
+        run_gh, calls = self.fake([full] * linear_claim.REST_MAX_PAGES)
+        self.assertIsNone(linear_claim.holder_inventory("JOV-7", run_gh))
+        self.assertEqual(sum("state=open" in args for args in calls), linear_claim.REST_MAX_PAGES)
+
+    def test_refuses_when_the_search_fails_even_with_rest(self):
+        run_gh, _ = self.fake([[self.rest_row(10, "codex/x")]], search_code=75)
+        self.assertIsNone(linear_claim.holder_inventory("JOV-7", run_gh))
+
+    def test_admit_refuses_retryably_when_no_route_reads(self):
+        run_gh, _ = self.fake([None])
+        linear = linear_claim.context("JOV-7", "glm/jov-7-b", "main",
+                                      read=lambda key: linear_claim.holder_inventory(key, run_gh))
+        decision = pr_wip.admit([], "glm", POLICY, capacity=HEALTHY, linear=linear)
+        self.assertEqual((decision["allowed"], decision["reason"]), (False, "linear-key-unverified"))
+
+
 class AdmissionFailsClosed(unittest.TestCase):
     """pr-admission.tla.ts MODE pr-open: no gate decision fails open; races settle on the lowest PR."""
     def test_marketing_claim_key_with_an_unknown_inventory_refuses_retryably(self):

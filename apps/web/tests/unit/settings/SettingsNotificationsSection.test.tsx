@@ -86,7 +86,8 @@ describe('SettingsNotificationsSection', () => {
       'profile-1',
       { require_double_opt_in: true }
     );
-    expect(toggle.closest('.px-4')).toHaveClass('py-4', 'sm:px-5');
+    expect(toggle.closest('[data-settings-panel-body]')).not.toBeNull();
+    expect(toggle.closest('.px-4')).toBeNull();
   });
 
   it('defaults Double Opt-in on when the stored setting is absent', () => {

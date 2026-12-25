@@ -1505,37 +1505,45 @@ export function inspectCoverageViaReceipt({
   });
 }
 
-export function auditCoverageViaReceipts({ repoRoot = REPO_ROOT } = {}) {
-  const seen = new Set();
+/** With `changed`, audits only receipts whose component or test changed, or whose test is gone. */
+export function auditCoverageViaReceipts({
+  repoRoot = REPO_ROOT,
+  changed = null,
+} = {}) {
   const testSourceCache = new Map();
   const receipts = [];
   const invalid = [];
 
-  for (const root of COVERAGE_ROOTS) {
-    for (const component of listComponentsInRoot(root, repoRoot)) {
-      if (seen.has(component.sourceRel)) continue;
-      seen.add(component.sourceRel);
-      const componentSource = readText(component.sourceRel, repoRoot);
-      const via = parseCoverageVia(componentSource);
-      if (!via) continue;
-      const viaRel = resolveCoverageViaPath(via, component.sourceRel, repoRoot);
-      const inspected = inspectCoverageViaReceipt({
-        viaRel,
-        sourceRel: component.sourceRel,
-        componentBase: component.component,
-        componentSource,
-        repoRoot,
-        testSourceCache,
-      });
-      const receipt = {
-        path: component.sourceRel,
-        viaRel,
-        ok: inspected.ok,
-        detail: inspected.detail,
-      };
-      receipts.push(receipt);
-      if (!inspected.ok) invalid.push(receipt);
-    }
+  const sources = COVERAGE_ROOTS.flatMap(root =>
+    listComponentsInRoot(root, repoRoot).map(({ sourceRel }) => sourceRel)
+  ).concat((changed ?? []).filter(isUnderShipScope));
+  for (const sourceRel of new Set(sources)) {
+    if (!existsSync(join(repoRoot, sourceRel))) continue;
+    const componentSource = readText(sourceRel, repoRoot);
+    const via = parseCoverageVia(componentSource);
+    if (!via) continue;
+    const viaRel = resolveCoverageViaPath(via, sourceRel, repoRoot);
+    if (
+      changed &&
+      !changed.includes(sourceRel) &&
+      !changed.includes(viaRel) &&
+      existsSync(join(repoRoot, viaRel))
+    )
+      continue;
+    const { ok, detail } = inspectCoverageViaReceipt({
+      viaRel,
+      sourceRel,
+      componentBase: sourceRel
+        .split('/')
+        .pop()
+        .replace(/\.tsx$/i, ''),
+      componentSource,
+      repoRoot,
+      testSourceCache,
+    });
+    const receipt = { path: sourceRel, viaRel, ok, detail };
+    receipts.push(receipt);
+    if (!ok) invalid.push(receipt);
   }
 
   return {
@@ -1743,7 +1751,13 @@ export function checkChangedComponents(
   changed,
   { repoRoot = REPO_ROOT, legacyComponents = new Set() } = {}
 ) {
-  const issues = [];
+  // Read every touched receipt, even beside a colocated test (JOV-17853).
+  const coverageVia = auditCoverageViaReceipts({ repoRoot, changed });
+  const issues = coverageVia.invalid.map(({ path, detail }) => ({
+    path,
+    rule: 'coverage-via-invalid',
+    detail,
+  }));
   const componentSources = changed.filter(isUnderShipScope);
   const componentStories = [];
 
@@ -1767,29 +1781,13 @@ export function checkChangedComponents(
     }
 
     // --- Test requirement ---
-    const via = parseCoverageVia(componentSource);
+    const receipt = coverageVia.receipts.find(r => r.path === sourceRel);
     let testOk = Boolean(testRel);
     let resolvedTest = testRel;
 
-    if (!testOk && via) {
-      const viaRel = resolveCoverageViaPath(via, sourceRel, repoRoot);
-      const coverageVia = inspectCoverageViaReceipt({
-        viaRel,
-        sourceRel,
-        componentBase: base,
-        componentSource,
-        repoRoot,
-      });
-      if (coverageVia.ok) {
-        testOk = true;
-        resolvedTest = viaRel;
-      } else {
-        issues.push({
-          path: sourceRel,
-          rule: 'coverage-via-invalid',
-          detail: coverageVia.detail,
-        });
-      }
+    if (!testOk && receipt?.ok) {
+      testOk = true;
+      resolvedTest = receipt.viaRel;
     }
 
     if (!testOk && canUseCentralEvidence) {
@@ -1886,7 +1884,7 @@ export function checkChangedComponents(
 
   return {
     ok: issues.length === 0,
-    applicable: componentSources.length > 0,
+    applicable: componentSources.length > 0 || issues.length > 0,
     changedComponents: componentSources,
     componentStories,
     issues,

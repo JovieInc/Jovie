@@ -1,3 +1,6 @@
+import { realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -69,6 +72,32 @@ describe('source-map upload gate', () => {
     expect(config.pluginOptions?.release).toEqual({ name: release });
     expect(config.pluginOptions?.sourcemaps.deleteSourcemapsAfterUpload).toBe(
       true
+    );
+  });
+
+  it('drops the runtime module hook only when packages are instrumented at build time', () => {
+    const env: NodeJS.ProcessEnv = {
+      NODE_ENV: 'production',
+      VERCEL: '1',
+      VERCEL_ENV: 'production',
+    };
+    expect(
+      getSentryBuildConfig(env, 'test-fixture-token').turbopackAliases
+    ).toEqual({
+      '@sentry/server-runtime-injection/register':
+        './lib/sentry/no-runtime-injection.mjs',
+    });
+    expect(getSentryBuildConfig(env, undefined).turbopackAliases).toEqual({});
+  });
+
+  it('replaces every export the installed SDK reads from the hook module', async () => {
+    const fromNextjs = createRequire(
+      realpathSync(resolve('node_modules/@sentry/nextjs/package.json'))
+    );
+    const fromNode = createRequire(fromNextjs.resolve('@sentry/node'));
+    const hook = fromNode('@sentry/server-runtime-injection/register');
+    expect(Object.keys(await import('./no-runtime-injection.mjs'))).toEqual(
+      Object.keys(hook)
     );
   });
 

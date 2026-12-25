@@ -35,13 +35,13 @@ const meta = {
   title: 'Dashboard/Releases/ShellReleaseRow',
   component: ShellReleaseRow,
   parameters: {
-    layout: 'centered',
+    layout: 'padded',
   },
   decorators: [
     Story => (
       <ul
         aria-label='Releases'
-        className='w-full max-w-4xl bg-surface-0 p-3 text-primary-token'
+        className='@container w-full max-w-4xl bg-surface-0 p-3 text-primary-token'
       >
         <Story />
       </ul>
@@ -59,6 +59,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/** Not out yet: the date column says when the release launches. */
+export const Upcoming: Story = {
+  args: {
+    release: { ...release, status: 'scheduled', releaseDate: '2099-12-28' },
+  },
+};
 
 export const Selected: Story = {
   args: {

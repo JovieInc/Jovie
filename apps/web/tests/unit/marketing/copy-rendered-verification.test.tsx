@@ -81,13 +81,16 @@ function planCardSection(
   const element = card as Element;
   const lines = scrapedLines(element, [
     ['headline', '.marketing-pricing-plan-card__name'],
-    ['body', '.marketing-pricing-plan-card__body'],
+    [
+      'body',
+      '.marketing-pricing-plan-card__body, .marketing-pricing-plan-card__terms',
+    ],
     ['supporting:0', '.marketing-pricing-plan-card__price'],
     ['supporting:1', '.marketing-pricing-plan-card__cta'],
   ]);
   const features = [
     ...element.querySelectorAll(
-      '.marketing-pricing-plan-card__features li span'
+      '.marketing-pricing-plan-card__trial, .marketing-pricing-plan-card__features-lead, .marketing-pricing-plan-card__features li span'
     ),
   ].map(node => node.textContent?.trim() ?? '');
   for (const [index, feature] of features.entries()) {
@@ -102,17 +105,15 @@ function pricingRenderedSurface(): RenderedCopySurface {
     <PricingRecipeBody
       requestAccessCopy={`${proClaim.displayName} is ${proClaim.priceLabel}/month. Claim your profile.`}
       plans={
-        <MarketingPricingPlans mode='expanded' variant='tier-cards-neutral' />
+        <MarketingPricingPlans
+          mode='expanded'
+          variant='tier-cards-recommended'
+          contactPlans='line'
+        />
       }
       comparisonChart={<div data-testid='pricing-comparison-chart' />}
     />
   );
-  const linkText = (selector: string): string[] =>
-    [...container.querySelectorAll(selector)].map(
-      element => element.textContent?.trim() ?? ''
-    );
-  const heroCtas = linkText('.marketing-hero-actions a');
-  const finalCtas = linkText('.system-b-pricing-actions a');
   return {
     surfaceId: 'pricing-page',
     pageId: 'pricing',
@@ -122,18 +123,19 @@ function pricingRenderedSurface(): RenderedCopySurface {
     sections: [
       {
         sectionId: 'hero',
-        lines: [
-          ...scrapedLines(container, [
-            ['headline', '#pricing-hero-heading'],
-            ['body', '.marketing-hero-subtitle'],
-          ]),
-          renderedLine('supporting:0', heroCtas[0] ?? ''),
-          renderedLine('supporting:1', heroCtas[1] ?? ''),
-        ],
+        lines: scrapedLines(container, [
+          ['headline', '#pricing-hero-heading'],
+          ['body', '.marketing-hero-subtitle'],
+        ]),
       },
       planCardSection(container, 'plan-free', 'free'),
       planCardSection(container, 'plan-pro', 'pro'),
-      planCardSection(container, 'plan-enterprise', 'enterprise'),
+      {
+        sectionId: 'roster-contact',
+        lines: scrapedLines(container, [
+          ['headline', '[data-testid="marketing-pricing-roster-contact"]'],
+        ]),
+      },
       {
         sectionId: 'compare',
         lines: scrapedLines(container, [
@@ -143,13 +145,11 @@ function pricingRenderedSurface(): RenderedCopySurface {
       },
       {
         sectionId: 'final',
-        lines: [
-          ...scrapedLines(container, [
-            ['headline', '#pricing-get-started-heading'],
-            ['body', '.system-b-pricing-final-copy'],
-          ]),
-          renderedLine('supporting:0', finalCtas[0] ?? ''),
-        ],
+        lines: scrapedLines(container, [
+          ['headline', '#pricing-get-started-heading'],
+          ['body', '.system-b-pricing-final-copy'],
+          ['supporting:0', '.system-b-pricing-actions a'],
+        ]),
       },
     ],
   };
@@ -320,12 +320,12 @@ describe('rendered marketing copy audit — /pricing', () => {
   it('lets an approved exception survive a deliberate rendered divergence', () => {
     const surface = mutateLine(
       pricingRenderedSurface(),
-      'hero',
-      'supporting:1',
-      'Explore profiles'
+      'compare',
+      'body',
+      'What every plan includes.'
     );
     const issues = auditRenderedMarketingCopy(brief, draft, surface, {
-      exceptions: [exception('hero', 'supporting:1', 'Explore profiles')],
+      exceptions: [exception('compare', 'body', 'What every plan includes.')],
     });
     expect(issues).toEqual([]);
   });

@@ -18,7 +18,6 @@ import {
 // Note: uniqueIndex is imported but not used in table definitions
 // The partial unique index for opens is created directly in migration SQL
 // because Drizzle doesn't support WHERE clause on unique indexes
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 
 /**
  * Email engagement event types
@@ -211,20 +210,6 @@ export const campaignEnrollments = pgTable(
     ),
   })
 );
-
-// Schema validations
-export const insertEmailEngagementSchema = createInsertSchema(emailEngagement);
-export const selectEmailEngagementSchema = createSelectSchema(emailEngagement);
-
-export const insertCampaignSequenceSchema =
-  createInsertSchema(campaignSequences);
-export const selectCampaignSequenceSchema =
-  createSelectSchema(campaignSequences);
-
-export const insertCampaignEnrollmentSchema =
-  createInsertSchema(campaignEnrollments);
-export const selectCampaignEnrollmentSchema =
-  createSelectSchema(campaignEnrollments);
 
 // Types
 export type EmailEngagement = typeof emailEngagement.$inferSelect;

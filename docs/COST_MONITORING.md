@@ -316,21 +316,27 @@ This is the primary defense. Walk this checklist on initial setup and re-verify 
 ## Layer 2: Cost Anomaly Gate Workflow
 
 `.github/workflows/cost-anomaly-gate.yml` is configured for a 15-minute hosted
-schedule plus manual dispatch. It queries Sentry for total event volume over
+schedule plus manual dispatch. It queries Sentry for error event volume over
 the last hour and compares against a 4-week same-hour-of-week baseline. On an
-anomaly it opens one fixed-title incident and sends one Slack alert; later
-observations are suppressed until that incident is closed. It has no Vercel
+anomaly it leaves an Actions receipt and sends a Slack alert, and it alerts
+again on each run until the volume drops. It has no Vercel
 credentials and never mutates production. Confirmed release regressions are
 rolled back only by the serialized production controller.
 
-### Why event volume?
+### What the count covers
 
-A runaway code path that **succeeds** but burns money (tight loop hammering an external API, cron processing an unbounded backlog, log-volume blowup) doesn't show up in error metrics. But it almost always shows up in transaction/event volume because:
-- Sentry instruments all API routes and server actions
-- A runaway loop produces orders-of-magnitude more transactions
-- Even non-instrumented runaways usually have downstream effects (DB queries, errors eventually)
+The gate counts Sentry **error events** (`events-timeseries` with
+`dataset=errors`). Sentry retired the earlier `events-stats` query with HTTP 410
+in December 2026. On the last successful run before that, the old query
+returned 125, 11, 23 and 242 events for windows where the errors dataset returns
+125, 11, 23 and 251, so the thresholds and baseline carry over unchanged.
 
-This is a proxy metric, not a direct cost metric. If the runaway is in something Sentry doesn't see (e.g. a pure `console.log` flood), Layer 1 catches it instead.
+A runaway that **fails** (retry storm, cron erroring in a loop, provider limit
+reached) shows up here. A runaway whose every call **succeeds** does not: the
+gate does not count transactions. Layer 1 provider caps catch that case.
+
+An unreadable, partial or malformed Sentry response fails the run. It is never
+counted as zero.
 
 ### Tunable knobs (workflow inputs on `workflow_dispatch`)
 
@@ -341,12 +347,12 @@ This is a proxy metric, not a direct cost metric. If the runaway is in something
 | `lookback_minutes` | `60` | How much recent traffic to evaluate. |
 
 The multiplier and absolute floor are independent: crossing either threshold
-opens the incident. This preserves the standing 5×-baseline alert even during
+sends the alert. This preserves the standing 5×-baseline alert even during
 lower-traffic hours.
 
 ### Calibration procedure (run on initial setup)
 
-1. **Watch Slack for 1-2 weeks.** Resolve and close the open incident after each investigation so a later incident can alert again.
+1. **Watch Slack for 1-2 weeks.**
 2. **Investigate every alert.** Was it a real anomaly or a false positive?
    - **Real anomaly with a known cause** (release-day notification fan-out, traffic spike from press): adjust `threshold_multiplier` upward or document as expected.
    - **False positive** (stable traffic, just baseline drift): adjust `threshold_multiplier` upward.
@@ -354,7 +360,7 @@ lower-traffic hours.
 
 ### When the gate fires (on-call runbook)
 
-Slack alert lands and one GitHub incident opens. Production is unchanged.
+A Slack alert lands with a link to the Actions run. Production is unchanged.
 
 1. **Confirm production health and current deployment:**
    ```bash

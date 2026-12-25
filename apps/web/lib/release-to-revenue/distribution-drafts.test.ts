@@ -42,6 +42,16 @@ vi.mock('@/lib/notifications/suppression', () => ({
   logDelivery: mockLogDelivery,
 }));
 
+vi.mock('./link-check', () => ({
+  checkLink: vi.fn(async () => 'working'),
+}));
+
+vi.mock('@/lib/discography/queries', () => ({
+  getReleaseForProfileById: vi.fn(async () => ({
+    releaseDate: '2026-06-20T00:00:00.000Z',
+  })),
+}));
+
 vi.mock('drizzle-orm', () => ({
   and: vi.fn((...conditions: unknown[]) => conditions),
   eq: mockEq,
@@ -54,26 +64,12 @@ vi.mock('@/lib/db', () => ({
   db: mockDb,
 }));
 
-vi.mock('@/lib/env-public', () => ({
-  publicEnv: {
-    NEXT_PUBLIC_PROFILE_URL: 'https://jov.ie',
-  },
-}));
-
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    info: vi.fn(),
-    error: vi.fn(),
-    warn: vi.fn(),
-  },
-}));
-
 import {
   approveDistributionDraft,
-  buildDistributionDrafts,
   DISTRIBUTION_DRAFT_EXPECTED_COUNTS,
   rejectDistributionDraft,
 } from './distribution-drafts';
+import { buildDistributionDrafts } from './draft-generation';
 import type { ReleaseToRevenueRunStepOutputs } from './types';
 import { RELEASE_TO_REVENUE_WORKFLOW_KIND } from './types';
 
@@ -188,7 +184,9 @@ function mockPersistedRun(
 ) {
   mockOwnedRun(stepOutputs, options);
 
-  const updateWhere = vi.fn().mockResolvedValue(undefined);
+  const updateWhere = vi.fn().mockReturnValue({
+    returning: vi.fn().mockResolvedValue([{ id: 'run-1' }]),
+  });
   const updateSet = vi.fn().mockReturnValue({ where: updateWhere });
   mockDb.update.mockReturnValue({ set: updateSet });
 

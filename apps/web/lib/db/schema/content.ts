@@ -12,7 +12,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import {
   artistRoleEnum,
   artistTypeEnum,
@@ -592,31 +591,6 @@ export const releaseArtists = pgTable(
   })
 );
 
-// ============================================================================
-// Schema Validations
-// ============================================================================
-
-// Schema validations
-export const insertProviderSchema = createInsertSchema(providers);
-export const selectProviderSchema = createSelectSchema(providers);
-
-export const insertDiscogReleaseSchema = createInsertSchema(discogReleases);
-export const selectDiscogReleaseSchema = createSelectSchema(discogReleases);
-
-export const insertDiscogTrackSchema = createInsertSchema(discogTracks);
-export const selectDiscogTrackSchema = createSelectSchema(discogTracks);
-
-export const insertProviderLinkSchema = createInsertSchema(providerLinks);
-export const selectProviderLinkSchema = createSelectSchema(providerLinks);
-
-export const insertSmartLinkTargetSchema = createInsertSchema(smartLinkTargets);
-export const selectSmartLinkTargetSchema = createSelectSchema(smartLinkTargets);
-
-export const insertContentSlugRedirectSchema =
-  createInsertSchema(contentSlugRedirects);
-export const selectContentSlugRedirectSchema =
-  createSelectSchema(contentSlugRedirects);
-
 // Types
 export type Provider = typeof providers.$inferSelect;
 export type NewProvider = typeof providers.$inferInsert;
@@ -636,16 +610,6 @@ export type NewSmartLinkTarget = typeof smartLinkTargets.$inferInsert;
 export type ContentSlugRedirect = typeof contentSlugRedirects.$inferSelect;
 export type NewContentSlugRedirect = typeof contentSlugRedirects.$inferInsert;
 
-// Multi-Artist Support Schemas
-export const insertArtistSchema = createInsertSchema(artists);
-export const selectArtistSchema = createSelectSchema(artists);
-
-export const insertTrackArtistSchema = createInsertSchema(trackArtists);
-export const selectTrackArtistSchema = createSelectSchema(trackArtists);
-
-export const insertReleaseArtistSchema = createInsertSchema(releaseArtists);
-export const selectReleaseArtistSchema = createSelectSchema(releaseArtists);
-
 // Multi-Artist Support Types
 export type Artist = typeof artists.$inferSelect;
 export type NewArtist = typeof artists.$inferInsert;
@@ -656,25 +620,17 @@ export type NewTrackArtist = typeof trackArtists.$inferInsert;
 export type ReleaseArtist = typeof releaseArtists.$inferSelect;
 export type NewReleaseArtist = typeof releaseArtists.$inferInsert;
 
-// Recording schemas & types
-export const insertDiscogRecordingSchema = createInsertSchema(discogRecordings);
-export const selectDiscogRecordingSchema = createSelectSchema(discogRecordings);
+// Recording types
 
 export type DiscogRecording = typeof discogRecordings.$inferSelect;
 export type NewDiscogRecording = typeof discogRecordings.$inferInsert;
 
-// Release track schemas & types
-export const insertDiscogReleaseTrackSchema =
-  createInsertSchema(discogReleaseTracks);
-export const selectDiscogReleaseTrackSchema =
-  createSelectSchema(discogReleaseTracks);
+// Release track types
 
 export type DiscogReleaseTrack = typeof discogReleaseTracks.$inferSelect;
 export type NewDiscogReleaseTrack = typeof discogReleaseTracks.$inferInsert;
 
-// Recording artist schemas & types
-export const insertRecordingArtistSchema = createInsertSchema(recordingArtists);
-export const selectRecordingArtistSchema = createSelectSchema(recordingArtists);
+// Recording artist types
 
 export type RecordingArtist = typeof recordingArtists.$inferSelect;
 export type NewRecordingArtist = typeof recordingArtists.$inferInsert;

@@ -1,6 +1,5 @@
 'use client';
 
-import type { CSSProperties } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import {
@@ -23,7 +22,6 @@ import {
 } from '@/lib/insights/empty-state-copy';
 import { useGenerateInsightsMutation, useInsightsQuery } from '@/lib/queries';
 import { FetchError } from '@/lib/queries/fetch';
-import { getAccentCssVars } from '@/lib/ui/accent-palette';
 import type {
   InsightCategory,
   InsightGenerateResponse,
@@ -33,24 +31,14 @@ import { InsightCard } from './InsightCard';
 
 interface PrioritySectionProps {
   readonly label: string;
-  readonly colorClass?: string;
-  readonly colorStyle?: CSSProperties;
   readonly insights: InsightResponse[];
 }
 
-function PrioritySection({
-  label,
-  colorClass,
-  colorStyle,
-  insights,
-}: PrioritySectionProps) {
+function PrioritySection({ label, insights }: PrioritySectionProps) {
   if (insights.length === 0) return null;
   return (
     <section>
-      <h3
-        className={`mb-3 text-app font-caption tracking-normal ${colorClass ?? ''}`}
-        style={colorStyle}
-      >
+      <h3 className='mb-3 text-balance text-app font-caption tracking-normal text-secondary-token'>
         {label}
       </h3>
       <div className='space-y-3'>
@@ -217,21 +205,9 @@ function InsightsPanelContent({
 
   return (
     <div className='space-y-6'>
-      <PrioritySection
-        label='High Priority'
-        colorStyle={{ color: getAccentCssVars('orange').solid }}
-        insights={grouped.high}
-      />
-      <PrioritySection
-        label='Recommended'
-        colorStyle={{ color: getAccentCssVars('blue').solid }}
-        insights={grouped.medium}
-      />
-      <PrioritySection
-        label='Informational'
-        colorClass='text-tertiary-token'
-        insights={grouped.low}
-      />
+      <PrioritySection label='High Priority' insights={grouped.high} />
+      <PrioritySection label='Recommended' insights={grouped.medium} />
+      <PrioritySection label='Informational' insights={grouped.low} />
     </div>
   );
 }

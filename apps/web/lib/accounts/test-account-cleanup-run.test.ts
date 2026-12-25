@@ -102,10 +102,12 @@ describe('runScheduledTestAccountCleanup', () => {
     const atomic = vi
       .fn()
       .mockResolvedValue({ revoked: 1, byKind: { admin: 1 } });
+    const closeClaimCard = vi.fn();
     await runScheduledTestAccountCleanup({
       db: { atomic },
       graphql: vi.fn(),
       afterRemoval: vi.fn(),
+      closeClaimCard,
       now: new Date('2026-11-20T07:00:00Z'),
     });
     expect(calls).toEqual([
@@ -113,6 +115,7 @@ describe('runScheduledTestAccountCleanup', () => {
       { apply: false, family: 'dogfood-tmp' },
       { apply: false, family: 'prodcert-run' },
     ]);
+    expect(spy.mock.calls[0]?.[1]).toMatchObject({ closeClaimCard });
     // Ended fixture grants are revoked in their own transaction each run.
     expect(atomic).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith(
@@ -143,6 +146,7 @@ describe('runScheduledTestAccountCleanup', () => {
         db: { atomic: vi.fn() },
         graphql,
         afterRemoval: vi.fn(),
+        closeClaimCard: vi.fn(),
         now: new Date('2026-11-20T07:00:00Z'),
       })
     ).rejects.toThrow('db down');

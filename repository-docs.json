@@ -51,5 +51,5 @@
       "sha256": "c8465c8b9f97966f84ca0ef5f8440f37315a73ef76044b7bdfa74a3fbef4f143"
     }
   ],
-  "output": "docs/REPOSITORY_SOURCES.md"
+  "output": ".generated/REPOSITORY_SOURCES.md"
 }

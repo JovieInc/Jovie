@@ -96,6 +96,15 @@ export function getSentryBuildConfig(env, authToken) {
         tunnelRoute: '/monitoring',
       }
     : undefined;
+  // The plugin instruments bundled packages at build time, so the SDK's runtime
+  // module hook only slows cold starts. Without the plugin the hook has to stay.
+  // An alias, because the SDK's own opt-outs still load the hook's module.
+  const turbopackAliases = pluginOptions
+    ? {
+        '@sentry/server-runtime-injection/register':
+          './lib/sentry/no-runtime-injection.mjs',
+      }
+    : {};
 
-  return { environment, release, pluginOptions };
+  return { environment, release, pluginOptions, turbopackAliases };
 }

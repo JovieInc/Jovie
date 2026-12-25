@@ -7,7 +7,11 @@ import { MarketingInlineLink } from '@/components/marketing/MarketingInlineLink'
 import { MarketingRouteImageHero } from '@/components/marketing/MarketingRouteImageHero';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
-import { API_VERSIONING_POLICY_TITLE } from '@/data/marketing/developerDocsCopy';
+import {
+  API_VERSIONING_POLICY_TITLE,
+  DEVELOPERS_API_AUTHENTICATION_HEADING,
+  DEVELOPERS_RATE_LIMITS_HEADING,
+} from '@/data/marketing/developerDocsCopy';
 import { buildMarketingMetadata } from '@/data/marketing/marketingMetadata';
 import { DEVELOPERS_SEO } from '@/data/marketing/routeSeo';
 import { MARKETPLACE_LISTINGS_PATH } from '@/lib/agent-distribution/offers';
@@ -259,7 +263,7 @@ export default async function DevelopersPage() {
               id='api-authentication'
               className='text-balance mt-6 text-base font-semibold text-primary-token'
             >
-              API Authentication
+              {DEVELOPERS_API_AUTHENTICATION_HEADING}
             </h3>
             <p className='mt-2 text-base leading-relaxed text-secondary-token'>
               The public profile API provides anonymous GET access to data a
@@ -272,7 +276,7 @@ export default async function DevelopersPage() {
               id='rate-limits'
               className='text-balance mt-6 text-base font-semibold text-primary-token'
             >
-              Rate Limits
+              {DEVELOPERS_RATE_LIMITS_HEADING}
             </h3>
             <p className='mt-2 text-base leading-relaxed text-secondary-token'>
               Profile requests share a limit of {PUBLIC_ARTIST_API_RATE_LIMIT}{' '}

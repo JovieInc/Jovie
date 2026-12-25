@@ -49,7 +49,7 @@ export function locatePen(dir, wanted) {
  */
 export function framePen({ work, download, isArchive, manifest }, name) {
   if (!isArchive) return download;
-  const own = name !== undefined && name !== manifest.penFile?.name;
+  const own = manifest.frames?.some(frame => frame.penFile === name);
   const pen = locatePen(work, name);
   return own && pen && basename(pen) !== name ? null : pen;
 }

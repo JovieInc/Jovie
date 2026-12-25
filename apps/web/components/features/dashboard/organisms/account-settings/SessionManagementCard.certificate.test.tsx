@@ -112,7 +112,7 @@ describe('SessionManagementCard certificate', () => {
 
   it('keeps the skeleton, empty and RTL lists accessible', async () => {
     const skeleton = render(<SessionManagementSkeleton />);
-    expect(screen.getAllByTestId('session-row-skeleton')).toHaveLength(3);
+    expect(screen.getAllByTestId('session-row-skeleton')).toHaveLength(2);
     await expectNoA11yViolations(skeleton.container);
     skeleton.unmount();
 

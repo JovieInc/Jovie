@@ -1,11 +1,14 @@
 import { BILLING_SUCCESS_CAPTURE_ROUTE } from './pr-visual-capture-billing-success.mjs';
 import { ONBOARDING_CHECKOUT_CAPTURE_ROUTE } from './pr-visual-capture-onboarding.mjs';
 
-export const COMPONENT_CHECKER_CAPTURE_ROUTE =
-  '/exp/component-checker?id=marketing-hero';
+const COMPONENT_CHECKER_PREFIX = '/exp/component-checker?id=';
+export const COMPONENT_CHECKER_CAPTURE_ROUTE = `${COMPONENT_CHECKER_PREFIX}marketing-hero`;
+
+const OPERATOR_PAGE = /^\/app\/ov(?:[/?]|$)/u;
 
 export function captureFixturePersona(route) {
-  if (route === COMPONENT_CHECKER_CAPTURE_ROUTE) return 'admin';
+  if (route.startsWith(COMPONENT_CHECKER_PREFIX) || OPERATOR_PAGE.test(route))
+    return 'admin';
   return route.startsWith('/app/') ||
     route === BILLING_SUCCESS_CAPTURE_ROUTE ||
     route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE
@@ -15,6 +18,19 @@ export function captureFixturePersona(route) {
 
 export const AUTH_CAPTURE_ROUTES = [
   ['apps/web/lib/sections/registry.ts', COMPONENT_CHECKER_CAPTURE_ROUTE],
+  ['apps/web/lib/sections/variants/hero.tsx', COMPONENT_CHECKER_CAPTURE_ROUTE],
+  [
+    'apps/web/lib/sections/variants/faq.tsx',
+    `${COMPONENT_CHECKER_PREFIX}faq-section-default`,
+  ],
+  [
+    'apps/web/lib/sections/variants/feature-card.tsx',
+    `${COMPONENT_CHECKER_PREFIX}feature-card-grid-3up`,
+  ],
+  [
+    'apps/web/lib/sections/variants/testimonial.tsx',
+    `${COMPONENT_CHECKER_PREFIX}testimonial-card-3up`,
+  ],
   ['apps/web/app/(auth)/auth/native-return/page.tsx', '/auth/native-return'],
   ['apps/web/app/(auth)/auth/ios/complete/page.tsx', '/auth/native-return'],
   [
@@ -39,7 +55,7 @@ const HEADINGS = {
   '/mobile-auth-return': 'Start Again In The App',
 };
 export async function assertAuthCapture(page, route, timeout, actions, result) {
-  if (route === COMPONENT_CHECKER_CAPTURE_ROUTE) {
+  if (route.startsWith(COMPONENT_CHECKER_PREFIX)) {
     actions.push('assert-component-checker-preview');
     await page
       .getByTestId('component-checker-canvas')

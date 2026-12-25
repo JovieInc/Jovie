@@ -24,6 +24,12 @@ import {
 import { DesktopAuthCodeForm } from './DesktopAuthCodeForm';
 import { DesktopAuthMethodOptions } from './DesktopAuthMethodOptions';
 import {
+  DesktopAuthPhoneStep,
+  DesktopAuthPhoneStepActions,
+  QR_CODE_SIZE,
+  QR_QUIET_ZONE_MODULES,
+} from './DesktopAuthPhoneStep';
+import {
   DesktopAuthCancelButton,
   DesktopAuthHeading,
   DesktopAuthStatus,
@@ -63,7 +69,6 @@ const DESKTOP_AUTH_REDEEM_TIMEOUT_MS = 15_000;
 export const DESKTOP_AUTH_STILL_WAITING_MS = 30_000;
 const RETURN_CODE_ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ';
 const RETURN_CODE_LENGTH = 8;
-const QR_CODE_SIZE = 176;
 
 interface DesktopAuthPresentationInput {
   readonly copyError: string | null;
@@ -197,9 +202,11 @@ function getDesktopAuthPresentation({
           'Signed in but Jovie did not open? Enter the code shown in your browser or on your phone.');
   const qrStatusText =
     qrError ??
-    (qrReady
-      ? 'Finish signing in on your phone, then enter the code it shows.'
-      : 'Creating the QR code...');
+    (redeemState !== 'idle'
+      ? codeStatusText
+      : qrReady
+        ? 'Finish signing in on your phone, then enter the code it shows.'
+        : 'Creating the QR code...');
   const touchIdStatusText =
     touchIdState === 'working' || touchIdState === 'signed-in'
       ? 'Waiting for Touch ID...'
@@ -261,7 +268,7 @@ export function DesktopAuthHandoffActions({
   const browserOptionRef = useRef<HTMLButtonElement>(null);
   const touchIdOptionRef = useRef<HTMLButtonElement>(null);
   const codeInputRef = useRef<HTMLInputElement>(null);
-  const qrInstructionsRef = useRef<HTMLDivElement>(null);
+  const qrInstructionsRef = useRef<HTMLElement>(null);
   const returnFocusMethodRef = useRef<SelectedMethod | 'copy'>(
     showTouchId ? 'browser' : 'copy'
   );
@@ -280,7 +287,7 @@ export function DesktopAuthHandoffActions({
       return;
     }
     if (selectedMethod === 'qr') {
-      qrInstructionsRef.current?.focus();
+      (codeInputRef.current ?? qrInstructionsRef.current)?.focus();
       return;
     }
     if (!optionsOpen) {
@@ -339,7 +346,7 @@ export function DesktopAuthHandoffActions({
     let cancelled = false;
     void import('@/lib/utils/qr-code')
       .then(({ generateQrCodeSvg }) =>
-        generateQrCodeSvg(currentAuthUrl, QR_CODE_SIZE)
+        generateQrCodeSvg(currentAuthUrl, QR_CODE_SIZE, QR_QUIET_ZONE_MODULES)
       )
       .then(svg => {
         if (!cancelled) setQrSvg(svg);
@@ -546,73 +553,62 @@ export function DesktopAuthHandoffActions({
   const cancelButton = showCancelSignIn ? (
     <DesktopAuthCancelButton onCancel={cancelSignIn} />
   ) : null;
+  const status = (
+    <DesktopAuthStatus
+      id={statusId}
+      text={hasAuthUrl ? statusText : 'Start sign-in again from Jovie.'}
+    />
+  );
+  const renderCodeForm = (layout: 'stacked' | 'inline') => (
+    <DesktopAuthCodeForm
+      cancelButton={cancelButton}
+      inputRef={codeInputRef}
+      layout={layout}
+      onBack={returnToOptions}
+      onReturnCodeChange={value => {
+        setReturnCode(normalizeReturnCodeInput(value));
+        if (redeemState === 'error') {
+          setRedeemState('idle');
+          setRedeemError(null);
+        }
+      }}
+      onSubmit={submitReturnCode}
+      redeemState={redeemState}
+      returnCode={returnCode}
+      statusId={statusId}
+    />
+  );
+
+  if (selectedMethod === 'qr') {
+    return (
+      <DesktopAuthPhoneStep
+        qrError={qrError}
+        qrSvg={qrSvg}
+        sectionRef={qrInstructionsRef}
+        status={status}
+        supportingCopy={supportingCopy}
+      >
+        {canRedeemCode ? (
+          renderCodeForm('inline')
+        ) : (
+          <DesktopAuthPhoneStepActions
+            cancelButton={cancelButton}
+            onBack={returnToOptions}
+          />
+        )}
+      </DesktopAuthPhoneStep>
+    );
+  }
 
   return (
     <div
-      className='flex w-full flex-col items-center'
+      className='flex w-full max-w-90 flex-col items-center'
       data-auth-selected-method={selectedMethod}
       data-testid='desktop-auth-hierarchy'
     >
       <DesktopAuthHeading copy={supportingCopy} />
       {selectedMethod === 'code' ? (
-        <DesktopAuthCodeForm
-          cancelButton={cancelButton}
-          inputRef={codeInputRef}
-          onBack={returnToOptions}
-          onReturnCodeChange={value => {
-            setReturnCode(normalizeReturnCodeInput(value));
-            if (redeemState === 'error') {
-              setRedeemState('idle');
-              setRedeemError(null);
-            }
-          }}
-          onSubmit={submitReturnCode}
-          redeemState={redeemState}
-          returnCode={returnCode}
-          statusId={statusId}
-        />
-      ) : selectedMethod === 'qr' ? (
-        <section
-          ref={qrInstructionsRef}
-          aria-label='Phone Sign-in Instructions'
-          className='mt-5 flex w-full flex-col items-center justify-center gap-4 focus-visible:outline-none'
-          data-desktop-auth-state={
-            qrError ? 'qr-error' : qrSvg ? 'qr' : 'qr-loading'
-          }
-          data-testid='desktop-auth-qr'
-          tabIndex={-1}
-        >
-          {qrSvg ? (
-            <div
-              aria-label='QR Code With Your Sign-in Link'
-              className='rounded-xl bg-on-media p-3 [&_svg]:block'
-              // biome-ignore lint/security/noDangerouslySetInnerHtml: generateQrCodeSvg emits a static QR matrix; the auth URL is data, never markup
-              dangerouslySetInnerHTML={{ __html: qrSvg }}
-              role='img'
-            />
-          ) : null}
-          <div className='flex flex-wrap items-center justify-center gap-x-4 gap-y-4'>
-            {canRedeemCode ? (
-              <Button
-                type='button'
-                variant='link'
-                size='sm'
-                onClick={selectCodeMethod}
-              >
-                Enter A Code
-              </Button>
-            ) : null}
-            <Button
-              type='button'
-              variant='link'
-              size='sm'
-              onClick={returnToOptions}
-            >
-              Back To Sign-in Options
-            </Button>
-            {cancelButton}
-          </div>
-        </section>
+        renderCodeForm('stacked')
       ) : (
         <div
           className='mt-5 flex w-full flex-col items-center justify-center gap-4'
@@ -675,10 +671,7 @@ export function DesktopAuthHandoffActions({
           />
         </div>
       )}
-      <DesktopAuthStatus
-        id={statusId}
-        text={hasAuthUrl ? statusText : 'Start sign-in again from Jovie.'}
-      />
+      {status}
     </div>
   );
 }
@@ -697,7 +690,7 @@ export function DesktopAuthClient({
 
   return (
     <MacCinematicSurface state={openState} testId='desktop-auth-handoff'>
-      <section className='relative z-10 flex w-full max-w-90 flex-col items-center px-6 py-4 text-center'>
+      <section className='relative z-10 flex w-full flex-col items-center px-6 py-4 text-center'>
         <DesktopAuthHandoffActions
           authUrl={authUrl}
           onOpenStateChange={setOpenState}

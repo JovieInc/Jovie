@@ -23,6 +23,7 @@ import {
   discogReleaseTracks,
   providerLinks,
 } from '@/lib/db/schema/content';
+import { requireDspDisplayName } from '@/lib/dsp-registry';
 import { logger } from '@/lib/utils/logger';
 import {
   bulkLookupByIsrc,
@@ -51,15 +52,14 @@ export const releaseEnrichmentPayloadSchema = z.object({
 
 /** Maximum releases to process in a single job run */
 const MAX_RELEASES_PER_RUN = 100;
-
-/** Provider availability checks and display labels */
-const PROVIDER_AVAILABILITY: Record<
-  string,
-  { check: () => boolean; label: string }
-> = {
-  apple_music: { check: isAppleMusicAvailable, label: 'Apple Music' },
-  deezer: { check: isDeezerAvailable, label: 'Deezer' },
-};
+function providerAvailability(providerId: string) {
+  if (providerId !== 'apple_music' && providerId !== 'deezer') return;
+  return {
+    check:
+      providerId === 'apple_music' ? isAppleMusicAvailable : isDeezerAvailable,
+    label: requireDspDisplayName(providerId),
+  };
+}
 
 // ============================================================================
 // Internal Types
@@ -510,7 +510,7 @@ export async function processReleaseEnrichmentJob(
   };
 
   // Check provider availability
-  const config = PROVIDER_AVAILABILITY[providerId];
+  const config = providerAvailability(providerId);
   if (config && !config.check()) {
     result.errors.push(`${config.label} provider not available`);
     return result;

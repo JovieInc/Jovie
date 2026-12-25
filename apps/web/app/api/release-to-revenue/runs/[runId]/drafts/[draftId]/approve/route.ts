@@ -1,3 +1,7 @@
+import {
+  closeInboxItemForReleasesPageDecision,
+  refuseApprovalDraftedBeforeChecks,
+} from '@/lib/approvals/release-draft-decision.server';
 import { handleDistributionDraftDecision } from '@/lib/release-to-revenue/distribution-draft-decision-route';
 import { approveDistributionDraft } from '@/lib/release-to-revenue/distribution-drafts';
 
@@ -14,5 +18,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
     decide: approveDistributionDraft,
     route: '/api/release-to-revenue/runs/[runId]/drafts/[draftId]/approve',
     actionLabel: 'approve',
+    refuse: refuseApprovalDraftedBeforeChecks,
+    onDecided: closeInboxItemForReleasesPageDecision('approve'),
   });
 }

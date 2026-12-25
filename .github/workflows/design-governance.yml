@@ -1,7 +1,3 @@
-# controller-hop-exception: jovie-controller-hop/v1
-# accountable-writer: Gem
-# capability-gap: A red audit on main has no PR or reviewer to surface it, so the audit job holds only issues:write to open or update one standing drift issue (GOVERNANCE.md: nothing fails silently); it writes no code, branches, or deploys.
-# removal-trigger: Remove the standing-issue step when a shared main-failure reporter covers every evidence workflow.
 name: Design Governance
 
 # Standing governance reconciliation for design and invariant stewardship. No
@@ -76,7 +72,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
   # One author/reconciler at a time; this does not limit Symphony coding lanes.
@@ -123,7 +118,8 @@ jobs:
       - name: Run design governance audit
         id: audit
         # Pure node + git — no pnpm install. Capture the report for the
-        # standing issue without failing this step.
+        # artifact without failing this step; the last step fails the job, and
+        # the automation-liveness outcome sweep files a red main run in Linear.
         run: |
           set +e
           node scripts/design-governance-audit.mjs 2>&1 | tee design-governance-audit.txt
@@ -134,37 +130,6 @@ jobs:
         # JOV-13850: same standing scheduler; dry-run never mutates Pen or files Linear.
         if: always()
         run: node scripts/design-audit-swarm/cli.mjs run --dry-run | tee design-audit-swarm.txt
-
-      - name: Open or update standing drift issue
-        if: ${{ github.event_name == 'push' && steps.audit.outputs.exit_code != '0' }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          TITLE="Design governance drift detected"
-          BODY=$(cat <<EOF
-          The design governance audit failed on main.
-
-          Run: $RUN_URL
-
-          \`\`\`
-          $(cat design-governance-audit.txt)
-          \`\`\`
-
-          Remediation: docs/design-system/GOVERNANCE.md — run \`pnpm design:governance:audit\` locally.
-          EOF
-          )
-          EXISTING=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
-            --jq '.[] | select(.title == "Design governance drift detected") | .number' | head -1)
-          if [ -n "$EXISTING" ]; then
-            gh issue edit "$EXISTING" --body "$BODY"
-            echo "Updated standing issue #$EXISTING"
-          else
-            gh issue create --title "$TITLE" --body "$BODY" --label "design-governance" \
-              || gh issue create --title "$TITLE" --body "$BODY"
-          fi
 
       - name: Upload audit report
         if: always()

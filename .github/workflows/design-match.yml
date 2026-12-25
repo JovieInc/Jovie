@@ -1,0 +1,359 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: TimWhite
+# capability-gap: When a PR changes a snapshotted page, the author must be told on the PR to carry the new baseline; a sticky PR comment needs pull-requests write, the narrowest token that can post it.
+# removal-trigger: Remove the comment job when the homepage snapshot compare is a required PR check whose failure summary already names the refresh route.
+name: Design Match
+
+# JOV-17939: "looks right" is checked on the pull request itself. ci.yml has
+# no pull_request trigger, so its Pen Diff job (if: event == pull_request)
+# skipped on every run and read as fine. Every job here runs on the PR.
+# Not a required check yet: Works still gates merges through PR Ready.
+#   looks-right  every PR in the paths below; reads pen-bindings.json and the
+#                baseline, no browser.
+#   pen-diff     only when a bound or scope route changed; renders and compares.
+#   homepage-snapshot  only when a snapshotted homepage source changed; the PR
+#                must carry the new picture (visual-regression.yml, approved_homepage_baselines).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+    # Every input a job here judges: routes and the components they render,
+    # the homepage snapshot sources (select-marketing-visual-gates.sh), the
+    # bindings and baselines, the scripts, and workflows.
+    paths:
+      - 'apps/web/app/**'
+      - 'apps/web/components/**'
+      - 'apps/web/data/**'
+      - 'apps/web/styles/**'
+      - 'apps/web/lib/flags/marketing-static*'
+      - 'apps/web/lib/screenshots/registry*'
+      - 'apps/web/public/product-screenshots/**'
+      - 'apps/web/playwright.config.ts'
+      - 'apps/web/tests/e2e/homepage.spec.ts'
+      - 'apps/web/tests/e2e/cookies.spec.ts'
+      - 'apps/web/tests/e2e/visual-regression.spec.ts'
+      - 'apps/web/tests/e2e/__snapshots__/**'
+      - 'packages/ui/**'
+      - 'docs/design-system/pen-bindings.json'
+      - 'docs/design-system/looks-right.baseline.json'
+      - 'docs/design-system/pen-accepted/**'
+      - 'docs/pen-stills/**'
+      - 'scripts/design/**'
+      - 'scripts/invariants/pen-diff*'
+      - 'scripts/invariants/pen-still-diff-lib.mjs'
+      - 'scripts/visual-baseline-adopt*'
+      - 'scripts/visual-snapshot-compare.mjs'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '.github/scripts/visual-baseline-carry*'
+      - '.github/scripts/guard-playwright-artifacts.mjs'
+      - '.github/scripts/ci/**'
+      - '.github/scripts/detect-ci-path-changes.sh'
+      - '.github/scripts/select-ci-structural-lane.sh'
+      - 'scripts/lib/visual-snapshot-compare.mjs'
+
+permissions: {}
+
+concurrency:
+  group: design-match-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  scope:
+    name: Design Match / scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      run_pen_diff: ${{ steps.select.outputs.run_pen_diff }}
+      run_homepage_visual: ${{ steps.visual.outputs.run_homepage_visual }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: List changed paths
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/product-lane-classification"
+          git diff --name-only "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/product-lane-classification/changed-paths.txt"
+          wc -l < "$RUNNER_TEMP/product-lane-classification/changed-paths.txt"
+      - name: Select Pen Diff (bound or scope route touched)
+        id: select
+        run: |
+          set -euo pipefail
+          echo "run_pen_diff=$(node scripts/invariants/pen-diff.mjs --scope-only --changed-files "$RUNNER_TEMP/product-lane-classification/changed-paths.txt")" >> "$GITHUB_OUTPUT"
+      - name: Select homepage snapshot compare
+        id: visual
+        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/select-marketing-visual-gates.sh"
+
+  looks-right:
+    name: Looks right (ratchet)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Unit tests (looks-right, snapshot notice)
+        run: node --test scripts/design/looks-right.test.mjs .github/scripts/visual-baseline-carry.test.mjs
+      # Fails on a new screen with no approved design, a screen that stopped
+      # matching, or a baseline that grew; existing baseline screens pass.
+      - name: Looks-right ratchet (new screens need an approved design)
+        run: node scripts/design/looks-right.mjs check --base "origin/${{ github.base_ref }}"
+
+  pen-diff:
+    name: Pen Diff
+    # Routes with enforce:true in pen-bindings.json must render like their
+    # committed, approved Pen stills (SSIM + layout box); enforce:false routes
+    # are diffed and reported without failing. Thresholds:
+    # scripts/invariants/pen-diff.config.json. The consent banner stays ON.
+    needs: [scope]
+    if: needs.scope.outputs.run_pen_diff == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Unit tests (comparison, binding logic, adoption guard)
+        run: node --test scripts/invariants/pen-diff-lib.test.mjs scripts/visual-baseline-adopt.test.mjs
+      - name: Binding policy (unbound routes, stale approval)
+        id: policy
+        run: node scripts/invariants/pen-diff.mjs --policy-only --base "origin/${{ github.base_ref }}"
+      - uses: ./.github/actions/setup-node-pnpm
+        if: steps.policy.outputs.needs_render == 'true'
+        with:
+          package_cache_read_only: 'true'
+      - uses: ./.github/actions/setup-playwright
+        if: steps.policy.outputs.needs_render == 'true'
+      - name: Build web (consent banner enabled)
+        if: steps.policy.outputs.needs_render == 'true'
+        run: pnpm turbo build --filter=@jovie/web --force
+        env:
+          TURBO_ENGINE_READ_ONLY: '1'
+          NEXT_PUBLIC_APP_URL: http://localhost:3230
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3230
+          NEXT_PUBLIC_AUTH_MOCK: '1'
+          NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
+          NEXT_PUBLIC_E2E_MODE: '1'
+          NEXT_IGNORE_ESLINT: '1'
+          NEXT_IGNORE_TYPECHECK: '1'
+          NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
+          E2E_USE_TEST_AUTH_BYPASS: '1'
+          E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH: '1'
+          E2E_TEST_AUTH_PERSONA: creator-ready
+          E2E_CLERK_USER_ID: user_test
+      - name: Render bound routes and compare with Pen stills
+        if: steps.policy.outputs.needs_render == 'true'
+        run: |
+          set -euo pipefail
+          cleanup() { kill "$SERVER_PID" 2>/dev/null || true; wait "$SERVER_PID" 2>/dev/null || true; }
+          trap cleanup EXIT
+          test -f apps/web/.next/standalone/apps/web/server.js
+          (cd apps/web && HOSTNAME=localhost PORT=3230 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/pen-diff-server.log" 2>&1) &
+          SERVER_PID=$!
+          for _ in $(seq 1 30); do curl -sf http://localhost:3230 > /dev/null 2>&1 && break; sleep 1; done
+          curl -sf http://localhost:3230 > /dev/null || { cat "$RUNNER_TEMP/pen-diff-server.log"; exit 1; }
+          node scripts/invariants/pen-diff.mjs --base "origin/${{ github.base_ref }}" --base-url http://localhost:3230 --out pen-diff-out
+        env:
+          DATABASE_URL: postgresql://localhost/noop
+          NEXT_PUBLIC_APP_URL: http://localhost:3230
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3230
+          NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
+          NEXT_PUBLIC_AUTH_MOCK: '1'
+          NEXT_PUBLIC_E2E_MODE: '1'
+          E2E_USE_TEST_AUTH_BYPASS: '1'
+          E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH: '1'
+          E2E_TEST_AUTH_PERSONA: creator-ready
+          E2E_CLERK_USER_ID: user_test
+      - name: Upload per-section diffs
+        if: always() && hashFiles('pen-diff-out/**') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pen-diff-${{ github.run_id }}
+          path: pen-diff-out/
+          retention-days: 14
+
+  homepage-snapshot:
+    name: Homepage snapshot carried
+    # The merge-queue compare (ci.yml Visual Snapshot Compare) judges against
+    # committed baselines. A PR that changes the homepage must carry its new
+    # picture, or the queue ejects it on every attempt. This renders the same
+    # spec on the PR so the author sees the mismatch and how to refresh it here.
+    needs: [scope]
+    if: needs.scope.outputs.run_homepage_visual == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 25
+    outputs:
+      kind: ${{ steps.classify.outputs.kind }}
+    env:
+      PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+      PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
+      PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
+      PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+        with:
+          package_cache_read_only: 'true'
+      - uses: ./.github/actions/setup-playwright
+      - name: Pull product screenshots (Git LFS)
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: 'restore'
+      - name: Build homepage (same env as Visual Snapshot Compare)
+        run: pnpm turbo build --filter=@jovie/web
+        env:
+          TURBO_ENGINE_READ_ONLY: '1'
+          NEXT_PUBLIC_APP_URL: http://localhost:3230
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3230
+          NEXT_PUBLIC_AUTH_MOCK: '1'
+          NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
+          NEXT_PUBLIC_E2E_MODE: '1'
+          NEXT_IGNORE_ESLINT: '1'
+          NEXT_IGNORE_TYPECHECK: '1'
+          NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
+          NEXT_DISABLE_TOOLBAR: '1'
+          E2E_USE_TEST_AUTH_BYPASS: '1'
+          E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH: '1'
+          E2E_TEST_AUTH_PERSONA: creator-ready
+          E2E_CLERK_USER_ID: user_test
+      - name: Render and compare homepage snapshots
+        id: compare
+        run: |
+          set -euo pipefail
+          cd apps/web
+          mkdir -p tests/.auth
+          echo '{"cookies":[],"origins":[]}' > tests/.auth/user.json
+          cleanup() { kill "$SERVER_PID" 2>/dev/null || true; wait "$SERVER_PID" 2>/dev/null || true; }
+          trap cleanup EXIT
+          test -f .next/standalone/apps/web/server.js
+          HOSTNAME=localhost PORT=3230 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/homepage-visual-server.log" 2>&1 &
+          SERVER_PID=$!
+          for _ in $(seq 1 30); do curl -sf http://localhost:3230 > /dev/null 2>&1 && break; sleep 1; done
+          curl -sf http://localhost:3230 > /dev/null || { cat "$RUNNER_TEMP/homepage-visual-server.log"; exit 1; }
+          node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+            pnpm exec playwright test tests/e2e/visual-regression.spec.ts \
+            --config=playwright.config.ts --project=chromium --reporter=line,json --grep homepage
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/homepage-visual-report.json
+          BASE_URL: http://localhost:3230
+          CI: 'true'
+          E2E_SKIP_WEB_SERVER: '1'
+          DATABASE_URL: postgresql://localhost/noop
+          NEXT_PUBLIC_APP_URL: http://localhost:3230
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3230
+          NEXT_DISABLE_TOOLBAR: '1'
+          NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
+          NEXT_PUBLIC_AUTH_MOCK: '1'
+          NEXT_PUBLIC_E2E_MODE: '1'
+          E2E_USE_TEST_AUTH_BYPASS: '1'
+          E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH: '1'
+          E2E_TEST_AUTH_PERSONA: creator-ready
+          E2E_CLERK_USER_ID: user_test
+      # JOV-18042: green enrollment holds a head only on the
+      # "Homepage picture differs" annotation; a capture error or an
+      # unreadable result is named apart and still admits.
+      - name: Name the homepage result
+        id: classify
+        if: always()
+        env:
+          REPORT_PATH: ${{ runner.temp }}/homepage-visual-report.json
+          COMPARE_OUTCOME: ${{ steps.compare.outcome }}
+        run: node .github/scripts/visual-baseline-carry.mjs classify
+      - name: Upload homepage renders for adoption
+        if: ${{ failure() && hashFiles('apps/web/test-results/**') != '' }}
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: homepage-visual-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apps/web/test-results/
+          if-no-files-found: error
+          retention-days: 14
+          allow-images: 'true'
+          public-images: 'true'
+          allow-markdown: 'true'
+      - name: Tell the author to carry the new picture
+        if: failure() && steps.classify.outputs.kind == 'picture-differs'
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: node .github/scripts/visual-baseline-carry.mjs summary
+
+  homepage-snapshot-notice:
+    name: Homepage snapshot notice
+    needs: [homepage-snapshot]
+    if: >-
+      always() &&
+      (needs.homepage-snapshot.result == 'success' || needs.homepage-snapshot.result == 'failure') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          # sparse-closure: .github/scripts/visual-baseline-carry.mjs
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .github/scripts/visual-baseline-carry.mjs
+            packages/api-client/cache.ts
+            packages/api-client/client.ts
+            packages/api-client/contract.ts
+            packages/api-client/gh.ts
+            packages/api-client/headers.ts
+            packages/api-client/policy.ts
+            packages/api-client/providers.json
+            packages/api-client/store.ts
+            packages/api-client/types.ts
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      # github-token-budget: 2 calls/run - list PR comments once, then post or edit one sticky comment.
+      - name: Post or resolve the PR comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          COMPARE_RESULT: ${{ needs.homepage-snapshot.result }}
+          COMPARE_KIND: ${{ needs.homepage-snapshot.outputs.kind }}
+        run: node .github/scripts/visual-baseline-carry.mjs comment

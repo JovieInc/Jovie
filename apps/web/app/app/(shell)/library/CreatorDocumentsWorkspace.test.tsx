@@ -5,9 +5,8 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { CreatorDocumentsWorkspace as CreatorDocumentsWorkspaceComponent } from './CreatorDocumentsWorkspace';
 import { document } from './creator-document-test-fixture';
 
@@ -26,9 +25,25 @@ function CreatorDocumentsWorkspace({
   );
 }
 
-vi.mock('@/hooks/useRegisterRightPanel', () => ({
-  useRegisterRightPanel: vi.fn(),
+const editorDelay = vi.hoisted(() => ({
+  id: null as string | null,
+  pending: null as Promise<void> | null,
 }));
+
+vi.mock('./DocumentHeaderMetadata', async importOriginal => {
+  const original =
+    await importOriginal<typeof import('./DocumentHeaderMetadata')>();
+  return {
+    DocumentHeaderMetadata: (
+      props: ComponentProps<typeof original.DocumentHeaderMetadata>
+    ) => {
+      if (editorDelay.id === props.document.id && editorDelay.pending) {
+        throw editorDelay.pending;
+      }
+      return <original.DocumentHeaderMetadata {...props} />;
+    },
+  };
+});
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -65,26 +80,6 @@ vi.mock('@/components/organisms/RichTextEditor', () => ({
   ),
 }));
 
-vi.mock('@/components/molecules/drawer/EntitySidebarShell', () => ({
-  EntitySidebarShell: ({
-    children,
-    footer,
-    onClose,
-  }: {
-    children: React.ReactNode;
-    footer: React.ReactNode;
-    onClose: () => void;
-  }) => (
-    <aside>
-      <button type='button' onClick={onClose}>
-        Close document
-      </button>
-      {children}
-      {footer}
-    </aside>
-  ),
-}));
-
 describe('CreatorDocumentsWorkspace', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -94,6 +89,8 @@ describe('CreatorDocumentsWorkspace', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    editorDelay.id = null;
+    editorDelay.pending = null;
   });
 
   it('opens the requested private document from the persisted list', () => {
@@ -103,9 +100,55 @@ describe('CreatorDocumentsWorkspace', () => {
         initialDocumentId={document.id}
       />
     );
-    expect(vi.mocked(useRegisterRightPanel).mock.lastCall?.[0]).toBeTruthy();
+    expect(
+      screen.getByRole('region', { name: 'Private Creator Document' })
+    ).toBeVisible();
     expect(fetch).not.toHaveBeenCalled();
   });
+
+  it.each([false, true])(
+    'handles delayed editor focus without overriding later navigation (%s)',
+    async movedAway => {
+      editorDelay.id = document.id;
+      let release: (() => void) | undefined;
+      editorDelay.pending = new Promise<void>(resolve => {
+        release = resolve;
+      });
+      render(
+        <>
+          <button type='button'>Outside workspace</button>
+          <Suspense fallback={<p>Loading editor</p>}>
+            <CreatorDocumentsWorkspace initialDocuments={[document]} />
+          </Suspense>
+        </>
+      );
+      const row = screen.getByRole('button', { name: /A durable idea/ });
+      row.focus();
+      fireEvent.click(row, { detail: 0 });
+      expect(await screen.findByText('Loading editor')).toBeVisible();
+      if (movedAway)
+        screen.getByRole('button', { name: 'Outside workspace' }).focus();
+
+      await act(async () => {
+        editorDelay.pending = null;
+        release?.();
+      });
+      const title = await screen.findByRole('textbox', {
+        name: 'Document Title',
+      });
+      if (movedAway) {
+        expect(
+          screen.getByRole('button', { name: 'Outside workspace' })
+        ).toHaveFocus();
+      } else {
+        expect(title).toHaveFocus();
+        const back = screen.getByRole('button', { name: 'Back To Documents' });
+        back.focus();
+        fireEvent.click(back, { detail: 0 });
+        expect(row).toHaveFocus();
+      }
+    }
+  );
 
   it('captures an idea privately with an idempotency key', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
@@ -213,14 +256,10 @@ describe('CreatorDocumentsWorkspace', () => {
     expect(screen.queryByLabelText('Idea Title')).toBeNull();
   });
 
-  it('opens a Tasks-like accessible right panel for the selected revision', () => {
+  it('opens an editable document beside its properties', () => {
     render(<CreatorDocumentsWorkspace initialDocuments={[document]} />);
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
 
-    const panel = vi.mocked(useRegisterRightPanel).mock.lastCall?.[0];
-    expect(panel).toBeTruthy();
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
     expect(screen.getByLabelText('Document Title')).toBeInTheDocument();
   });
 
@@ -230,9 +269,6 @@ describe('CreatorDocumentsWorkspace', () => {
     );
     render(<CreatorDocumentsWorkspace initialDocuments={[document]} />);
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
 
     fireEvent.change(screen.getByLabelText('Document Title'), {
       target: { value: 'A durable revised idea' },
@@ -258,9 +294,6 @@ describe('CreatorDocumentsWorkspace', () => {
     );
     render(<CreatorDocumentsWorkspace initialDocuments={[document]} />);
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
 
     fireEvent.change(screen.getByLabelText('Document Title'), {
       target: { value: 'First saved title' },
@@ -286,9 +319,6 @@ describe('CreatorDocumentsWorkspace', () => {
       );
     render(<CreatorDocumentsWorkspace initialDocuments={[document]} />);
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const firstPanel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!firstPanel) throw new Error('Expected a document panel');
-    const firstPanelView = render(firstPanel);
 
     fireEvent.change(screen.getByLabelText('Document Content'), {
       target: { value: 'Updated body' },
@@ -296,11 +326,7 @@ describe('CreatorDocumentsWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save Revision' }));
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
     await screen.findByText('Saved as a new revision');
-    firstPanelView.unmount();
 
-    const secondPanel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!secondPanel) throw new Error('Expected the saved document panel');
-    render(secondPanel);
     fireEvent.change(screen.getByLabelText('Document Title'), {
       target: { value: 'Title-only follow-up' },
     });
@@ -324,9 +350,6 @@ describe('CreatorDocumentsWorkspace', () => {
     );
     render(<CreatorDocumentsWorkspace initialDocuments={[document]} />);
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
 
     fireEvent.change(screen.getByLabelText('Document Title'), {
       target: { value: 'Submitted title' },
@@ -356,9 +379,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
 
     fireEvent.change(screen.getByLabelText('Document Title'), {
       target: { value: 'Unsaved title' },
@@ -381,27 +401,11 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    const panelView = render(panel);
-    const panelRegistrationCount = vi.mocked(useRegisterRightPanel).mock.calls
-      .length;
     fireEvent.change(screen.getByLabelText('Document Title'), {
       target: { value: 'Unsaved document title' },
     });
 
-    await waitFor(() =>
-      expect(
-        vi.mocked(useRegisterRightPanel).mock.calls.length
-      ).toBeGreaterThan(panelRegistrationCount)
-    );
-    const guardedPanel = vi
-      .mocked(useRegisterRightPanel)
-      .mock.calls.at(-1)?.[0];
-    if (!guardedPanel) throw new Error('Expected a guarded document panel');
-    panelView.rerender(guardedPanel);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Close document' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back To Documents' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getByRole('button', { name: /Second document/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -418,9 +422,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const firstPanel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!firstPanel) throw new Error('Expected a document panel');
-    const firstPanelView = render(firstPanel);
     fireEvent.change(screen.getByLabelText('Document Title'), {
       target: { value: 'Recovered title draft' },
     });
@@ -430,7 +431,6 @@ describe('CreatorDocumentsWorkspace', () => {
     await waitFor(() =>
       expect(globalThis.sessionStorage.length).toBeGreaterThan(0)
     );
-    firstPanelView.unmount();
     firstWorkspace.unmount();
 
     render(
@@ -439,11 +439,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const restoredPanel = vi
-      .mocked(useRegisterRightPanel)
-      .mock.calls.at(-1)?.[0];
-    if (!restoredPanel) throw new Error('Expected a restored document panel');
-    render(restoredPanel);
 
     await waitFor(() =>
       expect(screen.getByLabelText('Document Title')).toHaveValue(
@@ -460,14 +455,10 @@ describe('CreatorDocumentsWorkspace', () => {
       <CreatorDocumentsWorkspace initialDocuments={[document]} />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const firstPanel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!firstPanel) throw new Error('Expected a document panel');
-    const panelView = render(firstPanel);
     fireEvent.change(screen.getByLabelText('Document Title'), {
       target: { value: 'Stale but recoverable draft' },
     });
     await waitFor(() => expect(globalThis.sessionStorage.length).toBe(1));
-    panelView.unmount();
     firstWorkspace.unmount();
 
     vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 409 }));
@@ -477,11 +468,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const restoredPanel = vi
-      .mocked(useRegisterRightPanel)
-      .mock.calls.at(-1)?.[0];
-    if (!restoredPanel) throw new Error('Expected a restored document panel');
-    render(restoredPanel);
     await waitFor(() =>
       expect(screen.getByLabelText('Document Title')).toHaveValue(
         'Stale but recoverable draft'
@@ -502,34 +488,13 @@ describe('CreatorDocumentsWorkspace', () => {
   it('removes a persisted document draft when discard is confirmed', async () => {
     render(<CreatorDocumentsWorkspace initialDocuments={[document]} />);
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const firstPanel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!firstPanel) throw new Error('Expected a document panel');
-    const panelView = render(firstPanel);
-    const panelRegistrationCount = vi.mocked(useRegisterRightPanel).mock.calls
-      .length;
     fireEvent.change(screen.getByLabelText('Document Title'), {
       target: { value: 'Discard me' },
     });
     await waitFor(() => expect(globalThis.sessionStorage.length).toBe(1));
-    await waitFor(() =>
-      expect(
-        vi.mocked(useRegisterRightPanel).mock.calls.length
-      ).toBeGreaterThan(panelRegistrationCount)
-    );
-    const guardedPanel = vi
-      .mocked(useRegisterRightPanel)
-      .mock.calls.at(-1)?.[0];
-    if (!guardedPanel) throw new Error('Expected a guarded document panel');
-    panelView.rerender(guardedPanel);
-    fireEvent.click(screen.getByRole('button', { name: 'Close document' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back To Documents' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
-    panelView.unmount();
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const reopenedPanel = vi
-      .mocked(useRegisterRightPanel)
-      .mock.calls.at(-1)?.[0];
-    if (!reopenedPanel) throw new Error('Expected a reopened document panel');
-    render(reopenedPanel);
 
     expect(globalThis.sessionStorage.length).toBe(0);
     expect(screen.getByLabelText('Document Title')).toHaveValue(document.title);
@@ -547,9 +512,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Approve For Capture' })
@@ -577,9 +539,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
 
     fireEvent.change(screen.getByLabelText('Claim Text'), {
       target: { value: 'Recovery differs by training history.' },
@@ -605,9 +564,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
 
     const reviewButton = screen.getByRole('button', {
       name: 'Complete Evidence Review',
@@ -628,9 +584,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
 
     expect(screen.queryByRole('option', { name: 'Contested' })).toBeNull();
     expect(screen.queryByRole('option', { name: 'Unresolved' })).toBeNull();
@@ -657,9 +610,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
 
     fireEvent.change(screen.getByLabelText('Claim Text'), {
       target: { value: 'Retain this claim' },
@@ -690,9 +640,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
     fireEvent.change(screen.getByLabelText('Claim Text'), {
       target: { value: 'Retry-safe evidence' },
     });
@@ -725,9 +672,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
 
     fireEvent.change(screen.getByLabelText('Claim Text'), {
       target: { value: 'Submitted evidence' },
@@ -755,9 +699,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
 
     fireEvent.change(screen.getByLabelText('Claim Type'), {
       target: { value: 'opinion' },
@@ -789,9 +730,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Complete Evidence Review' })
@@ -820,9 +758,6 @@ describe('CreatorDocumentsWorkspace', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    if (!panel) throw new Error('Expected a document panel');
-    render(panel);
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Complete Evidence Review' })

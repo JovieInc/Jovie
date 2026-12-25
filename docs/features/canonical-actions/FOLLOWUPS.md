@@ -222,8 +222,7 @@ vocabulary, and the durable `action_executions` ledger keyed on
   slug/validation fork, and the per-surface merch gate stacks where superseded.
   Close out with a final sweep: zero remaining non-dispatcher write paths for
   the four actions (grep-level audit against [INVENTORY.md](./INVENTORY.md)),
-  removal of now-unused schemas/helpers (e.g. the unused `insertTaskSchema`,
-  forked message validators), `docs/API_ROUTE_MAP.md` and index updates, and a
+  removal of now-unused schemas/helpers (e.g. forked message validators), `docs/API_ROUTE_MAP.md` and index updates, and a
   post-implementation note on what ledger replay changed in production
   behavior. Deleted paths are removed, not retained as permanent fallbacks.
 - **Out of scope:** Any path whose parity criterion is not met (file a

@@ -69,6 +69,8 @@ export const RATE_LIMIT_OUTAGE_POLICY = {
   aiChatVoicePromoBurst: mandatoryDeny,
   aiChatRetouch: mandatoryDeny,
   aiChatRetouchBurst: mandatoryDeny,
+  kitShotAttempts: mandatoryDeny,
+  kitShotAttemptsGlobal: mandatoryDeny,
   youtubeThumbnailPreviewBurst: mandatoryDenyFixed,
   youtubeThumbnailPreviewCooldown: mandatoryDenyFixed,
   youtubeThumbnailPreviewVisitor: mandatoryDenyFixed,

@@ -317,6 +317,38 @@ test('charter work: open related lanes by priority, skipping other charters and 
   });
 });
 
+test('charterOf skips an issue another captain has claimed', async () => {
+  const issue = (id: string, priority: number) => ({
+    identifier: id,
+    title: `t ${id}`,
+    priority,
+    state: { type: 'started' },
+  });
+  const claimed = (id: string, claim: string) => ({
+    ...issue(id, 1),
+    comments: { nodes: [{ body: `captain=${claim}\n\nrouting note` }] },
+  });
+  const client = {
+    graphql: async () => ({
+      issue: {
+        ...issue('JOV-C', 3),
+        relations: {
+          nodes: [
+            { type: 'related', relatedIssue: claimed('JOV-P', 'Presence') },
+            { type: 'related', relatedIssue: claimed('JOV-M', 'Profiles') },
+            { type: 'related', relatedIssue: issue('JOV-U', 2) },
+          ],
+        },
+        inverseRelations: { nodes: [] },
+        comments: { nodes: [] },
+      },
+    }),
+  } as unknown as LinearClient;
+  const c = await charterOf(client, 'JOV-C', new Set(), 'Profiles');
+  assert.equal(c.open, 2);
+  assert.equal(c.next, 'JOV-M t JOV-M');
+});
+
 test('gather skips message reads for missing threads', async () => {
   const reads: string[] = [];
   const capy = {

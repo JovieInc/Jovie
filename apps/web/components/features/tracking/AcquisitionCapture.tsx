@@ -3,7 +3,12 @@
 import { useEffect, useRef } from 'react';
 import { stageForFunnelPath } from '@/lib/acquisition/artist-offer-funnel';
 import { publicEnv } from '@/lib/env-public';
+import { discardResponseBody } from '@/lib/http/discard-response-body';
 import { usePublicPathname } from '@/lib/navigation/use-public-pathname';
+import {
+  toRecordedAddress,
+  toRecordedReferrer,
+} from '@/lib/privacy/recorded-address';
 import {
   clearAcquisitionId,
   getOrCreateAcquisitionId,
@@ -14,6 +19,21 @@ import { isTipCheckoutReturn } from '@/lib/tracking/is-tip-checkout-return';
 
 const FIRST_TOUCH_KEY = 'jovie_acquisition_first_touch_v1';
 
+function withRecordedAddresses(
+  firstTouch: Record<string, unknown>
+): Record<string, unknown> {
+  const { landingPath, referrer } = firstTouch;
+  return {
+    ...firstTouch,
+    landingPath:
+      typeof landingPath === 'string'
+        ? toRecordedAddress(landingPath)
+        : undefined,
+    referrer:
+      typeof referrer === 'string' ? toRecordedReferrer(referrer) : undefined,
+  };
+}
+
 function captureAcquisition(): void {
   if (isTipCheckoutReturn(globalThis.location.pathname)) return;
   if (!isAnalyticsAllowed()) return;
@@ -21,10 +41,13 @@ function captureAcquisition(): void {
   if (!acquisitionId) return;
 
   try {
-    let stored = globalThis.localStorage?.getItem(FIRST_TOUCH_KEY);
-    if (!stored) {
+    const stored = globalThis.localStorage?.getItem(FIRST_TOUCH_KEY);
+    let firstTouch: Record<string, unknown>;
+    if (stored) {
+      firstTouch = JSON.parse(stored);
+    } else {
       const query = new URLSearchParams(globalThis.location.search);
-      stored = JSON.stringify({
+      firstTouch = {
         source: query.get('utm_source') ?? undefined,
         medium: query.get('utm_medium') ?? undefined,
         campaign: query.get('utm_campaign') ?? undefined,
@@ -36,8 +59,13 @@ function captureAcquisition(): void {
         runId: query.get('run_id') ?? undefined,
         candidateId: query.get('candidate_id') ?? undefined,
         offerVersion: query.get('offer_version') ?? undefined,
-      });
-      globalThis.localStorage?.setItem(FIRST_TOUCH_KEY, stored);
+      };
+    }
+    // Also cleans values an earlier version left in local storage.
+    firstTouch = withRecordedAddresses(firstTouch);
+    const recorded = JSON.stringify(firstTouch);
+    if (recorded !== stored) {
+      globalThis.localStorage?.setItem(FIRST_TOUCH_KEY, recorded);
     }
 
     fetch('/api/acquisition', {
@@ -48,12 +76,15 @@ function captureAcquisition(): void {
       body: JSON.stringify({
         acquisitionId,
         capturedAt: new Date().toISOString(),
-        currentPath: globalThis.location.pathname,
-        firstTouch: JSON.parse(stored),
+        currentPath: toRecordedAddress(globalThis.location.pathname),
+        firstTouch,
       }),
     })
       .then(async response => {
-        if (!response.ok) return;
+        if (!response.ok) {
+          void discardResponseBody(response);
+          return;
+        }
         const result = await response.json();
         rememberAcquisitionId(result.acquisitionId);
       })

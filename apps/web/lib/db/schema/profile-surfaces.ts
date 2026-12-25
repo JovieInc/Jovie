@@ -12,7 +12,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import { creatorProfiles } from './profiles';
 
@@ -180,15 +179,6 @@ export const profileSurfaceMonitoringPreferences = pgTable(
       table.state
     ),
   ]
-);
-
-export const insertProfileSurfaceSchema = createInsertSchema(profileSurfaces);
-export const selectProfileSurfaceSchema = createSelectSchema(profileSurfaces);
-export const insertProfileSurfaceSourceSchema = createInsertSchema(
-  profileSurfaceSources
-);
-export const selectProfileSurfaceSourceSchema = createSelectSchema(
-  profileSurfaceSources
 );
 
 export type ProfileSurface = typeof profileSurfaces.$inferSelect;

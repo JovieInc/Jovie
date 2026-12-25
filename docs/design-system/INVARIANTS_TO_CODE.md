@@ -18,6 +18,14 @@ parallel; Pen supports taste and parity when a locked frame exists.
 4. Prove with the real runner, Storybook or PR visual review artifacts, and
    fix layout shift (empty/populated states) before you call UI done.
 
+## The rulebook
+
+`canon/design-rulebook.jsonl` lists every public design rule once, with its
+source, scope, check tier and precedence. It is generated. Change a rule in its
+source, then run `pnpm design:rulebook:write`; CI fails when the two differ.
+Pen lint thresholds live in `scripts/anti-slop/rulebook.config.json`, and each
+finding ends with the rule ids it breaks.
+
 ## Pen (optional reference)
 
 Use Pen when Tim or an issue asks for art-direction reps, when syncing a

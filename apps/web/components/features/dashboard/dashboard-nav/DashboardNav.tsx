@@ -26,6 +26,8 @@ import {
   resolveShellSidebarShipRailItems,
   shellSidebarChatNavItem,
 } from '@/lib/app-shell/sidebar-ia';
+import { useDoorVisibility } from '@/lib/availability/AvailabilitySnapshotProvider';
+import { visibleNavItems } from '@/lib/availability/visibility';
 import { isChatThreadSurfacePath } from '@/lib/chat/sync-chat-thread-url';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { NAV_SHORTCUTS } from '@/lib/keyboard-shortcuts';
@@ -66,9 +68,15 @@ export function DashboardNav({
   operatorLists = null,
 }: DashboardNavProps) {
   const { selectedProfile, inboxNavigation } = useDashboardData();
+  const doorVisibility = useDoorVisibility();
   const shipRailItems = useMemo(
-    () => resolveShellSidebarShipRailItems(workspace),
-    [workspace]
+    () =>
+      visibleNavItems(
+        `sidebar-${workspace}`,
+        resolveShellSidebarShipRailItems(workspace),
+        doorVisibility
+      ),
+    [workspace, doorVisibility]
   );
   const { isMobile, openMobile, state: sidebarState } = useSidebar();
   const pathname = usePathname();
@@ -433,14 +441,26 @@ export function DashboardNav({
                 defaultOpen
                 storageKey='settings.general'
               >
-                {renderSection(userSettingsNavigation)}
+                {renderSection(
+                  visibleNavItems(
+                    'settings-user',
+                    userSettingsNavigation,
+                    doorVisibility
+                  )
+                )}
               </SidebarCollapsibleGroup>
               <SidebarCollapsibleGroup
                 label={artistSettingsLabel}
                 defaultOpen={false}
                 storageKey='settings.artist'
               >
-                {renderSection(artistSettingsNavigation)}
+                {renderSection(
+                  visibleNavItems(
+                    'settings-artist',
+                    artistSettingsNavigation,
+                    doorVisibility
+                  )
+                )}
               </SidebarCollapsibleGroup>
             </>
           ) : (

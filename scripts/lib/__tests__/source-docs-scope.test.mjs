@@ -62,8 +62,8 @@ test('build, policy, agent, generated, and source-bound docs retain full validat
   }
 });
 
-test('the gardening fixture retains the contracts that actually read it', () => {
-  const result = classifySourceDocs(['docs/doc-gardening/SEED-STALE.md']);
+test('the repository map retains the contracts that actually read it', () => {
+  const result = classifySourceDocs(['docs/REPOSITORY_SOURCES.md']);
   assert.equal(result.eligible, false);
   assert.ok(
     result.reasons.some(reason => /contract|source-bound/.test(reason))

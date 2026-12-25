@@ -48,6 +48,14 @@ function primaryNav() {
 }
 
 describe('HeaderNav states', () => {
+  it('shows one logo drawing, with no mark beside the name', () => {
+    render(<HeaderNav presentation='marketing-glass' />);
+    const logo = screen.getByTestId('site-logo-link');
+    expect(logo.querySelectorAll('svg')).toHaveLength(1);
+    expect(logo.querySelector('[data-wordmark-master]')).not.toBeNull();
+    expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
+  });
+
   it('marks the current marketing destination in the primary nav', () => {
     render(
       <HeaderNav
@@ -124,6 +132,15 @@ describe('HeaderNav states', () => {
       within(nav).getByRole('link', { name: 'Get Started' })
     ).toHaveAttribute('data-variant', 'primary');
     await expectNoA11yViolations(container);
+  });
+
+  it('keeps Log in clear of the button beside it on marketing pages', () => {
+    render(
+      <HeaderNav authMode='public-static' presentation='marketing-glass' />
+    );
+    expect(
+      within(primaryNav()).getByRole('link', { name: 'Log in' }).parentElement
+    ).toHaveClass('gap-4');
   });
 
   it('renders the minimal sign-in text link without a public CTA', async () => {

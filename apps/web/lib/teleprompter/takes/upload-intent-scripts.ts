@@ -30,13 +30,14 @@ redis.call('SET', KEYS[1], cjson.encode(intent))
 return 1
 `;
 
-export const BIND_UPLOAD_TOKEN_EXPIRY_SCRIPT = `
+export const BIND_UPLOAD_SCRIPT = `
 local raw = redis.call('GET', KEYS[1])
 if not raw then return 0 end
 local intent = cjson.decode(raw)
 if intent.ownerId ~= ARGV[1] or intent.status ~= 'issued' then return 0 end
 local expiresAt = math.max(tonumber(intent.expiresAt), tonumber(ARGV[2]))
 intent.expiresAt = expiresAt
+intent.uploadId = ARGV[4]
 intent.updatedAt = tonumber(ARGV[3])
 redis.call('SET', KEYS[1], cjson.encode(intent))
 redis.call('ZADD', KEYS[2], expiresAt, intent.id)

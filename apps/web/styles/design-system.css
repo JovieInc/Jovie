@@ -59,7 +59,10 @@
   --app-shell-content-max-wide: 84rem;
   --app-shell-content-max-reading: 56rem;
   --app-shell-content-max-form: 50rem;
+  --app-shell-content-max-settings: 35rem;
   --profile-shell-max-width: 430px;
+  /* Featured card column from md up; matches the 400px desktop cover. */
+  --profile-featured-max-width: 400px;
   --profile-desktop-max-width: 1280px;
   --profile-desktop-min-height: 720px;
   --profile-shell-header-max-width: 38rem;
@@ -75,13 +78,12 @@
   --page-pad: clamp(16px, 4vw, 32px);
   --cover-height: clamp(220px, 34svh, 400px);
   --content-max: 720px;
-  /* Extra --space-6 keeps the last Music/catalog row above the floating tab
-     bar. Home/Events/Alerts share this inset so the shell stays aligned. */
+  /* Bottom inset of the compact profile scroll region. The floating dock
+     is gone (JOV-17936: tabs live in the page above the card), so this only
+     clears the home indicator plus one step of breathing room. */
   --profile-bottom-nav-height: calc(
-    var(--space-8) +
-    max(10px, env(safe-area-inset-bottom)) +
-    var(--space-2) +
-    var(--space-6)
+    max(var(--space-4), env(safe-area-inset-bottom)) +
+    var(--space-2)
   );
 
   /* DS_FOUNDATION_V1: canonical semantic aliases (do not redefine downstream) */
@@ -244,6 +246,8 @@
   --system-b-chat-action-card-icon-size: 28px;
   --system-b-chat-action-card-primary-height: 32px;
   --system-b-opportunity-inbox-max-width: 45rem;
+  --tasks-list-pane-width: 22rem; /* Tasks list beside an open task */
+  --tasks-document-reading-width: 44rem;
   --system-b-opportunity-inbox-card-min-height: 168px;
   --system-b-opportunity-inbox-comment-shell-height: 5.75rem;
   --system-b-chat-message-content-max: 66ch;
@@ -425,12 +429,12 @@
      material instead of a white tint that diluted the scrim under the
      active tab. */
   --profile-dock-bg: rgba(18, 19, 24, 0.86);
+  --profile-tab-strip-bg: var(--noir-ion-shell);
   --profile-dock-border: rgba(255, 255, 255, 0.18);
   --profile-dock-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 34px rgba(0, 0, 0, 0.3);
   --profile-dock-active-bg: rgba(255, 255, 255, 0.16);
   --profile-dock-active-border: rgba(255, 255, 255, 0.14);
-  --profile-dock-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   --profile-dock-active-fg: rgba(255, 255, 255, 0.98);
   --profile-dock-inactive-fg: rgba(255, 255, 255, 0.58);
   --profile-dock-solid-bg: rgb(24, 26, 32);
@@ -514,6 +518,8 @@
 }
 
 .profile-desktop-surface {
+  /* One content container for chrome, columns and footer (JOV-17937). */
+  --profile-desktop-content-max: 1200px;
   height: min(780px, calc(100dvh - 48px));
   min-height: 0;
   flex: 1 1 auto;
@@ -852,9 +858,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
    compact profile. Desktop keeps the readable AEO section. */
 @media (max-width: 767px) {
   /* The consent card mounts lazily after geo/cookie checks. On phones it
-     sits at the bottom, directly above the dock stack (and the proof claim
-     bar, which grows --profile-bottom-nav-height), so it never covers the
-     profile identity or the dock (Tim 2026-09-29, JOV-7114). */
+     sits at the bottom, above the bottom inset, so it never covers the
+     profile identity or the tab strip (Tim 2026-09-29, JOV-7114). */
   .cookie-banner-card--above-public-profile-dock {
     top: auto;
     bottom: var(--profile-bottom-nav-height);
@@ -872,17 +877,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   [data-ask-jovie-launcher] {
     top: calc(env(safe-area-inset-top) + var(--space-16));
     bottom: auto;
-  }
-
-  /* The proof claim bar rides inside the dock; content clears both. */
-  :root:has([data-testid="profile-proof-claim-bar"]) {
-    --profile-bottom-nav-height: calc(
-      var(--space-8) +
-      max(10px, env(safe-area-inset-bottom)) +
-      var(--space-2) +
-      var(--space-6) +
-      56px
-    );
   }
 
   .profile-viewport ~ .profile-aeo-content {
@@ -921,18 +915,27 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 }
 
 @media (min-width: 768px) and (max-width: 1179px) {
-  /* At tablet and narrow-desktop widths, the centered profile still uses its
-     lower region for the PAC and dock. The avatar sits at the card top, so
-     anchor consent directly above the dock (published by CookieBannerSection)
-     and never over the identity. */
+  /* At tablet and narrow-desktop widths the centered profile keeps its
+     identity and tab strip at the card top (JOV-17936), so consent anchors
+     to the bottom of the screen and never covers them. */
   .cookie-banner-card--above-public-profile-dock {
     top: auto;
-    bottom: var(--cookie-banner-dock-clearance, var(--page-pad));
+    bottom: var(--page-pad);
     left: 50%;
     right: auto !important;
     width: min(358px, calc(100vw - 32px)) !important;
     max-width: none;
     transform: translateX(-50%);
+  }
+
+  /* The open card never traps the featured action: the scroll region
+     reserves its footprint so scroll and focus clear it (JOVI-256). */
+  .profile-content-scroll-region {
+    padding-bottom: max(
+      var(--profile-bottom-nav-height),
+      var(--cookie-banner-profile-reserve, 0px)
+    );
+    scroll-padding-bottom: var(--cookie-banner-profile-reserve, 0px);
   }
 }
 
@@ -947,38 +950,11 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   flex: 0 0 auto;
 }
 
-/* Reserve the floating dock outside the scroll box at every compact
-   breakpoint, on every mode. End padding makes the last row reachable after
-   scrolling, but it cannot stop an absolute dock from covering the current
-   viewport. The desktop shell is a fixed-height phone card, so without this
-   the last card renders half-covered by the dock at rest even though it can
-   technically scroll into view (JOV-7192, JOV-6617 for the non-home modes).
-   Previews render no dock, so they keep the in-box padding instead. Key off
-   the render mode, not data-presentation: from md up the live public profile
-   also uses presentation="embedded" (tablet/desktop drawer chrome) and still
-   renders the dock, so excluding "embedded" left the dock covering ~41px of
-   the scroll box at tablet and desktop. */
-:where(
-  [data-testid="profile-compact-surface"]:not([data-render-mode="preview"]):has(
-      > .profile-floating-tab-bar
-    )
-    > .profile-content-column
-) {
-  margin-bottom: var(--profile-bottom-nav-height);
-}
-
-[data-testid="profile-compact-surface"]:not([data-render-mode="preview"]):has(
-    > .profile-floating-tab-bar
-  )
-  .profile-content-scroll-region {
-  padding-bottom: 0;
-}
-
 /* From md up the compact surface is a fixed-height phone card with overflow
    hidden. Natural-height content ran past the card, under the tab bar, and
    could never be scrolled into view (jov.ie/tim dogfood 2026-09-27). Bound the
    column so the content region scrolls inside the card; its bottom padding
-   keeps the last row reachable above the dock. */
+   keeps the last row clear of the card edge. */
 @media (min-width: 768px) {
   :where(
     [data-testid="profile-compact-surface"][data-mode="profile"]
@@ -987,29 +963,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
       .profile-home-content-scroll
   ) {
     flex: 1 1 0%;
-    min-height: 0;
-  }
-
-  /* The phone card is a fixed height and the dock is absolute, so column
-     margin alone still left the scroll border box on the card bottom (the
-     dock then covered the last ~42px). Cap the column itself. Mobile overflow
-     mode stays in the max-width block above and is unchanged. */
-  [data-testid="profile-compact-surface"]:not([data-render-mode="preview"]):has(
-      > .profile-floating-tab-bar
-    )
-    > .profile-content-column {
-    flex: 1 1 auto;
-    height: calc(100% - var(--profile-bottom-nav-height));
-    max-height: calc(100% - var(--profile-bottom-nav-height));
-    min-height: 0;
-    margin-bottom: 0;
-  }
-
-  [data-testid="profile-compact-surface"]:not([data-render-mode="preview"]):has(
-      > .profile-floating-tab-bar
-    )
-    .profile-content-scroll-region {
-    max-height: 100%;
     min-height: 0;
   }
 }
@@ -1032,11 +985,11 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     [data-testid="profile-compact-surface"][data-mode="profile"]
       [data-testid="profile-home-rail"]
   ) {
-    /* Content-sized: a growing rail pushed "Powered by Jovie" to the bottom
-       and left a dead gap above it. */
-    flex: 0 1 auto;
+    /* Content-sized and never squeezed: a growing rail pushed "Powered by
+       Jovie" to the bottom and left a dead gap above it, and a shrinking one
+       let the credit paint over the featured card (JOV-17936). */
+    flex: 0 0 auto;
     justify-content: flex-start;
-    min-height: 0;
   }
 
   /* Large text can make the in-flow identity taller than the phone viewport.
@@ -1152,14 +1105,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     flex: 0 0 auto;
     height: auto;
     min-height: auto;
-  }
-
-  .profile-viewport:not(.profile-viewport--embedded):has(
-      .profile-compact-surface-slot
-        > [data-profile-overflow-mode="scroll"][data-profile-home-mode="true"]
-    )
-    .profile-floating-tab-bar {
-    position: fixed;
   }
 }
 
@@ -1339,98 +1284,22 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     display: none;
   }
 
-  /* Tabs: minimal text row, top of the page. The labels are already in the
-     DOM (sr-only on the dock); show them and retire the glass dock. */
+  /* Tabs: a quiet text row across the top of the canvas, above both
+     columns. The strip is not sticky here; the document scrolls. */
   .profile-viewport:not(.profile-viewport--embedded):not(
       .profile-viewport--desktop-surface
     )
     .public-profile-compact-shell
-    .profile-floating-tab-bar {
+    .profile-content-scroll-region
+    > .profile-tab-strip {
     position: static;
-    order: -1;
-    margin-inline: auto;
-    padding-block: 24px 0;
-    width: auto;
-  }
-
-  .profile-viewport:not(.profile-viewport--embedded):not(
-      .profile-viewport--desktop-surface
-    )
-    .public-profile-compact-shell
-    .profile-liquid-glass-nav {
-    height: auto;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .profile-viewport:not(.profile-viewport--embedded):not(
-      .profile-viewport--desktop-surface
-    )
-    .public-profile-compact-shell
-    .profile-liquid-glass-nav::after,
-  .profile-viewport:not(.profile-viewport--embedded):not(
-      .profile-viewport--desktop-surface
-    )
-    .public-profile-compact-shell
-    .profile-liquid-glass-nav__lens,
-  .profile-viewport:not(.profile-viewport--embedded):not(
-      .profile-viewport--desktop-surface
-    )
-    .public-profile-compact-shell
-    .profile-liquid-glass-nav__glyph {
-    display: none;
-  }
-
-  .profile-viewport:not(.profile-viewport--embedded):not(
-      .profile-viewport--desktop-surface
-    )
-    .public-profile-compact-shell
-    .profile-liquid-glass-nav__grid {
-    display: flex;
-    height: 44px;
-    margin-block: 0;
-    gap: 8px;
-  }
-
-  .profile-viewport:not(.profile-viewport--embedded):not(
-      .profile-viewport--desktop-surface
-    )
-    .public-profile-compact-shell
-    .profile-liquid-glass-nav__item {
-    padding-inline: 16px;
-    border-radius: 8px;
-  }
-
-  .profile-viewport:not(.profile-viewport--embedded):not(
-      .profile-viewport--desktop-surface
-    )
-    .public-profile-compact-shell
-    .profile-liquid-glass-nav__label {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0;
-    overflow: visible;
-    clip: auto;
-    clip-path: none;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+    width: min(100%, 400px);
+    margin: 0 0 40px;
     padding: 0;
-    white-space: nowrap;
-    font-size: 14px;
-    line-height: 20px;
-  }
-
-  .profile-viewport:not(.profile-viewport--embedded):not(
-      .profile-viewport--desktop-surface
-    )
-    .public-profile-compact-shell
-    .profile-liquid-glass-nav__item[aria-current="page"]
-    .profile-liquid-glass-nav__label {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 8px;
+    background: none;
   }
 
   /* Every tab: two top-aligned columns, identity left, the tab's content
@@ -1446,7 +1315,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     .profile-content-scroll-region {
     display: grid;
     grid-template-columns: 320px 400px;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     column-gap: 96px;
     justify-content: center;
     align-items: start;
@@ -1473,9 +1342,9 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     .profile-content-scroll-region
     > :not([data-testid="profile-identity-header"]):not(
       [data-testid="profile-jovie-branding"]
-    ) {
+    ):not([data-testid="profile-proof-claim-bar"]):not(.profile-tab-strip) {
     grid-column: 2;
-    grid-row: 1;
+    grid-row: 2;
     min-width: 0;
     width: 100%;
     margin-inline: 0;
@@ -1488,7 +1357,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     .profile-content-scroll-region
     > [data-testid="profile-identity-header"] {
     grid-column: 1;
-    grid-row: 1;
+    grid-row: 2;
     align-items: flex-start;
     text-align: left;
     padding: 0;
@@ -1623,7 +1492,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     .profile-home-content-scroll
     > [data-testid="profile-home-rail"] {
     grid-column: 2;
-    grid-row: 1;
+    grid-row: 2;
     flex: none;
     width: 400px;
     height: auto;
@@ -1680,7 +1549,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     .profile-home-content-scroll
     [data-testid="profile-pac"]
     .profile-mode-card
-    > div:first-child {
+    > [data-slot="eyebrow"] {
     display: none;
   }
 
@@ -1691,9 +1560,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     .profile-home-content-scroll
     [data-testid="profile-pac"]
     .profile-mode-card
-    > div:nth-child(2) {
-    margin-top: 0;
-    justify-content: flex-start;
+    > [data-slot="media"] {
+    margin: 0;
   }
 
   .profile-viewport:not(.profile-viewport--embedded):not(
@@ -1713,7 +1581,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     .profile-home-content-scroll
     [data-testid="profile-pac"]
     .profile-mode-card
-    > div:last-child {
+    > [data-slot="body"] {
     padding-top: 24px;
   }
 
@@ -1747,9 +1615,12 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     )
     .public-profile-compact-shell
     .profile-content-scroll-region
-    > [data-testid="profile-jovie-branding"] {
+    > :is(
+      [data-testid="profile-jovie-branding"],
+      [data-testid="profile-proof-claim-bar"]
+    ) {
     grid-column: 1 / -1;
-    grid-row: 2;
+    grid-row: 3;
     align-self: end;
     opacity: 0.4;
   }
@@ -2080,12 +1951,12 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --profile-rail-dot-inactive: rgba(12, 12, 15, 0.18);
   --profile-composer-border: rgba(255, 255, 255, 0.8);
   --profile-dock-bg: rgba(247, 247, 249, 0.58);
+  --profile-tab-strip-bg: var(--noir-ion-shell);
   --profile-dock-border: rgba(255, 255, 255, 0.72);
   --profile-dock-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.66), 0 18px 42px rgba(15, 17, 24, 0.12);
   --profile-dock-active-bg: rgba(255, 255, 255, 0.54);
   --profile-dock-active-border: rgba(255, 255, 255, 0.72);
-  --profile-dock-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
   --profile-dock-active-fg: rgba(12, 12, 15, 0.94);
   --profile-dock-inactive-fg: rgba(12, 12, 15, 0.56);
   --profile-dock-solid-bg: rgb(247, 247, 249);
@@ -2420,12 +2291,12 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* JOV-INV-019 image-contrast: keep this in sync with the .profile-viewport
      block above — see its comment for why the scrim must be this opaque. */
   --profile-dock-bg: rgba(18, 19, 24, 0.86);
+  --profile-tab-strip-bg: var(--noir-ion-shell);
   --profile-dock-border: rgba(255, 255, 255, 0.18);
   --profile-dock-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 34px rgba(0, 0, 0, 0.3);
   --profile-dock-active-bg: rgba(255, 255, 255, 0.16);
   --profile-dock-active-border: rgba(255, 255, 255, 0.14);
-  --profile-dock-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   --profile-dock-active-fg: rgba(255, 255, 255, 0.98);
   --profile-dock-inactive-fg: rgba(255, 255, 255, 0.58);
   --profile-dock-solid-bg: rgb(24, 26, 32);
@@ -2490,148 +2361,95 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --color-header-text-link-hover: color-mix(in oklab, #fff 90%, transparent);
 }
 
-/* Public-profile navigation is one distinct functional glass layer. It floats
-   over the stable content reservation; child states are tint/selection only
-   and never add another backdrop-filter. */
-:where(.profile-floating-tab-bar) {
-  position: absolute;
-  z-index: 30;
-  right: var(--page-pad);
-  bottom: 0;
-  left: var(--page-pad);
-  pointer-events: none;
-}
-
-:where(.profile-liquid-glass-nav) {
-  position: relative;
-  isolation: isolate;
-  height: var(--space-8);
-  overflow: visible;
-  pointer-events: auto;
-  border-color: var(--profile-dock-border);
-  border-radius: var(--radius-full);
-  /* Linear-style recipe: blur base + structural gradient + specular rim. No
-     refraction in the base: it needs a size-matched displacement map and
-     only renders in Chromium, while the audience here is mostly iOS Safari. */
-  background:
-    linear-gradient(180deg, var(--profile-dock-sheen) 0%, transparent 52%),
-    var(--liquid-glass-highlight), var(--profile-dock-bg);
-  box-shadow:
-    inset 0 calc(var(--space-px) * -1) 0 var(--profile-dock-rim-bottom),
-    inset 0 0 var(--space-3) var(--profile-dock-glow),
-    var(--profile-dock-shadow);
-  -webkit-backdrop-filter: blur(var(--liquid-glass-blur)) saturate(180%);
-  backdrop-filter: blur(var(--liquid-glass-blur)) saturate(180%);
-}
-
-/* Specular rim derived from the shape: a 1px ring over the border, bright at
-   the top edge and fading down the sides. Masked ring, so it costs one paint
-   and no extra backdrop-filter. */
-:where(.profile-liquid-glass-nav)::after {
-  position: absolute;
-  z-index: 2;
-  inset: calc(var(--space-px) * -1);
-  padding: var(--space-px);
-  border-radius: inherit;
-  background: linear-gradient(
-    180deg,
-    var(--profile-dock-rim-top) 0%,
-    transparent 42%,
-    transparent 72%,
-    var(--profile-dock-glow) 100%
+/* Public-profile tab strip (JOV-17936): in the page under the identity
+   header, above the first card, sticky at the top of the scroll region. Flat
+   material only: one solid scrim so content scrolling under it stays
+   readable, no sheen, rim or bevel (buttons never fake 3D). */
+/* Sticks under the floating top chrome (back, share, menu): its top inset
+   plus the 44px controls. While stuck, a scrim of the same material fills
+   the band above the strip so content never shows behind the chrome. */
+:where(.profile-tab-strip) {
+  --profile-tab-strip-top: calc(
+    max(env(safe-area-inset-top), var(--space-4)) +
+    var(--space-11)
   );
+
+  position: sticky;
+  z-index: 15;
+  top: var(--profile-tab-strip-top);
+  margin-inline: calc(var(--page-pad) * -1);
+  /* 16px of room under the row before the first cover or row (JOV-17936). */
+  padding: 0 var(--page-pad) var(--space-4);
+  background: transparent;
+  transition: background-color var(--duration-subtle) var(--ease-subtle);
+}
+
+/* Stuck: one flat scrim, no divider line. */
+:where(.profile-tab-strip[data-stuck="true"]) {
+  background: var(--profile-tab-strip-bg);
+}
+
+:where(.profile-tab-strip)::before {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: var(--profile-tab-strip-top);
+  background: inherit;
   content: "";
+  opacity: 0;
   pointer-events: none;
-  -webkit-mask:
-    linear-gradient(black 0 0) content-box,
-    linear-gradient(black 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(black 0 0) content-box exclude,
-    linear-gradient(black 0 0);
 }
 
-:where(.profile-liquid-glass-nav__grid) {
+:where(.profile-tab-strip[data-stuck="true"])::before {
+  opacity: 1;
+}
+
+:where(.profile-tab-strip__probe) {
+  position: absolute;
+  top: calc(var(--space-px) * -2);
+  left: 0;
+  width: var(--space-px);
+  height: var(--space-px);
+  pointer-events: none;
+}
+
+:where(.profile-tab-strip__grid) {
   height: var(--space-11);
-  /* Center the 44px hit row on the bar's 30px content box (32px minus the
-     1px border on each side) so glyphs and lens share one optical center. */
-  margin-block: calc(
-    (var(--space-8) - var(--space-px) * 2 - var(--space-11)) /
-    2
-  );
 }
 
-:where(.profile-liquid-glass-nav__item) {
+:where(.profile-tab-strip__item) {
   z-index: 1;
-  flex-direction: column;
-  gap: var(--space-0-5);
-  border-radius: var(--radius-full);
-  color: var(--profile-dock-inactive-fg);
   -webkit-tap-highlight-color: transparent;
 }
 
-:where(.profile-liquid-glass-nav__item[aria-current="page"]) {
-  color: var(--profile-dock-active-fg);
-}
-
-/* One shared lens for the active destination. BottomTabBar drives its
-   translateX/scale with a spring; CSS owns only material and visibility. */
-:where(.profile-liquid-glass-nav__lens) {
+/* One short 2px underline marks the active destination. The indicator is
+   one column wide; BottomTabBar drives its translateX with a spring, and the
+   line is centred in it. No pill and no box behind the icon. */
+:where(.profile-tab-strip__lens) {
   position: absolute;
   z-index: 0;
-  top: 50%;
+  bottom: 0;
   left: 0;
-  height: var(--space-7);
-  margin-top: calc(var(--space-7) / -2);
-  border-radius: var(--radius-full);
-  background:
-    linear-gradient(180deg, var(--profile-dock-lens-sheen) 0%, transparent 62%),
-    var(--profile-dock-lens-bg);
-  box-shadow:
-    inset 0 var(--space-px) 0 var(--profile-dock-lens-rim),
-    inset 0 calc(var(--space-px) * -1) 0 var(--profile-dock-lens-rim-bottom),
-    0 var(--space-px) var(--space-1) var(--profile-dock-lens-shadow);
+  display: flex;
+  justify-content: center;
+  height: var(--space-0-5);
   pointer-events: none;
   transform-origin: 50% 50%;
   will-change: transform;
   transition: opacity var(--duration-subtle) var(--ease-subtle);
 }
 
-:where(.profile-liquid-glass-nav__lens[data-visible="false"]) {
+:where(.profile-tab-strip__lens)::after {
+  width: var(--space-5);
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-on-media);
+  content: "";
+}
+
+:where(.profile-tab-strip__lens[data-visible="false"]) {
   opacity: 0;
-}
-
-:where(.profile-liquid-glass-nav__glyph) {
-  display: inline-flex;
-  position: relative;
-  z-index: 1;
-  align-items: center;
-  justify-content: center;
-  /* Release: underdamped spring (zeta 0.5) so the glyph springs back with a
-     hint of overshoot. Only the glyph scales; the hit cell never moves. */
-  transition: transform var(--duration-cinematic)
-    var(--profile-dock-press-release-easing);
-}
-
-/* Press: the whole 44px cell is the trigger (touch or pointer). React's root
-   touch listeners make :active fire on iOS Safari. */
-:where(
-  .profile-liquid-glass-nav__item:active .profile-liquid-glass-nav__glyph
-) {
-  transform: scale(var(--profile-dock-press-scale));
-  transition: transform var(--duration-fast) var(--ease-subtle);
-}
-
-:where(.profile-liquid-glass-nav__icon) {
-  position: relative;
-  z-index: 1;
-  color: inherit;
-}
-
-@media (hover: hover) {
-  :where(.profile-liquid-glass-nav__item:not([aria-current="page"]):hover) {
-    color: var(--profile-dock-active-fg);
-  }
 }
 
 :where(.profile-glass-pill) {
@@ -2706,84 +2524,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   color: var(--profile-mode-card-fg);
 }
 
-/* Pen D14lo6 / tkdyb: retain the reserved card height, then compact the art
-   and spacing when the home region is shorter so the action clears the dock. */
-[data-testid="profile-compact-surface"]:not(
-    [data-profile-overflow-mode="scroll"]
-  )
-  [data-testid="profile-home-rail"]
-  > [data-presentation="featured"] {
-  height: calc(var(--spacing) * 80);
-  min-height: calc(var(--spacing) * 52);
-  container: profile-featured-card / size;
-}
-
-[data-testid="profile-compact-surface"]:not(
-    [data-profile-overflow-mode="scroll"]
-  )
-  [data-testid="profile-home-rail"]
-  > [data-presentation="featured"]
-  > .profile-mode-card {
-  height: 100%;
-  min-height: 0;
-}
-
-@media (max-width: 767px) {
-  /* The mobile rail is content-sized (no dead gap under it), so a bare 100%
-     never resolved: the card fell to its 13rem floor and the art to 48px on
-     every phone, with free space below. Give the rail the reserved card
-     height as its flex basis; it shrinks only when the home region is
-     shorter, which is the one case canon compacts the art. Embedded
-     previews (onboarding, bento) keep their host's scroll contract and the
-     compact card, so they are left out. */
-  [data-testid="profile-compact-surface"]:not(
-      [data-profile-overflow-mode="scroll"],
-      [data-render-mode="preview"][data-presentation="embedded"]
-    )
-    [data-testid="profile-home-rail"]:has(> [data-presentation="featured"]) {
-    flex: 0 1 calc(var(--spacing) * 80);
-    min-height: calc(var(--spacing) * 52);
-  }
-
-  [data-testid="profile-compact-surface"]:not(
-      [data-profile-overflow-mode="scroll"],
-      [data-render-mode="preview"][data-presentation="embedded"]
-    )
-    [data-testid="profile-home-rail"]
-    > [data-presentation="featured"] {
-    height: min(calc(var(--spacing) * 80), 100%);
-  }
-}
-
-@container profile-featured-card (height < 20rem) {
-  .profile-mode-card {
-    padding: var(--space-3);
-  }
-  .profile-mode-card > div:first-child {
-    min-height: var(--space-4);
-  }
-  .profile-mode-card > div:has(> [data-testid="profile-pac-featured-art"]) {
-    margin-top: var(--space-1);
-  }
-  [data-testid="profile-pac-featured-art"] {
-    width: var(--space-12);
-    height: var(--space-12);
-  }
-  .profile-mode-card > div:last-child {
-    padding-top: var(--space-1);
-  }
-  .profile-mode-card h2 {
-    line-height: var(--space-7);
-  }
-  .profile-mode-card p {
-    margin-top: 0;
-    line-height: var(--space-5);
-  }
-  .profile-mode-card [aria-live="polite"] {
-    min-height: 0;
-  }
-}
-
 :where(.profile-mode-card)::before {
   content: "";
   position: absolute;
@@ -2849,21 +2589,11 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 /* Safari/Media Queries 5 plus a deterministic manual hook for testability and
    clients that expose the OS preference outside CSS. */
 @media (prefers-reduced-transparency: reduce) {
-  :where(.profile-liquid-glass-nav) {
-    border-color: var(--profile-dock-solid-border);
-    background: var(--profile-dock-solid-bg) !important;
-    box-shadow: var(--profile-dock-shadow);
-    --tw-backdrop-blur: initial;
-    --tw-backdrop-saturate: initial;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
+  :where(.profile-tab-strip[data-stuck="true"]) {
+    background: var(--profile-dock-solid-bg);
   }
 
-  :where(.profile-liquid-glass-nav)::after {
-    display: none;
-  }
-
-  :where(.profile-liquid-glass-nav__lens, .profile-glass-pill) {
+  :where(.profile-glass-pill) {
     background: var(--profile-dock-active-bg);
     box-shadow: inset 0 0 0 var(--space-px) var(--profile-dock-solid-border);
   }
@@ -2873,36 +2603,15 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   }
 
   :where(.profile-glass-pill--flat) {
+    --tw-backdrop-blur: initial;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 }
 
-/* Keep the nav class outside :where() here so the deterministic hooks outrank
-   Tailwind's backdrop utility custom properties even if layer order changes.
-   !important is required: an unlayered decorative blur beats a normal
-   declaration that the compiler places in a layer, so the computed
-   backdrop-filter stayed blur(24px) saturate(1.8) after these hooks matched. */
-:root[data-reduced-transparency="true"] .profile-liquid-glass-nav,
-:root.high-contrast .profile-liquid-glass-nav {
-  border-color: var(--profile-dock-solid-border);
-  background: var(--profile-dock-solid-bg) !important;
-  box-shadow: var(--profile-dock-shadow);
-  --tw-backdrop-blur: initial;
-  --tw-backdrop-saturate: initial;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-:root[data-reduced-transparency="true"] .profile-liquid-glass-nav::after,
-:root.high-contrast .profile-liquid-glass-nav::after {
-  display: none;
-}
-
-:root[data-reduced-transparency="true"] .profile-liquid-glass-nav__lens,
-:root.high-contrast .profile-liquid-glass-nav__lens {
-  background: var(--profile-dock-active-bg);
-  box-shadow: inset 0 0 0 var(--space-px) var(--profile-dock-solid-border);
+:root[data-reduced-transparency="true"] .profile-tab-strip[data-stuck="true"],
+:root.high-contrast .profile-tab-strip[data-stuck="true"] {
+  background: var(--profile-dock-solid-bg);
 }
 
 :root[data-reduced-transparency="true"] .profile-glass-pill,
@@ -2918,21 +2627,11 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 }
 
 @media (prefers-contrast: more) {
-  :where(.profile-liquid-glass-nav) {
-    border-color: var(--profile-dock-solid-border);
+  :where(.profile-tab-strip[data-stuck="true"]) {
     background: var(--profile-dock-solid-bg);
-    box-shadow: var(--profile-dock-shadow);
-    --tw-backdrop-blur: initial;
-    --tw-backdrop-saturate: initial;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
-  :where(.profile-liquid-glass-nav)::after {
-    display: none;
-  }
-
-  :where(.profile-liquid-glass-nav__lens, .profile-glass-pill) {
+  :where(.profile-glass-pill) {
     background: var(--profile-dock-active-bg);
     box-shadow: inset 0 0 0 var(--space-px) var(--profile-dock-solid-border);
   }
@@ -2948,22 +2647,20 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 }
 
 @media (forced-colors: active) {
-  :where(.profile-liquid-glass-nav) {
-    border-color: CanvasText;
+  :where(.profile-tab-strip[data-stuck="true"]) {
     background: Canvas;
-    box-shadow: none;
-    --tw-backdrop-blur: initial;
-    --tw-backdrop-saturate: initial;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
-  :where(.profile-liquid-glass-nav)::after,
-  :where(.profile-liquid-glass-nav__lens) {
+  :where(.profile-tab-strip)::before {
     display: none;
   }
 
-  :where(.profile-liquid-glass-nav__item) {
+  :where(.profile-tab-strip__lens)::after {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  :where(.profile-tab-strip__item) {
     color: CanvasText;
     forced-color-adjust: auto;
   }
@@ -2973,18 +2670,19 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     outline-offset: calc(var(--space-px) * -1);
   }
 
-  :where(.profile-liquid-glass-nav__item[aria-current="page"]) {
+  :where(.profile-tab-strip__item[aria-current="page"]) {
     color: HighlightText;
     box-shadow: none;
   }
 
   /* System colors cannot tint a moving lens, so the active cell paints its
      own Highlight pill in forced-colors mode. */
-  :where(.profile-liquid-glass-nav__item[aria-current="page"])::before {
+  :where(.profile-tab-strip__item[aria-current="page"])::before {
     position: absolute;
+    z-index: -1;
     inset-inline: 0;
     top: 50%;
-    height: var(--space-7);
+    height: var(--space-9);
     transform: translateY(-50%);
     border: var(--space-px) solid Highlight;
     border-radius: var(--radius-full);
@@ -2995,19 +2693,11 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 
 @media (prefers-reduced-motion: reduce) {
   :where(
-    .profile-liquid-glass-nav,
-    .profile-liquid-glass-nav__item,
-    .profile-liquid-glass-nav__icon,
-    .profile-liquid-glass-nav__lens,
-    .profile-liquid-glass-nav__glyph
+    .profile-tab-strip,
+    .profile-tab-strip__item,
+    .profile-tab-strip__lens
   ) {
     transition: none;
-  }
-
-  :where(
-    .profile-liquid-glass-nav__item:active .profile-liquid-glass-nav__glyph
-  ) {
-    transform: none;
   }
 }
 

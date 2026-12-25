@@ -63,14 +63,15 @@ export function isReservedTestEmailDomain(domain: string): boolean {
  *
  *   - `browse-ready+...` (returning, chat-health, claim, per-run prodcert and
  *     admitted canaries);
- *   - `browse+clerk_test` and `browse-admin+clerk_test`, the creator and admin
+ *   - `browse+clerk_test`, `browse-admin+clerk_test` and
+ *     `browse-heavy+clerk_test`, the creator, admin and heavy-catalog
  *     dev-test fixtures. The production smoke signs in as the admin fixture
  *     for its certifications readback; before it was listed here every smoke
  *     run tried to mail it, hit the hard-bounce suppression and filed Sentry
  *     JOVIE-WEB-10N (~500 events in 9 days, none from a real artist).
  */
 const SYNTHETIC_CANARY_RECIPIENT =
-  /^(?:browse-ready\+[^@]+|browse(?:-admin)?\+clerk_test)@jov\.ie$/u;
+  /^(?:browse-ready\+[^@]+|browse(?:-admin|-heavy)?\+clerk_test)@jov\.ie$/u;
 
 export function isSyntheticCanaryRecipient(email: string): boolean {
   return SYNTHETIC_CANARY_RECIPIENT.test(normalizeEmail(email));
@@ -117,6 +118,19 @@ const INTERNAL_ACCOUNT_EMAIL_DOMAINS = [
   'timwhite.co',
   (process.env.NEXT_PUBLIC_ADMIN_EMAIL_DOMAIN || 'jov.ie').trim().toLowerCase(),
 ] as const;
+
+/**
+ * True for an address on a domain only we can receive mail on. Unlike
+ * `isInternalOrTestAccountEmail` it ignores tags such as `+e2e`, which anyone
+ * can type. It proves nothing until the address itself is verified.
+ */
+export function isCompanyDomainEmail(email: string): boolean {
+  const [, domain] = /@([^@]+)$/.exec(normalizeEmail(email)) ?? [];
+  if (!domain) return false;
+  return INTERNAL_ACCOUNT_EMAIL_DOMAINS.some(
+    own => domain === own || domain.endsWith(`.${own}`)
+  );
+}
 
 /**
  * The founder's own domain (the entry above). Its catch-all mailbox is the

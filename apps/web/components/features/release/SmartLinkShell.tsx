@@ -2,17 +2,23 @@
 
 /**
  * SmartLinkShell — Shared layout shell for all smart link pages
- * (release, presave, sounds). Matches the artist profile card layout.
+ * (release, presave, sounds, video, book). One centred column on the page with
+ * no card, lit by a single hue taken from the cover.
  *
- * Extracts the duplicated ambient bg, card container, hero artwork,
- * vignettes, and top bar into a single reusable component.
+ * Extracts the duplicated cover light, hero artwork and top bar into a single reusable component.
  */
 
 import { IconButton } from '@jovie/ui';
 import { ChevronLeft } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { type ReactNode, useCallback, ViewTransition } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useState,
+  ViewTransition,
+} from 'react';
 import {
   ARTWORK_FIT_CLASSNAME,
   ArtworkFrame,
@@ -23,8 +29,10 @@ import {
   PublicSurfaceShell,
   PublicSurfaceStage,
 } from '@/components/organisms/public-surface';
+import { readCoverHue } from '@/lib/artwork/cover-hue';
 import { Mark } from '@/lib/brand/primitives';
 import { cn } from '@/lib/utils';
+import './SmartLinkShell.surface.css';
 
 /** Shared menu item styling for smart link and profile drawers */
 export const SMART_LINK_MENU_ITEM_CLASS =
@@ -33,7 +41,7 @@ export const SMART_LINK_MENU_ICON_CLASS = 'h-4 w-4 text-on-media/40';
 // Title and artist render below clean square art, never over it ("no text on
 // text", docs/design-system/DETAILS.md). 24/32 title, 14/20 artist, 4px between.
 export const SMART_LINK_HERO_TITLE_CLASS =
-  'text-2xl font-semibold leading-8 tracking-tight text-(--color-text-tooltip)';
+  'text-balance text-2xl font-semibold leading-8 tracking-tight text-(--color-text-tooltip)';
 export const SMART_LINK_HERO_ARTIST_CLASS =
   'mt-1 block text-sm font-book leading-5 text-muted-foreground transition-colors duration-subtle hover:text-foreground';
 
@@ -87,6 +95,14 @@ type SmartLinkShellProps =
       readonly showMenuButton: false;
       readonly onMenuOpen?: () => void;
     });
+
+/** Hue in degrees, or `none` for a cover with no readable colour. */
+type CoverLight = number | 'none';
+
+function coverLightStyle(light: CoverLight): CSSProperties | undefined {
+  if (light === 'none') return undefined;
+  return { '--cover-hue': light } as CSSProperties;
+}
 
 function ArtworkFallback({ isBook }: { readonly isBook: boolean }) {
   return (
@@ -152,16 +168,20 @@ export function SmartLinkShell({
   artworkShape = 'square',
 }: SmartLinkShellProps) {
   const isBook = artworkShape === 'book';
+  const [coverLight, setCoverLight] = useState<CoverLight | null>(null);
   const artworkImage = artworkUrl ? (
     <Image
       src={artworkUrl}
       alt={artworkAlt}
       fill
       priority
+      onLoad={event =>
+        setCoverLight(readCoverHue(event.currentTarget) ?? 'none')
+      }
       sizes={
         isBook
           ? '(max-width: 767px) 60vw, 256px'
-          : '(max-width: 767px) 100vw, 430px'
+          : '(max-width: 767px) 288px, 320px'
       }
       className={cn(
         isBook ? 'object-cover' : ARTWORK_FIT_CLASSNAME,
@@ -191,7 +211,7 @@ export function SmartLinkShell({
   ) : (
     <ArtworkFrame
       size='hero'
-      className='aspect-square w-full'
+      className='mx-auto aspect-square w-full max-w-72 md:max-w-80'
       data-testid='smart-link-artwork'
     >
       {artworkContent}
@@ -199,12 +219,19 @@ export function SmartLinkShell({
   );
 
   return (
-    <PublicSurfaceShell
-      ambientMediaUrl={artworkUrl}
-      className='overflow-y-auto'
-    >
-      {/* Short screens scroll the full card so the hero cannot collapse the service reel. */}
-      <PublicSurfaceStage panelClassName='mx-auto md:max-h-none'>
+    <PublicSurfaceShell className='overflow-y-auto'>
+      {artworkUrl ? (
+        <div
+          className='smart-link-cover-light'
+          style={coverLight === null ? undefined : coverLightStyle(coverLight)}
+          data-hue={coverLight ?? undefined}
+          aria-hidden='true'
+          data-testid='smart-link-cover-light'
+        />
+      ) : null}
+      {/* No card: content sits on the page, and short screens scroll the page
+          so the hero cannot collapse the service reel. */}
+      <PublicSurfaceStage frame='none' panelClassName='mx-auto md:max-h-none'>
         {/* Hero: clean square art, then title and artist in flow. No text,
             gradient or scrim ever sits on the art (DETAILS.md, no text on text). */}
         <header className='relative w-full shrink-0 pb-1'>
@@ -251,7 +278,9 @@ export function SmartLinkShell({
           </div>
 
           {heroMeta ? (
-            <div className='relative z-10 px-5 pt-6'>{heroMeta}</div>
+            <div className='relative z-10 px-5 pt-6 text-center'>
+              {heroMeta}
+            </div>
           ) : null}
         </header>
 

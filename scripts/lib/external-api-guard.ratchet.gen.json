@@ -120,9 +120,6 @@
     ".github/workflows/deprecation-intake.yml": {
       "gh-shell": 4
     },
-    ".github/workflows/design-governance.yml": {
-      "gh-shell": 4
-    },
     ".github/workflows/desktop-release.yml": {
       "gh-shell": 21
     },
@@ -151,7 +148,7 @@
       "gh-shell": 1
     },
     ".github/workflows/node-runtime-compatibility.yml": {
-      "gh-shell": 4
+      "gh-shell": 2
     },
     ".github/workflows/pr-conflict-handler.yml": {
       "gh-shell": 25
@@ -203,9 +200,6 @@
     },
     ".github/workflows/test-flakiness-report.yml": {
       "gh-shell": 1
-    },
-    ".github/workflows/visual-a11y.yml": {
-      "gh-shell": 4
     },
     ".github/workflows/visual-regression.yml": {
       "gh-shell": 6
@@ -385,9 +379,6 @@
     "scripts/dispatch-kanban.sh": {
       "gh-shell": 1,
       "provider-host": 2
-    },
-    "scripts/doc-gardening-agent.mjs": {
-      "gh-subprocess": 2
     },
     "scripts/docs-deploy-intake.mjs": {
       "provider-host": 4

@@ -12,13 +12,8 @@ import {
   selectUnclaimedCertArtist,
 } from '@/lib/synthetic/prodcert-artist-fixture';
 import { newProdcertUserEmail } from '@/lib/synthetic/prodcert-identities';
-import { fillControlledInputUntilEnabled } from '../helpers/auth';
 import { recordPlaywrightSensitiveValues } from '../helpers/vercel-preview';
-import {
-  expectNoForcedCaps,
-  expectPreviewMediaPainted,
-  expectRequiredFieldsPainted,
-} from './helpers/preview-media-quality';
+import { expectMusicStepIsReal } from './helpers/preview-media-quality';
 import { readClaimPreviewEvidence } from './utils/claim-preview-evidence';
 import {
   certStep,
@@ -38,7 +33,7 @@ import {
  *
  * Certifies, on the served production SHA:
  *   - claim/start-chat-first-reply: /start accepts the first message;
- *   - claim/golden-path-preview-has-release: the preview shows at least one
+ *   - claim/golden-path-preview-has-release: step 2 shows at least one
  *     release from the artist's real catalog before any pricing step
  *     (JOV-9758; the recovery email gate re-runs this check id).
  *
@@ -176,15 +171,16 @@ test('anonymous /start reaches a real catalog preview on production', async ({
   });
 
   await page.goto(`${ORIGIN}/start`, { waitUntil: 'domcontentloaded' });
-  const input = page.locator('[aria-label="Chat message input" i]');
-  const sendButton = page.getByRole('button', { name: 'Send message' });
+  // A blank /start opens step 1 (JOV-17962); Return sends a pasted link.
+  const input = page.locator('[data-onboarding-who-input]');
 
   const firstReply = await certStep(
     'claim',
     'start-chat-first-reply',
     async () => {
-      await expect(input).toBeVisible({ timeout: 30_000 });
-      await fillControlledInputUntilEnabled(input, sendButton, TEST_ARTIST.url);
+      await expect(input).toBeEditable({ timeout: 30_000 });
+      await input.fill(TEST_ARTIST.url);
+      await expect(page.getByTestId('onboarding-who-use-link')).toBeEnabled();
       const [response] = await Promise.all([
         page.waitForResponse(
           candidate =>
@@ -192,7 +188,7 @@ test('anonymous /start reaches a real catalog preview on production', async ({
             new URL(candidate.url()).pathname === '/api/chat',
           { timeout: 60_000 }
         ),
-        sendButton.click(),
+        input.press('Enter'),
       ]);
       if (response.status() !== 200) {
         const body = await response.text().catch(() => '');
@@ -221,16 +217,10 @@ test('anonymous /start reaches a real catalog preview on production', async ({
       expect(firstReply.route, `${fixture} ${firstReply.evidence}`).toMatch(
         /^confirm_artist:/
       );
-      await expect(
-        page
-          .getByText(TEST_ARTIST.name, { exact: true })
-          .filter({ visible: true })
-          .first()
-      ).toBeVisible({ timeout: 60_000 });
-      const rail = page
-        .locator('[data-testid="onboarding-profile-rail"]')
-        .filter({ visible: true })
-        .first();
+      const step = page.getByTestId('onboarding-music-step');
+      await expect(step).toHaveAttribute('data-music-state', 'ready', {
+        timeout: 60_000,
+      });
       const expectedMinReleases =
         resolveExpectedMinCatalogReleases(TEST_ARTIST);
       let releases = 0;
@@ -238,7 +228,7 @@ test('anonymous /start reaches a real catalog preview on production', async ({
         .poll(
           async () => {
             releases = Number(
-              (await rail.getAttribute('data-catalog-releases')) ?? 0
+              (await step.getAttribute('data-catalog-releases')) ?? 0
             );
             return Number.isFinite(releases) ? releases : -1;
           },
@@ -255,46 +245,25 @@ test('anonymous /start reaches a real catalog preview on production', async ({
         .locator('a[href^="/onboarding/checkout"]')
         .count();
       expect(checkoutLinks, 'pricing rendered before the preview').toBe(0);
-      // Truthful preview: painted portrait and (when catalog releases exist)
-      // release artwork, filled required fields, no forced caps.
-      if (releases > 0) {
-        await expectPreviewMediaPainted(rail);
-      }
-      await expectRequiredFieldsPainted(rail);
-      await expectNoForcedCaps(page.locator('main'));
+      // Truthful preview: the artist by name, painted covers with titles when
+      // the catalog has releases, no skeletons and no forced caps.
+      await expectMusicStepIsReal(step, TEST_ARTIST.name, releases);
 
-      // JOV-14243: on 390 the full phone preview collapses to a peek strip
-      // above the keyboard so inputs are never pushed. Catalog truth stays
-      // on the desktop side rail above; the peek only asserts identity.
+      // The same proof holds on a phone, and the answer stays on screen.
       const desktopViewport = page.viewportSize();
       await page.setViewportSize(PHONE_VIEWPORT);
       try {
+        await expectMusicStepIsReal(step, TEST_ARTIST.name, releases);
         await expect(
-          page.getByTestId('onboarding-profile-rail-inline')
-        ).toHaveCount(0);
-        const peekStrip = page
-          .getByTestId('onboarding-profile-peek-strip')
-          .filter({ visible: true })
-          .first();
-        await expect(
-          peekStrip,
-          'phone showed no peek strip for the draft profile'
-        ).toBeVisible({ timeout: 15_000 });
-        await expect(peekStrip).toHaveAttribute('role', 'status');
-        await expect(
-          peekStrip.getByText(TEST_ARTIST.name, { exact: true })
-        ).toBeVisible();
-        await expect(
-          peekStrip.getByText('Not published', { exact: true })
-        ).toBeVisible();
-        await expectNoForcedCaps(page.locator('main'));
+          step.getByTestId('onboarding-music-confirm')
+        ).toBeInViewport({ ratio: 1 });
       } finally {
         if (desktopViewport) await page.setViewportSize(desktopViewport);
       }
       return releases;
     },
     releases =>
-      `preview shows ${releases} real releases with painted portrait and artwork, filled fields, no forced caps, no pricing step, on desktop and phone`
+      `step 2 names the artist and shows ${releases} real releases with painted covers, no forced caps, no pricing step, on desktop and phone`
   );
 
   telemetry.record('claim');

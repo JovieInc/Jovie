@@ -1,7 +1,3 @@
-<!--
-spec-version: 1.4.0
-doc-freshness: docs/marketing/SECTION_CATALOG.md
--->
 # Marketing Section Catalog
 
 > **This is a commentary doc.** Per-section rationale + exemplar. Normative
@@ -26,11 +22,18 @@ proof makes the claim non-arguable before the visitor invests scroll effort.
 **Exemplar:** `/artist-profiles` (artist-lp), `/new` (homepage),
 `/about` (seo `centered-none` variant).
 
-**Variant notes:** `centered-phone` is the artist-recipe default (phone-framed
-profile = hero-weight proof). `centered-handle-claim` is the Linktree-style
+**Variant notes:** `centered-stage` (formerly `centered-phone`) is the
+artist-recipe default (one product shot on a lit stage = hero-weight proof). `centered-handle-claim` is the Linktree-style
 claim bar (creator R2 — unproven; first use requires humanOptIn). `split-screenshot-right`
-is the recipe homepage default. `centered-none` is the SEO/blog-landing interior
-hero. `left-none` is the active source contract for a left-aligned acquisition
+is the recipe homepage default and the stamp of the shared `MarketingFeatureHero`
+phone and panel kinds. `centered-none` is the SEO/blog-landing interior hero.
+Feature pages choose by what they showcase (JOV-17951,
+[taste sheet](../design-system/TASTE.md) rule 12): the phone kind for a
+phone-sized product such as /smart-links and /product/pre-save, the panel kind
+for a compact panel on the other /product/* feature pages, with copy left and
+the real product large on the right, and the wide kind (`centered-stage`) only
+for a full app screen. ASR-070 bans two columns of words and a small product
+lost in half a screen, not this composition. `left-none` is the active source contract for a left-aligned acquisition
 hero with no media; it does not imply a new component or visual treatment.
 
 ### #section-logo-cloud
@@ -58,11 +61,12 @@ the "chapter" pattern).
 
 **Rationale:** B2B C3 (one rigid template per section type). The classic grid
 variants (`3-large / 4-equal / 6-compact / icon-list`) map to Tailwind Plus
-exactly (prior-art §4) but have no shipped exemplar on current main — they
-remain registered as `unproven`.
+exactly (prior-art §4). `4-equal` ships on `/launch` (`deeplinks`). `3-large` stays
+`active` because live routes bind it, but it has no exemplar to copy.
+`6-compact` and `icon-list` remain `unproven`.
 
-**Exemplar:** `/artist-profiles` (`outcomes` section — "Built around fan
-outcomes.", `4-ledger` variant).
+**Exemplar:** `/download` (`4-ledger`); `/artist-profiles` (`outcomes` section, `4-equal`: the same profile on four
+phones, one per outcome, with no rules between them).
 
 **Variant notes:** `two-column-text` is the active source contract for a
 title/body acquisition grid that already renders as two textual columns. It
@@ -183,7 +187,7 @@ screenshot or icon; pure text = use `feature-grid` instead.
 **Rationale:** Jovie delta (prior-art §3). Closest industry name: Feature List
 / dense compact grid. Documented as a Jovie delta per charter delta #4.
 
-**Exemplar:** `/artist-notifications` (`spec-wall` — `5-screenshot-bento`,
+**Exemplar:** `/solutions/artists` (`spec-wall` — `5-screenshot-bento`,
 five screenshot-registry tiles), `/new` (`power-grid` — `bento`). The
 `dense-compact-grid` variant has no shipped exemplar on current main and is
 `unproven`.
@@ -198,7 +202,8 @@ newsletter-signup.
 the value of capture, with interaction states (submitting/success/error/
 already-subscribed) per Design F2 layout-shift contract.
 
-**Exemplar:** `/artist-profiles` (`capture` — "Capture Every Fan", `product-demo`).
+**Exemplar:** `/artist-notifications` (`capture`, `product-demo`);
+`/artist-profiles` (`capture`, `stacked-demo`: words over the sign-up sheet).
 
 ### #section-monetization
 

@@ -17,6 +17,7 @@ import {
   evaluateSourceAdmission,
   runSourceAdmission,
 } from '../source-admission-policy.mjs';
+import { gitReadEnv } from './source-git-read.test-support.mjs';
 import {
   proofRun,
   runProofReuse,
@@ -586,9 +587,7 @@ test('authoring CLI validates a body file and title without credentials or publi
   }
 });
 test('trusted context guard works for old heads and still rejects oversized merged context', () => {
-  const workflow = load(
-    readFileSync('.github/workflows/source-validation.yml', 'utf8')
-  );
+  const workflow = sourceValidationWorkflow();
   const script = workflow.jobs.deterministic.steps
     .find(
       step => step.name === 'Check agent-context size after merge onto base'
@@ -636,6 +635,7 @@ test('trusted context guard works for old heads and still rejects oversized merg
         encoding: 'utf8',
         env: {
           ...process.env,
+          ...gitReadEnv(workflow),
           PATH: `${bin}:${process.env.PATH}`,
           RUNNER_TEMP: runner,
           EXPECTED_HEAD: git('rev-parse', 'HEAD'),

@@ -93,7 +93,7 @@ for (const width of [390, 1200]) {
       await newDocument;
       await expect(page).toHaveURL(/\/start\?fresh_signup=true$/);
       await expect(
-        page.getByRole('textbox', { name: /chat message input/i })
+        page.getByRole('combobox', { name: 'Who are you?' })
       ).toBeEditable();
       await expect(loading).toHaveCount(0);
     } finally {

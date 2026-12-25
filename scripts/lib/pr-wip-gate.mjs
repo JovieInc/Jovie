@@ -4,6 +4,16 @@ import {
   publicationClaimContext,
   stampLinearKey,
 } from './lane-claim-key.mjs';
+
+/** Whose open PRs filled the cap, as the refusal names them. */
+function wipOwner({ wipScope, producer }) {
+  if (wipScope === 'session') return 'this session';
+  if (wipScope === 'thread') return 'this Capy thread';
+  if (wipScope === 'unmarked')
+    return `the shared \`${producer}/\` count for PRs with no thread code`;
+  return `\`${producer}/\``;
+}
+
 /**
  * Uses the same observed capacity as the lanes' new-issue budget. Actual calls reserve
  * quota through the shared client. Missing evidence is provisional, never a claim of
@@ -64,7 +74,7 @@ export function wipAdmission(
       reason: decision.reason,
       message:
         decision.reason === 'wip-cap'
-          ? `wip-cap: ${decision.wipScope === 'session' ? 'this session' : `\`${decision.producer}/\``} already owns ${decision.wipUsed ?? decision.used} open PRs (cap ${decision.wipCap ?? decision.cap}). Finish before starting: land, repair or hand off ${(decision.landFirst ?? []).map(n => `#${n}`).join(' ') || 'them'} first.`
+          ? `wip-cap: ${wipOwner(decision)} already owns ${decision.wipUsed ?? decision.used} open PRs (cap ${decision.wipCap ?? decision.cap}). Finish before starting: land, repair or hand off ${(decision.landFirst ?? []).map(n => `#${n}`).join(' ') || 'them'} first.${decision.wipScope === 'unmarked' ? ' To be counted on your own, set AGENT_SESSION_ID to your real Capy thread code (JOVI-123) and rerun.' : ''}`
           : decision.reason === 'linear-key-required'
             ? 'linear-key-required: every new PR claims one Linear issue. Name it in the branch or title (e.g. JOV-123) or pass --linear-key JOV-123.'
             : decision.reason === 'linear-key-conflict'

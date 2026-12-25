@@ -38,8 +38,18 @@ describe('marketing H1 two-visual-line contract', () => {
     expect(globals).not.toContain(
       ':where(.home-viewport, .system-b-marketing) h1:not(.sr-only)'
     );
+    // At 200% text or zoom on a phone the clamp lifts, so no word is hidden.
+    expect(globals).toMatch(
+      /@media \(min-width: 20em\) \{\s*\.marketing-h1-max-two-lines,/
+    );
+    // An unconditional line-clamp utility outranks the gated clamp and
+    // hides words at 200% zoom again (JOV-18055).
+    expect(posterHero).not.toMatch(
+      /marketing-h1-max-two-lines[^']*line-clamp-2/
+    );
+    expect(marketingHero).not.toContain("'line-clamp-2'");
     expect(posterHero.match(/marketing-h1-max-two-lines/g)).toHaveLength(1);
-    expect(marketingHero.match(/marketing-h1-max-two-lines/g)).toHaveLength(2);
+    expect(marketingHero.match(/marketing-h1-max-two-lines/g)).toHaveLength(1);
     expect(posterHero).not.toContain('aria-label=');
     expect(posterHero).toContain("variant='unstyled'");
     expect(appPlaywrightConfig).toContain("'**/storybook-*.spec.ts'");

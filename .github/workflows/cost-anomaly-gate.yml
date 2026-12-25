@@ -1,15 +1,15 @@
 # Cost Anomaly Gate
 #
-# PURPOSE: Continuous post-deploy safety net that detects when production event
-# volume (a proxy for cost-driving activity: function invocations, external API
-# calls, log volume) spikes beyond a baseline. On anomaly: alert and open an
-# incident; this observer never mutates production.
+# PURPOSE: Continuous post-deploy safety net that detects when the Sentry error
+# event volume (a proxy for runaway activity) spikes beyond a baseline. On
+# anomaly: alert and leave an Actions receipt; this observer never mutates
+# production.
 #
-# This complements the one-shot Sentry Error Gate. The error gate catches
-# regressions that THROW; this gate catches runaways that SUCCEED — a tight
-# loop hammering an external API, a cron processing an unbounded backlog, or
-# a code path that suddenly emits 1000x its normal traffic. Those scenarios
-# don't generate errors but do burn money.
+# This complements the one-shot Sentry Error Gate, which only watches the
+# minutes after a deploy. This gate keeps watching, so a loop or cron that
+# starts failing hours later still alerts. It counts error events only: a
+# runaway whose every call SUCCEEDS is invisible here and is caught by the
+# provider spend caps in docs/COST_MONITORING.md Layer 1.
 #
 # Background: an earlier project the founder ran lost ~$12k over 12 days
 # from a runaway log/API loop while he was unavailable. Hard caps at the
@@ -24,7 +24,7 @@
 # prerequisites; the YAML schedule does not prove either is active.
 #
 # HOW IT WORKS:
-# 1. Query Sentry for current event count (last 60 min, all event types).
+# 1. Query Sentry for current error event count (last 60 complete minutes).
 # 2. Query Sentry for baseline event count: same hour-of-week from the
 #    prior 4 weeks, averaged.
 # 3. Anomaly if current exceeds either the baseline multiplier or absolute floor.
@@ -124,6 +124,15 @@ jobs:
       LOOKBACK_MINUTES: ${{ github.event.inputs.lookback_minutes || '60' }}
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
+      - name: Checkout Sentry evidence reader
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .github/scripts/sentry-read-json.sh
+          sparse-checkout: |
+            .github/scripts/sentry-read-json.sh
+
       - name: Resolve canonical production Sentry project
         id: sentry-config
         env:
@@ -161,7 +170,9 @@ jobs:
           SENTRY_PROJECT_ID: ${{ steps.sentry-config.outputs.project_id }}
         run: |
           set -euo pipefail
-          END_EPOCH=$(date +%s)
+          source .github/scripts/sentry-read-json.sh
+          # Sentry returns whole minute buckets, so the window is minute-aligned.
+          END_EPOCH=$(($(date +%s) / 60 * 60))
           START_EPOCH=$((END_EPOCH - LOOKBACK_MINUTES * 60))
           START_ISO=$(date -u -d "@$START_EPOCH" '+%Y-%m-%dT%H:%M:%S')
           END_ISO=$(date -u -d "@$END_EPOCH" '+%Y-%m-%dT%H:%M:%S')
@@ -171,15 +182,8 @@ jobs:
           STATS_RESPONSE=$(curl --fail --silent --show-error \
             --retry 3 --retry-delay 2 --retry-all-errors --connect-timeout 10 --max-time 20 \
             -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
-            "https://sentry.io/api/0/organizations/$SENTRY_ORG/events-stats/?project=$SENTRY_PROJECT_ID&field=count()&start=$START_ISO&end=$END_ISO&interval=1m")
-          jq -e '
-            type == "object" and (.data | type == "array") and
-            all(.data[];
-              type == "array" and length >= 2 and (.[1] | type == "array") and
-              all(.[1][]; (.count | type == "number"))
-            )
-          ' >/dev/null <<<"$STATS_RESPONSE"
-          COUNT=$(jq -r '[.data[]?[1][]?.count] | add // 0' <<<"$STATS_RESPONSE")
+            "https://sentry.io/api/0/organizations/$SENTRY_ORG/events-timeseries/?project=$SENTRY_PROJECT_ID&dataset=errors&yAxis=count()&start=$START_ISO&end=$END_ISO&interval=1m")
+          COUNT=$(sentry_error_count "$STATS_RESPONSE" "$START_EPOCH" "$END_EPOCH")
           [[ "$COUNT" =~ ^[0-9]+$ ]] || {
             echo "::error::Sentry current count is not a non-negative integer."
             exit 1
@@ -199,7 +203,8 @@ jobs:
           # Sample the same hour-of-week from each of the prior 4 weeks
           # (7, 14, 21, 28 days ago). Average them. This handles weekly
           # traffic seasonality (weekend dips, business-hour peaks).
-          NOW_EPOCH=$(date +%s)
+          source .github/scripts/sentry-read-json.sh
+          NOW_EPOCH=$(($(date +%s) / 60 * 60))
           TOTAL=0
           SAMPLES=0
 
@@ -212,15 +217,8 @@ jobs:
             STATS_RESPONSE=$(curl --fail --silent --show-error \
               --retry 3 --retry-delay 2 --retry-all-errors --connect-timeout 10 --max-time 20 \
               -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
-              "https://sentry.io/api/0/organizations/$SENTRY_ORG/events-stats/?project=$SENTRY_PROJECT_ID&field=count()&start=$START_ISO&end=$END_ISO&interval=1m")
-            jq -e '
-              type == "object" and (.data | type == "array") and
-              all(.data[];
-                type == "array" and length >= 2 and (.[1] | type == "array") and
-                all(.[1][]; (.count | type == "number"))
-              )
-            ' >/dev/null <<<"$STATS_RESPONSE"
-            SAMPLE=$(jq -r '[.data[]?[1][]?.count] | add // 0' <<<"$STATS_RESPONSE")
+              "https://sentry.io/api/0/organizations/$SENTRY_ORG/events-timeseries/?project=$SENTRY_PROJECT_ID&dataset=errors&yAxis=count()&start=$START_ISO&end=$END_ISO&interval=1m")
+            SAMPLE=$(sentry_error_count "$STATS_RESPONSE" "$START_EPOCH" "$END_EPOCH")
             [[ "$SAMPLE" =~ ^[0-9]+$ ]] || {
               echo "::error::Sentry baseline count is not a non-negative integer."
               exit 1
@@ -413,6 +411,10 @@ jobs:
     # is eating vercel credits?"). Low credit runway is reported, not failed:
     # credit failover already moves traffic to Workers AI. An exhausted Gateway
     # budget (402) is the same runway fact: a warning, not a red job (JOV-12620).
+    # Month-to-date spend per Gateway key is checked against its monthly limit in
+    # ops/registry/spend.json: 100% or an unreadable report turns this job red,
+    # and 80% or 100% files one Linear issue per key, level and month whatever
+    # colour this job ends (JOV-17972).
     # Daily, not on every 15-minute lanes tick: spend drift is a $/day signal.
     name: AI Routing Drift
     if: (github.event_name == 'workflow_dispatch' && !inputs.heartbeat_catchup) || github.event.schedule == '7 14 * * *'
@@ -427,17 +429,23 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
-          # sparse-closure: .node-version apps/web/lib/ai/routing.json packages/api-client
+          # sparse-closure: .node-version apps/web/lib/ai/routing.json ops/registry/spend.json packages/api-client
           sparse-checkout: |
             .github/actions/prime-node-toolcache
             .node-version
             apps/web/lib/ai/routing.json
             apps/web/lib/constants/ai-models.ts
+            ops/registry/spend.json
             packages/api-client
             scripts/ai-gateway-report.mjs
+            scripts/ai-key-limit-signal.mjs
             scripts/ai-routing-check.mjs
+            scripts/lib/ai-key-limits.mjs
             scripts/lib/ai-routing-drift.mjs
             scripts/lib/credentials-live-reads.mjs
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            scripts/lib/linear-issue-intake.mjs
       - name: Prime Node toolcache (no GitHub API manifest call)
         uses: ./.github/actions/prime-node-toolcache
         with:
@@ -459,6 +467,7 @@ jobs:
           fi
           jq -r '.findings[] | "- [\(.severity)] \(.message)"' routing-check.json >> "$GITHUB_STEP_SUMMARY"
           jq -r '.findings[] | select(.type == "gateway-runway") | "::warning title=AI Gateway runway::\(.message)"' routing-check.json
+          jq -r '.keyLimits[]? | "- \(.keyName): month to date \(if .spentUsd == null then .status else "$\(.spentUsd) (\(.percent)%)" end) of $\(.limitUsd) limit"' routing-check.json >> "$GITHUB_STEP_SUMMARY"
           if [ "$(jq -r '.budgetExhausted == true' routing-check.json)" = true ]; then
             echo "**AI Gateway budget exhausted** (exit $rc): spend report unreadable, routing drift not evaluated. Reported, not failed, so real drift still turns this job red." >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -469,3 +478,12 @@ jobs:
             exit 1
           fi
           echo "AI routing matches routing.json (Gateway \$$(jq -r .gatewayUsdPerDay routing-check.json)/day)."
+      - name: Signal Gateway keys near or over their monthly limit
+        # Runs on a red drift job too: the 80% warning must not hide behind
+        # unrelated drift. One issue per key, level and month (JOV-17972).
+        if: ${{ !cancelled() }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/ai-key-limit-signal.mjs routing-check.json

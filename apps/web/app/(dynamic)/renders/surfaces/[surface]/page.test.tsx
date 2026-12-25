@@ -101,7 +101,7 @@ describe('render surface shell composition', () => {
     await renderSurface('library-work');
     const surface = await screen.findByTestId('library-surface');
     fireEvent.click(
-      within(surface).getAllByText('Take Me Over', { exact: true })[0]
+      within(surface).getAllByText('Night Ferry', { exact: true })[0]
     );
     const inspector = screen.getByTestId('library-work-render-inspector');
     fireEvent.click(within(inspector).getByRole('tab', { name: 'Files' }));
@@ -139,6 +139,22 @@ describe('render surface shell composition', () => {
       'src',
       '/img/demo-artists/ivo-lindqvist/first-frost.webp'
     );
+  });
+
+  it('renders the actual kit artboard for desktop and phone captures', async () => {
+    await renderSurface('library-kit-artboard');
+    expect(
+      await screen.findByRole('heading', { name: 'Spring retargeting kit' })
+    ).toBeInTheDocument();
+    const frames = within(
+      screen.getByRole('list', { name: 'Artboard Frames' })
+    ).getAllByRole('button', { name: /^Shot at row/ });
+    expect(frames).toHaveLength(4);
+    expect(
+      within(screen.getByRole('list', { name: 'Kit Elements' })).getAllByRole(
+        'listitem'
+      )
+    ).toHaveLength(4);
   });
 
   it('preserves the actual public header and footer for a marketing surface', async () => {

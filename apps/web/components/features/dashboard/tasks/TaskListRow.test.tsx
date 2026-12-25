@@ -1,9 +1,19 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  createDemoTask,
+  DEMO_PITCH_TASK,
+  DEMO_TASKS_NOW,
+  DEMO_TIDAL_TASK,
+} from '@/lib/tasks/fixtures/task-sections';
 import type { TaskView } from '@/lib/tasks/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { TaskListRow } from './TaskListRow';
+import {
+  TaskLineDensityContext,
+  TaskLineRow,
+  TaskListRow,
+} from './TaskListRow';
 
 const task: TaskView = {
   id: 'task-1',
@@ -85,5 +95,102 @@ describe('TaskListRow', () => {
 
     render(<TaskListRow task={task} onOpenRelease={vi.fn()} />);
     expect(screen.getByText('J-12')).toBeInTheDocument();
+  });
+});
+
+describe('TaskLineRow', () => {
+  it('is one line: circle, title, what it belongs to and when', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    const { container } = render(
+      <TaskLineRow
+        task={DEMO_PITCH_TASK}
+        variant='yours'
+        onOpen={onOpen}
+        now={DEMO_TASKS_NOW}
+      />
+    );
+
+    const row = screen.getByTestId('task-line-row-yours-pitch');
+    expect(row).toHaveClass('h-9');
+    expect(row).toHaveTextContent(
+      'Approve the pitch for First FrostFirst FrostToday'
+    );
+    expect(row).not.toHaveTextContent(/J-\d/);
+    expect(row.querySelector('[style*="background"]')).toBeNull();
+
+    await user.click(
+      screen.getByRole('button', { name: /Approve the pitch for First Frost/ })
+    );
+    expect(onOpen).toHaveBeenCalledWith(DEMO_PITCH_TASK);
+    await expectNoA11yViolations(container);
+  });
+
+  it('says what Jovie is doing instead of a due pill', () => {
+    render(
+      <TaskLineRow
+        task={DEMO_TIDAL_TASK}
+        variant='jovie'
+        onOpen={vi.fn()}
+        now={DEMO_TASKS_NOW}
+      />
+    );
+
+    expect(screen.getByTestId('task-line-row-jovie-tidal')).toHaveTextContent(
+      'Finding Night Ferry on TidalWorking on it'
+    );
+  });
+
+  it('truncates a very long title instead of wrapping', () => {
+    const title = 'Confirm the Copenhagen set time '.repeat(10).trim();
+    render(
+      <TaskLineRow
+        task={createDemoTask({ id: 'long', title, category: 'show' })}
+        variant='yours'
+        onOpen={vi.fn()}
+        now={DEMO_TASKS_NOW}
+      />
+    );
+
+    expect(screen.getByText(title)).toHaveClass('truncate');
+    expect(screen.getByText('Show')).toHaveClass('truncate');
+  });
+
+  it('drops what it belongs to beside an open task, keeping title and when', () => {
+    render(
+      <TaskLineDensityContext.Provider value='narrow'>
+        <TaskLineRow
+          task={DEMO_PITCH_TASK}
+          variant='yours'
+          onOpen={vi.fn()}
+          now={DEMO_TASKS_NOW}
+        />
+      </TaskLineDensityContext.Provider>
+    );
+
+    expect(screen.getByTestId('task-line-row-yours-pitch')).toHaveTextContent(
+      /^Approve the pitch for First FrostToday$/
+    );
+  });
+
+  it('keeps only the title in the sidebar index beside the global icons', () => {
+    render(
+      <TaskLineDensityContext.Provider value='index'>
+        <TaskLineRow
+          task={DEMO_PITCH_TASK}
+          variant='yours'
+          onOpen={vi.fn()}
+          now={DEMO_TASKS_NOW}
+        />
+      </TaskLineDensityContext.Provider>
+    );
+
+    const row = screen.getByTestId('task-line-row-yours-pitch');
+    expect(row).toHaveTextContent(/^Approve the pitch for First Frost$/);
+    // Row actions fade in on this row's hover or focus, not the sidebar's.
+    expect(row).toHaveClass('group');
+    // One row pitch with the global icons, so each row sits on an icon's line.
+    expect(row).toHaveClass('h-(--app-shell-sidebar-row-height)');
+    expect(row).not.toHaveClass('h-9');
   });
 });

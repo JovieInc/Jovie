@@ -9,6 +9,8 @@
  *  - omit dues that are too far in the past to be actionable
  */
 
+import { format } from 'date-fns';
+
 const MS_PER_DAY = 86_400_000;
 
 /** Years before this are treated as bad seed / epoch baselines. */
@@ -93,6 +95,37 @@ export function sanitizeTaskDueAt(
   const now = options?.now ?? new Date();
   if (!isActionableDue(due, now)) return null;
   return due;
+}
+
+export interface OverdueCandidate {
+  readonly status: string;
+  readonly dueAt: TaskDateInput;
+}
+
+/**
+ * One overdue rule for every surface: an open task whose sanitized due day
+ * is before today. Historical dues that `sanitizeTaskDueAt` drops never count.
+ */
+export function isTaskOverdue(
+  task: OverdueCandidate,
+  options?: { readonly now?: Date }
+): boolean {
+  if (task.status === 'done' || task.status === 'cancelled') return false;
+  const now = options?.now ?? new Date();
+  const due = sanitizeTaskDueAt(task.dueAt, { now });
+  if (!due) return false;
+  return due.toISOString().slice(0, 10) < format(now, 'yyyy-MM-dd');
+}
+
+export function countOverdueTasks(
+  tasks: Iterable<OverdueCandidate>,
+  options?: { readonly now?: Date }
+): number {
+  let total = 0;
+  for (const task of tasks) {
+    if (isTaskOverdue(task, options)) total++;
+  }
+  return total;
 }
 
 /** Safe ISO string for DueChip — handles Date objects and ISO strings. */

@@ -241,18 +241,30 @@ describe('DesktopAuthPage', () => {
       );
     });
     const qr = await screen.findByTestId('desktop-auth-qr');
-    expect(qr.querySelector('svg')).not.toBeNull();
+    await waitFor(() => expect(qr.querySelector('img')).not.toBeNull());
     expect(
       screen.getByText(
         'Finish signing in on your phone, then enter the code it shows.'
       )
     ).toBeInTheDocument();
-    expect(qr).toHaveFocus();
     expect(
       screen.queryByRole('button', { name: 'Open Browser Again' })
     ).not.toBeInTheDocument();
+    // The return code field sits beside the QR, so no detour is needed after
+    // the phone finishes; it takes focus so the code can be typed at once.
+    const input = screen.getByRole('textbox', {
+      name: 'Code From Your Browser',
+    });
+    expect(qr).toContainElement(input);
+    expect(input).toHaveFocus();
     expect(
-      screen.getByRole('button', { name: 'Enter A Code' })
+      screen.queryByRole('button', { name: 'Enter A Code' })
+    ).not.toBeInTheDocument();
+    const continueButton = screen.getByRole('button', { name: 'Continue' });
+    expect(continueButton).toHaveAttribute('data-auth-action', 'primary');
+    expect(continueButton).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Cancel Sign-in' })
     ).toBeInTheDocument();
 
     fireEvent.click(
@@ -264,20 +276,6 @@ describe('DesktopAuthPage', () => {
     expect(
       screen.getByRole('button', { name: 'Scan With Phone' })
     ).toHaveFocus();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Scan With Phone' }));
-    await screen.findByTestId('desktop-auth-qr');
-    fireEvent.click(screen.getByRole('button', { name: 'Enter A Code' }));
-    expect(
-      screen.getByRole('textbox', { name: 'Code From Your Browser' })
-    ).toHaveFocus();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Back To Sign-in Options' })
-    );
-    expect(
-      await screen.findByTestId('desktop-auth-options')
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Enter A Code' })).toHaveFocus();
   });
 
   it('keeps code entry and cancellation reachable when QR creation fails', async () => {
@@ -296,8 +294,9 @@ describe('DesktopAuthPage', () => {
       )
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Enter A Code' })
+      screen.getByRole('textbox', { name: 'Code From Your Browser' })
     ).toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel Sign-in' }));
     expect(closeDesktopAuthWindowMock).toHaveBeenCalledTimes(1);
   });

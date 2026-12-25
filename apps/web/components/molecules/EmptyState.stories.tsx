@@ -24,7 +24,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   args: {
-    heading: 'No Results Found',
+    heading: 'No results found',
     description: 'Try a different search or clear the current filters.',
     icon: <Search className='h-5 w-5' aria-hidden='true' />,
   },
@@ -32,7 +32,7 @@ export const Default: Story = {
 
 export const Workspace: Story = {
   args: {
-    heading: 'No Contacts Yet',
+    heading: 'No contacts yet',
     description: 'Add bookings, management, and press contacts.',
     presentation: 'workspace',
   },
@@ -45,11 +45,11 @@ export const Workspace: Story = {
 
 export const DisabledAction: Story = {
   args: {
-    heading: 'Preparing Contacts',
+    heading: 'Preparing contacts',
   },
   render: () => (
     <EmptyState
-      heading='Preparing Contacts'
+      heading='Preparing contacts'
       description='Your contacts will be ready shortly.'
       action={disabledAction}
     />
@@ -66,24 +66,22 @@ export const Quiet: Story = {
 // Stories with actions render JSX: Storybook's partial args cannot narrow the
 // action/actionSlot union (see DisabledAction).
 export const EmptyNoReleases: Story = {
-  args: { heading: 'No Releases Yet' },
+  args: { heading: 'Bring in your releases' },
   render: () => (
     <EmptyState
-      heading='No Releases Yet'
-      description='Connect Spotify to import your catalog.'
-      icon={<Inbox className='h-5 w-5' aria-hidden='true' />}
-      action={{ label: 'Connect Spotify', onClick: () => undefined }}
-      secondaryAction={{ label: 'Add manually', onClick: () => undefined }}
+      heading='Bring in your releases'
+      description='Jovie finds them on every service, with covers and credits.'
+      action={{ label: 'Find My Music', onClick: () => undefined }}
     />
   ),
 };
 
 export const ErrorLoadFailed: Story = {
-  args: { heading: 'Could Not Load Releases' },
+  args: { heading: 'Could not load releases' },
   render: () => (
     <EmptyState
       variant='error'
-      heading='Could Not Load Releases'
+      heading='Could not load releases'
       description='Check your connection and try again.'
       icon={<AlertTriangle className='h-5 w-5' aria-hidden='true' />}
       action={{ label: 'Try Again', onClick: () => undefined }}
@@ -93,7 +91,7 @@ export const ErrorLoadFailed: Story = {
 
 export const PartialHeadingOnly: Story = {
   args: {
-    heading: 'Nothing Here Yet',
+    heading: 'Nothing here yet',
   },
 };
 
@@ -105,7 +103,7 @@ export const LongContent: Story = {
   render: () => (
     <div className='w-80'>
       <EmptyState
-        heading='No Upcoming Shows Across Any Of Your Connected Ticketing Partners'
+        heading='No upcoming shows across any of your connected ticketing partners'
         description='When Bandsintown, Songkick or your own ticketing links publish a date, it appears here with venue, city and on-sale details so fans can buy tickets straight from your profile.'
         icon={<CalendarDays className='h-5 w-5' aria-hidden='true' />}
         action={{
@@ -125,7 +123,7 @@ export const LongContent: Story = {
 export const PermissionDenied: Story = {
   args: {
     variant: 'permission',
-    heading: 'Admins Only',
+    heading: 'Admins only',
     description: 'Ask a workspace admin to give you access to billing.',
     icon: <Lock className='h-5 w-5' aria-hidden='true' />,
   },

@@ -63,6 +63,7 @@ const SEED_ONLY_STEPS: ReadonlySet<ScriptStepId> = new Set([
   'instant_access',
   'golden_path_admitted',
   'waitlist',
+  'waitlist_signed_in',
 ]);
 
 /**

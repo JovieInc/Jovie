@@ -13,6 +13,7 @@ on:
   pull_request:
     paths:
       - scripts/smart-link-eval/build-corpus.mjs
+      - scripts/smart-link-eval/provider-retry.mjs
       - .github/workflows/smart-link-eval-record.yml
   workflow_dispatch:
 
@@ -56,6 +57,11 @@ jobs:
           key: smart-link-eval-corpus-${{ github.run_id }}
       - name: Record the engine's provider calls
         run: node scripts/smart-link-eval/run.mjs --live --record --no-fixture
+      # A 503 is a throttle, not a catalog answer. The recorder already retries
+      # and refuses to write one; this step is the check that should have
+      # caught a recording that still contains one.
+      - name: Fail if a MusicBrainz 503 was recorded
+        run: node scripts/smart-link-eval/provider-retry.mjs --check-recordings
       - name: Score offline (full, dev, holdout)
         # Reporting only: the committed baseline was set on placeholder
         # answers, so it is replaced once these real answers land.
@@ -74,6 +80,7 @@ jobs:
       # reachable), but they can read job logs: print each fixture gzipped and
       # base64-encoded between markers. Public catalog data only.
       - name: Print the refreshed fixtures for agent sessions
+        if: ${{ always() }}
         run: |
           for file in tracks recordings; do
             echo "::group::fixture ${file}.json"

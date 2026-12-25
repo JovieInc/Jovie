@@ -34,6 +34,7 @@ const {
   toCanonicalSentenceCase,
   toCanonicalTitleCase,
 } = require('./canonical-ui-label-casing-utils');
+const { isMarketingSurfaceFile } = require('./marketing-heading-casing');
 
 /**
  * @param {import('eslint').Rule.RuleContext} context
@@ -125,6 +126,9 @@ module.exports = {
     if (!isUiScopedFile(filename)) {
       return {};
     }
+    const headingCasing = isMarketingSurfaceFile(filename)
+      ? 'sentence'
+      : 'title';
 
     return {
       JSXElement(node) {
@@ -134,10 +138,20 @@ module.exports = {
         const staticChildren = collectStaticTextChildren(node.children);
         if (staticChildren.length === 0) return;
 
-        if (
-          TITLE_CASE_COMPONENTS.has(componentName) ||
-          HEADING_ELEMENTS.has(componentName)
-        ) {
+        if (HEADING_ELEMENTS.has(componentName)) {
+          for (const child of staticChildren) {
+            reportCasingViolation(
+              context,
+              child.node,
+              child.value,
+              headingCasing,
+              `<${componentName}>`
+            );
+          }
+          return;
+        }
+
+        if (TITLE_CASE_COMPONENTS.has(componentName)) {
           for (const child of staticChildren) {
             reportCasingViolation(
               context,

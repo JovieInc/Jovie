@@ -4,12 +4,10 @@ import ArtistNotificationsPage, {
   metadata,
 } from '@/app/(marketing)/artist-notifications/page';
 import { ARTIST_NOTIFICATIONS_COPY } from '@/data/artistNotificationsCopy';
-import { ARTIST_NOTIFICATIONS_SPEC_TILES } from '@/data/artistNotificationsFeatures';
 import { ARTIST_NOTIFICATIONS_SECTION_ORDER } from '@/data/artistNotificationsPageOrder';
 import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing/routeManifest';
 import { resolveMarketingRoutePolicy } from '@/lib/marketing/route-publication-policy';
 import { isSitemapIndexableMarketingRoute } from '@/lib/seo/sitemap-publication';
-import { segmentedAccessibleName } from '@/tests/utils/accessible-name';
 
 function expectArtistNotificationsSectionOrder() {
   const sectionTestIds = ARTIST_NOTIFICATIONS_SECTION_ORDER.map(
@@ -58,11 +56,11 @@ describe('ArtistNotificationsPage', () => {
     );
     expect(
       heroSection.getByRole('heading', {
-        name: segmentedAccessibleName('Reach listeners.', 'On autopilot.'),
+        name: 'Reach listeners. On autopilot.',
       })
     ).toBeInTheDocument();
     expect(
-      heroSection.getByRole('link', { name: 'Claim your page' })
+      heroSection.getByRole('link', { name: 'Claim Your Profile' })
     ).toHaveAttribute('href', '/start');
     expect(heroSection.queryByText('Capture once')).not.toBeInTheDocument();
 
@@ -100,12 +98,9 @@ describe('ArtistNotificationsPage', () => {
         'Subscribers go straight to the latest release.'
       )
     ).not.toBeInTheDocument();
-    expect(reactivationSection.queryAllByRole('article')).toHaveLength(
-      ARTIST_NOTIFICATIONS_COPY.reactivation.workflow.rows.length
-    );
-    for (const row of ARTIST_NOTIFICATIONS_COPY.reactivation.workflow.rows) {
-      expect(reactivationSection.getByText(row.trigger)).toBeInTheDocument();
-    }
+    expect(
+      reactivationSection.getByRole('img', { name: /Night Ferry is out now/ })
+    ).toBeInTheDocument();
     expect(
       reactivationSection.queryByText('Video Live')
     ).not.toBeInTheDocument();
@@ -122,23 +117,20 @@ describe('ArtistNotificationsPage', () => {
       })
     ).toBeInTheDocument();
     expect(
-      benefitsSection.getByText('New music gets another listening moment.')
-    ).toBeInTheDocument();
-    expect(
-      benefitsSection.getByText('Nearby shows get another ticket window.')
-    ).toBeInTheDocument();
-    expect(
-      benefitsSection.getByText('You stay close without writing blasts.')
+      benefitsSection.getByRole('img', { name: /Jovie profile: Get Updates/ })
     ).toBeInTheDocument();
 
     const specWallSection = within(
       screen.getByTestId('artist-notifications-section-spec-wall')
     );
-    for (const tile of ARTIST_NOTIFICATIONS_SPEC_TILES) {
-      expect(
-        specWallSection.getByRole('heading', { name: tile.title })
-      ).toBeInTheDocument();
-    }
+    expect(
+      specWallSection.getByRole('heading', {
+        name: 'The details that make notifications convert.',
+      })
+    ).toBeInTheDocument();
+    // One picture per section, never a grid of boxed tiles.
+    expect(specWallSection.getAllByRole('img')).toHaveLength(1);
+    expect(specWallSection.queryAllByRole('article')).toHaveLength(0);
     expect(
       specWallSection.queryByText('Power features')
     ).not.toBeInTheDocument();

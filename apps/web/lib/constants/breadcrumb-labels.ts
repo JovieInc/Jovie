@@ -14,6 +14,7 @@ export const BREADCRUMB_LABELS: Record<string, string> = {
   library: 'Work',
   releases: 'Releases',
   audience: 'Audience',
+  insights: 'Insights',
   earnings: 'Earnings',
   analytics: 'Analytics',
   chat: 'New Chat',

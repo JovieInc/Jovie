@@ -1,6 +1,8 @@
+import { lintOutreach } from '@jovie/copy';
 import { describe, expect, it } from 'vitest';
 import {
   type ColdArtifactFacts,
+  coldDraftFacts,
   composeColdSequence,
   ExistingRelationshipDraftError,
   isRecentRelease,
@@ -94,6 +96,22 @@ describe('composeColdSequence', () => {
         NOW
       ).steps[0]?.body.startsWith('Hey Ada,')
     ).toBe(true);
+  });
+
+  it('ends every step on exactly one yes/no ask under 90 words (JOV-17768)', () => {
+    for (const variant of [
+      facts(),
+      facts({ artifact: 'profile', latestRelease: null }),
+      facts({ firstName: 'Ada', platformCount: 1, releaseCount: 1 }),
+    ]) {
+      for (const step of composeColdSequence(variant, NOW).steps) {
+        const result = lintOutreach(step, { facts: coldDraftFacts(variant) });
+        expect(result.findings).toEqual([]);
+        expect(result.ask).toMatch(
+          /^(?:Checking you saw this\. |Last note from me\. )?(?:Still )?[Ww]ant\b.*\?$/
+        );
+      }
+    }
   });
 
   it('promises to stop in the last step', () => {

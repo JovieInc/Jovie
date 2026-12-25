@@ -271,6 +271,20 @@
       ]
     },
     {
+      "id": "door-availability",
+      "title": "Whether a user can see a door (capability, route, nav item)",
+      "owner": {
+        "kind": "file",
+        "ref": "apps/web/lib/availability/resolve.ts",
+        "note": "resolveAvailability() is the one decision (JOV-17788): doors in the generated baseline are grandfathered and stay available, any other door is hidden until the certification ledger certifies it, unknown doors fail closed, and entitlements apply on top. Regenerate the baseline with pnpm availability:baseline --write; never edit it by hand."
+      },
+      "derived": [
+        "apps/web/data/availability/availability-baseline.gen.json",
+        "apps/web/lib/availability/provider.ts",
+        "apps/web/lib/availability/server.ts"
+      ]
+    },
+    {
       "id": "positioning-lines",
       "title": "Positioning lines per surface (one-liner, what-we-build, deck title, heroes, bios)",
       "owner": {

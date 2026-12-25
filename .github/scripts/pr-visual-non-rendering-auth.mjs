@@ -47,4 +47,8 @@ export const AUTH_DATA_FILES = [
   'apps/web/lib/onboarding/finished-interview.server.ts',
   'apps/web/lib/waitlist/approval.ts',
   'apps/web/lib/waitlist/paid-admission.ts',
+  // JOV-17917: the send-code bot check reads a header and writes an analytics
+  // row after the response; the token marker is a string. No markup.
+  'apps/web/lib/auth/otp-send-bot-check.ts',
+  'apps/web/lib/turnstile/unverified-token.ts',
 ];

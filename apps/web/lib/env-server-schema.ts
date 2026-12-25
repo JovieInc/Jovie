@@ -5,6 +5,7 @@ import {
   sessionSecretSchema,
 } from './env-configuration-policy';
 import { commerceServerEnvSchema } from './env-server-schema-commerce';
+import { storageServerEnvSchema } from './env-server-schema-storage';
 import {
   ovieSummerEveDeploymentOriginSchema,
   ovieSummerEveExpectedDeploymentIdSchema,
@@ -162,12 +163,7 @@ export const ServerEnvSchema = z.object({
   // Bandsintown configuration
   BANDSINTOWN_APP_ID: z.string().optional(),
 
-  // Vercel Blob — production/preview authenticate via OIDC
-  // (VERCEL_OIDC_TOKEN + BLOB_STORE_ID); the static token is the local-dev
-  // fallback only.
-  BLOB_READ_WRITE_TOKEN: z.string().optional(),
-  BLOB_STORE_ID: z.string().optional(),
-  BLOB_WEBHOOK_PUBLIC_KEY: z.string().optional(),
+  ...storageServerEnvSchema.shape,
   SUMMER_BOTTLENECK_PRODUCER_SIGNING_PRIVATE_KEY: z.string().optional(),
   SUMMER_BOTTLENECK_PRODUCER_SIGNING_KEY_ID: z.string().optional(),
   OVIE_SUMMER_FOUNDER_APP_USER_ID: z.string().uuid().optional(),
@@ -604,6 +600,10 @@ export const ENV_KEYS = [
   'BLOB_READ_WRITE_TOKEN',
   'BLOB_STORE_ID',
   'BLOB_WEBHOOK_PUBLIC_KEY',
+  'TELEPROMPTER_R2_ENDPOINT',
+  'TELEPROMPTER_R2_BUCKET',
+  'TELEPROMPTER_R2_ACCESS_KEY_ID',
+  'TELEPROMPTER_R2_SECRET_ACCESS_KEY',
   'SUMMER_BOTTLENECK_PRODUCER_SIGNING_PRIVATE_KEY',
   'SUMMER_BOTTLENECK_PRODUCER_SIGNING_KEY_ID',
   'OVIE_SUMMER_FOUNDER_APP_USER_ID',

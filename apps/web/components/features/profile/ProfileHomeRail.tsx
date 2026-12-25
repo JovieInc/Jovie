@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useMemo } from 'react';
+import { memo, type ReactNode, useMemo } from 'react';
 import type { ProfileRenderMode } from '@/features/profile/contracts';
 import type { ProfilePrimaryActionCardRelease } from '@/features/profile/ProfilePrimaryActionCard';
 import {
@@ -27,6 +27,7 @@ import {
 } from './pac/ProfilePacCard';
 import type { PublicRelease } from './releases/types';
 import { usePacEvents } from './usePacEvents';
+import { ReleasesView } from './views/ReleasesView';
 
 interface ProfileHomeRailProps {
   readonly artist: Artist;
@@ -53,6 +54,11 @@ interface ProfileHomeRailProps {
   readonly pacArtPriority?: boolean;
   /** Rotating accent for the featured Listen card (mode-card-accent.ts). */
   readonly featuredAccent?: ProfileCardAccentAssignment;
+  /**
+   * Replaces More Releases with the next tab's content under the featured
+   * card, given the featured release so it is not listed twice (JOV-17936).
+   */
+  readonly renderTrailing?: (featuredSlug: string | null) => ReactNode;
 }
 
 function getUpcomingTourDates(
@@ -75,12 +81,22 @@ function getUpcomingTourDates(
     );
 }
 
+/** Releases listed under the featured card on Home (JOV-17936). */
+export const HOME_MORE_RELEASES_LIMIT = 3;
+
+function getReleaseTime(release: PublicRelease): number {
+  const parsed = release.releaseDate ? Date.parse(release.releaseDate) : 0;
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 /**
- * Editorial surface (JOV-6199, JOV-7123): Home is one curated card — the
- * featured PAC — not a catalog stack. The PAC's state machine resolves the
- * subject per visitor (release, merch, next show, tip, listen, capture), so
- * no secondary card carousel follows it. The full catalog lives on the Music
- * destination and fan capture lives inside the card's prompt state.
+ * Editorial surface (JOV-6199, JOV-7123): Home leads with one curated card,
+ * the featured PAC. The PAC's state machine resolves the subject per visitor
+ * (release, merch, next show, tip, listen, capture). When the artist has more
+ * than one release, the next few follow right under the card as rows, so the
+ * card never floats over an empty band (JOV-17936). The full catalog lives
+ * on the Music destination and fan capture lives inside the card's prompt
+ * state.
  */
 export const ProfileHomeRail = memo(function ProfileHomeRail({
   artist,
@@ -99,6 +115,7 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
   hasTip = false,
   pacArtPriority = false,
   featuredAccent,
+  renderTrailing,
 }: Readonly<ProfileHomeRailProps>) {
   // PAC instrumentation (spec §8): pac_exposure fires when the card is ≥50%
   // visible, once per state per session, keyed to the visitor's variant.
@@ -107,7 +124,7 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
     assignment: profilePacAssignment,
     enabled: renderMode !== 'preview',
   });
-  // Re-evaluate visibility at the release boundary so the card's "Drops in"
+  // Re-evaluate visibility at the release boundary so the card's "Launches in"
   // chrome transitions to "Out Now" when the release drops, even if the
   // page was served from a stale ISR cache.
   const now = useReleaseAwareNow(latestRelease?.releaseDate);
@@ -185,14 +202,25 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
   const hasPacSubject = Boolean(
     pacRelease || merchCards[0] || pacNextShow || hasTip
   );
+  const featuredSlug = hasPacSubject ? (pacRelease?.slug ?? null) : null;
+  const moreReleases = useMemo(
+    () =>
+      releases
+        .filter(release => release.slug !== '' && release.slug !== featuredSlug)
+        .sort((left, right) => getReleaseTime(right) - getReleaseTime(left))
+        .slice(0, HOME_MORE_RELEASES_LIMIT),
+    [featuredSlug, releases]
+  );
+  const showMoreReleases =
+    !renderTrailing && renderMode !== 'preview' && moreReleases.length > 0;
 
-  // Pen parity (Tim, 2026-09-26/28): the featured editorial card is the only
-  // card surface under the identity header — it replaces the highlights
-  // carousel in place rather than stacking above it.
+  // Pen parity (Tim, 2026-09-26/28): the featured editorial card is the one
+  // card surface under the tabs. It replaced the highlights carousel; the
+  // releases after it are rows, not a second card stack.
   return (
     <div
       ref={exposureRef}
-      className='flex min-h-0 min-w-0 flex-1 flex-col gap-4 md:mx-auto md:w-full'
+      className='flex min-w-0 shrink-0 flex-col gap-6 md:mx-auto md:w-full md:max-w-(--profile-featured-max-width)'
       data-testid='profile-home-rail'
     >
       <h2 className='sr-only'>Profile Highlights From {artist.name}</h2>
@@ -214,6 +242,30 @@ export const ProfileHomeRail = memo(function ProfileHomeRail({
           captureEnabled={captureEnabled}
         />
       ) : null}
+      {showMoreReleases ? (
+        <section
+          aria-labelledby='profile-home-more-releases-heading'
+          className='min-w-0'
+          data-testid='profile-home-more-releases'
+        >
+          <h3
+            id='profile-home-more-releases-heading'
+            className='text-balance px-4 pb-2 text-app font-medium leading-5 text-on-media/65'
+          >
+            More Releases
+          </h3>
+          <ReleasesView
+            releases={moreReleases}
+            artistId={artist.id}
+            artistHandle={artist.handle}
+            artistName={artist.name}
+            routeTab='home'
+            showLatestBadge={false}
+            dataTestId='profile-home-more-releases-list'
+          />
+        </section>
+      ) : null}
+      {renderTrailing?.(featuredSlug)}
     </div>
   );
 });

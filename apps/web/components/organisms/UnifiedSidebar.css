@@ -58,24 +58,6 @@
   color: rgb(var(--sidebar-rail-glyph));
 }
 
-[data-pen-sidebar] .sidebar-pen-header-home a.sidebar-pen-header-home-link {
-  display: inline-flex;
-  height: var(--sidebar-action-height);
-  align-items: center;
-  padding-inline: var(--space-2);
-  border-radius: var(--app-shell-control-radius);
-  color: rgb(var(--sidebar-rail-ink));
-  font-size: var(--text-app);
-  font-weight: var(--font-weight-nav);
-  letter-spacing: -0.01em;
-}
-
-[data-pen-sidebar]
-  .sidebar-pen-header-home
-  a.sidebar-pen-header-home-link:hover {
-  background: rgb(var(--sidebar-rail-hover));
-}
-
 [data-pen-sidebar]
   :is(.sidebar-pen-header-toggle button, .sidebar-pen-header-bell a):hover {
   color: rgb(var(--sidebar-rail-ink));
@@ -246,4 +228,69 @@
 
 .group[data-collapsible="icon"] .sidebar-pen-settings-group [aria-expanded] {
   grid-template-columns: 1fr;
+}
+
+/*
+ * Contextual index (JOV-17988 pilot): the global nav keeps the folded rail's
+ * icon column beside a page's list, inside the open sidebar's footprint.
+ */
+[data-pen-sidebar] [data-sidebar-contextual-rail] .sidebar-pen-chat {
+  width: var(--space-10);
+  margin-inline: auto;
+}
+
+[data-pen-sidebar]
+  [data-sidebar-contextual-rail]
+  :is(.sidebar-pen-label, kbd, .sidebar-pen-settings-search) {
+  display: none;
+}
+
+[data-pen-sidebar]
+  [data-sidebar-contextual-rail]
+  :is(.sidebar-pen-nav [data-nav-section="primary"], .sidebar-pen-entry) {
+  padding-inline: 0;
+}
+
+[data-sidebar-contextual-index] {
+  --sidebar-contextual-edge: calc(
+    (var(--sidebar-width-icon) - var(--space-10)) /
+    2
+  );
+  --sidebar-contextual-icon-column: calc(
+    var(--sidebar-width-icon) -
+    2 *
+    var(--sidebar-contextual-edge)
+  );
+  --sidebar-contextual-text-start: calc(
+    var(--sidebar-width-icon) +
+    var(--space-2) -
+    var(--sidebar-contextual-edge)
+  );
+}
+
+/* The field's text starts where the list's rows start. */
+[data-sidebar-contextual-search] input {
+  padding-inline-start: var(--sidebar-contextual-text-start);
+}
+
+/* One row pitch for icons and rows: no gap between Chat and the rest. */
+[data-pen-sidebar]
+  [data-sidebar-contextual-rail]
+  .sidebar-pen-nav
+  [data-sidebar="group-content"] {
+  padding-top: 0;
+}
+
+/* The list scrolls, so focus rings draw inside rows instead of being cut. */
+[data-sidebar-contextual-list] :focus-visible {
+  --tw-ring-inset: inset;
+}
+
+[data-sidebar-contextual-list] {
+  --app-shell-content-surface: var(--color-sidebar);
+  scrollbar-width: none;
+}
+
+[data-sidebar-contextual-list]::-webkit-scrollbar {
+  display: none;
 }

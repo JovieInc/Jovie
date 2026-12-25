@@ -46,6 +46,8 @@ export const APP_ROUTES = {
   CONTACTS: '/app/contacts',
   /** Audience context inside the Contacts workspace. */
   CONTACTS_AUDIENCE: '/app/contacts?tab=audience',
+  /** The full audience table, anonymous visitors included. */
+  CONTACTS_AUDIENCE_LIST: '/app/contacts?tab=audience&list=all',
   /** Audience insights inside the Contacts workspace. */
   CONTACTS_INSIGHTS: '/app/contacts?tab=insights',
   RELEASES: '/app/releases',

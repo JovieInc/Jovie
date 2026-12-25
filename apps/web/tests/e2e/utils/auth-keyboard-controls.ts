@@ -27,7 +27,8 @@ export async function captureKeyboardControls(
     'a[href], button:not([disabled]), input:not([disabled])'
   );
   const idle = await readFocusPaint(controls);
-  expect(idle.length).toBeGreaterThanOrEqual(7);
+  // Sign-in step one: Google, Apple, email, Trouble, Terms, Privacy (Pen odZZY).
+  expect(idle.length).toBeGreaterThanOrEqual(6);
   const reached = new Set<number>();
   // Safari's default Tab policy skips links and buttons. Option–Tab
   // traverses all controls without changing the browser's preferences.

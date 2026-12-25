@@ -57,6 +57,8 @@ interface ClaimResponse {
   readonly claimed?: number;
   readonly conversationId?: string;
   readonly retryAfterWebhook?: boolean;
+  /** Signup checks gave no answer yet; nothing was recorded. */
+  readonly admissionPending?: boolean;
   readonly alreadyClaimed?: boolean;
   readonly errorCode?: string;
   readonly profileError?: { readonly errorCode: string };
@@ -225,7 +227,10 @@ export function useOnboardingClaim(
         return;
       }
 
-      if (body.retryAfterWebhook && attempt < MAX_RETRIES) {
+      if (
+        (body.retryAfterWebhook || body.admissionPending) &&
+        attempt < MAX_RETRIES
+      ) {
         setStatus('retry-after-webhook');
         retryTimerId = setTimeout(() => {
           retryTimerId = null;

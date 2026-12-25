@@ -8,14 +8,64 @@ import {
   PREPARE_MERGED,
   SOURCE_CONTRACT_ROLE,
 } from './source-validation-migration-constants.test-support.mjs';
+
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
+const RESOLVE_BASE = String.raw`set -euo pipefail
+fail() { echo "::error title=Source base unresolved::$*" >&2; exit 1; }
+[[ "$SOURCE_HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_HEAD_SHA" != 0000000000000000000000000000000000000000 ]] || fail 'an exact source head is required'
+[[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || fail 'a pull request number is required'
+[[ -n "$SOURCE_REPOSITORY_URL" ]] || fail 'the source repository is required'
+base_ref="refs/heads/$TARGET_BASE_REF"
+head_ref="refs/pull/$PR_NUMBER/head"
+git check-ref-format "$base_ref" || fail 'the target branch is invalid'
+# GitHub can advertise refs/pull/N/head seconds after the push event.
+# Read both refs together, at most five times, until the exact head
+# appears; a replaced head never appears and fails on the last read.
+for delay in 2 4 8 12 0; do
+  refs="$(git ls-remote --exit-code --refs -- "$SOURCE_REPOSITORY_URL" "$base_ref" "$head_ref")" || fail 'the live source/base refs are unavailable'
+  awk -v base="$base_ref" -v head="$head_ref" 'NF != 2 || ($2 != base && $2 != head) { exit 1 }' <<<"$refs" || fail 'the ref advertisement is malformed'
+  base_sha="$(awk -v ref="$base_ref" '$2 == ref { print $1 }' <<<"$refs")"
+  live_head="$(awk -v ref="$head_ref" '$2 == ref { print $1 }' <<<"$refs")"
+  [[ "$base_sha" =~ ^[0-9a-f]{40}$ && "$base_sha" != 0000000000000000000000000000000000000000 ]] || fail 'the live base is missing or ambiguous'
+  [[ "$live_head" != "$SOURCE_HEAD_SHA" ]] || break
+  (( delay > 0 )) || fail "the live PR head no longer matches this run (advertised: ${'${'}live_head:-none})"
+  echo "PR head ref advertises ${'${'}live_head:-none}, not $SOURCE_HEAD_SHA; reading again."
+  sleep "$delay"
+done
+printf 'sha=%s\n' "$base_sha" >> "$GITHUB_OUTPUT"
+echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA."
+`;
+
+/** The resolver before JOV-17862, accepted only from a main that still has it. */
+const READ_ONCE_RESOLVE_BASE = String.raw`set -euo pipefail
+fail() { echo "::error title=Source base unresolved::$*" >&2; exit 1; }
+[[ "$SOURCE_HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_HEAD_SHA" != 0000000000000000000000000000000000000000 ]] || fail 'an exact source head is required'
+[[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || fail 'a pull request number is required'
+[[ -n "$SOURCE_REPOSITORY_URL" ]] || fail 'the source repository is required'
+base_ref="refs/heads/$TARGET_BASE_REF"
+head_ref="refs/pull/$PR_NUMBER/head"
+git check-ref-format "$base_ref" || fail 'the target branch is invalid'
+refs="$(git ls-remote --exit-code --refs -- "$SOURCE_REPOSITORY_URL" "$base_ref" "$head_ref")" || fail 'the live source/base refs are unavailable'
+awk -v base="$base_ref" -v head="$head_ref" 'NF != 2 || ($2 != base && $2 != head) { exit 1 }' <<<"$refs" || fail 'the ref advertisement is malformed'
+base_sha="$(awk -v ref="$base_ref" '$2 == ref { print $1 }' <<<"$refs")"
+live_head="$(awk -v ref="$head_ref" '$2 == ref { print $1 }' <<<"$refs")"
+[[ "$base_sha" =~ ^[0-9a-f]{40}$ && "$base_sha" != 0000000000000000000000000000000000000000 ]] || fail 'the live base is missing or ambiguous'
+[[ "$live_head" == "$SOURCE_HEAD_SHA" ]] || fail 'the live PR head no longer matches this run'
+printf 'sha=%s\n' "$base_sha" >> "$GITHUB_OUTPUT"
+echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA."
+`;
+
 /** One immutable live base is an owned migration; require its full resolver
  * and every binding before comparing the old job objects below.
  * @param {Workflow} workflow
+ * @param {{ requireHeadRefRetry?: boolean }} [options]
  */
-export function normalizePinnedBase(workflow) {
+export function normalizePinnedBase(workflow, options = {}) {
   const source = workflow.jobs['source-base'];
   if (!source) return;
+  const retries =
+    options.requireHeadRefRetry === true ||
+    source.steps[0].run !== READ_ONCE_RESOLVE_BASE;
   assert.deepEqual(
     {
       ...source,
@@ -48,23 +98,7 @@ export function normalizePinnedBase(workflow) {
   );
   assert.equal(
     source.steps[0].run,
-    String.raw`set -euo pipefail
-fail() { echo "::error title=Source base unresolved::$*" >&2; exit 1; }
-[[ "$SOURCE_HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_HEAD_SHA" != 0000000000000000000000000000000000000000 ]] || fail 'an exact source head is required'
-[[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || fail 'a pull request number is required'
-[[ -n "$SOURCE_REPOSITORY_URL" ]] || fail 'the source repository is required'
-base_ref="refs/heads/$TARGET_BASE_REF"
-head_ref="refs/pull/$PR_NUMBER/head"
-git check-ref-format "$base_ref" || fail 'the target branch is invalid'
-refs="$(git ls-remote --exit-code --refs -- "$SOURCE_REPOSITORY_URL" "$base_ref" "$head_ref")" || fail 'the live source/base refs are unavailable'
-awk -v base="$base_ref" -v head="$head_ref" 'NF != 2 || ($2 != base && $2 != head) { exit 1 }' <<<"$refs" || fail 'the ref advertisement is malformed'
-base_sha="$(awk -v ref="$base_ref" '$2 == ref { print $1 }' <<<"$refs")"
-live_head="$(awk -v ref="$head_ref" '$2 == ref { print $1 }' <<<"$refs")"
-[[ "$base_sha" =~ ^[0-9a-f]{40}$ && "$base_sha" != 0000000000000000000000000000000000000000 ]] || fail 'the live base is missing or ambiguous'
-[[ "$live_head" == "$SOURCE_HEAD_SHA" ]] || fail 'the live PR head no longer matches this run'
-printf 'sha=%s\n' "$base_sha" >> "$GITHUB_OUTPUT"
-echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA."
-`
+    retries ? RESOLVE_BASE : READ_ONCE_RESOLVE_BASE
   );
   const ready = workflow.jobs.ready;
   assert.deepEqual(ready.needs, [

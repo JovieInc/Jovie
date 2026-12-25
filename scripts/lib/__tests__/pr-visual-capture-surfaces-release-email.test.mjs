@@ -20,6 +20,24 @@ describe('release email server files', () => {
   });
 });
 
+describe('email suppression visual routing', () => {
+  it('bounce handling and suppression rows draw nothing; a neighbor still needs evidence', () => {
+    const files = [
+      'apps/web/app/api/webhooks/resend/event-effects.ts',
+      'apps/web/lib/notifications/suppression.ts',
+    ];
+    expect(routeChangedFiles(files)).toMatchObject({
+      shouldReview: false,
+      reason: 'no-ui-change',
+    });
+    const file = 'apps/web/lib/notifications/SuppressionPreview.tsx';
+    expect(routeChangedFiles([...files, file])).toMatchObject({
+      shouldReview: true,
+      missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  });
+});
+
 describe('switched-off plan promises', () => {
   it('skips the switch and offer sentences; the page that lists them still paints', () => {
     const data = [
@@ -116,5 +134,29 @@ describe('claim invite and recovery email visual routing', () => {
       review_status: 'unavailable',
       missingCoverage: [{ file, reason: 'unsupported-surface' }],
     });
+  });
+});
+
+describe('signup admission visual routing (JOV-17805)', () => {
+  const files = [
+    'apps/web/components/features/onboarding/useOnboardingClaim.ts',
+    'apps/web/lib/acquisition/eligibility-refresh.server.ts',
+    'apps/web/lib/onboarding/claim-waitlist-receipt.ts',
+    'apps/web/lib/waitlist/access-request.ts',
+    'apps/web/app/waitlist/ReturningAdmissionCheck.tsx',
+    'apps/web/lib/waitlist/cohort-learnings.ts',
+    'apps/web/lib/waitlist/held-admission.ts',
+  ];
+
+  it('uses functional evidence for the decision; the claim screen still paints', () => {
+    expect(routeChangedFiles(files)).toMatchObject({
+      shouldReview: false,
+      reason: 'no-ui-change',
+    });
+    const shell = 'apps/web/components/features/onboarding/OnboardingShell.tsx';
+    expect(routeChangedFiles([...files, shell])).toEqual(
+      routeChangedFiles([shell])
+    );
+    expect(routeChangedFiles([shell]).shouldReview).toBe(true);
   });
 });

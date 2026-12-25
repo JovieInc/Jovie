@@ -35,6 +35,12 @@ interface SkeletonRowProps {
   readonly height?: string;
 
   /**
+   * Row opacity, used to fade placeholder rows down the page.
+   * @default 1
+   */
+  readonly opacity?: number;
+
+  /**
    * Additional CSS classes
    */
   readonly className?: string;
@@ -50,6 +56,7 @@ export function SkeletonRow({
   columns,
   columnConfig,
   height = layoutStability.skeletonRowHeight,
+  opacity,
   className,
 }: Readonly<SkeletonRowProps>) {
   const columnKeys = useMemo(
@@ -60,7 +67,7 @@ export function SkeletonRow({
   return (
     <tr
       className={cn(presets.tableRow, 'pointer-events-none', className)}
-      style={{ height }}
+      style={{ height, opacity }}
     >
       {columnKeys.map((key, index) => {
         const config = columnConfig?.[index];

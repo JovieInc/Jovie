@@ -1,5 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-http';
+import { DEFAULT_DEV_TEST_AUTH_EMAILS } from '@/lib/auth/dev-test-auth-identity';
+import { DEV_TEST_AUTH_PERSONA_PROFILES } from '@/lib/auth/dev-test-auth-persona-profiles';
 import type { DevTestAuthPersona } from '@/lib/auth/dev-test-auth-types';
 import {
   DEFAULT_TEST_AVATAR_URL,
@@ -10,29 +12,6 @@ import {
   getDeterministicTestClerkId,
   setActiveProfileForUser,
 } from '@/lib/testing/test-user-provision.server';
-
-const DEFAULT_CREATOR_EMAIL = 'browse+clerk_test@jov.ie';
-const DEFAULT_CREATOR_USERNAME = 'browse-test-user';
-const DEFAULT_CREATOR_FULL_NAME = 'Browse Test User';
-const DEFAULT_CREATOR_BIO =
-  'Stable creator profile for local browse QA and dashboard verification.';
-const DEFAULT_CREATOR_VENMO = 'browse-test-user';
-
-const DEFAULT_READY_CREATOR_EMAIL = 'browse-ready+clerk_test@jov.ie';
-const DEFAULT_READY_CREATOR_USERNAME = 'browse-ready-user';
-const DEFAULT_READY_CREATOR_FULL_NAME = 'Browse Ready User';
-const DEFAULT_READY_CREATOR_BIO =
-  'Stable creator profile with a publishable baseline for perf measurement.';
-const DEFAULT_READY_CREATOR_VENMO = 'browse-ready-user';
-const DEFAULT_READY_CREATOR_SPOTIFY_URL =
-  'https://open.spotify.com/artist/4NHQUkpP4uKj7LKEMstSxN';
-
-const DEFAULT_ADMIN_EMAIL = 'browse-admin+clerk_test@jov.ie';
-const DEFAULT_ADMIN_USERNAME = 'browse-admin-user';
-const DEFAULT_ADMIN_FULL_NAME = 'Browse Admin';
-const DEFAULT_ADMIN_BIO =
-  'Stable admin profile for local perf checks and admin-shell QA.';
-const DEFAULT_ADMIN_VENMO = 'browse-admin-user';
 
 interface PersonaSeedConfig {
   readonly persona: DevTestAuthPersona;
@@ -85,63 +64,32 @@ function splitFullName(fullName: string) {
 function resolvePersonaSeedConfig(
   persona: DevTestAuthPersona
 ): PersonaSeedConfig {
-  if (persona === 'admin') {
-    const fullName = DEFAULT_ADMIN_FULL_NAME;
-    const { firstName, lastName } = splitFullName(fullName);
-
-    return {
-      persona,
-      email: DEFAULT_ADMIN_EMAIL,
-      username: DEFAULT_ADMIN_USERNAME,
-      fullName,
-      firstName,
-      lastName,
-      isAdmin: true,
-      bio: DEFAULT_ADMIN_BIO,
-      venmoHandle: DEFAULT_ADMIN_VENMO,
-      spotifyUrl: null,
-    };
-  }
-
-  if (persona === 'creator-ready') {
-    const fullName = DEFAULT_READY_CREATOR_FULL_NAME;
-    const { firstName, lastName } = splitFullName(fullName);
-
-    return {
-      persona,
-      email: DEFAULT_READY_CREATOR_EMAIL,
-      username: DEFAULT_READY_CREATOR_USERNAME,
-      fullName,
-      firstName,
-      lastName,
-      isAdmin: false,
-      bio: DEFAULT_READY_CREATOR_BIO,
-      venmoHandle: DEFAULT_READY_CREATOR_VENMO,
-      spotifyUrl: DEFAULT_READY_CREATOR_SPOTIFY_URL,
-    };
-  }
-
-  const fullName = DEFAULT_CREATOR_FULL_NAME;
-  const { firstName, lastName } = splitFullName(fullName);
+  const profile = DEV_TEST_AUTH_PERSONA_PROFILES[persona];
+  const { firstName, lastName } = splitFullName(profile.fullName);
 
   return {
     persona,
-    email: DEFAULT_CREATOR_EMAIL,
-    username: DEFAULT_CREATOR_USERNAME,
-    fullName,
+    email: DEFAULT_DEV_TEST_AUTH_EMAILS[persona],
+    username: profile.username,
+    fullName: profile.fullName,
     firstName,
     lastName,
-    isAdmin: false,
-    bio: DEFAULT_CREATOR_BIO,
-    venmoHandle: DEFAULT_CREATOR_VENMO,
-    spotifyUrl: null,
+    isAdmin: persona === 'admin',
+    bio: profile.bio,
+    venmoHandle: profile.venmoHandle,
+    spotifyUrl: profile.spotifyUrl,
   };
 }
 
 export function resolveDevTestAuthPersona(
   value: string | null | undefined
 ): DevTestAuthPersona | null {
-  if (value === 'creator' || value === 'creator-ready' || value === 'admin') {
+  if (
+    value === 'creator' ||
+    value === 'creator-ready' ||
+    value === 'creator-heavy' ||
+    value === 'admin'
+  ) {
     return value;
   }
 
@@ -160,7 +108,7 @@ export async function ensureDevTestAuthPersona(
     name: config.fullName,
     userStatus: 'active',
     isAdmin: config.isAdmin,
-    ...(persona === 'creator-ready'
+    ...(persona === 'creator-ready' || persona === 'creator-heavy'
       ? { plan: 'pro' as const, isPro: true, billingUpdatedAt: new Date() }
       : {}),
   });

@@ -1,6 +1,6 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
-# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main under GitHub environment "Production – jovie". Signs in only as the returning prodcert canary (browse-ready+clerk_test@jov.ie), records one fake-camera studio take and deletes it in the same run. Doppler jovie-web/prd secrets are scoped per step (DATABASE_URL, BETTER_AUTH_SECRET and CRON_SECRET for the walk, BLOB_READ_WRITE_TOKEN for the count-only usage readout). No deploy, alias, merge, flag or GitHub mutation.
+# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main under GitHub environment "Production – jovie". Signs in only as the returning prodcert canary (browse-ready+clerk_test@jov.ie), records one fake-camera studio take and deletes it in the same run. Doppler jovie-web/prd secrets are scoped per step (DATABASE_URL, BETTER_AUTH_SECRET and CRON_SECRET for the walk, CRON_SECRET for the totals-only usage readout). No deploy, alias, merge, flag or GitHub mutation.
 # removal-trigger: Fold into the production golden-path certification run once it walks the studio flow itself.
 name: Teleprompter Prod Smoke
 
@@ -47,10 +47,13 @@ jobs:
           set -euo pipefail
           test -n "${DOPPLER_TOKEN:-}"
           doppler run --project jovie-web --config prd \
-            --only-secrets=BLOB_READ_WRITE_TOKEN \
-            --no-fallback -- env -u DOPPLER_TOKEN \
-              node scripts/golden-path-walk/teleprompter-usage.mjs \
-            | tee "$RUNNER_TEMP/teleprompter-usage.json"
+            --only-secrets=CRON_SECRET \
+            --no-fallback -- env -u DOPPLER_TOKEN bash -euo pipefail -c '
+              printf "authorization: Bearer %s" "$CRON_SECRET" |
+                curl --fail-with-body --silent --show-error --max-time 30 \
+                  --header @- \
+                  https://jov.ie/api/internal/teleprompter-takes/usage
+            ' | tee "$RUNNER_TEMP/teleprompter-usage.json"
           {
             echo '### Studio usage'
             echo '```json'
@@ -59,6 +62,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Record a studio take as the returning canary
+        if: ${{ !cancelled() }}
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
           FLOW: ./flow-teleprompter.mjs

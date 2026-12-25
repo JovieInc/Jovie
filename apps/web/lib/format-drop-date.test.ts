@@ -48,16 +48,16 @@ describe('dropDateMeta', () => {
     expect(out.label).not.toMatch(/^\d{4,}d ago$/u);
   });
 
-  it('formats inside-a-week future as Drops in Nd with soon tone', () => {
+  it('formats inside-a-week future as Launches in Nd with soon tone', () => {
     expect(dropDateMeta('2026-04-30T12:00:00Z', NOW)).toEqual({
-      label: 'Drops in 5d',
+      label: 'Launches in 5d',
       tone: 'soon',
     });
   });
 
-  it('formats inside-a-month future as Drops in Nd with future tone', () => {
+  it('formats inside-a-month future as Launches in Nd with future tone', () => {
     expect(dropDateMeta('2026-05-15T12:00:00Z', NOW)).toEqual({
-      label: 'Drops in 20d',
+      label: 'Launches in 20d',
       tone: 'future',
     });
   });
@@ -65,7 +65,7 @@ describe('dropDateMeta', () => {
   it('falls back to localised absolute date past a month', () => {
     const out = dropDateMeta('2026-07-01T12:00:00Z', NOW);
     expect(out.tone).toBe('future');
-    expect(out.label).toMatch(/^Drops Jul/);
+    expect(out.label).toMatch(/^Launches Jul/);
   });
 
   it('returns empty label with future tone for invalid date input', () => {

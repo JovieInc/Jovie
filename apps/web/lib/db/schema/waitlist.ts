@@ -11,7 +11,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { waitlistInviteStatusEnum, waitlistStatusEnum } from './enums';
 // eslint-disable-next-line import/no-cycle -- mutual reference with profiles schema
 import { creatorProfiles } from './profiles';
@@ -180,9 +179,6 @@ export const waitlistSettings = pgTable(
   })
 );
 
-// Schema validations
-export const insertWaitlistEntrySchema = createInsertSchema(waitlistEntries);
-export const selectWaitlistEntrySchema = createSelectSchema(waitlistEntries);
 // What a person said they want, objected to, or already uses, captured at the
 // decision point in their words (JOV-6655). Evidence pointer (`sourceTurnId`)
 // references a canonical turn id — never a raw transcript.
@@ -212,18 +208,6 @@ export const capabilityWants = pgTable(
     kindIndex: index('idx_capability_wants_kind').on(table.kind),
   })
 );
-
-export const insertWaitlistAuditLogSchema =
-  createInsertSchema(waitlistAuditLogs);
-export const selectWaitlistAuditLogSchema =
-  createSelectSchema(waitlistAuditLogs);
-
-export const insertWaitlistInviteSchema = createInsertSchema(waitlistInvites);
-export const selectWaitlistInviteSchema = createSelectSchema(waitlistInvites);
-export const insertWaitlistSettingsSchema =
-  createInsertSchema(waitlistSettings);
-export const selectWaitlistSettingsSchema =
-  createSelectSchema(waitlistSettings);
 
 // Types
 export type WaitlistEntry = typeof waitlistEntries.$inferSelect;

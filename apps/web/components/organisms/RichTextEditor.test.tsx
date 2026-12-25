@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Editor } from '@tiptap/core';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { RichTextEditor } from './RichTextEditor';
@@ -29,6 +30,27 @@ const content = {
 };
 
 describe('RichTextEditor', () => {
+  it('does not report an edit on open or when toggling editability', () => {
+    const onChange = vi.fn();
+    const props = { content, onChange, ariaLabel: 'Document Body' };
+    const view = render(<RichTextEditor {...props} />);
+    const body = screen.getByRole('textbox', { name: 'Document Body' });
+    expect(onChange).not.toHaveBeenCalled();
+
+    view.rerender(<RichTextEditor {...props} readOnly />);
+    expect(body).toHaveAttribute('contenteditable', 'false');
+    view.rerender(<RichTextEditor {...props} />);
+    expect(body).toHaveAttribute('contenteditable', 'true');
+    expect(onChange).not.toHaveBeenCalled();
+
+    const editor = focusEditor(body);
+    act(() => editor.commands.insertContentAt(1, 'First edit. '));
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ plainText: 'First edit. Opening beat' })
+    );
+  });
+
   it('reveals formatting for a selection and quotes the selected range to Jovie', async () => {
     const onAskJovie = vi.fn();
     const { container } = render(
@@ -64,6 +86,151 @@ describe('RichTextEditor', () => {
     fireEvent.blur(body);
     expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('does not report caret-only normalization after a final list as an edit', () => {
+    const onChange = vi.fn();
+    render(
+      <RichTextEditor
+        content={{
+          type: 'doc',
+          content: [
+            {
+              type: 'bulletList',
+              content: [
+                {
+                  type: 'listItem',
+                  content: [
+                    {
+                      type: 'paragraph',
+                      content: [{ type: 'text', text: 'Final item' }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }}
+        onChange={onChange}
+        ariaLabel='Document Body'
+      />
+    );
+    const editor = focusEditor(
+      screen.getByRole('textbox', { name: 'Document Body' })
+    );
+    act(() => editor.commands.setTextSelection({ from: 3, to: 6 }));
+    expect(onChange).not.toHaveBeenCalled();
+    act(() => editor.commands.insertContentAt(3, 'An edit. '));
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it('publishes a real plugin edit appended to an unchanged root transaction', () => {
+    const onChange = vi.fn();
+    render(
+      <RichTextEditor
+        content={content}
+        onChange={onChange}
+        ariaLabel='Document Body'
+      />
+    );
+    const editor = focusEditor(
+      screen.getByRole('textbox', { name: 'Document Body' })
+    );
+    const plugin = new PluginKey('fixture-document-edit');
+    editor.registerPlugin(
+      new Plugin({
+        key: plugin,
+        appendTransaction(transactions, _previous, state) {
+          if (!transactions.some(transaction => transaction.getMeta(plugin)))
+            return;
+          return state.tr.insertText('Plugin edit. ', 1);
+        },
+      })
+    );
+    const root = editor.state.tr.setMeta(plugin, true);
+    expect(root.docChanged).toBe(false);
+    act(() => editor.view.dispatch(root));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ plainText: 'Plugin edit. Opening beat' })
+    );
+  });
+
+  it('publishes final-list edits, undo and redo without a caret-only update', () => {
+    const onChange = vi.fn();
+    render(
+      <RichTextEditor
+        content={{
+          type: 'doc',
+          content: [
+            {
+              type: 'bulletList',
+              content: [
+                {
+                  type: 'listItem',
+                  content: [
+                    {
+                      type: 'paragraph',
+                      content: [{ type: 'text', text: 'Last beat' }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }}
+        onChange={onChange}
+        ariaLabel='Document Body'
+      />
+    );
+    const editor = focusEditor(
+      screen.getByRole('textbox', { name: 'Document Body' })
+    );
+    act(() => editor.commands.setTextSelection(3));
+    expect(onChange).not.toHaveBeenCalled();
+    act(() => editor.commands.insertContent('New '));
+    expect(onChange.mock.lastCall?.[0].plainText.trim()).toBe('New Last beat');
+    act(() => editor.commands.undo());
+    expect(onChange.mock.lastCall?.[0].plainText.trim()).toBe('Last beat');
+    act(() => editor.commands.redo());
+    expect(onChange.mock.lastCall?.[0].plainText.trim()).toBe('New Last beat');
+    expect(onChange).toHaveBeenCalledTimes(3);
+  });
+
+  it('offers compact selection commands without a persistent toolbar or focus trap', async () => {
+    render(
+      <RichTextEditor
+        content={content}
+        onChange={vi.fn()}
+        ariaLabel='Document Body'
+      />
+    );
+    const body = screen.getByRole('textbox', { name: 'Document Body' });
+    const editor = focusEditor(body);
+    const toolbar = () =>
+      screen.queryByRole('toolbar', { name: 'Text Formatting' });
+    expect(toolbar()).not.toBeInTheDocument();
+
+    act(() => editor.commands.setTextSelection({ from: 1, to: 8 }));
+    expect(toolbar()).toBeVisible();
+    const style = screen.getByRole('button', { name: 'Text style' });
+    const list = screen.getByRole('button', { name: 'List style' });
+    style.focus();
+    fireEvent.keyDown(style, { key: 'ArrowRight' });
+    expect(list).toHaveFocus();
+    fireEvent.click(list);
+    expect(screen.getByRole('button', { name: 'Numbered List' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Inline code' }));
+    expect(body.querySelector('code')).toHaveTextContent('Opening');
+    fireEvent.click(screen.getByRole('button', { name: 'More formatting' }));
+    expect(screen.getByRole('button', { name: 'Strikethrough' })).toBeVisible();
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'More formatting' }), {
+      key: 'Escape',
+    });
+    expect(toolbar()).not.toBeInTheDocument();
+    await waitFor(() => expect(body).toHaveFocus());
+    act(() => editor.commands.setTextSelection({ from: 1, to: 7 }));
+    expect(toolbar()).toBeVisible();
   });
 
   it('preserves an in-progress link across a save-status rerender', async () => {
@@ -230,6 +397,20 @@ describe('RichTextEditor', () => {
       )
     );
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('drops the card chrome on a page surface', () => {
+    const props = { content, onChange: vi.fn(), ariaLabel: 'Document Body' };
+    const { container, unmount } = render(<RichTextEditor {...props} />);
+    expect(container.firstChild).toHaveClass('border', 'bg-surface-1');
+    unmount();
+
+    const page = render(<RichTextEditor {...props} surface='page' />);
+    expect(page.container.firstChild).not.toHaveClass('border');
+    expect(page.container.firstChild).not.toHaveClass('bg-surface-1');
+    expect(
+      screen.getByRole('textbox', { name: 'Document Body' }).className
+    ).not.toContain('focus-visible:bg-');
   });
 
   it('does not expose an underline shortcut outside the shared schema', () => {

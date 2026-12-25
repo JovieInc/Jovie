@@ -465,7 +465,7 @@ function matchesVariant(
         brief.desiredConversion === 'claim-handle'
       );
     }
-    if (variantId === 'centered-phone') {
+    if (variantId === 'centered-stage') {
       return (
         brief.targetAudience === 'artist' &&
         recipeId === 'artist-lp' &&
@@ -598,7 +598,7 @@ function matchesVariant(
   // pricing
   if (sectionId === 'pricing') {
     if (variantId === 'tier-cards-neutral') {
-      return recipeId === 'pricing';
+      return false; // no route renders equal-weight tiers (JOV-17938)
     }
     if (variantId === 'decision-assistant') {
       return false; // unproven; requires humanOptIn per DX2
@@ -610,7 +610,7 @@ function matchesVariant(
       return brief.targetAudience === 'artist' && recipeId === 'artist-lp';
     }
     if (variantId === 'tier-cards-recommended') {
-      return recipeId !== 'pricing';
+      return true;
     }
     return false;
   }

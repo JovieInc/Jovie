@@ -1,0 +1,80 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import type { ReactNode } from 'react';
+import { UpgradeProfilePreview } from './UpgradeProfilePreview';
+import { UpgradeScreen } from './UpgradeScreen';
+import { STORY_PREVIEW } from './upgrade-story-fixtures';
+
+const meta = {
+  title: 'Organisms/Billing/UpgradeScreen',
+  component: UpgradeScreen,
+  parameters: { layout: 'fullscreen' },
+  args: {
+    children: (
+      <>
+        <h1 className='text-2xl font-medium tracking-tight text-primary-token'>
+          A centred title
+        </h1>
+        <p className='mt-2 text-sm text-secondary-token'>One short line.</p>
+      </>
+    ),
+  },
+} satisfies Meta<typeof UpgradeScreen>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {};
+
+export const WithBackAndPreview: Story = {
+  args: {
+    back: (
+      <button type='button' className='text-xs text-tertiary-token'>
+        Not Now
+      </button>
+    ),
+    preview: <UpgradeProfilePreview preview={STORY_PREVIEW} />,
+  },
+};
+
+export const PartialNoPreview: Story = {
+  args: {
+    back: (
+      <button type='button' className='text-xs text-tertiary-token'>
+        Not Now
+      </button>
+    ),
+  },
+};
+
+export const LongContent: Story = {
+  args: {
+    children: (
+      <>
+        <h1 className='text-2xl font-medium tracking-tight text-primary-token'>
+          {
+            "You're on Artist Presence, Ivo Lindqvist and the Midnight Harbour Lights Orchestra"
+          }
+        </h1>
+        <p className='mt-2 text-sm text-secondary-token'>
+          A much longer supporting line that wraps across several lines on a
+          phone and still stays inside the centred column without pushing the
+          frame wider than the screen.
+        </p>
+      </>
+    ),
+    preview: <UpgradeProfilePreview preview={STORY_PREVIEW} />,
+  },
+};
+
+function RtlFrame(Story: () => ReactNode) {
+  return (
+    <div dir='rtl'>
+      <Story />
+    </div>
+  );
+}
+
+export const Rtl: Story = {
+  decorators: [RtlFrame],
+  args: { ...WithBackAndPreview.args },
+};

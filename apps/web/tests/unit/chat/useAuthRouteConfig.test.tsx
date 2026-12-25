@@ -89,18 +89,34 @@ describe('useAuthRouteConfig', () => {
     ]);
   });
 
-  it.each([APP_ROUTES.CONTACTS, APP_ROUTES.INSIGHTS])(
-    'titles the %s tab with its sidebar root, Audience',
-    route => {
-      mockUsePathname.mockReturnValue(route);
+  it.each([
+    ['', 'Contacts'],
+    ['tab=contacts', 'Contacts'],
+    ['tab=audience', 'Audience'],
+    ['tab=insights', 'Insights'],
+  ])(
+    'titles the contacts workspace %s with the tab name %s',
+    (query, label) => {
+      mockUsePathname.mockReturnValue(APP_ROUTES.CONTACTS);
+      mockUseSearchParams.mockReturnValue(new URLSearchParams(query));
 
       const { result } = renderHook(() => useAuthRouteConfig());
 
       expect(result.current.breadcrumbs).toEqual([
-        { label: 'Audience', href: route },
+        { label, href: APP_ROUTES.CONTACTS },
       ]);
     }
   );
+
+  it('titles the legacy insights route Insights', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.INSIGHTS);
+
+    const { result } = renderHook(() => useAuthRouteConfig());
+
+    expect(result.current.breadcrumbs).toEqual([
+      { label: 'Insights', href: APP_ROUTES.INSIGHTS },
+    ]);
+  });
 
   it('treats the canonical tour dates route as a dashboard table surface', () => {
     mockUsePathname.mockReturnValue('/app/tour-dates');

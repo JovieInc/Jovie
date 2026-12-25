@@ -37,7 +37,29 @@ def labelled(*prs, total=None):
     return M.labelled_counts({"issueCount": len(prs) if total is None else total, "nodes": list(prs)}, NOW)
 
 
+def green_draft(number, ago=13 * 3600, body="", **extra):
+    checks = [{"__typename": "CheckRun", "name": "PR Ready", "status": "COMPLETED", "conclusion": "SUCCESS", "completedAt": iso(ago)}]
+    return {"number": number, "state": "OPEN", "isDraft": True, "mergeable": "MERGEABLE", "body": body, "labels": {"nodes": []},
+            "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": checks}}}}]}, **extra}
+
+
 class OpenPrCapMetricTest(unittest.TestCase):
+    def test_a_green_draft_past_the_window_alerts_and_a_held_or_fresh_one_does_not(self):
+        rows = G.green_drafts([
+            green_draft(1),
+            green_draft(2, body="x\n<!-- jovie-auto-ready: park -->"),
+            green_draft(3, ago=3600),
+            green_draft(4, labels={"nodes": [{"name": "hold"}]}),
+            green_draft(5, mergeable="CONFLICTING"),
+            green_draft(6, isDraft=False),
+        ], NOW)
+        self.assertEqual(rows, {"greenDraftsWaiting": [1], "greenDraftsParked": [2]})
+        fired = M.alerts({**M.metric(None, 5, labelled(), 0, NOW), **rows}, NOW)
+        self.assertIn("#1", fired["green-draft-waiting"])
+        self.assertIn("#2", fired["green-draft-parked"])
+        self.assertIn("--on-green", fired["green-draft-parked"])
+        self.assertEqual(G.green_drafts(None, NOW), {"greenDraftsWaiting": None, "greenDraftsParked": None})
+
     def test_binding_carries_its_start_across_refreshes_and_resets_below_cap(self):
         first = M.metric(None, 20, labelled(redrafted(1, 60)), 2, NOW)
         self.assertEqual((first["binding"], first["bindingSince"], first["blocks24h"]), (True, NOW, 3))

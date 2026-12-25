@@ -4,17 +4,11 @@
 // Run on a migrated DB_CERTIFICATION branch or a disposable loopback database
 // named jovie_stripe_recon* via STRIPE_RECONCILIATION_TEST_DATABASE_URL.
 import { randomUUID } from 'node:crypto';
-import net from 'node:net';
-import { neonConfig } from '@neondatabase/serverless';
 import { eq, inArray } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/postgres-js';
-import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { NextRequest } from 'next/server';
-import path from 'path';
-import postgres from 'postgres';
+import type postgres from 'postgres';
 import Stripe from 'stripe';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { WebSocketServer } from 'ws';
 
 const WEBHOOK_SECRET = 'whsec_reconciliation_regression';
 const MERCH_SECRET = 'whsec_reconciliation_regression_merch';
@@ -73,31 +67,21 @@ import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { billingAuditLog, stripeWebhookEvents } from '@/lib/db/schema/billing';
 import { PRICE_MAPPINGS } from '@/lib/stripe/config';
+import { stripeLedgerKey } from '@/lib/stripe/webhooks/event-ledger';
+import {
+  openStripeLedgerDatabase,
+  resolveStripeLedgerTarget,
+} from './fixtures/stripe-ledger-database';
 
-type Target = { url: string; mode: 'loopback' | 'certification' };
-
-function resolveTarget(env: NodeJS.ProcessEnv): Target | null {
-  const loopback = env.STRIPE_RECONCILIATION_TEST_DATABASE_URL?.trim();
-  if (loopback) return { url: loopback, mode: 'loopback' };
-  if (env.DB_CERTIFICATION !== 'true') return null;
-  const databaseUrl = env.DATABASE_URL?.trim();
-  if (!databaseUrl) {
-    throw new Error('Isolated Neon certification requires DATABASE_URL');
-  }
-  const parsed = new URL(databaseUrl);
-  parsed.searchParams.delete('channel_binding');
-  return { url: parsed.toString(), mode: 'certification' };
-}
-
-const target = resolveTarget(process.env);
+const target = resolveStripeLedgerTarget(process.env);
 const PARKED_LEASE = new Date('9999-01-01T00:00:00.000Z');
 type ParkedRow = { id: string; processing_started_at: Date | null };
 
 describe.skipIf(!target)(
   'Stripe webhooks never acknowledge and lose a paid event (real Postgres)',
   () => {
-    let client: ReturnType<typeof postgres>;
-    let bridge: WebSocketServer | undefined;
+    let client: postgres.Sql;
+    let close: (() => Promise<void>) | undefined;
     const suffix = randomUUID().slice(0, 8);
     const eventIds: string[] = [];
     const userIds: string[] = [];
@@ -105,53 +89,7 @@ describe.skipIf(!target)(
 
     beforeAll(async () => {
       if (!target) throw new Error('Database target missing');
-      const parsed = new URL(target.url);
-      if (target.mode === 'loopback') {
-        if (
-          parsed.hostname !== '127.0.0.1' ||
-          !parsed.pathname.startsWith('/jovie_stripe_recon')
-        ) {
-          throw new Error('Disposable local database required');
-        }
-        // Bridge the Neon WebSocket driver to plain local Postgres.
-        bridge = new WebSocketServer({ port: 0, host: '127.0.0.1' });
-        bridge.on('connection', (socket, request) => {
-          const address = new URL(
-            request.url ?? '/',
-            'http://bridge'
-          ).searchParams.get('address');
-          const port = Number(address?.split(':')[1] ?? parsed.port ?? 5432);
-          const tcp = net.connect(port, '127.0.0.1');
-          socket.on('message', data => tcp.write(data as Buffer));
-          tcp.on('data', data => socket.send(data));
-          const close = () => {
-            socket.close();
-            tcp.destroy();
-          };
-          socket.on('close', close);
-          socket.on('error', close);
-          tcp.on('close', close);
-          tcp.on('error', close);
-        });
-        await new Promise(resolve => bridge?.once('listening', resolve));
-        const { port } = bridge.address() as net.AddressInfo;
-        neonConfig.wsProxy = (host, hostPort) =>
-          `127.0.0.1:${port}/v1?address=${host}:${hostPort}`;
-        neonConfig.useSecureWebSocket = false;
-        neonConfig.pipelineTLS = false;
-        neonConfig.pipelineConnect = false;
-      }
-      client = postgres(target.url, {
-        max: 1,
-        connect_timeout: 30,
-        onnotice: () => undefined,
-        ...(target.mode === 'certification' ? { ssl: 'require' } : {}),
-      });
-      if (target.mode === 'loopback') {
-        await migrate(drizzle(client), {
-          migrationsFolder: path.join(process.cwd(), 'drizzle', 'migrations'),
-        });
-      }
+      ({ client, close } = await openStripeLedgerDatabase(target));
       // Park inherited unprocessed rows so replay (oldest ten) reaches ours.
       parked = await client<ParkedRow[]>`SELECT id, processing_started_at
         FROM stripe_webhook_events WHERE processed_at IS NULL`;
@@ -172,15 +110,14 @@ describe.skipIf(!target)(
         await client`DROP FUNCTION IF EXISTS recon_capture_failure()`;
         if (eventIds.length > 0) {
           await client`DELETE FROM billing_audit_log WHERE stripe_event_id IN ${client(eventIds)}`;
-          await client`DELETE FROM stripe_webhook_events WHERE stripe_event_id IN ${client(eventIds)}`;
+          await client`DELETE FROM stripe_webhook_events WHERE payload ->> 'id' IN ${client(eventIds)}`;
         }
         if (userIds.length > 0) {
           await client`DELETE FROM billing_audit_log WHERE user_id IN ${client(userIds)}`;
           await client`DELETE FROM users WHERE id IN ${client(userIds)}`;
         }
       }
-      await client?.end();
-      bridge?.close();
+      await close?.();
     });
 
     async function seedUser(label: string) {
@@ -437,7 +374,9 @@ describe.skipIf(!target)(
           'tips'
         );
         expect(tipResponse.status).toBe(500);
-        expect(await webhookRow(tipEventId)).toBeUndefined();
+        expect(
+          await webhookRow(stripeLedgerKey('tips', tipEventId))
+        ).toBeUndefined();
       } finally {
         await client`DROP TRIGGER IF EXISTS recon_capture_failure ON stripe_webhook_events`;
       }
@@ -452,7 +391,7 @@ describe.skipIf(!target)(
       );
 
       expect(response.status).toBe(200);
-      const row = await webhookRow(eventId);
+      const row = await webhookRow(stripeLedgerKey('merch', eventId));
       expect(row).toMatchObject({
         processedAt: null,
         reconciliationStatus: 'needs_reconciliation',
@@ -472,7 +411,7 @@ describe.skipIf(!target)(
       );
 
       expect(response.status).toBe(200);
-      const row = await webhookRow(eventId);
+      const row = await webhookRow(stripeLedgerKey('tips', eventId));
       expect(row).toMatchObject({
         reconciliationStatus: 'needs_reconciliation',
         reconciliationReason: 'tip_unattributed',
@@ -488,8 +427,8 @@ describe.skipIf(!target)(
         .from(stripeWebhookEvents)
         .where(
           inArray(stripeWebhookEvents.stripeEventId, [
-            eventId,
-            `evt_recon_merch_${suffix}`,
+            stripeLedgerKey('tips', eventId),
+            stripeLedgerKey('merch', `evt_recon_merch_${suffix}`),
           ])
         );
       expect(queued).toHaveLength(2);

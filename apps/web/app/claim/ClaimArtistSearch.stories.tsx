@@ -237,7 +237,7 @@ export const InsidePageQueryProvider: Story = {
   },
 };
 
-/** Long artist names truncate inside their row; follower counts stay compact. */
+/** Long artist names wrap, so two that differ only at the end stay distinct. */
 export const LongContent: Story = {
   beforeEach: answer([
     {

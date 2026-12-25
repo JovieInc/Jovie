@@ -64,6 +64,27 @@ export const nativeVisualSurfaces = {
     test: 'JovieUITests/testLibraryLaunchShowsPopulatedAssets',
     attachment: 'library-populated',
   },
+  'ios-library-item': {
+    files: ['Library/LibrarySurfaceView.swift'],
+    test: 'JovieUITests/testLibraryAssetTapOpensDedicatedItemScreen',
+    attachment: 'library-item-screen',
+  },
+  // Work as a signed-in artist sees it: no sample items.
+  'ios-library-no-catalog': {
+    files: [
+      'App/LaunchFixtures.swift',
+      'App/RootView.swift',
+      'Library/LibraryModels.swift',
+      'Library/LibrarySurfaceView.swift',
+    ],
+    test: 'PRVisualUITests/testLibraryWithoutCatalog',
+    attachment: 'pr-visual-library-no-catalog',
+  },
+  'ios-entity-rail': {
+    files: ['AppShell/EntityContextSheet.swift'],
+    test: 'PRVisualUITests/testEntityRail',
+    attachment: 'pr-visual-entity-rail',
+  },
   'ios-library-recording-day': {
     files: [
       'App/AppRouteManifest.swift',

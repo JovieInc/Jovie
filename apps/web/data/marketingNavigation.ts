@@ -82,11 +82,6 @@ export const MARKETING_TOOLS_FLYOUT_LINKS = eligibleLinks([
     description: 'Collect opt-ins once and bring listeners back automatically.',
   },
   {
-    href: APP_ROUTES.INSTANT_MERCH,
-    label: 'Instant Merch',
-    description: 'Generate merch concepts from an artist identity.',
-  },
-  {
     href: APP_ROUTES.CLI,
     label: 'CLI',
     description: 'Read public artist data from the command line.',

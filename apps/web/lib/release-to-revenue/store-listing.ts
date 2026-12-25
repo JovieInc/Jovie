@@ -1,6 +1,13 @@
 import 'server-only';
 
-import { and, eq, inArray, isNotNull, like } from 'drizzle-orm';
+import {
+  and,
+  sql as drizzleSql,
+  eq,
+  inArray,
+  isNotNull,
+  like,
+} from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { workflowRuns } from '@/lib/db/schema/connectors';
 import { merchCards, merchGenerationBatches } from '@/lib/db/schema/merch';
@@ -126,6 +133,23 @@ export async function resolveMerchCardIdsForRun(
   return findMerchCardIdsForRelease(stepOutputs.releaseId, creatorProfileId);
 }
 
+/**
+ * Write only the store listing. Writing back the outputs read earlier would
+ * undo a draft decision made since, and reopen a sent draft.
+ */
+async function saveStoreListing(
+  workflowRunId: string,
+  storeListing: ReleaseToRevenueStoreListing
+): Promise<void> {
+  await db
+    .update(workflowRuns)
+    .set({
+      stepOutputs: drizzleSql`${workflowRuns.stepOutputs} || ${JSON.stringify({ storeListing })}::jsonb`,
+      updatedAt: new Date(),
+    })
+    .where(eq(workflowRuns.id, workflowRunId));
+}
+
 export async function linkMerchCardToReleaseRun(input: {
   readonly workflowRunId: string;
   readonly merchCardId: string;
@@ -149,16 +173,7 @@ export async function linkMerchCardToReleaseRun(input: {
     input.merchCardId,
   ]);
 
-  await db
-    .update(workflowRuns)
-    .set({
-      stepOutputs: {
-        ...stepOutputs,
-        storeListing,
-      },
-      updatedAt: new Date(),
-    })
-    .where(eq(workflowRuns.id, input.workflowRunId));
+  await saveStoreListing(input.workflowRunId, storeListing);
 
   return storeListing;
 }
@@ -177,16 +192,7 @@ export async function syncStoreListingForRun(input: {
     discovered
   );
 
-  await db
-    .update(workflowRuns)
-    .set({
-      stepOutputs: {
-        ...input.stepOutputs,
-        storeListing,
-      },
-      updatedAt: new Date(),
-    })
-    .where(eq(workflowRuns.id, input.workflowRunId));
+  await saveStoreListing(input.workflowRunId, storeListing);
 
   return storeListing;
 }

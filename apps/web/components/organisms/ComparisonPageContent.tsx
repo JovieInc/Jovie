@@ -69,19 +69,19 @@ export function ComparisonPageContent({
                 <tr className='border-b border-border-primary'>
                   <th
                     scope='col'
-                    className='pb-3 pr-4 text-left font-medium text-secondary-token whitespace-nowrap'
+                    className='pb-3 pr-2 text-left sm:pr-4 font-medium text-secondary-token whitespace-nowrap'
                   >
                     Feature
                   </th>
                   <th
                     scope='col'
-                    className='pb-3 px-4 text-center font-medium text-primary-token whitespace-nowrap'
+                    className='pb-3 px-2 text-center sm:px-4 font-medium text-primary-token whitespace-nowrap'
                   >
                     {APP_NAME}
                   </th>
                   <th
                     scope='col'
-                    className='pb-3 pl-4 text-center font-medium text-secondary-token whitespace-nowrap'
+                    className='pb-3 pl-2 text-center sm:pl-4 font-medium text-secondary-token whitespace-nowrap'
                   >
                     {data.competitor}
                   </th>
@@ -92,16 +92,18 @@ export function ComparisonPageContent({
                   <tr key={feature.name}>
                     <th
                       scope='row'
-                      className='py-3 pr-4 text-left font-normal text-secondary-token whitespace-nowrap'
+                      className='py-3 pr-2 text-left sm:pr-4 font-normal text-secondary-token'
                     >
-                      {feature.name}
+                      <span className='block whitespace-nowrap'>
+                        {feature.name}
+                      </span>
                       {feature.note && (
                         <span className='mt-1 block text-xs text-tertiary-token'>
                           {feature.note}
                         </span>
                       )}
                     </th>
-                    <td className='py-3 px-4 text-center'>
+                    <td className='px-2 py-3 text-center sm:px-4'>
                       {feature.jovie ? (
                         <Check
                           aria-label='Yes'
@@ -114,7 +116,7 @@ export function ComparisonPageContent({
                         />
                       )}
                     </td>
-                    <td className='py-3 pl-4 text-center'>
+                    <td className='py-3 pl-2 text-center sm:pl-4'>
                       {feature.competitor ? (
                         <Check
                           aria-label='Yes'

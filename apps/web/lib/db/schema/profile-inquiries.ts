@@ -6,7 +6,6 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { creatorProfiles } from './profiles';
 
 /**
@@ -48,9 +47,6 @@ export const profileInquiries = pgTable(
     ).on(table.creatorProfileId, table.createdAt),
   })
 );
-
-export const insertProfileInquirySchema = createInsertSchema(profileInquiries);
-export const selectProfileInquirySchema = createSelectSchema(profileInquiries);
 
 export type ProfileInquiry = typeof profileInquiries.$inferSelect;
 export type NewProfileInquiry = typeof profileInquiries.$inferInsert;

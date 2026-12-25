@@ -23,6 +23,7 @@ const {
 const {
   legacyReleaseRedirects,
 } = require('./lib/routing/legacy-release-redirects');
+const retiredMarketingRedirects = require('./lib/routing/retired-marketing-redirects.json');
 const {
   writeBuildDeployedAt,
 } = require('./scripts/write-build-deployed-at.cjs');
@@ -57,6 +58,7 @@ const {
   environment: sentryEnvironment,
   release: sentryRelease,
   pluginOptions: sentryPluginOptions,
+  turbopackAliases: sentryTurbopackAliases,
 } = getSentryBuildConfig(process.env, process.env.SENTRY_AUTH_TOKEN);
 
 const nextConfig = {
@@ -67,11 +69,10 @@ const nextConfig = {
   // Transpile workspace packages for proper module resolution
   transpilePackages: ['@jovie/ui'],
   turbopack: {
-    // Path aliases are automatically resolved from tsconfig.json paths.
-    // Do NOT add resolveAlias entries for @/* — that conflicts with
-    // tsconfig resolution and causes "Could not parse module" errors
-    // for server-only files (JOV-1062, JOV-1063).
+    // tsconfig.json paths resolve @/*. A resolveAlias entry for it causes
+    // "Could not parse module" in server-only files (JOV-1062, JOV-1063).
     resolveExtensions: ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.json'],
+    resolveAlias: sentryTurbopackAliases,
   },
   // React Compiler: auto-memoization to eliminate render loops and manual useMemo/useCallback
   reactCompiler: true,
@@ -593,14 +594,7 @@ const nextConfig = {
         destination: '/artist-profiles',
         statusCode: 301,
       },
-      // No /solutions index page exists; send it to the shipped solutions
-      // route instead of falling through to profile resolution ("Profile
-      // not found").
-      {
-        source: '/solutions',
-        destination: '/solutions/artists',
-        permanent: true,
-      },
+      ...retiredMarketingRedirects.map(r => ({ ...r, permanent: true })),
       {
         source: '/engagement-engine',
         destination: '/artist-notifications',

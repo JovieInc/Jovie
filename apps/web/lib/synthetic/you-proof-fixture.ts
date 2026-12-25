@@ -32,7 +32,7 @@ export const YOU_PROOF_FIXTURE: YouProofFixture = {
   version: YOU_PROOF_FIXTURE_VERSION,
   handle: YOU_PROOF_HANDLE,
   displayName: 'Your Name',
-  bio: 'The link your music deserves. Streams, drops, tips, bookings, and fan capture in a single page.',
+  bio: 'The link your music deserves. Streams, launches, tips, bookings, and fan capture in a single page.',
   tagline: 'Built for artists',
   socialLinks: [
     {

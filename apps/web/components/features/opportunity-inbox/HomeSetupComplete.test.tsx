@@ -1,8 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { HomeSetupComplete } from './HomeSetupComplete';
+import { HOME_CATALOG_FIXTURE } from './home-catalog.fixtures';
+import type { HomeCatalogState } from './useHomeCatalog';
+
+const catalogState = vi.hoisted(() => ({
+  current: { status: 'loading' } as HomeCatalogState,
+}));
+vi.mock('./useHomeCatalog', () => ({
+  useHomeCatalog: () => catalogState.current,
+}));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 describe('HomeSetupComplete', () => {
   it('leads with one primary action and keeps setup out of the way', async () => {
@@ -45,5 +55,39 @@ describe('HomeSetupComplete', () => {
     expect(
       screen.getByRole('link', { name: 'View Completed Work' })
     ).toHaveFocus();
+  });
+
+  it('leads with the artist’s own catalog once it loads (JOV-17992)', () => {
+    catalogState.current = { status: 'ready', catalog: HOME_CATALOG_FIXTURE };
+    render(<HomeSetupComplete profileId='profile-1' />);
+
+    expect(screen.getByTestId('opportunity-inbox-empty-state')).toHaveAttribute(
+      'data-home-case',
+      'catalog'
+    );
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Night Ferry' })
+    ).toBeVisible();
+    expect(screen.queryByText('Plan Your Next Release')).toBeNull();
+  });
+
+  it('holds a quiet placeholder while the catalog loads', () => {
+    catalogState.current = { status: 'loading' };
+    render(<HomeSetupComplete profileId='profile-1' />);
+
+    expect(screen.getByTestId('home-catalog-loading')).toHaveAttribute(
+      'aria-busy',
+      'true'
+    );
+    expect(screen.queryByText('Plan Your Next Release')).toBeNull();
+  });
+
+  it('asks for the next release when there is no music to lead with', () => {
+    catalogState.current = { status: 'none' };
+    render(<HomeSetupComplete profileId='profile-1' />);
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Plan Your Next Release' })
+    ).toBeVisible();
   });
 });

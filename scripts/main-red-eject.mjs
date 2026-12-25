@@ -2,6 +2,7 @@
 // api-budget: github-app-core 600/hr - estimate: 60 relevant wakes/hr x 10 REST reads/writes; manual apply is exceptional.
 // api-budget: github-app-graphql 300/hr - estimate: 60 relevant wakes/hr x 5 queue reads and actor-verified dequeue calls.
 // api-budget: github-actions-token 900/hr - estimate: 60 relevant wakes/hr x 15 substituted calls, never an additional polling loop.
+// api-budget: linear-requests 180/hr - estimate: 12 stuck or red wakes/hr x 15 record reads/writes; a healthy wake makes none.
 // Main-red ejection driver. A failing check must never stop the queue:
 // attribute the culprit, revert it through the compounding jump path, re-land it
 // as a repair PR, and free a conflicted queue head. See scripts/lib/main-red-eject.mjs.
@@ -30,11 +31,9 @@ import {
   failureSignature,
   HEAD_STUCK_ALERT_MIN,
   headDwell,
-  INCIDENT_LABEL,
   INCIDENT_SCHEMA,
   MAX_LOOKBACK_COMMITS,
   marker,
-  openIncidents,
   parsePrNumber,
   planJump,
   REOPEN_LABEL,
@@ -46,6 +45,9 @@ import {
   verifyJump,
 } from './lib/main-red-eject.mjs';
 import { resolveFailingHead } from './lib/main-red-eject-failing-head.mjs';
+import { dwellStart } from './lib/main-red-eject-group-failure.mjs';
+import { writeIncident } from './lib/main-red-records.mjs';
+import { holdEjectedHead } from './lib/merge-group-eject-hold.mjs';
 import {
   remediateUnrevertable,
   unattributedPlan,
@@ -443,58 +445,35 @@ async function enqueueWithJump(number) {
   return { ...step, verified };
 }
 
-// ---- incident --------------------------------------------------------------
+// ---- records ---------------------------------------------------------------
+
+let recordsWritten = 0;
 
 /**
- * Records are best-effort: a failed incident write (2026-12-22: repository
- * Issues disabled, HTTP 410) must never stop the queue action that follows it.
- * The failure stays visible: an error annotation now and a red run at exit.
+ * Records are best-effort: a failed write must never stop the queue action that
+ * follows it (2026-12-22: repository Issues disabled, HTTP 410). `lost` reports each
+ * failure; the run ends red only when it could record nothing at all (JOV-16268).
  */
-async function incident(key, title, body) {
+async function record(write, lost) {
   try {
-    return await writeIncident(key, title, body);
+    const result = await write();
+    recordsWritten += 1;
+    process.exitCode = undefined;
+    return result;
   } catch (error) {
-    console.error(
-      `::error::incident-unrecorded: ${key}: ${String(error?.message ?? error).slice(0, 300)}`
-    );
-    process.exitCode = 1;
-    return null;
+    if (recordsWritten === 0) process.exitCode = 1;
+    return lost(String(error?.message ?? error).slice(0, 300));
   }
 }
 
-async function writeIncident(key, title, body) {
-  const found = await openIncidents({ api, gh, repo: REPO, key });
-  const existing = found.find(i => readMarker(i.body)?.key === key);
-  const text = `${marker({ key })}\n${body}`;
-  if (existing) {
-    await gh([
-      'api',
-      '-X',
-      'POST',
-      `repos/${REPO}/issues/${existing.number}/comments`,
-      '-f',
-      `body=${body}`,
-    ]);
-    return existing.number;
-  }
-  const created = JSON.parse(
-    await gh([
-      'api',
-      '-X',
-      'POST',
-      `repos/${REPO}/issues`,
-      '-f',
-      `title=${title}`,
-      '-f',
-      `body=${text}`,
-      '-f',
-      `labels[]=${INCIDENT_LABEL}`,
-      '-f',
-      'labels[]=summer',
-    ])
+const incident = (key, title, body) =>
+  record(
+    () => writeIncident({ key, title, body }),
+    reason => {
+      console.error(`::error::incident-unrecorded: ${key}: ${reason}`);
+      return null;
+    }
   );
-  return created.number;
-}
 
 const git = (...args) =>
   execFileSync('git', args, {
@@ -510,7 +489,7 @@ export async function apply(p) {
   const { culprit, check, decision } = p;
   if (decision.action !== 'revert') {
     // Alerts page; a red main with nothing to revert also files a fix intake.
-    const io = { api, gh, incident, repo: REPO };
+    const io = { incident, record, repo: REPO };
     return { ...p, applied: false, ...(await remediateUnrevertable(p, io)) };
   }
   const t = p.titles;
@@ -698,8 +677,7 @@ export async function stuckHead({ doApply = false, now = Date.now() } = {}) {
         repo: REPO,
       })),
     };
-  // GitHub exposes no state-change time. A PR comment carries the first
-  // sighting across runs, scoped to the queue entry and source commit.
+  // Dwell starts at the head group's red PR Ready or our first-sighting comment.
   const { queueEntryId, headRefOid } = head;
   if (!queueEntryId || !headRefOid)
     return { stuck: false, reason: 'missing-queue-head-identity' };
@@ -708,9 +686,9 @@ export async function stuckHead({ doApply = false, now = Date.now() } = {}) {
     'poll'
   );
   const since = unmergeableObservation(comments, head, now);
-  const firstSeen = since ? { [head.number]: since } : {};
+  const firstSeen = await dwellStart(api, REPO, head, now, since);
   const verdict = detectStuckHead(entries, firstSeen, now);
-  if (verdict.observe && doApply) {
+  if (!since && !verdict.stuck && doApply) {
     const observation = marker({
       queueEntryId,
       headRefOid,
@@ -757,6 +735,7 @@ export async function stuckHead({ doApply = false, now = Date.now() } = {}) {
       reason: deferReason,
     };
   }
+  await holdEjectedHead({ api, repo: REPO, head });
   await gh([
     'api',
     '-X',

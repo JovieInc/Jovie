@@ -15,7 +15,7 @@ export default function SettingsLayout({
       data-testid='settings-shell-content'
     >
       <div
-        className='mx-auto min-w-0 w-full max-w-(--app-shell-content-max-form) space-y-6'
+        className='mx-auto min-w-0 w-full max-w-(--app-shell-content-max-settings) space-y-6'
         data-settings-layout-column='true'
       >
         {children}

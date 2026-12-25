@@ -1,8 +1,9 @@
 /**
  * Workflow executor: release_to_revenue
  *
- * Materializes distribution drafts (3 social posts + 1 SMS) and parks the run
- * for human approval. Nothing dispatches until a draft is explicitly approved.
+ * Materializes distribution drafts (up to 3 social posts + 1 SMS; the merch
+ * post needs a working merch page) and parks the run for human approval.
+ * Nothing dispatches until a draft is explicitly approved.
  */
 
 import { and, eq } from 'drizzle-orm';
@@ -15,7 +16,7 @@ import {
   isStripeConnectChargesReady,
 } from '@/lib/stripe/connect-readiness';
 import { logger } from '@/lib/utils/logger';
-import { generateDistributionDraftsForRun } from '../distribution-drafts';
+import { generateDistributionDraftsForRun } from '../draft-generation';
 import {
   normalizeStoreListing,
   syncStoreListingForRun,
@@ -90,18 +91,28 @@ export async function initializeReleaseToRevenueRun(
 
   const sellingConnectReady = await isSellingStepConnectReady(stepOutputs);
 
-  const [distributionDrafts, storeListing] = await Promise.all([
-    generateDistributionDraftsForRun({ stepOutputs }),
-    sellingConnectReady
-      ? syncStoreListingForRun({
-          workflowRunId: input.workflowRunId,
-          stepOutputs,
-        })
-      : Promise.resolve<ReleaseToRevenueStoreListing>({
-          ...normalizeStoreListing(stepOutputs.storeListing),
-          status: 'connect-not-ready',
-        }),
-  ]);
+  // The store step settles first: drafts may only point at what it listed.
+  const storeListing: ReleaseToRevenueStoreListing = sellingConnectReady
+    ? await syncStoreListingForRun({
+        workflowRunId: input.workflowRunId,
+        stepOutputs,
+      })
+    : {
+        ...normalizeStoreListing(stepOutputs.storeListing),
+        status: 'connect-not-ready',
+      };
+
+  const distributionDrafts = await generateDistributionDraftsForRun({
+    stepOutputs,
+    storeListing,
+  });
+  if (!distributionDrafts) {
+    await markWorkflowFailed(
+      input.workflowRunId,
+      `No working page or streaming link for "${stepOutputs.release.title}", so no posts were drafted`
+    );
+    return;
+  }
 
   await db
     .update(workflowRuns)

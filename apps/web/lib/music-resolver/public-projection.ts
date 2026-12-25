@@ -18,6 +18,49 @@ const CORE_LINK_PROVENANCE = new Set([
   'upc_exact',
 ]);
 
+const YOUTUBE_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
+function isYoutubeWatchHost(hostname: string): boolean {
+  return (
+    hostname === 'youtube.com' ||
+    hostname === 'www.youtube.com' ||
+    hostname === 'm.youtube.com' ||
+    hostname === 'music.youtube.com'
+  );
+}
+
+/**
+ * Query strings can carry credentials. Keep only the identity parameter.
+ * null omits the link: a watch URL with a missing or invalid video id is not
+ * a catalog link. An empty list keeps the path and drops the query.
+ * Must stay aligned with projectScoredUrl in scripts/smart-link-eval/score.mjs.
+ */
+function preservedQuery(
+  url: URL,
+  provider?: string
+): Array<[string, string]> | null {
+  if (provider === 'apple_music') {
+    const track = url.searchParams.get('i');
+    return track && /^\d+$/.test(track) ? [['i', track]] : [];
+  }
+  if (isYoutubeWatchHost(url.hostname) && /^\/watch\/?$/.test(url.pathname)) {
+    const ids = url.searchParams.getAll('v');
+    const videoId = ids[0];
+    if (ids.length !== 1 || !videoId || !YOUTUBE_VIDEO_ID.test(videoId)) {
+      return null;
+    }
+    url.pathname = '/watch';
+    return [['v', videoId]];
+  }
+  if (url.hostname === 'youtu.be') {
+    const videoId = url.pathname.split('/').filter(Boolean)[0] ?? '';
+    if (!YOUTUBE_VIDEO_ID.test(videoId)) return null;
+    url.pathname = `/${videoId}`;
+    return [];
+  }
+  return [];
+}
+
 function coreUrl(value: string, provider?: string): string | null {
   let url: URL;
   try {
@@ -36,11 +79,11 @@ function coreUrl(value: string, provider?: string): string | null {
     entry?.showOnListenPage && entry.domains.includes(url.hostname);
   // A provider label cannot disguise a social, private or arbitrary destination.
   if (!musicbrainz && !catalog) return null;
-  // Preserve only Apple Music's track selector; query strings can carry credentials.
-  const track = provider === 'apple_music' ? url.searchParams.get('i') : null;
+  const preserved = preservedQuery(url, provider);
+  if (!preserved) return null;
   url.search = '';
   url.hash = '';
-  if (track && /^\d+$/.test(track)) url.searchParams.set('i', track);
+  for (const [key, param] of preserved) url.searchParams.set(key, param);
   return url.href;
 }
 
@@ -78,8 +121,10 @@ export function projectPublicMusic(result: InHouseResolution) {
       ? coreArtistMetadataSchema.strip().parse({ ...metadata, sourceUrl })
       : undefined;
 
+  const { degraded: reported, ...rest } = result;
   return musicResolveOutputSchema.strip().parse({
-    ...result,
+    ...rest,
+    ...(reported?.length ? { degraded: reported } : {}),
     status:
       (result.status === 'resolved' &&
         links.length === 0 &&

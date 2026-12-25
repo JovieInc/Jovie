@@ -16,8 +16,9 @@ import {
   designCandidateImagePath,
 } from './design-candidates';
 import { summerCardId } from './summer-card-digest';
+import { fileSummerCard } from './summer-card-filing.server';
 import { summerCardInputSchema } from './summer-cards';
-import { getSummerCard, submitSummerCard } from './summer-cards.server';
+import { getSummerCard } from './summer-cards.server';
 
 const PNG_SIGNATURE = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
@@ -99,11 +100,15 @@ export async function fileDesignCandidate(
   const input = summerCardInputSchema.parse(
     designCandidateCardInput(submission, evidence)
   );
-  const result = await submitSummerCard(input);
+  const result = await fileSummerCard(input);
   if (result.outcome === 'conflict') {
     throw new DesignCandidateError('candidate_conflict', 409);
   }
-  return { outcome: result.outcome, cardId: result.card.id, evidence };
+  return {
+    outcome: result.outcome === 'replayed' ? 'replayed' : 'created',
+    cardId: result.card.id,
+    evidence,
+  };
 }
 
 /** Where Tim's answer stands; the driver writes the lock from `locked`. */

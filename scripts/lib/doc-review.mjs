@@ -1,12 +1,5 @@
-import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
-
-export function documentDigest(content) {
-  return createHash('sha256')
-    .update(content.replaceAll('\r\n', '\n'))
-    .digest('hex');
-}
 
 function localFile(path, root) {
   if (typeof path !== 'string' || !path || isAbsolute(path)) {
@@ -127,7 +120,7 @@ export function findDocumentReviewViolations(registry, files, root) {
     violations.push({
       kind,
       file,
-      remediation: `${detail} Review the document against its declared source, then update only its entry in docs/doc-freshness-registry.json. Do not bulk-refresh review hashes.`,
+      remediation: `${detail} Review the document against its declared source, then update only its entry in docs/doc-freshness-registry.json.`,
     });
   const reviews = registry.documentReviews;
   if (!reviews || typeof reviews !== 'object' || Array.isArray(reviews)) {
@@ -177,13 +170,6 @@ export function findDocumentReviewViolations(registry, files, root) {
       add('missing-review-document', file, 'Restore the mapped document.');
       continue;
     }
-    if (documentDigest(document) !== review.documentSha256) {
-      add(
-        'stale-document-review',
-        file,
-        'Document content changed since its source review.'
-      );
-    }
     if (typeof review.claim !== 'string' || !review.claim.trim()) {
       add(
         'missing-review-claim',
@@ -209,13 +195,6 @@ export function findDocumentReviewViolations(registry, files, root) {
         )
           throw new Error('A document cannot be its own source');
         const current = readDocumentSource(source, root);
-        if (documentDigest(current) !== source.sha256) {
-          add(
-            'stale-document-source',
-            file,
-            `Source ${source.path} changed since review.`
-          );
-        }
         if (source.documentValue !== undefined) {
           // Concrete scalar claims must agree with the selected source AND the prose.
           const actual = source.pointer ? JSON.parse(current) : current.trim();

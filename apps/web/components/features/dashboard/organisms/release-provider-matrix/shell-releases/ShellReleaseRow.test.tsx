@@ -54,6 +54,34 @@ const release: ReleaseViewModel = {
 };
 
 describe('ShellReleaseRow', () => {
+  it('renders status as the quiet kit dot plus text, not a pill (JOV-17928)', () => {
+    render(
+      <ul>
+        <ShellReleaseRow
+          release={{ ...release, status: 'scheduled' }}
+          isSelected={false}
+          onSelect={() => undefined}
+        />
+      </ul>
+    );
+    const cell = screen.getByText('Scheduled').closest('[data-status-cell]');
+    expect(cell?.getAttribute('data-status-cell')).toBe('attention');
+  });
+
+  it('says nothing about status for a live release (JOV-17987)', () => {
+    const { container } = render(
+      <ul>
+        <ShellReleaseRow
+          release={release}
+          isSelected={false}
+          onSelect={() => undefined}
+        />
+      </ul>
+    );
+    expect(screen.queryByText('Live')).toBeNull();
+    expect(container.querySelector('[data-status-cell]')).toBeNull();
+  });
+
   it('toggles preview playback from the scrim button without selecting the row', async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();

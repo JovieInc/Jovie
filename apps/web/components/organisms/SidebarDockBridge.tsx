@@ -7,6 +7,7 @@ import { UserButton } from '@/components/organisms/user-button';
 import {
   SidebarDock,
   type SidebarDockUpdateControl,
+  sidebarDockDismissedUpdateKey,
 } from '@/components/shell/SidebarDock';
 import { SidebarOPresence } from '@/components/shell/SidebarOPresence';
 import {
@@ -111,6 +112,16 @@ function SidebarDockBridgeInner({
   const publishStatus = usePublishSidebarDockStatus();
   const dockStatus = useSidebarDockStatus();
   const [dismissedReadyVersion, setDismissedReadyVersion] = useState<string>();
+  const dismissedUpdateKey = sidebarDockDismissedUpdateKey(userId);
+  useEffect(() => {
+    try {
+      setDismissedReadyVersion(
+        globalThis.localStorage.getItem(dismissedUpdateKey) ?? undefined
+      );
+    } catch {
+      setDismissedReadyVersion(undefined);
+    }
+  }, [dismissedUpdateKey]);
   const updateControl = useDesktopUpdateState();
   const readyVersion =
     updateControl.state.kind === 'ready'
@@ -126,14 +137,22 @@ function SidebarDockBridgeInner({
           visible: true,
           label: UPDATE_CONTROL_NOTICE[updateControlKind],
           urgent: updateControlKind === 'failed',
-          onDismiss:
-            penRail && readyVersion
-              ? () => setDismissedReadyVersion(readyVersion)
-              : undefined,
+          onDismiss: readyVersion
+            ? () => {
+                setDismissedReadyVersion(readyVersion);
+                try {
+                  globalThis.localStorage.setItem(
+                    dismissedUpdateKey,
+                    readyVersion
+                  );
+                } catch {
+                  /* In-memory dismissal still works. */
+                }
+              }
+            : undefined,
           node: (
             <DesktopUpdateControl
               state={updateControl.state}
-              editorial={penRail}
               onDownload={updateControl.download}
               onRestart={updateControl.restart}
               onRetry={updateControl.retry}
@@ -193,7 +212,6 @@ function SidebarDockBridgeInner({
       <SidebarDock
         userId={userId}
         collapsed={collapsed}
-        penRail={penRail}
         enabled={showEditorial}
         updateControl={dockUpdateControl}
         release={

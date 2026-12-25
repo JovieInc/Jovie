@@ -1,0 +1,42 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { UpgradeScreen } from './UpgradeScreen';
+
+describe('UpgradeScreen', () => {
+  it('draws the mark, one centred column and the preview below it, with no app frame', async () => {
+    const { container } = render(
+      <UpgradeScreen
+        back={<button type='button'>Not Now</button>}
+        preview={<figure data-testid='preview'>Page</figure>}
+      >
+        <h1>Artist Presence</h1>
+      </UpgradeScreen>
+    );
+
+    const main = screen.getByRole('main');
+    expect(main).toHaveAttribute('id', 'main-content');
+    expect(main).toHaveClass('min-h-svh');
+    const heading = screen.getByRole('heading', { name: 'Artist Presence' });
+    const preview = screen.getByTestId('preview');
+    expect(
+      heading.compareDocumentPosition(preview) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Not Now' })).toBeInTheDocument();
+    expect(
+      container.querySelector('[data-testid="app-shell-frame"]')
+    ).toBeNull();
+    await expectNoA11yViolations(container);
+  });
+
+  it('leaves out the back slot and preview when there are none', () => {
+    render(
+      <UpgradeScreen>
+        <h1>Title</h1>
+      </UpgradeScreen>
+    );
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+  });
+});

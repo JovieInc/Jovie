@@ -11,18 +11,25 @@ import {
   resolveUserState,
 } from '@/lib/auth/gate';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
+import { db } from '@/lib/db';
+import { captureError } from '@/lib/error-tracking';
+import { readReturnOptions } from '@/lib/waitlist/held-admission';
 import { isPublicSignupClosed } from '@/lib/waitlist/public-signup-gate';
 import { isWaitlistGateEnabled } from '@/lib/waitlist/settings';
 import { isWaitlistPendingStatus } from '@/lib/waitlist/state-machine';
+import { ReturningAdmissionCheck } from './ReturningAdmissionCheck';
 
 function WaitlistRouteWithContract({
   children,
+  recheckAdmission = false,
 }: Readonly<{
   children: ReactNode;
+  recheckAdmission?: boolean;
 }>) {
   return (
     <>
       <MarketingPageContractMarkers />
+      {recheckAdmission ? <ReturningAdmissionCheck /> : null}
       {children}
     </>
   );
@@ -37,6 +44,20 @@ function renderPublicWaitlistEntry() {
       <WaitlistPublicLanding signupClosed />
     </WaitlistRouteWithContract>
   );
+}
+
+/** The receipt must still render when the hold can't be read. */
+async function readReturnOptionsSafely(
+  entryId: string
+): ReturnType<typeof readReturnOptions> {
+  try {
+    return await readReturnOptions(db, entryId);
+  } catch (error) {
+    await captureError('Waitlist hold unreadable on return', error, {
+      route: '/waitlist',
+    });
+    return { recheckAdmission: false, placesOpenAt: null };
+  }
 }
 
 /**
@@ -77,12 +98,18 @@ export default async function WaitlistPage() {
     ? await getWaitlistAccess(authResult.context.email)
     : null;
   if (access?.entryId && isWaitlistPendingStatus(access.status)) {
-    const reservedHandle = await getWaitlistReservedHandle(access.entryId);
+    const [reservedHandle, returnOptions] = await Promise.all([
+      getWaitlistReservedHandle(access.entryId),
+      readReturnOptionsSafely(access.entryId),
+    ]);
     return (
-      <WaitlistRouteWithContract>
+      <WaitlistRouteWithContract
+        recheckAdmission={returnOptions.recheckAdmission}
+      >
         <WaitlistSuccessView
           email={authResult.context.email}
           reservedHandle={reservedHandle}
+          placesOpenAt={returnOptions.placesOpenAt}
         />
       </WaitlistRouteWithContract>
     );

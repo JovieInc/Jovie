@@ -105,11 +105,14 @@ class Expiry(unittest.TestCase):
                pr(2, "codex/old", idle_days=9), pr(3, "codex/new"),  # codex is live: kept
                pr(4, "codex/ancient", idle_days=30),               # live producer, idle > 21d
                pr(5, "tim/old", idle_days=60), pr(6, "ui/held", idle_days=60, labels=["hold"]),
-               pr(7, "ui/queued", idle_days=60, queued=True)]
+               pr(7, "ui/queued", idle_days=60, queued=True),
+               pr(8, "cursor/homepage", idle_days=60, labels=["approved-design"])]
         found = pr_wip.expiry_candidates(prs, NOW, policy)
         self.assertEqual([row[0]["number"] for row in found], [4, 1], "oldest first")
         self.assertIn("idle 30 days", found[0][1])
         self.assertIn("no live owner", found[1][1])
+        forced = pr_wip.expiry_candidates(prs, NOW, POLICY, force=True)
+        self.assertNotIn(8, [row[0]["number"] for row in forced], "the hand-run sweep keeps approved designs")
 
     def test_label_churn_does_not_make_an_idle_pr_look_live(self):
         policy = {**POLICY, "expire": {**POLICY["expire"], "enabled": True}}

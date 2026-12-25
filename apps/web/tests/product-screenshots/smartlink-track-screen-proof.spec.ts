@@ -96,7 +96,7 @@ test('emits exact-head smartlink-track desktop and mobile evidence', async ({
 
     const heading = page.getByRole('heading', {
       level: 1,
-      name: 'Screen Cert Fixture Track',
+      name: 'Undertow',
     });
     await expect(heading).toBeVisible();
     const streamGroup = page.getByRole('group', {
@@ -190,7 +190,7 @@ test('emits exact-head smartlink-track desktop and mobile evidence', async ({
           separate: true,
           path: 'docs/VISUAL_TESTING_POLICY.md',
         },
-        visibleActions: ['Menu', 'Stream Now', 'Back'],
+        visibleActions: ['Menu', 'Listen', 'Back'],
       },
       null,
       2

@@ -3,10 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES,
-  HOMEPAGE_PROFILE_PREVIEW_RELEASES,
-} from '@/components/features/home/homepage-profile-preview-fixture';
+import { HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES } from '@/components/features/home/homepage-profile-preview-fixture';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import {
@@ -15,8 +12,9 @@ import {
 } from '@/tests/fixtures/profile-destinations';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { registerDesktopCaptionTests } from '@/tests/utils/profile-desktop-caption';
+import { registerDesktopHomeGridTests } from '@/tests/utils/profile-desktop-home-grid';
 import type { PublicContact } from '@/types/contacts';
-import type { Artist, LegacySocialLink } from '@/types/db';
+import type { Artist } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
 import {
   PROFILE_LISTEN_DESKTOP_GRID_CLASSNAME,
@@ -242,6 +240,49 @@ describe('ProfileDesktopSurface', () => {
     }
   );
   registerDesktopCaptionTests(renderDesktopSurface, artist);
+  registerDesktopHomeGridTests(renderDesktopSurface, upcomingShowFixture);
+
+  it('shows a real wide banner above a smaller circular portrait (JOV-17937)', () => {
+    renderDesktopSurface({
+      releases: [...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES],
+      banner: { url: '/banner.webp', width: 2400, height: 800 },
+    });
+    expect(screen.getByTestId('profile-desktop-identity')).toHaveAttribute(
+      'data-hero',
+      'banner'
+    );
+    expect(screen.getByTestId('profile-desktop-hero-banner')).toBeVisible();
+    expect(screen.getByTestId('profile-desktop-cover')).toHaveClass(
+      'rounded-full',
+      'size-24'
+    );
+  });
+
+  it('never shows a portrait-shaped image as the banner (JOV-17937)', () => {
+    renderDesktopSurface({
+      releases: [...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES],
+      banner: { url: '/portrait.jpg', width: 1200, height: 1600 },
+    });
+    expect(screen.queryByTestId('profile-desktop-hero-banner')).toBeNull();
+    expect(screen.getByTestId('profile-desktop-identity')).toHaveAttribute(
+      'data-hero',
+      'portrait'
+    );
+  });
+
+  it('gives the work the full row when nothing sits beside it', () => {
+    renderDesktopSurface({
+      tourDates: [],
+      showPayButton: false,
+      allowFanCapture: false,
+      socialLinks: [],
+      releases: [...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES],
+    });
+    expect(screen.queryByTestId('profile-desktop-aside')).toBeNull();
+    expect(screen.getByTestId('profile-desktop-secondary-grid')).toHaveClass(
+      '[@media(min-width:1180px)]:col-span-12'
+    );
+  });
   it('keeps social destinations out of the Music listening actions', () => {
     mockGetCanonicalProfileDSPs.mockReturnValue([
       SPOTIFY_PROFILE_DSP,
@@ -474,16 +515,12 @@ describe('ProfileDesktopSurface', () => {
     expect(
       screen.queryByTestId('mock-desktop-alerts-cta')
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId('profile-desktop-home-overview')).toHaveAttribute(
-      'data-side-rail-enabled',
-      'false'
-    );
-    expect(screen.getByTestId('profile-desktop-side-rail')).toHaveClass(
-      'hidden'
-    );
-    expect(screen.getByTestId('profile-desktop-main-content')).toHaveClass(
-      '[@media(min-width:1180px)]:contents'
-    );
+    expect(
+      screen.queryByTestId('profile-desktop-alerts-card')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('profile-desktop-support')
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId('profile-desktop-surface')).toBeInTheDocument();
   });
 
@@ -828,27 +865,15 @@ describe('ProfileDesktopSurface', () => {
         updatedAt: '2026-01-01T00:00:00.000Z',
       });
 
-      render(
-        <ProfileDesktopSurface
-          artist={artist}
-          socialLinks={[]}
-          contacts={contacts}
-          photoDownloadSizes={[]}
-          tourDates={[
-            makeShow('show-1', 'The Echo', '2030-09-24T03:00:00Z'),
-            makeShow('show-2', 'The Wiltern', '2030-09-26T03:00:00Z'),
-          ]}
-          drawerOpen={false}
-          drawerView='menu'
-          activeMode={activeMode}
-          onModeSelect={vi.fn()}
-          onDrawerOpenChange={vi.fn()}
-          onDrawerViewChange={vi.fn()}
-          onOpenMenu={vi.fn()}
-          onPlayClick={vi.fn()}
-          profileHref='/timwhite'
-        />
-      );
+      renderDesktopSurface({
+        photoDownloadSizes: [],
+        tourDates: [
+          makeShow('show-1', 'The Echo', '2030-09-24T03:00:00Z'),
+          makeShow('show-2', 'The Wiltern', '2030-09-26T03:00:00Z'),
+        ],
+        activeMode,
+        onModeSelect: vi.fn(),
+      });
 
       expect(
         screen.getByRole('link', { name: 'Tickets for The Echo on Sep 23' })
@@ -856,6 +881,21 @@ describe('ProfileDesktopSurface', () => {
       expect(
         screen.queryAllByRole('link', { name: /^Tickets for The Wiltern/ })
       ).toHaveLength(activeMode === 'tour' ? 1 : 0);
+    }
+  );
+
+  it.each([
+    ['2030-12-30T04:00:00Z', 'America/Los_Angeles', 'Dec 29'],
+    ['2030-12-29T16:00:00Z', 'Asia/Tokyo', 'Dec 30'],
+  ])(
+    'reads %s in %s as %s, like the phone (A027)',
+    (startDate, timezone, label) => {
+      renderDesktopSurface({
+        tourDates: [{ ...upcomingShowFixture, startDate, timezone }],
+      });
+      expect(
+        screen.getByRole('link', { name: `Tickets for The Echo on ${label}` })
+      ).toBeInTheDocument();
     }
   );
 
@@ -923,9 +963,18 @@ describe('ProfileDesktopSurface', () => {
       />
     );
 
-    const releaseLink = screen.getByRole('link', { name: /Training Season/ });
-    expect(releaseLink).toHaveAttribute('href', '/timwhite/training-season');
-    expect(within(releaseLink).queryByRole('button')).not.toBeInTheDocument();
+    const lead = screen.getByTestId('profile-desktop-lead-release');
+    expect(
+      within(lead).getByRole('link', { name: 'Training Season' })
+    ).toHaveAttribute('href', '/timwhite/training-season');
+    expect(
+      within(lead).getByRole('link', { name: 'Listen to Training Season' })
+    ).toHaveAttribute('href', '/timwhite/training-season');
+    expect(within(lead).queryByRole('button')).not.toBeInTheDocument();
+    // JOV-17952: 45% on-media meta read 4.47:1 on the desktop surface (axe AA).
+    expect(within(lead).getByText('Single • 2026')).toHaveClass(
+      'text-on-media/65'
+    );
   });
 
   it('keeps portaled overlays closed while overlays are disabled (JOV-6452)', () => {
@@ -1120,65 +1169,6 @@ describe('ProfileDesktopSurface', () => {
     );
 
     expect(screen.queryByTestId('profile-jovie-branding')).toBeNull();
-  });
-
-  it('locks the canonical D9kdx home grid (JOV-11623)', () => {
-    const onDrawerViewChange = vi.fn();
-    render(
-      <ProfileDesktopSurface
-        artist={artist}
-        socialLinks={[
-          {
-            id: 'venmo-1',
-            platform: 'venmo',
-            url: 'https://venmo.com/timwhite',
-          } as LegacySocialLink,
-        ]}
-        contacts={contacts}
-        photoDownloadSizes={[]}
-        tourDates={[upcomingShowFixture]}
-        drawerOpen={false}
-        drawerView='menu'
-        activeMode='profile'
-        onModeSelect={vi.fn()}
-        onDrawerOpenChange={vi.fn()}
-        onDrawerViewChange={onDrawerViewChange}
-        onOpenMenu={vi.fn()}
-        onPlayClick={vi.fn()}
-        profileHref='/timwhite'
-        showPayButton
-        releases={[...HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES]}
-        latestRelease={HOMEPAGE_PROFILE_PREVIEW_RELEASES.live}
-      />
-    );
-
-    expect(screen.getByTestId('profile-desktop-surface')).toHaveAttribute(
-      'data-mode',
-      'profile'
-    );
-    const overview = screen.getByTestId('profile-desktop-home-overview');
-    expect(overview).toHaveClass(
-      '[@media(min-width:1180px)]:grid-cols-[minmax(420px,520px)_minmax(0,1fr)_320px]'
-    );
-    expect(screen.getByTestId('profile-desktop-side-rail')).toHaveClass(
-      '[@media(min-width:1180px)]:col-start-3 content-start' // rows not stretched
-    );
-
-    const secondary = screen.getByTestId('profile-desktop-secondary-grid');
-    expect(secondary).toHaveClass('grid-cols-1', 'min-w-0'); // 1440px overlap
-    const work = within(secondary).getByText('Selected work');
-    const events = within(secondary).getByText('Events');
-    expect(
-      work.compareDocumentPosition(events) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    expect(
-      within(secondary).getByRole('button', { name: 'View all' })
-    ).toBeInTheDocument();
-    expect(work.closest('section')?.querySelectorAll('a')).toHaveLength(3);
-    expect(screen.getByTestId('profile-desktop-payments-card')).toBeVisible();
-    expect(screen.getByText('Send support directly.')).toBeVisible();
-    screen.getByTestId('profile-desktop-open-payments').click();
-    expect(onDrawerViewChange).toHaveBeenCalledWith('pay');
   });
 
   it('omits the D9kdx Payments card when no pay destination exists', () => {

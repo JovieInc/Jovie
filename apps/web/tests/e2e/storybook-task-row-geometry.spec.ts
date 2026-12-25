@@ -436,6 +436,38 @@ test.describe('Tasks multiline rows with app table CSS', () => {
   }
 });
 
+test.describe('Tasks toolbar on a phone (JOV-17988)', () => {
+  for (const width of [390, 430]) {
+    test(`keeps a four-digit open count clear of New Task at ${width}px`, async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        viewport: { width, height: 844 },
+        hasTouch: true,
+      });
+      const page = await context.newPage();
+      await page.goto(
+        '/iframe.html?id=features-dashboard-tasks-taskworkspaceheaderbar-states--long-content-large-count&viewMode=story',
+        { waitUntil: 'domcontentloaded' }
+      );
+      const count = page.getByText('1280 Open Tasks');
+      const create = page.getByRole('button', { name: 'New Task' });
+      await expect(count).toBeVisible({ timeout: 60_000 });
+      await expect(create).toBeVisible();
+
+      const countBox = await count.boundingBox();
+      const createBox = await create.boundingBox();
+      expect(countBox).not.toBeNull();
+      expect(createBox).not.toBeNull();
+      if (!countBox || !createBox) return;
+      expect(countBox.x + countBox.width).toBeLessThanOrEqual(createBox.x);
+      expect(createBox.x + createBox.width).toBeLessThanOrEqual(width);
+
+      await context.close();
+    });
+  }
+});
+
 test('keeps default table cell content at its canonical single-line height', async ({
   page,
 }) => {

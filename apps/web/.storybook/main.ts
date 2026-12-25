@@ -228,11 +228,7 @@ const config: StorybookConfig = {
           replacement: require.resolve('./dashboard-actions-mock.ts'),
         },
         {
-          find: '@/app/app/(shell)/dashboard/actions/dashboard-data',
-          replacement: require.resolve('./dashboard-actions-mock.ts'),
-        },
-        {
-          find: '@/app/app/(shell)/dashboard/actions/creator-profile',
+          find: /^@\/app\/app\/\(shell\)\/dashboard\/actions\/(dashboard-data|creator-profile)$/,
           replacement: require.resolve('./dashboard-actions-mock.ts'),
         },
         {
@@ -265,6 +261,10 @@ const config: StorybookConfig = {
         {
           find: '@/lib/auth/better-auth',
           replacement: require.resolve('./better-auth-mock.ts'),
+        },
+        {
+          find: '@/lib/claim/artist-proof.server',
+          replacement: require.resolve('./artist-proof-mock.ts'),
         },
         {
           find: '@/lib/auth/require-auth',
@@ -590,7 +590,7 @@ export default client;
         ignored: [
           '**/app/.well-known/workflow/**',
           '**/.well-known/workflow/**',
-          '**/node_modules/**',
+          '**/{node_modules,.next}/**',
         ],
       },
     };

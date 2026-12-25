@@ -54,6 +54,20 @@ describe('AliasCollisionRecovery', () => {
     }
   );
 
+  it('reads a denied response so the request does not stay open', async () => {
+    const denied = new Response('Too Many Requests', { status: 429 });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => denied)
+    );
+    const replace = installLocation('#alias=listen');
+
+    render(<AliasCollisionRecovery username='dualipa' />);
+
+    await waitFor(() => expect(denied.bodyUsed).toBe(true));
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it('strips the hash when the alias should stay on the mode page', async () => {
     const replaceState = vi.spyOn(window.history, 'replaceState');
     vi.stubGlobal(

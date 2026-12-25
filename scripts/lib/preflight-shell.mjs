@@ -164,3 +164,14 @@ export function runProgram({
     });
   });
 }
+
+/**
+ * Hosted git reads carry the job token through the workflow's GIT_READ helper.
+ * A local checkout uses its own access, so preflight replays the plain command.
+ * @param {{ run?: unknown, env?: Record<string, unknown> }} step
+ */
+export function localGitRead(step) {
+  const { GIT_READ_TOKEN: _token, ...env } = step.env ?? {};
+  const run = typeof step.run === 'string' ? step.run : '';
+  return { run: run.replaceAll('bash -c "$GIT_READ" git ', 'git '), env };
+}

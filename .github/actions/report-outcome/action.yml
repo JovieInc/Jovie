@@ -4,7 +4,9 @@ description: >-
   should be able to fail without a repair or a sucess"). A red run opens or
   updates one remediation issue (label remediation:<fingerprint>, P1, Todo,
   agent-ready) that the lanes remediation loop picks up; fresh successes from the
-  jobs that failed resolve it; steady green spends no Linear calls. A red after a repair
+  jobs that failed resolve it; steady green spends no Linear calls when the last
+  outcome was saved. A workflow_run run cannot save it, so it reads the open repair
+  issue once instead. A red after a repair
   marked it Done reopens it and records the recurrence. Run it last, with
   `if: always()`, in a job that needs every job of the workflow, guarded to
   main (`github.ref == 'refs/heads/main'`, not workflow_dispatch). A chained
@@ -73,8 +75,18 @@ runs:
         case "$conclusion" in success|failure) ;; *) conclusion=skip ;; esac
         # A chained run reports only when its upstream ran on main: a red
         # chained run for a PR branch is that PR's business, not a repair.
+        # The merge-queue advisory lane is the exception. It reports after the
+        # queue run finishes, and that ref is gh-readonly-queue/main/..., not main.
         if [ "$EVENT_NAME" = workflow_run ] && [ "$UPSTREAM_BRANCH" != main ]; then
-          conclusion=skip
+          case "$UPSTREAM_BRANCH" in
+            gh-readonly-queue/main/*)
+              case "$FINGERPRINT" in
+                merge-queue-advisory-*) ;;
+                *) conclusion=skip ;;
+              esac
+              ;;
+            *) conclusion=skip ;;
+          esac
         fi
         # Only unattended runs report: PR, label and manual events report on the PR or to the person.
         case "$EVENT_NAME" in schedule|push|workflow_run|repository_dispatch) ;; *) conclusion=skip ;; esac

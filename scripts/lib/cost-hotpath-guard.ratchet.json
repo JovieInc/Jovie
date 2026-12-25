@@ -2,8 +2,8 @@
   "schema": "jovie.cost-hotpath-guard-ratchet/v1",
   "cronRunsPerDayCeiling": 256,
   "totals": {
-    "blob-list-head": 8,
-    "blob-put-no-cache": 5,
+    "blob-list-head": 6,
+    "blob-put-no-cache": 4,
     "force-dynamic": 169,
     "interval-polling": 25,
     "workflow-prod-target": 33
@@ -13,12 +13,10 @@
     "blob-list-head|apps/web/lib/blob-inspection.ts": 1,
     "blob-list-head|apps/web/lib/blob/stored-size.ts": 1,
     "blob-list-head|apps/web/lib/services/album-art/storage.ts": 1,
-    "blob-list-head|apps/web/lib/teleprompter/takes/server.ts": 2,
     "blob-list-head|apps/web/lib/workflow-capture/server.ts": 1,
     "blob-put-no-cache|apps/web/app/api/admin/marketing-media/route.ts": 1,
     "blob-put-no-cache|apps/web/lib/mobile/photos/store.ts": 2,
     "blob-put-no-cache|apps/web/lib/ovie/design-candidates.server.ts": 1,
-    "blob-put-no-cache|apps/web/lib/teleprompter/takes/server.ts": 1,
     "force-dynamic|apps/ovie/app/(operator)/layout.tsx": 1,
     "force-dynamic|apps/ovie/app/signin/page.tsx": 1,
     "force-dynamic|apps/web/app/(auth)/identity/page.tsx": 1,

@@ -28,6 +28,22 @@ describe('ProfileModeCard', () => {
     expect(within(card).getByText('New dates will appear here.')).toBeVisible();
   });
 
+  it('shows the full title on hover when a long title is cut off', () => {
+    const longTitle =
+      'Après la pluie (Extended Midnight Orchestra Recording) Live from the Coast';
+    render(
+      <ProfileModeCard
+        accent={{ accent: 'pulse', strength: 'text' }}
+        eyebrow='Latest'
+        title={longTitle}
+      />
+    );
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: longTitle })
+    ).toHaveAttribute('title', longTitle);
+  });
+
   it('keeps text neutral: no accent colour classes on eyebrow, title, or body', () => {
     render(
       <ProfileModeCard
@@ -91,5 +107,47 @@ describe('ProfileModeCardAction', () => {
     const link = screen.getByRole('link', { name: 'Pay $10' });
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+  it('leads with full-width media in the lead layout, then the eyebrow and body (JOV-17936)', () => {
+    render(
+      <ProfileModeCard
+        accent={{ accent: 'pulse', strength: 'text' }}
+        eyebrow='Featured'
+        title='Never Say A Word'
+        layout='lead'
+        media={<div data-testid='cover' />}
+        dataTestId='mode-card'
+      />
+    );
+
+    const card = screen.getByTestId('mode-card');
+    expect(card).toHaveAttribute('data-layout', 'lead');
+    const slots = Array.from(card.children).map(child =>
+      child.getAttribute('data-slot')
+    );
+    expect(slots).toEqual(['media', 'eyebrow', 'body']);
+    expect(within(card).getByTestId('cover').parentElement).not.toHaveClass(
+      'justify-center'
+    );
+    expect(card.querySelector('[data-slot="body"]')).not.toHaveClass('mt-auto');
+  });
+
+  it('keeps the centred media and bottom-anchored body by default', () => {
+    render(
+      <ProfileModeCard
+        accent={{ accent: 'pulse', strength: 'text' }}
+        eyebrow='Events'
+        title='Next show'
+        media={<div data-testid='cover' />}
+        dataTestId='mode-card'
+      />
+    );
+
+    const card = screen.getByTestId('mode-card');
+    const slots = Array.from(card.children).map(child =>
+      child.getAttribute('data-slot')
+    );
+    expect(slots).toEqual(['eyebrow', 'media', 'body']);
+    expect(card.querySelector('[data-slot="body"]')).toHaveClass('mt-auto');
   });
 });

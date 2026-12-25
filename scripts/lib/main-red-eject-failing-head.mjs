@@ -5,6 +5,7 @@ import {
   isStructuralShardCheck,
   structuralEjectProof,
 } from './merge-group-ahead-attribution.mjs';
+import { holdEjectedHead } from './merge-group-eject-hold.mjs';
 
 /** Required merge-group contexts (CI / PR Ready aggregates ci-fast, so a red ci-fast guarantees it). */
 export const REQUIRED_CHECK_NAMES = Object.freeze([
@@ -232,6 +233,7 @@ export async function resolveFailingHead(
   } else {
     await dequeue(head.number);
   }
+  await holdEjectedHead({ api, repo, head });
   // jovie-bot lane-fix-red is a merge-group hold (label_episodes.py). Eject
   // job mints the Jovie Bot app token, so label+status are a jovie-bot episode.
   const { labeled } = await applyFailingHeadEpisode({

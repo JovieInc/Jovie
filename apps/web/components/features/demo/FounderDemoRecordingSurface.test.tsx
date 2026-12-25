@@ -17,7 +17,7 @@ vi.mock('@/features/demo/DemoReleasesExperience', () => ({
   DemoReleasesExperience: () => null,
 }));
 vi.mock('@/features/demo/DemoTimWhiteProfileSurface', () => ({
-  DemoTimWhiteProfileSurface: () => null,
+  DemoTimWhiteProfileSurface: () => <p>Fan profile</p>,
 }));
 vi.mock('@/components/shell/ThreadView', () => ({
   ThreadView: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -61,7 +61,7 @@ describe('Founder demo reduced motion', () => {
 });
 
 describe('Founder demo approval step', () => {
-  it('shows the Approve drop button mid-timeline and keeps it inert to clicks', async () => {
+  it('shows the Approve launch button mid-timeline and keeps it inert to clicks', async () => {
     const user = userEvent.setup();
     motionPreference.reduced = false;
     let tick: FrameRequestCallback | undefined;
@@ -76,10 +76,32 @@ describe('Founder demo approval step', () => {
     now.mockReturnValue(50_000);
     act(() => tick?.(50_000));
 
-    const approve = screen.getByRole('button', { name: 'Approve Drop' });
+    const approve = screen.getByRole('button', { name: 'Approve Launch' });
     await user.click(approve);
     expect(approve).toBeInTheDocument();
     expect(approve.className).not.toContain('--linear-btn');
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('Founder demo fan scene', () => {
+  it('loads the fan profile hidden from the start and reveals it on cue', async () => {
+    motionPreference.reduced = false;
+    let tick: FrameRequestCallback | undefined;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
+      tick = callback;
+      return 1;
+    });
+    const now = vi.spyOn(performance, 'now');
+    now.mockReturnValue(0);
+    render(<FounderDemoRecordingSurface />);
+
+    const scene = (await screen.findByText('Fan profile')).parentElement;
+    expect(scene).toHaveClass('pointer-events-none', 'opacity-0');
+
+    now.mockReturnValue(65_000);
+    act(() => tick?.(65_000));
+    expect(scene).toHaveClass('opacity-100');
+    expect(scene).not.toHaveClass('pointer-events-none');
   });
 });

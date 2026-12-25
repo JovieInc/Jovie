@@ -247,12 +247,14 @@ export function shouldUseEssentialShellData(pathname: string | null): boolean {
  * Profile settings is an essential-shell route, so the shared shell would
  * otherwise leave the companion rail closed. Account → Back changes the rail
  * scope and the closed reset wins unless this surface defaults open again.
- * Chat stays closed (JOV-7150).
+ * Chat stays closed (JOV-7150), and so does Home: the rail repeats what
+ * Profile already shows (JOV-17992).
  */
 export function shouldDefaultOpenShellPreview(
   pathname: string | null,
   useEssentialShell: boolean
 ): boolean {
+  if (pathname === APP_ROUTES.DASHBOARD) return false;
   if (!useEssentialShell) return true;
   if (!pathname) return false;
   return (

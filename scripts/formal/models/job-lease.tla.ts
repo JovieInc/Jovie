@@ -8,7 +8,8 @@
 // fencing token: with FENCED the finish writes carry
 // WHERE status = 'processing' AND attempts = <claimed attempts>.
 //
-// MODE "workflow" mirrors apps/web/app/api/cron/process-workflow-runs/route.ts
+// MODE "workflow" mirrors
+// apps/web/lib/connectors/workflows/process-workflow-runs.ts
 // and the completion helpers it calls (markWorkflowCompleted /
 // markWorkflowFailed in apps/web/lib/connectors/workflows/
 // execute-approved-action.ts): a claim takes a queued run, or re-claims a

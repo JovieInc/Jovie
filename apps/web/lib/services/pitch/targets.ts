@@ -1,4 +1,5 @@
 import { serializeEntity, serializeSkill } from '@/lib/chat/tokens';
+import { requireDspDisplayName } from '@/lib/dsp-registry';
 
 export const PITCH_TARGETS = [
   'playlist',
@@ -101,9 +102,9 @@ const TARGET_CONFIG: Record<
 };
 
 const PLATFORM_LABELS: Record<PitchPlatform, string> = {
-  spotify: 'Spotify',
-  apple_music: 'Apple Music',
-  amazon_music: 'Amazon Music',
+  spotify: requireDspDisplayName('spotify'),
+  apple_music: requireDspDisplayName('apple_music'),
+  amazon_music: requireDspDisplayName('amazon_music'),
   music_supervisor: 'Music supervisor',
 };
 

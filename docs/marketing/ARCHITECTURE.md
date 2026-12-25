@@ -1,7 +1,3 @@
-<!--
-spec-version: 1.4.0
-doc-freshness: docs/marketing/ARCHITECTURE.md
--->
 # Marketing Architecture
 
 > **This is a commentary doc.** Normative rules (chooseWhen, legality, ordering,
@@ -11,7 +7,7 @@ doc-freshness: docs/marketing/ARCHITECTURE.md
 > strategy. Agents: start at [`AGENT_GUIDE.md`](./AGENT_GUIDE.md) — it is the
 > marketing-domain entrypoint (≤400 lines), after `DESIGN.md`. This file is reference.
 
-spec-version: 1.4.0 · registry: `apps/web/data/marketing/index.ts` ·
+spec: [`MARKETING_SPEC_VERSION`](../../apps/web/data/marketing/spec.ts) · registry: `apps/web/data/marketing/index.ts` ·
 historical charter: `.context/marketing-architecture/GOAL.md` (provenance only) ·
 reviews: CEO + Eng + Design + DX (all CLEAR, final gate A, 2026-07-06).
 
@@ -110,7 +106,7 @@ variant-explosion failure mode (245 heroes, 311 features).
 ```
 variant = { layout, media, mediaPosition?, columns?, density?, alignment? }
 variant id DERIVED mechanically: {layout}[-{media}[-{mediaPosition}]][-{columns}{density?}]
-examples: hero/centered-phone, feature-grid/3-large, feature-split/screenshot-right
+examples: hero/centered-stage, feature-grid/3-large, feature-split/screenshot-right
 ```
 
 Per-section legal subsets keep the space small. Every section has exactly one
@@ -199,8 +195,7 @@ is a committed vitest test that runs on every PR forever — not one-shot.
 
 ## 10. Lifecycle + versioning
 
-`MARKETING_SPEC_VERSION` lives in `apps/web/data/marketing/spec.ts`, is re-exported from `composition.ts` and `index.ts`, and is echoed via the `spec-version:` freshness marker.
-Spec-doc version drift fails Structural Contract doc-freshness (E13).
+`MARKETING_SPEC_VERSION` lives in `apps/web/data/marketing/spec.ts` and is re-exported from `composition.ts` and `index.ts`.
 
 | Bump type | When |
 |---|---|

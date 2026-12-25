@@ -1,7 +1,3 @@
-<!--
-spec-version: 1.3.0
-doc-freshness: docs/marketing/DESIGN_GAPS.md
--->
 # Missing-section governance
 
 The normative catalog is `apps/web/data/marketing/designGaps.ts`. This document

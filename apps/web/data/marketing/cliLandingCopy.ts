@@ -1,5 +1,7 @@
 /** /cli marketing copy (copy-in-data; not raw JSX literals). */
 
+export const CLI_WORKFLOWS_HEADING = 'What you can do';
+
 export const CLI_WORKFLOWS_INTRO =
   'Common jobs for agents and automations. Exact commands and flags are in the reference below.';
 
@@ -19,6 +21,8 @@ export const CLI_INSTALL_TAGS = [
   'stdio MCP',
   'JSON output',
 ] as const;
+
+export const CLI_REFERENCE_HEADING = 'CLI reference';
 
 export const CLI_REFERENCE_INTRO =
   'Anonymous public commands accept --base-url and --json. --json emits JSON for API responses and wraps text resources as {"content":"..."}. Profile create and other credentialed commands follow the CLI client HTTPS and origin rules separately.';

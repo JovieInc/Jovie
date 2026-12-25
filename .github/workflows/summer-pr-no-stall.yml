@@ -113,6 +113,7 @@ jobs:
           reclaimable="$(jq '[.actionable[] | select(.class=="prod-blocking-restack" or .class=="admission-deadlock" or .class=="ready-unenrolled" or .class=="draft-green-stale")] | length' "$RUNNER_TEMP/no-stall.json")"
           deadlocks="$(jq '[.actionable[] | select(.class=="admission-deadlock")] | length' "$RUNNER_TEMP/no-stall.json")"
           echo "reclaimable=$reclaimable" >> "$GITHUB_OUTPUT"
+          echo "unparked_drafts=$(jq '[.rows[]? | select(.isDraft and .class != "draft-parked" and .class != "tim-or-hold" and .class != "cross-repo")] | length' "$RUNNER_TEMP/no-stall.json")" >> "$GITHUB_OUTPUT"
           echo "deadlocks=$deadlocks" >> "$GITHUB_OUTPUT"
           echo "::notice title=Summer no-stall::open=$(jq -r .openCount "$RUNNER_TEMP/no-stall.json") actionable=$(jq -r '.actionable|length' "$RUNNER_TEMP/no-stall.json") reclaimable=$reclaimable deadlocks=$deadlocks"
 
@@ -162,3 +163,11 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/summer/pr-age-rule.mjs --apply | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # A merge frees lane room (JOV-17728). Wake the same sweep the 20-minute clock sends, so a
+      # green draft waiting only for its lane is released now. Admission still decides each one.
+      - name: Release drafts waiting for lane room
+        if: ${{ !cancelled() && github.event_name == 'push' && steps.inventory.outputs.unparked_drafts != '0' }}
+        env:
+          GH_TOKEN: ${{ steps.age-token.outputs.token }}
+        run: node packages/api-client/cli.ts gh --priority merge -- api "repos/${GITHUB_REPOSITORY}/dispatches" -f event_type=clock_auto_ready_green_drafts

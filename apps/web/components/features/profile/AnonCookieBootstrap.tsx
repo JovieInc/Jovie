@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
 import type { ProfilePacAssignment } from '@/lib/flags/profile-pac';
+import { discardResponseBody } from '@/lib/http/discard-response-body';
 
 interface AnonCookieBootstrapProps {
   /**
@@ -51,7 +52,11 @@ export function AnonCookieBootstrap({
       method: 'GET',
       credentials: 'same-origin',
     })
-      .then(res => (res.ok ? res.json() : null))
+      .then(res => {
+        if (res.ok) return res.json();
+        void discardResponseBody(res);
+        return null;
+      })
       .then(
         (
           data: {

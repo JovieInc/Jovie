@@ -1,7 +1,10 @@
-import { type Metadata } from 'next';
+import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { loadPublicReleaseCredits } from '@/app/[username]/[slug]/_lib/data';
-import { isScreenCertSmartLinkProfileRequest } from '@/app/[username]/[slug]/_lib/screen-cert-fixture';
+import {
+  isScreenCertSmartLinkProfileRequest,
+  SCREEN_CERT_SMARTLINK_ARTIST_NAME,
+} from '@/app/[username]/[slug]/_lib/screen-cert-fixture';
 
 // One-hour ISR. Publication is not decided by this cached render: the proxy
 // asks /api/profile-publication on every request and refuses to serve this
@@ -47,6 +50,7 @@ import {
   getProfilePacAssignment,
 } from '@/lib/flags/profile-variant';
 import { getLiveMerchCardsForProfile } from '@/lib/merch/service';
+import { isFanSmsAvailable } from '@/lib/notifications/fan-sms.server';
 import {
   buildProfileAeoContent,
   buildProfileAeoFaqStructuredData,
@@ -68,6 +72,7 @@ import { isYoungAudienceProfile } from '@/lib/profile/public-profile-access';
 import { toPublicArtist } from '@/lib/profile/public-profile-settings';
 import { isShopEnabled } from '@/lib/profile/shop-settings';
 import { isUnclaimedStructuredCreditProfile } from '@/lib/profile/unclaimed-artist-profile';
+import { resolveProfileMetaPixelIds } from '@/lib/profile-meta-pixel';
 import { getCachedPublicReleasesForProfile } from '@/lib/releases/public-release-loader';
 import { generateProfileStructuredData } from '@/lib/seo/structured-data';
 import { resolveSpotifyArtistIdentity } from '@/lib/spotify/artist-id';
@@ -109,7 +114,6 @@ interface Props {
     readonly __profileMode?: ProfileMode;
   }>;
 }
-
 interface ArtistPageContentProps {
   readonly initialMode: ProfileMode;
   readonly username: string;
@@ -119,7 +123,7 @@ interface ArtistPageContentProps {
 function ScreenCertFixtureProfilePage() {
   return (
     <main>
-      <h1 className='text-balance'>Screen Cert Fixture</h1>
+      <h1 className='text-balance'>{SCREEN_CERT_SMARTLINK_ARTIST_NAME}</h1>
     </main>
   );
 }
@@ -324,7 +328,6 @@ async function ArtistPageContent({
     );
   }
 
-  // Convert our profile data to the Artist type expected by components
   const artist = toPublicArtist(profile);
   const isClaimed = Boolean(profile.is_claimed);
   const isProofProfile = isProofProfileHandle(artist.handle);
@@ -494,9 +497,11 @@ async function ArtistPageContent({
       )}
       {isPublicNoAuthSmoke || !pixelsAllowed ? null : (
         <MetaPixel
-          pixelIds={[creatorMetaPixelId, env.JOVIE_FACEBOOK_PIXEL_ID].filter(
-            (id): id is string => Boolean(id)
-          )}
+          pixelIds={resolveProfileMetaPixelIds({
+            handle: artist.handle,
+            creatorMetaPixelId,
+            joviePixelId: env.JOVIE_FACEBOOK_PIXEL_ID,
+          })}
         />
       )}
       <StaticArtistPage
@@ -520,6 +525,7 @@ async function ArtistPageContent({
         }
         allowFanCapture={isClaimed}
         enableDynamicEngagement={creatorIsPro}
+        smsEnabled={isFanSmsAvailable(creatorIsPro, 'US')}
         latestRelease={latestRelease}
         releaseCredits={releaseCredits}
         photoDownloadSizes={photoDownloadSizes}
@@ -622,7 +628,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (isScreenCertSmartLinkProfileRequest(username)) {
     return {
-      title: 'Screen Cert Fixture | Jovie',
+      title: `${SCREEN_CERT_SMARTLINK_ARTIST_NAME} | Jovie`,
       robots: { index: false, follow: false },
     };
   }

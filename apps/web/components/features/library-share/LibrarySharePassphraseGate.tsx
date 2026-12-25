@@ -3,10 +3,23 @@
 import { Lock } from 'lucide-react';
 import { useState } from 'react';
 
+export type LibraryShareUnlockResult =
+  | 'unlocked'
+  | 'incorrect'
+  | 'too-many-attempts'
+  | 'server-error';
+
+const UNLOCK_ERRORS = {
+  incorrect: 'Incorrect passphrase. Try again.',
+  'too-many-attempts': 'Too many attempts. Try again in a few minutes.',
+  'server-error': 'Something went wrong. Try again.',
+  unreachable: 'Could not reach Jovie. Check your connection and try again.',
+} as const;
+
 interface LibrarySharePassphraseGateProps {
   readonly title: string;
   readonly artistName: string;
-  readonly onUnlock: (passphrase: string) => Promise<boolean>;
+  readonly onUnlock: (passphrase: string) => Promise<LibraryShareUnlockResult>;
 }
 
 export function LibrarySharePassphraseGate({
@@ -23,11 +36,12 @@ export function LibrarySharePassphraseGate({
     setLoading(true);
     setError(null);
 
-    const ok = await onUnlock(passphrase);
-    if (!ok) {
-      setError('Incorrect passphrase. Try again.');
+    const result = await onUnlock(passphrase).catch(
+      () => 'unreachable' as const
+    );
+    if (result !== 'unlocked') {
+      setError(UNLOCK_ERRORS[result]);
       setLoading(false);
-      return;
     }
   }
 
@@ -43,7 +57,7 @@ export function LibrarySharePassphraseGate({
         {title}
       </h1>
       <p className='mt-2 text-sm text-secondary-token'>
-        Shared by {artistName}. Enter the passphrase to view this drop.
+        Shared by {artistName}. Enter the passphrase to view these files.
       </p>
       <form className='mt-8 w-full space-y-3' onSubmit={handleSubmit}>
         <label className='sr-only' htmlFor='library-share-passphrase'>
@@ -69,7 +83,7 @@ export function LibrarySharePassphraseGate({
           disabled={loading || passphrase.length === 0}
           className='w-full rounded-xl border border-(--linear-btn-primary-border) bg-btn-primary px-4 py-3 text-sm font-medium text-btn-primary-foreground shadow-button-inset transition-colors hover:border-(--linear-btn-primary-hover) hover:bg-btn-primary-hover disabled:opacity-50'
         >
-          {loading ? 'Unlocking…' : 'Unlock drop'}
+          {loading ? 'Unlocking…' : 'Unlock files'}
         </button>
       </form>
     </div>

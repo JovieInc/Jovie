@@ -132,6 +132,7 @@ describe('test coverage audit workflow', () => {
 
     expect(collect).toContain('pnpm --filter @jovie/web test:coverage');
     expect(collect).toContain('--shard="$SHARD/4" --reporter=blob');
+    expect(collect).toContain('--reporter=github-actions');
     expect(getStepBlock(workflow, 'Upload coverage blob')).toContain(
       'coverage-audit-blob-${{ github.sha }}-a${{ github.run_attempt }}-${{ matrix.shard }}'
     );

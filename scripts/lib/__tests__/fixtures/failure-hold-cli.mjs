@@ -39,7 +39,7 @@ export function cleanupFailureHoldCli() {
  * Run merge-group-failure-hold.mjs against a hermetic fake `gh`.
  * Async so describe.concurrent CLI cases can overlap under Aff load.
  */
-export async function runFailureHoldCli(fixture, env = {}) {
+export async function runFailureHoldCli(fixture, env = {}, args = []) {
   const dir = mkdtempSync(join(tmpdir(), 'failure-hold-cli-'));
   dirs.push(dir);
   const fixturePath = join(dir, 'fixture.json');
@@ -69,7 +69,7 @@ export async function runFailureHoldCli(fixture, env = {}) {
   const result = await new Promise(resolveResult => {
     const child = spawn(
       process.execPath,
-      [HOLD_SCRIPT, '--event-path', eventPath],
+      [HOLD_SCRIPT, '--event-path', eventPath, ...args],
       {
         env: spawnEnv,
         stdio: ['ignore', 'pipe', 'pipe'],

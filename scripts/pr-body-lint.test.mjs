@@ -248,18 +248,18 @@ test('open --ready --auto-merge arms ready and squash only after the gates pass'
       }
     );
     assert.equal(code, 0);
-    assert.deepEqual(calls.find(a => a[1] === 'ready')?.slice(0, 3), [
-      'pr',
-      'ready',
-      'https://github.com/JovieInc/Jovie/pull/42',
-    ]);
-    assert.deepEqual(calls.find(a => a[1] === 'merge')?.slice(0, 5), [
+    const ready = calls.find(a => a[1] === 'ready');
+    assert.deepEqual(ready?.slice(0, 3), ['pr', 'ready', '42']);
+    assert.equal(ready[ready.indexOf('--repo') + 1], 'JovieInc/Jovie');
+    const merge = calls.find(a => a[1] === 'merge');
+    assert.deepEqual(merge?.slice(0, 5), [
       'pr',
       'merge',
-      'https://github.com/JovieInc/Jovie/pull/42',
+      '42',
       '--auto',
       '--squash',
     ]);
+    assert.equal(merge[merge.indexOf('--repo') + 1], 'JovieInc/Jovie');
   } finally {
     cleanup();
   }

@@ -4,9 +4,12 @@ import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import {
   advisoryQueueFailures,
+  advisoryReportDecision,
   hasExactSuccessfulMergeGroupProof,
   MERGE_SUITE_SCOPE_FULL,
+  MERGE_SUITE_SCOPE_ORDINARY,
   mergeSuiteScopeJobName,
+  resolveMergeSuiteScope,
 } from '../../../.github/scripts/merge-group-proof.mjs';
 import { checkMainQueueProvenance } from '../../../.github/scripts/verify-main-release-readiness.mjs';
 
@@ -124,9 +127,8 @@ describe('merge-group proof with advisory jobs', () => {
       jobsByRun: new Map([[RUN_ID, jobs]]),
     };
     expect(hasExactSuccessfulMergeGroupProof(input)).toBe(true);
-    expect(advisoryQueueFailures(jobs)).toContain(
-      'Storybook Surface Matrix (combined) (1)'
-    );
+    expect(advisoryQueueFailures(jobs)).toEqual([]);
+    expect(advisoryReportDecision(jobs)).toBe('skip');
     jobs.push(job('Build + Layout (combined)', 'failure'));
     expect(hasExactSuccessfulMergeGroupProof(input)).toBe(false);
   });
@@ -218,8 +220,104 @@ describe('merge-group proof with advisory jobs', () => {
       proofRunId: RUN_ID,
       proofRunAttempt: 1,
       advisoryFailures: ['Storybook Surface Matrix (combined) (1)'],
+      advisoryReport: 'failure',
       currentMainSha: SHA,
       disposition: 'proven',
     });
+  });
+});
+
+const claimStep = (
+  conclusion = 'success',
+  name = mergeSuiteScopeJobName(MERGE_SUITE_SCOPE_FULL)
+) => ({
+  name,
+  status: 'completed',
+  conclusion,
+});
+
+const readyWithClaim = (steps = [claimStep()]) => ({
+  name: 'PR Ready',
+  status: 'completed',
+  conclusion: 'success',
+  steps,
+});
+
+const fullMatrix = () => [
+  ...Array.from({ length: 14 }, (_, index) =>
+    job(`Unit Tests (${index + 1}/14)`)
+  ),
+  job('Unit Tests (packages/ui)'),
+];
+
+describe('suite claim recorded inside PR Ready', () => {
+  it('accepts the claim step while an advisory job is still running', () => {
+    const jobs = [
+      readyWithClaim(),
+      {
+        ...job('Storybook Surface Matrix (combined) (1)'),
+        status: 'in_progress',
+        conclusion: null,
+      },
+    ];
+    expect(proves(jobs)).toBe(true);
+    expect(advisoryQueueFailures(jobs)).toEqual([]);
+    expect(advisoryReportDecision(jobs)).toBe('skip');
+  });
+
+  it('falls back when the claim step is skipped, failed, missing, or unreadable', () => {
+    expect(proves([readyWithClaim([claimStep('skipped')])])).toBe(false);
+    expect(proves([readyWithClaim([claimStep('failure')])])).toBe(false);
+    expect(proves([readyWithClaim([])])).toBe(false);
+    expect(proves([{ ...readyWithClaim(), steps: null }])).toBe(false);
+    expect(proves([{ ...readyWithClaim(), steps: 'unreadable' }])).toBe(false);
+    expect(
+      resolveMergeSuiteScope([
+        { name: 'PR Ready', status: 'completed', conclusion: 'success' },
+      ])
+    ).toBeNull();
+  });
+
+  it('falls back on a partial matrix, cancelled units, or a failed job', () => {
+    const matrix = fullMatrix();
+    expect(proves([readyWithClaim(), ...matrix])).toBe(true);
+    expect(proves([readyWithClaim(), ...matrix.slice(0, -1)])).toBe(false);
+    expect(
+      proves([readyWithClaim(), job('Unit Tests (1/14)', 'cancelled')])
+    ).toBe(false);
+    expect(proves([readyWithClaim(), job('ci-fast', 'failure')])).toBe(false);
+  });
+
+  it('falls back on the wrong commit', () => {
+    expect(
+      hasExactSuccessfulMergeGroupProof({
+        sha: 'd'.repeat(40),
+        runs: [run()],
+        jobsByRun: new Map([[RUN_ID, [readyWithClaim()]]]),
+      })
+    ).toBe(false);
+  });
+
+  it('refuses two claims, a disagreeing claim, and a scope job that has not finished', () => {
+    expect(
+      resolveMergeSuiteScope([readyWithClaim([claimStep(), claimStep()])])
+    ).toBeNull();
+    expect(
+      resolveMergeSuiteScope([
+        readyWithClaim([
+          claimStep(
+            'success',
+            mergeSuiteScopeJobName(MERGE_SUITE_SCOPE_ORDINARY)
+          ),
+        ]),
+        job(mergeSuiteScopeJobName(MERGE_SUITE_SCOPE_FULL)),
+      ])
+    ).toBeNull();
+    const pending = {
+      name: mergeSuiteScopeJobName(MERGE_SUITE_SCOPE_FULL),
+      status: 'queued',
+      conclusion: null,
+    };
+    expect(proves([readyWithClaim(), pending])).toBe(false);
   });
 });

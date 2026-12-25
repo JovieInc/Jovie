@@ -107,6 +107,53 @@ describe('AcquisitionCapture', () => {
     expect(consent.unsubscribe).toHaveBeenCalledOnce();
   });
 
+  it('never keeps or sends a private code from the page address', async () => {
+    runtime.pathname = '/drop/Zx9PrivateCode42';
+    globalThis.history.replaceState(
+      {},
+      '',
+      '/drop/Zx9PrivateCode42?utm_source=instagram&token=Zx9PrivateCode42'
+    );
+    render(<AcquisitionCapture />);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    const body = String(vi.mocked(fetch).mock.calls[0][1]?.body);
+    expect(body).not.toContain('Zx9PrivateCode42');
+    expect(JSON.stringify(globalThis.localStorage)).not.toContain(
+      'Zx9PrivateCode42'
+    );
+    expect(JSON.parse(body)).toMatchObject({
+      currentPath: '/drop/[token]',
+      firstTouch: {
+        source: 'instagram',
+        landingPath: '/drop/[token]?utm_source=instagram',
+      },
+    });
+  });
+
+  it('cleans a private code an earlier version left in local storage', async () => {
+    const key = 'jovie_acquisition_first_touch_v1';
+    globalThis.localStorage.setItem(
+      key,
+      JSON.stringify({
+        source: 'instagram',
+        landingPath: '/p/Zx9PrivateCode42',
+        referrer: 'https://jov.ie/p/Zx9PrivateCode42',
+      })
+    );
+    render(<AcquisitionCapture />);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(
+      JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body)).firstTouch
+    ).toEqual({
+      source: 'instagram',
+      landingPath: '/p/[token]',
+      referrer: 'https://jov.ie/',
+    });
+    expect(globalThis.localStorage.getItem(key)).not.toContain(
+      'Zx9PrivateCode42'
+    );
+  });
+
   it('captures again on client navigation into /pricing for the funnel stage', async () => {
     const { rerender } = render(<AcquisitionCapture />);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
@@ -158,6 +205,17 @@ describe('AcquisitionCapture', () => {
     const reconcileConsent = consent.onChange.mock.calls[1][0];
     act(() => reconcileConsent());
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  });
+
+  it('reads a denied response so the request does not stay open', async () => {
+    const denied = new Response('Too Many Requests', { status: 429 });
+    vi.mocked(fetch).mockResolvedValue(denied);
+    consent.rememberAcquisitionId.mockClear();
+
+    render(<AcquisitionCapture />);
+
+    await waitFor(() => expect(denied.bodyUsed).toBe(true));
+    expect(consent.rememberAcquisitionId).not.toHaveBeenCalled();
   });
 
   it('swallows a failed acquisition request without remembering an identity', async () => {

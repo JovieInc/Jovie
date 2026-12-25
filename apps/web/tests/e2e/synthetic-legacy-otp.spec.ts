@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { openAuthEmailStep } from '../helpers/auth-email-step';
 import {
   buildProductionSignupEmail,
   cleanupProductionSyntheticSignup,
@@ -63,9 +64,9 @@ async function verifyStartChatCanSendFirstTurn(page: Page) {
   await waitForHydration(page);
   await assertNoFrontDoorConfigErrors(page);
 
-  const textarea = page.locator('[aria-label="Chat Message Input"]');
-  await expect(textarea).toBeVisible({ timeout: 20_000 });
-  await textarea.fill('I manage a production canary artist.');
+  // A blank /start opens the Who are you? step (JOV-17962).
+  const scratch = page.getByTestId('onboarding-who-scratch');
+  await expect(scratch).toBeEnabled({ timeout: 20_000 });
 
   const chatResponse = page.waitForResponse(
     response =>
@@ -73,7 +74,7 @@ async function verifyStartChatCanSendFirstTurn(page: Page) {
       response.request().method() === 'POST',
     { timeout: 45_000 }
   );
-  await page.getByRole('button', { name: 'Send message' }).click();
+  await scratch.click();
   const response = await chatResponse;
 
   expect(
@@ -95,6 +96,7 @@ async function completeProductionMailboxSignup({
   readonly password: string;
   readonly startedAtMs: number;
 }) {
+  await openAuthEmailStep(page, 20_000);
   const emailInput = page
     .locator('input[name="emailAddress"], input[type="email"]')
     .first();

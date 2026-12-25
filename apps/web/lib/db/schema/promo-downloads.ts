@@ -9,7 +9,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import { discogReleases } from './content';
 import { creatorProfiles } from './profiles';
@@ -84,14 +83,6 @@ export const promoDownloadEvents = pgTable(
     emailIdx: index('promo_download_events_email_idx').on(table.email),
   })
 );
-
-// Zod schemas
-export const insertPromoDownloadSchema = createInsertSchema(promoDownloads);
-export const selectPromoDownloadSchema = createSelectSchema(promoDownloads);
-export const insertPromoDownloadEventSchema =
-  createInsertSchema(promoDownloadEvents);
-export const selectPromoDownloadEventSchema =
-  createSelectSchema(promoDownloadEvents);
 
 // Types
 export type PromoDownload = typeof promoDownloads.$inferSelect;

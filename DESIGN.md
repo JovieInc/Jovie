@@ -1,6 +1,8 @@
 # Jovie Design System
 
-> **Baseline:** Linear.app March 2026 UI refresh, evolved with Jovie's own identity.
+Read [TASTE.md](docs/design-system/TASTE.md) first; it wins.
+
+> **Baseline:** Linear.app March 2026 UI refresh, evolved with Jovie's identity.
 > **Aesthetic:** Apple meets Rekordbox. Dark-first, restrained, product-as-hero. The restraint is the brand.
 > **Target audience:** World-class touring DJs who take themselves seriously.
 > **Color space:** OKLCH (with LCH for values extracted directly from Linear's CSS).

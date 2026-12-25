@@ -1,7 +1,3 @@
-<!--
-spec-version: 2.0.0
-doc-freshness: docs/marketing/ART_DIRECTION_BIBLE.md
--->
 # Photo and Video Art Direction Bible
 
 The full art direction for editorial photos and video (cast, wardrobe,

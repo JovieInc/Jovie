@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { openAuthEmailStep } from '../helpers/auth-email-step';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -16,6 +17,7 @@ for (const route of [APP_ROUTES.SIGNIN, APP_ROUTES.SIGNUP]) {
       );
       await page.goto(route, { waitUntil: 'domcontentloaded' });
       const form = page.locator('[data-auth-shell-hydrated="true"]');
+      await openAuthEmailStep(form);
       const email = form.getByRole('textbox', { name: 'Email' });
       const submit = form.getByRole('button', { name: 'Send sign-in code' });
       const message = form.locator('#auth-email-error');

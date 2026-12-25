@@ -3,6 +3,7 @@
 import { Button } from '@jovie/ui';
 import { type ComponentProps, lazy, Suspense } from 'react';
 import { EntitySidebarShell } from '@/components/molecules/drawer';
+import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
 import type { ReleasePanelStatus } from './task-presentation';
 
 // Opened on demand; see the source contract test for why these stay lazy.
@@ -42,7 +43,7 @@ export function TaskReleasePanelStatus({
   return (
     <EntitySidebarShell
       isOpen
-      width={344}
+      width={SIDEBAR_WIDTH}
       ariaLabel='Release Details'
       title='Release'
       onClose={onClose}

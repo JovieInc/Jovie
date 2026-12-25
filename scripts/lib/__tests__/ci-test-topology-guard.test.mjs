@@ -15,9 +15,22 @@ test('web test typecheck heap stays within budget', () => {
 });
 
 test('web test typecheck cannot fall back to one program that exceeds the heap', () => {
-  const { errors } = collectTopologyViolations({ webTestTypecheckShards: 1 });
+  const { errors } = collectTopologyViolations({
+    webTestTypecheckShards: { native: 1, typescript: 1 },
+  });
   assert.ok(
-    errors.some(error => error.includes('WEB_TEST_TYPECHECK_SHARDS=1'))
+    errors.some(error =>
+      error.includes('WEB_TEST_TYPECHECK_SHARDS.typescript=1')
+    )
+  );
+});
+
+test('native web test typecheck stays one program', () => {
+  const { errors } = collectTopologyViolations({
+    webTestTypecheckShards: { native: 2, typescript: 2 },
+  });
+  assert.ok(
+    errors.some(error => error.includes('WEB_TEST_TYPECHECK_SHARDS.native=2'))
   );
 });
 

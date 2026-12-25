@@ -27,7 +27,7 @@ import {
   getPublicProfileCanaryStatus,
 } from '@/lib/admin/ops-queries';
 import { runBillingSyncRemediation } from '@/lib/billing/sync-remediation';
-import { storedSizeCheckCronJob } from '@/lib/blob/stored-size-check';
+import { uploadCleanupCronJobs } from '@/lib/blob/upload-cleanup-cron';
 import {
   assertCanaryReceiptsFresh,
   CanaryReceiptFreshnessError,
@@ -36,6 +36,7 @@ import {
   getReleaseEmailCanaryStatus,
   runReleaseEmailCanary,
 } from '@/lib/canaries/release-email.server';
+import { remindClaimProofReviews } from '@/lib/claim/claim-proof-reminder.server';
 import { reconcileOrphanedAcceptedActions } from '@/lib/connectors/workflows/reconcile-orphaned-approved-actions';
 import { verifyCronRequest } from '@/lib/cron/auth';
 import { getOutreachBatchSize } from '@/lib/cron/outreach-batch-size';
@@ -68,7 +69,7 @@ import { companyHistoryCronJob } from '@/lib/ovie/company-history/configured.ser
 import { refreshCompanyStateCache } from '@/lib/ovie/company-state.server';
 import { fleetRoomCronJob } from '@/lib/ovie/fleet-room.server';
 import { linearIssueSnapshotCronJob } from '@/lib/ovie/linear-issue-snapshot.server';
-import { applySummerCardDefaults } from '@/lib/ovie/summer-cards.server';
+import { settleSummerCards } from '@/lib/ovie/summer-card-filing.server';
 import { reconcileOrdinaryRunPublications } from '@/lib/profile/ordinary-run-withdrawal.server';
 import { proofStatsCronJob } from '@/lib/proof-stats/cron.server';
 import { shippedFixDeployStampCronJob } from '@/lib/recovery/shipped-fix-stamp-cron.server';
@@ -194,7 +195,7 @@ export async function GET(request: Request) {
       : { success: true, skipped: true };
   results.proofStats = await proofStatsCronJob(minute, runSubJob);
   results.shippedFixDeployStamp = await shippedFixDeployStampCronJob(runSubJob);
-  results.storedSizeChecks = await storedSizeCheckCronJob(runSubJob);
+  Object.assign(results, await uploadCleanupCronJobs(runSubJob));
   // JOV-7880: product truth every run; shipping and Linear hourly. Reads use the snapshot.
   results.companyState = await runSubJob('companyState', async () => {
     const snapshot = await refreshCompanyStateCache(new Date(), undefined, {
@@ -227,7 +228,10 @@ export async function GET(request: Request) {
   // One indexed KV read per run; at most 100 compare-and-set writes.
   results.summerCardDefaults = await runSubJob(
     'summerCardDefaults',
-    async () => ({ ...(await applySummerCardDefaults(new Date())) })
+    async () => ({ ...(await settleSummerCards(new Date())) })
+  );
+  results.claimProofReminder = await runSubJob('claimProofReminder', () =>
+    remindClaimProofReviews()
   );
   // Welcome cards per admitted visitor; sends only the ones Tim approved.
   results.founderWelcome = await runSubJob('founderWelcome', founderWelcomeJob);
@@ -394,29 +398,12 @@ export async function GET(request: Request) {
 
   // 7. Warm Spotify alphabet cache — every 6 hours
   const hour = new Date().getHours();
-  if (hour % 6 === 0 && minute < 15) {
-    try {
-      const warmResult = await warmAlphabetCache();
-      results.alphabetCache = {
-        success: true,
-        data: warmResult as unknown as Record<string, unknown>,
-      };
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Unknown error';
-      logger.error('[frequent-cron] Alphabet cache warming failed:', error);
-      await captureError(
-        'Frequent cron: alphabet cache warming failed',
-        error,
-        {
-          route: '/api/cron/frequent',
-          subjob: 'alphabetCache',
-        }
-      );
-      results.alphabetCache = { success: false, error: msg };
-    }
-  } else {
-    results.alphabetCache = { success: true, skipped: true };
-  }
+  results.alphabetCache =
+    hour % 6 === 0 && minute < 15
+      ? await runSubJob('alphabetCache', async () => ({
+          ...(await warmAlphabetCache()),
+        }))
+      : { success: true, skipped: true };
 
   // 8. Recover accepted suggested_actions missing workflow_runs enqueue
   results.workflowApprovalRecovery = await runSubJob(

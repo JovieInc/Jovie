@@ -26,7 +26,7 @@ export function buildReleaseMerchPrompt(input: {
 
   return [
     `${RELEASE_ID_PROMPT_PREFIX}${input.releaseId}`,
-    `Create one premium release merch drop for "${input.releaseTitle}" (${input.releaseType}).`,
+    `Create one premium release merch design for "${input.releaseTitle}" (${input.releaseType}).`,
     artworkLine,
     'Product family: one black premium tee for Printful catalog product 71.',
     'Keep the design release-specific, premium, and free of fake tour dates or invented claims.',
@@ -87,7 +87,7 @@ async function brandMerchCardForRelease(input: {
     .update(merchCards)
     .set({
       title: `${input.releaseTitle} Release ${productLabel}`,
-      description: `Draft merch drop for ${input.releaseTitle}. Review before publishing.`,
+      description: `Draft merch launch for ${input.releaseTitle}. Review before publishing.`,
       updatedAt: new Date(),
     })
     .where(eq(merchCards.id, input.merchCardId));

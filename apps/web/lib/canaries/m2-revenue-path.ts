@@ -80,6 +80,7 @@ export const M2_CLAIM_SIGNUP_WAITLIST_EVIDENCE =
   'signup → waitlist (closed public signup)' as const;
 
 export const M2_ACTIVATION_MARKERS = [
+  "You're on Artist Presence",
   'Artist Presence is active',
   'Checkout not confirmed',
   'Confirming checkout',
@@ -101,6 +102,7 @@ export interface M2RevenuePathStepReceipt {
   readonly detail?: string;
   readonly evidence: readonly string[];
   readonly edgeBlock?: VercelEdgeBlockKind; // Vercel's edge answered, not the app
+  readonly unanswered?: true; // a request timed out or never got a response
 }
 
 export interface M2RevenuePathReceipt {
@@ -608,18 +610,18 @@ export async function runM2RevenuePathCanary(
   } as const;
 
   const edge = createEdgeAwareReader(); // steps run one at a time
-  const request = async (path: string, init: RequestInit = {}) => {
-    const response = await fetchImpl(joinUrl(baseUrl, path), {
-      redirect: 'follow',
-      ...init,
-      headers: {
-        ...headers,
-        ...init.headers,
-      },
-      signal: init.signal ?? AbortSignal.timeout(timeoutMs),
-    });
-    return edge.read(response);
-  };
+  const request = async (path: string, init: RequestInit = {}) =>
+    edge.read(
+      fetchImpl(joinUrl(baseUrl, path), {
+        redirect: 'follow',
+        ...init,
+        headers: {
+          ...headers,
+          ...init.headers,
+        },
+        signal: init.signal ?? AbortSignal.timeout(timeoutMs),
+      })
+    );
 
   const steps: M2RevenuePathStepReceipt[] = [];
 
@@ -639,7 +641,8 @@ export async function runM2RevenuePathCanary(
         evidence: [],
       };
     }
-    const tagged = withEdgeBlock(evaluation, edge.take());
+    const taken = edge.take();
+    const tagged = withEdgeBlock(evaluation, taken.block);
     const finished = now();
     steps.push({
       name,
@@ -651,6 +654,7 @@ export async function runM2RevenuePathCanary(
       detail: tagged.detail,
       evidence: tagged.evidence,
       ...(tagged.edgeBlock ? { edgeBlock: tagged.edgeBlock } : {}),
+      ...(taken.unanswered ? { unanswered: true as const } : {}),
     });
   };
 

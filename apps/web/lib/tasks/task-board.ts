@@ -15,6 +15,9 @@ export const TASK_BOARD_STATUSES = [
   'cancelled',
 ] as const satisfies readonly TaskStatus[];
 
+/** Open work that is not started yet: what Home lists as waiting. */
+export const OPEN_TASK_STATUS = 'todo' satisfies TaskStatus;
+
 export const DEFAULT_VISIBLE_TASK_BOARD_STATUSES = [
   'backlog',
   'todo',

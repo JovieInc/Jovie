@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, type Route } from '@playwright/test';
+import { openAuthEmailStep } from './auth-email-step';
 import { recordPlaywrightSensitiveValues } from './vercel-preview';
 
 /** Refill a controlled field until React hydration retains it and enables submit. */
@@ -62,6 +63,7 @@ export async function prepareBetterAuthEmailOtp(
     timeout: 60_000,
   });
 
+  await openAuthEmailStep(page, timeout);
   const emailInput = page.getByLabel('Email');
   const emailSubmitButton = page.getByRole('button', {
     name: 'Send sign-in code',

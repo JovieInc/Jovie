@@ -105,9 +105,3 @@ export async function runStoredSizeChecks(
   }
   return { checked: checks.length, removed };
 }
-
-export function storedSizeCheckCronJob<T>(
-  run: (name: string, job: () => Promise<Record<string, unknown>>) => Promise<T>
-): Promise<T> {
-  return run('storedSizeChecks', () => runStoredSizeChecks());
-}

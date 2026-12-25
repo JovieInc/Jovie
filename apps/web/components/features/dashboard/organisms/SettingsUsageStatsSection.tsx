@@ -34,7 +34,6 @@ function UsagePanelShell({
       headerClassName='flex-col items-start sm:flex-row sm:items-center'
       description={planLabel}
       actions={actions}
-      cardClassName='border border-subtle bg-surface-1 shadow-none'
     >
       <section
         className='min-h-28'
@@ -120,7 +119,7 @@ export function SettingsUsageStatsSection() {
     return (
       <UsagePanelShell>
         <div
-          className='space-y-4 px-4 py-4 sm:px-5'
+          className='space-y-4 py-4'
           role='status'
           aria-label='Loading Usage'
         >
@@ -143,7 +142,7 @@ export function SettingsUsageStatsSection() {
   ) {
     return (
       <UsagePanelShell>
-        <div className='space-y-2 px-4 py-4 sm:px-5'>
+        <div className='space-y-2 py-4'>
           <p role='alert' className='text-app font-caption text-primary-token'>
             Usage unavailable
           </p>
@@ -197,7 +196,7 @@ export function SettingsUsageStatsSection() {
         showStatus={!isStale}
       />
       {isStale && (
-        <div className='flex flex-wrap items-center justify-between gap-2 border-t border-subtle px-4 py-2 sm:px-5'>
+        <div className='flex flex-wrap items-center justify-between gap-2 py-2'>
           <p className='text-xs text-secondary-token' role='status'>
             {retrying
               ? 'Checking your latest usage…'

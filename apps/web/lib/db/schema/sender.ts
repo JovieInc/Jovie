@@ -14,7 +14,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { senderStatusEnum } from './enums';
 import { creatorProfiles } from './profiles';
 
@@ -233,24 +232,6 @@ export const emailSendAttribution = pgTable(
     ),
   })
 );
-
-// Schema validations
-export const insertCreatorEmailQuotaSchema =
-  createInsertSchema(creatorEmailQuotas);
-export const selectCreatorEmailQuotaSchema =
-  createSelectSchema(creatorEmailQuotas);
-
-export const insertCreatorSendingReputationSchema = createInsertSchema(
-  creatorSendingReputation
-);
-export const selectCreatorSendingReputationSchema = createSelectSchema(
-  creatorSendingReputation
-);
-
-export const insertEmailSendAttributionSchema =
-  createInsertSchema(emailSendAttribution);
-export const selectEmailSendAttributionSchema =
-  createSelectSchema(emailSendAttribution);
 
 // Types
 export type CreatorEmailQuota = typeof creatorEmailQuotas.$inferSelect;

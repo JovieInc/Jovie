@@ -18,7 +18,7 @@ import { useProfileMonetizationSummary } from '@/lib/queries';
 function LoadingState() {
   return (
     <div
-      className='flex flex-col gap-4 px-4 py-4 sm:px-5 lg:flex-row lg:items-start'
+      className='flex flex-col gap-4 py-4 lg:flex-row lg:items-start'
       data-testid='settings-pay-loading'
     >
       <div className='min-w-0 space-y-3 lg:flex-1'>
@@ -68,7 +68,7 @@ function ErrorState({
   onRetry: () => void;
 }>) {
   return (
-    <div className='flex flex-col gap-3 px-4 py-4 sm:px-5'>
+    <div className='flex flex-col gap-3 py-4'>
       <p className='text-app leading-[19px] text-secondary-token'>
         Could not load your payments summary right now.
       </p>

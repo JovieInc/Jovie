@@ -9,7 +9,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { chatConversations } from './chat';
 import { conversationFunnelStageEnum, objectionStatusEnum } from './enums';
 
@@ -99,19 +98,6 @@ export const conversationObjections = pgTable(
     statusIdx: index('idx_conversation_objections_status').on(table.status),
     stageIdx: index('idx_conversation_objections_stage').on(table.stage),
   })
-);
-
-// Schema validations
-export const insertConversationSignalSchema =
-  createInsertSchema(conversationSignals);
-export const selectConversationSignalSchema =
-  createSelectSchema(conversationSignals);
-
-export const insertConversationObjectionSchema = createInsertSchema(
-  conversationObjections
-);
-export const selectConversationObjectionSchema = createSelectSchema(
-  conversationObjections
 );
 
 // Types

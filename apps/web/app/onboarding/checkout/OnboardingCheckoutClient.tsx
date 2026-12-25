@@ -1,13 +1,13 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import { BadgeCheck, BarChart3, CalendarClock, Sparkles } from 'lucide-react';
-import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { ClaimTerms } from '@/app/claim/ClaimTerms';
 import { recordOnboardingUpgradeOfferDecision } from '@/app/onboarding/actions/upgrade-offer';
-import { Avatar } from '@/components/molecules/Avatar/Avatar';
-import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
+import { UpgradeScreen } from '@/components/organisms/billing/UpgradeScreen';
 import {
   emitProofClaimEvent,
   hasStoredProofClaimAttribution,
@@ -15,21 +15,41 @@ import {
 } from '@/lib/acquisition/proof-claim-client';
 import { PROOF_CLAIM_FUNNEL_EVENTS } from '@/lib/acquisition/proof-claim-funnel';
 import { track } from '@/lib/analytics';
-import { AUTH_SURFACE, FORM_LAYOUT } from '@/lib/auth/constants';
 import { clearPlanIntent, type PlanIntentTier } from '@/lib/auth/plan-intent';
-import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
-import { getEntitlements, getLimit } from '@/lib/entitlements/registry';
-import type { OnboardingCatalogPreview } from '@/lib/onboarding/catalog-preview';
-import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
-import type { ClaimTimeFinding } from '@/lib/proof/claim-time-proof';
-import { cn } from '@/lib/utils';
-import { formatAmount } from '@/lib/utils/format-number';
 import {
+  cadencePhrase,
+  checkoutTerms,
+  requireClaim,
+} from '@/lib/billing/offer/claims';
+import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
+import { getEntitlements } from '@/lib/entitlements/registry';
+import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
+import { cn } from '@/lib/utils';
+import { formatAmountNoCents } from '@/lib/utils/format-number';
+import {
+  checkoutStartLabel,
   getAnnualSavingsPercent,
-  getCheckoutHeaderHint,
+  UPGRADE_ACTIVE_SUMMARY,
+  UPGRADE_OFFER_LINES,
 } from './checkout-copy';
-import { OnboardingCheckoutColumn } from './OnboardingCheckoutColumn';
-import { OnboardingCheckoutFrame } from './OnboardingCheckoutFrame';
+
+// The artist's live page template is heavy; it loads after the offer paints
+// so the upgrade page's first JavaScript stays inside its route budget.
+const UpgradeProfilePreview = dynamic(
+  () =>
+    import('@/components/organisms/billing/UpgradeProfilePreview').then(
+      module => module.UpgradeProfilePreview
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className='min-h-96 w-full flex-1 rounded-t-3xl border border-b-0 border-subtle bg-page'
+        aria-hidden
+      />
+    ),
+  }
+);
 
 interface OnboardingCheckoutClientProps {
   readonly plan: PlanIntentTier;
@@ -38,213 +58,14 @@ interface OnboardingCheckoutClientProps {
   readonly annualPriceId: string | null;
   readonly monthlyAmount: number;
   readonly annualAmount: number | null;
-  readonly displayName: string;
-  readonly username: string;
-  readonly avatarUrl: string | null;
   readonly spotifyFollowers: number | null;
   readonly isDefaultUpsell: boolean;
   readonly profileLive?: boolean;
-  readonly proofFindings?: readonly ClaimTimeFinding[];
   readonly proofPending?: boolean;
-  readonly catalog?: OnboardingCatalogPreview | null;
-}
-
-const PRO_ANALYTICS_DAYS = getLimit('pro', 'analyticsRetentionDays');
-
-// Paid-only, entitlement-gated items. Tips are not plan-gated, so they are not
-// sold as an upgrade; verification is a reviewed request, not automatic.
-const OFFER_HIGHLIGHTS = [
-  {
-    icon: CalendarClock,
-    label: 'Pre-release Pages',
-    detail: 'Countdown pages that stay live through release day',
-  },
-  {
-    icon: BarChart3,
-    label: `${PRO_ANALYTICS_DAYS}-day Analytics`,
-    detail: 'Geographic insights & advanced data',
-  },
-  {
-    icon: BadgeCheck,
-    label: 'Verified Badge',
-    detail: 'Request verification, reviewed by our team',
-  },
-] as const;
-
-function releaseYear(releaseDate: string | null): string | null {
-  return releaseDate?.slice(0, 4) || null;
-}
-
-function CatalogPreviewCard({
-  catalog,
-  canClaimLive,
-}: {
-  readonly catalog: OnboardingCatalogPreview;
-  readonly canClaimLive: boolean;
-}) {
-  const visible = catalog.releases.slice(0, 3);
-  if (visible.length === 0) return null;
-  const suffix = canClaimLive ? 'on your page' : 'ready for your page';
-  return (
-    <div className='mb-6' data-testid='checkout-catalog-preview'>
-      <ContentSurfaceCard>
-        <div className='p-4'>
-          <p className='mb-3 text-xs font-medium text-tertiary-token tabular-nums'>
-            {`${catalog.total} ${catalog.total === 1 ? 'release' : 'releases'} ${suffix}`}
-          </p>
-          <ul className='space-y-2'>
-            {visible.map((release, index) => (
-              <li
-                key={release.id}
-                className='flex items-center gap-3'
-                data-testid='checkout-catalog-release'
-              >
-                {release.artworkUrl ? (
-                  <Image
-                    src={release.artworkUrl}
-                    alt=''
-                    width={40}
-                    height={40}
-                    className='h-10 w-10 shrink-0 rounded-md object-contain'
-                  />
-                ) : (
-                  <div className='h-10 w-10 shrink-0 rounded-md bg-surface-2' />
-                )}
-                <div className='min-w-0' title={release.title}>
-                  <p className='truncate text-app font-medium text-primary-token'>
-                    {release.title}
-                  </p>
-                  <p className='text-xs text-tertiary-token tabular-nums'>
-                    {[
-                      index === 0 ? 'Latest' : null,
-                      releaseYear(release.releaseDate),
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </ContentSurfaceCard>
-    </div>
-  );
-}
-
-interface ProfilePreviewCardProps {
-  readonly avatarUrl: string | null;
-  readonly displayName: string;
-  readonly offerName: string;
-  readonly spotifyFollowers: number | null;
-  readonly username: string;
-}
-
-function ProfilePreviewCard({
-  avatarUrl,
-  displayName,
-  offerName,
-  spotifyFollowers,
-  username,
-}: ProfilePreviewCardProps) {
-  const artistName = displayName || username;
-  return (
-    <>
-      <ContentSurfaceCard className='mb-6 p-5'>
-        <div className='flex flex-col items-center gap-4'>
-          <Avatar
-            src={avatarUrl}
-            alt={artistName || 'Your artist profile'}
-            name={artistName || 'Artist'}
-            size='lg'
-          />
-
-          <div className='text-center'>
-            <p className='text-mid font-semibold text-primary-token'>
-              {artistName || 'Your artist profile'}
-            </p>
-            {username ? (
-              <p className='text-xs text-tertiary-token'>@{username}</p>
-            ) : null}
-          </div>
-
-          <div className='w-full'>
-            <div className='flex items-center justify-between rounded-xl border border-subtle bg-surface-2 px-3.5 py-2.5'>
-              <span className='text-app text-secondary-token'>
-                Jovie branding
-              </span>
-              <span className='rounded-full bg-surface-2 px-2 py-0.5 text-2xs font-medium text-tertiary-token'>
-                Visible
-              </span>
-            </div>
-            <div className='mt-2 flex justify-center'>
-              <span className='rounded-full bg-surface-2 px-3 py-1 text-3xs font-medium text-tertiary-token'>
-                Powered by Jovie
-              </span>
-            </div>
-          </div>
-        </div>
-      </ContentSurfaceCard>
-
-      {spotifyFollowers && spotifyFollowers > 0 ? (
-        <ContentSurfaceCard className='mb-4 px-4 py-3'>
-          <div className='flex items-start gap-3'>
-            <Sparkles
-              className='mt-0.5 h-4 w-4 shrink-0 text-(--linear-accent)'
-              aria-hidden='true'
-            />
-            <p className='text-app text-secondary-token'>
-              You have{' '}
-              <span className='font-medium tabular-nums text-primary-token'>
-                {spotifyFollowers.toLocaleString()} Spotify followers
-              </span>
-              {'. '}
-              {offerName} analytics shows exactly where they&apos;re listening
-              from.
-            </p>
-          </div>
-        </ContentSurfaceCard>
-      ) : null}
-    </>
-  );
-}
-
-/** Max facts shown; the card proves real data, it is not a report. */
-const PROOF_FACT_LIMIT = 4;
-
-/**
- * The visitor's own computed findings, shown before the price (JOV-7794).
- * Renders nothing without a real finding: never a sample or stand-in.
- */
-export function ClaimTimeProofCard({
-  findings,
-}: Readonly<{ findings: readonly ClaimTimeFinding[] }>) {
-  const facts = findings
-    .flatMap(finding => finding.facts)
-    .slice(0, PROOF_FACT_LIMIT);
-  if (facts.length === 0) return null;
-  return (
-    <ContentSurfaceCard className='mb-4' data-testid='claim-time-proof'>
-      <div className='p-4'>
-        <p className='text-xs font-medium text-tertiary-token'>
-          Found From Your Profile
-        </p>
-        <dl className='mt-2 space-y-1.5'>
-          {facts.map(fact => (
-            <div
-              key={`${fact.label}:${fact.value}`}
-              className='flex items-baseline justify-between gap-3'
-            >
-              <dt className='text-app text-secondary-token'>{fact.label}</dt>
-              <dd className='truncate text-app font-medium text-primary-token'>
-                {fact.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </ContentSurfaceCard>
-  );
+  /** Already paying for this plan: say so instead of selling it again. */
+  readonly alreadyOnPlan?: boolean;
+  /** The artist's own page, drawn below the offer. */
+  readonly preview?: UpgradePreview | null;
 }
 
 interface BillingIntervalSelectorProps {
@@ -258,46 +79,36 @@ function BillingIntervalSelector({
   savingsPercent,
   onSelect,
 }: BillingIntervalSelectorProps) {
+  const option = (active: boolean) =>
+    cn(
+      'relative inline-flex min-h-7 cursor-pointer items-center rounded-full px-3 text-xs transition-colors focus-within:ring-2 focus-within:ring-(--color-focus-ring)',
+      active
+        ? 'bg-surface-2 text-primary-token'
+        : 'text-tertiary-token hover:text-secondary-token'
+    );
   return (
-    <fieldset className='mb-4'>
+    <fieldset className='mt-3 flex items-center justify-center gap-1'>
       <legend className='sr-only'>Billing interval</legend>
-      <div className='flex items-center justify-center gap-3'>
-        <label
-          className={cn(
-            AUTH_SURFACE.pillOption,
-            !isAnnual && AUTH_SURFACE.pillOptionActive,
-            'cursor-pointer'
-          )}
-        >
-          <input
-            type='radio'
-            name='billing-interval'
-            className='sr-only'
-            checked={!isAnnual}
-            onChange={() => onSelect(false)}
-          />{' '}
-          Monthly
-        </label>
-        <label
-          className={cn(
-            AUTH_SURFACE.pillOption,
-            isAnnual && AUTH_SURFACE.pillOptionActive,
-            'cursor-pointer'
-          )}
-        >
-          <input
-            type='radio'
-            name='billing-interval'
-            className='sr-only'
-            checked={isAnnual}
-            onChange={() => onSelect(true)}
-          />
-          Annual{' '}
-          <span aria-hidden='true' className='text-(--linear-accent)'>
-            -{savingsPercent}%
-          </span>
-        </label>
-      </div>
+      <label className={option(!isAnnual)}>
+        <input
+          type='radio'
+          name='billing-interval'
+          className='sr-only'
+          checked={!isAnnual}
+          onChange={() => onSelect(false)}
+        />
+        Monthly
+      </label>
+      <label className={option(isAnnual)}>
+        <input
+          type='radio'
+          name='billing-interval'
+          className='sr-only'
+          checked={isAnnual}
+          onChange={() => onSelect(true)}
+        />
+        {`Yearly, save ${savingsPercent}%`}
+      </label>
     </fieldset>
   );
 }
@@ -309,19 +120,15 @@ export function OnboardingCheckoutClient({
   annualPriceId,
   monthlyAmount,
   annualAmount,
-  displayName,
-  username,
-  avatarUrl,
   spotifyFollowers,
   isDefaultUpsell,
   profileLive,
-  proofFindings = [],
   proofPending = false,
-  catalog = null,
+  alreadyOnPlan = false,
+  preview = null,
 }: OnboardingCheckoutClientProps) {
   const canClaimLive = Boolean((profileLive ?? !proofPending) && !proofPending);
   const searchParams = useSearchParams();
-  // Pre-compute savings to determine annual default
   const hasAnnualOption = annualPriceId !== null && annualAmount !== null;
   const annualSavingsPercent = hasAnnualOption
     ? getAnnualSavingsPercent(monthlyAmount, annualAmount)
@@ -330,16 +137,18 @@ export function OnboardingCheckoutClient({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const planMarketing = getEntitlements(plan).marketing;
-
+  const planName = getEntitlements(plan).marketing.displayName;
   const currentPriceId =
     isAnnual && annualPriceId !== null ? annualPriceId : monthlyPriceId;
   const currentAmount =
     isAnnual && annualAmount !== null ? annualAmount : monthlyAmount;
   const interval = isAnnual ? 'year' : 'month';
+  const price = formatAmountNoCents(currentAmount);
+  const terms = checkoutTerms(interval);
   const returnTo = normalizeOnboardingReturnTo(searchParams.get('returnTo'));
 
   useEffect(() => {
+    if (alreadyOnPlan) return;
     track('onboarding_checkout_shown', {
       plan,
       has_spotify: !!spotifyFollowers,
@@ -353,7 +162,7 @@ export function OnboardingCheckoutClient({
         source: 'onboarding_checkout',
       });
     }
-  }, [plan, spotifyFollowers, hasAnnualOption, isDefaultUpsell]);
+  }, [alreadyOnPlan, plan, spotifyFollowers, hasAnnualOption, isDefaultUpsell]);
 
   const handleCheckout = useCallback(async () => {
     setIsLoading(true);
@@ -382,6 +191,7 @@ export function OnboardingCheckoutClient({
           humanConfirmed: true,
           returnTo,
           source: 'onboarding',
+          ...(proofPending ? { proofTermsShown: true } : {}),
           ...(!canClaimLive && { showBillingReceipt: true }),
         }),
       });
@@ -413,6 +223,7 @@ export function OnboardingCheckoutClient({
     isDefaultUpsell,
     returnTo,
     canClaimLive,
+    proofPending,
   ]);
 
   const handleSkip = useCallback(() => {
@@ -431,129 +242,98 @@ export function OnboardingCheckoutClient({
     globalThis.location.href = returnTo;
   }, [isDefaultUpsell, plan, profileId, returnTo]);
 
+  const previewNode = preview ? (
+    <UpgradeProfilePreview preview={preview} />
+  ) : null;
+
+  if (alreadyOnPlan) {
+    return (
+      <UpgradeConfirmation
+        kind='success'
+        title={`You're on ${planName}`}
+        subtitle={UPGRADE_ACTIVE_SUMMARY}
+        primary={{ label: 'Continue', href: returnTo }}
+        preview={previewNode}
+      />
+    );
+  }
+
   return (
-    <OnboardingCheckoutFrame>
-      <OnboardingCheckoutColumn>
-        <div className={FORM_LAYOUT.headerSection}>
-          <h1 className={FORM_LAYOUT.title}>
-            {`Upgrade To ${planMarketing.displayName}`}
-          </h1>
-          <p className={FORM_LAYOUT.hint}>
-            {getCheckoutHeaderHint({
-              isDefaultUpsell,
-              username,
-              displayName: planMarketing.displayName,
-              canClaimLive,
-              proofPending,
-            })}
-          </p>
-        </div>
-
-        {username || displayName ? (
-          <ProfilePreviewCard
-            avatarUrl={avatarUrl}
-            displayName={displayName}
-            offerName={planMarketing.displayName}
-            spotifyFollowers={spotifyFollowers}
-            username={username}
-          />
-        ) : null}
-
-        {catalog ? (
-          <CatalogPreviewCard catalog={catalog} canClaimLive={canClaimLive} />
-        ) : null}
-
-        {proofPending ? (
-          <p
-            className='mb-6 text-sm text-secondary-token'
-            data-testid='checkout-go-live-terms'
-          >
-            {PROOF_PENDING_TERMS}
-          </p>
-        ) : null}
-
-        <ClaimTimeProofCard findings={proofFindings} />
-
-        {/* Certified plan highlights (JOV-7794) */}
-        <ContentSurfaceCard
-          className='mb-6 p-4'
-          data-testid='onboarding-checkout-offer-card'
-        >
-          <div className='space-y-3'>
-            {OFFER_HIGHLIGHTS.map(item => (
-              <div key={item.label} className='flex items-start gap-3'>
-                <item.icon
-                  className='mt-0.5 h-4 w-4 shrink-0 text-(--linear-accent)'
-                  aria-hidden='true'
-                />
-                <div>
-                  <p className='text-app font-medium text-primary-token'>
-                    {item.label}
-                  </p>
-                  <p className='text-xs text-tertiary-token'>{item.detail}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </ContentSurfaceCard>
-
-        {hasAnnualOption ? (
-          <BillingIntervalSelector
-            isAnnual={isAnnual}
-            savingsPercent={annualSavingsPercent}
-            onSelect={setIsAnnual}
-          />
-        ) : null}
-
-        <div className='mb-6 text-center'>
-          <span className='text-3xl font-semibold tracking-tight tabular-nums text-primary-token'>
-            {formatAmount(currentAmount)}
-          </span>
-          <span className='text-sm text-tertiary-token'>
-            /{interval === 'year' ? 'yr' : 'mo'}
-          </span>
-        </div>
-
-        <Button
-          onClick={handleCheckout}
+    <UpgradeScreen
+      data-testid='onboarding-checkout'
+      back={
+        <button
+          type='button'
+          onClick={handleSkip}
           disabled={isLoading}
-          variant='primary'
-          size='lg'
-          className='w-full'
-          aria-busy={isLoading}
+          data-testid='onboarding-checkout-skip'
+          className='relative inline-flex min-h-7 items-center rounded-full px-2 text-xs text-tertiary-token transition-colors hover:text-secondary-token focus-ring-themed disabled:opacity-50 before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
         >
-          {isLoading
-            ? 'Redirecting to checkout...'
-            : `Upgrade to ${planMarketing.displayName}`}
-        </Button>
-
-        {error ? (
-          <ContentSurfaceCard
-            className='mt-4 border-error/30 bg-error/5 px-4 py-3 text-app text-error'
-            role='alert'
-          >
-            {error}
-          </ContentSurfaceCard>
-        ) : null}
-
-        {/* Skip — the free profile is already live; never imply otherwise */}
-        <div className='mt-4 flex justify-center'>
-          <button
-            type='button'
-            onClick={handleSkip}
-            disabled={isLoading}
-            data-testid='onboarding-checkout-skip'
-            className='relative inline-flex min-h-7 items-center justify-center rounded-full px-3 text-center text-app text-tertiary-token transition-colors hover:text-secondary-token focus-ring-themed disabled:opacity-50 before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
-          >
-            {isDefaultUpsell ? 'Keep My Free Profile' : 'Continue with Free'}
-          </button>
-        </div>
-        {isDefaultUpsell && canClaimLive ? (
-          <p className='mt-2 text-center text-xs text-tertiary-token'>
-            Your public profile stays live and free forever.
-          </p>
-        ) : null}
-      </OnboardingCheckoutColumn>
-    </OnboardingCheckoutFrame>
+          Not Now
+        </button>
+      }
+      preview={previewNode}
+    >
+      <h1 className='text-balance text-sm text-secondary-token'>{planName}</h1>
+      <p className='mt-1 flex items-baseline justify-center gap-2'>
+        <span
+          className='text-5xl font-medium tracking-tight tabular-nums text-primary-token'
+          data-testid='onboarding-checkout-price'
+        >
+          {price}
+        </span>
+        <span
+          className='text-sm text-tertiary-token'
+          data-testid='onboarding-checkout-cadence'
+        >
+          {cadencePhrase(interval)}
+        </span>
+      </p>
+      {hasAnnualOption ? (
+        <BillingIntervalSelector
+          isAnnual={isAnnual}
+          savingsPercent={annualSavingsPercent}
+          onSelect={setIsAnnual}
+        />
+      ) : null}
+      <ul
+        className='mt-4 space-y-1 text-sm text-secondary-token'
+        data-testid='onboarding-checkout-offer-lines'
+      >
+        {UPGRADE_OFFER_LINES.map(line => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      <Button
+        onClick={handleCheckout}
+        disabled={isLoading}
+        variant='primary'
+        size='lg'
+        className='mt-6'
+        aria-busy={isLoading}
+        data-testid='onboarding-checkout-start'
+      >
+        {isLoading ? 'Opening Checkout…' : checkoutStartLabel(price)}
+      </Button>
+      {error ? (
+        <p role='alert' className='mt-3 text-xs text-error'>
+          {error}
+        </p>
+      ) : null}
+      {terms ? (
+        <p
+          className='mt-3 text-xs text-tertiary-token'
+          data-testid='onboarding-checkout-terms'
+        >
+          {terms}
+        </p>
+      ) : null}
+      <p className='mt-1 text-xs tabular-nums text-tertiary-token'>
+        {requireClaim('price.free')}
+      </p>
+      {proofPending ? (
+        <ClaimTerms className='mt-4 text-xs leading-5 text-tertiary-token' />
+      ) : null}
+    </UpgradeScreen>
   );
 }

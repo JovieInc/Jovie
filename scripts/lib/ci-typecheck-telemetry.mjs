@@ -282,6 +282,47 @@ export function captureTypecheck(id, output) {
   };
 }
 
+/** Lane whose compiler work the ratchet judges, or null when none ran. */
+export function typecheckWorkLane(lanes) {
+  const active = lanes.filter(lane => lane.status !== 'skipped');
+  return (
+    ['typecheck', 'web-tests-typecheck']
+      .map(id => active.find(lane => lane.id === id))
+      .find(lane => hasPackageWork(lane?.typecheckTelemetry)) ?? null
+  );
+}
+
+/**
+ * Replaces the instantiations of a timed lane with those of its one-checker
+ * count (JOV-17914); check time stays the timed lane's. A package the count
+ * missed is an error, never a fall back to the unrepeatable number.
+ * @param {string} id
+ * @param {ReturnType<typeof captureTypecheck>['typecheckTelemetry']} timed
+ * @param {string} countOutput
+ */
+export function withWorkCount(id, timed, countOutput) {
+  const counted = captureTypecheck(id, countOutput).typecheckTelemetry.packages;
+  /** @type {Record<string, PackageWork>} */
+  const packages = {};
+  /** @type {string[]} */
+  const missing = [];
+  let instantiations = 0;
+  for (const [name, work] of Object.entries(timed.packages)) {
+    const count = counted[name]?.instantiations ?? 0;
+    if (count === 0 && work.instantiations > 0) missing.push(name);
+    packages[name] = { ...work, instantiations: count };
+    instantiations += count;
+  }
+  return {
+    missing,
+    telemetry: {
+      ...timed,
+      packages,
+      diagnostics: { ...timed.diagnostics, instantiations },
+    },
+  };
+}
+
 function hasPackageWork(telemetry) {
   return (
     telemetry?.packages != null &&
@@ -298,14 +339,7 @@ export function metricsFromLanes(lanesDoc) {
   );
   const app = active.find(lane => lane.id === 'typecheck');
   const laneSource = app ?? active[0];
-  const workSource = hasPackageWork(app?.typecheckTelemetry)
-    ? app
-    : (active.find(
-        lane =>
-          lane.id === 'web-tests-typecheck' &&
-          hasPackageWork(lane.typecheckTelemetry)
-      ) ?? null);
-  const telemetry = workSource?.typecheckTelemetry ?? null;
+  const telemetry = typecheckWorkLane(active)?.typecheckTelemetry ?? null;
   const diagnostics = telemetry?.diagnostics ?? null;
   return {
     lane: laneSource?.id ?? null,

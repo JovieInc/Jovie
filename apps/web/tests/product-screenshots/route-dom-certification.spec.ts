@@ -27,7 +27,6 @@ import {
 import { registerBlankMediaFixtures } from './route-dom-blank-media-fixtures';
 import {
   axisSection,
-  busyImg,
   certificationScope,
   deploymentId,
   exactBaseUrl,
@@ -36,16 +35,19 @@ import {
   isTasteKind,
   markupKinds,
   outputRoot,
+  PAGE_CLOSE_DEADLINE_MS,
   plane,
   prepareProfileState,
   profileRoute,
   profileStates,
   profileViewports,
+  RECEIPT_DEADLINE_MS,
   safeName,
   sourceGitSha,
   tasteBaseline,
   tasteBaselinePath,
   updateTasteBaseline,
+  withDeadline,
   writeSnapshot,
 } from './route-dom-certification-support';
 import { registerClassificationFixtures } from './route-dom-classification-fixtures';
@@ -55,6 +57,7 @@ import {
   type OpticalViewport,
 } from './route-dom-marketing-optical-grid';
 import { registerMarketingOpticalGridFixtures } from './route-dom-marketing-optical-grid-fixtures';
+import { registerOverlayOnProofFixtures } from './route-dom-overlay-on-proof-fixtures';
 
 // Invariant consumer: JOV-INV-019.
 // Canon evidence: certifies marketing routes and public-profile open states against the rendered DOM.
@@ -273,13 +276,13 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
 
   test('accepts visually hidden accessible headings', async ({ page }) => {
     await page.setContent(
-      '<main><section><h1>Merch</h1><h2 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Merch Concepts</h2></section></main>'
+      '<main><section><h1>Merch</h1><h2 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Merch concepts</h2></section></main>'
     );
     const snapshot = await inspectRouteDom(page, { surface: 'marketing' });
     expect(snapshot.findings.map(finding => finding.kind)).not.toContain(
       'clipped-heading'
     );
-    expect(await page.locator('h2').ariaSnapshot()).toContain('Merch Concepts');
+    expect(await page.locator('h2').ariaSnapshot()).toContain('Merch concepts');
   });
 
   test('rejects an unstyled terminal CTA stack (/product footer CTA)', async ({
@@ -306,6 +309,7 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
 
   registerBlankMediaFixtures();
   registerClassificationFixtures();
+  registerOverlayOnProofFixtures();
 
   test('placeholder-copy: flags common placeholders in text, alt and aria', async () => {
     for (const html of [
@@ -371,21 +375,6 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
         `<main>${axisSection('center', 'data-axis="center"')}${axisSection('left')}${axisSection('center', 'data-axis="center"')}${axisSection('left')}</main>`
       )
     ).not.toContain('axis-mixing');
-  });
-
-  test('overlay-on-proof: flags a consent banner over section media, not one clear of it', async () => {
-    const media = `<section data-pen-section="proof"><h2>Proof</h2><img src="${busyImg}" width="600" height="400" alt="Product" style="display:block"></section>`;
-    const banner = (pos: string) =>
-      `<aside style="position:fixed;${pos};width:500px;height:220px;background:#222">Cookies</aside>`;
-    await page_ref.setViewportSize({ width: 1000, height: 600 });
-    expect(
-      await kindsOf(`<main>${media}</main>${banner('left:0;bottom:0')}`)
-    ).toContain('overlay-on-proof');
-    expect(
-      await kindsOf(
-        `<main>${media}</main>${banner('left:0;bottom:0').replace('bottom:0', 'top:2000px')}`
-      )
-    ).not.toContain('overlay-on-proof');
   });
 
   test('rejects a one-word last line in a headline', async ({ page }) => {
@@ -516,6 +505,26 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
     ).toBe(true);
   });
 
+  // JOV-17952: the /unfazed Music tab's "Latest" pill (dark ink on a light,
+  // 16px rounded-full fill over the dark profile surface) read 3.28:1
+  // because its rounded corners and padding exposed the surface behind it.
+  test('samples the glyph content box, not the padding and rounded corners of a small filled pill', async ({
+    page,
+  }) => {
+    await page.setContent(
+      '<main>' +
+        '<div style="position:fixed;inset:0;background-image:linear-gradient(115deg,#2a2b2c 100%,#2a2b2c 100%)"></div>' +
+        '<span style="position:absolute;left:166.3px;top:388.5px;box-sizing:border-box;display:inline-flex;width:43px;height:16px;align-items:center;border-radius:9999px;background:#e6e6e6;padding:0 6px;font:600 10px sans-serif;color:#020307">Latest</span>' +
+        '</main>'
+    );
+    const pill = await page.getByText('Latest', { exact: true }).boundingBox();
+    const snapshot = await inspectImageContrast(page);
+    const receipt = snapshot.receipts.find(item => item.text === 'Latest');
+    expect(snapshot.findings).toEqual([]);
+    expect(receipt?.pass).toBe(true);
+    expect(receipt?.box.width).toBeCloseTo((pill?.width ?? 0) - 12, 1);
+  });
+
   test('excludes a visually hidden sr-only label from image-contrast candidates', async ({
     page,
   }) => {
@@ -600,39 +609,6 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
     );
   });
 });
-
-// page.evaluate and page.close carry no Playwright timeout, so a wedged
-// renderer parks this 30-minute test until the job timeout instead of
-// failing: merge group 38322151758 (2026-10-12) sat silent for 20 minutes
-// inside one receipt. Bound every receipt and name the phase it stalled in.
-// goto (90s) and the visibility wait (20s) keep their own, clearer errors.
-const RECEIPT_DEADLINE_MS = 180_000;
-const PAGE_CLOSE_DEADLINE_MS = 30_000;
-
-async function withDeadline<T>(
-  label: string,
-  deadlineMs: number,
-  phase: () => string,
-  work: Promise<T>
-): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () =>
-        reject(
-          new Error(
-            `${label} did not finish within ${deadlineMs / 1000}s (stalled in ${phase()})`
-          )
-        ),
-      deadlineMs
-    );
-  });
-  try {
-    return await Promise.race([work, deadline]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 test('deliberate-red: a wedged receipt fails with its stalled phase instead of hanging', async ({
   page,

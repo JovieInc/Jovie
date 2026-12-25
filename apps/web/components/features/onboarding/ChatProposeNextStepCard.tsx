@@ -24,6 +24,7 @@ import {
   type SocialPlatformNote,
   signedInHandoffCopy,
 } from './chatProposeNextStepCardModel';
+import { OnboardingIntakeLinkForm } from './OnboardingIntakeLinkForm';
 import { usePostKeepEnrichmentCtaBridge } from './usePostKeepEnrichmentCtaBridge';
 
 /**
@@ -386,6 +387,9 @@ export function ChatProposeNextStepCard({
           >
             {signedInHandoffCopy('waitlist', claimHandoffStatus)}
           </p>
+          {claimHandoffStatus === 'intake-required' ? (
+            <OnboardingIntakeLinkForm />
+          ) : null}
           {claimHandoffStatus === 'waitlist-saved' ? (
             <Button asChild variant='ghost' size='sm'>
               <Link href={APP_ROUTES.WAITLIST}>View Waitlist Receipt</Link>
@@ -448,6 +452,9 @@ export function ChatProposeNextStepCard({
         >
           {signedInHandoffCopy('instant_access', claimHandoffStatus)}
         </p>
+        {claimHandoffStatus === 'intake-required' ? (
+          <OnboardingIntakeLinkForm />
+        ) : null}
       </div>
     );
   }

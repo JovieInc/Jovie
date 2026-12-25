@@ -124,9 +124,13 @@ export function assertOriginalJobMutationRejection(workflow, baseline) {
       copy.jobs['source-base'].steps[0].run = copy.jobs[
         'source-base'
       ].steps[0].run.replace(
-        '[[ "$live_head" == "$SOURCE_HEAD_SHA" ]]',
-        'true'
+        '[[ "$live_head" != "$SOURCE_HEAD_SHA" ]] || break',
+        'break'
       );
+    },
+    copy => {
+      const step = copy.jobs['source-base'].steps[0];
+      step.run = step.run.replace('in 2 4 8 12 0;', 'in 2 4 8 12 24 0;');
     },
     copy => {
       copy.jobs['source-base'].permissions = { contents: 'write' };

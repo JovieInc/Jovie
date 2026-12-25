@@ -31,7 +31,11 @@ it.each([false, true])(
     if (desktop) {
       expect(headings[0]).toHaveClass('text-xl', 'font-medium');
     } else {
-      expect(headings[0]).toHaveClass('sm:text-xs', 'font-semibold');
+      expect(headings[0]).toHaveClass(
+        'text-xl',
+        'sm:text-base',
+        'font-semibold'
+      );
       expect(headings[0]?.parentElement).toHaveClass(
         'h-(--app-shell-header-height)'
       );

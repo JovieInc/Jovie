@@ -8,13 +8,6 @@ const BASE_ARGS: HeaderBarProps = {
   mode: 'default',
   draftTitle: '',
   taskCount: 12,
-  subviews: [
-    { id: 'all', label: 'All', count: 12 },
-    { id: 'mine', label: 'Mine', count: 5 },
-    { id: 'jovie', label: 'Jovie', count: 7 },
-  ],
-  activeSubview: 'all',
-  onSubviewChange: () => {},
   onDraftTitleChange: () => {},
   onCancelCreate: () => {},
   onSubmitCreate: event => event.preventDefault(),
@@ -54,9 +47,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Empty: no subviews yet, so the bar shows the task count alone. */
-export const EmptySubviews: Story = {
-  args: { subviews: [], taskCount: 0 },
+/** Empty: no open tasks, so the bar reads zero. */
+export const EmptyNoOpenTasks: Story = {
+  args: { taskCount: 0 },
 };
 
 /** Partial: task navigation shown with only the next task available. */
@@ -67,6 +60,12 @@ export const PartialNavigation: Story = {
     canSelectPrevious: false,
     canSelectNext: true,
   },
+};
+
+/** Long content: a four-digit open count beside the actions. */
+export const LongContentLargeCount: Story = {
+  parameters: { layout: 'fullscreen' },
+  args: { taskCount: 1280 },
 };
 
 /** Long content: a long draft title in create mode. */
@@ -85,15 +84,8 @@ export const PendingCreate: Story = {
   render: CreateModeHarness,
 };
 
-/** Right-to-left: Arabic subview labels in an Arabic document direction. */
-export const RtlArabicSubviews: Story = {
-  args: {
-    subviews: [
-      { id: 'all', label: 'الكل', count: 12 },
-      { id: 'mine', label: 'مهامي', count: 5 },
-      { id: 'jovie', label: 'جوفي', count: 7 },
-    ],
-  },
+/** Right-to-left: the bar in an Arabic document direction. */
+export const RtlArabicDocument: Story = {
   decorators: [
     function RtlDirection(StoryComponent) {
       return (

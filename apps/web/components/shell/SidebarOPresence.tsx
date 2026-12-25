@@ -76,6 +76,8 @@ export interface SidebarOPlayer {
 export interface SidebarFooterAccountStatus {
   readonly label?: string;
   readonly update?: SidebarOUpdate;
+  /** The brand mark the account button shows in place of the avatar. */
+  readonly mark?: ReactNode;
 }
 
 /** The O as the floating composer's control (S4): it opens and closes it. */
@@ -251,7 +253,6 @@ export function SidebarOPresence({
       >
         <SidebarOPresencePenAccount
           footerRef={footerRef}
-          href={href}
           glyph={glyph}
           visiblePlayer={visiblePlayer}
           collapsed={collapsed}

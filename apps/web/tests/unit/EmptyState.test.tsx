@@ -168,7 +168,8 @@ describe('EmptyState (canonical molecule API)', () => {
       'data-content-state',
       'error'
     );
-    expect(heading.className).toContain('text-secondary-token');
+    expect(heading.className).toContain('text-primary-token');
+    expect(heading.className).not.toContain('text-error');
     expect(screen.getByTestId('error-icon').parentElement?.className).toContain(
       'text-error'
     );

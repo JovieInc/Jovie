@@ -658,6 +658,32 @@
         "min": 0.9,
         "ratchet": "raise after each kept pass; guards duplicateItems and lostItems stay 0"
       }
+    },
+    {
+      "id": "outreach_simulated_yes_pass_rate",
+      "title": "Outreach simulated-yes pass rate",
+      "definition": "Share of outreach drafts that pass the simulated-yes gate (one binary ask, 90-word cap, sourced numbers only, at least 4 of 5 cross-family simulated-recipient yeses), on the first draft and after up to three rewrites. Drafts whose simulator could not be seated are excluded and counted as blocked.",
+      "unit": "ratio",
+      "window": "caller-supplied set of gate results",
+      "authority": "computed from gate results",
+      "owner": "packages/copy/outreach-metrics.ts#summarizeSimulatedYes",
+      "servedAt": "packages/copy/cli.ts outreach-eval (pnpm copy:outreach-eval)",
+      "readers": ["jovie"],
+      "signatures": [],
+      "outputs": ["firstDraftPassRate", "finalPassRate"]
+    },
+    {
+      "id": "outreach_simulated_yes_brier",
+      "title": "Outreach simulated-yes calibration (Brier)",
+      "definition": "Mean squared error between each sent message's simulated yes rate and whether its recipient replied positively. calibratePassYes reads it with the positive reply rate and only ever raises the pass bar.",
+      "unit": "score (0 best, 1 worst)",
+      "window": "sent outreach messages with a recorded reply outcome",
+      "authority": "computed from send outcomes",
+      "owner": "packages/copy/outreach-metrics.ts#outreachBrierScore",
+      "servedAt": "packages/copy/outreach-metrics.ts#calibratePassYes",
+      "readers": ["jovie"],
+      "signatures": [],
+      "outputs": ["positiveReplyRate", "generosity"]
     }
   ]
 }

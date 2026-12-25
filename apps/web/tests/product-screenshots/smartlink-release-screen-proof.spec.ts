@@ -38,10 +38,12 @@ type ViewportMeasurement = {
 const smartlinkReleaseRoute = '/jovie-screen-fixture/screen-cert-release';
 
 const viewports = [
-  { id: 'desktop', width: 1440, height: 900 },
-  { id: 'mobile', width: 390, height: 844 },
-  { id: 'mobile-375', width: 375, height: 844 },
-  { id: 'mobile-500', width: 500, height: 900 },
+  { id: 'desktop', width: 1440, height: 900, inProof: true },
+  { id: 'mobile', width: 390, height: 844, inProof: true },
+  // Layout checks only. The screen registers desktop and mobile, and
+  // certification refuses a proof that carries any other viewport.
+  { id: 'mobile-375', width: 375, height: 844, inProof: false },
+  { id: 'mobile-500', width: 500, height: 900, inProof: false },
 ] as const;
 
 const outputRoot = path.resolve(
@@ -97,7 +99,7 @@ test('emits exact-head smartlink-release desktop and mobile evidence', async ({
 
     const heading = page.getByRole('heading', {
       level: 1,
-      name: 'Screen Cert Fixture Release',
+      name: 'Glass Coast',
     });
     await expect(heading).toBeVisible();
     const streamGroup = page.getByRole('group', {
@@ -172,6 +174,7 @@ test('emits exact-head smartlink-release desktop and mobile evidence', async ({
     expect(browserErrors.pageErrors).toEqual([]);
     expect(browserErrors.consoleErrors).toEqual([]);
 
+    if (!viewport.inProof) continue;
     await page.screenshot({
       path: path.join(outputRoot, 'screenshots', `${viewport.id}.png`),
       fullPage: false,
@@ -211,7 +214,7 @@ test('emits exact-head smartlink-release desktop and mobile evidence', async ({
           separate: true,
           path: 'docs/VISUAL_TESTING_POLICY.md',
         },
-        visibleActions: ['Menu', 'Stream Now'],
+        visibleActions: ['Menu', 'Listen'],
       },
       null,
       2

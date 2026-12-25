@@ -43,7 +43,7 @@ private struct AppContentView: View {
     self.authCoordinator = authCoordinator
     let homeData = MobileHomeDataStore()
     homeData.showFixture(
-      audience: Self.previewAudienceHighlightsState(for: appState.launchMode),
+      audience: LaunchFixtures.audience(for: appState.launchMode),
       calendar: nil,
       inbox: nil
     )
@@ -62,39 +62,6 @@ private struct AppContentView: View {
     return nil
   }
 #endif
-
-  private static func previewAudienceHighlightsState(
-    for launchMode: LaunchMode
-  ) -> AudienceHighlightsLoadState {
-    switch launchMode {
-    case .uiTestingAudience,
-         .uiTestingReady,
-         .uiTestingStorefrontIdentity,
-         .uiTestingChat,
-         .uiTestingChatEntityFixture,
-         .uiTestingChatAllComponents,
-         .uiTestingStorefrontChat,
-         .uiTestingSettings,
-         .uiTestingVenueMode,
-         .uiTestingLibrary,
-         .uiTestingStorefrontReleases,
-         .uiTestingLibraryEmpty,
-         .uiTestingInbox,
-         .uiTestingInboxOffline,
-         .uiTestingCalendar,
-         .uiTestingCalendarOffline:
-      return .loaded(.preview)
-    default:
-      return .idle
-    }
-  }
-
-  private static func previewLibraryAssets(for launchMode: LaunchMode) -> [LibraryAsset] {
-    if launchMode == .uiTestingStorefrontReleases {
-      return LibraryFeed.storefrontReleaseAssets
-    }
-    return launchMode.usesEmptyLibraryPreview ? [] : LibraryFeed.previewAssets
-  }
 
   var body: some View {
     Group {
@@ -230,13 +197,13 @@ private struct AppContentView: View {
           )
         } libraryContent: { onSelectAsset, home in
           LibrarySurfaceView(
-            assets: Self.previewLibraryAssets(for: appState.launchMode),
+            assets: LaunchFixtures.library(for: appState.launchMode),
             home: home,
             onSelectAsset: onSelectAsset
           )
         } calendarContent: { askJovie in
           CalendarSurfaceView(
-            response: homeData.calendar ?? (usesPreviewActionLoops ? .preview : nil),
+            response: homeData.calendar ?? LaunchFixtures.calendar(for: appState.launchMode),
             isLoading: homeData.isLoadingCalendar && homeData.calendar == nil,
             isOffline: appState.isOffline,
             onRetry: { await reloadHomeData(for: appState.activeUserID) },
@@ -244,7 +211,7 @@ private struct AppContentView: View {
           )
         } inboxContent: { askJovie in
           InboxSurfaceView(
-            response: homeData.inbox ?? (usesPreviewActionLoops && workspaceMode == .jovie ? .preview : nil),
+            response: homeData.inbox ?? (workspaceMode == .jovie ? LaunchFixtures.inbox(for: appState.launchMode) : nil),
             isLoading: homeData.isLoadingInbox && homeData.inbox == nil,
             isOffline: appState.isOffline,
             workspaceMode: workspaceMode,
@@ -319,7 +286,11 @@ private struct AppContentView: View {
 
       if appState.launchMode == .uiTestingAuthCallback {
         chatRepository = nil
-        homeData.showFixture(audience: .loaded(.preview), calendar: .preview, inbox: .preview)
+        homeData.showFixture(
+          audience: LaunchFixtures.audience(for: appState.launchMode),
+          calendar: LaunchFixtures.calendar(for: appState.launchMode),
+          inbox: LaunchFixtures.inbox(for: appState.launchMode)
+        )
         return
       }
 
@@ -442,41 +413,11 @@ private struct AppContentView: View {
     )
   }
 
-  private var usesPreviewActionLoops: Bool {
-    if appState.launchMode.holdsActionLoopLoading {
-      return false
-    }
-
-    switch appState.launchMode {
-    case .uiTestingAudience,
-         .uiTestingReady,
-         .uiTestingStorefrontIdentity,
-         .uiTestingChat,
-         .uiTestingChatOffline,
-         .uiTestingChatEntityFixture,
-         .uiTestingChatAllComponents,
-         .uiTestingStorefrontChat,
-         .uiTestingSettings,
-         .uiTestingVenueMode,
-         .uiTestingAuthCallback,
-         .uiTestingLibrary,
-         .uiTestingStorefrontReleases,
-         .uiTestingLibraryEmpty,
-         .uiTestingInbox,
-         .uiTestingInboxOffline,
-         .uiTestingCalendar,
-         .uiTestingCalendarOffline:
-      return true
-    default:
-      return !appState.launchMode.usesLiveAuth
-    }
-  }
-
   @MainActor
   private func reloadHomeData(for userID: String?) async {
     if appState.launchMode.holdsActionLoopLoading {
       homeData.showFixture(
-        audience: Self.previewAudienceHighlightsState(for: appState.launchMode),
+        audience: LaunchFixtures.audience(for: appState.launchMode),
         calendar: nil,
         inbox: nil,
         isLoadingCalendar: appState.launchMode == .uiTestingCalendarLoading,
@@ -484,11 +425,11 @@ private struct AppContentView: View {
       )
       return
     }
-    if usesPreviewActionLoops {
+    if LaunchFixtures.usesActionLoops(for: appState.launchMode) {
       homeData.showFixture(
-        audience: Self.previewAudienceHighlightsState(for: appState.launchMode),
-        calendar: .preview,
-        inbox: .preview
+        audience: LaunchFixtures.audience(for: appState.launchMode),
+        calendar: LaunchFixtures.calendar(for: appState.launchMode),
+        inbox: LaunchFixtures.inbox(for: appState.launchMode)
       )
       return
     }

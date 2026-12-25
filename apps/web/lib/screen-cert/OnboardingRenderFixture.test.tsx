@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { OnboardingRenderFixture } from './OnboardingRenderFixture';
 
 describe('onboarding source render fixtures', () => {
-  it('renders the real chat picker with a blank artist query after the category answer', async () => {
+  it('opens step 1 with a blank artist query after the category answer', async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <TooltipProvider>
@@ -14,17 +14,40 @@ describe('onboarding source render fixtures', () => {
       </QueryClientProvider>
     );
     expect(
-      await screen.findByRole('textbox', { name: 'Search Spotify artists' })
+      await screen.findByRole('combobox', { name: 'Who are you?' })
     ).toHaveValue('');
     expect(
-      screen.getByRole('textbox', { name: 'Chat Message Input' })
-    ).toBeVisible();
+      screen.queryByRole('textbox', { name: 'Chat Message Input' })
+    ).toBeNull();
     expect(
-      await screen.findByTestId('onboarding-profile-rail')
-    ).toHaveAttribute('data-preview-state', 'ready');
+      screen.queryByRole('complementary', { name: 'Profile Preview' })
+    ).toBeNull();
+  });
+
+  it('opens step 2 on the confirmed artist with real covers', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
+          <OnboardingRenderFixture surfaceId='onboarding-music' />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
+    expect(await screen.findByText('Alex Rivers')).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Release 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'That’s Me' })).toBeEnabled();
+  });
+
+  it('opens step 3 on the suggested address', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
+          <OnboardingRenderFixture surfaceId='onboarding-address' />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
     expect(
-      await screen.findByTestId('onboarding-profile-peek-strip')
-    ).toHaveTextContent('Alex Rivers');
+      await screen.findByRole('textbox', { name: 'Your Address' })
+    ).toHaveValue('alexrivers');
   });
 
   it('renders the retained waitlist artist search with an empty query', () => {

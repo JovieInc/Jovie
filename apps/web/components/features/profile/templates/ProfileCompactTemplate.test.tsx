@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as shell from '@/components/organisms/profile-shell/useProfileShell';
 import type { PublicRelease } from '@/features/profile/releases/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PROFILE_STORY_ARTIST } from '../profile-story-fixture';
@@ -67,6 +68,41 @@ describe('ProfileCompactTemplate states', () => {
   afterEach(() => {
     phoneSheet?.remove();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each([false, true])(
+    'honors the server SMS decision on a Pro profile: %s',
+    smsEnabled => {
+      const hook = vi.spyOn(shell, 'useProfileShell');
+      renderTemplate({ enableDynamicEngagement: true, smsEnabled });
+      expect(hook).toHaveBeenCalledWith(
+        expect.objectContaining({ smsEnabled })
+      );
+    }
+  );
+
+  it('labels an embedded preview unless asked for a bare picture', async () => {
+    const { unmount } = renderTemplate({ embeddedPreview: true });
+    expect(
+      await screen.findByTestId('profile-preview-label')
+    ).toBeInTheDocument();
+    unmount();
+    renderTemplate({ embeddedPreview: true, showPreviewLabel: false });
+    expect(screen.queryByTestId('profile-preview-label')).toBeNull();
+  });
+
+  it('never writes its profile URL into the page an embedded preview sits in', async () => {
+    const push = vi.spyOn(globalThis.history, 'pushState');
+    const replace = vi.spyOn(globalThis.history, 'replaceState');
+    renderTemplate({ embeddedPreview: true, showPreviewLabel: false });
+    await screen.findAllByText(PROFILE_STORY_ARTIST.name);
+    const wrote = [...push.mock.calls, ...replace.mock.calls].some(call =>
+      String(call[2] ?? '').includes(PROFILE_STORY_ARTIST.handle)
+    );
+    expect(wrote).toBe(false);
+    push.mockRestore();
+    replace.mockRestore();
   });
 
   it('shares the profile from the surface', async () => {
@@ -202,6 +238,24 @@ describe('ProfileCompactTemplate states', () => {
       await screen.findByTestId('profile-desktop-surface')
     ).toBeInTheDocument();
     expect(screen.getByTestId('profile-compact-surface')).toBeInTheDocument();
+  });
+
+  it('hands a wide hero banner to the desktop surface (JOV-17937)', async () => {
+    renderTemplate({
+      profileHeroBanner: {
+        url: '/images/mock-profile/banner-wide.webp',
+        width: 2400,
+        height: 800,
+      },
+    });
+
+    expect(
+      await screen.findByTestId('profile-desktop-hero-banner')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('profile-desktop-identity')).toHaveAttribute(
+      'data-hero',
+      'banner'
+    );
   });
 
   it('has no Release credits pill in the desktop top chrome', async () => {

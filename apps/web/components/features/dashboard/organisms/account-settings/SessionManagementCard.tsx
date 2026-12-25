@@ -33,13 +33,12 @@ export interface SessionManagementCardProps {
 }
 
 /** Rows shown before "Show all"; the loading frame reserves exactly this. */
-export const SESSION_PREVIEW_ROWS = 3;
+export const SESSION_PREVIEW_ROWS = 2;
 const SESSION_SKELETON_KEYS = Array.from(
   { length: SESSION_PREVIEW_ROWS },
   (_, index) => `session-skeleton-${index}`
 );
-const SESSION_ROW_CLASS =
-  'flex h-16 items-center justify-between gap-3 px-4 sm:px-5';
+const SESSION_ROW_CLASS = 'flex h-16 items-center justify-between gap-3';
 
 /**
  * Fixed geometry for every state (loading, error, empty, loaded) so the list
@@ -57,19 +56,14 @@ function SessionsFrame({
 }) {
   return (
     <div data-testid='session-management-frame'>
+      <div className={cn('overflow-hidden', reserveListHeight && 'min-h-32')}>
+        {children}
+      </div>
       {actions ? (
-        <div className='flex h-8 items-center justify-between gap-2 px-4 sm:px-5'>
+        <div className='flex h-8 items-center justify-between gap-2'>
           {actions}
         </div>
       ) : null}
-      <div
-        className={cn(
-          'divide-y divide-subtle/60 overflow-hidden',
-          reserveListHeight && 'min-h-48'
-        )}
-      >
-        {children}
-      </div>
     </div>
   );
 }
@@ -229,7 +223,7 @@ export function SessionManagementCard({
       <SessionsFrame reserveListHeight={false}>
         <div
           role='alert'
-          className='flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5'
+          className='flex flex-wrap items-center justify-between gap-3 py-4'
         >
           <p className='text-app text-secondary-token'>{sessionsError}</p>
           {requiresSignIn ? (
@@ -300,12 +294,10 @@ export function SessionManagementCard({
             )}
             {otherSessionCount > 0 ? (
               <Button
-                variant='ghost'
+                variant='secondary'
                 size='sm'
-                destructive
                 disabled={endingAllOthers}
                 onClick={() => setConfirmEndAllOthers(true)}
-                className='-mr-3'
               >
                 {endingAllOthers ? 'Signing out…' : 'Sign out other sessions'}
               </Button>

@@ -140,6 +140,12 @@ export function deriveClaimedOnboardingStateFromToolEvents(
         catalogPreview = readOnboardingCatalogPreview(output.catalogPreview);
       }
 
+      // "Not me", then no Spotify: the rejected artist is never claimed.
+      if (output.action === WIDGET_COMPLETION_ACTIONS.SPOTIFY_SKIPPED) {
+        artist = null;
+        catalogPreview = null;
+      }
+
       if (output.action === WIDGET_COMPLETION_ACTIONS.HANDLE_CONFIRMED) {
         confirmedHandle = cleanHandle(output.handle) ?? confirmedHandle;
       } else if (

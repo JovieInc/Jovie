@@ -11,7 +11,7 @@ const meta = {
   decorators: [
     Story => (
       <TooltipProvider>
-        <div className='max-w-(--app-shell-content-max-form)'>
+        <div className='max-w-(--app-shell-content-max-settings)'>
           <SettingsGroup>
             <Story />
           </SettingsGroup>

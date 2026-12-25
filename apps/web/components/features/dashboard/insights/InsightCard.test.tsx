@@ -46,7 +46,8 @@ describe('InsightCard certificate', () => {
     expect(card).toHaveTextContent('Weekly listeners increased.');
     expect(card).toHaveTextContent('Pin the single this week.');
     expect(card).toHaveTextContent('growth');
-    expect(card).toHaveTextContent('Confidence: 92%');
+    expect(card).not.toHaveTextContent('Confidence');
+    expect(card).not.toHaveTextContent('High priority');
     await expectNoA11yViolations(container);
   });
 
@@ -66,7 +67,7 @@ describe('InsightCard certificate', () => {
       name: 'Low insight: Audience growth accelerated',
     });
     expect(card).not.toHaveTextContent('Pin the single this week.');
-    expect(card).toHaveTextContent('Confidence: 50%');
+    expect(card).not.toHaveTextContent('Confidence');
     await expectNoA11yViolations(container);
   });
 

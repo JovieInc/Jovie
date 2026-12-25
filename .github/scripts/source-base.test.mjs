@@ -7,24 +7,19 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { gitReadEnv } from '../../scripts/lib/__tests__/source-git-read.test-support.mjs';
 import { expression } from '../../scripts/lib/__tests__/source-guard-composite.test-support.mjs';
 import {
   proofRun,
   runProofReuse,
+  sourceValidationWorkflow,
 } from '../../scripts/lib/__tests__/source-proof-reuse.test-support.mjs';
 
-const { load } = createRequire(import.meta.url)('js-yaml');
-const workflow = load(
-  readFileSync(
-    resolve(import.meta.dirname, '../workflows/source-validation.yml'),
-    'utf8'
-  )
-);
+const workflow = sourceValidationWorkflow();
 const resolver = workflow.jobs['source-base'];
 const resolveStep = resolver.steps.find(step => step.id === 'resolve');
 const unit = workflow.jobs.unit;
@@ -90,18 +85,24 @@ function fixture(t) {
 function run(f, source, overrides = {}) {
   const output = join(f.root, 'output');
   writeFileSync(output, '');
+  // Retries keep their real count; only the delay between reads is skipped.
+  const instant = join(f.root, 'instant');
+  mkdirSync(instant, { recursive: true });
+  writeFileSync(join(instant, 'sleep'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   const result = spawnSync('bash', ['-euo', 'pipefail', '-c', source], {
     cwd: f.root,
     encoding: 'utf8',
     timeout: 15_000,
     env: {
       ...gitEnv,
+      ...gitReadEnv(workflow),
       SOURCE_REPOSITORY_URL: pathToFileURL(f.origin).href,
       SOURCE_HEAD_SHA: f.head,
       TARGET_BASE_REF: 'main',
       PR_NUMBER: '17',
       GITHUB_OUTPUT: output,
       ...overrides,
+      PATH: `${instant}:${overrides.PATH ?? process.env.PATH}`,
     },
   });
   return {
@@ -141,6 +142,85 @@ test('requires the advertised PR head to match this exact run', t => {
   const result = run(f, resolveStep.run, { SOURCE_HEAD_SHA: f.eventBase });
   requireFailure(result);
   assert.match(result.stderr, /live PR head no longer matches/);
+});
+
+function laggingHead(f, { reads, stale, advanceBase = false }) {
+  const bin = join(f.root, 'bin');
+  const trace = join(f.root, 'lookups');
+  mkdirSync(bin);
+  writeFileSync(trace, '');
+  if (stale) git(f.origin, 'update-ref', 'refs/pull/17/head', stale);
+  else git(f.origin, 'update-ref', '-d', 'refs/pull/17/head');
+  let laterBase = f.liveBase;
+  if (advanceBase) {
+    laterBase = f.commit('packages/ui/later.ts', 'base moved during the lag\n');
+    git(f.origin, 'update-ref', 'refs/heads/main', f.liveBase);
+  }
+  writeFileSync(
+    join(bin, 'git'),
+    `#!/bin/bash
+if [ "$1" = ls-remote ]; then
+  echo lookup >> "$SOURCE_BASE_TRACE"
+  if [ "$(wc -l < "$SOURCE_BASE_TRACE")" -eq "$SOURCE_BASE_VISIBLE_AT" ]; then
+    "$SOURCE_BASE_REAL_GIT" --git-dir "$SOURCE_BASE_ORIGIN/.git" update-ref refs/pull/17/head "$SOURCE_BASE_HEAD"
+    "$SOURCE_BASE_REAL_GIT" --git-dir "$SOURCE_BASE_ORIGIN/.git" update-ref refs/heads/main "$SOURCE_BASE_LATER"
+  fi
+fi
+exec "$SOURCE_BASE_REAL_GIT" "$@"
+`,
+    { mode: 0o755 }
+  );
+  return {
+    laterBase,
+    lookups: () => readFileSync(trace, 'utf8').trim().split('\n').length,
+    env: {
+      PATH: `${bin}:${process.env.PATH}`,
+      SOURCE_BASE_TRACE: trace,
+      SOURCE_BASE_REAL_GIT: realGit,
+      SOURCE_BASE_ORIGIN: f.origin,
+      SOURCE_BASE_HEAD: f.head,
+      SOURCE_BASE_LATER: laterBase,
+      SOURCE_BASE_VISIBLE_AT: String(reads),
+    },
+  };
+}
+
+test('waits for a PR head ref that GitHub advertises after the push event', async t => {
+  for (const kind of ['previous head', 'ref not created yet']) {
+    await t.test(kind, child => {
+      const f = fixture(child);
+      const lag = laggingHead(f, {
+        reads: 3,
+        stale: kind === 'previous head' ? f.eventBase : null,
+        advanceBase: true,
+      });
+      const result = run(f, resolveStep.run, lag.env);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(lag.lookups(), 3);
+      // The base comes from the read that showed the exact head.
+      assert.notEqual(lag.laterBase, f.liveBase);
+      assert.equal(result.output, `sha=${lag.laterBase}\n`);
+    });
+  }
+});
+
+test('a replaced PR head still fails after the last of five reads', t => {
+  const f = fixture(t);
+  const lag = laggingHead(f, { reads: 0, stale: f.eventBase });
+  const result = run(f, resolveStep.run, lag.env);
+  requireFailure(result);
+  assert.equal(lag.lookups(), 5);
+  assert.match(result.stderr, /live PR head no longer matches/);
+  assert.ok(result.stderr.includes(`advertised: ${f.eventBase}`));
+});
+
+test('the head retries end inside the unchanged step timeout', () => {
+  const delays = resolveStep.run.match(/^for delay in ([\d ]+); do$/m)?.[1];
+  assert.ok(delays);
+  const wait = delays.split(' ').reduce((sum, delay) => sum + Number(delay), 0);
+  assert.equal(resolveStep['timeout-minutes'], 1);
+  assert.equal(resolver['timeout-minutes'], 2);
+  assert.ok(wait <= resolveStep['timeout-minutes'] * 60 - 15);
 });
 
 test('missing base or PR head never becomes a successful partial lookup', async t => {

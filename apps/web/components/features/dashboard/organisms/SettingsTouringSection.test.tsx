@@ -74,6 +74,7 @@ describe('SettingsTouringSection', () => {
     expect(
       await screen.findByRole('dialog', { name: /Connect Bandsintown/ })
     ).toBeInTheDocument();
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('keeps typed dialog input across a rerender and submits the artist name', async () => {

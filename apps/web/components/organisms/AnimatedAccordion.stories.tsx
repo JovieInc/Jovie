@@ -101,8 +101,8 @@ export const FAQExample: Story = {
         a: 'Yes! Jovie offers a free tier with all essential features.',
       },
       {
-        q: 'Can I remove branding?',
-        a: 'Yes, upgrade to Pro to remove branding and unlock advanced features.',
+        q: 'What does Pro add?',
+        a: 'Pro adds advanced features. Your profile stays free forever.',
       },
     ];
 

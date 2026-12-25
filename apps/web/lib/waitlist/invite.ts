@@ -1,5 +1,11 @@
 import { APP_NAME } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
+import {
+  emailButton,
+  emailFooterLine,
+  emailParagraph,
+  renderEmailLayout,
+} from '@/lib/email/layout';
 import { getFounderWelcomeEmail } from '@/lib/email/templates/founder-welcome';
 import { escapeHtml } from '@/lib/email/utils';
 import { NOTIFICATIONS_APP_URL } from '@/lib/notifications/config';
@@ -83,7 +89,17 @@ export function buildWaitlistInviteEmail({
 
   const text = `${greeting}\n\n${copy.lead}\n\nUse this secure link to finish signup:\n${inviteUrl.toString()}\n\nIf you didn't request this, you can ignore this email.`;
 
-  const html = `<p>${escapeHtml(greeting)}</p><p>${copy.lead}</p><p><a href="${inviteUrl.toString()}">${copy.action}</a></p><p><small>If you didn't request this, you can ignore this email.</small></p>`;
+  const html = renderEmailLayout({
+    title: subject,
+    bodyHtml: [
+      emailParagraph(escapeHtml(greeting)),
+      emailParagraph(copy.lead),
+      emailButton(inviteUrl.toString(), copy.action),
+    ].join(''),
+    footerHtml: [
+      emailFooterLine("If you didn't request this, you can ignore this email."),
+    ],
+  });
 
   return {
     inviteUrl: inviteUrl.toString(),
@@ -127,7 +143,19 @@ export function buildWaitlistConfirmationEmail({
 
   const text = `${greeting}\n\nYou're on the ${APP_NAME} waitlist. We'll email you when your access is ready.\n\nYou can check your status here:\n${waitlistUrl}\n\nIf you didn't request this, you can ignore this email.`;
 
-  const html = `<p>${escapeHtml(greeting)}</p><p>You're on the ${APP_NAME} waitlist. We'll email you when your access is ready.</p><p><a href="${waitlistUrl}">Check waitlist status</a></p><p><small>If you didn't request this, you can ignore this email.</small></p>`;
+  const html = renderEmailLayout({
+    title: `You're on the ${APP_NAME} waitlist`,
+    bodyHtml: [
+      emailParagraph(escapeHtml(greeting)),
+      emailParagraph(
+        `You're on the ${APP_NAME} waitlist. We'll email you when your access is ready.`
+      ),
+      emailButton(waitlistUrl, 'Check waitlist status'),
+    ].join(''),
+    footerHtml: [
+      emailFooterLine("If you didn't request this, you can ignore this email."),
+    ],
+  });
 
   return {
     target: { email },

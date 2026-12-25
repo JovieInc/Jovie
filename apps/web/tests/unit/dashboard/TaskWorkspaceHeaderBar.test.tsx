@@ -4,7 +4,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps, FormEvent, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { TaskWorkspaceHeaderBar } from '@/components/features/dashboard/tasks/TaskWorkspaceHeaderBar';
-import { segmentedAccessibleName } from '@/tests/utils/accessible-name';
 
 const WEB_ROOT = join(__dirname, '../../..');
 
@@ -80,13 +79,6 @@ function createBaseProps() {
   return {
     draftTitle: '',
     taskCount: 2,
-    subviews: [
-      { id: 'all', label: 'All', count: 2 },
-      { id: 'mine', label: 'Assigned To Me', count: 1 },
-      { id: 'jovie', label: 'Assigned To Jovie', count: 1 },
-    ],
-    activeSubview: 'all',
-    onSubviewChange: vi.fn(),
     onDraftTitleChange: vi.fn(),
     onCancelCreate: vi.fn(),
     onSubmitCreate: vi.fn((event: FormEvent<HTMLFormElement>) =>
@@ -133,56 +125,12 @@ describe('TaskWorkspaceHeaderBar', () => {
 
     const subheader = screen.getByTestId('tasks-workspace-subheader');
     expect(subheader).not.toHaveClass('border-b');
-    expect(
-      screen.getByRole('tablist', { name: 'Task Subviews' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('tab', { name: segmentedAccessibleName('All', '2') })
-    ).toHaveAttribute('aria-selected', 'true');
-    expect(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Me', '1'),
-      })
-    ).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.getByText('2 Open Tasks')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Display Options' })
     ).toBeInTheDocument();
-  });
-
-  it('keeps the empty assignment selected without showing the overall total', () => {
-    const props = createBaseProps();
-    render(
-      <TaskWorkspaceHeaderBar
-        {...props}
-        mode='default'
-        activeSubview='mine'
-        subviews={props.subviews.map(subview =>
-          subview.id === 'mine' ? { ...subview, count: 0 } : subview
-        )}
-      />
-    );
-
-    expect(screen.getByRole('tab', { name: 'All' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Me', '0'),
-      })
-    ).toHaveAttribute('aria-selected', 'true');
-  });
-
-  it('emits subview changes from the compact tab strip', () => {
-    const props = createBaseProps();
-
-    render(<TaskWorkspaceHeaderBar {...props} mode='default' />);
-
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    );
-
-    expect(props.onSubviewChange).toHaveBeenCalledWith('jovie');
   });
 
   it('emits display mode changes from the display menu trigger', () => {

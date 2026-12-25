@@ -1,6 +1,7 @@
 // @coverage-via apps/web/tests/unit/auth/AuthProviderButtons.test.tsx
-import { PlainButton } from '@jovie/ui';
+import { Button, PlainButton } from '@jovie/ui';
 import Image from 'next/image';
+import type { Ref } from 'react';
 import type { PrimaryAuthOAuthProvider } from '@/lib/auth/oauth-providers';
 import { getAuthOAuthProviderLabel } from '@/lib/auth/oauth-providers';
 import { cn } from '@/lib/utils';
@@ -77,6 +78,75 @@ export function AuthProviderButtonSlot({
         <span>{label}</span>
       </span>
     </PlainButton>
+  );
+}
+
+function MailGlyph() {
+  return (
+    <svg
+      viewBox='0 0 24 24'
+      width={16}
+      height={16}
+      aria-hidden='true'
+      focusable='false'
+      fill='none'
+      stroke='currentColor'
+      strokeWidth={1.75}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+    >
+      <rect x='2.75' y='4.75' width='18.5' height='14.5' rx='2' />
+      <path d='m3 6 9 7 9-7M3 18.5l6.5-6.5M21 18.5 14.5 12' />
+    </svg>
+  );
+}
+
+export const AUTH_EMAIL_METHOD_LABEL = 'Continue with email';
+
+/**
+ * Pen odZZY third method row: same ghost pill as the providers, opening the
+ * email step instead of an OAuth redirect.
+ */
+export function AuthEmailMethodButton({
+  disabled = false,
+  onClick,
+  buttonRef,
+}: Readonly<{
+  disabled?: boolean;
+  onClick: () => void;
+  buttonRef?: Ref<HTMLButtonElement>;
+}>) {
+  return (
+    <PlainButton
+      ref={buttonRef}
+      type='button'
+      disabled={disabled}
+      data-auth-email-method
+      onClick={onClick}
+      className={AUTH_PROVIDER_BUTTON_CLASS}
+    >
+      <span data-auth-provider-face className='auth-provider-face'>
+        <MailGlyph />
+        <span>{AUTH_EMAIL_METHOD_LABEL}</span>
+      </span>
+    </PlainButton>
+  );
+}
+
+/** Way back from the separate email step to the method rows (Pen odZZY). */
+export function AuthEmailStepBackButton({
+  onClick,
+}: Readonly<{ onClick: () => void }>) {
+  return (
+    <Button
+      type='button'
+      variant='tertiary'
+      data-auth-email-back
+      className='mb-2'
+      onClick={onClick}
+    >
+      Back
+    </Button>
   );
 }
 

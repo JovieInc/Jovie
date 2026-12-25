@@ -63,7 +63,8 @@ export interface MarketingHeroContentProps extends MarketingHeroBaseProps {
   readonly headline: string;
   /** 1-2 line supporting copy. 18px Inter at 400. */
   readonly subtitle: string;
-  readonly primaryCta: MarketingHeroCta;
+  /** Omitted when the section below the hero owns the action (e.g. plan cards). */
+  readonly primaryCta?: MarketingHeroCta;
   readonly secondaryCta?: MarketingHeroCta;
   /**
    * Proof element rendered below the hero copy. Omitted by default: a logo
@@ -183,11 +184,11 @@ function MarketingHeroTitle({
       id={id}
       data-testid={testId}
       className={cn(
-        maxLines === 'none'
-          ? undefined
-          : maxLines === 3
-            ? 'line-clamp-3'
-            : 'line-clamp-2',
+        maxLines === 3
+          ? 'line-clamp-3'
+          : maxLines === 2
+            ? 'marketing-h1-max-two-lines'
+            : undefined,
         className
       )}
       style={
@@ -318,28 +319,27 @@ function MarketingHeroContent({
             <MarketingHeroTitle
               id={headingId}
               maxLines={headlineMaxLines}
-              className={cn(
-                'marketing-hero-headline',
-                headlineMaxLines === 2 && 'marketing-h1-max-two-lines'
-              )}
+              className='marketing-hero-headline'
             >
               {headline}
             </MarketingHeroTitle>
             <MarketingHeroSubtitle>{subtitle}</MarketingHeroSubtitle>
-            <div className='marketing-hero-actions'>
-              <MarketingHeroCtaLink
-                cta={primaryCta}
-                intent='primary'
-                linkComponent={linkComponent}
-              />
-              {secondaryCta ? (
+            {primaryCta ? (
+              <div className='marketing-hero-actions'>
                 <MarketingHeroCtaLink
-                  cta={secondaryCta}
-                  intent='secondary'
+                  cta={primaryCta}
+                  intent='primary'
                   linkComponent={linkComponent}
                 />
-              ) : null}
-            </div>
+                {secondaryCta ? (
+                  <MarketingHeroCtaLink
+                    cta={secondaryCta}
+                    intent='secondary'
+                    linkComponent={linkComponent}
+                  />
+                ) : null}
+              </div>
+            ) : null}
           </div>
           {media ? <div className='marketing-hero-media'>{media}</div> : null}
         </div>
@@ -405,7 +405,6 @@ function MarketingHeroLanding({
               maxLines={headlineMaxLines}
               className={cn(
                 'marketing-h1-linear mt-5 text-primary-token',
-                headlineMaxLines === 2 && 'marketing-h1-max-two-lines',
                 titleClassName
               )}
             >

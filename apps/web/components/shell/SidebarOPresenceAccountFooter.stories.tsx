@@ -10,18 +10,6 @@ function FooterFixture({ name }: { readonly name: string }) {
   return (
     <SidebarOPresenceAccountFooter
       footerRef={footerRef}
-      href='/app/chat'
-      glyph={
-        <span data-o-glyph='' className='sidebar-o-glyph flex justify-center'>
-          <BrandLogo
-            size='compact'
-            className='size-(--app-shell-sidebar-icon-size)'
-            variant='ov'
-            rounded
-            aria-hidden
-          />
-        </span>
-      }
       visiblePlayer={null}
       account={
         <button
@@ -29,8 +17,16 @@ function FooterFixture({ name }: { readonly name: string }) {
           data-sidebar-footer-trigger=''
           className='sidebar-footer-account h-(--app-shell-sidebar-row-height) w-full gap-x-(--app-shell-sidebar-icon-gap) px-(--app-shell-sidebar-inset) grid-cols-(--app-shell-sidebar-nav-grid) grid'
         >
-          <span className='sidebar-footer-mark inline-flex' data-seam='' />
-          <span className='truncate text-2xs'>{name}</span>
+          <span className='sidebar-footer-mark inline-flex' data-seam=''>
+            <BrandLogo
+              size='compact'
+              className='size-(--app-shell-sidebar-icon-size)'
+              variant='ov'
+              rounded
+              aria-hidden
+            />
+          </span>
+          <span className='sr-only'>Open user menu for {name}</span>
         </button>
       }
       statusLabel=''
@@ -57,18 +53,6 @@ export const Empty: Story = {
   render: () => (
     <SidebarOPresenceAccountFooter
       footerRef={footerRef}
-      href='/app/chat'
-      glyph={
-        <span data-o-glyph='' className='sidebar-o-glyph flex justify-center'>
-          <BrandLogo
-            size='compact'
-            className='size-(--app-shell-sidebar-icon-size)'
-            variant='jovie'
-            rounded
-            aria-hidden
-          />
-        </span>
-      }
       visiblePlayer={null}
       account={null}
       statusLabel=''

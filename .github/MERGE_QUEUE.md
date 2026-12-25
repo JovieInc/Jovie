@@ -2,10 +2,9 @@
 
 `main` merges through GitHub's native merge queue. The live repository variable
 is `MERGE_QUEUE_BACKEND=native`, and ruleset `Main Branch Protection`
-(`10512119`) owns queue admission and combined-head validation. Native GitHub is
-also the supported stack-construction path: dependent PRs may temporarily target
-their immediate parent, then are retargeted and rebased onto `main` after that
-parent lands. There is no second landing transport.
+(`10512119`) owns queue admission and combined-head validation. Dependent PRs
+may temporarily target their immediate parent, then are retargeted and rebased
+onto `main` after that parent lands. There is no second landing transport.
 
 Steward decisions (proven-culprit dequeue, flake handling, failure class to guard) live in
 [`canon/MERGE_QUEUE_STEWARD.md`](../canon/MERGE_QUEUE_STEWARD.md).
@@ -42,7 +41,7 @@ heads run it again against the actual queue tree.
 
 | Context           | Source PR                                                                                                                | Native `merge_group`                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PR Ready`        | Path selection, risk classification, `ci-fast` (including the portable iOS contract), diff secret scan, Golden Path Lock | Path selection, risk classification, `ci-fast`, 14 web unit shards + `packages/ui`, one hosted build + layout workspace, diff secret scan, Golden Path Lock; emits `Merge Suite Scope / full_web_units` so main may skip duplicate lanes (JOV-10687). An `ordinary_admission` scope must not authorize that skip. Path-selected iOS/Mac Fast Unit is deferred off the queue (hosted macOS pool) and recovered on queue-proven main via `ci-apple-post-queue`. |
+| `PR Ready`        | Path selection, risk classification, `ci-fast` (including the portable iOS contract), diff secret scan, Golden Path Lock | Path selection, risk classification, `ci-fast`, 14 web unit shards + `packages/ui`, one hosted build + layout workspace, diff secret scan, Golden Path Lock; records `Merge Suite Scope / full_web_units` as its last step, before the job goes green, so main can reuse the queue proof without waiting for another runner (JOV-17980). An `ordinary_admission` scope must not authorize that skip. Path-selected iOS/Mac Fast Unit is deferred off the queue (hosted macOS pool) and recovered on queue-proven main via `ci-apple-post-queue`. |
 | `Migration Guard` | Path-gated migration policy                                                                                              | Re-emitted and evaluated on the combined head                                                                                                                                        |
 | `Fork PR Gate`    | Human approval policy for external forks                                                                                 | Revalidates every exact group member before emitting the combined-head context                                                                                                       |
 | `PR Size Guard`   | Source-diff size policy                                                                                                  | Revalidates every exact group member before emitting the combined-head context                                                                                                       |
@@ -95,7 +94,12 @@ golden-path, and extended-smoke lanes are hosted manual, scheduled,
 repository-event, or post-merge work. They
 never start from the source-PR event and are not required source `PR Ready`
 leaves. On `merge_group`, **Storybook Surface Matrix** runs only when
-`run_storybook_a11y` selects UI/story paths (not every `run_web` diff), and
+`run_storybook_a11y` selects UI/story paths (not every `run_web` diff). A job
+still running when main looks neither files nor closes a repair issue, and
+main does not wait for it. `merge-queue-advisory-report.yml` reports that lane
+once after the queue CI run finishes: a failure files one issue, and a pass
+resolves the open one. The same fingerprint means main's finished-lane report
+and that later report are one issue.
 **Visual Snapshot Compare** runs only when `run_homepage_visual` or
 `run_marketing_dom` is true (JOV-17165). Main push and nightly/scheduled lanes
 still own full-surface Storybook and visual proof when the queue skipped them.
@@ -354,7 +358,7 @@ queued, and cancelled checks do not imply a terminal source failure.
   current PR head. Source landing does not prove activation or a successful
   repair. An accepted webhook is not a repair or merge receipt. Repair findings
   in their source PR and let GitHub rebuild the group.
-- Revision failure hold (JOV-5117): a terminal `CI` `merge_group` run maps   `gh-readonly-queue/main/pr-N-*` to PR `N`, then uses the ordered queue/commit   timeline to bind the failed attempt to its exact source head. The trusted   `Merge Queue Green Enroll` controller writes   `jovie-queue-failure-hold/v1` on that source commit before attempting dequeue and   disabling native auto-merge. The Jovie Bot token for that job is not minted with merge-queue write, so `dequeuePullRequest` may return `Resource not accessible by integration`. That denial, and a `not in queue` response, are logged and do not fail the job: GitHub already removes a pull request when its merge_group run fails. The hold status and auto-merge disable still persist. Any other dequeue or auto-merge error fails the job. Every attributable failure (deterministic, retryable product, or unclassified) holds its exact source head after one attempt (JOV-6620; #22280 re-entered twice at a failed head on 2026-10-20 under the old one-retry allowance). The head re-enters only with a new commit or when a person (never a bot) removes `hold` or `queue-poison` from that exact head; that release consumes one `jovie-queue-failure-retry/v1` reservation. jovie-bot lifting `queue-poison` is not a release. Victim rearm never re-enqueues the revision the failure hold names unless another group member owns the failing paths. A structural failure classified as the source's own but not proven against its diff (`structural-source-unproven`) writes no hold; the controller writes `jovie-queue-failure-deferral/v1` on that head instead (TIM-181). Victim rearm and the enroller's ejection re-enroll both skip a deferred head, so it re-enters only with a new commit or when a person enqueues it. A `transient-infrastructure` failure (runner startup, checkout, setup) says nothing about the source revision: each one gets its own automatic retry, which a person's manual dequeue of that head withdraws. Main movement, elapsed time, labels, production completion,   and generic maintenance do not clear either receipt. A new source SHA has no   old commit status and may enroll after normal source checks. Required checks,   native queue membership, and exact combined-head CI remain authoritative and   unchanged.
+- Revision failure hold (JOV-5117): a terminal `CI` `merge_group` run maps   `gh-readonly-queue/main/pr-N-*` to PR `N`, then uses the ordered queue/commit   timeline to bind the failed attempt to its exact source head. The trusted   `Merge Queue Green Enroll` controller writes   `jovie-queue-failure-hold/v1` on that source commit before attempting dequeue and   disabling native auto-merge. The Jovie Bot token for that job is not minted with merge-queue write, so `dequeuePullRequest` may return `Resource not accessible by integration`. That denial, and a `not in queue` response, are logged and do not fail the job: GitHub already removes a pull request when its merge_group run fails. The hold status and auto-merge disable still persist. Any other dequeue or auto-merge error fails the job. Every attributable failure (deterministic, retryable product, or unclassified) holds its exact source head after one attempt (JOV-6620; #22280 re-entered twice at a failed head on 2026-10-20 under the old one-retry allowance). The head re-enters only with a new commit or when a person (never a bot) removes `hold` or `queue-poison` from that exact head; that release consumes one `jovie-queue-failure-retry/v1` reservation. jovie-bot lifting `queue-poison` is not a release. An entry with others queued behind it is skipped while a later group can still land it, except at position 1 on main, where every attributable failure holds; when Main Red Eject later removes a failed front entry, it replays the hold for that run first (JOV-18041). Victim rearm never re-enqueues the revision the failure hold names unless another group member owns the failing paths. A structural failure classified as the source's own but not proven against its diff (`structural-source-unproven`) writes no hold; the controller writes `jovie-queue-failure-deferral/v1` on that head instead (TIM-181). Victim rearm and the enroller's ejection re-enroll both skip a deferred head, so it re-enters only with a new commit or when a person enqueues it. `Company Guards` has no hold job of its own: the enroller reads the ejecting run and writes the same hold when a guard step gave a verdict on the head. For `Combined tree size budgets`, that needs a group built on main and an annotation naming the file (JOV-12617). A `transient-infrastructure` failure (runner startup, checkout, setup) says nothing about the source revision: each one gets its own automatic retry, which a person's manual dequeue of that head withdraws. Main movement, elapsed time, labels, production completion,   and generic maintenance do not clear either receipt. A new source SHA has no   old commit status and may enroll after normal source checks. Required checks,   native queue membership, and exact combined-head CI remain authoritative and   unchanged.
 - Pre-land CHANGELOG prohibition (JOV-5291 / JOV-5378): GitHub's server merge
   ignores local union drivers, so two Unreleased `CHANGELOG.md` edits in one
   group park the later entry. Implementation PRs never edit `CHANGELOG.md`.
@@ -598,6 +602,12 @@ person or agent arming auto-merge by hand). When a parent merges,
 the parent's squash-merged commits, then dispatches green enroll's per-PR path
 for it, so admission (green head, holds, draft) stays in the single queue
 writer. `QUEUE_FREEZE=1` stops that dispatch; the retarget and rebase still run.
+
+GitHub refuses to enqueue a PR that belongs to one of its native stacks. Our
+tooling creates no such link. When a green, unheld root has one anyway, green
+enroll removes the link and enqueues that root alone (JOV-17568).
+Green enroll never enqueues or unlinks a PR whose body has
+`<!-- jovie-auto-ready: park -->`, draft or not. It logs `held: park-marker`.
 
 ## Runner pool variables
 

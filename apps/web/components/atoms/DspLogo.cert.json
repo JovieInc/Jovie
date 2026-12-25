@@ -9,6 +9,7 @@
     "forced-caps"
   ],
   "waivers": {
-    "partial": "DspLogo takes one required provider key and draws that platform's fixed glyph and name together; its optional props (className, height) are styling with defaults, so nothing can be partially present, and an unmapped provider renders nothing (EmptyUnmappedProvider)."
+    "partial": "DspLogo takes one required provider key and draws that platform's fixed glyph and name together; its optional props (className, height) are styling with defaults, so nothing can be partially present. An unknown provider renders a named generic link (EmptyUnmappedProvider), never an empty slot.",
+    "permission-denied": "DspLogo only draws a platform glyph and name and has no gated action or permission input; the detector matched role='img' on the labelled svg."
   }
 }

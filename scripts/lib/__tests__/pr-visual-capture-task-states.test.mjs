@@ -23,6 +23,7 @@ const taskTitle = "Approve single artwork for 'Neon Skyline'";
  *   title?: string,
  *   recordEnabled?: boolean,
  *   phase?: string,
+ *   offScreen?: string,
  *   duringEvaluate?: (guard: (route: ReturnType<typeof requestFixture>['route']) => Promise<unknown>) => unknown,
  * }} [options]
  */
@@ -31,6 +32,7 @@ function pageFixture({
   title = taskTitle,
   recordEnabled = false,
   phase = 'ready',
+  offScreen = '',
   duringEvaluate,
 } = {}) {
   const actions = [];
@@ -55,6 +57,8 @@ function pageFixture({
     },
     dispatchEvent: event => dispatched.push(event),
   };
+  let lightMode = 'Edges';
+  let settled = false;
   const check = path => {
     if (missing && path.includes(missing))
       throw new Error(`Missing ${missing}`);
@@ -73,8 +77,20 @@ function pageFixture({
     waitFor: async () => check(path),
     click: async () => {
       check(path);
-      actions.push(path);
+      const mode = path.match(/radio:(.+)$/)?.[1];
+      if (mode) lightMode = mode;
+      if (!path.includes('teleprompter-studio-light') && !/region:/.test(path))
+        actions.push(path);
     },
+    all: async () =>
+      missing === path.split('/').at(-2) ? [] : [locator(path)],
+    innerText: async () => path,
+    boundingBox: async () => ({
+      x: offScreen && `${path} ${lightMode}`.includes(offScreen) ? 380 : 40,
+      y: 700,
+      width: 80,
+      height: 44,
+    }),
     scrollIntoViewIfNeeded: async () => {},
     inputValue: async () => title,
     isEnabled: async () => recordEnabled,
@@ -82,7 +98,18 @@ function pageFixture({
   });
   const page = {
     ...locator('page'),
-    route: async (pattern, handler) => guards.push({ pattern, handler }),
+    viewportSize: () => ({ width: 390, height: 844 }),
+    route: async (pattern, handler) => {
+      assert.ok(settled, 'write guard installed before the shell settled');
+      guards.push({ pattern, handler });
+    },
+    waitForFunction: async (fn, _arg, options) => {
+      assert.ok(options.timeout > 0);
+      assert.equal(runInNewContext(`(${fn.toString()})()`, {}), false);
+      settled = runInNewContext(`(${fn.toString()})()`, {
+        __jovieFirstDashboardReady: { outcome: 'reached' },
+      });
+    },
     evaluate: async (fn, arg) => {
       sandbox.input = arg;
       await runInNewContext(`(${fn.toString()})(input)`, sandbox);
@@ -233,6 +260,8 @@ test('generic capture selects an existing row and verifies the actual detail val
   });
   assert.equal(fixture.actions.length, 1);
   assert.match(fixture.actions[0], /#main-content .*matching-row/);
+  // On desktop the row lives in the shell sidebar index (JOV-17988).
+  assert.match(fixture.actions[0], /\|page\/tasks-contextual-index\//);
   assert.equal(fixture.dispatched.length, 0);
   assert.equal(fixture.guards.length, 0);
   assert.equal(fixture.realCameraCalls(), 0);
@@ -292,6 +321,39 @@ test('Host refuses missing denial UI, enabled recording, or an active recording 
       /Missing|able to record/
     );
   }
+});
+
+test('Host refuses a dock or light panel control outside the phone screen', async () => {
+  /** @type {[string, RegExp][]} */
+  const cases = [
+    [
+      'region:Studio Controls/button:visible Edges',
+      /Studio dock control is off/,
+    ],
+    [
+      'region:Studio Controls/button:visible Full White',
+      /Studio dock in Full White control is off/,
+    ],
+    [
+      'teleprompter-studio-light/button:visible',
+      /Light panel in Full White control is off/,
+    ],
+  ];
+  for (const [offScreen, message] of cases)
+    await assert.rejects(
+      prepareLaunchCapture(
+        pageFixture({ offScreen }).page,
+        RECORDING_HOST_CAPTURE_ROUTE
+      ),
+      message
+    );
+  await assert.rejects(
+    prepareLaunchCapture(
+      pageFixture({ missing: 'region:Studio Controls' }).page,
+      RECORDING_HOST_CAPTURE_ROUTE
+    ),
+    /has no controls|Missing/
+  );
 });
 
 test('all unsafe requests are aborted and invalidate even a previously returned Host receipt', async () => {

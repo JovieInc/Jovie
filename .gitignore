@@ -323,3 +323,4 @@ scripts/copy-inventory/inventory.gen.json
 # `node scripts/artist-launch-contract.mjs --print`.
 .github/workflow-topology.gen.yml
 docs/product/generated/artist-launch-inventory.json
+/.generated/REPOSITORY_SOURCES.md

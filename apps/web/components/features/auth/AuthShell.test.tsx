@@ -107,7 +107,10 @@ describe('AuthShell states', () => {
     expect(
       screen.getByRole('group', { name: 'Social sign-in options' })
     ).not.toHaveAttribute('aria-busy');
-    expect(screen.getByText('or use email')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Continue with email' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText('or use email')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
       'href',
       '/signin'
@@ -409,5 +412,63 @@ describe('AuthShell states', () => {
     const trouble = screen.getByRole('link', { name: /Trouble signing in/i });
     expect(trouble).toHaveAttribute('data-auth-cta', 'trouble');
     expect(dispatchOnboardingAuthCta({ kind: 'trouble' })).toBe(true);
+  });
+
+  it('opens email as its own step with one field, one button and a way back', async () => {
+    const user = userEvent.setup();
+    render(<AuthShell mode='sign-in' suppressOneTap />);
+
+    const emailMethod = await screen.findByRole('button', {
+      name: 'Continue with email',
+    });
+    await waitFor(() => expect(emailMethod).toBeEnabled());
+    await user.click(emailMethod);
+
+    expect(
+      screen.queryByRole('group', { name: 'Social sign-in options' })
+    ).toBeNull();
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveFocus();
+    expect(
+      screen.getByRole('button', { name: 'Send sign-in code' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Log in to Jovie' })
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Continue with email' })
+    ).toHaveFocus();
+    expect(sendOtpMock).not.toHaveBeenCalled();
+  });
+
+  it('opens the email step directly when an email is prefilled', () => {
+    render(
+      <AuthShell
+        mode='sign-in'
+        suppressOneTap
+        initialValues={{ emailAddress: 'artist@example.com' }}
+      />
+    );
+    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveValue(
+      'artist@example.com'
+    );
+  });
+
+  it('keeps the sign-up footer prompt and link on one 12px size and the legal copy at 12px', () => {
+    const { container } = render(
+      <AuthShell mode='sign-up' oppositeModeUrl='/signin' />
+    );
+    const modeSwitch = container.querySelector('[data-auth-mode-switch]');
+    const prompt = container.querySelector('[data-auth-mode-switch-prompt]');
+    const signIn = screen.getByRole('link', { name: 'Sign in' });
+    expect(modeSwitch).toHaveClass('text-app');
+    expect(prompt).toHaveClass('text-app', 'items-baseline');
+    expect(signIn).toHaveClass('text-app');
+    expect(container.querySelector('[data-auth-legal-copy]')).toHaveClass(
+      'text-2xs'
+    );
   });
 });

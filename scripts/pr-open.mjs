@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { shipIntent } from './lib/auto-ready-provenance.mjs';
+import { hasParkMarker, shipIntent } from './lib/auto-ready-provenance.mjs';
 import { capGate, capVia } from './lib/open-pr-cap.mjs';
 import { createAndRecheck } from './lib/pr-open-create.mjs';
 import { parsePrOpenArgv as parse } from './lib/pr-open-parse.mjs';
@@ -19,14 +19,18 @@ import { scrubPrText } from './lib/pr-prose.mjs';
 import {
   armShipping,
   runGithub as gh,
+  heldByConversion,
+  holdParked,
   keepPublicationDraft,
   publicationPriority,
   publishHead,
+  pullNumberFromCreatedLink,
   recordPublication,
+  waitsForLane,
 } from './lib/pr-publication.mjs';
 import { wipGateWithClaim, withSessionMarker } from './lib/pr-wip-gate.mjs';
 import { CUSTOMER_MARKER, isRepairPr } from './lib/preflight-changed.mjs';
-import { requiresWin } from './lib/wins-ledger.mjs';
+import { requiresWin, winEvidenceLines } from './lib/wins-ledger.mjs';
 import { gate, PR_URL_PLACEHOLDER } from './pr-body-lint.mjs';
 import { isLockedArea, section } from './pr-fleet-rules.mjs';
 
@@ -217,7 +221,7 @@ export function draftBody({
             .toLowerCase()
         }`,
         line,
-        `- Verify: ${verifyLink || prUrl}`,
+        ...winEvidenceLines({ verify: verifyLink || prUrl, metric }),
         ...(perMerge ? ['- Per-merge: yes'] : []),
         ...(metricAfter === undefined ? ['- Pending: yes'] : []),
       ].join('\n')
@@ -470,6 +474,7 @@ export async function refreshBodyChecks(
     github = gh,
     pause = ms => new Promise(resolve => setTimeout(resolve, ms)),
     log = console.log,
+    saved = () => {},
   } = {}
 ) {
   const runs = () =>
@@ -511,6 +516,7 @@ export async function refreshBodyChecks(
     } else {
       edit(body);
     }
+    saved();
     for (let attempt = 0; attempt < 5; attempt++) {
       const fresh = runs().filter(
         r =>
@@ -550,8 +556,8 @@ export async function main(
 ) {
   const a = parse(argv);
   const capped = subject => capGate(cap, subject, a.repo, { record, log });
-  if (a.priorityError) {
-    log(`FAIL  priority: ${a.priorityError}`);
+  if (a.flagError) {
+    log(`FAIL  ${a.flagError}`);
     return 2;
   }
   const git = (args, options = {}) => {
@@ -567,7 +573,7 @@ export async function main(
   };
   if (!['draft', 'check', 'open', 'update'].includes(a.cmd)) {
     log(
-      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park); --stack-on N for draft child stacks; --linear-key JOV-N names the claimed issue when the branch and title do not; --failing-log PATH reads Vitest red evidence'
+      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park, and an unparked draft ships by itself once green; --wait-for-lane opens an over-limit PR as a draft that ships when its lane has room); --stack-on N for draft child stacks; --linear-key JOV-N names the claimed issue when the branch and title do not; --failing-log PATH reads Vitest red evidence'
     );
     return 2;
   }
@@ -756,6 +762,7 @@ export async function main(
     );
     if (a.dryRun || a.cmd === 'check') return 0;
     if (diff.pending.length && a.cmd === 'open') return 75;
+    const subject = { title, body, labels, files: files.map(f => f.filename) };
     if (a.cmd === 'update') {
       const current = githubJson(a.repo, prViewArgs(a.number), github);
       if (
@@ -767,17 +774,16 @@ export async function main(
         throw new Error(
           'target: PR changed during preparation; run update again'
         );
-      await refreshBodyChecks(a.repo, pr, body, title, { github, pause, log });
+      const parked = hasParkMarker(body);
+      const saved = () => parked && holdParked(github, a, log);
+      const io = { github, pause, log, saved };
+      await refreshBodyChecks(a.repo, pr, body, title, io);
+      if (parked) return 0;
       if (pr.baseRefName && pr.baseRefName !== 'main') return 0;
-      const subject = {
-        number: pr.number,
-        title,
-        body,
-        labels,
-        branch: pr.headRefName,
-        files: files.map(f => f.filename),
-      };
-      if (a.ready && current.isDraft !== false && capped(subject)) return 75;
+      const updated = { ...subject, number: pr.number, branch: pr.headRefName };
+      if (a.onGreen && !keepPublicationDraft(updated))
+        a.ready ||= heldByConversion(github, a, log);
+      if (a.ready && current.isDraft !== false && capped(updated)) return 75;
       return armShipping(github, a, String(a.number), log);
     }
     const { automaticPriority, priority: capacityPriority } =
@@ -815,24 +821,15 @@ export async function main(
       const keepDraft =
         a.base !== 'main' ||
         keepPublicationDraft({ body, branch, title, labels });
-      if (
-        !keepDraft &&
-        capped({
-          title,
-          body,
-          labels,
-          branch,
-          files: files.map(f => f.filename),
-        })
-      )
-        return 75;
+      const overLimit = !keepDraft && capped({ ...subject, branch });
+      if (overLimit && !waitsForLane(a, log)) return 75;
       const { made, recheck } = createAndRecheck(
         a,
         {
           branch,
           title,
           bodyFile,
-          draft: a.draft || keepDraft,
+          draft: a.draft || keepDraft || overLimit,
           labels,
           priority: capacityPriority,
           claim: wip.claim,
@@ -862,7 +859,7 @@ export async function main(
         const edited = github(a.repo, [
           'pr',
           'edit',
-          url,
+          pullNumberFromCreatedLink(url),
           '--repo',
           REPOSITORY,
           '--body-file',
@@ -873,10 +870,11 @@ export async function main(
       if (
         made.status === 0 &&
         !keepDraft &&
+        !overLimit &&
         armShipping(
           github,
           { ...a, ready: a.draft || a.ready, autoMerge: true },
-          url,
+          pullNumberFromCreatedLink(url),
           log
         )
       )

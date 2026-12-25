@@ -53,11 +53,13 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
 
+      # The blob reporter prints no failures; github-actions names each failed
+      # test on the run, since a failed shard uploads no blob.
       - name: Collect shard coverage
         env:
           SHARD: ${{ matrix.shard }}
         run: |
-          pnpm --filter @jovie/web test:coverage --shard="$SHARD/4" --reporter=blob \
+          pnpm --filter @jovie/web test:coverage --shard="$SHARD/4" --reporter=blob --reporter=github-actions \
             --outputFile="$RUNNER_TEMP/nightly-coverage/shard-$SHARD.json"
 
       - name: Upload coverage blob

@@ -101,7 +101,9 @@ export function registerProfileNameAdmissionTests() {
       const name = header.querySelector('span');
       if (!name) throw new Error('desktop name missing');
       name.textContent = 'UNMARKED';
-      name.style.fontSize = '160px';
+      // The name sits beside the circular portrait across the container
+      // (JOV-17937), so it needs a larger face to overrun the caption.
+      name.style.fontSize = '320px';
       name.style.whiteSpace = 'nowrap';
     });
     expect(

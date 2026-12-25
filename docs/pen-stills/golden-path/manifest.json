@@ -15,11 +15,12 @@
       "viewport": 1440,
       "mode": "dark",
       "route": "/",
-      "status": "active"
+      "status": "active",
+      "pairNote": "Reference only until Tim picks the homepage target. Do not change production to match this design."
     },
     {
       "sectionId": "signup-signin/signin",
-      "penNodeId": "oaz9c",
+      "penNodeId": "odZZY",
       "penFile": "Jovie Design Studio — canonical.lib.pen",
       "stillPath": "docs/pen-stills/golden-path/signup-signin.signin.dark.1440.png",
       "viewport": 1440,
@@ -43,9 +44,9 @@
       "stillPath": "docs/pen-stills/golden-path/claim.claim.dark.1440.png",
       "viewport": 1440,
       "mode": "dark",
-      "route": "/claim",
-      "status": "active",
-      "pairNote": "The design shows an artist profile with a claim banner, but /claim is the artist search form."
+      "route": "/testartist?claim=1",
+      "stateSelector": "[data-testid=\"claim-banner-cta\"]",
+      "status": "active"
     },
     {
       "sectionId": "onboarding/start",
@@ -56,11 +57,12 @@
       "mode": "dark",
       "route": "/start",
       "status": "active",
-      "pairNote": "The design is in light mode and partway through the chat. Production is dark and on its first step."
+      "comparable": false,
+      "pairNote": "No approved dark design of the first step exists. This frame is light and partway through the chat; production is dark and on its first step."
     },
     {
       "sectionId": "chat/app-chat",
-      "penNodeId": "hkkdJ",
+      "penNodeId": "Mbo19",
       "penFile": "Jovie Design Studio — canonical.lib.pen",
       "stillPath": "docs/pen-stills/golden-path/chat.app-chat.dark.1440.png",
       "viewport": 1440,
@@ -68,7 +70,7 @@
       "route": "/app/chat",
       "auth": "required",
       "status": "active",
-      "pairNote": "The design is in light mode and production is dark."
+      "pairNote": "Dark original of the chat design Tim promoted on 2026-09-29 (canonical copy hkkdJ is light). His Oct 3 and Oct 23 notes on JOV-7150 change this layout. Confirm the current design first."
     },
     {
       "sectionId": "public-profile/profile",
@@ -80,18 +82,17 @@
       "route": "/tim",
       "sectionSelector": ".profile-desktop-surface",
       "status": "active",
-      "pairNote": "The design may come from an older design file. Confirm the current one first."
+      "pairNote": "JOV-17937 rebuilt the desktop surface from this frame for structure (one 1200px container, photo and identity left, work right). It deliberately differs where DESIGN.md rules win: the name sits under the photo, not on it, and there is no side rail. The frame itself is still unconfirmed (JOV-16531)."
     },
     {
       "sectionId": "smartlink/release",
       "penNodeId": "SVPSC",
       "penFile": "Jovie Design Studio — canonical.lib.pen",
-      "stillPath": "docs/pen-stills/golden-path/smartlink.release.dark.1440.png",
-      "viewport": 1440,
+      "stillPath": "docs/pen-stills/golden-path/smartlink.release.dark.430.png",
+      "viewport": 430,
       "mode": "dark",
-      "route": "/tim/wheels-up",
-      "status": "active",
-      "pairNote": "The design is phone width and shows a different release. The capture is 1440 px wide."
+      "route": "/tim/take-me-over-with-tim-white",
+      "status": "active"
     },
     {
       "sectionId": "checkout/pricing",
@@ -102,7 +103,8 @@
       "mode": "dark",
       "route": "/pricing",
       "status": "active",
-      "pairNote": "The design is in light mode with older plans and prices. Production is dark."
+      "comparable": false,
+      "pairNote": "No approved dark design of the current plans was found. This frame is a light specimen the live canvas labels Archive, with Pro at $199; production sells Artist Presence at $12."
     },
     {
       "sectionId": "checkout/billing-success",
@@ -114,7 +116,8 @@
       "route": "/billing/success",
       "auth": "required",
       "status": "active",
-      "pairNote": "The capture has no paid checkout, so production correctly shows that checkout is not confirmed."
+      "comparable": false,
+      "pairNote": "The design is the paid state. Production certification holds no paid session, and the Stripe TEST checkout runs on Preview only, where its screenshot goes to the private signup storyboard."
     }
   ]
 }

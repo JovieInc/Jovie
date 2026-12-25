@@ -71,7 +71,7 @@ export function SettingsTouringSection({
 
   if (isLoading) {
     return (
-      <SettingsPanel bodyClassName='px-4 py-4 sm:px-5'>
+      <SettingsPanel>
         <TouringSectionSkeleton />
       </SettingsPanel>
     );
@@ -79,7 +79,7 @@ export function SettingsTouringSection({
 
   if (isError) {
     return (
-      <SettingsPanel bodyClassName='px-4 py-4 sm:px-5'>
+      <SettingsPanel>
         <SettingsActionRow
           icon={<Calendar className='h-4 w-4' aria-hidden />}
           title='Unable to load Bandsintown'
@@ -137,7 +137,7 @@ export function SettingsTouringSection({
 
   return (
     <>
-      <SettingsPanel bodyClassName='px-4 py-4 sm:px-5'>
+      <SettingsPanel>
         <SettingsActionRow
           icon={<Calendar className='h-4 w-4' aria-hidden />}
           title={

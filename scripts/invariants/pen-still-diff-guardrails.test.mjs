@@ -3,7 +3,10 @@ import { mkdtempSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { capturePathMatchesExpected } from './clef-screenshot-capture.mjs';
+import {
+  capturePathMatchesExpected,
+  captureSurfacePng,
+} from './clef-screenshot-capture.mjs';
 import {
   DEFAULT_PEN_CAPTURE_EMAIL,
   extractFreshOtp,
@@ -11,6 +14,7 @@ import {
   mintPenCaptureStorageState,
 } from './pen-capture-auth.mjs';
 import {
+  evaluateManifest,
   evaluateManifestWithBrowser,
   formatComment,
   hasUsableStorageState,
@@ -387,4 +391,69 @@ test('pen-capture-auth allowlists sanctioned canaries and writes 0600 storageSta
   assert.equal(posts.length, 2);
   assert.equal(posts[1][1].otp, '654321');
   assert.equal(statSync(outPath).mode & 0o777, 0o600);
+});
+
+// JOV-16531: a design and a capture are only scored when both show the same
+// page, theme and state.
+test('a frame marked not comparable reports its reason, captures nothing and never qualifies strict', async () => {
+  const frame = {
+    sectionId: 'checkout/pricing',
+    penNodeId: 'n1',
+    stillPath: 'anon.png',
+    viewport: 1440,
+    mode: 'dark',
+    status: 'active',
+    route: '/pricing',
+    comparable: false,
+    pairNote: 'The design is light.',
+  };
+  const receipt = await evaluateManifest(
+    { schema: MANIFEST_SCHEMA, frames: [frame] },
+    {
+      root: '/nonexistent',
+      strict: true,
+      baseUrl: 'https://example.test',
+      capture: async () => assert.fail('nothing to compare against'),
+    }
+  );
+  assert.equal(receipt.frames[0].verdict, 'not-comparable');
+  assert.equal(receipt.frames[0].reason, 'The design is light.');
+  assert.equal(receipt.pass, false);
+  assert.equal(
+    validateManifest({
+      schema: MANIFEST_SCHEMA,
+      frames: [{ ...frame, pairNote: undefined }],
+    }).ok,
+    false
+  );
+});
+
+test('a capture missing the designed state is reported, not screenshotted', async () => {
+  const contexts = [];
+  const browser = /** @type {import('playwright').Browser} */ (
+    /** @type {unknown} */ ({
+      newPage: async options => {
+        contexts.push(options);
+        return {
+          goto: async () => {},
+          url: () => 'https://example.test/artist?claim=1',
+          waitForTimeout: async () => {},
+          close: async () => {},
+          locator: () => ({ first: () => ({ isVisible: async () => false }) }),
+          screenshot: async () =>
+            assert.fail('the wrong state must not be captured'),
+        };
+      },
+    })
+  );
+  const captured = await captureSurfacePng(browser, {
+    url: 'https://example.test/artist?claim=1',
+    expectedPath: '/artist',
+    stateSelector: '[data-testid="claim-banner-cta"]',
+    reducedMotion: 'reduce',
+    wait: 0,
+  });
+  assert.equal(captured.stateMissing, true);
+  assert.equal(captured.png, null);
+  assert.equal(contexts[0].reducedMotion, 'reduce');
 });

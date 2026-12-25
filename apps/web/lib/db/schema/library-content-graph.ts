@@ -11,7 +11,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { audienceSourceLinks } from './analytics';
 import { users } from './auth';
 import { creatorProfiles } from './profiles';
@@ -58,6 +57,9 @@ export const libraryEntityTypeEnum = pgEnum('library_entity_type', [
   'offer',
   'provider_placement',
   'photo',
+  'kit',
+  'kit_element',
+  'kept_shot',
 ]);
 
 export const libraryRelationshipKindEnum = pgEnum('library_relationship_kind', [
@@ -350,29 +352,6 @@ export const artistRuleExceptions = pgTable(
     ),
   })
 );
-
-export const insertArtistRuleSchema = createInsertSchema(artistRules);
-export const selectArtistRuleSchema = createSelectSchema(artistRules);
-export const insertArtistRuleEventSchema = createInsertSchema(artistRuleEvents);
-export const selectArtistRuleEventSchema = createSelectSchema(artistRuleEvents);
-export const insertCreatorBrandSchema = createInsertSchema(creatorBrands);
-export const selectCreatorBrandSchema = createSelectSchema(creatorBrands);
-export const insertCreatorOfferSchema = createInsertSchema(creatorOffers);
-export const selectCreatorOfferSchema = createSelectSchema(creatorOffers);
-export const insertLibraryRelationshipSchema =
-  createInsertSchema(libraryRelationships);
-export const selectLibraryRelationshipSchema =
-  createSelectSchema(libraryRelationships);
-export const insertOptimizationExperimentSchema = createInsertSchema(
-  optimizationExperiments
-);
-export const selectOptimizationExperimentSchema = createSelectSchema(
-  optimizationExperiments
-);
-export const insertArtistRuleExceptionSchema =
-  createInsertSchema(artistRuleExceptions);
-export const selectArtistRuleExceptionSchema =
-  createSelectSchema(artistRuleExceptions);
 
 export type ArtistRule = typeof artistRules.$inferSelect;
 export type NewArtistRule = typeof artistRules.$inferInsert;

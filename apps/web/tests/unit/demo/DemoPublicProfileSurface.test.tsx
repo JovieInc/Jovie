@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProfileIdentityHeader } from '@/features/profile/ProfileIdentityHeader';
 import { resolveProfileSurfaceState } from '@/features/profile/profile-surface-state';
 import type { StaticArtistPageProps } from '@/features/profile/StaticArtistPage';
+import { RESERVED_USERNAMES } from '@/lib/validation/username-core';
 
 const mockStaticArtistPage = vi.hoisted(() => vi.fn());
 
@@ -25,7 +26,7 @@ describe('DemoPublicProfileSurface', () => {
     mockStaticArtistPage.mockClear();
   });
 
-  it('passes a Venmo social link to the demo public profile surface', async () => {
+  it('links the demo public profile to no payment or personal account', async () => {
     const { DemoPublicProfileSurface } = await import(
       '@/features/demo/DemoPublicProfileSurface'
     );
@@ -33,19 +34,21 @@ describe('DemoPublicProfileSurface', () => {
     render(<DemoPublicProfileSurface />);
 
     expect(mockStaticArtistPage).toHaveBeenCalledTimes(1);
-    expect(mockStaticArtistPage).toHaveBeenCalledWith(
-      expect.objectContaining({
-        socialLinks: expect.arrayContaining([
-          expect.objectContaining({
-            platform: 'venmo',
-            url: 'https://venmo.com/calvin-demo',
-          }),
-        ]),
-      })
-    );
+    const { artist, socialLinks } = mockStaticArtistPage.mock
+      .calls[0]?.[0] as StaticArtistPageProps;
+    expect(RESERVED_USERNAMES).toContain(artist.handle);
+    expect(artist.venmo_handle).toBeUndefined();
+    expect(socialLinks.map(link => link.platform)).toEqual([
+      'spotify',
+      'instagram',
+      'youtube',
+    ]);
+    for (const link of socialLinks) {
+      expect(new URL(link.url).pathname).toMatch(/^\/(search\/.*)?$/u);
+    }
   });
 
-  it('intentionally renders initials for the default no-photo compact fixture', async () => {
+  it('renders the demo artist photo in the compact fixture', async () => {
     const { DemoPublicProfileSurface } = await import(
       '@/features/demo/DemoPublicProfileSurface'
     );
@@ -59,7 +62,9 @@ describe('DemoPublicProfileSurface', () => {
       hasPlayableDestinations: true,
       activeSubtitle: 'Artist profile',
     });
-    expect(state.heroImageUrl).toBeNull();
+    expect(state.heroImageUrl).toBe(
+      '/img/demo-artists/ivo-lindqvist/white-building.webp'
+    );
 
     render(
       <ProfileIdentityHeader
@@ -71,7 +76,6 @@ describe('DemoPublicProfileSurface', () => {
       />
     );
     const portrait = screen.getByTestId('profile-identity-portrait');
-    expect(portrait).toHaveTextContent('CH');
-    expect(portrait.querySelector('img')).toBeNull();
+    expect(portrait.querySelector('img')).not.toBeNull();
   });
 });

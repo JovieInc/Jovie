@@ -9,7 +9,6 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import {
   inboxEmailCategoryEnum,
   inboxOutboundSentByEnum,
@@ -171,16 +170,6 @@ export const outboundReplies = pgTable(
     ),
   })
 );
-
-// Schema validations
-export const insertInboundEmailSchema = createInsertSchema(inboundEmails);
-export const selectInboundEmailSchema = createSelectSchema(inboundEmails);
-
-export const insertEmailThreadSchema = createInsertSchema(emailThreads);
-export const selectEmailThreadSchema = createSelectSchema(emailThreads);
-
-export const insertOutboundReplySchema = createInsertSchema(outboundReplies);
-export const selectOutboundReplySchema = createSelectSchema(outboundReplies);
 
 // Types
 export type InboundEmail = typeof inboundEmails.$inferSelect;

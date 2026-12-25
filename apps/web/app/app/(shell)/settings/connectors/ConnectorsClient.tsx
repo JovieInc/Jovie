@@ -190,7 +190,7 @@ export function ConnectorsClient({
       title='Integrations'
       // ui-casing-allow: sentence-case description (Found === Expected)
     >
-      <SettingsPanel title='Connected accounts' bodyClassName='px-4 sm:px-5'>
+      <SettingsPanel title='Connected accounts'>
         {oauthFailed && (
           <p role='alert' className='py-3 text-xs text-error'>
             The connection did not finish. Check the account status below, then
@@ -260,10 +260,7 @@ export function ConnectorsClient({
       </SettingsPanel>
 
       {isDev && isGoogleConnected && (
-        <SettingsPanel
-          title='Developer tools'
-          bodyClassName='px-4 py-3 sm:px-5'
-        >
+        <SettingsPanel title='Developer tools'>
           <div>
             <Button
               variant='outline'

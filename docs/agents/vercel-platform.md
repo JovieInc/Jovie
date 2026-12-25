@@ -12,11 +12,27 @@ read on live state before any code, retry or workaround:
 
 | Read | How |
 | --- | --- |
-| Firewall rules and managed rulesets | Vercel MCP `get_firewall_config` (project `prj_HPZm5iGtARQ2qef6g2xtjgFIGDVY`, team `team_bpNDbti6srVLYPKdmQLu4UgT`), or `vercel firewall status` |
-| Who changed the firewall and when | Vercel MCP `list_user_events` (types `firewall-config-promoted`, `firewall-*`) |
-| Deployment Protection and bypass | Vercel MCP `get_project` (`ssoProtection`, `passwordProtection`, `protectionBypass`) |
-| Paused project or spend cap | Vercel MCP `get_project` (`paused`), `list_user_events` |
+| Firewall rules and managed rulesets | `node scripts/vercel-settings-read.mjs firewall` |
+| Who changed the firewall and when | `node scripts/vercel-settings-read.mjs events` |
+| Deployment Protection and bypass | `node scripts/vercel-settings-read.mjs protection` |
+| Paused project or spend cap | `node scripts/vercel-settings-read.mjs protection` (`paused`) |
 | Active attack mode | Vercel MCP `get_active_attack_status` |
+
+These read Jovie's project. For Summer's, add `summer`, for example
+`node scripts/vercel-settings-read.mjs firewall summer`. The script accepts no
+other project.
+
+The script needs a signed-in Vercel CLI or `VERCEL_TOKEN`. It shows rule names,
+order, state, actions, condition types, and host and path values, and prints
+`[hidden]` for header, cookie, query and any value it does not know is safe.
+
+Do not read these settings any other way, for either project.
+`get_firewall_config`, `get_project` and `list_user_events` on the Vercel MCP,
+and `vercel firewall` and `vercel api` on the CLI, can return rule values, and
+`get_project` returns bypass secrets as the keys of `protectionBypass`.
+Filtering an MCP result inside an agent program is not enough, because the tool
+result is recorded before the filter runs. Without CLI access, classify from the
+response headers (section 2) and ask someone with access to run the script.
 
 Then classify the response. In code, use
 `classifyVercelEdgeResponse` from `apps/web/lib/canaries/vercel-edge.ts`.
@@ -26,10 +42,10 @@ Then classify the response. In code, use
 | You see | Cause | Next step |
 | --- | --- | --- |
 | HTTP 429 (or 403) with `x-vercel-mitigated: challenge`, `x-vercel-challenge-token`, or a page titled "Vercel Security Checkpoint" / "Failed to verify your browser (Code 11/21)" | Firewall challenge: managed `bot_protection`, a custom challenge rule, or Attack Mode | Not an app outage. Do not retry, rebuild or harden around it. Name it on the root-cause issue. Letting our probes through is a firewall change: see section 3 |
-| `x-vercel-mitigated: deny` | A firewall deny rule matched | Read the rule in `get_firewall_config` |
+| `x-vercel-mitigated: deny` | A firewall deny rule matched | Read the rule with `node scripts/vercel-settings-read.mjs firewall` |
 | HTTP 401 page "Authentication Required" or a `vercel.com/sso-api` redirect | Deployment Protection | Use Protection Bypass for Automation (`x-vercel-protection-bypass`); never weaken protection |
 | HTTP 429 with `retry-after` and a JSON body | App or upstream rate limiter | App code path |
-| 402 / "project paused" / every deploy blocked | Spend cap or paused project | `get_project`; raising a budget is Tim's |
+| 402 / "project paused" / every deploy blocked | Spend cap or paused project | `node scripts/vercel-settings-read.mjs protection`; raising a budget is Tim's |
 | 404 `DEPLOYMENT_NOT_FOUND` | Wrong alias or deleted deployment | `list_deployments`, `list_aliases` |
 
 ## 3. Changes stay controlled

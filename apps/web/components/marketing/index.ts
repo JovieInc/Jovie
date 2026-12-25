@@ -23,6 +23,8 @@ export type {
   MarketingBentoSectionProps,
 } from './MarketingBentoSection';
 export { MarketingBentoSection } from './MarketingBentoSection';
+export type { MarketingCenteredStageHeroProps } from './MarketingCenteredStageHero';
+export { MarketingCenteredStageHero } from './MarketingCenteredStageHero';
 export type { MarketingContainerProps } from './MarketingContainer';
 export { MarketingContainer } from './MarketingContainer';
 export type { MarketingContentShellProps } from './MarketingContentShell';
@@ -34,6 +36,11 @@ export type { MarketingElectricSeamProps } from './MarketingElectricSeam';
 export { MarketingElectricSeam } from './MarketingElectricSeam';
 export type { MarketingFeatureGridProps } from './MarketingFeatureGrid';
 export { MarketingFeatureGrid } from './MarketingFeatureGrid';
+export type {
+  MarketingFeatureHeroKind,
+  MarketingFeatureHeroProps,
+} from './MarketingFeatureHero';
+export { MarketingFeatureHero } from './MarketingFeatureHero';
 export type {
   MarketingHeroContentProps,
   MarketingHeroCta,
@@ -52,6 +59,8 @@ export type {
   MarketingPosterHeroProps,
 } from './MarketingPosterHero';
 export { MarketingPosterHero } from './MarketingPosterHero';
+export type { MarketingProductStageProps } from './MarketingProductStage';
+export { MarketingProductStage } from './MarketingProductStage';
 export type { MarketingSectionFrameProps } from './MarketingSectionFrame';
 export { MarketingSectionFrame } from './MarketingSectionFrame';
 export type {

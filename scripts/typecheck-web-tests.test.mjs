@@ -51,6 +51,7 @@ function fixture(t) {
     'scripts/typecheck-compiler.mjs',
     'scripts/lib/ci-fast-annotations.mjs',
     'scripts/lib/optional-destructured-dependency-repair.mjs',
+    'scripts/lib/typecheck-compiler-choice.mjs',
     'scripts/lib/web-test-selectors.mjs',
     'scripts/lib/web-test-typecheck-diagnostics.mjs',
     'scripts/lib/web-test-typecheck-shards.mjs',

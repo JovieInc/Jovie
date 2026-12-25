@@ -227,7 +227,7 @@ export function profileCardLayout(
           alignItems: layout.isSquareOrTall ? 'center' : 'flex-end',
           position: 'absolute',
           bottom: 30,
-          right: layout.isSquareOrTall ? undefined : 40,
+          ...(layout.isSquareOrTall ? {} : { right: 40 }),
           fontSize: 20,
           color: '#c7bfff',
         }}

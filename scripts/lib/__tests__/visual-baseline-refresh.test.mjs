@@ -268,13 +268,42 @@ describe('visual baseline refresh (JOV-12638)', () => {
     );
   });
 
+  it('renders every suite from a schema-only branch rebuilt before seeding (JOV-17969)', () => {
+    const setup = workflow().jobs['visual-baseline-setup'];
+    const names = setup.steps.map(entry => entry.name);
+    const neon = setup.steps.find(entry => entry.id === 'neon-branch');
+    expect(neon.uses).toBe('./.github/actions/neon-create-branch-with-retry');
+    expect(neon.with.schema_only).toBe('true');
+    expect(neon.with.parent_branch).toBeUndefined();
+
+    const prepare = names.indexOf('Prepare synthetic capture database');
+    expect(prepare).toBeGreaterThan(names.indexOf('Export DATABASE_URL'));
+    expect(prepare).toBeLessThan(
+      names.indexOf('Run migrations (ephemeral Neon)')
+    );
+    expect(setup.steps[prepare].run).toContain(
+      'tests/prepare-synthetic-capture-db.ts'
+    );
+    expect(names.indexOf('Seed admin fixtures')).toBeGreaterThan(
+      names.indexOf('Seed public QA fixtures')
+    );
+
+    const spec = readFileSync(
+      join(REPO_ROOT, 'apps/web/tests/e2e/admin-visual-regression.spec.ts'),
+      'utf8'
+    );
+    expect(spec).toContain('await assertAdminCaptureDatabase()');
+    expect(spec).toContain('assertAdminCaptureAccount(session.email)');
+    expect(spec).not.toContain('ensureSignedInUser');
+  });
+
   it('stages refreshed baselines only for suites that publish (JOV-17817)', () => {
     const suites = workflow().jobs['visual-regression'];
     const step = name => suites.steps.find(entry => entry.name === name);
     const entries = suites.strategy.matrix.include;
     expect(
       entries.filter(entry => entry.publish === 'false').map(e => e.suite)
-    ).toEqual(['desktop-shell-certification', 'admin-visual-regression']);
+    ).toEqual(['desktop-shell-certification']);
     expect(suites.env.SUITE_PUBLISHES).toBe("${{ matrix.publish || 'true' }}");
     expect(step('Upload Playwright results on failure').if).toContain(
       "matrix.publish != 'false'"
@@ -360,6 +389,7 @@ describe('visual baseline refresh (JOV-12638)', () => {
       'desktop-shell-certification.spec.ts',
       'admin-visual-regression.spec.ts',
       'desktop-app-screens.spec.ts',
+      'desktop-app-heavy-catalog-screens.spec.ts',
       'storybook-elevation.spec.ts',
       'storybook-chat-history-switcher.spec.ts',
       'storybook-audience-table.spec.ts',
@@ -373,7 +403,11 @@ describe('visual baseline refresh (JOV-12638)', () => {
     // Capture-only suites never write baselines.
     expect(
       entries.filter(entry => entry.update !== 'true').map(entry => entry.suite)
-    ).toEqual(['profile-visual-audit', 'electron-titlebar-geometry']);
+    ).toEqual([
+      'profile-visual-audit',
+      'electron-titlebar-geometry',
+      'desktop-app-heavy-catalog-screens',
+    ]);
     // The whole job never stops on a red suite, and every entry reports.
     expect(suites.if).toContain('!cancelled()');
     const record = suites.steps.find(

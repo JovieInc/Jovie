@@ -9,7 +9,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { audienceSourceLinks } from './analytics';
 import { creatorProfiles } from './profiles';
 
@@ -107,25 +106,6 @@ export const appleWalletPassRegistrations = pgTable(
       .on(table.passId, table.updatedAt)
       .where(drizzleSql`unregistered_at IS NULL`),
   })
-);
-
-export const insertAppleWalletProfilePassSchema = createInsertSchema(
-  appleWalletProfilePasses
-);
-export const selectAppleWalletProfilePassSchema = createSelectSchema(
-  appleWalletProfilePasses
-);
-export const insertAppleWalletPassDeviceSchema = createInsertSchema(
-  appleWalletPassDevices
-);
-export const selectAppleWalletPassDeviceSchema = createSelectSchema(
-  appleWalletPassDevices
-);
-export const insertAppleWalletPassRegistrationSchema = createInsertSchema(
-  appleWalletPassRegistrations
-);
-export const selectAppleWalletPassRegistrationSchema = createSelectSchema(
-  appleWalletPassRegistrations
 );
 
 export type AppleWalletProfilePass =

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** Authoritative web unit selector: CI merge-group `test:fast` (JOV-5418). */
+import { selectedCompiler } from './typecheck-compiler-choice.mjs';
 
 export const AUTHORITATIVE_WEB_UNIT_TURBO_TASK = 'test:fast';
 export const AUTHORITATIVE_WEB_UNIT_PACKAGE = '@jovie/web';
@@ -14,16 +15,23 @@ export const WEB_TEST_CI_VITEST_FLAGS = Object.freeze([
 // inside a 16 GiB runner. Serialize typecheck lanes (ci-typecheck-overlap) —
 // do not raise this to fit overlap.
 export const WEB_TEST_TYPECHECK_HEAP_MB = 8192;
-// One cold web-tests program needs ~9.4 GB (19.6k files, Dec 2026), so the
-// graph runs as serialized shards of ~6.7 GB each (JOV-16698).
-export const WEB_TEST_TYPECHECK_SHARDS = 2;
+// Shards per compiler. The native checker has no V8 heap: one cold web-tests
+// program peaks near 2.2 GB RSS, and splitting it re-parses the shared
+// declarations (4-5 s unsharded vs 8-9.5 s as two shards, JOV-17652).
+// TypeScript 6 (JOVIE_TYPECHECK_COMPILER=typescript) needs ~9.4 GB of V8 heap
+// cold, so it runs as serialized shards of ~6.7 GB each (JOV-16698).
+/** @type {Readonly<{ native: number, typescript: number }>} */
+export const WEB_TEST_TYPECHECK_SHARDS = Object.freeze({
+  native: 1,
+  typescript: 2,
+});
 
 /** @param {NodeJS.ProcessEnv} [env] */
 export function webTestTypecheckShardCount(env = process.env) {
   const declared = Number(env.WEB_TEST_TYPECHECK_SHARDS);
   return Number.isSafeInteger(declared) && declared >= 1
     ? declared
-    : WEB_TEST_TYPECHECK_SHARDS;
+    : WEB_TEST_TYPECHECK_SHARDS[selectedCompiler(env)];
 }
 export const WEB_TEST_SURFACE_RECEIPT_SCHEMA = 'web-test-surface-receipt/v1';
 

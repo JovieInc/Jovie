@@ -9,11 +9,8 @@ import {
   MoreHorizontal,
   Play,
 } from 'lucide-react';
-import Link from 'next/link';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { ImageWithFallback } from '@/components/atoms/ImageWithFallback';
-import { SocialIcon } from '@/components/atoms/SocialIcon';
-import { VerifiedBadge } from '@/components/atoms/VerifiedBadge';
+import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { FooterBranding } from '@/components/molecules/FooterBranding';
 import { AboutSection } from '@/features/profile/AboutSection';
 import { AlertsSettingsView } from '@/features/profile/AlertsSettingsView';
@@ -40,7 +37,6 @@ import { shouldShowTabBackChevron } from '@/features/profile/sibling-tabs';
 import { ReleasesView } from '@/features/profile/views/ReleasesView';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { sortDSPsByGeoPopularity } from '@/lib/dsp';
-import { formatEventDateParts } from '@/lib/events/date';
 import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
 import { readArtistEmailReadyFromSettings } from '@/lib/notifications/artist-email';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
@@ -55,11 +51,6 @@ import { buildProfileShareContext } from '@/lib/share/context';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { cn } from '@/lib/utils';
 import type { AvatarSize } from '@/lib/utils/avatar-sizes';
-import {
-  publicLinkAriaLabel,
-  publicPlatformDisplayName,
-  sanitizePublicHref,
-} from '@/lib/utils/public-url';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist, LegacySocialLink } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
@@ -67,7 +58,16 @@ import type { PressPhoto } from '@/types/press-photos';
 import type { PublicRelease } from '../releases/types';
 import { DesktopSurfaceImage } from './DesktopSurfaceImage';
 import { listenServiceProps } from './desktop-listen-services';
-import { formatMonth, formatReleaseMeta } from './profile-desktop-format';
+import { ProfileDesktopHero } from './ProfileDesktopHero';
+import {
+  type ProfileBannerImage,
+  resolveVerifiedProfileBanner,
+} from './profile-desktop-banner';
+import {
+  formatDay,
+  formatMonth,
+  formatReleaseMeta,
+} from './profile-desktop-format';
 import {
   DESKTOP_PROFILE_DESTINATION_ICONS,
   desktopProfileDestinationActivation,
@@ -147,16 +147,9 @@ interface ProfileDesktopSurfaceProps {
   readonly menuButtonRef?: React.RefObject<HTMLButtonElement | null>;
   /** JOV-8777: free public profiles carry the Jovie mark; opt-outs suppress it. */
   readonly hideJovieBranding?: boolean;
-}
-
-function formatDay(
-  date: string | Date | null | undefined,
-  timezone: string | null
-) {
-  return (
-    formatEventDateParts({ startDate: date, timezone })?.day.padStart(2, '0') ??
-    '—'
-  );
+  /** A wide banner the artist set. Shown only when it is genuinely wide;
+   *  otherwise the hero is the circular portrait (JOV-17937). */
+  readonly banner?: ProfileBannerImage | null;
 }
 
 // JOV-4429: each Tickets link needs a unique accessible name — tour lists
@@ -269,7 +262,7 @@ function EventRow({
   );
 }
 
-function SideRailRow({
+function SupportRow({
   title,
   subtitle,
   testId,
@@ -281,29 +274,21 @@ function SideRailRow({
   onClick: React.MouseEventHandler<HTMLButtonElement>;
 }>) {
   return (
-    <Button
-      type='button'
-      variant='tertiary'
-      size='sm'
+    <PlainButton
       onClick={onClick}
       data-testid={testId}
-      className='group w-full'
+      className='group flex min-h-14 w-full min-w-0 items-center justify-between gap-4 rounded-2xl p-2 text-left transition-colors duration-subtle hover:bg-on-media/5'
     >
-      <span className='flex min-h-14 w-full items-center justify-between gap-4 text-left'>
-        <span className='min-w-0'>
-          <span className='block truncate text-mid font-semibold tracking-[-0.015em] text-on-media'>
-            {title}
-          </span>
-          <span className='block truncate text-xs leading-5 text-on-media/50'>
-            {subtitle}
-          </span>
+      <span className='min-w-0'>
+        <span className='block truncate text-base font-medium tracking-[-0.03em] text-on-media'>
+          {title}
         </span>
-        <ChevronRight
-          className='size-4 shrink-0 text-on-media/40'
-          aria-hidden
-        />
+        <span className='block truncate text-app text-on-media/65'>
+          {subtitle}
+        </span>
       </span>
-    </Button>
+      <ChevronRight className='size-4 shrink-0 text-on-media/40' aria-hidden />
+    </PlainButton>
   );
 }
 
@@ -364,6 +349,7 @@ export function ProfileDesktopSurface({
   overlaysEnabled = true,
   menuButtonRef: menuButtonRefProp,
   hideJovieBranding = false,
+  banner = null,
 }: ProfileDesktopSurfaceProps) {
   const [isHydrated, setIsHydrated] = useState(false);
   useEffect(() => {
@@ -444,16 +430,14 @@ export function ProfileDesktopSurface({
     visibleReleases,
     upcomingTourDates,
     primaryAction,
-    statusPill,
     visibleSocialLinks,
     hasTip,
     hasReleases,
     emptyState,
   } = surfaceState;
   // One Get Updates entry: hero primary when that is the action; otherwise the
-  // side-rail card. Never both (JOV-14241).
-  const showUpdatesSideRailCard =
-    canGetUpdates && primaryAction.kind !== 'subscribe';
+  // support row under the work. Never both (JOV-14241).
+  const showUpdatesRow = canGetUpdates && primaryAction.kind !== 'subscribe';
   const musicSurface = resolvePublicMusicSurface({
     releases: visibleReleases,
     hasPlayableDestinations: mergedDSPs.length > 0,
@@ -541,113 +525,50 @@ export function ProfileDesktopSurface({
     );
   }
 
+  const verifiedBanner = resolveVerifiedProfileBanner(banner);
+  const hasAside = showUpdatesRow || hasTip || hasEventsDestination;
+  const leadRelease = visibleReleases[0];
+  // The newest release leads; the rest are rows. Events take the space of
+  // the extra rows so the column still fits a 1280x720 fold.
+  const workRows = visibleReleases.slice(1, hasEventsDestination ? 2 : 4);
+  const releaseHref = (slug: string | null | undefined) =>
+    slug ? `/${artist.handle}/${slug}` : undefined;
+  const leadReleaseHref = releaseHref(leadRelease?.slug);
+
   const homeOverview = (
     <div
-      className={cn(
-        'grid min-h-0 min-w-0 flex-none gap-4',
-        // Canonical Pen frame D9kdx ("Public profile / Desktop ≥1180 —
-        // CANONICAL", docs/pen-stills/golden-path/manifest.json): the 4:5
-        // cover left, the Selected-work/Events column center, and a narrow
-        // 320px side rail right. Without the rail the grid is two columns.
-        canGetUpdates
-          ? '[@media(min-width:1180px)]:grid-cols-[minmax(420px,520px)_minmax(0,1fr)_320px]'
-          : '[@media(min-width:1180px)]:grid-cols-[minmax(420px,520px)_minmax(0,1fr)]'
-      )}
+      className='flex min-h-0 min-w-0 flex-none flex-col gap-8'
       data-testid='profile-desktop-home-overview'
-      data-side-rail-enabled={canGetUpdates ? 'true' : 'false'}
     >
-      <div
-        className='grid min-h-0 min-w-0 grid-cols-1 gap-3.5 [@media(min-width:1180px)]:contents'
-        data-testid='profile-desktop-main-content'
-      >
-        {/* Composition rule (#11899): the desktop cover is a fixed standard
-            4:5 shape — height is the single driver (viewport-bounded with a
-            min floor), width follows the aspect ratio, and the fill image
-            crops (object-cover), never squashes. */}
-        <div
-          className='relative aspect-card-standard h-[min(620px,calc(100dvh-180px))] min-h-105 min-w-0 max-w-130 self-start overflow-hidden rounded-3xl bg-surface-2 [@media(min-width:1180px)]:col-start-1 [@media(min-width:1180px)]:row-start-1'
-          data-testid='profile-desktop-cover'
-          aria-hidden='true'
-        >
-          {heroImageUrl ? (
-            <DesktopSurfaceImage
-              src={heroImageUrl}
-              alt=''
-              sizes='(max-width: 1536px) 60vw, 900px'
-              className='object-cover object-center'
-              fallbackVariant='avatar'
-              fallbackClassName='bg-surface-2'
-            />
-          ) : null}
-        </div>
+      <ProfileDesktopHero
+        banner={verifiedBanner}
+        portraitUrl={heroImageUrl}
+        artistName={artist.name}
+        isVerified={Boolean(artist.is_verified)}
+        profileHref={profileHref}
+        subtitle={latestVisibleRelease?.title ?? heroSubtitle}
+        primaryAction={primaryActionElement}
+        socialLinks={visibleSocialLinks}
+      />
 
+      <div
+        className='grid min-h-0 min-w-0 gap-8 [@media(min-width:1180px)]:grid-cols-12'
+        data-testid='profile-desktop-columns'
+      >
         <div
-          className='grid min-h-0 min-w-0 grid-cols-1 content-start gap-3.5 [@media(min-width:1180px)]:col-start-2 [@media(min-width:1180px)]:row-start-1'
+          className={cn(
+            'flex min-h-0 min-w-0 flex-col gap-6',
+            hasAside
+              ? '[@media(min-width:1180px)]:col-span-7'
+              : '[@media(min-width:1180px)]:col-span-12'
+          )}
           data-testid='profile-desktop-secondary-grid'
         >
-          <section
-            className='min-w-0 space-y-3 rounded-3xl bg-surface-1 p-4'
-            data-testid='profile-desktop-caption'
-          >
-            <div className='space-y-2'>
-              <div className='flex min-w-0 items-start gap-2'>
-                <Link
-                  href={profileHref}
-                  data-testid='profile-header'
-                  className='inline-flex min-w-0 max-w-full rounded-md text-3xl font-semibold leading-tight tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
-                >
-                  <span className='min-w-0 line-clamp-2 wrap-anywhere'>
-                    {artist.name}
-                  </span>
-                </Link>
-                {artist.is_verified ? (
-                  <VerifiedBadge size='lg' className='shrink-0' />
-                ) : null}
-              </div>
-              <p className='line-clamp-2 wrap-anywhere text-base text-secondary-token'>
-                {latestVisibleRelease?.title ?? heroSubtitle}
-              </p>
-            </div>
-
-            <div className='flex flex-wrap items-center gap-2.5'>
-              {primaryActionElement}
-              <span className='inline-flex h-9 items-center gap-2 rounded-full border border-subtle bg-surface-2 px-3 text-xs font-semibold tracking-tight text-secondary-token'>
-                <span className='h-1.5 w-1.5 rounded-full bg-secondary-token' />
-                <span>{statusPill.label}</span>
-              </span>
-              {visibleSocialLinks.map(link => {
-                if (!link.platform) return null;
-                const href = sanitizePublicHref(link.url);
-                if (!href) return null;
-                const platformLabel = publicPlatformDisplayName(link.platform);
-                return (
-                  <a
-                    key={link.id}
-                    href={href}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    className='inline-flex h-11 w-11 items-center justify-center rounded-md text-secondary-token transition-colors duration-subtle hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
-                    aria-label={publicLinkAriaLabel(
-                      artist.name,
-                      link.platform,
-                      platformLabel
-                    )}
-                    title={publicLinkAriaLabel(
-                      artist.name,
-                      link.platform,
-                      platformLabel
-                    )}
-                  >
-                    <SocialIcon platform={link.platform} className='h-5 w-5' />
-                  </a>
-                );
-              })}
-            </div>
-          </section>
-
           <DesktopSurfaceCard
             flat
             title='Selected work'
+            className='px-0'
+            testId='profile-desktop-work'
             actionLabel={
               musicSurface.kind === 'catalog' ? 'View all' : undefined
             }
@@ -657,33 +578,69 @@ export function ProfileDesktopSurface({
                 : undefined
             }
           >
-            <div className='space-y-2'>
-              {visibleReleases.length > 0 ? (
-                visibleReleases.slice(0, 3).map(release => (
+            {leadRelease ? (
+              <div className='-mx-2 space-y-1'>
+                <div
+                  className='flex min-w-0 items-center gap-4 rounded-2xl p-2'
+                  data-testid='profile-desktop-lead-release'
+                >
+                  <ReleaseArtworkThumb
+                    src={leadRelease.artworkUrl}
+                    alt={leadRelease.title}
+                    size={128}
+                  />
+                  <div className='min-w-0 flex-1 space-y-3'>
+                    <div className='min-w-0'>
+                      <p className='line-clamp-2 wrap-anywhere text-xl font-semibold tracking-[-0.03em] text-on-media'>
+                        {leadReleaseHref ? (
+                          <a
+                            href={leadReleaseHref}
+                            className='rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+                          >
+                            {leadRelease.title}
+                          </a>
+                        ) : (
+                          leadRelease.title
+                        )}
+                      </p>
+                      <p className='truncate text-app text-on-media/65'>
+                        {formatReleaseMeta(
+                          leadRelease.releaseType,
+                          leadRelease.releaseDate
+                        )}
+                      </p>
+                    </div>
+                    {leadReleaseHref ? (
+                      <Button asChild variant='secondary' size='sm'>
+                        <a
+                          href={leadReleaseHref}
+                          aria-label={`Listen to ${leadRelease.title}`}
+                          className='gap-1.5'
+                        >
+                          <Play className='h-3.5 w-3.5 fill-current' />
+                          Listen
+                        </a>
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+                {workRows.map(release => (
                   <a
                     key={release.id}
-                    href={
-                      release.slug
-                        ? `/${artist.handle}/${release.slug}`
-                        : undefined
-                    }
-                    className='flex items-center gap-3 rounded-2xl bg-on-media/3 px-3 py-2 transition-colors duration-subtle hover:bg-on-media/5'
+                    href={releaseHref(release.slug)}
+                    className='flex min-w-0 items-center gap-4 rounded-2xl p-2 transition-colors duration-subtle hover:bg-on-media/5'
+                    data-testid='profile-desktop-work-row'
                   >
-                    <div className='relative h-11 w-11 overflow-hidden rounded-xl'>
-                      <ImageWithFallback
-                        src={release.artworkUrl}
-                        alt={release.title}
-                        fill
-                        sizes='44px'
-                        className='object-cover'
-                        fallbackVariant='release'
-                      />
-                    </div>
+                    <ReleaseArtworkThumb
+                      src={release.artworkUrl}
+                      alt={release.title}
+                      size={44}
+                    />
                     <div className='min-w-0'>
-                      <p className='truncate text-base font-medium tracking-[-0.03em] text-on-media'>
+                      <p className='line-clamp-2 wrap-anywhere text-base font-medium leading-5 tracking-[-0.03em] text-on-media'>
                         {release.title}
                       </p>
-                      <p className='truncate text-app text-on-media/45'>
+                      <p className='truncate text-app text-on-media/65'>
                         {formatReleaseMeta(
                           release.releaseType,
                           release.releaseDate
@@ -691,88 +648,98 @@ export function ProfileDesktopSurface({
                       </p>
                     </div>
                   </a>
-                ))
-              ) : (
-                <EmptySurfaceBlock>{emptyState.release}</EmptySurfaceBlock>
-              )}
-            </div>
-          </DesktopSurfaceCard>
-
-          {hasEventsDestination ? (
-            <DesktopSurfaceCard
-              flat
-              title='Events'
-              actionLabel='View Events'
-              onAction={() => onModeSelect('tour')}
-            >
-              <div className='space-y-2'>
-                {upcomingTourDates.slice(0, 1).map(tourDate => (
-                  <EventRow key={tourDate.id} tourDate={tourDate} />
                 ))}
               </div>
-            </DesktopSurfaceCard>
-          ) : null}
+            ) : (
+              <EmptySurfaceBlock>{emptyState.release}</EmptySurfaceBlock>
+            )}
+          </DesktopSurfaceCard>
         </div>
-      </div>
 
-      <div
-        className={cn(
-          // content-start: the rail sits beside the tall hero card; without it
-          // the grid stretches its rows and splits Get updates from Pay.
-          'min-h-0 min-w-0 grid-cols-1 content-start gap-3.5',
-          canGetUpdates
-            ? 'grid [@media(min-width:1180px)]:col-start-3 [@media(min-width:1180px)]:row-start-1'
-            : 'hidden'
-        )}
-        data-testid='profile-desktop-side-rail'
-      >
-        <div
-          className={cn(
-            'min-w-0 divide-y divide-subtle',
-            !showUpdatesSideRailCard && 'hidden'
-          )}
-          data-testid='profile-desktop-alerts-card'
-        >
-          <SideRailRow
-            title={isSubscribed ? 'Updates on' : 'Get updates'}
-            subtitle={
-              isSubscribed
-                ? 'Manage what you hear about.'
-                : describeUpdateTopics({ hasShows: hasTourDates })
-            }
-            testId={
-              isSubscribed
-                ? 'profile-desktop-manage-updates'
-                : 'profile-desktop-get-updates'
-            }
-            onClick={() => onModeSelect('subscribe')}
-          />
-          {showArtistEmailRow ? (
-            <div className='flex items-center justify-between gap-4 px-1 py-3'>
-              <div className='min-w-0'>
-                <p className='text-sm font-medium text-on-media/85'>
-                  Artist Emails
-                </p>
-                <p className='text-xs leading-5 text-on-media/50'>
-                  Occasional emails from {artist.name}.
-                </p>
-              </div>
-              <Switch
-                checked={isSubscribed}
-                onCheckedChange={() => onModeSelect('subscribe')}
-                aria-label='Artist Emails'
-              />
-            </div>
-          ) : null}
-        </div>
-        {hasTip ? (
-          <div data-testid='profile-desktop-payments-card'>
-            <SideRailRow
-              title={`Pay ${artist.name}`}
-              subtitle='Send support directly.'
-              testId='profile-desktop-open-payments'
-              onClick={event => openDrawerFrom(event.currentTarget, 'pay')}
-            />
+        {hasAside ? (
+          <div
+            className='flex min-h-0 min-w-0 flex-col gap-6 [@media(min-width:1180px)]:col-span-5'
+            data-testid='profile-desktop-aside'
+          >
+            {showUpdatesRow || hasTip ? (
+              <section
+                className='min-w-0'
+                data-testid='profile-desktop-support'
+                aria-label={`Follow and support ${artist.name}`}
+              >
+                <div className='-mx-2 grid min-w-0 grid-cols-1 gap-1'>
+                  {showUpdatesRow ? (
+                    <div
+                      className='min-w-0'
+                      data-testid='profile-desktop-alerts-card'
+                    >
+                      <SupportRow
+                        title={isSubscribed ? 'Updates on' : 'Get updates'}
+                        subtitle={
+                          isSubscribed
+                            ? 'Manage what you hear about.'
+                            : describeUpdateTopics({ hasShows: hasTourDates })
+                        }
+                        testId={
+                          isSubscribed
+                            ? 'profile-desktop-manage-updates'
+                            : 'profile-desktop-get-updates'
+                        }
+                        onClick={() => onModeSelect('subscribe')}
+                      />
+                      {showArtistEmailRow ? (
+                        <div className='flex items-center justify-between gap-4 px-3 py-3'>
+                          <div className='min-w-0'>
+                            <p className='text-sm font-medium text-on-media/85'>
+                              Artist Emails
+                            </p>
+                            <p className='text-xs leading-5 text-on-media/50'>
+                              Occasional emails from {artist.name}.
+                            </p>
+                          </div>
+                          <Switch
+                            checked={isSubscribed}
+                            onCheckedChange={() => onModeSelect('subscribe')}
+                            aria-label='Artist Emails'
+                          />
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {hasTip ? (
+                    <div
+                      className='min-w-0'
+                      data-testid='profile-desktop-payments-card'
+                    >
+                      <SupportRow
+                        title={`Pay ${artist.name}`}
+                        subtitle='Send support directly.'
+                        testId='profile-desktop-open-payments'
+                        onClick={event =>
+                          openDrawerFrom(event.currentTarget, 'pay')
+                        }
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              </section>
+            ) : null}
+
+            {hasEventsDestination ? (
+              <DesktopSurfaceCard
+                flat
+                title='Events'
+                className='px-0'
+                actionLabel='View Events'
+                onAction={() => onModeSelect('tour')}
+              >
+                <div className='space-y-2'>
+                  {upcomingTourDates.slice(0, 1).map(tourDate => (
+                    <EventRow key={tourDate.id} tourDate={tourDate} />
+                  ))}
+                </div>
+              </DesktopSurfaceCard>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -817,7 +784,7 @@ export function ProfileDesktopSurface({
         </DesktopSurfaceCard>
       ) : null}
       {hasTip ? (
-        <SideRailRow
+        <SupportRow
           title={`Pay ${artist.name}`}
           subtitle='Send support directly.'
           testId='profile-listen-open-pay'
@@ -953,28 +920,16 @@ export function ProfileDesktopSurface({
         data-testid='profile-desktop-surface'
       >
         <div
-          className='relative z-20 flex shrink-0 items-center justify-between gap-4 px-5 pt-5'
+          className='relative z-20 shrink-0 px-5 pt-5'
           data-testid='profile-desktop-top-chrome'
         >
-          <div className='flex min-w-0 items-center gap-2'>
-            {onBack ? (
-              /* D9kdx "Back + nav": the back slot stays reserved so the
-                 pill nav never shifts between modes (the mode-history
-                 contract); it is visibility-hidden, not unmounted, at the
-                 profile root where there is nothing to go back to. */
-              <IconButton
-                onClick={showBackChevron ? onBack : undefined}
-                size='xl'
-                variant='pearlQuiet'
-                aria-hidden={!showBackChevron}
-                className={
-                  showBackChevron ? 'profile-top-chrome-icon' : 'invisible'
-                }
-                ariaLabel='Back'
-              >
-                <ChevronLeft className='h-5 w-5' />
-              </IconButton>
-            ) : null}
+          {/* One 1200px container (JOV-17937): the nav, the photo and the
+              footer share its left edge; the menu and the work column share
+              its right edge. */}
+          <div
+            className='mx-auto flex w-full max-w-(--profile-desktop-content-max) items-center justify-between gap-4'
+            data-testid='profile-desktop-chrome-row'
+          >
             <nav
               className='flex min-w-0 items-center gap-1 rounded-full bg-ink-on-media/20 p-1 backdrop-blur-xl'
               aria-label='Profile Navigation'
@@ -1016,26 +971,42 @@ export function ProfileDesktopSurface({
                 );
               })}
             </nav>
-          </div>
 
-          <IconButton
-            ref={menuButtonRef}
-            variant='pearl'
-            size='xl'
-            ariaLabel='Menu'
-            onClick={() => {
-              if (drawerOpen) {
-                onDrawerOpenChange(false);
-                return;
-              }
-              lastTriggerRef.current = menuButtonRef.current;
-              onOpenMenu();
-            }}
-            aria-haspopup='dialog'
-            aria-expanded={drawerOpen && overlaysEnabled}
-          >
-            <MoreHorizontal className='h-5 w-5' />
-          </IconButton>
+            <div className='flex shrink-0 items-center gap-2'>
+              {/* Back sits beside the menu, so the nav holds its place
+                  between modes (the mode-history contract) and still starts
+                  on the content edge. */}
+              {onBack && showBackChevron ? (
+                <IconButton
+                  onClick={onBack}
+                  size='xl'
+                  variant='pearlQuiet'
+                  className='profile-top-chrome-icon'
+                  ariaLabel='Back'
+                >
+                  <ChevronLeft className='h-5 w-5' />
+                </IconButton>
+              ) : null}
+              <IconButton
+                ref={menuButtonRef}
+                variant='pearl'
+                size='xl'
+                ariaLabel='Menu'
+                onClick={() => {
+                  if (drawerOpen) {
+                    onDrawerOpenChange(false);
+                    return;
+                  }
+                  lastTriggerRef.current = menuButtonRef.current;
+                  onOpenMenu();
+                }}
+                aria-haspopup='dialog'
+                aria-expanded={drawerOpen && overlaysEnabled}
+              >
+                <MoreHorizontal className='h-5 w-5' />
+              </IconButton>
+            </div>
+          </div>
         </div>
 
         <div className='relative flex min-h-0 flex-1 flex-col overflow-hidden'>
@@ -1047,20 +1018,25 @@ export function ProfileDesktopSurface({
             className='relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-auto [touch-action:pan-y] [will-change:scroll-position] p-5 pt-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
             data-testid='profile-desktop-content-scroll'
           >
-            {nonHomeContent}
-            {!hideJovieBranding ? (
-              <div
-                className='flex justify-center pb-1 pt-2'
-                data-testid='profile-jovie-branding'
-              >
-                <FooterBranding
-                  artistHandle={artist.handle}
-                  showCTA={false}
-                  size='sm'
-                  mark='brand'
-                />
-              </div>
-            ) : null}
+            <div
+              className='mx-auto flex w-full min-w-0 max-w-(--profile-desktop-content-max) flex-none flex-col gap-4'
+              data-testid='profile-desktop-content'
+            >
+              {nonHomeContent}
+              {!hideJovieBranding ? (
+                <div
+                  className='flex justify-start pb-1 pt-2'
+                  data-testid='profile-jovie-branding'
+                >
+                  <FooterBranding
+                    artistHandle={artist.handle}
+                    showCTA={false}
+                    size='sm'
+                    mark='brand'
+                  />
+                </div>
+              ) : null}
+            </div>
           </div>
         </div>
 

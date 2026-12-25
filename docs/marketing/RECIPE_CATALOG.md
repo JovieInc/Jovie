@@ -1,7 +1,3 @@
-<!--
-spec-version: 1.3.0
-doc-freshness: docs/marketing/RECIPE_CATALOG.md
--->
 # Marketing Recipe Catalog
 
 > **This is a commentary doc.** Per-recipe rationale + arc + decision tree.
@@ -9,6 +5,13 @@ doc-freshness: docs/marketing/RECIPE_CATALOG.md
 > fallbacks, min/max content) live in `apps/web/data/marketing/recipes.ts`.
 > Anchors `#recipe-{id}` are parity-asserted against the registry by the
 > manifest gate.
+
+Hero layout follows what is shown ([taste sheet](../design-system/TASTE.md)
+rule 12): a full app screen sits centred under the copy, and one compact
+product, large and real, may sit beside left-aligned copy through the shared
+`MarketingFeatureHero`. Never two columns of words, never a small product lost
+in half a screen. Other split and side-phone heroes named below are the shipped
+baseline, not a pattern to copy.
 
 12 recipes, two-tier (Design F10): `proven` (shipped reference route) vs `stub`
 (order + arc only; first implementation goes through human taste feedback
@@ -19,8 +22,8 @@ then promotes). CI refuses `proven` without a reference route. (Charter's 11 +
 
 **Reference:** `/` (EVENT 2026-10-20: the homepage sells the artist profile;
 `/new` redirects here). **Audience:** general metadata, artist-profile body.
-**Sections (3):** hero (`split-claim-card`: claim + live profile capture) →
-product-gallery (`profile-grid`: three real profile states) → cta
+**Sections:** hero (`split-claim-card`: claim + live profile capture) →
+feature-split → product-gallery (`profile-grid`: three real profile states) → cta
 (`final-single-claim`: the free offer from offer truth + the same claim).
 Permissioned logo proof is conditional and omitted by default.
 
@@ -42,7 +45,7 @@ contract lives in `apps/web/tests/unit/home/homepage-contract.test.tsx`.
 
 ## #recipe-pricing (proven)
 
-**Reference:** `/pricing`. **Audience:** general. **Sections (6):** hero →
+**Reference:** `/pricing`. **Audience:** general. **Sections:** hero →
 pricing → social-proof → comparison → faq → cta.
 
 **Arc:** frame → tiers → trust → compare → objection → action (B2B C7
@@ -60,7 +63,7 @@ as a full pricing table (use artist-lp with monetization one-liner — creator R
 ## #recipe-artist-lp (proven)
 
 **Reference:** `/artist-profiles` (canonical; `/artist-profile` is an alias).
-**Audience:** artist. **Sections (6):** hero (left-phone + mode morph) →
+**Audience:** artist. **Sections:** hero (left-phone + mode morph) →
 feature-grid (outcomes) → capture → how-it-works → product-gallery (shipped
 sites) → cta.
 
@@ -85,7 +88,7 @@ famous=profiles, quotes=small).
 ## #recipe-feature (proven)
 
 **Reference:** `/artist-notifications` (also `/download`, `/pay`, `/voice`
-noindex). **Audience:** artist. **Sections (8):** hero → logo-cloud → capture →
+noindex). **Audience:** artist. **Sections:** hero → logo-cloud → capture →
 feature-split (reactivation) → feature-grid (benefits) → spec-wall → faq → cta.
 
 **Arc:** promise → permission → capability (capture) → capability (reactivate)
@@ -104,7 +107,7 @@ already happened on homepage).
 
 ## #recipe-agency-lp (stub)
 
-**No reference route.** **Audience:** agency. **Sections (8):** hero →
+**No reference route.** **Audience:** agency. **Sections:** hero →
 logo-cloud → feature-grid → feature-split → social-proof → pricing → faq → cta.
 
 **Arc:** promise → permission → breadth → depth → belief → price → objection →
@@ -122,7 +125,7 @@ render of multi-artist view).
 
 ## #recipe-enterprise (stub)
 
-**No reference route.** **Audience:** enterprise-buyer. **Sections (8):** hero →
+**No reference route.** **Audience:** enterprise-buyer. **Sections:** hero →
 logo-cloud → feature-split → stats → social-proof → comparison → faq → cta.
 
 **Arc:** promise → permission → depth → scale → belief → compare → objection →
@@ -139,7 +142,7 @@ artist-audience recipes); without verified enterprise customer proof
 ## #recipe-comparison (proven)
 
 **Reference:** `/compare/linktree` (also `/alternatives/*`). **Audience:**
-general. **Sections (5):** hero → comparison → feature-grid → faq → cta.
+general. **Sections:** hero → feature-grid → comparison → faq → cta.
 
 **Arc:** frame → compare → breadth → objection → action.
 
@@ -156,7 +159,7 @@ audience=artist above the fold (creator R9 — reads as agitation).
 
 ## #recipe-launch (proven)
 
-**Reference:** `/launch`. **Audience:** general. **Sections (11):** hero →
+**Reference:** `/launch`. **Audience:** general. **Sections:** hero →
 logo-cloud → feature-split ×6 → content-prose (why-now) → comparison → cta.
 
 **Arc:** announce → permission → thesis → capability → why-now → compare →
@@ -175,7 +178,7 @@ announcement).
 ## #recipe-waitlist (stub)
 
 **No (marketing) reference route** — `app/waitlist/page.tsx` exists outside the
-group. **Audience:** general. **Sections (4):** hero → capture → faq → cta.
+group. **Audience:** general. **Sections:** hero → feature-split → capture → faq → cta.
 
 **Arc:** promise → capture → objection → action.
 
@@ -191,8 +194,7 @@ submitting/success/error/already-subscribed).
 
 ## #recipe-seo (proven)
 
-**Reference:** `/about` (also `/support`). **Audience:** general. **Sections
-(4):** hero → content-prose → faq → cta.
+**Reference:** `/about` (also `/support`). **Audience:** general. **Sections:** hero → content-prose → faq → cta.
 
 **Arc:** frame → depth → objection → action.
 
@@ -209,7 +211,7 @@ structured data); with more than 2 content-prose beats (long-form cap).
 ## #recipe-blog-landing (proven)
 
 **Reference:** `/blog` (also `/blog/category/[slug]`). **Audience:** general.
-**Sections (4):** hero → blog-feed → capture → cta.
+**Sections:** hero → content-prose → blog-feed → capture → cta.
 
 **Arc:** frame → browse → subscribe → action.
 
@@ -226,7 +228,7 @@ newsletter signup).
 ## #recipe-newsletter-signup (stub)
 
 **No reference route** (JOV-4067, adversarial C1). **Audience:** general.
-**Sections (4):** hero → capture → faq → cta.
+**Sections:** hero → content-prose → capture → faq → cta.
 
 **Arc:** promise → subscribe → objection → action.
 

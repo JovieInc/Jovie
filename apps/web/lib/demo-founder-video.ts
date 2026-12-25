@@ -110,7 +110,7 @@ export const FOUNDER_DEMO_EXECUTION_STEPS = [
   'Draft fan notification',
   'Select audience',
   'Create content tasks',
-  'Schedule drop',
+  'Schedule launch',
   'Monitor performance',
 ] as const;
 
@@ -119,7 +119,7 @@ export const FOUNDER_DEMO_CAPABILITY_BACKLOG = [
   'Catalog/collaborator signal matching',
   'Fan segment builder from Jovie Link/activity/buyers/subscribers',
   'Campaign recommendation engine with timing and revenue math',
-  'Merch/drop creation workflow',
+  'Merch launch creation workflow',
   'One-click campaign approval orchestrator',
   'Campaign-aware fan notification scheduling',
   'Campaign monitoring and next-move recommendation loop',

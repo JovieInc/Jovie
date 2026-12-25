@@ -4,7 +4,6 @@ import { waitForHydration } from './utils/smoke-test-utils';
 
 const USE_TEST_AUTH_BYPASS = process.env.E2E_USE_TEST_AUTH_BYPASS === '1';
 const CHAT_PANEL = '[data-testid="onboarding-chat"]';
-const COMPOSER_TEXTAREA = '[aria-label="Chat Message Input"]';
 
 const IGNORABLE_CONSOLE_ERRORS = [
   /favicon/i,
@@ -103,12 +102,12 @@ test.describe('Chat-first golden path handoff @golden-path', () => {
     await waitForHydration(page);
 
     await expect(page.locator(CHAT_PANEL)).toBeVisible();
-    await expect(page.getByLabel('Jovie onboarding chat')).toBeVisible();
-    await expect(page.locator(COMPOSER_TEXTAREA)).toBeVisible();
-    await expect(page.locator(COMPOSER_TEXTAREA)).toHaveAttribute(
-      'aria-label',
-      'Chat Message Input'
-    );
+    await expect(
+      page.getByRole('region', { name: 'Set Up Your Page' })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('combobox', { name: 'Who are you?' })
+    ).toBeEditable();
 
     expect(
       relevantConsoleFailures(consoleFailures),

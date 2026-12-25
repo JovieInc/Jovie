@@ -14,6 +14,7 @@ import { socialLinks } from '@/lib/db/schema/links';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { isActiveDiscoveryJob } from '@/lib/discovery/is-active-discovery-job';
 import { getDspArtistImageUrl } from '@/lib/dsp-enrichment/artist-image';
+import { getDspDisplayName } from '@/lib/dsp-registry';
 import { captureError } from '@/lib/error-tracking';
 import {
   buildReadinessState,
@@ -27,15 +28,9 @@ import { getHometownFromSettings } from '@/types/db';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 
-const PROVIDER_LABELS: Record<string, string> = {
-  apple_music: 'Apple Music',
-  deezer: 'Deezer',
-  musicbrainz: 'MusicBrainz',
-  soundcloud: 'SoundCloud',
-  spotify: 'Spotify',
-  tidal: 'Tidal',
-  youtube_music: 'YouTube Music',
-};
+function providerLabel(platform: string): string {
+  return getDspDisplayName(platform) ?? platform;
+}
 
 const profileIdSchema = z.string().uuid();
 
@@ -243,7 +238,7 @@ export async function GET(request: Request) {
         id: link.id,
         kind: 'link' as const,
         platform: link.platform,
-        platformLabel: PROVIDER_LABELS[link.platform] ?? link.platform,
+        platformLabel: providerLabel(link.platform),
         url: link.url,
         username: link.displayText,
         source: link.sourcePlatform,
@@ -255,7 +250,7 @@ export async function GET(request: Request) {
         id: link.id,
         kind: 'suggestion' as const,
         platform: link.platform,
-        platformLabel: PROVIDER_LABELS[link.platform] ?? link.platform,
+        platformLabel: providerLabel(link.platform),
         url: link.url,
         username: link.username,
         source: link.sourceProvider,
@@ -341,8 +336,7 @@ export async function GET(request: Request) {
           dspItems: dspMatches.map(match => ({
             id: match.id,
             providerId: match.providerId,
-            providerLabel:
-              PROVIDER_LABELS[match.providerId] ?? match.providerId,
+            providerLabel: providerLabel(match.providerId),
             externalArtistId: match.externalArtistId,
             externalArtistName: match.externalArtistName,
             externalArtistUrl: match.externalArtistUrl,

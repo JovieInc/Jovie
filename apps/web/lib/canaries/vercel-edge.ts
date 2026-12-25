@@ -132,17 +132,27 @@ export interface CanaryHttpRead {
 }
 
 /**
- * Reads canary responses and remembers the first edge block since the last
- * `take()`, so a sequential runner can tag the step the edge answered.
+ * Reads canary responses and remembers, since the last `take()`, the first edge
+ * block and whether any request got no answer, so a sequential runner can tag
+ * the step it belongs to.
  */
 export function createEdgeAwareReader(): {
-  read: (response: Response) => Promise<CanaryHttpRead>;
-  take: () => VercelEdgeBlock | null;
+  read: (pending: Promise<Response>) => Promise<CanaryHttpRead>;
+  take: () => { block: VercelEdgeBlock | null; unanswered: boolean };
 } {
   let block: VercelEdgeBlock | null = null;
+  let unanswered = false;
   return {
-    read: async response => {
-      const body = await response.text();
+    read: async pending => {
+      let response: Response;
+      let body: string;
+      try {
+        response = await pending;
+        body = await response.text();
+      } catch (error) {
+        unanswered = true;
+        throw error;
+      }
       const edge = classifyVercelEdgeResponse({
         status: response.status,
         headers: response.headers,
@@ -157,8 +167,9 @@ export function createEdgeAwareReader(): {
       };
     },
     take: () => {
-      const taken = block;
+      const taken = { block, unanswered };
       block = null;
+      unanswered = false;
       return taken;
     },
   };

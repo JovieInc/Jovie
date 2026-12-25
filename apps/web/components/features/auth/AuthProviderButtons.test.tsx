@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
+  AuthEmailMethodButton,
+  AuthEmailStepBackButton,
   AuthProviderButtonSlot,
   AuthProviderButtonSlots,
 } from './AuthProviderButtons';
@@ -102,5 +104,47 @@ describe('AuthProviderButtons states', () => {
       'auth-provider-button',
       'focus-visible:outline-none'
     );
+  });
+
+  it('opens the email step from a third pill with the same face (Pen odZZY)', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const { container } = render(
+      <>
+        <AuthProviderButtonSlot provider='google' disabled={false} />
+        <AuthEmailMethodButton onClick={onClick} />
+      </>
+    );
+
+    const email = screen.getByRole('button', { name: 'Continue with email' });
+    const face = email.querySelector('[data-auth-provider-face]');
+    expect(face).toHaveClass('auth-provider-face');
+    expect(face?.querySelector('svg')).toHaveAttribute(
+      'stroke',
+      'currentColor'
+    );
+    expect(email).toHaveClass('auth-provider-button');
+    await user.click(email);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    await expectNoA11yViolations(container);
+  });
+
+  it('keeps the email pill inert while disabled and offers a way back', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    const onBack = vi.fn();
+    render(
+      <>
+        <AuthEmailMethodButton disabled onClick={onOpen} />
+        <AuthEmailStepBackButton onClick={onBack} />
+      </>
+    );
+
+    const email = screen.getByRole('button', { name: 'Continue with email' });
+    expect(email).toBeDisabled();
+    await user.click(email);
+    expect(onOpen).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });

@@ -16,7 +16,7 @@ import type {
   ReleaseToRevenueRunStepOutputs,
 } from './types';
 
-const MAX_SMS_RECIPIENTS_PER_DISPATCH = 500;
+export const MAX_SMS_RECIPIENTS_PER_DISPATCH = 500;
 const MAX_PERSISTED_PROVIDER_MESSAGE_IDS = 25;
 
 export function computeDraftPayloadDigest(body: string): string {

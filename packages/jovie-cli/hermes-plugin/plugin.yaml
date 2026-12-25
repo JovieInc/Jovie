@@ -1,0 +1,9 @@
+name: jovie
+version: 0.1.0
+description: Resolve a public artist, track or album to its streaming links with Jovie. No account or API key.
+author: Jovie Technology Inc.
+license: Apache-2.0
+homepage: https://jov.ie
+requires_hermes: ">=1.1.0"
+provides_tools:
+  - jovie_resolve_music

@@ -7,6 +7,7 @@ import {
 import { db } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { logger } from '@/lib/utils/logger';
+import { RETARGETING_LAYOUTS } from './layouts';
 
 /**
  * Escape special XML characters to prevent injection when
@@ -21,12 +22,7 @@ function escapeXml(str: string): string {
     .replaceAll("'", '&apos;');
 }
 
-const CLAIM_CREATIVE_LAYOUTS = [
-  { key: 'square', width: 1080, height: 1080 },
-  { key: 'portrait', width: 1080, height: 1350 },
-  { key: 'story', width: 1080, height: 1920 },
-  { key: 'landscape', width: 1200, height: 628 },
-] as const;
+const CLAIM_CREATIVE_LAYOUTS = RETARGETING_LAYOUTS;
 
 interface ClaimRetargetingState {
   readonly claimLink?: string;

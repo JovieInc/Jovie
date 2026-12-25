@@ -1,14 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import {
-  RightPanelProvider,
-  useRightPanel,
-} from '@/contexts/RightPanelContext';
 import { CreatorDocumentsWorkspace } from './CreatorDocumentsWorkspace';
 import { document } from './creator-document-test-fixture';
-
-function RegisteredEditor() {
-  return useRightPanel();
-}
 
 const older = {
   ...document,
@@ -32,12 +24,9 @@ const meta = {
     initialNextCursor: 'example-next-page',
   },
   render: args => (
-    <RightPanelProvider>
-      <div className='flex h-screen'>
-        <CreatorDocumentsWorkspace {...args} />
-        <RegisteredEditor />
-      </div>
-    </RightPanelProvider>
+    <div className='flex h-screen'>
+      <CreatorDocumentsWorkspace {...args} />
+    </div>
   ),
 } satisfies Meta<typeof CreatorDocumentsWorkspace>;
 

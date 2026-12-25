@@ -46,7 +46,7 @@ import {
 import { SANCTIONED_EXEMPTION_BASELINE } from './fixtures/route-exemption-baseline';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(__dirname, '../../../../../..'); // apps/web/tests/unit/marketing → repo root
+const ROOT = resolve(__dirname, '../../../../..');
 const DOCS_DIR = resolve(ROOT, 'docs/marketing');
 const BRIEFS_DIR = resolve(__dirname, 'fixtures/briefs');
 
@@ -1310,22 +1310,12 @@ describe('marketing docs ⇔ registry anchor parity', () => {
     ).toBe(true);
   });
 
-  it('MARKETING_SPEC_VERSION matches docs ARCHITECTURE.md freshness marker', async () => {
-    let arch: string;
-    try {
-      arch = await readFile(resolve(DOCS_DIR, 'ARCHITECTURE.md'), 'utf-8');
-    } catch {
-      return; // skip if docs not yet present
-    }
-    if (!arch.includes(`spec-version: ${MARKETING_SPEC_VERSION}`)) {
-      fail(
-        `ARCHITECTURE.md spec-version marker does not match MARKETING_SPEC_VERSION="${MARKETING_SPEC_VERSION}"`,
-        'spec-version drift fails Structural Contract doc-freshness (E13)',
-        `update the "spec-version:" marker in docs/marketing/ARCHITECTURE.md to "${MARKETING_SPEC_VERSION}"`,
-        'docs/marketing/ARCHITECTURE.md §Versioning'
-      );
-    }
-    expect(arch.includes(`spec-version: ${MARKETING_SPEC_VERSION}`)).toBe(true);
+  it('points to the marketing spec without duplicating its version', async () => {
+    const arch = await readFile(resolve(DOCS_DIR, 'ARCHITECTURE.md'), 'utf-8');
+    expect(arch).toContain(
+      '[`MARKETING_SPEC_VERSION`](../../apps/web/data/marketing/spec.ts)'
+    );
+    expect(arch).not.toContain('spec-version:');
   });
 });
 
@@ -1356,7 +1346,7 @@ describe('marketing adversarial-review invariants', () => {
   it('F1: variant axis tuples are unique within a section OR have distinct chooseWhen predicates (content variants allowed)', () => {
     // The typed-axis model prevents LAYOUT explosion. Two variants with the same
     // axis tuple are allowed ONLY if they differ semantically (distinct chooseWhen)
-    // — e.g. hero/centered-phone (artist-recipe default) vs hero/centered-handle-claim
+    // — e.g. hero/centered-stage (artist-recipe default) vs hero/centered-handle-claim
     // (Linktree-style claim bar — same layout, different content slot). The
     // chooseWhen predicate is the disambiguator, checked first by the resolver.
     for (const section of MARKETING_SECTIONS) {
@@ -1395,58 +1385,23 @@ describe('marketing adversarial-review invariants', () => {
     ).toBe(true);
   });
 
-  it('E1: RECIPE_CATALOG stated section count matches registry sectionOrder.length', async () => {
-    let catalog: string;
-    try {
-      catalog = await readFile(resolve(DOCS_DIR, 'RECIPE_CATALOG.md'), 'utf-8');
-    } catch {
-      return; // skip if docs not yet present
-    }
+  it('E1: the catalog describes each recipe in registry order without count stamps', async () => {
+    const catalog = await readFile(
+      resolve(DOCS_DIR, 'RECIPE_CATALOG.md'),
+      'utf-8'
+    );
+    expect(catalog).not.toMatch(/Sections\s*\(\d+\)/);
+    const blocks = catalog.split(/^## #recipe-/m);
     for (const recipe of MARKETING_RECIPES) {
-      // Match "Sections (N):" in the recipe's catalog block
-      const anchor = `#recipe-${recipe.id}`;
-      const anchorIdx = catalog.indexOf(anchor);
-      if (anchorIdx < 0) continue;
-      const blockEnd = catalog.indexOf('#recipe-', anchorIdx + 1);
-      const block = catalog.slice(
-        anchorIdx,
-        blockEnd > 0 ? blockEnd : undefined
-      );
-      const match = block.match(/Sections\s*\((\d+)\)/);
-      if (!match) {
-        fail(
-          `recipe "${recipe.id}" RECIPE_CATALOG block has no "Sections (N):" count`,
-          'E1: docs⇔registry count parity — the catalog states a section count per recipe',
-          `add "Sections (${recipe.sectionOrder.length}):" to the #recipe-${recipe.id} block in docs/marketing/RECIPE_CATALOG.md`,
-          'docs/marketing/RECIPE_CATALOG.md'
-        );
-      }
-      const statedCount = Number.parseInt(match[1], 10);
-      if (statedCount !== recipe.sectionOrder.length) {
-        fail(
-          `recipe "${recipe.id}" RECIPE_CATALOG states ${statedCount} sections but registry has ${recipe.sectionOrder.length}`,
-          'E1: docs⇔registry count drift',
-          `update "Sections (N):" in #recipe-${recipe.id} to ${recipe.sectionOrder.length} OR sync sectionOrder in apps/web/data/marketing/recipes.ts`,
-          'docs/marketing/RECIPE_CATALOG.md'
-        );
-      }
+      const block = blocks.find(text => text.startsWith(`${recipe.id} `));
+      const sequence = block?.match(/\*\*Sections:\*\*\s+([^.]*)\./)?.[1];
+      const sections = sequence?.split('→').flatMap(item => {
+        const [, id, repeat] =
+          /^([a-z-]+)(?:\s+×(\d+))?/.exec(item.trim()) ?? [];
+        return Array(Number(repeat ?? 1)).fill(id);
+      });
+      expect(sections, recipe.id).toEqual(recipe.sectionOrder);
     }
-    expect(
-      MARKETING_RECIPES.every(recipe => {
-        const anchorIdx = catalog.indexOf(`#recipe-${recipe.id}`);
-        if (anchorIdx < 0) return true;
-        const blockEnd = catalog.indexOf('#recipe-', anchorIdx + 1);
-        const block = catalog.slice(
-          anchorIdx,
-          blockEnd > 0 ? blockEnd : undefined
-        );
-        const match = block.match(/Sections\s*\((\d+)\)/);
-        return (
-          match !== null &&
-          Number.parseInt(match[1], 10) === recipe.sectionOrder.length
-        );
-      })
-    ).toBe(true);
   });
 
   it('A3: every recipe with proof/trust sections declares a fallback for each (worst-case zero-proof arc survival)', () => {

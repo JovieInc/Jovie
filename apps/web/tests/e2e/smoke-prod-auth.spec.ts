@@ -20,7 +20,7 @@ import {
   PRODCERT_ADMIN_READBACK_EMAIL,
   PRODCERT_CHAT_HEALTH_CANARY_EMAIL,
 } from '@/lib/synthetic/prodcert-identities';
-import { fillControlledInputUntilEnabled } from '../helpers/auth';
+import { openAuthEmailStep } from '../helpers/auth-email-step';
 import {
   type FirstDashboardReceiptSample,
   WARM_FIRST_DASHBOARD_BUDGET_MS,
@@ -478,6 +478,8 @@ async function signInViaRenderedFlow(
     .locator('form[data-auth-email-code-step="email"]')
     .first();
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    // Full pages open email as its own step (Pen odZZY, JOV-17935).
+    await openAuthEmailStep(page, 15_000).catch(() => {});
     const hasIdentifierInput = await emailForm
       .isVisible({ timeout: 15_000 })
       .catch(() => false);
@@ -1503,16 +1505,11 @@ test.describe('Production Auth Smoke @production-smoke', () => {
             expectedOrigin,
             'Onboarding chat'
           );
-          const input = page.locator('[aria-label="Chat message input" i]');
-          const sendButton = page.getByRole('button', {
-            name: 'Send message',
-          });
-          await expect(input).toBeVisible({ timeout: 30_000 });
-          await fillControlledInputUntilEnabled(
-            input,
-            sendButton,
-            'Help me set up my artist profile'
-          );
+          // A fresh user lands on the Who are you? step (JOV-17962). The
+          // no-Spotify way out needs no live provider and still reaches the
+          // first real assistant turn.
+          const scratch = page.getByTestId('onboarding-who-scratch');
+          await expect(scratch).toBeEnabled({ timeout: 30_000 });
           const [response] = await Promise.all([
             page.waitForResponse(
               candidate =>
@@ -1520,7 +1517,7 @@ test.describe('Production Auth Smoke @production-smoke', () => {
                 new URL(candidate.url()).pathname === '/api/chat',
               { timeout: 60_000 }
             ),
-            sendButton.click(),
+            scratch.click(),
           ]);
           if (response.status() !== 200) {
             const body = await response.text().catch(() => '');

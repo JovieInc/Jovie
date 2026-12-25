@@ -71,7 +71,6 @@
   "components/features/demo/demo-profile-showcase-states.test.ts",
   "components/features/library/library-add-version.test.ts",
   "components/features/onboarding/onboardingEntryProfileState.test.ts",
-  "components/features/onboarding/onboardingStartSteps.test.ts",
   "components/features/presence/evidence.test.ts",
   "components/features/presence/presence-initials-contrast.test.ts",
   "components/features/waitlist/waitlist-qualifying.test.ts",

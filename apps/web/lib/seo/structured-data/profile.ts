@@ -3,6 +3,7 @@ import {
   buildBreadcrumbObject,
   buildListenActions,
 } from '@/lib/constants/schemas';
+import { getDspDisplayName } from '@/lib/dsp-registry';
 import {
   buildEntitySameAs,
   type EntityIdentityLink,
@@ -36,14 +37,19 @@ const SOCIAL_PLATFORMS = new Set([
   'spotify',
 ]);
 
-const DSP_PLATFORMS: Record<string, string> = {
-  spotify: 'Spotify',
-  apple_music: 'Apple Music',
-  youtube: 'YouTube',
-  soundcloud: 'SoundCloud',
-  deezer: 'Deezer',
-  tidal: 'Tidal',
-};
+const DSP_PLATFORM_KEYS = new Set([
+  'spotify',
+  'apple_music',
+  'youtube',
+  'soundcloud',
+  'deezer',
+  'tidal',
+]);
+
+function dspPlatformName(platform: string): string | null {
+  if (!DSP_PLATFORM_KEYS.has(platform)) return null;
+  return getDspDisplayName(platform);
+}
 
 function nonEmptyUrl(url: string | null | undefined): string | null {
   const trimmed = url?.trim();
@@ -108,8 +114,9 @@ function buildDspListenActions(
   }
   for (const link of links) {
     const platform = link.platform?.toLowerCase() ?? '';
-    if (DSP_PLATFORMS[platform] && link.url && !dspUrls.has(platform)) {
-      dspUrls.set(platform, { url: link.url, name: DSP_PLATFORMS[platform] });
+    const dspName = dspPlatformName(platform);
+    if (dspName && link.url && !dspUrls.has(platform)) {
+      dspUrls.set(platform, { url: link.url, name: dspName });
     }
   }
   return buildListenActions(

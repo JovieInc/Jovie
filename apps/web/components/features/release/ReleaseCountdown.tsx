@@ -35,8 +35,7 @@ function getTimeLeft(targetDate: Date): TimeLeft {
     return { days: 0, hours: 0, minutes: 0, total: 0 };
   }
 
-  const now = new Date();
-  const total = targetMs - now.getTime();
+  const total = targetMs - Date.now();
 
   if (total <= 0) {
     return { days: 0, hours: 0, minutes: 0, total: 0 };
@@ -51,9 +50,9 @@ function getTimeLeft(targetDate: Date): TimeLeft {
 
 interface ReleaseCountdownProps {
   readonly releaseDate: Date;
-  /** Compact inline mode: "Drops in 14d 3h 22m" on one line */
+  /** Compact inline mode: "Launches in 14d 3h 22m" on one line */
   readonly compact?: boolean;
-  /** Label shown above the countdown (default: "Drops in") */
+  /** Label shown above the countdown (default: "Launches in") */
   readonly label?: string;
 }
 
@@ -85,7 +84,7 @@ export function getCompactCountdownSegments(
 export function ReleaseCountdown({
   releaseDate,
   compact = false,
-  label = 'Drops in',
+  label = 'Launches in',
 }: ReleaseCountdownProps) {
   const router = useRouter();
   // Initialize with null to avoid hydration mismatch (server/client time differences)

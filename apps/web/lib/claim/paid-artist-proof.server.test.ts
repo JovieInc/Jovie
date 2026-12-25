@@ -28,9 +28,9 @@ vi.mock('@/lib/db', () => ({
     }),
   },
 }));
-vi.mock('@/lib/ovie/summer-cards.server', () => ({
-  submitSummerCard: h.submitCard,
-  closeSummerCard: vi.fn(),
+vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
+  fileSummerCard: h.submitCard,
+  decideSummerCard: vi.fn(),
 }));
 vi.mock('./reach-recheck-queue.server', () => ({
   queueClaimReachRecheck: h.queueRecheck,

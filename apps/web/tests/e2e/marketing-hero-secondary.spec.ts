@@ -75,12 +75,6 @@ for (const route of [
     primary: 'voice-hero-primary-cta',
     href: '/pricing',
   },
-  {
-    path: '/instant-merch',
-    hero: 'marketing-section-hero',
-    primary: 'instant-merch-primary-cta',
-    href: '#instant-merch-flow',
-  },
 ]) {
   test(`${route.path} secondary action preserves destination and growing hit geometry`, async ({
     page,

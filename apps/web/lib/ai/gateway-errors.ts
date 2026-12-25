@@ -25,6 +25,10 @@ export const GATEWAY_INSUFFICIENT_FUNDS_ERROR_CODE = 'AI_UNAVAILABLE';
 export const GATEWAY_INSUFFICIENT_FUNDS_USER_MESSAGE =
   'Jovie AI is currently unavailable. Please try again later.';
 
+/** Signed-in chat only: the composer keeps the artist's message, so this holds. */
+export const CHAT_AI_REFUSED_USER_MESSAGE =
+  "Jovie can't reply right now. This isn't something you did. Your message is still here, so you can send it again later.";
+
 export const CHAT_STREAM_FAILED_ERROR_CODE = 'CHAT_STREAM_FAILED';
 
 export const CHAT_STREAM_FAILED_USER_MESSAGE =
@@ -296,6 +300,46 @@ export function classifyChatStreamFailure(error: unknown): ChatStreamFailure {
       error instanceof Error ? error.message : 'The assistant stream failed.',
     terminalStatus: 'failed_model_error',
   };
+}
+
+/** Stored user text for a turn that carried only attachments. */
+export const ATTACHMENT_ONLY_MESSAGE_TEXT = '(image attachment)';
+
+/** Codes for a refusal that sending again right away cannot fix. */
+export function isAiRefusalErrorCode(code: string | null | undefined): boolean {
+  return (
+    code === GATEWAY_INSUFFICIENT_FUNDS_ERROR_CODE ||
+    code === GATEWAY_BUDGET_EXCEEDED_ERROR_CODE
+  );
+}
+
+/**
+ * What the signed-in chat browser may see. Both refusals share one code and
+ * one message, so neither reveals why the AI provider refused.
+ */
+export function toPublicChatFailure(
+  failure: Pick<ChatStreamFailure, 'errorCode' | 'userMessage'>
+): Pick<ChatStreamFailure, 'errorCode' | 'userMessage'> {
+  return isAiRefusalErrorCode(failure.errorCode)
+    ? {
+        errorCode: GATEWAY_INSUFFICIENT_FUNDS_ERROR_CODE,
+        userMessage: CHAT_AI_REFUSED_USER_MESSAGE,
+      }
+    : { errorCode: failure.errorCode, userMessage: failure.userMessage };
+}
+
+/**
+ * Stream error text for signed-in chat. The SDK carries only a string, so a
+ * refusal travels as the same JSON body the route returns before streaming.
+ */
+export function serializeChatStreamError(
+  error: unknown,
+  requestId: string
+): string {
+  const failure = classifyChatStreamFailure(error);
+  if (!isAiRefusalErrorCode(failure.errorCode)) return failure.userMessage;
+  const { errorCode, userMessage } = toPublicChatFailure(failure);
+  return JSON.stringify({ errorCode, message: userMessage, requestId });
 }
 
 export function resolveChatStreamErrorMessage(error: unknown): string {

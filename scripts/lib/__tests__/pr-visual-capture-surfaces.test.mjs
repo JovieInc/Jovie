@@ -178,8 +178,10 @@ describe('launch presentation producers', () => {
         throw new Error(`Missing ${missing}`);
     };
     const locator = path => ({
+      path,
       filter: () => locator(path),
       first: () => locator(path),
+      or: other => locator(`${path}|${other.path}`),
       locator: selector => locator(`${path}/${selector}`),
       getByTestId: id => locator(`${path}/${id}`),
       getByRole: (role, options) =>
@@ -224,8 +226,9 @@ describe('launch presentation producers', () => {
       selectedTask: 'Record my release announcement',
       presentationOnly: true,
     });
+    // The row is in the page list, or in the sidebar on desktop (JOV-17988).
     expect(events).toEqual([
-      'page/tasks-workspace/Record my release announcement',
+      'page/tasks-workspace/Record my release announcement|page/tasks-contextual-index/Record my release announcement',
     ]);
     await expect(
       prepareLaunchCapture(
@@ -292,6 +295,21 @@ describe('launch presentation producers', () => {
       ]);
     }
     const unknown = 'apps/web/app/api/auth/unreviewed/route.ts';
+    expect(routeChangedFiles([unknown])).toMatchObject({
+      review_status: 'unavailable',
+      missingCoverage: [{ file: unknown, reason: 'unsupported-surface' }],
+    });
+  });
+
+  it('skips listed database schemas but still reports a new one (JOV-17895)', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/lib/db/schema/analytics.ts',
+        'apps/web/lib/db/schema/content.ts',
+        'apps/web/lib/db/schema/youtube-library.ts',
+      ])
+    ).toMatchObject({ shouldReview: false, review_status: 'skipped' });
+    const unknown = 'apps/web/lib/db/schema/unreviewed.ts';
     expect(routeChangedFiles([unknown])).toMatchObject({
       review_status: 'unavailable',
       missingCoverage: [{ file: unknown, reason: 'unsupported-surface' }],

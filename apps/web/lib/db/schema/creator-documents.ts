@@ -11,7 +11,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import type { RichTextDocument } from '@/lib/rich-text/document';
 import { discogReleases } from './content';
 import { memorySourceRecords } from './memory';
@@ -205,15 +204,6 @@ export const creatorCaptureHandoffs = pgTable(
       table.createdAt
     ),
   })
-);
-
-export const insertCreatorDocumentSchema = createInsertSchema(creatorDocuments);
-export const selectCreatorDocumentSchema = createSelectSchema(creatorDocuments);
-export const insertCreatorDocumentRevisionSchema = createInsertSchema(
-  creatorDocumentRevisions
-);
-export const selectCreatorDocumentRevisionSchema = createSelectSchema(
-  creatorDocumentRevisions
 );
 
 export type CreatorDocument = typeof creatorDocuments.$inferSelect;

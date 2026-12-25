@@ -14,6 +14,11 @@ import {
   isCertEvidence,
   surfaceEvidenceProblem,
 } from '../../../../../scripts/lib/prod-cert-evidence.mjs';
+import type { CertificationRatchetedBars } from './certification-spec';
+import {
+  hasValidCertificationFields,
+  withCertifiedBars,
+} from './certification-verdict';
 import type { CertificationPacketFile } from './packet-files.server';
 import {
   isFutureDated,
@@ -25,6 +30,11 @@ import {
   type ProdGoldenPathLastPassed,
   type ProdGoldenPathPassRef,
 } from './prod-golden-path-carry';
+import {
+  nextCheckWindows,
+  type ProdGoldenPathCheckWindows,
+  surfaceCheckWindows,
+} from './prod-golden-path-check-runs';
 import { runtimeState, summarize } from './prod-golden-path-projection';
 import type { OvieCertificationDomainId } from './types';
 
@@ -159,6 +169,9 @@ export interface ProdGoldenPathSurfaceRecord {
     readonly status: ProdGoldenPathStatus;
     readonly endedAt: string;
   }[];
+  /** JOV-17789 check window and earned bars; absent on older records. */
+  readonly checkWindows?: ProdGoldenPathCheckWindows | null;
+  readonly certifiedBars?: CertificationRatchetedBars | null;
 }
 
 export interface ProdGoldenPathLedger {
@@ -289,7 +302,8 @@ export function parseProdGoldenPathLedger(raw: unknown): ProdGoldenPathLedger {
         record.lastPassed === undefined ||
         record.lastPassed === null ||
         isProdGoldenPathLastPassed(record.lastPassed)
-      )
+      ) ||
+      !hasValidCertificationFields(record)
     ) {
       throw new ProdGoldenPathPersistenceError(
         `Production golden-path record ${id} is invalid.`
@@ -380,14 +394,23 @@ export async function recordProdGoldenPathRun(input: {
       const stale: ProdGoldenPathSurfaceId[] = [];
       for (const receipt of input.receipts) {
         const existing = surfaces[receipt.surface];
+        const prior = existing ? surfaceCheckWindows(existing) : undefined;
+        const checkWindows = nextCheckWindows(prior, receipt);
         if (
           existing &&
           Date.parse(receipt.endedAt) <= Date.parse(existing.latest.endedAt)
         ) {
+          // An older parallel walk still counts as a run (JOV-17789).
+          surfaces[receipt.surface] = withCertifiedBars({
+            ...existing,
+            checkWindows,
+          });
           stale.push(receipt.surface);
           continue;
         }
-        surfaces[receipt.surface] = {
+        surfaces[receipt.surface] = withCertifiedBars({
+          checkWindows,
+          certifiedBars: existing?.certifiedBars ?? null,
           latest: receipt,
           lastPassedSha:
             receipt.status === 'passed'
@@ -402,10 +425,10 @@ export async function recordProdGoldenPathRun(input: {
               endedAt: receipt.endedAt,
             },
           ].slice(-HISTORY_LIMIT),
-        };
+        });
         recorded.push(receipt.surface);
       }
-      if (recorded.length === 0) {
+      if (recorded.length === 0 && stale.length === 0) {
         return { ledger, result: { recorded, stale } };
       }
       return {

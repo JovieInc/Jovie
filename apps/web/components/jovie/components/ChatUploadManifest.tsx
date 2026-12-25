@@ -32,6 +32,94 @@ function aggregateProgressLabel(done: number, total: number): string {
   return `Upload progress: ${done} of ${total} files complete`;
 }
 
+const ABSENT_FIGURE = new Set(['', '—']);
+
+/** Join only the figures that exist, so no separator stands next to nothing. */
+function joinFigures(figures: ReadonlyArray<string | null>): string {
+  return figures
+    .filter((figure): figure is string =>
+      Boolean(figure && !ABSENT_FIGURE.has(figure.trim()))
+    )
+    .join(' · ');
+}
+
+type ManifestOutcome = 'uploading' | 'complete' | 'failed' | 'locked' | 'other';
+
+interface ManifestSummary {
+  readonly outcome: ManifestOutcome;
+  readonly heading: string;
+}
+
+function plural(count: number, one: string, many: string): string {
+  return count === 1 ? one : many;
+}
+
+/** Heading and glyph from every visible file's real result. */
+function summarizeManifest(
+  files: ReadonlyArray<PendingFile>,
+  isUploading: boolean,
+  total: number
+): ManifestSummary {
+  if (isUploading) {
+    return { outcome: 'uploading', heading: `Uploading ${total} files` };
+  }
+  const count = (status: PendingFile['status']) =>
+    files.filter(file => file.status === status).length;
+  const ready = count('ready');
+  const locked = count('locked');
+  const failed = count('failed');
+  const cancelled = count('cancelled');
+  const waiting = files.length - ready - locked - failed - cancelled;
+
+  if (ready === files.length) {
+    return { outcome: 'complete', heading: 'Upload complete' };
+  }
+  if (locked === files.length) {
+    return {
+      outcome: 'locked',
+      heading: plural(locked, 'This file is locked', 'These files are locked'),
+    };
+  }
+  if (failed === files.length) {
+    return { outcome: 'failed', heading: 'Upload needs attention' };
+  }
+  if (cancelled === files.length) {
+    return { outcome: 'other', heading: 'Upload cancelled' };
+  }
+  const parts = [
+    ready > 0 ? `${ready} uploaded` : null,
+    locked > 0 ? `${locked} locked` : null,
+    failed > 0 ? `${failed} failed` : null,
+    cancelled > 0 ? `${cancelled} cancelled` : null,
+    waiting > 0 ? `${waiting} waiting` : null,
+  ].filter(Boolean);
+  return {
+    outcome: failed > 0 ? 'failed' : locked > 0 ? 'locked' : 'other',
+    heading: parts.join(', '),
+  };
+}
+
+function ManifestOutcomeIcon({
+  outcome,
+}: {
+  readonly outcome: ManifestOutcome;
+}) {
+  switch (outcome) {
+    case 'uploading':
+      return (
+        <Loader2 className='h-3.5 w-3.5 animate-spin text-secondary-token' />
+      );
+    case 'complete':
+      return <Check className='h-3.5 w-3.5 text-success' />;
+    case 'failed':
+      return <AlertCircle className='h-3.5 w-3.5 text-error' />;
+    case 'locked':
+      return <Lock className='h-3.5 w-3.5 text-tertiary-token' />;
+    default:
+      return <XCircle className='h-3.5 w-3.5 text-tertiary-token' />;
+  }
+}
+
 function statusColor(status: PendingFile['status']): string {
   switch (status) {
     case 'ready':
@@ -231,7 +319,13 @@ export function ChatUploadManifest({
   const visibleFiles = files.filter(f => f.status !== 'duplicate');
   const duplicateCount = files.filter(f => f.status === 'duplicate').length;
   const hasDuplicates = duplicateCount > 0;
-  const hasFailed = files.some(file => file.status === 'failed');
+  const summary = summarizeManifest(visibleFiles, isUploading, aggregate.total);
+  const showProgress = isUploading || aggregate.done > 0;
+  const figures = joinFigures([
+    aggregate.done > 0 ? `${aggregate.done} done` : null,
+    aggregate.speed,
+    aggregate.eta,
+  ]);
   const progressLabel = aggregateProgressLabel(aggregate.done, aggregate.total);
   const aggregateProgress = clampUploadProgress(aggregate.overallPct);
   const aggregateProgressText = formatUploadProgress(aggregate.overallPct);
@@ -254,9 +348,9 @@ export function ChatUploadManifest({
             <p className='text-xs font-medium text-primary-token'>
               Uploading {aggregate.total} attachments
             </p>
-            <p className='text-xs text-tertiary-token'>
-              {aggregate.done} done · {aggregate.speed} · {aggregate.eta}
-            </p>
+            {figures ? (
+              <p className='text-xs text-tertiary-token'>{figures}</p>
+            ) : null}
           </div>
           <span className='text-xs font-medium tabular-nums text-primary-token'>
             {aggregateProgressText}
@@ -292,29 +386,21 @@ export function ChatUploadManifest({
       {/* Header */}
       <div className='flex items-center gap-3 px-3.5 py-3'>
         <span className='flex h-6 w-6 items-center justify-center'>
-          {isUploading ? (
-            <Loader2 className='h-3.5 w-3.5 animate-spin text-secondary-token' />
-          ) : hasFailed ? (
-            <AlertCircle className='h-3.5 w-3.5 text-error' />
-          ) : (
-            <Check className='h-3.5 w-3.5 text-success' />
-          )}
+          <ManifestOutcomeIcon outcome={summary.outcome} />
         </span>
         <div className='min-w-0 flex-1'>
           <p className='text-xs font-medium text-primary-token'>
-            {isUploading
-              ? `Uploading ${aggregate.total} files`
-              : hasFailed
-                ? 'Upload needs attention'
-                : `Upload complete`}
+            {summary.heading}
           </p>
-          <p className='text-xs text-tertiary-token'>
-            {aggregate.done} done · {aggregate.speed} · {aggregate.eta}
-          </p>
+          {figures ? (
+            <p className='text-xs text-tertiary-token'>{figures}</p>
+          ) : null}
         </div>
-        <span className='text-xs font-semibold tabular-nums text-primary-token'>
-          {aggregateProgressText}
-        </span>
+        {showProgress ? (
+          <span className='text-xs font-semibold tabular-nums text-primary-token'>
+            {aggregateProgressText}
+          </span>
+        ) : null}
         {onCollapse ? (
           <Button
             type='button'
@@ -330,13 +416,15 @@ export function ChatUploadManifest({
       </div>
 
       {/* Overall progress bar */}
-      <ProgressBar
-        value={aggregateProgress}
-        aria-label={progressLabel}
-        className='space-y-0'
-        trackClassName='h-1 rounded-none bg-surface-2'
-        fillClassName='rounded-none bg-accent'
-      />
+      {showProgress ? (
+        <ProgressBar
+          value={aggregateProgress}
+          aria-label={progressLabel}
+          className='space-y-0'
+          trackClassName='h-1 rounded-none bg-surface-2'
+          fillClassName='rounded-none bg-accent'
+        />
+      ) : null}
 
       {/* File list */}
       <div ref={listRef} className='system-b-chat-upload-manifest-list'>
@@ -361,17 +449,19 @@ export function ChatUploadManifest({
         {/* Pay gate: locked files over plan quota */}
         {lockedCount > 0 && !isPro ? (
           <div className='system-b-chat-upload-pay-gate'>
-            <div className='flex items-center gap-2 px-3 py-2.5'>
-              <Lock className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
-              <div className='min-w-0 flex-1'>
-                <p className='text-xs font-medium text-primary-token'>
-                  {lockedCount} file{lockedCount > 1 ? 's' : ''} locked
-                </p>
-                <p className='text-xs text-tertiary-token'>
-                  {`Upgrade to ${PRO_PLAN_DISPLAY_NAME} for unlimited file uploads`}
-                </p>
+            <div className='flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center'>
+              <div className='flex min-w-0 flex-1 items-center gap-2'>
+                <Lock className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
+                <div className='min-w-0 flex-1'>
+                  <p className='text-xs font-medium text-primary-token'>
+                    {lockedCount} file{lockedCount > 1 ? 's' : ''} locked
+                  </p>
+                  <p className='text-xs text-tertiary-token'>
+                    {`Upgrade to ${PRO_PLAN_DISPLAY_NAME} for unlimited file uploads`}
+                  </p>
+                </div>
               </div>
-              <UpgradeButton asChild>
+              <UpgradeButton asChild className='min-w-0 sm:shrink-0'>
                 <Button
                   variant='secondary'
                   size='sm'

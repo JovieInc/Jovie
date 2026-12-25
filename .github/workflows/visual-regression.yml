@@ -99,6 +99,9 @@ jobs:
           role: neondb_owner
           api_key: ${{ secrets.NEON_API_KEY }}
           expires_in_hours: '3'
+          # Captures leave the runner: copy the schema, never production rows
+          # (JOV-17969).
+          schema_only: 'true'
 
       - name: Resolve DATABASE_URL from Neon branch (early)
         id: resolve-visual-neon-db-url-early
@@ -122,6 +125,14 @@ jobs:
             exit 1
           fi
 
+      # Refuses a branch that holds people rows, then drops the copied schema
+      # so the migrations rebuild it, and stamps it for the capture guards.
+      - name: Prepare synthetic capture database
+        run: pnpm --filter=@jovie/web exec tsx tests/prepare-synthetic-capture-db.ts
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL }}
+          NODE_ENV: test
+
       - name: Run migrations (ephemeral Neon)
         run: pnpm --filter=@jovie/web run drizzle:migrate:ci
         env:
@@ -132,6 +143,12 @@ jobs:
 
       - name: Seed public QA fixtures
         run: pnpm --filter=@jovie/web run seed:test-data
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL }}
+          NODE_ENV: test
+
+      - name: Seed admin fixtures
+        run: pnpm --filter=@jovie/web run admin:seed
         env:
           DATABASE_URL: ${{ env.DATABASE_URL }}
           NODE_ENV: test
@@ -213,11 +230,15 @@ jobs:
           # Rendered OV shell guard at 1512 expanded/collapsed (JOV-12642)
           # publish: 'false': it renders operator pages (JOV-17817).
           - { suite: desktop-shell-certification, spec: desktop-shell-certification.spec.ts, server: app, update: 'true', persona: admin, publish: 'false' }
-          # Admin surfaces (JOV-4062)
-          # publish: 'false' keeps this suite's captures on the runner (JOV-17817).
-          - { suite: admin-visual-regression, spec: admin-visual-regression.spec.ts, server: app, update: 'true', persona: admin, publish: 'false' }
+          # Admin surfaces (JOV-4062). They publish again because the spec now
+          # fails unless the database is the stamped synthetic branch and the
+          # session is a demo account (JOV-17817, JOV-17969).
+          - { suite: admin-visual-regression, spec: admin-visual-regression.spec.ts, server: app, update: 'true', persona: admin }
           # Signed-in creator screens at 1512 and 1440 (JOV-12411 alignment pass)
           - { suite: desktop-app-screens, spec: desktop-app-screens.spec.ts, server: app, update: 'true', persona: creator-ready }
+          # Mac window (1470x920), folded sidebar, heavy made-up catalog (JOV-17993):
+          # panel width and 16px edge-inset assertions gate; captures stay run-local.
+          - { suite: desktop-app-heavy-catalog-screens, spec: desktop-app-heavy-catalog-screens.spec.ts, server: app, update: 'false', persona: creator-heavy }
           # Surface elevation matrix (JOV-2156) and chat history switcher,
           # Storybook iframe screenshots independent of the app server.
           - { suite: storybook-elevation, spec: storybook-elevation.spec.ts, server: storybook, update: 'true', persona: admin }

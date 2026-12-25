@@ -1,10 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { RAIL_WIDTH_WIDE } from '@/components/molecules/drawer/entityRailConfig';
-import {
-  RightPanelProvider,
-  useRightPanel,
-} from '@/contexts/RightPanelContext';
 import { CreatorDocumentsWorkspace } from './CreatorDocumentsWorkspace';
 import { document } from './creator-document-test-fixture';
 
@@ -12,33 +7,36 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 
-vi.mock('@/components/molecules/drawer/entityRailConfig', () => ({
-  RAIL_WIDTH_WIDE: 496,
-}));
-
 vi.mock('@/components/organisms/RichTextEditor', () => ({
   RichTextEditor: () => null,
 }));
 
-function RegisteredDocumentRail() {
-  return useRightPanel();
-}
-
-it('uses the shared wide rail footprint when opening a private document', async () => {
+it('keeps selection, editor and properties in distinct accessible regions', () => {
   render(
-    <RightPanelProvider>
-      <CreatorDocumentsWorkspace
-        creatorProfileId='synthetic-owner'
-        initialDocuments={[document]}
-      />
-      <RegisteredDocumentRail />
-    </RightPanelProvider>
+    <CreatorDocumentsWorkspace
+      creatorProfileId='synthetic-owner'
+      initialDocuments={[document]}
+    />
   );
-  fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
-
+  const list = screen.getByRole('region', { name: 'Documents List' });
+  const row = within(list).getByRole('button', { name: /A durable idea/ });
+  fireEvent.click(row);
+  expect(row).toHaveAttribute('aria-pressed', 'true');
+  const editor = screen.getByRole('region', {
+    name: 'Private Creator Document',
+  });
+  const properties = within(editor).getByRole('region', {
+    name: 'Document Properties',
+  });
+  expect(within(editor).getByLabelText('Document Title')).toHaveValue(
+    document.title
+  );
+  expect(within(properties).getByLabelText('Document Type')).toBeVisible();
+  fireEvent.click(
+    within(editor).getByRole('button', { name: 'Back To Documents' })
+  );
   expect(
-    await screen.findByRole('complementary', {
-      name: 'Private creator document',
-    })
-  ).toHaveStyle({ width: `${RAIL_WIDTH_WIDE}px` });
+    screen.queryByRole('region', { name: 'Private Creator Document' })
+  ).toBeNull();
+  expect(row).toHaveAttribute('aria-pressed', 'false');
 });

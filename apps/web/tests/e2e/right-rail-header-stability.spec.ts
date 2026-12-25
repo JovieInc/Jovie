@@ -8,7 +8,7 @@ import {
 import { inspectShellMaterial } from './utils/shell-material-detector';
 
 const RELEASES_URL = '/app/releases';
-const AUDIENCE_URL = '/app/audience';
+const AUDIENCE_URL = '/app/audience?list=all';
 const LAYOUT_TOLERANCE_PX = 1;
 const DEV_SERVER_NAVIGATION_ATTEMPT_TIMEOUT_MS = 60_000;
 const USE_TEST_AUTH_BYPASS = process.env.E2E_USE_TEST_AUTH_BYPASS === '1';
@@ -241,7 +241,7 @@ test('audience right rail header stays fixed when a contact has sparse data', as
   expectNoConsoleErrors(consoleErrors);
 });
 
-const CONTACTS_AUDIENCE_URL = '/app/contacts?tab=audience';
+const CONTACTS_AUDIENCE_URL = '/app/contacts?tab=audience&list=all';
 const CONTACTS_AUDIENCE_ANALYTICS_URL =
   '/app/contacts?tab=audience&panel=analytics';
 const PRESENCE_URL = '/app/presence';

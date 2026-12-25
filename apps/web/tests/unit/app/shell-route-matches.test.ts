@@ -449,9 +449,13 @@ describe('shouldDefaultOpenShellPreview', () => {
       shouldDefaultOpenShellPreview(APP_ROUTES.SETTINGS_ACCOUNT, true)
     ).toBe(false);
     expect(shouldDefaultOpenShellPreview(APP_ROUTES.CHAT, true)).toBe(false);
-    expect(shouldDefaultOpenShellPreview(APP_ROUTES.DASHBOARD, false)).toBe(
-      true
-    );
+    expect(shouldDefaultOpenShellPreview(null, false)).toBe(true);
     expect(shouldDefaultOpenShellPreview(null, true)).toBe(false);
+  });
+
+  it('keeps the rail closed on Home, which already leads with the catalog', () => {
+    expect(shouldDefaultOpenShellPreview(APP_ROUTES.DASHBOARD, false)).toBe(
+      false
+    );
   });
 });

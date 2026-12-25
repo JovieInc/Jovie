@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The frame takes its column as children and always draws the mark; an empty column is the caller's state, drawn in UpgradeConfirmation and OnboardingCheckoutClient stories.",
+    "permission-denied": "The frame renders the same mark and slots for every viewer; access is decided by the routes that render it (auth-gated layouts)."
+  }
+}

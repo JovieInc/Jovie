@@ -14,6 +14,10 @@
  * Then refresh the desktop icon:
  *   pnpm --filter desktop run prepare:assets
  *
+ * To redraw only the name (wordmark and lockup SVGs), without touching marks or
+ * app icons, add `--name-only`. generate-brand-assets.test.ts fails when the
+ * saved name files differ from this drawing.
+ *
  * Notes on byte stability:
  *   - apps/web/public/brand/Jovie-Logo-Icon{,-Black,-White}.svg are NOT
  *     overwritten. Existing consumers (JSON-LD schema, admin HUD, audit
@@ -90,13 +94,29 @@ function wordmarkSvg(color: string): string {
   const glyphs = g.glyphs
     .map(glyph => `<path fill="${color}" d="${glyph.d}"/>`)
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${g.viewBox}">${glyphs}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${g.viewBox}" role="img" aria-label="Jovie">${glyphs}</svg>`;
 }
 
 function lockupSvg(color: string): string {
   // The o in the wordmark is the mark (JOV-7760), so the horizontal lockup is
   // the wordmark itself; a separate mark beside it would show the O twice.
   return wordmarkSvg(color);
+}
+
+/** The saved SVGs that show the logo as a name, keyed by public/brand file. */
+export function brandNameSvgs(): Readonly<Record<string, string>> {
+  return {
+    'Jovie-Wordmark-Black.svg': wordmarkSvg(INK),
+    'Jovie-Wordmark-Cream.svg': wordmarkSvg(CREAM),
+    'Jovie-Lockup-Black.svg': lockupSvg(INK),
+    'Jovie-Lockup-Cream.svg': lockupSvg(CREAM),
+  };
+}
+
+async function generateBrandNameAssets(): Promise<void> {
+  for (const [file, svg] of Object.entries(brandNameSvgs())) {
+    await writeSvg(resolve(BRAND_DIR, file), svg);
+  }
 }
 
 async function writeSvg(file: string, content: string): Promise<void> {
@@ -384,22 +404,8 @@ export async function generateBrandAssets(): Promise<void> {
     markSvg(CREAM)
   );
 
-  // 2. New geometric JOVIE wordmark SVGs
-  await writeSvg(
-    resolve(BRAND_DIR, 'Jovie-Wordmark-Black.svg'),
-    wordmarkSvg(INK)
-  );
-  await writeSvg(
-    resolve(BRAND_DIR, 'Jovie-Wordmark-Cream.svg'),
-    wordmarkSvg(CREAM)
-  );
-
-  // 3. New horizontal lockup SVGs (mark + wordmark)
-  await writeSvg(resolve(BRAND_DIR, 'Jovie-Lockup-Black.svg'), lockupSvg(INK));
-  await writeSvg(
-    resolve(BRAND_DIR, 'Jovie-Lockup-Cream.svg'),
-    lockupSvg(CREAM)
-  );
+  // 2-3. The name: wordmark SVGs, and lockups that are the wordmark alone
+  await generateBrandNameAssets();
 
   // 4. Favicon.svg — dual-mode via @media prefers-color-scheme
   const dualModeFavicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${JOVIE_VIEWBOX.width} ${JOVIE_VIEWBOX.height}" shape-rendering="geometricPrecision"><style>path{fill:${INK}}@media (prefers-color-scheme:dark){path{fill:${CREAM}}}</style><path d="${JOVIE_PATH}"/></svg>`;
@@ -458,7 +464,10 @@ export async function generateBrandAssets(): Promise<void> {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  generateBrandAssets().catch(err => {
+  const generate = process.argv.includes('--name-only')
+    ? generateBrandNameAssets
+    : generateBrandAssets;
+  generate().catch(err => {
     console.error(err);
     process.exit(1);
   });

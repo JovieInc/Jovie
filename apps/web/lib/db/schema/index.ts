@@ -9,9 +9,7 @@ export {
   type AcquisitionJourneyStage,
   acquisitionJourneyStages,
   acquisitionJourneys,
-  insertAcquisitionJourneySchema,
   type NewAcquisitionJourney,
-  selectAcquisitionJourneySchema,
 } from './acquisition';
 // Admin
 export {
@@ -23,25 +21,14 @@ export {
   adminSystemSettings,
   type CampaignSettings,
   campaignSettings,
-  insertAdminAuditLogSchema,
-  insertAdminCostsSchema,
-  insertAdminSystemSettingsSchema,
-  insertCampaignSettingsSchema,
   type NewAdminAuditLog,
   type NewAdminCost,
   type NewAdminSystemSettings,
   type NewCampaignSettings,
-  selectAdminAuditLogSchema,
-  selectAdminCostsSchema,
-  selectAdminSystemSettingsSchema,
-  selectCampaignSettingsSchema,
 } from './admin';
 // Agent Registry (Skills Catalog, Tools Catalog, Retouch Jobs)
 export { agentVisibilityDrafts } from './agent-drafts';
 export {
-  insertRetouchJobSchema,
-  insertSkillsCatalogSchema,
-  insertToolsCatalogSchema,
   type NewRetouchJob,
   type NewSkillRunEventRow,
   type NewSkillsCatalogRow,
@@ -53,9 +40,6 @@ export {
   type SkillRunEventRow,
   type SkillsCatalogRow,
   type SkillsCatalogVersionRow,
-  selectRetouchJobSchema,
-  selectSkillsCatalogSchema,
-  selectToolsCatalogSchema,
   skillRolloutAssignments,
   skillRunEvents,
   skillsCatalog,
@@ -85,11 +69,6 @@ export {
   FAN_NOTIFICATION_CONTENT_TYPES,
   type FanNotificationContentType,
   type FanNotificationPreferences,
-  insertAudienceBlockSchema,
-  insertClickEventSchema,
-  insertNotificationSubscriptionSchema,
-  insertServerAnalyticsEventSchema,
-  insertTipSchema,
   type NewAudienceAction,
   type NewAudienceBlock,
   type NewAudienceMember,
@@ -104,11 +83,6 @@ export {
   notificationSubscriptions,
   publicProfileCaptureDismissals,
   type ServerAnalyticsEvent,
-  selectAudienceBlockSchema,
-  selectClickEventSchema,
-  selectNotificationSubscriptionSchema,
-  selectServerAnalyticsEventSchema,
-  selectTipSchema,
   serverAnalyticsEvents,
   type Tip,
   tips,
@@ -126,16 +100,12 @@ export {
 export {
   type IngestAuditLog,
   ingestAuditLogs,
-  insertIngestAuditLogSchema,
   type NewIngestAuditLog,
-  selectIngestAuditLogSchema,
 } from './audit';
 // Auth & Users
 export {
-  insertUserSchema,
   type NewUser,
   type NewUserSettings,
-  selectUserSchema,
   type User,
   type UserSettings,
   userSettings,
@@ -169,14 +139,10 @@ export {
 export {
   type BillingAuditLog,
   billingAuditLog,
-  insertBillingAuditLogSchema,
-  insertStripeWebhookEventSchema,
   type NewBillingAuditLog,
   type NewStripeWebhookEvent,
   priceLocks,
   type StripeWebhookEvent,
-  selectBillingAuditLogSchema,
-  selectStripeWebhookEventSchema,
   stripeWebhookEvents,
 } from './billing';
 // Chat (Conversations, Messages, Audit)
@@ -189,26 +155,16 @@ export {
   chatConversations,
   chatMessages,
   chatTurns,
-  insertChatAuditLogSchema,
-  insertChatConversationSchema,
-  insertChatMessageSchema,
-  insertChatTurnSchema,
   type NewChatAuditLog,
   type NewChatConversation,
   type NewChatMessage,
   type NewChatTurn,
-  selectChatAuditLogSchema,
-  selectChatConversationSchema,
-  selectChatMessageSchema,
-  selectChatTurnSchema,
 } from './chat';
 // Coding Agent Run Ingestion (JOV-6508)
 export {
   type CodingAgentRun,
   codingAgentRuns,
-  insertCodingAgentRunSchema,
   type NewCodingAgentRun,
-  selectCodingAgentRunSchema,
 } from './coding-agent-runs';
 export { connectorWriteReceipts } from './connector-write-receipts';
 // AI Connectors (v1)
@@ -223,15 +179,6 @@ export {
   contextFacts,
   type ExternalObject,
   externalObjects,
-  insertAgentRunSchema,
-  insertConnectorAccountSchema,
-  insertConnectorSyncStateSchema,
-  insertContextFactSchema,
-  insertExternalObjectSchema,
-  insertSuggestedActionSchema,
-  insertWebhookDeliverySchema,
-  insertWorkflowRunOutcomeSchema,
-  insertWorkflowRunSchema,
   type NewAgentRun,
   type NewConnectorAccount,
   type NewConnectorSyncState,
@@ -242,15 +189,6 @@ export {
   type NewWorkflowRun,
   type NewWorkflowRunOutcome,
   type SuggestedAction,
-  selectAgentRunSchema,
-  selectConnectorAccountSchema,
-  selectConnectorSyncStateSchema,
-  selectContextFactSchema,
-  selectExternalObjectSchema,
-  selectSuggestedActionSchema,
-  selectWebhookDeliverySchema,
-  selectWorkflowRunOutcomeSchema,
-  selectWorkflowRunSchema,
   suggestedActions,
   type WebhookDelivery,
   type WorkflowRun,
@@ -266,12 +204,8 @@ export {
   contactEvidenceReviews,
   contactStageTransitions,
   contacts,
-  insertContactSchema,
-  insertContactStageTransitionSchema,
   type NewContact,
   type NewContactStageTransition,
-  selectContactSchema,
-  selectContactStageTransitionSchema,
 } from './contacts';
 // Content (Providers, Releases, Recordings, Tracks)
 export {
@@ -289,18 +223,6 @@ export {
   discogReleases,
   discogReleaseTracks,
   discogTracks,
-  insertArtistSchema,
-  insertContentSlugRedirectSchema,
-  insertDiscogRecordingSchema,
-  insertDiscogReleaseSchema,
-  insertDiscogReleaseTrackSchema,
-  insertDiscogTrackSchema,
-  insertProviderLinkSchema,
-  insertProviderSchema,
-  insertRecordingArtistSchema,
-  insertReleaseArtistSchema,
-  insertSmartLinkTargetSchema,
-  insertTrackArtistSchema,
   type NewArtist,
   type NewContentSlugRedirect,
   type NewDiscogRecording,
@@ -322,18 +244,6 @@ export {
   recordingArtists,
   releaseArtists,
   type SmartLinkTarget,
-  selectArtistSchema,
-  selectContentSlugRedirectSchema,
-  selectDiscogRecordingSchema,
-  selectDiscogReleaseSchema,
-  selectDiscogReleaseTrackSchema,
-  selectDiscogTrackSchema,
-  selectProviderLinkSchema,
-  selectProviderSchema,
-  selectRecordingArtistSchema,
-  selectReleaseArtistSchema,
-  selectSmartLinkTargetSchema,
-  selectTrackArtistSchema,
   smartLinkTargets,
   type TrackArtist,
   trackArtists,
@@ -353,12 +263,8 @@ export {
   type ConversationSignal,
   conversationObjections,
   conversationSignals,
-  insertConversationObjectionSchema,
-  insertConversationSignalSchema,
   type NewConversationObjection,
   type NewConversationSignal,
-  selectConversationObjectionSchema,
-  selectConversationSignalSchema,
 } from './conversation-insights';
 export { creatorCompCardSource, creatorCompCards } from './creator-comp-cards';
 // Private creator documents and exact-revision capture handoffs (JOV-5173)
@@ -375,10 +281,6 @@ export {
   creatorDocuments,
   creatorRevisionApprovals,
   creatorRevisionClaims,
-  insertCreatorDocumentRevisionSchema,
-  insertCreatorDocumentSchema,
-  selectCreatorDocumentRevisionSchema,
-  selectCreatorDocumentSchema,
 } from './creator-documents';
 export { creatorPersonFacts } from './creator-person-facts';
 // Dashboard views (agent-published shareable views)
@@ -398,9 +300,7 @@ export {
   type DspBioSyncMetadata,
   type DspBioSyncRequest,
   dspBioSyncRequests,
-  insertDspBioSyncRequestSchema,
   type NewDspBioSyncRequest,
-  selectDspBioSyncRequestSchema,
 } from './dsp-bio-sync';
 // DSP Catalog Scan (Discography mismatch detection)
 export {
@@ -408,12 +308,8 @@ export {
   type DspCatalogScan,
   dspCatalogMismatches,
   dspCatalogScans,
-  insertDspCatalogMismatchSchema,
-  insertDspCatalogScanSchema,
   type NewDspCatalogMismatch,
   type NewDspCatalogScan,
-  selectDspCatalogMismatchSchema,
-  selectDspCatalogScanSchema,
 } from './dsp-catalog-scan';
 // DSP Enrichment (Cross-platform matches, enrichment data)
 export {
@@ -424,17 +320,11 @@ export {
   dspArtistMatches,
   type FanReleaseNotification,
   fanReleaseNotifications,
-  insertDspArtistMatchSchema,
-  insertFanReleaseNotificationSchema,
-  insertSocialLinkSuggestionSchema,
   type NewDspArtistMatch,
   type NewFanReleaseNotification,
   type NewSocialLinkSuggestion,
   type SocialLinkSuggestion,
   type SocialSuggestionConfidenceBreakdown,
-  selectDspArtistMatchSchema,
-  selectFanReleaseNotificationSchema,
-  selectSocialLinkSuggestionSchema,
   socialLinkSuggestions,
 } from './dsp-enrichment';
 // Email Engagement (Opens, Clicks, Drip Campaigns)
@@ -449,15 +339,9 @@ export {
   type EmailEngagementEventType,
   type EmailEngagementMetadata,
   emailEngagement,
-  insertCampaignEnrollmentSchema,
-  insertCampaignSequenceSchema,
-  insertEmailEngagementSchema,
   type NewCampaignEnrollment,
   type NewCampaignSequence,
   type NewEmailEngagement,
-  selectCampaignEnrollmentSchema,
-  selectCampaignSequenceSchema,
-  selectEmailEngagementSchema,
   type TrackedEmailType,
 } from './email-engagement';
 export {
@@ -596,10 +480,8 @@ export {
   feedbackItems,
   feedbackStatusEnumValues,
   feedbackVoteEnumValues,
-  insertFeedbackItemSchema,
   type NewFeedbackDecisionRow,
   type NewFeedbackItem,
-  selectFeedbackItemSchema,
 } from './feedback';
 // Finance (Owner-only personal financial data — JOV-4609, JOV-4612)
 export {
@@ -647,9 +529,7 @@ export {
 export {
   type ArtistIdentityLink,
   artistIdentityLinks,
-  insertArtistIdentityLinkSchema,
   type NewArtistIdentityLink,
-  selectArtistIdentityLinkSchema,
 } from './identity';
 // Inbox (Inbound emails, Threads, Outbound routing replies)
 export {
@@ -657,39 +537,25 @@ export {
   emailThreads,
   type InboundEmail,
   inboundEmails,
-  insertEmailThreadSchema,
-  insertInboundEmailSchema,
-  insertOutboundReplySchema,
   type NewEmailThread,
   type NewInboundEmail,
   type NewOutboundReply,
   type OutboundReply,
   outboundReplies,
-  selectEmailThreadSchema,
-  selectInboundEmailSchema,
-  selectOutboundReplySchema,
 } from './inbox';
 // Ingestion
 export {
   type IngestionJob,
   ingestionJobs,
-  insertIngestionJobSchema,
-  insertScraperConfigSchema,
   type NewIngestionJob,
   type NewScraperConfig,
   type ScraperConfig,
   scraperConfigs,
-  selectIngestionJobSchema,
-  selectScraperConfigSchema,
 } from './ingestion';
 // AI Insights (AI-generated analytics insights)
 export {
   aiInsights,
-  insertAiInsightSchema,
-  insertInsightGenerationRunSchema,
   insightGenerationRuns,
-  selectAiInsightSchema,
-  selectInsightGenerationRunSchema,
 } from './insights';
 // Investor Portal (investors.jov.ie)
 export {
@@ -702,15 +568,6 @@ export {
   type InvestorUpdateDraft,
   type InvestorUpdateFinalApproval,
   type InvestorView,
-  insertInvestorLinkSchema,
-  insertInvestorSettingsSchema,
-  insertInvestorStakeholderRecordSchema,
-  insertInvestorUpdateCandidateDecisionSchema,
-  insertInvestorUpdateCandidateSchema,
-  insertInvestorUpdateDeliveryEventSchema,
-  insertInvestorUpdateDraftSchema,
-  insertInvestorUpdateFinalApprovalSchema,
-  insertInvestorViewSchema,
   investorLinks,
   investorPortalContent,
   investorSettings,
@@ -725,15 +582,6 @@ export {
   type NewInvestorLink,
   type NewInvestorSettings,
   type NewInvestorView,
-  selectInvestorLinkSchema,
-  selectInvestorSettingsSchema,
-  selectInvestorStakeholderRecordSchema,
-  selectInvestorUpdateCandidateDecisionSchema,
-  selectInvestorUpdateCandidateSchema,
-  selectInvestorUpdateDeliveryEventSchema,
-  selectInvestorUpdateDraftSchema,
-  selectInvestorUpdateFinalApprovalSchema,
-  selectInvestorViewSchema,
 } from './investors';
 // iOS APNs device registrations
 export {
@@ -747,11 +595,6 @@ export {
 export {
   type DiscoveryKeyword,
   discoveryKeywords,
-  insertDiscoveryKeywordSchema,
-  insertLeadFunnelEventSchema,
-  insertLeadPipelineSettingsSchema,
-  insertLeadSchema,
-  insertLeadSearchResultSchema,
   type Lead,
   type LeadFunnelEvent,
   type LeadGuardrailThresholds,
@@ -767,29 +610,20 @@ export {
   type NewLeadFunnelEvent,
   type NewLeadPipelineSettings,
   type NewLeadSearchResult,
-  selectDiscoveryKeywordSchema,
-  selectLeadFunnelEventSchema,
-  selectLeadPipelineSettingsSchema,
-  selectLeadSchema,
-  selectLeadSearchResultSchema,
 } from './leads';
 // Library asset approval + independent profile visibility (JOV-2932, JOV-4662)
 export {
-  insertLibraryAssetApprovalStatusSchema,
   type LibraryAssetApprovalStatusRow,
   type LibraryAssetApprovalStatusValue,
   libraryAssetApprovalStatuses,
   type NewLibraryAssetApprovalStatusRow,
-  selectLibraryAssetApprovalStatusSchema,
 } from './library';
 // Library Asset Share (per-asset public/private URLs)
 export {
-  insertLibraryAssetShareSettingsSchema,
   type LibraryAssetShareSettingsRow,
   type LibraryAssetVisibilityValue,
   libraryAssetShareSettings,
   type NewLibraryAssetShareSettingsRow,
-  selectLibraryAssetShareSettingsSchema,
 } from './library-asset-share';
 // Library content graph (private relationship graph, artist rules, experiments)
 export {
@@ -807,13 +641,6 @@ export {
   type CreatorOffer,
   creatorBrands,
   creatorOffers,
-  insertArtistRuleEventSchema,
-  insertArtistRuleExceptionSchema,
-  insertArtistRuleSchema,
-  insertCreatorBrandSchema,
-  insertCreatorOfferSchema,
-  insertLibraryRelationshipSchema,
-  insertOptimizationExperimentSchema,
   type LibraryJsonPayload,
   type LibraryRelationship,
   libraryEntityTypeEnum,
@@ -830,18 +657,11 @@ export {
   type OptimizationExperiment,
   optimizationExperimentStatusEnum,
   optimizationExperiments,
-  selectArtistRuleEventSchema,
-  selectArtistRuleExceptionSchema,
-  selectArtistRuleSchema,
-  selectCreatorBrandSchema,
-  selectCreatorOfferSchema,
-  selectLibraryRelationshipSchema,
-  selectOptimizationExperimentSchema,
 } from './library-content-graph';
+// Library creator video placements (JOV-17734)
+export * from './library-creator-placements';
 // Post-release presence, collision repair, and rightsholder evidence
 export {
-  insertLibraryPresenceFindingSchema,
-  insertLibraryRightsholderEvidenceSchema,
   type LibraryPresenceFinding,
   type LibraryRightsholderEvidence,
   libraryCollisionDispositionEnum,
@@ -854,13 +674,9 @@ export {
   rightsholderDomainEnum,
   rightsholderEvidenceClassEnum,
   rightsholderEvidenceSourceEnum,
-  selectLibraryPresenceFindingSchema,
-  selectLibraryRightsholderEvidenceSchema,
 } from './library-presence';
 // Library Share Drops (press kit / label review portals)
 export {
-  insertLibraryShareDropItemSchema,
-  insertLibraryShareDropSchema,
   type LibraryShareDrop,
   type LibraryShareDropItem,
   type LibraryShareDropLayout,
@@ -869,17 +685,11 @@ export {
   libraryShareDrops,
   type NewLibraryShareDrop,
   type NewLibraryShareDropItem,
-  selectLibraryShareDropItemSchema,
-  selectLibraryShareDropSchema,
 } from './library-share-drops';
 // Links (Social, Wrapped, Signed)
 export {
   type DashboardIdempotencyKey,
   dashboardIdempotencyKeys,
-  insertSignedLinkAccessSchema,
-  insertSocialAccountSchema,
-  insertSocialLinkSchema,
-  insertWrappedLinkSchema,
   type NewDashboardIdempotencyKey,
   type NewSignedLinkAccess,
   type NewSocialAccount,
@@ -888,10 +698,6 @@ export {
   type SignedLinkAccess,
   type SocialAccount,
   type SocialLink,
-  selectSignedLinkAccessSchema,
-  selectSocialAccountSchema,
-  selectSocialLinkSchema,
-  selectWrappedLinkSchema,
   signedLinkAccess,
   socialAccounts,
   socialLinks,
@@ -900,19 +706,6 @@ export {
 } from './links';
 // Memory Core v0 (evidence-backed entity graph) — gh-9872 / JOV-2706
 export {
-  // drizzle-zod schemas (all 12 tables)
-  insertMemoryAssetEntityMentionSchema,
-  insertMemoryAssetSchema,
-  insertMemoryEnrichmentJobSchema,
-  insertMemoryEntityAliasSchema,
-  insertMemoryEntityEdgeSchema,
-  insertMemoryEntityIdentitySchema,
-  insertMemoryEntitySchema,
-  insertMemoryEventParticipantSchema,
-  insertMemoryEventSchema,
-  insertMemoryObservationSchema,
-  insertMemoryOpportunitySchema,
-  insertMemorySourceRecordSchema,
   // inferred types (all 12 tables)
   type MemoryAsset,
   type MemoryAssetEntityMention,
@@ -967,28 +760,9 @@ export {
   type NewMemoryObservation,
   type NewMemoryOpportunity,
   type NewMemorySourceRecord,
-  selectMemoryAssetEntityMentionSchema,
-  selectMemoryAssetSchema,
-  selectMemoryEnrichmentJobSchema,
-  selectMemoryEntityAliasSchema,
-  selectMemoryEntityEdgeSchema,
-  selectMemoryEntityIdentitySchema,
-  selectMemoryEntitySchema,
-  selectMemoryEventParticipantSchema,
-  selectMemoryEventSchema,
-  selectMemoryObservationSchema,
-  selectMemoryOpportunitySchema,
-  selectMemorySourceRecordSchema,
 } from './memory';
 // Merch (Jovie-owned storefront products, orders, fulfillment, payout ledger)
 export {
-  insertMerchCandidateQaReviewSchema,
-  insertMerchCardSchema,
-  insertMerchDesignOptionSchema,
-  insertMerchFulfillmentJobSchema,
-  insertMerchGenerationBatchSchema,
-  insertMerchOrderSchema,
-  insertMerchPayoutLedgerEntrySchema,
   type MerchArtistBrief,
   type MerchCandidateQaReview,
   type MerchCard,
@@ -1017,20 +791,10 @@ export {
   type NewMerchGenerationBatch,
   type NewMerchOrder,
   type NewMerchPayoutLedgerEntry,
-  selectMerchCandidateQaReviewSchema,
-  selectMerchCardSchema,
-  selectMerchDesignOptionSchema,
-  selectMerchFulfillmentJobSchema,
-  selectMerchGenerationBatchSchema,
-  selectMerchOrderSchema,
-  selectMerchPayoutLedgerEntrySchema,
 } from './merch';
+// Merch rights checks (JOV-16107)
+export * from './merch-rights';
 export {
-  insertMetadataSubmissionArtifactSchema,
-  insertMetadataSubmissionIssueSchema,
-  insertMetadataSubmissionRequestSchema,
-  insertMetadataSubmissionSnapshotSchema,
-  insertMetadataSubmissionTargetSchema,
   type MetadataSubmissionArtifact,
   type MetadataSubmissionIssue,
   type MetadataSubmissionRequest,
@@ -1047,15 +811,9 @@ export {
   type NewMetadataSubmissionRequest,
   type NewMetadataSubmissionSnapshot,
   type NewMetadataSubmissionTarget,
-  selectMetadataSubmissionArtifactSchema,
-  selectMetadataSubmissionIssueSchema,
-  selectMetadataSubmissionRequestSchema,
-  selectMetadataSubmissionSnapshotSchema,
-  selectMetadataSubmissionTargetSchema,
 } from './metadata-submissions';
 // Model experiments (per-workflow A/B bake-off + cost-aware promotion, GH #11462)
 export {
-  insertModelExperimentSchema,
   type ModelExperiment,
   type ModelExperimentCandidate,
   type ModelExperimentStatus,
@@ -1068,13 +826,10 @@ export {
   type NewModelExperiment,
   type NewModelPromotion,
   type NewModelUsageEvent,
-  selectModelExperimentSchema,
 } from './model-experiments';
 export { musicResolverReceipts } from './music-resolver';
 // Notifications (SMS subscribe intents, cross-artist contact identity)
 export {
-  insertNotificationContactSchema,
-  insertSmsSubscribeIntentSchema,
   type NewNotificationContact,
   type NewSmsSubscribeIntent,
   type NotificationContact,
@@ -1082,17 +837,13 @@ export {
   type SmsContactStatus,
   type SmsIntentStatus,
   type SmsSubscribeIntent,
-  selectNotificationContactSchema,
-  selectSmsSubscribeIntentSchema,
   smsSubscribeIntents,
 } from './notifications';
 // Onboarding deterministic script lines (JOV-3806)
 export {
-  insertOnboardingScriptLineSchema,
   type NewOnboardingScriptLine,
   type OnboardingScriptLine,
   onboardingScriptLines,
-  selectOnboardingScriptLineSchema,
 } from './onboarding-script';
 // Ovie MCP operating records (initiatives / decisions)
 export {
@@ -1102,29 +853,21 @@ export {
 export {
   type CreatorPixel,
   creatorPixels,
-  insertCreatorPixelSchema,
-  insertPixelEventSchema,
   type NewCreatorPixel,
   type NewPixelEvent,
   type PixelEvent,
   type PixelEventData,
   type PixelForwardingStatus,
   pixelEvents,
-  selectCreatorPixelSchema,
-  selectPixelEventSchema,
 } from './pixels';
 // Playlists (Jovie-curated playlists)
 export {
-  insertJoviePlaylistSchema,
-  insertJoviePlaylistTrackSchema,
   type JoviePlaylist,
   type JoviePlaylistTrack,
   joviePlaylists,
   joviePlaylistTracks,
   type NewJoviePlaylist,
   type NewJoviePlaylistTrack,
-  selectJoviePlaylistSchema,
-  selectJoviePlaylistTrackSchema,
 } from './playlists';
 // Pre-save campaigns (Spotify, Apple Music)
 export {
@@ -1134,31 +877,23 @@ export {
 } from './pre-save';
 // Product Update Subscribers
 export {
-  insertProductUpdateSubscriberSchema,
   type NewProductUpdateSubscriber,
   type ProductUpdateSubscriber,
   productUpdateSubscribers,
-  selectProductUpdateSubscriberSchema,
 } from './product-update-subscribers';
 // Profile team approvals (JOV-6601 least-privilege owner approval)
 export {
-  insertProfileActionApprovalSchema,
-  insertProfileApprovalEventSchema,
   type NewProfileActionApproval,
   type NewProfileApprovalEvent,
   type ProfileActionApproval,
   type ProfileApprovalEvent,
   profileActionApprovals,
   profileApprovalEvents,
-  selectProfileActionApprovalSchema,
-  selectProfileApprovalEventSchema,
 } from './profile-approvals';
 export {
-  insertProfileInquirySchema,
   type NewProfileInquiry,
   type ProfileInquiry,
   profileInquiries,
-  selectProfileInquirySchema,
 } from './profile-inquiries';
 // Provider-neutral artist search monitoring and issue evidence
 export {
@@ -1174,8 +909,6 @@ export {
 } from './profile-search';
 // Unified public profile surface registry
 export {
-  insertProfileSurfaceSchema,
-  insertProfileSurfaceSourceSchema,
   type NewProfileSurface,
   type NewProfileSurfaceSource,
   type ProfileSurface,
@@ -1186,8 +919,6 @@ export {
   profileSurfaceQualificationEvents,
   profileSurfaceSources,
   profileSurfaces,
-  selectProfileSurfaceSchema,
-  selectProfileSurfaceSourceSchema,
 } from './profile-surfaces';
 export {
   type CreatorAvatarCandidate,
@@ -1210,18 +941,6 @@ export {
   creatorProfileAttributes,
   creatorProfiles,
   type FitScoreBreakdown,
-  insertCreatorAvatarCandidateSchema,
-  insertCreatorClaimInviteSchema,
-  insertCreatorContactAssignmentSchema,
-  insertCreatorContactPersonSchema,
-  insertCreatorContactResponsibilitySchema,
-  insertCreatorContactSchema,
-  insertCreatorDistributionEventSchema,
-  insertCreatorProfileAttributeSchema,
-  insertCreatorProfileSchema,
-  insertProfileOwnershipLogSchema,
-  insertProfilePhotoSchema,
-  insertUserProfileClaimSchema,
   type NewCreatorAvatarCandidate,
   type NewCreatorClaimInvite,
   type NewCreatorContact,
@@ -1240,34 +959,18 @@ export {
   type ProfilePhoto,
   profileOwnershipLog,
   profilePhotos,
-  selectCreatorAvatarCandidateSchema,
-  selectCreatorClaimInviteSchema,
-  selectCreatorContactAssignmentSchema,
-  selectCreatorContactPersonSchema,
-  selectCreatorContactResponsibilitySchema,
-  selectCreatorContactSchema,
-  selectCreatorDistributionEventSchema,
-  selectCreatorProfileAttributeSchema,
-  selectCreatorProfileSchema,
-  selectProfileOwnershipLogSchema,
-  selectProfilePhotoSchema,
-  selectUserProfileClaimSchema,
   // User-profile claims (ownership)
   type UserProfileClaim,
   userProfileClaims,
 } from './profiles';
 // Promo Downloads
 export {
-  insertPromoDownloadEventSchema,
-  insertPromoDownloadSchema,
   type NewPromoDownload,
   type NewPromoDownloadEvent,
   type PromoDownload,
   type PromoDownloadEvent,
   promoDownloadEvents,
   promoDownloads,
-  selectPromoDownloadEventSchema,
-  selectPromoDownloadSchema,
 } from './promo-downloads';
 // Recipient preferences (quiet hours, channels, marketing consent) — JOV-6141
 export {
@@ -1297,13 +1000,6 @@ export { releaseFaceApprovals } from './release-face-approvals';
 export {
   type CustomTaskTelemetry,
   customTaskTelemetry,
-  insertCustomTaskTelemetrySchema,
-  insertReleaseSkillClusterSchema,
-  insertReleaseTaskCatalogSchema,
-  insertReleaseTaskSchema,
-  insertReleaseTaskSnapshotSchema,
-  insertReleaseTaskTemplateItemSchema,
-  insertReleaseTaskTemplateSchema,
   type NewCustomTaskTelemetry,
   type NewReleaseSkillCluster,
   type NewReleaseTask,
@@ -1323,13 +1019,6 @@ export {
   releaseTasks,
   releaseTaskTemplateItems,
   releaseTaskTemplates,
-  selectCustomTaskTelemetrySchema,
-  selectReleaseSkillClusterSchema,
-  selectReleaseTaskCatalogSchema,
-  selectReleaseTaskSchema,
-  selectReleaseTaskSnapshotSchema,
-  selectReleaseTaskTemplateItemSchema,
-  selectReleaseTaskTemplateSchema,
 } from './release-tasks';
 // Revenue Cohorts (IRPAA cohort tags + pre-Jovie baselines) — gh-12141
 export {
@@ -1338,9 +1027,7 @@ export {
   type ArtistRevenueCohort,
   type ArtistRevenueCohortRow,
   artistRevenueCohorts,
-  insertArtistRevenueCohortSchema,
   type NewArtistRevenueCohortRow,
-  selectArtistRevenueCohortSchema,
 } from './revenue-cohorts';
 export {
   type CreatorProfileRider,
@@ -1364,9 +1051,6 @@ export {
   creatorSendingReputation,
   type EmailSendAttribution,
   emailSendAttribution,
-  insertCreatorEmailQuotaSchema,
-  insertCreatorSendingReputationSchema,
-  insertEmailSendAttributionSchema,
   type NewCreatorEmailQuota,
   type NewCreatorSendingReputation,
   type NewEmailSendAttribution,
@@ -1374,9 +1058,6 @@ export {
   type ReleaseEmailMonthlyUsage,
   type ReputationMetadata,
   releaseEmailMonthlyUsage,
-  selectCreatorEmailQuotaSchema,
-  selectCreatorSendingReputationSchema,
-  selectEmailSendAttributionSchema,
 } from './sender';
 // Unclaimed public Jovie links (`/l/{code}`)
 export {
@@ -1392,11 +1073,6 @@ export {
   type DeliveryLogMetadata,
   type EmailSuppression,
   emailSuppressions,
-  insertCategorySubscriptionSchema,
-  insertEmailSuppressionSchema,
-  insertNotificationDeliveryLogSchema,
-  insertUnsubscribeTokenSchema,
-  insertWebhookEventSchema,
   type NewCategorySubscription,
   type NewEmailSuppression,
   type NewNotificationDeliveryLog,
@@ -1405,11 +1081,6 @@ export {
   type NotificationDeliveryLog,
   notificationDeliveryLog,
   type SuppressionMetadata,
-  selectCategorySubscriptionSchema,
-  selectEmailSuppressionSchema,
-  selectNotificationDeliveryLogSchema,
-  selectUnsubscribeTokenSchema,
-  selectWebhookEventSchema,
   type UnsubscribeToken,
   unsubscribeTokens,
   type WebhookEvent,
@@ -1417,9 +1088,7 @@ export {
 } from './suppression';
 // Tasks
 export {
-  insertTaskSchema,
   type NewTask,
-  selectTaskSchema,
   type Task,
   tasks,
 } from './tasks';
@@ -1428,18 +1097,14 @@ export * from './test-account-grants';
 export * from './test-account-leases';
 // Tip Audience (Fan notifications from tips)
 export {
-  insertTipAudienceSchema,
   type NewTipAudienceMember,
-  selectTipAudienceSchema,
   type TipAudienceMember,
   tipAudience,
   tipAudienceSourceEnum,
 } from './tip-audience';
 // Tour (Tour Dates)
 export {
-  insertTourDateSchema,
   type NewTourDate,
-  selectTourDateSchema,
   type TourDate,
   ticketStatusEnum,
   tourDateProviderEnum,
@@ -1450,9 +1115,7 @@ export {
   type InterviewMetadata,
   type InterviewSummaryStructured,
   type InterviewTranscriptEntry,
-  insertUserInterviewSchema,
   type NewUserInterview,
-  selectUserInterviewSchema,
   type UserInterview,
   type UserInterviewStatus,
   userInterviewStatusEnumValues,
@@ -1468,15 +1131,9 @@ export {
   appleWalletPassDevices,
   appleWalletPassRegistrations,
   appleWalletProfilePasses,
-  insertAppleWalletPassDeviceSchema,
-  insertAppleWalletPassRegistrationSchema,
-  insertAppleWalletProfilePassSchema,
   type NewAppleWalletPassDevice,
   type NewAppleWalletPassRegistration,
   type NewAppleWalletProfilePass,
-  selectAppleWalletPassDeviceSchema,
-  selectAppleWalletPassRegistrationSchema,
-  selectAppleWalletProfilePassSchema,
 } from './wallet';
 // Generic Identity ↔ Work facade over the music-specific content tables
 // (JOV-7631; physical renames land with JOV-7323)
@@ -1500,18 +1157,10 @@ export {
 } from './works';
 // YouTube Video Library (channel video sync, metrics, thumbnail history, ISRC links — JOV-5136)
 export {
-  insertYoutubeThumbnailVersionSchema,
-  insertYoutubeVideoMetricSnapshotSchema,
-  insertYoutubeVideoReleaseLinkSchema,
-  insertYoutubeVideoSchema,
   type NewYoutubeThumbnailVersion,
   type NewYoutubeVideo,
   type NewYoutubeVideoMetricSnapshot,
   type NewYoutubeVideoReleaseLink,
-  selectYoutubeThumbnailVersionSchema,
-  selectYoutubeVideoMetricSnapshotSchema,
-  selectYoutubeVideoReleaseLinkSchema,
-  selectYoutubeVideoSchema,
   type YouTubeThumbnailProvenance,
   type YouTubeThumbnailSet,
   type YoutubeThumbnailVersion,

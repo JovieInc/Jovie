@@ -18,6 +18,27 @@ import { evaluateFleetRules } from './pr-fleet-rules.mjs';
 
 export const PR_URL_PLACEHOLDER = '<PR URL, set after open>';
 
+const CODESMITH_FOOTER_OPEN = '<!-- codesmith:footer -->';
+const CODESMITH_FOOTER_CLOSE = '<!-- /codesmith:footer -->';
+
+/**
+ * Placeholder scan only. One complete codesmith footer is bot HTML; the text on
+ * both sides stays in the scan, and so does any other footer shape.
+ * @param {string} text
+ */
+function placeholderProse(text) {
+  const start = text.indexOf(CODESMITH_FOOTER_OPEN);
+  const end = text.indexOf(CODESMITH_FOOTER_CLOSE);
+  if (
+    start < 0 ||
+    end < start ||
+    text.indexOf(CODESMITH_FOOTER_OPEN, start + 1) !== -1 ||
+    text.indexOf(CODESMITH_FOOTER_CLOSE, end + 1) !== -1
+  )
+    return text;
+  return `${text.slice(0, start)}\n${text.slice(end + CODESMITH_FOOTER_CLOSE.length)}`;
+}
+
 /** @param {{ title: string, body: string, labels?: string[], files: Array<{ filename: string, status?: string, patch?: string, previous_filename?: string }>, extra?: string[] }} input */
 export function gate({ title, body, labels = [], files, extra = [] }) {
   const lint = lintPrBody({ body, title, labels, files, evaluateFleetRules });
@@ -33,7 +54,7 @@ export function gate({ title, body, labels = [], files, extra = [] }) {
     ...lint.errors.map(e => e.message),
     ...scanPullRequestMetadata({ title, body }).map(describeHit),
     ...extra,
-    ...[...proseOnly(body).matchAll(/<[^<>\n]{3,}>/g)]
+    ...[...placeholderProse(proseOnly(body)).matchAll(/<[^<>\n]{3,}>/g)]
       .map(m => m[0])
       .filter(
         t =>

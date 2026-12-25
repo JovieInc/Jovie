@@ -204,6 +204,16 @@ def alerts(row: dict | None, now: float, stale_s: float = 3600) -> dict[str, str
         out["open-pr-cap-blocks"] = (
             f"stage open: {row['blocks24h']} confirmed open-PR cap blocks in 24 h (backstop redraft receipts "
             f"{row.get('redraftReceipts24h')}, pr:open {row.get('prOpenBlocks24h')}); agents keep opening into a full backlog")
+    waiting, parked = row.get("greenDraftsWaiting") or [], row.get("greenDraftsParked") or []
+    if waiting:
+        out["green-draft-waiting"] = (
+            f"stage green->ready: {len(waiting)} green draft(s) not released for over 12 h: "
+            f"{', '.join(f'#{n}' for n in waiting[:10])}; land PRs in the full lane or read the skip reason in Auto-Ready Agent Drafts")
+    if parked:
+        out["green-draft-parked"] = (
+            f"stage green->ready: {len(parked)} green draft(s) held only by a park marker for over 12 h: "
+            f"{', '.join(f'#{n}' for n in parked[:10])}; if the PR limit was the only reason, its owner runs "
+            "`pnpm pr:open update N --on-green`, otherwise the park stands")
     if isinstance(row.get("labelledReadyNow"), int) and row["labelledReadyNow"] > 0:
         out["open-pr-cap-not-enforced"] = (
             f"stage open: {row['labelledReadyNow']} open-pr-cap-labelled PR(s) updated in 24 h are non-draft now; the "

@@ -4,9 +4,16 @@ import { TooltipProvider } from '@jovie/ui';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TASK_DATA_TABLE_MULTILINE_CELL_CONTENT_CLASSNAME } from '@/components/features/dashboard/tasks/TaskDataTable';
 import { APP_ROUTES } from '@/constants/routes';
 import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
+import {
+  mockHelperTask,
+  mockJovieTask,
+  mockPitchTask,
+  mockTask,
+  mockTaskTwo,
+} from './tasks-page-client-fixtures';
+import { ShellIndexHarness } from './tasks-shell-index-harness';
 
 const {
   mockRouterPush,
@@ -152,106 +159,6 @@ vi.mock('@jovie/ui', async () => {
   };
 });
 
-const mockTask = {
-  id: 'task-1',
-  taskNumber: 1,
-  creatorProfileId: 'profile-1',
-  title:
-    'Upload final master to distributor with long metadata review and delivery notes',
-  description: 'Document the release handoff and delivery checklist.',
-  status: 'done',
-  priority: 'high',
-  assigneeKind: 'human',
-  assigneeUserId: null,
-  agentType: null,
-  agentStatus: 'approved',
-  agentInput: null,
-  agentOutput: null,
-  agentError: null,
-  dueAt: null,
-  releaseId: 'release-1',
-  releaseTitle: 'QA Release',
-  parentTaskId: null,
-  category: null,
-  scheduledFor: null,
-  startedAt: null,
-  completedAt: new Date('2026-04-01T00:00:00.000Z'),
-  position: 0,
-  sourceTemplateId: null,
-  metadata: null,
-  mutationVersion: 7,
-  createdAt: new Date('2026-04-01T00:00:00.000Z'),
-  updatedAt: new Date('2026-04-01T00:00:00.000Z'),
-} as const;
-
-const mockTaskTwo = {
-  ...mockTask,
-  id: 'task-2',
-  taskNumber: 2,
-  title: 'Confirm final DSP delivery checklist',
-  description: 'Follow up on delivery status and confirm provider approval.',
-  status: 'in_progress',
-  agentStatus: 'drafting',
-  priority: 'medium',
-} as const satisfies TaskView;
-
-const mockJovieTask = {
-  ...mockTask,
-  id: 'task-jovie',
-  taskNumber: 3,
-  title: 'Review release plan in Jovie',
-  description: 'Let Jovie review release positioning.',
-  status: 'todo',
-  agentStatus: 'queued',
-  priority: 'low',
-  assigneeKind: 'jovie',
-  releaseId: null,
-  releaseTitle: null,
-} as const;
-
-const mockPitchTask = {
-  ...mockTask,
-  id: 'task-pitch',
-  taskNumber: 4,
-  title: 'Pitch to Spotify editorial playlists',
-  status: 'todo',
-  agentStatus: 'queued',
-} as const satisfies TaskView;
-
-const mockTaskDescriptionHelper = {
-  title: 'Press Release',
-  intro: [
-    'Start drafting your press release here, or tag @Jovie and ask her to draft a first pass for you.',
-  ],
-  bullets: [
-    'What is being announced',
-    'Why this release matters now',
-    'Release date and key context',
-  ],
-  links: [
-    {
-      label: 'UnitedMasters Promote Tab',
-      href: 'https://support.unitedmasters.com/hc/en-us/articles/4407142673299-How-do-I-promote-my-music-using-UnitedMasters',
-    },
-  ],
-  footer: 'Keep it tight. One page is enough.',
-} as const;
-
-const mockHelperTask = {
-  ...mockTask,
-  id: 'task-helper',
-  taskNumber: 3,
-  title: 'Draft press release',
-  description: null,
-  status: 'todo',
-  priority: 'medium',
-  category: 'Press',
-  sourceTemplateId: 'template-press-release',
-  metadata: {
-    descriptionHelper: mockTaskDescriptionHelper,
-  },
-} as const;
-
 const mockCreateTask = vi.fn();
 const mockDeleteTask = vi.fn();
 const mockUpdateTask = vi.fn();
@@ -267,7 +174,6 @@ let mockBoardQueryIsLoading = false;
 let mockBoardQueryIsError = false;
 let mockViewMode: 'board' | 'list' = 'list';
 let mockViewModeHydrated = true;
-let mockCanShowTaskDocumentAlongsideReleaseSidebar = true;
 let mockReleaseEntityData: {
   readonly id: string;
   readonly title: string;
@@ -307,10 +213,46 @@ function createMockTaskBoardResult(
   };
 }
 
+function queryTaskRow(taskId: string) {
+  return screen.queryByTestId(`task-line-row-${taskId}`);
+}
+
+function revealTaskRow(task: TaskView) {
+  if (queryTaskRow(task.id)) return;
+  const doneToggle = screen.queryByRole('button', { name: /^\d+ Done$/ });
+  if (doneToggle && doneToggle.getAttribute('aria-expanded') !== 'true') {
+    fireEvent.click(doneToggle);
+  }
+}
+
 function openTask(task: TaskView = mockTaskTwo) {
+  revealTaskRow(task);
+  const row = queryTaskRow(task.id);
+  if (!row) throw new Error(`Task row ${task.id} is not rendered`);
   act(() => {
-    getLatestTableProps()?.onRowClick?.(task);
+    fireEvent.click(within(row).getAllByRole('button')[0]!);
   });
+}
+
+function getRenderedTaskIds() {
+  return screen
+    .queryAllByTestId(/^task-line-row-/)
+    .map(row => row.dataset.testid?.replace('task-line-row-', ''));
+}
+
+function getRowMenuItems(task: TaskView) {
+  revealTaskRow(task);
+  const row = queryTaskRow(task.id);
+  if (!row) return [];
+  return within(row)
+    .queryAllByRole('button')
+    .filter(button => button.dataset.menuItemId)
+    .map(button => ({
+      id: button.dataset.menuItemId,
+      label: button.textContent ?? '',
+      destructive: button.dataset.destructive === 'true',
+      onClick: () => fireEvent.click(button),
+    }));
 }
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
@@ -349,10 +291,6 @@ vi.mock('@/hooks/useBreakpoint', () => ({
 
     return false;
   },
-}));
-
-vi.mock('@/hooks/useMediaQuery', () => ({
-  useMediaQuery: () => mockCanShowTaskDocumentAlongsideReleaseSidebar,
 }));
 
 vi.mock('@/components/organisms/table/utils/useViewMode', () => ({
@@ -523,182 +461,39 @@ vi.mock('@/components/organisms/PageShell', async importOriginal => {
   };
 });
 
-vi.mock('@/components/organisms/table', () => ({
-  PAGE_TOOLBAR_MENU_TRIGGER_CLASS: '',
-  PAGE_TOOLBAR_ACTION_BUTTON_CLASS: '',
-  PAGE_TOOLBAR_ACTION_ACTIVE_CLASS: '',
-  PAGE_TOOLBAR_ACTION_ICON_ONLY_BUTTON_CLASS: '',
-  PAGE_TOOLBAR_ICON_CLASS: '',
-  PAGE_TOOLBAR_ICON_STROKE_WIDTH: 1.75,
-  PageToolbarActionButton: ({
-    label,
-    onClick,
-    ariaLabel,
-    disabled,
-    icon,
-    iconOnly,
+vi.mock('@/components/organisms/table', async () =>
+  (await import('./tasks-page-client-table-mock')).createTasksTableMock(
+    mockUnifiedTable
+  )
+);
+
+vi.mock('@/components/features/dashboard/tasks/TaskRowActionMenu', () => ({
+  TaskRowActionMenu: ({
+    items,
   }: {
-    label: React.ReactNode;
-    onClick?: () => void;
-    ariaLabel?: string;
-    disabled?: boolean;
-    icon?: React.ReactNode;
-    iconOnly?: boolean;
+    items: ReadonlyArray<{
+      readonly id?: string;
+      readonly label?: string;
+      readonly destructive?: boolean;
+      readonly onClick?: () => void;
+    }>;
   }) => (
-    <button
-      type='button'
-      onClick={onClick}
-      aria-label={ariaLabel}
-      disabled={disabled}
-    >
-      {icon}
-      {iconOnly ? <span className='sr-only'>{label}</span> : label}
-    </button>
-  ),
-  PageToolbar: ({
-    start,
-    end,
-  }: {
-    start: React.ReactNode;
-    end?: React.ReactNode;
-  }) => (
-    <div>
-      {start}
-      {end}
-    </div>
-  ),
-  ShellListRowButton: ({
-    children,
-    className,
-    isSelected,
-    type = 'button',
-    ...props
-  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-    isSelected?: boolean;
-  }) => (
-    <button
-      type={type}
-      data-shell-list-row='true'
-      data-selected={isSelected ? 'true' : undefined}
-      className={className}
-      {...props}
-    >
-      {children}
-    </button>
-  ),
-  ShellListRowFrame: ({
-    children,
-    className,
-    isSelected,
-    ...props
-  }: React.HTMLAttributes<HTMLDivElement> & {
-    isSelected?: boolean;
-  }) => (
-    <div
-      data-shell-list-row='true'
-      data-selected={isSelected ? 'true' : undefined}
-      className={className}
-      {...props}
-    >
-      {children}
-    </div>
-  ),
-  TableEmptyState: ({
-    heading,
-    description,
-    action,
-    secondaryAction,
-  }: {
-    heading: string;
-    description?: string;
-    action?:
-      | { label: string; onClick: () => void }
-      | { label: string; href: string };
-    secondaryAction?:
-      | { label: string; onClick: () => void }
-      | { label: string; href: string };
-  }) => (
-    <div>
-      <p>{heading}</p>
-      {description ? <p>{description}</p> : null}
-      {action ? (
-        'href' in action ? (
-          <a href={action.href}>{action.label}</a>
-        ) : (
-          <button type='button' onClick={action.onClick}>
-            {action.label}
+    <div data-testid='task-row-action-menu'>
+      {items
+        .filter(item => item.id && item.label)
+        .map(item => (
+          <button
+            key={item.id}
+            type='button'
+            data-menu-item-id={item.id}
+            data-destructive={item.destructive ? 'true' : undefined}
+            onClick={item.onClick}
+          >
+            {item.label}
           </button>
-        )
-      ) : null}
-      {secondaryAction ? (
-        'href' in secondaryAction ? (
-          <a href={secondaryAction.href}>{secondaryAction.label}</a>
-        ) : (
-          <button type='button' onClick={secondaryAction.onClick}>
-            {secondaryAction.label}
-          </button>
-        )
-      ) : null}
+        ))}
     </div>
   ),
-  UnifiedTable: (props: {
-    minWidth?: string;
-    containerClassName?: string;
-    isLoading?: boolean;
-  }) => {
-    mockUnifiedTable(props);
-    return (
-      <div
-        data-testid='tasks-table'
-        data-min-width={props.minWidth ?? ''}
-        data-container-class-name={props.containerClassName ?? ''}
-        data-loading={props.isLoading ? 'true' : 'false'}
-      />
-    );
-  },
-  TableRowOverflowTrigger: ({
-    ariaLabel = 'More actions',
-    disabled,
-    onClick,
-    children,
-    ...props
-  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-    ariaLabel?: string;
-    visibility?: string;
-  }) => (
-    <button
-      type='button'
-      aria-label={ariaLabel}
-      disabled={disabled}
-      onClick={onClick}
-      {...props}
-    >
-      {children}
-    </button>
-  ),
-  TableRowActionBar: ({
-    actions,
-    overflowAriaLabel = 'More actions',
-  }: {
-    actions?: readonly {
-      id: string;
-      label: string;
-      onClick?: () => void;
-    }[];
-    overflowAriaLabel?: string;
-  }) => (
-    <div data-testid='table-row-action-bar'>
-      {(actions ?? []).map(action => (
-        <button key={action.id} type='button' onClick={action.onClick}>
-          {action.label}
-        </button>
-      ))}
-      <button type='button' aria-label={overflowAriaLabel}>
-        More
-      </button>
-    </div>
-  ),
-  convertContextMenuItems: vi.fn(() => []),
 }));
 
 vi.mock('@/components/atoms/table-action-menu/TableActionMenu', () => ({
@@ -717,7 +512,6 @@ import {
   HeaderActionsProvider,
   useOptionalHeaderActions,
 } from '@/contexts/HeaderActionsContext';
-import { segmentedAccessibleName } from '@/tests/utils/accessible-name';
 
 const { TasksPageClient } = await import(
   '@/components/features/dashboard/tasks/TasksPageClient'
@@ -780,27 +574,6 @@ function renderPageInActivity() {
   );
 }
 
-function getLatestTableProps() {
-  return mockUnifiedTable.mock.calls.at(-1)?.[0] as
-    | {
-        readonly data?: ReadonlyArray<TaskView>;
-        readonly columns?: ReadonlyArray<{
-          readonly id?: string;
-          readonly meta?: { readonly cellContentClassName?: string };
-        }>;
-        readonly onRowClick?: (task: TaskView) => void;
-        readonly isRowSelected?: (task: TaskView, index: number) => boolean;
-        readonly getRowClassName?: (task: TaskView, index: number) => string;
-        readonly getContextMenuItems?: (task: TaskView) => ReadonlyArray<{
-          readonly id?: string;
-          readonly label?: string;
-          readonly destructive?: boolean;
-          readonly onClick?: () => void;
-        }>;
-      }
-    | undefined;
-}
-
 // The page warms the editor before a person can open a task.
 await preloadRichTextEditor();
 
@@ -836,7 +609,6 @@ describe('TasksPageClient', () => {
     mockBoardQueryIsError = false;
     mockViewMode = 'list';
     mockViewModeHydrated = true;
-    mockCanShowTaskDocumentAlongsideReleaseSidebar = true;
     mockReleaseEntityData = { id: 'release-1', title: 'QA Release' };
     mockReleaseEntityIsError = false;
     mockReleaseEntityIsLoading = false;
@@ -845,6 +617,122 @@ describe('TasksPageClient', () => {
   afterEach(() => {
     vi.clearAllTimers();
     vi.useRealTimers();
+  });
+
+  describe('sidebar index (JOV-17988)', () => {
+    it.each([
+      ['open', { state: 'open', isMobile: false }, 'sidebar-index', 3],
+      ['folded', { state: 'closed', isMobile: false }, 'document', 0],
+      ['on a phone', { state: 'open', isMobile: true }, 'document', 0],
+    ] as const)(
+      'with the sidebar %s, places the open task list',
+      (_label, sidebar, layout, sidebarRows) => {
+        mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];
+        render(
+          <ShellIndexHarness sidebar={sidebar}>
+            <TasksPageClient />
+          </ShellIndexHarness>
+        );
+        openTask(mockTaskTwo);
+        const pane = screen.getByTestId('task-list-pane');
+        const rows = (root: HTMLElement) =>
+          within(root).queryAllByTestId(/^task-line-row-/);
+        expect(pane).toHaveAttribute('data-layout', layout);
+        expect(rows(pane)).toHaveLength(3 - sidebarRows);
+        expect(rows(screen.getByTestId('shell-index'))).toHaveLength(
+          sidebarRows
+        );
+        expect(
+          within(screen.getByTestId('task-document-pane')).getByRole('article')
+        ).toHaveAccessibleName(mockTaskTwo.title);
+      }
+    );
+  });
+
+  describe('sidebar index always on (JOV-17988, Dec 24)', () => {
+    const openSidebar = { state: 'open', isMobile: false } as const;
+    const shellPage = () => (
+      <ShellIndexHarness sidebar={openSidebar}>
+        <TasksPageClient />
+      </ShellIndexHarness>
+    );
+    const index = () => screen.getByTestId('shell-index');
+    const documentTitle = () =>
+      within(screen.getByTestId('task-document-pane')).getByRole('article');
+    const indexRowIds = () =>
+      within(index())
+        .queryAllByTestId(/^task-line-row-/)
+        .map(row => row.dataset.testid?.replace('task-line-row-', ''));
+
+    it('opens the first task as the document with the list in the sidebar and no Back', () => {
+      mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];
+      render(shellPage());
+
+      const [firstId] = indexRowIds();
+      const first = mockTasksData.find(task => task.id === firstId);
+      expect(screen.getByTestId('task-list-pane')).toHaveAttribute(
+        'data-layout',
+        'sidebar-index'
+      );
+      expect(documentTitle()).toHaveAccessibleName(first?.title);
+      expect(
+        within(screen.getByTestId('task-document-pane')).queryByRole('button', {
+          name: 'Back',
+        })
+      ).not.toBeInTheDocument();
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(documentTitle()).toHaveAccessibleName(first?.title);
+    });
+
+    it('keeps a chosen task when the list changes and when the filter hides it', () => {
+      mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];
+      const view = render(shellPage());
+      const chosen = mockTasksData.find(
+        task => task.id === indexRowIds().at(-1)
+      );
+      if (!chosen) throw new Error('No last row');
+      openTask(chosen);
+      mockTasksData = [...mockTasksData];
+      view.rerender(shellPage());
+      expect(documentTitle()).toHaveAccessibleName(chosen.title);
+
+      const filter = within(index()).getByLabelText('Filter Tasks');
+      fireEvent.change(filter, { target: { value: 'zzz no match' } });
+      expect(within(index()).getByRole('status')).toHaveTextContent(
+        'No tasks match “zzz no match”'
+      );
+      expect(documentTitle()).toHaveAccessibleName(chosen.title);
+      fireEvent.keyDown(filter, { key: 'Escape' });
+      expect(filter).toHaveValue('');
+      fireEvent.keyDown(filter, { key: 'Escape' });
+      expect(documentTitle()).toHaveAccessibleName(chosen.title);
+    });
+
+    it('opens the row that takes a removed task’s place', () => {
+      mockTasksData = [mockTaskTwo, mockPitchTask, mockJovieTask];
+      const view = render(shellPage());
+      const [firstId, secondId] = indexRowIds();
+      mockTasksData = mockTasksData.filter(task => task.id !== firstId);
+      view.rerender(shellPage());
+      expect(documentTitle()).toHaveAccessibleName(
+        mockTasksData.find(task => task.id === secondId)?.title
+      );
+    });
+
+    it('shows a true empty state in the sidebar and the page with no tasks', () => {
+      mockTasksData = [];
+      mockListQueryData = [];
+      render(shellPage());
+
+      expect(within(index()).getByRole('status')).toHaveTextContent(
+        'No open tasks'
+      );
+      expect(within(index()).getByLabelText('Filter Tasks')).toBeVisible();
+      expect(screen.getByText('Your task list is empty')).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('task-document-pane')
+      ).not.toBeInTheDocument();
+    });
   });
 
   it('renders a single unified filter menu button in the toolbar', () => {
@@ -867,6 +755,21 @@ describe('TasksPageClient', () => {
     expect(mockRouterPush).toHaveBeenCalledWith(APP_ROUTES.RELEASES);
   });
 
+  it('says Jovie has the work instead of calling the list empty', () => {
+    mockTasksData = [mockJovieTask];
+    mockListQueryData = [mockJovieTask];
+
+    renderPage();
+
+    expect(
+      screen.queryByText('Your task list is empty')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Jovie is doing, 1' })
+    ).toBeInTheDocument();
+    expect(getRenderedTaskIds()).toEqual(['task-jovie']);
+  });
+
   it('keeps release detail loading disabled until a release context is opened', () => {
     renderPage();
 
@@ -884,8 +787,8 @@ describe('TasksPageClient', () => {
     renderPage();
 
     expect(screen.getByTestId('tasks-board')).toBeInTheDocument();
-    expect(screen.queryByTestId('tasks-table')).not.toBeInTheDocument();
-    expect(screen.getByTestId('task-document-pane')).toHaveClass('hidden');
+    expect(screen.queryByTestId('task-sectioned-list')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('task-document-pane')).not.toBeInTheDocument();
     expect(screen.getByTestId('task-list-pane').parentElement).toHaveClass(
       'lg:grid-cols-1'
     );
@@ -899,73 +802,48 @@ describe('TasksPageClient', () => {
     );
   });
 
-  it('keeps the assignee chip on a board filtered to Jovie', () => {
+  it('keeps the assignee chip on a board with both assignees', () => {
     mockViewMode = 'board';
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
     renderPage();
 
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    );
-
     expect(screen.getByTestId('tasks-board')).toHaveAttribute(
       'data-show-assignee-chip',
       'true'
     );
+    expect(
+      screen.getByTestId('mock-board-card-task-jovie')
+    ).toBeInTheDocument();
   });
 
-  it('uses board data for subview counts when the list query is not loaded', () => {
+  it('uses board data for the open task count when the list query is not loaded', () => {
     mockViewMode = 'board';
     mockListQueryData = undefined;
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
     renderPage();
 
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Me', '2'),
-      })
-    ).toHaveAttribute('aria-selected', 'true');
-    expect(
-      screen.getByRole('tab', { name: segmentedAccessibleName('All', '3') })
+      within(screen.getByTestId('tasks-workspace-subheader')).getByText(
+        '2 Open Tasks'
+      )
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    ).toBeInTheDocument();
-
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    );
-
-    expect(
-      screen.getByTestId('mock-board-card-task-jovie')
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId('mock-board-card-task-1')
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId('mock-board-card-task-2')
-    ).not.toBeInTheDocument();
+    for (const id of ['task-1', 'task-2', 'task-jovie']) {
+      expect(screen.getByTestId(`mock-board-card-${id}`)).toBeInTheDocument();
+    }
   });
 
-  it('renders an empty task document shell on desktop list mode before selection', () => {
+  it('shows one full-width list and no second pane before a task is chosen', () => {
     renderPage();
 
-    expect(screen.getByTestId('task-document-pane')).toBeVisible();
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
-    expect(screen.getByTestId('task-document-empty-state')).toHaveTextContent(
-      'Choose a task from the list to view its details.'
+    expect(screen.queryByTestId('task-document-pane')).not.toBeInTheDocument();
+    expect(screen.queryByText('No Task Selected')).not.toBeInTheDocument();
+    expect(screen.getByTestId('task-list-pane')).toHaveAttribute(
+      'data-layout',
+      'list'
     );
-    expect(
-      screen.queryByText('Pick A Task From The List To See What It Needs.')
-    ).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
   });
 
@@ -982,133 +860,177 @@ describe('TasksPageClient', () => {
     );
   });
 
-  it('filters desktop tasks through the assignee subview tabs', () => {
+  it('splits desktop tasks into Yours, Jovie is doing and a quiet done line', () => {
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
     renderPage();
 
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Me', '2'),
+      within(screen.getByTestId('task-section-yours')).getByRole('heading', {
+        name: 'Yours, 1',
       })
-    ).toHaveAttribute('aria-selected', 'true');
-    expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
-      'task-2',
-      'task-1',
-    ]);
-
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    );
-
-    const tableProps = mockUnifiedTable.mock.calls.at(-1)?.[0] as
-      | {
-          readonly data?: ReadonlyArray<typeof mockTask>;
-        }
-      | undefined;
-
+    ).toBeInTheDocument();
     expect(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
+      within(screen.getByTestId('task-section-jovie')).getByRole('heading', {
+        name: 'Jovie is doing, 1',
       })
-    ).toHaveAttribute('aria-selected', 'true');
-    expect(tableProps?.data?.map(task => task.id)).toEqual(['task-jovie']);
+    ).toBeInTheDocument();
+    expect(getRenderedTaskIds()).toEqual(['task-2', 'task-jovie']);
+
+    const doneToggle = screen.getByRole('button', { name: '1 Done' });
+    expect(doneToggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(doneToggle);
+
+    expect(doneToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(getRenderedTaskIds()).toEqual(['task-2', 'task-jovie', 'task-1']);
   });
 
   it('keeps canonical desktop unselected until the user opens a task', () => {
     renderPage();
 
-    expect(screen.getByTestId('task-document-pane')).toBeInTheDocument();
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
+    expect(screen.queryByTestId('task-document-pane')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
 
-    act(() => {
-      getLatestTableProps()?.onRowClick?.(mockTaskTwo);
-    });
+    openTask(mockTaskTwo);
 
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
-    expect(screen.getByTestId('task-list-pane').parentElement).toHaveClass(
-      'lg:grid-cols-[minmax(24rem,28rem)_minmax(0,1fr)]'
+    expect(screen.getByTestId('task-list-pane')).toHaveAttribute(
+      'data-layout',
+      'document'
     );
   });
 
-  it('lets the shared table row own task interaction state', () => {
+  it('collapses the list to a narrow left column and makes the task the wide document', () => {
     renderPage();
 
-    expect(getLatestTableProps()?.isRowSelected?.(mockTaskTwo, 0)).toBe(false);
+    openTask(mockTaskTwo);
+
+    const list = screen.getByTestId('task-list-pane');
+    const documentPane = screen.getByTestId('task-document-pane');
+    expect(list).toHaveAttribute('data-task-list-density', 'narrow');
+    expect(list).toHaveClass(
+      'w-(--tasks-list-pane-width)',
+      'flex-none',
+      'border-r'
+    );
+    expect(documentPane).toHaveClass('flex-1');
+    expect(documentPane).not.toHaveClass('absolute');
+    expect(documentPane.className).not.toMatch(/shadow-popover|right-2|w-96/);
+    expect(list.compareDocumentPosition(documentPane)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
     expect(
-      getLatestTableProps()?.getRowClassName?.(mockTaskTwo, 0)
-    ).not.toContain('!bg-transparent');
-
-    act(() => {
-      getLatestTableProps()?.onRowClick?.(mockTaskTwo);
-    });
-
-    expect(getLatestTableProps()?.isRowSelected?.(mockTaskTwo, 0)).toBe(true);
+      within(documentPane).getByRole('article', { name: mockTaskTwo.title })
+    ).toHaveClass('max-w-(--tasks-document-reading-width)');
+    expect(queryTaskRow(mockTaskTwo.id)).toBeInTheDocument();
   });
 
-  it('resets the canonical detail selection when subview filters exclude the selected task', () => {
+  it('restores the full list, its scroll and focus when Back closes the document', async () => {
+    vi.useFakeTimers();
+    mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
+    renderPage();
+
+    const list = screen.getByTestId('task-list-pane');
+    list.scrollTop = 240;
+    openTask(mockTaskTwo);
+    list.scrollTop = 0;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    await act(async () => {
+      vi.advanceTimersByTime(32);
+    });
+    expect(screen.getByTestId('task-list-pane')).toHaveAttribute(
+      'data-layout',
+      'list'
+    );
+    expect(screen.getByTestId('task-list-pane').scrollTop).toBe(240);
+    expect(document.activeElement).toBe(
+      within(
+        screen.getByTestId(`task-line-row-${mockTaskTwo.id}`)
+      ).getAllByRole('button')[0]
+    );
+    expect(screen.queryByTestId('task-document-pane')).not.toBeInTheDocument();
+  });
+
+  it('lets the shared row frame own task selection state', () => {
+    renderPage();
+
+    const row = screen.getByTestId('task-line-row-task-2');
+    expect(row).not.toHaveAttribute('data-selected');
+
+    openTask(mockTaskTwo);
+
+    expect(screen.getByTestId('task-line-row-task-2')).toHaveAttribute(
+      'data-selected',
+      'true'
+    );
+  });
+
+  it('resets the canonical detail selection when the assignee filter excludes the selected task', () => {
     mockTasksData = [mockTaskTwo, mockJovieTask];
 
     renderPage();
 
-    act(() => {
-      getLatestTableProps()?.onRowClick?.(mockTaskTwo);
-    });
+    openTask(mockTaskTwo);
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
 
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    );
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /Jovie/ }));
 
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
-    expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
-      'task-jovie',
-    ]);
+    expect(getRenderedTaskIds()).toEqual(['task-jovie']);
   });
 
-  it('keeps all assignee subviews wired in the canonical workspace', () => {
-    mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
+  it('folds old release tasks into one line per release, apart from this week', () => {
+    const oldRelease = {
+      releaseId: 'release-old',
+      releaseTitle: 'Paper Satellites',
+      releaseDate: new Date('2024-05-02T00:00:00.000Z'),
+      releaseArtworkUrl: null,
+    } as const;
+    mockTasksData = [
+      mockTaskTwo,
+      { ...mockTaskTwo, id: 'old-1', title: 'Pitch old single', ...oldRelease },
+      {
+        ...mockTaskTwo,
+        id: 'old-2',
+        title: 'Clear old credits',
+        ...oldRelease,
+      },
+    ];
 
     renderPage();
 
-    expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
-      'task-2',
-      'task-1',
-    ]);
+    expect(getRenderedTaskIds()).toEqual(['task-2']);
+    const releaseLine = screen.getByTestId('task-older-release-release-old');
+    expect(releaseLine).toHaveTextContent('Paper Satellites');
+    expect(releaseLine).toHaveTextContent('2 May 2024');
+    expect(releaseLine).toHaveTextContent('2 left');
+    expect(releaseLine).toHaveAttribute('aria-expanded', 'false');
 
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Me', '2'),
-      })
-    );
-    expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
-      'task-2',
-      'task-1',
-    ]);
+    fireEvent.click(releaseLine);
 
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    );
-    expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
-      'task-jovie',
-    ]);
+    expect(releaseLine).toHaveAttribute('aria-expanded', 'true');
+    expect(getRenderedTaskIds()).toEqual(['task-2', 'old-1', 'old-2']);
+  });
 
-    fireEvent.mouseDown(
-      screen.getByRole('tab', { name: segmentedAccessibleName('All', '3') })
-    );
-    expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
-      'task-jovie',
-      'task-2',
-      'task-1',
-    ]);
+  it('shows at most 8 of Yours before Show all', () => {
+    mockTasksData = Array.from({ length: 11 }, (_, index) => ({
+      ...mockTaskTwo,
+      id: `yours-${index}`,
+      title: `Task ${index}`,
+      position: index,
+    }));
+
+    renderPage();
+
+    expect(getRenderedTaskIds()).toHaveLength(8);
+    fireEvent.click(screen.getByRole('button', { name: 'Show All 11' }));
+    expect(getRenderedTaskIds()).toHaveLength(11);
+    expect(
+      screen.queryByRole('button', { name: /^Show All/ })
+    ).not.toBeInTheDocument();
   });
 
   it('renders the task title editor as a textarea for wrapping document headings', () => {
@@ -1181,24 +1103,12 @@ describe('TasksPageClient', () => {
 
   it('renders separate list and document scroll regions on desktop', () => {
     renderPage();
+    openTask();
 
-    expect(screen.getByTestId('task-list-pane')).toBeInTheDocument();
+    expect(screen.getByTestId('task-list-pane')).toHaveClass('overflow-y-auto');
     expect(
       screen.getByTestId('task-document-scroll-region')
     ).toBeInTheDocument();
-  });
-
-  it('pins the tasks table to the pane width instead of inheriting a wider table minimum', () => {
-    renderPage();
-
-    expect(screen.getByTestId('tasks-table')).toHaveAttribute(
-      'data-min-width',
-      '100%'
-    );
-    expect(screen.getByTestId('tasks-table')).toHaveAttribute(
-      'data-container-class-name',
-      'h-full overflow-y-auto overflow-x-hidden pb-2 pt-0.5'
-    );
   });
 
   it('keeps one shared loading canvas through the responsive-layout handoff', () => {
@@ -1210,7 +1120,7 @@ describe('TasksPageClient', () => {
     expect(
       screen.getByTestId('task-workspace-loading-rows')
     ).toBeInTheDocument();
-    expect(mockUnifiedTable).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('task-sectioned-list')).not.toBeInTheDocument();
   });
 
   it('does not fetch or swap canvas composition before saved view mode resolves', () => {
@@ -1238,10 +1148,7 @@ describe('TasksPageClient', () => {
     const workspace = screen.getByTestId('tasks-workspace');
     expect(workspace).toHaveAttribute('data-interactive-ready', 'false');
 
-    expect(screen.getByTestId('tasks-table')).toHaveAttribute(
-      'data-loading',
-      'false'
-    );
+    expect(screen.getByTestId('task-sectioned-list')).toBeInTheDocument();
     expect(
       screen.queryByTestId('task-workspace-loading-rows')
     ).not.toBeInTheDocument();
@@ -1255,10 +1162,7 @@ describe('TasksPageClient', () => {
 
     renderPage();
 
-    expect(screen.getByTestId('tasks-table')).toHaveAttribute(
-      'data-loading',
-      'false'
-    );
+    expect(screen.getByTestId('task-sectioned-list')).toBeInTheDocument();
     expect(
       screen.queryByTestId('task-workspace-loading-rows')
     ).not.toBeInTheDocument();
@@ -1299,8 +1203,7 @@ describe('TasksPageClient', () => {
     expect(mockRefetchTasks).toHaveBeenCalledTimes(1);
   });
 
-  it('hides the task document when the right panel opens on constrained desktop widths', () => {
-    mockCanShowTaskDocumentAlongsideReleaseSidebar = false;
+  it('replaces the task panel with the release panel, never both', () => {
     renderPage();
     openTask();
 
@@ -1310,8 +1213,13 @@ describe('TasksPageClient', () => {
       'profile-1',
       'release-1'
     );
-    expect(screen.getByTestId('task-document-pane')).toHaveClass('hidden');
-    expect(screen.getByTestId('tasks-table')).toBeInTheDocument();
+    expect(screen.queryByTestId('task-document-pane')).not.toBeInTheDocument();
+    expect(screen.getByTestId('task-sectioned-list')).toBeInTheDocument();
+
+    openTask();
+
+    expect(screen.getByTestId('task-document-pane')).toBeInTheDocument();
+    expect(mockRegisterRightPanel).toHaveBeenLastCalledWith(null);
   });
 
   it('registers the release side panel from the selected task document', () => {
@@ -1329,6 +1237,51 @@ describe('TasksPageClient', () => {
     // A page render with the same selection must reuse the panel element.
     rerenderPage(view);
     expect(mockRegisterRightPanel.mock.calls.at(-1)?.[0]).toBe(panel);
+  });
+
+  it("chooses the row whose release opens, so the panel never shows another row's release", () => {
+    const otherReleaseTask = {
+      ...mockTask,
+      releaseId: 'release-2',
+      releaseTitle: 'Other Release',
+    } as const satisfies TaskView;
+    mockTasksData = [otherReleaseTask, mockTaskTwo];
+    renderPage();
+    openTask(mockTaskTwo);
+
+    const openRelease = getRowMenuItems(otherReleaseTask).find(
+      item => item.id === 'open-release'
+    );
+    expect(openRelease).toBeDefined();
+    act(() => {
+      openRelease?.onClick();
+    });
+
+    expect(mockUseReleaseEntityQuery).toHaveBeenLastCalledWith(
+      'profile-1',
+      'release-2'
+    );
+    const rowButton = (task: TaskView) =>
+      queryTaskRow(task.id)?.querySelector('button[aria-current]') ?? null;
+    expect(rowButton(otherReleaseTask)).not.toBeNull();
+    expect(rowButton(mockTaskTwo)).toBeNull();
+    expect(screen.queryByTestId('task-document-pane')).not.toBeInTheDocument();
+  });
+
+  it('closes the release panel once its row is no longer chosen', () => {
+    renderPage();
+    openTask(mockTask);
+    fireEvent.click(screen.getByRole('button', { name: 'QA Release' }));
+    expect(mockUseReleaseEntityQuery).toHaveBeenLastCalledWith(
+      'profile-1',
+      'release-1'
+    );
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(mockUseReleaseEntityQuery).toHaveBeenLastCalledWith('profile-1', '');
+    expect(mockRegisterRightPanel.mock.calls.at(-1)?.[0]).toBeNull();
   });
 
   it.each([
@@ -1844,6 +1797,7 @@ describe('TasksPageClient', () => {
 
   it('renders previous and next task navigation controls', () => {
     renderPage();
+    fireEvent.click(screen.getByRole('button', { name: '1 Done' }));
     openTask();
 
     expect(
@@ -1887,16 +1841,18 @@ describe('TasksPageClient', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('opts the task title cell into multiline row content', () => {
+  it('keeps every task row to one line at one height', () => {
+    mockTasksData = [
+      mockTaskTwo,
+      { ...mockTaskTwo, id: 'long', title: 'A very long title '.repeat(20) },
+    ];
     renderPage();
 
-    const titleColumn = getLatestTableProps()?.columns?.find(
-      column => column.id === 'title'
-    );
-
-    expect(titleColumn?.meta?.cellContentClassName).toBe(
-      TASK_DATA_TABLE_MULTILINE_CELL_CONTENT_CLASSNAME
-    );
+    for (const id of ['task-2', 'long']) {
+      const row = screen.getByTestId(`task-line-row-${id}`);
+      expect(row).toHaveClass('h-9');
+      expect(row).not.toHaveTextContent(/J-\d/);
+    }
   });
 
   it('promotes the toolbar into create mode when new task is triggered', () => {
@@ -1928,19 +1884,9 @@ describe('TasksPageClient', () => {
   it('adds a destructive delete action to the task context menu', () => {
     renderPage();
 
-    const tableProps = mockUnifiedTable.mock.calls.at(-1)?.[0] as
-      | {
-          getContextMenuItems?: (task: typeof mockTaskTwo) => ReadonlyArray<{
-            readonly id: string;
-            readonly label?: string;
-            readonly destructive?: boolean;
-          }>;
-        }
-      | undefined;
-
-    const deleteItem = tableProps
-      ?.getContextMenuItems?.(mockTaskTwo)
-      ?.find(item => item.id === 'delete-task');
+    const deleteItem = getRowMenuItems(mockTaskTwo).find(
+      item => item.id === 'delete-task'
+    );
 
     expect(deleteItem).toMatchObject({
       id: 'delete-task',
@@ -1953,9 +1899,9 @@ describe('TasksPageClient', () => {
     mockTasksData = [mockTask, mockPitchTask];
     renderPage();
 
-    const pitchItem = getLatestTableProps()
-      ?.getContextMenuItems?.(mockPitchTask)
-      ?.find(item => item.id === 'generate-pitch');
+    const pitchItem = getRowMenuItems(mockPitchTask).find(
+      item => item.id === 'generate-pitch'
+    );
     expect(pitchItem).toMatchObject({ label: 'Generate Pitch' });
 
     act(() => {
@@ -1976,11 +1922,11 @@ describe('TasksPageClient', () => {
       ...mockPitchTask,
     };
     mockTasksData = [mockTask, pitchTask];
-    renderPage();
+    const view = renderPage();
 
-    const pitchItem = getLatestTableProps()
-      ?.getContextMenuItems?.(pitchTask)
-      ?.find(item => item.id === 'generate-pitch');
+    const pitchItem = getRowMenuItems(pitchTask).find(
+      item => item.id === 'generate-pitch'
+    );
     expect(pitchItem).toBeDefined();
 
     pitchTask.releaseId = null;
@@ -1993,28 +1939,18 @@ describe('TasksPageClient', () => {
       'Link a release to generate its pitch.'
     );
     expect(mockOpenChatWithPrompt).not.toHaveBeenCalled();
+    rerenderPage(view);
     expect(
-      getLatestTableProps()
-        ?.getContextMenuItems?.(pitchTask)
-        ?.some(item => item.id === 'generate-pitch')
+      getRowMenuItems(pitchTask).some(item => item.id === 'generate-pitch')
     ).toBe(false);
   });
 
   it('opens a confirmation dialog before deleting a task from the context menu', () => {
     renderPage();
 
-    const tableProps = mockUnifiedTable.mock.calls.at(-1)?.[0] as
-      | {
-          getContextMenuItems?: (task: typeof mockTaskTwo) => ReadonlyArray<{
-            readonly id: string;
-            readonly onClick?: () => void;
-          }>;
-        }
-      | undefined;
-
-    const deleteItem = tableProps
-      ?.getContextMenuItems?.(mockTaskTwo)
-      ?.find(item => item.id === 'delete-task');
+    const deleteItem = getRowMenuItems(mockTaskTwo).find(
+      item => item.id === 'delete-task'
+    );
 
     act(() => {
       deleteItem?.onClick?.();
@@ -2035,18 +1971,9 @@ describe('TasksPageClient', () => {
   it('does not delete a task when the confirmation dialog is cancelled', () => {
     renderPage();
 
-    const tableProps = mockUnifiedTable.mock.calls.at(-1)?.[0] as
-      | {
-          getContextMenuItems?: (task: typeof mockTaskTwo) => ReadonlyArray<{
-            readonly id: string;
-            readonly onClick?: () => void;
-          }>;
-        }
-      | undefined;
-
-    const deleteItem = tableProps
-      ?.getContextMenuItems?.(mockTaskTwo)
-      ?.find(item => item.id === 'delete-task');
+    const deleteItem = getRowMenuItems(mockTaskTwo).find(
+      item => item.id === 'delete-task'
+    );
 
     act(() => {
       deleteItem?.onClick?.();
@@ -2062,8 +1989,9 @@ describe('TasksPageClient', () => {
 
   it('supports j and k keyboard navigation across visible tasks', () => {
     renderPage();
+    fireEvent.click(screen.getByRole('button', { name: '1 Done' }));
 
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'j' });
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
@@ -2250,15 +2178,13 @@ describe('TasksPageClient', () => {
   it('closes the canonical task detail with Escape from the ambient task surface', () => {
     renderPage();
 
-    act(() => {
-      getLatestTableProps()?.onRowClick?.(mockTaskTwo);
-    });
+    openTask(mockTaskTwo);
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
 
     fireEvent.keyDown(window, { key: 'Escape' });
 
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
-    expect(screen.getByText('No Task Selected')).toBeInTheDocument();
+    expect(screen.queryByTestId('task-document-pane')).not.toBeInTheDocument();
   });
 
   it('keeps task keyboard navigation out of text editors', () => {
@@ -2278,7 +2204,7 @@ describe('TasksPageClient', () => {
     renderPage();
 
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
-    expect(screen.getByTestId('mobile-task-list')).toBeInTheDocument();
+    expect(screen.getByTestId('task-sectioned-list')).toBeInTheDocument();
   });
 
   it('keeps a create-task affordance visible below the desktop breakpoint', () => {
@@ -2297,77 +2223,63 @@ describe('TasksPageClient', () => {
     renderPage();
 
     expect(
-      within(screen.getByTestId('mobile-task-list')).getByText('Assigned To Me')
+      within(screen.getByTestId('task-section-yours')).getByRole('heading', {
+        name: 'Yours, 1',
+      })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('combobox', { name: 'Filter Tasks' })
     ).not.toBeInTheDocument();
+    expect(screen.getByTestId('task-line-row-task-2')).toHaveAttribute(
+      'data-shell-list-row',
+      'true'
+    );
 
-    const firstMobileRow = screen.getAllByTestId('mobile-task-row')[0]!;
-    expect(firstMobileRow).toHaveAttribute('data-shell-list-row', 'true');
-
-    fireEvent.click(firstMobileRow);
+    openTask(mockTaskTwo);
 
     expect(screen.getByLabelText('Task Title')).toBeInTheDocument();
   });
 
-  it('filters mobile task scopes without opening a detail pane', () => {
+  it('opens done work on mobile from one quiet line without opening a detail pane', () => {
     mockIsXlUp = false;
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
     renderPage();
 
-    fireEvent.mouseDown(
-      screen.getByRole('tab', { name: segmentedAccessibleName('All', '3') })
-    );
-
-    expect(screen.getAllByTestId('mobile-task-row')).toHaveLength(3);
-
-    fireEvent.click(
-      screen.getByRole('button', { name: segmentedAccessibleName('Open', '2') })
-    );
-    expect(screen.getAllByTestId('mobile-task-row')).toHaveLength(2);
-    expect(screen.getByText(mockTaskTwo.title)).toBeInTheDocument();
-    expect(screen.getByText(mockJovieTask.title)).toBeInTheDocument();
+    expect(getRenderedTaskIds()).toEqual(['task-2', 'task-jovie']);
     expect(screen.queryByText(mockTask.title)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: segmentedAccessibleName('Closed', '1'),
-      })
-    );
-    expect(screen.getAllByTestId('mobile-task-row')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: '1 Done' }));
+
+    expect(getRenderedTaskIds()).toEqual(['task-2', 'task-jovie', 'task-1']);
     expect(screen.getByText(mockTask.title)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
   });
 
-  it('keeps mobile assignee subviews and detail layout disjoint in the canonical workspace', () => {
+  it('opens a task on mobile as its own page with Back at the top left', () => {
     mockIsXlUp = false;
     mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
 
     renderPage();
 
-    fireEvent.mouseDown(
-      screen.getByRole('tab', {
-        name: segmentedAccessibleName('Assigned To Jovie', '1'),
-      })
-    );
-
-    expect(screen.getAllByTestId('mobile-task-row')).toHaveLength(1);
-    expect(screen.getByText(mockJovieTask.title)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('mobile-task-row'));
+    openTask(mockJovieTask);
 
     expect(screen.getByLabelText('Task Title')).toHaveValue(
       mockJovieTask.title
     );
     expect(screen.getByTestId('task-list-pane')).toHaveClass('hidden');
-    expect(screen.getByTestId('task-document-pane')).toHaveClass('flex');
+    expect(screen.getByTestId('task-document-pane')).toHaveClass('flex-1');
+    const back = screen.getByRole('button', { name: 'Back' });
+    expect(
+      within(screen.getByTestId('task-document-scroll-region')).getAllByRole(
+        'button'
+      )[0]
+    ).toBe(back);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back To Task List' }));
+    fireEvent.click(back);
 
     expect(screen.queryByLabelText('Task Title')).not.toBeInTheDocument();
-    expect(screen.getByTestId('mobile-task-list')).toBeInTheDocument();
+    expect(screen.getByTestId('task-sectioned-list')).toBeInTheDocument();
   });
 });
 

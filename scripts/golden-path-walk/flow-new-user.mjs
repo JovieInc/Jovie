@@ -1,6 +1,113 @@
 import assert from 'node:assert/strict';
 
 /**
+ * Notice any visit to /waitlist, including one the app redirects away from.
+ * @param {import('playwright').Page} page
+ */
+export function watchWaitlistVisits(page) {
+  let visited = false;
+  function recordNavigation(url) {
+    const { pathname } = new URL(url);
+    if (/^\/waitlist(?:\/|$)/u.test(pathname)) visited = true;
+  }
+  /** @param {import('playwright').Request} request */
+  function onRequest(request) {
+    if (request.isNavigationRequest()) recordNavigation(request.url());
+  }
+  /** @param {import('playwright').Frame} frame */
+  function onNavigation(frame) {
+    if (frame === page.mainFrame()) recordNavigation(frame.url());
+  }
+  page.on('request', onRequest);
+  page.on('framenavigated', onNavigation);
+  return {
+    visited: () => visited,
+    stop() {
+      page.off('request', onRequest);
+      page.off('framenavigated', onNavigation);
+    },
+  };
+}
+
+/** The handle this run asks for. */
+export function chosenHandle() {
+  const handle =
+    process.env.REPLY1 ?? process.env.HANDLE ?? `gp${Date.now().toString(36)}`;
+  assert.match(handle, /^[a-z0-9][a-z0-9_-]{0,29}$/u);
+  return handle;
+}
+
+/**
+ * Homepage to the emailed sign-in code: everything a new artist does before
+ * the claim. Filling `code` into `codeInput` signs them in.
+ */
+export async function reachSignInCode({
+  page,
+  snap,
+  otp,
+  email,
+  ARTIST,
+  ARTIST_SPOTIFY,
+  origin,
+  handle,
+  timeout,
+}) {
+  await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  await snap('homepage');
+  const reject = page.getByRole('button', { name: /reject all/i });
+  if (await reject.isVisible()) await reject.click();
+
+  await page
+    .getByRole('link', { name: 'Claim your profile', exact: true })
+    .and(page.getByTestId('homepage-primary-cta'))
+    .click({ timeout });
+  await page.waitForURL(
+    url => url.origin === origin && url.pathname === '/start',
+    { timeout }
+  );
+  await snap('who are you step');
+
+  // A blank /start opens the Who are you? step (JOV-17962).
+  await page
+    .getByRole('combobox', { name: 'Who are you?', exact: true })
+    .fill(ARTIST_SPOTIFY, { timeout });
+  await page.getByTestId('onboarding-who-use-link').click({ timeout });
+  // Step 2 names the artist and shows their own covers.
+  const musicStep = page.locator(
+    '[data-testid="onboarding-music-step"][data-music-state="ready"]:not([data-catalog-releases="0"])'
+  );
+  await musicStep.waitFor({ timeout });
+  await page
+    .getByText(ARTIST, { exact: true })
+    .filter({ visible: true })
+    .first()
+    .waitFor({ timeout });
+  await snap('artist catalog preview');
+  await page
+    .getByRole('button', { name: 'That’s Me', exact: true })
+    .click({ timeout });
+
+  // Step 3 fills an address in; the walk types its own.
+  const addressStep = page.getByTestId('onboarding-address-step');
+  await addressStep.getByLabel('Your Address').fill(handle, { timeout });
+  await addressStep.getByTestId('onboarding-confirm-handle').click({ timeout });
+  await snap('handle confirmed');
+
+  const field = page.getByRole('textbox', { name: /^email/i }).last();
+  await field.fill(email, { timeout });
+  const signedUpAt = Date.now();
+  await page
+    .getByRole('button', { name: /send sign-in code/i })
+    .last()
+    .click({ timeout });
+  const code = await otp(signedUpAt);
+  const codeInput = page.getByTestId('otp-autofill-input').first();
+  await codeInput.waitFor({ timeout });
+  await snap('signup otp step');
+  return { signedUpAt, code, codeInput };
+}
+
+/**
  * Record the signed-out claim through first value. The public profile must
  * belong to the artist and handle selected in this run.
  * @param {{
@@ -21,88 +128,21 @@ export default async function flow({
 }) {
   const origin = new URL(ORIGIN).origin;
   const timeout = 60_000;
-  const handle =
-    process.env.REPLY1 ?? process.env.HANDLE ?? `gp${Date.now().toString(36)}`;
-  assert.match(handle, /^[a-z0-9][a-z0-9_-]{0,29}$/u);
-
-  let waitlistVisited = false;
-  function recordNavigation(url) {
-    const { pathname } = new URL(url);
-    if (/^\/waitlist(?:\/|$)/u.test(pathname)) waitlistVisited = true;
-  }
-  /** @param {import('playwright').Request} request */
-  function onRequest(request) {
-    if (request.isNavigationRequest()) recordNavigation(request.url());
-  }
-  /** @param {import('playwright').Frame} frame */
-  function onNavigation(frame) {
-    if (frame === page.mainFrame()) recordNavigation(frame.url());
-  }
-  page.on('request', onRequest);
-  page.on('framenavigated', onNavigation);
+  const handle = chosenHandle();
+  const waitlist = watchWaitlistVisits(page);
 
   try {
-    await page.goto(origin, { waitUntil: 'domcontentloaded' });
-    await snap('homepage');
-    const reject = page.getByRole('button', { name: /reject all/i });
-    if (await reject.isVisible()) await reject.click();
-
-    await page
-      .getByRole('link', { name: 'Claim your profile', exact: true })
-      .and(page.getByTestId('homepage-primary-cta'))
-      .click({ timeout });
-    await page.waitForURL(
-      url => url.origin === origin && url.pathname === '/start',
-      { timeout }
-    );
-    await snap('claim chat');
-
-    const input = page.getByLabel('Chat Message Input', { exact: true });
-    const send = page.getByRole('button', {
-      name: 'Send message',
-      exact: true,
+    const { signedUpAt, code, codeInput } = await reachSignInCode({
+      page,
+      snap,
+      otp,
+      email,
+      ARTIST,
+      ARTIST_SPOTIFY,
+      origin,
+      handle,
+      timeout,
     });
-    await input.fill(ARTIST_SPOTIFY, { timeout });
-    await send.click({ timeout });
-    await page
-      .getByText(ARTIST, { exact: true })
-      .filter({ visible: true })
-      .first()
-      .waitFor({ timeout });
-    await page
-      .locator(
-        '[data-testid^="onboarding-profile-rail"][data-catalog-releases]:not([data-catalog-releases="0"]):visible'
-      )
-      .first()
-      .waitFor({ timeout });
-    await snap('artist catalog preview');
-
-    // Some chat turns already offer a handle after the artist selection.
-    const handleCard = page.getByTestId('onboarding-handle-check').last();
-    if (!(await handleCard.isVisible())) {
-      await input.fill('Set my profile handle', { timeout });
-      await send.click({ timeout });
-    }
-    await handleCard.getByTestId('onboarding-edit-handle').click({ timeout });
-    await handleCard
-      .getByLabel('Edit Proposed Handle')
-      .fill(handle, { timeout });
-    await handleCard
-      .getByTestId('onboarding-confirm-handle')
-      .click({ timeout });
-    await snap('handle confirmed');
-
-    const field = page.getByRole('textbox', { name: /^email/i }).last();
-    await field.fill(email, { timeout });
-    const signedUpAt = Date.now();
-    await page
-      .getByRole('button', { name: /send sign-in code/i })
-      .last()
-      .click({ timeout });
-    const code = await otp(signedUpAt);
-    const codeInput = page.getByTestId('otp-autofill-input').first();
-    await codeInput.waitFor({ timeout });
-    await snap('signup otp step');
     const [claim] = await Promise.all([
       page.waitForResponse(
         response => {
@@ -117,7 +157,7 @@ export default async function flow({
       ),
       codeInput.fill(code, { timeout }),
     ]);
-    assert.ok(!waitlistVisited, 'Walk visited /waitlist');
+    assert.ok(!waitlist.visited(), 'Walk visited /waitlist');
     assert.ok(claim.ok(), `Onboarding claim returned HTTP ${claim.status()}`);
     const result = await claim.json();
     assert.ok(
@@ -158,17 +198,16 @@ export default async function flow({
       .locator(`a[href^="${profilePath}/"]:visible`)
       .first()
       .waitFor({ timeout });
-    assert.ok(!waitlistVisited, 'Walk visited /waitlist');
+    assert.ok(!waitlist.visited(), 'Walk visited /waitlist');
     await snap('profile live', {
       receiptReached: true,
       receiptMs: Date.now() - signedUpAt,
     });
   } catch (error) {
-    if (waitlistVisited)
+    if (waitlist.visited())
       throw new Error('Walk visited /waitlist', { cause: error });
     throw error;
   } finally {
-    page.off('request', onRequest);
-    page.off('framenavigated', onNavigation);
+    waitlist.stop();
   }
 }

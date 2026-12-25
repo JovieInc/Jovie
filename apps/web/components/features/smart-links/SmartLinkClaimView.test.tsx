@@ -37,6 +37,15 @@ describe('SmartLinkClaimView', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('promises the artist profile and fan sign-ups, never the link itself', () => {
+    const { container } = render(
+      <SmartLinkClaimView code='abcd2345' title='Midnight Drive' rows={[]} />
+    );
+    const text = container.textContent ?? '';
+    expect(text).toContain('Claim yours to edit it and collect fans');
+    expect(text).not.toMatch(/own this link|ownership/i);
+  });
+
   it('still offers a way forward when no artist is known', () => {
     render(<SmartLinkClaimView code='abcd2345' title={null} rows={[]} />);
     expect(screen.queryByRole('list')).toBeNull();

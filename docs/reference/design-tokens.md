@@ -50,7 +50,7 @@ The generation seeds: base hue/chroma, accent hue/chroma, contrast (0–100 cont
 Extracted from Linear.app for marketing surfaces:
 - OKLCH lightness ramp primitives (`--linear-l-0..7`), neutral chroma/hue.
 - Text (`--linear-text-primary..quaternary`), backgrounds (`--linear-bg-page`, `--linear-bg-surface-0..2`), borders (`--linear-border-subtle|default|strong|focus`).
-- Buttons (`--linear-btn-primary|secondary-*`). Accent / info / btn-accent / pricing-accent families retired (Drift T1.2 unify-ion) — use System B `--color-accent` / `--color-info` / `--color-accent-*` (ion `#11AFFF`). Remaining status: `--linear-success|warning|error` + `-subtle` (prefer `--color-*` equivalents).
+- Buttons (`--linear-btn-primary|secondary-*`). Accent / info / btn-accent / pricing-accent families retired (Drift T1.2 unify-ion) — use System B `--color-accent` / `--color-info` / `--color-accent-*`. Remaining status: `--linear-success|warning|error` + `-subtle` (prefer `--color-*` equivalents).
 - Typography: font weights on Linear's optical scale (`normal 400`, `medium 510`, `semibold 590`, `bold 680`), `--linear-font-features`, optical sizing.
 - Spacing scale `--space-*` (4px base; defined in `design-system.css`), radius (`--radius-sm|md|lg|xl|3xl|full`, defined in `apps/web/styles/generated/design-tokens.css`), motion (`--duration-fast|normal|slow|slower`, `--ds-motion-subtle-*`). Retired with replacements: `--linear-space-*` → `--space-*`, `--linear-radius-*` → `--radius-*`, `--linear-duration-*`/`--linear-ease` → `--duration-*`/`--ds-motion-*` (JOV-5464/JOV-5824) — do not reintroduce.
 - Responsive section rhythm: `--linear-section-pt/pb-sm|md|lg`, `--linear-content-gap-*`, `--linear-intro-gap-*`.
@@ -71,7 +71,7 @@ Per-surface recipe tokens for public app pages (chat bubbles, action cards, oppo
 Defined as **RGB triplets** (not full colors) so consumers can compose alpha: bridged in `@theme inline` as `--color-sidebar-*: rgb(var(--sidebar-*))`.
 
 ### Geist accent palette (`--geist-*`, ~36 tokens)
-Legacy per-hue `-bg` / `-fg` / `-solid` triplets. Not an accent source: `.claude/rules/ui.md` bans `--geist-*` and off-pack hues in new UI. Accent hexes come only from `apps/web/design/ziawi-color-sot.json`.
+Legacy per-hue `-bg` / `-fg` / `-solid` triplets. Not an accent source: `.claude/rules/ui.md` bans `--geist-*` and off-pack hues in new UI. Accent hexes come only from [ZiaWI](../../apps/web/design/ziawi-color-sot.json).
 
 ### Liquid glass (`--liquid-glass-*`)
 Translucent surface system: `--liquid-glass-bg(-solid)`, `-blur(-intense)`, `-border`, `-highlight`, `-shadow(-elevated)`, item hover/active/selected states.

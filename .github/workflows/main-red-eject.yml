@@ -3,7 +3,7 @@ name: Main Red Eject
 # clock-class: upstream-advisory
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Devin
-# necessary-trust-boundary: Reads CI merge-group evidence and the merge queue; opens revert and re-land PRs and incident issues under the Jovie Bot app token; never merges or enqueues itself (Merge Queue Green Enroll is the only queue writer and is dispatched).
+# necessary-trust-boundary: Reads CI merge-group evidence and the merge queue; opens revert and re-land PRs under the Jovie Bot app token; records incidents and fix intakes in Linear; never merges or enqueues itself (Merge Queue Green Enroll is the only queue writer and is dispatched).
 # removal-trigger: Remove when the merge queue ejects a red entry ahead of a green head natively (HEADGREEN) and Main Health pages and reverts on its own.
 #
 # A failing check must never stop the queue (Tim, 2026-10-29). When a required check
@@ -19,10 +19,13 @@ name: Main Red Eject
 # Kill switch: repository variable MAIN_RED_EJECT_MODE = off | dry | apply (default apply).
 
 on:
+  # CI wakes only on a failed merge group (gate job if): the head's own group
+  # failure starts the UNMERGEABLE dwell, so the head is freed within minutes of
+  # going red instead of on the next clock tick (JOV-17305, #29411 2026-12-22).
   workflow_run:
-    workflows: ['Main Health']
+    workflows: ['Main Health', 'CI']
     types: [completed]
-    branches: [main]
+    branches: [main, 'gh-readonly-queue/main/**']
   # Gem reconciles merge-group failures and queue-head dwell on its existing clock.
   repository_dispatch:
     types: [clock_main_red_eject]
@@ -66,8 +69,11 @@ jobs:
       github.repository == 'JovieInc/Jovie' &&
       (github.event_name == 'workflow_dispatch' ||
        github.event_name == 'repository_dispatch' ||
-       (github.event_name == 'workflow_run' &&
-        contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion)))
+       (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Main Health' &&
+        contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion)) ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'CI' &&
+        github.event.workflow_run.event == 'merge_group' &&
+        contains(fromJSON('["failure","timed_out"]'), github.event.workflow_run.conclusion)))
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -204,6 +210,7 @@ jobs:
         if: ${{ github.event_name == 'repository_dispatch' || github.event_name == 'workflow_run' || needs.gate.outputs.command == 'stuck-head' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
         run: node scripts/main-red-eject.mjs stuck-head --apply
       - name: Set up Python for the Main Health revert opener
         if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Main Health' }}
@@ -228,6 +235,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           # Manual plan is always a dry run; every automatic wake follows the mode variable.
           CMD: ${{ github.event_name == 'workflow_dispatch' && needs.gate.outputs.command || 'apply' }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
         run: node scripts/main-red-eject.mjs "$CMD"
       - name: Re-land manually
         if: ${{ needs.gate.outputs.command == 'reopen' }}
@@ -239,6 +247,7 @@ jobs:
         if: ${{ failure() }}
         env:
           GH_TOKEN: ${{ github.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: node scripts/main-red-eject.mjs alert-failure
 

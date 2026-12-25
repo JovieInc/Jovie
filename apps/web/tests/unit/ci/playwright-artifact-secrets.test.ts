@@ -133,6 +133,7 @@ const producerStageRequired = [
   ...'ci-fast-remaining-shards ci-visual-snapshot-homepage ci-visual-marketing-dom ci-visual-marketing-routes ci-build-layout ci-storybook-surfaces ci-layout-guard ci-mobile-overflow ci-lighthouse-pr ci-lighthouse-dashboard-pr ci-a11y ci-a11y-authed ci-e2e-smoke ci-profile-viewport-sweep ci-admin-smoke ci-e2e-tests ci-smoke-required'
     .split(' ')
     .map(job => `ci.yml:${job}`),
+  'design-match.yml:homepage-snapshot',
   'e2e-full-matrix.yml:e2e-full-matrix',
   'golden-path.yml:ci-golden-path',
   'nightly-tests.yml:e2e-tests',
@@ -154,6 +155,8 @@ const imageAllowedJobs = new Set([
   'ci.yml:ci-profile-viewport-sweep',
   'ci.yml:ci-storybook-surfaces',
   'ci.yml:ci-visual-snapshot-homepage',
+  // Same mock-key homepage render, on the pull request (JOV-17939).
+  'design-match.yml:homepage-snapshot',
   'ci.yml:ci-visual-marketing-dom',
   'ci.yml:ci-visual-marketing-routes',
   // Manual public-profile CTA identity captures only (dispatch-gated flag).
@@ -176,6 +179,8 @@ const markdownAllowedJobs = new Set([
   'ci.yml:ci-smoke-required',
   'ci.yml:ci-storybook-surfaces',
   'ci.yml:ci-visual-snapshot-homepage',
+  // Same mock-key homepage render, on the pull request (JOV-17939).
+  'design-match.yml:homepage-snapshot',
   'ci.yml:ci-visual-marketing-dom',
   'ci.yml:ci-visual-marketing-routes',
   'e2e-full-matrix.yml:e2e-full-matrix',

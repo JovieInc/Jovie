@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/ovie/summer-oidc.server', () => ({
   verifySummerOidcRequest: mocks.verify,
 }));
-vi.mock('@/lib/ovie/summer-cards.server', () => ({
+vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   supersedeSummerCard: mocks.supersede,
   getSummerCard: mocks.getCard,
   decideSummerCard: mocks.decide,

@@ -26,6 +26,7 @@ export type GoldenPathAdmissionReason =
   | 'hold_auto_accept_disabled'
   | 'hold_outranked'
   | 'hold_open_learnings'
+  | 'hold_learnings_unavailable'
   | 'hold_support_load';
 
 export interface GoldenPathAdmissionInput {
@@ -40,6 +41,17 @@ export interface GoldenPathAdmissionInput {
 export interface GoldenPathAdmissionDecision {
   readonly admit: boolean;
   readonly reason: GoldenPathAdmissionReason;
+}
+
+/**
+ * The signup checks gave no answer (timed out, errored or unreadable). Nobody
+ * is admitted and no hold is recorded: the claim stays open and is retried.
+ */
+export class AdmissionUndecidedError extends Error {
+  constructor() {
+    super('Signup checks gave no answer; admission is undecided');
+    this.name = 'AdmissionUndecidedError';
+  }
 }
 
 /**

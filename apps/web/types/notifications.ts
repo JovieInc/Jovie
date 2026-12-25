@@ -111,6 +111,7 @@ export interface NotificationDispatchResult {
  */
 export interface EmailRoute {
   stream: EmailStream;
+  fanArtistId?: string;
   /** Short id of the message kind, e.g. `dunning-payment-failed`. */
   purpose: string;
   consent: ConsentBasis;
@@ -225,7 +226,11 @@ export const NOTIFICATION_CONTENT_TYPES: readonly {
     label: 'Tour Dates',
     description: 'Shows, tours & live events',
   },
-  { key: 'merch', label: 'Merch', description: 'Drops, restocks & exclusives' },
+  {
+    key: 'merch',
+    label: 'Merch',
+    description: 'Launches, restocks & exclusives',
+  },
   {
     key: 'general',
     label: 'General Updates',

@@ -38,7 +38,7 @@
           "penFile": { "type": "string", "minLength": 1 },
           "fileHash": { "type": ["string", "null"] },
           "stillPath": { "type": "string", "minLength": 1 },
-          "viewport": { "enum": [1440, 390] },
+          "viewport": { "enum": [1440, 430, 390] },
           "mode": { "enum": ["dark", "light"] },
           "status": { "enum": ["active", "parked", "fork"] },
           "auth": { "enum": ["none", "required"] },
@@ -48,6 +48,15 @@
             "type": "string",
             "minLength": 1,
             "description": "Why this design and the production capture are not a fair pair. While set, the Pen match issue tells agents not to change production to match it. Remove it in the PR that fixes the pair."
+          },
+          "comparable": {
+            "type": "boolean",
+            "description": "false when no approved design shows the same page, theme and state as production. The frame is reported as not-comparable with its pairNote, never scored and never a pass. Needs a pairNote."
+          },
+          "stateSelector": {
+            "type": "string",
+            "minLength": 1,
+            "description": "An element that is only visible in the state the design shows. Without it the capture is reported as capture-state-missing instead of being scored."
           },
           "sectionSelector": { "type": "string" },
           "mockupSelector": { "type": "string" }

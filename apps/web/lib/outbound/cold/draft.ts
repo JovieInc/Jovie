@@ -1,4 +1,4 @@
-import { lintCopy } from '@jovie/copy';
+import { lintOutreach } from '@jovie/copy';
 import {
   EXISTING_RELATIONSHIP_LABEL,
   existingRelationshipHold,
@@ -149,7 +149,7 @@ function firstTouch(
   }
   lines.push(
     '',
-    "It's yours if you want it:",
+    "Want it? It's yours:",
     facts.claimUrl,
     '',
     "If it's not useful, ignore this and I won't keep at it.",
@@ -178,6 +178,7 @@ function newValue(
       '',
       `One more thing on "${release.title}": the page works as a smart link, so you can drop one URL in your bio and posts and it opens the right app for each person.`,
       '',
+      'Want it?',
       facts.claimUrl,
       '',
       'Tim',
@@ -196,14 +197,30 @@ function checkIn(
       greeting(facts),
       '',
       last
-        ? `Last note from me. The ${facts.artistName} page is still there if you want it:`
-        : `Checking you saw this. The ${facts.artistName} page is still there:`,
+        ? `Last note from me. Still want the ${facts.artistName} page?`
+        : `Checking you saw this. Still want the ${facts.artistName} page?`,
       facts.claimUrl,
       '',
       last ? "If not, no worries. I won't email again." : 'Tim',
       ...(last ? ['', 'Tim'] : []),
     ].join('\n'),
   };
+}
+
+/**
+ * What a cold draft may state, all read from the certified artifact. The
+ * outreach gate (JOV-17768) blocks any number in the copy that is not here.
+ */
+export function coldDraftFacts(facts: ColdArtifactFacts): string[] {
+  return [
+    facts.artistName,
+    facts.firstName ?? '',
+    `${facts.releaseCount} releases`,
+    `${facts.platformCount} services`,
+    facts.latestRelease
+      ? `${facts.latestRelease.title} (${monthOf(facts.latestRelease.releasedOn) ?? ''})`
+      : '',
+  ].filter(Boolean);
 }
 
 /** Thrown instead of a draft for an artist Tim already works with. */
@@ -238,14 +255,15 @@ export function composeColdSequence(
     else copy = checkIn(facts, step.index);
     return { index: step.index, kind: step.kind, ...copy };
   });
+  const sourced = coldDraftFacts(facts);
   const lint = steps
     .map(step => ({
       index: step.index,
       rules: [
         ...new Set(
-          lintCopy(`${step.subject}\n\n${step.body}`, {
-            register: 'founder-tim',
-          }).blocking.map(finding => finding.rule)
+          lintOutreach(step, { facts: sourced }).findings.map(
+            finding => finding.rule
+          )
         ),
       ],
     }))

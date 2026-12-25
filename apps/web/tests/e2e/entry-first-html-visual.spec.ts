@@ -16,7 +16,7 @@ test('start renders its heading in the first HTML, not behind a loading boundary
   expect(response.ok()).toBe(true);
   const html = await response.text();
 
-  expect(html).toContain('What are you working on?');
+  expect(html).toContain('Who are you?');
   expect(html).not.toContain('data-testid="start-loading-skeleton"');
   expect(html).not.toMatch(/<template id="B:\d+"><\/template>/);
 });
@@ -32,7 +32,7 @@ test('start keeps its first-HTML heading when a forged passage token is sent', a
   expect(response.ok()).toBe(true);
   const html = await response.text();
 
-  expect(html).toContain('What are you working on?');
+  expect(html).toContain('Who are you?');
   expect(html).not.toContain('data-testid="start-loading-skeleton"');
   expect(html).not.toMatch(/<template id="B:\d+"><\/template>/);
 });
@@ -53,7 +53,7 @@ test('start serves the full first HTML to simultaneous signed-out visits', async
     expect(response.ok()).toBe(true);
     expect(new URL(response.url()).pathname).toBe('/start');
     const html = await response.text();
-    expect(html).toContain('What are you working on?');
+    expect(html).toContain('Who are you?');
     expect(html).not.toContain('data-testid="start-loading-skeleton"');
     expect(html).not.toMatch(/<template id="B:\d+"><\/template>/);
   }

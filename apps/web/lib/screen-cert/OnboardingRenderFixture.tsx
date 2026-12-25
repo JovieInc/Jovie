@@ -8,6 +8,83 @@ import { WaitlistSpotifySearch } from '@/components/features/waitlist/WaitlistSp
 import { WaitlistSuccessView } from '@/components/features/waitlist/WaitlistSuccessView';
 import { JovieAuthValuesProvider } from '@/hooks/useJovieAuth';
 
+const FIXTURE_ARTIST_ID = '0VjIjW4GlUZAMYd2vXMi3b';
+
+/** Step 2's turn: a confirmed artist with a real-shaped catalog. */
+const MUSIC_STEP_MESSAGES: UIMessage[] = [
+  {
+    id: 'fixture-pick',
+    role: 'user',
+    parts: [{ type: 'text', text: 'I’m Alex Rivers' }],
+    metadata: { spotifyArtistId: FIXTURE_ARTIST_ID },
+  },
+  {
+    id: 'fixture-confirmed',
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool-confirmSpotifyArtist',
+        toolCallId: 'fixture-confirm',
+        state: 'output-available',
+        input: { spotifyArtistId: FIXTURE_ARTIST_ID },
+        output: {
+          action: 'spotify_artist_confirmed',
+          spotifyArtistId: FIXTURE_ARTIST_ID,
+          artist: {
+            id: FIXTURE_ARTIST_ID,
+            name: 'Alex Rivers',
+            url: `https://open.spotify.com/artist/${FIXTURE_ARTIST_ID}`,
+            imageUrl: null,
+            followers: 12300,
+            popularity: 40,
+            genres: [],
+          },
+          catalog: {
+            total: 12,
+            firstReleaseYear: 2019,
+            releases: [1, 2, 3, 4, 5].map(index => ({
+              id: `fixture-release-${index}`,
+              title: `Release ${index}`,
+              releaseType: 'single',
+              releaseDate: `${2027 - index}-01-01`,
+              artworkUrl: `https://i.scdn.co/image/render-cover-${index}`,
+              spotifyUrl: `https://open.spotify.com/album/${index}`,
+            })),
+          },
+        },
+      },
+    ],
+  },
+];
+
+/** Step 3's turn: no artist, and the server's first suggestion. */
+const ADDRESS_STEP_MESSAGES: UIMessage[] = [
+  {
+    id: 'fixture-skip',
+    role: 'user',
+    parts: [{ type: 'text', text: 'Continue Without Spotify' }],
+    metadata: { onboardingEvent: 'artist_none_of_these' },
+  },
+  {
+    id: 'fixture-suggested',
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool-checkHandle',
+        toolCallId: 'fixture-check',
+        state: 'output-available',
+        input: { handle: 'alexrivers' },
+        output: { action: 'check_handle', handle: 'alexrivers' },
+      },
+    ],
+  },
+];
+
+const STEP_MESSAGES: Readonly<Record<string, UIMessage[]>> = {
+  music: MUSIC_STEP_MESSAGES,
+  address: ADDRESS_STEP_MESSAGES,
+};
+
 export function OnboardingRenderFixture({
   surfaceId,
 }: Readonly<{ surfaceId: string }>) {
@@ -72,15 +149,14 @@ export function OnboardingRenderFixture({
       ) : (
         <OnboardingShell
           sessionLabel='render-fixture'
-          initialMessages={messages}
+          initialMessages={STEP_MESSAGES[state] ?? messages}
           entryProfile={{
             status: 'claimable',
             handle: 'alexrivers',
             displayName: 'Alex Rivers',
             avatarUrl: null,
-            spotifyId: '0VjIjW4GlUZAMYd2vXMi3b',
-            spotifyUrl:
-              'https://open.spotify.com/artist/0VjIjW4GlUZAMYd2vXMi3b',
+            spotifyId: FIXTURE_ARTIST_ID,
+            spotifyUrl: `https://open.spotify.com/artist/${FIXTURE_ARTIST_ID}`,
             genres: [],
             socialLinks: [],
             linkPlatforms: ['spotify'],

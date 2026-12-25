@@ -117,7 +117,7 @@ export const PUBLIC_LOGO_RULES = [
   'Use the supplied vector or raster original without redrawing its geometry.',
   'Keep the mark one color and preserve clear contrast against its surface.',
   'Treat the wordmark as artwork; never recreate it with a font.',
-  'Use the horizontal lockup when context is limited and the mark alone only when Jovie is already clear.',
+  'Use the name alone, because its o is already the mark. Use the mark alone for app icons and spots too tight for the name, never beside it.',
 ] as const;
 
 export const PUBLIC_ICON_RULES = [

@@ -105,6 +105,17 @@ describe('Library page metadata', () => {
     expect(result.type).toBe(ApprovedPhotosView);
     expect(result.props).toEqual({ cursor });
   });
+
+  it('opens the kit artboard as a view of the Work route', async () => {
+    const { KitArtboardView } = await import('./kit-artboard/KitArtboardView');
+    const kit = '55555555-5555-4555-8555-555555555555';
+    const result = (await LibraryPage({
+      searchParams: Promise.resolve({ kit }),
+    })) as ReactElement;
+    expect(result.type).toBe(KitArtboardView);
+    expect(result.props).toEqual({ kitId: kit });
+    expect(mocks.loadAppShellRouteContext).not.toHaveBeenCalled();
+  });
 });
 
 const profileId = '22222222-2222-4222-8222-222222222222';

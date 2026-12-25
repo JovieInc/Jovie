@@ -312,6 +312,11 @@ export const SERVER_ANALYTICS_EVENTS = {
       'entry_ms',
     ],
   },
+  // JOV-17917: one row per email-code send, log-only bot check outcome.
+  auth_otp_bot_check: {
+    category: 'auth',
+    properties: ['result', 'reason', 'client_status', 'ua_class', 'cohort'],
+  },
   // One row per fresh /start chat: how its bot check resolved, by client.
   onboarding_bot_check: {
     category: 'funnel',

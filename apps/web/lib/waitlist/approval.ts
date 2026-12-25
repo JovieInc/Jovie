@@ -13,6 +13,8 @@ import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { waitlistEntries } from '@/lib/db/schema/waitlist';
 import { insertWaitlistAuditLog } from '@/lib/waitlist/audit';
+import type { buildEntryValues } from '@/lib/waitlist/entry-values';
+import type { QualificationDecision } from '@/lib/waitlist/qualification';
 import {
   isWaitlistApprovedStatus,
   isWaitlistPendingStatus,
@@ -287,6 +289,28 @@ export async function approvePaidWaitlistEntryInTx(
     toStatus: 'approved',
     reason: 'paid_subscription',
   });
+}
+
+/**
+ * Records why an artist our own checks held was admitted on return, with the
+ * details they just gave. Runs in the transaction that approved the entry.
+ */
+export async function saveReturningAdmissionInTx(
+  tx: DbOrTransaction,
+  entryId: string,
+  entryValues: ReturnType<typeof buildEntryValues>,
+  qualification: QualificationDecision
+): Promise<void> {
+  await tx
+    .update(waitlistEntries)
+    .set({
+      ...entryValues,
+      status: 'approved',
+      statusReason: qualification.reasonCode,
+      qualificationResult: { ...qualification },
+      qualifiedAt: new Date(),
+    })
+    .where(eq(waitlistEntries.id, entryId));
 }
 
 /**

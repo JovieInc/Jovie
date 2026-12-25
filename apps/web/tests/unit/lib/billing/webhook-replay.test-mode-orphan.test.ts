@@ -91,7 +91,7 @@ describe('replayUnprocessedStripeWebhooks events with no owner here (JOV-14727)'
     fixture.exec(`CREATE TABLE stripe_webhook_events (
       id TEXT PRIMARY KEY, stripe_event_id TEXT, type TEXT, payload TEXT,
       stripe_created_at TEXT, created_at TEXT, processed_at TEXT,
-      processing_started_at TEXT, reconciliation_status TEXT,
+      processed_by TEXT, processing_started_at TEXT, reconciliation_status TEXT,
       reconciliation_reason TEXT, reconciliation_context TEXT,
       reconciliation_flagged_at TEXT, reconciled_at TEXT
     )`);

@@ -329,7 +329,7 @@ test('the people-table slice preserves every required capture within the unchang
   ]);
   assert.deepEqual(
     routing.routes,
-    ['/', '/app/contacts', ...Object.values(PEOPLE_CAPTURE_ROUTES)].sort()
+    ['/hud', '/app/contacts', ...Object.values(PEOPLE_CAPTURE_ROUTES)].sort()
   );
   assert.equal(routing.missingCoverage, undefined);
   const captures = routing.routes.flatMap(route =>

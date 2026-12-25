@@ -167,6 +167,27 @@ export const LockedQuota: Story = {
   },
 };
 
+/** Over quota on the free plan: both files are locked, so the header says so and shows no progress. */
+export const AllLockedOverQuota: Story = {
+  args: {
+    files: [
+      { ...readyFile, id: 'story-locked-art', status: 'locked', progress: 0 },
+      {
+        ...uploadingFile,
+        id: 'story-locked-master',
+        status: 'locked',
+        progress: 0,
+        speed: 0,
+      },
+    ],
+    aggregate: { total: 2, done: 0, overallPct: 0, speed: '—', eta: '—' },
+    isUploading: false,
+    onRemove: noop,
+    lockedCount: 2,
+    isPro: false,
+  },
+};
+
 /** Nothing attached: the manifest takes no space. */
 export const EmptyNoFiles: Story = {
   args: {

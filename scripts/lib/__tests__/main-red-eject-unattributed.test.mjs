@@ -3,7 +3,8 @@
 // returned `none` ("failures-do-not-share-a-signature", job 130279777690) or an alert
 // nobody acted on. Both shapes now page and file a remediation intake.
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubLinear } from './helpers/linear-fake.mjs';
 
 const calls = [];
 let routes = [];
@@ -26,8 +27,9 @@ const eject = await import('../../main-red-eject.mjs');
 const { apply } = eject;
 /** plan() returns a union of result shapes; these cases read the decided one. @returns {Promise<any>} */
 const plan = options => eject.plan(options);
-const { detectUnattributedRed, groupPr, INTAKE_LABEL, remediationIntake } =
-  await import('../main-red-eject.mjs');
+const { detectUnattributedRed, groupPr, remediationIntake } = await import(
+  '../main-red-eject.mjs'
+);
 
 const NOW = Date.parse('2026-11-11T02:00:00Z');
 const group = (id, pr, conclusion = 'failure') => ({
@@ -49,7 +51,7 @@ const RUNS = [
 const TIME_BOMB =
   ' FAIL  |workspace-scripts| lib/__tests__/production-release-supersession.test.mjs > review deadline\n';
 const posts = () => calls.filter(c => c.includes('-X POST'));
-const world = ({ log, intakes = [] }) => [
+const world = ({ log }) => [
   [
     'runs?event=merge_group&status=completed&per_page=100&page=1',
     { workflow_runs: RUNS },
@@ -87,17 +89,17 @@ const world = ({ log, intakes = [] }) => [
     },
   ],
   ['pulls?state=open', []],
-  [`issues?state=open&labels=main-health-incident`, []],
-  [`issues?state=open&labels=${INTAKE_LABEL}`, intakes],
-  [
-    '-X POST repos/JovieInc/Jovie/issues',
-    line => ({ number: line.includes(`labels[]=${INTAKE_LABEL}`) ? 902 : 901 }),
-  ],
 ];
 
+let linear;
 beforeEach(() => {
   calls.length = 0;
   routes = [];
+  linear = stubLinear();
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe('detectUnattributedRed', () => {
@@ -228,13 +230,25 @@ describe('plan + apply on a red main with nothing to revert', () => {
     const done = await apply(p);
     expect(done).toMatchObject({
       applied: false,
-      incident: 901,
-      intake: { issue: 902, created: true },
+      incident: 'JOV-9001',
+      intake: { issue: 'JOV-9002', created: true },
     });
-    expect(posts()).toHaveLength(2);
-    expect(posts()[0]).toContain('labels[]=main-health-incident');
-    expect(posts()[1]).toContain(`labels[]=${INTAKE_LABEL}`);
-    expect(posts()[1]).toContain('#24811, #24805');
+    expect(posts()).toHaveLength(0);
+    const [intake, incident] = linear.issues;
+    expect(linear.issues).toHaveLength(2);
+    // Lanes route `remediation:*` labels and admit a definition of done: the
+    // intake carries both, the incident record neither.
+    expect(linear.labels(intake)).toEqual(
+      expect.arrayContaining([
+        `remediation:${done.intake.fingerprint}`,
+        'agent-ready',
+        'ws:ci',
+      ])
+    );
+    expect(intake.description).toContain('#24811, #24805');
+    expect(intake.description).toContain('## Definition of done');
+    expect(linear.labels(incident)).toEqual([]);
+    expect(incident.description).not.toMatch(/definition of done|verif/i);
   });
 
   it('a dry plan decides the same and files nothing', async () => {
@@ -243,6 +257,7 @@ describe('plan + apply on a red main with nothing to revert', () => {
     expect(p.decision.action).toBe('dry-remediate');
     expect(await apply(p)).toMatchObject({ applied: false });
     expect(posts()).toHaveLength(0);
+    expect(linear.calls).toEqual([]);
   });
 
   it('a shared failing test no main commit introduced: alert plus intake, once', async () => {
@@ -254,46 +269,48 @@ describe('plan + apply on a red main with nothing to revert', () => {
     expect(p.culprit).toBeNull();
     expect(p.decision).toEqual({ action: 'alert', reason: 'no-culprit' });
     const done = await apply(p);
-    expect(done.intake).toMatchObject({ issue: 902, created: true });
-    expect(posts()).toHaveLength(2);
+    expect(done.intake).toMatchObject({ issue: 'JOV-9002', created: true });
+    expect(linear.issues).toHaveLength(2);
 
     // The next failed group wakes the ejector again: the open intake is found, not refiled.
-    calls.length = 0;
-    const body = remediationIntake({
-      repo: 'JovieInc/Jovie',
-      check: p.check,
-      reason: 'no-culprit',
-      groups: p.trigger.groups,
-      day: '2026-11-11',
-    }).body;
-    routes = world({ log: TIME_BOMB, intakes: [{ number: 902, body }] });
-    const again = await apply(await plan({ mode: 'apply', now: NOW }));
-    expect(again.intake).toEqual({
+    const wake = async () => apply(await plan({ mode: 'apply', now: NOW }));
+    expect((await wake()).intake).toEqual({
       fingerprint: done.intake.fingerprint,
-      issue: 902,
+      issue: 'JOV-9002',
       created: false,
     });
-    expect(
-      posts().filter(c => c.includes(`labels[]=${INTAKE_LABEL}`))
-    ).toHaveLength(0);
+    expect(linear.issues).toHaveLength(2);
+    const [intake, incident] = linear.issues;
+    expect(incident.comments).toHaveLength(1);
+    // The same failing group is one piece of evidence, however often it wakes us.
+    await wake();
+    expect(intake.comments).toHaveLength(1);
+    expect(intake.comments[0]).toContain('actions/runs/906');
+
+    // Red again after a lane closed it: reopened, never recorded on a closed issue.
+    linear.close(intake);
+    await wake();
+    expect(linear.issues).toHaveLength(2);
+    expect(intake.stateId).toBe('state-backlog');
   });
 
   it('a failed intake filing is reported, never thrown', async () => {
-    routes = world({ log: TIME_BOMB }).filter(
-      ([k]) => !k.includes(INTAKE_LABEL)
-    );
+    routes = world({ log: TIME_BOMB });
+    linear.down = true;
     // Capture the expected warning: printed raw, its `::warning::` prefix
     // became a real Actions annotation on every CI run that executed this
     // file and read as a production intake failure (2026-12-14, run
     // 49229387560).
     const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const before = process.exitCode;
     try {
       const done = await apply(await plan({ mode: 'apply', now: NOW }));
-      expect(done.intake.error).toContain('unrouted gh call');
+      expect(done.intake.error).toContain('linear_label_search_500');
       expect(warn).toHaveBeenCalledWith(
         expect.stringMatching(/^::warning::remediation intake failed: /u)
       );
     } finally {
+      process.exitCode = before;
       warn.mockRestore();
     }
   });

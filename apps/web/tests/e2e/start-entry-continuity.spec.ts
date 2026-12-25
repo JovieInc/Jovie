@@ -5,8 +5,13 @@ import {
   ONBOARDING_SESSION_COOKIE_NAME,
 } from './utils/runtime-automation-bypass';
 import {
+  countHandoffStarters,
+  expectHandoffEssentials,
+} from './utils/start-claim-handoff';
+import {
   type ClaimSignInFrame,
   inspectStartEntryEssentialViewport,
+  inspectWhoStepEssentialViewport,
   installDelayedGuidanceLayoutProbe,
   installReplyLayoutProbe,
   projectReplyLayoutEvidence,
@@ -159,7 +164,7 @@ test.describe('current-state essential actions (JOV-7771)', () => {
     { width: 390, height: 844, fontSize: 32 },
     { width: 390, height: 615, fontSize: 32 },
   ]) {
-    test(`fresh entry keeps its entire composer visible at ${viewport.width}x${viewport.height} with ${viewport.fontSize}px root text`, async ({
+    test(`fresh entry keeps the whole Who are you? step visible at ${viewport.width}x${viewport.height} with ${viewport.fontSize}px root text`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
@@ -181,23 +186,23 @@ test.describe('current-state essential actions (JOV-7771)', () => {
         'font-size',
         `${viewport.fontSize}px`
       );
-      await expect(
-        page.locator('[data-testid="onboarding-empty-intro"] h1')
-      ).toBeVisible();
+      await expect(page.getByTestId('onboarding-who-step')).toBeVisible();
       await page.evaluate(async () => {
         await document.fonts.ready;
         await new Promise<void>(resolve =>
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
         );
       });
-      await expectEssentials(page);
-      await page
-        .getByRole('textbox', { name: 'Chat message input', exact: false })
-        .fill('Tim White');
-      await expect(
-        page.getByRole('button', { name: 'Send message', exact: true })
-      ).toBeEnabled();
-      await expectEssentials(page);
+      const expectWhoStepEssentials = async () =>
+        expect(await inspectWhoStepEssentialViewport(page)).toEqual({
+          supported: true,
+          findings: [],
+        });
+      await expectWhoStepEssentials();
+      const who = page.getByRole('combobox', { name: 'Who are you?' });
+      await who.fill('Tim White');
+      await expect(who).toHaveValue('Tim White');
+      await expectWhoStepEssentials();
     });
   }
 
@@ -625,33 +630,25 @@ test.describe('current-state essential actions (JOV-7771)', () => {
     { width: 768, height: 1024 },
     { width: 615, height: 407 },
   ]) {
-    test(`claim handoff retains its essential composer at ${viewport.width}px after idle and reload`, async ({
+    test(`claim handoff keeps its essential controls at ${viewport.width}px after idle and reload`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
       // Actual route: no auth, ownership, access, or provider bypass. These
       // assertions cover presentation even when verification cannot complete.
+      let answered = 0;
+      page.on('requestfinished', request => {
+        if (new URL(request.url()).pathname === '/api/chat') answered++;
+      });
       await page.goto(startUrl);
       for (const reload of [false, true]) {
         if (reload) await page.reload();
-        const input = page.getByRole('textbox', {
-          name: 'Chat message input',
-          exact: false,
-        });
-        await expect(input).toBeVisible();
-        await expectEssentials(page);
+        await expectHandoffEssentials(page);
         await page.waitForTimeout(1000); // A second idle sample must also pass.
-        await expectEssentials(page);
-        if ((await input.inputValue()) === '') {
-          // Successful verification may already have submitted the starter.
-          await expect(
-            page
-              .getByTestId('chat-user-bubble')
-              .filter({ hasText: 'I want to claim jov.ie/sam.' })
-          ).toHaveCount(1);
-        } else {
-          await expect(input).toHaveValue('I want to claim jov.ie/sam.');
-        }
+        await expectHandoffEssentials(page);
+        await expect
+          .poll(() => countHandoffStarters(page, prompt, answered))
+          .toBe(1);
       }
     });
   }

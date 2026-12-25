@@ -1,4 +1,7 @@
 // Auto-measure due pending-measure wins with v1 adapters; skip the rest as needs-probe.
+// Claimed wins whose every measured metric has a v1 adapter are re-measured too:
+// their PR-body after-value was never sourced, so the adapter re-measure is what
+// promotes them to verified / not-reproduced (regressed) with real evidence.
 import { dueMeasurements, winStatus } from '../wins-ledger.mjs';
 import {
   classifyMetric,
@@ -6,7 +9,9 @@ import {
   isQueryableWin,
 } from './classify.mjs';
 import { measureGatewayReport } from './gateway-report.mjs';
+import { measureWorkflowFailures } from './gh-failures.mjs';
 import { measureJsonFile } from './json-file.mjs';
+import { measureSourceConstant } from './source-constant.mjs';
 
 /**
  * @typedef {{ metric: string, value: number, at: string, evidence: string, sha: string | null }} Receipt
@@ -22,14 +27,20 @@ import { measureJsonFile } from './json-file.mjs';
  */
 
 /**
- * Soft adapter failures (missing creds / empty cohort). The win stays
- * pending-measure so a later run can retry — never partial-receipt.
+ * Soft adapter failures (missing creds / empty cohort / ambiguous sources). The
+ * win stays pending-measure (or claimed) so a later run can retry — never a
+ * partial receipt.
  */
 const SOFT_SKIP =
-  /AI_GATEWAY_API_KEY is not set|no tag row for feature:|store not configured/i;
+  /AI_GATEWAY_API_KEY is not set|no tag row for feature:|store not configured|gh is not authenticated|is ambiguous|no declaration for/i;
+
+/** The receipt command that closes out a needs-probe win once a human probes it. */
+const probeProposal = (id, metric) =>
+  `probe manually (source: ${metric.source}; query: ${metric.query}), then: node scripts/wins-ledger.mjs receipt --id ${id} --metric "${metric.name}" --value <v> --evidence <url> --store`;
 
 /**
- * Split due wins into queryable vs needs-probe (no measurement yet).
+ * Split due wins into queryable vs needs-probe (no measurement yet), plus
+ * claimed wins that are fully queryable and so re-measurable now.
  * @param {object[]} wins
  * @param {number} [nowMs]
  * @param {number} [hours]
@@ -39,8 +50,16 @@ export function dueMeasurePlan(wins, nowMs = Date.now(), hours = 24) {
   const queryable = due.filter(isQueryableWin);
   const needsProbe = due.filter(isNeedsProbeWin);
   const mixed = due.filter(w => !isQueryableWin(w) && !isNeedsProbeWin(w));
+  const claimed = wins.filter(
+    w =>
+      winStatus(w) === 'claimed' &&
+      w.prs.every(pr => nowMs - Date.parse(pr.mergedAt) >= hours * 3_600_000) &&
+      isQueryableWin(w)
+  );
   return {
-    due: due.map(w => w.id),
+    due: [...due, ...claimed.filter(w => !due.some(d => d.id === w.id))].map(
+      w => w.id
+    ),
     queryable: queryable.map(w => w.id),
     needsProbe: needsProbe.map(w => ({
       id: w.id,
@@ -51,23 +70,41 @@ export function dueMeasurePlan(wins, nowMs = Date.now(), hours = 24) {
           source: m.source,
           query: m.query,
           reason: 'no v1 adapter for this source/query',
+          proposal: probeProposal(w.id, m),
         })),
     })),
     mixed: mixed.map(w => w.id),
+    claimed: claimed.map(w => w.id),
   };
 }
 
 /**
+ * @param {object} win
+ * @returns {string} the latest mergedAt across the win's PRs
+ */
+const lastMergedAt = win =>
+  (win.prs ?? [])
+    .map(pr => pr.mergedAt)
+    .filter(Boolean)
+    .sort()
+    .at(-1);
+
+/**
+ * @param {object} win
  * @param {{ source?: string, query?: string, name?: string, unit?: string }} metric
  * @param {ReturnType<typeof classifyMetric>} classified
  * @param {{
  *   measureJson?: typeof measureJsonFile,
  *   measureGateway?: typeof measureGatewayReport,
+ *   measureConstant?: typeof measureSourceConstant,
+ *   measureFailures?: typeof measureWorkflowFailures,
  *   apiKey?: string,
  *   fetchImpl?: typeof fetch,
+ *   runGh?: typeof import('../../../packages/api-client/gh.ts').runGh,
+ *   env?: NodeJS.ProcessEnv,
  * }} [deps]
  */
-async function measureOne(metric, classified, deps = {}) {
+async function measureOne(win, metric, classified, deps = {}) {
   if (classified.adapter === 'json-file') {
     const measure = deps.measureJson ?? measureJsonFile;
     return measure({ file: classified.file, path: classified.path });
@@ -77,6 +114,24 @@ async function measureOne(metric, classified, deps = {}) {
     return measure(
       { feature: classified.feature, field: classified.field },
       { apiKey: deps.apiKey, fetchImpl: deps.fetchImpl }
+    );
+  }
+  if (classified.adapter === 'source-constant') {
+    const measure = deps.measureConstant ?? measureSourceConstant;
+    return measure({ file: classified.file, constant: classified.constant });
+  }
+  if (classified.adapter === 'gh-workflow-failures') {
+    const measure = deps.measureFailures ?? measureWorkflowFailures;
+    return measure(
+      {
+        workflow: classified.workflow,
+        repo: (win.prs ?? [])
+          .map(pr => pr.repo)
+          .sort()
+          .at(-1),
+        since: lastMergedAt(win),
+      },
+      { runGh: deps.runGh, env: deps.env }
     );
   }
   throw new Error('needs-probe');
@@ -99,8 +154,12 @@ async function measureOne(metric, classified, deps = {}) {
  *   sha?: string | null,
  *   measureJson?: typeof measureJsonFile,
  *   measureGateway?: typeof measureGatewayReport,
+ *   measureConstant?: typeof measureSourceConstant,
+ *   measureFailures?: typeof measureWorkflowFailures,
  *   apiKey?: string,
  *   fetchImpl?: typeof fetch,
+ *   runGh?: typeof import('../../../packages/api-client/gh.ts').runGh,
+ *   env?: NodeJS.ProcessEnv,
  * }} [opts]
  */
 export async function measureDueWins(wins, opts = {}) {
@@ -150,7 +209,7 @@ export async function measureDueWins(wins, opts = {}) {
         continue;
       }
       try {
-        const result = await measureOne(metric, classified, opts);
+        const result = await measureOne(win, metric, classified, opts);
         winMeasured.push({
           id: win.id,
           metric: metric.name,

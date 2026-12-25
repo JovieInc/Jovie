@@ -364,10 +364,12 @@ describe('SettingsAdPixelsSection', () => {
     }).closest('.space-y-2');
     expect(panelRoot).not.toBeNull();
 
-    const bodyWrapper = panelRoot?.querySelector(
-      ':scope > [data-testid="card"] > div > .px-4.py-4'
+    const body = panelRoot?.querySelector(
+      ':scope > [data-settings-panel-body]'
     );
-    expect(bodyWrapper).toHaveClass('px-4', 'py-4', 'sm:px-5');
+    expect(body).not.toBeNull();
+    expect(panelRoot?.querySelector('[data-testid="card"]')).toBeNull();
+    expect(panelRoot?.querySelector('.px-4.py-4')).toBeNull();
   });
 
   it('keeps pixel load failures recoverable', () => {

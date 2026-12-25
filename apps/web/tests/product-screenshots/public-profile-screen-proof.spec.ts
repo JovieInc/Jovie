@@ -6,6 +6,7 @@ import { wcag22AaAxeOptions } from '@/lib/a11y-gates/wcag-standard.cjs';
 import { installPublicRouteMocks } from '../e2e/utils/public-surface-helpers';
 import { waitForHydration } from '../e2e/utils/smoke-test-utils';
 import { collectBrowserErrors } from '../visual-qa/route-quality';
+import { profilePrimaryTab } from './profile-primary-tab';
 
 type ScreenProofWindow = Window & {
   __screenProofCls?: number;
@@ -112,7 +113,7 @@ test('emits exact-head public-profile desktop and mobile evidence', async ({
       );
     });
 
-    const music = page.getByRole('button', { name: 'Music', exact: true });
+    const music = profilePrimaryTab(page, 'Music');
     await music.click();
     await expect(music).toHaveAttribute('aria-current', 'page');
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
@@ -121,7 +122,7 @@ test('emits exact-head public-profile desktop and mobile evidence', async ({
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('profile-menu-drawer')).toBeHidden();
     await expect(menu).toBeFocused();
-    await page.getByRole('button', { name: 'Home', exact: true }).click();
+    await profilePrimaryTab(page, 'Home').click();
 
     const accessibility = await new AxeBuilder({ page })
       .include('[data-testid="public-profile-layout-shell"]')

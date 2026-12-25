@@ -344,6 +344,16 @@ describe('missed-event cohort selection', () => {
     expect(selectMissedCohort(prs, { limit: 0 })).toEqual([]);
   });
 
+  it('releases production blockers, then compounding fixes, then the oldest (JOV-17728)', () => {
+    const prs = [
+      listed({ number: 12 }),
+      listed({ number: 11 }),
+      listed({ number: 13, labels: [{ name: 'compounding' }] }),
+      listed({ number: 14, labels: [{ name: 'prod-blocking' }] }),
+    ];
+    expect(selectMissedCohort(prs, { limit: 'all' })).toEqual([14, 13, 11, 12]);
+  });
+
   it('rotates by run offset so an ineligible head of the list cannot starve the rest', () => {
     const prs = [10, 11, 12, 13].map(number => listed({ number }));
     expect(selectMissedCohort(prs, { limit: 2, offset: 0 })).toEqual([10, 11]);

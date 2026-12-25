@@ -20,6 +20,7 @@ import {
   availableOnboardingModules,
   onboardingDraftQuestion,
 } from '@/lib/onboarding/profile-draft';
+import { isReservedPublicProfileIdentity } from '@/lib/profile/public-profile-identity-policy';
 import { validateUsername } from '@/lib/validation/username';
 import { buildArtistSearchTurn } from './artist-search-turn';
 import {
@@ -27,12 +28,18 @@ import {
   resolveAwaitingHandleConfirm,
 } from './handle-confirm-turn';
 import { loadScriptBank, pickFromBank } from './line-source';
-import { renderLine, type ScriptLine, type ScriptStepId } from './script';
+import {
+  hashSessionId,
+  renderLine,
+  type ScriptLine,
+  type ScriptStepId,
+} from './script';
 import {
   buildSpotifySkipTurn,
   historyShowsSpotifySkip,
   isNoneOfTheseEvent,
   isTypedSpotifySkip,
+  turnSkipsSpotify,
 } from './spotify-skip-turn';
 import {
   isHandleConfirmIntent,
@@ -298,15 +305,28 @@ export function parseAudienceBand(text: string): AudienceBand | null {
   return AUDIENCE_BANDS.find(entry => count < entry.max)?.band ?? 'over_500k';
 }
 
-/** Slug a Spotify artist name into a handle candidate. */
-export function handleFromArtistName(name: string): string {
+/**
+ * Slug a Spotify artist name into a handle candidate the handle card can
+ * accept. A slug that is empty or a reserved word (`artist`, `admin`, …) gets
+ * a suffix, so the first suggestion never fails validation (JOV-17919).
+ */
+export function handleFromArtistName(name: string, seed = ''): string {
   const slug = name
     .toLowerCase()
     .normalize('NFKD')
     .replaceAll(/[\u0300-\u036f]/g, '')
     .replaceAll(/[^a-z0-9]+/g, '')
     .slice(0, 30);
-  return slug || 'artist';
+  // Synthetic identities stay exact: never suggest a derivative of one.
+  if (slug && isReservedPublicProfileIdentity(slug)) return slug;
+  const candidates = slug
+    ? [slug, `${slug.slice(0, 22)}music`, `${slug.slice(0, 22)}official`]
+    : [];
+  const usable = candidates.find(
+    candidate => validateUsername(candidate).isValid
+  );
+  if (usable) return usable;
+  return `artist${1000 + (hashSessionId(`${seed}:${slug}`) % 9000)}`;
 }
 
 /**
@@ -552,7 +572,7 @@ function decisionTurn(
   }
   if (decision.kind === 'waitlist') {
     events.push(proposeNextStepEvent(decision));
-    const line = pick('waitlist');
+    const line = pick(state.signedIn ? 'waitlist_signed_in' : 'waitlist');
     // Success / email language is owned by the client card once email exists.
     return {
       line,
@@ -610,6 +630,7 @@ export async function decideFallbackTurn(
     draft &&
     !input.openPickerQuery?.trim() &&
     !honorHandleConfirmIntent &&
+    !turnSkipsSpotify(lastUserMessage(uiMessages)) &&
     (draft.activeRole !== 'artist' || (state.spotifyArtistId && !draft.outcome))
   ) {
     const reply = (
@@ -723,7 +744,7 @@ export async function decideFallbackTurn(
       pick,
       handle:
         requestedHandleFrom(uiMessages, latest, true) ??
-        handleFromArtistName(queryHint),
+        handleFromArtistName(queryHint, sessionId),
       queryHint,
     });
   }

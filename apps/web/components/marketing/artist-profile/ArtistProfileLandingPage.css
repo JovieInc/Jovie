@@ -543,7 +543,7 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
   }
 
   :where(.system-b-launch-feature-grid) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   :where(.system-b-launch-deeplink-grid) {
@@ -635,6 +635,10 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 :where(.system-b-launch-mini-feature) {
   background: var(--system-b-bg-surface-0);
   padding: var(--space-5);
+}
+
+:where(.system-b-launch-mini-feature:last-child:nth-child(odd)) {
+  grid-column: 1 / -1;
 }
 
 :where(.system-b-launch-mini-feature strong) {
@@ -1465,10 +1469,8 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
   display: flex;
   min-height: auto;
   align-items: center;
-  border-bottom: 1px solid
-    color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
   padding-block: calc(var(--system-b-header-height) + var(--space-8))
-    var(--space-12);
+    var(--space-10);
 }
 
 :where(.system-b-pricing-hero-grid) {
@@ -1634,17 +1636,21 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
 }
 
 :where(.system-b-pricing-page .marketing-pricing-plans) {
-  gap: var(--space-px);
-  overflow: hidden;
-  border: 1px solid
-    color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
-  border-radius: var(--radius-lg);
-  background: color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
+  justify-content: center;
+  gap: var(--space-4);
 }
 
+/* Two plan columns sized by the cards, centred in the page container. */
 :where(.system-b-pricing-page .marketing-pricing-plans--compact),
 :where(.system-b-pricing-page .marketing-pricing-plans--expanded) {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 25rem));
+}
+
+@media (max-width: 700px) {
+  :where(.system-b-pricing-page .marketing-pricing-plans--compact),
+  :where(.system-b-pricing-page .marketing-pricing-plans--expanded) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 :where(.system-b-pricing-page .marketing-pricing-plan-card),
@@ -1672,15 +1678,76 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
 
 :where(.system-b-pricing-page .marketing-pricing-plan-card) {
   min-height: 0;
-  border: 0;
-  /* The plans render as one joined panel: the 1px grid gap is the divider and
-     the panel's own radius clips the outer corners. Rounding each card here
-     let the divider colour show through as notches at every join; the panel
-     is the rounded card here. */
-  border-radius: var(--radius-none);
-  background: var(--system-b-bg-surface-0);
+  /* Separate cards on space, no dividers (ASR-051). The transparent border
+     keeps both cards the same size when the paid card takes the accent. */
+  border: 1px solid transparent;
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--system-b-text-primary) 3%, transparent);
   box-shadow: none;
-  padding: var(--space-6);
+  padding: var(--space-8);
+}
+
+/* The page's one accent (ASR-062), kept quiet: the paid card sits one step
+   up in surface with a faint top-edge highlight. No coloured border, no
+   glow; the price and the white button carry the hierarchy. */
+:where(
+  .system-b-pricing-page .marketing-pricing-plan-card[data-accent="true"]
+) {
+  background: color-mix(in oklab, var(--system-b-text-primary) 5%, transparent);
+  box-shadow: inset 0 var(--space-px) 0
+    color-mix(in oklab, var(--system-b-text-primary) 12%, transparent);
+}
+
+:where(.system-b-pricing-page .marketing-pricing-plan-card__trial) {
+  margin: var(--space-3) 0 0;
+  color: color-mix(in oklab, var(--system-b-text-primary) 64%, transparent);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+:where(.system-b-pricing-page .marketing-pricing-plan-card__terms) {
+  margin: var(--space-3) 0 0;
+  color: color-mix(in oklab, var(--system-b-text-primary) 48%, transparent);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  text-align: center;
+}
+
+:where(.system-b-pricing-page .marketing-pricing-plan-card__features-lead) {
+  margin: var(--space-6) 0 0;
+  color: var(--system-b-text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.42;
+}
+
+:where(.system-b-pricing-page .marketing-pricing-plans__contact) {
+  grid-column: 1 / -1;
+  margin: var(--space-4) 0 0;
+  color: color-mix(in oklab, var(--system-b-text-primary) 56%, transparent);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  text-align: center;
+}
+
+:where(.system-b-pricing-page .marketing-pricing-plans__contact a) {
+  color: var(--system-b-text-primary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in oklab,
+    var(--system-b-text-primary) 32%,
+    transparent
+  );
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 700px) {
+  /* Paid plan first on phones. */
+  :where(
+    .system-b-pricing-page .marketing-pricing-plan-card[data-recommended="true"]
+  ) {
+    order: -1;
+  }
 }
 
 :where(.system-b-pricing-page .marketing-pricing-plan-card__topline) {
@@ -1729,7 +1796,13 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
 
 :where(.system-b-pricing-page .marketing-pricing-plan-card__features) {
   gap: var(--space-3);
-  margin: var(--space-5) 0 0;
+  margin: var(--space-4) 0 0;
+  border-top: 0;
+  padding: 0;
+}
+
+:where(.system-b-pricing-page .marketing-pricing-plan-card__includes) {
+  padding-top: var(--space-2);
 }
 
 :where(.system-b-pricing-page .marketing-pricing-plan-card__features li) {
@@ -1752,9 +1825,7 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
 
 :where(.system-b-pricing-section),
 :where(.system-b-pricing-final) {
-  border-bottom: 1px solid
-    color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
-  padding-block: var(--space-20);
+  padding-block: var(--space-16);
 }
 
 :where(.system-b-pricing-section-inner) {
@@ -1788,7 +1859,6 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
 }
 
 :where(.system-b-pricing-final) {
-  border-bottom: 0;
   text-align: center;
 }
 
@@ -1914,8 +1984,6 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
 
 :where(.system-b-pricing-table-shell) {
   overflow-x: auto;
-  border: 1px solid
-    color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
   border-radius: var(--radius-lg);
   background: var(--system-b-bg-surface-0);
   padding: var(--space-3);
@@ -1946,15 +2014,8 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
   table-layout: fixed;
 }
 
-:where(.system-b-pricing-chart-row) {
-  border-bottom: 1px solid
-    color-mix(in oklab, var(--system-b-text-primary) 7%, transparent);
-}
-
 :where(.system-b-pricing-chart-cell) {
-  border-bottom: 1px solid
-    color-mix(in oklab, var(--system-b-text-primary) 7%, transparent);
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-5);
 }
 
 :where(

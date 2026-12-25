@@ -226,7 +226,7 @@ describe('PWA install within the shared dock', () => {
     expect(screen.queryByRole('button', { name: 'Install' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: "Dismiss what's new" }));
     await screen.findByRole('button', { name: 'Install' });
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss Prompt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss install' }));
     expect(localStorage.getItem('jv_pwa_dismissed')).toBeTruthy();
     first.unmount();
     render(<SidebarDockBridge {...props} />);

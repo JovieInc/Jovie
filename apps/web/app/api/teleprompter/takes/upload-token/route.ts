@@ -1,14 +1,9 @@
-import {
-  type HandleUploadPresignedBody,
-  handleUploadPresigned,
-} from '@vercel/blob/client';
 import { NextResponse } from 'next/server';
 import { defineRoute } from '@/lib/api/route-pipeline';
 import {
   type SignedInRouteInput,
   signedInAccess,
 } from '@/lib/api/signed-in-access';
-import { issueBlobPutUploadToken } from '@/lib/blob-presigned';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
   createRateLimitHeaders,
@@ -24,20 +19,15 @@ import {
 import {
   isOwnedTakeVideoPath,
   isTeleprompterTakeId,
+  StartTeleprompterTakeUploadSchema,
   TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES,
-  TELEPROMPTER_TAKE_MAX_BYTES,
   type TeleprompterTakeContentType,
 } from '@/lib/teleprompter/takes/contract';
 import { teleprompterTakeErrorResponse } from '@/lib/teleprompter/takes/route-error';
+import { TeleprompterTakeError } from '@/lib/teleprompter/takes/server';
 import {
-  enforceTeleprompterUploadSizeLimit,
-  TeleprompterTakeError,
-} from '@/lib/teleprompter/takes/server';
-import { teleprompterUploadCompletion } from '@/lib/teleprompter/takes/upload-completion';
-import {
-  bindTeleprompterUploadTokenExpiry,
   createTeleprompterUploadIntent,
-  issueTeleprompterUploadIntent,
+  startTeleprompterTakeUpload,
   teleprompterUploadIdentityKey,
 } from '@/lib/teleprompter/takes/upload-intents';
 
@@ -47,7 +37,7 @@ const ROUTE = '/api/teleprompter/takes/upload-token';
 
 /**
  * Creates the durable, quota-reserving intent that names a new take. Every
- * returned path can mint at most one direct-upload token.
+ * returned path can be uploaded to at most once.
  */
 export const GET = defineRoute(
   { route: ROUTE, access: signedInAccess() },
@@ -103,6 +93,7 @@ export const GET = defineRoute(
   }
 );
 
+/** Opens the one upload an intent allows and returns a link for each part. */
 export const POST = defineRoute(
   { route: ROUTE, access: signedInAccess() },
   async ({ auth, request }: SignedInRouteInput) => {
@@ -115,42 +106,23 @@ export const POST = defineRoute(
       if (!uploadIntentId || !isTeleprompterTakeId(uploadIntentId)) {
         throw new TeleprompterTakeError('invalid-upload-intent', 422);
       }
-      const completion = teleprompterUploadCompletion(uploadIntentId);
-      const body = (await request.json()) as HandleUploadPresignedBody;
-      const response = await handleUploadPresigned({
-        body,
-        request,
-        ...(completion
-          ? {
-              onUploadCompleted: async completed => {
-                await enforceTeleprompterUploadSizeLimit(completed);
-              },
-            }
-          : {}),
-        getSignedToken: async pathname => {
-          if (!isOwnedTakeVideoPath(auth.userId, pathname)) {
-            throw new TeleprompterTakeError('invalid-take-path', 422);
-          }
-          const contentType = await issueTeleprompterUploadIntent({
-            ownerId: auth.userId,
-            uploadIntentId,
-            pathname,
-          });
-          const uploadToken = await issueBlobPutUploadToken({
-            pathname,
-            allowedContentTypes: [contentType],
-            maximumSizeInBytes: TELEPROMPTER_TAKE_MAX_BYTES,
-            completion,
-          });
-          await bindTeleprompterUploadTokenExpiry({
-            ownerId: auth.userId,
-            uploadIntentId,
-            tokenValidUntil: uploadToken.token.validUntil,
-          });
-          return uploadToken;
-        },
+      const parsed = StartTeleprompterTakeUploadSchema.safeParse(
+        await request.json().catch(() => null)
+      );
+      if (!parsed.success) {
+        throw new TeleprompterTakeError('invalid-take-upload', 422);
+      }
+      const { pathname, byteSize } = parsed.data;
+      if (!isOwnedTakeVideoPath(auth.userId, pathname)) {
+        throw new TeleprompterTakeError('invalid-take-path', 422);
+      }
+      const upload = await startTeleprompterTakeUpload({
+        ownerId: auth.userId,
+        uploadIntentId,
+        pathname,
+        byteSize,
       });
-      return NextResponse.json(response, { headers: NO_STORE_HEADERS });
+      return NextResponse.json(upload, { headers: NO_STORE_HEADERS });
     } catch (error) {
       return teleprompterTakeErrorResponse(error, ROUTE);
     }

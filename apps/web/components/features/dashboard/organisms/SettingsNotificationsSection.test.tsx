@@ -55,6 +55,7 @@ describe('SettingsNotificationsSection certificate', () => {
       'id',
       'settings-notifications'
     );
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
   it('saves the double opt-in choice and syncs the profile', async () => {
     const user = userEvent.setup();

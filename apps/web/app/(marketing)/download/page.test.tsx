@@ -42,9 +42,16 @@ describe('DownloadPage hero layout', () => {
 
     expect(document.body.textContent).not.toMatch(/\bnative\b/i);
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Mac Workspace' })
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Everything In Jovie, Closer.',
+      })
     ).toBeInTheDocument();
-    expect(screen.getByText(/Download the Mac app\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The same Jovie account you use on the web, in your Dock.'
+      )
+    ).toBeInTheDocument();
   });
 
   it('offers only what can be downloaded: no iPhone dead end', () => {
@@ -61,7 +68,7 @@ describe('DownloadPage hero layout', () => {
     const { container } = render(<DownloadPage />);
 
     const install = container.querySelector(
-      '[data-marketing-occurrence="install-details"]'
+      '[data-testid="download-install-details"]'
     );
     expect(install).not.toBeNull();
     expect(install?.querySelectorAll('svg')).toHaveLength(0);
@@ -70,15 +77,36 @@ describe('DownloadPage hero layout', () => {
     expect(install?.textContent).toContain('Operating System');
   });
 
-  it('renders workflow rows without decorative icons', () => {
+  it('keeps every install requirement in one list', () => {
     const { container } = render(<DownloadPage />);
 
-    const workflow = container.querySelector(
-      '[data-marketing-occurrence="workflow"]'
-    );
-    expect(workflow).not.toBeNull();
-    expect(workflow?.querySelectorAll('svg')).toHaveLength(0);
-    expect(workflow?.querySelector('dl')).not.toBeNull();
+    expect(container.querySelectorAll('dl')).toHaveLength(1);
+    expect(
+      [...container.querySelectorAll('dl dd')].map(fact => fact.textContent)
+    ).toEqual([
+      'macOS 13 Ventura or later',
+      'Apple Silicon or Intel Mac',
+      '4 GB RAM minimum, 8 GB recommended',
+      '500 MB free disk space',
+      'Internet connection required',
+      'Developer ID signed and Apple notarized',
+    ]);
+  });
+
+  it('gives phones their own capture of each app screen', () => {
+    render(<DownloadPage />);
+
+    for (const [name, desktop, phone] of [
+      [/^The Audience screen/, 'audience-overview', 'audience-overview-phone'],
+      [/^The Releases screen/, 'release-catalog', 'release-catalog-phone'],
+    ] as const) {
+      const sources = screen
+        .getAllByRole('img', { name })
+        .map(image => image.getAttribute('src'));
+      expect(sources).toHaveLength(2);
+      expect(sources[0]).toContain(`/${desktop}.png`);
+      expect(sources[1]).toContain(`/${phone}.png`);
+    }
   });
 
   it('shows one legible device shot in the hero with nothing overlapping it', () => {
@@ -92,7 +120,7 @@ describe('DownloadPage hero layout', () => {
     const shots = [...(hero?.querySelectorAll('img') ?? [])].filter(img =>
       img.getAttribute('alt')
     );
-    expect(shots).toHaveLength(1);
+    expect(new Set(shots.map(shot => shot.getAttribute('alt'))).size).toBe(1);
     expect(hero?.querySelector('[data-overlap]')).toBeNull();
     const shot = hero?.querySelector(
       '[data-testid="download-desktop-screenshot"]'

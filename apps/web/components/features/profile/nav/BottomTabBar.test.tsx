@@ -8,13 +8,20 @@
  *  - Grid column count matches the shared destination contract
  *  - Get updates is not an equal-weight destination
  *  - Fan-capture flags do not hide Home · Music · Events · About
- *  - One shared liquid-glass lens follows the active tab (spring or snap)
+ *  - One shared flat lens follows the active tab (spring or snap)
+ *  - Labels are visible words, and the strip marks itself stuck (JOV-17936)
+ *  - Arrow keys: BottomTabBar.arrows.test.tsx (JOV-17936)
  */
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TAB_BAR_INTERNAL_SAFE_AREA_PADDING } from '@/lib/profile/nav-constants';
 import type { BottomTabBarProps } from './BottomTabBar';
 import { BottomTabBar } from './BottomTabBar';
 
@@ -51,14 +58,40 @@ describe('BottomTabBar — tab rendering', () => {
     expect(screen.queryByRole('button', { name: 'Get updates' })).toBeNull();
   });
 
-  it('renders aboveNav inside the dock, directly above the nav (JOV-7114)', () => {
-    render(
-      <BottomTabBar
-        {...makeProps({ aboveNav: <span data-testid='above'>Claim</span> })}
-      />
+  it('draws each destination as one icon named by its word (Tim, Dec 23)', () => {
+    render(<BottomTabBar {...makeProps()} />);
+    for (const name of ['Home', 'Music', 'Events', 'About']) {
+      const tab = screen.getByRole('button', { name });
+      const icons = tab.querySelectorAll('svg');
+      expect(icons).toHaveLength(1);
+      expect(icons[0]).toHaveAttribute('aria-hidden', 'true');
+      expect(icons[0]).toHaveClass('size-5');
+      expect(icons[0]).toHaveAttribute('stroke-width', '1.75');
+      expect(tab).toHaveTextContent('');
+    }
+  });
+
+  it('hides Music when the profile has no music (JOV-17936)', () => {
+    render(<BottomTabBar {...makeProps({ hasMusic: false })} />);
+    expect(screen.queryByRole('button', { name: 'Music' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ hasTourDates: true, hasMusic: true }, 4],
+    [{ hasTourDates: false, hasMusic: true }, 3],
+    [{ hasTourDates: false, hasMusic: false }, 2],
+  ])('splits the row into equal columns for %o', (flags, count) => {
+    const { container } = render(<BottomTabBar {...makeProps(flags)} />);
+    expect(screen.getAllByRole('button')).toHaveLength(count);
+    const grid = container.querySelector<HTMLElement>(
+      '[style*="grid-template-columns"]'
     );
-    expect(screen.getByTestId('above').nextElementSibling).toBe(
-      screen.getByTestId('profile-bottom-nav')
+    expect(grid?.style.gridTemplateColumns).toBe(
+      `repeat(${count}, minmax(0, 1fr))`
+    );
+    expect(screen.getByTestId('profile-bottom-nav-indicator').style.width).toBe(
+      `${100 / count}%`
     );
   });
 
@@ -123,11 +156,12 @@ describe('BottomTabBar — active state', () => {
     expect(homeBtn.getAttribute('aria-current')).toBeNull();
   });
 
-  it('marks the active tab with font-semibold class on label', () => {
+  it('keeps one icon weight for active and inactive tabs', () => {
     render(<BottomTabBar {...makeProps({ activeTab: 'about' })} />);
-    const aboutBtn = screen.getByRole('button', { name: 'About' });
-    const span = aboutBtn.querySelector('span');
-    expect(span?.className).toContain('font-semibold');
+    const weights = screen
+      .getAllByRole('button')
+      .map(tab => tab.querySelector('svg')?.getAttribute('stroke-width'));
+    expect(new Set(weights)).toEqual(new Set(['1.75']));
   });
 
   it('does not promote Get updates into a destination when subscribe is requested', () => {
@@ -142,12 +176,11 @@ describe('BottomTabBar — active state', () => {
     }
   });
 
-  it('uses font-medium class on inactive tab labels', () => {
+  it('draws no pill or box behind the active icon', () => {
     render(<BottomTabBar {...makeProps({ activeTab: 'profile' })} />);
-    const musicBtn = screen.getByRole('button', { name: 'Music' });
-    const span = musicBtn.querySelector('span');
-    expect(span?.className).toContain('font-medium');
-    expect(span?.className).not.toContain('font-semibold');
+    const home = screen.getByRole('button', { name: 'Home' });
+    expect(home.className).not.toMatch(/\bbg-/);
+    expect(home.className).not.toMatch(/\bborder\b/);
   });
 
   it('marks the profile tab active by default', () => {
@@ -175,7 +208,7 @@ describe('BottomTabBar — active state', () => {
     const music = screen.getByRole('button', { name: 'Music' });
     const home = screen.getByRole('button', { name: 'Home' });
     expect(music).toHaveClass('text-on-media');
-    expect(home).toHaveClass('text-on-media/40');
+    expect(home).toHaveClass('text-on-media/60');
     for (const tab of [music, home]) {
       expect(tab).toHaveAttribute('type', 'button');
       expect(tab.className).not.toContain('text-white');
@@ -219,16 +252,11 @@ describe('BottomTabBar — interaction handlers', () => {
     expect(onTabSelect).toHaveBeenCalledWith('about');
   });
 
-  it('keeps tab selection keyboard-operable inside the safe-area wrapper', async () => {
+  it('keeps tab selection keyboard-operable', async () => {
     const user = userEvent.setup();
     const onTabSelect = vi.fn();
-    const { container } = render(
-      <BottomTabBar {...makeProps({ onTabSelect })} />
-    );
-    const wrapper = container.querySelector('[data-testid="profile-tab-bar"]');
+    render(<BottomTabBar {...makeProps({ onTabSelect })} />);
     const music = screen.getByRole('button', { name: 'Music' });
-
-    expect(wrapper?.className).toContain(TAB_BAR_INTERNAL_SAFE_AREA_PADDING);
 
     music.focus();
     await user.keyboard('{Enter}');
@@ -258,28 +286,17 @@ describe('BottomTabBar — grid layout', () => {
     expect(grid?.getAttribute('style')).toContain('repeat(3,');
   });
 
-  it('keeps the dock icon-only while each named grid cell remains interactive', () => {
+  it('gives every named cell the full 44px row as its hit area', () => {
     const { container } = render(<BottomTabBar {...makeProps()} />);
-    const nav = screen.getByTestId('profile-bottom-nav');
-    expect(nav.className).toContain('h-8');
-    expect(nav.className).toContain('px-px');
-    expect(nav.className).not.toContain('px-1');
-    expect(nav.className).not.toContain('p-1');
-    expect(nav.className).toContain('rounded-full');
-
     const grid = container.querySelector('[style*="grid-template-columns"]');
     expect(grid?.className).toContain('h-11');
-    expect(grid?.className).toContain('-my-1.5');
 
     const buttons = container.querySelectorAll('button');
     for (const btn of buttons) {
       expect(btn.className).toContain('h-full');
-      expect(btn.className).not.toContain('min-h-13');
-      const label = btn.querySelector('span');
-      const icon = btn.querySelector('svg');
-      expect(icon?.getAttribute('class')).toContain('h-4 w-4');
-      expect(label?.className).toContain('sr-only');
-      expect(btn).toHaveAttribute('aria-label', label?.textContent);
+      expect(btn.getAttribute('aria-label')).toMatch(
+        /^(Home|Music|Events|About)$/
+      );
     }
   });
 
@@ -293,16 +310,59 @@ describe('BottomTabBar — grid layout', () => {
 // Nav constants integration smoke test
 // ---------------------------------------------------------------------------
 
-describe('BottomTabBar — safe area classes', () => {
-  it('applies the canonical internal safe-area padding inside the bar wrapper', () => {
-    const { container } = render(<BottomTabBar {...makeProps()} />);
-    const wrapper = container.querySelector('[data-testid="profile-tab-bar"]');
-    expect(wrapper?.className).toContain(TAB_BAR_INTERNAL_SAFE_AREA_PADDING);
+type ObserverCallback = (entries: Partial<IntersectionObserverEntry>[]) => void;
+
+describe('BottomTabBar — in-page sticky strip (JOV-17936)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('renders as the sticky in-page strip, not a floating dock', () => {
+    render(<BottomTabBar {...makeProps()} />);
+    const strip = screen.getByTestId('profile-tab-bar');
+    expect(strip).toHaveClass('profile-tab-strip');
+    expect(strip.className).not.toContain('profile-floating-tab-bar');
+    expect(strip).toHaveAttribute('data-stuck', 'false');
+  });
+
+  it('marks itself stuck once its probe scrolls above the scrollport', () => {
+    let callback: ObserverCallback = () => {};
+    vi.stubGlobal(
+      'IntersectionObserver',
+      vi.fn(function (this: unknown, cb: ObserverCallback) {
+        callback = cb;
+        return { observe: vi.fn(), disconnect: vi.fn() };
+      })
+    );
+    render(<BottomTabBar {...makeProps()} />);
+    const strip = screen.getByTestId('profile-tab-bar');
+
+    act(() => {
+      callback([
+        {
+          isIntersecting: false,
+          boundingClientRect: { top: 40 } as DOMRectReadOnly,
+          rootBounds: { top: 60 } as DOMRectReadOnly,
+        },
+      ]);
+    });
+    expect(strip).toHaveAttribute('data-stuck', 'true');
+
+    act(() => {
+      callback([
+        {
+          isIntersecting: true,
+          boundingClientRect: { top: 240 } as DOMRectReadOnly,
+          rootBounds: { top: 60 } as DOMRectReadOnly,
+        },
+      ]);
+    });
+    expect(strip).toHaveAttribute('data-stuck', 'false');
   });
 });
 
 // ---------------------------------------------------------------------------
-// Liquid glass lens indicator
+// Shared lens indicator
 // ---------------------------------------------------------------------------
 
 function stubReducedMotion(matches: boolean) {
@@ -321,7 +381,7 @@ function stubReducedMotion(matches: boolean) {
   );
 }
 
-describe('BottomTabBar — liquid glass lens', () => {
+describe('BottomTabBar — shared lens', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -412,32 +472,12 @@ describe('BottomTabBar — liquid glass lens', () => {
     );
   });
 
-  it('keeps tap feedback on the glyph so the hit area never scales', () => {
+  it('never scales the hit cell on press', () => {
     stubReducedMotion(false);
     render(<BottomTabBar {...makeProps()} />);
     for (const btn of screen.getAllByRole('button')) {
       expect(btn.className).not.toContain('scale');
-      const glyph = btn.querySelector('.profile-liquid-glass-nav__glyph');
-      expect(glyph).not.toBeNull();
-      expect(glyph?.querySelector('svg')).not.toBeNull();
     }
-  });
-
-  it('paints a solid nav when the document reduced-transparency hook is set', () => {
-    render(<BottomTabBar {...makeProps()} />);
-    const nav = screen.getByTestId('profile-bottom-nav');
-    expect(nav.style.getPropertyValue('backdrop-filter')).toBe('');
-
-    document.documentElement.dataset.reducedTransparency = 'true';
-    return waitFor(() => {
-      expect(nav.style.getPropertyValue('backdrop-filter')).toBe('none');
-      expect(nav.style.getPropertyPriority('backdrop-filter')).toBe(
-        'important'
-      );
-      expect(nav.style.getPropertyValue('background-image')).toBe('none');
-    }).finally(() => {
-      delete document.documentElement.dataset.reducedTransparency;
-    });
   });
 });
 

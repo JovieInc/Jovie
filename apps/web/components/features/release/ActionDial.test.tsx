@@ -68,26 +68,6 @@ describe('ActionDial semantics', () => {
     await waitFor(() => expect(status()).toBe('Apple Music selected'));
     expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
   });
-  it('centers the release action without changing the shared default dial', () => {
-    const props = {
-      options: OPTIONS,
-      selectedId: 'spotify',
-      actionLabel: 'Stream Now',
-      groupLabel: 'Choose a streaming service',
-      onSelect: vi.fn(),
-    };
-    const { rerender } = render(<ActionDial {...props} releaseReel />);
-    expect(screen.getAllByRole('link')).toHaveLength(1);
-    expect(link().parentElement).toHaveClass('top-1/2', '-translate-y-1/2');
-    expect(link()).toHaveClass('min-h-11');
-    expect(screen.getByRole('option', { name: 'Apple Music' })).toHaveStyle({
-      transform: 'translate3d(0, 56px, 0) scale(1)',
-    });
-
-    rerender(<ActionDial {...props} />);
-    expect(link().parentElement).toHaveClass('top-20');
-    expect(link().parentElement).not.toHaveClass('-translate-y-1/2');
-  });
   it('keeps the Stream Now link on the centered service', async () => {
     mockMotion(true);
     render(<Fixture />);

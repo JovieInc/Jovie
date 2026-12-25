@@ -50,19 +50,7 @@ export async function resolveRemediationEvidence(
   });
 }
 
-async function noteFingerprintedIssueGreen({
-  fingerprint,
-  source,
-  verifyEvidence = undefined,
-  comment,
-  commentMarker = '<!-- remediation-green -->',
-  apiKey = process.env.LINEAR_API_KEY,
-  fetchImpl = fetch,
-}) {
-  if (!apiKey) return { ok: false, reason: 'missing_linear_api_key' };
-  if (typeof fingerprint !== 'string' || fingerprint.trim().length === 0) {
-    return { ok: false, reason: 'missing_fingerprint' };
-  }
+async function findRemediationIssue({ fingerprint, apiKey, fetchImpl }) {
   const labelName = remediationKey(fingerprint);
   const found = await linearGraphql(
     {
@@ -93,6 +81,39 @@ async function noteFingerprintedIssueGreen({
     found.data?.issues?.nodes,
     fingerprint
   );
+  return { ok: true, data: found.data, match };
+}
+
+/** One read of the open repair issue, for a run without a trustworthy saved state. */
+export async function readOpenRemediationIssue({
+  fingerprint,
+  apiKey,
+  fetchImpl = fetch,
+}) {
+  if (!apiKey) return { ok: false, reason: 'missing_linear_api_key' };
+  const found = await findRemediationIssue({ fingerprint, apiKey, fetchImpl });
+  if (!found.ok) return found;
+  const open =
+    found.match && !['completed', 'canceled'].includes(found.match.state?.type);
+  return { ok: true, issue: open ? found.match : null };
+}
+
+async function noteFingerprintedIssueGreen({
+  fingerprint,
+  source,
+  verifyEvidence = undefined,
+  comment,
+  commentMarker = '<!-- remediation-green -->',
+  apiKey = process.env.LINEAR_API_KEY,
+  fetchImpl = fetch,
+}) {
+  if (!apiKey) return { ok: false, reason: 'missing_linear_api_key' };
+  if (typeof fingerprint !== 'string' || fingerprint.trim().length === 0) {
+    return { ok: false, reason: 'missing_fingerprint' };
+  }
+  const found = await findRemediationIssue({ fingerprint, apiKey, fetchImpl });
+  if (!found.ok) return found;
+  const { match } = found;
   if (!match)
     return verifyEvidence
       ? { ok: true, action: 'hold', reason: 'linear_red_issue_missing' }

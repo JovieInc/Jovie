@@ -178,6 +178,62 @@ describe('green but not queued', () => {
     ]);
   });
 
+  it('names the Dec 23 waits that were policy, not misses (#29592, #29537, #29585)', () => {
+    const at = '2026-12-23T23:15:16Z';
+    const rows = measureGreenNotQueued({
+      roster: [
+        node(29592, {
+          committedAt: '2026-12-23T22:29:48Z',
+          removals: [removal('2026-12-23T23:04:36Z', 'failed_checks')],
+        }),
+        node(29537, {
+          labels: ['lane-fix-conflict'],
+          committedAt: '2026-12-23T04:19:00Z',
+          removals: [removal('2026-12-23T05:38:14Z', 'manual', 'jovie-bot')],
+        }),
+        node(29585, { committedAt: '2026-12-23T22:58:00Z' }),
+      ].map(normalizeRosterNode),
+      receipts: [
+        {
+          pr: 29592,
+          decision: 'skip',
+          reason:
+            'head-unchanged-since-removal:failed_checks:removed-without-recovery-intent+failure-deferred',
+        },
+        {
+          pr: 29537,
+          decision: 'skip',
+          reason:
+            'head-unchanged-since-removal:manual:removed-without-recovery-intent',
+        },
+        {
+          pr: 29585,
+          decision: 'skip',
+          reason: 'merge-state-not-admissible:BLOCKED',
+          at: '2026-12-23T23:14:30Z',
+        },
+      ],
+      blocking,
+      now: Date.parse(at),
+    }).rows;
+    const byNumber = Object.fromEntries(rows.map(row => [row.pr, row]));
+    expect(byNumber[29592]).toMatchObject({
+      named: true,
+      reason:
+        'merge-group-failed:removed-without-recovery-intent+failure-deferred',
+    });
+    expect(byNumber[29537]).toMatchObject({
+      named: true,
+      reason: 'lane-dequeue:lane-fix-conflict',
+    });
+    expect(byNumber[29585]).toMatchObject({
+      named: false,
+      reason: 'state-changed-after-read:merge-state-not-admissible:BLOCKED',
+      pastSla: false,
+    });
+    expect(byNumber[29585].ageS).toBeLessThan(60);
+  });
+
   it('repairs only unexplained heads past the SLA, bounded and oldest first', () => {
     expect(repairTargets(metric)).toEqual([28954, 29400]);
     expect(repairTargets(metric, 1)).toEqual([28954]);

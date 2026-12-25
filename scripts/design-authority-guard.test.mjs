@@ -16,11 +16,31 @@ import {
   interactiveRatchetViolations,
   isSerifDeclaration,
   rawInteractiveCounts,
+  TASTE_POINTER_FILES,
+  tastePointerViolations,
   validateSerifException,
 } from './design-authority-guard.mjs';
 
 test('active design authorities and product source have no contradictions', () => {
   assert.deepEqual(findDesignAuthorityViolations(), []);
+});
+
+test('design entry points open by pointing to the taste sheet', t => {
+  const root = mkdtempSync(join(tmpdir(), 'design-authority-taste-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const file of TASTE_POINTER_FILES) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(
+      join(root, file),
+      'Read docs/design-system/TASTE.md first.\n'
+    );
+  }
+  assert.deepEqual(tastePointerViolations(root), []);
+  writeFileSync(join(root, 'DESIGN.md'), '# Design\n');
+  assert.deepEqual(
+    tastePointerViolations(root).map(v => v.split(':')[0]),
+    ['DESIGN.md']
+  );
 });
 
 test('serif detector targets declarations, not prose or sans-serif', () => {
@@ -156,8 +176,12 @@ test('large tracked trees still scan product files beyond the default git buffer
     '.claude/figma-design-rules.md',
     'docs/design/FIGMA_VARIABLES.md',
     'docs/pen-stills/PEN_VARIABLES.md',
+    'docs/design-system/TASTE.md',
   ])
-    write(file, '');
+    write(
+      file,
+      TASTE_POINTER_FILES.includes(file) ? 'design-system/TASTE.md\n' : ''
+    );
   write('scripts/design-authority-exceptions.json', '{"serif":[]}');
   write('scripts/design-authority-interactive-baseline.json', '{}');
   const git = (args, options = {}) =>

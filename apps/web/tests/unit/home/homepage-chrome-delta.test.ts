@@ -12,7 +12,7 @@ function strip(path: string): string {
 }
 
 describe('homepage chrome deltas (2026-11-30)', () => {
-  it('pins the 28px mark, pill hero CTA, and scrolled wordmark hide', () => {
+  it('pins the 28px mark and pill hero CTA', () => {
     expect(strip('app/(home)/home.css')).toMatch(
       /\[data-brand-mark-size="28"\][\s\S]*height:\s*1\.75rem/
     );
@@ -31,8 +31,9 @@ describe('homepage chrome deltas (2026-11-30)', () => {
     ) ?? []) {
       expect(block).not.toMatch(/radius-full/);
     }
-    expect(strip('components/site/MarketingChrome.css')).toMatch(
-      /header-nav\[data-scrolled="true"\][\s\S]*logo-reveal__wordmark/
+    // The logo is the name alone, so the chrome has no mark or name to hide.
+    expect(strip('components/site/MarketingChrome.css')).not.toMatch(
+      /logo|wordmark/i
     );
   });
 });

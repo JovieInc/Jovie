@@ -115,7 +115,7 @@ export const HOME_RELEASE_DESTINATION_PRESAVE_MOCK: HomepageReleaseMock = {
   id: 'the-deep-end-presave',
   title: 'The Deep End',
   artist: 'Cosmic Gate & Tim White',
-  releaseLabel: 'Dropping soon',
+  releaseLabel: 'Launching soon',
   modeLabel: 'Countdown Presave',
   state: 'presave',
   stateDetail: 'Presave is open',

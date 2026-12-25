@@ -5,8 +5,10 @@
  *
  * Compares the documented AI routing (apps/web/lib/ai/routing.json) with the
  * live deployment: Gateway spend by key and model against each caller's declared
- * ceiling, the Workers AI relay health, the Vercel env flags that switch a route
- * on, and Gateway credit runway (page under 3 days). Exits 1 on any high or
+ * ceiling, month-to-date spend by key against each key's monthly limit in
+ * ops/registry/spend.json (warn at 80%, fail at 100%), the Workers AI relay
+ * health, the Vercel env flags that switch a route on, and Gateway credit
+ * runway (page under 3 days). Exits 1 on any high or
  * critical finding; an exhausted Gateway budget (402 or spend cap) is reported
  * as a gateway-runway finding with budgetExhausted: true and exits 75
  * (EX_TEMPFAIL), never a crash. --record appends the per-provider $/day
@@ -19,7 +21,7 @@
  * on Gem) every signed-in alias must be a ledgered pool and back. --pools-only runs
  * just that check, with no Gateway key and no network.
  *
- * api-budget: ai-gateway 16/hr - cost-gate tick every 15 min, 2 report reads and 1 credits read per run
+ * api-budget: ai-gateway 16/hr - cost-gate tick every 15 min, 3 report reads and 1 credits read per run
  * api-budget: cloudflare-api 8/hr - one Workers AI analytics query per cost-gate tick
  */
 import { spawnSync } from 'node:child_process';
@@ -30,6 +32,7 @@ import { createApiClient, EX_TEMPFAIL } from '../packages/api-client/client.ts';
 import { providerSpec } from '../packages/api-client/contract.ts';
 import { hashCredential } from '../packages/api-client/store.ts';
 import { fetchRows } from './ai-gateway-report.mjs';
+import { evaluateKeyLimits } from './lib/ai-key-limits.mjs';
 import {
   budgetExhaustedResult,
   evaluateRouting,
@@ -41,6 +44,7 @@ import { readGatewayCredits } from './lib/credentials-live-reads.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const ROUTING_PATH = resolve(ROOT, 'apps/web/lib/ai/routing.json');
+export const SPEND_PATH = resolve(ROOT, 'ops/registry/spend.json');
 /** Public, unauthenticated /health of each relay Worker the routing depends on. */
 export const RELAYS = {
   'jovie-workers-ai': 'https://jovie-workers-ai.tim-fd8.workers.dev/health',
@@ -216,6 +220,19 @@ export async function main(
     else console.log(`  [critical] ${record.findings[0].message}`);
     return EX_TEMPFAIL;
   }
+  // Month to date: fetchRows starts n UTC days back, so n = day of month - 1 starts on the 1st.
+  let monthRows = [];
+  let monthReadError = null;
+  try {
+    monthRows = await fetchRows(
+      'api_key_name',
+      new Date().getUTCDate() - 1,
+      apiKey,
+      fetchImpl
+    );
+  } catch (error) {
+    monthReadError = error instanceof Error ? error.message : String(error);
+  }
   const creditsRead = await readGatewayCredits({
     token: apiKey,
     fetchImpl,
@@ -232,6 +249,13 @@ export async function main(
     workersAiByDay: await readWorkersAiByDay(days, fetchImpl, env),
     profiles,
   });
+  const keyLimits = evaluateKeyLimits({
+    spend: JSON.parse(readFileSync(SPEND_PATH, 'utf8')),
+    monthRows,
+    readError: monthReadError,
+  });
+  result.findings.push(...keyLimits.findings);
+  result.keyLimits = keyLimits.limits;
   const record = {
     ...result,
     checkedAt: new Date().toISOString(),
@@ -247,6 +271,10 @@ export async function main(
     for (const [key, v] of Object.entries(result.byKey))
       console.log(
         `  ${key.padEnd(34)} $${v.usdPerDay}/day  ceiling ${v.ceilingUsdPerDay ?? 'undeclared'}`
+      );
+    for (const l of result.keyLimits ?? [])
+      console.log(
+        `  ${l.keyName.padEnd(34)} month to date ${l.spentUsd === null ? l.status : `$${l.spentUsd} (${l.percent}%)`} of $${l.limitUsd} limit`
       );
     for (const f of result.findings)
       console.log(`  [${f.severity}] ${f.message}`);

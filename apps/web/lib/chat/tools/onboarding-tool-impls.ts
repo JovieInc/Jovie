@@ -5,7 +5,9 @@ import { z } from 'zod';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
+import { WIDGET_COMPLETION_ACTIONS } from '@/lib/chat/onboarding-script/widget-events';
 import { TOOL_SCHEMAS } from '@/lib/chat/tool-schemas';
+import { forgetSpotifyArtist } from '@/lib/chat/tools/forget-spotify-artist';
 import {
   type AccessDecision,
   decideOnboardingAccess,
@@ -89,15 +91,15 @@ export interface OnboardingTurnState {
   sessionId: string;
   /** DB-backed controlled-access state resolved once by the request handler. */
   accessControlled: boolean;
+  /** Verified account on the request: copy never asks to sign up. */
+  signedIn?: boolean;
   /** Golden-path verdict for this turn; null holds the artist (fail closed). */
   goldenPathVerdict?: GoldenPathVerdict | null;
   goldenPathHold?: GoldenPathAdmissionReason | null;
   /** Set when confirmSpotifyArtist is called. */
   spotifyArtistId: string | null;
-  /**
-   * First public profile link the visitor gave (propose_social_link). Under
-   * limited access it qualifies non-artists for Reserve (Tim 2026-09-29).
-   */
+  /** First public profile link given (propose_social_link); qualifies
+   * non-artists for Reserve under limited access (Tim 2026-09-29). */
   publicProfileUrl: string | null;
   /** Set after confirmSpotifyArtist enrichment. */
   spotifyArtistName: string | null;
@@ -262,6 +264,8 @@ export function deriveOnboardingTurnStateFromMessages(
         if (state.profileDraft?.selectedSource)
           state.publicProfileUrl = state.profileDraft.selectedSource.url;
         restoreArtistFromOutput(state, part.output);
+        if (part.output.action === WIDGET_COMPLETION_ACTIONS.SPOTIFY_SKIPPED)
+          forgetSpotifyArtist(state);
         if (
           part.output.action === 'propose_social_link' &&
           typeof part.output.url === 'string' &&
@@ -331,14 +335,8 @@ export async function buildConfirmSpotifyArtistOutput(
   spotifyArtistId: string,
   state: OnboardingTurnState
 ): Promise<ConfirmSpotifyArtistOutput> {
+  forgetSpotifyArtist(state);
   state.spotifyArtistId = spotifyArtistId;
-  state.spotifyArtistName = null;
-  state.spotifyImageUrl = null;
-  state.spotifyGenres = [];
-  state.spotifyPopularity = null;
-  state.spotifyFollowers = null;
-  state.artistMetrics = null;
-  state.catalogPreview = null;
   let artist: Awaited<ReturnType<typeof getSpotifyArtist>> = null;
   // Fetched alongside the artist; never throws (null on failure).
   const catalogPromise = fetchOnboardingCatalogPreview(spotifyArtistId);

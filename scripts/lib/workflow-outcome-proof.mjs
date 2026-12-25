@@ -1,4 +1,5 @@
 const SCHEMA = 'jovie.workflow-outcome-proof/v1';
+const SCOPE_MARKER = /<!-- workflow-outcome-scope:([A-Za-z0-9+/=]+) -->/;
 const JOB_ID = /^[a-zA-Z_][a-zA-Z0-9_-]*$/;
 const RED_MARKER = /<!-- workflow-outcome-red:(\d+):(\d+):([0-9a-f]{40}) -->/;
 const CONCLUSIONS = new Set(['success', 'failure', 'cancelled', 'skipped']);
@@ -251,6 +252,56 @@ export function workflowRedBinding(run) {
   return run
     ? `<!-- workflow-outcome-red:${run.id}:${run.attempt}:${run.sha} -->`
     : '';
+}
+
+/** The failed probes, carried by the repair issue for runs that cannot save a cache. */
+export function workflowRedScope(state) {
+  if (state?.status !== 'red' || !state.lastRed) return '';
+  const { schema, source, unknown, lastRed, unresolved } = state;
+  const scope = { schema, source, unknown, lastRed, unresolved };
+  return `<!-- workflow-outcome-scope:${Buffer.from(JSON.stringify(scope)).toString('base64')} -->`;
+}
+
+/** Whether the saved state alone can decide this run without reading Linear. */
+export function needsWorkflowIssueState({ cached, source, conclusion, event }) {
+  // workflow_run tokens cannot save a cache, so a restored state may predate
+  // a failure that only the repair issue recorded.
+  return (
+    (conclusion === 'success' || conclusion === 'failure') &&
+    (!cached ||
+      conclusion === 'failure' ||
+      event === 'workflow_run' ||
+      readState(cached, source).unknown)
+  );
+}
+
+/**
+ * Combine the saved state with the open repair issue; the newer red wins.
+ * @param {{ cached: string, source: string, issue: { description?: string | null } | null }} input
+ */
+export function recoverWorkflowState({ cached, source, issue }) {
+  const saved = readState(cached, source);
+  if (!issue) return saved.unknown ? '' : cached;
+  const description = String(issue.description ?? '');
+  const encoded = description.match(SCOPE_MARKER)?.[1];
+  const scope = encoded
+    ? parse(Buffer.from(encoded, 'base64').toString('utf8'))
+    : null;
+  const recovered = JSON.stringify({
+    ...scope,
+    status: 'red',
+    latest: scope?.lastRed ?? null,
+    verified: {},
+  });
+  const { lastRed } = readState(recovered, source);
+  if (
+    !lastRed ||
+    !matchesWorkflowRedBinding(description, workflowRedBinding(lastRed))
+  ) {
+    // An open issue without a readable scope cannot prove which probes failed.
+    return saved.previous === 'red' ? cached : 'red';
+  }
+  return !saved.lastRed || isNewer(lastRed, saved.lastRed) ? recovered : cached;
 }
 
 export function matchesWorkflowRedBinding(description, expected) {

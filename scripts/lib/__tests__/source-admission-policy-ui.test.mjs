@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { gitReadEnv } from './source-git-read.test-support.mjs';
 import {
   proofRun,
   runProofReuse,
@@ -69,6 +70,7 @@ test('trusted UI admission rejects hover-only affordances even when the head lac
         encoding: 'utf8',
         env: {
           ...process.env,
+          ...gitReadEnv(workflow),
           BASE_BRANCH: 'main',
           EXPECTED_HEAD: git('rev-parse', 'HEAD'),
           SOURCE_BASE_SHA: git('rev-parse', 'origin/main'),
@@ -93,6 +95,7 @@ test('trusted UI admission rejects hover-only affordances even when the head lac
       encoding: 'utf8',
       env: {
         ...process.env,
+        ...gitReadEnv(workflow),
         BASE_BRANCH: 'main',
         EXPECTED_HEAD: '0'.repeat(40),
         RUNNER_TEMP: runner,
@@ -180,6 +183,7 @@ test('source admission loads the actual changelog guard from trusted base when a
         encoding: 'utf8',
         env: {
           ...process.env,
+          ...gitReadEnv(workflow),
           PATH: `${bin}:${process.env.PATH}`,
           RUNNER_TEMP: runner,
           EXPECTED_HEAD: head,
@@ -297,6 +301,7 @@ test('UI-path axe gate blocks PR Ready and stays quiet for non-UI diffs', () => 
         encoding: 'utf8',
         env: {
           ...process.env,
+          ...gitReadEnv(workflow),
           EXPECTED_HEAD: git('rev-parse', 'HEAD'),
           GITHUB_OUTPUT: output,
         },

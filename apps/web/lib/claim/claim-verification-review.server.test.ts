@@ -56,7 +56,6 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock('server-only', () => ({}));
 vi.mock('@/lib/db', () => ({
   db: { select: mocks.select, update: mocks.update },
 }));
@@ -91,8 +90,8 @@ vi.mock('@/lib/ingestion/session', () => ({
       }),
     }),
 }));
-vi.mock('@/lib/ovie/summer-cards.server', () => ({
-  submitSummerCard: mocks.submitCard,
+vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
+  fileSummerCard: mocks.submitCard,
   decideSummerCard: mocks.decideCard,
 }));
 vi.mock('@/lib/profile/spotify-profile-identity', () => {
@@ -107,10 +106,8 @@ vi.mock('@/lib/stripe/claim-rejection-refund', () => ({
 }));
 vi.mock('@/lib/utils/logger', () => ({ logger: { info: vi.fn() } }));
 
-import {
-  buildClaimVerificationRequest,
-  markClaimVerificationPaid,
-} from './claim-verification';
+import { markClaimVerificationPaid } from './claim-payment';
+import { buildClaimVerificationRequest } from './claim-verification';
 import {
   decideClaimVerification,
   fileClaimVerificationCard,
@@ -183,7 +180,9 @@ describe('claim verification review', () => {
           'https://open.spotify.com/artist/06HL4z0CvFAxyc27GXpf02',
           'https://jov.ie/requester',
         ],
-      })
+      }),
+      expect.any(Date),
+      { revisePending: true }
     );
     const body = mocks.submitCard.mock.calls[0]?.[0]?.body as string;
     expect(body).toContain('2,400,000 Spotify followers');

@@ -37,6 +37,7 @@ function configuredEnv(extraEnv = {}) {
     WARDEN_VERCEL_REFRESH: 'off',
     WARDEN_TRIAGE: 'off',
     WARDEN_PUSH_REVIEW: 'on',
+    WARDEN_LOCAL_REVIEW: 'warn',
     XDG_CACHE_HOME: cache,
     WARDEN_OBSERVATION_DIR: join(cache, 'observations'),
     ...extraEnv,
@@ -214,7 +215,10 @@ describe('local review observations through the real hook', () => {
       f.invoke({ ...env, WARDEN_LOCAL_REVIEW: 'strict' }, bin).status,
       9
     );
-    assert.equal(f.invoke(env, bin).status, 0);
+    assert.equal(
+      f.invoke({ ...env, WARDEN_LOCAL_REVIEW: 'warn' }, bin).status,
+      0
+    );
     rmSync(marker, { force: true });
     assert.equal(f.invoke({ CI: 'true' }, bin).status, 0);
     assert.equal(existsSync(marker), false);

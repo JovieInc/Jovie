@@ -758,6 +758,40 @@ jobs:
           PRODUCTION_BASE_URL_B64: ${{ needs.resolve-target.outputs.deployment_url_b64 }}
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
 
+      # JOV-17791: open a LIVE Checkout Session for the Pro price as the
+      # signed-in smoke identity, check its price and amount against the
+      # canonical offer, then expire it. No card is entered and nothing is
+      # charged. The live key stays in this step; Playwright never sees it.
+      - name: Check live Pro Checkout opens without charging
+        if: ${{ always() && steps.check-creds.outputs.skip != 'true' }}
+        env:
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+          EXPECTED_VERCEL_ENVIRONMENT: production
+          PROD_CERT_DEPLOYMENT_ID: ${{ needs.resolve-target.outputs.deployment_id }}
+          PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-steps.jsonl
+          PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          PRODUCTION_BASE_URL_B64: ${{ needs.resolve-target.outputs.deployment_url_b64 }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          set -euo pipefail
+          PRODUCTION_BASE_URL="$(printf '%s' "$PRODUCTION_BASE_URL_B64" | base64 --decode)"
+          [[ "$PRODUCTION_BASE_URL" =~ ^https://jovie-[a-z0-9-]+-jovie\.vercel\.app$ ]] || {
+            echo "::error::Exact production deployment URL is missing or invalid."
+            exit 1
+          }
+          if [ ! -f apps/web/scripts/live-checkout-probe.ts ]; then
+            echo "::notice::Landed build predates the live Checkout probe."
+            exit 0
+          fi
+          state="$RUNNER_TEMP/connector-outcome-auth.json"
+          state_args=()
+          if [ -s "$state" ]; then state_args=(--storage-state "$state"); fi
+          doppler run --project jovie-web --config prd \
+            --only-secrets=STRIPE_SECRET_KEY --no-fallback -- env -u DOPPLER_TOKEN \
+              EXPECTED_VERCEL_DEPLOYMENT_ORIGIN="$PRODUCTION_BASE_URL" \
+              pnpm --filter=@jovie/web exec tsx scripts/live-checkout-probe.ts \
+                --origin "$PRODUCTION_BASE_URL" "${state_args[@]}"
+
       # Step names, timestamps and one-line summaries only; no cookies, codes
       # or addresses (the step helper never records them).
       - name: Check golden-path certification steps
@@ -1489,9 +1523,27 @@ jobs:
           PROD_REVIEW_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
         run: node scripts/prod-review/intake.mjs
 
+  musicbrainz-resolve-canary:
+    name: MusicBrainz resolve canary
+    needs: [prod-pause, resolve-target]
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_probe == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Fail if a known ISRC loses MusicBrainz without saying so
+        run: node scripts/musicbrainz-resolve-canary.mjs --origin https://jov.ie
+
   remediation:
     name: File post-deploy probe remediation
-    needs: [resolve-target, smoke, auth-smoke, lighthouse]
+    needs: [resolve-target, smoke, auth-smoke, lighthouse, musicbrainz-resolve-canary]
     if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.result == 'success' && (needs.resolve-target.outputs.should_probe == 'true' || needs.resolve-target.outputs.quota_deferred == 'true'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -1543,15 +1595,15 @@ jobs:
           REMEDIATION_MODE: monitor
           REMEDIATION_FINGERPRINT: production-monitor-postdeploy-probes
           REMEDIATION_SOURCE: postdeploy-probes.yml
-          REMEDIATION_CONCLUSION: ${{ (needs.resolve-target.outputs.quota_deferred == 'true' || steps.probe-outcome.outputs.quota_deferred == 'true') && 'quota-deferred' || (steps.probe-outcome.outputs.outcome == 'passed' && 'success' || (needs.resolve-target.result == 'failure' || steps.probe-outcome.outputs.outcome == 'failed') && 'failure' || 'unknown') }}
-          REMEDIATION_DETAIL: quota-deferred=${{ needs.resolve-target.outputs.quota_deferred }} resolve=${{ needs.resolve-target.result }} sha=${{ needs.resolve-target.outputs.commit_sha }} deployment=${{ needs.resolve-target.outputs.deployment_id }} smoke=${{ needs.smoke.result }} auth-smoke=${{ needs.auth-smoke.result }} lighthouse=${{ needs.lighthouse.result }}; landed-build evidence only, never release or freeze recovery proof (JOV-7195)
+          REMEDIATION_CONCLUSION: ${{ (needs.resolve-target.outputs.quota_deferred == 'true' || steps.probe-outcome.outputs.quota_deferred == 'true') && 'quota-deferred' || (steps.probe-outcome.outputs.outcome == 'passed' && (needs.resolve-target.outputs.should_probe != 'true' || needs.musicbrainz-resolve-canary.result == 'success') && 'success' || (needs.resolve-target.result == 'failure' || steps.probe-outcome.outputs.outcome == 'failed' || (needs.resolve-target.outputs.should_probe == 'true' && needs.musicbrainz-resolve-canary.result != 'success')) && 'failure' || 'unknown') }}
+          REMEDIATION_DETAIL: quota-deferred=${{ needs.resolve-target.outputs.quota_deferred }} resolve=${{ needs.resolve-target.result }} sha=${{ needs.resolve-target.outputs.commit_sha }} deployment=${{ needs.resolve-target.outputs.deployment_id }} smoke=${{ needs.smoke.result }} auth-smoke=${{ needs.auth-smoke.result }} lighthouse=${{ needs.lighthouse.result }} musicbrainz=${{ needs.musicbrainz-resolve-canary.result }}; landed-build evidence only, never release or freeze recovery proof (JOV-7195)
           REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/remediation-signal-intake.mjs
 
   notify-failure:
     name: Alert on post-deploy probe failure
-    needs: [resolve-target, smoke, auth-smoke, lighthouse]
-    if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_probe == 'true' && needs.resolve-target.outputs.probe_notify_allowed == 'true' && (needs.smoke.result != 'success' || needs.lighthouse.result != 'success' || needs.auth-smoke.result != 'success'))) }}
+    needs: [resolve-target, smoke, auth-smoke, lighthouse, musicbrainz-resolve-canary]
+    if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_probe == 'true' && needs.resolve-target.outputs.probe_notify_allowed == 'true' && (needs.smoke.result != 'success' || needs.lighthouse.result != 'success' || needs.auth-smoke.result != 'success' || needs.musicbrainz-resolve-canary.result != 'success'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1591,6 +1643,11 @@ jobs:
                     {
                       "title": "Lighthouse",
                       "value": "${{ needs.lighthouse.result }}",
+                      "short": true
+                    },
+                    {
+                      "title": "MusicBrainz resolve",
+                      "value": "${{ needs.musicbrainz-resolve-canary.result }}",
                       "short": true
                     },
                     {

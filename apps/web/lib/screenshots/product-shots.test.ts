@@ -27,7 +27,16 @@ describe('product-shot registry resolution', () => {
       expect(shot.webp).toBe(
         '/product-shots/' + spec.id + '.webp?v=' + entry.sourceHash.slice(0, 12)
       );
-      expect(shot.mobile).toBeNull();
+      expect(shot.mobile?.webp ?? null).toBe(
+        'mobile' in spec
+          ? '/product-shots/' +
+              spec.id +
+              '--mobile.webp?v=' +
+              getProductShotManifestEntry(
+                spec.id + '--mobile'
+              )!.sourceHash.slice(0, 12)
+          : null
+      );
     }
   );
 

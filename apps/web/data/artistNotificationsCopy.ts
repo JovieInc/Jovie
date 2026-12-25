@@ -14,8 +14,8 @@ export interface ArtistNotificationsLandingCopy {
   };
   readonly hero: {
     readonly headline: string;
-    readonly headlineLines?: readonly [string, string?];
-    readonly subhead?: string;
+    readonly subhead: string;
+    readonly quietLinkLabel: string;
     readonly primaryCtaLabel: string;
     readonly primaryCtaHref: string;
     readonly floatingCards: readonly {
@@ -30,10 +30,6 @@ export interface ArtistNotificationsLandingCopy {
   readonly benefits: {
     readonly headline: string;
     readonly body: string;
-    readonly items: readonly {
-      readonly title: string;
-      readonly body: string;
-    }[];
   };
   readonly specWall: ArtistProfileLandingCopy['specWall'];
   readonly faq: ArtistProfileLandingCopy['faq'];
@@ -50,8 +46,9 @@ export const ARTIST_NOTIFICATIONS_COPY = {
   },
   hero: {
     headline: 'Reach listeners. On autopilot.',
-    headlineLines: ['Reach listeners.', 'On autopilot.'],
-    primaryCtaLabel: 'Claim your page',
+    subhead: 'Turn new music and nearby shows into repeat visits.',
+    quietLinkLabel: 'See how it works',
+    primaryCtaLabel: 'Claim Your Profile',
     primaryCtaHref: CLAIM_HREF,
     floatingCards: [
       {
@@ -196,20 +193,6 @@ export const ARTIST_NOTIFICATIONS_COPY = {
   benefits: {
     headline: 'Bring listeners back when it matters.',
     body: 'Notifications work when they create a second chance to stream or buy tickets without turning you into a campaign manager.',
-    items: [
-      {
-        title: 'New music gets another listening moment.',
-        body: 'When something new is live, subscribers get one clean reason to come back.',
-      },
-      {
-        title: 'Nearby shows get another ticket window.',
-        body: 'Listeners close enough to act see the show while the date is still relevant.',
-      },
-      {
-        title: 'You stay close without writing blasts.',
-        body: 'Jovie handles the send so the workflow stays product-led, not campaign-led.',
-      },
-    ],
   },
   specWall: {
     headline: 'The details that make notifications convert.',
@@ -250,7 +233,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
     headline: 'Ready to reach your audience?',
     subhead:
       'Capture demand on free. Turn on automatic artist notifications with Artist Presence.',
-    ctaLabel: 'Claim your page',
+    ctaLabel: 'Claim Your Profile',
     signature: 'jov.ie/you',
     ctaHref: CLAIM_HREF,
   },

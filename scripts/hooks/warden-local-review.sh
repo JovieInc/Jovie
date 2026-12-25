@@ -7,10 +7,12 @@
 # credentials are missing, warn and let the commit/push proceed — a missing
 # local tool must never be the only way to merge.
 #
-#   staged -> `warden --staged`  (pre-commit: review the staged diff)
+#   staged -> `warden --staged`  (pre-commit: review the staged diff;
+#                                 off unless WARDEN_LOCAL_REVIEW is warn
+#                                 or strict. Unset means off.)
 #   branch -> `warden`           (pre-push: review the branch against main;
-#                                 off unless WARDEN_PUSH_REVIEW=on, because the
-#                                 same lines were already reviewed per commit)
+#                                 unchanged: off unless WARDEN_PUSH_REVIEW=on,
+#                                 including when the commit hook is unset)
 #
 # Model: GLM 5.3 Flash through Vercel AI Gateway (warden.toml pins agent +
 # auxiliary), paid from the team's prepaid Token Pass credit. The credential is
@@ -25,7 +27,7 @@
 # instruction, configuration and test changes are conservatively reviewed.
 #
 # Knobs:
-#   WARDEN_LOCAL_REVIEW    warn (default) | off | strict (propagate reviewer errors)
+#   WARDEN_LOCAL_REVIEW    off (default, including unset) | warn | strict
 #   WARDEN_PUSH_REVIEW     off (default) | on  (also review the branch pre-push)
 #   WARDEN_TRIAGE          on (default)  | off (review every diff)
 #   WARDEN_TIMEOUT_SECONDS 180 (default; 0 disables)

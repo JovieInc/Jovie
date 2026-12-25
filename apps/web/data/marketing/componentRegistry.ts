@@ -262,18 +262,10 @@ const SECTION_RESOLUTIONS = {
     ),
     occurrenceProofs: [
       {
-        variantId: 'left-phone',
-        componentPath: 'apps/web/components/marketing/MarketingPosterHero.tsx',
-        rootBinding: 'sectionVariant={sectionVariant}',
-        delegatedProofs: [
-          {
-            source:
-              'apps/web/components/marketing/artist-profile/ArtistProfileHero.tsx',
-            binding: "sectionVariant='left-phone'",
-            occurrences: 1,
-            kind: 'source',
-          },
-        ],
+        variantId: 'split-screenshot-right',
+        componentPath:
+          'apps/web/components/marketing/artist-profile/ArtistProfileHero.tsx',
+        rootBinding: "kind='phone'",
       },
       {
         variantId: 'centered-none',
@@ -325,7 +317,7 @@ const SECTION_RESOLUTIONS = {
       'ArtistProfileOutcomesCarousel',
       MARKETING_PEN_CONTRACT_IDS.section.featureGrid,
       'penContractId={MARKETING_PEN_CONTRACT_IDS.section.featureGrid}',
-      1,
+      2,
       [
         {
           source:
@@ -408,7 +400,7 @@ const SECTION_RESOLUTIONS = {
       'ArtistProfileHowItWorks',
       MARKETING_PEN_CONTRACT_IDS.section.howItWorks,
       'penContractId={MARKETING_PEN_CONTRACT_IDS.section.howItWorks}',
-      1,
+      2,
       [
         {
           source:
@@ -457,7 +449,7 @@ const SECTION_RESOLUTIONS = {
     ),
     occurrenceProofs: [
       {
-        variantId: 'tier-cards-neutral',
+        variantId: 'tier-cards-recommended',
         componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
         rootBinding: "data-testid='marketing-section-pricing'",
       },
@@ -550,7 +542,7 @@ const SECTION_RESOLUTIONS = {
       'MarketingShippedSitesShowcase',
       MARKETING_PEN_CONTRACT_IDS.section.productGallery,
       'penContractId={MARKETING_PEN_CONTRACT_IDS.section.productGallery}',
-      1,
+      2,
       [
         {
           source:
@@ -621,7 +613,7 @@ const SECTION_RESOLUTIONS = {
       'ArtistProfileCaptureSection',
       MARKETING_PEN_CONTRACT_IDS.section.capture,
       'penContractId={MARKETING_PEN_CONTRACT_IDS.section.capture}',
-      2,
+      3,
       [
         {
           source:

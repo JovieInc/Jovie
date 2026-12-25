@@ -15,6 +15,7 @@ import {
 } from '@/lib/queries/useReleaseTaskMutations';
 import { useReleaseTasksQuery } from '@/lib/queries/useReleaseTasksQuery';
 import type { ReleaseTaskView } from '@/lib/release-tasks/types';
+import { countOverdueTasks } from '@/lib/tasks/task-due-date';
 import { cn } from '@/lib/utils';
 import { toDateOnlySafe } from '@/lib/utils/date';
 import { ClusterFilterChips } from './ClusterFilterChips';
@@ -172,16 +173,15 @@ export function ReleaseTaskChecklist({
 
   const totalDone = tasks?.filter(t => t.status === 'done').length ?? 0;
   const totalTasks = tasks?.length ?? 0;
-  const overdueCount = useMemo(() => {
-    if (!tasks) return 0;
-    return tasks.filter(
-      t =>
-        t.status !== 'done' &&
-        t.status !== 'cancelled' &&
-        t.dueDate &&
-        getRelativeDueDays(t.dueDate) < 0
-    ).length;
-  }, [tasks]);
+  const overdueCount = useMemo(
+    () =>
+      tasks
+        ? countOverdueTasks(
+            tasks.map(t => ({ status: t.status, dueAt: t.dueDate }))
+          )
+        : 0,
+    [tasks]
+  );
 
   const handleToggle = (taskId: string, done: boolean) => {
     toggle.mutate({ taskId, done });
@@ -206,7 +206,7 @@ export function ReleaseTaskChecklist({
   if (!tasks || tasks.length === 0) {
     return (
       <div
-        className={variant === 'compact' ? 'px-2 py-2' : ''}
+        className={variant === 'compact' ? 'py-2' : ''}
         data-testid={
           variant === 'compact'
             ? 'release-task-empty-state-compact'
@@ -240,7 +240,10 @@ export function ReleaseTaskChecklist({
     >
       {/* Progress bar + optional link to full page */}
       <motion.div
-        className='flex shrink-0 items-center gap-2 px-3 py-2'
+        className={cn(
+          'flex shrink-0 items-center gap-2 py-2',
+          isCompact ? 'px-0' : 'px-3'
+        )}
         initial={animateEntrance ? { opacity: 0, y: -8 } : false}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
@@ -298,7 +301,12 @@ export function ReleaseTaskChecklist({
 
       {/* Category groups */}
       <div
-        className={cn('space-y-3', isCompact && 'min-h-0 overflow-y-auto')}
+        className={cn(
+          'space-y-3',
+          // Rows keep their hover padding; the bleed puts their text on the
+          // panel's edge instead of 12px inside it.
+          isCompact && '-mx-3 min-h-0 overflow-y-auto'
+        )}
         data-testid={
           isCompact ? 'release-task-checklist-scroll-region' : undefined
         }

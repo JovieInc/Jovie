@@ -63,6 +63,8 @@ describe('sendEmailOtp', () => {
     'browse-admin+clerk_test@jov.ie',
     'Browse-Admin+Clerk_Test@JOV.IE',
     'browse+clerk_test@jov.ie',
+    // The made-up heavy-catalog screen-capture fixture (JOV-17993).
+    'browse-heavy+clerk_test@jov.ie',
   ])('never sends mail to the synthetic canary %s', async email => {
     await expect(
       sendEmailOtp({ email, type: 'sign-in', otp: '123456' })

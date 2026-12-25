@@ -25,7 +25,31 @@
       "hold": "days to weeks, with 10% and 50% steps"
     }
   },
-  "flags": [],
+  "flags": [
+    {
+      "name": "KIT_LIBRARY",
+      "source": "code",
+      "kind": "release",
+      "owner": "stream-1",
+      "surface": "kit-library",
+      "issue": "JOV-17677",
+      "hold": "low_confidence_high_blast",
+      "createdAt": "2026-12-22",
+      "expiresAt": "2027-01-19",
+      "gate": {
+        "workflow": "ci.yml"
+      },
+      "tests": [
+        "apps/web/lib/kits/kit-route-access.test.ts",
+        "apps/web/app/api/kits/route.test.ts",
+        "apps/web/app/api/kits/artboard/route.test.ts",
+        "apps/web/app/api/kits/elements/route.test.ts",
+        "apps/web/app/api/kits/elements/purpose/route.test.ts",
+        "apps/web/app/api/kits/make-canon/route.test.ts",
+        "apps/web/app/app/(shell)/library/kit-artboard/KitArtboardView.test.tsx"
+      ]
+    }
+  ],
   "legacy": [
     {
       "name": "AGENT_PROFILE_CREATE",

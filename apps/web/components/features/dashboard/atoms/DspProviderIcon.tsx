@@ -1,14 +1,10 @@
 'use client';
 
-import { useTheme } from 'next-themes';
-import { useEffect, useMemo, useState } from 'react';
 import { ProviderIcon } from '@/components/atoms/ProviderIcon';
-import { SocialIcon } from '@/components/atoms/SocialIcon';
 import type { DspProviderId } from '@/lib/dsp-enrichment/types';
 import { DSP_PROVIDER_IDS } from '@/lib/dsp-provider-metadata';
 import { DSP_REGISTRY } from '@/lib/dsp-registry';
 import { cn } from '@/lib/utils';
-import { getContrastSafeIconColor } from '@/lib/utils/color';
 
 export interface DspProviderIconProps {
   readonly provider: DspProviderId;
@@ -45,27 +41,11 @@ const SIZE_CLASSES = {
   lg: 'h-6 w-6',
 };
 
-/** Providers that have a dedicated ProviderIcon (streaming DSPs) */
-const DSP_PROVIDER_MAP: Partial<
-  Record<
-    DspProviderId,
-    Exclude<DspProviderId, 'musicbrainz' | 'genius' | 'discogs' | 'allmusic'>
-  >
-> = {
-  spotify: 'spotify',
-  apple_music: 'apple_music',
-  deezer: 'deezer',
-  youtube_music: 'youtube_music',
-  tidal: 'tidal',
-  soundcloud: 'soundcloud',
-  amazon_music: 'amazon_music',
-};
-
 /**
  * DspProviderIcon - Displays a DSP provider icon with optional label.
  *
- * Uses the existing SocialIcon component but provides DSP-specific
- * configuration and consistent sizing.
+ * Every enrichment id renders through ProviderIcon, which resolves the
+ * registry glyph. No second icon map.
  */
 export function DspProviderIcon({
   provider,
@@ -73,45 +53,18 @@ export function DspProviderIcon({
   className,
   showLabel = false,
 }: DspProviderIconProps) {
-  const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const isDark = mounted ? resolvedTheme === 'dark' : false;
   const label = PROVIDER_LABELS[provider];
-  const rawColor = PROVIDER_COLORS[provider];
-  // Ensure brand color meets WCAG 3:1 non-text contrast.
-  // Dark brands (Tidal) → white in dark mode; bright brands → darkened in light mode.
-  const color = useMemo(
-    () => getContrastSafeIconColor(rawColor, isDark),
-    [isDark, rawColor]
-  );
-
-  const mappedProvider = DSP_PROVIDER_MAP[provider];
 
   return (
     <span
       className={cn('inline-flex items-center gap-1.5', className)}
       title={label}
     >
-      {mappedProvider ? (
-        <ProviderIcon
-          provider={mappedProvider}
-          className={SIZE_CLASSES[size]}
-          aria-label={label}
-        />
-      ) : (
-        <span style={{ color }}>
-          <SocialIcon
-            platform={provider}
-            className={SIZE_CLASSES[size]}
-            aria-label={label}
-          />
-        </span>
-      )}
+      <ProviderIcon
+        provider={provider}
+        className={SIZE_CLASSES[size]}
+        aria-label={label}
+      />
       {showLabel && (
         <span className='text-app font-caption text-secondary-token'>
           {label}

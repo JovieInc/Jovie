@@ -15,7 +15,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 
 export const productUpdateSubscribers = pgTable(
   'product_update_subscribers',
@@ -48,10 +47,3 @@ export type ProductUpdateSubscriber =
   typeof productUpdateSubscribers.$inferSelect;
 export type NewProductUpdateSubscriber =
   typeof productUpdateSubscribers.$inferInsert;
-
-export const insertProductUpdateSubscriberSchema = createInsertSchema(
-  productUpdateSubscribers
-);
-export const selectProductUpdateSubscriberSchema = createSelectSchema(
-  productUpdateSubscribers
-);

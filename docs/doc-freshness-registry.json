@@ -18,569 +18,473 @@
     "docs/PR_WORKFLOW_GUIDE.md",
     "docs/marketing/*.md"
   ],
-  "gardeningScopes": ["docs/doc-gardening/**/*.md"],
-  "computers": {
-    "scoped-rules-count": {
-      "description": "Topic-scoped rule files under .claude/rules/",
-      "type": "globCount",
-      "pattern": ".claude/rules/*.md"
-    }
-  },
-  "freshnessMarkers": [
-    {
-      "id": "scoped-rules-count",
-      "files": ["docs/agents/project-context.md"],
-      "computer": "scoped-rules-count"
-    },
-    {
-      "id": "scoped-rules-count",
-      "files": ["docs/doc-gardening/SEED-STALE.md"],
-      "computer": "scoped-rules-count",
-      "gardeningOnly": true
-    }
-  ],
   "documentReviews": {
+    ".claude/rules/anti-slop.md": {
+      "owner": "@itstimwhite",
+      "claim": "This repo owns only the shrink-only slop baseline; the guard policy lives in shared CI.",
+      "sources": [
+        {
+          "path": "config/slop-guard/baseline.json"
+        }
+      ]
+    },
     ".claude/rules/auth.md": {
       "owner": "@itstimwhite",
       "claim": "Better Auth configuration is owned by the local server module, not a managed Neon auth service.",
-      "documentSha256": "76e4ef63032eff5b570481aba643f971774284094003d8473aa590b24d8f4e9e",
       "sources": [
         {
-          "path": "apps/web/lib/auth/better-auth.ts",
-          "sha256": "b3dd62354f49b7617a7e110f5cb74c88f00a2eda2d446cb3afe553230b5eac42"
+          "path": "apps/web/lib/auth/better-auth.ts"
         }
       ]
     },
     ".claude/rules/ci-branching.md": {
       "owner": "@itstimwhite",
       "claim": "The opening default points to the canonical PR flow; integration trains are an optional coordinated wave.",
-      "documentSha256": "2a93ab84e52fca801cb0ff22c3eaae09d5be18784f0c1750b0f175c8286b9131",
       "sources": [
         {
           "path": "docs/PR_FLOW.md",
-          "section": "## 1. Unit of work: one small PR → `main`",
-          "sha256": "040d65d017d9e8e5b3d00a641fbffe00fadd4eaf1539b1124262e73527eb418e"
+          "section": "## 1. Unit of work: one small PR → `main`"
+        }
+      ]
+    },
+    ".claude/rules/ci-typecheck-telemetry.md": {
+      "owner": "@itstimwhite",
+      "claim": "Typecheck telemetry ceilings live in the CI ratchet harness and are not loosened to hide a slow job.",
+      "sources": [
+        {
+          "path": ".github/ci-harness/ci-typecheck-ci-ratchet.json"
         }
       ]
     },
     ".claude/rules/code-style.md": {
       "owner": "@itstimwhite",
-      "claim": "The Prior-Art Gate projects canonical capability sourcing and IA policy; the existing internal reviewer is advisory.",
-      "documentSha256": "ff6c6731ea175aabb7e2fa14476e0138b552b3cce50efb230405d309860bf923",
+      "claim": "The Prior-Art Gate projects canonical capability sourcing and IA policy. There is no AI PR reviewer: the shadow review kernel was retired 2026-10-28, and a future reviewer must beat the escape replay set before adoption.",
       "sources": [
         {
           "path": "canon/ENGINEERING.md",
-          "section": "## Capability sourcing and IA integration",
-          "sha256": "c38946331cba8c71293a3205dac01cbefc4d9facbdd477bfa50b6078008185a9"
+          "section": "## Capability sourcing and IA integration"
         },
         {
-          "path": ".github/workflows/README.md",
-          "section": "## Internal PR Review (advisory)",
-          "sha256": "81772cf10e4eb82809d3b3eb6ba291c27b5a6e3d3c135fd8ff4a7e8ee7725dff"
+          "path": "docs/evaluations/agentrun-reusable-workflows.md",
+          "section": "## Current-state map (source-backed)"
+        },
+        {
+          "path": "docs/metrics/review-replay-cases.jsonl"
         }
       ]
     },
     ".claude/rules/db.md": {
       "owner": "@itstimwhite",
       "claim": "The canonical database import resolves through lib/db/index.ts.",
-      "documentSha256": "7159503b943c79d24363de87e947d05d3c9856b82580e7bfd49e9c4a92fc55e6",
       "sources": [
         {
-          "path": "apps/web/lib/db/index.ts",
-          "sha256": "f6edb53dd04065ea24cc3dcf2da4c8d3b1ba7b593a4acca4ac661327a043a47b"
+          "path": "apps/web/lib/db/index.ts"
+        }
+      ]
+    },
+    ".claude/rules/domain-writes.md": {
+      "owner": "@itstimwhite",
+      "claim": "A write to a core table goes through a function registered in the domain write registry.",
+      "sources": [
+        {
+          "path": "apps/web/lib/domain/write-registry.json"
+        },
+        {
+          "path": "scripts/domain-write-guard.mjs"
         }
       ]
     },
     ".claude/rules/environment.md": {
       "owner": "@itstimwhite",
       "claim": "Runtime versions follow the checked-in pins. Branch switches stop the local dev server; competing editor writes are resolved before committing, as recorded in the corresponding lessons.",
-      "documentSha256": "d986459a75e910944cc55b08085d2f910742f2b62ecfb35184f8e7752ace46da",
       "sources": [
         {
           "path": ".nvmrc",
-          "documentValue": "24.24.0",
-          "sha256": "c4ade2e66069e99fbaf073fd79df2ce24302e5f5965423bcf5ed04e1022f91d4"
+          "documentValue": "24.24.0"
         },
         {
           "path": "package.json",
-          "pointer": "/packageManager",
-          "sha256": "ff888b93ec153abe0268e99b431fc1fe7315d1be262e72b52e14c69a93bc4d25"
+          "pointer": "/packageManager"
         },
         {
           "path": "LESSONS.md",
-          "section": "### CSS cache corruption after git worktree switches",
-          "sha256": "0f18ff315cf35e5c45d18bd7b68f4b8fdd5d15959b706081f892a4e68ed1c3ba"
+          "section": "### CSS cache corruption after git worktree switches"
         },
         {
           "path": "LESSONS.md",
-          "section": "### Windsurf IDE silently reverts external file edits",
-          "sha256": "e1baa9950547534fedcdd46395050557661eb2abe0caef9578e8174fe6614e49"
+          "section": "### Windsurf IDE silently reverts external file edits"
+        }
+      ]
+    },
+    ".claude/rules/event-driven.md": {
+      "owner": "@itstimwhite",
+      "claim": "A scheduled stage keeps an event path and registers its dwell SLO in the stage manifest and automation registry.",
+      "sources": [
+        {
+          "path": "docs/metrics/stage-manifest.json"
+        },
+        {
+          "path": "canon/automation-registry.jsonl"
         }
       ]
     },
     ".claude/rules/external-apis.md": {
       "owner": "@itstimwhite",
       "claim": "Every third-party API call goes through packages/api-client or scripts/apiclient, enforced by the external API guard ratchet.",
-      "documentSha256": "411824f1f7767facc09e589d7a1cb480a71a7044aade3b4bc432203011f545f9",
       "sources": [
         {
-          "path": "packages/api-client/providers.json",
-          "sha256": "e8ade045fdaa69c64417b3cf7707fae0e20e073650086f0a117883a1b7a86dd0"
+          "path": "packages/api-client/providers.json"
         },
         {
-          "path": "scripts/lib/external-api-guard.mjs",
-          "sha256": "376b4cc66aeab4d87e18c5b1844a76794b01f2d73372f149eec1b3688cfb5f57"
+          "path": "scripts/lib/external-api-guard.mjs"
         }
       ]
     },
     ".claude/rules/gstack.md": {
       "owner": "@itstimwhite",
       "claim": "Skill templates and regeneration follow the existing context contract, not copied provider policy.",
-      "documentSha256": "c4c1bb356db65209505368048fc802d9d48ba1d1bb2199a96fed821b86318a14",
       "sources": [
         {
           "path": "docs/agent-context/README.md",
-          "section": "## Skills and provider overlays",
-          "sha256": "78ed5a2d6178a77d141f16d9a3e994851af4cb8495aeb04145734f0a2411d44b"
+          "section": "## Skills and provider overlays"
         }
       ]
     },
     ".claude/rules/hermes-air.md": {
       "owner": "@itstimwhite",
       "claim": "Current Mac lane uses the existing fleet authority; historical gateway sections remain explicitly retired.",
-      "documentSha256": "df56a62aa2514d1dbd7ea8b7cdb5770173fcc92bb01dd1a71afffb62513285ce",
       "sources": [
         {
-          "path": "canon/FLEET.md",
-          "sha256": "367120e3b49f643034f7a721d71927fadadb9c44e0d4f156822d92060da89af6"
+          "path": "canon/FLEET.md"
+        }
+      ]
+    },
+    ".claude/rules/hermetic-ci.md": {
+      "owner": "@itstimwhite",
+      "claim": "CI verdicts fail when a test depends on the real clock, live network, unpinned tools, shared state, or an unseeded random source.",
+      "sources": [
+        {
+          "path": "scripts/hermetic-ci-guard.mjs"
+        },
+        {
+          "path": "scripts/wall-clock-test-guard.mjs"
         }
       ]
     },
     ".claude/rules/infra.md": {
       "owner": "@itstimwhite",
       "claim": "Infra follows the existing engineering canon; new infrastructure requires explicit justification.",
-      "documentSha256": "3013e30e3b6cb9e2ebf4d2d71f01fda177e52f6d83eaf0c03a9e424009980266",
       "sources": [
         {
-          "path": "canon/ENGINEERING.md",
-          "sha256": "ef3b80900618e178419090a8ee322d646d81e8f952ceb14a9372b1ac79e9c120"
+          "path": "canon/ENGINEERING.md"
         }
       ]
     },
     ".claude/rules/investor-deck.md": {
       "owner": "@itstimwhite",
       "claim": "Investor decks are generated from the claims ledger and pass the fail-closed would-you-invest gate before they are sent.",
-      "documentSha256": "d98a0c09e5d185bf88df7b1e7c0d58f6dde6f2cd30e8c81d118d8650b562b261",
       "sources": [
         {
-          "path": "scripts/investor-deck/gate.mjs",
-          "sha256": "79a48e1fa299207a594243b4e26d420c0a9cd74514ee5607ca57ef36e40a54fd"
+          "path": "scripts/investor-deck/gate.mjs"
         }
       ]
     },
     ".claude/rules/ios.md": {
       "owner": "@itstimwhite",
       "claim": "The hard-invariant table is implemented by the existing iOS lint; the data-architecture section is enforced by the swift-arch guard.",
-      "documentSha256": "242ab1f217c0e3303f74e2e8539bcb8bebbee9c79e07fa850bc584069cea6f72",
       "sources": [
         {
-          "path": "scripts/ios-best-practices-lint.sh",
-          "sha256": "1baf41ad81fdfedfd05156140d7d44fde155798d1849e9915659bd64f1875ad7"
+          "path": "scripts/ios-best-practices-lint.sh"
         },
         {
-          "path": "scripts/swift-arch/guard.mjs",
-          "sha256": "aa3502719ec63fe73659d6932b3cf6f9b68f9200366423e138b0c9d357297081"
+          "path": "scripts/swift-arch/guard.mjs"
         }
       ]
     },
     ".claude/rules/linear.md": {
       "owner": "@itstimwhite",
       "claim": "Issue closure uses the existing merge synchronizer; literal observation registrations use the maintained inspector with complete current binding and episode history.",
-      "documentSha256": "cd1bdb0f8c77605807980013ccc7eb37a4c882f43f2696fee289ae1adfe140b0",
       "sources": [
         {
-          "path": "scripts/lib/linear-sync-on-merge.mjs",
-          "sha256": "55ae102c0547d154a549ee73e2f54e798666420aae1ac1011c95b616f21a140e"
+          "path": "scripts/lib/linear-sync-on-merge.mjs"
         },
         {
-          "path": "scripts/lib/sentry-validation-observation.mjs",
-          "sha256": "ca426cad8d486d9904acbde2255fa8875640f345bb13712daf5c7a950084c476"
+          "path": "scripts/lib/sentry-validation-observation.mjs"
         }
       ]
     },
     ".claude/rules/macos.md": {
       "owner": "@itstimwhite",
       "claim": "Current Mac owners and planned Swift-native direction follow the stack receipt and accepted ADR; no native parity is certified. New surfaces default to SwiftUI, Electron stays maintenance-only, and the production ultrawide Ovie surface stays under a perpetual design loop.",
-      "documentSha256": "81e758d169e66a1235c43e67ca33e634d9bbdb711a8abcd8d013f50aff91abe7",
       "sources": [
         {
           "path": "docs/macos/swift-control-invariants.md",
-          "section": "## Current Mac stack",
-          "sha256": "5c14a12977081c02bc0e7f8e6e8ca8fc9725cb20c9e604827324398d2cafdae6"
+          "section": "## Current Mac stack"
         },
         {
           "path": "docs/macos/ADR-swift-native-mac.md",
-          "section": "## Decision",
-          "sha256": "46bb06e4e265a3540909db29274e4bfeb64fc6a5732cbe610d927d577962b501"
+          "section": "## Decision"
         }
       ]
     },
     ".claude/rules/motion.md": {
       "owner": "@itstimwhite",
       "claim": "Motion uses the canonical design token source map.",
-      "documentSha256": "aaafbbd92a5b7d0abcb0b67448fbd4d2611726add8a57c50362638b042f4a3dc",
       "sources": [
         {
           "path": "DESIGN.md",
-          "section": "## Source-of-Truth File Map",
-          "sha256": "f9ffaf9d908bdb8a980303f3d0f643296eea4431635614ffae2a7f47488e21d2"
+          "section": "## Source-of-Truth File Map"
         }
       ]
     },
     ".claude/rules/pen.md": {
       "owner": "@itstimwhite",
       "claim": "Promotion follows the existing Pen gate; editor receipt is not cold readback proof.",
-      "documentSha256": "a455e264ab199d44433eb86a890dc955c27e957eda221c70cfe297ba20c1d2ec",
       "sources": [
         {
-          "path": "scripts/agent/pen-promotion-gate.mjs",
-          "sha256": "af4f51029e3e1c385cb9402a3be857ef87b152c224d1f7b7870eed8765361b3f"
+          "path": "scripts/agent/pen-promotion-gate.mjs"
         }
       ]
     },
     ".claude/rules/pr-stacking.md": {
       "owner": "@itstimwhite",
-      "claim": "Small main-based roots and dependent native stacks follow canonical PR flow.",
-      "documentSha256": "3852f09962db98c764018e2b390bb07426070a6ab96eab88ee23760f816449a2",
+      "claim": "Small main-based roots and dependent parent-branch stacks follow canonical PR flow.",
       "sources": [
         {
           "path": "docs/PR_FLOW.md",
-          "section": "## 1. Unit of work: one small PR → `main`",
-          "sha256": "040d65d017d9e8e5b3d00a641fbffe00fadd4eaf1539b1124262e73527eb418e"
+          "section": "## 1. Unit of work: one small PR → `main`"
+        }
+      ]
+    },
+    ".claude/rules/rate-limits.md": {
+      "owner": "@itstimwhite",
+      "claim": "Provider call budgets are planned from the one rate-limit registry before a workflow spends them.",
+      "sources": [
+        {
+          "path": "ops/registry/rate-limits.json"
         }
       ]
     },
     ".claude/rules/release.md": {
       "owner": "@itstimwhite",
       "claim": "Draft publication and exact-head qualification are separate canonical phases.",
-      "documentSha256": "650a00c3a586814b757200e8b62652b33975f6602f88e393f6ba8e8d6dd4633b",
       "sources": [
         {
           "path": "docs/PR_FLOW.md",
-          "section": "## Draft-first rolling CI contract",
-          "sha256": "b6018494305d756160ca712b99dceaf7881b5723fd5ec3ac574aecfc8c0fc8ae"
+          "section": "## Draft-first rolling CI contract"
         }
       ]
     },
     ".claude/rules/security.md": {
       "owner": "@itstimwhite",
       "claim": "CSP provider domains are consumed by the existing CSP implementation. Every capability, quota, rate, or resource carries a documented, server-enforced, single-setting abuse limit.",
-      "documentSha256": "6dc09197a4bfec7315d92811565eff8f3b71079cca303470cd64e321fbd6897a",
       "sources": [
         {
-          "path": "apps/web/lib/security/content-security-policy.ts",
-          "sha256": "af22d2363c75ed110c9a5d7c16b56059fe8c682835bdc15cfc675cad2d59cf39"
+          "path": "apps/web/lib/security/content-security-policy.ts"
+        }
+      ]
+    },
+    ".claude/rules/serverless-bundle.md": {
+      "owner": "@itstimwhite",
+      "claim": "Serverless functions stay under the 250 MB uncompressed ceiling, and asset paths resolve from the app root.",
+      "sources": [
+        {
+          "path": ".github/scripts/check-vercel-function-size.mjs"
+        },
+        {
+          "path": "apps/web/lib/filesystem-paths.ts"
+        }
+      ]
+    },
+    ".claude/rules/source-of-truth.md": {
+      "owner": "@itstimwhite",
+      "claim": "Each fact has one owner in the sources-of-truth map; derived surfaces do not restate it.",
+      "sources": [
+        {
+          "path": "canon/sources-of-truth.json"
         }
       ]
     },
     ".claude/rules/swarm.md": {
       "owner": "@itstimwhite",
       "claim": "The ad-hoc parallel-work pattern remains subordinate to canonical PR flow.",
-      "documentSha256": "d85305f8b8a60f6e50350971087e795db6eeadbbc68d9b6e4f8dd0bcfe42b1fb",
       "sources": [
         {
           "path": "docs/PR_FLOW.md",
-          "section": "## 1. Unit of work: one small PR → `main`",
-          "sha256": "040d65d017d9e8e5b3d00a641fbffe00fadd4eaf1539b1124262e73527eb418e"
+          "section": "## 1. Unit of work: one small PR → `main`"
         }
       ]
     },
     ".claude/rules/testing.md": {
       "owner": "@itstimwhite",
       "claim": "Reliability detector coverage follows its source registry. Removed UI assertions, complete hook mock types and actual executed-test evidence follow the corresponding lessons.",
-      "documentSha256": "eac05ce7047704de99f8eb27c5b43d0c9013ba49176b7f32719b07b13f0a3336",
       "sources": [
         {
-          "path": "apps/web/lib/testing/reliability-detectors.ts",
-          "sha256": "37c6c3578ed01de6f12c88bbc6f22110290beae1d755ce2141c301d50b743246"
+          "path": "apps/web/lib/testing/reliability-detectors.ts"
         },
         {
           "path": "LESSONS.md",
-          "section": "### Stale test mocks after UI removal",
-          "sha256": "7780867ee400b3ad3194025568de09d1e715f6cda0b1bd6181530abee79e8e3d"
+          "section": "### Stale test mocks after UI removal"
         },
         {
           "path": "LESSONS.md",
-          "section": "### Mock return types must match full hook return type",
-          "sha256": "ae9fb0287cec96d784fcda36065f8ee4c090172547267dc2c3d43ff7c96542ff"
+          "section": "### Mock return types must match full hook return type"
         },
         {
           "path": "LESSONS.md",
-          "section": "### `pnpm vitest --run --changed` exits 0 with no test files",
-          "sha256": "c90b1224f0b0ec1f224257c16c2a3ac405b0b0637da56d3cfe08cf274bca9e41"
+          "section": "### `pnpm vitest --run --changed` exits 0 with no test files"
         }
       ]
     },
     ".claude/rules/ui.md": {
       "owner": "@itstimwhite",
       "claim": "Operational UI policy inherits the design authority chain. Canonical founder identity, Tailwind utility registration, signup intent and visible opening proof follow their lesson contracts.",
-      "documentSha256": "c90ee2650f3c2485305ca37538df94cfd5cef564ea7136116e25ad69c117a37c",
       "sources": [
         {
           "path": "DESIGN.md",
-          "section": "## Authority and precedence",
-          "sha256": "c057c93caa3d21106882df68cb96d2386a214662f82c18b929543466404e639f"
+          "section": "## Authority and precedence"
         },
         {
           "path": "LESSONS.md",
-          "section": "### Tim White homepage identity must come from one canonical source",
-          "sha256": "ce9631ad5935e8245c14ce017574df9908f8b9edc21c5dbe29d7277fc0dde345"
+          "section": "### Tim White homepage identity must come from one canonical source"
         },
         {
           "path": "LESSONS.md",
-          "section": "### CSS variables in `:root` don't auto-register as Tailwind utilities",
-          "sha256": "e7a3d28e613f1af86f3face0e9192e317006e944c9827f6e174d1815f3a83bbe"
+          "section": "### CSS variables in `:root` don't auto-register as Tailwind utilities"
         },
         {
           "path": "LESSONS.md",
-          "section": "### Never link to `/claim` from CTAs",
-          "sha256": "e565fb0035442f733ca0644314b31bb0a415bc4c98bf8e832fc858a601b3cd93"
+          "section": "### Never link to `/claim` from CTAs"
         },
         {
           "path": "LESSONS.md",
-          "section": "### Premium homepage heroes cannot hide proof below the fold",
-          "sha256": "f028f370a739dfaf6f27b13ba2eb85741e64e15668a5dc85d26b0d291b28f898"
+          "section": "### Premium homepage heroes cannot hide proof below the fold"
         }
       ]
     },
-    ".github/BRANCH_PROTECTION.md": {
+    ".claude/rules/watchers.md": {
       "owner": "@itstimwhite",
-      "claim": "Checked-in native ruleset is source evidence; live applied state remains separately verified.",
-      "documentSha256": "c1b48dcdcf6a049dc16a2030c07ecae0621d26e58adf9f290603ee9104ebacc3",
+      "claim": "Watcher cost is ratcheted; a clock is not the default way to find out whether something changed.",
       "sources": [
         {
-          "path": ".github/rulesets/branch-protection.yml",
-          "sha256": "e491722a51d611a5e727f0c15ce179af0a358b33fe5d7d7d976a6143818aa93f"
+          "path": "scripts/watcher-cost-guard.mjs"
         }
       ]
     },
-    ".github/MERGE_QUEUE.md": {
+    ".claude/skills/vercel-ecosystem/SKILL.md": {
       "owner": "@itstimwhite",
-      "claim": "Native queue settings derive from the ruleset; documented unapplied targets remain distinct.",
-      "documentSha256": "3124ec0a107afe37eefc7d4dbf2401e36d623ff346035dc052a085daba4c9c55",
+      "claim": "Vercel skill updates use the existing skill-pack freshness workflow and the checked-in ecosystem guide.",
       "sources": [
         {
-          "path": ".github/rulesets/branch-protection.yml",
-          "sha256": "e491722a51d611a5e727f0c15ce179af0a358b33fe5d7d7d976a6143818aa93f"
+          "path": "scripts/skill-packs/freshness.mjs"
+        },
+        {
+          "path": "docs/agent-context/vercel-ecosystem.md"
         }
       ]
     },
     "AGENTS.md": {
       "owner": "@itstimwhite",
       "claim": "The top-level router inherits the constitution and routes personal/mixed requests to private intake before task tools.",
-      "documentSha256": "375c8ef4d8ad65c06aef6bb63b2159fe44790ba5ee3499ebbccf8c76c8dd9e31",
       "sources": [
         {
-          "path": "canon/OPERATING_SYSTEM.md",
-          "sha256": "336cc0eaea868b17b19503880d323151179213adf718298604b937bb0f135fb5"
+          "path": "canon/OPERATING_SYSTEM.md"
         },
         {
-          "path": "scripts/backlog-orchestrator/private-task.mjs",
-          "sha256": "46e9fd81de86670fca59bf19d113786428b7b189f758cad75e682bb8d68924a1"
+          "path": "scripts/backlog-orchestrator/private-task.mjs"
         },
         {
           "path": "canon/ENGINEERING.md",
-          "section": "## Capability sourcing and IA integration",
-          "sha256": "c38946331cba8c71293a3205dac01cbefc4d9facbdd477bfa50b6078008185a9"
+          "section": "## Capability sourcing and IA integration"
         }
       ]
     },
-    "CODEX.md": {
+    "canon/FLEET.md": {
       "owner": "@itstimwhite",
-      "claim": "Local hooks reference canonical setup and cleanup wrappers, with Node pinned locally.",
-      "documentSha256": "e8aedd33b6decd91aeadf4840de52d7bae0dd739365991793f952f94da4795a0",
+      "claim": "Routine PR text is pre-approved and is written through pnpm pr:open, not a Tim approval.",
       "sources": [
         {
-          "path": ".codex/hooks.json",
-          "sha256": "1deb2d869cf69f74397714ce82d74705cb989c2d17ff24cb43a0687bc78c6425"
-        },
-        {
-          "path": ".nvmrc",
-          "documentValue": "24.24.0",
-          "sha256": "c4ade2e66069e99fbaf073fd79df2ce24302e5f5965423bcf5ed04e1022f91d4"
-        }
-      ]
-    },
-    "DESIGN.md": {
-      "owner": "@itstimwhite",
-      "claim": "Operational design authority derives from company design canon.",
-      "documentSha256": "eb6d051d8be2ccbf0b3869c8743cbffad04c3848cea8d1845f83f16c40e24298",
-      "sources": [
-        {
-          "path": "canon/DESIGN.md",
-          "sha256": "a0f5b152cd645a84fc60497afb3ef80e6da47ee1e8ef465db826e814ea29e1a0"
-        }
-      ]
-    },
-    "canon/ENGINEERING.md": {
-      "owner": "@itstimwhite",
-      "claim": "Capability sourcing and IA policy is projected through shared task packets and trusted advisory review; diagnostic field checks do not certify semantics/runtime or blocking promotion.",
-      "documentSha256": "91b7b17bf2192ed5d879c3dc3e20dba3f70b0f3412eb4d0768829d55444f9c1a",
-      "sources": [
-        {
-          "path": "scripts/invariants/capability-planning.mjs",
-          "sha256": "7f72f2f4bc09235a61f3b22708775ce81f67418ff46affaba69afbce1c40adca"
-        },
-        {
-          "path": "scripts/lanes/lane_runner.py",
-          "sha256": "89557bdcddf29d9ea00df85491243d00cffd2a8cca4335e3768f4f9866592f6a"
+          "path": "scripts/pr-open.mjs"
         }
       ]
     },
     "canon/OPERATING_SYSTEM.md": {
       "owner": "@itstimwhite",
       "claim": "The constitution is founder-owned repository policy; ownership comes from CODEOWNERS, not an inferred external authority.",
-      "documentSha256": "336cc0eaea868b17b19503880d323151179213adf718298604b937bb0f135fb5",
       "sources": [
         {
-          "path": ".github/CODEOWNERS",
-          "sha256": "6f9aab9b9bfc8514963f6e8399ed43578225bd48ed15ace615698287d34e2da2"
-        }
-      ]
-    },
-    "canon/README.md": {
-      "owner": "@itstimwhite",
-      "claim": "Canon hierarchy starts with the operating constitution.",
-      "documentSha256": "0ed03926699ab056b615141b49aaec324b670942294a92f9525bb462b4c77afc",
-      "sources": [
-        {
-          "path": "canon/OPERATING_SYSTEM.md",
-          "sha256": "336cc0eaea868b17b19503880d323151179213adf718298604b937bb0f135fb5"
-        }
-      ]
-    },
-    "docs/AI_AGENT_GUIDE.md": {
-      "owner": "@itstimwhite",
-      "claim": "API inventory uses Better Auth per the canonical auth rule; inventories are not runtime certification.",
-      "documentSha256": "5e21a1ce14ef42d0842dc983aee01b8343aac4bc57dde61f4b4fccb9276968fc",
-      "sources": [
-        {
-          "path": ".claude/rules/auth.md",
-          "sha256": "1d3e68e9f82f7df1f09a4e225ee0a0a237ac44beb22d228597279b35b9dfdb67"
-        }
-      ]
-    },
-    "docs/DOCUMENTATION.md": {
-      "owner": "@itstimwhite",
-      "claim": "Local source parity and per-document reviews are not runtime proof. New review findings qualify nonblocking before promotion; existing freshness gates remain enforced.",
-      "documentSha256": "86d4ea8093eb834c379629c495b82e0883ca3f050be5aed1e43e13ec024ef938",
-      "sources": [
-        {
-          "path": "scripts/repository_docs.py",
-          "sha256": "578f1db8842d50b70bc2ec28bffb23cd8620222c8e9f8b896797f4de88f82d43"
-        },
-        {
-          "path": "scripts/lib/doc-review.mjs",
-          "sha256": "584ad2a3423c982601dc9af203a39a991be276af5ffa8bb3e4c2603c7b0fe42c"
-        },
-        {
-          "path": "scripts/lib/doc-freshness.mjs",
-          "sha256": "e4c869b8577d579f6934b11f17f0405e8c7bfc0f3851b672791080cd5bf00349"
-        },
-        {
-          "path": "canon/ENGINEERING.md",
-          "section": "### Qualify delivery gates in shadow before enforcement",
-          "sha256": "44292842cd76459716aed9f37fd0112b8ae4905ff4969da4e91bdd38619ae70b"
-        }
-      ]
-    },
-    "docs/PR_FLOW.md": {
-      "owner": "@itstimwhite",
-      "claim": "Native queue authority is represented in the checked-in ruleset; live operation needs separate receipts.",
-      "documentSha256": "86719983ab97b7497a9428a050642beb58049cd27d613144bf6bb0276b913dc9",
-      "sources": [
-        {
-          "path": ".github/rulesets/branch-protection.yml",
-          "sha256": "e491722a51d611a5e727f0c15ce179af0a358b33fe5d7d7d976a6143818aa93f"
+          "path": ".github/CODEOWNERS"
         }
       ]
     },
     "docs/agent-context/README.md": {
       "owner": "@itstimwhite",
       "claim": "The existing context checker enforces bounded files and references; mechanical checks do not prove model quality.",
-      "documentSha256": "79300398b0ad99b70e9ee4a19f71602383bcbd24221cbdc20f75c41dca3a8372",
       "sources": [
         {
-          "path": "scripts/agent-context/check.mjs",
-          "sha256": "a30770da74c0ae9707811f20c7d6bba799fadc310d0b4181dac67d80f4613df2"
+          "path": "scripts/agent-context/check.mjs"
         }
       ]
     },
-    "docs/marketing/AGENT_GUIDE.md": {
+    "docs/agents/ci-and-checks.md": {
       "owner": "@itstimwhite",
-      "claim": "Marketing briefs and composition use the typed source registry.",
-      "documentSha256": "3d55318b5a7ade0cf7326f72d7245f211e19ce6463ac57745078a10672fd1ba5",
+      "claim": "Web test typecheck heap exhaustion exits 75, and the topology budget keeps that heap at 8192.",
       "sources": [
         {
-          "path": "apps/web/data/marketing/spec.ts",
-          "sha256": "1c5bbc5d8feb9637c1cdc4cf7cdeeb01a03a24ad423446a0d733a8507b335505"
+          "path": "scripts/invariants/web-test-typecheck-oom.mjs"
+        },
+        {
+          "path": "scripts/lib/ci-test-topology-budget.mjs"
         }
       ]
     },
-    "docs/writing/SURFACE_COVERAGE.md": {
+    "docs/agents/observability-remediation.md": {
       "owner": "@itstimwhite",
-      "claim": "Writing surface completeness is validated by the existing invariant consumer; the bounded post-selection brief uses server confirmation and public evidence; the bounded ops pilot rechecks artifact bindings at its Linear adapter and remains advisory.",
-      "documentSha256": "08e2793e7acc54ab02942c7dea7c59c9f156a633f4c4e218b8ad22d06cca2eb4",
+      "claim": "Repeated monitor failures update one Linear issue per fingerprint instead of filing a new issue per event.",
       "sources": [
         {
-          "path": "apps/web/lib/chat/onboarding-script/engine.ts",
-          "sha256": "2189bc254d59f0cba73b51c54d42da7b3950ca45cdbcb797346d637fd5e47b1f"
-        },
-        {
-          "path": "apps/web/lib/chat/post-selection-writing-brief.ts",
-          "sha256": "3d167c446ef4d8c22b7e58e16084b057b5c1192181ee345d680538e8837ad24f"
-        },
-        {
-          "path": "scripts/invariants/writing-surfaces.mjs",
-          "sha256": "91356a21ccf5164603191080d6fb3e4e03d7455b8d58ad0c08c5651965143145"
-        },
-        {
-          "path": "scripts/lanes/doctor.py",
-          "sha256": "62c6939febf3586175d3bd867909d7fe3ef7bc9175ba7583b7dda921ddf0938a"
-        },
-        {
-          "path": "scripts/lanes/ops-report.mjs",
-          "sha256": "13f2edce9dc44a1aef3bf1180a32aa6b78bb2a23f26b95274b0e23820752327b"
+          "path": "scripts/lib/linear-issue-intake.mjs"
         }
       ]
     },
-    "scripts/backlog-orchestrator/PRIVATE_WORKFLOWS.md": {
+    "docs/agents/project-context.md": {
       "owner": "@itstimwhite",
-      "claim": "Conversation intake denies personal/mixed externalization, resumes a private non-secret record, limits escalation, and verifies a live Telegram delivery receipt before completion.",
-      "documentSha256": "760a2fc32a4a4d7c0741e318f7c824444c572fe0dc83c531438d188e770a92a5",
+      "claim": "A new fact is owned by the sources-of-truth map and derived, never copied into a second registry.",
       "sources": [
         {
-          "path": "scripts/backlog-orchestrator/conversation-intake.mjs",
-          "sha256": "134b25472d8fe35a7fb299fc2cee917e51210564b09516b01c08da2f724f7d9b"
-        },
-        {
-          "path": "scripts/backlog-orchestrator/private-task.mjs",
-          "sha256": "46e9fd81de86670fca59bf19d113786428b7b189f758cad75e682bb8d68924a1"
+          "path": "canon/sources-of-truth.json"
         }
       ]
     },
-    "docs/metrics/STAGE_EVENTS.md": {
+    "docs/agents/smart-links.md": {
       "owner": "@itstimwhite",
-      "claim": "The stage-event contract, sources, outputs and emitter specs match the manifest and the stage-timings code.",
-      "documentSha256": "eeffe1bc1cafcf3bfe51b63bc58d365dcb4c559a115a701d28bed0f1ef52435b",
+      "claim": "Link creation builds the public short URL as /l/{code}.",
       "sources": [
         {
-          "path": "docs/metrics/stage-manifest.json",
-          "sha256": "fa5745efcb81b1853db6a3840eba3ba23591ec4663d8df42fb357aef60532f72"
+          "path": "apps/web/lib/smart-link-mvp/create-link.ts"
+        }
+      ]
+    },
+    "docs/agents/vercel-platform.md": {
+      "owner": "@itstimwhite",
+      "claim": "An unexpected edge status is classified from the Vercel edge response before any code change.",
+      "sources": [
+        {
+          "path": "apps/web/lib/canaries/vercel-edge.ts"
+        }
+      ]
+    },
+    "docs/agents/workflow.md": {
+      "owner": "@itstimwhite",
+      "claim": "Routine GitHub and Linear writes are pre-approved in fleet canon, and capability expansion follows the engineering sourcing section.",
+      "sources": [
+        {
+          "path": "canon/FLEET.md",
+          "section": "### Routine writes"
         },
         {
-          "path": "scripts/lib/stage-events.mjs",
-          "sha256": "a95585faa55a5b2cd6368db65da13c9ecc50f9a137de49e5b60938b278813cd9"
+          "path": "canon/ENGINEERING.md",
+          "section": "## Capability sourcing and IA integration"
         }
       ]
     }

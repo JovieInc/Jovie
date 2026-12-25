@@ -51,6 +51,7 @@ describe('SettingsSearchabilitySection certificate', () => {
       expect.objectContaining({ settings: { searchable: false } })
     );
     await expectNoA11yViolations(container);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('shows Saving while the request is pending', async () => {

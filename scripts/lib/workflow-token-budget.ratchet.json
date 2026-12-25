@@ -34,9 +34,6 @@
     ".github/workflows/deprecation-intake.yml": {
       "token-api-call": 1
     },
-    ".github/workflows/design-governance.yml": {
-      "token-api-call": 1
-    },
     ".github/workflows/desktop-release.yml": {
       "setup-node-manifest": 3,
       "token-api-call": 4
@@ -77,7 +74,7 @@
     },
     ".github/workflows/node-runtime-compatibility.yml": {
       "setup-node-manifest": 1,
-      "token-api-call": 2
+      "token-api-call": 1
     },
     ".github/workflows/pr-conflict-handler.yml": {
       "token-api-call": 5
@@ -132,9 +129,6 @@
       "setup-node-manifest": 1
     },
     ".github/workflows/synthetic-monitoring.yml": {
-      "token-api-call": 1
-    },
-    ".github/workflows/visual-a11y.yml": {
       "token-api-call": 1
     },
     ".github/workflows/visual-regression.yml": {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeTaskDueDate,
+  countOverdueTasks,
+  isTaskOverdue,
   parseTaskDate,
   sanitizeTaskDueAt,
   toDueIso,
@@ -96,5 +98,53 @@ describe('toDueIso', () => {
       '2026-04-25T12:00:00.000Z'
     );
     expect(toDueIso(null)).toBeNull();
+  });
+});
+
+describe('isTaskOverdue / countOverdueTasks', () => {
+  const now = new Date('2026-12-23T12:00:00.000Z');
+
+  it('flags open tasks due before today', () => {
+    expect(
+      isTaskOverdue(
+        { status: 'todo', dueAt: '2026-12-20T00:00:00.000Z' },
+        { now }
+      )
+    ).toBe(true);
+    expect(
+      isTaskOverdue(
+        { status: 'in_progress', dueAt: '2026-12-30T00:00:00.000Z' },
+        { now }
+      )
+    ).toBe(false);
+  });
+
+  it('ignores finished tasks and tasks without a date', () => {
+    expect(
+      isTaskOverdue(
+        { status: 'done', dueAt: '2026-12-20T00:00:00.000Z' },
+        { now }
+      )
+    ).toBe(false);
+    expect(
+      isTaskOverdue(
+        { status: 'cancelled', dueAt: '2026-12-20T00:00:00.000Z' },
+        { now }
+      )
+    ).toBe(false);
+    expect(isTaskOverdue({ status: 'todo', dueAt: null }, { now })).toBe(false);
+  });
+
+  it('never counts the historical dues the Tasks list hides', () => {
+    const tasks = [
+      { status: 'todo', dueAt: '2014-06-01T00:00:00.000Z' },
+      { status: 'todo', dueAt: '2016-02-12T00:00:00.000Z' },
+      { status: 'todo', dueAt: 0 },
+      { status: 'todo', dueAt: '2026-12-01T00:00:00.000Z' },
+    ];
+    expect(countOverdueTasks(tasks, { now })).toBe(1);
+    expect(
+      tasks.filter(t => sanitizeTaskDueAt(t.dueAt, { now }) !== null)
+    ).toHaveLength(1);
   });
 });

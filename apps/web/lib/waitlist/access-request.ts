@@ -17,21 +17,21 @@ import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { notifySlackWaitlist } from '@/lib/notifications/providers/slack';
 import { normalizeEmail } from '@/lib/utils/email';
 import { logger } from '@/lib/utils/logger';
-import { detectPlatformFromUrl } from '@/lib/utils/social-platform';
 import type { WaitlistRequestPayload } from '@/lib/validation/schemas';
 import { holdStaleGoldenPathAdmission } from '@/lib/waitlist/admission-evidence.server';
-import {
-  type AdmissionScore,
-  isOutrankedByQueue,
-} from '@/lib/waitlist/admission-score';
+import type { AdmissionScore } from '@/lib/waitlist/admission-score';
 import {
   approveWaitlistEntryInTx,
   finalizeWaitlistApproval,
+  saveReturningAdmissionInTx,
   type WaitlistApprovalResult,
 } from '@/lib/waitlist/approval';
 import { insertWaitlistAuditLog } from '@/lib/waitlist/audit';
+import { takeDailyPlace } from '@/lib/waitlist/daily-place';
 import { enqueueWaitlistEmailJob } from '@/lib/waitlist/email-jobs';
+import { buildEntryValues } from '@/lib/waitlist/entry-values';
 import type { GoldenPathAdmissionDecision } from '@/lib/waitlist/golden-path-admission';
+import { readReturnableHold } from '@/lib/waitlist/held-admission';
 import {
   type InterviewResponses,
   scoreOnboardingInterview,
@@ -43,12 +43,8 @@ import {
 import {
   getWaitlistSettings,
   releaseAutoAcceptSlot,
-  tryReserveAutoAcceptSlot,
 } from '@/lib/waitlist/settings';
-import {
-  hashEmailForWaitlist,
-  isUnqualifiedSignupEntry,
-} from '@/lib/waitlist/signup-entry';
+import { isUnqualifiedSignupEntry } from '@/lib/waitlist/signup-entry';
 import {
   isWaitlistApprovedStatus,
   isWaitlistPendingStatus,
@@ -58,7 +54,6 @@ import {
   isStatusUpgrade,
   type UserLifecycleStatus,
 } from '@/lib/waitlist/status-precedence';
-import { readSupportLoadCapacity } from '@/lib/waitlist/support-load.server';
 import { recordWaitlistJoin } from './acquisition-stages';
 
 const WAITLIST_LOCK_PREFIX = 'waitlist:';
@@ -90,8 +85,12 @@ export interface WaitlistAccessRequestInput {
    * golden path green). Capacity is reserved here, in the transaction.
    */
   readonly goldenPathAdmission?: GoldenPathAdmissionDecision;
+  /** Throw `AdmissionUndecidedError`, saving nothing, if evidence is missing. */
+  readonly deferWhenUndecided?: boolean;
   /** Ranking score and its inputs, stored on the entry for every decision. */
   readonly admissionScore?: AdmissionScore;
+  /** Our own verified account: admitted without using one of today's places. */
+  readonly isOwnAccount?: boolean;
   /** Validated by the authenticated intake route for the exact canary email. */
   readonly syntheticRunId?: string;
   /** Consented acquisition journey id (cookie) for loop attribution. */
@@ -104,78 +103,12 @@ export interface WaitlistAccessRequestResult {
   readonly outcome: WaitlistAccessOutcome;
 }
 
-function normalizeSpotifyUrl(url: string): string {
-  try {
-    const parsed = new URL(url);
-    parsed.protocol = 'https:';
-    for (const param of [
-      'si',
-      'utm_source',
-      'utm_medium',
-      'utm_campaign',
-      'nd',
-    ]) {
-      parsed.searchParams.delete(param);
-    }
-    return parsed.toString();
-  } catch {
-    return url;
-  }
-}
-
-function buildQualificationInputs(data: WaitlistRequestPayload) {
-  return {
-    primaryGoal: data.primaryGoal ?? null,
-    primarySocialUrl: data.primarySocialUrl,
-    spotifyUrl: data.spotifyUrl ?? null,
-    spotifyArtistName: data.spotifyArtistName?.trim() || null,
-    heardAbout: data.heardAbout?.trim() || null,
-    selectedPlan: data.selectedPlan ?? null,
-  };
-}
-
-function buildEntryValues(params: {
-  readonly data: WaitlistRequestPayload;
-  readonly email: string;
-  readonly fullName: string;
-  readonly source: string;
-  readonly admissionScore?: AdmissionScore;
-}) {
-  const { data, email, fullName, source } = params;
-  const { platform, normalizedUrl } = detectPlatformFromUrl(
-    data.primarySocialUrl
-  );
-  const spotifyUrlNormalized = data.spotifyUrl
-    ? normalizeSpotifyUrl(data.spotifyUrl)
-    : null;
-
-  return {
-    fullName,
-    email,
-    emailNormalized: email,
-    emailHash: hashEmailForWaitlist(email),
-    primaryGoal: data.primaryGoal ?? null,
-    primarySocialUrl: data.primarySocialUrl,
-    primarySocialPlatform: platform,
-    primarySocialUrlNormalized: normalizedUrl,
-    spotifyUrl: data.spotifyUrl ?? null,
-    spotifyUrlNormalized,
-    spotifyArtistName: data.spotifyArtistName?.trim() || null,
-    heardAbout: data.heardAbout?.trim() || null,
-    selectedPlan: data.selectedPlan ?? null,
-    source,
-    canonical: true,
-    qualificationInputs: {
-      ...buildQualificationInputs(data),
-      ...(params.admissionScore
-        ? { admissionScore: params.admissionScore }
-        : {}),
-    },
-    updatedAt: new Date(),
-    // Store a useful fallback in existing fields without inventing launch scoring.
-    primarySocialFollowerCount: null,
-  };
-}
+/**
+ * Every admission reads and writes the one row that counts today's places, so
+ * artists arriving together conflict and only one commits per round. The
+ * default three tries turned the rest away with an error.
+ */
+const ADMISSION_ATTEMPTS = 7;
 
 async function lockWaitlistEmail(
   tx: DbOrTransaction,
@@ -282,35 +215,6 @@ async function tryApproveEntry(
   return approvalResult;
 }
 
-/** Scores of waitlisted entrants, best first, capped at `limit` rows. */
-async function listPendingScoresDesc(
-  tx: DbOrTransaction,
-  limit: number,
-  afterDays: number
-): Promise<number[]> {
-  if (limit <= 0) return [];
-  const result = await tx.execute(drizzleSql`
-    SELECT CASE WHEN (qualification_inputs -> 'admissionScore' ->> 'score') ~ '^[0-9]+(\\.[0-9]+)?$'
-                THEN (qualification_inputs -> 'admissionScore' ->> 'score')::numeric END AS score
-    FROM waitlist_entries
-    WHERE canonical = true
-      AND status = 'waitlisted'
-      -- The same filter the ranked drain uses, so entrants it would not admit
-      -- today cannot crowd out someone who can be admitted now.
-      AND spotify_url IS NOT NULL
-      AND waitlisted_at <= now() - make_interval(days => ${afterDays}::int)
-      AND (qualification_inputs -> 'admissionScore' ->> 'score') ~ '^[0-9]+(\\.[0-9]+)?$'
-    ORDER BY score DESC
-    LIMIT ${limit}
-  `);
-  const rows = Array.isArray(result)
-    ? result
-    : ((result as { rows?: unknown[] } | null | undefined)?.rows ?? []);
-  return (rows as { score: string | number }[])
-    .map(row => Number(row.score))
-    .filter(Number.isFinite);
-}
-
 async function decideAccess(params: {
   readonly tx: DbOrTransaction;
   readonly entryId: string;
@@ -320,7 +224,7 @@ async function decideAccess(params: {
   readonly data: WaitlistRequestPayload;
   readonly interviewResponses?: InterviewResponses;
   readonly goldenPathAdmission?: GoldenPathAdmissionDecision;
-  readonly admissionScore?: AdmissionScore;
+  readonly isOwnAccount?: boolean;
 }): Promise<{
   readonly outcome: WaitlistAccessOutcome;
   readonly approval: WaitlistApprovalResult | null;
@@ -343,34 +247,14 @@ async function decideAccess(params: {
         responses: params.interviewResponses,
       })
     : null;
-  let goldenPathDecision =
-    mode === 'waitlist_enabled' ? params.goldenPathAdmission : undefined;
-  // Best leads first: with N slots left today, admit now only if fewer than N
-  // pending entrants outrank this one; the rest wait for the ranked drain.
-  const budget = await readSupportLoadCapacity(settings);
-  if (goldenPathDecision?.admit && params.admissionScore) {
-    const pending = await listPendingScoresDesc(
-      params.tx,
-      budget.remaining,
-      Math.max(1, Math.trunc(settings.autoAcceptAfterDays))
-    );
-    if (
-      isOutrankedByQueue({
-        candidateScore: params.admissionScore.score,
-        pendingScoresDesc: pending,
-        remainingSlots: budget.remaining,
-      })
-    ) {
-      goldenPathDecision = { admit: false, reason: 'hold_outranked' };
-    }
-  }
   let qualification = evaluateWaitlistQualification({
     email: params.email,
     payload: params.data,
     config: {
       mode,
       interview,
-      goldenPath: goldenPathDecision,
+      goldenPath:
+        mode === 'waitlist_enabled' ? params.goldenPathAdmission : undefined,
     },
   });
 
@@ -380,23 +264,18 @@ async function decideAccess(params: {
   // Admission state only: nothing here emails or invites anyone.
   let reservedAdmissionSlot = false;
   if (mode === 'waitlist_enabled' && qualification.status === 'approved') {
-    const reservation = await tryReserveAutoAcceptSlot(params.tx, budget);
-    if (reservation.shouldAutoAccept) {
-      reservedAdmissionSlot = true;
-    } else {
+    const place = await takeDailyPlace(params.tx, settings, {
+      usesPlace: !params.isOwnAccount,
+    });
+    reservedAdmissionSlot = place.reserved;
+    if (place.hold) {
       qualification = evaluateWaitlistQualification({
         email: params.email,
         payload: params.data,
         config: {
           mode,
           interview: null,
-          goldenPath: {
-            admit: false,
-            reason:
-              reservation.reason === 'auto_accept_disabled'
-                ? 'hold_auto_accept_disabled'
-                : 'hold_capacity_full',
-          },
+          goldenPath: { admit: false, reason: place.hold },
         },
       });
     }
@@ -539,6 +418,33 @@ async function handleExistingEntryResubmission(params: {
   };
 }
 
+/**
+ * Decide again for an artist who came back after our own checks, a full day
+ * or ranking held them. Every current check applies, including capacity. Null when they are still
+ * held: the original hold stays on record, so they can return again.
+ */
+async function admitReturningEntry(
+  params: Parameters<typeof decideAccess>[0] & {
+    readonly entryValues: ReturnType<typeof buildEntryValues>;
+  }
+): Promise<InternalTransactionResult | null> {
+  const { tx, entryId, entryValues } = params;
+  if (!params.goldenPathAdmission?.admit) return null;
+  if (!(await readReturnableHold(tx, entryId))) return null;
+  const { outcome, approval, statusChange, qualification } =
+    await decideAccess(params);
+  if (outcome !== 'accepted') return null;
+  await saveReturningAdmissionInTx(tx, entryId, entryValues, qualification);
+  return {
+    entryId,
+    status: 'approved',
+    outcome,
+    approval,
+    statusChange,
+    entryCreated: false,
+  };
+}
+
 export async function submitWaitlistAccessRequest(
   input: WaitlistAccessRequestInput
 ): Promise<WaitlistAccessRequestResult> {
@@ -565,7 +471,8 @@ export async function submitWaitlistAccessRequest(
     async () => {
       // Downgrade a stale admit. Held identities stay held.
       const goldenPathAdmission = await holdStaleGoldenPathAdmission(
-        input.goldenPathAdmission
+        input.goldenPathAdmission,
+        { deferWhenUndecided: input.deferWhenUndecided }
       );
       return withSystemIngestionSession(
         async tx => {
@@ -581,6 +488,22 @@ export async function submitWaitlistAccessRequest(
           });
 
           if (existing && !isUnqualifiedSignupEntry(existing)) {
+            const readmitted =
+              existing.status === 'waitlisted'
+                ? await admitReturningEntry({
+                    tx,
+                    entryId: existing.id,
+                    entryValues,
+                    appUserId: input.appUserId,
+                    emailRaw,
+                    email: normalizedEmail,
+                    data: input.data,
+                    interviewResponses: input.interviewResponses,
+                    goldenPathAdmission,
+                    isOwnAccount: input.isOwnAccount,
+                  })
+                : null;
+            if (readmitted) return readmitted;
             return handleExistingEntryResubmission({
               tx,
               existing,
@@ -645,7 +568,7 @@ export async function submitWaitlistAccessRequest(
             data: input.data,
             interviewResponses: input.interviewResponses,
             goldenPathAdmission,
-            admissionScore: input.admissionScore,
+            isOwnAccount: input.isOwnAccount,
           });
 
           const nextStatus = decision.qualification.status;
@@ -701,7 +624,8 @@ export async function submitWaitlistAccessRequest(
         },
         { isolationLevel: 'serializable' }
       );
-    }
+    },
+    { attempts: ADMISSION_ATTEMPTS }
   );
 
   // True if the user's `userStatus` actually moved between previous and new

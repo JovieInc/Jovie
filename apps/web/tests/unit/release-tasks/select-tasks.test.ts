@@ -24,6 +24,7 @@ const catalogRow = (
   aiSkillId: null,
   assigneeType: 'human',
   catalogVersion: 1,
+  usefulAfterRelease: false,
   ...overrides,
 });
 
@@ -116,6 +117,27 @@ const ctx = (overrides: Partial<ReleaseContext>): ReleaseContext => ({
 });
 
 describe('selectTasks', () => {
+  it('keeps only tasks that still help once the release is out', () => {
+    const catalog = [
+      catalogRow({
+        slug: 'spotify-editorial-pitch',
+        applicabilityRules: { type: 'always' },
+      }),
+      catalogRow({
+        slug: 'spotify-canvas',
+        usefulAfterRelease: true,
+        applicabilityRules: { type: 'always' },
+      }),
+    ];
+
+    expect(
+      selectTasks(ctx({}), catalog, { releaseIsOut: true }).map(r => r.slug)
+    ).toEqual(['spotify-canvas']);
+    expect(
+      selectTasks(ctx({}), catalog, { releaseIsOut: false }).map(r => r.slug)
+    ).toEqual(['spotify-canvas', 'spotify-editorial-pitch']);
+  });
+
   it('electronic-DIY-global includes Proximity/CloudKid/DJ-pool, omits NACC', () => {
     const picked = selectTasks(
       ctx({ genre: 'electronic', distribution: 'diy', territory: ['GLOBAL'] }),

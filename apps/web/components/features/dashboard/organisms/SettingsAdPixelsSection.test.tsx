@@ -72,6 +72,7 @@ describe('SettingsAdPixelsSection', () => {
     );
     expect(screen.getByText('Enable pixel tracking')).toBeInTheDocument();
     await expectNoA11yViolations(container);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('colours platform health with status tokens', async () => {

@@ -38,6 +38,19 @@ interface LoadingTableBodyProps {
   readonly rowHeight?: string;
 }
 
+const FADE_ROWS = 10;
+const MIN_ROW_OPACITY = 0.08;
+
+/**
+ * Rows fade down the page so the placeholder reads as the top of the list
+ * arriving, not as a full grid of grey bars. Geometry never changes, so the
+ * loaded rows land in the same places.
+ */
+export function loadingRowOpacity(index: number): number {
+  const step = (1 - MIN_ROW_OPACITY) / FADE_ROWS;
+  return Math.max(MIN_ROW_OPACITY, Number((1 - index * step).toFixed(3)));
+}
+
 /**
  * LoadingTableBody - Skeleton table body with N rows
  *
@@ -73,12 +86,13 @@ export function LoadingTableBody({
 
   return (
     <tbody>
-      {rowKeys.map(key => (
+      {rowKeys.map((key, index) => (
         <SkeletonRow
           key={key}
           columns={columns}
           columnConfig={columnConfig}
           height={rowHeight}
+          opacity={loadingRowOpacity(index)}
         />
       ))}
     </tbody>

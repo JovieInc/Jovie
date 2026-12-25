@@ -9,6 +9,9 @@ import { PageErrorState } from '@/features/feedback/PageErrorState';
 import { shouldRenderOperatorChrome } from '@/lib/app-shell/workspaces';
 import { getUserBanStatus } from '@/lib/auth/ban-check';
 import { getFreshAuth } from '@/lib/auth/cached';
+import { AvailabilitySnapshotProvider } from '@/lib/availability/AvailabilitySnapshotProvider';
+import type { AvailabilitySnapshot } from '@/lib/availability/doors';
+import { getRegisteredDoorSnapshot } from '@/lib/availability/server';
 import { captureError } from '@/lib/error-tracking';
 import { AppFlagProvider } from '@/lib/flags/client';
 import { resolveAppShellRouteFlagNames } from '@/lib/flags/route-snapshots';
@@ -43,7 +46,11 @@ import {
 type AppFlagsSnapshot = Awaited<ReturnType<typeof getAppFlagsSnapshot>>;
 type CookieStore = Awaited<ReturnType<typeof cookies>>;
 type ShellCookieReader = Pick<CookieStore, 'get'>;
-type WorkspacePayload = readonly [ServerDashboardData, AppFlagsSnapshot];
+type WorkspacePayload = readonly [
+  ServerDashboardData,
+  AppFlagsSnapshot,
+  AvailabilitySnapshot,
+];
 
 function shellStreamingFallbackCookies(): ShellCookieReader {
   return {
@@ -104,6 +111,7 @@ function shellStreamingFallback({
     mode,
     dashboardData: essentialShellPlaceholder(userId),
     initialFlags: {},
+    availability: {},
     cookieStore: shellStreamingFallbackCookies(),
     sidebarDefaultOpenOverride: sidebarDefaultOpen,
     initiallyLocked: false,
@@ -121,6 +129,7 @@ function renderShellFrame({
   mode,
   dashboardData,
   initialFlags,
+  availability,
   cookieStore,
   sidebarDefaultOpenOverride,
   initiallyLocked,
@@ -135,6 +144,7 @@ function renderShellFrame({
   readonly mode: AppShellMode;
   readonly dashboardData: ServerDashboardData | null;
   readonly initialFlags: AppFlagsSnapshot;
+  readonly availability: AvailabilitySnapshot;
   readonly cookieStore: ShellCookieReader;
   readonly sidebarDefaultOpenOverride?: boolean;
   readonly initiallyLocked: boolean;
@@ -213,9 +223,11 @@ function renderShellFrame({
   return (
     <HydrateClient state={dehydratedState}>
       <AppFlagProvider initialFlags={initialFlags}>
-        <MoneyVisibilityProvider hidden={moneyHidden}>
-          {shellContents}
-        </MoneyVisibilityProvider>
+        <AvailabilitySnapshotProvider snapshot={availability}>
+          <MoneyVisibilityProvider hidden={moneyHidden}>
+            {shellContents}
+          </MoneyVisibilityProvider>
+        </AvailabilitySnapshotProvider>
       </AppFlagProvider>
     </HydrateClient>
   );
@@ -247,8 +259,9 @@ export async function EssentialShellReady({
 }) {
   let dashboardData: ServerDashboardData;
   let initialFlags: AppFlagsSnapshot;
+  let availability: AvailabilitySnapshot;
   try {
-    [dashboardData, initialFlags] = await workspacePromise;
+    [dashboardData, initialFlags, availability] = await workspacePromise;
   } catch (error) {
     throwIfRedirect(error);
     void captureError('App shell workspace load failed', error, { pathname });
@@ -271,6 +284,7 @@ export async function EssentialShellReady({
     mode,
     dashboardData,
     initialFlags,
+    availability,
     cookieStore,
     initiallyLocked: false,
     privacyEnabled,
@@ -375,6 +389,7 @@ export async function DashboardShellContentAsync({
             userId,
             flagNames: resolveAppShellRouteFlagNames(pathname),
           }),
+          getRegisteredDoorSnapshot(),
         ]),
         { timeoutMs: 10_000, context: 'App shell workspace data' }
       );
@@ -398,6 +413,7 @@ export async function DashboardShellContentAsync({
           mode,
           dashboardData: essentialShellPlaceholder(userId),
           initialFlags: {},
+          availability: {},
           cookieStore,
           initiallyLocked: false,
           privacyEnabled,
@@ -424,9 +440,10 @@ export async function DashboardShellContentAsync({
 
   let dashboardData: ServerDashboardData | null = null;
   let initialFlags: AppFlagsSnapshot = {};
+  let availability: AvailabilitySnapshot = {};
   if (workspacePromise) {
     try {
-      [dashboardData, initialFlags] = await workspacePromise;
+      [dashboardData, initialFlags, availability] = await workspacePromise;
     } catch (error) {
       throwIfRedirect(error);
       void captureError('App shell workspace load failed', error, { pathname });
@@ -450,6 +467,7 @@ export async function DashboardShellContentAsync({
     mode,
     dashboardData,
     initialFlags,
+    availability,
     cookieStore,
     initiallyLocked,
     privacyEnabled,

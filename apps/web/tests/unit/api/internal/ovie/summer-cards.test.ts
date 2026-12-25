@@ -18,8 +18,10 @@ const hoisted = vi.hoisted(() => ({
 vi.mock('@/lib/ovie/summer-oidc.server', () => ({
   verifySummerOidcRequest: hoisted.verify,
 }));
+vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
+  fileSummerCard: hoisted.submit,
+}));
 vi.mock('@/lib/ovie/summer-cards.server', () => ({
-  submitSummerCard: hoisted.submit,
   getSummerCard: hoisted.getCard,
   listSummerCards: hoisted.list,
 }));

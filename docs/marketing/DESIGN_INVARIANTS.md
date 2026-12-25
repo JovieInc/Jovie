@@ -1,7 +1,3 @@
-<!--
-spec-version: 1.5.0
-doc-freshness: docs/marketing/DESIGN_INVARIANTS.md
--->
 # Marketing design invariants
 
 Owner: Jovie marketing/design owner; change authority: Tim White. Effective: 2026-09-13.
@@ -318,7 +314,7 @@ another task supplies no design requirement or action authority here.
 - **Scope:** marketing buttons, footer preferences, editorial links, CLI and visibility studies.
 - **Requirement:** diagonal up-right arrows denote a new browsing context; straight-right arrows denote same-context navigation. Copy uses copy/check; in-page actions use appropriate non-navigation symbols. External destinations do not automatically require a new window. Match footer controls to the canonical button visible size and hit target; smaller marketing labels are a scoped proposal, not an app-wide change.
 - **Founder evidence/status:** explicit arrow and canonical footer-size direction on 2026-09-13; smaller button text was tentative.
-- **Enforcement:** inspect actual target/rel and action behavior, verify keyboard/clipboard states, and compare controls against g3IC1 geometry rather than zoomed screenshots. The recorded g3IC1 master contract is 28px visible within a 44px target; verify the current saved source and retain accessible targets. New-context links require the appropriate safe rel contract.
+- **Enforcement:** inspect actual target/rel and action behavior, verify keyboard/clipboard states, and compare controls against g3IC1 geometry rather than zoomed screenshots. Marketing controls are 32px visible within a 44px target (the earlier g3IC1 28px master is superseded); verify the current saved source and retain accessible targets. New-context links require the appropriate safe rel contract.
 - **Change/exception:** the September 14 native Pen PM handoff permits ONLY
   `FoiAh.height = 32` instance overrides for `C5ui5`, `D8v2A`, `UB1Gg`,
   `KiTH6` under public-profile shell `kh2z3`, and `uM8hY` under release shell
@@ -404,8 +400,8 @@ another task supplies no design requirement or action authority here.
 - **Scope:** marketing page sections, generated and art-directed imagery, and
   image-generation prompt templates. Real product captures stay unrecolored.
 - **Requirement:** one primary color per image, never mixed. Each page section
-  gets exactly one accent, chosen per section and image from Scene Palette v1:
-  Ion `#3FAFF3`, Ultra `#A789F0`, or Pulse `#EB6AC6`. Never blend those hues in
+  gets exactly one accent, chosen per section and image from [Scene Palette v1](../../apps/web/data/marketing/imageColorPolicy.ts):
+  Ion, Ultra, or Pulse. Never blend those hues in
   the same image. A gradient's key color is that section's accent hue; other
   tones are only neutral black falloff. Fades and light reveals are strongly
   asymmetric: a lit wedge, and the rest to black. Prompt templates name the

@@ -87,6 +87,10 @@ export async function fileDesignFixIssues(
   const rankOf = new Map(
     (queue?.items ?? []).map(item => [item.surface, item])
   );
+  const frames = manifest ?? (await loadPenInputs()).manifest;
+  const notComparable = (frames?.frames ?? [])
+    .filter(f => f.status === 'active' && f.comparable === false)
+    .map(f => `- **${f.sectionId}** (${f.route}): ${f.pairNote}`);
   const drifting = judged
     .filter(r => r.looks.status === 'failed')
     .sort(
@@ -98,7 +102,7 @@ export async function fileDesignFixIssues(
     const result = await close({
       fingerprint: DESIGN_FIX_FINGERPRINT,
       labelKey: DESIGN_FIX_FINGERPRINT,
-      comment: `Production matches Pen on every judged surface (${judged.map(r => r.surface).join(', ')}) on ${sha.slice(0, 8)}.`,
+      comment: `Production matches Pen on every judged surface (${judged.map(r => r.surface).join(', ')}) on ${sha.slice(0, 8)}.${notComparable.length ? `\n\nNot compared, so not a match:\n${notComparable.join('\n')}` : ''}`,
       runId: process.env.GITHUB_RUN_ID,
     });
     return [
@@ -110,13 +114,17 @@ export async function fileDesignFixIssues(
       },
     ];
   }
-  const frames = manifest ?? (await loadPenInputs()).manifest;
   const pairs = new Map(
     drifting.map(r => [r.surface, unfairPairs(frames, r.surface, penReceipt)])
   );
-  const warnings = [...pairs.values()].flatMap(({ unfair }) =>
-    unfair.map(f => `- **${f.sectionId}** (${f.route}): ${f.pairNote}`)
-  );
+  const warnings = [
+    ...new Set([
+      ...[...pairs.values()].flatMap(({ unfair }) =>
+        unfair.map(f => `- **${f.sectionId}** (${f.route}): ${f.pairNote}`)
+      ),
+      ...notComparable,
+    ]),
+  ];
   const rows = drifting.map(r => {
     const off = r.looks.checks.filter(c => c.status === 'failed');
     const item = rankOf.get(r.surface);

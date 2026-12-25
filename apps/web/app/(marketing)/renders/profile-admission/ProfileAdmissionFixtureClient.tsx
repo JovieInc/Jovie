@@ -82,13 +82,19 @@ export function ProfileAdmissionFixtureClient({
       {['public', 'preview'].includes(searchParams.get('layout') ?? '') ? (
         <div className='h-dvh w-full' data-testid='marketing-render-surface'>
           <PublicProfileFixture
+            banner={searchParams.get('banner') === 'wide'}
             displayName={
               searchParams.get('name') === 'unmarked' ? 'UNMARKED' : undefined
             }
             fanCapture={searchParams.get('rail') === 'on'}
+            invented={searchParams.get('person') === 'invented'}
             longName={searchParams.get('name') === 'long'}
             longTitles={searchParams.get('titles') === 'long'}
+            noMusic={searchParams.get('music') === 'none'}
             preview={searchParams.get('layout') === 'preview'}
+            releases={(['one', 'none'] as const).find(
+              count => count === searchParams.get('releases')
+            )}
             state={searchParams.get('state')}
             tourDates={searchParams.get('events') === 'empty' ? [] : undefined}
             utilities={
@@ -99,6 +105,12 @@ export function ProfileAdmissionFixtureClient({
                   : undefined
             }
           />
+          {searchParams.get('consent') === 'open' ? (
+            <CookieBannerSection
+              initialVisible
+              testOnlyPathname='/profile-admission-fixture'
+            />
+          ) : null}
         </div>
       ) : (
         <>

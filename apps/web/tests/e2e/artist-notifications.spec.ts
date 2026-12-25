@@ -43,7 +43,7 @@ test.describe('Artist Notifications Landing', () => {
       })
     ).toBeVisible();
     await expect(
-      hero.getByRole('link', { name: 'Claim your page' })
+      hero.getByRole('link', { name: 'Claim Your Profile' })
     ).toHaveAttribute('href', '/start');
   });
 
@@ -68,7 +68,9 @@ test.describe('Artist Notifications Landing', () => {
       })
     ).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: /new music first/i })
+      page.getByRole('heading', {
+        name: /the details that make notifications convert\./i,
+      })
     ).toBeVisible();
     await expect(
       page.getByText('How does Jovie bring listeners back?')
@@ -86,6 +88,66 @@ test.describe('Artist Notifications Landing', () => {
     await expect(page.getByText('Fan outcomes')).toHaveCount(0);
     await expect(page.getByText('Power features')).toHaveCount(0);
   });
+
+  test('loads every picture without a scroll', async ({ page }) => {
+    // Lazy pictures below the first screen are requested once the page idles,
+    // so a full-page capture never shows an empty frame (JOV-17949).
+    await expect
+      .poll(() =>
+        page
+          .locator('.artist-notifications-landing img')
+          .evaluateAll(images =>
+            images.every(
+              image =>
+                image instanceof HTMLImageElement &&
+                image.complete &&
+                image.naturalWidth > 0
+            )
+          )
+      )
+      .toBe(true);
+  });
+
+  for (const width of [1440, 390]) {
+    test(`shows the release email whole down to its opening line at ${width}px`, async ({
+      page,
+    }) => {
+      // The page crops the live email template, so a template change can cut
+      // its text or cover. The email itself owns the margins.
+      await page.setViewportSize({ width, height: 900 });
+      const card = page.locator('.an-email');
+      const cover = card.getByAltText('Night Ferry');
+      const opening = card.getByText('is out now.');
+      const button = card.getByText('View all platforms');
+      await expect
+        .poll(() =>
+          cover.evaluate(
+            image =>
+              image instanceof HTMLImageElement &&
+              image.complete &&
+              image.naturalWidth > 0
+          )
+        )
+        .toBe(true);
+
+      const [cardBox, coverBox, openingBox, buttonBox] = await Promise.all(
+        [card, cover, opening, button].map(async locator => {
+          const box = await locator.boundingBox();
+          if (!box) throw new Error('The release email is not laid out');
+          return box;
+        })
+      );
+      const margin = 16;
+      const cut = cardBox.y + cardBox.height;
+      expect(coverBox.x).toBeGreaterThanOrEqual(cardBox.x + margin);
+      expect(coverBox.y).toBeGreaterThanOrEqual(cardBox.y + margin);
+      expect(coverBox.x + coverBox.width).toBeLessThanOrEqual(
+        cardBox.x + cardBox.width - margin
+      );
+      expect(openingBox.y + openingBox.height).toBeLessThanOrEqual(cut);
+      expect(buttonBox.y).toBeGreaterThanOrEqual(cut);
+    });
+  }
 
   test('stays intact on mobile without horizontal overflow', async ({
     page,

@@ -47,6 +47,11 @@ export interface PlaybookStep {
   readonly learnMoreUrl?: string;
   readonly descriptionHelper?: TaskDescriptionHelperPayload;
   readonly agentAssist?: PlaybookAgentAssist;
+  /**
+   * Release-anchored steps only: whether the step still helps once the music
+   * is out. Plans for released music keep only these steps.
+   */
+  readonly usefulAfterRelease?: boolean;
 }
 
 /** Where a researched template's steps come from. Summarized, never quoted. */

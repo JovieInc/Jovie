@@ -12,7 +12,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import type { MerchSource } from '@/lib/merch/source-candidates';
 import { chatConversations, chatTurns } from './chat';
 import {
@@ -528,37 +527,6 @@ export const merchFulfillmentJobs = pgTable(
       table.nextRunAt
     ),
   })
-);
-
-export const insertMerchGenerationBatchSchema = createInsertSchema(
-  merchGenerationBatches
-);
-export const selectMerchGenerationBatchSchema = createSelectSchema(
-  merchGenerationBatches
-);
-export const insertMerchDesignOptionSchema =
-  createInsertSchema(merchDesignOptions);
-export const selectMerchDesignOptionSchema =
-  createSelectSchema(merchDesignOptions);
-export const insertMerchCardSchema = createInsertSchema(merchCards);
-export const selectMerchCardSchema = createSelectSchema(merchCards);
-export const insertMerchOrderSchema = createInsertSchema(merchOrders);
-export const selectMerchOrderSchema = createSelectSchema(merchOrders);
-export const insertMerchPayoutLedgerEntrySchema = createInsertSchema(
-  merchPayoutLedgerEntries
-);
-export const selectMerchPayoutLedgerEntrySchema = createSelectSchema(
-  merchPayoutLedgerEntries
-);
-export const insertMerchFulfillmentJobSchema =
-  createInsertSchema(merchFulfillmentJobs);
-export const selectMerchFulfillmentJobSchema =
-  createSelectSchema(merchFulfillmentJobs);
-export const insertMerchCandidateQaReviewSchema = createInsertSchema(
-  merchCandidateQaReviews
-);
-export const selectMerchCandidateQaReviewSchema = createSelectSchema(
-  merchCandidateQaReviews
 );
 
 export type MerchGenerationBatch = typeof merchGenerationBatches.$inferSelect;

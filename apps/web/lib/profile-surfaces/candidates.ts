@@ -1,19 +1,17 @@
-import { PROVIDER_CONFIG } from '@/lib/discography/config';
+import { DSP_REGISTRY } from '@/lib/dsp-registry';
 import {
   canonicalizeSurfaceUrl,
   type ProfileQualificationStatus,
   type ProfileSurfaceKind,
 } from './contracts';
 
-// Every streaming/store provider the catalog knows is a DSP. A hand-kept
-// eight-entry list classified NetEase, Yandex, JOOX and the rest as social
-// profiles, so "/artist?id=…" read as the handle "@artist" (JOV-7140).
-// Video/social providers in the catalog map stay social.
-const NON_DSP_PROVIDER_KEYS = new Set<string>(['youtube', 'tiktok']);
+// Streaming providers are DSPs. YouTube stays social for dashboard routing
+// even though it is a streaming registry entry. Video and metadata keys must
+// not become DSPs just because they share PROVIDER_CONFIG (JOV-7140).
 const DSP_PLATFORMS = new Set<string>([
-  ...Object.keys(PROVIDER_CONFIG).filter(
-    key => !NON_DSP_PROVIDER_KEYS.has(key)
-  ),
+  ...DSP_REGISTRY.filter(
+    entry => entry.category === 'streaming' && entry.key !== 'youtube'
+  ).map(entry => entry.key),
   // Link-detection ids that name the same services as catalog keys.
   'tencent_music',
   'jiosaavn',

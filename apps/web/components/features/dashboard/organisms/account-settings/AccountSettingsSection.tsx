@@ -20,6 +20,9 @@ import {
   SessionManagementSkeleton,
 } from './SessionManagementCard';
 
+const IDENTITY_ROW_CLASS =
+  'flex min-h-10 items-center justify-between gap-4 py-2';
+
 function AccountIdentitySummary() {
   const { user, isLoaded, isSignedIn } = useUserSafe();
 
@@ -60,24 +63,21 @@ function AccountIdentitySummary() {
   const displayName = user.fullName?.trim() || null;
 
   return (
-    <dl
-      className='min-h-32 space-y-3 text-app'
-      data-testid='account-identity-summary'
-    >
-      <div className='space-y-1'>
-        <dt className='text-secondary-token'>Email</dt>
+    <dl className='min-h-32 text-app' data-testid='account-identity-summary'>
+      <div className={IDENTITY_ROW_CLASS}>
+        <dt className='shrink-0 font-medium text-primary-token'>Email</dt>
         <dd
-          className='break-all text-primary-token'
+          className='min-w-0 break-all text-end text-secondary-token'
           data-testid='account-identity-email'
         >
           {email ?? 'No email on this account'}
         </dd>
       </div>
       {displayName ? (
-        <div className='space-y-1'>
-          <dt className='text-secondary-token'>Name</dt>
+        <div className={IDENTITY_ROW_CLASS}>
+          <dt className='shrink-0 font-medium text-primary-token'>Name</dt>
           <dd
-            className='text-primary-token'
+            className='min-w-0 text-end text-secondary-token'
             data-testid='account-identity-name'
           >
             {displayName}
@@ -85,10 +85,10 @@ function AccountIdentitySummary() {
         </div>
       ) : null}
       {user.username ? (
-        <div className='space-y-1'>
-          <dt className='text-secondary-token'>Handle</dt>
+        <div className={IDENTITY_ROW_CLASS}>
+          <dt className='shrink-0 font-medium text-primary-token'>Handle</dt>
           <dd
-            className='break-all text-primary-token'
+            className='min-w-0 break-all text-end text-secondary-token'
             data-testid='account-identity-username'
           >
             @{user.username}
@@ -110,7 +110,7 @@ export function AccountSettingsSection({
 
   return (
     <div className='space-y-4' data-testid='account-settings-section'>
-      <SettingsPanel title='Signed In As' bodyClassName='px-4 py-4 sm:px-5'>
+      <SettingsPanel title='Signed In As'>
         <AccountIdentitySummary />
       </SettingsPanel>
       {/* Production renders before the client session loads. Holding the

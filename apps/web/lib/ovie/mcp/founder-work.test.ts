@@ -81,17 +81,20 @@ describe('Ovie founder work providers', () => {
     });
 
     await expect(
-      reader.listLinearIssues(5, true, 'needs-tim')
+      reader.listLinearIssues(5, true, ['needs-tim', 'tim-action-required'])
     ).resolves.toEqual([]);
 
     const body = JSON.parse(String(request.mock.calls[0]?.[1]?.body)) as {
       query: string;
       variables: Record<string, unknown>;
     };
-    expect(body.query).toContain('labels: { name: { eq: $label } }');
-    expect(body.query).toContain('$label: String!');
+    expect(body.query).toContain('labels: $labels');
+    expect(body.query).toContain('$labels: IssueLabelCollectionFilter!');
     expect(body.query).toContain('state: { type: { in:');
-    expect(body.variables).toEqual({ first: 5, label: 'needs-tim' });
+    expect(body.variables).toEqual({
+      first: 5,
+      labels: { name: { in: ['needs-tim', 'tim-action-required'] } },
+    });
   });
 
   it('lists and reads GitHub work only from JovieInc/Jovie', async () => {

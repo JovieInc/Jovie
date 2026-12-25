@@ -1,6 +1,6 @@
 // Record a hand-resolved skill pack merge (see freshness.mjs).
 //
-// When the daily freshness run reports `conflict` (or `risk` that a reviewer
+// When the weekly freshness run reports `conflict` (or `risk` that a reviewer
 // accepts), a repair agent edits the vendored copy to carry upstream plus our
 // overlays, then runs:
 //

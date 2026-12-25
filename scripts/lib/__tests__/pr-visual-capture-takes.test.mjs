@@ -12,7 +12,12 @@ const RENDERED = {
   'Take 4': { enabled: true, pressed: null, keepers: 0 },
 };
 
-function takesPage({ missing = '', changed = {} } = {}) {
+const SCREEN = { width: 390, height: 844 };
+const SHEET = { x: 38, y: 38, width: 314, height: 768 };
+const LIST = { x: 54, y: 330, width: 282, height: 420 };
+const CONTROL = { x: 240, y: 340, width: 90, height: 28 };
+
+function takesPage({ missing = '', changed = {}, sheet = SHEET } = {}) {
   const takeAt = path => {
     const name = Object.keys(RENDERED).find(take => path.includes(take)) ?? '';
     return { ...RENDERED[name], ...changed[name] };
@@ -29,8 +34,13 @@ function takesPage({ missing = '', changed = {} } = {}) {
     isEnabled: async () => takeAt(path).enabled,
     getAttribute: async () => takeAt(path).pressed,
     count: async () => takeAt(path).keepers,
+    boundingBox: async () => {
+      if (path.endsWith('/teleprompter-studio-takes')) return sheet;
+      if (path.endsWith('/list:')) return LIST;
+      return { ...CONTROL, ...takeAt(path).box };
+    },
   });
-  return locator('page');
+  return { ...locator('page'), viewportSize: () => SCREEN };
 }
 
 const capture = options => prepareLaunchCapture(takesPage(options), ROUTE);
@@ -72,6 +82,27 @@ describe('recording takes capture', () => {
     await expect(
       capture({ changed: { 'Take 4': { keepers: 1 } } })
     ).rejects.toThrow('Unsaved take was shown as a settled choice');
+  });
+
+  it.each([
+    ['Take 1', 'Keeper', { x: 341 }],
+    ['Take 2', 'Mark Keeper', { x: 260 }],
+    ['Take 3', 'Mark Keeper', { x: 20 }],
+    ['Take 4', 'Retry', { y: 740 }],
+  ])('fails when %s pushes %s out of view', async (take, name, box) => {
+    await expect(capture({ changed: { [take]: { box } } })).rejects.toThrow(
+      `${take} pushes ${name} out of view`
+    );
+  });
+
+  it.each([
+    ['left', { x: -32, width: 384 }],
+    ['right', { width: 384 }],
+    ['bottom', { height: 844 }],
+  ])('fails when the %s of the sheet is off screen', async (_edge, box) => {
+    await expect(capture({ sheet: { ...SHEET, ...box } })).rejects.toThrow(
+      'Takes sheet is cut off by the screen edge'
+    );
   });
 
   it('rejects an empty shell PNG and accepts only its observed presentation state', async () => {

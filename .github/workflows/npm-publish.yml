@@ -469,10 +469,22 @@ jobs:
           done
           printf 'install_root=%s\n' "$install_root" >> "$GITHUB_OUTPUT"
           installed_cli="$install_root/node_modules/.bin/jovie"
-          test -x "$installed_cli"
+          if [ ! -x "$installed_cli" ]; then
+            echo "::error::Public @jovie/cli install did not create an executable jovie bin."
+            exit 1
+          fi
           installed_version=$("$installed_cli" --version --json | node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).version')
-          test "$installed_version" = "$RELEASE_VERSION"
-          "$installed_cli" --help --json | grep -Fq 'Usage: jovie'
+          if [ "$installed_version" != "$RELEASE_VERSION" ]; then
+            echo "::error::Public @jovie/cli install reported version $installed_version; expected $RELEASE_VERSION."
+            exit 1
+          fi
+          "$installed_cli" --help --json | node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const help = JSON.parse(readFileSync(0, "utf8"));
+            if (typeof help.content !== "string" || !help.content.includes("Usage: jovie")) {
+              throw new Error("Public @jovie/cli help did not contain the expected usage.");
+            }
+          '
           "$installed_cli" api openapi \
             --base-url https://jov.ie \
             --json \

@@ -48,11 +48,13 @@ import { tryHandleAnonymousOnboardingChat } from '@/app/api/chat/onboarding-hand
 import { buildArtistBioDraft } from '@/lib/ai/artist-bio-writer';
 import { isAiGatewayAvailable } from '@/lib/ai/gateway-availability';
 import {
+  ATTACHMENT_ONLY_MESSAGE_TEXT,
   CHAT_STREAM_FAILED_ERROR_CODE,
   CHAT_STREAM_FAILED_USER_MESSAGE,
   classifyChatStreamFailure,
   classifyGatewayAlert,
-  resolveChatStreamErrorMessage,
+  serializeChatStreamError,
+  toPublicChatFailure,
 } from '@/lib/ai/gateway-errors';
 import { createReleaseTool } from '@/lib/ai/tools/create-release';
 import { createImportBioFromUrlTool } from '@/lib/ai/tools/import-bio-from-url';
@@ -149,6 +151,7 @@ import {
   type ReleaseContext,
 } from '@/lib/chat/types';
 import { gateAssistantReply } from '@/lib/chat/voice-lint';
+import { createWeeklyMessageRefund } from '@/lib/chat/weekly-message-refund';
 import { wrapToolSetFailSoft } from '@/lib/chat/wrap-tool-execute';
 import { db } from '@/lib/db';
 import { socialLinks } from '@/lib/db/schema/links';
@@ -1222,7 +1225,7 @@ async function buildChatErrorResponse(
   conversationId: string | null,
   corsHeaders: Record<string, string>
 ) {
-  const failure = classifyChatStreamFailure(error);
+  const failure = toPublicChatFailure(classifyChatStreamFailure(error));
   const gatewayAlert = classifyGatewayAlert(error);
   await captureError(
     gatewayAlert?.title ?? 'Chat stream failed',
@@ -1567,7 +1570,7 @@ export async function POST(req: Request) {
         clientMessageId,
         source,
         toolIntent,
-        userMessage: userText || '(image attachment)',
+        userMessage: userText || ATTACHMENT_ONLY_MESSAGE_TEXT,
         userId: sessionContext.user.id,
         creatorProfileId: resolvedProfileId,
         audience: 'customer',
@@ -1895,6 +1898,13 @@ export async function POST(req: Request) {
   const rateLimitResult = await checkAiChatRateLimitForPlan(userId, userPlan, {
     skipWeeklyQuota: isWeeklyQuotaExemptCanaryEmail(accountContext.email),
   });
+  const refundWeeklyMessage = createWeeklyMessageRefund(
+    userId,
+    userPlan,
+    isWeeklyQuotaExemptCanaryEmail(accountContext.email)
+      ? null
+      : rateLimitResult
+  );
   if (!rateLimitResult.success) {
     const rateLimitMessage =
       accountContext.billingVerification === 'unavailable'
@@ -2197,7 +2207,10 @@ export async function POST(req: Request) {
       signal: req.signal,
       requestId,
       telemetry,
-      onStreamError: persistStreamFailure,
+      onStreamError: async (error, context) => {
+        await refundWeeklyMessage(error, context);
+        await persistStreamFailure(error);
+      },
       identity: {
         id: eveTurn.pack.id,
         instructions: eveTurn.instructions,
@@ -2331,7 +2344,7 @@ export async function POST(req: Request) {
           });
         }
       },
-      onError: error => resolveChatStreamErrorMessage(error),
+      onError: error => serializeChatStreamError(error, requestId),
     });
   } catch (error) {
     if (isClientDisconnect(error, req.signal)) {
@@ -2354,6 +2367,8 @@ export async function POST(req: Request) {
         }
       );
     }
+
+    await refundWeeklyMessage(error, { replyStarted: false });
 
     if (reservedTurn) {
       const failure = classifyChatStreamFailure(error);

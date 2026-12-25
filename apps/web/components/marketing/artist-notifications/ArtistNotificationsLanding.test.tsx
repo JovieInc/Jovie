@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import type { ImgHTMLAttributes } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ARTIST_NOTIFICATIONS_COPY } from '@/data/artistNotificationsCopy';
@@ -57,9 +57,25 @@ describe('ArtistNotificationsLanding', () => {
       ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.finalCta,
     ]);
     expect(container.querySelector('#how-it-works')).toBe(
-      screen.getByTestId(ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.reactivation)
+      screen.getByTestId(ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.capture)
     );
     await expectNoA11yViolations(container);
+  });
+
+  it('proves each section with one product picture', () => {
+    render(<ArtistNotificationsLanding copy={ARTIST_NOTIFICATIONS_COPY} />);
+
+    const ids = ARTIST_NOTIFICATIONS_SECTION_TEST_IDS;
+    for (const [id, name] of [
+      [ids.capture, /Audience screen/],
+      [ids.reactivation, /Night Ferry is out now/],
+      [ids.benefits, /Get Updates/],
+      [ids.specWall, /Listen on Spotify/],
+    ] as const) {
+      const pictures = within(screen.getByTestId(id)).getAllByRole('img');
+      expect(pictures).toHaveLength(1);
+      expect(pictures[0]).toHaveAccessibleName(name);
+    }
   });
 
   it('keeps a long hero headline whole', async () => {
@@ -67,9 +83,7 @@ describe('ArtistNotificationsLanding', () => {
     const { container } = render(<ArtistNotificationsLanding copy={copy} />);
 
     const heading = screen.getByRole('heading', { level: 1 });
-    for (const line of copy.hero.headlineLines ?? []) {
-      if (line) expect(heading).toHaveTextContent(line);
-    }
+    expect(heading).toHaveTextContent(copy.hero.headline);
     await expectNoA11yViolations(container);
   });
 

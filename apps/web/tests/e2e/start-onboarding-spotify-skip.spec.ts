@@ -4,7 +4,6 @@ import { waitForHydration } from './utils/smoke-test-utils';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-const COMPOSER_TEXTAREA = '[aria-label="Chat message input" i]';
 const TEST_AVATAR_PNG_PATH = join(
   __dirname,
   '../../public/avatars/default-user.png'
@@ -42,18 +41,8 @@ function textAndToolStream({
   ]);
 }
 
-async function sendComposerMessage(
-  page: import('@playwright/test').Page,
-  text: string
-) {
-  await page.locator(COMPOSER_TEXTAREA).fill(text);
-  const sendButton = page.getByRole('button', { name: 'Send message' });
-  await expect(sendButton).toBeEnabled();
-  await sendButton.click();
-}
-
 test.describe('canonical /start Spotify skip (JOV-14240)', () => {
-  test('None of These skips Spotify and advances to the handle step', async ({
+  test('Start from scratch skips Spotify and advances to the handle step', async ({
     page,
   }) => {
     let chatRequestCount = 0;
@@ -158,24 +147,29 @@ test.describe('canonical /start Spotify skip (JOV-14240)', () => {
     });
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/start', { waitUntil: 'domcontentloaded' });
+    // A starter turn opens the picker; step 1 (JOV-17962) takes it over.
+    await page.goto(
+      `/start?starter_prompt=${encodeURIComponent('I am Test Artist')}`,
+      { waitUntil: 'domcontentloaded' }
+    );
     await waitForHydration(page);
-
-    await sendComposerMessage(page, 'I am Test Artist');
-    const picker = page.getByTestId('onboarding-artist-picker');
-    await expect(picker).toBeVisible();
-
-    await picker.getByTestId('onboarding-artist-not-me').click();
+    const step = page.getByTestId('onboarding-who-step');
+    await expect(step).toBeVisible();
     await expect(
-      page.getByTestId('onboarding-artist-none-of-these')
+      step.getByRole('combobox', { name: 'Who are you?' })
+    ).toHaveValue('Test Artist');
+    await expect(
+      step.getByRole('option', { name: /Test Artist/ })
     ).toBeVisible();
 
     const skipResponse = page.waitForResponse('**/api/chat');
-    await page.getByTestId('onboarding-artist-none-of-these').click();
+    await step.getByTestId('onboarding-who-scratch').click();
     await skipResponse;
 
-    await expect(page.getByTestId('onboarding-artist-picker')).toHaveCount(0);
-    await expect(page.getByTestId('onboarding-edit-handle')).toBeVisible();
+    await expect(step).toHaveCount(0);
+    await expect(
+      page.getByRole('textbox', { name: 'Your Address' })
+    ).toHaveValue('testartist');
     expect(chatRequestCount).toBe(2);
   });
 });

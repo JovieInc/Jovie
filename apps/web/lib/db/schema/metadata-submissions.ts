@@ -7,7 +7,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { discogReleases } from './content';
 import {
   metadataSubmissionIssueStatusEnum,
@@ -165,56 +164,26 @@ export const metadataSubmissionIssues = pgTable(
   })
 );
 
-export const insertMetadataSubmissionRequestSchema = createInsertSchema(
-  metadataSubmissionRequests
-);
-export const selectMetadataSubmissionRequestSchema = createSelectSchema(
-  metadataSubmissionRequests
-);
 export type MetadataSubmissionRequest =
   typeof metadataSubmissionRequests.$inferSelect;
 export type NewMetadataSubmissionRequest =
   typeof metadataSubmissionRequests.$inferInsert;
 
-export const insertMetadataSubmissionArtifactSchema = createInsertSchema(
-  metadataSubmissionArtifacts
-);
-export const selectMetadataSubmissionArtifactSchema = createSelectSchema(
-  metadataSubmissionArtifacts
-);
 export type MetadataSubmissionArtifact =
   typeof metadataSubmissionArtifacts.$inferSelect;
 export type NewMetadataSubmissionArtifact =
   typeof metadataSubmissionArtifacts.$inferInsert;
 
-export const insertMetadataSubmissionTargetSchema = createInsertSchema(
-  metadataSubmissionTargets
-);
-export const selectMetadataSubmissionTargetSchema = createSelectSchema(
-  metadataSubmissionTargets
-);
 export type MetadataSubmissionTarget =
   typeof metadataSubmissionTargets.$inferSelect;
 export type NewMetadataSubmissionTarget =
   typeof metadataSubmissionTargets.$inferInsert;
 
-export const insertMetadataSubmissionSnapshotSchema = createInsertSchema(
-  metadataSubmissionSnapshots
-);
-export const selectMetadataSubmissionSnapshotSchema = createSelectSchema(
-  metadataSubmissionSnapshots
-);
 export type MetadataSubmissionSnapshot =
   typeof metadataSubmissionSnapshots.$inferSelect;
 export type NewMetadataSubmissionSnapshot =
   typeof metadataSubmissionSnapshots.$inferInsert;
 
-export const insertMetadataSubmissionIssueSchema = createInsertSchema(
-  metadataSubmissionIssues
-);
-export const selectMetadataSubmissionIssueSchema = createSelectSchema(
-  metadataSubmissionIssues
-);
 export type MetadataSubmissionIssue =
   typeof metadataSubmissionIssues.$inferSelect;
 export type NewMetadataSubmissionIssue =

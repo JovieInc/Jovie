@@ -75,7 +75,10 @@ import { SocialIcon } from '@/components/atoms/SocialIcon';
 
 The canonical platform identifiers come from the registry and provider
 metadata. Do not copy its names or SVG paths into another switch statement,
-page manifest, or vendor package.
+page manifest, or vendor package. Shrink
+`apps/web/tests/lib/dsp/provider-walk-baseline.json` in the same PR that
+closes a provider-walk gap; the test fails if a recorded gap no longer
+reproduces.
 
 ## Jovie symbols
 
@@ -88,8 +91,13 @@ The public registry currently governs:
 
 - the mark in ink and cream;
 - the drawn wordmark in ink and cream;
-- the horizontal lockup in ink and cream;
+- the horizontal lockup in ink and cream, which is the wordmark alone;
 - the generated app-icon sizes listed by the manifest.
+
+The logo is the name alone, because its o is already the mark. The mark alone
+is for app icons and spots too tight for the name; never set them side by side.
+Redraw the saved name files from the generator, never by hand:
+`pnpm --filter @jovie/web exec tsx scripts/generate-brand-assets.ts --name-only`.
 
 Never type the wordmark, redraw the mark, or publish an unregistered export.
 

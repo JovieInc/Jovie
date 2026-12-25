@@ -20,6 +20,7 @@ import {
   selectChangedSurfaceTests,
   WEB_TEST_SURFACE_RECEIPT_SCHEMA,
   WEB_TEST_TYPECHECK_HEAP_MB,
+  webTestTypecheckShardCount,
 } from '../web-test-selectors.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..');
@@ -185,5 +186,20 @@ describe('authoritative web unit selector', () => {
         },
       }).verdict
     ).toBe('pass');
+  });
+});
+
+describe('web tests typecheck shards', () => {
+  it('runs one native program and keeps TypeScript 6 sharded under its heap', () => {
+    expect(webTestTypecheckShardCount({})).toBe(1);
+    expect(
+      webTestTypecheckShardCount({ JOVIE_TYPECHECK_COMPILER: 'native' })
+    ).toBe(1);
+    expect(
+      webTestTypecheckShardCount({ JOVIE_TYPECHECK_COMPILER: 'typescript' })
+    ).toBe(2);
+    expect(webTestTypecheckShardCount({ WEB_TEST_TYPECHECK_SHARDS: '3' })).toBe(
+      3
+    );
   });
 });

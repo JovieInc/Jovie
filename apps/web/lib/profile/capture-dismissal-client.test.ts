@@ -48,6 +48,17 @@ describe('getCaptureDismissalStatus', () => {
     expect(b).toBe(a);
   });
 
+  it('reads denied responses so the requests do not stay open', async () => {
+    const status = new Response('Too Many Requests', { status: 429 });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(status));
+    expect(await getCaptureDismissalStatus(ARTIST_ID)).toBeNull();
+    expect(status.bodyUsed).toBe(true);
+
+    const dismissal = new Response('Too Many Requests', { status: 429 });
+    await handleCaptureDismissalResponse(ARTIST_ID, dismissal);
+    expect(dismissal.bodyUsed).toBe(true);
+  });
+
   it('serves repeat sequential calls from cache', async () => {
     const fetchMock = mockFetchOnce({ suppressed: true });
     vi.stubGlobal('fetch', fetchMock);

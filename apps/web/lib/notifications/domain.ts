@@ -1,7 +1,9 @@
 import { and, sql as drizzleSql, eq, inArray, or } from 'drizzle-orm';
+import { revalidateTag } from 'next/cache';
 import { createFingerprint } from '@/app/api/audience/lib/audience-utils';
 import { AUDIENCE_IDENTIFIED_COOKIE, BASE_URL } from '@/constants/app';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
+import { createAudienceDataTag } from '@/lib/cache/tags';
 import { db } from '@/lib/db';
 import {
   type FanNotificationPreferences,
@@ -9,6 +11,10 @@ import {
 } from '@/lib/db/schema/analytics';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import {
+  getFanSubscriptionConfirmedEmail,
+  getFanSubscriptionVerifyEmail,
+} from '@/lib/email/templates/fan-subscription';
 import { captureError } from '@/lib/error-tracking';
 import {
   extractPayloadProps,
@@ -31,11 +37,11 @@ import {
 import { syncAudienceAlertState } from '@/lib/notifications/audience-alert-state';
 import {
   buildEmailOtpExpiry,
-  EMAIL_OTP_TTL_MINUTES,
   generateFanCaptureEmailOtpCode,
   hashEmailOtp,
   isValidEmailOtpFormat,
 } from '@/lib/notifications/email-otp';
+import { isFanSmsAvailable } from '@/lib/notifications/fan-sms.server';
 import {
   generateSubscriptionManagementToken,
   verifySubscriptionManagementToken,
@@ -200,73 +206,33 @@ async function isSmsSubscribeSuppressed(
   return true;
 }
 
-/** Upserts an audience member using core columns so older DB branches stay compatible. */
-async function upsertAudienceMember(
-  artist_id: string,
-  normalizedEmail: string,
-  ipAddress: string | null,
-  userAgent: string | null
-): Promise<void> {
-  const fingerprint = createFingerprint(ipAddress, userAgent);
-  const now = new Date();
-  await db.execute(drizzleSql`
-    INSERT INTO audience_members (
-      creator_profile_id,
-      fingerprint,
-      type,
-      display_name,
-      first_seen_at,
-      last_seen_at,
-      visits,
-      engagement_score,
-      intent_level,
-      device_type,
-      referrer_history,
-      latest_actions,
-      email,
-      tags,
-      created_at,
-      updated_at
-    ) VALUES (
-      ${artist_id},
-      ${fingerprint},
-      'email',
-      'Subscriber',
-      ${now},
-      ${now},
-      0,
-      0,
-      'low',
-      'unknown',
-      '[]'::jsonb,
-      '[]'::jsonb,
-      ${normalizedEmail},
-      '[]'::jsonb,
-      ${now},
-      ${now}
-    )
-    ON CONFLICT (creator_profile_id, fingerprint)
-    DO UPDATE SET
-      type = 'email',
-      email = EXCLUDED.email,
-      last_seen_at = EXCLUDED.last_seen_at,
-      updated_at = EXCLUDED.updated_at
-  `);
-}
-
 async function upsertAudienceMemberBestEffort(
   artist_id: string,
   normalizedEmail: string,
-  ipAddress: string | null,
-  userAgent: string | null
+  subscriptionId: string,
+  visitorFingerprint: string | null = null
 ): Promise<void> {
   try {
-    await upsertAudienceMember(
-      artist_id,
-      normalizedEmail,
-      ipAddress,
-      userAgent
-    );
+    await db.execute(drizzleSql`
+      WITH existing AS (
+        UPDATE audience_members
+        SET last_seen_at = now(), updated_at = now()
+        WHERE creator_profile_id = ${artist_id} AND email = ${normalizedEmail}
+        RETURNING id
+      ), identified AS (
+        UPDATE audience_members
+        SET type = 'email', display_name = 'Subscriber', email = ${normalizedEmail},
+            last_seen_at = now(), updated_at = now()
+        WHERE creator_profile_id = ${artist_id} AND fingerprint = ${visitorFingerprint}
+          AND type = 'anonymous' AND email IS NULL AND phone IS NULL
+          AND NOT EXISTS (SELECT FROM existing)
+        RETURNING id
+      )
+      INSERT INTO audience_members (creator_profile_id, fingerprint, type, display_name, email, visits)
+      SELECT ${artist_id}, ${`fan:${subscriptionId}`}, 'email', 'Subscriber', ${normalizedEmail}, 0
+      WHERE NOT EXISTS (SELECT FROM existing) AND NOT EXISTS (SELECT FROM identified)
+      ON CONFLICT (creator_profile_id, fingerprint) DO NOTHING
+    `);
   } catch (error) {
     void captureError(
       'Notifications audience member upsert failed (best-effort)',
@@ -374,6 +340,7 @@ async function sendSubscriptionConfirmationEmail(
   const profileUrl = `${BASE_URL.replace(/\/$/, '')}/${artistProfile.username}`;
   const artistName =
     artistProfile.displayName || artistProfile.username || 'this artist';
+  const email = getFanSubscriptionConfirmedEmail({ artistName, profileUrl });
   const dedupKey = `notification_subscribe:${artist_id}:${normalizedEmail}`;
 
   return sendNotification(
@@ -384,18 +351,12 @@ async function sendSubscriptionConfirmationEmail(
       emailRoute: {
         stream: 'transactional',
         purpose: 'fan-subscription-confirmed',
+        fanArtistId: artist_id,
         consent: 'opt-in',
       },
-      subject: `Notifications on for ${artistName} on Jovie`,
-      text: `Thanks for turning on notifications. We'll email you when ${artistName} drops new music.\n\nManage your notification settings anytime: ${profileUrl}/notifications`,
-      html: `
-        <p>Thanks for turning on notifications for <strong>${artistName}</strong>.</p>
-        <p>We'll email you when ${artistName} drops new music or updates their profile.</p>
-        <p style="margin:16px 0;">
-          <a href="${profileUrl}/notifications" style="padding:10px 16px;background:#000;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Manage notifications</a>
-        </p>
-        <p style="font-size:14px;color:#555;">If you didn't request this, you can ignore this email or unsubscribe from the artist page.</p>
-      `,
+      subject: email.subject,
+      text: email.text,
+      html: email.html,
       channels: ['email'],
       respectUserPreferences: false,
       dismissible: true,
@@ -418,6 +379,7 @@ async function sendSubscriptionVerificationEmail(
 ): Promise<Awaited<ReturnType<typeof sendNotification>>> {
   const artistName =
     artistProfile.displayName || artistProfile.username || 'this artist';
+  const email = getFanSubscriptionVerifyEmail({ artistName, otpCode });
   const dedupKey = `notification_verify:${artist_id}:${normalizedEmail}`;
 
   return sendNotification(
@@ -430,13 +392,9 @@ async function sendSubscriptionVerificationEmail(
         purpose: 'fan-subscription-verify',
         consent: 'auth-request',
       },
-      subject: `Your verification code for ${artistName}`,
-      text: `Use this code to confirm notifications for ${artistName}: ${otpCode}. This code expires in ${EMAIL_OTP_TTL_MINUTES} minutes.`,
-      html: `
-        <p>Use this code to confirm notifications for <strong>${artistName}</strong>.</p>
-        <p style="font-size:30px;letter-spacing:8px;font-weight:700;margin:20px 0;">${otpCode}</p>
-        <p style="font-size:14px;color:#555;">This code expires in ${EMAIL_OTP_TTL_MINUTES} minutes. If this wasn't you, you can ignore this email.</p>
-      `,
+      subject: email.subject,
+      text: email.text,
+      html: email.html,
       channels: ['email'],
       respectUserPreferences: false,
       dismissible: false,
@@ -643,41 +601,11 @@ function buildSubscriptionValues(params: {
   };
 }
 
-async function firePostSubscribeActions({
-  dynamicEnabled,
-  normalizedEmail,
-  normalizedPhone,
-  ipAddress,
-  artist_id,
-  shouldVerifyEmail,
-  headers,
-}: {
-  dynamicEnabled: boolean;
-  normalizedEmail: string | null;
-  normalizedPhone: string | null;
-  ipAddress: string | null | undefined;
-  artist_id: string;
-  shouldVerifyEmail: boolean;
-  headers: Headers | undefined;
-}): Promise<void> {
-  if (dynamicEnabled && normalizedEmail) {
-    const ua = getHeader(headers, 'user-agent') || null;
-    await upsertAudienceMemberBestEffort(
-      artist_id,
-      normalizedEmail,
-      ipAddress ?? null,
-      ua
-    );
-  }
-  if (!shouldVerifyEmail) {
-    void fireSubscribeCAPIEvent({
-      creatorProfileId: artist_id,
-      email: normalizedEmail ?? undefined,
-      phone: normalizedPhone ?? undefined,
-      ipAddress: ipAddress ?? undefined,
-      userAgent: getHeader(headers, 'user-agent') ?? undefined,
-      sourceUrl: getHeader(headers, 'referer') ?? undefined,
-    });
+function refreshAudience(artistId: string) {
+  try {
+    revalidateTag(createAudienceDataTag(artistId), { expire: 0 });
+  } catch (error) {
+    void captureError('Audience refresh failed', error, { artistId });
   }
 }
 
@@ -729,34 +657,15 @@ export const subscribeToNotificationsDomain = async (
       city
     );
 
-    // Pro-gate SMS subscriptions (backend enforcement)
-    if (channel === 'sms' && !creatorIsPro) {
+    if (channel === 'sms' && !isFanSmsAvailable(creatorIsPro, country_code)) {
       await trackSubscribeError({
         artist_id,
-        error_type: 'sms_requires_pro',
+        error_type: creatorIsPro ? 'sms_unavailable' : 'sms_requires_pro',
         source,
         source_context,
       });
       return buildSubscribeValidationError(
-        'SMS notifications are only available for Pro creators.'
-      );
-    }
-
-    // US/CAN-only guard for SMS channel. The shared schema already rejects
-    // omitted/unsupported country codes; this branch preserves explicit domain
-    // telemetry for any future call-site that reaches this layer.
-    if (
-      channel === 'sms' &&
-      (!country_code || !['US', 'CA'].includes(country_code.toUpperCase()))
-    ) {
-      await trackSubscribeError({
-        artist_id,
-        error_type: 'sms_us_can_only',
-        source,
-        source_context,
-      });
-      return buildSubscribeValidationError(
-        'SMS notifications are available in the US and Canada only.'
+        'Text alerts are unavailable. Sign up with email instead.'
       );
     }
 
@@ -831,7 +740,7 @@ export const subscribeToNotificationsDomain = async (
       smsConsentAt
     );
 
-    await db
+    const [saved] = await db
       .insert(notificationSubscriptions)
       .values(
         buildSubscriptionValues({
@@ -850,7 +759,17 @@ export const subscribeToNotificationsDomain = async (
           smsConsentAt,
         })
       )
-      .onConflictDoUpdate(upsertConfig);
+      .onConflictDoUpdate(upsertConfig)
+      .returning({ id: notificationSubscriptions.id });
+
+    if (channel === 'email' && normalizedEmail) {
+      await upsertAudienceMemberBestEffort(
+        artist_id,
+        normalizedEmail,
+        saved.id,
+        createFingerprint(ipAddress, getHeader(context.headers, 'user-agent'))
+      );
+    }
 
     // JOV-1842: propagate denormalized alert state to audience_members so the
     // audience table shows the bell within one request.
@@ -865,6 +784,7 @@ export const subscribeToNotificationsDomain = async (
       return buildSmsPendingSubscribeResponse(dynamicEnabled);
     }
 
+    refreshAudience(artist_id);
     await trackSubscribeSuccess({
       artist_id,
       channel,
@@ -888,15 +808,16 @@ export const subscribeToNotificationsDomain = async (
     // Fire CAPI Subscribe event for immediately-confirmed subscriptions (email
     // subscribers who are already verified from a previous subscription).
     // Email OTP subscribers fire this event in verifyEmailOtpDomain() instead.
-    await firePostSubscribeActions({
-      dynamicEnabled,
-      normalizedEmail,
-      normalizedPhone,
-      ipAddress,
-      artist_id,
-      shouldVerifyEmail,
-      headers: context.headers,
-    });
+    if (!shouldVerifyEmail) {
+      void fireSubscribeCAPIEvent({
+        creatorProfileId: artist_id,
+        email: normalizedEmail ?? undefined,
+        phone: normalizedPhone ?? undefined,
+        ipAddress: ipAddress ?? undefined,
+        userAgent: getHeader(context.headers, 'user-agent') ?? undefined,
+        sourceUrl: getHeader(context.headers, 'referer') ?? undefined,
+      });
+    }
 
     const dispatchResult = await dispatchSubscriptionEmail(
       channel,
@@ -988,22 +909,17 @@ export const verifyEmailOtpDomain = async (
     return buildValidationErrorResponse('Invalid verification code');
   }
 
-  // Subscribe-time audience upsert is best-effort; ensure a row exists after
-  // confirmation so Pro creators see the fan in audience immediately.
-  const artistResult = await fetchArtistProfile(parsed.data.artist_id);
-  if (isArtistProfileResult(artistResult) && artistResult.dynamicEnabled) {
-    await upsertAudienceMemberBestEffort(
-      parsed.data.artist_id,
-      normalizedEmail,
-      null,
-      null
-    );
-  }
+  await upsertAudienceMemberBestEffort(
+    parsed.data.artist_id,
+    normalizedEmail,
+    subscription.id
+  );
 
   // JOV-1842: propagate confirmed alert state to audience_members.
   await syncAudienceAlertState(parsed.data.artist_id, {
     email: normalizedEmail,
   });
+  refreshAudience(parsed.data.artist_id);
 
   await recordFunnelStep({
     funnel: 'fan_subscribe',
@@ -1452,6 +1368,7 @@ export async function selectShareConsentRows(
       phone: notificationSubscriptions.phone,
       optInAt: notificationSubscriptions.artistEmailOptInAt,
       optOutAt: notificationSubscriptions.artistEmailOptOutAt,
+      confirmedAt: notificationSubscriptions.confirmedAt,
       unsubscribedAt: notificationSubscriptions.unsubscribedAt,
     })
     .from(notificationSubscriptions)

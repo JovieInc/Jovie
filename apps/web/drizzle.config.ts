@@ -12,6 +12,7 @@ export default defineConfig({
     './lib/db/schema/approval-queue.ts',
     './lib/db/schema/fleet-runs.ts',
     './lib/db/schema/index.ts',
+    './lib/db/schema/kit-library.ts',
     './lib/db/schema/library-photos.ts',
     './lib/db/schema/library-version-stacks.ts',
     './lib/db/schema/pmf-survey.ts',

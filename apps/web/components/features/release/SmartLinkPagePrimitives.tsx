@@ -7,7 +7,6 @@ import {
 import { Icon } from '@/components/atoms/Icon';
 import { APP_ROUTES } from '@/constants/routes';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
-import { Mark } from '@/lib/brand/primitives';
 import { viaJovieHref } from '@/lib/growth/loop-links';
 import { cn } from '@/lib/utils';
 
@@ -137,7 +136,6 @@ export function SmartLinkPoweredByFooter({
         href={viaJovieHref('footer', getClaimProfileIntent().href)}
         className={FOOTER_BRAND_CLASSES}
       >
-        <Mark size={16} className='h-4 w-4' />
         <span>Powered by Jovie</span>
       </Link>
       <div className='mt-2 flex items-center justify-center gap-6'>

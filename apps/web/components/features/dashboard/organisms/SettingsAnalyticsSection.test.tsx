@@ -93,6 +93,7 @@ describe('SettingsAnalyticsSection', () => {
     expect(toggle()).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByText('High quality only')).toBeInTheDocument();
     await expectNoA11yViolations(container);
+    expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
   it('disables the toggle while the save is pending', async () => {

@@ -18,6 +18,7 @@ import {
   nonDraftOpenPrs,
   subjectLane,
 } from './open-pr-cap.mjs';
+import { REST_MAX_PAGES, restOpenPrs } from './open-pr-rest.mjs';
 
 const page = (nonDraft, drafts = 0, next = null) => ({
   data: {
@@ -134,6 +135,82 @@ test('an exempt PR skips the count entirely', () => {
     throw new Error('must not count');
   });
   assert.deepEqual([verdict.allowed, verdict.exemption], [true, 'dependabot']);
+});
+
+test('an approved-design PR is exempt from the cap (JOV-17968)', () => {
+  assert.equal(
+    capExemption({ labels: [{ name: 'approved-design' }] }),
+    'approved-design'
+  );
+});
+
+const restRunner = pages => {
+  const calls = [];
+  const run = args => {
+    calls.push(args);
+    const page = Number(args.find(a => a.startsWith('page=')).slice(5));
+    const rows = pages[page - 1];
+    if (rows === 'fail') return { status: 1, stdout: '', stderr: 'boom' };
+    return ok(rows.map(row => JSON.stringify(row)).join('\n'));
+  };
+  return { calls, run };
+};
+const restRows = (nonDraft, drafts = 0, from = 1000) => [
+  ...Array.from({ length: nonDraft }, (_, i) => ({
+    number: from + i,
+    isDraft: false,
+  })),
+  ...Array.from({ length: drafts }, (_, i) => ({
+    number: from + 5000 + i,
+    isDraft: true,
+  })),
+];
+const refused = () => {
+  throw new Error('GraphQL refused');
+};
+
+test('a refused GraphQL read counts the open list over REST (JOV-17968)', () => {
+  const under = restRunner([restRows(19, 4)]);
+  const admitted = capAdmission({ title: 'x' }, refused, {
+    restOpen: () => restOpenPrs(under.run),
+  });
+  assert.deepEqual(
+    [admitted.allowed, admitted.count, admitted.mode],
+    [true, 19, 'flat-fallback']
+  );
+  assert.equal(under.calls.length, 1);
+  assert.ok(under.calls[0].includes('repos/JovieInc/Jovie/pulls'));
+
+  const over = restRunner([restRows(20)]);
+  const held = capAdmission({ title: 'x' }, refused, {
+    restOpen: () => restOpenPrs(over.run),
+  });
+  assert.deepEqual([held.allowed, held.reason], [false, 'open-pr-cap']);
+});
+
+test('the REST fallback keeps the same limits: 3 pages, then unknown, and fails closed on error', () => {
+  const full = restRunner([
+    restRows(0, 100),
+    restRows(0, 100, 2000),
+    restRows(5, 95, 3000),
+  ]);
+  const unknown = capAdmission({ title: 'x' }, refused, {
+    restOpen: () => restOpenPrs(full.run),
+  });
+  assert.equal(full.calls.length, REST_MAX_PAGES);
+  assert.deepEqual(
+    [unknown.allowed, unknown.reason],
+    [false, 'open-pr-cap-unknown']
+  );
+
+  const failing = restRunner(['fail']);
+  const closed = capAdmission({ title: 'x' }, refused, {
+    restOpen: () => restOpenPrs(failing.run),
+  });
+  assert.deepEqual(
+    [closed.allowed, closed.reason],
+    [false, 'open-pr-cap-unknown']
+  );
 });
 
 test('an unreadable count fails closed', () => {

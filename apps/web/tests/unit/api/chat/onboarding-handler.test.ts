@@ -1704,6 +1704,36 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       );
     });
 
+    it('starts from scratch after a turned-down artist without checking it (JOV-17962)', async () => {
+      hoisted.checkGateForUserMock.mockResolvedValue(true);
+      hoisted.identityConflictMock.mockResolvedValue(
+        'artist_already_has_profile'
+      );
+      restoreArtist();
+      const { tryHandleAnonymousOnboardingChat } = await import(
+        '@/app/api/chat/onboarding-handler'
+      );
+      const response = await tryHandleAnonymousOnboardingChat(
+        makeRequest({
+          mode: 'onboarding',
+          messages: [
+            {
+              ...userMessage('Continue Without Spotify'),
+              metadata: { onboardingEvent: 'artist_none_of_these' },
+            },
+          ],
+        }),
+        'rejected-artist'
+      );
+      expect(response?.status).toBe(200);
+      expect(response?.headers.get('x-onboarding-error-code')).toBeNull();
+      expect(response?.headers.get('x-onboarding-fallback')).toMatch(
+        /^handle:/
+      );
+      expect(await response!.text()).not.toContain(artistId);
+      expect(hoisted.identityConflictMock).not.toHaveBeenCalled();
+    });
+
     it('tells a signed-in creator how to recover when their account has a different artist', async () => {
       hoisted.getBetterAuthSessionMock.mockResolvedValue({
         user: { id: 'auth-owner' },

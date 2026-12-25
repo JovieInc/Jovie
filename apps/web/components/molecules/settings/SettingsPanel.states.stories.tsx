@@ -26,7 +26,7 @@ const meta = {
   parameters: { layout: 'centered' },
   decorators: [page],
   args: {
-    bodyClassName: 'px-4 py-4 sm:px-5',
+    bodyClassName: 'space-y-2',
     children: (
       <p className='text-app text-secondary-token'>Compact settings content</p>
     ),

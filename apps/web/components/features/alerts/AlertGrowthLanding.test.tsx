@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { canStartFanSms } from '@/lib/notifications/capture-validation';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { Artist } from '@/types/db';
 import { AlertGrowthLanding } from './AlertGrowthLanding';
@@ -27,8 +28,30 @@ beforeEach(() => {
 });
 
 describe('AlertGrowthLanding', () => {
+  it.each([
+    [false, true, 'US'],
+    [true, false, 'CA'],
+    [true, true, 'GB'],
+  ] as const)(
+    'offers only email: pro=%s ready=%s country=%s',
+    (pro, ready, country) => {
+      const { container } = render(
+        <AlertGrowthLanding
+          artist={artist}
+          smsEnabled={canStartFanSms(pro, ready, country)}
+        />
+      );
+      expect(screen.getByLabelText('Email address')).toBeVisible();
+      expect(screen.queryByLabelText('Mobile number')).toBeNull();
+      expect(container).not.toHaveTextContent(/Text Me|Text or email|SMS/i);
+    }
+  );
+
+  const smsEnabled = canStartFanSms(true, true, 'US');
   it('starts on the text channel with a labelled phone field and stays axe-clean', async () => {
-    const { container } = render(<AlertGrowthLanding artist={artist} />);
+    const { container } = render(
+      <AlertGrowthLanding smsEnabled={smsEnabled} artist={artist} />
+    );
     expect(screen.getByLabelText('Mobile number')).toHaveAttribute(
       'type',
       'tel'
@@ -40,6 +63,7 @@ describe('AlertGrowthLanding', () => {
     expect(
       screen.getByRole('link', { name: 'Back To Mock Artist' })
     ).toBeVisible();
+    expect(screen.getByText('New music the moment it launches')).toBeVisible();
     expect(
       screen.getByText('Merch launches and major announcements')
     ).toBeVisible();
@@ -49,10 +73,14 @@ describe('AlertGrowthLanding', () => {
 
   it('keeps typed input and focus across a rerender and blur', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<AlertGrowthLanding artist={artist} />);
+    const { rerender } = render(
+      <AlertGrowthLanding smsEnabled={smsEnabled} artist={artist} />
+    );
     const phone = screen.getByLabelText('Mobile number');
     await user.type(phone, '5555551234');
-    rerender(<AlertGrowthLanding artist={{ ...artist }} />);
+    rerender(
+      <AlertGrowthLanding smsEnabled={smsEnabled} artist={{ ...artist }} />
+    );
     expect(screen.getByLabelText('Mobile number')).toHaveValue('5555551234');
     expect(screen.getByLabelText('Mobile number')).toHaveFocus();
     await user.tab();
@@ -60,7 +88,9 @@ describe('AlertGrowthLanding', () => {
     await user.click(screen.getByRole('button', { name: 'Email Me' }));
     const email = screen.getByLabelText('Email address');
     await user.type(email, 'fan@example.com');
-    rerender(<AlertGrowthLanding artist={{ ...artist }} />);
+    rerender(
+      <AlertGrowthLanding smsEnabled={smsEnabled} artist={{ ...artist }} />
+    );
     expect(screen.getByLabelText('Email address')).toHaveValue(
       'fan@example.com'
     );
@@ -68,7 +98,9 @@ describe('AlertGrowthLanding', () => {
 
   it('rejects an invalid phone number with an alert and does not submit', async () => {
     const user = userEvent.setup();
-    const { container } = render(<AlertGrowthLanding artist={artist} />);
+    const { container } = render(
+      <AlertGrowthLanding smsEnabled={smsEnabled} artist={artist} />
+    );
     await user.type(screen.getByLabelText('Mobile number'), '123');
     await user.click(screen.getByRole('button', { name: 'Get alerts' }));
     expect(screen.getByTestId('alerts-landing-error')).toHaveTextContent(
@@ -88,7 +120,9 @@ describe('AlertGrowthLanding', () => {
   it('subscribes by text and shows the confirmation prompt', async () => {
     const user = userEvent.setup();
     mutateAsync.mockResolvedValue({ pendingConfirmation: true });
-    const { container } = render(<AlertGrowthLanding artist={artist} />);
+    const { container } = render(
+      <AlertGrowthLanding smsEnabled={smsEnabled} artist={artist} />
+    );
     await user.type(screen.getByLabelText('Mobile number'), '5555551234');
     await user.click(screen.getByRole('button', { name: 'Get alerts' }));
     expect(await screen.findByTestId('alerts-landing-pending')).toBeVisible();
@@ -101,7 +135,7 @@ describe('AlertGrowthLanding', () => {
   it('subscribes by email and shows the success state', async () => {
     const user = userEvent.setup();
     mutateAsync.mockResolvedValue({ pendingConfirmation: false });
-    render(<AlertGrowthLanding artist={artist} />);
+    render(<AlertGrowthLanding smsEnabled={smsEnabled} artist={artist} />);
     await user.click(screen.getByRole('button', { name: 'Email Me' }));
     await user.type(screen.getByLabelText('Email address'), 'fan@example.com');
     await user.click(screen.getByRole('button', { name: 'Get alerts' }));
@@ -111,7 +145,9 @@ describe('AlertGrowthLanding', () => {
   it('keeps the form and shows the error when the request fails offline', async () => {
     const user = userEvent.setup();
     mutateAsync.mockRejectedValue(new TypeError('Failed to fetch'));
-    const { container } = render(<AlertGrowthLanding artist={artist} />);
+    const { container } = render(
+      <AlertGrowthLanding smsEnabled={smsEnabled} artist={artist} />
+    );
     await user.type(screen.getByLabelText('Mobile number'), '5555551234');
     await user.click(screen.getByRole('button', { name: 'Get alerts' }));
     await waitFor(() =>
@@ -126,7 +162,7 @@ describe('AlertGrowthLanding', () => {
   it('disables the form while the request is pending', async () => {
     const user = userEvent.setup();
     mutateAsync.mockReturnValue(new Promise(() => {}));
-    render(<AlertGrowthLanding artist={artist} />);
+    render(<AlertGrowthLanding smsEnabled={smsEnabled} artist={artist} />);
     await user.type(screen.getByLabelText('Mobile number'), '5555551234');
     await user.click(screen.getByRole('button', { name: 'Get alerts' }));
     expect(
@@ -137,13 +173,19 @@ describe('AlertGrowthLanding', () => {
 
   it('falls back to the handle and renders right-to-left names axe-clean', async () => {
     const { container, rerender } = render(
-      <AlertGrowthLanding artist={{ ...artist, name: '' }} />
+      <AlertGrowthLanding
+        smsEnabled={smsEnabled}
+        artist={{ ...artist, name: '' }}
+      />
     );
     expect(
       screen.getByRole('link', { name: 'Back To artisthandle' })
     ).toBeVisible();
     rerender(
-      <AlertGrowthLanding artist={{ ...artist, name: 'فرقة منتصف الليل' }} />
+      <AlertGrowthLanding
+        smsEnabled={smsEnabled}
+        artist={{ ...artist, name: 'فرقة منتصف الليل' }}
+      />
     );
     expect(screen.getByText('فرقة منتصف الليل')).toBeVisible();
     await expectNoA11yViolations(container);

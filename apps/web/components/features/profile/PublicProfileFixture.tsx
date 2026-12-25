@@ -12,16 +12,42 @@ import {
 import type { ProfileUtilities } from '@/features/profile/contracts';
 import { ProfileCompactTemplate } from '@/features/profile/templates/ProfileCompactTemplate';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
+import type { Artist } from '@/types/db';
 import { PublicProfileUtilities } from './PublicProfileUtilities';
+
+const STREAMING_PLATFORMS: ReadonlySet<string> = new Set([
+  'spotify',
+  'youtube',
+  'apple_music',
+  'soundcloud',
+]);
+
+const NO_STREAMING_FIELDS: Partial<Artist> = {
+  spotify_id: '',
+  spotify_url: undefined,
+  apple_music_url: undefined,
+  youtube_url: undefined,
+  deezer_id: undefined,
+  tidal_id: undefined,
+  soundcloud_id: undefined,
+};
 
 export interface PublicProfileFixtureProps {
   readonly displayName?: string;
+  /** Gives the profile a real wide banner (desktop adaptive hero). */
+  readonly banner?: boolean;
   /** Turns fan capture on so the desktop Get-updates/Payments rail mounts. */
   readonly fanCapture?: boolean;
   /** Swaps in release titles far wider than any desktop overview column. */
   readonly longTitles?: boolean;
   readonly longName?: boolean;
   readonly preview?: boolean;
+  /** Trims the catalog to one release or none (desktop fill/alignment). */
+  readonly releases?: 'one' | 'none';
+  /** No releases and no streaming links, so the Music tab is not drawn. */
+  readonly noMusic?: boolean;
+  /** An invented artist with no photo, for shareable captures. */
+  readonly invented?: boolean;
   readonly state?: string;
   readonly tourDates?: readonly TourDateViewModel[];
   readonly utilities?: ProfileUtilities;
@@ -36,40 +62,59 @@ export interface PublicProfileFixtureProps {
  * desktop/mobile ownership contract without depending on a database row.
  */
 export function PublicProfileFixture({
+  banner = false,
   displayName,
   fanCapture = false,
   longTitles = false,
   longName = false,
   preview = false,
+  releases: releasesProp,
+  noMusic = false,
+  invented = false,
   state = 'unclaimed',
   tourDates = HOMEPAGE_PROFILE_PREVIEW_TOUR_DATES,
   utilities,
 }: Readonly<PublicProfileFixtureProps>) {
+  const releases = noMusic ? 'none' : releasesProp;
   const artist = {
     ...HOMEPAGE_PROFILE_PREVIEW_ARTIST,
+    ...(noMusic ? NO_STREAMING_FIELDS : {}),
+    ...(invented ? { image_url: undefined } : {}),
     id: '123e4567-e89b-12d3-a456-426614174000',
     name:
       displayName ??
-      (longName ? 'The Extraordinary Midnight Radio Orchestra' : 'Unfazed'),
+      (invented
+        ? 'Nova Reyes'
+        : longName
+          ? 'The Extraordinary Midnight Radio Orchestra'
+          : 'Unfazed'),
     handle: 'unfazed',
   };
+  const socialLinks = HOMEPAGE_PROFILE_PREVIEW_SOCIAL_LINKS.filter(
+    link => !noMusic || !STREAMING_PLATFORMS.has(link.platform)
+  );
 
   const profile = (
     <ProfileCompactTemplate
       mode='profile'
       artist={artist}
-      socialLinks={[...HOMEPAGE_PROFILE_PREVIEW_SOCIAL_LINKS]}
+      socialLinks={socialLinks}
       contacts={[...HOMEPAGE_PROFILE_PREVIEW_CONTACTS]}
       showPayButton
       allowFanCapture={fanCapture}
-      latestRelease={HOMEPAGE_PROFILE_PREVIEW_RELEASES.live}
+      latestRelease={
+        releases === 'none' ? null : HOMEPAGE_PROFILE_PREVIEW_RELEASES.live
+      }
       profileSettings={{ showOldReleases: true }}
       genres={artist.genres ?? []}
       photoDownloadSizes={[]}
       pressPhotos={[]}
       allowPhotoDownloads={false}
       tourDates={[...tourDates]}
-      releases={HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES.map(release =>
+      releases={HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES.slice(
+        0,
+        releases === 'none' ? 0 : releases === 'one' ? 1 : undefined
+      ).map(release =>
         longTitles
           ? {
               ...release,
@@ -108,6 +153,15 @@ export function PublicProfileFixture({
                 : 'organic_unclaimed'
           }
         />
+      }
+      profileHeroBanner={
+        banner
+          ? {
+              url: '/images/mock-profile/banner-wide.webp',
+              width: 2400,
+              height: 800,
+            }
+          : null
       }
       embeddedPreview={preview}
     />

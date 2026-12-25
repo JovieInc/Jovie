@@ -164,15 +164,26 @@ describe('revenue-surface contract (JOV-7809)', () => {
 
       if (contract.hasUpgradeCta) {
         it('renders a primary upgrade CTA bound to a checkout/upgrade handler', () => {
-          expect(source).toMatch(/Upgrade to \$/);
+          // A shared label helper counts only when its source carries the price.
+          const ctaSource = /checkoutStartLabel\(price\)/.test(source)
+            ? readFileSync(
+                resolve(appRoot, 'app/onboarding/checkout/checkout-copy.ts'),
+                'utf8'
+              )
+            : source;
+          expect(ctaSource).toMatch(/(?:Upgrade to|Start for) \$/);
         });
       }
 
       if (contract.hasProfilePreview) {
         it('renders real profile identity, never a fake handle', () => {
-          // The preview must be fed by the actual profile props.
-          expect(source).toMatch(/displayName/);
-          expect(source).toMatch(/avatarUrl/);
+          // The preview must be fed by the actual profile: either the
+          // profile props themselves or the shared artist-page preview,
+          // which renders the live page template from the loaded profile.
+          if (!/UpgradeProfilePreview/.test(source)) {
+            expect(source).toMatch(/displayName/);
+            expect(source).toMatch(/avatarUrl/);
+          }
           expect(source).not.toMatch(/@\{?['"`]?\s*\}/);
         });
       }
@@ -184,7 +195,7 @@ describe('revenue-surface contract (JOV-7809)', () => {
       resolve(appRoot, 'app/onboarding/checkout/OnboardingCheckoutClient.tsx'),
       'utf8'
     );
-    expect(source).toContain('formatAmount(currentAmount)');
+    expect(source).toContain('formatAmountNoCents(currentAmount)');
     expect(source).not.toMatch(/\$\d+\/mo|\$199/);
   });
 
@@ -195,7 +206,10 @@ describe('revenue-surface contract (JOV-7809)', () => {
     );
     // No divergent name branches: both upsell and paid-intent paths must read
     // the same canonical display name.
-    const nameReads = source.match(/planMarketing\.displayName/g) ?? [];
+    expect(source).toContain(
+      'const planName = getEntitlements(plan).marketing.displayName;'
+    );
+    const nameReads = source.match(/\bplanName\b/g) ?? [];
     expect(nameReads.length).toBeGreaterThanOrEqual(3);
   });
 });

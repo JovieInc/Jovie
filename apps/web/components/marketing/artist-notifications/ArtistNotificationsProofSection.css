@@ -1,0 +1,104 @@
+/* One picture per section on /artist-notifications: size and crop only. */
+
+.an-proof__picture {
+  position: relative;
+  isolation: isolate;
+  margin-top: clamp(var(--space-10), 5vw, var(--space-16));
+}
+
+/* The first screen's layout: text on the left edge, picture on the right. */
+@media (min-width: 64rem) {
+  .an-proof--beside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 34.625rem);
+    gap: var(--space-16);
+    align-items: center;
+  }
+
+  .an-proof--beside .an-proof__picture {
+    margin-top: 0;
+  }
+
+  .an-proof--beside .an-proof__picture > * {
+    margin-inline-start: auto;
+  }
+}
+
+/* The page's one accent, as light: off centre, behind the picture's top edge. */
+.an-proof__picture::before {
+  position: absolute;
+  z-index: -1;
+  top: -4rem;
+  left: 58%;
+  width: min(36rem, 84%);
+  height: 12rem;
+  translate: -50% 0;
+  pointer-events: none;
+  content: "";
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 60%,
+    var(--color-accent-blue),
+    transparent 72%
+  );
+  opacity: 0.3;
+}
+
+@media (prefers-contrast: more) {
+  .an-proof__picture::before {
+    display: none;
+  }
+}
+
+/* A screen cropped to one moment, on its own surface. */
+.an-screen {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+}
+
+.an-screen--listen {
+  max-width: 34.625rem;
+}
+
+.an-screen__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-xl);
+}
+
+/* Keep the type at reading size on a phone: trim the empty sides instead. */
+@media (max-width: 36rem) {
+  .an-screen--listen .an-screen__img {
+    width: 134%;
+    max-width: none;
+    margin-inline: -17%;
+  }
+}
+
+/* One whole phone screen. */
+.an-phone {
+  max-width: 24.375rem;
+  aspect-ratio: auto;
+}
+
+.an-phone__img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The email from its top edge, cut after its opening line. The cover is as wide
+   as the text, so the height follows the width. */
+.an-email {
+  width: min(100%, 27.5rem);
+  height: 37rem;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+}
+
+/* The heading wraps to two lines here. */
+@media (max-width: 28rem) {
+  .an-email {
+    height: calc(100vw + 9.25rem);
+  }
+}

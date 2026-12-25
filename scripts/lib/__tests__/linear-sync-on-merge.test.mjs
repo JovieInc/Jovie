@@ -2349,10 +2349,11 @@ it('keeps installation 403s fatal when an in-flight sparse checkout omits the qu
   try {
     for (const path of [
       ...IN_FLIGHT_MERGE_SPARSE,
-      // Current remediation-signal statically imports incident groups; historical
-      // sparse lists omitted it before JOV-17156, but the quota-classifier case
-      // still exercises only the missing installation-quota module.
+      // Current remediation-signal statically imports incident groups and
+      // queue-critical repairs; historical sparse lists omitted them, but the
+      // quota-classifier case still exercises only the missing quota module.
       'scripts/lib/remediation-incident-groups.mjs',
+      'scripts/lib/queue-critical-repairs.mjs',
     ]) {
       const target = join(root, path);
       mkdirSync(dirname(target), { recursive: true });

@@ -10,7 +10,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { notificationSubscriptions } from './analytics';
 import { discogReleases } from './content';
 import {
@@ -254,27 +253,6 @@ export const socialLinkSuggestions = pgTable(
       .on(table.expiresAt)
       .where(drizzleSql`expires_at IS NOT NULL`),
   })
-);
-
-// ============================================================================
-// Schema Validations
-// ============================================================================
-
-export const insertDspArtistMatchSchema = createInsertSchema(dspArtistMatches);
-export const selectDspArtistMatchSchema = createSelectSchema(dspArtistMatches);
-
-export const insertFanReleaseNotificationSchema = createInsertSchema(
-  fanReleaseNotifications
-);
-export const selectFanReleaseNotificationSchema = createSelectSchema(
-  fanReleaseNotifications
-);
-
-export const insertSocialLinkSuggestionSchema = createInsertSchema(
-  socialLinkSuggestions
-);
-export const selectSocialLinkSuggestionSchema = createSelectSchema(
-  socialLinkSuggestions
 );
 
 // ============================================================================

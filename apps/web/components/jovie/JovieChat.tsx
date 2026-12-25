@@ -245,6 +245,7 @@ export function JovieChat({
     aggregate,
   } = useChatFileAttachments({
     fileUploadLimit: chatFileUploadLimit,
+    chatError,
     onError: handleUploadError,
     onAudioUploaded: handleAudioUploaded,
     resetKey: String(conversationResetKey),

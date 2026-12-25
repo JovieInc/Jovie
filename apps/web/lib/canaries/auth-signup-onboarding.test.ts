@@ -79,6 +79,14 @@ describe('bodyContainsInitializedInterview', () => {
     ).toBe(false);
   });
 
+  it('passes when the Who are you? step initialized', () => {
+    expect(
+      bodyContainsInitializedInterview(
+        '<section data-testid="onboarding-chat"><div data-testid="onboarding-who-step"></div></section>'
+      )
+    ).toBe(true);
+  });
+
   it('passes when the starter intro initialized', () => {
     expect(
       bodyContainsInitializedInterview(

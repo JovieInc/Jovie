@@ -252,7 +252,7 @@ describe('surface elevation guardrails', () => {
     expect(tasksPage).toContain("frame='none'");
     expect(tasksPage).toContain("contentPadding='none'");
     expect(tasksPage).toContain("data-testid='tasks-content-panel'");
-    expect(tasksPage).toContain('TaskDataTable');
+    expect(tasksPage).toContain('TaskSectionedList');
     expect(tasksPage).not.toMatch(/<UnifiedTable\b/);
     expect(shellRouteMatches).toContain('isTasksShellRoute');
     expect(appShellLayout).toContain('TasksRouteSkeleton');

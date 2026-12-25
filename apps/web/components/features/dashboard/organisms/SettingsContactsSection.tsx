@@ -40,7 +40,6 @@ export function SettingsContactsSection({
       <SettingsPanel
         title='Team Contacts'
         description={`Manage bookings, management, and press contacts for ${artist.name}.`}
-        bodyClassName='px-4 py-4 sm:px-5'
       >
         <ContactsSectionSkeleton />
       </SettingsPanel>
@@ -52,7 +51,6 @@ export function SettingsContactsSection({
       <SettingsPanel
         title='Team Contacts'
         description={`Manage bookings, management, and press contacts for ${artist.name}.`}
-        bodyClassName='px-4 py-4 sm:px-5'
       >
         <EmptyState
           variant='error'
@@ -201,7 +199,6 @@ function ContactsListInner({
             Add Contact
           </Button>
         }
-        bodyClassName='px-4 py-4 sm:px-5'
       >
         {isEmpty ? (
           <EmptyState

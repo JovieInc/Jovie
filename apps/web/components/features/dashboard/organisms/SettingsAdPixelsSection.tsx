@@ -430,7 +430,6 @@ export function SettingsAdPixelsSection({
       <SettingsPanel
         title='Pixel tracking'
         description={PIXEL_TRACKING_DESCRIPTION}
-        bodyClassName='px-4 py-4 sm:px-5'
       >
         <SettingsToggleRow
           gated
@@ -447,7 +446,6 @@ export function SettingsAdPixelsSection({
       <SettingsPanel
         title='Pixel tracking'
         description={PIXEL_TRACKING_DESCRIPTION}
-        bodyClassName='px-4 py-4 sm:px-5'
       >
         <PixelsSectionSkeleton />
       </SettingsPanel>
@@ -468,7 +466,7 @@ export function SettingsAdPixelsSection({
       <SettingsPanel
         title='Pixel tracking'
         description={PIXEL_TRACKING_DESCRIPTION}
-        bodyClassName='space-y-5 px-4 py-4 sm:px-5'
+        bodyClassName='space-y-5'
       >
         <SettingsToggleRow
           title='Enable pixel tracking'

@@ -4,6 +4,7 @@ import { COPY_FALLBACKS } from '@/data/copyFallbacks';
 // @coverage-via apps/web/tests/unit/dashboard/TasksPageClient.test.tsx
 
 import {
+  Button,
   ConfirmDialog,
   DropdownMenu,
   DropdownMenuContent,
@@ -35,29 +36,23 @@ import {
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { providerConfig } from '@/app/app/(shell)/dashboard/releases/config';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
-import { ReleaseTaskDueBadge } from '@/components/features/dashboard/release-tasks/ReleaseTaskDueBadge';
-import {
-  TASK_DATA_TABLE_MULTILINE_CELL_CONTENT_CLASSNAME,
-  TaskDataTable,
-} from '@/components/features/dashboard/tasks/TaskDataTable';
 import { TaskDescriptionHelper } from '@/components/features/dashboard/tasks/TaskDescriptionHelper';
 import {
   PriorityBars,
-  TaskListRow,
+  TaskLineDensityContext,
 } from '@/components/features/dashboard/tasks/TaskListRow';
 import { TaskRowActionMenu } from '@/components/features/dashboard/tasks/TaskRowActionMenu';
+import { TaskSectionedList } from '@/components/features/dashboard/tasks/TaskSectionedList';
 import { toast } from '@/components/feedback';
 import {
   HIDDEN_DIV_STYLES,
   useTextareaAutosize,
 } from '@/components/jovie/hooks/useTextareaAutosize';
-import { EmptyState } from '@/components/molecules/EmptyState';
 import {
   TOOLBAR_MENU_CONTENT_CLASS,
   TOOLBAR_MENU_SEPARATOR_CLASS,
   ToolbarMenuChoiceItem,
 } from '@/components/molecules/menus/ToolbarMenuPrimitives';
-import { ReleaseDueBadge } from '@/components/molecules/ReleaseDueBadge';
 import type {
   RichTextEditorChange,
   RichTextEditorHandle,
@@ -66,10 +61,7 @@ import {
   LazyRichTextEditor,
   preloadRichTextEditor,
 } from '@/components/organisms/RichTextEditor.lazy';
-import {
-  ShellListRowButton,
-  TableEmptyState,
-} from '@/components/organisms/table';
+import { TableEmptyState } from '@/components/organisms/table';
 import {
   isFormElement,
   resolveTableNavAction,
@@ -81,7 +73,6 @@ import type { FilterPill } from '@/components/shell/pill-search.types';
 import { APP_ROUTES } from '@/constants/routes';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { openChatWithPrompt } from '@/lib/chat/open-chat-with-prompt';
 import { useReleaseEntityQuery } from '@/lib/queries/useReleaseEntityQuery';
@@ -105,7 +96,6 @@ import {
   buildTaskPitchChatPrompt,
   isPitchRelatedText,
 } from '@/lib/services/pitch/targets';
-import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import {
   compareTasksByBoardOrder,
   getVisibleTaskBoardStatuses,
@@ -115,6 +105,12 @@ import {
   type TaskDescriptionHelperPayload,
 } from '@/lib/tasks/task-description-helper';
 import { readTaskDescriptionContent } from '@/lib/tasks/task-rich-text';
+import {
+  buildTaskSections,
+  flattenTaskSections,
+  formatTaskWhen,
+  isTaskClosed,
+} from '@/lib/tasks/task-sections';
 import type {
   MoveTaskInput,
   TaskAssigneeKind,
@@ -125,13 +121,10 @@ import type {
 } from '@/lib/tasks/types';
 import { getAccentCssVars } from '@/lib/ui/accent-palette';
 import { cn } from '@/lib/utils';
+import { TaskActivity } from './TaskActivity';
 import { TaskBoard } from './TaskBoard';
 import { TaskReleasePanel, TaskReleasePanelStatus } from './TaskReleasePanel';
-import {
-  type TaskSubviewId,
-  type TaskSubviewOption,
-  TaskWorkspaceHeaderBar,
-} from './TaskWorkspaceHeaderBar';
+import { TaskWorkspaceHeaderBar } from './TaskWorkspaceHeaderBar';
 import { TaskWorkspaceLoadingRows } from './TaskWorkspaceLoadingRows';
 import {
   buildTaskActionMenuItems,
@@ -148,8 +141,12 @@ import {
   getTaskStatusVisual,
   TASK_STATUS_LABEL_CLASSNAME,
 } from './task-presentation';
-
-const columnHelper = createColumnHelper<TaskView>();
+import { useTaskReleasePanel } from './useTaskReleasePanel';
+import {
+  TASK_DOCUMENT_TITLE_ID,
+  useRegisterTaskSidebarIndex,
+  useTaskSidebarIndexState,
+} from './useTaskSidebarIndex';
 
 function shouldIgnoreTaskShortcut(event: KeyboardEvent): boolean {
   return (
@@ -163,22 +160,9 @@ function isTaskRowNavigationAction(
   return action === 'next' || action === 'prev';
 }
 
-const NOOP = () => {};
-const NOOP_TASK_OPEN = (_task: TaskView) => {};
-const NOOP_TASK_STATUS_UPDATE = (_taskId: string, _status: TaskStatus) => {};
-const NOOP_TASK_PRIORITY_UPDATE = (
-  _taskId: string,
-  _priority: TaskPriority
-) => {};
-const NOOP_TASK_ASSIGNEE_UPDATE = (
-  _taskId: string,
-  _assigneeKind: TaskAssigneeKind
-) => {};
-
 const TASK_WORKSPACE_PANE_CLASSNAME = 'min-h-0 overflow-hidden';
 const TASK_VIEW_MODES: Array<'board' | 'list'> = ['board', 'list'];
 
-type MobileTaskScope = 'all' | 'open' | 'done';
 type TaskEditorSaveStatus =
   | 'idle'
   | 'dirty'
@@ -186,69 +170,6 @@ type TaskEditorSaveStatus =
   | 'saved'
   | 'conflict'
   | 'error';
-
-const MOBILE_TASK_SCOPE_OPTIONS = [
-  ['all', 'All'],
-  ['open', 'Open'],
-  ['done', 'Closed'],
-] as const satisfies ReadonlyArray<readonly [MobileTaskScope, string]>;
-
-function getTaskSubviewForAssigneeFilter(
-  assigneeFilter: TaskAssigneeKind | 'all'
-): TaskSubviewId {
-  if (assigneeFilter === 'human') {
-    return 'mine';
-  }
-
-  if (assigneeFilter === 'jovie') {
-    return 'jovie';
-  }
-
-  return 'all';
-}
-
-function getAssigneeFilterForTaskSubview(
-  subview: TaskSubviewId
-): TaskAssigneeKind | 'all' {
-  if (subview === 'mine') {
-    return 'human';
-  }
-
-  if (subview === 'jovie') {
-    return 'jovie';
-  }
-
-  return 'all';
-}
-
-function isTaskClosed(task: Readonly<TaskView>): boolean {
-  return task.status === 'done' || task.status === 'cancelled';
-}
-
-function getMobileScopedTasks(
-  tasks: ReadonlyArray<TaskView>,
-  scope: MobileTaskScope
-): TaskView[] {
-  if (scope === 'open') {
-    return tasks.filter(task => !isTaskClosed(task));
-  }
-
-  if (scope === 'done') {
-    return tasks.filter(isTaskClosed);
-  }
-
-  return [...tasks];
-}
-
-function partitionTasksForMobile(tasks: ReadonlyArray<TaskView>): {
-  readonly activeTasks: TaskView[];
-  readonly completedTasks: TaskView[];
-} {
-  return {
-    activeTasks: tasks.filter(task => !isTaskClosed(task)),
-    completedTasks: tasks.filter(isTaskClosed),
-  };
-}
 
 function resolveArtistName(
   profile: Readonly<{
@@ -540,6 +461,38 @@ function findTemplateDescriptionHelper(
   );
 }
 
+const AGENT_OUTPUT_PREVIEW_KEYS = [
+  'summary',
+  'preview',
+  'text',
+  'draft',
+  'content',
+  'body',
+] as const;
+
+/** The draft Jovie produced, so the panel shows what is being approved. */
+function readAgentOutputPreview(
+  agentOutput: Readonly<Record<string, unknown>> | null
+): string | null {
+  if (!agentOutput) return null;
+  for (const key of AGENT_OUTPUT_PREVIEW_KEYS) {
+    const value = agentOutput[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+function getTaskPanelPrimaryAction(task: Readonly<TaskView>): {
+  readonly label: string;
+  readonly status: TaskStatus;
+} {
+  if (isTaskClosed(task)) return { label: 'Reopen Task', status: 'backlog' };
+  if (task.agentStatus === 'awaiting_review') {
+    return { label: 'Approve', status: 'done' };
+  }
+  return { label: 'Mark Done', status: 'done' };
+}
+
 function TaskDocumentPanel({
   task,
   title,
@@ -557,10 +510,9 @@ function TaskDocumentPanel({
   onUpdateAssignee,
   actionItems,
   artistName,
-  isDesktopLayout,
   compactMetadata = false,
 }: Readonly<{
-  task: TaskView | null;
+  task: TaskView;
   title: string;
   description: string;
   descriptionContent: RichTextDocument;
@@ -569,14 +521,14 @@ function TaskDocumentPanel({
   onDescriptionChange: (change: RichTextEditorChange) => void;
   onRetrySave: () => void;
   onResolveConflict: () => void;
-  onClose: () => void;
+  /** Back to the full list; absent while the list lives in the sidebar. */
+  onClose?: () => void;
   onOpenRelease: (task: TaskView) => void;
   onUpdateStatus: (taskId: string, status: TaskStatus) => void;
   onUpdatePriority: (taskId: string, priority: TaskPriority) => void;
   onUpdateAssignee: (taskId: string, assigneeKind: TaskAssigneeKind) => void;
   actionItems: ReturnType<typeof buildTaskActionMenuItems>;
   artistName?: string | null;
-  isDesktopLayout: boolean;
   compactMetadata?: boolean;
 }>) {
   const descriptionEditorRef = useRef<RichTextEditorHandle>(null);
@@ -589,8 +541,7 @@ function TaskDocumentPanel({
       ? findTemplateDescriptionHelper(task.title, task.category)
       : null);
   const showDescriptionHelper = Boolean(
-    task &&
-      descriptionHelper &&
+    descriptionHelper &&
       description.trim() === '' &&
       !descriptionHelperDismissed
   );
@@ -616,245 +567,230 @@ function TaskDocumentPanel({
     }
   }, [description, descriptionHelper]);
 
-  if (!task) {
-    return (
-      <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-2 pb-2 pr-2 pt-2'>
-        <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
-          <div
-            className='min-h-0 flex-1 overflow-y-auto overscroll-contain'
-            data-testid='task-document-scroll-region'
-          >
-            <div className='flex min-h-full items-center justify-center px-6 py-6'>
-              <EmptyState
-                icon={<FileText className='h-4 w-4' strokeWidth={2} />}
-                heading='No Task Selected'
-                description='Choose a task from the list to view its details.'
-                className='max-w-sm py-8 [&_h3]:text-(length:--table-primary-text-size) [&_p]:text-(length:--table-primary-text-size)'
-                testId='task-document-empty-state'
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const hasRelease = Boolean(task.releaseId && task.releaseTitle);
+  const whenLabel = isTaskClosed(task) ? 'Done' : formatTaskWhen(task.dueAt);
+  const agentPreview = readAgentOutputPreview(task.agentOutput);
+  const primaryAction = getTaskPanelPrimaryAction(task);
 
   return (
-    <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-2 pb-2 pr-2 pt-2'>
-      <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
-        <div
-          className='min-h-0 flex-1 overflow-y-auto overscroll-contain'
-          data-testid='task-document-scroll-region'
+    <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
+      <div
+        className='min-h-0 flex-1 overflow-y-auto overscroll-contain'
+        data-testid='task-document-scroll-region'
+      >
+        <article
+          aria-label={title || task.title}
+          className='mx-auto flex w-full max-w-(--tasks-document-reading-width) flex-col gap-4 px-4 pb-24 pt-4 lg:px-8 lg:pt-8'
         >
-          <div className='mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pb-6 pt-5 sm:px-5 sm:pb-7 sm:pt-6'>
-            <div className='flex min-w-0 items-start gap-2'>
-              <div className='min-w-0 flex-1'>
-                <TaskTitleEditor value={title} onChange={onTitleChange} />
-              </div>
+          {onClose ? (
+            <button
+              type='button'
+              onClick={onClose}
+              className='-ml-2 relative inline-flex h-8 items-center gap-1.5 self-start rounded-full px-2 text-app text-secondary-token transition-colors before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 hover:text-primary-token'
+            >
+              <ArrowLeft className='h-4 w-4' aria-hidden='true' />
+              Back
+            </button>
+          ) : null}
+          <div className='flex min-w-0 items-start gap-3'>
+            <div className='min-w-0 flex-1'>
+              <TaskTitleEditor value={title} onChange={onTitleChange} />
+            </div>
+            <div className='flex shrink-0 items-center gap-1'>
+              <Button
+                type='button'
+                size='sm'
+                onClick={() => onUpdateStatus(task.id, primaryAction.status)}
+              >
+                {primaryAction.label}
+              </Button>
               <TaskRowActionMenu items={actionItems} />
             </div>
-
-            <div
-              className={cn(
-                'flex items-center border-b border-[color-mix(in_oklab,var(--app-shell-frame-seam)_68%,transparent)] pb-2 text-3xs text-secondary-token',
-                compactMetadata
-                  ? 'flex-nowrap gap-1'
-                  : 'flex-wrap gap-x-2 gap-y-1'
-              )}
-            >
-              <TaskMetaMenuNumber
-                task={task}
-                onOpenRelease={onOpenRelease}
-                onUpdateStatus={status => onUpdateStatus(task.id, status)}
-                onUpdatePriority={priority =>
-                  onUpdatePriority(task.id, priority)
-                }
-                onUpdateAssignee={assigneeKind =>
-                  onUpdateAssignee(task.id, assigneeKind)
-                }
-              />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <TaskMetaTrigger ariaLabel='Change Task Status'>
-                    <TaskStageInline task={task} withChevron />
-                  </TaskMetaTrigger>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align='start'
-                  sideOffset={8}
-                  data-menu-surface='toolbar'
-                  className={TOOLBAR_MENU_CONTENT_CLASS}
-                >
-                  {TASK_STATUS_OPTIONS.map(([value, label]) => {
-                    return (
-                      <ToolbarMenuChoiceItem
-                        key={value}
-                        active={task.status === value}
-                        leadingVisual={
-                          <TaskStatusLeadingVisual status={value} />
-                        }
-                        label={label}
-                        onSelect={() => onUpdateStatus(task.id, value)}
-                        disabled={task.status === value}
-                      />
-                    );
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <TaskMetaTrigger ariaLabel='Change Task Priority'>
-                    <TaskPriorityInline priority={task.priority} withChevron />
-                  </TaskMetaTrigger>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align='start'
-                  sideOffset={8}
-                  data-menu-surface='toolbar'
-                  className={TOOLBAR_MENU_CONTENT_CLASS}
-                >
-                  {TASK_PRIORITY_OPTIONS.map(([value, label]) => {
-                    return (
-                      <ToolbarMenuChoiceItem
-                        key={value}
-                        active={task.priority === value}
-                        leadingVisual={
-                          <TaskPriorityLeadingVisual priority={value} />
-                        }
-                        label={label}
-                        onSelect={() => onUpdatePriority(task.id, value)}
-                        disabled={task.priority === value}
-                      />
-                    );
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <TaskMetaTrigger ariaLabel='Change Task Assignee'>
-                    <TaskAssigneeInline
-                      assigneeKind={task.assigneeKind}
-                      artistName={artistName}
-                      withChevron
-                      compact={compactMetadata}
-                    />
-                  </TaskMetaTrigger>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align='start'
-                  sideOffset={8}
-                  data-menu-surface='toolbar'
-                  className={TOOLBAR_MENU_CONTENT_CLASS}
-                >
-                  {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => {
-                    return (
-                      <ToolbarMenuChoiceItem
-                        key={value}
-                        active={task.assigneeKind === value}
-                        leadingVisual={
-                          <span aria-hidden='true'>
-                            <TaskAssigneeLeadingVisual
-                              assigneeKind={value}
-                              artistName={artistName}
-                            />
-                          </span>
-                        }
-                        label={label}
-                        onSelect={() => onUpdateAssignee(task.id, value)}
-                        disabled={task.assigneeKind === value}
-                      />
-                    );
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              {task.dueAt ? (
-                <ReleaseTaskDueBadge
-                  dueDate={task.dueAt}
-                  dueDaysOffset={null}
-                  isCompleted={task.status === 'done'}
-                />
-              ) : null}
-              {hasRelease ? (
-                <button
-                  type='button'
-                  onClick={() => onOpenRelease(task)}
-                  className='inline-flex min-w-0 items-center gap-1 text-secondary-token transition-colors hover:text-primary-token'
-                >
-                  <Layers className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
-                  <span className='truncate font-semibold'>
-                    {task.releaseTitle}
-                  </span>
-                </button>
-              ) : null}
-              {isDesktopLayout ? null : (
-                <button
-                  type='button'
-                  onClick={onClose}
-                  aria-label='Back To Task List'
-                  className='inline-flex h-8 w-8 items-center justify-center rounded-full text-tertiary-token transition-colors hover:bg-surface-1 hover:text-primary-token'
-                >
-                  <ArrowLeft className='h-4 w-4' />
-                </button>
-              )}
-            </div>
-
-            <div className='relative min-h-130'>
-              <LazyRichTextEditor
-                key={task.id}
-                ref={descriptionEditorRef}
-                content={descriptionContent}
-                onChange={onDescriptionChange}
-                ariaLabel='Task Description'
-                placeholder={
-                  showDescriptionHelper
-                    ? ''
-                    : 'Write context, decisions, and next steps…'
-                }
-                onFocus={handleDescriptionFocus}
-                minHeight='32.5rem'
-                statusLabel={
-                  saveStatus === 'saving'
-                    ? 'Saving…'
-                    : saveStatus === 'saved'
-                      ? 'Saved'
-                      : saveStatus === 'error'
-                        ? 'Not saved'
-                        : saveStatus === 'conflict'
-                          ? 'Conflict · reload task changes'
-                          : saveStatus === 'dirty'
-                            ? 'Edited'
-                            : 'Up to date'
-                }
-                statusTone={
-                  saveStatus === 'saving'
-                    ? 'pending'
-                    : saveStatus === 'saved'
-                      ? 'success'
-                      : saveStatus === 'error'
-                        ? 'error'
-                        : saveStatus === 'conflict'
-                          ? 'error'
-                          : 'neutral'
-                }
-                statusAction={
-                  saveStatus === 'error'
-                    ? { label: 'Retry', onClick: onRetrySave }
-                    : saveStatus === 'conflict'
-                      ? { label: 'Reload', onClick: onResolveConflict }
-                      : undefined
-                }
-              />
-              {showDescriptionHelper && descriptionHelper ? (
-                <TaskDescriptionHelper
-                  helper={descriptionHelper}
-                  onBeginEditing={beginDescriptionEditing}
-                />
-              ) : null}
-            </div>
           </div>
-        </div>
+
+          <div
+            className={cn(
+              'flex items-center text-3xs text-secondary-token',
+              compactMetadata
+                ? 'flex-nowrap gap-1'
+                : 'flex-wrap gap-x-2 gap-y-1'
+            )}
+          >
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <TaskMetaTrigger ariaLabel='Change Task Assignee'>
+                  <TaskAssigneeInline
+                    assigneeKind={task.assigneeKind}
+                    artistName={artistName}
+                    withChevron
+                    compact={compactMetadata}
+                  />
+                </TaskMetaTrigger>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align='start'
+                sideOffset={8}
+                data-menu-surface='toolbar'
+                className={TOOLBAR_MENU_CONTENT_CLASS}
+              >
+                {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => (
+                  <ToolbarMenuChoiceItem
+                    key={value}
+                    active={task.assigneeKind === value}
+                    leadingVisual={
+                      <span aria-hidden='true'>
+                        <TaskAssigneeLeadingVisual
+                          assigneeKind={value}
+                          artistName={artistName}
+                        />
+                      </span>
+                    }
+                    label={label}
+                    onSelect={() => onUpdateAssignee(task.id, value)}
+                    disabled={task.assigneeKind === value}
+                  />
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <TaskMetaTrigger ariaLabel='Change Task Status'>
+                  <TaskStageInline task={task} withChevron />
+                </TaskMetaTrigger>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align='start'
+                sideOffset={8}
+                data-menu-surface='toolbar'
+                className={TOOLBAR_MENU_CONTENT_CLASS}
+              >
+                {TASK_STATUS_OPTIONS.map(([value, label]) => (
+                  <ToolbarMenuChoiceItem
+                    key={value}
+                    active={task.status === value}
+                    leadingVisual={<TaskStatusLeadingVisual status={value} />}
+                    label={label}
+                    onSelect={() => onUpdateStatus(task.id, value)}
+                    disabled={task.status === value}
+                  />
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <TaskMetaTrigger ariaLabel='Change Task Priority'>
+                  <TaskPriorityInline priority={task.priority} withChevron />
+                </TaskMetaTrigger>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align='start'
+                sideOffset={8}
+                data-menu-surface='toolbar'
+                className={TOOLBAR_MENU_CONTENT_CLASS}
+              >
+                {TASK_PRIORITY_OPTIONS.map(([value, label]) => (
+                  <ToolbarMenuChoiceItem
+                    key={value}
+                    active={task.priority === value}
+                    leadingVisual={
+                      <TaskPriorityLeadingVisual priority={value} />
+                    }
+                    label={label}
+                    onSelect={() => onUpdatePriority(task.id, value)}
+                    disabled={task.priority === value}
+                  />
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {whenLabel ? <span>{whenLabel}</span> : null}
+            {hasRelease ? (
+              <button
+                type='button'
+                onClick={() => onOpenRelease(task)}
+                className='inline-flex min-w-0 items-center gap-1 text-secondary-token transition-colors hover:text-primary-token'
+              >
+                <Layers className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
+                <span className='truncate font-semibold'>
+                  {task.releaseTitle}
+                </span>
+              </button>
+            ) : null}
+            <TaskMetaMenuNumber
+              task={task}
+              onOpenRelease={onOpenRelease}
+              onUpdateStatus={status => onUpdateStatus(task.id, status)}
+              onUpdatePriority={priority => onUpdatePriority(task.id, priority)}
+              onUpdateAssignee={assigneeKind =>
+                onUpdateAssignee(task.id, assigneeKind)
+              }
+            />
+          </div>
+
+          {agentPreview ? (
+            <p
+              className='whitespace-pre-wrap text-pretty text-base leading-7 text-primary-token'
+              data-testid='task-panel-agent-preview'
+            >
+              {agentPreview}
+            </p>
+          ) : null}
+
+          <div className='relative'>
+            <LazyRichTextEditor
+              key={task.id}
+              ref={descriptionEditorRef}
+              content={descriptionContent}
+              onChange={onDescriptionChange}
+              ariaLabel='Task Description'
+              placeholder={
+                showDescriptionHelper
+                  ? ''
+                  : 'Write context, decisions, and next steps…'
+              }
+              onFocus={handleDescriptionFocus}
+              surface='page'
+              minHeight='3rem'
+              statusLabel={
+                saveStatus === 'saving'
+                  ? 'Saving…'
+                  : saveStatus === 'saved'
+                    ? 'Saved'
+                    : saveStatus === 'error'
+                      ? 'Not saved'
+                      : saveStatus === 'conflict'
+                        ? 'Conflict · reload task changes'
+                        : saveStatus === 'dirty'
+                          ? 'Edited'
+                          : undefined
+              }
+              statusTone={
+                saveStatus === 'saving'
+                  ? 'pending'
+                  : saveStatus === 'saved'
+                    ? 'success'
+                    : saveStatus === 'error'
+                      ? 'error'
+                      : saveStatus === 'conflict'
+                        ? 'error'
+                        : 'neutral'
+              }
+              statusAction={
+                saveStatus === 'error'
+                  ? { label: 'Retry', onClick: onRetrySave }
+                  : saveStatus === 'conflict'
+                    ? { label: 'Reload', onClick: onResolveConflict }
+                    : undefined
+              }
+            />
+            {showDescriptionHelper && descriptionHelper ? (
+              <TaskDescriptionHelper
+                helper={descriptionHelper}
+                onBeginEditing={beginDescriptionEditing}
+              />
+            ) : null}
+          </div>
+          <TaskActivity task={task} />
+        </article>
       </div>
     </div>
   );
@@ -880,6 +816,7 @@ function TaskTitleEditor({
     <div ref={containerRef} className='relative min-w-0'>
       <textarea
         ref={textareaRef}
+        id={TASK_DOCUMENT_TITLE_ID}
         value={value}
         rows={1}
         aria-label='Task Title'
@@ -910,15 +847,36 @@ function TaskTitleEditor({
 
 function TaskEmptyState({
   hasFilters,
+  jovieTaskCount,
   onClearFilters,
+  onShowJovieTasks,
   onOpenComposer,
   onOpenReleases,
 }: Readonly<{
   hasFilters: boolean;
+  /** Tasks Jovie holds while the list is scoped to the artist's own. */
+  jovieTaskCount: number;
   onClearFilters: () => void;
+  onShowJovieTasks: () => void;
   onOpenComposer: () => void;
   onOpenReleases: () => void;
 }>) {
+  if (!hasFilters && jovieTaskCount > 0) {
+    return (
+      <TableEmptyState
+        heading='Nothing Needs You Right Now'
+        description={
+          jovieTaskCount === 1
+            ? 'Jovie has 1 task in hand.'
+            : `Jovie has ${jovieTaskCount} tasks in hand.`
+        }
+        className='min-h-90'
+        action={{ label: 'See Jovie Tasks', onClick: onShowJovieTasks }}
+        secondaryAction={{ label: 'New Task', onClick: onOpenComposer }}
+      />
+    );
+  }
+
   return (
     <TableEmptyState
       heading={
@@ -962,177 +920,6 @@ function TaskErrorState({
         action={{ label: 'Retry', onClick: onRetry, variant: 'secondary' }}
       />
     </div>
-  );
-}
-
-function MobileTaskScopeTabs({
-  scope,
-  counts,
-  onChange,
-}: Readonly<{
-  scope: MobileTaskScope;
-  counts: Readonly<Record<MobileTaskScope, number>>;
-  onChange: (scope: MobileTaskScope) => void;
-}>) {
-  return (
-    <div className='px-3 pb-1 pt-2'>
-      <div className='inline-flex rounded-full bg-surface-1 p-1'>
-        {MOBILE_TASK_SCOPE_OPTIONS.map(([value, label]) => {
-          const isActive = scope === value;
-
-          return (
-            <button
-              key={value}
-              type='button'
-              onClick={() => onChange(value)}
-              aria-pressed={isActive}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-2xs font-semibold transition-[background-color,color] duration-subtle',
-                isActive
-                  ? 'bg-[color-mix(in_oklab,var(--app-shell-content-surface)_96%,transparent)] text-primary-token shadow-[0_0_0_1px_color-mix(in_oklab,var(--app-shell-border)_72%,transparent)]'
-                  : 'text-secondary-token hover:text-primary-token'
-              )}
-            >
-              <span>{label}</span>
-              <span className='text-3xs text-tertiary-token'>
-                {counts[value]}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function MobileTaskSection({
-  title,
-  tasks,
-  selectedTaskId,
-  artistName,
-  onOpenTask,
-  onOpenRelease,
-  showAssignee,
-}: Readonly<{
-  title: string;
-  tasks: ReadonlyArray<TaskView>;
-  selectedTaskId: string | null;
-  artistName?: string | null;
-  onOpenTask: (task: TaskView) => void;
-  onOpenRelease: (task: TaskView) => void;
-  showAssignee: boolean;
-}>) {
-  if (tasks.length === 0) {
-    return null;
-  }
-
-  return (
-    <section className='px-4 pb-4'>
-      <div className='mb-2 flex items-center justify-between px-1'>
-        <h2 className='text-2xs font-semibold text-tertiary-token'>{title}</h2>
-        <span className='text-3xs text-tertiary-token'>{tasks.length}</span>
-      </div>
-      <div className='space-y-1 overflow-hidden rounded-2xl bg-[color-mix(in_oklab,var(--app-shell-content-surface)_98%,transparent)] p-1 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--app-shell-border)_65%,transparent)]'>
-        {tasks.map(task => (
-          <MobileTaskListItem
-            key={task.id}
-            task={task}
-            artistName={artistName}
-            onOpenTask={onOpenTask}
-            onOpenRelease={onOpenRelease}
-            isSelected={task.id === selectedTaskId}
-            showAssignee={showAssignee}
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function MobileTaskListItem({
-  task,
-  artistName,
-  onOpenTask,
-  onOpenRelease,
-  isSelected,
-  showAssignee,
-}: Readonly<{
-  task: TaskView;
-  artistName?: string | null;
-  onOpenTask: (task: TaskView) => void;
-  onOpenRelease: (task: TaskView) => void;
-  isSelected: boolean;
-  showAssignee: boolean;
-}>) {
-  const stage = getTaskStageVisual(task.status, task.agentStatus);
-  const priority = getTaskPriorityVisual(task.priority);
-  const assignee = getTaskAssigneeVisual(task.assigneeKind, artistName);
-  const accent = getAccentCssVars(stage.accent);
-  const priorityAccent = getAccentCssVars(priority.accent);
-  const StageIcon = stage.icon;
-
-  return (
-    <ShellListRowButton
-      onClick={() => onOpenTask(task)}
-      data-testid='mobile-task-row'
-      isSelected={isSelected}
-      className='flex w-full items-start gap-3 px-3 py-2.5 text-left'
-    >
-      <span
-        className='mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center'
-        style={{ color: accent.solid }}
-      >
-        <StageIcon
-          className={cn(
-            'h-3.5 w-3.5',
-            task.status === 'done' && 'fill-current'
-          )}
-        />
-      </span>
-
-      <span className='min-w-0 flex-1'>
-        <span className='block truncate text-sm font-semibold leading-tight text-primary-token'>
-          {task.title}
-        </span>
-        <span className='mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-3xs text-secondary-token'>
-          <span className={cn('truncate', TASK_STATUS_LABEL_CLASSNAME)}>
-            {stage.label}
-          </span>
-          <span className='text-tertiary-token'>J-{task.taskNumber}</span>
-          <span className='inline-flex items-center gap-1'>
-            <PriorityBars
-              bars={priority.bars}
-              accentColor={priorityAccent.solid}
-            />
-            <span>{priority.label}</span>
-          </span>
-          {showAssignee ? (
-            <span className='truncate'>{assignee.label}</span>
-          ) : null}
-        </span>
-        {task.releaseTitle ? (
-          <span className='mt-1.5 flex min-w-0 items-center gap-1.5 text-3xs text-tertiary-token'>
-            <Layers className='h-3 w-3 shrink-0' />
-            <span className='min-w-0 truncate'>{task.releaseTitle}</span>
-          </span>
-        ) : null}
-      </span>
-
-      <span className='mt-0.5 flex shrink-0 flex-col items-end gap-1'>
-        {task.dueAt ? (
-          <ReleaseDueBadge
-            dueDate={task.dueAt}
-            dueDaysOffset={null}
-            isCompleted={task.status === 'done' || task.status === 'cancelled'}
-          />
-        ) : null}
-        {task.releaseTitle ? (
-          <span className='text-3xs font-semibold text-tertiary-token'>
-            Release
-          </span>
-        ) : null}
-      </span>
-    </ShellListRowButton>
   );
 }
 
@@ -1283,9 +1070,6 @@ export function TasksPageClient() {
   const isDesktopTaskLayout = useBreakpoint('lg');
   const [hasResolvedResponsiveLayout, setHasResolvedResponsiveLayout] =
     useState(false);
-  const canShowTaskDocumentAlongsideReleaseSidebar = useMediaQuery(
-    '(min-width: 1720px)'
-  );
   const [headerMode, setHeaderMode] = useState<'default' | 'create'>('default');
   const [pills, setPills] = useState<FilterPill[]>([]);
   const [statusFilter, setStatusFilter] = useState<TaskStatus | 'all'>('all');
@@ -1294,17 +1078,20 @@ export function TasksPageClient() {
   );
   const [assigneeFilter, setAssigneeFilter] = useState<
     TaskAssigneeKind | 'all'
-  >('human');
-  const [mobileScope, setMobileScope] = useState<MobileTaskScope>('all');
+  >('all');
+  const [showAllYours, setShowAllYours] = useState(false);
+  const [openReleaseIds, setOpenReleaseIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  const [showDone, setShowDone] = useState(false);
   const [showCancelledColumn, setShowCancelledColumn] = useState(false);
   const [draftTitle, setDraftTitle] = useState('');
   const [taskPendingDelete, setTaskPendingDelete] = useState<TaskView | null>(
     null
   );
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const [selectedReleaseId, setSelectedReleaseId] = useState<string | null>(
-    null
-  );
+  const { selectedReleaseId, openReleasePanel, closeReleasePanel } =
+    useTaskReleasePanel(selectedTaskId);
   const [editorTitle, setEditorTitle] = useState('');
   const [editorDescription, setEditorDescription] = useState('');
   const [editorDescriptionContent, setEditorDescriptionContent] =
@@ -1319,6 +1106,8 @@ export function TasksPageClient() {
   const editorSaveRequestRef = useRef(0);
   const editorExpectedMutationVersionRef = useRef<number | null>(null);
   const latestSelectedTaskIdRef = useRef<string | null>(null);
+  const taskListScrollRef = useRef<HTMLDivElement>(null);
+  const taskListScrollTopRef = useRef<number | null>(null);
   const deferredPills = useDeferredValue(pills);
   const searchFilter = useMemo(
     () => taskSearchFromPills(deferredPills),
@@ -1431,26 +1220,6 @@ export function TasksPageClient() {
     };
   }, [assigneeFilter, boardData]);
   const taskSubviewBaseTasks = data?.tasks ?? boardTasks;
-  const taskSubviewOptions = useMemo<readonly TaskSubviewOption[]>(
-    () => [
-      { id: 'all', label: 'All', count: taskSubviewBaseTasks.length },
-      {
-        id: 'mine',
-        label: 'Assigned To Me',
-        count: taskSubviewBaseTasks.filter(
-          task => task.assigneeKind === 'human'
-        ).length,
-      },
-      {
-        id: 'jovie',
-        label: 'Assigned To Jovie',
-        count: taskSubviewBaseTasks.filter(
-          task => task.assigneeKind === 'jovie'
-        ).length,
-      },
-    ],
-    [taskSubviewBaseTasks]
-  );
   const tasks = useMemo(() => {
     const filtered =
       assigneeFilter === 'all'
@@ -1461,23 +1230,41 @@ export function TasksPageClient() {
 
     return [...filtered].sort(compareTasksByBoardOrder);
   }, [assigneeFilter, taskSubviewBaseTasks]);
-  const activeTaskSubview = getTaskSubviewForAssigneeFilter(assigneeFilter);
-  const setTaskSubview = useCallback((subview: TaskSubviewId) => {
-    setAssigneeFilter(getAssigneeFilterForTaskSubview(subview));
-    setMobileScope('all');
-  }, []);
-  const mobileScopedTasks = useMemo(
-    () => getMobileScopedTasks(tasks, mobileScope),
-    [mobileScope, tasks]
-  );
-  const visibleTasks = isDesktopTaskLayout ? tasks : mobileScopedTasks;
-  const visibleBoardTaskCount = useMemo(
+  const jovieTaskCount = useMemo(
     () =>
-      (filteredBoardData?.columns ?? [])
-        .filter(column => visibleBoardStatuses.includes(column.status))
-        .reduce((total, column) => total + column.totalCount, 0),
-    [filteredBoardData?.columns, visibleBoardStatuses]
+      assigneeFilter === 'human'
+        ? taskSubviewBaseTasks.filter(task => task.assigneeKind === 'jovie')
+            .length
+        : 0,
+    [assigneeFilter, taskSubviewBaseTasks]
   );
+  const showJovieTasks = useCallback(() => {
+    setAssigneeFilter('jovie');
+  }, []);
+  const taskSections = useMemo(() => buildTaskSections(tasks), [tasks]);
+  const visibleTasks = useMemo(
+    () =>
+      flattenTaskSections(taskSections, {
+        showAllYours,
+        openReleaseIds,
+        showDone,
+      }),
+    [openReleaseIds, showAllYours, showDone, taskSections]
+  );
+  const openTaskCount = tasks.length - taskSections.done.length;
+  const showAllYoursTasks = useCallback(() => setShowAllYours(true), []);
+  const toggleDoneTasks = useCallback(
+    () => setShowDone(current => !current),
+    []
+  );
+  const toggleOlderRelease = useCallback((releaseId: string) => {
+    setOpenReleaseIds(current => {
+      const next = new Set(current);
+      if (next.has(releaseId)) next.delete(releaseId);
+      else next.add(releaseId);
+      return next;
+    });
+  }, []);
   const effectiveSelectedTaskId = selectedTaskId;
   const { data: selectedTaskData } = useTaskQuery(
     effectiveSelectedTaskId,
@@ -1490,14 +1277,12 @@ export function TasksPageClient() {
     tasks.find(task => task.id === effectiveSelectedTaskId) ??
     null;
   const selectedRelease = selectedReleaseQuery.data ?? null;
-  const shouldPrioritizeRightPanel =
-    Boolean(selectedReleaseId) && !canShowTaskDocumentAlongsideReleaseSidebar;
   const artistName = resolveArtistName(selectedProfile);
   const hasFilters =
     pills.length > 0 ||
     statusFilter !== 'all' ||
     priorityFilter !== 'all' ||
-    assigneeFilter !== 'human';
+    assigneeFilter !== 'all';
   const isResolvingProfile = !profileId;
   const hasActiveTaskData = isBoardMode
     ? boardData !== undefined
@@ -1512,44 +1297,42 @@ export function TasksPageClient() {
     isResolvingTaskLayout ||
     (isLoading && data === undefined);
   const showTaskListPane =
-    isBoardMode ||
-    isDesktopTaskLayout ||
-    !selectedTask ||
-    shouldPrioritizeRightPanel;
-  const showTaskDocumentPane =
-    !shouldPrioritizeRightPanel &&
-    ((isDesktopTaskLayout && viewMode !== 'board') || Boolean(selectedTask));
+    isDesktopTaskLayout || !selectedTask || Boolean(selectedReleaseId);
+  const isTaskDocumentOpen =
+    !isBoardMode &&
+    isDesktopTaskLayout &&
+    Boolean(selectedTask) &&
+    !selectedReleaseId;
+  const taskIndex = useTaskSidebarIndexState({
+    isAvailable: !isBoardMode && isDesktopTaskLayout && !selectedReleaseId,
+    tasks,
+    sections: taskSections,
+    openReleaseIds,
+    showAllYours,
+    showDone,
+  });
+  const isTaskListInSidebar = taskIndex.isActive;
+  const navigableTasks = isTaskListInSidebar ? taskIndex.tasks : visibleTasks;
   const clearFilters = useCallback(() => {
     setPills([]);
     setStatusFilter('all');
     setPriorityFilter('all');
-    setAssigneeFilter('human');
-    setMobileScope('all');
+    setAssigneeFilter('all');
   }, []);
   const openReleases = useCallback(() => {
     router.push(APP_ROUTES.RELEASES);
   }, [router]);
   const showTaskWorkbenchEmptyState =
     !isBoardMode && !isActiveListLoading && tasks.length === 0;
+  // With the list in the sidebar the page shows only loading and empty states.
+  const pageShowsTaskList =
+    !isTaskListInSidebar || isActiveListLoading || showTaskWorkbenchEmptyState;
   const selectedTaskIndex = effectiveSelectedTaskId
-    ? visibleTasks.findIndex(task => task.id === effectiveSelectedTaskId)
+    ? navigableTasks.findIndex(task => task.id === effectiveSelectedTaskId)
     : -1;
   const canSelectPrevious = selectedTaskIndex > 0;
   const canSelectNext =
-    selectedTaskIndex !== -1 && selectedTaskIndex < visibleTasks.length - 1;
-  const mobileScopeCounts = useMemo(
-    () => ({
-      all: tasks.length,
-      open: tasks.filter(task => !isTaskClosed(task)).length,
-      done: tasks.filter(isTaskClosed).length,
-    }),
-    [tasks]
-  );
-  const mobileTaskSections = useMemo(
-    () => partitionTasksForMobile(mobileScopedTasks),
-    [mobileScopedTasks]
-  );
-
+    selectedTaskIndex !== -1 && selectedTaskIndex < navigableTasks.length - 1;
   const taskFilterCategories = useMemo(
     () => [
       {
@@ -1679,11 +1462,26 @@ export function TasksPageClient() {
     selectedTask?.mutationVersion,
   ]);
 
-  const openReleaseSidebar = useCallback((task: TaskView) => {
-    if (task.releaseId) {
-      setSelectedReleaseId(task.releaseId);
-    }
-  }, []);
+  // One panel at a time: a task's release opens in place of its task
+  // panel, and the row stays chosen so the highlight and the panel agree.
+  const openReleaseSidebar = useCallback(
+    (task: TaskView) => {
+      if (!task.releaseId) return;
+      if (
+        selectedTaskEditorId &&
+        task.id !== selectedTaskEditorId &&
+        editorSaveStatus !== 'idle' &&
+        editorSaveStatus !== 'saved'
+      ) {
+        toast.error('Wait for this task to save before opening another task.');
+        return;
+      }
+      setHeaderMode(current => (current === 'create' ? 'default' : current));
+      setSelectedTaskId(task.id);
+      openReleasePanel(task.id, task.releaseId);
+    },
+    [editorSaveStatus, openReleasePanel, selectedTaskEditorId]
+  );
 
   const openTaskDocument = useCallback(
     (task: TaskView) => {
@@ -1697,16 +1495,14 @@ export function TasksPageClient() {
         return;
       }
       setHeaderMode(current => (current === 'create' ? 'default' : current));
-      if (!canShowTaskDocumentAlongsideReleaseSidebar) {
-        setSelectedReleaseId(null);
+      closeReleasePanel();
+      if (taskListScrollTopRef.current === null) {
+        taskListScrollTopRef.current =
+          taskListScrollRef.current?.scrollTop ?? 0;
       }
       setSelectedTaskId(task.id);
     },
-    [
-      canShowTaskDocumentAlongsideReleaseSidebar,
-      editorSaveStatus,
-      selectedTaskEditorId,
-    ]
+    [closeReleasePanel, editorSaveStatus, selectedTaskEditorId]
   );
 
   const closeTaskDocument = useCallback(() => {
@@ -1714,8 +1510,22 @@ export function TasksPageClient() {
       toast.error('Wait for this task to save before closing it.');
       return;
     }
+    const closingTaskId = selectedTaskId;
+    const scrollTop = taskListScrollTopRef.current;
+    taskListScrollTopRef.current = null;
     setSelectedTaskId(null);
-  }, [editorSaveStatus]);
+    globalThis.requestAnimationFrame(() => {
+      const list = taskListScrollRef.current;
+      if (!list) return;
+      if (scrollTop !== null) list.scrollTop = scrollTop;
+      if (!closingTaskId) return;
+      list
+        .querySelector<HTMLElement>(
+          `[data-testid="task-line-row-${CSS.escape(closingTaskId)}"] button`
+        )
+        ?.focus({ preventScroll: true });
+    });
+  }, [editorSaveStatus, selectedTaskId]);
 
   const handleGenerateTaskPitch = useCallback(
     (task: TaskView) => {
@@ -1735,31 +1545,28 @@ export function TasksPageClient() {
     [router]
   );
 
-  const {
-    getTaskContextMenuItems,
-    getTaskDetailMenuItems,
-    getTaskOverflowMenuItems,
-    updateTaskField,
-  } = useTaskActions({
-    artistName,
-    onGeneratePitch: handleGenerateTaskPitch,
-    onRequestDelete: setTaskPendingDelete,
-    openReleaseSidebar,
-    openTaskDocument,
-    updateTask,
-    getExpectedMutationVersion: useCallback(
-      (taskId: string) =>
-        taskId === editorTaskId
-          ? (editorExpectedMutationVersionRef.current ?? undefined)
-          : undefined,
-      [editorTaskId]
-    ),
-    onMutationAcknowledged: useCallback((taskId: string, task: TaskView) => {
-      if (taskId === latestSelectedTaskIdRef.current) {
-        editorExpectedMutationVersionRef.current = task.mutationVersion ?? null;
-      }
-    }, []),
-  });
+  const { getTaskDetailMenuItems, getTaskOverflowMenuItems, updateTaskField } =
+    useTaskActions({
+      artistName,
+      onGeneratePitch: handleGenerateTaskPitch,
+      onRequestDelete: setTaskPendingDelete,
+      openReleaseSidebar,
+      openTaskDocument,
+      updateTask,
+      getExpectedMutationVersion: useCallback(
+        (taskId: string) =>
+          taskId === editorTaskId
+            ? (editorExpectedMutationVersionRef.current ?? undefined)
+            : undefined,
+        [editorTaskId]
+      ),
+      onMutationAcknowledged: useCallback((taskId: string, task: TaskView) => {
+        if (taskId === latestSelectedTaskIdRef.current) {
+          editorExpectedMutationVersionRef.current =
+            task.mutationVersion ?? null;
+        }
+      }, []),
+    });
   const handleMoveTask = useCallback(
     (input: MoveTaskInput) => {
       moveTask(input, {
@@ -1770,20 +1577,6 @@ export function TasksPageClient() {
     },
     [moveTask]
   );
-
-  // Close release sidebar when the active task changes — the sidebar is only
-  // useful alongside the task that owns the release.
-  useEffect(() => {
-    setSelectedReleaseId(null);
-  }, [effectiveSelectedTaskId]);
-
-  useEffect(() => {
-    if (!selectedReleaseId || canShowTaskDocumentAlongsideReleaseSidebar) {
-      return;
-    }
-
-    setHeaderMode(current => (current === 'create' ? 'default' : current));
-  }, [canShowTaskDocumentAlongsideReleaseSidebar, selectedReleaseId]);
 
   useEffect(() => {
     if (isBoardMode) {
@@ -1804,9 +1597,7 @@ export function TasksPageClient() {
       return;
     }
 
-    const hasVisibleSelection = visibleTasks.some(
-      task => task.id === selectedTaskId
-    );
+    const hasVisibleSelection = tasks.some(task => task.id === selectedTaskId);
     if (selectedTaskId === null) {
       return;
     }
@@ -1817,25 +1608,41 @@ export function TasksPageClient() {
     ) {
       setSelectedTaskId(null);
     }
+  }, [editorSaveStatus, isBoardMode, isLoading, selectedTaskId, tasks]);
+
+  // JOV-17988: with the list in the sidebar a task is always the document.
+  // Open the first one, or the row that took a removed task's place; never
+  // replace a task someone chose.
+  const indexPositionRef = useRef(0);
+  useEffect(() => {
+    if (!isTaskListInSidebar || isActiveListLoading) return;
+    const indexTasks = taskIndex.tasks;
+    if (selectedTaskId !== null) {
+      const position = indexTasks.findIndex(task => task.id === selectedTaskId);
+      if (position !== -1) indexPositionRef.current = position;
+      return;
+    }
+    const nextTask =
+      indexTasks[Math.min(indexPositionRef.current, indexTasks.length - 1)];
+    if (nextTask) openTaskDocument(nextTask);
   }, [
-    editorSaveStatus,
-    isBoardMode,
-    isLoading,
+    isActiveListLoading,
+    isTaskListInSidebar,
+    openTaskDocument,
     selectedTaskId,
-    tasks,
-    visibleTasks,
+    taskIndex.tasks,
   ]);
 
   const selectTaskByIndex = useCallback(
     (index: number) => {
-      const nextTask = visibleTasks[index];
+      const nextTask = navigableTasks[index];
       if (!nextTask) {
         return;
       }
 
       openTaskDocument(nextTask);
     },
-    [openTaskDocument, visibleTasks]
+    [navigableTasks, openTaskDocument]
   );
 
   const selectPreviousTask = useCallback(() => {
@@ -1857,6 +1664,24 @@ export function TasksPageClient() {
   useEffect(() => {
     latestSelectedTaskIdRef.current = selectedTaskEditorId;
   }, [selectedTaskEditorId]);
+
+  useEffect(() => {
+    if (selectedTaskId === null) taskListScrollTopRef.current = null;
+  }, [selectedTaskId]);
+
+  useEffect(() => {
+    if (!isTaskDocumentOpen || !selectedTaskId) return;
+    const listRoot = isTaskListInSidebar
+      ? document.querySelector<HTMLElement>(
+          '[data-sidebar-contextual-list="true"]'
+        )
+      : taskListScrollRef.current;
+    listRoot
+      ?.querySelector<HTMLElement>(
+        `[data-testid="task-line-row-${CSS.escape(selectedTaskId)}"]`
+      )
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }, [isTaskDocumentOpen, isTaskListInSidebar, selectedTaskId]);
 
   useEffect(() => {
     if (!selectedTaskEditorId || editorTaskId !== selectedTaskEditorId) {
@@ -1989,12 +1814,12 @@ export function TasksPageClient() {
         return;
       }
 
-      if (selectedTask) {
+      if (selectedTask && !isTaskListInSidebar) {
         event.preventDefault();
         closeTaskDocument();
       }
     },
-    [closeTaskDocument, headerMode, selectedTask]
+    [closeTaskDocument, headerMode, isTaskListInSidebar, selectedTask]
   );
 
   const handleRowNavigationShortcut = useCallback(
@@ -2002,7 +1827,7 @@ export function TasksPageClient() {
       event.preventDefault();
 
       if (!selectedTask) {
-        selectTaskByIndex(action === 'next' ? 0 : visibleTasks.length - 1);
+        selectTaskByIndex(action === 'next' ? 0 : navigableTasks.length - 1);
         return;
       }
 
@@ -2018,7 +1843,7 @@ export function TasksPageClient() {
       selectPreviousTask,
       selectTaskByIndex,
       selectedTask,
-      visibleTasks.length,
+      navigableTasks.length,
     ]
   );
 
@@ -2043,7 +1868,7 @@ export function TasksPageClient() {
     };
   }, [handleCloseShortcut, handleRowNavigationShortcut]);
 
-  const closeReleaseSidebar = useCallback(() => setSelectedReleaseId(null), []);
+  const closeReleaseSidebar = closeReleasePanel;
   const releasePanelStatus = getReleasePanelStatus(selectedReleaseQuery);
   const refetchRelease = selectedReleaseQuery.refetch;
   const sidebarPanel = useMemo(() => {
@@ -2075,63 +1900,44 @@ export function TasksPageClient() {
   ]);
   useRegisterRightPanel(sidebarPanel);
 
-  const showAssigneeInListRows = assigneeFilter === 'all';
-  const hideSelectedRowDue = showTaskDocumentPane && Boolean(selectedTask);
-
-  const renderTaskCell = useCallback(
-    (info: { row: { original: TaskView } }) => {
-      const isRowSelected = info.row.original.id === effectiveSelectedTaskId;
-
-      return (
-        <TaskListRow
-          task={info.row.original}
-          onOpenRelease={openReleaseSidebar}
-          artistName={artistName}
-          isSelected={isRowSelected}
-          showAssignee={showAssigneeInListRows}
-          hideDue={hideSelectedRowDue && isRowSelected}
-          actionSlot={
-            <TaskRowActionMenu
-              items={getTaskOverflowMenuItems(info.row.original)}
-              selected={isRowSelected}
-              visibility='hover'
-            />
-          }
-        />
-      );
-    },
-    [
-      artistName,
-      effectiveSelectedTaskId,
-      getTaskOverflowMenuItems,
-      openReleaseSidebar,
-      showAssigneeInListRows,
-      hideSelectedRowDue,
-    ]
+  const renderTaskRowActions = useCallback(
+    (task: TaskView) => (
+      <TaskRowActionMenu
+        items={getTaskOverflowMenuItems(task)}
+        selected={task.id === effectiveSelectedTaskId}
+        visibility='hover'
+      />
+    ),
+    [effectiveSelectedTaskId, getTaskOverflowMenuItems]
   );
-
-  const columns = useMemo(
-    () =>
-      [
-        columnHelper.accessor('taskNumber', {
-          id: 'title',
-          header: 'Tasks',
-          size: 9999,
-          cell: renderTaskCell,
-          meta: {
-            className: 'px-0',
-            cellContentClassName:
-              TASK_DATA_TABLE_MULTILINE_CELL_CONTENT_CLASSNAME,
-          },
-        }),
-      ] as ColumnDef<TaskView, unknown>[],
-    [renderTaskCell]
+  const sectionedTaskList = (
+    <TaskSectionedList
+      sections={taskSections}
+      selectedTaskId={effectiveSelectedTaskId}
+      onOpenTask={openTaskDocument}
+      renderActions={renderTaskRowActions}
+      showAllYours={showAllYours}
+      onShowAllYours={() => setShowAllYours(true)}
+      openReleaseIds={openReleaseIds}
+      onToggleRelease={toggleOlderRelease}
+      showDone={showDone}
+      onToggleDone={() => setShowDone(current => !current)}
+    />
   );
+  useRegisterTaskSidebarIndex(taskIndex, {
+    selectedTaskId: effectiveSelectedTaskId,
+    isLoading: isActiveListLoading,
+    onOpenTask: openTaskDocument,
+    renderActions: renderTaskRowActions,
+    onShowAllYours: showAllYoursTasks,
+    onToggleRelease: toggleOlderRelease,
+    onToggleDone: toggleDoneTasks,
+  });
   const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const title = draftTitle.trim();
-    if (!title) {
+    if (!title || createTaskMutation.isPending) {
       return;
     }
 
@@ -2146,27 +1952,33 @@ export function TasksPageClient() {
     }
   };
 
-  let desktopTaskPane: React.ReactNode;
-  if (
+  const taskEmptyState = (
+    <TaskEmptyState
+      hasFilters={hasFilters}
+      jovieTaskCount={jovieTaskCount}
+      onClearFilters={clearFilters}
+      onShowJovieTasks={showJovieTasks}
+      onOpenComposer={() => setHeaderMode('create')}
+      onOpenReleases={openReleases}
+    />
+  );
+  const isActiveLoading =
     isResolvingProfile ||
-    (isBoardMode ? isActiveBoardLoading : isActiveListLoading)
-  ) {
-    desktopTaskPane = <TaskWorkspaceLoadingRows />;
+    (isBoardMode ? isActiveBoardLoading : isActiveListLoading);
+
+  let taskListContent: React.ReactNode;
+  if (isActiveLoading) {
+    taskListContent = <TaskWorkspaceLoadingRows />;
   } else if (showTaskWorkbenchEmptyState) {
-    desktopTaskPane = (
+    taskListContent = isDesktopTaskLayout ? (
       <div className='flex h-full items-center justify-center px-6 py-6'>
-        <div className='w-full max-w-[26rem] px-6 py-8'>
-          <TaskEmptyState
-            hasFilters={hasFilters}
-            onClearFilters={clearFilters}
-            onOpenComposer={() => setHeaderMode('create')}
-            onOpenReleases={openReleases}
-          />
-        </div>
+        <div className='w-full max-w-[26rem] px-6 py-8'>{taskEmptyState}</div>
       </div>
+    ) : (
+      <div className='px-4 pt-6'>{taskEmptyState}</div>
     );
   } else if (isBoardMode) {
-    desktopTaskPane = (
+    taskListContent = (
       <TaskBoard
         board={filteredBoardData}
         visibleStatuses={visibleBoardStatuses}
@@ -2180,80 +1992,78 @@ export function TasksPageClient() {
         getTaskContextMenuItems={getTaskOverflowMenuItems}
       />
     );
-  } else if (isDesktopTaskLayout) {
-    desktopTaskPane = (
-      <TaskDataTable
-        data={visibleTasks}
-        columns={columns}
-        isLoading={isActiveListLoading}
-        getRowId={row => row.id}
-        onRowClick={row => openTaskDocument(row)}
-        isRowSelected={row => row.id === effectiveSelectedTaskId}
-        getContextMenuItems={getTaskContextMenuItems}
-        emptyState={
-          <TaskEmptyState
-            hasFilters={hasFilters}
-            onClearFilters={clearFilters}
-            onOpenComposer={() => setHeaderMode('create')}
-            onOpenReleases={openReleases}
-          />
+  } else {
+    taskListContent = (
+      <TaskLineDensityContext.Provider
+        value={isTaskDocumentOpen ? 'narrow' : 'full'}
+      >
+        {sectionedTaskList}
+      </TaskLineDensityContext.Provider>
+    );
+  }
+  const taskDocumentPanel =
+    selectedTask && !selectedReleaseId ? (
+      <TaskDocumentPanel
+        task={selectedTask}
+        title={
+          editorTaskId === selectedTask.id
+            ? editorTitle
+            : selectedTaskEditorTitle
         }
-      />
-    );
-  } else {
-    desktopTaskPane = null;
-  }
-
-  let mobileTaskContent: React.ReactNode;
-  if (isResolvingProfile || isActiveListLoading) {
-    mobileTaskContent = <TaskWorkspaceLoadingRows />;
-  } else if (mobileScopedTasks.length === 0) {
-    mobileTaskContent = (
-      <div className='px-4 pt-6'>
-        <TaskEmptyState
-          hasFilters={hasFilters || mobileScope !== 'all'}
-          onClearFilters={clearFilters}
-          onOpenComposer={() => setHeaderMode('create')}
-          onOpenReleases={openReleases}
-        />
-      </div>
-    );
-  } else if (mobileScope === 'all') {
-    mobileTaskContent = (
-      <>
-        <MobileTaskSection
-          title='Open'
-          tasks={mobileTaskSections.activeTasks}
-          selectedTaskId={selectedTaskId}
-          artistName={artistName}
-          onOpenTask={openTaskDocument}
-          onOpenRelease={openReleaseSidebar}
-          showAssignee={assigneeFilter === 'all'}
-        />
-        <MobileTaskSection
-          title='Closed'
-          tasks={mobileTaskSections.completedTasks}
-          selectedTaskId={selectedTaskId}
-          artistName={artistName}
-          onOpenTask={openTaskDocument}
-          onOpenRelease={openReleaseSidebar}
-          showAssignee={assigneeFilter === 'all'}
-        />
-      </>
-    );
-  } else {
-    mobileTaskContent = (
-      <MobileTaskSection
-        title={mobileScope === 'open' ? 'Open' : 'Closed'}
-        tasks={mobileScopedTasks}
-        selectedTaskId={selectedTaskId}
-        artistName={artistName}
-        onOpenTask={openTaskDocument}
+        description={
+          editorTaskId === selectedTask.id
+            ? editorDescription
+            : selectedTaskEditorDescription
+        }
+        descriptionContent={
+          editorTaskId === selectedTask.id
+            ? editorDescriptionContent
+            : selectedTaskEditorContent
+        }
+        saveStatus={editorSaveStatus}
+        onTitleChange={value => {
+          if (value === editorTitle) return;
+          editorRevisionRef.current += 1;
+          setEditorTitle(value);
+          setEditorSaveStatus('dirty');
+        }}
+        onDescriptionChange={change => {
+          if (
+            change.plainText === editorDescription &&
+            JSON.stringify(change.content) ===
+              JSON.stringify(editorDescriptionContent)
+          ) {
+            return;
+          }
+          editorRevisionRef.current += 1;
+          setEditorDescription(change.plainText);
+          setEditorDescriptionContent(change.content);
+          setEditorSaveStatus('dirty');
+        }}
+        onRetrySave={() => setEditorSaveStatus('dirty')}
+        onResolveConflict={() => {
+          setEditorTitle(selectedTaskEditorTitle);
+          setEditorDescription(selectedTaskEditorDescription);
+          setEditorDescriptionContent(selectedTaskEditorContent);
+          editorExpectedMutationVersionRef.current =
+            selectedTask.mutationVersion ?? null;
+          editorRevisionRef.current += 1;
+          setEditorSaveStatus('idle');
+        }}
+        onClose={isTaskListInSidebar ? undefined : closeTaskDocument}
         onOpenRelease={openReleaseSidebar}
-        showAssignee={assigneeFilter === 'all'}
+        onUpdateStatus={(taskId, status) => updateTaskField(taskId, { status })}
+        onUpdatePriority={(taskId, priority) =>
+          updateTaskField(taskId, { priority })
+        }
+        onUpdateAssignee={(taskId, assigneeKind) =>
+          updateTaskField(taskId, { assigneeKind })
+        }
+        actionItems={getTaskDetailMenuItems(selectedTask)}
+        artistName={artistName}
+        compactMetadata={isBoardMode}
       />
-    );
-  }
+    ) : null;
   const activeIsError = isBoardMode ? isBoardError : isError;
   const refetchActiveTasks = isBoardMode ? refetchBoard : refetch;
 
@@ -2277,12 +2087,7 @@ export function TasksPageClient() {
           <TaskWorkspaceHeaderBar
             mode={headerMode}
             draftTitle={draftTitle}
-            taskCount={
-              isBoardMode ? visibleBoardTaskCount : visibleTasks.length
-            }
-            subviews={taskSubviewOptions}
-            activeSubview={activeTaskSubview}
-            onSubviewChange={setTaskSubview}
+            taskCount={openTaskCount}
             onDraftTitleChange={setDraftTitle}
             onCancelCreate={() => {
               setDraftTitle('');
@@ -2308,9 +2113,7 @@ export function TasksPageClient() {
         }
       >
         <section
-          className={cn(
-            'flex min-h-0 flex-1 flex-col gap-1 overflow-hidden pb-1'
-          )}
+          className='flex min-h-0 flex-1 flex-col gap-1 overflow-hidden'
           data-testid='tasks-content-panel'
         >
           {activeIsError ? (
@@ -2319,154 +2122,72 @@ export function TasksPageClient() {
                 Promise.resolve(refetchActiveTasks()).catch(() => {});
               }}
             />
-          ) : (
+          ) : isBoardMode ? (
             <div
               className={cn(
                 'grid min-h-0 min-w-0 flex-1 grid-cols-1 overflow-hidden',
-                isBoardMode
-                  ? selectedTask
-                    ? 'lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)] xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]'
-                    : 'lg:grid-cols-1'
-                  : 'lg:grid-cols-[minmax(24rem,28rem)_minmax(0,1fr)]'
+                selectedTask
+                  ? 'lg:grid-cols-[minmax(0,1fr)_minmax(18rem,20rem)] xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]'
+                  : 'lg:grid-cols-1'
               )}
             >
               <div
                 data-testid='task-list-pane'
                 className={cn(
-                  'min-h-0 min-w-0',
                   TASK_WORKSPACE_PANE_CLASSNAME,
-                  viewMode !== 'board'
-                    ? 'lg:border-r lg:border-[color-mix(in_oklab,var(--app-shell-border)_74%,transparent)]'
-                    : !selectedTask && 'lg:col-span-1',
-                  showTaskListPane ? 'block' : 'hidden',
-                  !selectedTask && 'lg:max-w-none'
+                  'min-w-0',
+                  showTaskListPane ? 'block' : 'hidden'
                 )}
               >
-                {desktopTaskPane ?? (
-                  <div
-                    className='flex h-full min-h-0 flex-col overflow-hidden'
-                    data-testid='mobile-task-list'
-                  >
-                    <p className='px-4 pb-1 pt-3 text-xs text-secondary-token'>
-                      {
-                        taskSubviewOptions.find(
-                          option => option.id === activeTaskSubview
-                        )?.label
-                      }
-                    </p>
-                    <MobileTaskScopeTabs
-                      scope={mobileScope}
-                      counts={mobileScopeCounts}
-                      onChange={setMobileScope}
-                    />
-                    <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6'>
-                      {mobileTaskContent}
-                    </div>
-                  </div>
-                )}
+                {taskListContent}
               </div>
+              {taskDocumentPanel ? (
+                <div
+                  data-testid='task-document-pane'
+                  className={cn(
+                    TASK_WORKSPACE_PANE_CLASSNAME,
+                    'min-w-0 lg:flex lg:border-l lg:border-[color-mix(in_oklab,var(--app-shell-border)_74%,transparent)]',
+                    isDesktopTaskLayout ? 'hidden' : 'flex'
+                  )}
+                >
+                  {taskDocumentPanel}
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className='flex min-h-0 min-w-0 flex-1 overflow-hidden'>
               <div
+                ref={taskListScrollRef}
+                data-testid='task-list-pane'
+                data-layout={
+                  isTaskListInSidebar
+                    ? 'sidebar-index'
+                    : isTaskDocumentOpen
+                      ? 'document'
+                      : 'list'
+                }
+                data-task-list-density={isTaskDocumentOpen ? 'narrow' : 'full'}
                 className={cn(
-                  'min-h-0 min-w-0 overflow-hidden',
-                  isBoardMode
-                    ? 'lg:border-l lg:border-[color-mix(in_oklab,var(--app-shell-border)_74%,transparent)]'
-                    : '',
-                  TASK_WORKSPACE_PANE_CLASSNAME,
-                  showTaskDocumentPane
-                    ? isDesktopTaskLayout
-                      ? 'hidden lg:flex'
-                      : 'flex'
-                    : 'hidden'
+                  'min-h-0 min-w-0 overflow-y-auto overscroll-contain',
+                  isTaskDocumentOpen
+                    ? 'w-(--tasks-list-pane-width) flex-none border-r border-subtle'
+                    : 'flex-1',
+                  showTaskListPane && pageShowsTaskList ? 'block' : 'hidden'
                 )}
-                data-testid='task-document-pane'
               >
-                {selectedTask ? (
-                  <TaskDocumentPanel
-                    task={selectedTask}
-                    title={
-                      editorTaskId === selectedTask.id
-                        ? editorTitle
-                        : selectedTaskEditorTitle
-                    }
-                    description={
-                      editorTaskId === selectedTask.id
-                        ? editorDescription
-                        : selectedTaskEditorDescription
-                    }
-                    descriptionContent={
-                      editorTaskId === selectedTask.id
-                        ? editorDescriptionContent
-                        : selectedTaskEditorContent
-                    }
-                    saveStatus={editorSaveStatus}
-                    onTitleChange={value => {
-                      if (value === editorTitle) return;
-                      editorRevisionRef.current += 1;
-                      setEditorTitle(value);
-                      setEditorSaveStatus('dirty');
-                    }}
-                    onDescriptionChange={change => {
-                      if (
-                        change.plainText === editorDescription &&
-                        JSON.stringify(change.content) ===
-                          JSON.stringify(editorDescriptionContent)
-                      ) {
-                        return;
-                      }
-                      editorRevisionRef.current += 1;
-                      setEditorDescription(change.plainText);
-                      setEditorDescriptionContent(change.content);
-                      setEditorSaveStatus('dirty');
-                    }}
-                    onRetrySave={() => setEditorSaveStatus('dirty')}
-                    onResolveConflict={() => {
-                      setEditorTitle(selectedTaskEditorTitle);
-                      setEditorDescription(selectedTaskEditorDescription);
-                      setEditorDescriptionContent(selectedTaskEditorContent);
-                      editorExpectedMutationVersionRef.current =
-                        selectedTask.mutationVersion ?? null;
-                      editorRevisionRef.current += 1;
-                      setEditorSaveStatus('idle');
-                    }}
-                    onClose={closeTaskDocument}
-                    onOpenRelease={openReleaseSidebar}
-                    onUpdateStatus={(taskId, status) =>
-                      updateTaskField(taskId, { status })
-                    }
-                    onUpdatePriority={(taskId, priority) =>
-                      updateTaskField(taskId, { priority })
-                    }
-                    onUpdateAssignee={(taskId, assigneeKind) =>
-                      updateTaskField(taskId, { assigneeKind })
-                    }
-                    actionItems={getTaskDetailMenuItems(selectedTask)}
-                    artistName={artistName}
-                    isDesktopLayout={isDesktopTaskLayout}
-                    compactMetadata={isBoardMode}
-                  />
-                ) : (
-                  <TaskDocumentPanel
-                    task={null}
-                    title=''
-                    description=''
-                    descriptionContent={emptyRichTextDocument}
-                    saveStatus='idle'
-                    onTitleChange={NOOP}
-                    onDescriptionChange={NOOP}
-                    onRetrySave={NOOP}
-                    onResolveConflict={NOOP}
-                    onClose={NOOP}
-                    onOpenRelease={NOOP_TASK_OPEN}
-                    onUpdateStatus={NOOP_TASK_STATUS_UPDATE}
-                    onUpdatePriority={NOOP_TASK_PRIORITY_UPDATE}
-                    onUpdateAssignee={NOOP_TASK_ASSIGNEE_UPDATE}
-                    actionItems={[]}
-                    artistName={artistName}
-                    isDesktopLayout={isDesktopTaskLayout}
-                    compactMetadata={false}
-                  />
-                )}
+                <div className='w-full px-1 pb-24'>
+                  {pageShowsTaskList ? taskListContent : null}
+                </div>
               </div>
+              {taskDocumentPanel ? (
+                <section
+                  data-testid='task-document-pane'
+                  aria-label='Task'
+                  className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
+                >
+                  {taskDocumentPanel}
+                </section>
+              ) : null}
             </div>
           )}
         </section>

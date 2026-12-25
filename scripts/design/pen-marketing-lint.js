@@ -12,6 +12,28 @@
 // with a linear-gradient fill, inner shadow, glass blur or highlight/bevel layer; an outer separation shadow is fine).
 // Node names only identify headers, graded images and the homepage.
 // pen.dev `execute` provides Get and Print as globals; ROOT is set as `globalThis.ROOT = ...` before pasting.
+// rulebook:start (generated from canon/design-rulebook.jsonl; run pnpm design:rulebook:write)
+const RULES = JSON.parse(`{
+  "spacing": {"cite":"ASR-029","scale":[0,4,8,12,16,24,32,48,64,96,128,160]},
+  "rhythm": {"cite":"ASR-029","gaps":[128,160,192],"tolerance":2},
+  "edges": {"cite":"TASTE-14","left":96,"right":1344,"minRoot":1200,"tolerance":2},
+  "headerLine": {"cite":"ASR-029","drift":1},
+  "siblings": {"cite":"TASTE-14","min":3},
+  "overlap": {"cite":"ASR-026"},
+  "headings": {"cite":"TASTE-10, ASR-050","h2Size":40,"h2Lines":2,"h3Size":24,"h3Lines":3,"eyebrowSize":14,"eyebrowLines":1},
+  "contrast": {"cite":"INV-019/text-aware-contrast","normal":4.5,"large":3,"largeSize":24},
+  "colorFill": {"cite":"TASTE-05, ASR-054","chroma":40,"dot":24},
+  "focalPoint": {"cite":"ASR-054","set":3},
+  "closingField": {"cite":"TASTE-05","hueMin":200,"hueMax":300,"same":0.05},
+  "gridLines": {"cite":"TASTE-13, ASR-049","lines":3},
+  "strayLine": {"cite":"TASTE-13, ASR-051"},
+  "mediaAspect": {"cite":"ASR-057","ratios":[2,2.4,1.7777777777777777],"tolerance":0.02,"minWidth":240},
+  "flatControl": {"cite":"TASTE-23","minHeight":20,"maxHeight":72,"maxWidth":520},
+  "sharedControl": {"cite":"TASTE-25"},
+  "brandCasing": {"cite":"ASR-056"},
+  "homeHeadline": {"cite":"ASR-055","text":"Make your work easy to find."}
+}`);
+// rulebook:end
 const { ROOT: penRoot = [], Get: penGet, Print: penPrint } = globalThis;
 const lum = h => {
   const c = [1, 3, 5]
@@ -46,7 +68,12 @@ const hueOf = h => {
           : (c[0] - c[1]) / d + 4;
   return (x * 60 + 360) % 360;
 };
-const okRatio = r => [2, 2.4, 16 / 9].some(a => Math.abs(r - a) / a <= 0.02);
+const okRatio = r =>
+  RULES.mediaAspect.ratios.some(
+    a => Math.abs(r - a) / a <= RULES.mediaAspect.tolerance
+  );
+// Every finding ends with the rulebook ids it breaks.
+const report = (rule, message) => out.push(`${message} [${rule.cite}]`);
 const out = [],
   cards = {},
   focal = {},
@@ -61,8 +88,7 @@ const out = [],
   nodeNames = new Map();
 let homeFrame = false,
   h1 = '';
-const SCALE = [0, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160],
-  secs = [],
+const secs = [],
   bleeds = [],
   body = [];
 let section = 'root',
@@ -79,7 +105,7 @@ let section = 'root',
           .map(hex)
           .filter(Boolean);
       const at = `${n.name || n.id} (${n.id})`,
-        bad = m => out.push(`${m}: ${at} in ${section}`);
+        bad = (rule, m) => report(rule, `${m}: ${at} in ${section}`);
       idAt[d] = n.id;
       boundsAt[d] = b;
       nodeNames.set(n.id, at);
@@ -91,8 +117,8 @@ let section = 'root',
       bgAt[d] = n.type !== 'text' && f.length ? f[0] : bgAt[d - 1] || '#000000';
       bgAt.length = d + 1;
       [n.gap].concat(n.padding || []).forEach(v => {
-        if (typeof v === 'number' && !SCALE.includes(v))
-          bad(`spacing ${v}px is off the scale`);
+        if (typeof v === 'number' && !RULES.spacing.scale.includes(v))
+          bad(RULES.spacing, `spacing ${v}px is off the scale`);
       });
       if (d === 1)
         secs.push({
@@ -133,9 +159,9 @@ let section = 'root',
       if (
         n.type === 'frame' &&
         b &&
-        b.height >= 20 &&
-        b.height <= 72 &&
-        b.width <= 520 &&
+        b.height >= RULES.flatControl.minHeight &&
+        b.height <= RULES.flatControl.maxHeight &&
+        b.width <= RULES.flatControl.maxWidth &&
         !/\b(don'?t|never|banned)\b/i.test(n.name || '')
       ) {
         const kids = n.children || [],
@@ -163,6 +189,7 @@ let section = 'root',
           ].filter(Boolean);
         if (control && depth3d.length)
           bad(
+            RULES.flatControl,
             `fake 3D control (${depth3d.join(', ')}): flat fills only, shadow just for separation`
           );
       }
@@ -179,14 +206,14 @@ let section = 'root',
       const isLine = n.type === 'line' || thinRectangle;
       if (isLine && Number(strokeWidth) <= 2) {
         if (diagonal || (n.type === 'line' && !thinAxis)) {
-          bad('Remove the thin diagonal line');
+          bad(RULES.strayLine, 'Remove the thin diagonal line');
         } else if (
           parent &&
           b.height >= 80 &&
           b.height >= parent.height * 0.9 &&
           b.width <= 1.5
         ) {
-          bad('Remove the full-height vertical grid line');
+          bad(RULES.strayLine, 'Remove the full-height vertical grid line');
         } else if (
           b.width >= 12 &&
           b.height <= 1.5 &&
@@ -198,7 +225,7 @@ let section = 'root',
                   fill?.type === 'gradient' && fill.gradientType !== 'radial'
               ))
         ) {
-          bad('Remove the stray horizontal light streak');
+          bad(RULES.strayLine, 'Remove the stray horizontal light streak');
         }
       }
       if (
@@ -210,6 +237,7 @@ let section = 'root',
           (n.type === 'text' && /^[□▢◻▫�]$/u.test(String(n.content).trim())))
       ) {
         bad(
+          RULES.sharedControl,
           'Use the design system icon button instead of a hollow square for the carousel arrow'
         );
       }
@@ -218,11 +246,17 @@ let section = 'root',
           lines = Math.round(b.height / (fs * (n.lineHeight || 1.2)));
         const txt = String(n.content || ''),
           caps = txt.length > 2 && txt === txt.toUpperCase();
-        if (fs >= 40 && lines > 2) bad(`H1/H2 ${lines} lines (max 2)`);
-        else if (fs >= 24 && fs < 40 && lines > 3)
-          bad(`H3 ${lines} lines (max 3)`);
-        else if (fs <= 14 && ((n.letterSpacing || 0) > 0 || caps) && lines > 1)
-          bad(`eyebrow ${lines} lines (max 1)`);
+        const H = RULES.headings;
+        if (fs >= H.h2Size && lines > H.h2Lines)
+          bad(H, `H1/H2 ${lines} lines (max ${H.h2Lines})`);
+        else if (fs >= H.h3Size && fs < H.h2Size && lines > H.h3Lines)
+          bad(H, `H3 ${lines} lines (max ${H.h3Lines})`);
+        else if (
+          fs <= H.eyebrowSize &&
+          ((n.letterSpacing || 0) > 0 || caps) &&
+          lines > H.eyebrowLines
+        )
+          bad(H, `eyebrow ${lines} lines (max ${H.eyebrowLines})`);
         const code = /mono|code/i.test(n.fontFamily || ''),
           cli =
             /[@/.:_]jovie|jovie[/.:_-]|jovie\s+(artist|profile|api|docs|mcp|init|skills?|login|auth|--)/i;
@@ -233,35 +267,43 @@ let section = 'root',
             /(^|[^\w@/.:-])jovie(?![\w/.:-])/.test(txt) ||
             (/jovie/i.test(txt) && /upper/i.test(n.textTransform || '')))
         )
-          bad('brand casing: write "Jovie"');
+          bad(RULES.brandCasing, 'brand casing: write "Jovie"');
         const under = bgAt[d - 1] || '#000000',
-          need = fs >= 24 ? 3 : 4.5;
+          need =
+            fs >= RULES.contrast.largeSize
+              ? RULES.contrast.large
+              : RULES.contrast.normal;
         if (f[0] && ratio(f[0], under) < need)
           bad(
+            RULES.contrast,
             `contrast ${ratio(f[0], under).toFixed(2)} < ${need} (${f[0]} on ${under})`
           );
         return;
       }
       const line = Math.min(b.width, b.height) <= 1.5,
-        dot = b.width <= 24 && b.height <= 24;
+        dot = b.width <= RULES.colorFill.dot && b.height <= RULES.colorFill.dot;
       const stroke = n.stroke && hex(n.stroke.fill),
         u = n.fill && n.fill.uniforms;
       const image = []
         .concat(n.fill || [])
         .some(x => x && typeof x === 'object' && x.type === 'image');
       if (
-        f.concat(stroke ? [stroke] : []).some(c => chroma(c) > 40) ||
+        f
+          .concat(stroke ? [stroke] : [])
+          .some(c => chroma(c) > RULES.colorFill.chroma) ||
         (u && u.accent) ||
         (image && !gradedAt[d])
       )
         (focal[section] = focal[section] || []).push(idAt[d - 1]);
       f.forEach(c => {
-        if (chroma(c) > 40 && !dot && !line)
+        if (chroma(c) > RULES.colorFill.chroma && !dot && !line)
           bad(
+            RULES.colorFill,
             `chromatic fill ${c} ${Math.round(b.width)}x${Math.round(b.height)}`
           );
       });
-      if (n.stroke && n.stroke.dashPattern) bad('dashed stroke pattern');
+      if (n.stroke && n.stroke.dashPattern)
+        bad(RULES.gridLines, 'dashed stroke pattern');
       const media = []
         .concat(n.fill || [])
         .some(
@@ -273,10 +315,11 @@ let section = 'root',
       if (
         media &&
         (n.stroke || (n.cornerRadius || 0) > 0) &&
-        b.width >= 240 &&
+        b.width >= RULES.mediaAspect.minWidth &&
         !okRatio(b.width / b.height)
       )
         bad(
+          RULES.mediaAspect,
           `media aspect ${(b.width / b.height).toFixed(2)}:1 (use 2:1, 2.40:1, 16:9)`
         );
       if (u && u.accent && ('rise' in u || 'wave' in u || 'spread' in u))
@@ -312,32 +355,44 @@ let section = 'root',
   )
 );
 Object.keys(thin).forEach(p => {
-  if (thin[p].h >= 3 || thin[p].v >= 3)
-    out.push(
+  if (thin[p].h >= RULES.gridLines.lines || thin[p].v >= RULES.gridLines.lines)
+    report(
+      RULES.gridLines,
       `grid lines: ${thin[p].h} horizontal and ${thin[p].v} vertical thin lines in frame ${nodeNames.get(p) ?? p}`
     );
 });
 Object.keys(hdr).forEach(h => {
   const c = hdr[h],
     drift = Math.max(...c) - Math.min(...c);
-  if (drift > 1)
-    out.push(
+  if (drift > RULES.headerLine.drift)
+    report(
+      RULES.headerLine,
       `header centre line drift ${drift.toFixed(1)}px in frame ${nodeNames.get(h) ?? h}`
     );
 });
 fields.forEach((a, i) => {
   const hue = /^#[0-9a-f]{6}$/.test(a.accent) ? hueOf(a.accent) : -1;
-  if (hue >= 0 && !/home/i.test(a.page) && (hue < 200 || hue > 300))
-    out.push(`closing field ${a.accent} on ${a.page} is not blue/purple`);
+  if (
+    hue >= 0 &&
+    !/home/i.test(a.page) &&
+    (hue < RULES.closingField.hueMin || hue > RULES.closingField.hueMax)
+  )
+    report(
+      RULES.closingField,
+      `closing field ${a.accent} on ${a.page} is not blue/purple`
+    );
   fields.slice(i + 1).forEach(b => {
     if (
       a.page !== b.page &&
       a.accent === b.accent &&
-      Math.abs(a.rise - b.rise) < 0.05 &&
-      Math.abs(a.wave - b.wave) < 0.05 &&
-      Math.abs(a.spread - b.spread) < 0.05
+      Math.abs(a.rise - b.rise) < RULES.closingField.same &&
+      Math.abs(a.wave - b.wave) < RULES.closingField.same &&
+      Math.abs(a.spread - b.spread) < RULES.closingField.same
     )
-      out.push(`closing field repeats between ${a.page} and ${b.page}`);
+      report(
+        RULES.closingField,
+        `closing field repeats between ${a.page} and ${b.page}`
+      );
   });
 });
 Object.keys(focal).forEach(s => {
@@ -346,27 +401,32 @@ Object.keys(focal).forEach(s => {
     by[p] = (by[p] || 0) + 1;
   });
   const groups = Object.keys(by).reduce(
-    (t, p) => t + (by[p] >= 3 ? 1 : by[p]),
+    (t, p) => t + (by[p] >= RULES.focalPoint.set ? 1 : by[p]),
     0
   );
   if (groups > 1)
-    out.push(
+    report(
+      RULES.focalPoint,
       `color focal points: ${groups} in ${s} (one focal point; a set of 3+ like siblings counts once)`
     );
 });
 Object.keys(cards).forEach(p => {
   const c = cards[p];
-  if (c.length < 3) return;
+  if (c.length < RULES.siblings.min) return;
   const xs = [...new Set(c.map(r => Math.round(r.x)))].sort((a, b) => a - b),
     ys = [...new Set(c.map(r => Math.round(r.y)))].sort((a, b) => a - b);
   const gx = xs.length > 1 ? xs[1] - xs[0] - c[0].w : null,
     gy = ys.length > 1 ? ys[1] - ys[0] - c[0].h : null;
   if (gx !== null && gy !== null && Math.abs(gx - gy) > 1)
-    out.push(
+    report(
+      RULES.siblings,
       `grid gap differs: ${Math.round(gx)}px horizontal vs ${Math.round(gy)}px vertical in frame ${nodeNames.get(p) ?? p}`
     );
   if (new Set(c.map(r => `${Math.round(r.w)}x${Math.round(r.h)}`)).size > 1)
-    out.push(`bento cards differ in size in frame ${nodeNames.get(p) ?? p}`);
+    report(
+      RULES.siblings,
+      `bento cards differ in size in frame ${nodeNames.get(p) ?? p}`
+    );
 });
 secs
   .sort((a, c) => a.y - c.y)
@@ -374,19 +434,28 @@ secs
     const nx = secs[i + 1];
     if (!nx) return;
     const gap = nx.y - (a.y + a.h);
-    if (![128, 160, 192].some(g => Math.abs(gap - g) <= 2))
-      out.push(
-        `section rhythm ${Math.round(gap)}px between ${a.name} and ${nx.name} (use 128, 160 or 192)`
+    if (
+      !RULES.rhythm.gaps.some(g => Math.abs(gap - g) <= RULES.rhythm.tolerance)
+    )
+      report(
+        RULES.rhythm,
+        `section rhythm ${Math.round(gap)}px between ${a.name} and ${nx.name} (use ${RULES.rhythm.gaps.join(', ')})`
       );
   });
 body.forEach(r => {
-  if (r.rootW >= 1200 && r.x + r.w > 1344 + 1)
-    out.push(
-      `content right edge ${Math.round(r.x + r.w)}px in ${r.sec} (max 1344): ${nodeNames.get(r.id)}`
+  if (r.rootW >= RULES.edges.minRoot && r.x + r.w > RULES.edges.right + 1)
+    report(
+      RULES.edges,
+      `content right edge ${Math.round(r.x + r.w)}px in ${r.sec} (max ${RULES.edges.right}): ${nodeNames.get(r.id)}`
     );
-  if (r.rootW >= 1200 && Math.abs(r.x - 96) > 2 && r.x > 0)
-    out.push(
-      `content edge ${Math.round(r.x)}px in ${r.sec} (desktop edge is 96): ${nodeNames.get(r.id)}`
+  if (
+    r.rootW >= RULES.edges.minRoot &&
+    Math.abs(r.x - RULES.edges.left) > RULES.edges.tolerance &&
+    r.x > 0
+  )
+    report(
+      RULES.edges,
+      `content edge ${Math.round(r.x)}px in ${r.sec} (desktop edge is ${RULES.edges.left}): ${nodeNames.get(r.id)}`
     );
 });
 bleeds.forEach(f =>
@@ -400,7 +469,8 @@ bleeds.forEach(f =>
           q => `${page}/${q.name}` === r.sec || q.name === r.sec.split('/')[1]
         ).y
     )
-      out.push(
+      report(
+        RULES.overlap,
         `background ${nodeNames.get(f.id)} overlaps content ${nodeNames.get(r.id)} of another section`
       );
   })
@@ -416,9 +486,10 @@ bleeds.forEach(f =>
       /sees you|easy to find|world|work/i.test(String(n.content || ''))
     ) {
       h1 = String(n.content).replace(/\s+/g, ' ').trim();
-      if (h1 !== 'Make your work easy to find.')
-        out.push(
-          `homepage H1 is "${h1}" (must be "Make your work easy to find.")`
+      if (h1 !== RULES.homeHeadline.text)
+        report(
+          RULES.homeHeadline,
+          `homepage H1 is "${h1}" (must be "${RULES.homeHeadline.text}")`
         );
     }
   })

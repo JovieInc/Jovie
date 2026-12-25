@@ -46,6 +46,7 @@ export const PLATFORM_FILES = [
   // JOV-16631 adds comp card storage without any rendering consumers.
   'apps/web/lib/db/schema/creator-comp-cards.ts',
   // JOV-17313: canary HTTP evaluation and Vercel edge classification return receipts, not UI.
+  'apps/web/lib/canaries/auth-signup-onboarding.ts',
   'apps/web/lib/canaries/m2-revenue-path.ts',
   'apps/web/lib/canaries/vercel-edge.ts',
 ];

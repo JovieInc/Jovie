@@ -1,0 +1,7 @@
+{
+  "id": "web.library-asset-share",
+  "platform": "web",
+  "owner": "library-asset-share",
+  "sources": ["apps/web/app/a/[handle]/[slug]/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

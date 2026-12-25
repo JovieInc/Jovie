@@ -67,8 +67,8 @@ test('evaluateMergeQueueStallGuard passes when the queue is empty', async () => 
   assert.equal(breached, false);
 });
 
-/** Fetch double: a non-empty queue that merged 10 minutes ago, one active merge_group run. */
-function queueWithJobs(jobs) {
+/** Fetch double: a non-empty queue that merged 10 minutes ago, with these merge_group runs. */
+function queueWithRuns(runs) {
   return async url => {
     const json = body => ({
       status: 200,
@@ -82,66 +82,67 @@ function queueWithJobs(jobs) {
         data: {
           repository: {
             mergeQueue: {
-              entries: { totalCount: 6, nodes: [{ enqueuedAt: iso(20) }] },
+              entries: { totalCount: 6, nodes: [{ enqueuedAt: iso(40) }] },
             },
             pullRequests: { nodes: [{ mergedAt: iso(10) }] },
           },
         },
       });
     if (String(url).includes('/actions/runs?event=merge_group'))
-      return json({
-        workflow_runs: [
-          { id: 7, status: 'in_progress' },
-          { id: 8, status: 'completed' },
-        ],
-      });
-    if (String(url).includes('/actions/runs/7/jobs')) return json({ jobs });
+      return json({ workflow_runs: runs });
     throw new Error(`unexpected fetch ${url}`);
   };
 }
 
-const job = (createdAgo, startedAgo) => ({
-  status: startedAgo === null ? 'queued' : 'in_progress',
-  created_at: iso(createdAgo),
-  started_at: startedAgo === null ? null : iso(startedAgo),
+const run = (
+  minutesAgo,
+  status = 'in_progress',
+  path = '.github/workflows/ci.yml'
+) => ({
+  status,
+  path,
+  created_at: iso(minutesAgo),
 });
 
-test('evaluateMergeQueueStallGuard goes red on runner starvation before the stall budget (JOV-17305)', async () => {
-  // Dec 22 shape: jobs wait 3-5 minutes for a runner while main merged 10 minutes ago.
-  const jobs = [
-    job(9, 5),
-    job(8, 4),
-    job(7, 3),
-    job(6, 2),
-    job(6, null),
-    job(5, null),
-  ];
-  const { breached, row, runnerWait } = await evaluateMergeQueueStallGuard({
+const evaluate = runs =>
+  evaluateMergeQueueStallGuard({
     token: 't',
     nowMs: NOW,
     apiUrl: 'https://api.example.com',
-    fetchImpl: queueWithJobs(jobs),
+    fetchImpl: queueWithRuns(runs),
   });
+
+test('goes red when a merge group runs past 25 minutes, before the stall budget (JOV-17305)', async () => {
+  // Dec 22 15:34-16:52: groups ran 28-40 minutes and the 30-minute timeout removed them.
+  const { breached, row, groupAge } = await evaluate([
+    run(28.5),
+    run(26),
+    run(14),
+    run(3, 'queued'),
+  ]);
   assert.equal(row.status === 'stale', false);
-  assert.equal(runnerWait.starved, true);
-  assert.match(runnerWait.reason, /^runner-starved-p90-/);
+  assert.equal(groupAge.slow, true);
+  assert.equal(groupAge.reason, 'merge-group-running-28.5m-over-25m');
   assert.equal(breached, true);
 });
 
-test('evaluateMergeQueueStallGuard stays green when runners pick jobs up promptly', async () => {
-  const jobs = [
-    job(9, 8.9),
-    job(8, 7.95),
-    job(7, 6.9),
-    job(6, 5.9),
-    job(1, null),
-  ];
-  const { breached, runnerWait } = await evaluateMergeQueueStallGuard({
-    token: 't',
-    nowMs: NOW,
-    apiUrl: 'https://api.example.com',
-    fetchImpl: queueWithJobs(jobs),
-  });
-  assert.equal(runnerWait.starved, false);
+test('stays green on the slowest healthy merge group seen Dec 18-22 (22.9 min)', async () => {
+  const { breached, groupAge } = await evaluate([
+    run(22.9),
+    run(18.1),
+    run(8.2),
+  ]);
+  assert.equal(groupAge.slow, false);
+  assert.equal(breached, false);
+});
+
+test('ignores finished runs, other workflows and leftover runs GitHub never closed', async () => {
+  const { breached, groupAge } = await evaluate([
+    run(40, 'completed'),
+    run(45, 'queued', '.github/workflows/fork-pr-gate.yml'),
+    run(100000, 'queued'),
+    run(5),
+  ]);
+  assert.equal(groupAge.oldestMinutes, 5);
   assert.equal(breached, false);
 });

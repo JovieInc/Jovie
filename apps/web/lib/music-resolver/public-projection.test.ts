@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { projectScoredUrl } from '../../../../scripts/smart-link-eval/score.mjs';
 import type { InHouseResolution } from './in-house-contracts';
 import { projectPublicMusic } from './public-projection';
 
@@ -91,6 +92,65 @@ describe('core public music projection', () => {
     expect(JSON.stringify(projected)).not.toContain('private');
   });
 
+  it('keeps a valid YouTube video id and omits a watch link that lost it', () => {
+    const videoId = 'dQw4w9WgXcQ';
+    const secret = 'access_token=private';
+    const projected = projectPublicMusic({
+      ...empty,
+      links: [
+        link(
+          `https://www.youtube.com/watch?v=${videoId}&${secret}#private`,
+          'youtube'
+        ),
+        link(
+          `https://music.youtube.com/watch?v=${videoId}&list=private`,
+          'youtube_music'
+        ),
+        link(`https://youtu.be/${videoId}?si=private`, 'youtube'),
+        link('https://music.youtube.com/watch', 'youtube_music'),
+        link('https://www.youtube.com/watch?v=short&token=private', 'youtube'),
+        link('https://youtu.be/short', 'youtube'),
+        link(
+          'https://m.youtube.com/watch?v=dQw4w9WgXcQ&v=abcdefghijk',
+          'youtube'
+        ),
+      ],
+    });
+    expect(projected.links.map(item => item.url)).toEqual([
+      `https://www.youtube.com/watch?v=${videoId}`,
+      `https://music.youtube.com/watch?v=${videoId}`,
+      `https://youtu.be/${videoId}`,
+    ]);
+    expect(JSON.stringify(projected)).not.toContain('private');
+    expect(JSON.stringify(projected)).not.toContain('short');
+  });
+
+  it('matches the eval scorer projection for every scored identity', () => {
+    const cases: Array<[string, string]> = [
+      ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=private', 'youtube'],
+      [
+        'https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=private',
+        'youtube_music',
+      ],
+      ['https://music.youtube.com/watch', 'youtube_music'],
+      ['https://youtu.be/dQw4w9WgXcQ?si=private', 'youtube'],
+      ['https://youtu.be/short', 'youtube'],
+      [
+        'https://music.apple.com/us/album/title/123?i=456&token=private',
+        'apple_music',
+      ],
+      ['https://open.spotify.com/track/123?access_token=private', 'spotify'],
+    ];
+    for (const [url, provider] of cases) {
+      const projected =
+        projectPublicMusic({
+          ...empty,
+          links: [link(url, provider)],
+        }).links[0]?.url ?? null;
+      expect(projectScoredUrl(url), url).toBe(projected);
+    }
+  });
+
   it('retains real core ambiguity choices while filtering joined graph candidates', () => {
     const candidate = (url: string) => ({
       title: 'Artist',
@@ -144,5 +204,26 @@ describe('core public music projection', () => {
         mbid: '51972833-bb04-46b7-9401-45a5ab449ebd',
       }).status
     ).toBe('resolved');
+  });
+
+  it('keeps status resolved and passes a MusicBrainz degradation through', () => {
+    const projected = projectPublicMusic({
+      ...empty,
+      status: 'resolved',
+      degraded: [{ source: 'musicbrainz', reason: 'rate_limited' }],
+      links: [
+        link(
+          'https://open.spotify.com/track/4bc0TJNIiGEJjFYDwHuOjX',
+          'spotify',
+          'spotify_isrc'
+        ),
+      ],
+    });
+    expect(projected.status).toBe('resolved');
+    expect(projected.degraded).toEqual([
+      { source: 'musicbrainz', reason: 'rate_limited' },
+    ]);
+    expect(projected.links).toHaveLength(1);
+    expect(projectPublicMusic(empty).degraded).toBeUndefined();
   });
 });

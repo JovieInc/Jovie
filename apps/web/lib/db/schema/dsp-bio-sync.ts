@@ -7,7 +7,6 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { dspBioSyncMethodEnum, dspBioSyncStatusEnum } from './enums';
 import { creatorProfiles } from './profiles';
 
@@ -70,15 +69,6 @@ export const dspBioSyncRequests = pgTable(
       .where(drizzleSql`status IN ('pending', 'sending')`),
   })
 );
-
-// ============================================================================
-// Schema Validations
-// ============================================================================
-
-export const insertDspBioSyncRequestSchema =
-  createInsertSchema(dspBioSyncRequests);
-export const selectDspBioSyncRequestSchema =
-  createSelectSchema(dspBioSyncRequests);
 
 // ============================================================================
 // Types

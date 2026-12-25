@@ -148,11 +148,12 @@ describe('ProfileHomeRail', () => {
     ).toBeNull();
     expect(screen.queryByTestId('entity-card-music')).toBeNull();
     expect(within(pacCard).getByText('Featured')).toBeInTheDocument();
-    // Featured anatomy: centered art that is never cropped, title, artist,
-    // and one full-width neutral CTA (28px face inside a 44px hit area).
+    // Featured anatomy (JOV-17936): a full-width cover that is never
+    // cropped, then title, artist and one full-width neutral CTA (28px face
+    // inside a 44px hit area), all on the cover's left edge.
     const pacMedia = within(pacCard).getByTestId('profile-pac-featured-art');
-    expect(pacMedia.className).toContain('h-26 w-26');
-    expect(pacMedia.className).toContain('rounded-lg');
+    expect(pacMedia.className).toContain('aspect-square w-full');
+    expect(pacMedia.className).toContain('rounded-xl');
     const pacArtwork = screen.getByRole('img', {
       name: 'Never Say A Word artwork',
     });
@@ -331,7 +332,7 @@ describe('ProfileHomeRail', () => {
     // JOV-9611: phones request the 104px slot (x DPR), never a wide
     // candidate, and the preload applies at every width (no media scope).
     expect(artwork?.getAttribute('sizes')).toBe(
-      '(min-width: 1024px) 400px, 104px'
+      '(min-width: 1024px) 400px, (min-width: 768px) 360px, 92vw'
     );
     expect(artwork?.getAttribute('decoding')).toBe('sync');
     expect(preload?.hasAttribute('media')).toBe(false);
@@ -357,6 +358,28 @@ describe('ProfileHomeRail', () => {
       screen.getByRole('link', { name: /Tip.*Support Tim White/ })
     ).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Listen' })).toBeNull();
+    // People are circular (Tim, 2026-12-23): the artist photo standing in
+    // for missing artwork is a circle, never a square tile.
+    const art = screen.getByTestId('profile-pac-featured-art');
+    expect(art).toHaveAttribute('data-shape', 'circle');
+    expect(art).toHaveClass('rounded-full');
+  });
+
+  it('keeps release artwork square, not circular', () => {
+    render(
+      <ProfileHomeRail
+        artist={makeArtist()}
+        latestRelease={makeRelease()}
+        profileSettings={{ showOldReleases: true }}
+        tourDates={[]}
+        hasPlayableDestinations
+        renderMode='preview'
+        isSubscribed={false}
+      />
+    );
+    const art = screen.getByTestId('profile-pac-featured-art');
+    expect(art).not.toHaveAttribute('data-shape');
+    expect(art).not.toHaveClass('rounded-full');
   });
 
   it('leads with the visible latest release even when the catalog has newer entries', () => {

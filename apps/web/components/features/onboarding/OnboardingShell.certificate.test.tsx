@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { UIMessage } from 'ai';
 import type { ReactNode } from 'react';
@@ -83,11 +83,10 @@ describe('OnboardingShell states', () => {
     const { container } = render(
       <OnboardingShell sessionLabel='cert' onRestart={vi.fn()} />
     );
-    // JOV-14243: quiet Find You / Claim Your Name / Go Live rail is always on.
-    expect(screen.queryAllByRole('listitem')).toHaveLength(3);
-    expect(
-      screen.getByTestId('onboarding-start-step-rail')
-    ).toBeInTheDocument();
+    // JOV-17962: no numbered progress rail; the frame holds only the mark
+    // and the account menu.
+    expect(screen.queryByTestId('onboarding-start-step-rail')).toBeNull();
+    expect(screen.getByTestId('onboarding-step-frame')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
     await expectNoA11yViolations(container);
     await openOptions();
@@ -140,11 +139,7 @@ describe('OnboardingShell states', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'We could not start a new conversation. Try again.'
     );
-    expect(
-      within(screen.getByTestId('onboarding-start-step-rail')).getAllByRole(
-        'listitem'
-      )
-    ).toHaveLength(3);
+    expect(screen.queryByTestId('onboarding-start-step-rail')).toBeNull();
     expect(screen.getByText('Your progress is saved.')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

@@ -85,7 +85,6 @@ export const LoadingChecking: Story = {
 /** Download progress stays available when the updater omits the version. */
 export const PartialDownloadMetadata: Story = {
   args: {
-    editorial: true,
     state: { kind: 'downloading', version: null, percent: 42 },
   },
 };

@@ -89,13 +89,3 @@ struct AudienceHighlightsRepository: AudienceHighlightsRepositoryProtocol, Senda
     }
   }
 }
-
-struct PreviewAudienceHighlightsRepository: AudienceHighlightsRepositoryProtocol, Sendable {
-  func load(for _: String) async throws -> AudienceHighlightsRepositoryResult {
-    AudienceHighlightsRepositoryResult(response: .preview, isStale: false)
-  }
-
-  func cachedSnapshot(for _: String) async -> MobileAudienceHighlightsResponse? {
-    .preview
-  }
-}

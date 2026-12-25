@@ -35,16 +35,30 @@ the only workflow that puts PRs into the merge queue. It admits an
 already-green head and skips drafts. That event does not start another source
 CI flight.
 
+**A draft is not a hold.** An unparked draft from a trusted author is readied, queued and
+merged by itself once it is green, including one opened with `--draft`, `gh pr create` or
+Capy's PR tool. To keep a PR back for a decision or more work, park it: pass `--park`,
+or write `<!-- jovie-auto-ready: park -->` in its body. `pnpm pr:open update <n> --park`
+also disarms native auto-merge and returns the PR to draft; writing the marker by hand does
+neither. Green enroll skips a parked PR even after it leaves draft (JOV-17568); victim rearm
+and `merge-queue-backend.mjs enroll` refuse one too (`park-marker`).
+Parking never removes a PR that is already queued: `--park` says so and leaves it alone.
+
 `pnpm pr:open open` marks the PR ready and requests native squash auto-merge
 as part of publication. Park markers, hold labels, and controlled-proof
 markers keep the PR in draft.
 
-Auto-Ready green-source can still ready a draft when its exact head is CLEAN,
+Auto-Ready green-source readies a draft when its exact head is CLEAN,
 PR Ready and required checks report SUCCESS, and the draft has either a
 complete writer-proof receipt or a trusted author who ships on green by default (`pnpm pr:open` also writes `<!-- jovie-auto-ready: on-green -->`).
 To keep a WIP draft parked, pass `--park`: it writes
 `<!-- jovie-auto-ready: park -->`, and a refreshed body keeps it until
-`--on-green` replaces it. Holds, parks and controlled-proof markers still win.
+`--on-green` replaces it. A park is always a deliberate hold: nothing releases it.
+A draft converted from ready after its last push is held too, whatever its body says, so
+`--on-green` marks that one ready itself.
+When only the open-PR limit holds a PR, pass `--wait-for-lane` instead: it opens as
+an ordinary draft, and Auto-Ready readies it once it is green and its lane has room
+(after each merge, highest priority then oldest first). Holds, parks and controlled-proof markers still win.
 
 A draft that must wait on a designated outside review — or must not be readied
 at all — pins itself deterministically (JOV-13139): the writer or an agent adds
@@ -82,7 +96,7 @@ systemic controls.
   unset; mechanical codemods use `big-pr`). Independent changes are
   **sibling PRs off `main`** — parallel,
   never based on each other.
-- **Dependent work → a native GitHub stacked-PR sequence.** Push each layer
+- **Dependent work → a stacked-PR sequence.** Push each layer
   normally and open it against its immediate parent. After the parent lands,
   retarget the child to `main`, rebase onto the new `origin/main`, push with
   `--force-with-lease`, and wait for fresh checks before queue enrollment.
@@ -420,6 +434,7 @@ affected-test shard ran more than two minutes and failed before the draft
 existed. Contract:
 
 1. Publish the first coherent commit as a draft.
+   Add `--park` if it must not ship once green.
    `JOVIE_PUSH_PHASE=publication git push` is the default husky path (diff,
    scoped Biome, secrets, hook policy only).
 2. Fast source CI on every push.
@@ -515,7 +530,7 @@ inspect Linear's actual Related/Resolves relationship when repairing old links.
 
 Not a repair? Use `chore`/`ci`/`docs`/`refactor`. `pnpm preflight:changed --body-file` catches this before push; the git hook cannot, because the body is not in the commit.
 
-1. **Small + focused**, targeting `main`. Dependent? Use the native GitHub
+1. **Small + focused**, targeting `main`. Dependent? Use the
    retarget/rebase sequence in [`pr-stacking.md`](../.claude/rules/pr-stacking.md).
    Mechanical sweep? one `big-pr` PR. Never create an uncontrolled stack.
 2. **Don't add heavy CI to the PR path.** New scan/security/perf job → post-merge
@@ -540,13 +555,15 @@ Related: [`pr-stacking.md`](../.claude/rules/pr-stacking.md),
 ## Local AI review (Sentry Warden)
 
 AI code review runs LOCALLY through Sentry Warden (`warden.toml`), never as a
-remote gate. The husky pre-commit hook runs `warden --staged` on the staged diff
-through `scripts/hooks/warden-local-review.sh` (advisory rung
-`warden-local-review` in the gate ladder). The pre-push branch review is off by
-default, because every commit was already reviewed; `WARDEN_PUSH_REVIEW=on`
-turns it on. A missing credential or CLI only warns: commits and pushes proceed, and
-Warden must never be wired as a status check, branch-protection rule, or merge
-gate (no `.github/workflows/warden.yml` in this repo).
+remote gate. The husky pre-commit hook can run `warden --staged` on the staged
+diff through `scripts/hooks/warden-local-review.sh` (advisory rung
+`warden-local-review` in the gate ladder). That commit hook is off unless
+`WARDEN_LOCAL_REVIEW` is `warn` or `strict`. Unset means off: the hook does not
+fetch a Vercel token and does not call a model. The pre-push branch review is
+unchanged and still off unless `WARDEN_PUSH_REVIEW=on`. A missing credential or
+CLI only warns: commits and pushes proceed, and Warden must never be wired as a
+status check, branch-protection rule, or merge gate (no
+`.github/workflows/warden.yml` in this repo).
 
 **Cloud agents.** Cloud agent containers have no Vercel sign-in, so the commit
 hook can't reach Token Pass there. Their pushes (`claude/`, `codex/`, `cursor/`
@@ -563,8 +580,10 @@ over 300 changed lines (generated files and lockfiles not counted), and every
 push after the day's first 25 runs, and says so in the summary. The review
 code and `warden.toml` are taken from main, so a pushed branch can't change
 what reviews it. `WARDEN_LOCAL_REVIEW`
-switches behavior: `off` skips, `warn` (default) reports findings and proceeds,
-`strict` fails the hook on a non-zero Warden exit.
+switches the commit hook: unset or `off` skips (no token fetch, no model call),
+`warn` reports findings and proceeds, and `strict` fails the hook on a non-zero
+Warden exit. `WARDEN_PUSH_REVIEW=on` still runs a branch review when the commit
+hook is unset. Explicit `off` disables both.
 
 **Model and cost.** Every Warden call (agent and auxiliary) uses GLM 5.3 Flash
 through Vercel AI Gateway, pinned in `warden.toml` as

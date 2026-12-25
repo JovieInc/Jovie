@@ -46,7 +46,6 @@ export const DSPRow: Story = {
 export const EmptyUnknownProvider: Story = {
   name: 'Unknown provider (fallback)',
   args: {
-    // @ts-expect-error — exercising the not-found fallback path.
     provider: 'unknown-provider',
     'aria-label': 'Unknown provider',
   },

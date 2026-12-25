@@ -9,7 +9,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { playlistStatusEnum } from './enums';
 import { creatorProfiles } from './profiles';
 
@@ -101,14 +100,6 @@ export const joviePlaylistTracks = pgTable(
     index('jovie_playlist_tracks_spotify_artist_idx').on(table.spotifyArtistId),
   ]
 );
-
-// Zod schemas
-export const insertJoviePlaylistSchema = createInsertSchema(joviePlaylists);
-export const selectJoviePlaylistSchema = createSelectSchema(joviePlaylists);
-export const insertJoviePlaylistTrackSchema =
-  createInsertSchema(joviePlaylistTracks);
-export const selectJoviePlaylistTrackSchema =
-  createSelectSchema(joviePlaylistTracks);
 
 // Types
 export type JoviePlaylist = typeof joviePlaylists.$inferSelect;

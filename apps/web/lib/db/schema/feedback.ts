@@ -8,7 +8,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import { chatConversations, chatTurns } from './chat';
 
@@ -185,9 +184,6 @@ export const feedbackItems = pgTable(
       .where(drizzleSql`${table.conversationId} IS NOT NULL`),
   })
 );
-
-export const insertFeedbackItemSchema = createInsertSchema(feedbackItems);
-export const selectFeedbackItemSchema = createSelectSchema(feedbackItems);
 
 export type FeedbackItem = typeof feedbackItems.$inferSelect;
 export type NewFeedbackItem = typeof feedbackItems.$inferInsert;

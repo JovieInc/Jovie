@@ -50,10 +50,11 @@ describe('ArtistProfileSpecWall', () => {
     expect(screen.getAllByRole('article')).toHaveLength(
       ARTIST_NOTIFICATIONS_SPEC_TILES.length
     );
+    // One quiet title colour: a wall of eight coloured titles has no focus.
     for (const tile of ARTIST_NOTIFICATIONS_SPEC_TILES)
       expect(
-        screen.getByRole('heading', { name: tile.title })
-      ).toBeInTheDocument();
+        screen.getByRole('heading', { name: tile.title }).className
+      ).not.toMatch(/accent/);
     expect(screen.getByTestId('marketing-section-spec-wall')).toHaveAttribute(
       'data-marketing-variant',
       'bento'

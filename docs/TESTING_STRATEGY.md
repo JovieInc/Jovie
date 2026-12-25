@@ -354,17 +354,27 @@ fails if they drift.
 intentionally changes a snapshotted surface, such as the homepage, fails until
 its committed baselines match. Don't loosen thresholds. Adopt CI's own render instead:
 
-1. Let the compare fail once. The job uploads the public
+1. Let the compare fail once. The `Design Match / Homepage snapshot carried`
+   job renders the same spec on the pull request (the merge-queue compare
+   would otherwise eject the PR on every attempt), uploads the public
    `homepage-visual-<run>-<attempt>` artifact with Playwright's `-actual.png`
-   renders (Linux Chromium, mock keys only).
+   renders (Linux Chromium, mock keys only), and comments the next steps on
+   the PR.
 2. Run `node scripts/visual-baseline-adopt.mjs <run-id> [--attempt <n>]` in the
    PR worktree. It copies each render over the one committed baseline with the
    same name, and reports unknown or ambiguous names instead of guessing.
 3. Review the image diff and commit the updated baselines in the same PR.
 
+**Homepage pictures skip steps 2 and 3**, because the adopt tool refuses them.
+They need Tim's approval recorded in
+`docs/design-system/approvals/homepage-visual-approval.json`
+(`node scripts/homepage-baseline-approval.mjs digest` and `verify`), then a
+`visual-regression.yml` run on the PR branch with
+`approved_homepage_baselines=true`, which commits the new pictures there.
+
 The adopt tool refuses Pen stills (`docs/pen-stills/`) and the baselines of any
 route that has Pen stills in `docs/design-system/pen-bindings.json`. Routes
-with `enforce: true` are judged by the blocking `Pen Diff` check against the
+with `enforce: true` are judged by the `Design Match / Pen Diff` pull request check (not required yet) against the
 committed Pen still; other routes are diffed and reported without failing (`pnpm design:pen-diff`; thresholds in `scripts/invariants/pen-diff.config.json`).
 
 The scheduled `visual-regression.yml` refresh remains the only

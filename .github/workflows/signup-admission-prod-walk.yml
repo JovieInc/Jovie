@@ -1,0 +1,52 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Summer
+# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main against https://jov.ie. Signs up once as a leased test artist (lib/accounts/test-account-lease.ts), stops at the admission decision, and releases the lease. The profile stays private; nothing is approved or published. Doppler jovie-web/prd secrets are scoped to the walk step (DATABASE_URL, BETTER_AUTH_SECRET and CRON_SECRET only). No deploy, alias, merge, flag or GitHub mutation, and no artifact upload.
+# removal-trigger: Delete once the post-deploy new-user check picks an artist and submits the claim itself.
+name: Signup Admission Prod Walk
+
+# Does a new artist get into Jovie on production today? One leased test artist
+# goes from the homepage to the admission decision. This repository is public,
+# so the log holds only step names and one fixed result. Read the hold reason
+# and the day's admission count from the database
+# (scripts/golden-path-walk/README.md).
+# Dispatch only: GitHub crons are frozen (JOV-INV-042).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signup-admission-prod-walk
+  cancel-in-progress: false
+
+jobs:
+  walk:
+    name: New artist admission on production
+    if: ${{ github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: ./.github/actions/setup-playwright
+        with:
+          visual_baselines: 'false'
+      - uses: ./.github/actions/setup-doppler
+
+      - name: Sign up once and record the admission decision
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          set -euo pipefail
+          test -n "${DOPPLER_TOKEN:-}"
+          doppler run --project jovie-web --config prd \
+            --only-secrets=DATABASE_URL,CRON_SECRET,BETTER_AUTH_SECRET \
+            --no-fallback -- env -u DOPPLER_TOKEN \
+              node scripts/golden-path-walk/run-signup-admission.mjs

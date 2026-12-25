@@ -21,6 +21,8 @@ export function mapTaskRow(
     agentError: row.agentError ?? null,
     releaseId: row.releaseId ?? null,
     releaseTitle: row.releaseTitle ?? null,
+    releaseDate: row.releaseDate ?? null,
+    releaseArtworkUrl: row.releaseArtworkUrl ?? null,
     parentTaskId: row.parentTaskId ?? null,
     category: row.category ?? null,
     // Drop epoch / multi-year historical dues so the list never paints "12Y ago".

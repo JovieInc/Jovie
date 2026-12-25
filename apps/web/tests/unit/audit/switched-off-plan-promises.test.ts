@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { ARTIST_VISIBILITY_ACTIVATION_STEPS } from '@/app/billing/success/checkout-success-state';
+import { ARTIST_VISIBILITY_ACTIVATION_COPY } from '@/app/billing/success/checkout-success-state';
+import { UPGRADE_OFFER_LINES } from '@/app/onboarding/checkout/checkout-copy';
 import { VERIFIED_PROFILE_CLAIM_SUPPORT } from '@/data/marketingCtaIntents';
 import { MARKETING_PRICING_PLANS } from '@/data/marketingPricingPlans';
 import { GOLDEN_PATH_CLAIMS } from '@/data/product-truth/golden-path-claims';
@@ -53,7 +54,8 @@ const planSurfaces: [string, string][] = [
     ),
   ],
   ['offer claims', JSON.stringify(allClaims())],
-  ['checkout success', JSON.stringify(ARTIST_VISIBILITY_ACTIVATION_STEPS)],
+  ['checkout success', JSON.stringify(ARTIST_VISIBILITY_ACTIVATION_COPY)],
+  ['upgrade offer lines', JSON.stringify(UPGRADE_OFFER_LINES)],
   ['golden path claims', JSON.stringify(GOLDEN_PATH_CLAIMS)],
   ['release page claim line', VERIFIED_PROFILE_CLAIM_SUPPORT],
   ...[

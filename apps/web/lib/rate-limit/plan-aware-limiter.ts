@@ -170,6 +170,14 @@ export function createPlanAwareRateLimiter(
       return result;
     },
 
+    async refund(
+      identifier: string,
+      plan: PlanInput,
+      charge: RateLimitResult
+    ): Promise<boolean> {
+      return getLimiterForPlan(normalizePlan(plan)).refund(identifier, charge);
+    },
+
     getStatus(identifier: string, plan: PlanInput): RateLimitStatus {
       const normalizedPlan = normalizePlan(plan);
       const limiter = getLimiterForPlan(normalizedPlan);

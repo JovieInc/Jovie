@@ -25,7 +25,7 @@ export async function POST(request: Request) {
         {
           success: false,
           error:
-            'Release autopilot merch drops require merch access. Upgrade to unlock this feature.',
+            'Release autopilot merch launches require merch access. Upgrade to unlock this feature.',
         },
         { status: 403 }
       );

@@ -39,7 +39,10 @@ describe('MacCinematicSurface', () => {
     const main = screen.getByTestId('surface');
     expect(main).not.toHaveAttribute('data-auth-shell-kind');
     const decorative = main.querySelectorAll(':scope > [aria-hidden]');
-    expect(decorative).toHaveLength(3);
+    expect(decorative).toHaveLength(4);
+    expect(
+      main.querySelector('[data-electron-drag-region="true"]')
+    ).toHaveAttribute('aria-hidden');
     const cornerMark = main.querySelector('[data-mac-corner-mark]');
     expect(cornerMark).toHaveAttribute('aria-hidden');
     expect(cornerMark).toHaveClass('pointer-events-none', 'opacity-35');
@@ -61,7 +64,8 @@ describe('MacCinematicSurface', () => {
     );
 
     const main = screen.getByTestId('surface');
-    expect(main).toHaveClass('overflow-x-hidden', 'min-h-dvh');
+    // The document never scrolls, so the shell itself must (JOV-6709).
+    expect(main).toHaveClass('overflow-x-hidden', 'overflow-y-auto', 'h-dvh');
     expect(main).toHaveAttribute('data-desktop-auth-state', 'error');
     expect(
       screen.getByRole('heading', { name: 'أكمل تسجيل الدخول' })

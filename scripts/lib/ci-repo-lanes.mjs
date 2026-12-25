@@ -210,6 +210,7 @@ export const GUARDRAIL_INPUT_FILES = Object.freeze([
   'docs/llms-design-manifest.txt',
   'docs/pen-stills/PEN_VARIABLES.md',
   'docs/marketing/AGENT_GUIDE.md',
+  'docs/design-system/TASTE.md',
   'docs/agents/workflow.md',
   '.claude/figma-design-rules.md',
   '.claude/rules/gstack.md',

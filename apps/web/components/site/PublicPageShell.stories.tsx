@@ -91,8 +91,8 @@ export const PartialPublishedChrome: Story = {
 };
 
 /**
- * The frame `app/brand/layout.tsx` renders: homepage header variant, icon
- * mark, expanded footer. The centre nav shows without any flag prop.
+ * The frame `app/brand/layout.tsx` renders: homepage header variant,
+ * expanded footer. The centre nav shows without any flag prop.
  */
 export const BrandLayoutFrame: Story = {
   args: { children: null },
@@ -102,7 +102,6 @@ export const BrandLayoutFrame: Story = {
       className='system-b-marketing dark system-b-brand-layout'
       footerVariant='expanded'
       logoSize='sm'
-      logoVariant='icon'
       mainClassName='system-b-brand-main'
       mainOffset={false}
       headerVariant='homepage'

@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   hasOfferState: vi.fn(),
   recordOfferEvent: vi.fn(),
   recordCheckoutShown: vi.fn(),
+  alreadyOnPlan: vi.fn(),
 }));
 vi.mock('next/headers', () => ({
   cookies: async () => ({
@@ -23,7 +24,11 @@ vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
 }));
 vi.mock('@/lib/auth/gate', () => ({
   CanonicalUserState: { UNAUTHENTICATED: 'logged_out' },
-  resolveUserState: async () => ({ clerkUserId: 'user', state: 'active' }),
+  resolveUserState: async () => ({
+    clerkUserId: 'user',
+    dbUserId: 'app-user',
+    state: 'active',
+  }),
   getRedirectForState: (state: string) =>
     state === 'active' ? '/app' : '/start',
 }));
@@ -41,19 +46,23 @@ vi.mock('@/lib/onboarding/upgrade-offer', () => ({
   hasOnboardingUpgradeOfferState: mocks.hasOfferState,
   recordOnboardingUpgradeOfferEvent: mocks.recordOfferEvent,
   recordOnboardingCheckoutShown: mocks.recordCheckoutShown,
+  isAlreadyOnUpgradePlan: mocks.alreadyOnPlan,
 }));
 vi.mock('./OnboardingCheckoutClient', () => ({
   OnboardingCheckoutClient: () => null,
 }));
 
+import { stubCheckoutClaimState } from '@/tests/fixtures/checkout-claim-state';
 import Page from './page';
 
 beforeEach(() => {
+  stubCheckoutClaimState();
   mocks.interval = undefined;
   mocks.profile.mockReset().mockResolvedValue({ selectedProfile: null });
   mocks.hasOfferState.mockReset().mockResolvedValue(false);
   mocks.recordOfferEvent.mockReset().mockResolvedValue({ ok: true });
   mocks.recordCheckoutShown.mockReset().mockResolvedValue({ ok: true });
+  mocks.alreadyOnPlan.mockReset().mockResolvedValue(false);
   delete process.env.PUBLIC_NOAUTH_SMOKE;
   delete process.env.NEXT_PUBLIC_E2E_MODE;
   delete process.env.VERCEL_ENV;
@@ -66,9 +75,8 @@ it('renders the screen-cert fixture only outside production (JOV-8068)', async (
   const page = await Page({ searchParams: Promise.resolve({}) });
   expect(page.props).toMatchObject({
     plan: 'pro',
-    username: 'testartist',
-    displayName: 'Test Artist',
     isDefaultUpsell: true,
+    preview: { artist: { displayName: 'Ivo Lindqvist' } },
   });
   expect(mocks.profile).not.toHaveBeenCalled();
   expect(mocks.recordOfferEvent).not.toHaveBeenCalled();
@@ -184,4 +192,50 @@ it('still serves artist-initiated paid intent even after the offer was seen', as
   });
   // Intent-driven checkout is not an offer impression.
   expect(mocks.recordOfferEvent).not.toHaveBeenCalled();
+});
+
+it('says the artist is already on the plan instead of selling it again', async () => {
+  mocks.profile.mockResolvedValue({ selectedProfile: PROFILE });
+  mocks.alreadyOnPlan.mockResolvedValue(true);
+  const page = await Page({
+    searchParams: Promise.resolve({ plan: 'pro', source: 'intent' }),
+  });
+  expect(page.props).toMatchObject({
+    alreadyOnPlan: true,
+    profileId: PROFILE_ID,
+  });
+  expect(mocks.recordOfferEvent).not.toHaveBeenCalled();
+  expect(mocks.recordCheckoutShown).not.toHaveBeenCalled();
+});
+
+it("draws the artist's own page below the offer", async () => {
+  mocks.profile.mockResolvedValue({ selectedProfile: PROFILE });
+  const page = await Page({ searchParams: Promise.resolve({ plan: 'pro' }) });
+  expect(page.props.preview).toMatchObject({
+    artist: {
+      id: PROFILE_ID,
+      username: 'testartist',
+      displayName: 'Test Artist',
+    },
+  });
+});
+
+it('shows a waiting artist the claim terms', async () => {
+  stubCheckoutClaimState('proof_pending');
+  mocks.profile.mockResolvedValue({
+    selectedProfile: { ...PROFILE, isPublic: false },
+  });
+  const page = await Page({
+    searchParams: Promise.resolve({ plan: 'pro', source: 'intent' }),
+  });
+  expect(page.props).toMatchObject({ proofPending: true });
+});
+
+it('sends an artist we turned down to support instead of checkout', async () => {
+  stubCheckoutClaimState('turned_down');
+  mocks.profile.mockResolvedValue({ selectedProfile: PROFILE });
+  await expect(
+    Page({ searchParams: Promise.resolve({ plan: 'pro', source: 'intent' }) })
+  ).rejects.toThrow('redirect:/claim?state=turned_down');
+  expect(mocks.recordCheckoutShown).not.toHaveBeenCalled();
 });

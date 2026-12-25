@@ -7,6 +7,7 @@ import { neon } from '@neondatabase/serverless';
 import { type ToolSet, tool, type UIMessage } from 'ai';
 import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/neon-http';
+import { createInsertSchema } from 'drizzle-zod';
 import { z } from 'zod';
 import { APP_ROUTES } from '@/constants/routes';
 import { SKILL_REGISTRY } from '@/lib/agents/registry';
@@ -78,10 +79,7 @@ import {
   CHAT_MODEL_LIGHT,
   TITLE_MODEL,
 } from '@/lib/constants/ai-models';
-import {
-  insertSkillsCatalogSchema,
-  insertToolsCatalogSchema,
-} from '@/lib/db/schema/agents';
+import { skillsCatalog, toolsCatalog } from '@/lib/db/schema/agents';
 import { users } from '@/lib/db/schema/auth';
 import { chatMessages, chatTurns } from '@/lib/db/schema/chat';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -8214,8 +8212,8 @@ function evaluateSkillCatalogSyncContract(vars: EvalVars) {
         return value === null || value === undefined || value === '';
       });
       const schemaResult = isTool
-        ? insertToolsCatalogSchema.safeParse(row)
-        : insertSkillsCatalogSchema.safeParse(row);
+        ? createInsertSchema(toolsCatalog).safeParse(row)
+        : createInsertSchema(skillsCatalog).safeParse(row);
       const targetTable = isTool ? 'tools_catalog' : 'skills_catalog';
 
       return {

@@ -12,7 +12,7 @@ const meta: Meta<typeof SettingsPanel> = {
   args: {
     title: 'Appearance',
     description: 'Theme and contrast preferences for your workspace.',
-    bodyClassName: 'px-4 py-4 sm:px-5',
+    bodyClassName: 'space-y-2',
     children: (
       <div className='w-160 text-app text-secondary-token'>
         Compact settings content

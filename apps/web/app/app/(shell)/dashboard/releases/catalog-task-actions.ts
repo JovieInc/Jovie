@@ -18,6 +18,7 @@ import {
   requireTasksWorkspaceAccess,
 } from '@/lib/entitlements/tasks-gate';
 import type { ReleaseContext } from '@/lib/release-tasks/applicability';
+import { isReleaseOut } from '@/lib/release-tasks/release-state';
 import {
   type CatalogRow,
   type SelectionResult,
@@ -66,6 +67,7 @@ async function loadCatalog(): Promise<CatalogRow[]> {
       aiSkillId: releaseTaskCatalog.aiSkillId,
       assigneeType: releaseTaskCatalog.assigneeType,
       catalogVersion: releaseTaskCatalog.catalogVersion,
+      usefulAfterRelease: releaseTaskCatalog.usefulAfterRelease,
     })
     .from(releaseTaskCatalog)
     .orderBy(
@@ -103,16 +105,12 @@ export async function instantiateReleaseTasksFromCatalog(
     return getReleaseTasks(releaseId);
   }
 
-  const catalog = await loadCatalog();
-  const selections: SelectionResult[] = selectTasks(ctx, catalog);
-  if (selections.length === 0) return getReleaseTasks(releaseId);
-
-  const catalogBySlug = new Map(catalog.map(r => [r.slug, r]));
-
-  const [release, positionRow] = await Promise.all([
+  const [catalog, release, positionRow] = await Promise.all([
+    loadCatalog(),
     db
       .select({
         releaseDate: discogReleases.releaseDate,
+        status: discogReleases.status,
         metadata: discogReleases.metadata,
       })
       .from(discogReleases)
@@ -128,8 +126,18 @@ export async function instantiateReleaseTasksFromCatalog(
       .then(rows => rows[0]),
   ]);
 
+  const released = isReleaseOut({
+    releaseDate: release?.releaseDate ?? null,
+    status: release?.status ?? null,
+  });
+  const selections: SelectionResult[] = selectTasks(ctx, catalog, {
+    releaseIsOut: released,
+  });
+  if (selections.length === 0) return getReleaseTasks(releaseId);
+
+  const catalogBySlug = new Map(catalog.map(r => [r.slug, r]));
   const startPosition = (positionRow?.maxPosition ?? -1) + 1;
-  const releaseDate = release?.releaseDate ?? null;
+  const releaseDate = released ? null : (release?.releaseDate ?? null);
 
   const buildTaskRows = (firstTaskNumber: number) =>
     selections.map((sel, index) => {

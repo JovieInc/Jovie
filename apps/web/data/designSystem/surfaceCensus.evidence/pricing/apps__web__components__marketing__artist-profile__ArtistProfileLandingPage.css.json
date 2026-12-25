@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "812d7953fcbf1d0e5e405d198544d8e56ef2eb8d1146d24f045179c8c94e9aba",
-  "at": "2026-12-18T07:03:33.318Z",
-  "ref": "JOV-17138 merged with origin/main: token Title Case eyebrows kept on top of main's TIM-207 pricing picker CSS. Source merge only, not re-captured here; the PR's rendered-UI capture re-verifies."
+  "sha256": "3fc42706d032eedf62be6cf246e8497b48d6683821438ea9570457e634a8c6ff",
+  "at": "2026-12-24T21:11:43.690Z",
+  "ref": "JOV-18035: /pricing full page at 390 and 1440 is pixel-identical before and after the /launch grid rule in ArtistProfileLandingPage.css"
 }

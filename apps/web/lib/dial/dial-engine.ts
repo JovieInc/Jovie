@@ -21,6 +21,8 @@ export interface DialEngineOptions {
   readonly count: number;
   readonly position?: number;
   readonly reducedMotion?: boolean;
+  /** Slot-wheel mode: the last item sits above the first, with no ends. */
+  readonly wrap?: boolean;
   readonly scheduler: DialScheduler;
   /** Called with every new position; the only per-frame work. */
   readonly onFrame: (position: number, state: DialState) => void;
@@ -28,6 +30,23 @@ export interface DialEngineOptions {
   readonly onIndexChange: (index: number) => void;
   /** The dial came to rest on `index`. */
   readonly onRest: (index: number) => void;
+}
+
+/** `value` folded into `[0, count)`. */
+export function wrapIndex(value: number, count: number): number {
+  if (count <= 0) return 0;
+  return ((value % count) + count) % count;
+}
+
+/** Signed items from `position` to `index` the short way round a wheel of `count`. */
+export function wrapDistance(
+  index: number,
+  position: number,
+  count: number
+): number {
+  if (count <= 0) return index - position;
+  const folded = wrapIndex(index - position, count);
+  return folded >= count / 2 ? folded - count : folded;
 }
 
 /** A wheel stream with no event for this long counts as lifted. */
@@ -43,6 +62,7 @@ export class DialEngine {
   private position: number;
   private state: DialState = 'idle';
   private reducedMotion: boolean;
+  private readonly wrap: boolean;
   private anchor = 0;
   private readonly tracker = new VelocityTracker();
   private curve: ReleaseCurve | null = null;
@@ -56,16 +76,13 @@ export class DialEngine {
   constructor(private readonly options: DialEngineOptions) {
     this.count = Math.max(0, options.count);
     this.reducedMotion = options.reducedMotion ?? false;
-    this.position = clamp(
-      options.position ?? 0,
-      0,
-      Math.max(0, this.count - 1)
-    );
+    this.wrap = options.wrap ?? false;
+    this.position = clamp(options.position ?? 0, this.minSlot, this.maxSlot);
     this.lastIndex = this.index;
   }
 
   get index(): number {
-    return clamp(Math.round(this.position), 0, Math.max(0, this.count - 1));
+    return this.indexOf(Math.round(this.position));
   }
 
   get currentPosition(): number {
@@ -78,7 +95,26 @@ export class DialEngine {
 
   /** The item the dial is heading for (its rest item once it settles). */
   get targetIndex(): number {
-    return this.curve ? this.curve.target : this.index;
+    return this.indexOf(this.targetSlot);
+  }
+
+  /**
+   * The slot the dial is heading for. Equal to `targetIndex` on a dial with
+   * ends; on a wheel it keeps counting past the last item, so `targetSlot + 1`
+   * always means "the next one down".
+   */
+  get targetSlot(): number {
+    return this.curve ? this.curve.target : Math.round(this.position);
+  }
+
+  /** The slot nearest the current position that shows item `index`. */
+  slotFor(index: number): number {
+    if (!this.wrap) return clamp(Math.round(index), 0, this.maxIndex);
+    const target = wrapIndex(Math.round(index), this.count);
+    return (
+      Math.round(this.position) +
+      wrapDistance(target, Math.round(this.position), this.count)
+    );
   }
 
   setReducedMotion(value: boolean): void {
@@ -88,14 +124,14 @@ export class DialEngine {
   setCount(count: number): void {
     this.count = Math.max(0, count);
     if (this.state === 'idle') {
-      this.emit(clamp(this.position, 0, Math.max(0, this.count - 1)));
+      this.emit(clamp(this.position, this.minSlot, this.maxSlot));
     }
   }
 
   /** Place the dial without animation (external selection changed). */
   jumpTo(index: number): void {
     if (this.state !== 'idle') return;
-    this.emit(clamp(index, 0, Math.max(0, this.count - 1)));
+    this.emit(this.slotFor(index));
   }
 
   /** Pointer down: stop any momentum on the spot and hold the dial. */
@@ -104,7 +140,11 @@ export class DialEngine {
     this.curve = null;
     this.wheelAt = null;
     this.state = 'drag';
-    this.anchor = removeEdgeResistance(this.position, 0, this.maxIndex);
+    this.anchor = removeEdgeResistance(
+      this.position,
+      this.minSlot,
+      this.maxSlot
+    );
     this.tracker.reset();
     this.tracker.push(this.position, time);
     this.options.onFrame(this.position, this.state);
@@ -113,7 +153,10 @@ export class DialEngine {
   /** Pointer move: `delta` is total travel since grab, in items. */
   drag(delta: number, time: number = this.options.scheduler.now()): void {
     if (this.state !== 'drag') return;
-    this.show(applyEdgeResistance(this.anchor + delta, 0, this.maxIndex), time);
+    this.show(
+      applyEdgeResistance(this.anchor + delta, this.minSlot, this.maxSlot),
+      time
+    );
   }
 
   /** Pointer up: throw with the measured velocity and snap. */
@@ -128,20 +171,23 @@ export class DialEngine {
     this.settle(0, time);
   }
 
-  /** Animate (or snap, with reduced motion or a discrete keyboard input) to `index`. */
+  /**
+   * Animate (or snap, with reduced motion or a discrete keyboard input) to
+   * `slot`. Use `targetSlot + n` for relative moves and `slotFor(i)` for an item.
+   */
   moveTo(
-    index: number,
+    slot: number,
     time: number = this.options.scheduler.now(),
     immediate = false
   ): void {
-    const target = clamp(Math.round(index), 0, this.maxIndex);
+    const target = clamp(Math.round(slot), this.minSlot, this.maxSlot);
     this.stopLoop();
     this.wheelAt = null;
     if (immediate || this.reducedMotion) {
       this.curve = null;
       this.state = 'idle';
       this.show(target, time);
-      this.options.onRest(this.index);
+      this.rest();
       return;
     }
     this.startCurve(createRelease(this.position, 0, target), time);
@@ -157,7 +203,10 @@ export class DialEngine {
     // Idle detection runs on the frame clock, so stamp with it too.
     this.wheelAt = this.options.scheduler.now();
     this.wheelRaw += delta;
-    this.show(applyEdgeResistance(this.wheelRaw, 0, this.maxIndex), time);
+    this.show(
+      applyEdgeResistance(this.wheelRaw, this.minSlot, this.maxSlot),
+      time
+    );
   }
 
   destroy(): void {
@@ -170,20 +219,44 @@ export class DialEngine {
     return Math.max(0, this.count - 1);
   }
 
+  private get minSlot(): number {
+    return this.wrap ? Number.NEGATIVE_INFINITY : 0;
+  }
+
+  private get maxSlot(): number {
+    return this.wrap ? Number.POSITIVE_INFINITY : this.maxIndex;
+  }
+
+  private indexOf(slot: number): number {
+    return this.wrap
+      ? wrapIndex(slot, this.count)
+      : clamp(slot, 0, this.maxIndex);
+  }
+
+  /** At rest a wheel folds back into `[0, count)`; the picture is unchanged. */
+  private fold(): void {
+    if (this.wrap) this.position = wrapIndex(this.position, this.count);
+  }
+
+  private rest(): void {
+    this.fold();
+    this.options.onRest(this.index);
+  }
+
   private settle(velocity: number, time: number): void {
     this.wheelAt = null;
     const target = snapTarget(
       this.position,
       velocity,
-      0,
-      this.maxIndex,
+      this.minSlot,
+      this.maxSlot,
       DECELERATION_RATE
     );
     if (this.reducedMotion) {
       this.curve = null;
       this.state = 'idle';
       this.show(target, time);
-      this.options.onRest(this.index);
+      this.rest();
       return;
     }
     this.startCurve(createRelease(this.position, velocity, target), time);
@@ -235,6 +308,7 @@ export class DialEngine {
       if (step.done) {
         this.curve = null;
         this.state = 'idle';
+        this.fold();
         this.options.onFrame(this.position, this.state);
         this.options.onRest(this.index);
         return;

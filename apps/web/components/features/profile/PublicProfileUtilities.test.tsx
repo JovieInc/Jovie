@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { use } from 'react';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { ProfileUtilities } from './contracts';
 import { PublicProfileUtilities } from './PublicProfileUtilities';
@@ -13,6 +13,10 @@ function MenuScope() {
 }
 
 describe('PublicProfileUtilities', () => {
+  beforeAll(async () => {
+    await import('@/components/features/ask-jovie/AskJovieWidget');
+  });
+
   it.each([
     { utilities: undefined, phone: false, ask: false },
     { utilities: 'phone', phone: true, ask: false },

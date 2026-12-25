@@ -183,10 +183,6 @@ function resolveBlogCategoryPath(): string {
   return `${APP_ROUTES.BLOG}/category/artist-management`;
 }
 
-function resolveAlternativesPath(): string {
-  return `${APP_ROUTES.ALTERNATIVES}/linktree`;
-}
-
 function resolveComparePath(): string {
   return `${APP_ROUTES.COMPARE}/linktree`;
 }
@@ -428,18 +424,6 @@ const MARKETING_SURFACES = [
     interactions: GLOBAL_INTERACTIONS,
   },
   {
-    id: 'marketing-alternatives-hub',
-    family: 'marketing',
-    expectedState: 'ok',
-    path: APP_ROUTES.ALTERNATIVES,
-    readySelectors: ['h1', 'main'],
-    mainSelector: 'main',
-    minMainTextLength: 120,
-    lighthouse: false,
-    perfGroups: ['marketing-public'],
-    interactions: GLOBAL_INTERACTIONS,
-  },
-  {
     id: 'marketing-compare-hub',
     family: 'marketing',
     expectedState: 'ok',
@@ -448,19 +432,6 @@ const MARKETING_SURFACES = [
     mainSelector: 'main',
     minMainTextLength: 120,
     lighthouse: false,
-    perfGroups: ['marketing-public'],
-    interactions: GLOBAL_INTERACTIONS,
-  },
-  {
-    id: 'marketing-alternatives',
-    family: 'marketing',
-    expectedState: 'ok',
-    path: '/alternatives/[slug]',
-    resolvePath: resolveAlternativesPath,
-    readySelectors: ['h1', 'main'],
-    mainSelector: 'main',
-    minMainTextLength: 140,
-    lighthouse: true,
     perfGroups: ['marketing-public'],
     interactions: GLOBAL_INTERACTIONS,
   },

@@ -10,7 +10,6 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { users } from './auth';
 import {
   leadAttributionStatusEnum,
@@ -341,26 +340,6 @@ export const leadSearchResults = pgTable(
     ),
   })
 );
-
-// Schema validations
-export const insertLeadSchema = createInsertSchema(leads);
-export const selectLeadSchema = createSelectSchema(leads);
-
-export const insertLeadPipelineSettingsSchema =
-  createInsertSchema(leadPipelineSettings);
-export const selectLeadPipelineSettingsSchema =
-  createSelectSchema(leadPipelineSettings);
-
-export const insertDiscoveryKeywordSchema =
-  createInsertSchema(discoveryKeywords);
-export const selectDiscoveryKeywordSchema =
-  createSelectSchema(discoveryKeywords);
-export const insertLeadFunnelEventSchema = createInsertSchema(leadFunnelEvents);
-export const selectLeadFunnelEventSchema = createSelectSchema(leadFunnelEvents);
-export const insertLeadSearchResultSchema =
-  createInsertSchema(leadSearchResults);
-export const selectLeadSearchResultSchema =
-  createSelectSchema(leadSearchResults);
 
 // Types
 export type Lead = typeof leads.$inferSelect;
