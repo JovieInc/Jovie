@@ -352,7 +352,7 @@ describe('AuthShell', () => {
 
     rerender(<Shell section='ov' />);
     expect(
-      screen.getByRole('navigation', { name: 'OV Mobile Navigation' })
+      await screen.findByRole('navigation', { name: 'OV Mobile Navigation' })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('navigation', { name: 'Dashboard Tabs' })

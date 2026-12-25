@@ -2,6 +2,7 @@
 
 // @coverage-via apps/web/tests/unit/components/organisms/AuthShell.flag.test.tsx
 
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import type { ReactNode, TouchEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -28,7 +29,14 @@ import { useIsElectronRuntime } from '@/lib/desktop/electron-runtime';
 import type { AppShellSection } from '@/types/app-shell';
 import type { DashboardBreadcrumbItem } from '@/types/dashboard';
 import { AppShellFrame } from './AppShellFrame';
-import { OperatorMobileNavigation } from './OperatorMobileNavigation';
+
+// Keep the operator registry and its overflow menu out of customer routes.
+// Retain server rendering so the operator bar is present on first paint.
+const OperatorMobileNavigation = dynamic(() =>
+  import('./OperatorMobileNavigation').then(
+    module => module.OperatorMobileNavigation
+  )
+);
 
 export interface AuthShellProps {
   readonly section: AppShellSection;
