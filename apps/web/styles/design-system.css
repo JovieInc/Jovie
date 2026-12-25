@@ -4757,13 +4757,8 @@ html:not(.dark) .smart-link-powered-by {
     position: absolute;
     inset: 0 calc(-1 * var(--page-pad)) auto;
     height: 386px;
-    mask-image: linear-gradient(
-      to bottom,
-      rgb(0 0 0 / 70%),
-      rgb(0 0 0 / 58%) 175px,
-      rgb(0 0 0 / 14%) 304px,
-      transparent 386px
-    );
+    /* Alpha at 0, 175, 304 and 386px keeps text legible over bright photos. */
+    mask: url("/profile/portrait-mask.svg") center / 100% 100% no-repeat;
     z-index: -1;
     overflow: hidden;
     background: var(--profile-stage-bg);
