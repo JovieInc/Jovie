@@ -1,5 +1,5 @@
 .claim-you-page {
-  --claim-you-grid: 75rem;
+  --claim-you-grid: 78rem;
   --claim-you-gutter: 1.25rem;
   --claim-you-header: var(--mk-header-height, 4rem);
   position: relative;
