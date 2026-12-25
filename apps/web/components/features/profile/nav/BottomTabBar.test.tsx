@@ -9,10 +9,8 @@
  *  - Get updates is not an equal-weight destination
  *  - Fan-capture flags do not hide Home · Music · Events · About
  *  - One shared flat lens follows the active tab (spring or snap)
- *  - Labels are visible words, and the strip marks itself stuck (JOV-17936)
- *  - Arrow keys: BottomTabBar.arrows.test.tsx (JOV-17936)
+ *  - Labels are visible words; Home hides with an empty catalog (JOV-17949)
  */
-
 import {
   act,
   fireEvent,
