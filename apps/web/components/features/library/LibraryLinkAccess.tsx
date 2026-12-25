@@ -1,43 +1,37 @@
 'use client';
 
-import { ChevronDown } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { PlainButton } from '@jovie/ui/atoms/plain-button';
 import {
   SELECT_TRIGGER_CLASSES,
   SELECT_TRIGGER_ICON,
-} from '../lib/dropdown-styles';
-import { PlainButton } from './plain-button';
+} from '@jovie/ui/lib/dropdown-styles';
+import { ChevronDown } from 'lucide-react';
+import { useRef, useState } from 'react';
 
-type SelectModule = typeof import('./select');
+type SelectModule = typeof import('@jovie/ui/atoms/select');
 
 const OPEN_KEYS = ['Enter', ' ', 'ArrowDown', 'ArrowUp'];
 
 interface Props {
-  readonly label: string;
-  readonly value: string;
-  readonly options: readonly { value: string; label: string }[];
+  readonly value: 'visible' | 'hidden';
   readonly disabled?: boolean;
   readonly onValueChange: (value: string) => void;
 }
 
 /** Keep the closed field cheap. The first open hands keyboard and focus management to Select. */
-export function DeferredSelect({ label, options, ...field }: Props) {
+export function LibraryLinkAccess(field: Props) {
   const [menu, setMenu] = useState<SelectModule | null>(null);
   const pending = useRef(false);
-  const search = useRef({ text: '', time: 0 });
   const [failed, setFailed] = useState(false);
   if (menu) {
     return (
       <menu.Select defaultOpen {...field}>
-        <menu.SelectTrigger aria-label={label}>
+        <menu.SelectTrigger aria-label='Link Access'>
           <menu.SelectValue />
         </menu.SelectTrigger>
         <menu.SelectContent>
-          {options.map(option => (
-            <menu.SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </menu.SelectItem>
-          ))}
+          <menu.SelectItem value='hidden'>Private</menu.SelectItem>
+          <menu.SelectItem value='visible'>Public</menu.SelectItem>
         </menu.SelectContent>
       </menu.Select>
     );
@@ -49,7 +43,7 @@ export function DeferredSelect({ label, options, ...field }: Props) {
     pending.current = true;
     setFailed(false);
     try {
-      const loaded = await import('./select');
+      const loaded = await import('@jovie/ui/atoms/select');
       // A slow chunk must never take focus back after Escape or Tab.
       if (pending.current && trigger.isConnected && !trigger.disabled)
         setMenu(loaded);
@@ -60,13 +54,13 @@ export function DeferredSelect({ label, options, ...field }: Props) {
     }
   }
 
-  const start = options.findIndex(item => item.value === field.value);
+  const isPublic = field.value === 'visible';
   return (
     <>
       <PlainButton
         className={SELECT_TRIGGER_CLASSES}
         role='combobox'
-        aria-label={label}
+        aria-label='Link Access'
         aria-expanded={false}
         aria-haspopup='listbox'
         disabled={field.disabled}
@@ -75,36 +69,26 @@ export function DeferredSelect({ label, options, ...field }: Props) {
         }}
         onClick={event => void open(event.currentTarget)}
         onKeyDown={event => {
-          const { ctrlKey, metaKey, altKey, timeStamp } = event;
-          if (event.key === 'Escape' && pending.current) {
+          const { ctrlKey, metaKey, altKey, key } = event;
+          if (key === 'Escape' && pending.current) {
             event.stopPropagation();
             event.preventDefault();
             pending.current = false;
-          } else if (OPEN_KEYS.includes(event.key)) {
+          } else if (OPEN_KEYS.includes(key)) {
             event.preventDefault();
             void open(event.currentTarget);
           } else if (
             !ctrlKey &&
             !metaKey &&
             !altKey &&
-            event.key.length === 1
+            key.toLowerCase() === 'p'
           ) {
-            const key = event.key.toLowerCase();
-            const { text: prior, time } = search.current;
-            const text =
-              timeStamp - time > 1000 || prior === key ? key : prior + key;
-            search.current = { text, time: timeStamp };
-            const ordered = options
-              .slice(start + 1)
-              .concat(options.slice(0, start));
-            const match = ordered.find(item =>
-              item.label.toLowerCase().startsWith(text)
-            );
-            if (match) field.onValueChange(match.value);
+            // Both options start with P. Radix cycles between them on a closed trigger.
+            field.onValueChange(isPublic ? 'hidden' : 'visible');
           }
         }}
       >
-        <span>{options[start]?.label}</span>
+        <span>{isPublic ? 'Public' : 'Private'}</span>
         <ChevronDown strokeWidth={1.5} className={SELECT_TRIGGER_ICON} />
       </PlainButton>
       {failed && <span role='alert'>Couldn’t load options. Try again.</span>}

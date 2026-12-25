@@ -4,7 +4,6 @@ import {
   Button,
   CommonDropdown,
   type CommonDropdownItem,
-  DeferredSelect,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
@@ -71,6 +70,7 @@ import { ProviderIcon } from '@/components/atoms/ProviderIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
 import { NavigationDestinationReady } from '@/components/features/dashboard/NavigationDestinationReady';
 import { LibraryFilesPanel } from '@/components/features/library/LibraryFilesPanel';
+import { LibraryLinkAccess } from '@/components/features/library/LibraryLinkAccess';
 import {
   formatLibraryItemType,
   formatLibraryStatus,
@@ -2634,12 +2634,7 @@ function AssetDrawer({
                           label='Link Access'
                           value={
                             <div>
-                              <DeferredSelect
-                                label='Link Access'
-                                options={[
-                                  { value: 'hidden', label: 'Private' },
-                                  { value: 'visible', label: 'Public' },
-                                ]}
+                              <LibraryLinkAccess
                                 disabled={
                                   !profileId || savingVisibility.has(current.id)
                                 }

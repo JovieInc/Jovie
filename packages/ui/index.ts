@@ -174,8 +174,6 @@ export {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from './atoms/context-menu';
-// Deferred Select
-export { DeferredSelect } from './atoms/deferred-select';
 // Dialog
 export {
   Dialog,

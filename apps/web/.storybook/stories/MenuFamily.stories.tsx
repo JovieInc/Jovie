@@ -1,5 +1,12 @@
 import '@/styles/system-b-app.css';
-import { CommonDropdown, DeferredSelect } from '@jovie/ui';
+import {
+  CommonDropdown,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Copy, Eye, Hash, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -72,9 +79,9 @@ export const Overflow: Story = {
         id: item.id,
         label: item.label,
         onSelect: noop,
-        variant: item.variant,
+        variant: item.id === remove.id ? remove.variant : undefined,
         separatorBefore: item.id === 'delete',
-        icon: item.icon ? <item.icon /> : undefined,
+        icon: 'icon' in item && item.icon ? <item.icon /> : undefined,
       }))}
     />
   ),
@@ -86,23 +93,36 @@ const PEOPLE = [
   { value: 'anon', label: 'Anonymous', menuLabel: 'Anonymous (892)' },
 ] as const;
 
-function IdentityChoice({ form = false }) {
-  const [value, setValue] = useState('all');
-  const field = { label: 'Identity', value, onValueChange: setValue };
-  if (!form) return <PageToolbarSelect {...field} options={PEOPLE} />;
-  const options = PEOPLE.map(({ value, menuLabel }) => ({
-    value,
-    label: menuLabel,
-  }));
+function ToolbarChoice() {
+  const [value, setValue] = useState<(typeof PEOPLE)[number]['value']>('all');
   return (
-    <div className='w-48'>
-      <DeferredSelect {...field} options={options} />
-    </div>
+    <PageToolbarSelect
+      label='Identity'
+      value={value}
+      options={PEOPLE}
+      onValueChange={setValue}
+    />
   );
 }
 
-export const ToolbarSelect: Story = { render: () => <IdentityChoice /> };
-export const FormSelect: Story = { render: () => <IdentityChoice form /> };
+export const ToolbarSelect: Story = { render: () => <ToolbarChoice /> };
+
+export const FormSelect: Story = {
+  render: () => (
+    <Select defaultValue='all'>
+      <SelectTrigger className='w-48' aria-label='Identity'>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {PEOPLE.map(option => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.menuLabel}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  ),
+};
 
 export const TableFilter: Story = {
   render: () => (
