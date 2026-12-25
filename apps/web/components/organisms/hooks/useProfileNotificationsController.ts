@@ -150,7 +150,6 @@ export function useProfileNotificationsController({
       if (!notificationsEnabled) return 'idle';
       return hasInitialStoredContacts ? 'checking' : 'done';
     });
-  // Default channel based on stored contacts and SMS availability
   const [channel, setChannel] = useState<NotificationChannel>(() => {
     if (!smsEnabled) return 'email';
     if (storedContacts?.email && !storedContacts?.sms) return 'email';

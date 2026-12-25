@@ -1,10 +1,4 @@
-/**
- * Deep Link Utility for Social Networks and Music Streaming Platforms
- *
- * Provides native app deep linking with graceful fallbacks to web versions.
- * Supports iOS and Android URL schemes plus universal links.
- */
-
+/** App handoffs and web fallbacks for social, music and messaging apps. */
 import * as Sentry from '@sentry/nextjs';
 import { detectPlatformFromUA } from './utils';
 
@@ -330,17 +324,11 @@ export const DSP_DEEP_LINKS: Record<string, DeepLinkConfig> = {
   },
 };
 
-/**
- * Platform detection result
- */
 export interface PlatformInfo {
   platform: 'ios' | 'android' | 'desktop';
   userAgent?: string;
 }
 
-/**
- * Deep link result
- */
 export interface DeepLinkResult {
   /** Native app URL to try first */
   nativeUrl: string | null;
@@ -352,17 +340,11 @@ export interface DeepLinkResult {
   shouldTryNative: boolean;
 }
 
-/**
- * Map of detected platform strings to PlatformInfo platform values.
- */
 const PLATFORM_MAP: Record<string, PlatformInfo['platform']> = {
   ios: 'ios',
   android: 'android',
 };
 
-/**
- * Detects the current platform
- */
 export function detectPlatform(userAgent?: string): PlatformInfo {
   const ua =
     userAgent ||
@@ -378,9 +360,6 @@ export function detectPlatform(userAgent?: string): PlatformInfo {
   };
 }
 
-/**
- * Replaces placeholder tokens in a URL template with actual values.
- */
 function applyPlaceholders(
   template: string,
   username: string | null | undefined,
@@ -393,9 +372,6 @@ function applyPlaceholders(
     .replace('{channelId}', id ?? '');
 }
 
-/**
- * Gets the native scheme for a platform from the config.
- */
 function getNativeScheme(
   config: DeepLinkConfig,
   platform: PlatformInfo['platform']
@@ -405,9 +381,6 @@ function getNativeScheme(
   return undefined;
 }
 
-/**
- * Creates a deep link configuration for a given URL and platform
- */
 export function createDeepLink(
   originalUrl: string,
   config: DeepLinkConfig,
@@ -454,9 +427,6 @@ export function createDeepLink(
   };
 }
 
-/**
- * Opens a deep link with fallback handling
- */
 export function openDeepLink(
   originalUrl: string,
   config: DeepLinkConfig,
@@ -592,9 +562,6 @@ export function buildDspContentDeepLinkUrl(
   }
 }
 
-/**
- * Gets the appropriate deep link configuration for a social platform
- */
 export function getSocialDeepLinkConfig(
   platform: string
 ): DeepLinkConfig | null {
@@ -602,9 +569,6 @@ export function getSocialDeepLinkConfig(
   return SOCIAL_DEEP_LINKS[normalizedPlatform] || null;
 }
 
-/**
- * Gets the appropriate deep link configuration for a DSP platform
- */
 export function getDSPDeepLinkConfig(platform: string): DeepLinkConfig | null {
   const normalizedPlatform = platform.toLowerCase();
   return DSP_DEEP_LINKS[normalizedPlatform] || null;

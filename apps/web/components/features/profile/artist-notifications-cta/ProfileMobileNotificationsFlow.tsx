@@ -20,13 +20,10 @@ import {
 import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
 import { useModalFocusBoundary } from '@/lib/a11y/modal-focus-boundary';
 import { PROFILE_Z } from '@/lib/profile/z-index-constants';
-import {
-  useCreateSmsIntentMutation,
-  useSmsIntentStatusQuery,
-} from '@/lib/queries/useCreateSmsIntentMutation';
 import { cn } from '@/lib/utils';
 import type { NotificationContentType } from '@/types/notifications';
 import { BirthdayInput } from './BirthdayInput';
+import { ContactSharing, type PhoneSharing } from './ContactSharing';
 import { useConsentCardYield } from './consent-card-yield';
 import { INLINE_FLOW } from './inline-flow-layout';
 import {
@@ -787,47 +784,13 @@ export function ProfileMobileNotificationsFlow({
               )}
             </div>
 
-            {phoneSharing && (
-              <PhoneShareSwitch
-                artistName={artistName}
-                phoneSharing={phoneSharing}
-              />
-            )}
-            {showArtistEmailSection ? (
-              <>
-                <div className='h-px bg-white/8' />
-                <div className='space-y-3'>
-                  <p className='text-app font-semibold tracking-tight text-white/60'>
-                    Optional
-                  </p>
-
-                  <div className='flex items-center justify-between gap-4 py-2'>
-                    <div className='flex items-center gap-3'>
-                      <span className='inline-flex h-8 w-8 items-center justify-center text-white/68'>
-                        <Mail className='size-4.5' />
-                      </span>
-                      <div>
-                        <p className='text-mid font-medium tracking-[-0.015em] text-white/88'>
-                          Share My Email With {artistName}
-                        </p>
-                        <p className='text-xs leading-4 text-white/60'>
-                          They can see it, email you directly, and use it in
-                          their own tools, including ads. Off unless you turn it
-                          on. You can turn it off anytime.
-                        </p>
-                      </div>
-                    </div>
-                    <Switch
-                      checked={artistEmailOptIn}
-                      onCheckedChange={checked =>
-                        onArtistEmailToggle?.(checked)
-                      }
-                      aria-label={`Share my email with ${artistName}`}
-                    />
-                  </div>
-                </div>
-              </>
-            ) : null}
+            <ContactSharing
+              artistName={artistName}
+              phoneSharing={phoneSharing}
+              showArtistEmailSection={showArtistEmailSection}
+              artistEmailOptIn={artistEmailOptIn}
+              onArtistEmailToggle={onArtistEmailToggle}
+            />
           </div>
         </ScreenShell>
       );
@@ -1022,75 +985,4 @@ export function ProfileMobileNotificationsFlow({
   }
 
   return createPortal(content, portalContainer ?? document.body);
-}
-
-interface PhoneSharing {
-  readonly checked: boolean;
-  readonly artistId: string;
-  readonly toggle: (value: boolean) => void;
-  readonly pending: boolean;
-  readonly onVerified: (intentId: string) => void;
-}
-
-function PhoneShareSwitch({
-  artistName,
-  phoneSharing,
-}: {
-  readonly artistName: string;
-  readonly phoneSharing: PhoneSharing;
-}) {
-  const join = useCreateSmsIntentMutation();
-  const intentId = join.data?.intent_id;
-  const verification = useSmsIntentStatusQuery({
-    intentId: intentId ?? null,
-    enabled: phoneSharing.pending && Boolean(join.data?.sms_href),
-  });
-  const { pending, onVerified } = phoneSharing;
-  const status = verification.data?.status;
-  useEffect(() => {
-    if (pending && intentId && status === 'confirmed') onVerified(intentId);
-  }, [pending, intentId, status, onVerified]);
-  const failed =
-    join.isError ||
-    verification.isError ||
-    status === 'expired' ||
-    status === 'blocked' ||
-    status === 'unknown' ||
-    Boolean(join.data && !join.data.sms_href);
-  return (
-    <div className='space-y-3'>
-      <div className='flex items-center justify-between gap-4 py-2'>
-        <div>
-          <p className='text-mid font-medium'>
-            Share My Number With {artistName}
-          </p>
-          <p className='text-xs leading-4 text-secondary-token'>
-            They can see it, text or call you directly.
-          </p>
-        </div>
-        <Switch
-          aria-label={`Share my number with ${artistName}`}
-          checked={phoneSharing.checked}
-          onCheckedChange={checked => {
-            phoneSharing.toggle(checked);
-            if (checked) join.mutate({ artistId: phoneSharing.artistId });
-          }}
-        />
-      </div>
-      {phoneSharing.pending && (
-        <p role='status' className='text-sm'>
-          {failed ? (
-            'Could not verify your number. Turn sharing off and try again.'
-          ) : join.data?.sms_href ? (
-            <a className='underline' href={join.data?.sms_href}>
-              Send the JOIN text from your number to confirm it, then return
-              here to save.
-            </a>
-          ) : (
-            'Preparing verification…'
-          )}
-        </p>
-      )}
-    </div>
-  );
 }

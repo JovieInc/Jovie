@@ -157,7 +157,7 @@ function MessageAction({ member }: { readonly member: MessageMember }) {
   const [open, setOpen] = useState(Boolean(member[messageRequest]));
   if (!member.email && !member.phone)
     return (
-      <p className='text-sm text-secondary-token'>
+      <p className='text-pretty text-sm text-secondary-token'>
         This fan hasn’t shared an email or phone number.
       </p>
     );

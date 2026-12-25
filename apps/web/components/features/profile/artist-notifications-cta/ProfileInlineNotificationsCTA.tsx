@@ -24,6 +24,7 @@ import {
 } from '@/lib/queries/useNotificationStatusQuery';
 import type { Artist } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
+import { usePhoneSharing } from './ContactSharing';
 import { InlineNotificationsFlowSkeleton } from './InlineNotificationsFlowSkeleton';
 import {
   ProfileMobileNotificationsFlow,
@@ -238,9 +239,12 @@ export function ProfileInlineNotificationsCTA({
   const [artistEmailOptIn, setArtistEmailOptIn] = useState(() =>
     isSubscribed ? (artistEmail?.optedIn ?? false) : false
   );
-  const [phoneShare, setPhoneShare] = useState<boolean>();
-  const [intentId, setIntentId] = useState<string>();
-  const verifying = phoneShare === true && !intentId;
+  const {
+    share: phoneShare,
+    intentId,
+    reset: resetPhone,
+    control,
+  } = usePhoneSharing(artist.id, artistPhoneOptedIn);
   const [canEditPreferences, setCanEditPreferences] = useState(isSubscribed);
   const subscribedEmailRef = useRef('');
   const hasAutoOpenedRef = useRef(false);
@@ -314,8 +318,7 @@ export function ProfileInlineNotificationsCTA({
   }, []);
 
   const syncPreferencesFromStatus = useCallback(() => {
-    setPhoneShare(undefined);
-    setIntentId(undefined);
+    resetPhone();
     if (isSubscribed) {
       setAlertPrefs({
         ...DEFAULT_ALERT_PREFS,
@@ -327,7 +330,7 @@ export function ProfileInlineNotificationsCTA({
 
     setAlertPrefs(DEFAULT_ALERT_PREFS);
     setArtistEmailOptIn(false);
-  }, [artistEmail?.optedIn, contentPreferences, isSubscribed]);
+  }, [artistEmail?.optedIn, contentPreferences, isSubscribed, resetPhone]);
 
   const openFlow = useCallback(() => {
     handleChannelChange('email');
@@ -736,33 +739,19 @@ export function ProfileInlineNotificationsCTA({
     [activeEmail, artist.id, birthdayHintShown, birthdayInput, birthdayMutation]
   );
 
-  const handleTogglePref = useCallback(
-    (key: NotificationContentType) => {
-      setAlertPrefs(prev => ({ ...prev, [key]: !prev[key] }));
-
-      if (canEditPreferences) {
-        return;
-      }
-
-      setFlowOrigin('subscribe');
-      setStep('email');
-    },
-    [canEditPreferences]
-  );
-
-  const handleArtistEmailToggle = useCallback(
-    (value: boolean) => {
-      setArtistEmailOptIn(value);
-
-      if (canEditPreferences) {
-        return;
-      }
-
-      setFlowOrigin('subscribe');
-      setStep('email');
-    },
-    [canEditPreferences]
-  );
+  function requireSubscription() {
+    if (canEditPreferences) return;
+    setFlowOrigin('subscribe');
+    setStep('email');
+  }
+  function handleTogglePref(key: NotificationContentType) {
+    setAlertPrefs(prev => ({ ...prev, [key]: !prev[key] }));
+    requireSubscription();
+  }
+  function handleArtistEmailToggle(value: boolean) {
+    setArtistEmailOptIn(value);
+    requireSubscription();
+  }
 
   const [prefsError, setPrefsError] = useState<string | null>(null);
 
@@ -912,20 +901,9 @@ export function ProfileInlineNotificationsCTA({
         isSubmitting={isSubmitting}
         isNameSaving={nameMutation.isPending}
         isBirthdaySaving={birthdayMutation.isPending}
-        isPreferencesSaving={prefsMutation.isPending || Boolean(verifying)}
+        isPreferencesSaving={prefsMutation.isPending || control.pending}
         phoneSharing={
-          canEditPreferences && subscriptionDetails.sms
-            ? {
-                checked: phoneShare ?? artistPhoneOptedIn ?? false,
-                artistId: artist.id,
-                toggle: checked => {
-                  setIntentId(undefined);
-                  setPhoneShare(checked);
-                },
-                pending: verifying,
-                onVerified: setIntentId,
-              }
-            : undefined
+          canEditPreferences && subscriptionDetails.sms ? control : undefined
         }
         birthdayHintShown={birthdayHintShown}
         resendCooldownEnd={resendCooldownEnd}
