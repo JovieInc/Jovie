@@ -62,6 +62,10 @@ test('Profile leaves room for service names and aligns its heading on phones', a
     .getByRole('button', { name: /^Actions for/ })
     .first()
     .locator('svg');
+  await expect(workspace.getByText('Add Profile', { exact: true })).toHaveCSS(
+    'position',
+    'absolute'
+  );
   await expect(plus).toBeInViewport({ ratio: 1 });
   const plusBox = await plus.boundingBox();
   const dotsBox = await dots.boundingBox();
