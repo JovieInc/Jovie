@@ -126,6 +126,20 @@ describe('contact gate guard', () => {
     expect(findUngatedContactReaders(loadRepoFiles())).toEqual([]);
   });
 
+  it.each(['fan-identity', 'member-scope'])(
+    'limits %s to existence checks on stored contacts',
+    moduleName => {
+      const source = readFileSync(
+        join(ROOT, 'lib/audience', moduleName + '.ts'),
+        'utf8'
+      );
+      expect(source).not.toMatch(/\.select\(|\bRETURNING\b/i);
+      const reads = source.match(/SELECT [^\n]*?FROM audience_members/gi) ?? [];
+      expect(reads).toHaveLength(1);
+      expect(reads[0]).toMatch(/SELECT 1 FROM audience_members$/);
+    }
+  );
+
   it('deliberate red: an ungated reader is flagged', () => {
     const bad: GuardFile = {
       path: 'app/api/dashboard/audience/leak/route.ts',

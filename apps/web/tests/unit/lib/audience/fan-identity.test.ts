@@ -8,7 +8,7 @@ import { anonymousMember, visitorKey } from '@/lib/audience/member-scope';
 import { audienceMembers } from '@/lib/db/schema/analytics';
 import { upsertPromoAudienceMember } from '@/lib/notifications/otp-service';
 
-const client = new PGlite();
+const client = await PGlite.create();
 const database = drizzle(client);
 vi.mock('@/lib/ingestion/session', () => ({
   withSystemIngestionSession: (run: (tx: typeof database) => unknown) =>
