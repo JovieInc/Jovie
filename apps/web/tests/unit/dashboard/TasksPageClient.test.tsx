@@ -171,6 +171,7 @@ const mockUpdateTaskAsync = vi.fn();
 const mockMoveTask = vi.fn();
 let mockIsXlUp = true;
 let mockIs2xlUp = true;
+let mockWaitingCount: number | undefined;
 let mockTasksData: TaskView[] = [mockTask, mockTaskTwo];
 let mockListQueryData: TaskView[] | undefined | null = null;
 let mockListQueryIsLoading = false;
@@ -267,6 +268,7 @@ vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
     displayName: 'DashboardDataContext',
   },
   useDashboardData: () => ({
+    inboxNavigation: { pendingCount: mockWaitingCount },
     selectedProfile: {
       id: 'profile-1',
       display_name: 'Tim White',
@@ -606,6 +608,7 @@ describe('TasksPageClient', () => {
     mockUnifiedTable.mockReset();
     mockIsXlUp = true;
     mockIs2xlUp = true;
+    mockWaitingCount = undefined;
     mockTasksData = [mockTask, mockTaskTwo];
     mockListQueryData = null;
     mockListQueryIsLoading = false;
@@ -898,6 +901,21 @@ describe('TasksPageClient', () => {
       'data-show-assignee-chip',
       'true'
     );
+    expect(
+      screen.getByTestId('mock-board-card-task-jovie')
+    ).toBeInTheDocument();
+  });
+
+  it('shows the shared waiting count even when the board contains other work', () => {
+    mockViewMode = 'board';
+    mockTasksData = [mockTask, mockTaskTwo, mockJovieTask];
+    mockWaitingCount = 1;
+    renderPage();
+    expect(
+      within(screen.getByTestId('tasks-workspace-subheader')).getByText(
+        '1 Open Task'
+      )
+    ).toBeInTheDocument();
     expect(
       screen.getByTestId('mock-board-card-task-jovie')
     ).toBeInTheDocument();
