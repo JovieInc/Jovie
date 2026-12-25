@@ -32,6 +32,29 @@ describe('LibraryAssetSharePanel', () => {
     vi.clearAllMocks();
   });
 
+  it.each(['image', 'video', 'audio'] as const)(
+    'never creates or offers a page for %s',
+    itemKind => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      for (const initialShare of [privateShare, null]) {
+        const { container, unmount } = render(
+          <LibraryAssetSharePanel
+            asset={{ ...asset, itemKind }}
+            profileId='profile'
+            artistHandle='artist'
+            disabled={false}
+            initialShare={initialShare}
+            onShareChange={vi.fn()}
+          />
+        );
+        expect(container).toBeEmptyDOMElement();
+        unmount();
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  );
+
   it.each([null, privateShare])(
     'hides inactive sharing controls without requesting a link (%s)',
     initialShare => {
