@@ -449,15 +449,11 @@ vi.mock(
               data-testid='mock-add-release-sidebar'
               onClick={() =>
                 onCreated({
-                  profileId: 'profile-1',
-                  id: 'created-release',
+                  ...makeRelease('created-release'),
                   title: 'Created Release',
                   slug: 'created-release',
                   smartLinkPath: '/artist/created-release',
                   providers: [],
-                  releaseType: 'single',
-                  isExplicit: false,
-                  totalTracks: 1,
                 })
               }
             >
@@ -524,6 +520,7 @@ function makeRelease(id = 'release-1') {
   return {
     id,
     profileId: 'profile-1',
+    status: 'released' as const,
     title: `Test Release ${id}`,
     slug: `test-release-${id}`,
     smartLinkPath: `/r/test-release-${id}`,
@@ -571,6 +568,7 @@ describe('ReleaseProviderMatrix', () => {
     vi.clearAllMocks();
     capturedOnArtworkUploaded = null;
     mockUsePlanGate.mockReturnValue({
+      isLoading: false,
       smartLinksLimit: null,
       isPro: true,
       canCreateManualReleases: true,
